@@ -17,6 +17,9 @@ export interface StoredCharacterImage {
   height: number;
   createdAt: string;
   blob: Blob;
+  editedBlob?: Blob;
+  editedByteSize?: number;
+  editedAt?: string;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -68,7 +71,7 @@ export async function saveCharacterImage(
 ): Promise<StoredCharacterImage> {
   const existing = await listCharacterImages();
   if (existing.length >= MAX_CHARACTER_IMAGES) throw new Error('Your local Character Library is full (20 images).');
-  const usedBytes = existing.reduce((total, image) => total + image.byteSize, 0);
+  const usedBytes = existing.reduce((total, image) => total + image.byteSize + (image.editedByteSize ?? 0), 0);
   if (usedBytes + input.byteSize > MAX_CHARACTER_IMAGE_STORAGE_BYTES) {
     throw new Error('Character Library storage is limited to 64 MB in this browser.');
   }
@@ -96,4 +99,42 @@ export async function deleteCharacterImage(id: string): Promise<void> {
   } finally {
     database.close();
   }
+}
+
+
+/** Store a derived transparent PNG alongside the untouched source upload. */
+export async function saveCharacterImageEdit(id: string, editedBlob: Blob): Promise<void> {
+  if (editedBlob.type !== 'image/png' || editedBlob.size <= 0) {
+    throw new Error('Edited artwork must be a valid non-empty PNG.');
+  }
+  const existing = await listCharacterImages();
+  const record = existing.find((image) => image.id === id);
+  if (!record) throw new Error('The original character image could not be found.');
+  const usedBytes = existing.reduce((total, image) => total + image.byteSize + (image.editedByteSize ?? 0), 0);
+  if (usedBytes - (record.editedByteSize ?? 0) + editedBlob.size > MAX_CHARACTER_IMAGE_STORAGE_BYTES) {
+    throw new Error('Character Library storage is limited to 64 MB, including edited PNGs.');
+  }
+  const database = await openDatabase();
+  try {
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
+    const updated: StoredCharacterImage = { ...record, editedBlob, editedByteSize: editedBlob.size, editedAt: new Date().toISOString() };
+    const result = requestResult(transaction.objectStore(STORE_NAME).put(updated));
+    await Promise.all([result, transactionDone(transaction)]);
+  } finally { database.close(); }
+}
+
+/** Remove only the derived edit; never delete or alter the original upload. */
+export async function resetCharacterImageEdit(id: string): Promise<void> {
+  const record = (await listCharacterImages()).find((image) => image.id === id);
+  if (!record?.editedBlob) return;
+  const original = { ...record };
+  delete original.editedBlob;
+  delete original.editedByteSize;
+  delete original.editedAt;
+  const database = await openDatabase();
+  try {
+    const transaction = database.transaction(STORE_NAME, 'readwrite');
+    const result = requestResult(transaction.objectStore(STORE_NAME).put(original));
+    await Promise.all([result, transactionDone(transaction)]);
+  } finally { database.close(); }
 }
