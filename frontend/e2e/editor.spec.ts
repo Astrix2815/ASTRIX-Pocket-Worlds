@@ -325,7 +325,11 @@ test('Character Studio erases and restores background pixels, saves edits separa
   await expect(page.locator('#character-image-grid')).toContainText('cutout-test.png');
   await page.getByRole('button', { name: 'Remove background' }).click();
   await expect(page.locator('#character-cutout-dialog')).toBeVisible();
-  await page.locator('#character-brush-size').fill('2');
+  await page.locator('#character-brush-size').evaluate((element) => {
+    const slider = element as HTMLInputElement;
+    slider.value = '2';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   const canvas = page.locator('#character-cutout-canvas');
   const bounds = await canvas.boundingBox();
   expect(bounds).not.toBeNull();
