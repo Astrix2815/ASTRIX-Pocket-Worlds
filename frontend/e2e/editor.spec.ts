@@ -277,7 +277,7 @@ test('Character Studio imports real PNG files, rejects spoofed files and persist
   const input = page.locator('#character-image-file');
 
   await input.evaluate((element) => {
-    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=';
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
     const binary = atob(imageBase64);
     const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
     const file = new File([bytes], 'tiny-character.png', { type: 'image/png' });
