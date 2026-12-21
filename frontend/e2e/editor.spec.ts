@@ -143,7 +143,7 @@ test('creates isolated worlds, renames and duplicates them, then survives reload
   await page.locator('#delete-world').click();
   await deleteDialog;
   await expect(page.locator('#world-select option')).toHaveCount(2);
-  await expect(page.locator('#world-name')).toHaveText('Moon Garden');
+  await expect(page.locator('#world-name')).toHaveText('Little Meadow');
 
   await page.locator('#import-file').evaluate((element, serialized) => {
     const input = element as HTMLInputElement;
