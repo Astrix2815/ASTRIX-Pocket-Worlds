@@ -21,7 +21,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Select, paint and erase tools are wired to the editor shell.
 - [x] Undo / redo is bounded and tested.
 - [x] World JSON is schema-versioned and validated before import.
-- [ ] Browser smoke test on desktop and mobile layouts.
+- [x] Browser smoke test on desktop and mobile layouts (4/4 Playwright checks passed).
 
 ## Gate 2 — World Editor
 
