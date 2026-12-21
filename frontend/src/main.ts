@@ -1,18 +1,19 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import './styles.css';
-import { WorldScene } from './game/WorldScene';
 import type { EditorAsset, EditorTool } from './core/world';
 
 function dispatch<T>(name: string, detail: T): void {
   window.dispatchEvent(new CustomEvent<T>(name, { detail }));
 }
 
-function setPressed(buttons: NodeListOf<HTMLButtonElement>, activeButton: HTMLButtonElement): void {
+function setPressed(
+  buttons: NodeListOf<HTMLButtonElement>,
+  activeButton: HTMLButtonElement,
+  activeClass: 'tool-button-active' | 'asset-card-active' | 'asset-tab-active'
+): void {
   for (const button of buttons) {
     const active = button === activeButton;
-    button.classList.toggle('tool-button-active', active);
-    button.classList.toggle('asset-card-active', active);
-    button.classList.toggle('asset-tab-active', active);
+    button.classList.toggle(activeClass, active);
     button.setAttribute('aria-pressed', String(active));
   }
 }
@@ -20,32 +21,48 @@ function setPressed(buttons: NodeListOf<HTMLButtonElement>, activeButton: HTMLBu
 const gameContainer = document.querySelector<HTMLDivElement>('#game-canvas');
 if (!gameContainer) throw new Error('Missing #game-canvas mount element.');
 
-const game = new Phaser.Game({
-  title: 'ASTRIX Pocket Worlds',
-  version: '0.1.0',
-  type: Phaser.AUTO,
-  parent: gameContainer,
-  width: 1024,
-  height: 768,
-  backgroundColor: '#192923',
-  pixelArt: true,
-  disableContextMenu: true,
-  fps: { limit: 60 },
-  scale: {
-    mode: Phaser.Scale.RESIZE,
-    width: 1024,
-    height: 768,
-    parent: gameContainer,
-    autoCenter: Phaser.Scale.CENTER_BOTH
-  },
-  scene: [WorldScene]
-});
+let game: Phaser.Game | undefined;
+
+async function bootGame(): Promise<void> {
+  try {
+    const [{ default: PhaserRuntime }, { WorldScene }] = await Promise.all([
+      import('phaser'),
+      import('./game/WorldScene')
+    ]);
+
+    game = new PhaserRuntime.Game({
+      title: 'ASTRIX Pocket Worlds',
+      version: '0.1.0',
+      type: PhaserRuntime.AUTO,
+      parent: gameContainer,
+      width: 1024,
+      height: 768,
+      backgroundColor: '#192923',
+      pixelArt: true,
+      disableContextMenu: true,
+      fps: { limit: 60 },
+      scale: {
+        mode: PhaserRuntime.Scale.RESIZE,
+        width: 1024,
+        height: 768,
+        parent: gameContainer,
+        autoCenter: PhaserRuntime.Scale.CENTER_BOTH
+      },
+      scene: [WorldScene]
+    });
+  } catch (error) {
+    console.error('ASTRIX Pocket Worlds failed to start.', error);
+    setStatus('The game engine could not start. Refresh this page to try again.');
+  }
+}
+
+void bootGame();
 
 const toolButtons = document.querySelectorAll<HTMLButtonElement>('[data-tool]');
 for (const button of toolButtons) {
   button.addEventListener('click', () => {
     const tool = button.dataset.tool as EditorTool;
-    setPressed(toolButtons, button);
+    setPressed(toolButtons, button, 'tool-button-active');
     dispatch('astrix:tool-change', tool);
   });
 }
@@ -56,7 +73,7 @@ for (const button of assetButtons) {
     const kind = button.dataset.assetKind;
     const id = button.dataset.assetId;
     if (!id || (kind !== 'tile' && kind !== 'decoration')) return;
-    setPressed(assetButtons, button);
+    setPressed(assetButtons, button, 'asset-card-active');
     dispatch('astrix:asset-change', { kind, id } as EditorAsset);
   });
 }
@@ -85,7 +102,7 @@ for (const button of categoryButtons) {
     const items = assetCatalog[category];
     if (!items || !assetGrid) return;
 
-    setPressed(categoryButtons, button);
+    setPressed(categoryButtons, button, 'asset-tab-active');
     assetGrid.replaceChildren();
     for (const item of items) {
       const assetButton = document.createElement('button');
@@ -104,10 +121,17 @@ for (const button of categoryButtons) {
       assetButton.addEventListener('click', () => {
         const asset = { kind: item.kind, id: item.id } as EditorAsset;
         const currentButtons = assetGrid.querySelectorAll<HTMLButtonElement>('[data-asset-kind]');
-        setPressed(currentButtons, assetButton);
+        setPressed(currentButtons, assetButton, 'asset-card-active');
         dispatch('astrix:asset-change', asset);
       });
       assetGrid.append(assetButton);
+    }
+
+    const firstAssetButton = assetGrid.querySelector<HTMLButtonElement>('[data-asset-kind]');
+    const firstItem = items[0];
+    if (firstAssetButton && firstItem) {
+      setPressed(assetGrid.querySelectorAll<HTMLButtonElement>('[data-asset-kind]'), firstAssetButton, 'asset-card-active');
+      dispatch('astrix:asset-change', { kind: firstItem.kind, id: firstItem.id } as EditorAsset);
     }
   });
 }
@@ -170,7 +194,7 @@ window.addEventListener('astrix:tool-shortcut', (event) => {
   const detail = (event as CustomEvent<{ tool: EditorTool }>).detail;
   const button = document.querySelector<HTMLButtonElement>('[data-tool="' + detail?.tool + '"]');
   if (button) {
-    setPressed(toolButtons, button);
+    setPressed(toolButtons, button, 'tool-button-active');
     dispatch('astrix:tool-change', detail.tool);
   }
 });
@@ -193,5 +217,5 @@ function setStatus(message: string): void {
 }
 
 if (import.meta.hot) {
-  import.meta.hot.dispose(() => game.destroy(true));
+  import.meta.hot.dispose(() => game?.destroy(true));
 }

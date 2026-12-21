@@ -6,10 +6,10 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 - [x] Dedicated repository, separate from the Discord bot and player-data repository.
 - [x] Feature branch created; `main` left untouched.
-- [ ] TypeScript strict check passes.
-- [ ] Unit tests pass.
-- [ ] Production bundle builds.
-- [ ] First CI run is green.
+- [x] TypeScript strict check passes.
+- [x] Unit tests pass (15 tests after the follow-up regression cases).
+- [x] Production bundle builds.
+- [x] First CI run is green.
 
 ## Gate 1 — Game Core
 

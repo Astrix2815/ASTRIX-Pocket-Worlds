@@ -51,15 +51,19 @@ export function createWorld(options: CreateWorldOptions = {}): WorldDocument {
   const width = options.width ?? DEFAULT_WORLD_WIDTH;
   const height = options.height ?? DEFAULT_WORLD_HEIGHT;
   const name = (options.name ?? 'Little Meadow').trim();
+  const id = (options.id ?? 'local-world').trim();
 
   assertWorldDimensions(width, height);
   if (!name || name.length > 64) {
     throw new RangeError('World name must contain 1–64 characters.');
   }
+  if (!id || id.length > 128) {
+    throw new RangeError('World id must contain 1–128 characters.');
+  }
 
   return {
     schemaVersion: WORLD_SCHEMA_VERSION,
-    id: options.id ?? 'local-world',
+    id,
     name,
     width,
     height,
@@ -74,14 +78,14 @@ export function isValidWorldDocument(value: unknown): value is WorldDocument {
   const candidate = value as Record<string, unknown>;
 
   if (candidate.schemaVersion !== WORLD_SCHEMA_VERSION) return false;
-  if (typeof candidate.id !== 'string' || candidate.id.length === 0 || candidate.id.length > 128) return false;
+  if (typeof candidate.id !== 'string' || candidate.id.trim().length === 0 || candidate.id.length > 128) return false;
   if (typeof candidate.name !== 'string' || candidate.name.trim().length === 0 || candidate.name.length > 64) return false;
   if (!Number.isInteger(candidate.width) || !Number.isInteger(candidate.height)) return false;
 
   const width = candidate.width as number;
   const height = candidate.height as number;
   if (width < 1 || height < 1 || width > MAX_WORLD_DIMENSION || height > MAX_WORLD_DIMENSION) return false;
-  if (typeof candidate.updatedAt !== 'string' || candidate.updatedAt.length === 0) return false;
+  if (typeof candidate.updatedAt !== 'string' || Number.isNaN(Date.parse(candidate.updatedAt))) return false;
   if (!Array.isArray(candidate.tiles) || candidate.tiles.length !== height) return false;
 
   for (const row of candidate.tiles) {
@@ -159,7 +163,8 @@ export class WorldDocumentStore {
 
   placeDecoration(decoration: PlacedDecoration): boolean {
     if (!isInsideGrid(decoration, this.document.width, this.document.height)) return false;
-    if (!decoration.id || this.document.decorations.some((item) => item.id === decoration.id)) return false;
+    if (typeof decoration.id !== 'string' || !decoration.id.trim() || decoration.id.length > 128) return false;
+    if (this.document.decorations.some((item) => item.id === decoration.id)) return false;
     if (!decorationTypeSet.has(decoration.type) || !allowedRotations.has(decoration.rotation)) return false;
     if (!Number.isFinite(decoration.scale) || decoration.scale < 0.5 || decoration.scale > 2) return false;
     if (this.document.decorations.length >= MAX_WORLD_OBJECTS) return false;

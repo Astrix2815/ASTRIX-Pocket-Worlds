@@ -5,6 +5,7 @@ import {
   parseWorldDocument,
   serializeWorldDocument,
   WorldDocumentStore,
+  MAX_HISTORY_STEPS,
   type PlacedDecoration
 } from '../src/core/world';
 
@@ -22,6 +23,8 @@ describe('world document', () => {
   it('rejects unsupported dimensions and invalid names', () => {
     expect(() => createWorld({ width: 129, height: 1 })).toThrow(RangeError);
     expect(() => createWorld({ name: '  ' })).toThrow(RangeError);
+    expect(() => createWorld({ id: '  ' })).toThrow(RangeError);
+    expect(() => createWorld({ id: 'w'.repeat(129) })).toThrow(RangeError);
   });
 
   it('validates dimensions, tile rows and decoration references', () => {
@@ -29,6 +32,8 @@ describe('world document', () => {
     const malformed = { ...world, tiles: [['grass']] };
     expect(isValidWorldDocument(malformed)).toBe(false);
     expect(isValidWorldDocument({ ...world, schemaVersion: 99 })).toBe(false);
+    expect(isValidWorldDocument({ ...world, id: '   ' })).toBe(false);
+    expect(isValidWorldDocument({ ...world, updatedAt: 'not-a-date' })).toBe(false);
   });
 
   it('round-trips a world through the versioned JSON format', () => {
@@ -89,6 +94,7 @@ describe('world document editing history', () => {
     expect(store.setTile({ x: 2, y: 0 }, 'stone')).toBe(false);
     expect(store.placeDecoration(decoration)).toBe(true);
     expect(store.placeDecoration(decoration)).toBe(false);
+    expect(store.placeDecoration({ ...decoration, id: 'x'.repeat(129) })).toBe(false);
     expect(store.getSnapshot().decorations).toHaveLength(1);
   });
 
@@ -98,5 +104,21 @@ describe('world document editing history', () => {
     store.replace(createWorld({ id: 'another-world', width: 2, height: 2 }));
     expect(store.canUndo).toBe(false);
     expect(store.getSnapshot().id).toBe('another-world');
+  });
+});
+
+describe('world document history limits', () => {
+  it('keeps only the configured number of undo snapshots', () => {
+    const store = new WorldDocumentStore(createWorld({ width: 1, height: 1 }));
+    const tileCycle = ['water', 'stone', 'sand', 'grass'] as const;
+
+    for (let index = 0; index < MAX_HISTORY_STEPS + 20; index += 1) {
+      expect(store.setTile({ x: 0, y: 0 }, tileCycle[index % tileCycle.length])).toBe(true);
+    }
+
+    let undoCount = 0;
+    while (store.undo()) undoCount += 1;
+    expect(undoCount).toBe(MAX_HISTORY_STEPS);
+    expect(store.undo()).toBe(false);
   });
 });
