@@ -98,6 +98,7 @@ export class WorldScene extends Phaser.Scene {
     window.addEventListener('astrix:asset-change', this.onAssetChange);
     window.addEventListener('astrix:world-save', this.onSaveRequest);
     window.addEventListener('astrix:world-export', this.onExportRequest);
+    window.addEventListener('astrix:workspace-export', this.onWorkspaceExportRequest);
     window.addEventListener('astrix:world-import', this.onImportRequest);
     window.addEventListener('astrix:world-undo', this.onUndoRequest);
     window.addEventListener('astrix:world-redo', this.onRedoRequest);
@@ -237,6 +238,13 @@ export class WorldScene extends Phaser.Scene {
     dispatchWindowEvent('astrix:world-export-ready', {
       fileName: world.name,
       serialized: serializeWorldDocument(world)
+    });
+  };
+
+  private onWorkspaceExportRequest = (): void => {
+    dispatchWindowEvent('astrix:workspace-export-ready', {
+      fileName: 'astrix-pocket-worlds-workspace',
+      serialized: serializeWorkspaceDocument(this.workspace.toDocument())
     });
   };
 
@@ -610,6 +618,7 @@ export class WorldScene extends Phaser.Scene {
     window.removeEventListener('astrix:asset-change', this.onAssetChange);
     window.removeEventListener('astrix:world-save', this.onSaveRequest);
     window.removeEventListener('astrix:world-export', this.onExportRequest);
+    window.removeEventListener('astrix:workspace-export', this.onWorkspaceExportRequest);
     window.removeEventListener('astrix:world-import', this.onImportRequest);
     window.removeEventListener('astrix:world-undo', this.onUndoRequest);
     window.removeEventListener('astrix:world-redo', this.onRedoRequest);

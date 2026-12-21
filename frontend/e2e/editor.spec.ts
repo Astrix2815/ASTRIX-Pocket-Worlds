@@ -127,7 +127,33 @@ test('creates isolated worlds, renames and duplicates them, then survives reload
   await expect(page.locator('#world-select option')).toHaveCount(3);
   await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
   await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
 
+  await expect(page.locator('#world-select option')).toHaveCount(3);
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
+
+  const workspaceBackup = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:workspace:v1'));
+  expect(workspaceBackup).not.toBeNull();
+  const backupDownloadPromise = page.waitForEvent('download');
+  await page.locator('#workspace-export-button').click();
+  const backupDownload = await backupDownloadPromise;
+  expect(backupDownload.suggestedFilename()).toBe('astrix-pocket-worlds-workspace.astrix-workspace.json');
+
+  const deleteDialog = page.waitForEvent('dialog').then((dialog) => dialog.accept());
+  await page.locator('#delete-world').click();
+  await deleteDialog;
+  await expect(page.locator('#world-select option')).toHaveCount(2);
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden');
+
+  await page.locator('#import-file').setInputFiles({
+    name: 'workspace-backup.astrix-workspace.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(workspaceBackup ?? '{}')
+  });
+  await expect(page.locator('#world-select option')).toHaveCount(3);
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page.locator('#world-select option')).toHaveCount(3);
   await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
   expect(createdId).not.toBe('');
@@ -153,12 +179,28 @@ test('selects a decoration and exposes object editing controls', async ({ page }
   await expect(page.locator('#object-name')).toHaveText('Tree');
   await page.locator('[data-object-action="rotate-right"]').click();
   await expect(page.locator('#object-details')).toContainText('90°');
+  await page.locator('[data-object-action="scale-up"]').click();
+  await expect(page.locator('#object-details')).toContainText('1.1×');
+  await page.locator('[data-object-action="scale-down"]').click();
+  await expect(page.locator('#object-details')).toContainText('1.0×');
   await page.locator('[data-object-action="toggle-lock"]').click();
   await expect(page.locator('#object-lock-state')).toHaveText('LOCKED');
   await expect(page.locator('[data-object-action="delete"]')).toBeDisabled();
   await page.locator('[data-object-action="toggle-lock"]').click();
   await page.locator('[data-object-action="duplicate"]').click();
   await expect(page.locator('#object-details')).toBeVisible();
+  await page.locator('[data-object-action="delete"]').click();
+  await expect(page.locator('#object-inspector')).toBeHidden();
+  const remainingObjects = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!raw) return -1;
+    const workspace = JSON.parse(raw) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; decorations: unknown[] }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations.length ?? -1;
+  });
+  expect(remainingObjects).toBe(1);
 });
 
 

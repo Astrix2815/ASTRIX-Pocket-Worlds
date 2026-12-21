@@ -24,7 +24,7 @@ if (!gameContainer) throw new Error('Missing #game-canvas mount element.');
 document.documentElement.dataset.editorReady = 'false';
 const startupControls = document.querySelectorAll<HTMLButtonElement>(
   '#create-world, #create-world-sidebar, #rename-world, #duplicate-world, #delete-world, ' +
-  '#save-button, #export-button, #import-button, [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
+  '#save-button, #export-button, #workspace-export-button, #import-button, [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
 );
 for (const control of startupControls) control.disabled = true;
 const worldSelect = document.querySelector<HTMLSelectElement>('#world-select');
@@ -181,6 +181,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-object-action]').forEach((bu
   });
 });
 document.querySelector<HTMLButtonElement>('#export-button')?.addEventListener('click', () => dispatch('astrix:world-export', true));
+document.querySelector<HTMLButtonElement>('#workspace-export-button')?.addEventListener('click', () => dispatch('astrix:workspace-export', true));
 document.querySelector<HTMLButtonElement>('#undo-button')?.addEventListener('click', () => dispatch('astrix:world-undo', true));
 document.querySelector<HTMLButtonElement>('#redo-button')?.addEventListener('click', () => dispatch('astrix:world-redo', true));
 
@@ -340,6 +341,18 @@ window.addEventListener('astrix:tool-shortcut', (event) => {
     dispatch('astrix:tool-change', detail.tool);
   }
 });
+window.addEventListener('astrix:workspace-export-ready', (event) => {
+  const detail = (event as CustomEvent<{ fileName: string; serialized: string }>).detail;
+  if (!detail) return;
+  const url = URL.createObjectURL(new Blob([detail.serialized], { type: 'application/json' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = detail.fileName + '.astrix-workspace.json';
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  setStatus('Full workspace backup exported.');
+});
+
 window.addEventListener('astrix:world-export-ready', (event) => {
   const detail = (event as CustomEvent<{ fileName: string; serialized: string }>).detail;
   if (!detail) return;

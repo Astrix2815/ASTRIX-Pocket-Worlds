@@ -29,9 +29,9 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Object select, move, rotate, scale, duplicate, delete and lock/unlock.
 - [x] Single-object drag-and-drop with grid snapping and collision/bounds validation.
 - [x] Autosave after every world/object mutation; recovery from the new workspace schema and migration from the previous single-world draft.
-- [x] Versioned workspace import validation and per-world JSON export.
+- [x] Versioned workspace import validation, per-world JSON export and complete-workspace backup/restore.
 - [x] Undo / redo covers object transforms, duplication, deletion and lock changes.
-- [ ] Browser E2E tests for full object drag and workspace import error recovery.
+- [x] Browser E2E tests cover multi-world lifecycle, full workspace restore, object transforms, drag/drop and undo (desktop/mobile where supported).
 
 ## Gate 3 — Character Studio
 
