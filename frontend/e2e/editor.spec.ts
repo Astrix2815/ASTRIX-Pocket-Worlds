@@ -145,11 +145,18 @@ test('creates isolated worlds, renames and duplicates them, then survives reload
   await expect(page.locator('#world-select option')).toHaveCount(2);
   await expect(page.locator('#world-name')).toHaveText('Moon Garden');
 
-  await page.locator('#import-file').setInputFiles({
-    name: 'workspace-backup.astrix-workspace.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(workspaceBackup ?? '{}')
-  });
+  await page.locator('#import-file').evaluate((element, serialized) => {
+    const input = element as HTMLInputElement;
+    const file = new File(
+      [serialized],
+      'workspace-backup.astrix-workspace.json',
+      { type: 'application/json' }
+    );
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, workspaceBackup ?? '{}');
   await expect(page.locator('#world-select option')).toHaveCount(3);
   await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
   await page.reload();
