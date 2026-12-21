@@ -37,7 +37,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 - [x] Source-image import validates PNG/JPEG/WebP file signatures, MIME consistency, decoded dimensions, 8 MB per-file limit, 4096 px edge limit and 16 MP pixel limit.
 - [x] Local Character Library stores up to 20 source images / 64 MB in IndexedDB, with preview, removal and reload persistence.
-- [ ] Client-side background removal with manual fallback.
+- [x] Manual client-side background cleanup: erase/restore brush, transparent PNG export, derived edit persistence and full reset to the untouched source image. Automatic subject detection remains a later Image Companion task.
 - [ ] Image Companion.
 - [ ] Puppet editor and manual rig adjustments.
 - [ ] Animated Sprite workflow with clear source-image limitations.
