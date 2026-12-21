@@ -60,8 +60,13 @@ test('paints a tile, supports undo/redo, saves locally and exports JSON', async 
 
   await page.locator('#save-button').click();
   const saved = await page.evaluate(() => {
-    const serialized = localStorage.getItem('astrix-pocket-worlds:local-world:v1');
-    return serialized ? JSON.parse(serialized) as { schemaVersion: number; tiles: string[][] } : null;
+    const serialized = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!serialized) return null;
+    const workspace = JSON.parse(serialized) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; schemaVersion: number; tiles: string[][] }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId) ?? null;
   });
   expect(saved?.schemaVersion).toBe(1);
   expect(saved?.tiles.flat()).toContain('water');
@@ -71,16 +76,26 @@ test('paints a tile, supports undo/redo, saves locally and exports JSON', async 
   await expect(redoButton).toBeEnabled();
   await page.locator('#save-button').click();
   const afterUndo = await page.evaluate(() => {
-    const serialized = localStorage.getItem('astrix-pocket-worlds:local-world:v1');
-    return serialized ? JSON.parse(serialized) as { tiles: string[][] } : null;
+    const serialized = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!serialized) return null;
+    const workspace = JSON.parse(serialized) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; tiles: string[][] }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId) ?? null;
   });
   expect(afterUndo?.tiles.flat()).not.toContain('water');
 
   await redoButton.click();
   await page.locator('#save-button').click();
   const afterRedo = await page.evaluate(() => {
-    const serialized = localStorage.getItem('astrix-pocket-worlds:local-world:v1');
-    return serialized ? JSON.parse(serialized) as { tiles: string[][] } : null;
+    const serialized = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!serialized) return null;
+    const workspace = JSON.parse(serialized) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; tiles: string[][] }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId) ?? null;
   });
   expect(afterRedo?.tiles.flat()).toContain('water');
 
@@ -100,9 +115,9 @@ test('creates isolated worlds, renames and duplicates them, then survives reload
   const createdId = await page.locator('#world-select').inputValue();
   await expect(page.locator('#world-name')).toHaveText('New World 2');
 
-  const renameDialog = page.waitForEvent('dialog');
+  const renameDialog = page.waitForEvent('dialog').then((dialog) => dialog.accept('Moon Garden'));
   await page.locator('#rename-world').click();
-  await (await renameDialog).accept('Moon Garden');
+  await renameDialog;
   await expect(page.locator('#world-name')).toHaveText('Moon Garden');
 
   await page.locator('#duplicate-world').click();
