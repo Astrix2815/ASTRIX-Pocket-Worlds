@@ -366,7 +366,7 @@ function downloadCharacterPng(blob: Blob, sourceName: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = sourceName.replace(/\\.[^.]+$/, '') + '-transparent.png';
+  anchor.download = sourceName.replace(/\.[^.]+$/, '') + '-transparent.png';
   document.body.append(anchor); anchor.click(); anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
