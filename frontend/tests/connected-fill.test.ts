@@ -32,7 +32,7 @@ describe('connected-color background fill', () => {
   });
 
   it('does not fill through a different-color subject boundary', () => {
-    const source = pixels(5, 3, (x, y) =>
+    const source = pixels(5, 3, (x) =>
       x === 2 ? [240, 40, 40, 255] : [10, 140, 200, 255]);
     const result = removeConnectedBackground(source, 0, 1, 12);
     expect(result.removedPixels).toBe(6);
