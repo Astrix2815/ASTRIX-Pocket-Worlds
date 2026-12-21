@@ -20,13 +20,14 @@ The project is developed in small, verifiable increments. The first milestone is
 ## Requirements
 
 - Node.js 22.12 or newer (Node.js 24 is used in CI).
+- A committed `package-lock.json` pins the exact dependency tree; use `npm ci` for clean, reproducible installs.
 - npm 10 or newer.
 
 ## Run locally
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -36,6 +37,7 @@ Open the local URL printed by Vite.
 
 ```bash
 cd frontend
+npm ci
 npm run typecheck
 npm test
 npm run build

@@ -6,6 +6,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 - [x] Dedicated repository, separate from the Discord bot and player-data repository.
 - [x] Feature branch created; `main` left untouched.
+- [x] Frontend dependency tree pinned in `package-lock.json`.
+- [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
 - [x] Unit tests pass (15 tests after the follow-up regression cases).
 - [x] Production bundle builds.
