@@ -63,3 +63,5 @@ describe('Character Studio image validation', () => {
     expect(formatImageBytes(1024)).toBe('1.0 KB');
   });
 });
+
+[object Object]
