@@ -20,7 +20,16 @@
         <div class="world-heading">
           <span class="eyebrow">MY WORLD</span>
           <strong id="world-name">Little Meadow</strong>
-          <span class="save-state" id="save-state" role="status" aria-live="polite">Local draft</span>
+          <select id="world-select" class="world-select" aria-label="Switch world">
+            <option value="local-world">Little Meadow</option>
+          </select>
+          <span class="save-state" id="save-state" role="status" aria-live="polite">Autosaved locally</span>
+        </div>
+        <div class="world-actions" role="group" aria-label="World actions">
+          <button class="icon-button" id="create-world" type="button" aria-label="Create world" title="Create world">＋</button>
+          <button class="button button-quiet" id="rename-world" type="button">Rename</button>
+          <button class="button button-quiet" id="duplicate-world" type="button">Copy</button>
+          <button class="button button-quiet" id="delete-world" type="button">Delete</button>
         </div>
         <div class="top-actions">
           <button class="button button-quiet" id="import-button" type="button">Import</button>
@@ -34,7 +43,7 @@
         <aside class="world-sidebar panel" aria-label="World navigation">
           <div class="panel-heading">
             <span class="eyebrow">YOUR SPACES</span>
-            <span class="tiny-count">01 WORLD</span>
+            <span class="tiny-count" id="world-count">01 WORLD</span>
           </div>
           <nav class="world-nav" aria-label="World collections">
             <div class="nav-row nav-row-active"><span aria-hidden="true">⌂</span><span>My Worlds</span><span class="nav-count">1</span></div>
@@ -44,13 +53,15 @@
           <div class="sidebar-divider"></div>
           <div class="panel-heading">
             <span class="eyebrow">MY WORLDS</span>
-            <button class="icon-button" type="button" disabled aria-label="Create world coming later">＋</button>
+            <button class="icon-button" id="create-world-sidebar" type="button" aria-label="Create world">＋</button>
           </div>
-          <button class="world-card world-card-active" type="button" aria-current="page">
-            <span class="world-card-preview" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="world-card-copy"><strong>Little Meadow</strong><small>Edited just now</small></span>
-            <span class="active-dot" aria-hidden="true"></span>
-          </button>
+          <div id="world-list" class="world-list" aria-label="Your worlds">
+            <button class="world-card world-card-active" type="button" data-world-id="local-world" aria-current="page">
+              <span class="world-card-preview" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="world-card-copy"><strong>Little Meadow</strong><small>Local world</small></span>
+              <span class="active-dot" aria-hidden="true"></span>
+            </button>
+          </div>
           <div class="sidebar-note">
             <span class="note-icon" aria-hidden="true">✦</span>
             <p>Your worlds start private. Invite friends when you're ready.</p>
@@ -106,8 +117,25 @@
             <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="stone" aria-pressed="false"><span class="asset-preview preview-stone" aria-hidden="true"></span><span>Stone</span></button>
             <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="sand" aria-pressed="false"><span class="asset-preview preview-sand" aria-hidden="true"></span><span>Sand</span></button>
           </div>
-          <div class="asset-tip"><strong>How to build</strong><p>Choose an asset, then paint on the map. Switch to Erase to clear a tile or decoration.</p></div>
-          <div class="asset-footer">MORE ASSETS WILL BE ADDED IN EDITOR PHASE</div>
+          <div class="asset-tip"><strong>How to build</strong><p>Choose an asset, then paint on the map. Switch to Select to move and edit objects.</p></div>
+          <section id="object-inspector" class="object-inspector" hidden aria-label="Selected object">
+            <div class="inspector-heading">
+              <span class="eyebrow">SELECTED OBJECT</span>
+              <span id="object-lock-state" class="lock-state"></span>
+            </div>
+            <strong id="object-name">Object</strong>
+            <span id="object-details" class="object-details"></span>
+            <div class="inspector-grid">
+              <button class="button button-quiet" type="button" data-object-action="rotate-left" title="Rotate left">↶ 90°</button>
+              <button class="button button-quiet" type="button" data-object-action="rotate-right" title="Rotate right">↷ 90°</button>
+              <button class="button button-quiet" type="button" data-object-action="scale-down" title="Scale down">− Size</button>
+              <button class="button button-quiet" type="button" data-object-action="scale-up" title="Scale up">＋ Size</button>
+              <button class="button button-quiet" type="button" data-object-action="duplicate">Duplicate</button>
+              <button class="button button-quiet" type="button" data-object-action="toggle-lock">Lock</button>
+              <button class="button button-danger" type="button" data-object-action="delete">Delete object</button>
+            </div>
+          </section>
+          <div class="asset-footer">WORLD EDITOR • LOCAL AUTOSAVE</div>
         </aside>
       </main>
     </div>

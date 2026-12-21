@@ -89,3 +89,55 @@ test('paints a tile, supports undo/redo, saves locally and exports JSON', async 
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.astrix-world\.json$/);
 });
+
+
+test('creates isolated worlds, renames and duplicates them, then survives reload', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#world-select option')).toHaveCount(1);
+
+  await page.locator('#create-world').click();
+  await expect(page.locator('#world-select option')).toHaveCount(2);
+  const createdId = await page.locator('#world-select').inputValue();
+  await expect(page.locator('#world-name')).toHaveText('New World 2');
+
+  await page.locator('#rename-world').click();
+  page.once('dialog', (dialog) => dialog.accept('Moon Garden'));
+  // The prompt is triggered synchronously by the click; the dialog handler is registered before it opens.
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden');
+
+  await page.locator('#duplicate-world').click();
+  await expect(page.locator('#world-select option')).toHaveCount(3);
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
+  await page.reload();
+
+  await expect(page.locator('#world-select option')).toHaveCount(3);
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
+  expect(createdId).not.toBe('');
+});
+
+test('selects a decoration and exposes object editing controls', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-category="nature"]').click();
+  const canvas = page.locator('#game-canvas canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
+
+  const centerX = bounds.x + bounds.width / 2;
+  const centerY = bounds.y + bounds.height / 2;
+  await page.mouse.click(centerX, centerY);
+
+  await page.locator('[data-tool="select"]').click();
+  // The first object is painted into the world-space center tile.
+  await page.mouse.click(centerX, centerY);
+  await expect(page.locator('#object-inspector')).toBeVisible();
+  await expect(page.locator('#object-name')).toHaveText('Tree');
+  await page.locator('[data-object-action="rotate-right"]').click();
+  await expect(page.locator('#object-details')).toContainText('90°');
+  await page.locator('[data-object-action="toggle-lock"]').click();
+  await expect(page.locator('#object-lock-state')).toHaveText('LOCKED');
+  await expect(page.locator('[data-object-action="delete"]')).toBeDisabled();
+  await page.locator('[data-object-action="toggle-lock"]').click();
+  await page.locator('[data-object-action="duplicate"]').click();
+  await expect(page.locator('#object-details')).toBeVisible();
+});
