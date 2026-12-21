@@ -16,7 +16,7 @@ The project is developed in small, verifiable increments. The first milestone is
 - Multiple local worlds (up to 20), with create, select, rename, duplicate and delete.
 - Object select, drag, rotate, scale, duplicate, lock/unlock and delete.
 - Workspace autosave with migration from the original single-world local draft.
-- Versioned workspace validation and per-world JSON import / export.
+- Versioned workspace validation, per-world JSON import/export and complete-workspace backup/restore (`Backup all`).
 - Unit tests for grid math, world mutations, history and document validation.
 - Playwright browser smoke tests for desktop and mobile viewports.
 - CI checks type safety, unit tests, production build and browser tests.
