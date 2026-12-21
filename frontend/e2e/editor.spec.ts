@@ -381,3 +381,40 @@ test('Image Companion inspects a local source image without uploading it', async
   await expect(report).toContainText('Transparency 0%');
   await expect(report).toContainText('Edge uniformity 100%');
 });
+
+
+test('Character Studio magic erase removes a connected background color and keeps the original safe', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#character-image-file').evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'magic-fill-test.png', { type: 'image/png' }));
+    const input = element as HTMLInputElement;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('magic-fill-test.png');
+  await page.getByRole('button', { name: 'Remove background' }).click();
+  await page.locator('#character-fill-mode').click();
+  await expect(page.locator('#character-fill-mode')).toHaveAttribute('aria-pressed', 'true');
+  const canvas = page.locator('#character-cutout-canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Magic erase canvas has no layout bounds.');
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  const alpha = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    return target.getContext('2d')?.getImageData(1, 1, 1, 1).data[3] ?? -1;
+  });
+  expect(alpha).toBe(0);
+  await expect(page.locator('#character-cutout-status')).toContainText('Magic erase removed');
+  await page.locator('#character-cutout-reset').click();
+  const restoredAlpha = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    return target.getContext('2d')?.getImageData(1, 1, 1, 1).data[3] ?? -1;
+  });
+  expect(restoredAlpha).toBe(255);
+});
