@@ -327,7 +327,7 @@ test('Character Studio erases and restores background pixels, saves edits separa
   await expect(page.locator('#character-cutout-dialog')).toBeVisible();
   await page.locator('#character-brush-size').evaluate((element) => {
     const slider = element as HTMLInputElement;
-    slider.value = '2';
+    slider.value = '180';
     slider.dispatchEvent(new Event('input', { bubbles: true }));
   });
   const canvas = page.locator('#character-cutout-canvas');
