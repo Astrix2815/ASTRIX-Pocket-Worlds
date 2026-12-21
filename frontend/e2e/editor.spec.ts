@@ -359,3 +359,25 @@ test('Character Studio erases and restores background pixels, saves edits separa
   await expect(page.locator('#character-cutout-dialog')).not.toBeVisible();
   await expect(page.locator('#character-image-grid')).toContainText('cutout-test.png');
 });
+
+
+test('Image Companion inspects a local source image without uploading it', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#character-image-file').evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'companion-test.png', { type: 'image/png' }));
+    const input = element as HTMLInputElement;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('companion-test.png');
+  await page.getByRole('button', { name: 'Analyze companion-test.png' }).click();
+  const report = page.locator('.character-image-analysis').filter({ hasText: 'Edge looks fairly uniform' });
+  await expect(report).toBeVisible();
+  await expect(report).toContainText('Transparency 0%');
+  await expect(report).toContainText('Edge uniformity 100%');
+});
