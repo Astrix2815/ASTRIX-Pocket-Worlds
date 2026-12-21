@@ -128,6 +128,31 @@
             <button id="character-upload-button" class="button button-primary character-upload-button" type="button">＋ Import character image</button>
             <p id="character-image-status" class="character-image-status" role="status" aria-live="polite">PNG, JPG or WebP · up to 8 MB per image</p>
             <div id="character-image-grid" class="character-image-grid" aria-label="Imported character images"></div>
+            <dialog id="character-cutout-dialog" class="character-cutout-dialog" aria-labelledby="character-cutout-title">
+              <div class="character-cutout-shell">
+                <header class="character-cutout-heading">
+                  <div><span class="eyebrow">NON-DESTRUCTIVE SOURCE EDIT</span><h3 id="character-cutout-title">Background cleanup</h3></div>
+                  <button id="character-cutout-close" class="icon-button" type="button" aria-label="Close editor">×</button>
+                </header>
+                <p class="character-cutout-help">Erase the background with the brush. Switch to Restore to paint original pixels back. Your source image is never overwritten.</p>
+                <div class="character-cutout-tools">
+                  <div class="character-cutout-modes" role="group" aria-label="Brush mode">
+                    <button id="character-brush-erase" class="button button-primary" type="button" aria-pressed="true">Erase</button>
+                    <button id="character-brush-restore" class="button button-quiet" type="button" aria-pressed="false">Restore</button>
+                  </div>
+                  <label class="character-brush-size" for="character-brush-size">Brush <output id="character-brush-size-value" for="character-brush-size">36 px</output></label>
+                  <input id="character-brush-size" type="range" min="2" max="180" value="36" />
+                </div>
+                <div class="character-cutout-stage"><canvas id="character-cutout-canvas" aria-label="Image background editing canvas"></canvas></div>
+                <footer class="character-cutout-actions">
+                  <button id="character-cutout-reset" class="button button-quiet" type="button">Reset to original</button>
+                  <span class="character-cutout-spacer"></span>
+                  <button id="character-cutout-save" class="button button-quiet" type="button">Save edit</button>
+                  <button id="character-cutout-export" class="button button-primary" type="button">Export transparent PNG</button>
+                </footer>
+                <p id="character-cutout-status" class="character-image-status" role="status" aria-live="polite">Erase background pixels, then save your edit.</p>
+              </div>
+            </dialog>
           </section>
           <div class="asset-tip"><strong>How to build</strong><p>Choose an asset, then paint on the map. Switch to Select to move and edit objects.</p></div>
           <section id="object-inspector" class="object-inspector" hidden aria-label="Selected object">
