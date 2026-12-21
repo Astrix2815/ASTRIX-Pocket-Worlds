@@ -333,12 +333,22 @@ test('Character Studio erases and restores background pixels, saves edits separa
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await page.locator('#character-cutout-save').click();
   await expect(page.locator('#character-cutout-status')).toContainText('saved locally');
+  const erasedAlpha = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    return target.getContext('2d')?.getImageData(1, 1, 1, 1).data[3] ?? -1;
+  });
+  expect(erasedAlpha).toBe(0);
   const exportPromise = page.waitForEvent('download');
   await page.locator('#character-cutout-export').click();
   const download = await exportPromise;
   expect(download.suggestedFilename()).toBe('cutout-test-transparent.png');
   await page.locator('#character-brush-restore').click();
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  const restoredAlpha = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    return target.getContext('2d')?.getImageData(1, 1, 1, 1).data[3] ?? -1;
+  });
+  expect(restoredAlpha).toBe(255);
   await page.locator('#character-cutout-reset').click();
   await expect(page.locator('#character-cutout-status')).toContainText('Restored the untouched original');
   await page.locator('#character-cutout-close').click();
