@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import './styles.css';
 import type { EditorAsset, EditorTool } from './core/world';
+import { analyzeCharacterPixels } from './core/image-companion';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 
@@ -244,6 +245,57 @@ async function renderCharacterImages(): Promise<void> {
       const metadata = document.createElement('small');
       metadata.textContent = record.width + ' × ' + record.height + ' · ' + formatImageBytes(record.byteSize);
       details.append(name, metadata);
+      const analyze = document.createElement('button');
+      analyze.type = 'button';
+      analyze.className = 'character-image-edit character-image-analyze';
+      analyze.textContent = 'Analyze image';
+      analyze.setAttribute('aria-label', 'Analyze ' + record.fileName);
+      analyze.addEventListener('click', async () => {
+        analyze.disabled = true;
+        analyze.textContent = 'Analyzing…';
+        try {
+          const bitmap = await createImageBitmap(record.editedBlob ?? record.blob);
+          try {
+            const scale = Math.min(1, 384 / Math.max(bitmap.width, bitmap.height));
+            const sampleWidth = Math.max(1, Math.round(bitmap.width * scale));
+            const sampleHeight = Math.max(1, Math.round(bitmap.height * scale));
+            const sampleCanvas = document.createElement('canvas');
+            sampleCanvas.width = sampleWidth;
+            sampleCanvas.height = sampleHeight;
+            const sampleContext = sampleCanvas.getContext('2d', { willReadFrequently: true });
+            if (!sampleContext) throw new Error('Your browser could not inspect this image.');
+            sampleContext.clearRect(0, 0, sampleWidth, sampleHeight);
+            sampleContext.drawImage(bitmap, 0, 0, sampleWidth, sampleHeight);
+            const analysis = analyzeCharacterPixels(
+              { width: sampleWidth, height: sampleHeight, data: sampleContext.getImageData(0, 0, sampleWidth, sampleHeight).data },
+              bitmap.width,
+              bitmap.height
+            );
+            let hint = analysis.backgroundHint === 'transparent'
+              ? 'Transparent pixels already present'
+              : analysis.backgroundHint === 'likely-uniform-edge'
+                ? 'Edge looks fairly uniform (background candidate)'
+                : 'Mixed edge colors (manual review recommended)';
+            const bounds = analysis.visibleBounds
+              ? analysis.visibleBounds.x + ', ' + analysis.visibleBounds.y + ' · ' + analysis.visibleBounds.width + ' × ' + analysis.visibleBounds.height + ' px'
+              : 'No visible pixels detected';
+            report.textContent = hint + ' · Transparency ' + analysis.transparentPercent + '% · Edge uniformity ' + analysis.edgeUniformityPercent + '% · Visible bounds ' + bounds;
+            report.hidden = false;
+          } finally {
+            bitmap.close();
+          }
+        } catch (error) {
+          report.textContent = error instanceof Error ? error.message : 'Could not analyze this image.';
+          report.hidden = false;
+        } finally {
+          analyze.disabled = false;
+          analyze.textContent = 'Analyze image';
+        }
+      });
+      const report = document.createElement('small');
+      report.className = 'character-image-analysis';
+      report.hidden = true;
+      details.append(analyze, report);
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'character-image-edit';
