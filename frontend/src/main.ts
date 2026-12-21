@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import './styles.css';
 import type { EditorAsset, EditorTool } from './core/world';
 import { analyzeCharacterPixels } from './core/image-companion';
+import { removeConnectedBackground } from './core/connected-fill';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 
@@ -404,9 +405,14 @@ const brushSizeInput = document.querySelector<HTMLInputElement>('#character-brus
 const brushSizeValue = document.querySelector<HTMLOutputElement>('#character-brush-size-value');
 const eraseModeButton = document.querySelector<HTMLButtonElement>('#character-brush-erase');
 const restoreModeButton = document.querySelector<HTMLButtonElement>('#character-brush-restore');
+const magicModeButton = document.querySelector<HTMLButtonElement>('#character-fill-mode');
+const brushModeButton = document.querySelector<HTMLButtonElement>('#character-brush-mode');
+const fillToleranceInput = document.querySelector<HTMLInputElement>('#character-fill-tolerance');
+const fillToleranceValue = document.querySelector<HTMLOutputElement>('#character-fill-tolerance-value');
 let activeCutoutId: string | null = null;
 let sourceBitmap: ImageBitmap | null = null;
 let brushMode: 'erase' | 'restore' = 'erase';
+let cutoutMode: 'brush' | 'magic' = 'brush';
 let lastBrushPoint: { x: number; y: number } | null = null;
 
 function setCutoutStatus(message: string, isError = false): void {
@@ -427,6 +433,15 @@ async function canvasPng(): Promise<Blob> {
   return new Promise((resolve, reject) => cutoutCanvas.toBlob((blob) => {
     if (blob) resolve(blob); else reject(new Error('Could not export this image.'));
   }, 'image/png'));
+}
+function setCutoutMode(mode: 'brush' | 'magic'): void {
+  cutoutMode = mode;
+  brushModeButton?.classList.toggle('button-primary', mode === 'brush');
+  brushModeButton?.classList.toggle('button-quiet', mode !== 'brush');
+  magicModeButton?.classList.toggle('button-primary', mode === 'magic');
+  magicModeButton?.classList.toggle('button-quiet', mode !== 'magic');
+  brushModeButton?.setAttribute('aria-pressed', String(mode === 'brush'));
+  magicModeButton?.setAttribute('aria-pressed', String(mode === 'magic'));
 }
 function setBrushMode(mode: 'erase' | 'restore'): void {
   brushMode = mode;
@@ -451,7 +466,9 @@ async function openCharacterCutout(id: string): Promise<void> {
     context.clearRect(0, 0, cutoutCanvas.width, cutoutCanvas.height);
     context.drawImage(displayBitmap, 0, 0);
     if (displayBitmap !== sourceBitmap) displayBitmap.close();
-    activeCutoutId = id; setBrushMode('erase');
+    activeCutoutId = id; setBrushMode('erase'); setCutoutMode('brush');
+    if (fillToleranceInput) fillToleranceInput.value = '32';
+    if (fillToleranceValue) fillToleranceValue.textContent = '32';
     if (brushSizeInput) brushSizeInput.value = '36';
     if (brushSizeValue) brushSizeValue.textContent = '36 px';
     setCutoutStatus(record.editedBlob ? 'Editing your saved transparent PNG. The original remains unchanged.' : 'Erase background pixels, then save your edit.');
@@ -484,7 +501,27 @@ function paintCutoutSegment(from: { x: number; y: number }, to: { x: number; y: 
 cutoutCanvas?.addEventListener('pointerdown', (event) => {
   if (!activeCutoutId || !cutoutCanvas) return;
   const rect = cutoutCanvas.getBoundingClientRect();
-  const point = { x: (event.clientX - rect.left) * cutoutCanvas.width / rect.width, y: (event.clientY - rect.top) * cutoutCanvas.height / rect.height };
+  const point = { x: Math.floor((event.clientX - rect.left) * cutoutCanvas.width / rect.width), y: Math.floor((event.clientY - rect.top) * cutoutCanvas.height / rect.height) };
+  if (cutoutMode === 'magic') {
+    const context = cutoutCanvas.getContext('2d', { willReadFrequently: true });
+    if (!context) { setCutoutStatus('Your browser could not read image pixels.', true); return; }
+    try {
+      const image = context.getImageData(0, 0, cutoutCanvas.width, cutoutCanvas.height);
+      const result = removeConnectedBackground(
+        { width: image.width, height: image.height, data: image.data },
+        point.x, point.y, Number(fillToleranceInput?.value ?? 32)
+      );
+      image.data.set(result.data);
+      context.putImageData(image, 0, 0);
+      setCutoutStatus(result.removedPixels > 0
+        ? 'Magic erase removed ' + result.removedPixels.toLocaleString() + ' connected pixels. Increase tolerance carefully if a halo remains.'
+        : 'No connected opaque pixels matched here. Try a different seed or tolerance.');
+    } catch (error) {
+      setCutoutStatus(error instanceof Error ? error.message : 'Magic erase could not process this image.', true);
+    }
+    event.preventDefault();
+    return;
+  }
   lastBrushPoint = point; cutoutCanvas.setPointerCapture(event.pointerId); paintCutoutSegment(point, point); event.preventDefault();
 });
 cutoutCanvas?.addEventListener('pointermove', (event) => {
@@ -497,6 +534,9 @@ const stopCutoutStroke = (): void => { lastBrushPoint = null; };
 cutoutCanvas?.addEventListener('pointerup', stopCutoutStroke);
 cutoutCanvas?.addEventListener('pointercancel', stopCutoutStroke);
 cutoutCanvas?.addEventListener('lostpointercapture', stopCutoutStroke);
+brushModeButton?.addEventListener('click', () => setCutoutMode('brush'));
+magicModeButton?.addEventListener('click', () => setCutoutMode('magic'));
+fillToleranceInput?.addEventListener('input', () => { if (fillToleranceValue && fillToleranceInput) fillToleranceValue.textContent = fillToleranceInput.value; });
 eraseModeButton?.addEventListener('click', () => setBrushMode('erase'));
 restoreModeButton?.addEventListener('click', () => setBrushMode('restore'));
 brushSizeInput?.addEventListener('input', () => { if (brushSizeValue && brushSizeInput) brushSizeValue.textContent = brushSizeInput.value + ' px'; });
