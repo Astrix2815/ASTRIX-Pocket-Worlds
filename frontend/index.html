@@ -134,9 +134,15 @@
                   <div><span class="eyebrow">NON-DESTRUCTIVE SOURCE EDIT</span><h3 id="character-cutout-title">Background cleanup</h3></div>
                   <button id="character-cutout-close" class="icon-button" type="button" aria-label="Close editor">×</button>
                 </header>
-                <p class="character-cutout-help">Erase the background with the brush. Switch to Restore to paint original pixels back. Your source image is never overwritten.</p>
+                <p class="character-cutout-help">Use Magic erase to remove a connected color region, or Brush to refine edges manually. Magic erase is color-based, not AI segmentation. Your source image is never overwritten.</p>
                 <div class="character-cutout-tools">
-                  <div class="character-cutout-modes" role="group" aria-label="Brush mode">
+                  <div class="character-cutout-modes" role="group" aria-label="Cleanup mode">
+                    <button id="character-brush-mode" class="button button-primary" type="button" aria-pressed="true">Brush</button>
+                    <button id="character-fill-mode" class="button button-quiet" type="button" aria-pressed="false">Magic erase</button>
+                  </div>
+                  <label class="character-fill-tolerance" for="character-fill-tolerance">Color tolerance <output id="character-fill-tolerance-value" for="character-fill-tolerance">32</output></label>
+                  <input id="character-fill-tolerance" type="range" min="0" max="180" value="32" />
+                  <div class="character-cutout-modes" role="group" aria-label="Brush action">
                     <button id="character-brush-erase" class="button button-primary" type="button" aria-pressed="true">Erase</button>
                     <button id="character-brush-restore" class="button button-quiet" type="button" aria-pressed="false">Restore</button>
                   </div>
