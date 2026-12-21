@@ -1,0 +1,66 @@
+# Quality gates and staged delivery
+
+This project is intentionally developed as small vertical slices. A later phase must not hide an earlier failure.
+
+## Gate 0 — Repository foundation
+
+- [x] Dedicated repository, separate from the Discord bot and player-data repository.
+- [x] Feature branch created; `main` left untouched.
+- [ ] TypeScript strict check passes.
+- [ ] Unit tests pass.
+- [ ] Production bundle builds.
+- [ ] First CI run is green.
+
+## Gate 1 — Game Core
+
+- [x] Phaser boots into a responsive editor canvas.
+- [x] Pointer input maps screen coordinates through the active camera into world cells.
+- [x] Terrain and basic decoration placement are supported.
+- [x] Select, paint and erase tools are wired to the editor shell.
+- [x] Undo / redo is bounded and tested.
+- [x] World JSON is schema-versioned and validated before import.
+- [ ] Browser smoke test on desktop and mobile layouts.
+
+## Gate 2 — World Editor
+
+- [ ] Multi-world list and world lifecycle.
+- [ ] Object move, rotate, scale, duplicate and lock.
+- [ ] Multi-step selection and drag-drop.
+- [ ] Autosave recovery and conflict-safe import/export.
+- [ ] Undo / redo coverage for every edit command.
+
+## Gate 3 — Character Studio
+
+- [ ] Upload size/MIME/dimension limits.
+- [ ] Client-side background removal with manual fallback.
+- [ ] Image Companion.
+- [ ] Puppet editor and manual rig adjustments.
+- [ ] Animated Sprite workflow with clear source-image limitations.
+
+## Gate 4 — Persistence and identity
+
+- [ ] Authentication and ownership model.
+- [ ] Versioned API contract.
+- [ ] Database migrations and backup/restore test.
+- [ ] Asset storage abstraction; uploads never go into Git.
+- [ ] Permission tests for owner, co-owner, builder, interactor and visitor.
+
+## Gate 5 — Multiplayer
+
+- [ ] Authoritative room/session protocol.
+- [ ] Deterministic edit events and conflict policy.
+- [ ] Reconnect and resynchronization.
+- [ ] Load test for 8–12 concurrent clients in one world.
+- [ ] Abuse/rate-limit and authorization tests.
+
+## Gate 6 — Distribution
+
+- [ ] Responsive touch controls.
+- [ ] Discord Embedded App SDK initialization and OAuth flow.
+- [ ] Web and Discord origin/security configuration.
+- [ ] Browser/device compatibility checks.
+- [ ] Deployment rollback and data recovery drill.
+
+## Definition of done
+
+A gate is complete only when its checklist is satisfied, the tests are reproducible from a clean checkout, CI is green, and the relevant behavior has been manually smoke-tested. Features that need external credentials or infrastructure remain clearly marked as not integrated until those dependencies are configured and verified.

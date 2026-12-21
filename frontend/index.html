@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#101a18" />
+    <meta name="description" content="Build a small world of your own in ASTRIX Pocket Worlds." />
+    <title>ASTRIX Pocket Worlds</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="ASTRIX Pocket Worlds home">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span class="brand-copy">
+            <strong>ASTRIX</strong>
+            <small>POCKET WORLDS</small>
+          </span>
+        </a>
+        <div class="world-heading">
+          <span class="eyebrow">MY WORLD</span>
+          <strong id="world-name">Little Meadow</strong>
+          <span class="save-state" id="save-state" role="status" aria-live="polite">Local draft</span>
+        </div>
+        <div class="top-actions">
+          <button class="button button-quiet" id="import-button" type="button">Import</button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden />
+          <button class="button button-quiet" id="export-button" type="button">Export</button>
+          <button class="button button-primary" id="save-button" type="button">Save world</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="world-sidebar panel" aria-label="World navigation">
+          <div class="panel-heading">
+            <span class="eyebrow">YOUR SPACES</span>
+            <span class="tiny-count">01 WORLD</span>
+          </div>
+          <nav class="world-nav" aria-label="World collections">
+            <div class="nav-row nav-row-active"><span aria-hidden="true">⌂</span><span>My Worlds</span><span class="nav-count">1</span></div>
+            <div class="nav-row nav-row-muted"><span aria-hidden="true">♧</span><span>Shared with me</span></div>
+            <div class="nav-row nav-row-muted"><span aria-hidden="true">✧</span><span>Community</span></div>
+          </nav>
+          <div class="sidebar-divider"></div>
+          <div class="panel-heading">
+            <span class="eyebrow">MY WORLDS</span>
+            <button class="icon-button" type="button" disabled aria-label="Create world coming later">＋</button>
+          </div>
+          <button class="world-card world-card-active" type="button" aria-current="page">
+            <span class="world-card-preview" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="world-card-copy"><strong>Little Meadow</strong><small>Edited just now</small></span>
+            <span class="active-dot" aria-hidden="true"></span>
+          </button>
+          <div class="sidebar-note">
+            <span class="note-icon" aria-hidden="true">✦</span>
+            <p>Your worlds start private. Invite friends when you're ready.</p>
+          </div>
+          <div class="sidebar-footer">CREATIVE MODE <span>•</span> NO QUESTS</div>
+        </aside>
+
+        <section class="editor panel" aria-label="World editor">
+          <div class="editor-toolbar">
+            <div class="tool-group" role="group" aria-label="Editing tools">
+              <button class="tool-button" data-tool="select" type="button" aria-pressed="false" title="Select (V)"><span aria-hidden="true">↖</span><small>Select</small></button>
+              <button class="tool-button tool-button-active" data-tool="paint" type="button" aria-pressed="true" title="Paint (B)"><span aria-hidden="true">▦</span><small>Paint</small></button>
+              <button class="tool-button" data-tool="erase" type="button" aria-pressed="false" title="Erase (E)"><span aria-hidden="true">⌫</span><small>Erase</small></button>
+            </div>
+            <div class="toolbar-divider"></div>
+            <div class="history-group" role="group" aria-label="History">
+              <button class="icon-button" id="undo-button" type="button" disabled title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+              <button class="icon-button" id="redo-button" type="button" disabled title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+            </div>
+            <div class="toolbar-spacer"></div>
+            <div class="zoom-group" role="group" aria-label="Canvas zoom">
+              <button class="icon-button" data-zoom="out" type="button" aria-label="Zoom out">−</button>
+              <span id="zoom-level">100%</span>
+              <button class="icon-button" data-zoom="in" type="button" aria-label="Zoom in">＋</button>
+              <button class="icon-button zoom-reset" data-zoom="reset" type="button">Fit</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <div id="game-canvas" class="game-canvas" aria-label="Interactive pixel world canvas"></div>
+            <div class="canvas-help"><kbd>Click</kbd> place <span>·</span> <kbd>Wheel</kbd> zoom <span>·</span> <kbd>Ctrl Z</kbd> undo</div>
+          </div>
+          <div class="editor-statusbar">
+            <span id="world-dimensions">32 × 20 tiles</span>
+            <span id="object-count">0 decorations</span>
+            <span class="statusbar-spacer"></span>
+            <span class="connection-state"><i></i> LOCAL WORLD</span>
+          </div>
+        </section>
+
+        <aside class="asset-sidebar panel" aria-label="Asset library">
+          <div class="asset-heading">
+            <div><span class="eyebrow">BUILD YOUR WORLD</span><h2>Asset library</h2></div>
+            <span class="asset-count">07</span>
+          </div>
+          <div class="asset-tabs" role="group" aria-label="Asset category">
+            <button class="asset-tab asset-tab-active" type="button" data-category="terrain" aria-pressed="true">Terrain</button>
+            <button class="asset-tab" type="button" data-category="nature" aria-pressed="false">Nature</button>
+            <button class="asset-tab" type="button" data-category="buildings" aria-pressed="false">Build</button>
+          </div>
+          <div class="asset-grid" id="asset-grid" role="group" aria-label="Available assets">
+            <button class="asset-card asset-card-active" type="button" data-asset-kind="tile" data-asset-id="grass" aria-pressed="true"><span class="asset-preview preview-grass" aria-hidden="true"></span><span>Grass</span></button>
+            <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="water" aria-pressed="false"><span class="asset-preview preview-water" aria-hidden="true"></span><span>Water</span></button>
+            <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="stone" aria-pressed="false"><span class="asset-preview preview-stone" aria-hidden="true"></span><span>Stone</span></button>
+            <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="sand" aria-pressed="false"><span class="asset-preview preview-sand" aria-hidden="true"></span><span>Sand</span></button>
+          </div>
+          <div class="asset-tip"><strong>How to build</strong><p>Choose an asset, then paint on the map. Switch to Erase to clear a tile or decoration.</p></div>
+          <div class="asset-footer">MORE ASSETS WILL BE ADDED IN EDITOR PHASE</div>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
