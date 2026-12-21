@@ -21,6 +21,15 @@ function setPressed(
 const gameContainer = document.querySelector<HTMLDivElement>('#game-canvas');
 if (!gameContainer) throw new Error('Missing #game-canvas mount element.');
 
+document.documentElement.dataset.editorReady = 'false';
+const startupControls = document.querySelectorAll<HTMLButtonElement>(
+  '#create-world, #create-world-sidebar, #rename-world, #duplicate-world, #delete-world, ' +
+  '#save-button, #export-button, #import-button, [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
+);
+for (const control of startupControls) control.disabled = true;
+const worldSelect = document.querySelector<HTMLSelectElement>('#world-select');
+if (worldSelect) worldSelect.disabled = true;
+
 let game: Phaser.Game | undefined;
 
 async function bootGame(): Promise<void> {
@@ -203,6 +212,10 @@ window.addEventListener('astrix:world-status', (event) => {
   if (detail?.message) setStatus(detail.message);
 });
 window.addEventListener('astrix:workspace-state', (event) => {
+  document.documentElement.dataset.editorReady = 'true';
+  for (const control of startupControls) control.disabled = false;
+  if (worldSelect) worldSelect.disabled = false;
+
   const detail = (event as CustomEvent<{
     activeWorldId: string;
     worlds: Array<{ id: string; name: string; updatedAt: string; decorationCount: number }>;

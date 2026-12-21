@@ -5,6 +5,7 @@ test('starts a usable editor at this viewport and keeps controls operable', asyn
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page).toHaveTitle('ASTRIX Pocket Worlds');
 
   const canvas = page.locator('#game-canvas canvas');
@@ -38,6 +39,7 @@ test('starts a usable editor at this viewport and keeps controls operable', asyn
 
 test('paints a tile, supports undo/redo, saves locally and exports JSON', async ({ page }, testInfo) => {
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   const canvas = page.locator('#game-canvas canvas');
   await expect(canvas).toBeVisible();
 
@@ -108,6 +110,7 @@ test('paints a tile, supports undo/redo, saves locally and exports JSON', async 
 
 test('creates isolated worlds, renames and duplicates them, then survives reload', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page.locator('#world-select option')).toHaveCount(1);
 
   await page.locator('#create-world').click();
@@ -132,6 +135,7 @@ test('creates isolated worlds, renames and duplicates them, then survives reload
 
 test('selects a decoration and exposes object editing controls', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="nature"]').click();
   const canvas = page.locator('#game-canvas canvas');
   const bounds = await canvas.boundingBox();
@@ -161,6 +165,7 @@ test('selects a decoration and exposes object editing controls', async ({ page }
 test('drags a selected object to another grid cell and persists the snapped move', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'mobile-chromium', 'Pointer drag is covered by the desktop mouse path; mobile tap is covered above.');
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="nature"]').click();
   const canvas = page.locator('#game-canvas canvas');
   const bounds = await canvas.boundingBox();
