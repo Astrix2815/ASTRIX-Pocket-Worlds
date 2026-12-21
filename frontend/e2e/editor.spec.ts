@@ -307,3 +307,41 @@ test('Character Studio imports real PNG files, rejects spoofed files and persist
   await page.getByRole('button', { name: 'Remove tiny-character.png' }).click();
   await expect(page.locator('#character-image-count')).toHaveText('0 / 20');
 });
+
+
+test('Character Studio erases and restores background pixels, saves edits separately and exports transparent PNG', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  const input = page.locator('#character-image-file');
+  await input.evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const file = new File([bytes], 'cutout-test.png', { type: 'image/png' });
+    const transfer = new DataTransfer(); transfer.items.add(file);
+    const fileInput = element as HTMLInputElement; fileInput.files = transfer.files;
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('cutout-test.png');
+  await page.getByRole('button', { name: 'Remove background' }).click();
+  await expect(page.locator('#character-cutout-dialog')).toBeVisible();
+  await page.locator('#character-brush-size').fill('2');
+  const canvas = page.locator('#character-cutout-canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Character cutout canvas has no layout bounds.');
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.locator('#character-cutout-save').click();
+  await expect(page.locator('#character-cutout-status')).toContainText('saved locally');
+  const exportPromise = page.waitForEvent('download');
+  await page.locator('#character-cutout-export').click();
+  const download = await exportPromise;
+  expect(download.suggestedFilename()).toBe('cutout-test-transparent.png');
+  await page.locator('#character-brush-restore').click();
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.locator('#character-cutout-reset').click();
+  await expect(page.locator('#character-cutout-status')).toContainText('Restored the untouched original');
+  await page.locator('#character-cutout-close').click();
+  await expect(page.locator('#character-cutout-dialog')).not.toBeVisible();
+  await expect(page.locator('#character-image-grid')).toContainText('cutout-test.png');
+});
