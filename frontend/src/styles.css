@@ -163,3 +163,29 @@ button:disabled { opacity: .35; cursor: not-allowed; }
   .object-inspector { margin-top: 10px; }
   .inspector-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+
+/* Character Studio: local, validated source-image library */
+.character-studio { display: grid; gap: 9px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #2b4035; }
+.character-studio-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.character-studio-heading h3 { margin: 5px 0 0; color: #e2eddf; font-size: 14px; }
+.character-studio-copy { margin: 0; color: #91a797; font-size: 9px; line-height: 1.55; }
+.character-upload-button { width: 100%; min-height: 34px; font-size: 10px; }
+.character-image-status { margin: 0; color: #91a797; font-size: 9px; line-height: 1.45; }
+.character-image-status[data-state="error"] { color: #efaa9e; }
+.character-image-grid { display: grid; gap: 7px; max-height: 260px; overflow: auto; }
+.character-image-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; padding: 7px; border: 1px solid #314839; border-radius: 9px; background: #182920; }
+.character-image-preview { width: 48px; height: 52px; border-radius: 6px; object-fit: contain; background: #0e1913; image-rendering: auto; }
+.character-image-details { display: grid; gap: 4px; min-width: 0; }
+.character-image-details strong { overflow: hidden; color: #dbe8d8; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.character-image-details small { color: #8fa393; font-size: 8px; }
+.character-image-remove { padding: 5px 6px; border: 1px solid #60413b; border-radius: 6px; color: #e5b9ad; background: #382622; font-size: 8px; cursor: pointer; }
+.character-image-empty { margin: 0; padding: 12px 8px; border: 1px dashed #344a3a; border-radius: 8px; color: #819888; font-size: 9px; text-align: center; }
+@media (max-width: 620px) {
+  .character-studio { margin-top: 12px; padding-top: 11px; }
+  .character-studio-copy { max-width: 48ch; }
+  .character-image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 220px; }
+  .character-image-card { grid-template-columns: 40px minmax(0, 1fr); gap: 6px; }
+  .character-image-preview { width: 40px; height: 44px; }
+  .character-image-remove { grid-column: 1 / -1; width: 100%; }
+}

@@ -35,7 +35,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 ## Gate 3 — Character Studio
 
-- [ ] Upload size/MIME/dimension limits.
+- [x] Source-image import validates PNG/JPEG/WebP file signatures, MIME consistency, decoded dimensions, 8 MB per-file limit, 4096 px edge limit and 16 MP pixel limit.
+- [x] Local Character Library stores up to 20 source images / 64 MB in IndexedDB, with preview, removal and reload persistence.
 - [ ] Client-side background removal with manual fallback.
 - [ ] Image Companion.
 - [ ] Puppet editor and manual rig adjustments.

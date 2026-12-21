@@ -20,6 +20,7 @@ The project is developed in small, verifiable increments. The first milestone is
 - Unit tests for grid math, world mutations, history and document validation.
 - Playwright browser smoke tests for desktop and mobile viewports.
 - CI checks type safety, unit tests, production build and browser tests.
+- Character Studio source-image import (PNG/JPEG/WebP) with signature validation and a local IndexedDB library (20 images / 64 MB).
 
 ## Requirements
 

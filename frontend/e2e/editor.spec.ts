@@ -269,3 +269,41 @@ test('drags a selected object to another grid cell and persists the snapped move
   });
   expect(afterUndo).toMatchObject({ x: initial.x, y: initial.y });
 });
+
+
+test('Character Studio imports real PNG files, rejects spoofed files and persists the library', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  const input = page.locator('#character-image-file');
+
+  await input.evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const file = new File([bytes], 'tiny-character.png', { type: 'image/png' });
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    const fileInput = element as HTMLInputElement;
+    fileInput.files = transfer.files;
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('tiny-character.png');
+  await expect(page.locator('#character-image-count')).toHaveText('1 / 20');
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('#character-image-grid')).toContainText('tiny-character.png');
+
+  await input.evaluate((element) => {
+    const file = new File(['<svg></svg>'], 'spoofed.svg', { type: 'image/png' });
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    const fileInput = element as HTMLInputElement;
+    fileInput.files = transfer.files;
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-status')).toContainText('Unsupported image');
+  await expect(page.locator('#character-image-count')).toHaveText('1 / 20');
+  await page.getByRole('button', { name: 'Remove tiny-character.png' }).click();
+  await expect(page.locator('#character-image-count')).toHaveText('0 / 20');
+});

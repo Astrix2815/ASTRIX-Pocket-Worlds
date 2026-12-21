@@ -118,6 +118,17 @@
             <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="stone" aria-pressed="false"><span class="asset-preview preview-stone" aria-hidden="true"></span><span>Stone</span></button>
             <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="sand" aria-pressed="false"><span class="asset-preview preview-sand" aria-hidden="true"></span><span>Sand</span></button>
           </div>
+          <section class="character-studio" aria-labelledby="character-studio-title">
+            <div class="character-studio-heading">
+              <div><span class="eyebrow">YOUR SOURCE ART</span><h3 id="character-studio-title">Character Studio</h3></div>
+              <span id="character-image-count" class="tiny-count">0 / 20</span>
+            </div>
+            <p class="character-studio-copy">Import original character artwork to prepare it for future companion and puppet tools.</p>
+            <input id="character-image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <button id="character-upload-button" class="button button-primary character-upload-button" type="button">＋ Import character image</button>
+            <p id="character-image-status" class="character-image-status" role="status" aria-live="polite">PNG, JPG or WebP · up to 8 MB per image</p>
+            <div id="character-image-grid" class="character-image-grid" aria-label="Imported character images"></div>
+          </section>
           <div class="asset-tip"><strong>How to build</strong><p>Choose an asset, then paint on the map. Switch to Select to move and edit objects.</p></div>
           <section id="object-inspector" class="object-inspector" hidden aria-label="Selected object">
             <div class="inspector-heading">

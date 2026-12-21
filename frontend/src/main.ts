@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import './styles.css';
 import type { EditorAsset, EditorTool } from './core/world';
+import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
+import { deleteCharacterImage, listCharacterImages, saveCharacterImage } from './storage/characterAssetStore';
 
 function dispatch<T>(name: string, detail: T): void {
   window.dispatchEvent(new CustomEvent<T>(name, { detail }));
@@ -203,6 +205,130 @@ importInput?.addEventListener('change', async () => {
     importInput.value = '';
   }
 });
+
+const characterUploadButton = document.querySelector<HTMLButtonElement>('#character-upload-button');
+const characterImageInput = document.querySelector<HTMLInputElement>('#character-image-file');
+const characterImageGrid = document.querySelector<HTMLDivElement>('#character-image-grid');
+const characterImageStatus = document.querySelector<HTMLElement>('#character-image-status');
+const characterImageCount = document.querySelector<HTMLElement>('#character-image-count');
+const characterImageObjectUrls = new Set<string>();
+
+function setCharacterImageStatus(message: string, isError = false): void {
+  if (!characterImageStatus) return;
+  characterImageStatus.textContent = message;
+  characterImageStatus.dataset.state = isError ? 'error' : 'ready';
+}
+
+async function renderCharacterImages(): Promise<void> {
+  if (!characterImageGrid) return;
+  for (const url of characterImageObjectUrls) URL.revokeObjectURL(url);
+  characterImageObjectUrls.clear();
+  try {
+    const records = await listCharacterImages();
+    if (characterImageCount) characterImageCount.textContent = records.length + ' / 20';
+    characterImageGrid.replaceChildren();
+    for (const record of records) {
+      const card = document.createElement('article');
+      card.className = 'character-image-card';
+      const preview = document.createElement('img');
+      preview.className = 'character-image-preview';
+      preview.alt = '';
+      preview.loading = 'lazy';
+      const objectUrl = URL.createObjectURL(record.blob);
+      characterImageObjectUrls.add(objectUrl);
+      preview.src = objectUrl;
+      const details = document.createElement('div');
+      details.className = 'character-image-details';
+      const name = document.createElement('strong');
+      name.textContent = record.fileName;
+      const metadata = document.createElement('small');
+      metadata.textContent = record.width + ' × ' + record.height + ' · ' + formatImageBytes(record.byteSize);
+      details.append(name, metadata);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'character-image-remove';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove ' + record.fileName);
+      remove.addEventListener('click', async () => {
+        remove.disabled = true;
+        try {
+          await deleteCharacterImage(record.id);
+          await renderCharacterImages();
+          setCharacterImageStatus('Image removed from this browser.');
+        } catch {
+          remove.disabled = false;
+          setCharacterImageStatus('Could not remove this image. Browser storage may be unavailable.', true);
+        }
+      });
+      card.append(preview, details, remove);
+      characterImageGrid.append(card);
+    }
+    if (records.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'character-image-empty';
+      empty.textContent = 'No character images yet.';
+      characterImageGrid.append(empty);
+    }
+  } catch {
+    setCharacterImageStatus('Local image storage is unavailable in this browser.', true);
+  }
+}
+
+characterUploadButton?.addEventListener('click', () => characterImageInput?.click());
+characterImageInput?.addEventListener('change', async () => {
+  const file = characterImageInput.files?.[0];
+  if (!file) return;
+  characterUploadButton && (characterUploadButton.disabled = true);
+  try {
+    if (file.size > 8 * 1024 * 1024) throw new Error('Image rejected: each image must be 8 MB or smaller.');
+    const imageBytes = new Uint8Array(await file.arrayBuffer());
+    const detectedMime = detectCharacterImageMime(imageBytes.subarray(0, 12));
+    if (!detectedMime) throw new Error('Unsupported image. Use a real PNG, JPEG or WebP file.');
+    const headerDimensions = readCharacterImageDimensions(imageBytes, detectedMime);
+    if (!headerDimensions) throw new Error('Image dimensions could not be verified from the file header.');
+    const headerValidation = validateCharacterImage({
+      fileName: file.name,
+      declaredMime: file.type,
+      detectedMime,
+      byteSize: file.size,
+      width: headerDimensions.width,
+      height: headerDimensions.height
+    });
+    if (!headerValidation.ok) throw new Error(headerValidation.message);
+    let bitmap: ImageBitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      throw new Error('The image could not be decoded. Try exporting it as PNG, JPG or WebP.');
+    }
+    const decodedValidation = validateCharacterImage({
+      fileName: file.name,
+      declaredMime: file.type,
+      detectedMime,
+      byteSize: file.size,
+      width: bitmap.width,
+      height: bitmap.height
+    });
+    bitmap.close();
+    if (!decodedValidation.ok) throw new Error(decodedValidation.message);
+    await saveCharacterImage({
+      fileName: sanitizeCharacterImageName(file.name),
+      mimeType: decodedValidation.mimeType,
+      byteSize: file.size,
+      width: decodedValidation.width,
+      height: decodedValidation.height,
+      blob: file
+    });
+    await renderCharacterImages();
+    setCharacterImageStatus('Image imported safely and saved in this browser.');
+  } catch (error) {
+    setCharacterImageStatus(error instanceof Error ? error.message : 'Image import failed.', true);
+  } finally {
+    if (characterUploadButton) characterUploadButton.disabled = false;
+    characterImageInput.value = '';
+  }
+});
+void renderCharacterImages();
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-zoom]')) {
   button.addEventListener('click', () => dispatch('astrix:world-zoom', button.dataset.zoom));
