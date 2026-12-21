@@ -170,8 +170,21 @@ test('drags a selected object to another grid cell and persists the snapped move
   const startX = bounds.x + bounds.width / 2;
   const startY = bounds.y + bounds.height / 2;
   await page.mouse.click(startX, startY);
-  await page.locator('[data-tool="select"]').click();
+  await page.locator('#save-button').click();
 
+  const initial = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!raw) return null;
+    const workspace = JSON.parse(raw) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; decorations: Array<{ x: number; y: number }> }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0] ?? null;
+  });
+  expect(initial).not.toBeNull();
+  if (!initial) throw new Error('Initial object was not autosaved.');
+
+  await page.locator('[data-tool="select"]').click();
   await page.mouse.move(startX, startY);
   await page.mouse.down();
   await page.mouse.move(startX + 64, startY, { steps: 5 });
@@ -187,8 +200,8 @@ test('drags a selected object to another grid cell and persists the snapped move
     return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0] ?? null;
   });
   expect(moved).not.toBeNull();
-  expect(moved?.x).toBe(18);
-  expect(moved?.y).toBe(10);
+  expect(moved?.x).toBe(initial.x + 2);
+  expect(moved?.y).toBe(initial.y);
 
   await page.locator('#undo-button').click();
   const afterUndo = await page.evaluate(() => {
@@ -200,5 +213,5 @@ test('drags a selected object to another grid cell and persists the snapped move
     };
     return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0] ?? null;
   });
-  expect(afterUndo).toMatchObject({ x: 16, y: 10 });
+  expect(afterUndo).toMatchObject({ x: initial.x, y: initial.y });
 });
