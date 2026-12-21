@@ -226,3 +226,14 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .character-image-analyze { border-color: #3f6370; color: #c8e7ed; background: #1d3540; }
 .character-image-analysis { display: block; max-width: 260px; color: #a9c5c8; font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; }
 .character-image-analysis[hidden] { display: none; }
+
+
+/* Connected-color cleanup controls */
+.character-fill-tolerance { display: flex; align-items: center; gap: 8px; color: #a8bba9; font-size: 10px; }
+.character-fill-tolerance output { color: #e2efd7; font-variant-numeric: tabular-nums; }
+#character-fill-tolerance { width: min(150px, 32vw); accent-color: var(--accent); }
+@media (max-width: 620px) {
+  .character-cutout-tools { gap: 8px; }
+  .character-fill-tolerance { flex-basis: 100%; }
+  #character-fill-tolerance { flex: 1; width: auto; }
+}
