@@ -15,7 +15,8 @@ The project is developed in small, verifiable increments. The first milestone is
 - Undo / redo with bounded history.
 - Local browser save and JSON import / export.
 - Unit tests for grid math, world mutations, history and document validation.
-- CI checks type safety, tests and production build.
+- Playwright browser smoke tests for desktop and mobile viewports.
+- CI checks type safety, unit tests, production build and browser tests.
 
 ## Requirements
 
@@ -41,6 +42,8 @@ npm ci
 npm run typecheck
 npm test
 npm run build
+npx playwright install chromium
+npm run e2e
 ```
 
 The same checks run in GitHub Actions for pushes and pull requests.
@@ -55,11 +58,13 @@ frontend/
     main.ts     # editor UI wiring and Phaser bootstrap
     styles.css
   tests/        # deterministic unit tests
+  e2e/          # desktop/mobile Playwright browser smoke tests
   index.html
   package.json
   tsconfig.json
   vite.config.ts
   vitest.config.ts
+  playwright.config.ts
 docs/
   QUALITY_GATES.md
 .github/
