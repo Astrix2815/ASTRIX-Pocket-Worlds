@@ -13,7 +13,7 @@ export type NpcChatRole = 'player' | 'npc';
 export type NpcChatLanguage = 'en' | 'vi';
 export type NpcChatIntent =
   | 'greeting' | 'identity' | 'mood' | 'likes' | 'story' | 'memory'
-  | 'world' | 'weather' | 'feelings' | 'joke' | 'thanks' | 'farewell' | 'followup' | 'curiosity';
+  | 'world' | 'weather' | 'feelings' | 'joke' | 'thanks' | 'farewell' | 'followup' | 'correction' | 'curiosity';
 
 export interface NpcChatMessage {
   role: NpcChatRole;
@@ -56,7 +56,8 @@ const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
   joke: ['tell me a joke', 'make me laugh', 'say something funny', 'ke chuyen cuoi', 'noi gi vui', 'dua di', 'ke mot cau vui'],
   thanks: ['thank you', 'thanks', 'thank', 'cam on', 'da ta', 'thanks a lot'],
   farewell: ['bye', 'goodbye', 'see you', 'gotta go', 'tam biet', 'hen gap lai', 'di day'],
-  followup: ['why', 'how so', 'really', 'tell me more', 'and then', 'what else', 'vi sao', 'sao vay', 'that sao', 'ke nua', 'roi sao', 'that a'],
+  followup: ['why', 'how so', 'really', 'tell me more', 'and then', 'what else', 'what about that', 'the other one', 'vi sao', 'sao vay', 'that sao', 'ke nua', 'roi sao', 'that a', 'con cai kia', 'con cai khac'],
+  correction: ['i meant', 'i mean', 'what i meant was', 'no i meant', 'not that', 'actually', 'y minh la', 'y la', 'khong phai y minh', 'khong phai', 'minh muon noi la'],
   curiosity: ['what do you think', 'do you think', 'can you', 'could you', 'what is', 'why is', 'how do', 'ban nghi sao', 'the nao', 'tai sao', 'co the khong']
 };
 
@@ -243,8 +244,7 @@ function containsPhrase(normalized: string, phrase: string): boolean {
   return before && after;
 }
 
-function findIntent(text: string): NpcChatIntent {
-  const normalized = normalizeText(text);
+function findIntentFromNormalized(normalized: string): NpcChatIntent {
   const storyMentioned = CROSS_GAME_STORIES.some((story) =>
     containsPhrase(normalized, normalizeText(story.character)) || containsPhrase(normalized, normalizeText(story.game))
   );
@@ -254,6 +254,25 @@ function findIntent(text: string): NpcChatIntent {
     if (INTENT_KEYWORDS[intent].some((keyword) => containsPhrase(normalized, keyword))) return intent;
   }
   return 'curiosity';
+}
+
+function findIntent(text: string): NpcChatIntent {
+  const normalized = normalizeText(text);
+  const correctionMarkers = [
+    'what i meant was', 'no i meant', 'i meant', 'i mean', 'not that',
+    'khong phai y minh', 'khong phai', 'y minh la', 'y la', 'minh muon noi la',
+    'actually'
+  ];
+  const marker = correctionMarkers.find((candidate) =>
+    normalized === candidate || normalized.startsWith(candidate + ' ')
+  );
+  if (marker) {
+    const correctedText = normalized.slice(marker.length).trim();
+    if (!correctedText) return 'correction';
+    const correctedIntent = findIntentFromNormalized(correctedText);
+    return correctedIntent === 'curiosity' ? 'correction' : correctedIntent;
+  }
+  return findIntentFromNormalized(normalized);
 }
 
 function personaFor(friendId: string): keyof typeof PERSONA_LINES {
@@ -364,9 +383,13 @@ function responseFor(
       const sad = /\b(sad|lonely|buon|co don|that vong)\b/.test(normalized);
       const tired = /\b(tired|met|exhausted|chan)\b/.test(normalized);
       const happy = /\b(happy|vui|excited|phấn khoi)\b/.test(normalized);
+      const worried = /\b(worried|anxious|nervous|lo lang|ap luc|stress)\b/.test(normalized);
       if (happy) return language === 'vi'
         ? 'Nghe bạn vui là mình cũng vui lây! Có chuyện gì hay ho vừa xảy ra vậy? Kể mình nghe với.'
         : 'I love hearing that you are happy! What happened? Tell me the best part.';
+      if (worried) return language === 'vi'
+        ? 'Nghe có vẻ bạn đang phải nghĩ về nhiều thứ cùng lúc. Mình ở đây nhé. Chúng ta có thể gỡ từng chuyện một, bắt đầu từ điều làm bạn bận tâm nhất.'
+        : 'It sounds like you have a lot on your mind. I am here with you. We can untangle things one at a time, starting with what is weighing on you most.';
       if (tired) return language === 'vi'
         ? 'Vậy mình nghỉ một chút nhé. Bạn không cần phải làm gì cho xong ngay đâu. Muốn ngồi yên nghe mưa hay đi dạo thật chậm?'
         : 'Then let us take a little breather. You do not have to finish everything right now. Would you rather sit quietly or take a very slow walk?';
@@ -401,10 +424,28 @@ function responseFor(
         : choose(['Take care out there! I will be here when you come back.', 'See you soon. Remember to slow down and enjoy the view.', 'Bye for now! I will save this spot for next time.'], memory.messageCount);
     case 'followup': {
       const previousIntent = memory.recentIntents.length > 1 ? memory.recentIntents[memory.recentIntents.length - 2] : null;
+      if (previousIntent === 'weather') {
+        return language === 'vi'
+          ? 'Bạn đang hỏi thêm về thời tiết ở thế giới này đúng không? Mình có thể kể về trời, thời điểm trong ngày hoặc gợi ý hoạt động hợp với thời tiết.'
+          : 'Are you asking more about the weather in this world? I can tell you about the sky, the time of day, or activities that suit it.';
+      }
+      if (previousIntent === 'world') {
+        return language === 'vi'
+          ? 'Mình vẫn đang nghĩ về ý tưởng xây dựng lúc nãy. Bạn muốn thêm chi tiết, đổi phong cách hay thử một ý tưởng khác?'
+          : 'I am still thinking about our building idea. Would you like more details, a different style, or a completely new idea?';
+      }
       return language === 'vi'
         ? (previousIntent === 'story' ? 'Để mình kể tiếp nhé. Chuyện hay thường có một khúc ngoặt nho nhỏ.' : 'Ừ, mình đang nghe đây. Bạn muốn mình nói kỹ hơn phần nào?')
         : (previousIntent === 'story' ? 'Let me keep going. Good stories often have a tiny twist.' : 'I am listening. Which part would you like me to say a little more about?');
     }
+    case 'correction':
+      return language === 'vi'
+        ? (knownLike
+          ? 'À, mình hiểu ý bạn rồi! Mình sẽ nhớ điều bạn vừa kể về ' + knownLike + '. Cảm ơn bạn đã sửa lại nhé. Bạn muốn nói tiếp phần nào?'
+          : 'À, mình hiểu là lúc nãy mình bắt nhầm ý rồi. Bạn diễn đạt lại một chút nhé, mình đang nghe đây.')
+        : (knownLike
+          ? 'Ah, got it! I will remember what you just shared about ' + knownLike + '. Thanks for correcting me. What part should we explore next?'
+          : 'Ah, I took that the wrong way. Could you rephrase the part you meant? I am listening.');
     case 'curiosity':
       if (knownLike && (normalized.includes('favorite') || normalized.includes('thich'))) {
         return language === 'vi' ? 'Mình nhớ bạn thích ' + knownLike + '. Có lẽ mình sẽ thử tìm hiểu thêm về nó.' : 'I remember you like ' + knownLike + '. Maybe I should learn a little more about it.';
