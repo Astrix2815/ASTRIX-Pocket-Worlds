@@ -42,6 +42,23 @@ export function getAiBackgroundDevice(): 'webgpu' | 'wasm' | null {
   return selectedDevice;
 }
 
+/**
+ * The presence of navigator.gpu is not proof that a usable GPU adapter exists.
+ * Headless browsers and some devices expose the API but return null or reject
+ * adapter requests. Probe first so those environments use the documented WASM
+ * CPU path without initializing a broken WebGPU execution provider.
+ */
+export async function detectAiBackgroundDevice(
+  gpu: { requestAdapter: () => Promise<unknown | null> } | undefined
+): Promise<'webgpu' | 'wasm'> {
+  if (!gpu || typeof gpu.requestAdapter !== 'function') return 'wasm';
+  try {
+    return (await gpu.requestAdapter()) ? 'webgpu' : 'wasm';
+  } catch {
+    return 'wasm';
+  }
+}
+
 async function createBackgroundRemovalPipeline(
   device: 'webgpu' | null,
   onProgress?: SegmentationProgressCallback
@@ -65,8 +82,10 @@ export async function loadAiBackgroundModel(
 ): Promise<BackgroundRemovalPipeline> {
   if (pipelinePromise) return pipelinePromise;
 
-  const preferredDevice: 'webgpu' | 'wasm' =
-    typeof navigator !== 'undefined' && 'gpu' in navigator ? 'webgpu' : 'wasm';
+  const gpu = typeof navigator !== 'undefined'
+    ? (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown | null> } }).gpu
+    : undefined;
+  const preferredDevice = await detectAiBackgroundDevice(gpu);
   selectedDevice = preferredDevice;
 
   pipelinePromise = (async () => {
