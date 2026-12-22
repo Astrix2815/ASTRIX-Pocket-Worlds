@@ -271,7 +271,9 @@ export const STORYTELLER_IDS = new Set([
   'npc_locket',
   'npc_ember',
   'npc_lumi',
-  'npc_wisp'
+  'npc_wisp',
+  'npc_tofu',
+  'npc_bubbles'
 ]);
 
 export function canTellStories(friendId: string): boolean {
