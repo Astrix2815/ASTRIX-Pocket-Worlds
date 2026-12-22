@@ -45,7 +45,8 @@ database credentials, and does not serve cloud-world save/load APIs.
 The Worker exposes `POST /turn-credentials`. It verifies the caller's Neon
 Managed Auth JWT and allowed Origin before asking Cloudflare Realtime for
 short-lived ICE credentials. The long-lived TURN key never reaches the browser;
-the client receives one-hour credentials and refreshes them on voice reconnect.
+the client receives one-hour credentials and refreshes them every 45 minutes
+during a live voice room, and again after reconnect.
 If TURN is not configured or temporarily unavailable, the client falls back to
 public STUN, but restrictive NATs/firewalls may still prevent peer audio.
 
@@ -81,8 +82,14 @@ The frontend build variables are:
 
 - `VITE_MULTIPLAYER_URL=wss://<worker-subdomain>.workers.dev/lobby`
 - `VITE_VOICE_SIGNALING_URL=wss://<worker-subdomain>.workers.dev/voice`
-- `VITE_CLOUD_API_URL=https://<branch>-worldapi.compute.<cell>.aws.neon.tech/`
-- `VITE_NEON_AUTH_URL=<branch Neon Auth base URL>`
+- `VITE_CLOUD_API_URL=<matching Neon Function URL>`
+- `VITE_NEON_AUTH_URL=<matching Neon Managed Auth base URL>`
+
+The deploy workflow also sets the Worker-side `NEON_AUTH_BASE_URL` and
+`NEON_AUTH_JWKS_URL` from the same GitHub Actions variables. This matching is
+required: the JWT issuer checked by the Durable Objects must be the same Auth
+project used by the browser. The old test-project defaults were removed from
+`wrangler.toml` to prevent environment mismatch.
 
 The realtime Worker never receives or stores `DATABASE_URL`, Neon owner
 credentials, or Neon Auth signing keys. World writes happen only on explicit
@@ -105,10 +112,15 @@ required, and no separate Node process is needed for the game shell.
    - Secret `CLOUDFLARE_ACCOUNT_ID`: the target Cloudflare account ID (the same account ID can be reused by both projects if they belong to the same Cloudflare account).
    - Variable `CLOUDFLARE_WORKER_URL`: the exact public HTTPS origin, e.g.
      `https://astrix-pocket-worlds-realtime.<your-subdomain>.workers.dev`.
-   - Variable `GAME_ORIGINS`: a comma-separated list of exact HTTPS origins;
-     it must include `CLOUDFLARE_WORKER_URL`.
-   - Optional variables `NEON_AUTH_URL` and `CLOUD_API_URL` to override the
-     provisioned Singapore test endpoints in the frontend build.
+   - Variable `GAME_ORIGINS`: comma-separated exact HTTPS origins; include
+     every published game origin and `CLOUDFLARE_WORKER_URL`.
+   - Variable `NEON_AUTH_URL`: the exact Neon Managed Auth base URL for the
+     same production project that issues player JWTs.
+   - Variable `CLOUD_API_URL`: the matching Neon Function URL. These two
+     variables are required; the build intentionally has no shared test-backend
+     fallback.
+   - Optional variable `NEON_AUTH_JWKS_URL`: use only when the project's JWKS
+     URL differs from `NEON_AUTH_URL/.well-known/jwks.json`.
 4. Open **Actions → Deploy Pocket Worlds realtime → Run workflow**. The workflow
    installs dependencies, builds the frontend with the correct WSS endpoints,
    stages static assets, runs protocol tests and Wrangler dry-run, then deploys.
