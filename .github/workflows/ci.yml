@@ -91,6 +91,9 @@ jobs:
       - name: Install Worker tooling
         working-directory: server/cloudflare
         run: npm install --no-audit --no-fund
+      - name: Check bounded load-test runner syntax
+        working-directory: server/cloudflare
+        run: node --check load-test.mjs
       - name: Durable Object protocol tests
         working-directory: server/cloudflare
         run: npm test
