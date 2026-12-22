@@ -17,9 +17,9 @@ Run this folder as its own Node 22+ service and set:
 
 - `PORT`: supplied automatically by the hosting platform.
 - `VOICE_ALLOWED_ORIGINS`: comma-separated exact HTTPS origins of the published game, for example `https://your-game.example`.
-- Optional `VOICE_MAX_ROOM_SIZE`: not currently read from the environment; the server defaults to eight peers and clamps configured limits to 2–8 when supplied through code.
+- `VOICE_MAX_ROOM_SIZE`: optional room capacity from 2 to 8 (default 8). Values outside the range are clamped.
 
-The game client is configured at build time with `VITE_VOICE_SIGNALING_URL=wss://your-voice-service.example/voice`.
+The game client is configured at build time with `VITE_VOICE_SIGNALING_URL=wss://your-voice-service.example/voice`. Set the voice service's `VOICE_ALLOWED_ORIGINS` to the exact published game origin, for example `https://pocket-worlds.example`.
 
 The service requires an HTTPS game origin and WSS in production. Browser microphone capture is blocked on insecure non-localhost origins.
 
