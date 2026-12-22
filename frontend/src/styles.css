@@ -348,3 +348,19 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 .preview-bram { --friend-hair:#51433c; --friend-outfit:#c47c53; }
 .preview-pip::after, .preview-fern::after { content:""; position:absolute; left:5px; top:5px; width:6px; height:8px; background:var(--friend-hair); box-shadow:20px 0 0 var(--friend-hair); }
 .preview-mochi::after, .preview-lumi::after, .preview-mira::after, .preview-bram::after { content:""; position:absolute; left:50%; top:4px; width:8px; height:4px; transform:translateX(-50%); background:var(--friend-hair); }
+
+.preview-nori { --friend-hair:#345b78; --friend-outfit:#4e9fbd; }
+.preview-tofu { --friend-hair:#b6a7a0; --friend-outfit:#e9e3d9; }
+.preview-kiko { --friend-hair:#9a512e; --friend-outfit:#e68a4d; }
+.preview-puddle { --friend-hair:#397c59; --friend-outfit:#68ad78; }
+.preview-wisp { --friend-hair:#8298c5; --friend-outfit:#8b9ed0; }
+.preview-sunny { --friend-hair:#d18b35; --friend-outfit:#f0bd55; }
+.preview-nori, .preview-tofu, .preview-kiko, .preview-puddle, .preview-wisp, .preview-sunny {
+  position:relative; overflow:hidden; image-rendering:pixelated; background-color:#263a30;
+}
+.preview-nori::before, .preview-tofu::before, .preview-kiko::before, .preview-puddle::before, .preview-wisp::before, .preview-sunny::before {
+  content:""; position:absolute; left:50%; top:27%; width:15px; height:13px; transform:translateX(-50%);
+  background:#f1c6a5; box-shadow:-2px -4px 0 1px var(--friend-hair), 2px 11px 0 3px var(--friend-outfit), -4px 3px 0 -2px #3b3440, 4px 3px 0 -2px #3b3440;
+}
+.preview-nori::after, .preview-kiko::after { content:""; position:absolute; left:5px; top:5px; width:5px; height:9px; background:var(--friend-hair); box-shadow:20px 0 0 var(--friend-hair); }
+.preview-tofu::after, .preview-puddle::after, .preview-wisp::after, .preview-sunny::after { content:""; position:absolute; left:50%; top:4px; width:9px; height:4px; transform:translateX(-50%); background:var(--friend-hair); }
