@@ -1,9 +1,93 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { VoiceChatClient } from './voice-chat';
 import {
   normalizeVoiceRoomId,
   resolveVoiceSignalingUrl,
   sanitizeVoiceDisplayName
 } from './voice-chat';
+
+
+const originalGlobals = new Map<string, PropertyDescriptor | undefined>();
+
+class MockWebSocket {
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static instances: MockWebSocket[] = [];
+  readyState = 0;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  private listeners = new Map<string, Array<() => void>>();
+
+  constructor(readonly url: string) {
+    MockWebSocket.instances.push(this);
+    queueMicrotask(() => {
+      this.readyState = MockWebSocket.OPEN;
+      this.emit('open');
+    });
+  }
+
+  addEventListener(type: string, callback: () => void): void {
+    const listeners = this.listeners.get(type) ?? [];
+    listeners.push(callback);
+    this.listeners.set(type, listeners);
+  }
+
+  send(raw: string): void {
+    const message = JSON.parse(raw) as { type: string; roomId?: string; displayName?: string };
+    if (message.type === 'join') {
+      queueMicrotask(() => this.onmessage?.({
+        data: JSON.stringify({
+          type: 'joined',
+          selfId: 'player-1',
+          roomId: message.roomId,
+          displayName: message.displayName,
+          maxRoomSize: 8,
+          peers: []
+        })
+      }));
+    }
+  }
+
+  close(): void {
+    this.readyState = 3;
+    this.onclose?.();
+    this.emit('close');
+  }
+
+  private emit(type: string): void {
+    for (const callback of this.listeners.get(type) ?? []) callback();
+  }
+}
+
+class MockPeerConnection {
+  connectionState = 'new';
+  addTrack(): void {}
+  close(): void { this.connectionState = 'closed'; }
+}
+
+function installVoiceBrowserMocks(getUserMedia: ReturnType<typeof vi.fn>): void {
+  for (const name of ['navigator', 'WebSocket', 'RTCPeerConnection']) {
+    if (!originalGlobals.has(name)) originalGlobals.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+  }
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { mediaDevices: { getUserMedia } }
+  });
+  Object.defineProperty(globalThis, 'WebSocket', { configurable: true, value: MockWebSocket });
+  Object.defineProperty(globalThis, 'RTCPeerConnection', { configurable: true, value: MockPeerConnection });
+  MockWebSocket.instances = [];
+}
+
+afterEach(() => {
+  for (const [name, descriptor] of originalGlobals.entries()) {
+    if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+    else Reflect.deleteProperty(globalThis, name);
+  }
+  originalGlobals.clear();
+  MockWebSocket.instances = [];
+  vi.restoreAllMocks();
+});
 
 describe('voice room input safety', () => {
   it('normalizes a room code case-insensitively and rejects unsafe values', () => {
@@ -28,4 +112,46 @@ describe('voice room input safety', () => {
     expect(() => resolveVoiceSignalingUrl('wss://voice.example.test/socket')).toThrow(/\/voice/);
     expect(() => resolveVoiceSignalingUrl('')).toThrow(/not configured/);
   });
+
+  it('requests the microphone only on join, mutes tracks and stops them on leave', async () => {
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    installVoiceBrowserMocks(getUserMedia);
+
+    const client = new VoiceChatClient('ws://localhost:8080/voice');
+    expect(getUserMedia).not.toHaveBeenCalled();
+    await client.join('central-atrium', 'Mira');
+
+    expect(client.isJoined).toBe(true);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    client.setMuted(true);
+    expect(track.enabled).toBe(false);
+    client.setMuted(false);
+    expect(track.enabled).toBe(true);
+
+    client.leave();
+    expect(client.isJoined).toBe(false);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops a microphone stream that resolves after the player already left the lobby', async () => {
+    let resolveStream: ((stream: MediaStream) => void) | undefined;
+    const getUserMedia = vi.fn(() => new Promise<MediaStream>((resolve) => { resolveStream = resolve; }));
+    installVoiceBrowserMocks(getUserMedia);
+    const client = new VoiceChatClient('ws://localhost:8080/voice');
+    const joining = client.join('central-atrium', 'Mira');
+    await Promise.resolve();
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+
+    client.leave();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    resolveStream?.(stream);
+
+    await expect(joining).rejects.toThrow(/cancelled/);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(MockWebSocket.instances).toHaveLength(0);
+  });
+
 });
