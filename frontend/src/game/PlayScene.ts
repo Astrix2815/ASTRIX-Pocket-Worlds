@@ -27,6 +27,7 @@ import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWor
 import { getNpcAmbientDialogue, getNpcEmoteResponse, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
 import { getNpcWanderDestination } from './npc-routines';
+import { isAppLanguage } from './language';
 
 const TILE_SIZE = 32;
 const TILE_COLORS: Record<TileType, number> = {
@@ -229,7 +230,7 @@ export class PlayScene extends Phaser.Scene {
 
   private onPlayLanguage = (event: Event): void => {
     const language = (event as CustomEvent<NpcChatLanguage>).detail;
-    if (language === 'en' || language === 'vi') this.npcLanguage = language;
+    if (isAppLanguage(language)) this.npcLanguage = language;
   };
 
   private onPlayExit = (): void => {
