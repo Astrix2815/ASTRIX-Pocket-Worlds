@@ -65,4 +65,19 @@ describe('on-device NPC AI context', () => {
     const english = buildNpcChatTurn('npc_mira', 'Hey, how are you?');
     expect(getNpcChatLanguageFromMemory(english.memory)).toBe('en');
   });
+  it('sets a matching system language rule for all six player locales', () => {
+    const cases = [
+      { language: 'en' as const, expected: 'natural, friendly English' },
+      { language: 'vi' as const, expected: 'natural, friendly Vietnamese' },
+      { language: 'ja' as const, expected: '自然で親しみやすい日本語' },
+      { language: 'zh-CN' as const, expected: '自然、友好、口语化的简体中文' },
+      { language: 'hi' as const, expected: 'स्वाभाविक, दोस्ताना हिंदी' },
+      { language: 'ko' as const, expected: '자연스럽고 친근한 한국어' }
+    ];
+    for (const item of cases) {
+      const messages = buildNpcLocalAiMessages('npc_mira', 'hello', createDefaultNpcChatMemory(), 'test-world', item.language);
+      expect(messages[0]?.content).toContain(item.expected);
+    }
+  });
+
 });
