@@ -157,7 +157,8 @@ jobs:
             "$FUNCTION_URL/health" | tee /tmp/neon-health.json
           node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-health.json","utf8")); if(v.ok!==true || v.service!=="astrix-pocket-worlds-api") process.exit(1)'
           curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors \
-            "$FUNCTION_URL/health/ready" | tee /tmp/neon-ready.json
+            "$FUNCTION_URL/health/ready" \
+            -H "Origin: http://localhost:5173" | tee /tmp/neon-ready.json
           node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-ready.json","utf8")); if(v.ok!==true || v.database!=="ready") process.exit(1)'
           status=$(curl --silent --output /tmp/neon-auth-guard.json --write-out "%{http_code}" \
             "$FUNCTION_URL/api/worlds" \
