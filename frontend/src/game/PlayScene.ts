@@ -80,7 +80,7 @@ export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
   private position!: AvatarPosition;
   private worldGraphics!: Phaser.GameObjects.Graphics;
-  private npcGraphics!: Phaser.GameObjects.Graphics;
+  private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
   private avatarImage?: Phaser.GameObjects.Image;
   private avatarTextureKey?: string;
@@ -113,6 +113,8 @@ export class PlayScene extends Phaser.Scene {
     this.world = copyWorldForPlay(data.world);
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
+    for (const graphic of this.npcGraphics.values()) graphic.destroy();
+    this.npcGraphics.clear();
     this.npcWanderCursor = 0;
     for (const decoration of this.world.decorations) {
       if (!isNpcDecoration(decoration)) continue;
@@ -122,7 +124,6 @@ export class PlayScene extends Phaser.Scene {
     this.profile = this.loadPlayerProfile();
     this.position = getSavedPlayerPosition(this.profile, this.world) ?? findAvatarSpawn(this.world);
     this.worldGraphics = this.add.graphics().setDepth(0);
-    this.npcGraphics = this.add.graphics().setDepth(1);
     this.avatarGraphics = this.add.graphics().setDepth(2);
 
     this.drawWorld();
@@ -332,12 +333,26 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private drawNpcCharacters(): void {
-    this.npcGraphics.clear();
+    const activeIds = new Set<string>();
     for (const decoration of this.world.decorations) {
       if (!isNpcDecoration(decoration)) continue;
+      activeIds.add(decoration.id);
+      let graphic = this.npcGraphics.get(decoration.id);
+      if (!graphic || !graphic.scene) {
+        graphic = this.add.graphics();
+        this.npcGraphics.set(decoration.id, graphic);
+      }
       const centerX = (decoration.x + 0.5) * TILE_SIZE;
       const centerY = (decoration.y + 0.5) * TILE_SIZE;
-      drawPixelCharacter(this.npcGraphics, centerX, centerY, decoration.type === 'npc' ? 'npc_mira' : decoration.type);
+      graphic.clear();
+      drawPixelCharacter(graphic, centerX, centerY, decoration.type === 'npc' ? 'npc_mira' : decoration.type);
+      // Per-resident depth lets the player naturally walk in front of or behind each NPC.
+      graphic.setDepth(centerY + 1);
+    }
+    for (const [id, graphic] of this.npcGraphics) {
+      if (activeIds.has(id)) continue;
+      graphic.destroy();
+      this.npcGraphics.delete(id);
     }
   }
 
@@ -373,11 +388,11 @@ export class PlayScene extends Phaser.Scene {
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
     if (this.avatarImage) {
-      this.avatarImage.setPosition(centerX, centerY).setVisible(true);
+      this.avatarImage.setPosition(centerX, centerY).setDepth(centerY + 2).setVisible(true);
       this.avatarGraphics.setVisible(false);
       return;
     }
-    this.avatarGraphics.setVisible(true);
+    this.avatarGraphics.setDepth(centerY + 2).setVisible(true);
     this.avatarGraphics.clear();
     this.avatarGraphics.fillStyle(0x1a2a26, 0.35);
     this.avatarGraphics.fillEllipse(centerX, centerY + 9, 20, 8);
