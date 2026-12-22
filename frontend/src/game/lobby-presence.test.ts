@@ -286,7 +286,7 @@ describe('public Central Lobby presence', () => {
 
     await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
     expect(client.isReconnecting).toBe(true);
-    expect(onStatus).toHaveBeenCalledWith('Reconnecting to shared lobby…');
+    expect(onStatus).toHaveBeenCalledWith('Shared lobby disconnected. Reconnecting…');
 
     await vi.advanceTimersByTimeAsync(500);
     expect(MockLobbyWebSocket.instances).toHaveLength(2);
