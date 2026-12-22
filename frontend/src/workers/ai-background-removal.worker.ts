@@ -1,4 +1,5 @@
 import {
+  getAnimeSegmentationDevice,
   loadAnimeSegmentationModel,
   type ModelLoadProgress,
   type ModelSegment
@@ -80,7 +81,7 @@ async function run(request: RunRequest): Promise<void> {
       channels: mask.channels,
       data: data.buffer
     },
-    device: typeof navigator !== 'undefined' && 'gpu' in navigator ? 'webgpu' : 'wasm'
+    device: getAnimeSegmentationDevice()
   }, [data.buffer]);
 }
 
