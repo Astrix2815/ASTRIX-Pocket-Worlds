@@ -1,32 +1,49 @@
-# ASTRIX Pocket Worlds voice signaling
+# ASTRIX Pocket Worlds real-time service
 
-This service provides **signaling only** for browser-to-browser WebRTC audio. It does not record, store or relay microphone audio. Media is sent peer-to-peer using WebRTC DTLS-SRTP; the service only exchanges room presence, SDP offers/answers and ICE candidates.
+This small Node service supports two separate WebSocket channels:
+
+- `/lobby`: public Central Lobby presence. It synchronizes display names, tile positions and simple emotes so players can see one another move around the same 48 × 36 atrium. It does **not** share private player worlds or character image uploads.
+- `/voice`: signaling only for browser-to-browser WebRTC audio. It does not record, store or relay microphone audio. The browser sends audio peer-to-peer using WebRTC DTLS-SRTP; this service only exchanges room membership, SDP offers/answers and ICE candidates.
+
+The health endpoint is `GET /health`.
 
 ## Run locally
+
+From this directory:
 
 ```sh
 npm install --no-package-lock
 VOICE_ALLOWED_ORIGINS=http://localhost:5173 npm start
 ```
 
-Health check: `GET /health`. WebSocket endpoint: `/voice`.
+Run the frontend on `http://localhost:5173`. Configure `VITE_VOICE_SIGNALING_URL=ws://localhost:8080/voice` and optionally `VITE_MULTIPLAYER_URL=ws://localhost:8080/voice` in the frontend's Vite environment. The presence client changes the path to `/lobby` automatically.
 
 ## Production configuration
 
-Run this folder as its own Node 22+ service and set:
+Deploy this folder as its own Node 22+ service (the included Dockerfile expects `server/voice` as the build context). Configure:
 
-- `PORT`: supplied automatically by the hosting platform.
-- `VOICE_ALLOWED_ORIGINS`: comma-separated exact HTTPS origins of the published game, for example `https://your-game.example`.
-- `VOICE_MAX_ROOM_SIZE`: optional room capacity from 2 to 8 (default 8). Values outside the range are clamped.
+- `PORT`: supplied by the host.
+- `VOICE_ALLOWED_ORIGINS`: comma-separated exact HTTPS origins of the published game, for example `https://pocket-worlds.example`.
+- `VOICE_MAX_ROOM_SIZE`: optional voice room capacity, clamped to 2–8 (default 8).
+- `VOICE_MAX_LOBBY_SIZE`: optional Central Lobby capacity, clamped to 2–64 (default 32).
 
-The game client is configured at build time with `VITE_VOICE_SIGNALING_URL=wss://your-voice-service.example/voice`. Set the voice service's `VOICE_ALLOWED_ORIGINS` to the exact published game origin, for example `https://pocket-worlds.example`.
+Build the frontend with:
 
-The service requires an HTTPS game origin and WSS in production. Browser microphone capture is blocked on insecure non-localhost origins.
+- `VITE_VOICE_SIGNALING_URL=wss://your-realtime-service.example/voice`
+- `VITE_MULTIPLAYER_URL=wss://your-realtime-service.example/voice`
+
+The production game must use HTTPS and the service must be exposed over WSS. Browser microphone capture is blocked on insecure non-localhost origins.
 
 ## Capacity and network notes
 
-The first version uses a small peer-to-peer audio mesh, capped at eight people per room. Each participant sends one audio track to each other participant; this is suitable for a small gathering, not a large public voice channel. The signaling server does not carry the audio bandwidth.
+The central lobby can host up to 32 players by default. Player movement is sent as small position events; there is no world-save synchronization, cross-world travel, shared inventory, custom avatar image transfer or account system yet. The lobby only supports the built-in public Central Lobby in this milestone.
 
-Only public STUN servers are configured in the first client version. Some NAT/firewall combinations require TURN relays and may fail to establish peer-to-peer audio until TURN credentials are configured. The server must be deployed and its URL set in the frontend build before anyone can hear anyone else.
+Voice uses a small peer-to-peer audio mesh, capped at eight participants per room. Each person sends one audio track to every other person, suitable for a small gathering rather than a large public voice channel. Voice is opt-in: entering the shared lobby does not request microphone permission. Players must select the same voice room code (the default is `central-atrium`) and explicitly press Join voice before audio is exchanged.
 
-There is no account authentication in this milestone. Room codes are join labels, not secure invitations; do not use them for private or sensitive calls. Add account-bound signed room tokens, report/block controls and TURN before opening voice to a large public audience.
+Only public STUN servers are configured in the first client version. Some NAT/firewall combinations require TURN relays and may fail to establish peer-to-peer audio until TURN credentials are configured. Thus two people on some networks may see one another in the lobby but still be unable to hear each other until TURN is added.
+
+## Privacy and safety limitations
+
+This milestone has no account authentication. Lobby display names are user-supplied labels, not verified identities. Voice room codes are join labels, not secure invitations; anyone who knows a code can join, and the default Central Atrium room is intentionally public. Do not use this prototype for private or sensitive conversations.
+
+Before opening a large public audience, add account-bound signed room tokens, mute/block/report controls, abuse handling, TURN, reconnect behavior and a suitable moderation process. The service has bounded payloads, origin checks, heartbeat cleanup, room caps and per-connection rate limits, but those do not replace authentication or moderation.
