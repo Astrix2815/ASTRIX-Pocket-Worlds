@@ -29,6 +29,7 @@ import { getWorldAtmosphere } from './world-atmosphere';
 import { getNpcWanderDestination } from './npc-routines';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS } from './multiverse-lobby';
+import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 
 const TILE_SIZE = 32;
 const TILE_COLORS: Record<TileType, number> = {
@@ -40,6 +41,14 @@ const TILE_COLORS: Record<TileType, number> = {
 
 interface PlaySceneData {
   world?: unknown;
+}
+
+interface RemotePlayerVisual {
+  graphic: Phaser.GameObjects.Graphics;
+  label: Phaser.GameObjects.Text;
+  x: number;
+  y: number;
+  emoteVersion: number;
 }
 
 function dispatchWindowEvent<T>(name: string, detail: T): void {
@@ -84,6 +93,7 @@ export class PlayScene extends Phaser.Scene {
   private position!: AvatarPosition;
   private worldGraphics!: Phaser.GameObjects.Graphics;
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
   private avatarImage?: Phaser.GameObjects.Image;
   private avatarTextureKey?: string;
@@ -147,6 +157,11 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-emote', this.onPlayEmote);
     window.addEventListener('astrix:play-language', this.onPlayLanguage);
     window.addEventListener('astrix:play-exit', this.onPlayExit);
+    window.addEventListener('astrix:lobby-players', this.onLobbyPlayers);
+    window.addEventListener('astrix:lobby-player-joined', this.onLobbyPlayerJoined);
+    window.addEventListener('astrix:lobby-player-moved', this.onLobbyPlayerMoved);
+    window.addEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
+    window.addEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
 
     dispatchWindowEvent('astrix:play-lobby-state', { active: this.world.id === 'astrix-multiverse-lobby' });
@@ -427,6 +442,118 @@ export class PlayScene extends Phaser.Scene {
     if (moved > 0) this.drawNpcCharacters();
   };
 
+
+  private onLobbyPlayers = (event: Event): void => {
+    if (this.world.id !== 'astrix-multiverse-lobby') return;
+    const players = (event as CustomEvent<LobbyPlayer[]>).detail;
+    if (!Array.isArray(players)) return;
+    const activeIds = new Set<string>();
+    for (const player of players) {
+      if (!player || typeof player.id !== 'string') continue;
+      activeIds.add(player.id);
+      this.updateRemotePlayer(player);
+    }
+    for (const id of this.remotePlayers.keys()) {
+      if (!activeIds.has(id)) this.removeRemotePlayer(id);
+    }
+  };
+
+  private onLobbyPlayerJoined = (event: Event): void => {
+    const player = (event as CustomEvent<LobbyPlayer>).detail;
+    if (player) this.updateRemotePlayer(player);
+  };
+
+  private onLobbyPlayerMoved = (event: Event): void => {
+    const player = (event as CustomEvent<LobbyPlayer>).detail;
+    if (player) this.updateRemotePlayer(player);
+  };
+
+  private onLobbyPlayerLeft = (event: Event): void => {
+    const playerId = (event as CustomEvent<string>).detail;
+    if (typeof playerId === 'string') this.removeRemotePlayer(playerId);
+  };
+
+  private onLobbyPlayerEmote = (event: Event): void => {
+    const detail = (event as CustomEvent<{ playerId: string; emote: LobbyEmote }>).detail;
+    if (!detail || !['wave', 'heart', 'dance', 'cheer'].includes(detail.emote)) return;
+    const visual = this.remotePlayers.get(detail.playerId);
+    if (!visual) return;
+    const icons: Record<LobbyEmote, string> = {
+      wave: '👋', heart: '♥', dance: '♪', cheer: '✦'
+    };
+    const version = visual.emoteVersion + 1;
+    visual.emoteVersion = version;
+    visual.label.setText(icons[detail.emote] + ' ' + visual.label.name);
+    this.time.delayedCall(1_100, () => {
+      const current = this.remotePlayers.get(detail.playerId);
+      if (current && current.emoteVersion === version) current.label.setText(current.label.name);
+    });
+  };
+
+  private updateRemotePlayer(player: LobbyPlayer): void {
+    if (this.world.id !== 'astrix-multiverse-lobby' ||
+        !Number.isInteger(player.x) || !Number.isInteger(player.y) ||
+        player.x < 0 || player.x >= this.world.width || player.y < 0 || player.y >= this.world.height) return;
+
+    let visual = this.remotePlayers.get(player.id);
+    if (!visual) {
+      const graphic = this.add.graphics();
+      const label = this.add.text(0, 0, player.displayName, {
+        fontFamily: 'monospace',
+        fontSize: '8px',
+        color: '#f7f3ff',
+        backgroundColor: '#17192b',
+        padding: { x: 3, y: 2 },
+        align: 'center'
+      }).setOrigin(0.5, 1);
+      visual = { graphic, label, x: player.x, y: player.y, emoteVersion: 0 };
+      this.remotePlayers.set(player.id, visual);
+    }
+
+    visual.x = player.x;
+    visual.y = player.y;
+    const centerX = (player.x + 0.5) * TILE_SIZE;
+    const centerY = (player.y + 0.5) * TILE_SIZE;
+    const palette = [0x6f93d1, 0x9877c9, 0x4e9c9e, 0xc47f89, 0x8a9c63, 0xc08b55];
+    let hash = 0;
+    for (let index = 0; index < player.id.length; index += 1) {
+      hash = (hash * 31 + player.id.charCodeAt(index)) >>> 0;
+    }
+    const shirt = palette[hash % palette.length] ?? 0x6f93d1;
+
+    visual.graphic.clear();
+    visual.graphic.fillStyle(0x101525, 0.4);
+    visual.graphic.fillEllipse(centerX, centerY + 9, 20, 8);
+    visual.graphic.fillStyle(shirt, 1);
+    visual.graphic.fillRoundedRect(centerX - 7, centerY - 2, 14, 16, 3);
+    visual.graphic.fillStyle(0xf0c8a7, 1);
+    visual.graphic.fillRoundedRect(centerX - 5, centerY - 13, 10, 10, 3);
+    visual.graphic.fillStyle(0x34344c, 1);
+    visual.graphic.fillRect(centerX - 6, centerY - 15, 12, 4);
+    visual.graphic.fillStyle(0xf8f2df, 1);
+    visual.graphic.fillRect(centerX - 2, centerY - 9, 1.5, 1.5);
+    visual.graphic.fillRect(centerX + 2, centerY - 9, 1.5, 1.5);
+    visual.graphic.setDepth(centerY + 1);
+    visual.label.name = player.displayName.slice(0, 16);
+    if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
+        !visual.label.text.startsWith('♪') && !visual.label.text.startsWith('✦')) {
+      visual.label.setText(visual.label.name);
+    }
+    visual.label.setPosition(centerX, centerY - 17).setDepth(centerY + 4);
+  }
+
+  private removeRemotePlayer(playerId: string): void {
+    const visual = this.remotePlayers.get(playerId);
+    if (!visual) return;
+    visual.graphic.destroy();
+    visual.label.destroy();
+    this.remotePlayers.delete(playerId);
+  }
+
+  private clearRemotePlayers(): void {
+    for (const playerId of [...this.remotePlayers.keys()]) this.removeRemotePlayer(playerId);
+  }
+
   private drawAvatar(): void {
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
@@ -560,6 +687,12 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:play-emote', this.onPlayEmote);
     window.removeEventListener('astrix:play-language', this.onPlayLanguage);
     window.removeEventListener('astrix:play-exit', this.onPlayExit);
+    window.removeEventListener('astrix:lobby-players', this.onLobbyPlayers);
+    window.removeEventListener('astrix:lobby-player-joined', this.onLobbyPlayerJoined);
+    window.removeEventListener('astrix:lobby-player-moved', this.onLobbyPlayerMoved);
+    window.removeEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
+    window.removeEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
+    this.clearRemotePlayers();
     if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {
       this.textures.remove(this.avatarTextureKey);
     }
