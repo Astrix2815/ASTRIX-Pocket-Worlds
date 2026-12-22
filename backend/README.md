@@ -1,0 +1,49 @@
+# Pocket Worlds cloud data model
+
+This directory contains the first database migration for cross-device worlds and
+community discovery. It is deliberately separate from the current browser-local
+workspace store.
+
+## Data model
+
+- `pocket_worlds`: canonical world document, owner, visibility, and optimistic
+  concurrency version. Soft deletion preserves recovery options.
+- `pocket_world_members`: explicit owner/editor/visitor grants. A public listing
+  does not grant edit permission.
+- `pocket_world_revisions`: immutable snapshots keyed by world and version.
+- `pocket_world_visits`: per-visitor aggregate visit metadata, not live presence.
+
+The world JSON is capped at 5 MiB to match the current client import/export
+safety limit. The API must still validate the document with the same
+versioned world/workspace validators before writing it.
+
+## Required API transaction rules
+
+1. Resolve the authenticated subject from a verified session/JWT. Never trust
+   `owner_id`, `user_id`, or `created_by` supplied in a request body.
+2. Create: insert the world, owner membership, and revision 1 in one transaction.
+3. Update: require owner/editor membership and an `expectedVersion`; update with
+   `WHERE id = $id AND version = $expectedVersion`, increment the version, and
+   insert the matching immutable revision in the same transaction. Return a
+   conflict (HTTP 409) when no row matches.
+4. Discover: return only non-deleted `public` worlds. `unlisted` worlds require
+   an unguessable share token at the API layer; private worlds are owner/member
+   only.
+5. Visit: update the visitor aggregate with an upsert. Do not expose visitor
+   identifiers in public responses.
+6. Delete: soft-delete only for the owner. A future retention job may hard-delete
+   expired records after a recovery window.
+
+## Security boundary
+
+This migration does not enable direct browser SQL access or permissive RLS.
+All reads and writes must go through a trusted API that verifies authentication
+and checks world membership on every request. Do not expose a database URL,
+service key, or unrestricted database token to the browser.
+
+## Current limitation
+
+The existing Phaser client still saves to localStorage/IndexedDB. This migration
+does not itself enable login, cloud sync, public discovery, or multiplayer.
+Those require a deployed authenticated API and an explicit production database
+connection. The local editor remains usable without network access.
