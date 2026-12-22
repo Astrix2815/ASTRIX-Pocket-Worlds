@@ -43,6 +43,9 @@ jobs:
             https://*) ;;
             *) echo "::error::CLOUDFLARE_WORKER_URL must use HTTPS."; exit 1 ;;
           esac
+          case "$CLOUDFLARE_WORKER_URL" in
+            https://*/*) echo "::error::CLOUDFLARE_WORKER_URL must be an origin without a path."; exit 1 ;;
+          esac
           WORKER_HOST="${CLOUDFLARE_WORKER_URL#https://}"
           WORKER_HOST="${WORKER_HOST%/}"
           if [ -n "$NEON_AUTH_URL" ]; then export VITE_NEON_AUTH_URL="$NEON_AUTH_URL"; fi
@@ -105,5 +108,6 @@ jobs:
         env:
           WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL }}
         run: |
+          WORKER_URL="${WORKER_URL%/}"
           curl --fail --retry 5 --retry-delay 2 "$WORKER_URL/health"
           curl --fail --retry 5 --retry-delay 2 "$WORKER_URL/" | grep -qi "astrix"
