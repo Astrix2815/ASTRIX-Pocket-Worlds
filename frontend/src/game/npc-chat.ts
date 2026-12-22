@@ -274,7 +274,8 @@ function responseFor(
   switch (intent) {
     case 'greeting':
       return language === 'vi'
-        ? choose(['Chào bạn! Mình đang có một ngày khá dễ chịu. Bạn muốn ngồi chơi hay đi khám phá một chút?', 'Ê, bạn quay lại rồi! Hôm nay có chuyện gì vui kể mình nghe không?', 'Chào nha! Mình vừa định nghỉ một lát. Có bạn ở đây vui hơn hẳn.'], memory.messageCount);
+        ? choose(['Chào bạn! Mình đang có một ngày khá dễ chịu. Bạn muốn ngồi chơi hay đi khám phá một chút?', 'Ê, bạn quay lại rồi! Hôm nay có chuyện gì vui kể mình nghe không?', 'Chào nha! Mình vừa định nghỉ một lát. Có bạn ở đây vui hơn hẳn.'], memory.messageCount)
+        : choose(['Hey, glad you stopped by! Fancy chatting or wandering around for a bit?', 'Oh, you are back! Anything fun happening today?', 'Hi there. I was just taking a little break. It is nicer with company.'], memory.messageCount);
     case 'identity':
       return language === 'vi'
         ? 'Mình là ' + friend.name + ', ' + friend.role.toLowerCase() + '. ' + friend.greeting
