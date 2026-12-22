@@ -263,16 +263,21 @@ export async function handleWorldApi(request, env, dependencies = {}) {
         "WITH source AS (SELECT document FROM pocket_world_revisions WHERE world_id = ?::uuid AND version = ?), " +
         "changed AS (UPDATE pocket_worlds SET document = source.document, version = version + 1 FROM source " +
         "WHERE pocket_worlds.id = ?::uuid AND pocket_worlds.version = ? AND pocket_worlds.deleted_at IS NULL " +
+        "AND (pocket_worlds.owner_id = ? OR EXISTS (SELECT 1 FROM pocket_world_members " +
+        "WHERE world_id = ?::uuid AND user_id = ? AND role = 'editor')) " +
         "RETURNING pocket_worlds.id, pocket_worlds.owner_id, pocket_worlds.name, pocket_worlds.description, " +
         "pocket_worlds.visibility, pocket_worlds.document, pocket_worlds.version, pocket_worlds.created_at, " +
         "pocket_worlds.updated_at, pocket_worlds.published_at), " +
         "saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) " +
         "SELECT id, version, document, ? FROM changed RETURNING version) " +
         "SELECT changed.*, CASE WHEN changed.owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role FROM changed",
-        [id, targetVersion, id, baseVersion, user.sub, user.sub]);
+        [id, targetVersion, id, baseVersion, user.sub, id, user.sub, user.sub, user.sub]);
       if (!rows[0]) {
         const current = await getAccessibleWorld(sql, id, user.sub);
         if (!current) return json({ error: "World not found." }, 404);
+        if (!["owner", "editor"].includes(current.member_role)) {
+          return json({ error: "You no longer have permission to restore this world." }, 403);
+        }
         if (current.version !== baseVersion) return json({
           error: "The world changed elsewhere. Reload before restoring.",
           code: "VERSION_CONFLICT", currentVersion: current.version
