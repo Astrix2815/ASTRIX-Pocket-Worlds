@@ -16,7 +16,7 @@ Sources: [pinned model config](https://huggingface.co/BritishWerewolf/IS-Net-Ani
 
 ## Verified runtime mismatch
 
-The official Transformers.js **3.8.1** release is commit [2ec882e](https://github.com/huggingface/transformers.js/releases/tag/3.8.1). Its published package metadata identifies version 3.8.1. The source at that exact release does not contain a U2Net model implementation or U2Net model export. The v3.8.1 documentation's supported architecture/task list also does not list U2Net.
+The official Transformers.js **3.8.1** release is commit [2ec882e](https://github.com/huggingface/transformers.js/releases/tag/3.8.1). Its published package metadata identifies version 3.8.1. The source at that exact release does not contain a U2Net model implementation/export in [`src/models.js`](https://github.com/huggingface/transformers.js/blob/2ec882e/src/models.js), nor a U2Net image processor export in [`src/models/image_processors.js`](https://github.com/huggingface/transformers.js/blob/2ec882e/src/models/image_processors.js).
 
 The official Transformers.js **4.3.2** source was checked as well. In that release:
 
