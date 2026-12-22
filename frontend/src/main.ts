@@ -201,11 +201,13 @@ function updateNpcLocalAiUi(language: 'en' | 'vi', statusOverride?: string, stat
     ? (vietnamese ? 'Đang chuẩn bị mô hình trên thiết bị…' : 'Preparing the on-device model…')
     : npcLocalAiEnabled
       ? (vietnamese ? 'AI đang chạy ngay trên thiết bị. Không gửi nội dung chat đến máy chủ AI.' : 'AI is running on this device. Chat is not sent to an AI server.')
-      : isNpcLocalAiReady()
-        ? (vietnamese ? 'Mô hình đã tải và đang tạm dừng; có thể bật lại bất cứ lúc nào.' : 'The model is loaded and paused; you can resume it at any time.')
-        : !isNpcLocalAiSupported()
-          ? (vietnamese ? 'Trình duyệt/thiết bị chưa cung cấp WebGPU. Chế độ offline vẫn dùng bình thường.' : 'This browser/device does not expose WebGPU. Offline chat remains available.')
-          : fallback;
+      : npcLocalAiError
+        ? npcLocalAiError
+        : isNpcLocalAiReady()
+          ? (vietnamese ? 'Mô hình đã tải và đang tạm dừng; có thể bật lại bất cứ lúc nào.' : 'The model is loaded and paused; you can resume it at any time.')
+          : !isNpcLocalAiSupported()
+            ? (vietnamese ? 'Trình duyệt/thiết bị chưa cung cấp WebGPU. Chế độ offline vẫn dùng bình thường.' : 'This browser/device does not expose WebGPU. Offline chat remains available.')
+            : fallback;
   playNpcAiStatus.textContent = statusOverride ?? defaultStatus;
   playNpcAiStatus.dataset.state = statusState ?? (npcLocalAiLoading ? 'loading' : npcLocalAiEnabled ? 'ready' : npcLocalAiError || !isNpcLocalAiSupported() ? 'error' : 'idle');
 }
@@ -218,9 +220,7 @@ function setNpcChatBusy(busy: boolean): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]')) {
     button.disabled = busy;
   }
-  const language = currentFriendId
-    ? getNpcChatLanguageFromMemory(getNpcChatMemory(npcChatSave, currentFriendId))
-    : 'en';
+  const language = npcChatLanguagePreference;
   updateNpcLocalAiUi(language);
 }
 
@@ -348,7 +348,8 @@ async function sendNpcChatMessage(value: string): Promise<void> {
         localAiFailed = true;
         npcLocalAiEnabled = false;
         const reason = error instanceof Error ? error.message : 'The local model could not answer.';
-        updateNpcLocalAiUi(language, (language === 'vi' ? 'AI cục bộ gặp lỗi; đã chuyển về chat offline. ' : 'Local AI failed; switched to offline chat. ') + reason, 'error');
+        npcLocalAiError = (language === 'vi' ? 'AI cục bộ gặp lỗi; đã chuyển về chat offline. ' : 'Local AI failed; switched to offline chat. ') + reason;
+        updateNpcLocalAiUi(language, npcLocalAiError, 'error');
       }
     }
     // Read again after generation: hangouts or other local actions may have updated this NPC's memory.
@@ -356,7 +357,13 @@ async function sendNpcChatMessage(value: string): Promise<void> {
     const turn = buildNpcChatTurn(friendId, message, latestMemory, worldId, replyOverride);
     const next = withNpcChatMemory(npcChatSave, friendId, turn.memory);
     persistNpcChatSave(next);
-    npcChatLanguagePreference = turn.language;\n    try { window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, turn.language); } catch { /* Keep the in-memory preference for this session. */ }\n    dispatch('astrix:play-language', turn.language);
+    npcChatLanguagePreference = turn.language;
+    try {
+      window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, turn.language);
+    } catch {
+      // Keep the in-memory preference for this session.
+    }
+    dispatch('astrix:play-language', turn.language);
     if (currentFriendId === friendId) {
       renderNpcChat(friendId);
       if (playStatus) {
@@ -404,11 +411,10 @@ playNpcAiToggle?.addEventListener('click', () => {
 
 async function toggleNpcLocalAi(): Promise<void> {
   if (npcLocalAiLoading || npcChatBusy) return;
-  const language = currentFriendId
-    ? getNpcChatLanguageFromMemory(getNpcChatMemory(npcChatSave, currentFriendId))
-    : 'en';
+  const language = npcChatLanguagePreference;
   if (isNpcLocalAiReady()) {
     npcLocalAiEnabled = !npcLocalAiEnabled;
+    if (npcLocalAiEnabled) npcLocalAiError = null;
     updateNpcLocalAiUi(language);
     return;
   }
@@ -427,12 +433,13 @@ async function toggleNpcLocalAi(): Promise<void> {
       updateNpcLocalAiUi(language, progress.text, 'loading');
     });
     npcLocalAiEnabled = true;
+    npcLocalAiError = null;
     updateNpcLocalAiUi(language, language === 'vi'
       ? 'AI cục bộ đã sẵn sàng. Tin nhắn sẽ được xử lý ngay trên thiết bị.'
       : 'On-device AI is ready. Messages will be processed locally.', 'ready');
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'The local model could not be loaded.';
-    updateNpcLocalAiUi(language, (language === 'vi' ? 'Không tải được AI cục bộ: ' : 'Could not load on-device AI: ') + reason, 'error');
+    npcLocalAiError = (language === 'vi' ? 'Không tải được AI cục bộ: ' : 'Could not load on-device AI: ') + reason;
   } finally {
     npcLocalAiLoading = false;
     updateNpcLocalAiUi(language);
