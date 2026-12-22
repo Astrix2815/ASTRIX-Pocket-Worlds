@@ -118,7 +118,10 @@ describe('public Central Lobby presence', () => {
     expect(client.isConnected).toBe(false);
     await client.join('Mira', 24, 18);
     expect(client.isConnected).toBe(true);
-    expect(client.players).toEqual([{ id: 'remote-player', displayName: 'Pip', x: 20, y: 18 }]);
+    expect(client.players).toEqual([
+      { id: 'local-player', displayName: 'Mira', x: 24, y: 18, self: true },
+      { id: 'remote-player', displayName: 'Pip', x: 20, y: 18 }
+    ]);
     expect(onPlayers).toHaveBeenCalledWith(client.players);
 
     client.updatePosition(25, 18);
@@ -126,6 +129,7 @@ describe('public Central Lobby presence', () => {
     const socket = MockLobbyWebSocket.instances[0];
     expect(socket?.sent.map((message) => message.type)).toEqual(['join', 'move', 'emote']);
     expect(socket?.sent[1]).toMatchObject({ x: 25, y: 18 });
+    expect(client.players.find((player) => player.self)).toMatchObject({ x: 25, y: 18 });
     expect(socket?.sent[2]).toMatchObject({ emote: 'wave' });
 
     socket?.onmessage?.({ data: JSON.stringify({
