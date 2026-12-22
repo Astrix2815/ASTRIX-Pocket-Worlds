@@ -675,6 +675,10 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('#play-mode-button').click();
+  // Wait for the Phaser scene to attach its interaction listener before
+  // dispatching a synthetic event; mobile scene startup can take an extra frame.
+  await expect(page.locator('#play-hud')).toBeVisible();
+  await expect(page.locator('#play-status')).toContainText('Explore your world');
   // Exercise the interaction event directly after reload. Keyboard and mobile
   // tap behavior are covered by the earlier interaction checks in this test;
   // this assertion focuses on restored NPC chat state without focus timing.
