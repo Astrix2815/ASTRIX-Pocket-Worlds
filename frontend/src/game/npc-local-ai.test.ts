@@ -26,6 +26,8 @@ describe('on-device NPC AI context', () => {
     expect(system).toContain('The sweet baker');
     expect(system).toContain('Reply in natural, friendly Vietnamese');
     expect(system).toContain('Player interests they explicitly shared');
+    expect(system).toContain('Current topic frame: likes.');
+    expect(system).toContain('Recent topics: likes.');
     expect(system).toContain('banh dau');
     expect(messages.at(-1)).toEqual({
       role: 'user',
