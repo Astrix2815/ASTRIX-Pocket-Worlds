@@ -71,12 +71,12 @@ describe('conservative border-connected background cleanup', () => {
 
   it('samples narrow borders once so repeated endpoints cannot fake a dominant color', () => {
     const source = pixels(1, 5, (_x, y) => y === 0 || y === 4
-      ? [30, 140, 190, 255]
-      : [220, 45, 45, 255]);
+      ? [220, 45, 45, 255]
+      : [30, 140, 190, 255]);
     const result = removeBorderBackground(source, 10);
-    expect(result.status).toBe('no-background-found');
-    expect(result.borderCoveragePercent).toBe(40);
-    expect(result.data).toEqual(source.data);
+    expect(result.backgroundColor).toEqual({ r: 30, g: 140, b: 190 });
+    expect(result.borderCoveragePercent).toBe(60);
+    expect(result.removedPixels).toBe(3);
   });
 
   it('handles one-pixel-wide images without double-removing or indexing outside the buffer', () => {
