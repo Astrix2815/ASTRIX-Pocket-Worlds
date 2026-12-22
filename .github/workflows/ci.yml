@@ -149,3 +149,16 @@ jobs:
       - name: Managed Auth and world API tests
         working-directory: backend/neon-function
         run: npm test
+      - name: Verify deployed Neon Function runtime and auth guard
+        env:
+          FUNCTION_URL: https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech
+        run: |
+          curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors \
+            "$FUNCTION_URL/health" | tee /tmp/neon-health.json
+          node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-health.json","utf8")); if(v.ok!==true || v.service!=="astrix-pocket-worlds-api") process.exit(1)'
+          status=$(curl --silent --output /tmp/neon-auth-guard.json --write-out "%{http_code}" \
+            "$FUNCTION_URL/api/worlds" \
+            -H "Origin: http://localhost:5173" \
+            -H "Authorization: Bearer invalid-test-token")
+          test "$status" = "401"
+          node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-auth-guard.json","utf8")); if(v.code!=="INVALID_SESSION") process.exit(1)'
