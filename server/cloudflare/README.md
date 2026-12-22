@@ -87,17 +87,30 @@ a room with active players.
 
 ## Free-tier limits and honest capacity
 
-Cloudflare Durable Objects Free currently include 100,000 billed request units
-per day and 13,000 GB-s/day. Incoming WebSocket messages have a 20:1 request
-billing ratio; outgoing WebSocket messages and protocol pings are not billed
-as requests. As a sizing example, 32 clients each sending one inbound message
-per second for a full day produce about 138,240 billed request units before
-ordinary HTTP traffic. Therefore, the 32-player room cap is not a promise that
-32 clients can all move continuously all day on the free tier.
+Cloudflare Durable Objects Free currently include 100,000 billed request
+units/day and 13,000 GB-s/day. Incoming WebSocket messages are billed at 20:1;
+outgoing messages and protocol ping/pong frames do not count as requests. This
+is about 2,000,000 incoming WebSocket messages/day before connection handshakes
+and other requests.
+
+The client coalesces Lobby positions to at most four updates/second per moving
+player and sends only the latest tile after a burst. At that maximum rate, 32
+players moving continuously for 24 hours would generate about 552,960 billed
+request units/day (32 × 4 × 86,400 ÷ 20), over five times the Free daily request
+allowance. The 32-player cap is a safety limit per room, not a promise that a
+full room can be active continuously on Free.
+
+A lighter illustrative workload — 2,000 daily players, each in a 15-minute
+session with movement updates during 25% of that session — generates about
+1.8 million incoming position messages/day, or about 90,000 billed request
+units before connection handshakes and other requests. This is a sizing
+scenario, not a load-test result or a guaranteed user capacity; actual movement
+patterns, room joins, voice sessions and other traffic will change the result.
 
 Use movement coalescing, only broadcast changed positions, throttle emotes,
-and do not send NPC dialogue or world-save payloads as presence updates.
-Measure real usage and load-test before advertising a total population.
+and do not send NPC dialogue or world-save payloads as presence updates. Monitor
+the account-level daily quota, run gradual multi-client tests, and advertise a
+population only after measuring the real workload.
 
 Durable Objects shard by room ID, which avoids one global hot room and permits
 more rooms to be added horizontally. Free-tier account quotas still apply.
