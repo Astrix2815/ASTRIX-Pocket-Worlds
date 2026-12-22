@@ -553,7 +553,7 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await expect(page.locator('#play-npc-chat')).toBeVisible();
   await expect(page.locator('#play-npc-ai-toggle')).toBeVisible();
   await expect(page.locator('#play-npc-ai-status')).not.toBeEmpty();
-  await expect(page.locator('#play-npc-ai-toggle')).toHaveText(/Load on-device AI|WebGPU unavailable/);
+  await expect(page.locator('#play-npc-ai-toggle')).toHaveText('Tải AI về thiết bị');
   await page.locator('#play-npc-chat-input').fill('I like blueberry pie.');
   await page.locator('#play-npc-chat-send').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('blueberry pie');
