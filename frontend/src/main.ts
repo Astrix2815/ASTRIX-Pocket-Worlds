@@ -2155,7 +2155,7 @@ aiRemoveButton?.addEventListener('click', async () => {
     );
     const currentContext = cutoutCanvas.getContext('2d');
     if (!currentContext) throw new Error('Your browser could not update the image preview.');
-    const edited = new ImageData(output.data, output.width, output.height);
+    const edited = new ImageData(new Uint8ClampedArray(output.data), output.width, output.height);
     currentContext.putImageData(edited, 0, 0);
     const deviceLabel = result.device === 'webgpu' ? 'WebGPU' : 'WASM CPU';
     setAiStatus(translate('AI foreground preview ready ({device}). Check fine hair, thin accessories and translucent effects before saving. The original upload is unchanged.', appLanguage, { device: deviceLabel }));
