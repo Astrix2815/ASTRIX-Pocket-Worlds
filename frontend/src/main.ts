@@ -314,6 +314,7 @@ function localizeVoiceStatus(message: string): string {
   if (message === 'Left the voice room.') return translate('Left the voice room.', appLanguage);
   if (message === 'Tap the page once to allow incoming voice audio.') return translate('Tap the page once to allow incoming voice audio.', appLanguage);
   if (message === 'Voice disconnected. Rejoin to talk again.') return translate('Voice disconnected. Rejoin to talk again.', appLanguage);
+  if (message === 'Voice Plaza is ready. Tap Join voice to connect to other players in this room.') return translate('Voice Plaza is ready. Tap Join voice to connect to other players in this room.', appLanguage);
   if (message === 'No other players are in this voice room yet.') return translate('No other players are in this voice room yet.', appLanguage);
   const joined = message.match(/^Connected to voice room (.+)\.$/);
   if (joined?.[1]) return translate('Connected to voice room {roomId}.', appLanguage, { roomId: joined[1] });
@@ -365,6 +366,8 @@ function refreshVoiceControls(): void {
   if (playVoiceRoomCode) playVoiceRoomCode.disabled = connected || voiceConnectBusy;
   if (!voiceClient && playVoiceStatus && !voiceConnectBusy) {
     setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');
+  } else if (voiceClient && !connected && !voiceConnectBusy && voiceStatusMessage === 'Voice is not configured yet.') {
+    setVoiceStatus('Voice Plaza is ready. Tap Join voice to connect to other players in this room.', 'idle');
   }
   renderVoiceParticipants(voiceClient?.participants ?? []);
 }
