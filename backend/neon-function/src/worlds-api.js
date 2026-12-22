@@ -2,6 +2,7 @@ import { neon } from "../vendor/neon-serverless-1.2.2.mjs";
 import { verifyManagedAuthToken } from "./auth.js";
 
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
+const MAX_CLOUD_WORLDS_PER_USER = 100;
 const WORLD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function run(sql, statement, values = [], deferExecution = false) {
@@ -327,22 +328,28 @@ export async function handleWorldApi(request, env, dependencies = {}) {
       if (!document.ok) return json({ error: document.message }, 400);
 
       const id = crypto.randomUUID();
-      const statements = await sql.transaction([
-        run(sql,
-          "INSERT INTO pocket_worlds (id, owner_id, name, description, visibility, document, version, published_at) " +
-          "VALUES (?::uuid, ?, ?, ?, ?, ?::jsonb, 1, CASE WHEN ? = 'public' THEN now() ELSE NULL END) " +
-          "RETURNING id, owner_id, name, description, visibility, version, created_at, updated_at, published_at",
-          [id, user.sub, name, description, visibility, document.serialized, visibility], true),
-        run(sql,
-          "INSERT INTO pocket_world_revisions (world_id, version, document, created_by) VALUES (?::uuid, 1, ?::jsonb, ?)",
-          [id, document.serialized, user.sub], true),
-        run(sql,
-          "INSERT INTO pocket_world_members (world_id, user_id, role, added_by) " +
-          "VALUES (?::uuid, ?, 'owner', ?) ON CONFLICT (world_id, user_id) DO NOTHING",
-          [id, user.sub, user.sub], true)
-      ]);
-      const row = statements[0]?.[0];
-      if (!row) return json({ error: "World could not be created." }, 500);
+      const rows = await run(sql,
+        "WITH owner_lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended(?::text, 0))), " +
+        "quota AS MATERIALIZED (SELECT count(*)::int AS world_count FROM pocket_worlds, owner_lock " +
+        "WHERE owner_id = ? AND deleted_at IS NULL), " +
+        "created AS (INSERT INTO pocket_worlds (id, owner_id, name, description, visibility, document, version, published_at) " +
+        "SELECT ?::uuid, ?, ?, ?, ?, ?::jsonb, 1, CASE WHEN ? = 'public' THEN now() ELSE NULL END " +
+        "FROM quota WHERE world_count < ? " +
+        "RETURNING id, owner_id, name, description, visibility, version, created_at, updated_at, published_at), " +
+        "revision_saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) " +
+        "SELECT id, 1, ?::jsonb, ? FROM created RETURNING world_id), " +
+        "owner_saved AS (INSERT INTO pocket_world_members (world_id, user_id, role, added_by) " +
+        "SELECT id, ?, 'owner', ? FROM created " +
+        "ON CONFLICT (world_id, user_id) DO NOTHING RETURNING world_id) " +
+        "SELECT created.* FROM created",
+        [user.sub, user.sub, id, user.sub, name, description, visibility, document.serialized,
+          visibility, MAX_CLOUD_WORLDS_PER_USER, document.serialized, user.sub, user.sub, user.sub]);
+      const row = rows[0];
+      if (!row) return json({
+        error: "You have reached the 100 active cloud worlds per account limit. Delete a world before creating another.",
+        code: "WORLD_LIMIT_REACHED",
+        limit: MAX_CLOUD_WORLDS_PER_USER
+      }, 409);
       return json({ world: { ...worldSummary({ ...row, member_role: "owner" }), document: body.document } }, 201);
     }
 
