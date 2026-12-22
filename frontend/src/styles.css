@@ -938,3 +938,71 @@ html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none
   .account-form input { min-height: 42px; font-size: 16px; }
   .account-form-actions { grid-template-columns: 1fr; }
 }
+
+
+.cloud-primary-actions { display:grid; gap:6px; }
+.cloud-primary-actions button { min-height:34px; font-size:10px; }
+.cloud-advanced {
+  display:grid;
+  gap:7px;
+  padding-top:7px;
+  border-top:1px solid rgba(134,160,127,.18);
+}
+.cloud-advanced summary {
+  color:#d6e4d0;
+  font-size:10px;
+  font-weight:750;
+  cursor:pointer;
+  list-style-position:inside;
+}
+.cloud-advanced[open] summary { margin-bottom:2px; }
+.cloud-inline-actions {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:6px;
+  align-items:center;
+}
+.cloud-inline-actions button { min-height:32px; font-size:10px; }
+.cloud-member-list { display:grid; gap:5px; min-width:0; }
+.cloud-member-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  min-width:0;
+  padding:6px 7px;
+  border:1px solid rgba(154,186,146,.18);
+  border-radius:7px;
+  background:rgba(20,35,27,.65);
+}
+.cloud-member-row span {
+  min-width:0;
+  color:#c7d5c1;
+  font-size:9px;
+  overflow-wrap:anywhere;
+}
+.cloud-member-remove {
+  flex:0 0 auto;
+  min-height:25px;
+  border:1px solid rgba(220,132,120,.28);
+  border-radius:6px;
+  padding:3px 7px;
+  color:#ffd1c8;
+  background:#432c2a;
+  font:inherit;
+  font-size:9px;
+  cursor:pointer;
+}
+.cloud-empty-note { margin:0; color:#9eaf9a; font-size:9px; }
+.cloud-world-panel button:disabled,
+.cloud-world-panel select:disabled,
+.cloud-world-panel input:disabled { opacity:.48; cursor:not-allowed; }
+.cloud-world-panel details { min-width:0; }
+.cloud-world-panel input::placeholder { color:#869786; }
+@media (max-width:620px) {
+  .cloud-primary-actions button,
+  .cloud-inline-actions button { min-height:36px; }
+  .cloud-advanced summary { min-height:30px; display:flex; align-items:center; }
+  .cloud-member-row { align-items:flex-start; }
+}
+
