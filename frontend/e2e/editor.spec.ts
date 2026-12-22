@@ -681,14 +681,14 @@ test('character dialogue advances through three personal lines and shows speaker
   await page.keyboard.press('e');
   await expect(page.locator('#play-dialogue')).toBeVisible();
   await expect(page.locator('#play-dialogue-speaker')).toHaveText('Mira');
-  await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 3');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 4');
   await page.keyboard.press('e');
-  await expect(page.locator('#play-dialogue-progress')).toContainText('2 / 3');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('2 / 4');
   await expect(page.locator('#play-dialogue-line')).toContainText('little map');
   await page.keyboard.press('e');
-  await expect(page.locator('#play-dialogue-progress')).toContainText('3 / 3');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('3 / 4');
   await page.keyboard.press('e');
-  await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 3');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 4');
 });
 
 
