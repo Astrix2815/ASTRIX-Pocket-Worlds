@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { isValidWorldDocument } from './core/world';
 import './styles.css';
 import type { EditorAsset, EditorTool } from './core/world';
 import { analyzeCharacterPixels } from './core/image-companion';
@@ -2740,11 +2741,29 @@ async function saveCurrentWorldToCloud(): Promise<void> {
     const document = JSON.parse(exported.serialized) as unknown;
     let saved;
     if (selectedId) {
+      // Re-read the remote item immediately before writing. This verifies the
+      // live permission/version and prevents replacing a full workspace
+      // backup (or an unknown future document type) with one world snapshot.
+      const remote = await getCloudWorldsClient().get(selectedId);
+      if (remote.role !== 'owner' && remote.role !== 'editor') {
+        throw new CloudWorldApiError('You no longer have permission to edit this cloud world.', 403, 'FORBIDDEN');
+      }
+      if (remote.version !== baseVersion) {
+        throw new CloudWorldApiError(
+          'This cloud world changed on another device. Refresh it before saving.',
+          409,
+          'VERSION_CONFLICT',
+          remote.version
+        );
+      }
+      if (!isValidWorldDocument(remote.document)) {
+        throw new Error('This item is a full workspace backup or an unsupported document. Create a separate cloud world instead of overwriting it with a single-world save.');
+      }
       saved = await getCloudWorldsClient().save(selectedId, {
-        baseVersion: baseVersion as number,
+        baseVersion: remote.version,
         document,
         name: exported.fileName,
-        ...(selectedRole === 'owner' ? { visibility: selectedVisibility } : {})
+        ...(remote.role === 'owner' ? { visibility: selectedVisibility } : {})
       });
     } else {
       saved = await getCloudWorldsClient().create({
