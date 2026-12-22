@@ -449,7 +449,7 @@ export class PlayScene extends Phaser.Scene {
     if (!Array.isArray(players)) return;
     const activeIds = new Set<string>();
     for (const player of players) {
-      if (!player || typeof player.id !== 'string') continue;
+      if (!player || typeof player.id !== 'string' || player.self) continue;
       activeIds.add(player.id);
       this.updateRemotePlayer(player);
     }
