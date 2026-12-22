@@ -245,7 +245,7 @@ function containsPhrase(normalized: string, phrase: string): boolean {
   const index = normalized.indexOf(phrase);
   if (index < 0) return false;
   // CJK, Hangul and Devanagari do not use Latin-style spaces between every word.
-  if (/[\\u3000-\\u9fff\\uac00-\\ud7af\\u0900-\\u097f]/u.test(phrase)) return true;
+  if (/[\u3000-\u9fff\uac00-\ud7af\u0900-\u097f]/u.test(phrase)) return true;
   const before = index === 0 || normalized[index - 1] === ' ';
   const afterIndex = index + phrase.length;
   const after = afterIndex === normalized.length || normalized[afterIndex] === ' ';
