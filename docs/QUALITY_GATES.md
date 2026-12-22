@@ -83,7 +83,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [ ] Formal route-level API versioning/OpenAPI contract, automated migration pipeline and a real database backup/restore recovery drill.
 - [x] PR source includes authenticated private player asset endpoints (`GET/POST /api/assets`, `GET/DELETE /api/assets/:id`), server-side PNG/JPEG/WebP validation, 8 MiB per-file and 20-image/64 MiB per-account quotas, owner-scoped access, pending/ready/deleting recovery states, private Neon S3 SigV4 access, and Character Studio backup/download/delete UI. Neon Function and frontend client tests are included.
 - [x] Apply `0002_player_assets.sql` to the production Neon branch: `public.pocket_player_assets` and the private `player-assets` bucket are present in Neon project `astrix-pocket-worlds` (main branch).
-- [x] Deploy updated Neon Function: live `worldapi` deployment #9 is completed and active; the private asset endpoints are included in the source and deployment.
+- [x] Deploy updated Neon Function: live `worldapi` deployment #10 is completed and active; the private asset endpoints and a narrowly scoped `storage:read`/`storage:write` credential are configured server-side.
 - [ ] Complete signed-in upload/list/download/delete browser E2E against the production Worker and live Neon bucket.
 
 ## Gate 6 — Multiplayer social hub (Lobby + Voice; no shared-world editing in this milestone)
@@ -116,7 +116,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Register the canonical Cloudflare Worker origin in Neon Auth and Neon Function CORS.
 - [ ] Configure custom production SMTP/email verification and any missing Cloudflare deploy secret; run signed-in account CRUD/share/restore against the live API.
 - [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
-- [x] Apply migration 0002 and deploy asset endpoints to live Neon Function `worldapi` deployment #9.
+- [x] Apply migration 0002 and deploy asset endpoints plus private S3 credentials to live Neon Function `worldapi` deployment #10.
 - [ ] Verify real signed-in storage upload/list/download/delete operations against the production branch.
 - [ ] Configure Cloudflare TURN key secrets and complete real-device voice testing with `iceTransportPolicy: 'relay'`, ICE restart/recovery and cross-network connectivity.
 
