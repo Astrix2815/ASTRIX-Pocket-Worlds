@@ -36,6 +36,7 @@
           <input id="import-file" type="file" accept="application/json,.json" hidden />
           <button class="button button-quiet" id="export-button" type="button">Export world</button>
           <button class="button button-quiet" id="workspace-export-button" type="button">Backup all</button>
+          <button class="button button-quiet" id="play-mode-button" type="button" disabled>Play</button>
           <button class="button button-primary" id="save-button" type="button">Save world</button>
         </div>
       </header>
@@ -93,6 +94,22 @@
           <div class="canvas-wrap">
             <div id="game-canvas" class="game-canvas" aria-label="Interactive pixel world canvas"></div>
             <div class="canvas-help"><kbd>Click</kbd> place <span>·</span> <kbd>Wheel</kbd> zoom <span>·</span> <kbd>Ctrl Z</kbd> undo</div>
+            <section id="play-hud" class="play-hud" hidden aria-label="Play mode controls">
+              <div class="play-hud-copy">
+                <strong>Explore mode</strong>
+                <span id="play-status" role="status" aria-live="polite">Explore your world.</span>
+                <small id="play-position">Position —</small>
+              </div>
+              <div class="play-touch-controls" aria-label="Touch movement controls">
+                <button type="button" data-play-move="up" aria-label="Move up">▲</button>
+                <div>
+                  <button type="button" data-play-move="left" aria-label="Move left">◀</button>
+                  <button type="button" data-play-move="down" aria-label="Move down">▼</button>
+                  <button type="button" data-play-move="right" aria-label="Move right">▶</button>
+                </div>
+                <button type="button" id="play-interact-button">Interact · E</button>
+              </div>
+            </section>
           </div>
           <div class="editor-statusbar">
             <span id="world-dimensions">32 × 20 tiles</span>
