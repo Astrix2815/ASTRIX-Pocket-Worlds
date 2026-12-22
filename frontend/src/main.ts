@@ -16,7 +16,7 @@ import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, type VoiceParticipant } from './game/voice-chat';
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
-import { getAuthClient, getCloudWorldsClient } from './game/auth-client';
+import { getAuthClient, getCloudWorldsClient, getFreshAccessToken } from './game/auth-client';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -329,7 +329,7 @@ function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOB
         onPlayerLeft: (playerId) => dispatch('astrix:lobby-player-left', playerId),
         onPlayerEmote: (playerId, emote) => dispatch('astrix:lobby-player-emote', { playerId, emote }),
         onError: (message) => setLobbyPresenceStatus(translate(message, appLanguage), 'error')
-      });
+      }, getFreshAccessToken);
     }
   } catch (error) {
     setLobbyPresenceStatus(error instanceof Error ? error.message : 'Online lobby is unavailable.', 'error');
@@ -491,7 +491,7 @@ if (voiceSignalingUrl.trim()) {
       onParticipants: renderVoiceParticipants,
       onMutedChange: refreshVoiceControls,
       onError: (message) => setVoiceStatus(message, 'error')
-    });
+    }, getFreshAccessToken);
   } catch (error) {
     voiceConfigurationError = error instanceof Error ? error.message : 'Voice signaling is unavailable.';
   }
@@ -2526,6 +2526,11 @@ accountSignUpButton?.addEventListener('click', async () => {
 accountSignOutButton?.addEventListener('click', async () => {
   if (accountSignOutButton) accountSignOutButton.disabled = true;
   try {
+    // Close account-bound realtime sockets before ending the browser session.
+    lobbyPresenceClient?.leave();
+    lobbyPresenceClient = null;
+    lobbyPresenceJoining = false;
+    voiceClient?.leave();
     const result = await getAuthClient().signOut();
     if (result.error) throw result.error;
     window.localStorage.removeItem(CLOUD_SELECTED_WORLD_KEY);
