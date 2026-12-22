@@ -25,9 +25,15 @@ export interface IsNetAnimeRuntimeContract {
 }
 
 /**
- * Rejects an ONNX session unless its public tensor metadata matches the pinned
- * IS-Net-Anime config. Output dtype is read from the session because the model
- * config documents the output name and shape, not its ONNX element type.
+ * PROVISIONAL DECLARED-MASK CHECK ONLY.
+ *
+ * The [1, 1024, 1024] shape comes from the Hugging Face model-card/config
+ * surface, not yet from inspection of the raw pinned ONNX graph. The pinned
+ * rembg reference indexes raw output as [:, 0, :, :], which implies a 4-D
+ * raw tensor before its channel squeeze. Do not connect this validator to an
+ * ONNX Runtime session until scripts/isnet_anime_reference.py has measured
+ * the exact raw output name, dtype and shape for the SHA-pinned model and this
+ * contract plus its tests have been updated to those measured values.
  */
 export function validateIsNetAnimeSessionMetadata(
   metadata: IsNetAnimeSessionMetadata
