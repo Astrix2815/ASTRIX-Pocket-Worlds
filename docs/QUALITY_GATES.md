@@ -15,10 +15,11 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 ## Player Save
 
-- [x] Dedicated versioned player-save document, separate from world/workspace documents.
-- [x] Backward-compatible migration from the previous standalone player-profile key.
-- [x] Corrupt-save fallback, quota-failure preservation, size limits and schema-version validation tests.
-- [ ] Move additional player-owned progress (NPC relationships, Storybook progress, inventory and cloud-owned assets) into this document in explicit schema migrations; these remain in their existing stores until each subsystem is migrated and tested.
+- [x] Dedicated versioned `player-save:v2` document, separate from world/workspace documents.
+- [x] Consolidated player profile, per-world positions, NPC bonds/quests, Storybook progress and NPC conversation memory.
+- [x] Backward-compatible migration from player-save v1 and all former standalone player-data keys.
+- [x] Corrupt-save fallback, quota-failure preservation, 512 KB limit and schema-version validation tests.
+- [ ] Move future inventory and cloud-owned asset metadata into this document through explicit schema migrations; no inventory system is currently shipped.
 
 ## Gate 1 — Game Core
 
