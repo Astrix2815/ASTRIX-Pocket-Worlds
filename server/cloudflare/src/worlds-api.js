@@ -88,7 +88,7 @@ function worldSummary(row) {
   };
 }
 
-export async function handleWorldApi(request, env) {
+export async function handleWorldApi(request, env, dependencies = {}) {
   if (!env.DATABASE_URL || !env.NEON_AUTH_JWKS_URL ||
       !(env.NEON_AUTH_ISSUER || env.NEON_AUTH_BASE_URL)) {
     return json({ error: "Cloud persistence is not configured yet.", code: "CLOUD_NOT_CONFIGURED" }, 503);
@@ -97,10 +97,12 @@ export async function handleWorldApi(request, env) {
   const authHeader = request.headers.get("authorization") ?? "";
   const tokenMatch = authHeader.match(/^Bearer\s+(.+)$/i);
   if (!tokenMatch) return json({ error: "Sign in is required.", code: "AUTH_REQUIRED" }, 401);
-  const user = await verifyManagedAuthToken(tokenMatch[1], env);
+  const verifyToken = dependencies.verifyToken ?? verifyManagedAuthToken;
+  const user = await verifyToken(tokenMatch[1], env);
   if (!user) return json({ error: "Your session is invalid or expired. Please sign in again.", code: "INVALID_SESSION" }, 401);
 
-  const sql = neon(env.DATABASE_URL);
+  const createSql = dependencies.createSql ?? neon;
+  const sql = createSql(env.DATABASE_URL);
   const url = new URL(request.url);
   const method = request.method.toUpperCase();
 
