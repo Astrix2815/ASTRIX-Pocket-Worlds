@@ -2,7 +2,7 @@
 
 A 2D pixel-art creative sandbox built with Phaser 4 and TypeScript.
 
-The project is developed in small, verifiable increments. The local world-editing and exploration foundation is in place. Accounts, cloud persistence, shared-world avatar synchronization and Discord Activity integration remain separate milestones; an optional peer-to-peer voice signaling service is now scaffolded, but is not deployed or enabled by default.
+The project is developed in small, verifiable increments. The local world-editing and exploration foundation is in place. A public Central Lobby presence prototype now synchronizes player display names, pixel avatars, positions and emotes. Account-backed identity, persistent shared worlds, multiplayer editing and Discord Activity integration remain separate milestones; voice signaling is implemented but is not deployed or enabled by default.
 
 ## Current milestone
 
