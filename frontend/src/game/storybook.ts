@@ -108,7 +108,7 @@ export const CROSS_GAME_STORIES: readonly CrossGameStory[] = [
       { label: 'By hearing the whole story', response: '“Yes. Context does not erase responsibility, but it can help us understand what a person is carrying.”' }
     ],
     sourceLabel: 'Official Honkai: Star Rail character profile',
-    sourceUrl: 'https://hsr.hoyoverse.com/en-us/character?charIndex=6&worldIndex=7'
+    sourceUrl: 'https://wiki.hoyolab.com/pc/hsr/entry/9?lang=en-us?charIndex=6&worldIndex=7'
   },
   {
     id: 'zzz-anby',
