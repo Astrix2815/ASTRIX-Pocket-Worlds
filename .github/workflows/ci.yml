@@ -113,6 +113,16 @@ jobs:
           CLOUD_API_URL: https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech
           AUTH_SOCIAL_PROVIDERS: discord
         run: npm run dry-run
+      - name: Validate Cloudflare deploy from repository-root layout
+        env:
+          CLOUDFLARE_WORKER_URL: https://astrix-pocket-worlds.chillchill1825.workers.dev
+          NEON_AUTH_URL: https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth
+          CLOUD_API_URL: https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech
+          AUTH_SOCIAL_PROVIDERS: discord
+        run: |
+          npm install --no-package-lock --no-audit --no-fund
+          npm run build
+          npx wrangler deploy --dry-run
 
   neon-function:
     name: Neon Function API tests and bundle
