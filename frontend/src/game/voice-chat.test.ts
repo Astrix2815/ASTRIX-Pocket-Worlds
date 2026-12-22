@@ -123,6 +123,7 @@ describe('voice room input safety', () => {
     const client = new VoiceChatClient('ws://localhost:8080/voice');
     expect(getUserMedia).not.toHaveBeenCalled();
     await client.join('central-atrium', 'Mira');
+    expect(new URL(MockWebSocket.instances[0]!.url).searchParams.get('roomId')).toBe('central-atrium');
 
     expect(client.isJoined).toBe(true);
     expect(getUserMedia).toHaveBeenCalledTimes(1);
