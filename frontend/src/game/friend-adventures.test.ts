@@ -18,7 +18,10 @@ describe('friend adventures', () => {
     expect(FRIEND_QUESTS).toHaveLength(64);
     expect(new Set(FRIEND_QUESTS.map((quest) => quest.id)).size).toBe(64);
     expect(new Set(FRIEND_QUESTS.map((quest) => quest.friendId)).size).toBe(64);
+    expect(new Set(FRIEND_QUESTS.map((quest) => quest.request)).size).toBe(64);
+    expect(new Set(FRIEND_QUESTS.map((quest) => quest.target)).size).toBe(5);
     expect(FRIEND_QUESTS.every((quest) => quest.title.includes(quest.friendName))).toBe(true);
+    expect(FRIEND_QUESTS.every((quest) => quest.goal >= 1 && quest.goal <= 10)).toBe(true);
   });
 
   it('allows one active request and only counts matching exploration actions', () => {
