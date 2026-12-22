@@ -249,8 +249,10 @@ export class VoiceChatClient {
     try {
       const token = await this.getAccessToken();
       if (!token) {
-        this.callbacks.onError?.('Your account session ended. Sign in again to stay in voice.');
+        const reason = 'Your account session ended. Sign in again to stay in voice.';
+        this.callbacks.onError?.(reason);
         this.leave();
+        this.callbacks.onStatus?.(reason);
         return;
       }
       if (this.socket !== socket || socket.readyState !== WebSocket.OPEN) return;
@@ -324,6 +326,7 @@ export class VoiceChatClient {
       if (this.rejectJoin) this.rejectPendingJoin(new Error(error));
       if (['AUTH_REQUIRED', 'AUTH_EXPIRED', 'AUTH_IDENTITY_CHANGED', 'ACCOUNT_SESSION_LIMIT'].includes(String(message.code))) {
         this.leave();
+        this.callbacks.onStatus?.(error);
       }
       return;
     }
