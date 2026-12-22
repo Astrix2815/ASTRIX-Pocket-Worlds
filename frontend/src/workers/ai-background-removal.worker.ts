@@ -1,8 +1,7 @@
 import {
-  getAnimeSegmentationDevice,
-  loadAnimeSegmentationModel,
-  type ModelLoadProgress,
-  type ModelSegment
+  getAiBackgroundDevice,
+  runAiBackgroundMatting,
+  type ModelLoadProgress
 } from '../game/ai-background-removal';
 
 interface RunRequest {
@@ -38,22 +37,6 @@ interface WorkerScope {
 const scope = self as unknown as WorkerScope;
 let queue = Promise.resolve();
 
-function chooseBestMask(segments: ModelSegment[]): ModelSegment['mask'] {
-  const candidates = segments.filter((segment) =>
-    segment.mask &&
-    Number.isInteger(segment.mask.width) &&
-    Number.isInteger(segment.mask.height) &&
-    (segment.mask.channels === 1 || segment.mask.channels === 4) &&
-    segment.mask.width > 0 &&
-    segment.mask.height > 0 &&
-    segment.mask.data.length === segment.mask.width * segment.mask.height * segment.mask.channels
-  );
-  if (!candidates.length) throw new Error('The AI model did not return a usable foreground mask.');
-  return candidates.reduce((best, next) =>
-    (next.score ?? 0) > (best.score ?? 0) ? next : best
-  ).mask;
-}
-
 async function run(request: RunRequest): Promise<void> {
   if (!(request.blob instanceof Blob) ||
       !Number.isInteger(request.width) ||
@@ -64,25 +47,37 @@ async function run(request: RunRequest): Promise<void> {
     throw new Error('AI background removal is limited to valid images up to 4 megapixels.');
   }
 
-  const segmenter = await loadAnimeSegmentationModel((progress) => {
-    scope.postMessage({ type: 'progress', id: request.id, progress });
-  });
-  const results = await segmenter(request.blob, {
-    target_sizes: [[request.height, request.width]]
-  });
-  const mask = chooseBestMask(results);
-  const data = new Uint8Array(mask.data);
+  const result = await runAiBackgroundMatting(
+    request.blob,
+    { target_sizes: [[request.height, request.width]] },
+    (progress) => scope.postMessage({ type: 'progress', id: request.id, progress })
+  );
+
+  if (result.width < 1 || result.height < 1 || result.channels !== 4 ||
+      result.data.length !== result.width * result.height * 4 ||
+      result.width * result.height > 4_194_304) {
+    throw new Error('The AI model returned an invalid transparency image.');
+  }
+
+  // Transformers.js background-removal returns an RGBA image; preserve only its
+  // alpha channel as the soft foreground confidence mask for our compositor.
+  const pixels = result.width * result.height;
+  const alpha = new Uint8Array(pixels);
+  for (let pixel = 0; pixel < pixels; pixel += 1) {
+    alpha[pixel] = result.data[pixel * 4 + 3] ?? 0;
+  }
+
   scope.postMessage({
     type: 'result',
     id: request.id,
     mask: {
-      width: mask.width,
-      height: mask.height,
-      channels: mask.channels,
-      data: data.buffer
+      width: result.width,
+      height: result.height,
+      channels: 1,
+      data: alpha.buffer
     },
-    device: getAnimeSegmentationDevice()
-  }, [data.buffer]);
+    device: getAiBackgroundDevice()
+  }, [alpha.buffer]);
 }
 
 scope.onmessage = (event) => {
