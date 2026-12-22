@@ -41,7 +41,15 @@ describe('offline NPC conversation', () => {
     const turn = buildNpcChatTurn('npc_mira', 'What is the weather today?', createDefaultNpcChatMemory(), worldId);
     expect(turn.intent).toBe('weather');
     expect(turn.reply).toContain('in this world');
-    expect(turn.reply).toMatch(/weather is (Sunny|Breezy|Cloudy|Light rain|Misty)/);
+    expect(turn.reply).toMatch(/weather is (sunny|breezy|cloudy|light rain|misty)/i);
+  });
+
+  it('does not confuse Vietnamese words containing the letters “hi” with an English greeting', () => {
+    const first = buildNpcChatTurn('npc_mochi', 'Chào bạn, mình thích bánh dâu nhé!');
+    const followup = buildNpcChatTurn('npc_mochi', 'Bạn có nhớ mình thích gì không?', first.memory);
+    expect(first.intent).toBe('greeting');
+    expect(followup.intent).toBe('memory');
+    expect(followup.reply).toContain('banh dau');
   });
 
   it('recognizes cross-game character references and storyteller intent', () => {
