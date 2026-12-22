@@ -51,7 +51,7 @@ const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
   story: ['tell me a story', 'story time', 'tell me about', 'ke chuyen', 'ke minh nghe', 'co chuyen gi', 'ke tiep di', 'another story'],
   memory: ['remember me', 'what do you remember', 'do you remember', 'ban co nho', 'ban nho gi', 'nho minh khong', 'minh da noi gi', 'toi da noi gi'],
   feelings: ['i am sad', 'im sad', 'i feel sad', 'i am lonely', 'im lonely', 'i feel lonely', 'i am tired', 'im tired', 'i feel tired', 'i am bored', 'im bored', 'i feel bored', 'i am happy', 'im happy', 'i feel happy', 'i am worried', 'im worried', 'toi buon', 'minh buon', 'toi met', 'minh met', 'toi chan', 'minh chan', 'toi co don', 'minh co don', 'toi vui', 'minh vui', 'lo lang', 'that vong'],
-  weather: ['what is the weather', 'how is the weather', 'is it raining', 'is it sunny', 'weather today', 'thoi tiet', 'troi hom nay', 'hom nay troi', 'co mua khong', 'troi dep khong'],
+  weather: ['weather', 'forecast', 'what is the weather', 'what about the weather', 'how is the weather', 'what was the weather', 'is it raining', 'is it sunny', 'weather today', 'thoi tiet', 'troi hom nay', 'hom nay troi', 'co mua khong', 'troi dep khong'],
   world: ['what should i build', 'what can i do', 'where should we go', 'lets explore', 'build idea', 'y tuong', 'nen lam gi', 'di dau', 'xay gi', 'trang tri'],
   joke: ['tell me a joke', 'make me laugh', 'say something funny', 'ke chuyen cuoi', 'noi gi vui', 'dua di', 'ke mot cau vui'],
   thanks: ['thank you', 'thanks', 'thank', 'cam on', 'da ta', 'thanks a lot'],
