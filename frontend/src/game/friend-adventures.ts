@@ -113,7 +113,7 @@ const QUEST_PATTERNS: readonly QuestPattern[] = [
   { title: 'The hello challenge', request: 'Find {goal} other friends you have not greeted during this little adventure.', target: 'friend', goal: 1, objectiveLabel: 'meet 1 other friend' },
   { title: 'A table of new faces', request: 'Talk to {goal} other friends. A world feels warmer when names are familiar.', target: 'friend', goal: 3, objectiveLabel: 'meet 3 other friends' },
   { title: 'Pass the kindness on', request: 'Meet {goal} other friends and pass along one kind thought from me.', target: 'friend', goal: 2, objectiveLabel: 'meet 2 other friends' },
-  { title: 'The shade-and-sun tour', request: 'Visit {goal} trees and {goal} flowers in your own order. Notice how different the colors feel.', target: 'tree', goal: 2, objectiveLabel: 'visit 2 trees' },
+  { title: 'The shade-and-sun tour', request: 'Visit {goal} trees and compare the cool shade beneath them. Notice how different each corner feels.', target: 'tree', goal: 2, objectiveLabel: 'visit 2 trees' },
   { title: 'A gardener’s checklist', request: 'Find {goal} flowers and make sure the path still feels lovely to walk along.', target: 'flower', goal: 3, objectiveLabel: 'visit 3 flowers' },
   { title: 'The village visitor', request: 'Stop by {goal} homes and imagine what a perfect welcome would sound like.', target: 'house', goal: 2, objectiveLabel: 'visit 2 homes' },
   { title: 'A breath between places', request: 'Walk {goal} tiles, pause in your thoughts, and let the next idea arrive on its own.', target: 'walk', goal: 7, objectiveLabel: 'walk 7 tiles' },
