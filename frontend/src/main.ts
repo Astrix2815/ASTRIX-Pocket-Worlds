@@ -2387,6 +2387,7 @@ async function refreshCloudWorldList(): Promise<void> {
       option.dataset.version = String(world.version);
       option.dataset.role = world.role ?? '';
       option.dataset.visibility = world.visibility;
+      option.dataset.ownerId = world.ownerId;
       cloudSelect.append(option);
     }
     if (selectedBefore && worlds.some((world) => world.id === selectedBefore)) {
