@@ -29,3 +29,7 @@ export function getCloudWorldsClient(): CloudWorldsClient {
   if (!cloudClient) cloudClient = new CloudWorldsClient(cloudApiUrl, getFreshAccessToken);
   return cloudClient;
 }
+
+export function isOnlineAccountConfigured(): boolean {
+  return Boolean(authUrl && cloudApiUrl);
+}
