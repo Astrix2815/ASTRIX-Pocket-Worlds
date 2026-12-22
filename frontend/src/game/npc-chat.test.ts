@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildNpcChatTurn,
   getNpcEmoteResponse,
+  getNpcAmbientDialogue,
   createDefaultNpcChatMemory,
   createDefaultNpcChatSave,
   getNpcChatMemory,
@@ -80,6 +81,15 @@ describe('offline NPC conversation', () => {
     expect(stargazing.response).toContain('Mochi');
     const restored = parseNpcChatSave(serializeNpcChatSave(stargazing.save));
     expect(getNpcChatMemory(restored, 'npc_mochi').sharedMoments).toEqual(['picnic', 'stargazing']);
+  });
+
+  it('changes ambient dialogue with the hour, season and weather of the personal world', () => {
+    const summerNight = getNpcAmbientDialogue('npc_lumi', 'sky-garden', new Date(2026, 6, 14, 22, 0));
+    const springMorning = getNpcAmbientDialogue('npc_fern', 'little-meadow', new Date(2026, 3, 14, 9, 0));
+    expect(summerNight).toContain('Lumi');
+    expect(summerNight.toLowerCase()).toContain('night');
+    expect(springMorning).toContain('Fern');
+    expect(springMorning.toLowerCase()).toContain('morning');
   });
 
   it('gives nearby friends distinct, personality-aware reactions to social emotes', () => {
