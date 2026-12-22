@@ -1,6 +1,7 @@
 import { createAuthClient } from "@neon/auth";
 import { BetterAuthVanillaAdapter } from "@neon/auth/vanilla/adapters";
 import { CloudWorldsClient } from "./cloud-worlds";
+import { PlayerAssetsClient } from "./player-assets";
 
 // Online identity and cloud storage are opt-in deployment settings. Never let
 // an unconfigured production build silently send new players to a shared test
@@ -20,6 +21,7 @@ const createManagedAuthClient = () => {
 type ManagedAuthClient = ReturnType<typeof createManagedAuthClient>;
 let authClient: ManagedAuthClient | null = null;
 let cloudClient: CloudWorldsClient | null = null;
+let playerAssetsClient: PlayerAssetsClient | null = null;
 
 export function getAuthClient(): ManagedAuthClient {
   if (!authClient) authClient = createManagedAuthClient();
@@ -39,6 +41,16 @@ export function getCloudWorldsClient(): CloudWorldsClient {
   }
   if (!cloudClient) cloudClient = new CloudWorldsClient(cloudApiUrl, getFreshAccessToken);
   return cloudClient;
+}
+
+export function getPlayerAssetsClient(): PlayerAssetsClient {
+  if (!cloudApiUrl) {
+    throw new Error("Cloud image storage is not configured for this build.");
+  }
+  if (!playerAssetsClient) {
+    playerAssetsClient = new PlayerAssetsClient(cloudApiUrl, getFreshAccessToken);
+  }
+  return playerAssetsClient;
 }
 
 export function isOnlineAccountConfigured(): boolean {
