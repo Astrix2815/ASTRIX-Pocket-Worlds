@@ -84,6 +84,34 @@ test("rejects oversized world documents at the 5 MiB boundary", () => {
   assert.match(result.message, /5 MiB/);
 });
 
+test("cancels streamed API request bodies as soon as they exceed the size limit", async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(5 * 1024 * 1024 + 32_769));
+    },
+    cancel() {
+      cancelled = true;
+    }
+  });
+  const database = fakeDatabase([]);
+  const response = await handleWorldApi(
+    new Request("https://worker.example/api/worlds", {
+      method: "POST",
+      headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
+      body: stream,
+      duplex: "half"
+    }),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /too large/);
+  assert.equal(cancelled, true);
+  assert.equal(database.statements.length, 0);
+});
+
 test("world API requires a valid session and configured cloud database", async () => {
   const noToken = new Request("https://worker.example/api/worlds");
   const unauthorized = await handleWorldApi(noToken, {
