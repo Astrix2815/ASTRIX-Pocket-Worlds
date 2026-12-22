@@ -113,9 +113,9 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
   hi: {
     quests: {
       tree: { title: 'पेड़ों की सरगोशी', request: (n) => n + ' पेड़ों के पास जाओ और सुनो कि पत्तों से हवा क्या कहती है।', objective: (n) => n + ' पेड़ों से मिलें' },
-      flower: { title: 'फूलों की छोटी सूची', request: (n) => रास्ते के ' + n + ' फूलों को देखो और उनके रंग याद रखो।', objective: (n) => n + ' फूलों को देखें' },
+      flower: { title: 'फूलों की छोटी सूची', request: (n) => 'रास्ते के ' + n + ' फूलों को देखो और उनके रंग याद रखो।', objective: (n) => n + ' फूलों को देखें' },
       friend: { title: 'नए दोस्तों से मुलाकात', request: (n) => n + ' दूसरे दोस्तों को नमस्ते कहो और उनकी कोई नई बात सुनो।', objective: (n) => n + ' दूसरे दोस्तों से मिलें' },
-      walk: { title: 'एक छोटी सैर', request: (n) => इस जगह पर ' + n + ' कदम चलो और कोई नया कोना खोजो।', objective: (n) => n + ' टाइल चलें' },
+      walk: { title: 'एक छोटी सैर', request: (n) => 'इस जगह पर ' + n + ' कदम चलो और कोई नया कोना खोजो।', objective: (n) => n + ' टाइल चलें' },
       house: { title: 'गाँव के घरों की सैर', request: (n) => n + ' घरों के पास जाओ और सोचो कि वहाँ कौन रहता होगा।', objective: (n) => n + ' घरों पर जाएँ' }
     },
     status: {
@@ -127,7 +127,7 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       shared: (name, objective) => name + ' ने तुमसे कहा: ' + objective + '।',
       progress: (name, progress, goal, objective) => name + ' का अनुरोध: ' + progress + ' / ' + goal + ' (' + objective + ')।',
       notFinished: (progress, goal) => 'अनुरोध अभी पूरा नहीं हुआ: ' + progress + ' / ' + goal + '।',
-      reward: (name, seeds) => name + बहुत खुश है! तुम्हें ' + seeds + ' स्टार सीड्स और 2 दोस्ती अंक मिले।',
+      reward: (name, seeds) => name + ' बहुत खुश है! तुम्हें ' + seeds + ' स्टार सीड्स और 2 दोस्ती अंक मिले।',
       bond: (bond, seeds) => 'दोस्ती ' + bond + ' / 20 · ' + seeds + ' स्टार सीड्स',
       accept: 'वैकल्पिक अनुरोध स्वीकारें',
       completedButton: 'अनुरोध पूरा हुआ',
