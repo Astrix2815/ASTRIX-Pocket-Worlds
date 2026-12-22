@@ -100,7 +100,9 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [ ] Verify Cloudflare production build/deploy and browser CORS E2E on the canonical Worker origin.
+- [x] Cloudflare Workers Builds completed the production rollout on `main`; the successful check returned Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810`.
+- [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
+- [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
 - [ ] Real device/browser compatibility evaluation, including low-memory phones and WebGPU/WASM fallback behavior.
 - [ ] Deployment rollback and data recovery drill.
@@ -114,7 +116,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Add authenticated load-test client setup that uses distinct short-lived JWTs, measures broadcast delivery/latency and cleans up sockets.
 - [ ] Run authenticated Lobby presence load tests against a deployed Worker with distinct test accounts at 4/8/16/32 clients; this milestone tests meeting-room presence and voice, not collaborative editing.
 - [x] Register the canonical Cloudflare Worker origin in Neon Auth and Neon Function CORS.
-- [ ] Configure custom production SMTP/email verification and any missing Cloudflare deploy secret; run signed-in account CRUD/share/restore against the live API.
+- [ ] Configure custom production SMTP/email verification; run signed-in account CRUD/share/restore against the live API.
 - [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
 - [x] Apply migration 0002 and deploy asset endpoints plus private S3 credentials to live Neon Function `worldapi` deployment #10.
 - [ ] Verify real signed-in storage upload/list/download/delete operations against the production branch.
