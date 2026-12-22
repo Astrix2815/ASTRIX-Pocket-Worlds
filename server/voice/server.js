@@ -5,6 +5,8 @@ import { WebSocketServer, WebSocket } from 'ws';
 
 export const VOICE_PATH = '/voice';
 export const DEFAULT_MAX_ROOM_SIZE = 8;
+export const DEFAULT_MAX_LOBBY_SIZE = 32;
+export const LOBBY_WORLD_ID = 'astrix-multiverse-lobby';
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 60;
@@ -51,15 +53,22 @@ export function createVoiceServer(options = {}) {
   const maxRoomSize = Number.isFinite(requestedRoomSize)
     ? Math.max(2, Math.min(8, Math.trunc(requestedRoomSize)))
     : DEFAULT_MAX_ROOM_SIZE;
+  const requestedLobbySize = Number(options.maxLobbySize ?? process.env.VOICE_MAX_LOBBY_SIZE ?? DEFAULT_MAX_LOBBY_SIZE);
+  const maxLobbySize = Number.isFinite(requestedLobbySize)
+    ? Math.max(2, Math.min(64, Math.trunc(requestedLobbySize)))
+    : DEFAULT_MAX_LOBBY_SIZE;
   const rooms = new Map();
+  const lobbyRooms = new Map();
 
   const httpServer = createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     if (url.pathname === '/health') {
       const roomCount = rooms.size;
       const participantCount = [...rooms.values()].reduce((total, room) => total + room.size, 0);
+      const lobbyRoomCount = lobbyRooms.size;
+      const lobbyPlayerCount = [...lobbyRooms.values()].reduce((total, room) => total + room.size, 0);
       response.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-      response.end(JSON.stringify({ ok: true, service: 'astrix-pocket-worlds-voice', roomCount, participantCount }));
+      response.end(JSON.stringify({ ok: true, service: 'astrix-pocket-worlds-realtime', roomCount, participantCount, lobbyRoomCount, lobbyPlayerCount }));
       return;
     }
     response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
@@ -70,7 +79,7 @@ export function createVoiceServer(options = {}) {
 
   httpServer.on('upgrade', (request, socket, head) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
-    if (url.pathname !== VOICE_PATH) return rejectUpgrade(socket, '404 Not Found', 'Not found');
+    if (url.pathname !== VOICE_PATH && url.pathname !== '/lobby') return rejectUpgrade(socket, '404 Not Found', 'Not found');
     const origin = request.headers.origin ?? '';
     const localOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     const isDevelopment = process.env.NODE_ENV !== 'production';
@@ -81,6 +90,19 @@ export function createVoiceServer(options = {}) {
       webSocketServer.emit('connection', client, request);
     });
   });
+
+  function removeLobbyClient(client) {
+    if (!client.lobbyRoomId) return;
+    const room = lobbyRooms.get(client.lobbyRoomId);
+    if (!room) {
+      client.lobbyRoomId = null;
+      return;
+    }
+    room.delete(client.id);
+    for (const peer of room.values()) sendJson(peer.socket, { type: 'player-left', playerId: client.id });
+    if (room.size === 0) lobbyRooms.delete(client.lobbyRoomId);
+    client.lobbyRoomId = null;
+  }
 
   function removeClient(client) {
     if (!client.roomId) return;
@@ -98,11 +120,15 @@ export function createVoiceServer(options = {}) {
     client.roomId = null;
   }
 
-  webSocketServer.on('connection', (socket) => {
+  webSocketServer.on('connection', (socket, request) => {
+    const channel = new URL(request.url ?? '/', 'http://localhost').pathname;
     const client = {
       id: randomUUID(),
       displayName: 'Wanderer',
       roomId: null,
+      lobbyRoomId: null,
+      x: 24,
+      y: 18,
       messageWindowStarted: Date.now(),
       messageCount: 0,
       socket
@@ -129,6 +155,79 @@ export function createVoiceServer(options = {}) {
       }
 
       if (!message || typeof message !== 'object' || Array.isArray(message)) return;
+
+      if (channel === '/lobby') {
+        if (message.type === 'join') {
+          if (client.lobbyRoomId) {
+            sendJson(socket, { type: 'error', code: 'ALREADY_JOINED', message: 'You are already in a shared lobby.' });
+            return;
+          }
+          if (message.worldId !== LOBBY_WORLD_ID) {
+            sendJson(socket, { type: 'error', code: 'UNKNOWN_WORLD', message: 'This world is not available for shared lobby presence.' });
+            return;
+          }
+          const room = lobbyRooms.get(LOBBY_WORLD_ID) ?? new Map();
+          if (room.size >= maxLobbySize) {
+            sendJson(socket, { type: 'error', code: 'LOBBY_FULL', message: 'The central lobby is full. Please try again later.' });
+            socket.close(1008, 'Lobby full');
+            return;
+          }
+          client.lobbyRoomId = LOBBY_WORLD_ID;
+          client.displayName = sanitizeDisplayName(message.displayName);
+          client.x = Number.isInteger(message.x) && message.x >= 0 && message.x < 48 ? message.x : 24;
+          client.y = Number.isInteger(message.y) && message.y >= 0 && message.y < 36 ? message.y : 18;
+          const existingPlayers = [...room.values()].map((player) => ({
+            id: player.id, displayName: player.displayName, x: player.x, y: player.y
+          }));
+          room.set(client.id, client);
+          lobbyRooms.set(LOBBY_WORLD_ID, room);
+          sendJson(socket, {
+            type: 'lobby-joined', worldId: LOBBY_WORLD_ID, playerId: client.id,
+            players: existingPlayers, maxPlayers: maxLobbySize
+          });
+          for (const peer of room.values()) {
+            if (peer.id === client.id) continue;
+            sendJson(peer.socket, { type: 'player-joined', player: {
+              id: client.id, displayName: client.displayName, x: client.x, y: client.y
+            }});
+          }
+          return;
+        }
+        if (message.type === 'move') {
+          if (!client.lobbyRoomId || !Number.isInteger(message.x) || !Number.isInteger(message.y) ||
+              message.x < 0 || message.x >= 48 || message.y < 0 || message.y >= 36) {
+            sendJson(socket, { type: 'error', code: 'INVALID_POSITION', message: 'Lobby position is outside the shared map.' });
+            return;
+          }
+          client.x = message.x;
+          client.y = message.y;
+          const room = lobbyRooms.get(client.lobbyRoomId);
+          for (const peer of room?.values() ?? []) {
+            if (peer.id !== client.id) sendJson(peer.socket, {
+              type: 'player-moved', playerId: client.id, x: client.x, y: client.y
+            });
+          }
+          return;
+        }
+        if (message.type === 'emote') {
+          const allowed = ['wave', 'heart', 'dance', 'cheer'];
+          if (!client.lobbyRoomId || !allowed.includes(message.emote)) return;
+          const room = lobbyRooms.get(client.lobbyRoomId);
+          for (const peer of room?.values() ?? []) {
+            if (peer.id !== client.id) sendJson(peer.socket, {
+              type: 'player-emote', playerId: client.id, emote: message.emote
+            });
+          }
+          return;
+        }
+        if (message.type === 'leave') {
+          removeLobbyClient(client);
+          sendJson(socket, { type: 'left' });
+          return;
+        }
+        sendJson(socket, { type: 'error', code: 'UNKNOWN_MESSAGE', message: 'Unsupported lobby message.' });
+        return;
+      }
 
       if (message.type === 'join') {
         if (client.roomId) {
@@ -200,8 +299,8 @@ export function createVoiceServer(options = {}) {
       sendJson(socket, { type: 'error', code: 'UNKNOWN_MESSAGE', message: 'Unsupported signaling message.' });
     });
 
-    socket.on('close', () => removeClient(client));
-    socket.on('error', () => removeClient(client));
+    socket.on('close', () => { removeClient(client); removeLobbyClient(client); });
+    socket.on('error', () => { removeClient(client); removeLobbyClient(client); });
   });
 
   const heartbeat = setInterval(() => {
@@ -226,6 +325,8 @@ export function createVoiceServer(options = {}) {
     webSocketServer,
     rooms,
     maxRoomSize,
+    lobbyRooms,
+    maxLobbySize,
     listen(port = Number(process.env.PORT ?? 8080), host = '0.0.0.0') {
       return new Promise((resolve, reject) => {
         const onError = (error) => { httpServer.off('listening', onListening); reject(error); };
