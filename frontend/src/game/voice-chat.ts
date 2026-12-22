@@ -565,7 +565,6 @@ export class VoiceChatClient {
       this.rejectPendingJoin(new Error('Voice reconnect attempt failed.'));
       this.roomId = null;
       this.cleanupPeerConnections();
-      const reason = error instanceof Error ? error.message : 'Voice reconnect failed.';
       this.callbacks.onStatus?.('Voice reconnect failed. Retrying…');
       this.scheduleReconnect();
     }
