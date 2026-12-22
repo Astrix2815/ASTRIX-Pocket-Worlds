@@ -30,7 +30,7 @@ type PipelineFactory = (
   options: {
     revision: string;
     dtype: 'fp32';
-    device: 'webgpu' | 'wasm';
+    device?: 'webgpu';
     progress_callback?: SegmentationProgressCallback;
   }
 ) => Promise<BackgroundRemovalPipeline>;
@@ -43,7 +43,7 @@ export function getAiBackgroundDevice(): 'webgpu' | 'wasm' | null {
 }
 
 async function createBackgroundRemovalPipeline(
-  device: 'webgpu' | 'wasm',
+  device: 'webgpu' | null,
   onProgress?: SegmentationProgressCallback
 ): Promise<BackgroundRemovalPipeline> {
   const transformers = await import('@huggingface/transformers');
@@ -51,7 +51,7 @@ async function createBackgroundRemovalPipeline(
   return createPipeline('background-removal', AI_BACKGROUND_MODEL_ID, {
     revision: AI_BACKGROUND_MODEL_REVISION,
     dtype: 'fp32',
-    device,
+    ...(device === 'webgpu' ? { device } : {}),
     progress_callback: onProgress
   });
 }
@@ -83,7 +83,7 @@ export async function loadAiBackgroundModel(
     }
 
     selectedDevice = 'wasm';
-    return createBackgroundRemovalPipeline('wasm', onProgress);
+    return createBackgroundRemovalPipeline(null, onProgress);
   })().catch((error: unknown) => {
     pipelinePromise = null;
     selectedDevice = null;
@@ -127,7 +127,7 @@ export async function runAiBackgroundMatting(
       status: 'download',
       file: 'WebGPU inference failed; retrying with WASM CPU'
     });
-    pipelinePromise = createBackgroundRemovalPipeline('wasm', onProgress).catch((error: unknown) => {
+    pipelinePromise = createBackgroundRemovalPipeline(null, onProgress).catch((error: unknown) => {
       pipelinePromise = null;
       selectedDevice = null;
       throw error;
