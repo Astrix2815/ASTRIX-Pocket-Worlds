@@ -269,7 +269,9 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private interact(): void {
-    const target = findNearbyDecoration(this.world, this.position, 1);
+    // NPCs can take one or two idle steps away from their home tile. Keep
+    // interactions forgiving so a resident remains approachable after a short wander.
+    const target = findNearbyDecoration(this.world, this.position, 2);
     if (!target) {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'There is nothing close enough to interact with.'
