@@ -85,3 +85,33 @@ describe('IS-Net-Anime tensor preparation', () => {
     expect(ISNET_ANIME_MODEL_HEIGHT).toBe(1024);
   });
 });
+
+describe('IS-Net-Anime rembg-compatible tensor preparation', () => {
+  it('uses one image-wide maximum across RGB channels, not byte rescaling or per-channel maxima', async () => {
+    const { prepareIsNetAnimeRembgInput } = await import('../src/core/isnet-anime-preprocessing');
+    const rgb = new Uint8Array(planeSize * 3);
+    rgb.set([10, 20, 40], 0);
+    const before = [...rgb.slice(0, 3)];
+    const tensor = prepareIsNetAnimeRembgInput({ resizedRgb: rgb });
+    expect(tensor).toHaveLength(3 * planeSize);
+    expect(tensor[0]).toBeCloseTo(10 / 40 - 0.485);
+    expect(tensor[planeSize]).toBeCloseTo(20 / 40 - 0.456);
+    expect(tensor[2 * planeSize]).toBeCloseTo(1 - 0.406);
+    expect([...rgb.slice(0, 3)]).toEqual(before);
+  });
+
+  it('handles a fully black image with rembg’s 1e-6 denominator guard', async () => {
+    const { prepareIsNetAnimeRembgInput } = await import('../src/core/isnet-anime-preprocessing');
+    const tensor = prepareIsNetAnimeRembgInput({ resizedRgb: new Uint8Array(planeSize * 3) });
+    expect(tensor[0]).toBeCloseTo(-0.485);
+    expect(tensor[planeSize]).toBeCloseTo(-0.456);
+    expect(tensor[2 * planeSize]).toBeCloseTo(-0.406);
+  });
+
+  it('rejects any input that was not resized to exactly 1024×1024 RGB', async () => {
+    const { prepareIsNetAnimeRembgInput } = await import('../src/core/isnet-anime-preprocessing');
+    expect(() => prepareIsNetAnimeRembgInput({ resizedRgb: new Uint8Array(3) }))
+      .toThrow('1024');
+  });
+});
+
