@@ -66,7 +66,7 @@ configured. Requests from unlisted origins are rejected.
 4. Run `npm run dry-run`, review the SQLite Durable Object migration, then
    `npm run deploy`.
 5. Configure frontend build variables:
-   - `VITE_MULTIPLAYER_URL=wss://<worker-subdomain>.workers.dev/voice`
+   - `VITE_MULTIPLAYER_URL=wss://<worker-subdomain>.workers.dev/lobby`
    - `VITE_VOICE_SIGNALING_URL=wss://<worker-subdomain>.workers.dev/voice`
    - `VITE_CLOUD_API_URL=https://<worker-subdomain>.workers.dev`
    - `VITE_NEON_AUTH_URL=<Neon Auth base URL>`
