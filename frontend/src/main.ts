@@ -11,6 +11,7 @@ import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
 import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
+import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, type AppLanguage } from './game/language';
 import { getWorldCharacter } from './game/world-characters';
 
 function readPlayerProfile(): PlayerProfile {
@@ -41,6 +42,29 @@ function setPressed(
     button.setAttribute('aria-pressed', String(active));
   }
 }
+
+const appLanguageSelect = document.querySelector<HTMLSelectElement>('#app-language-select');
+let appLanguage: AppLanguage = getSavedAppLanguage();
+if (appLanguageSelect) {
+  appLanguageSelect.replaceChildren(...LANGUAGE_OPTIONS.map((language) => {
+    const option = document.createElement('option');
+    option.value = language.value;
+    option.textContent = language.flag + ' ' + language.label;
+    return option;
+  }));
+  appLanguageSelect.value = appLanguage;
+}
+applyAppLanguage(appLanguage);
+const languageObserver = new MutationObserver((records) => {
+  if (appLanguage === 'en') return;
+  for (const record of records) {
+    for (const added of record.addedNodes) {
+      if (added instanceof Element) applyAppLanguage(appLanguage, added);
+      else if (added instanceof Text && added.parentElement) applyAppLanguage(appLanguage, added.parentElement);
+    }
+  }
+});
+if (document.body) languageObserver.observe(document.body, { childList: true, subtree: true });
 
 const gameContainer = document.querySelector<HTMLDivElement>('#game-canvas');
 if (!gameContainer) throw new Error('Missing #game-canvas mount element.');
@@ -163,7 +187,19 @@ function readNpcChatLanguagePreference(): 'en' | 'vi' {
   try { return window.localStorage.getItem(NPC_CHAT_LANGUAGE_KEY) === 'vi' ? 'vi' : 'en'; }
   catch { return 'en'; }
 }
-let npcChatLanguagePreference: 'en' | 'vi' = readNpcChatLanguagePreference();
+let npcChatLanguagePreference: AppLanguage = appLanguage;
+
+appLanguageSelect?.addEventListener('change', () => {
+  const selected = appLanguageSelect.value;
+  if (!isAppLanguage(selected)) return;
+  appLanguage = selected;
+  npcChatLanguagePreference = selected;
+  saveAppLanguage(selected);
+  try { window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, selected); } catch { /* Keep in-memory choice. */ }
+  applyAppLanguage(selected);
+  dispatch('astrix:play-language', selected);
+  if (currentFriendId) renderNpcChat(currentFriendId);
+});
 
 function persistNpcChatSave(next: typeof npcChatSave): boolean {
   try {
