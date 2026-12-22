@@ -544,3 +544,10 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 .play-atmosphere-overlay[data-weather="misty"] { box-shadow:inset 0 0 100px rgba(217,231,224,.12); }
 .play-atmosphere-overlay[data-season="autumn"] { box-shadow:inset 0 0 80px rgba(203,126,73,.06); }
 .play-atmosphere-overlay[data-season="winter"] { box-shadow:inset 0 0 90px rgba(190,218,246,.08); }
+
+
+.play-npc-hangouts { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.play-npc-hangouts small { width:100%; color:#cad8bf; font-size:9px; }
+.play-npc-hangouts button { min-height:28px; border:1px solid rgba(193,207,170,.27); border-radius:8px; padding:4px 8px; color:#e5eddb; background:#2e4131; font:inherit; font-size:9px; cursor:pointer; }
+.play-npc-hangouts button:hover { background:#496747; }
+@media (max-width:560px) { .play-npc-hangouts button { min-height:32px; font-size:10px; } }
