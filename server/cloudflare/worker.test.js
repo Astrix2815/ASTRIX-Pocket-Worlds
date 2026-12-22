@@ -4,6 +4,17 @@ import assert from "node:assert/strict";
 import worker, { generateTurnCredentials, originAllowed } from "./src/index.js";
 import { clearAuthKeyCacheForTests } from "./src/auth.js";
 
+test("reports the canonical production Worker identity from its health endpoint", async () => {
+  const response = await worker.fetch(new Request("https://worker.example/health"), {});
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    service: "astrix-pocket-worlds",
+    architecture: "cloudflare-durable-objects",
+    roomScoped: true
+  });
+});
+
 test("matches only configured production origins and local development origins", () => {
   const production = { ENVIRONMENT: "production", ALLOWED_ORIGINS: "https://game.example,https://staging.example" };
   assert.equal(originAllowed("https://game.example", production), true);
