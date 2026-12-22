@@ -99,6 +99,7 @@ describe('public Central Lobby presence', () => {
     const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
     await client.join('Mira', 24, 18, 'friends-room');
     expect(client.roomId).toBe('friends-room');
+    expect(new URL(MockLobbyWebSocket.instances[0]!.url).searchParams.get('roomId')).toBe('friends-room');
     expect(MockLobbyWebSocket.instances[0]?.sent[0]).toMatchObject({
       type: 'join',
       worldId: CENTRAL_LOBBY_WORLD_ID,
