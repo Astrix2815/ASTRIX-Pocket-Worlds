@@ -52,6 +52,14 @@ describe('six-language friend adventures', () => {
     }
   });
 
+  it('provides completed-status and active-request copy in every supported language', () => {
+    for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const copy = getFriendAdventureButtonCopy(language);
+      expect(copy.activeElsewhere('Mira').length).toBeGreaterThan(0);
+      expect(copy.completedStatus('Mira', 'A small promise').length).toBeGreaterThan(0);
+    }
+  });
+
   it('preserves unknown backend messages as a safe English fallback', () => {
     expect(localizeFriendAdventureMessage('A new server message', 'ko')).toBe('A new server message');
   });
