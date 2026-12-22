@@ -26,9 +26,10 @@ export const MAX_SEGMENTATION_MASK_PIXELS = 4_194_304;
 /**
  * Converts a model-produced grayscale foreground mask into an alpha channel.
  *
- * The source image is never mutated. A smoothstep transition retains uncertain
- * model edges, optional feathering softens foreground boundary pixels only,
- * and existing source transparency is always preserved.
+ * The source image and model mask are never mutated. Smoothstep mapping keeps
+ * uncertain model edges; optional feathering touches only partial-alpha edge
+ * pixels, so fully opaque one-pixel details are not eroded. Existing source
+ * transparency is preserved as an upper bound throughout refinement.
  *
  * This function deliberately does not load or run a model: callers can feed it
  * masks from any local/on-device segmentation backend.
@@ -70,6 +71,11 @@ export function refineSegmentationMask(
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
         const index = y * width + x;
+        const center = current[index];
+
+        // Leave transparent exterior and solid details (including thin strands) untouched.
+        if (center <= 15 || center >= 240) continue;
+
         let hasTransparent = false;
         let hasOpaque = false;
         let sum = 0;
@@ -87,10 +93,12 @@ export function refineSegmentationMask(
             count += 1;
           }
         }
-        // Feather foreground pixels near the edge; never grow alpha into the exterior.
-        if (current[index] > 0 && hasTransparent && hasOpaque && count > 0) {
+
+        if (hasTransparent && hasOpaque && count > 0) {
           const neighborhood = sum / count;
-          next[index] = Math.round(current[index] * 0.5 + neighborhood * 0.5);
+          const softened = Math.round(center * 0.5 + neighborhood * 0.5);
+          const originalAlpha = sourceAlpha?.[index] ?? 255;
+          next[index] = Math.min(originalAlpha, softened);
         }
       }
     }
