@@ -3,6 +3,7 @@ export interface LobbyPlayer {
   displayName: string;
   x: number;
   y: number;
+  self?: boolean;
 }
 
 export interface LobbyPresenceCallbacks {
@@ -73,6 +74,7 @@ export class LobbyPresenceClient {
   private readonly callbacks: LobbyPresenceCallbacks;
   private socket: WebSocket | null = null;
   private playerId: string | null = null;
+  private displayName = 'Wanderer';
   private playersById = new Map<string, LobbyPlayer>();
   private lastPosition: { x: number; y: number } | null = null;
   private lastMoveSentAt = 0;
@@ -98,6 +100,9 @@ export class LobbyPresenceClient {
       throw new Error('The starting lobby position is invalid.');
     }
 
+    this.displayName = sanitizeLobbyDisplayName(displayName);
+    this.lastPosition = { x: startX, y: startY };
+    this.lastMoveSentAt = 0;
     const socket = new WebSocket(this.endpoint);
     this.socket = socket;
     socket.onmessage = (event) => this.handleMessage(event.data);
@@ -121,7 +126,7 @@ export class LobbyPresenceClient {
       this.send({
         type: 'join',
         worldId: CENTRAL_LOBBY_WORLD_ID,
-        displayName: sanitizeLobbyDisplayName(displayName),
+        displayName: this.displayName,
         x: startX,
         y: startY
       });
@@ -181,6 +186,13 @@ export class LobbyPresenceClient {
       }
       this.playerId = message.playerId;
       this.playersById.clear();
+      this.playersById.set(this.playerId, {
+        id: this.playerId,
+        displayName: this.displayName,
+        x: this.lastPosition?.x ?? 24,
+        y: this.lastPosition?.y ?? 18,
+        self: true
+      });
       for (const rawPlayer of message.players) {
         const player = normalizeLobbyPlayer(rawPlayer);
         if (player) this.playersById.set(player.id, player);
@@ -207,7 +219,7 @@ export class LobbyPresenceClient {
         id: previous.id, displayName: previous.displayName, x: message.x, y: message.y
       });
       if (!player) return;
-      this.playersById.set(player.id, player);
+      this.playersById.set(player.id, { ...player, self: previous.self });
       this.callbacks.onPlayerMoved?.(player);
       return;
     }
