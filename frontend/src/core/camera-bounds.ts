@@ -29,8 +29,8 @@ export function getCenteredWorldBounds(
   const paddingY = Math.max(0, (visibleHeight - worldHeight) / 2);
 
   return {
-    x: -paddingX,
-    y: -paddingY,
+    x: paddingX === 0 ? 0 : -paddingX,
+    y: paddingY === 0 ? 0 : -paddingY,
     width: worldWidth + paddingX * 2,
     height: worldHeight + paddingY * 2
   };
