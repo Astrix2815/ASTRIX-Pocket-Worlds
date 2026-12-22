@@ -69,20 +69,13 @@ describe('conservative border-connected background cleanup', () => {
     })).toThrow('4 megapixels');
   });
 
-  it('samples narrow borders once so repeated endpoints cannot fake a dominant color', () => {
+  it('refuses narrow images where there is no safe interior beyond the perimeter', () => {
     const source = pixels(1, 5, (_x, y) => y === 0 || y === 4
       ? [220, 45, 45, 255]
       : [30, 140, 190, 255]);
     const result = removeBorderBackground(source, 10);
-    expect(result.backgroundColor).toEqual({ r: 30, g: 140, b: 190 });
-    expect(result.borderCoveragePercent).toBe(60);
-    expect(result.removedPixels).toBe(3);
-  });
-
-  it('handles one-pixel-wide images without double-removing or indexing outside the buffer', () => {
-    const source = pixels(1, 3, () => [30, 140, 190, 255]);
-    const result = removeBorderBackground(source);
-    expect(result.status).toBe('uniform-image');
+    expect(result.status).toBe('no-background-found');
+    expect(result.removedPixels).toBe(0);
     expect(result.data).toEqual(source.data);
   });
 });
