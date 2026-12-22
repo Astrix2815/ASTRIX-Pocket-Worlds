@@ -94,6 +94,8 @@ void bootGame();
 const playModeButton = document.querySelector<HTMLButtonElement>('#play-mode-button');
 const playHud = document.querySelector<HTMLElement>('#play-hud');
 const playStatus = document.querySelector<HTMLElement>('#play-status');
+const playWorldAtmosphere = document.querySelector<HTMLElement>('#play-world-atmosphere');
+const playAtmosphereOverlay = document.querySelector<HTMLElement>('#play-atmosphere-overlay');
 const playDialogue = document.querySelector<HTMLElement>('#play-dialogue');
 const playDialogueSpeaker = document.querySelector<HTMLElement>('#play-dialogue-speaker');
 const playDialogueRole = document.querySelector<HTMLElement>('#play-dialogue-role');
@@ -583,6 +585,7 @@ window.addEventListener('astrix:play-state', (event) => {
   }
   if (!active) {
     currentFriendId = null;
+    if (playAtmosphereOverlay) playAtmosphereOverlay.hidden = true;
     lastPlayPosition = null;
     if (playDialogue) playDialogue.hidden = true;
     if (playNpcChat) playNpcChat.hidden = true;
@@ -591,6 +594,18 @@ window.addEventListener('astrix:play-state', (event) => {
     if (playStoryView) playStoryView.hidden = true;
   }
 });
+window.addEventListener('astrix:play-atmosphere', (event) => {
+  const atmosphere = (event as CustomEvent<{ dayPart: string; weather: string; season: string; icon: string; label: string }>).detail;
+  if (!atmosphere) return;
+  if (playWorldAtmosphere) playWorldAtmosphere.textContent = atmosphere.icon + ' ' + atmosphere.label;
+  if (playAtmosphereOverlay) {
+    playAtmosphereOverlay.hidden = false;
+    playAtmosphereOverlay.dataset.time = atmosphere.dayPart;
+    playAtmosphereOverlay.dataset.weather = atmosphere.weather;
+    playAtmosphereOverlay.dataset.season = atmosphere.season;
+  }
+});
+
 window.addEventListener('astrix:play-profile-state', (event) => {
   const detail = (event as CustomEvent<{ displayName: string }>).detail;
   if (detail?.displayName) {
