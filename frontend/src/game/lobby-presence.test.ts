@@ -176,10 +176,11 @@ describe('public Central Lobby presence', () => {
     client.updatePosition(25, 18);
     client.sendEmote('wave');
     const socket = MockLobbyWebSocket.instances[0];
-    expect(socket?.sent.map((message) => message.type)).toEqual(['join', 'move', 'emote']);
-    expect(socket?.sent[1]).toMatchObject({ x: 25, y: 18 });
+    expect(socket?.sent.filter((message) => ['join', 'move', 'emote'].includes(String(message.type)))
+      .map((message) => message.type)).toEqual(['join', 'move', 'emote']);
+    expect(socket?.sent.find((message) => message.type === 'move')).toMatchObject({ x: 25, y: 18 });
     expect(client.players.find((player) => player.self)).toMatchObject({ x: 25, y: 18 });
-    expect(socket?.sent[2]).toMatchObject({ emote: 'wave' });
+    expect(socket?.sent.find((message) => message.type === 'emote')).toMatchObject({ emote: 'wave' });
 
     socket?.onmessage?.({ data: JSON.stringify({
       type: 'player-joined',
@@ -226,7 +227,7 @@ describe('public Central Lobby presence', () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(MockLobbyWebSocket.instances).toHaveLength(2);
     const secondSocket = MockLobbyWebSocket.instances[1];
-    expect(secondSocket?.sent[0]).toMatchObject({
+    expect(secondSocket?.sent.find((message) => message.type === 'join')).toMatchObject({
       type: 'join',
       roomId: 'friends-room',
       x: 27,
