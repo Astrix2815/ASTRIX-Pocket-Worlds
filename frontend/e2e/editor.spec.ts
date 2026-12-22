@@ -527,6 +527,7 @@ test('Play Mode lets the player explore, interact and return to building on desk
 });
 
 test('places and talks to the first world NPC in Play Mode', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('astrix-pocket-worlds:language:v1', 'vi'));
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="nature"]').click();
