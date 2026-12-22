@@ -529,7 +529,7 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
   else await page.keyboard.press('e');
   await expect(page.locator('#play-status')).toContainText('Mira:');
-  await expect(page.locator('#play-status')).toContainText('meeting travelers');
+  await expect(page.locator('#play-status')).toContainText('Hi, traveler!');
 });
 
 test('Character Studio avatar and player name persist with the last safe position per world', async ({ page }, testInfo) => {
@@ -607,10 +607,11 @@ test('offers all 58 distinct pixel friends and keeps them in the world document'
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="characters"]').click();
-  const friends = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable"];
+  const friends = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo"];
   for (const id of friends) await expect(page.locator('[data-asset-id="' + id + '"]')).toBeVisible();
-  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(58);
+  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(64);
   await page.locator('[data-asset-id="npc_pip"]').click();
+  await page.locator('[data-tool="paint"]').click();
   const canvas = page.locator('#game-canvas canvas');
   const bounds = await canvas.boundingBox();
   expect(bounds).not.toBeNull();
@@ -627,11 +628,37 @@ test('offers all 58 distinct pixel friends and keeps them in the world document'
 });
 
 
-test('filters the expanded friend roster by name', async ({ page }) => {
+test('filters the expanded 64-friend roster by name', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="characters"]').click();
   await page.locator('#friend-search').fill('moon');
   await expect(page.locator('[data-asset-id="npc_moonie"]')).toBeVisible();
   await expect(page.locator('[data-asset-id="npc_mira"]')).toBeHidden();
+});
+
+
+test('character dialogue advances through three personal lines and shows speaker details', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="nature"]').click();
+  await page.locator('[data-asset-id="npc"]').click();
+  await page.locator('[data-tool="paint"]').click();
+  const canvas = page.locator('#game-canvas canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.locator('#play-mode-button').click();
+  await page.keyboard.press('e');
+  await expect(page.locator('#play-dialogue')).toBeVisible();
+  await expect(page.locator('#play-dialogue-speaker')).toHaveText('Mira');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 3');
+  await page.keyboard.press('e');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('2 / 3');
+  await expect(page.locator('#play-dialogue-line')).toContainText('little map');
+  await page.keyboard.press('e');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('3 / 3');
+  await page.keyboard.press('e');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 3');
 });
