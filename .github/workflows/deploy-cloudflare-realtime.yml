@@ -1,4 +1,5 @@
 name: Deploy Pocket Worlds realtime
+# Verified production endpoints are safe defaults; configured GitHub variables override them.
 
 on:
   workflow_dispatch:
