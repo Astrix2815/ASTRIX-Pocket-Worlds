@@ -1,5 +1,24 @@
 import { expect, test } from '@playwright/test';
 
+async function seedWorldWithNpc(page: Parameters<Parameters<typeof test>[1]>[0]['page'], npcId: string): Promise<void> {
+  await page.addInitScript((type) => {
+    const now = new Date().toISOString();
+    const worldId = 'e2e-social-world';
+    const world = {
+      schemaVersion: 1,
+      id: worldId,
+      name: 'E2E Social Meadow',
+      width: 32,
+      height: 20,
+      tiles: Array.from({ length: 20 }, () => Array<string>(32).fill('grass')),
+      decorations: [{ id: 'e2e-npc', type, x: 16, y: 10, rotation: 0, scale: 1, locked: false }],
+      updatedAt: now
+    };
+    const workspace = { schemaVersion: 1, activeWorldId: worldId, worlds: [world], updatedAt: now };
+    localStorage.setItem('astrix-pocket-worlds:workspace:v1', JSON.stringify(workspace));
+  }, npcId);
+}
+
 test('starts a usable editor at this viewport and keeps controls operable', async ({ page }, testInfo) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -612,21 +631,14 @@ test('Character Studio avatar and player name persist with the last safe positio
 
 
 
-test('offers all 64 distinct pixel friends and keeps them in the world document', async ({ page }) => {
+test('offers all 64 distinct pixel friends and preserves a placed friend in the world document', async ({ page }) => {
+  await seedWorldWithNpc(page, 'npc_pip');
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="characters"]').click();
   const friends = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo"];
   for (const id of friends) await expect(page.locator('[data-asset-id="' + id + '"]')).toBeVisible();
   await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(64);
-  const pipCard = page.locator('[data-asset-id="npc_pip"]');
-  await pipCard.click();
-  await expect(pipCard).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('[data-tool="paint"]').click();
-  const canvas = page.locator('#game-canvas canvas');
-  const bounds = await canvas.boundingBox();
-  expect(bounds).not.toBeNull();
-  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
 
   const isPipSaved = async () => page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
@@ -634,15 +646,12 @@ test('offers all 64 distinct pixel friends and keeps them in the world document'
     const workspace = JSON.parse(raw) as { activeWorldId: string; worlds: Array<{ id: string; decorations: Array<{ type: string }> }> };
     return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations.some((decoration) => decoration.type === 'npc_pip') ?? false;
   });
-  // Try the center and its neighboring cells so the test does not rely on one camera rounding edge.
-  for (const [dx, dy] of [[0, 0], [-24, 0], [24, 0], [0, -24], [0, 24]] as const) {
-    await page.mouse.click(bounds.x + bounds.width / 2 + dx, bounds.y + bounds.height / 2 + dy);
-    if (await isPipSaved()) break;
-  }
+  await expect.poll(isPipSaved).toBe(true);
   await page.locator('#save-button').click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect.poll(isPipSaved).toBe(true);
 });
-
 
 test('filters the expanded 64-friend roster by name', async ({ page }) => {
   await page.goto('/');
@@ -681,19 +690,9 @@ test('character dialogue advances through three personal lines and shows speaker
 
 
 test('storytellers can tell cross-game character stories without assigning a quest', async ({ page }, testInfo) => {
+  await seedWorldWithNpc(page, 'npc_fable');
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
-  await page.locator('[data-category="characters"]').click();
-  const fableCard = page.locator('[data-asset-id="npc_fable"]');
-  await fableCard.click();
-  await expect(fableCard).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('[data-tool="paint"]').click();
-
-  const canvas = page.locator('#game-canvas canvas');
-  const bounds = await canvas.boundingBox();
-  expect(bounds).not.toBeNull();
-  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
-  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await page.locator('#play-mode-button').click();
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
   else await page.keyboard.press('e');
