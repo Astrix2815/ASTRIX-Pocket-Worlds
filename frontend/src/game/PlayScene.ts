@@ -12,6 +12,17 @@ import {
   type AvatarDirection,
   type AvatarPosition
 } from '../core/world-avatar';
+import {
+  createDefaultPlayerProfile,
+  getSavedPlayerPosition,
+  parsePlayerProfile,
+  PLAYER_PROFILE_STORAGE_KEY,
+  serializePlayerProfile,
+  withPlayerAvatar,
+  withPlayerPosition,
+  type PlayerProfile
+} from '../core/player-profile';
+import { listCharacterImages } from '../storage/characterAssetStore';
 
 const TILE_SIZE = 32;
 const TILE_COLORS: Record<TileType, number> = {
@@ -40,12 +51,19 @@ export class PlayScene extends Phaser.Scene {
   private position!: AvatarPosition;
   private worldGraphics!: Phaser.GameObjects.Graphics;
   private avatarGraphics!: Phaser.GameObjects.Graphics;
+  private avatarImage?: Phaser.GameObjects.Image;
+  private avatarTextureKey?: string;
+  private profile: PlayerProfile = createDefaultPlayerProfile();
+  private isShuttingDown = false;
 
   constructor() {
     super({ key: 'PlayScene' });
   }
 
   create(data: PlaySceneData = {}): void {
+    this.isShuttingDown = false;
+    this.avatarImage = undefined;
+    this.avatarTextureKey = undefined;
     if (!isValidWorldDocument(data?.world)) {
       dispatchWindowEvent('astrix:world-status', { message: 'Could not open Play Mode: the active world is invalid.' });
       this.scene.start('WorldScene');
@@ -53,12 +71,15 @@ export class PlayScene extends Phaser.Scene {
     }
 
     this.world = data.world;
-    this.position = findAvatarSpawn(this.world);
+    this.profile = this.loadPlayerProfile();
+    this.position = getSavedPlayerPosition(this.profile, this.world) ?? findAvatarSpawn(this.world);
     this.worldGraphics = this.add.graphics();
     this.avatarGraphics = this.add.graphics();
 
     this.drawWorld();
     this.drawAvatar();
+    this.persistPlayerPosition();
+    void this.loadPlayerAvatar();
     this.cameras.main.setBounds(0, 0, this.world.width * TILE_SIZE, this.world.height * TILE_SIZE);
     this.centerCamera();
 
@@ -127,6 +148,7 @@ export class PlayScene extends Phaser.Scene {
     this.position = next;
     this.drawAvatar();
     this.centerCamera();
+    this.persistPlayerPosition();
     this.emitPosition();
   }
 
@@ -200,6 +222,12 @@ export class PlayScene extends Phaser.Scene {
   private drawAvatar(): void {
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
+    if (this.avatarImage) {
+      this.avatarImage.setPosition(centerX, centerY).setVisible(true);
+      this.avatarGraphics.setVisible(false);
+      return;
+    }
+    this.avatarGraphics.setVisible(true);
     this.avatarGraphics.clear();
     this.avatarGraphics.fillStyle(0x1a2a26, 0.35);
     this.avatarGraphics.fillEllipse(centerX, centerY + 9, 20, 8);
@@ -221,6 +249,88 @@ export class PlayScene extends Phaser.Scene {
     );
   }
 
+  private loadPlayerProfile(): PlayerProfile {
+    try {
+      const raw = window.localStorage.getItem(PLAYER_PROFILE_STORAGE_KEY);
+      return raw ? parsePlayerProfile(raw) : createDefaultPlayerProfile();
+    } catch {
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: 'Player profile could not be read. This session will use a temporary profile.'
+      });
+      return createDefaultPlayerProfile();
+    }
+  }
+
+  private persistPlayerPosition(): void {
+    try {
+      this.profile = withPlayerPosition(this.profile, this.world.id, this.position);
+      window.localStorage.setItem(PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile(this.profile));
+      dispatchWindowEvent('astrix:play-profile-state', { displayName: this.profile.displayName });
+    } catch {
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: 'Your position could not be saved in this browser. Export your world as a backup.'
+      });
+    }
+  }
+
+  private async loadPlayerAvatar(): Promise<void> {
+    const imageId = this.profile.avatarImageId;
+    dispatchWindowEvent('astrix:play-profile-state', { displayName: this.profile.displayName });
+    if (!imageId) {
+      dispatchWindowEvent('astrix:play-avatar-state', { loaded: false, selected: false });
+      return;
+    }
+
+    try {
+      const records = await listCharacterImages();
+      if (this.isShuttingDown) return;
+      const record = records.find((image) => image.id === imageId);
+      if (!record) {
+        this.profile = withPlayerAvatar(this.profile, null);
+        window.localStorage.setItem(PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile(this.profile));
+        dispatchWindowEvent('astrix:play-avatar-state', { loaded: false, selected: false });
+        dispatchWindowEvent('astrix:play-interaction', {
+          message: 'The selected avatar image is no longer in your Character Library. A placeholder avatar is being used.'
+        });
+        return;
+      }
+
+      const bitmap = await createImageBitmap(record.editedBlob ?? record.blob);
+      if (this.isShuttingDown) { bitmap.close(); return; }
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const context = canvas.getContext('2d');
+      if (!context) {
+        bitmap.close();
+        throw new Error('Could not create the avatar texture.');
+      }
+      const scale = Math.min(56 / bitmap.width, 56 / bitmap.height);
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      context.clearRect(0, 0, 64, 64);
+      context.drawImage(bitmap, Math.round((64 - width) / 2), Math.round((64 - height) / 2), width, height);
+      bitmap.close();
+
+      const textureKey = 'astrix-player-avatar-' + Math.random().toString(36).slice(2);
+      const texture = this.textures.addCanvas(textureKey, canvas);
+      if (!texture) throw new Error('Could not register the avatar texture.');
+      this.avatarTextureKey = textureKey;
+      this.avatarImage = this.add.image(
+        (this.position.x + 0.5) * TILE_SIZE,
+        (this.position.y + 0.5) * TILE_SIZE,
+        textureKey
+      ).setDisplaySize(30, 30).setDepth(2);
+      this.avatarGraphics.setVisible(false);
+      dispatchWindowEvent('astrix:play-avatar-state', { loaded: true, selected: true });
+    } catch {
+      dispatchWindowEvent('astrix:play-avatar-state', { loaded: false, selected: true });
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: 'The selected avatar could not be decoded. The placeholder avatar remains active.'
+      });
+    }
+  }
+
   private emitPosition(): void {
     dispatchWindowEvent('astrix:play-position', {
       x: this.position.x,
@@ -229,10 +339,14 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private removeWindowListeners = (): void => {
+    this.isShuttingDown = true;
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
     window.removeEventListener('astrix:play-exit', this.onPlayExit);
+    if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {
+      this.textures.remove(this.avatarTextureKey);
+    }
     dispatchWindowEvent('astrix:play-state', { active: false });
   };
 }
