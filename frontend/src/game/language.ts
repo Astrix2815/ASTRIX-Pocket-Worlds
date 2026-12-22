@@ -69,6 +69,11 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     'Voice is not configured yet.': 'Chức năng thoại chưa được cấu hình máy chủ.',
     'Your voice will be shared with nearby players.': 'Giọng nói của bạn sẽ được truyền đến những người chơi ở gần.',
     'No one is nearby.': 'Hiện không có ai ở gần.', 'Nearby players': 'Người chơi ở gần'
+    'Free conversation': 'Trò chuyện tự do với nhân vật',
+    'Say hi, ask a question, or tell me something about yourself.': 'Chào hỏi, đặt câu hỏi hoặc kể cho mình nghe điều gì đó nhé.',
+    'Message this character': 'Nhắn tin cho nhân vật',
+    'Offline chat is always free. Local AI requires WebGPU and downloads model files on first use; conversations run in your browser.': 'Chat offline luôn miễn phí. AI cục bộ cần WebGPU và tải mô hình ở lần đầu; hội thoại được xử lý trong trình duyệt.',
+    'Close pals': 'Bạn thân thiết', 'Good friends': 'Bạn tốt', 'Getting comfy': 'Dần thân quen', 'Familiar': 'Đã quen', 'New hello': 'Mới gặp',
   },
   ja: {
     'MY WORLD': 'マイワールド', 'Switch world': 'ワールド切替', 'Autosaved locally': 'この端末に自動保存',
@@ -118,6 +123,11 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     'Voice is not configured yet.': 'ボイスサーバーはまだ設定されていません。',
     'Your voice will be shared with nearby players.': 'あなたの声は近くのプレイヤーに届きます。',
     'No one is nearby.': '近くにプレイヤーはいません。', 'Nearby players': '近くのプレイヤー'
+    'Free conversation': 'キャラクターと自由に会話',
+    'Say hi, ask a question, or tell me something about yourself.': '挨拶したり、質問したり、自分のことを話してみてね。',
+    'Message this character': 'このキャラクターにメッセージを送る',
+    'Offline chat is always free. Local AI requires WebGPU and downloads model files on first use; conversations run in your browser.': 'オフライン会話は無料です。端末内AIはWebGPUが必要で、初回にモデルをダウンロードします。会話はブラウザー内で処理されます。',
+    'Close pals': '親友', 'Good friends': '仲良し', 'Getting comfy': '仲良くなってきた', 'Familiar': '顔なじみ', 'New hello': '初めまして',
   },
   'zh-CN': {
     'MY WORLD': '我的世界', 'Switch world': '切换世界', 'Autosaved locally': '已自动保存在本地',
@@ -167,6 +177,11 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     'Voice is not configured yet.': '语音服务器尚未配置。',
     'Your voice will be shared with nearby players.': '你的声音会传给附近的玩家。',
     'No one is nearby.': '附近没有其他玩家。', 'Nearby players': '附近玩家'
+    'Free conversation': '与角色自由聊天',
+    'Say hi, ask a question, or tell me something about yourself.': '打个招呼、问个问题，或分享一点你的故事吧。',
+    'Message this character': '给这位角色发消息',
+    'Offline chat is always free. Local AI requires WebGPU and downloads model files on first use; conversations run in your browser.': '离线聊天始终免费。本地 AI 需要 WebGPU，并会在首次使用时下载模型文件；对话在浏览器中处理。',
+    'Close pals': '亲密伙伴', 'Good friends': '好朋友', 'Getting comfy': '渐渐熟悉', 'Familiar': '熟悉', 'New hello': '初次见面',
   },
   hi: {
     'MY WORLD': 'मेरी दुनिया', 'Switch world': 'दुनिया बदलें', 'Autosaved locally': 'डिवाइस पर अपने-आप सहेजा गया',
@@ -216,6 +231,11 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     'Voice is not configured yet.': 'वॉइस सर्वर अभी कॉन्फ़िगर नहीं है।',
     'Your voice will be shared with nearby players.': 'आपकी आवाज़ पास के खिलाड़ियों तक पहुँचेगी।',
     'No one is nearby.': 'आस-पास कोई खिलाड़ी नहीं है।', 'Nearby players': 'पास के खिलाड़ी'
+    'Free conversation': 'इस पात्र से खुलकर बात करें',
+    'Say hi, ask a question, or tell me something about yourself.': 'नमस्ते कहें, सवाल पूछें या अपने बारे में कुछ बताएँ।',
+    'Message this character': 'इस पात्र को संदेश भेजें',
+    'Offline chat is always free. Local AI requires WebGPU and downloads model files on first use; conversations run in your browser.': 'ऑफ़लाइन चैट हमेशा मुफ़्त है। डिवाइस AI के लिए WebGPU चाहिए और पहली बार मॉडल डाउनलोड होगा; बातचीत आपके ब्राउज़र में चलती है।',
+    'Close pals': 'गहरे दोस्त', 'Good friends': 'अच्छे दोस्त', 'Getting comfy': 'दोस्ती बढ़ रही है', 'Familiar': 'पहचान हो गई', 'New hello': 'नई मुलाक़ात',
   },
   ko: {
     'MY WORLD': '나의 월드', 'Switch world': '월드 전환', 'Autosaved locally': '기기에 자동 저장됨',
@@ -265,6 +285,11 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     'Voice is not configured yet.': '음성 서버가 아직 설정되지 않았습니다.',
     'Your voice will be shared with nearby players.': '내 목소리가 근처 플레이어에게 전달됩니다.',
     'No one is nearby.': '근처에 플레이어가 없습니다.', 'Nearby players': '근처 플레이어'
+    'Free conversation': '캐릭터와 자유롭게 대화하기',
+    'Say hi, ask a question, or tell me something about yourself.': '인사하거나 질문하거나 네 이야기를 들려줘.',
+    'Message this character': '이 캐릭터에게 메시지 보내기',
+    'Offline chat is always free. Local AI requires WebGPU and downloads model files on first use; conversations run in your browser.': '오프라인 대화는 항상 무료입니다. 기기 내 AI는 WebGPU가 필요하며 처음에 모델을 다운로드합니다. 대화는 브라우저에서 처리됩니다.',
+    'Close pals': '절친', 'Good friends': '좋은 친구', 'Getting comfy': '점점 친해지는 중', 'Familiar': '낯익은 사이', 'New hello': '첫 만남',
   }
 };
 
