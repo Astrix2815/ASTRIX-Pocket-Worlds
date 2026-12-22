@@ -178,7 +178,10 @@ export class VoiceChatClient {
     socketUrl.searchParams.set('roomId', roomId);
     const socket = new WebSocket(socketUrl.toString());
     this.socket = socket;
-    socket.onmessage = (event) => { void this.handleSocketMessage(event.data); };
+    socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
+      void this.handleSocketMessage(event.data);
+    };
     socket.onclose = () => this.handleUnexpectedClose(socket);
     socket.onerror = () => this.callbacks.onError?.('The voice signaling connection failed.');
 
