@@ -54,11 +54,11 @@ describe('segmentation mask refinement', () => {
   });
 
   it('does not erode fully opaque one-pixel details or narrow hair-like strands', () => {
-    const mask = new Uint8Array(35);
+    const mask = new Uint8Array(49);
     for (let y = 1; y <= 5; y += 1) mask[y * 7 + 2] = 255;
     mask[3 * 7 + 5] = 255; // detached one-pixel ornament
 
-    const result = refineSegmentationMask({ width: 7, height: 5, mask }, { featherRadius: 2 });
+    const result = refineSegmentationMask({ width: 7, height: 7, mask }, { featherRadius: 2 });
     for (let y = 1; y <= 5; y += 1) expect(result.alpha[y * 7 + 2]).toBe(255);
     expect(result.alpha[3 * 7 + 5]).toBe(255);
     expect(result.alpha[3 * 7 + 4]).toBe(0);
