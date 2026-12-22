@@ -8,6 +8,7 @@ import {
 
 
 const originalGlobals = new Map<string, PropertyDescriptor | undefined>();
+const testAccessToken = async (): Promise<string> => 'test-neon-jwt';
 
 class MockWebSocket {
   static readonly OPEN = 1;
@@ -35,7 +36,12 @@ class MockWebSocket {
   }
 
   send(raw: string): void {
-    const message = JSON.parse(raw) as { type: string; roomId?: string; displayName?: string };
+    const message = JSON.parse(raw) as { type: string; roomId?: string; displayName?: string; token?: string };
+    if (message.type === 'authenticate') {
+      queueMicrotask(() => this.onmessage?.({
+        data: JSON.stringify({ type: 'authenticated', expiresAt: Date.now() + 900_000 })
+      }));
+    }
     if (message.type === 'join') {
       queueMicrotask(() => this.onmessage?.({
         data: JSON.stringify({
@@ -120,7 +126,7 @@ describe('voice room input safety', () => {
     const getUserMedia = vi.fn(async () => stream);
     installVoiceBrowserMocks(getUserMedia);
 
-    const client = new VoiceChatClient('ws://localhost:8080/voice');
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
     expect(getUserMedia).not.toHaveBeenCalled();
     await client.join('central-atrium', 'Mira');
     expect(new URL(MockWebSocket.instances[0]!.url).searchParams.get('roomId')).toBe('central-atrium');
