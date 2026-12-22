@@ -1,4 +1,7 @@
-# ASTRIX Pocket Worlds real-time service
+# Legacy ASTRIX Pocket Worlds realtime prototype
+
+> **Not for public or production deployment.** This standalone Node server is an older unauthenticated prototype retained for local protocol experiments. It does not verify Neon accounts/JWTs and its room codes are not access control. The current authenticated realtime implementation is the Cloudflare Worker in [`server/cloudflare/`](../cloudflare/README.md). Do not point a public frontend at this service.
+
 
 This small Node service supports two separate WebSocket channels:
 

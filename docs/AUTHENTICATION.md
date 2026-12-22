@@ -1,0 +1,90 @@
+# Pocket Worlds authentication
+
+## Identity model
+Pocket Worlds uses **Neon Managed Better Auth** as the canonical account system.
+The app and API use the Neon Auth user subject (`sub`) as the stable player ID.
+Discord is the first social provider; email/password remains a fallback. Google,
+GitHub, Microsoft, Apple and Vercel are supported by the same provider-neutral
+client interface and can be enabled later without changing world ownership,
+cloud-save records or the realtime JWT verifier.
+
+This is social-provider expansion inside one identity system. A completely
+different identity service in the future would require an explicit API token
+issuer/JWKS and account-ID migration; it is not enabled by adding an arbitrary
+provider name to the frontend.
+
+## Configure Discord
+1. Create an OAuth2 application in the
+   [Discord Developer Portal](https://discord.com/developers/applications).
+2. Under OAuth2, copy its Client ID and Client Secret. Do not put the secret in
+   frontend variables, GitHub variables, source code or the repository.
+3. Add this exact redirect URI to the Discord application's OAuth2 Redirects:
+
+   `https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth/callback/discord`
+
+   The pattern is `{NEON_AUTH_BASE_URL}/callback/discord`; use the current
+   active branch's exact Neon Auth base URL if the project is moved or branched.
+4. In the Neon project `astrix-pocket-worlds`, default branch `main`, add the
+   Discord social provider to Neon Auth using the Discord Client ID and Client
+   Secret. The Neon Console or Neon CLI can do this; with Neon CLI 9.5.0+ the
+   command is:
+
+   ```sh
+   neon neon-auth oauth-provider add \
+     --provider-id discord \
+     --oauth-client-id YOUR_DISCORD_CLIENT_ID \
+     --oauth-client-secret-file /secure/path/discord-client-secret.txt
+   ```
+
+   Store the secret file securely and delete it when no longer needed. Never
+   commit it. Discord must return a verified email address; accounts without
+   an email or with an unverified email cannot complete the expected account
+   linking flow.
+5. Add `discord` to the GitHub Actions repository variable
+   `AUTH_SOCIAL_PROVIDERS`. The Cloudflare deployment workflow passes this
+   non-secret allowlist into `VITE_AUTH_SOCIAL_PROVIDERS` at build time.
+   For local development, set `VITE_AUTH_SOCIAL_PROVIDERS=discord` in an
+   untracked `frontend/.env.local`.
+6. Add the final frontend origin (scheme + host, no path) to Neon Auth trusted
+   origins and to the Neon Function `ALLOWED_ORIGINS` / Cloudflare Worker
+   `GAME_ORIGINS`. The current project only trusts localhost, so production
+   login will not redirect safely until the actual frontend origin is known
+   and registered.
+
+## Adding another provider
+Set the allowlist to a comma-separated list, for example:
+
+```text
+AUTH_SOCIAL_PROVIDERS=discord,google,github
+```
+
+Then add each provider's OAuth client credentials in Neon Auth. The current
+Managed Auth integration supports Discord, Google, GitHub, Microsoft, Apple
+and Vercel. The UI only displays Discord by default; other providers appear
+when explicitly allowlisted. Provider secrets remain in Neon Auth. The
+frontend receives only provider IDs, which are not secrets.
+
+The Managed Auth client uses `signIn.social({ provider, callbackURL })`.
+After OAuth, Neon Auth issues the same kind of signed session JWT used by
+email/password login. The API does not trust a client-provided provider name or
+player ID; it verifies the JWT and derives ownership from its signed subject.
+
+## Verification checklist
+
+Before enabling Discord for players:
+
+- Discord OAuth2 callback URI exactly matches the active Neon Auth callback.
+- Discord is present in Neon Auth's configured social provider list.
+- The actual frontend origin is trusted by Neon Auth.
+- The frontend build includes `VITE_AUTH_SOCIAL_PROVIDERS=discord`.
+- New Discord sign-in succeeds, the browser session survives reload, sign-out
+  clears the local session, and an authenticated cloud API call succeeds.
+- Existing email/password accounts are tested separately. Account linking must
+  be verified with a Discord account whose email is marked verified by Discord.
+- The Worker and Neon Function are configured for the same Neon Auth issuer
+  and JWKS URL.
+
+Until the project owner creates the Discord OAuth app and registers its
+credentials, the client intentionally shows Discord as unavailable and keeps
+email/password sign-in as the working fallback. No placeholder or shared
+Discord secret is used.

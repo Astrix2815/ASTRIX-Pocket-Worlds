@@ -74,13 +74,49 @@
               <span class="tiny-count" id="cloud-account-state">OFFLINE</span>
             </div>
             <p id="cloud-status" class="cloud-status" role="status" aria-live="polite">Sign in to back up worlds and use them on other devices.</p>
-            <button class="button button-primary cloud-save-button" id="cloud-save-button" type="button" disabled>☁ Save current world</button>
+            <div class="cloud-primary-actions">
+              <button class="button button-primary cloud-save-button" id="cloud-save-button" type="button" disabled>☁ Save selected world</button>
+              <button class="button button-quiet" id="cloud-new-button" type="button" disabled>＋ Create cloud copy</button>
+              <button class="button button-quiet" id="cloud-backup-all-button" type="button" disabled>Backup all local worlds</button>
+            </div>
             <label class="cloud-world-label" for="cloud-world-select">Your online worlds</label>
             <select id="cloud-world-select" class="cloud-world-select" aria-label="Cloud world"></select>
+            <label class="cloud-world-label" for="cloud-visibility-select">Selected world visibility</label>
+            <select id="cloud-visibility-select" class="cloud-world-select" aria-label="World visibility" disabled>
+              <option value="private">Private · only you and shared members</option>
+              <option value="unlisted">Unlisted · people with the link</option>
+              <option value="public">Public · community discovery</option>
+            </select>
             <div class="cloud-world-actions">
               <button class="button button-quiet" id="cloud-refresh-button" type="button" disabled>Refresh</button>
               <button class="button button-quiet" id="cloud-load-button" type="button" disabled>Load</button>
+              <button class="button button-quiet" id="cloud-delete-button" type="button" disabled>Delete</button>
             </div>
+            <details class="cloud-advanced">
+              <summary>Sharing and version history</summary>
+              <label class="cloud-world-label" for="cloud-share-user">Share with account user ID</label>
+              <input id="cloud-share-user" class="cloud-world-select" type="text" maxlength="200" autocomplete="off" placeholder="Paste account user ID" disabled>
+              <div class="cloud-inline-actions">
+                <select id="cloud-share-role" class="cloud-world-select" aria-label="Share role" disabled>
+                  <option value="visitor">Visitor · read only</option>
+                  <option value="editor">Editor · can edit</option>
+                </select>
+                <button class="button button-quiet" id="cloud-share-button" type="button" disabled>Share</button>
+              </div>
+              <button class="button button-quiet" id="cloud-members-button" type="button" disabled>Load members</button>
+              <div id="cloud-member-list" class="cloud-member-list" aria-live="polite"></div>
+              <div class="cloud-inline-actions">
+                <button class="button button-quiet" id="cloud-revisions-button" type="button" disabled>Load history</button>
+                <select id="cloud-revision-select" class="cloud-world-select" aria-label="Revision history" disabled></select>
+              </div>
+              <button class="button button-quiet" id="cloud-restore-button" type="button" disabled>Restore selected version</button>
+            </details>
+            <details class="cloud-advanced">
+              <summary>Community worlds</summary>
+              <button class="button button-quiet" id="cloud-public-refresh-button" type="button" disabled>Discover public worlds</button>
+              <select id="cloud-public-select" class="cloud-world-select" aria-label="Public worlds"></select>
+              <button class="button button-quiet" id="cloud-public-load-button" type="button" disabled>Visit public world</button>
+            </details>
           </section>
           <div class="sidebar-note">
             <span class="note-icon" aria-hidden="true">✦</span>
@@ -315,6 +351,17 @@
             <p class="character-studio-copy">Import original artwork, inspect transparency and bounds, and prepare it for companion and puppet tools. Analysis runs locally in your browser.</p>
             <input id="character-image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
             <button id="character-upload-button" class="button button-primary character-upload-button" type="button">＋ Import character image</button>
+            <div class="character-cloud-tools">
+              <button id="character-cloud-refresh" class="button button-quiet" type="button">Refresh cloud images</button>
+              <select id="character-cloud-select" aria-label="Your cloud Character Library images" disabled>
+                <option value="">No cloud images loaded</option>
+              </select>
+              <div class="character-cloud-actions">
+                <button id="character-cloud-download" class="button button-quiet" type="button" disabled>Download to this device</button>
+                <button id="character-cloud-delete" class="button button-quiet" type="button" disabled>Delete cloud copy</button>
+              </div>
+              <small id="character-cloud-status" class="character-cloud-status" role="status" aria-live="polite">Cloud image backup requires an account and production storage configuration.</small>
+            </div>
             <p id="character-image-status" class="character-image-status" role="status" aria-live="polite">PNG, JPG or WebP · up to 8 MB per image</p>
             <div id="character-image-grid" class="character-image-grid" aria-label="Imported character images"></div>
             <dialog id="character-cutout-dialog" class="character-cutout-dialog" aria-labelledby="character-cutout-title">
@@ -325,6 +372,11 @@
                 </header>
                 <p class="character-cutout-help">Auto edge erase looks for a dominant color touching the image border; Magic erase removes a color region you click. Both are local color heuristics, not AI segmentation. Review the result before saving; your original source is never overwritten.</p>
                 <div class="character-cutout-tools">
+                  <section class="character-ai-tools" aria-label="AI background removal">
+                    <button id="character-ai-remove" class="button button-primary character-ai-remove" type="button">✦ AI remove background · on-device</button>
+                    <p class="character-ai-note">First use downloads an approximately 26 MB portrait-matting model. Results may vary on pixel art or highly stylized artwork. Your image is never uploaded.</p>
+                    <p id="character-ai-status" class="character-image-status" role="status" aria-live="polite" hidden></p>
+                  </section>
                   <div class="character-cutout-modes" role="group" aria-label="Cleanup mode">
                     <button id="character-brush-mode" class="button button-primary" type="button" aria-pressed="true">Brush</button>
                     <button id="character-fill-mode" class="button button-quiet" type="button" aria-pressed="false">Magic erase</button>
@@ -383,6 +435,11 @@
         </header>
         <p id="account-status" class="account-status" role="status" aria-live="polite">Your worlds stay local until you sign in and save them to the cloud.</p>
         <form id="account-form" class="account-form">
+          <div class="account-social-actions">
+            <div id="account-social-buttons" class="account-social-buttons"></div>
+            <p id="account-social-note" class="account-social-note">Discord sign-in is not configured yet. Add Discord OAuth credentials to Neon Auth to enable it.</p>
+            <div class="account-method-divider"><span>OR CONTINUE WITH EMAIL</span></div>
+          </div>
           <label for="account-name">Display name</label>
           <input id="account-name" name="name" type="text" maxlength="64" autocomplete="name" placeholder="Wanderer" />
           <label for="account-email">Email</label>

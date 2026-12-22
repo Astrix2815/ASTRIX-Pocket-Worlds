@@ -16,6 +16,11 @@ Durable Objects realtime plane.
 - `DELETE /api/worlds/:id`
 - `GET|POST|DELETE /api/worlds/:id/members`
 - `GET /api/worlds/:id/revisions`
+
+Each world retains its latest 50 immutable revisions. Save and restore add the
+new snapshot and prune older history in the same SQL statement, so revision
+storage stays bounded without creating a gap between the live world and its
+history.
 - `POST /api/worlds/:id/restore`
 
 The live function deployment:
@@ -69,15 +74,50 @@ The database role was verified independently with Postgres:
 - Managed Better Auth app name: `ASTRIX Pocket Worlds`
 - Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#7`
 - Compute autoscaling: 0.25–2 CU; Free tier scale-to-zero remains enabled.
-- Private object storage bucket: `player-assets` (signed upload/download
-  endpoints are not wired yet).
+- Private object storage bucket: `player-assets`. Signed asset routes and
+  Character Studio cloud controls are implemented on the PR branch; active
+  Neon Function deployment #7 does not yet include those routes.
 
 The existing schema in `backend/migrations/0001_cloud_worlds.sql` has been
 applied to this project's main branch:
 `pocket_worlds`, `pocket_world_members`, `pocket_world_revisions` and
 `pocket_world_visits`, with indexes and an update timestamp trigger.
 
+## Player asset storage
+
+The private `player-assets` bucket is served only through the authenticated
+Neon Function. Browser code never receives the branch's AWS/S3 credentials.
+The current source adds:
+
+- `GET /api/assets`: list the signed-in account's pending, ready and deleting image records, allowing cleanup retries.
+- `POST /api/assets`: upload raw PNG/JPEG/WebP bytes; the Function enforces an
+  8 MiB image limit, validates file signature and dimensions (4096 px per edge,
+  16 MP total), and stores a server-generated UUID object key.
+- `GET /api/assets/:id`: download only after an owner-scoped metadata lookup.
+- `DELETE /api/assets/:id`: mark deleting, remove the private object and then
+  remove its metadata record; failed deletes remain retryable.
+
+Uploads are limited to 20 images and 64 MiB per account. Metadata is written as
+`pending` before object upload, then marked `ready` only after S3 returns
+success. Deleting uses a `deleting` status so a transient storage failure does
+not silently orphan an untracked object. Pending and deleting rows remain
+visible to the owner so incomplete operations can be cleaned up. The migration is
+`backend/migrations/0002_player_assets.sql`.
+
+This code is committed to the PR branch and passed CI, but it is not live yet:
+apply migration 0002 to the intended Neon branch, deploy the updated Function
+bundle, verify its injected `AWS_*` credentials, and run signed-in
+upload/list/download/delete tests before using it with real player accounts. Never put `AWS_ACCESS_KEY_ID`,
+`AWS_SECRET_ACCESS_KEY` or `AWS_ENDPOINT_URL_S3` into Vite variables or the
+browser.
+
 ## Quotas and scaling
+
+Each account may own up to 100 active cloud worlds. Creation serializes the
+per-owner quota check with a transaction-scoped advisory lock and inserts the
+world, initial revision and owner membership atomically. Deleting a world
+permanently removes it; PostgreSQL cascades the delete to its membership,
+revision and visit records, so removed worlds cannot evade the storage quota.
 
 Neon Functions scale on demand and run next to Postgres. The API is only for
 explicit world create/load/save/share/revision operations. Do not send every
@@ -107,6 +147,11 @@ disabling scale-to-zero but charges $0.106 per CU-hour. Holding the smallest
 compute alone (before storage/transfer or any autoscaling above 0.25 CU).
 Keep scale-to-zero enabled unless continuous database availability is an
 explicit paid requirement.
+
+The API rejects JSON request bodies above 5 MiB plus a small envelope allowance.
+It enforces this while reading the request stream and cancels the stream as soon
+as the limit is crossed, so missing or misleading Content-Length headers do not
+cause the Function to buffer an unbounded request in memory.
 
 ## Authentication and release hardening
 

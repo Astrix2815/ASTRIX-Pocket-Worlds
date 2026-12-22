@@ -484,6 +484,98 @@ test('Character Studio auto edge erase removes a dominant border background loca
   await expect(page.locator('#character-cutout-status')).toContainText('border-connected pixels');
 });
 
+test('Character Studio runs the pinned MODNet model in a browser Worker and preserves the original', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Run one cold browser model inference per CI workflow; mobile hardware quality is a separate release gate.');
+  test.setTimeout(240_000);
+
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+
+  await page.locator('#character-image-file').evaluate(async (element) => {
+    const width = 128;
+    const height = 128;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Could not create the model-smoke fixture.');
+
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    const centerX = width / 2;
+    const headCenterY = 42;
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const offset = (y * width + x) * 4;
+        const wave = Math.round(4 * Math.sin(x * 0.13) + 3 * Math.cos(y * 0.17));
+        pixels[offset] = 116 + wave;
+        pixels[offset + 1] = 158 + wave;
+        pixels[offset + 2] = 184 + wave;
+        pixels[offset + 3] = 255;
+
+        const head = ((x - centerX) / 23) ** 2 + ((y - headCenterY) / 29) ** 2 <= 1;
+        const shoulders = ((x - centerX) / 46) ** 2 + ((y - 111) / 34) ** 2 <= 1 && y >= 82;
+        if (head || shoulders) {
+          const texture = ((x * 17 + y * 29) % 7) - 3;
+          pixels[offset] = head ? 205 + texture : 52 + texture;
+          pixels[offset + 1] = head ? 151 + texture : 94 + texture;
+          pixels[offset + 2] = head ? 120 + texture : 132 + texture;
+        }
+      }
+    }
+    context.putImageData(new ImageData(pixels, width, height), 0, 0);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((value) => value ? resolve(value) : reject(new Error('Could not encode the model-smoke fixture.')), 'image/png');
+    });
+    const file = new File([blob], 'modnet-browser-smoke.png', { type: 'image/png' });
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    const input = element as HTMLInputElement;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+  await expect(page.locator('#character-image-grid')).toContainText('modnet-browser-smoke.png', { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Remove background' }).click();
+  await expect(page.locator('#character-cutout-dialog')).toBeVisible();
+  await expect(page.locator('#character-ai-remove')).toBeEnabled();
+
+  await page.locator('#character-ai-remove').click();
+  const status = page.locator('#character-ai-status');
+  await expect(status).toContainText('AI foreground preview ready', { timeout: 210_000 });
+  await expect(status).toContainText(/WebGPU|WASM CPU/);
+
+  const matte = await page.locator('#character-cutout-canvas').evaluate((element) => {
+    const canvas = element as HTMLCanvasElement;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Could not inspect the alpha matte.');
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const alphaValues = new Set<number>();
+    let opaquePixels = 0;
+    let transparentPixels = 0;
+    for (let pixel = 0; pixel < canvas.width * canvas.height; pixel += 1) {
+      const alpha = data[pixel * 4 + 3];
+      alphaValues.add(alpha);
+      if (alpha >= 220) opaquePixels += 1;
+      if (alpha <= 24) transparentPixels += 1;
+    }
+    return { alphaLevels: alphaValues.size, opaquePixels, transparentPixels };
+  });
+  expect(matte.alphaLevels).toBeGreaterThan(1);
+  expect(matte.opaquePixels).toBeGreaterThan(0);
+  expect(matte.transparentPixels).toBeGreaterThan(0);
+
+  await page.locator('#character-cutout-reset').click();
+  await expect(page.locator('#character-cutout-status')).toContainText('Restored the untouched original');
+  const originalAlpha = await page.locator('#character-cutout-canvas').evaluate((element) => {
+    const canvas = element as HTMLCanvasElement;
+    const context = canvas.getContext('2d');
+    return context?.getImageData(64, 64, 1, 1).data[3] ?? -1;
+  });
+  expect(originalAlpha).toBe(255);
+  await page.locator('#character-cutout-close').click();
+  await expect(page.locator('#character-image-grid')).toContainText('modnet-browser-smoke.png');
+});
+
 test('Play Mode lets the player explore, interact and return to building on desktop and mobile', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
@@ -577,12 +669,16 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
 
   await page.locator('#play-npc-chat-clear').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('Chào hỏi, hỏi điều bạn tò mò');
-  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:npc-chat:v1'));
+  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v2'));
   expect(savedChat).not.toBeNull();
-  expect(JSON.parse(savedChat ?? '{}').conversations).not.toHaveProperty('npc_mira');
+  expect(JSON.parse(savedChat ?? '{}').npcChat.conversations).not.toHaveProperty('npc_mira');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('#play-mode-button').click();
+  // Wait for the Phaser scene to attach its interaction listener before
+  // dispatching a synthetic event; mobile scene startup can take an extra frame.
+  await expect(page.locator('#play-hud')).toBeVisible();
+  await expect(page.locator('#play-status')).toContainText('Explore your world');
   // Exercise the interaction event directly after reload. Keyboard and mobile
   // tap behavior are covered by the earlier interaction checks in this test;
   // this assertion focuses on restored NPC chat state without focus timing.
@@ -610,8 +706,8 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.getByRole('button', { name: 'Use as player avatar' }).click();
 
   const selectedAvatar = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-profile:v1');
-    return raw ? JSON.parse(raw) as { avatarImageId: string | null; displayName: string } : null;
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
+    return raw ? (JSON.parse(raw) as { profile: { avatarImageId: string | null; displayName: string } }).profile : null;
   });
   expect(selectedAvatar?.avatarImageId).toBeTruthy();
 
@@ -627,11 +723,11 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const beforeMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-profile:v1');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
-    const profile = JSON.parse(profileRaw) as { worldPositions: Record<string, { x: number; y: number }> };
-    return profile.worldPositions[workspace.activeWorldId] ?? null;
+    const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
+    return save.profile.worldPositions[workspace.activeWorldId] ?? null;
   });
   expect(beforeMove).not.toBeNull();
   if (!beforeMove) throw new Error('Initial player position was not saved.');
@@ -645,11 +741,11 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const afterMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-profile:v1');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
-    const profile = JSON.parse(profileRaw) as { worldPositions: Record<string, { x: number; y: number }> };
-    return profile.worldPositions[workspace.activeWorldId] ?? null;
+    const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
+    return save.profile.worldPositions[workspace.activeWorldId] ?? null;
   });
   expect(afterMove).toMatchObject({ x: beforeMove.x + 1, y: beforeMove.y });
 
@@ -721,6 +817,9 @@ test('storytellers can tell cross-game character stories without assigning a que
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('#play-mode-button').click();
+  // Play Mode is a Phaser scene transition. Wait for its HUD to become visible
+  // before sending keyboard input, rather than racing the scene startup.
+  await expect(page.locator('#play-hud')).toBeVisible();
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
   else await page.keyboard.press('e');
 
@@ -756,8 +855,8 @@ test('storytellers can tell cross-game character stories without assigning a que
   await expect(page.locator('#play-story-entry')).toBeVisible();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:storybook:v1');
-    return raw ? JSON.parse(raw) as { schemaVersion: number; completedStoryIds: string[]; storiesHeard: number } : null;
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
+    return raw ? (JSON.parse(raw) as { storybook: { schemaVersion: number; completedStoryIds: string[]; storiesHeard: number } }).storybook : null;
   });
   expect(saved).toMatchObject({
     schemaVersion: 1,
@@ -798,8 +897,8 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
   await expect(page.locator('[data-friend-reply="listen"]')).toBeDisabled();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:friend-adventures:v1');
-    return raw ? JSON.parse(raw) as { activeQuest: { friendId: string; progress: number } | null; friendship: Record<string, number>; seeds: number } : null;
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
+    return raw ? (JSON.parse(raw) as { friendAdventure: { activeQuest: { friendId: string; progress: number } | null; friendship: Record<string, number>; seeds: number } }).friendAdventure : null;
   });
   expect(saved).toMatchObject({
     activeQuest: { friendId: 'npc_mira', progress: 0 },
@@ -914,4 +1013,18 @@ test('keeps local play available when cloud account configuration is disabled in
 
   await expect(page.locator('#cloud-save-button')).toBeDisabled();
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
+});
+
+
+test('account dialog exposes Discord-first login and keeps email as a fallback', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#account-button').click();
+  await expect(page.locator('#account-dialog')).toBeVisible();
+  await expect(page.locator('#account-discord-button')).toBeVisible();
+  await expect(page.locator('#account-discord-button')).toBeDisabled();
+  await expect(page.locator('#account-email')).toBeVisible();
+  await expect(page.locator('#account-password')).toBeVisible();
+  await expect(page.locator('#account-signin-button')).toBeVisible();
+  await expect(page.locator('#account-social-note')).toContainText('Online sign-in is not configured for this build');
 });

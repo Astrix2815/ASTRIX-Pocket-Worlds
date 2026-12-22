@@ -7,11 +7,13 @@ workspace store.
 ## Data model
 
 - `pocket_worlds`: canonical world document, owner, visibility, and optimistic
-  concurrency version. Soft deletion preserves recovery options.
+  concurrency version. The current API permanently deletes owner-requested
+  worlds; deletion cascades to membership, revisions and visit rows.
 - `pocket_world_members`: explicit owner/editor/visitor grants. A public listing
   does not grant edit permission.
 - `pocket_world_revisions`: immutable snapshots keyed by world and version.
-- `pocket_world_visits`: per-visitor aggregate visit metadata, not live presence.
+- `pocket_world_visits`: reserved per-visitor aggregate visit metadata, not live
+  presence. The current API does not yet expose visit analytics or write visits.
 
 The world JSON is capped at 5 MiB to match the current client import/export
 safety limit. The API must still validate the document with the same
@@ -26,13 +28,15 @@ versioned world/workspace validators before writing it.
    `WHERE id = $id AND version = $expectedVersion`, increment the version, and
    insert the matching immutable revision in the same transaction. Return a
    conflict (HTTP 409) when no row matches.
-4. Discover: return only non-deleted `public` worlds. `unlisted` worlds require
-   an unguessable share token at the API layer; private worlds are owner/member
-   only.
+4. Discover: return only non-deleted `public` worlds in the public listing.
+   Direct reads of `unlisted` worlds require a signed-in account and the UUID
+   world ID; the UUID acts as the unlisted link token. Private worlds are
+   owner/member only.
 5. Visit: update the visitor aggregate with an upsert. Do not expose visitor
    identifiers in public responses.
-6. Delete: soft-delete only for the owner. A future retention job may hard-delete
-   expired records after a recovery window.
+6. Delete: the current API permanently deletes a world only for its owner;
+   database cascades remove member, revision and visit rows. This is not a
+   soft-delete or recovery-window workflow.
 
 ## Security boundary
 
@@ -43,7 +47,9 @@ service key, or unrestricted database token to the browser.
 
 ## Current limitation
 
-The existing Phaser client still saves to localStorage/IndexedDB. This migration
-does not itself enable login, cloud sync, public discovery, or multiplayer.
-Those require a deployed authenticated API and an explicit production database
-connection. The local editor remains usable without network access.
+The local workspace and Player Save v2 still use browser storage. Cloud-world
+CRUD/share/revision APIs are implemented separately, but account-bound profile
+progress sync, signed character-asset uploads/downloads, collaborative world
+editing and public visit analytics are not implemented. Production origins,
+SMTP/email verification and a real signed-in account round-trip must be verified
+before public launch. The local editor remains usable without network access.

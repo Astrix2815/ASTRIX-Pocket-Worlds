@@ -5,6 +5,7 @@ import { PocketWorldRoom, normalizeRoomId, safeSignal } from "./src/room.js";
 class FakeSocket {
   constructor(id, channel, roomId) {
     this.readyState = 1;
+    this.bufferedAmount = 0;
     this.sent = [];
     this.closed = null;
     this.serializeAttachment({
@@ -153,6 +154,31 @@ test("isolates lobby players by Durable Object room and synchronizes join, movem
   assert.deepEqual(lastMessage(second, "player-left"), { type: "player-left", playerId: "p1" });
 });
 
+test("disconnects slow consumers before their outbound WebSocket queue grows without bound", async () => {
+  const { room, state } = createRoom();
+  const fast = new FakeSocket("fast", "lobby", "room-one");
+  const slow = new FakeSocket("slow", "lobby", "room-one");
+  [fast, slow].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, fast, "user-fast");
+  await authenticate(room, slow, "user-slow");
+  for (const socket of [fast, slow]) {
+    await send(room, socket, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "room-one" });
+  }
+
+  slow.bufferedAmount = 256 * 1024 + 1;
+  await send(room, fast, { type: "move", x: 25, y: 19 });
+
+  assert.equal(slow.closed.code, 1013);
+  assert.equal(slow.closed.reason, "Slow consumer");
+  assert.equal(lastMessage(slow, "player-moved"), undefined);
+
+  await room.webSocketClose(slow);
+  assert.deepEqual(lastMessage(fast, "player-left"), {
+    type: "player-left",
+    playerId: "slow"
+  });
+});
+
 test("rejects invalid lobby actions and enforces the per-room participant cap", async () => {
   const { room, state } = createRoom({ MAX_LOBBY_SIZE: "2" });
   const first = new FakeSocket("p1", "lobby", "room-one");
@@ -227,7 +253,7 @@ test("a leave message removes only that connection and acknowledges departure", 
   assert.deepEqual(lastMessage(second, "player-left"), { type: "player-left", playerId: "p1" });
 });
 
-test("closes sockets that never authenticate and clears the room alarm", async () => {
+test("closes sockets that never authenticate and keeps an alarm for authenticated token expiry", async () => {
   const { room, state } = createRoom();
   const stale = new FakeSocket("stale", "lobby", "room-one");
   stale.state.connectedAt = Date.now() - 11_000;
@@ -245,7 +271,36 @@ test("closes sockets that never authenticate and clears the room alarm", async (
   assert.equal(stale.closed.code, 1008);
   assert.equal(stale.closed.reason, "Authentication timeout");
   assert.equal(signedIn.readyState, 1);
-  assert.equal(state.storage.alarmAt, null);
+  assert.ok(state.storage.alarmAt >= signedIn.state.authExpiresAt - 1_000);
+  assert.ok(state.storage.alarmAt <= signedIn.state.authExpiresAt);
+});
+
+test("closes idle authenticated sockets when their JWT expires and broadcasts their departure", async () => {
+  const { room, state } = createRoom();
+  const expired = new FakeSocket("expired", "lobby", "room-one");
+  const peer = new FakeSocket("peer", "lobby", "room-one");
+  state.acceptWebSocket(expired);
+  state.acceptWebSocket(peer);
+
+  await authenticate(room, expired, "user-expired");
+  await authenticate(room, peer, "user-peer");
+  expired.state.joined = true;
+  expired.state.authExpiresAt = Date.now() - 100;
+  peer.state.joined = true;
+  await room.scheduleAuthenticationDeadline();
+
+  assert.ok(state.storage.alarmAt <= Date.now());
+  await room.alarm();
+
+  assert.equal(expired.closed.code, 1008);
+  assert.equal(expired.closed.reason, "Authentication expired");
+  assert.equal(expired.state.joined, false);
+  assert.deepEqual(lastMessage(peer, "player-left"), {
+    type: "player-left",
+    playerId: "expired"
+  });
+  assert.equal(peer.readyState, 1);
+  assert.ok(state.storage.alarmAt > Date.now());
 });
 
 test("bounds unjoined WebSocket connections before accepting new sockets", async () => {

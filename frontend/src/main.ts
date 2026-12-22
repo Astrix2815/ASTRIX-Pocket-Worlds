@@ -1,34 +1,45 @@
 import type Phaser from 'phaser';
+import { isValidWorldDocument } from './core/world';
 import './styles.css';
 import type { EditorAsset, EditorTool } from './core/world';
 import { analyzeCharacterPixels } from './core/image-companion';
+import { applyAiSegmentationMask, MAX_AI_SEGMENTATION_PIXELS } from './core/ai-segmentation';
+import {
+  AI_BACKGROUND_MODEL_DOWNLOAD_BYTES,
+  cancelAiBackgroundRemovalInWorker,
+  runAiBackgroundRemovalInWorker
+} from './game/ai-background-removal';
 import { removeConnectedBackground } from './core/connected-fill';
 import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
-import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
-import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
-import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
-import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
+import { createDefaultPlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
+import { readPlayerSave, updatePlayerSave } from './storage/player-save';
+import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
+import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, type CrossGameStory } from './game/storybook';
+import { getLocalizedStory } from './game/storybook-localization';
+import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { getWorldCharacter } from './game/world-characters';
-import { VoiceChatClient, type VoiceParticipant } from './game/voice-chat';
+import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
-import { getAuthClient, getCloudWorldsClient, getFreshAccessToken } from './game/auth-client';
+import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
+import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
+import type { PlayerCloudAsset } from './game/player-assets';
+import { CloudWorldApiError } from './game/cloud-worlds';
 
 function readPlayerProfile(): PlayerProfile {
   try {
-    const raw = window.localStorage.getItem(PLAYER_PROFILE_STORAGE_KEY);
-    return raw ? parsePlayerProfile(raw) : createDefaultPlayerProfile();
+    return readPlayerSave(window.localStorage).profile;
   } catch {
     return createDefaultPlayerProfile();
   }
 }
 
 function writePlayerProfile(profile: PlayerProfile): void {
-  window.localStorage.setItem(PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile(profile));
+  updatePlayerSave(window.localStorage, { profile });
 }
 
 function dispatch<T>(name: string, detail: T): void {
@@ -203,8 +214,7 @@ const playLobbyLeave = document.querySelector<HTMLButtonElement>('#play-lobby-le
 const playLobbyRoomLabel = document.querySelector<HTMLElement>('#play-lobby-room-label');
 function readNpcChatSave() {
   try {
-    const raw = window.localStorage.getItem(NPC_CHAT_STORAGE_KEY);
-    return raw ? parseNpcChatSave(raw) : createDefaultNpcChatSave();
+    return readPlayerSave(window.localStorage).npcChat;
   } catch {
     return createDefaultNpcChatSave();
   }
@@ -222,6 +232,23 @@ let voiceClient: VoiceChatClient | null = null;
 let voiceConnectBusy = false;
 let voiceConfigurationError: string | null = null;
 const voiceSignalingUrl = import.meta.env.VITE_VOICE_SIGNALING_URL ?? '';
+
+async function getVoiceIceServers(accessToken: string): Promise<RTCIceServer[]> {
+  const endpoint = new URL(voiceSignalingUrl);
+  endpoint.protocol = endpoint.protocol === 'wss:' ? 'https:' : 'http:';
+  endpoint.pathname = '/turn-credentials';
+  endpoint.search = '';
+  endpoint.hash = '';
+  const response = await fetch(endpoint.toString(), {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + accessToken, accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8_000)
+  });
+  if (!response.ok) throw new Error('TURN credentials are unavailable.');
+  const payload = await response.json() as { iceServers?: unknown };
+  return resolveVoiceIceServers(payload.iceServers);
+}
 const lobbyPresenceUrl = import.meta.env.VITE_MULTIPLAYER_URL ?? voiceSignalingUrl;
 let lobbyPresenceClient: LobbyPresenceClient | null = null;
 let lobbyPresenceJoining = false;
@@ -495,7 +522,7 @@ if (voiceSignalingUrl.trim()) {
       onParticipants: renderVoiceParticipants,
       onMutedChange: refreshVoiceControls,
       onError: (message) => setVoiceStatus(message, 'error')
-    }, getFreshAccessToken);
+    }, getFreshAccessToken, getVoiceIceServers);
   } catch (error) {
     voiceConfigurationError = error instanceof Error ? error.message : 'Voice signaling is unavailable.';
   }
@@ -595,8 +622,7 @@ appLanguageSelect?.addEventListener('change', () => {
 
 function persistNpcChatSave(next: typeof npcChatSave): boolean {
   try {
-    const serialized = serializeNpcChatSave(next);
-    window.localStorage.setItem(NPC_CHAT_STORAGE_KEY, serialized);
+    updatePlayerSave(window.localStorage, { npcChat: next });
     npcChatSave = next;
     return true;
   } catch {
@@ -958,8 +984,7 @@ let lastPlayPosition: { x: number; y: number } | null = null;
 
 function readFriendAdventureState() {
   try {
-    const raw = window.localStorage.getItem(FRIEND_ADVENTURE_STORAGE_KEY);
-    return raw ? parseFriendAdventureState(raw) : createDefaultFriendAdventureState();
+    return readPlayerSave(window.localStorage).friendAdventure;
   } catch {
     return createDefaultFriendAdventureState();
   }
@@ -969,8 +994,7 @@ let friendAdventureState = readFriendAdventureState();
 
 function persistFriendAdventureState(next: typeof friendAdventureState): boolean {
   try {
-    const serialized = serializeFriendAdventureState(next);
-    window.localStorage.setItem(FRIEND_ADVENTURE_STORAGE_KEY, serialized);
+    updatePlayerSave(window.localStorage, { friendAdventure: next });
     friendAdventureState = next;
     if (currentFriendId) renderFriendAdventure(currentFriendId);
     return true;
@@ -1053,8 +1077,7 @@ function applyQuestProgress(action: QuestAction, targetFriendId?: string): void 
 
 let storybookProgress = (() => {
   try {
-    const raw = window.localStorage.getItem(STORYBOOK_STORAGE_KEY);
-    return raw ? parseStorybookProgress(raw) : createDefaultStorybookProgress();
+    return readPlayerSave(window.localStorage).storybook;
   } catch {
     return createDefaultStorybookProgress();
   }
@@ -1062,11 +1085,15 @@ let storybookProgress = (() => {
 let activeStory: CrossGameStory | null = null;
 let activeStoryChapter = 0;
 let activeStoryFinished = false;
+let activeStoryChoice: 0 | 1 | null = null;
+
+function getActiveLocalizedStory(): CrossGameStory | null {
+  return activeStory ? getLocalizedStory(activeStory, appLanguage) : null;
+}
 
 function persistStorybookProgress(next: typeof storybookProgress): void {
   try {
-    const serialized = serializeStorybookProgress(next);
-    window.localStorage.setItem(STORYBOOK_STORAGE_KEY, serialized);
+    updatePlayerSave(window.localStorage, { storybook: next });
     storybookProgress = next;
     updateStorybookCount();
   } catch {
@@ -1086,28 +1113,45 @@ function updateStorybookCount(): void {
 function refreshStorybookUi(): void {
   updateStorybookCount();
   updateStoryDescription();
-  if (activeStory && playStoryView && !playStoryView.hidden) {
-    if (playStorySubtitle) playStorySubtitle.textContent = activeStory.subtitle + translate(' — told by {name}', appLanguage, {
-      name: getStorytellerName(currentFriendId ?? 'npc_fable')
+  const story = getActiveLocalizedStory();
+  if (!story || !playStoryView || playStoryView.hidden) return;
+
+  if (playStoryTitle) playStoryTitle.textContent = story.character + ' · ' + story.game;
+  if (playStorySubtitle) playStorySubtitle.textContent = story.subtitle + translate(' — told by {name}', appLanguage, {
+    name: getStorytellerName(currentFriendId ?? 'npc_fable')
+  });
+  if (playStoryChapterProgress) playStoryChapterProgress.textContent = translate('Part {part} / {total} · {completed} / {collected} collected', appLanguage, {
+    part: activeStoryChapter + 1,
+    total: story.chapters.length,
+    completed: storybookProgress.completedStoryIds.length,
+    collected: CROSS_GAME_STORIES.length
+  });
+  const chapter = story.chapters[activeStoryChapter];
+  if (chapter) {
+    if (playStoryChapterTitle) playStoryChapterTitle.textContent = chapter.title;
+    if (playStoryText) playStoryText.textContent = chapter.text;
+  }
+  if (playStoryNext) {
+    playStoryNext.textContent = translate(activeStoryChapter === story.chapters.length - 1 ? 'Finish this tale' : 'Next part', appLanguage);
+    playStoryNext.hidden = activeStoryFinished;
+  }
+  if (playStorySource) {
+    playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: story.sourceLabel });
+  }
+  if (playStoryLanguageNote) {
+    playStoryLanguageNote.hidden = true;
+  }
+  if (activeStoryFinished) {
+    if (playStoryQuestion) playStoryQuestion.textContent = story.question;
+    const choiceButtons = document.querySelectorAll<HTMLButtonElement>('[data-story-choice]');
+    choiceButtons.forEach((button, index) => {
+      const choice = story.choices[index as 0 | 1];
+      button.textContent = choice?.label ?? '';
+      button.hidden = !choice;
+      button.disabled = activeStoryChoice !== null;
     });
-    if (playStoryChapterProgress) playStoryChapterProgress.textContent = translate('Part {part} / {total} · {completed} / {collected} collected', appLanguage, {
-      part: activeStoryChapter + 1,
-      total: activeStory.chapters.length,
-      completed: storybookProgress.completedStoryIds.length,
-      collected: CROSS_GAME_STORIES.length
-    });
-    if (playStoryNext) {
-      playStoryNext.textContent = translate(activeStoryChapter === activeStory.chapters.length - 1 ? 'Finish this tale' : 'Next part', appLanguage);
-    }
-    if (playStorySource) {
-      playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: activeStory.sourceLabel });
-    }
-    if (playStoryLanguageNote) {
-      playStoryLanguageNote.hidden = appLanguage === 'en';
-      playStoryLanguageNote.textContent = translate(
-        'Story chapters and choices are currently available in English. NPC conversations follow your selected language.',
-        appLanguage
-      );
+    if (playStoryResponse) {
+      playStoryResponse.textContent = activeStoryChoice === null ? '' : story.choices[activeStoryChoice].response;
     }
   }
 }
@@ -1140,7 +1184,8 @@ function populateStoryCharacters(): void {
 
 function updateStoryDescription(): void {
   if (!playStoryCharacterSelect || !playStoryDescription) return;
-  const story = getStoryById(playStoryCharacterSelect.value);
+  const original = getStoryById(playStoryCharacterSelect.value);
+  const story = original ? getLocalizedStory(original, appLanguage) : undefined;
   playStoryDescription.textContent = story
     ? translate('{subtitle} · {parts} parts · {spoilerLevel} spoilers', appLanguage, {
         subtitle: story.subtitle,
@@ -1154,17 +1199,18 @@ function updateStoryDescription(): void {
 function renderStoryChapter(): void {
   if (!activeStory || !playStoryView || !playStoryTitle || !playStoryChapterTitle ||
       !playStoryText || !playStoryChapterProgress || !playStoryNext || !playStoryPrevious) return;
-  const chapter = activeStory.chapters[activeStoryChapter];
+  const localizedStory = getLocalizedStory(activeStory, appLanguage);
+  const chapter = localizedStory.chapters[activeStoryChapter];
   if (!chapter) return;
   playStoryPicker && (playStoryPicker.hidden = true);
   playStoryView.hidden = false;
-  if (playStoryTitle) playStoryTitle.textContent = activeStory.character + ' · ' + activeStory.game;
-  if (playStorySubtitle) playStorySubtitle.textContent = activeStory.subtitle + translate(' — told by {name}', appLanguage, {
+  if (playStoryTitle) playStoryTitle.textContent = localizedStory.character + ' · ' + localizedStory.game;
+  if (playStorySubtitle) playStorySubtitle.textContent = localizedStory.subtitle + translate(' — told by {name}', appLanguage, {
     name: getStorytellerName(currentFriendId ?? 'npc_fable')
   });
   playStoryChapterProgress.textContent = translate('Part {part} / {total} · {completed} / {collected} collected', appLanguage, {
     part: activeStoryChapter + 1,
-    total: activeStory.chapters.length,
+    total: localizedStory.chapters.length,
     completed: storybookProgress.completedStoryIds.length,
     collected: CROSS_GAME_STORIES.length
   });
@@ -1178,20 +1224,23 @@ function renderStoryChapter(): void {
   if (playStoryResponse) playStoryResponse.textContent = '';
   if (playStorySource) {
     playStorySource.href = activeStory.sourceUrl;
-    playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: activeStory.sourceLabel });
+    playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: localizedStory.sourceLabel });
   }
+  if (playStoryLanguageNote) playStoryLanguageNote.hidden = true;
 }
 
 function finishCurrentStory(): void {
   if (!activeStory || activeStoryFinished) return;
   activeStoryFinished = true;
+  activeStoryChoice = null;
   persistStorybookProgress(completeStory(storybookProgress, activeStory.id));
+  const localizedStory = getLocalizedStory(activeStory, appLanguage);
   if (playStoryNext) playStoryNext.hidden = true;
   if (playStoryChoices) playStoryChoices.hidden = false;
-  if (playStoryQuestion) playStoryQuestion.textContent = activeStory.question;
+  if (playStoryQuestion) playStoryQuestion.textContent = localizedStory.question;
   const choiceButtons = document.querySelectorAll<HTMLButtonElement>('[data-story-choice]');
   choiceButtons.forEach((button, index) => {
-    const choice = activeStory?.choices[index as 0 | 1];
+    const choice = localizedStory.choices[index as 0 | 1];
     button.textContent = choice?.label ?? '';
     button.hidden = !choice;
     button.disabled = false;
@@ -1219,6 +1268,7 @@ playStoryBegin?.addEventListener('click', () => {
   activeStory = story;
   activeStoryChapter = 0;
   activeStoryFinished = false;
+  activeStoryChoice = null;
   renderStoryChapter();
 });
 playStorySurprise?.addEventListener('click', () => {
@@ -1228,6 +1278,7 @@ playStorySurprise?.addEventListener('click', () => {
   if (!activeStory) return;
   activeStoryChapter = 0;
   activeStoryFinished = false;
+  activeStoryChoice = null;
   renderStoryChapter();
 });
 playStoryPrevious?.addEventListener('click', () => {
@@ -1249,7 +1300,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-story-choice]').forEach((but
     if (!activeStory || !playStoryResponse || !playStoryAnother) return;
     const choiceIndex = Number(button.dataset.storyChoice);
     if (choiceIndex !== 0 && choiceIndex !== 1) return;
-    playStoryResponse.textContent = activeStory.choices[choiceIndex].response;
+    activeStoryChoice = choiceIndex;
+    const localizedStory = getLocalizedStory(activeStory, appLanguage);
+    playStoryResponse.textContent = localizedStory.choices[choiceIndex].response;
     document.querySelectorAll<HTMLButtonElement>('[data-story-choice]').forEach((choice) => {
       choice.disabled = true;
     });
@@ -1703,7 +1756,143 @@ const characterImageInput = document.querySelector<HTMLInputElement>('#character
 const characterImageGrid = document.querySelector<HTMLDivElement>('#character-image-grid');
 const characterImageStatus = document.querySelector<HTMLElement>('#character-image-status');
 const characterImageCount = document.querySelector<HTMLElement>('#character-image-count');
+const characterCloudRefreshButton = document.querySelector<HTMLButtonElement>('#character-cloud-refresh');
+const characterCloudSelect = document.querySelector<HTMLSelectElement>('#character-cloud-select');
+const characterCloudDownloadButton = document.querySelector<HTMLButtonElement>('#character-cloud-download');
+const characterCloudDeleteButton = document.querySelector<HTMLButtonElement>('#character-cloud-delete');
+const characterCloudStatus = document.querySelector<HTMLElement>('#character-cloud-status');
 const characterImageObjectUrls = new Set<string>();
+let characterCloudAssets: PlayerCloudAsset[] = [];
+
+function setCharacterCloudStatus(message: string, isError = false): void {
+  if (!characterCloudStatus) return;
+  characterCloudStatus.textContent = message;
+  characterCloudStatus.dataset.state = isError ? 'error' : 'ready';
+}
+
+function selectedCloudAssetId(): string {
+  return characterCloudSelect?.value ?? '';
+}
+
+async function refreshCloudCharacterImages(): Promise<void> {
+  if (!characterCloudSelect) return;
+  if (!isOnlineAccountConfigured()) {
+    characterCloudSelect.replaceChildren();
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'Cloud storage is not configured';
+    characterCloudSelect.append(option);
+    characterCloudSelect.disabled = true;
+    if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = true;
+    if (characterCloudDeleteButton) characterCloudDeleteButton.disabled = true;
+    setCharacterCloudStatus('Cloud image backup is not configured for this build.', true);
+    return;
+  }
+
+  if (characterCloudRefreshButton) characterCloudRefreshButton.disabled = true;
+  try {
+    const assets = await getPlayerAssetsClient().list();
+    characterCloudAssets = assets;
+    const previouslySelected = characterCloudSelect.value;
+    characterCloudSelect.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = assets.length ? 'Choose a cloud image…' : 'No cloud images yet';
+    characterCloudSelect.append(placeholder);
+    for (const asset of assets) {
+      const option = document.createElement('option');
+      option.value = asset.id;
+      option.textContent = asset.width + ' × ' + asset.height + ' · ' +
+        formatImageBytes(asset.byteSize) + ' · ' + new Date(asset.createdAt).toLocaleDateString() +
+        (asset.status === 'deleting' ? ' · deletion pending' :
+          asset.status === 'pending' ? ' · upload pending (safe to retry delete)' : '');
+      characterCloudSelect.append(option);
+    }
+    characterCloudSelect.disabled = assets.length === 0;
+    if (assets.some((asset) => asset.id === previouslySelected)) {
+      characterCloudSelect.value = previouslySelected;
+    }
+    const selected = assets.find((asset) => asset.id === characterCloudSelect.value);
+    if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = !selected || selected.status !== 'ready';
+    if (characterCloudDeleteButton) characterCloudDeleteButton.disabled = !selected;
+    setCharacterCloudStatus(assets.length + ' cloud images · private to your account');
+  } catch (error) {
+    setCharacterCloudStatus(error instanceof Error ? error.message : 'Could not load cloud images.', true);
+  } finally {
+    if (characterCloudRefreshButton) characterCloudRefreshButton.disabled = false;
+  }
+}
+
+async function downloadSelectedCloudCharacterImage(): Promise<void> {
+  const id = selectedCloudAssetId();
+  if (!id) return;
+  if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = true;
+  try {
+    const assets = await getPlayerAssetsClient().list();
+    const asset = assets.find((item) => item.id === id);
+    if (!asset) throw new Error('The selected cloud image is no longer available. Refresh the list.');
+    if (asset.status !== 'ready') throw new Error('This cloud image is being deleted. Retry the delete operation instead.');
+    const blob = await getPlayerAssetsClient().download(id);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const detectedMime = detectCharacterImageMime(bytes.subarray(0, 12));
+    const dimensions = readCharacterImageDimensions(bytes, detectedMime ?? asset.contentType);
+    if (!detectedMime || detectedMime !== asset.contentType || !dimensions ||
+        dimensions.width !== asset.width || dimensions.height !== asset.height) {
+      throw new Error('The downloaded image did not match its verified cloud metadata.');
+    }
+    const validation = validateCharacterImage({
+      fileName: 'cloud-' + id.slice(0, 8),
+      declaredMime: blob.type,
+      detectedMime,
+      byteSize: blob.size,
+      width: dimensions.width,
+      height: dimensions.height
+    });
+    if (!validation.ok) throw new Error(validation.message);
+    const image = await createImageBitmap(blob);
+    try {
+      if (image.width !== asset.width || image.height !== asset.height) {
+        throw new Error('The downloaded image dimensions changed during decoding.');
+      }
+    } finally {
+      image.close();
+    }
+    const extension = detectedMime === 'image/jpeg' ? 'jpg' : detectedMime === 'image/webp' ? 'webp' : 'png';
+    await saveCharacterImage({
+      fileName: 'cloud-' + id.slice(0, 8) + '.' + extension,
+      mimeType: detectedMime,
+      byteSize: blob.size,
+      width: asset.width,
+      height: asset.height,
+      blob
+    });
+    await renderCharacterImages();
+    setCharacterCloudStatus('Cloud image downloaded into this device’s Character Library.');
+  } catch (error) {
+    setCharacterCloudStatus(error instanceof Error ? error.message : 'Could not download cloud image.', true);
+  } finally {
+    const selected = characterCloudAssets.find((asset) => asset.id === selectedCloudAssetId());
+    if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = !selected || selected.status !== 'ready';
+  }
+}
+
+async function deleteSelectedCloudCharacterImage(): Promise<void> {
+  const id = selectedCloudAssetId();
+  if (!id) return;
+  if (!window.confirm('Delete this private cloud image from your account? Local copies on this device will remain unchanged.')) return;
+  if (characterCloudDeleteButton) characterCloudDeleteButton.disabled = true;
+  try {
+    await getPlayerAssetsClient().delete(id);
+    await refreshCloudCharacterImages();
+    setCharacterCloudStatus('Cloud image deleted. Local copies were not changed.');
+  } catch (error) {
+    setCharacterCloudStatus(error instanceof Error ? error.message : 'Could not delete cloud image.', true);
+    await refreshCloudCharacterImages();
+  } finally {
+    if (characterCloudDeleteButton) characterCloudDeleteButton.disabled =
+      !characterCloudAssets.some((asset) => asset.id === selectedCloudAssetId());
+  }
+}
 
 function setCharacterImageStatus(message: string, isError = false): void {
   if (!characterImageStatus) return;
@@ -1756,6 +1945,26 @@ async function renderCharacterImages(): Promise<void> {
         }
       });
       details.append(useAvatar);
+      const cloudBackup = document.createElement('button');
+      cloudBackup.type = 'button';
+      cloudBackup.className = 'character-image-edit character-image-cloud-backup';
+      cloudBackup.textContent = 'Back up to cloud';
+      cloudBackup.disabled = !isOnlineAccountConfigured();
+      cloudBackup.addEventListener('click', async () => {
+        cloudBackup.disabled = true;
+        cloudBackup.textContent = 'Uploading…';
+        try {
+          const uploaded = await getPlayerAssetsClient().upload(record.editedBlob ?? record.blob);
+          setCharacterCloudStatus('Image backed up privately · ' + uploaded.id.slice(0, 8));
+          await refreshCloudCharacterImages();
+        } catch (error) {
+          setCharacterCloudStatus(error instanceof Error ? error.message : 'Could not back up this image.', true);
+        } finally {
+          cloudBackup.disabled = !isOnlineAccountConfigured();
+          cloudBackup.textContent = 'Back up to cloud';
+        }
+      });
+      details.append(cloudBackup);
       const analyze = document.createElement('button');
       analyze.type = 'button';
       analyze.className = 'character-image-edit character-image-analyze';
@@ -1916,6 +2125,8 @@ void renderCharacterImages();
 const cutoutDialog = document.querySelector<HTMLDialogElement>('#character-cutout-dialog');
 const cutoutCanvas = document.querySelector<HTMLCanvasElement>('#character-cutout-canvas');
 const cutoutStatus = document.querySelector<HTMLElement>('#character-cutout-status');
+const aiRemoveButton = document.querySelector<HTMLButtonElement>('#character-ai-remove');
+const aiStatus = document.querySelector<HTMLElement>('#character-ai-status');
 const brushSizeInput = document.querySelector<HTMLInputElement>('#character-brush-size');
 const brushSizeValue = document.querySelector<HTMLOutputElement>('#character-brush-size-value');
 const eraseModeButton = document.querySelector<HTMLButtonElement>('#character-brush-erase');
@@ -1926,6 +2137,8 @@ const brushModeButton = document.querySelector<HTMLButtonElement>('#character-br
 const fillToleranceInput = document.querySelector<HTMLInputElement>('#character-fill-tolerance');
 const fillToleranceValue = document.querySelector<HTMLOutputElement>('#character-fill-tolerance-value');
 let activeCutoutId: string | null = null;
+let aiRequestGeneration = 0;
+let cutoutOpenGeneration = 0;
 let sourceBitmap: ImageBitmap | null = null;
 let brushMode: 'erase' | 'restore' = 'erase';
 let cutoutMode: 'brush' | 'magic' = 'brush';
@@ -1970,29 +2183,68 @@ function setBrushMode(mode: 'erase' | 'restore'): void {
 }
 async function openCharacterCutout(id: string): Promise<void> {
   if (!cutoutDialog || !cutoutCanvas) return;
+
+  // Close any previous editor before starting a new generation. The close
+  // handler invalidates older async opens and releases its source bitmap.
+  if (cutoutDialog.open) cutoutDialog.close();
+  const generation = ++cutoutOpenGeneration;
+  invalidateAiRequest();
+  if (aiRemoveButton) {
+    aiRemoveButton.disabled = false;
+    aiRemoveButton.textContent = translate('AI remove background', appLanguage);
+  }
+  if (aiStatus) aiStatus.hidden = true;
+
+  let nextSource: ImageBitmap | null = null;
+  let nextDisplay: ImageBitmap | null = null;
   try {
     const record = (await listCharacterImages()).find((image) => image.id === id);
+    if (generation !== cutoutOpenGeneration) return;
     if (!record) throw new Error('The original character image could not be found.');
-    sourceBitmap?.close();
-    sourceBitmap = await createImageBitmap(record.blob);
-    const displayBitmap = record.editedBlob ? await createImageBitmap(record.editedBlob) : sourceBitmap;
-    cutoutCanvas.width = sourceBitmap.width; cutoutCanvas.height = sourceBitmap.height;
+
+    nextSource = await createImageBitmap(record.blob);
+    if (generation !== cutoutOpenGeneration) return;
+    nextDisplay = record.editedBlob ? await createImageBitmap(record.editedBlob) : nextSource;
+    if (generation !== cutoutOpenGeneration) return;
+
     const context = cutoutCanvas.getContext('2d');
     if (!context) throw new Error('Your browser could not create an image editing canvas.');
+    cutoutCanvas.width = nextSource.width;
+    cutoutCanvas.height = nextSource.height;
     context.clearRect(0, 0, cutoutCanvas.width, cutoutCanvas.height);
-    context.drawImage(displayBitmap, 0, 0);
-    if (displayBitmap !== sourceBitmap) displayBitmap.close();
-    activeCutoutId = id; setBrushMode('erase'); setCutoutMode('brush');
+    context.drawImage(nextDisplay, 0, 0);
+
+    sourceBitmap?.close();
+    sourceBitmap = nextSource;
+    activeCutoutId = id;
+    setBrushMode('erase');
+    setCutoutMode('brush');
     if (fillToleranceInput) fillToleranceInput.value = '32';
     if (fillToleranceValue) fillToleranceValue.textContent = '32';
     if (brushSizeInput) brushSizeInput.value = '36';
     if (brushSizeValue) brushSizeValue.textContent = '36 px';
-    setCutoutStatus(record.editedBlob ? 'Editing your saved transparent PNG. The original remains unchanged.' : 'Erase background pixels, then save your edit.');
-    cutoutDialog.showModal();
+    setCutoutStatus(record.editedBlob
+      ? 'Editing your saved transparent PNG. The original remains unchanged.'
+      : 'Erase background pixels, then save your edit.');
+    if (!cutoutDialog.open) cutoutDialog.showModal();
   } catch (error) {
-    setCharacterImageStatus(error instanceof Error ? error.message : 'Could not open the image editor.', true);
+    if (generation === cutoutOpenGeneration) {
+      setCharacterImageStatus(error instanceof Error ? error.message : 'Could not open the image editor.', true);
+    }
+  } finally {
+    if (nextDisplay && nextDisplay !== nextSource) nextDisplay.close();
+    if (nextSource && sourceBitmap !== nextSource) nextSource.close();
   }
 }
+function invalidateAiRequest(): void {
+  aiRequestGeneration += 1;
+  cancelAiBackgroundRemovalInWorker();
+  if (aiRemoveButton) {
+    aiRemoveButton.disabled = false;
+    aiRemoveButton.textContent = translate('AI remove background', appLanguage);
+  }
+}
+
 function paintCutoutSegment(from: { x: number; y: number }, to: { x: number; y: number }): void {
   if (!cutoutCanvas || !sourceBitmap) return;
   const context = cutoutCanvas.getContext('2d');
@@ -2016,6 +2268,7 @@ function paintCutoutSegment(from: { x: number; y: number }, to: { x: number; y: 
 }
 cutoutCanvas?.addEventListener('pointerdown', (event) => {
   if (!activeCutoutId || !cutoutCanvas) return;
+  invalidateAiRequest();
   const rect = cutoutCanvas.getBoundingClientRect();
   const point = { x: Math.floor((event.clientX - rect.left) * cutoutCanvas.width / rect.width), y: Math.floor((event.clientY - rect.top) * cutoutCanvas.height / rect.height) };
   if (cutoutMode === 'magic') {
@@ -2052,7 +2305,102 @@ cutoutCanvas?.addEventListener('pointercancel', stopCutoutStroke);
 cutoutCanvas?.addEventListener('lostpointercapture', stopCutoutStroke);
 brushModeButton?.addEventListener('click', () => setCutoutMode('brush'));
 magicModeButton?.addEventListener('click', () => setCutoutMode('magic'));
+function setAiStatus(message: string, isError = false): void {
+  if (aiStatus) {
+    aiStatus.hidden = false;
+    aiStatus.textContent = message;
+    aiStatus.dataset.state = isError ? 'error' : 'ready';
+  }
+  setCutoutStatus(message, isError);
+}
+
+function formatModelProgress(progress: { status?: string; file?: string; progress?: number; loaded?: number; total?: number }): string {
+  if (progress.status === 'progress_total' && Number.isFinite(progress.progress)) {
+    return translate('Downloading the on-device AI model · {progress}%', appLanguage, {
+      progress: Math.round(progress.progress ?? 0)
+    });
+  }
+  if (progress.status === 'progress' && Number.isFinite(progress.progress)) {
+    return translate('{file} · {progress}%', appLanguage, {
+      file: progress.file?.split('/').pop() ?? 'AI model',
+      progress: Math.round(progress.progress ?? 0)
+    });
+  }
+  if (progress.status === 'ready') return translate('AI model ready. Preparing the foreground mask…', appLanguage);
+  if (progress.status === 'download') return translate('Preparing model file {file}…', appLanguage, { file: progress.file ?? '' });
+  return translate('Loading the on-device AI model…', appLanguage);
+}
+
+aiRemoveButton?.addEventListener('click', async () => {
+  if (!activeCutoutId || !cutoutCanvas || !sourceBitmap || !aiRemoveButton) {
+    setAiStatus(translate('Open an image in the editor before using AI background removal.', appLanguage), true);
+    return;
+  }
+  const width = cutoutCanvas.width;
+  const height = cutoutCanvas.height;
+  if (width * height > MAX_AI_SEGMENTATION_PIXELS) {
+    setAiStatus(translate('AI cleanup currently supports images up to 4 megapixels. This larger image remains available with Brush, Magic erase and Auto edge erase.', appLanguage), true);
+    return;
+  }
+  const context = cutoutCanvas.getContext('2d', { willReadFrequently: true });
+  if (!context) {
+    setAiStatus(translate('Your browser could not read the current image.', appLanguage), true);
+    return;
+  }
+
+  const imageId = activeCutoutId;
+  const requestGeneration = ++aiRequestGeneration;
+  aiRemoveButton.disabled = true;
+  const previousLabel = aiRemoveButton.textContent ?? translate('AI remove background', appLanguage);
+  let succeeded = false;
+  aiRemoveButton.textContent = translate('Preparing on-device AI…', appLanguage);
+  try {
+    const source = context.getImageData(0, 0, width, height);
+    const inputBlob = await canvasPng();
+    if (requestGeneration !== aiRequestGeneration || activeCutoutId !== imageId || !cutoutDialog?.open) return;
+    setAiStatus(translate('First use downloads an approximately {size} MB model. Your artwork stays in this browser.', appLanguage, {
+      size: Math.round(AI_BACKGROUND_MODEL_DOWNLOAD_BYTES / 1_000_000)
+    }));
+    const result = await runAiBackgroundRemovalInWorker(
+      inputBlob,
+      width,
+      height,
+      (progress) => {
+        if (requestGeneration === aiRequestGeneration && activeCutoutId === imageId && cutoutDialog?.open) {
+          setAiStatus(formatModelProgress(progress));
+        }
+      }
+    );
+    if (requestGeneration !== aiRequestGeneration || activeCutoutId !== imageId || !cutoutDialog?.open) return;
+    const output = applyAiSegmentationMask(
+      { width, height, data: source.data },
+      result.mask
+    );
+    const currentContext = cutoutCanvas.getContext('2d');
+    if (!currentContext) throw new Error('Your browser could not update the image preview.');
+    const edited = new ImageData(new Uint8ClampedArray(output.data), output.width, output.height);
+    currentContext.putImageData(edited, 0, 0);
+    const deviceLabel = result.device === 'webgpu' ? 'WebGPU' : 'WASM CPU';
+    setAiStatus(translate('AI foreground preview ready ({device}). Check fine hair, thin accessories and translucent effects before saving. The original upload is unchanged.', appLanguage, { device: deviceLabel }));
+    aiRemoveButton.textContent = translate('✦ Run AI again', appLanguage);
+    succeeded = true;
+  } catch (error) {
+    if (requestGeneration === aiRequestGeneration && activeCutoutId === imageId && cutoutDialog?.open) {
+      const message = error instanceof Error ? error.message : 'AI background removal failed.';
+      setAiStatus(translate('AI background removal failed. Your original image is unchanged; manual cleanup is still available.', appLanguage) + ' ' + message, true);
+    }
+  } finally {
+    if (requestGeneration === aiRequestGeneration) {
+      aiRemoveButton.disabled = false;
+      if (!succeeded) aiRemoveButton.textContent = previousLabel;
+    }
+  }
+});
+
+document.querySelector<HTMLButtonElement>('#character-cutout-close')?.addEventListener('click', () => aiStatus && (aiStatus.hidden = true));
+
 autoEdgeButton?.addEventListener('click', () => {
+  invalidateAiRequest();
   if (!cutoutCanvas) return;
   const context = cutoutCanvas.getContext('2d', { willReadFrequently: true });
   if (!context) { setCutoutStatus('Your browser could not read image pixels.', true); return; }
@@ -2081,6 +2429,7 @@ restoreModeButton?.addEventListener('click', () => setBrushMode('restore'));
 brushSizeInput?.addEventListener('input', () => { if (brushSizeValue && brushSizeInput) brushSizeValue.textContent = brushSizeInput.value + ' px'; });
 document.querySelector<HTMLButtonElement>('#character-cutout-close')?.addEventListener('click', () => cutoutDialog?.close());
 document.querySelector<HTMLButtonElement>('#character-cutout-reset')?.addEventListener('click', async () => {
+  invalidateAiRequest();
   if (!activeCutoutId || !sourceBitmap || !cutoutCanvas) return;
   const context = cutoutCanvas.getContext('2d'); if (!context) return;
   context.clearRect(0, 0, cutoutCanvas.width, cutoutCanvas.height); context.drawImage(sourceBitmap, 0, 0);
@@ -2088,6 +2437,7 @@ document.querySelector<HTMLButtonElement>('#character-cutout-reset')?.addEventLi
   catch { setCutoutStatus('The canvas was reset, but the saved edit could not be removed.', true); }
 });
 document.querySelector<HTMLButtonElement>('#character-cutout-save')?.addEventListener('click', async () => {
+  invalidateAiRequest();
   if (!activeCutoutId) return;
   const button = document.querySelector<HTMLButtonElement>('#character-cutout-save'); if (button) button.disabled = true;
   try { await saveCharacterImageEdit(activeCutoutId, await canvasPng()); await renderCharacterImages(); setCutoutStatus('Transparent background edit saved locally. Your original source is safe.'); }
@@ -2095,6 +2445,7 @@ document.querySelector<HTMLButtonElement>('#character-cutout-save')?.addEventLis
   finally { if (button) button.disabled = false; }
 });
 document.querySelector<HTMLButtonElement>('#character-cutout-export')?.addEventListener('click', async () => {
+  invalidateAiRequest();
   try {
     const blob = await canvasPng();
     const record = activeCutoutId ? (await listCharacterImages()).find((image) => image.id === activeCutoutId) : undefined;
@@ -2102,7 +2453,15 @@ document.querySelector<HTMLButtonElement>('#character-cutout-export')?.addEventL
     setCutoutStatus('Transparent PNG exported. Save edit separately to keep it in your library.');
   } catch (error) { setCutoutStatus(error instanceof Error ? error.message : 'Could not export this image.', true); }
 });
-cutoutDialog?.addEventListener('close', () => { sourceBitmap?.close(); sourceBitmap = null; activeCutoutId = null; lastBrushPoint = null; });
+cutoutDialog?.addEventListener('close', () => {
+  cutoutOpenGeneration += 1;
+  invalidateAiRequest();
+  if (aiStatus) aiStatus.hidden = true;
+  sourceBitmap?.close();
+  sourceBitmap = null;
+  activeCutoutId = null;
+  lastBrushPoint = null;
+});
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-zoom]')) {
   button.addEventListener('click', () => dispatch('astrix:world-zoom', button.dataset.zoom));
@@ -2241,9 +2600,17 @@ window.addEventListener('astrix:tool-shortcut', (event) => {
     dispatch('astrix:tool-change', detail.tool);
   }
 });
+let pendingCloudWorkspaceExport: ((detail: { fileName: string; serialized: string }) => void) | null = null;
+
 window.addEventListener('astrix:workspace-export-ready', (event) => {
   const detail = (event as CustomEvent<{ fileName: string; serialized: string }>).detail;
   if (!detail) return;
+  if (pendingCloudWorkspaceExport) {
+    const resolve = pendingCloudWorkspaceExport;
+    pendingCloudWorkspaceExport = null;
+    resolve(detail);
+    return;
+  }
   const url = URL.createObjectURL(new Blob([detail.serialized], { type: 'application/json' }));
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -2285,6 +2652,8 @@ const accountCloseButton = document.querySelector<HTMLButtonElement>('#account-c
 const accountStatus = document.querySelector<HTMLElement>('#account-status');
 const accountUserLabel = document.querySelector<HTMLElement>('#account-user-label');
 const accountForm = document.querySelector<HTMLFormElement>('#account-form');
+const accountSocialButtons = document.querySelector<HTMLElement>('#account-social-buttons');
+const accountSocialNote = document.querySelector<HTMLElement>('#account-social-note');
 const accountNameInput = document.querySelector<HTMLInputElement>('#account-name');
 const accountEmailInput = document.querySelector<HTMLInputElement>('#account-email');
 const accountPasswordInput = document.querySelector<HTMLInputElement>('#account-password');
@@ -2295,9 +2664,25 @@ const accountSignOutButton = document.querySelector<HTMLButtonElement>('#account
 const cloudStatus = document.querySelector<HTMLElement>('#cloud-status');
 const cloudAccountState = document.querySelector<HTMLElement>('#cloud-account-state');
 const cloudSaveButton = document.querySelector<HTMLButtonElement>('#cloud-save-button');
+const cloudNewButton = document.querySelector<HTMLButtonElement>('#cloud-new-button');
+const cloudBackupAllButton = document.querySelector<HTMLButtonElement>('#cloud-backup-all-button');
 const cloudSelect = document.querySelector<HTMLSelectElement>('#cloud-world-select');
+const cloudVisibilitySelect = document.querySelector<HTMLSelectElement>('#cloud-visibility-select');
 const cloudRefreshButton = document.querySelector<HTMLButtonElement>('#cloud-refresh-button');
 const cloudLoadButton = document.querySelector<HTMLButtonElement>('#cloud-load-button');
+const cloudDeleteButton = document.querySelector<HTMLButtonElement>('#cloud-delete-button');
+const cloudShareUserInput = document.querySelector<HTMLInputElement>('#cloud-share-user');
+const cloudShareRoleSelect = document.querySelector<HTMLSelectElement>('#cloud-share-role');
+const cloudShareButton = document.querySelector<HTMLButtonElement>('#cloud-share-button');
+const cloudMembersButton = document.querySelector<HTMLButtonElement>('#cloud-members-button');
+const cloudMemberList = document.querySelector<HTMLElement>('#cloud-member-list');
+let cloudOperationInProgress = false;
+const cloudRevisionsButton = document.querySelector<HTMLButtonElement>('#cloud-revisions-button');
+const cloudRevisionSelect = document.querySelector<HTMLSelectElement>('#cloud-revision-select');
+const cloudRestoreButton = document.querySelector<HTMLButtonElement>('#cloud-restore-button');
+const cloudPublicRefreshButton = document.querySelector<HTMLButtonElement>('#cloud-public-refresh-button');
+const cloudPublicSelect = document.querySelector<HTMLSelectElement>('#cloud-public-select');
+const cloudPublicLoadButton = document.querySelector<HTMLButtonElement>('#cloud-public-load-button');
 const CLOUD_SELECTED_WORLD_KEY = 'astrix-pocket-worlds:cloud-selected-world:v1';
 let signedInUser: { name?: string; email?: string } | null = null;
 
@@ -2312,10 +2697,102 @@ function setAccountStatus(message: string, isError = false): void {
   }
 }
 
+function renderSocialAuthOptions(): void {
+  if (!accountSocialButtons) return;
+  const enabledProviders = new Set(getConfiguredSocialProviders());
+  accountSocialButtons.replaceChildren();
+  const visibleProviders = SOCIAL_AUTH_PROVIDER_OPTIONS.filter((provider) =>
+    provider.id === 'discord' || enabledProviders.has(provider.id)
+  );
+  for (const provider of visibleProviders) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button button-quiet account-social-button';
+    button.dataset.socialProvider = provider.id;
+    if (provider.id === 'discord') button.id = 'account-discord-button';
+    button.textContent = provider.translationKey;
+    button.disabled = !isAuthConfigured() || !enabledProviders.has(provider.id);
+    button.addEventListener('click', () => { void startSocialSignIn(provider.id, button); });
+    accountSocialButtons.append(button);
+  }
+  if (accountSocialNote) {
+    let note = 'Discord sign-in is not configured yet. Add Discord OAuth credentials to Neon Auth to enable it.';
+    if (!isAuthConfigured()) note = 'Online sign-in is not configured for this build.';
+    else if (enabledProviders.has('discord')) note = 'Use a verified email address on your Discord account.';
+    accountSocialNote.textContent = note;
+  }
+  if (accountSocialButtons.parentElement) applyAppLanguage(appLanguage, accountSocialButtons.parentElement);
+}
+
+async function startSocialSignIn(provider: SocialAuthProvider, button: HTMLButtonElement): Promise<void> {
+  if (!isAuthConfigured()) {
+    setAccountStatus('Online sign-in is not configured for this build.', true);
+    return;
+  }
+  if (!isSocialProviderConfigured(provider)) {
+    setAccountStatus('Discord sign-in is not configured yet. Add Discord OAuth credentials to Neon Auth to enable it.', true);
+    return;
+  }
+  const socialButtons = accountSocialButtons?.querySelectorAll<HTMLButtonElement>('[data-social-provider]') ?? [];
+  for (const socialButton of socialButtons) socialButton.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  try {
+    await signInWithSocialProvider(provider);
+    setAccountStatus('Opening social sign-in…');
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Could not start social sign-in.';
+    if (/email_not_found/i.test(message)) {
+      setAccountStatus('Discord requires a verified email address.', true);
+    } else if (/account_not_linked|unable_to_link_account/i.test(message)) {
+      setAccountStatus('This provider account could not be linked. Sign in with your existing method and verify the account email.', true);
+    } else {
+      setAccountStatus(message, true);
+    }
+  } finally {
+    button.removeAttribute('aria-busy');
+    for (const socialButton of socialButtons) {
+      const id = socialButton.dataset.socialProvider;
+      socialButton.disabled = !isAuthConfigured() || !id || !isSocialAuthProvider(id) || !isSocialProviderConfigured(id);
+    }
+  }
+}
+
+function selectedCloudOption(): HTMLOptionElement | null {
+  return cloudSelect?.selectedOptions[0] ?? null;
+}
+
 function setCloudControlsEnabled(enabled: boolean): void {
-  if (cloudSaveButton) cloudSaveButton.disabled = !enabled;
-  if (cloudRefreshButton) cloudRefreshButton.disabled = !enabled;
-  if (cloudLoadButton) cloudLoadButton.disabled = !enabled || !cloudSelect?.value;
+  const selected = selectedCloudOption();
+  const hasSelection = Boolean(selected?.value);
+  const role = selected?.dataset.role ?? '';
+  const busy = cloudOperationInProgress;
+  const canEdit = enabled && (!hasSelection || role === 'owner' || role === 'editor');
+  const isOwner = enabled && (!hasSelection || role === 'owner');
+  const canViewMembers = enabled && hasSelection && (role === 'owner' || role === 'editor');
+  if (cloudSelect) cloudSelect.disabled = !enabled || busy;
+  if (cloudSaveButton) cloudSaveButton.disabled = !canEdit || busy;
+  if (cloudNewButton) cloudNewButton.disabled = !enabled || busy;
+  if (cloudBackupAllButton) cloudBackupAllButton.disabled = !enabled || busy;
+  if (cloudRefreshButton) cloudRefreshButton.disabled = !enabled || busy;
+  if (cloudLoadButton) cloudLoadButton.disabled = !enabled || !hasSelection || busy;
+  if (cloudDeleteButton) cloudDeleteButton.disabled = !enabled || !hasSelection || role !== 'owner' || busy;
+  if (cloudVisibilitySelect) cloudVisibilitySelect.disabled = !enabled || !hasSelection || !isOwner || busy;
+  if (cloudShareUserInput) cloudShareUserInput.disabled = !enabled || !hasSelection || role !== 'owner' || busy;
+  if (cloudShareRoleSelect) cloudShareRoleSelect.disabled = !enabled || !hasSelection || role !== 'owner' || busy;
+  if (cloudShareButton) cloudShareButton.disabled = !enabled || !hasSelection || role !== 'owner' || busy;
+  if (cloudMembersButton) cloudMembersButton.disabled = !canViewMembers || busy;
+  if (cloudRevisionsButton) cloudRevisionsButton.disabled = !enabled || !hasSelection || !(role === 'owner' || role === 'editor') || busy;
+  if (cloudRevisionSelect) cloudRevisionSelect.disabled = !enabled || !hasSelection || !(role === 'owner' || role === 'editor') || busy;
+  if (cloudRestoreButton) cloudRestoreButton.disabled = true;
+  if (cloudPublicRefreshButton) cloudPublicRefreshButton.disabled = !enabled || busy;
+  if (cloudPublicSelect) cloudPublicSelect.disabled = !enabled || busy;
+  if (cloudPublicLoadButton) cloudPublicLoadButton.disabled = !enabled || !cloudPublicSelect?.value || busy;
+}
+
+function resetCloudWorldDetails(): void {
+  cloudMemberList?.replaceChildren();
+  if (cloudRevisionSelect) cloudRevisionSelect.replaceChildren();
+  if (cloudRestoreButton) cloudRestoreButton.disabled = true;
 }
 
 async function refreshCloudWorldList(): Promise<void> {
@@ -2325,30 +2802,46 @@ async function refreshCloudWorldList(): Promise<void> {
   try {
     const worlds = await getCloudWorldsClient().list();
     cloudSelect.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = worlds.length ? 'Select a cloud world…' : 'No cloud worlds yet';
+    placeholder.disabled = worlds.length > 0;
+    placeholder.selected = true;
+    cloudSelect.append(placeholder);
     for (const world of worlds) {
       const option = document.createElement('option');
       option.value = world.id;
       option.textContent = world.name + ' · v' + world.version;
       option.dataset.version = String(world.version);
+      option.dataset.role = world.role ?? '';
+      option.dataset.visibility = world.visibility;
+      option.dataset.ownerId = world.ownerId;
       cloudSelect.append(option);
     }
     if (selectedBefore && worlds.some((world) => world.id === selectedBefore)) {
       cloudSelect.value = selectedBefore;
+    } else {
+      cloudSelect.value = '';
     }
     const selected = worlds.find((world) => world.id === cloudSelect.value);
-    if (selected) window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, selected.id);
-    else window.localStorage.removeItem(CLOUD_SELECTED_WORLD_KEY);
+    if (selected) {
+      window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, selected.id);
+      if (cloudVisibilitySelect) cloudVisibilitySelect.value = selected.visibility;
+    } else {
+      window.localStorage.removeItem(CLOUD_SELECTED_WORLD_KEY);
+      if (cloudVisibilitySelect) cloudVisibilitySelect.value = 'private';
+      resetCloudWorldDetails();
+    }
     setCloudControlsEnabled(true);
-    if (cloudLoadButton) cloudLoadButton.disabled = !selected;
     if (cloudStatus) {
       cloudStatus.textContent = worlds.length
-        ? worlds.length + ' online worlds · last list refreshed'
-        : 'No cloud worlds yet. Save this world to create your first backup.';
+        ? worlds.length + ' online worlds · select one to load, edit, share or restore'
+        : 'No cloud worlds yet. Create a cloud copy or back up all local worlds.';
       cloudStatus.dataset.state = 'ready';
     }
   } catch (error) {
     setAccountStatus(error instanceof Error ? error.message : 'Could not load cloud worlds.', true);
-    if (cloudLoadButton) cloudLoadButton.disabled = true;
+    setCloudControlsEnabled(false);
   }
 }
 
@@ -2404,72 +2897,374 @@ async function requestCurrentWorldExport(): Promise<{ fileName: string; serializ
   });
 }
 
-async function saveCurrentWorldToCloud(): Promise<void> {
-  if (!signedInUser || !cloudSaveButton) {
-    setAccountStatus('Sign in before saving a world to the cloud.', true);
-    accountDialog?.showModal();
-    return;
-  }
-  cloudSaveButton.disabled = true;
-  if (cloudStatus) cloudStatus.textContent = 'Preparing a snapshot of the current world…';
+async function requestCurrentWorkspaceExport(): Promise<{ fileName: string; serialized: string }> {
+  return new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      pendingCloudWorkspaceExport = null;
+      reject(new Error('The complete local workspace could not be read for cloud backup.'));
+    }, 5000);
+    pendingCloudWorkspaceExport = (detail) => {
+      window.clearTimeout(timeout);
+      resolve(detail);
+    };
+    dispatch('astrix:workspace-export', true);
+  });
+}
+
+function requireCloudAccount(): boolean {
+  if (signedInUser) return true;
+  setAccountStatus('Sign in before using cloud worlds.', true);
+  accountDialog?.showModal();
+  return false;
+}
+
+async function createCloudWorldFromExport(
+  exported: { fileName: string; serialized: string },
+  nameOverride?: string,
+  visibility: 'private' | 'unlisted' | 'public' = 'private'
+): Promise<string> {
+  const document = JSON.parse(exported.serialized) as unknown;
+  const created = await getCloudWorldsClient().create({
+    name: nameOverride ?? exported.fileName,
+    description: nameOverride === 'Pocket Worlds Backup'
+      ? 'Complete local workspace backup from ASTRIX Pocket Worlds'
+      : 'Saved from ASTRIX Pocket Worlds',
+    visibility,
+    document
+  });
+  return created.id;
+}
+
+async function createNewCloudWorld(): Promise<void> {
+  if (!requireCloudAccount() || !cloudNewButton) return;
+  cloudNewButton.disabled = true;
   try {
     const exported = await requestCurrentWorldExport();
-    const document = JSON.parse(exported.serialized) as unknown;
-    const selectedId = cloudSelect?.value || '';
-    const option = cloudSelect?.selectedOptions[0];
-    let saved;
-    if (selectedId && option) {
-      const baseVersion = Number(option.dataset.version);
-      if (!Number.isInteger(baseVersion) || baseVersion < 1) {
-        throw new Error('Refresh your cloud-world list before saving this world.');
-      }
-      saved = await getCloudWorldsClient().save(selectedId, {
-        baseVersion,
-        document,
-        name: exported.fileName
-      });
-    } else {
-      saved = await getCloudWorldsClient().create({
-        name: exported.fileName,
-        description: 'Saved from ASTRIX Pocket Worlds',
-        visibility: 'private',
-        document
-      });
-    }
-    if (cloudSelect) cloudSelect.value = saved.id;
-    window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, saved.id);
-    setStatus('Cloud backup saved · version ' + saved.version);
-    setAccountStatus(translate('Cloud backup saved successfully · version {version}', appLanguage, { version: saved.version }));
+    const id = await createCloudWorldFromExport(exported);
+    window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, id);
     await refreshCloudWorldList();
-    if (cloudSelect) cloudSelect.value = saved.id;
+    if (cloudSelect) cloudSelect.value = id;
+    setCloudControlsEnabled(true);
+    setAccountStatus('A new cloud world was created. Your previous cloud worlds were left unchanged.');
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Cloud save failed.';
-    setAccountStatus(message, true);
-    if (message.includes('409') || message.toLowerCase().includes('updated elsewhere')) {
-      setAccountStatus('This world changed on another device. Refresh the cloud list and load the latest version before saving again.', true);
-    }
+    setAccountStatus(error instanceof Error ? error.message : 'Could not create a cloud world.', true);
   } finally {
     setCloudControlsEnabled(Boolean(signedInUser));
   }
 }
 
+async function backupAllLocalWorldsToCloud(): Promise<void> {
+  if (!requireCloudAccount() || !cloudBackupAllButton) return;
+  cloudBackupAllButton.disabled = true;
+  try {
+    const exported = await requestCurrentWorkspaceExport();
+    const id = await createCloudWorldFromExport(exported, 'Pocket Worlds Backup', 'private');
+    window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, id);
+    await refreshCloudWorldList();
+    if (cloudSelect) cloudSelect.value = id;
+    setCloudControlsEnabled(true);
+    setAccountStatus('All local worlds were backed up together. The original local workspace remains unchanged.');
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not back up the complete workspace.', true);
+  } finally {
+    setCloudControlsEnabled(Boolean(signedInUser));
+  }
+}
+
+async function saveCurrentWorldToCloud(): Promise<void> {
+  if (!requireCloudAccount() || !cloudSaveButton || cloudOperationInProgress) return;
+
+  // Capture the selected destination before the asynchronous export. Never
+  // let a later UI selection redirect this snapshot to another cloud world.
+  const selectedOption = selectedCloudOption();
+  const selectedId = selectedOption?.value ?? '';
+  const selectedRole = selectedOption?.dataset.role ?? '';
+  const baseVersion = selectedId ? Number(selectedOption?.dataset.version) : null;
+  const selectedVisibility = cloudVisibilitySelect?.value === 'public' ||
+    cloudVisibilitySelect?.value === 'unlisted'
+      ? cloudVisibilitySelect.value
+      : 'private';
+
+  if (selectedId && selectedRole !== 'owner' && selectedRole !== 'editor') {
+    setAccountStatus('Select a cloud world you own or can edit before saving.', true);
+    return;
+  }
+  if (selectedId && (!Number.isInteger(baseVersion) || (baseVersion ?? 0) < 1)) {
+    setAccountStatus('Refresh your cloud-world list before saving this world.', true);
+    return;
+  }
+
+  cloudOperationInProgress = true;
+  setCloudControlsEnabled(Boolean(signedInUser));
+  if (cloudStatus) cloudStatus.textContent = 'Preparing a snapshot of the current world…';
+  try {
+    const exported = await requestCurrentWorldExport();
+    const document = JSON.parse(exported.serialized) as unknown;
+    let saved;
+    if (selectedId) {
+      // Re-read the remote item immediately before writing. This verifies the
+      // live permission/version and prevents replacing a full workspace
+      // backup (or an unknown future document type) with one world snapshot.
+      const remote = await getCloudWorldsClient().get(selectedId);
+      if (remote.role !== 'owner' && remote.role !== 'editor') {
+        throw new CloudWorldApiError('You no longer have permission to edit this cloud world.', 403, 'FORBIDDEN');
+      }
+      if (remote.version !== baseVersion) {
+        throw new CloudWorldApiError(
+          'This cloud world changed on another device. Refresh it before saving.',
+          409,
+          'VERSION_CONFLICT',
+          remote.version
+        );
+      }
+      if (!isValidWorldDocument(remote.document)) {
+        throw new Error('This item is a full workspace backup or an unsupported document. Create a separate cloud world instead of overwriting it with a single-world save.');
+      }
+      saved = await getCloudWorldsClient().save(selectedId, {
+        baseVersion: remote.version,
+        document,
+        name: exported.fileName,
+        ...(remote.role === 'owner' ? { visibility: selectedVisibility } : {})
+      });
+    } else {
+      saved = await getCloudWorldsClient().create({
+        name: exported.fileName,
+        description: 'Saved from ASTRIX Pocket Worlds',
+        visibility: selectedVisibility,
+        document
+      });
+    }
+    window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, saved.id);
+    await refreshCloudWorldList();
+    if (cloudSelect) cloudSelect.value = saved.id;
+    setStatus('Cloud backup saved · version ' + saved.version);
+    setAccountStatus(translate('Cloud backup saved successfully · version {version}', appLanguage, { version: saved.version }));
+  } catch (error) {
+    if (error instanceof CloudWorldApiError && error.status === 409) {
+      const current = error.currentVersion ? ' Server version: ' + error.currentVersion + '.' : '';
+      setAccountStatus('This world changed on another device. Refresh the cloud list and load the latest version before saving again.' + current, true);
+    } else {
+      setAccountStatus(error instanceof Error ? error.message : 'Cloud save failed.', true);
+    }
+  } finally {
+    cloudOperationInProgress = false;
+    setCloudControlsEnabled(Boolean(signedInUser));
+  }
+}
+
+async function loadCloudWorld(id: string, replacePrompt: string): Promise<void> {
+  const remote = await getCloudWorldsClient().get(id);
+  if (!window.confirm(replacePrompt.replace('{name}', remote.name))) return;
+  dispatch('astrix:world-import', JSON.stringify(remote.document));
+  setStatus(translate('Loaded cloud world · version {version}', appLanguage, { version: remote.version }));
+  setAccountStatus('Loaded "' + remote.name + '" from the cloud.');
+}
+
 async function loadSelectedCloudWorld(): Promise<void> {
   const id = cloudSelect?.value;
-  if (!id) return;
+  if (!id || !requireCloudAccount()) return;
   if (cloudLoadButton) cloudLoadButton.disabled = true;
   try {
-    const remote = await getCloudWorldsClient().get(id);
-    if (!window.confirm('Load "' + remote.name + '" from the cloud and replace the current local workspace? Your current local world remains backed up in this browser only.')) {
-      return;
-    }
-    dispatch('astrix:world-import', JSON.stringify(remote.document));
-    window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, remote.id);
-    setStatus(translate('Loaded cloud world · version {version}', appLanguage, { version: remote.version }));
-    setAccountStatus('Loaded "' + remote.name + '" from the cloud.');
+    await loadCloudWorld(
+      id,
+      'Load "{name}" from the cloud and replace the current local workspace? The local copy remains on this device.'
+    );
   } catch (error) {
     setAccountStatus(error instanceof Error ? error.message : 'Could not load this cloud world.', true);
   } finally {
-    if (cloudLoadButton) cloudLoadButton.disabled = !signedInUser || !cloudSelect?.value;
+    setCloudControlsEnabled(Boolean(signedInUser));
+  }
+}
+
+async function deleteSelectedCloudWorld(): Promise<void> {
+  const option = selectedCloudOption();
+  if (!option?.value || !requireCloudAccount()) return;
+  if (option.dataset.role !== 'owner') {
+    setAccountStatus('Only the world owner can delete a cloud world.', true);
+    return;
+  }
+  if (!window.confirm('Delete "' + option.textContent + '" from cloud storage? This cannot be undone from the game.')) return;
+  try {
+    await getCloudWorldsClient().delete(option.value);
+    window.localStorage.removeItem(CLOUD_SELECTED_WORLD_KEY);
+    resetCloudWorldDetails();
+    await refreshCloudWorldList();
+    setAccountStatus('Cloud world deleted. Your local worlds were not changed.');
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not delete this cloud world.', true);
+  }
+}
+
+async function refreshSelectedCloudRevisions(): Promise<void> {
+  const option = selectedCloudOption();
+  if (!option?.value || !requireCloudAccount()) return;
+  if (cloudRevisionsButton) cloudRevisionsButton.disabled = true;
+  try {
+    const revisions = await getCloudWorldsClient().revisions(option.value);
+    if (cloudRevisionSelect) {
+      cloudRevisionSelect.replaceChildren();
+      const placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = 'Choose a saved version…';
+      cloudRevisionSelect.append(placeholder);
+      for (const revision of revisions) {
+        const item = document.createElement('option');
+        item.value = String(revision.version);
+        item.textContent = 'Version ' + revision.version + ' · ' +
+          new Date(revision.created_at).toLocaleString() + ' · ' + revision.created_by.slice(0, 8);
+        cloudRevisionSelect.append(item);
+      }
+    }
+    setAccountStatus(revisions.length + ' saved revisions loaded.');
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not load revision history.', true);
+  } finally {
+    setCloudControlsEnabled(Boolean(signedInUser));
+    if (cloudRevisionSelect) cloudRevisionSelect.disabled = !signedInUser || !selectedCloudOption()?.value;
+  }
+}
+
+async function restoreSelectedCloudRevision(): Promise<void> {
+  const option = selectedCloudOption();
+  const targetVersion = Number(cloudRevisionSelect?.value);
+  const baseVersion = Number(option?.dataset.version);
+  if (!option?.value || !Number.isInteger(targetVersion) || targetVersion < 1 ||
+      !Number.isInteger(baseVersion) || baseVersion < 1 || !requireCloudAccount()) return;
+  if (targetVersion === baseVersion) {
+    setAccountStatus('This is already the current version.', true);
+    return;
+  }
+  if (!window.confirm('Restore version ' + targetVersion + '? A new revision will be created and the current cloud version will remain in history.')) return;
+  try {
+    const restored = await getCloudWorldsClient().restore(option.value, baseVersion, targetVersion);
+    dispatch('astrix:world-import', JSON.stringify(restored.document));
+    await refreshCloudWorldList();
+    if (cloudSelect) cloudSelect.value = restored.id;
+    setAccountStatus('Cloud revision restored as version ' + restored.version + '.');
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not restore this revision.', true);
+  }
+}
+
+async function refreshSelectedCloudMembers(): Promise<void> {
+  const option = selectedCloudOption();
+  const worldId = option?.value ?? '';
+  const role = option?.dataset.role ?? '';
+  const ownerId = option?.dataset.ownerId ?? '';
+  if (!worldId || !requireCloudAccount()) return;
+  if (role !== 'owner' && role !== 'editor') {
+    setAccountStatus('Only owners and editors can view shared members.', true);
+    return;
+  }
+  if (cloudMembersButton) cloudMembersButton.disabled = true;
+  try {
+    const members = await getCloudWorldsClient().members(worldId);
+    if (cloudSelect?.value !== worldId || !cloudMemberList) return;
+    cloudMemberList.replaceChildren();
+    if (!members.length) {
+      const empty = document.createElement('p');
+      empty.className = 'cloud-empty-note';
+      empty.textContent = 'No shared members yet.';
+      cloudMemberList.append(empty);
+      return;
+    }
+    for (const member of members) {
+      const row = document.createElement('div');
+      row.className = 'cloud-member-row';
+      const label = document.createElement('span');
+      label.textContent = member.user_id + ' · ' + member.role;
+      row.append(label);
+      if (role === 'owner' && member.user_id !== ownerId) {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'cloud-member-remove';
+        remove.dataset.memberUserId = member.user_id;
+        remove.textContent = 'Remove';
+        row.append(remove);
+      }
+      cloudMemberList.append(row);
+    }
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not load shared members.', true);
+  } finally {
+    setCloudControlsEnabled(Boolean(signedInUser));
+  }
+}
+
+async function shareSelectedCloudWorld(): Promise<void> {
+  const option = selectedCloudOption();
+  const targetUserId = cloudShareUserInput?.value.trim() ?? '';
+  const role = cloudShareRoleSelect?.value;
+  if (!option?.value || !requireCloudAccount()) return;
+  if (option.dataset.role !== 'owner') {
+    setAccountStatus('Only the world owner can invite or change members.', true);
+    return;
+  }
+  if (!targetUserId || targetUserId.length > 200 || (role !== 'editor' && role !== 'visitor')) {
+    setAccountStatus('Enter a valid account user ID and a sharing role.', true);
+    return;
+  }
+  try {
+    await getCloudWorldsClient().share(option.value, targetUserId, role);
+    if (cloudShareUserInput) cloudShareUserInput.value = '';
+    await refreshSelectedCloudMembers();
+    setAccountStatus('World access updated for the selected account.');
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not share this cloud world.', true);
+  }
+}
+
+cloudMemberList?.addEventListener('click', (event) => {
+  const target = event.target instanceof Element
+    ? event.target.closest<HTMLButtonElement>('[data-member-user-id]')
+    : null;
+  const userId = target?.dataset.memberUserId;
+  const worldId = cloudSelect?.value;
+  if (!userId || !worldId || !requireCloudAccount()) return;
+  void getCloudWorldsClient().removeMember(worldId, userId)
+    .then(() => refreshSelectedCloudMembers())
+    .then(() => setAccountStatus('Shared member removed.'))
+    .catch((error) => setAccountStatus(error instanceof Error ? error.message : 'Could not remove this member.', true));
+});
+
+async function refreshPublicCloudWorlds(): Promise<void> {
+  if (!requireCloudAccount() || !cloudPublicSelect) return;
+  if (cloudPublicRefreshButton) cloudPublicRefreshButton.disabled = true;
+  try {
+    const worlds = await getCloudWorldsClient().listPublic();
+    cloudPublicSelect.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = worlds.length ? 'Choose a public world…' : 'No public worlds found';
+    cloudPublicSelect.append(placeholder);
+    for (const world of worlds) {
+      const option = document.createElement('option');
+      option.value = world.id;
+      option.textContent = world.name + ' · v' + world.version;
+      cloudPublicSelect.append(option);
+    }
+    if (cloudPublicLoadButton) cloudPublicLoadButton.disabled = !worlds.length;
+    setAccountStatus(worlds.length + ' public worlds discovered.');
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not discover public worlds.', true);
+  } finally {
+    if (cloudPublicRefreshButton) cloudPublicRefreshButton.disabled = !signedInUser;
+  }
+}
+
+async function visitSelectedPublicCloudWorld(): Promise<void> {
+  const id = cloudPublicSelect?.value;
+  if (!id || !requireCloudAccount()) return;
+  if (cloudPublicLoadButton) cloudPublicLoadButton.disabled = true;
+  try {
+    await loadCloudWorld(
+      id,
+      'Visit public world "{name}" and replace the current local workspace? Your local copy remains on this device.'
+    );
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not open this public world.', true);
+  } finally {
+    if (cloudPublicLoadButton) cloudPublicLoadButton.disabled = !signedInUser || !cloudPublicSelect?.value;
   }
 }
 
@@ -2547,17 +3342,57 @@ accountSignOutButton?.addEventListener('click', async () => {
   }
 });
 cloudSaveButton?.addEventListener('click', () => { void saveCurrentWorldToCloud(); });
+cloudNewButton?.addEventListener('click', () => { void createNewCloudWorld(); });
+cloudBackupAllButton?.addEventListener('click', () => { void backupAllLocalWorldsToCloud(); });
 cloudRefreshButton?.addEventListener('click', () => { void refreshCloudWorldList(); });
 cloudLoadButton?.addEventListener('click', () => { void loadSelectedCloudWorld(); });
+cloudDeleteButton?.addEventListener('click', () => { void deleteSelectedCloudWorld(); });
+cloudShareButton?.addEventListener('click', () => { void shareSelectedCloudWorld(); });
+cloudMembersButton?.addEventListener('click', () => { void refreshSelectedCloudMembers(); });
+cloudRevisionsButton?.addEventListener('click', () => { void refreshSelectedCloudRevisions(); });
+cloudRestoreButton?.addEventListener('click', () => { void restoreSelectedCloudRevision(); });
+cloudPublicRefreshButton?.addEventListener('click', () => { void refreshPublicCloudWorlds(); });
+cloudPublicLoadButton?.addEventListener('click', () => { void visitSelectedPublicCloudWorld(); });
+cloudRevisionSelect?.addEventListener('change', () => {
+  const target = Number(cloudRevisionSelect.value);
+  const current = Number(selectedCloudOption()?.dataset.version);
+  if (cloudRestoreButton) {
+    cloudRestoreButton.disabled = !signedInUser || !Number.isInteger(target) ||
+      target < 1 || !Number.isInteger(current) || target === current;
+  }
+});
+cloudPublicSelect?.addEventListener('change', () => {
+  if (cloudPublicLoadButton) cloudPublicLoadButton.disabled = !signedInUser || !cloudPublicSelect.value;
+});
 cloudSelect?.addEventListener('change', () => {
   const value = cloudSelect.value;
+  const option = selectedCloudOption();
   if (value) window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, value);
   else window.localStorage.removeItem(CLOUD_SELECTED_WORLD_KEY);
-  if (cloudLoadButton) cloudLoadButton.disabled = !signedInUser || !value;
+  if (cloudVisibilitySelect) cloudVisibilitySelect.value = option?.dataset.visibility ?? 'private';
+  resetCloudWorldDetails();
+  setCloudControlsEnabled(Boolean(signedInUser));
 });
 
+renderSocialAuthOptions();
 void refreshAccountState();
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => game?.destroy(true));
+}
+
+
+characterCloudRefreshButton?.addEventListener('click', () => void refreshCloudCharacterImages());
+characterCloudSelect?.addEventListener('change', () => {
+  const selected = characterCloudAssets.find((asset) => asset.id === selectedCloudAssetId());
+  if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = !selected || selected.status !== 'ready';
+  if (characterCloudDeleteButton) characterCloudDeleteButton.disabled = !selected;
+});
+characterCloudDownloadButton?.addEventListener('click', () => void downloadSelectedCloudCharacterImage());
+characterCloudDeleteButton?.addEventListener('click', () => void deleteSelectedCloudCharacterImage());
+if (characterCloudRefreshButton) {
+  characterCloudRefreshButton.disabled = !isOnlineAccountConfigured();
+  if (!isOnlineAccountConfigured()) {
+    void refreshCloudCharacterImages();
+  }
 }

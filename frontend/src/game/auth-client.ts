@@ -1,17 +1,15 @@
 import { createAuthClient } from "@neon/auth";
 import { BetterAuthVanillaAdapter } from "@neon/auth/vanilla/adapters";
 import { CloudWorldsClient } from "./cloud-worlds";
+import { PlayerAssetsClient } from "./player-assets";
+import { parseSocialAuthProviders, type SocialAuthProvider } from "./auth-providers";
 
-// These public URLs point to the provisioned Singapore test backend.
- // Production builds should override them with their own VITE_* values once the
- // public frontend origin has been added to Neon Auth and Function CORS.
-const DEFAULT_NEON_AUTH_URL =
-  "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth";
-const DEFAULT_CLOUD_API_URL =
-  "https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/";
-
-const authUrl = String(import.meta.env.VITE_NEON_AUTH_URL ?? DEFAULT_NEON_AUTH_URL).trim();
-const cloudApiUrl = String(import.meta.env.VITE_CLOUD_API_URL ?? DEFAULT_CLOUD_API_URL).trim();
+// Online identity and cloud storage are opt-in deployment settings. Never let
+// an unconfigured production build silently send new players to a shared test
+// backend. Local/offline play remains available when these values are empty.
+const authUrl = String(import.meta.env.VITE_NEON_AUTH_URL ?? "").trim();
+const cloudApiUrl = String(import.meta.env.VITE_CLOUD_API_URL ?? "").trim();
+const configuredSocialProviders = parseSocialAuthProviders(String(import.meta.env.VITE_AUTH_SOCIAL_PROVIDERS ?? ""));
 
 const createManagedAuthClient = () => {
   if (!authUrl) {
@@ -25,10 +23,28 @@ const createManagedAuthClient = () => {
 type ManagedAuthClient = ReturnType<typeof createManagedAuthClient>;
 let authClient: ManagedAuthClient | null = null;
 let cloudClient: CloudWorldsClient | null = null;
+let playerAssetsClient: PlayerAssetsClient | null = null;
 
 export function getAuthClient(): ManagedAuthClient {
   if (!authClient) authClient = createManagedAuthClient();
   return authClient;
+}
+
+type ManagedSocialAuthProvider = Parameters<ManagedAuthClient["signIn"]["social"]>[0]["provider"];
+
+export function isAuthConfigured(): boolean { return Boolean(authUrl); }
+export function getConfiguredSocialProviders(): SocialAuthProvider[] { return [...configuredSocialProviders]; }
+export function isSocialProviderConfigured(provider: SocialAuthProvider): boolean {
+  return configuredSocialProviders.includes(provider);
+}
+
+export async function signInWithSocialProvider(provider: SocialAuthProvider): Promise<void> {
+  if (!isAuthConfigured()) throw new Error("Online sign-in is not configured for this build.");
+  if (!isSocialProviderConfigured(provider)) throw new Error("This social sign-in provider is not enabled for this deployment.");
+  const auth = getAuthClient();
+  const callbackURL = new URL(window.location.pathname, window.location.origin).toString();
+  const result = await auth.signIn.social({ provider: provider as ManagedSocialAuthProvider, callbackURL });
+  if (result.error) throw result.error;
 }
 
 export async function getFreshAccessToken(): Promise<string | null> {
@@ -44,6 +60,16 @@ export function getCloudWorldsClient(): CloudWorldsClient {
   }
   if (!cloudClient) cloudClient = new CloudWorldsClient(cloudApiUrl, getFreshAccessToken);
   return cloudClient;
+}
+
+export function getPlayerAssetsClient(): PlayerAssetsClient {
+  if (!cloudApiUrl) {
+    throw new Error("Cloud image storage is not configured for this build.");
+  }
+  if (!playerAssetsClient) {
+    playerAssetsClient = new PlayerAssetsClient(cloudApiUrl, getFreshAccessToken);
+  }
+  return playerAssetsClient;
 }
 
 export function isOnlineAccountConfigured(): boolean {

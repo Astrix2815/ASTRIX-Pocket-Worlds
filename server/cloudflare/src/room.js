@@ -1,6 +1,7 @@
 import { verifyManagedAuthToken } from "./auth.js";
 
 const MAX_PAYLOAD_BYTES = 16 * 1024;
+const MAX_BUFFERED_BYTES = 256 * 1024;
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 150;
 const AUTHENTICATION_TIMEOUT_MS = 10_000;
@@ -41,7 +42,15 @@ function boundedInteger(value, fallback, minimum, maximum) {
 
 function sendJson(socket, message) {
   try {
-    if (socket.readyState === OPEN) socket.send(JSON.stringify(message));
+    if (socket.readyState !== OPEN) return;
+    const bufferedBytes = Number(socket.bufferedAmount ?? 0);
+    if (Number.isFinite(bufferedBytes) && bufferedBytes > MAX_BUFFERED_BYTES) {
+      // Do not let one slow browser retain an unbounded outbound queue or
+      // delay movement delivery to every other player in the room.
+      socket.close(1013, "Slow consumer");
+      return;
+    }
+    socket.send(JSON.stringify(message));
   } catch {
     // A closing peer is removed by the Durable Object close/error callback.
   }
@@ -242,11 +251,23 @@ export class PocketWorldRoom {
   async scheduleAuthenticationDeadline() {
     const storage = this.state.storage;
     if (!storage?.setAlarm) return;
-    const deadlines = this.state.getWebSockets()
-      .filter((socket) => socket.readyState === OPEN)
-      .map((socket) => attachment(socket))
-      .filter((meta) => meta && !meta.authenticated)
-      .map((meta) => (Number.isFinite(meta.connectedAt) ? meta.connectedAt : Date.now()) + AUTHENTICATION_TIMEOUT_MS);
+
+    const deadlines = [];
+    for (const socket of this.state.getWebSockets()) {
+      if (socket.readyState !== OPEN) continue;
+      const meta = attachment(socket);
+      if (!meta) continue;
+
+      if (meta.authenticated) {
+        if (Number.isFinite(meta.authExpiresAt) && meta.authExpiresAt > 0) {
+          deadlines.push(meta.authExpiresAt);
+        }
+      } else {
+        const connectedAt = Number.isFinite(meta.connectedAt) ? meta.connectedAt : Date.now();
+        deadlines.push(connectedAt + AUTHENTICATION_TIMEOUT_MS);
+      }
+    }
+
     if (deadlines.length === 0) {
       await storage.deleteAlarm?.();
       return;
@@ -259,9 +280,20 @@ export class PocketWorldRoom {
     for (const socket of this.state.getWebSockets()) {
       if (socket.readyState !== OPEN) continue;
       const meta = attachment(socket);
-      if (!meta || meta.authenticated) continue;
-      const deadline = (Number.isFinite(meta.connectedAt) ? meta.connectedAt : now) + AUTHENTICATION_TIMEOUT_MS;
-      if (deadline <= now) socket.close(1008, "Authentication timeout");
+      if (!meta) continue;
+
+      if (!meta.authenticated) {
+        const connectedAt = Number.isFinite(meta.connectedAt) ? meta.connectedAt : now;
+        if (connectedAt + AUTHENTICATION_TIMEOUT_MS <= now) {
+          socket.close(1008, "Authentication timeout");
+        }
+        continue;
+      }
+
+      if (Number.isFinite(meta.authExpiresAt) && meta.authExpiresAt <= now) {
+        if (meta.joined) this.removeConnection(socket, meta);
+        socket.close(1008, "Authentication expired");
+      }
     }
     await this.scheduleAuthenticationDeadline();
   }

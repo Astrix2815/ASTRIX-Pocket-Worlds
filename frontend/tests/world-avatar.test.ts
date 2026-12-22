@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld, WorldDocumentStore } from '../src/core/world';
 import { findAvatarSpawn, findNearbyDecoration, moveAvatar } from '../src/core/world-avatar';
+import { getCenteredWorldBounds } from '../src/core/camera-bounds';
 
 describe('play-mode avatar movement', () => {
   it('starts near the center and avoids spawning on a decoration', () => {
     const store = new WorldDocumentStore(createWorld({ width: 5, height: 5 }));
     store.placeDecoration({ id: 'house-1', type: 'house', x: 2, y: 2, rotation: 0, scale: 1 });
-    expect(findAvatarSpawn(store.getSnapshot())).toEqual({ x: 2, y: 1 });
+    const spawn = findAvatarSpawn(store.getSnapshot());
+    expect(spawn).toEqual({ x: 2, y: 1 });
+    expect(findNearbyDecoration(store.getSnapshot(), spawn, 1)?.id).toBe('house-1');
   });
 
   it('moves one cell in each direction and clamps to world bounds', () => {
@@ -32,4 +35,42 @@ describe('play-mode avatar movement', () => {
     expect(findNearbyDecoration(store.getSnapshot(), { x: 2, y: 2 })?.id).toBe('flower-near');
     expect(findNearbyDecoration(store.getSnapshot(), { x: 0, y: 0 })).toBeUndefined();
   });
+  it('centers small worlds inside a larger desktop viewport', async () => {
+    expect(getCenteredWorldBounds(1024, 640, 1024, 768, 1)).toEqual({
+      x: 0,
+      y: -64,
+      width: 1024,
+      height: 768
+    });
+  });
+
+  it('keeps large worlds clamped without adding unnecessary camera padding', async () => {
+    expect(getCenteredWorldBounds(1024, 640, 800, 500, 1)).toEqual({
+      x: 0,
+      y: 0,
+      width: 1024,
+      height: 640
+    });
+  });
+
+  it('recomputes centered padding when zoom changes', async () => {
+    expect(getCenteredWorldBounds(1024, 640, 1024, 768, 0.5)).toEqual({
+      x: -512,
+      y: -448,
+      width: 2048,
+      height: 1536
+    });
+    expect(getCenteredWorldBounds(1024, 640, 1024, 768, 2)).toEqual({
+      x: 0,
+      y: 0,
+      width: 1024,
+      height: 640
+    });
+  });
+
+  it('rejects invalid camera geometry instead of producing NaN bounds', async () => {
+    expect(() => getCenteredWorldBounds(0, 640, 1024, 768)).toThrow(/positive finite/);
+    expect(() => getCenteredWorldBounds(1024, 640, 1024, 768, 0)).toThrow(/positive finite/);
+  });
+
 });

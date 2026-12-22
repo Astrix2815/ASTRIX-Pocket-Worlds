@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { worldToCell, isInsideGrid } from '../core/grid';
 import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
+import { getCenteredWorldBounds } from '../core/camera-bounds';
 import {
   createWorld,
   parseWorldDocument,
@@ -113,7 +114,7 @@ export class WorldScene extends Phaser.Scene {
     window.addEventListener('astrix:object-action', this.onObjectAction);
     window.addEventListener('astrix:play-start', this.onPlayStart);
     window.addEventListener('astrix:lobby-start', this.onLobbyStart);
-    window.addEventListener('keydown', this.onKeyboardShortcut);
+    this.input.keyboard?.on('keydown', this.onKeyboardShortcut);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
     this.emitWorkspaceState();
@@ -436,6 +437,7 @@ export class WorldScene extends Phaser.Scene {
   private setZoom(zoom: number): void {
     const bounded = Math.max(0.5, Math.min(2.5, zoom));
     this.cameras.main.setZoom(bounded);
+    this.updateCameraBounds();
     dispatchWindowEvent('astrix:zoom-state', { zoom: bounded });
   }
 
@@ -571,16 +573,24 @@ export class WorldScene extends Phaser.Scene {
 
   private centerCamera(): void {
     const world = this.store.getSnapshot();
+    this.setZoom(1);
     this.cameras.main.centerOn(
       (world.width * TILE_SIZE) / 2,
       (world.height * TILE_SIZE) / 2
     );
-    this.setZoom(1);
   }
 
   private updateCameraBounds(): void {
     const world = this.store.getSnapshot();
-    this.cameras.main.setBounds(0, 0, world.width * TILE_SIZE, world.height * TILE_SIZE);
+    const camera = this.cameras.main;
+    const bounds = getCenteredWorldBounds(
+      world.width * TILE_SIZE,
+      world.height * TILE_SIZE,
+      camera.width,
+      camera.height,
+      camera.zoom
+    );
+    camera.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
   }
 
   private emitWorkspaceState(): void {
@@ -660,6 +670,6 @@ export class WorldScene extends Phaser.Scene {
     window.removeEventListener('astrix:object-action', this.onObjectAction);
     window.removeEventListener('astrix:play-start', this.onPlayStart);
     window.removeEventListener('astrix:lobby-start', this.onLobbyStart);
-    window.removeEventListener('keydown', this.onKeyboardShortcut);
+    this.input.keyboard?.off('keydown', this.onKeyboardShortcut);
   };
 }

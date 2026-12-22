@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import {
+  LEGACY_FRIEND_ADVENTURE_STORAGE_KEY,
+  LEGACY_NPC_CHAT_STORAGE_KEY,
+  LEGACY_PLAYER_PROFILE_STORAGE_KEY,
+  LEGACY_PLAYER_SAVE_V1_STORAGE_KEY,
+  LEGACY_STORYBOOK_STORAGE_KEY,
+  CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY,
+  PLAYER_SAVE_STORAGE_KEY,
+  parsePlayerSave,
+  readPlayerSave,
+  serializePlayerSave,
+  updatePlayerSave,
+  writePlayerSave
+} from '../src/storage/player-save';
+import {
+  createDefaultPlayerProfile,
+  withPlayerDisplayName,
+  withPlayerPosition
+} from '../src/core/player-profile';
+import { createDefaultFriendAdventureState } from '../src/game/friend-adventures';
+import { createDefaultStorybookProgress } from '../src/game/storybook';
+import { createDefaultNpcChatSave } from '../src/game/npc-chat';
+
+function memoryStorage(initial: Record<string, string> = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); },
+    values
+  };
+}
+
+describe('versioned player save document', () => {
+  it('round-trips profile, friend bonds, Storybook progress and NPC memory together', () => {
+    const profile = withPlayerPosition(
+      withPlayerDisplayName(createDefaultPlayerProfile(), 'Mira'),
+      'meadow',
+      { x: 4, y: 7 }
+    );
+    const friendAdventure = { ...createDefaultFriendAdventureState(), seeds: 19 };
+    const storybook = { ...createDefaultStorybookProgress(), storiesHeard: 3 };
+    const npcChat = createDefaultNpcChatSave();
+    const serialized = serializePlayerSave({
+      schemaVersion: 2,
+      updatedAt: '2026-12-22T00:00:00.000Z',
+      profile,
+      friendAdventure,
+      storybook,
+      npcChat
+    });
+    const parsed = parsePlayerSave(serialized);
+    expect(parsed.profile).toEqual(profile);
+    expect(parsed.friendAdventure).toEqual(friendAdventure);
+    expect(parsed.storybook).toEqual(storybook);
+    expect(parsed.npcChat).toEqual(npcChat);
+  });
+
+  it('migrates all legacy player-owned stores into one save and only then removes old keys', () => {
+    const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'Legacy Mira');
+    const friendAdventure = { ...createDefaultFriendAdventureState(), seeds: 6 };
+    const storybook = { ...createDefaultStorybookProgress(), storiesHeard: 5 };
+    const npcChat = createDefaultNpcChatSave();
+    const storage = memoryStorage({
+      [LEGACY_PLAYER_PROFILE_STORAGE_KEY]: JSON.stringify(profile),
+      [LEGACY_FRIEND_ADVENTURE_STORAGE_KEY]: JSON.stringify(friendAdventure),
+      [LEGACY_STORYBOOK_STORAGE_KEY]: JSON.stringify(storybook),
+      [LEGACY_NPC_CHAT_STORAGE_KEY]: JSON.stringify(npcChat)
+    });
+
+    const save = readPlayerSave(storage);
+    expect(save.profile.displayName).toBe('Legacy Mira');
+    expect(save.friendAdventure.seeds).toBe(6);
+    expect(save.storybook.storiesHeard).toBe(5);
+    expect(storage.getItem(PLAYER_SAVE_STORAGE_KEY)).not.toBeNull();
+    expect(storage.getItem(LEGACY_PLAYER_PROFILE_STORAGE_KEY)).toBeNull();
+    expect(storage.getItem(LEGACY_FRIEND_ADVENTURE_STORAGE_KEY)).toBeNull();
+    expect(storage.getItem(LEGACY_STORYBOOK_STORAGE_KEY)).toBeNull();
+    expect(storage.getItem(LEGACY_NPC_CHAT_STORAGE_KEY)).toBeNull();
+  });
+
+  it('migrates a previous player-save v1 document while preserving its profile', () => {
+    const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'V1 Mira');
+    const storage = memoryStorage({
+      [LEGACY_PLAYER_SAVE_V1_STORAGE_KEY]: JSON.stringify({ schemaVersion: 1, updatedAt: '2026-12-21T00:00:00.000Z', profile })
+    });
+    const save = readPlayerSave(storage);
+    expect(save.profile.displayName).toBe('V1 Mira');
+    expect(save.friendAdventure.seeds).toBe(8);
+    expect(storage.getItem(LEGACY_PLAYER_SAVE_V1_STORAGE_KEY)).toBeNull();
+  });
+
+  it('recovers from a malformed current save using valid legacy data', () => {
+    const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'Recovered');
+    const storage = memoryStorage({
+      [PLAYER_SAVE_STORAGE_KEY]: '{broken',
+      [LEGACY_PLAYER_PROFILE_STORAGE_KEY]: JSON.stringify(profile)
+    });
+    expect(readPlayerSave(storage).profile.displayName).toBe('Recovered');
+    expect(parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '').profile.displayName).toBe('Recovered');
+  });
+
+  it('preserves a malformed current save in a recovery key before writing defaults', () => {
+    const malformed = '{broken-current-save';
+    const storage = memoryStorage({ [PLAYER_SAVE_STORAGE_KEY]: malformed });
+
+    const save = readPlayerSave(storage);
+
+    expect(save.schemaVersion).toBe(2);
+    expect(storage.getItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY)).toBe(malformed);
+    expect(() => parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '')).not.toThrow();
+  });
+
+  it('does not overwrite a malformed current save when its recovery backup cannot be written', () => {
+    const malformed = '{must-not-be-lost';
+    const storage = memoryStorage({ [PLAYER_SAVE_STORAGE_KEY]: malformed });
+    const originalSetItem = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (key === CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY) throw new Error('QuotaExceededError');
+      originalSetItem(key, value);
+    };
+
+    readPlayerSave(storage);
+
+    expect(storage.getItem(PLAYER_SAVE_STORAGE_KEY)).toBe(malformed);
+    expect(storage.getItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY)).toBeNull();
+  });
+
+  it('refuses to replace a second malformed save when an older recovery snapshot already exists', () => {
+    const malformed = '{new-corrupt-save';
+    const storage = memoryStorage({
+      [PLAYER_SAVE_STORAGE_KEY]: malformed,
+      [CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY]: '{older-recovery-snapshot'
+    });
+
+    readPlayerSave(storage);
+
+    expect(storage.getItem(PLAYER_SAVE_STORAGE_KEY)).toBe(malformed);
+    expect(storage.getItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY)).toBe('{older-recovery-snapshot');
+  });
+
+  it('does not discard legacy values when storage quota prevents migration', () => {
+    const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'Keep Me');
+    const storage = memoryStorage({
+      [LEGACY_PLAYER_PROFILE_STORAGE_KEY]: JSON.stringify(profile),
+      [LEGACY_STORYBOOK_STORAGE_KEY]: JSON.stringify(createDefaultStorybookProgress())
+    });
+    storage.setItem = () => { throw new Error('QuotaExceededError'); };
+    expect(readPlayerSave(storage).profile.displayName).toBe('Keep Me');
+    expect(storage.getItem(LEGACY_PLAYER_PROFILE_STORAGE_KEY)).not.toBeNull();
+    expect(storage.getItem(LEGACY_STORYBOOK_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it('updates one section without overwriting other player progress', () => {
+    const storage = memoryStorage();
+    const initial = readPlayerSave(storage);
+    writePlayerSave(storage, {
+      ...initial,
+      profile: withPlayerDisplayName(initial.profile, 'Mira'),
+      friendAdventure: { ...initial.friendAdventure, seeds: 17 }
+    });
+    const next = updatePlayerSave(storage, {
+      storybook: { ...initial.storybook, storiesHeard: 2 }
+    });
+    expect(next.profile.displayName).toBe('Mira');
+    expect(next.friendAdventure.seeds).toBe(17);
+    expect(next.storybook.storiesHeard).toBe(2);
+  });
+
+  it('rejects unsupported versions, invalid nested data and oversized documents', () => {
+    const valid = readPlayerSave(memoryStorage());
+    expect(() => parsePlayerSave(JSON.stringify({ ...valid, schemaVersion: 3 }))).toThrow(/invalid or unsupported/);
+    expect(() => parsePlayerSave(JSON.stringify({ ...valid, friendAdventure: { schemaVersion: 2, seeds: -1 } }))).toThrow();
+    expect(() => parsePlayerSave('x'.repeat(512 * 1024 + 1))).toThrow(/512 KB/);
+  });
+
+  it('removes stale legacy keys only after a new full save has been written', () => {
+    const storage = memoryStorage({
+      [LEGACY_PLAYER_PROFILE_STORAGE_KEY]: JSON.stringify(createDefaultPlayerProfile()),
+      [LEGACY_STORYBOOK_STORAGE_KEY]: JSON.stringify(createDefaultStorybookProgress())
+    });
+    const save = readPlayerSave(storage);
+    expect(storage.getItem(PLAYER_SAVE_STORAGE_KEY)).not.toBeNull();
+    expect(save.storybook.storiesHeard).toBe(0);
+    expect(storage.getItem(LEGACY_PLAYER_PROFILE_STORAGE_KEY)).toBeNull();
+    expect(storage.getItem(LEGACY_STORYBOOK_STORAGE_KEY)).toBeNull();
+  });
+});

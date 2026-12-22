@@ -2,8 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VoiceChatClient } from './voice-chat';
 import {
   normalizeVoiceRoomId,
+  resolveVoiceIceServers,
   resolveVoiceSignalingUrl,
-  sanitizeVoiceDisplayName
+  sanitizeVoiceDisplayName,
+  VOICE_ICE_DISCONNECTED_GRACE_MS,
+  VOICE_ICE_REFRESH_INTERVAL_MS
 } from './voice-chat';
 
 
@@ -15,7 +18,15 @@ class MockWebSocket {
   static readonly CLOSING = 2;
   static instances: MockWebSocket[] = [];
   static joinPeers: Array<{ id: string; displayName: string }> = [];
-  sent: Array<{ type: string; roomId?: string; displayName?: string; token?: string }> = [];
+  sent: Array<{
+    type: string;
+    roomId?: string;
+    displayName?: string;
+    token?: string;
+    to?: string;
+    signalType?: string;
+    data?: unknown;
+  }> = [];
   readyState = 0;
   onmessage: ((event: { data: string }) => void) | null = null;
   onclose: (() => void) | null = null;
@@ -37,7 +48,15 @@ class MockWebSocket {
   }
 
   send(raw: string): void {
-    const message = JSON.parse(raw) as { type: string; roomId?: string; displayName?: string; token?: string };
+    const message = JSON.parse(raw) as {
+      type: string;
+      roomId?: string;
+      displayName?: string;
+      token?: string;
+      to?: string;
+      signalType?: string;
+      data?: unknown;
+    };
     this.sent.push(message);
     if (message.type === 'authenticate') {
       queueMicrotask(() => this.onmessage?.({
@@ -58,6 +77,10 @@ class MockWebSocket {
     }
   }
 
+  receive(message: Record<string, unknown>): void {
+    this.onmessage?.({ data: JSON.stringify(message) });
+  }
+
   close(): void {
     this.readyState = 3;
     this.onclose?.();
@@ -70,9 +93,76 @@ class MockWebSocket {
 }
 
 class MockPeerConnection {
+  static configurations: RTCConfiguration[] = [];
+  static reconfigurations: RTCConfiguration[] = [];
+  static instances: MockPeerConnection[] = [];
+  static offerOptions: Array<RTCOfferOptions | undefined> = [];
   connectionState = 'new';
+  iceConnectionState = 'new';
+  signalingState = 'stable';
+  localDescription: (RTCSessionDescriptionInit & { toJSON: () => RTCSessionDescriptionInit }) | null = null;
+  remoteDescription: RTCSessionDescriptionInit | null = null;
+  localDescriptions: RTCSessionDescriptionInit[] = [];
+  remoteDescriptions: RTCSessionDescriptionInit[] = [];
+  addedCandidates: RTCIceCandidateInit[] = [];
+  oniceconnectionstatechange: (() => void) | null = null;
+  onconnectionstatechange: (() => void) | null = null;
+
+  constructor(configuration?: RTCConfiguration) {
+    if (configuration) MockPeerConnection.configurations.push(configuration);
+    MockPeerConnection.instances.push(this);
+  }
+
   addTrack(): void {}
-  close(): void { this.connectionState = 'closed'; }
+
+  setConfiguration(configuration: RTCConfiguration): void {
+    MockPeerConnection.reconfigurations.push(configuration);
+  }
+
+  async createOffer(options?: RTCOfferOptions): Promise<RTCSessionDescriptionInit> {
+    MockPeerConnection.offerOptions.push(options);
+    return { type: 'offer', sdp: 'v=0\r\nmock-offer' };
+  }
+
+  async createAnswer(): Promise<RTCSessionDescriptionInit> {
+    return { type: 'answer', sdp: 'v=0\r\nmock-answer' };
+  }
+
+  async setLocalDescription(description?: RTCSessionDescriptionInit): Promise<void> {
+    const next = description ?? { type: 'offer', sdp: 'v=0\r\nmock-offer' };
+    this.localDescriptions.push(next);
+    if (next.type === 'rollback') {
+      this.localDescription = null;
+      this.signalingState = 'stable';
+      return;
+    }
+    this.localDescription = {
+      ...next,
+      toJSON: () => ({ type: next.type, sdp: next.sdp })
+    } as RTCSessionDescriptionInit & { toJSON: () => RTCSessionDescriptionInit };
+    this.signalingState = next.type === 'offer' ? 'have-local-offer' : 'stable';
+  }
+
+  async setRemoteDescription(description: RTCSessionDescriptionInit): Promise<void> {
+    this.remoteDescriptions.push(description);
+    this.remoteDescription = description;
+    this.signalingState = description.type === 'offer' ? 'have-remote-offer' : 'stable';
+  }
+
+  async addIceCandidate(candidate: RTCIceCandidateInit): Promise<void> {
+    this.addedCandidates.push(candidate);
+  }
+
+  setIceState(state: string): void {
+    this.iceConnectionState = state;
+    this.oniceconnectionstatechange?.();
+  }
+
+  close(): void {
+    this.connectionState = 'closed';
+    this.iceConnectionState = 'closed';
+    this.signalingState = 'closed';
+  }
 }
 
 function installVoiceBrowserMocks(getUserMedia: ReturnType<typeof vi.fn>): void {
@@ -86,6 +176,10 @@ function installVoiceBrowserMocks(getUserMedia: ReturnType<typeof vi.fn>): void 
   Object.defineProperty(globalThis, 'WebSocket', { configurable: true, value: MockWebSocket });
   Object.defineProperty(globalThis, 'RTCPeerConnection', { configurable: true, value: MockPeerConnection });
   MockWebSocket.instances = [];
+  MockPeerConnection.configurations = [];
+  MockPeerConnection.reconfigurations = [];
+  MockPeerConnection.instances = [];
+  MockPeerConnection.offerOptions = [];
 }
 
 afterEach(() => {
@@ -96,6 +190,10 @@ afterEach(() => {
   originalGlobals.clear();
   MockWebSocket.instances = [];
   MockWebSocket.joinPeers = [];
+  MockPeerConnection.configurations = [];
+  MockPeerConnection.reconfigurations = [];
+  MockPeerConnection.instances = [];
+  MockPeerConnection.offerOptions = [];
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -113,6 +211,238 @@ describe('voice room input safety', () => {
     expect(sanitizeVoiceDisplayName('  <Mira>    Visitor ')).toBe('Mira Visitor');
     expect(sanitizeVoiceDisplayName('')).toBe('Wanderer');
     expect(sanitizeVoiceDisplayName('a'.repeat(40))).toHaveLength(24);
+  });
+
+
+  it('validates short-lived ICE server configurations and rejects unsafe URLs', () => {
+    expect(resolveVoiceIceServers([
+      { urls: ['stun:stun.cloudflare.com:3478'] },
+      { urls: 'turn:turn.cloudflare.com:3478?transport=udp', username: 'short-user', credential: 'short-password' }
+    ])).toHaveLength(2);
+    expect(() => resolveVoiceIceServers([{ urls: 'javascript:alert(1)' }])).toThrow(/URLs/);
+    expect(() => resolveVoiceIceServers([{ urls: 'turn:relay.example:3478' }])).toThrow(/credentials/);
+    expect(() => resolveVoiceIceServers([])).toThrow(/ICE server list/);
+  });
+
+  it('fetches fresh TURN credentials for a voice session and uses them for peer connections', async () => {
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    installVoiceBrowserMocks(getUserMedia);
+    MockWebSocket.joinPeers = [{ id: 'peer-2', displayName: 'Pip' }];
+    const getIceServers = vi.fn(async (token: string) => {
+      expect(token).toBe('test-neon-jwt');
+      return [{ urls: 'turn:turn.cloudflare.com:3478?transport=udp', username: 'ephemeral-user', credential: 'ephemeral-pass' }];
+    });
+    const client = new VoiceChatClient(
+      'ws://localhost:8080/voice',
+      {},
+      testAccessToken,
+      getIceServers
+    );
+
+    await client.join('central-atrium', 'Mira');
+    expect(getIceServers).toHaveBeenCalledTimes(1);
+    expect(MockPeerConnection.configurations[0]?.iceServers?.[0]).toMatchObject({
+      urls: ['turn:turn.cloudflare.com:3478?transport=udp'],
+      username: 'ephemeral-user',
+      credential: 'ephemeral-pass'
+    });
+    client.leave();
+  });
+
+
+  it('refreshes TURN credentials before expiry and updates active peer connections', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    installVoiceBrowserMocks(vi.fn(async () => stream));
+    MockWebSocket.joinPeers = [{ id: 'peer-2', displayName: 'Pip' }];
+    let credentialVersion = 0;
+    const getIceServers = vi.fn(async () => {
+      credentialVersion += 1;
+      return [{
+        urls: 'turn:turn.cloudflare.com:3478?transport=udp',
+        username: 'ephemeral-user-' + credentialVersion,
+        credential: 'ephemeral-pass-' + credentialVersion
+      }];
+    });
+    const client = new VoiceChatClient(
+      'ws://localhost:8080/voice',
+      {},
+      testAccessToken,
+      getIceServers
+    );
+
+    await client.join('central-atrium', 'Mira');
+    expect(getIceServers).toHaveBeenCalledTimes(1);
+    expect(MockPeerConnection.configurations[0]?.iceServers?.[0]).toMatchObject({
+      username: 'ephemeral-user-1',
+      credential: 'ephemeral-pass-1'
+    });
+
+    await vi.advanceTimersByTimeAsync(VOICE_ICE_REFRESH_INTERVAL_MS);
+
+    expect(getIceServers).toHaveBeenCalledTimes(2);
+    expect(MockPeerConnection.reconfigurations[0]?.iceServers?.[0]).toMatchObject({
+      username: 'ephemeral-user-2',
+      credential: 'ephemeral-pass-2'
+    });
+    expect(client.isJoined).toBe(true);
+    client.leave();
+    await vi.advanceTimersByTimeAsync(VOICE_ICE_REFRESH_INTERVAL_MS * 2);
+    expect(getIceServers).toHaveBeenCalledTimes(2);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('restarts a failed peer ICE connection using a fresh offer', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    installVoiceBrowserMocks(vi.fn(async () => stream));
+    MockWebSocket.joinPeers = [{ id: 'peer-2', displayName: 'Pip' }];
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
+    await client.join('central-atrium', 'Mira');
+
+    const peer = MockPeerConnection.instances[0];
+    const socket = MockWebSocket.instances[0];
+    expect(peer).toBeDefined();
+    peer!.setIceState('failed');
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(MockPeerConnection.offerOptions).toContainEqual({ iceRestart: true });
+    expect(socket?.sent.some((message) =>
+      message.type === 'signal' && message.signalType === 'offer'
+    )).toBe(true);
+
+    client.leave();
+    await vi.advanceTimersByTimeAsync(VOICE_ICE_DISCONNECTED_GRACE_MS * 2);
+    expect(peer?.iceConnectionState).toBe('closed');
+  });
+
+  it('waits for a transient disconnect to recover before restarting ICE', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    installVoiceBrowserMocks(vi.fn(async () => stream));
+    MockWebSocket.joinPeers = [{ id: 'peer-2', displayName: 'Pip' }];
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
+    await client.join('central-atrium', 'Mira');
+
+    const peer = MockPeerConnection.instances[0]!;
+    peer.setIceState('disconnected');
+    await vi.advanceTimersByTimeAsync(VOICE_ICE_DISCONNECTED_GRACE_MS - 1);
+    expect(MockPeerConnection.offerOptions).toHaveLength(0);
+
+    peer.setIceState('connected');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(MockPeerConnection.offerOptions).toHaveLength(0);
+
+    peer.setIceState('disconnected');
+    await vi.advanceTimersByTimeAsync(VOICE_ICE_DISCONNECTED_GRACE_MS);
+    expect(MockPeerConnection.offerOptions).toContainEqual({ iceRestart: true });
+
+    client.leave();
+  });
+
+  it('uses the polite peer to roll back a colliding offer and answer the remote offer', async () => {
+    installVoiceBrowserMocks(vi.fn(async () => ({
+      getTracks: () => [],
+      getAudioTracks: () => []
+    } as unknown as MediaStream)));
+    MockWebSocket.joinPeers = [{ id: 'a-peer', displayName: 'Pip' }];
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
+    await client.join('central-atrium', 'Mira');
+
+    const peer = MockPeerConnection.instances[0]!;
+    const socket = MockWebSocket.instances[0]!;
+    peer.signalingState = 'have-local-offer';
+    peer.localDescription = {
+      type: 'offer',
+      sdp: 'v=0\\r\\nlocal-offer',
+      toJSON: () => ({ type: 'offer', sdp: 'v=0\\r\\nlocal-offer' })
+    };
+
+    socket.receive({
+      type: 'signal',
+      from: 'a-peer',
+      signalType: 'offer',
+      data: { type: 'offer', sdp: 'v=0\\r\\nremote-offer' }
+    });
+    await vi.waitFor(() => expect(peer.remoteDescriptions).toHaveLength(1));
+
+    expect(peer.localDescriptions.some((description) => description.type === 'rollback')).toBe(true);
+    expect(socket.sent.some((message) => message.type === 'signal' && message.signalType === 'answer')).toBe(true);
+    client.leave();
+  });
+
+  it('ignores a colliding offer on the deterministic impolite peer', async () => {
+    installVoiceBrowserMocks(vi.fn(async () => ({
+      getTracks: () => [],
+      getAudioTracks: () => []
+    } as unknown as MediaStream)));
+    MockWebSocket.joinPeers = [{ id: 'z-peer', displayName: 'Pip' }];
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
+    await client.join('central-atrium', 'Mira');
+
+    const peer = MockPeerConnection.instances[0]!;
+    const socket = MockWebSocket.instances[0]!;
+    peer.signalingState = 'have-local-offer';
+    peer.localDescription = {
+      type: 'offer',
+      sdp: 'v=0\\r\\nlocal-offer',
+      toJSON: () => ({ type: 'offer', sdp: 'v=0\\r\\nlocal-offer' })
+    };
+
+    socket.receive({
+      type: 'signal',
+      from: 'z-peer',
+      signalType: 'offer',
+      data: { type: 'offer', sdp: 'v=0\\r\\nremote-offer' }
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(peer.remoteDescriptions).toHaveLength(0);
+    expect(socket.sent.some((message) => message.type === 'signal' && message.signalType === 'answer')).toBe(false);
+    client.leave();
+  });
+
+  it('falls back to public STUN and retries TURN after an initial provider failure', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    installVoiceBrowserMocks(getUserMedia);
+    MockWebSocket.joinPeers = [{ id: 'peer-2', displayName: 'Pip' }];
+    const onStatus = vi.fn();
+    const getIceServers = vi.fn()
+      .mockRejectedValueOnce(new Error('TURN unavailable'))
+      .mockResolvedValueOnce([{
+        urls: 'turn:turn.cloudflare.com:3478?transport=udp',
+        username: 'retry-user',
+        credential: 'retry-secret'
+      }]);
+    const client = new VoiceChatClient(
+      'ws://localhost:8080/voice',
+      { onStatus },
+      testAccessToken,
+      getIceServers
+    );
+
+    await client.join('central-atrium', 'Mira');
+    expect(MockPeerConnection.configurations[0]?.iceServers?.[0]?.urls).toBe('stun:stun.l.google.com:19302');
+    expect(onStatus).toHaveBeenCalledWith('TURN relay is unavailable; trying direct peer-to-peer audio.');
+
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(getIceServers).toHaveBeenCalledTimes(2);
+    expect(MockPeerConnection.reconfigurations[0]?.iceServers?.[0]).toMatchObject({
+      username: 'retry-user',
+      credential: 'retry-secret'
+    });
+
+    client.leave();
+    expect(track.stop).toHaveBeenCalledTimes(1);
   });
 
   it('requires secure WSS except on localhost development', () => {

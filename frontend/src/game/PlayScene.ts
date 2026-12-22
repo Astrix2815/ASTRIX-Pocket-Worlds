@@ -15,18 +15,17 @@ import {
 import {
   createDefaultPlayerProfile,
   getSavedPlayerPosition,
-  parsePlayerProfile,
-  PLAYER_PROFILE_STORAGE_KEY,
-  serializePlayerProfile,
   withPlayerAvatar,
   withPlayerPosition,
   type PlayerProfile
 } from '../core/player-profile';
+import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
 import { getNpcWanderDestination } from './npc-routines';
+import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS } from './multiverse-lobby';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
@@ -146,13 +145,13 @@ export class PlayScene extends Phaser.Scene {
     this.drawAvatar();
     this.persistPlayerPosition();
     void this.loadPlayerAvatar();
-    this.cameras.main.setBounds(0, 0, this.world.width * TILE_SIZE, this.world.height * TILE_SIZE);
+    this.updateCameraBounds();
     this.centerCamera();
     this.updateWorldAtmosphere();
     this.atmosphereTimer = this.time.addEvent({ delay: 30_000, loop: true, callback: this.updateWorldAtmosphere });
     this.npcIdleTimer = this.time.addEvent({ delay: 6_000, loop: true, callback: this.updateNpcIdleRoutines });
 
-    window.addEventListener('keydown', this.onKeyDown);
+    this.input.keyboard?.on('keydown', this.onKeyDown);
     window.addEventListener('astrix:play-move', this.onPlayMove);
     window.addEventListener('astrix:play-interact', this.onPlayInteract);
     window.addEventListener('astrix:play-emote', this.onPlayEmote);
@@ -268,7 +267,9 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private interact(): void {
-    const target = findNearbyDecoration(this.world, this.position, 1);
+    // NPCs can take one or two idle steps away from their home tile. Keep
+    // interactions forgiving so a resident remains approachable after a short wander.
+    const target = findNearbyDecoration(this.world, this.position, 2);
     if (!target) {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'There is nothing close enough to interact with.'
@@ -595,13 +596,24 @@ export class PlayScene extends Phaser.Scene {
     );
   }
 
+  private updateCameraBounds(): void {
+    const camera = this.cameras.main;
+    const bounds = getCenteredWorldBounds(
+      this.world.width * TILE_SIZE,
+      this.world.height * TILE_SIZE,
+      camera.width,
+      camera.height,
+      camera.zoom
+    );
+    camera.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
+  }
+
   private loadPlayerProfile(): PlayerProfile {
     try {
-      const raw = window.localStorage.getItem(PLAYER_PROFILE_STORAGE_KEY);
-      return raw ? parsePlayerProfile(raw) : createDefaultPlayerProfile();
+      return readPlayerSave(window.localStorage).profile;
     } catch {
       dispatchWindowEvent('astrix:play-interaction', {
-        message: 'Player profile could not be read. This session will use a temporary profile.'
+        message: 'Player save could not be read. This session will use a temporary profile.'
       });
       return createDefaultPlayerProfile();
     }
@@ -610,7 +622,7 @@ export class PlayScene extends Phaser.Scene {
   private persistPlayerPosition(): void {
     try {
       this.profile = withPlayerPosition(this.profile, this.world.id, this.position);
-      window.localStorage.setItem(PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile(this.profile));
+      updatePlayerSave(window.localStorage, { profile: this.profile });
       dispatchWindowEvent('astrix:play-profile-state', { displayName: this.profile.displayName });
     } catch {
       dispatchWindowEvent('astrix:play-interaction', {
@@ -633,7 +645,7 @@ export class PlayScene extends Phaser.Scene {
       const record = records.find((image) => image.id === imageId);
       if (!record) {
         this.profile = withPlayerAvatar(this.profile, null);
-        window.localStorage.setItem(PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile(this.profile));
+        updatePlayerSave(window.localStorage, { profile: this.profile });
         dispatchWindowEvent('astrix:play-avatar-state', { loaded: false, selected: false });
         dispatchWindowEvent('astrix:play-interaction', {
           message: 'The selected avatar image is no longer in your Character Library. A placeholder avatar is being used.'
@@ -692,7 +704,7 @@ export class PlayScene extends Phaser.Scene {
     this.npcIdleTimer = undefined;
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
-    window.removeEventListener('keydown', this.onKeyDown);
+    this.input.keyboard?.off('keydown', this.onKeyDown);
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
     window.removeEventListener('astrix:play-emote', this.onPlayEmote);

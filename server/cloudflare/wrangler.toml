@@ -21,13 +21,12 @@ new_sqlite_classes = ["PocketWorldRoom"]
 
 [vars]
 ENVIRONMENT = "production"
-NEON_AUTH_BASE_URL = "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth"
-NEON_AUTH_JWKS_URL = "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth/.well-known/jwks.json"
+# Set the matching Neon Auth base URL and JWKS endpoint at deploy time.
+# Local development can provide the same values in an untracked .dev.vars file.
 MAX_LOBBY_SIZE = "32"
 MAX_VOICE_SIZE = "8"
 MAX_LOBBY_CONNECTIONS = "64"
 MAX_VOICE_CONNECTIONS = "16"
 
-# Set ALLOWED_ORIGINS as a Worker secret before deployment:
-# npx wrangler secret put ALLOWED_ORIGINS
-# Value: https://your-game-domain.example
+# ALLOWED_ORIGINS is a non-secret exact-origin Worker variable passed by the
+# deployment workflow. Do not place wildcard hosts or untrusted origins here.

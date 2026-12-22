@@ -21,7 +21,12 @@ database credentials, and does not serve cloud-world save/load APIs.
 - Caps: 32 joined Lobby players, 8 joined Voice participants, plus 64 Lobby and
   16 Voice open sockets per room (including clients that have not joined yet).
 - Per-socket payload size/rate checks and movement coordinate/emote/signalling
-  validation are enforced by the Durable Object.
+  validation are enforced by the Durable Object. Sockets whose outbound queue
+  exceeds 256 KiB are closed with a retryable slow-consumer code, protecting
+  other players from one stalled browser.
+- Durable alarms close unauthenticated handshakes after 10 seconds and close
+  idle authenticated sockets at JWT expiry, broadcasting departure and
+  releasing room capacity.
 - Lobby movement is coalesced to one network update per 250 ms at most; local
   movement remains immediate and the last stopped tile is flushed.
 - Every socket authenticates with a Neon Managed Auth JWT verified by the
@@ -35,6 +40,37 @@ database credentials, and does not serve cloud-world save/load APIs.
   stream while retrying; the player can still mute or leave at any time.
 - No world document, avatar file or inventory is broadcast through Postgres.
 
+## Voice TURN relay
+
+The Worker exposes `POST /turn-credentials`. It verifies the caller's Neon
+Managed Auth JWT and allowed Origin before asking Cloudflare Realtime for
+short-lived ICE credentials. The long-lived TURN key never reaches the browser;
+the client receives one-hour credentials and refreshes them every 45 minutes
+during a live voice room, and again after reconnect.
+If TURN is not configured or temporarily unavailable, the client falls back to
+public STUN, but restrictive NATs/firewalls may still prevent peer audio.
+
+After the first Worker deployment, create a TURN key in Cloudflare Dashboard
+under **Realtime → TURN Server** (or with the Cloudflare Realtime CLI), then
+store the returned key ID and secret as Worker secrets:
+
+```sh
+npx wrangler secret put TURN_KEY_ID
+npx wrangler secret put TURN_KEY_API_TOKEN
+```
+
+Do not put either value in `wrangler.toml`, frontend variables, GitHub source,
+or browser code. The TURN key needs Cloudflare Realtime permissions. TURN
+service is metered by relayed traffic; monitor usage in Cloudflare Realtime
+analytics. Credentials are tagged with a one-way hash of the authenticated
+user ID, not an email address or other profile data.
+
+To verify the relay after secrets are configured, run a browser test with
+`RTCPeerConnection({ iceServers, iceTransportPolicy: "relay" })` and confirm
+that a candidate with `type === "relay"` is gathered. A Worker bundle test
+does not prove that the account's TURN key is configured or that real networks
+can reach the relay.
+
 ## Service split
 
 The cloud-world REST API runs separately on Neon Functions in the same
@@ -46,8 +82,14 @@ The frontend build variables are:
 
 - `VITE_MULTIPLAYER_URL=wss://<worker-subdomain>.workers.dev/lobby`
 - `VITE_VOICE_SIGNALING_URL=wss://<worker-subdomain>.workers.dev/voice`
-- `VITE_CLOUD_API_URL=https://<branch>-worldapi.compute.<cell>.aws.neon.tech/`
-- `VITE_NEON_AUTH_URL=<branch Neon Auth base URL>`
+- `VITE_CLOUD_API_URL=<matching Neon Function URL>`
+- `VITE_NEON_AUTH_URL=<matching Neon Managed Auth base URL>`
+
+The deploy workflow also sets the Worker-side `NEON_AUTH_BASE_URL` and
+`NEON_AUTH_JWKS_URL` from the same GitHub Actions variables. This matching is
+required: the JWT issuer checked by the Durable Objects must be the same Auth
+project used by the browser. The old test-project defaults were removed from
+`wrangler.toml` to prevent environment mismatch.
 
 The realtime Worker never receives or stores `DATABASE_URL`, Neon owner
 credentials, or Neon Auth signing keys. World writes happen only on explicit
@@ -70,10 +112,15 @@ required, and no separate Node process is needed for the game shell.
    - Secret `CLOUDFLARE_ACCOUNT_ID`: the target Cloudflare account ID (the same account ID can be reused by both projects if they belong to the same Cloudflare account).
    - Variable `CLOUDFLARE_WORKER_URL`: the exact public HTTPS origin, e.g.
      `https://astrix-pocket-worlds-realtime.<your-subdomain>.workers.dev`.
-   - Variable `GAME_ORIGINS`: a comma-separated list of exact HTTPS origins;
-     it must include `CLOUDFLARE_WORKER_URL`.
-   - Optional variables `NEON_AUTH_URL` and `CLOUD_API_URL` to override the
-     provisioned Singapore test endpoints in the frontend build.
+   - Variable `GAME_ORIGINS`: comma-separated exact HTTPS origins; include
+     every published game origin and `CLOUDFLARE_WORKER_URL`.
+   - Variable `NEON_AUTH_URL`: the exact Neon Managed Auth base URL for the
+     same production project that issues player JWTs.
+   - Variable `CLOUD_API_URL`: the matching Neon Function URL. These two
+     variables are required; the build intentionally has no shared test-backend
+     fallback.
+   - Optional variable `NEON_AUTH_JWKS_URL`: use only when the project's JWKS
+     URL differs from `NEON_AUTH_URL/.well-known/jwks.json`.
 4. Open **Actions → Deploy Pocket Worlds realtime → Run workflow**. The workflow
    installs dependencies, builds the frontend with the correct WSS endpoints,
    stages static assets, runs protocol tests and Wrangler dry-run, then deploys.
@@ -103,20 +150,15 @@ The dev script allows `http://localhost:5173`. Use a separate room code for
 each local test. No development or production database connection is needed
 for realtime-only tests.
 
-## Explicit realtime load test
+## Realtime load testing
 
-After deployment, run a small first pass:
-
-```sh
-npm run load-test -- --url wss://<worker-subdomain>.workers.dev/lobby \
-  --origin https://<game-origin> --clients 4 --seconds 30 --hz 1
-```
-
-Increase gradually (4, 8, 16, then at most 32 clients in one room). The runner
-reports sent movement messages, received broadcasts, matched broadcasts and
-p50/p95/max observed delivery latency. It creates a dedicated `load-...` room
-by default and closes all sockets at the end. Do not run heavy tests against
-a room with active players.
+The load-test runner requires one short-lived signed access token for each
+distinct test account. It rejects missing, expired, duplicate-subject or
+incorrectly sized token sets before opening sockets. Never commit test tokens
+or include them in CI logs. The exact authenticated procedure and command are
+documented in [Authenticated realtime load test](#authenticated-realtime-load-test)
+below. Start with 4 clients, then increase to 8, 16 and at most 32 in one room.
+Use its dedicated `load-...` room and never load-test a room with active players.
 
 ## Free-tier limits and honest capacity
 
@@ -159,8 +201,8 @@ the Ed25519 signature against Neon Auth JWKS, issuer, expiry, not-before,
 subject and authenticated role; it binds the verified subject to the socket
 attachment and rejects account switching. A player may hold at most two
 connections for the same account, room and channel. Unauthenticated sockets
-are closed after 10 seconds by a Durable Object alarm so idle handshakes do not
-occupy the room's connection slots indefinitely.
+are closed after 10 seconds and authenticated sockets at JWT expiry by Durable
+Object alarms, so abandoned connections do not occupy room capacity.
 
 Room codes are still public join labels, not secure private invitations. The
 current room layer does not provide invitation ACLs, block/report, moderation,
@@ -171,8 +213,44 @@ Cloud-world read/write permissions are enforced separately by the Neon API.
 The clients refresh tokens during long sessions and reconnect after transient
 network loss. Voice retries with capped exponential backoff and releases the
 microphone if the account session expires; the player can mute or leave while
-reconnecting. Voice media remains peer-to-peer, with public STUN only; some
-restrictive NAT/firewall combinations will still need TURN.
+reconnecting. Voice media remains peer-to-peer. Public STUN is the fallback; TURN
+credential integration is implemented, but TURN relay is not active until the
+Cloudflare TURN key ID/secret are configured and a real relay test succeeds.
+
+## Authenticated realtime load test
+
+The load-test runner follows the production WebSocket protocol: each client first
+sends `authenticate` with a Neon Managed Auth JWT, waits for the server's
+`authenticated` acknowledgement, and only then joins the shared lobby.
+
+Prepare a local JSON file containing one short-lived access token for each
+distinct test account. Never commit it or paste token values into CI logs:
+
+```json
+[
+  "eyJ...account-1...",
+  "eyJ...account-2...",
+  "eyJ...account-3...",
+  "eyJ...account-4..."
+]
+```
+
+Run against a deployed Worker:
+
+```sh
+npm run load-test -- --url wss://<worker-subdomain>.workers.dev/lobby \\
+  --origin https://<game-origin> --token-file .load-test-tokens.json \\
+  --clients 4 --seconds 30 --hz 1
+```
+
+The number of tokens must exactly match `--clients` (2–32), every token must
+be unexpired and have a distinct authenticated subject, and the server still
+verifies each signature. The distinct-subject rule is required because each
+account is capped at two connections per room/channel. The runner creates a
+unique `load-...` room by default, measures received movement broadcasts and
+p50/p95/max delivery latency, reports delivery percentage, and exits non-zero
+when broadcasts are missing or protocol errors occur. Increase client counts
+gradually; the 32-player room cap is not a Free-tier capacity guarantee.
 
 ## Not included
 
@@ -180,6 +258,7 @@ restrictive NAT/firewall combinations will still need TURN.
 - User-owned/private world synchronisation in realtime.
 - Character image storage/CDN (the separate private Neon Storage bucket is
   provisioned, signed-upload endpoints still need to be wired).
-- TURN relay for difficult NAT networks.
+- Active TURN relay: one-hour credential issuance is implemented, but account
+  secrets and cross-network relay verification are still required.
 - Moderation, block/report and anti-abuse workflows.
 - Load-test results on a deployed public Worker.

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildNpcLocalAiMessages,
   NPC_LOCAL_AI_MODEL_ID,
-  NPC_LOCAL_AI_RUNTIME_VERSION
+  NPC_LOCAL_AI_RUNTIME_VERSION,
+  hasUsableNpcLocalAiAdapter
 } from './npc-local-ai';
 import {
   buildNpcChatTurn,
@@ -80,4 +81,26 @@ describe('on-device NPC AI context', () => {
     }
   });
 
+});
+
+describe('NPC local AI WebGPU capability detection', () => {
+  it('rejects a missing WebGPU adapter provider', async () => {
+    await expect(hasUsableNpcLocalAiAdapter(undefined)).resolves.toBe(false);
+  });
+
+  it('rejects browsers that expose WebGPU but have no adapter', async () => {
+    await expect(hasUsableNpcLocalAiAdapter({ requestAdapter: async () => null })).resolves.toBe(false);
+  });
+
+  it('rejects adapter initialization failures without disabling offline NPC chat', async () => {
+    await expect(hasUsableNpcLocalAiAdapter({
+      requestAdapter: async () => { throw new Error('GPU unavailable'); }
+    })).resolves.toBe(false);
+  });
+
+  it('accepts a device only after the browser returns an adapter', async () => {
+    await expect(hasUsableNpcLocalAiAdapter({
+      requestAdapter: async () => ({ name: 'test-adapter' })
+    })).resolves.toBe(true);
+  });
 });

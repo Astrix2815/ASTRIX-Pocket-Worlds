@@ -2,20 +2,27 @@ import { neon } from "../vendor/neon-serverless-1.2.2.mjs";
 import { verifyManagedAuthToken } from "./auth.js";
 
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
+const MAX_CLOUD_WORLDS_PER_USER = 100;
 const WORLD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function run(sql, statement, values = [], deferExecution = false) {
   const template = statement.split("?");
   if (template.length !== values.length + 1) throw new Error("SQL placeholder mismatch.");
 
-  // Rebuild a genuine tagged-template input. Neon's sql.query() overload
-  // expects a SQL string and a values array, not TemplateStringsArray.
+  // Build the same tagged-template query for both the raw Neon function and
+  // the restricted-role adapter. Production calls must never bypass the
+  // adapter's SET LOCAL ROLE transaction.
   Object.defineProperty(template, "raw", { value: [...template] });
-  const query = sql(template, ...values);
+  const queryFactory = typeof sql === "function" ? sql : sql?.query;
+  if (typeof queryFactory !== "function") {
+    throw new TypeError("SQL client must be a Neon query function or restricted-role adapter.");
+  }
+  const query = queryFactory(template, ...values);
 
-  // Transaction batches need the unresolved Neon query object; regular
-  // callers await this same query promise directly.
-  return query;
+  // Multi-write operations pass unresolved queries into one restricted-role
+  // transaction. Normal production reads/writes execute under the API role.
+  if (deferExecution) return query;
+  return typeof sql === "function" ? query : sql.execute(query);
 }
 
 export function withRestrictedRole(rawSql) {
@@ -49,17 +56,160 @@ export async function checkDatabaseReady(databaseUrl, createSql = neon) {
   return true;
 }
 
+const SUPPORTED_WORLD_SCHEMA_VERSION = 1;
+const SUPPORTED_WORKSPACE_SCHEMA_VERSION = 1;
+const MAX_WORLD_DIMENSION = 128;
+const MAX_WORLD_DECORATIONS = 4096;
+const MAX_WORKSPACE_WORLDS = 20;
+const SUPPORTED_TILES = new Set(["grass", "water", "stone", "sand"]);
+const SUPPORTED_DECORATIONS = new Set([
+  "tree",
+  "house",
+  "flower",
+  "portal",
+  "npc",
+  "npc_mira",
+  "npc_pip",
+  "npc_mochi",
+  "npc_lumi",
+  "npc_fern",
+  "npc_bram",
+  "npc_nori",
+  "npc_tofu",
+  "npc_kiko",
+  "npc_puddle",
+  "npc_wisp",
+  "npc_sunny",
+  "npc_biscuit",
+  "npc_pebble",
+  "npc_berry",
+  "npc_clover",
+  "npc_miso",
+  "npc_button",
+  "npc_sprout",
+  "npc_bubbles",
+  "npc_comet",
+  "npc_maple",
+  "npc_cocoa",
+  "npc_daisy",
+  "npc_socks",
+  "npc_marsh",
+  "npc_tinsel",
+  "npc_ginger",
+  "npc_peko",
+  "npc_soda",
+  "npc_lilac",
+  "npc_oreo",
+  "npc_moonie",
+  "npc_rusty",
+  "npc_poppy",
+  "npc_sprinkles",
+  "npc_kiwi",
+  "npc_snowdrop",
+  "npc_taffy",
+  "npc_rocket",
+  "npc_mint",
+  "npc_doodle",
+  "npc_pancake",
+  "npc_ripple",
+  "npc_fable",
+  "npc_coral",
+  "npc_waffle",
+  "npc_finch",
+  "npc_ember",
+  "npc_mallow",
+  "npc_sushi",
+  "npc_tulip",
+  "npc_zuzu",
+  "npc_bean",
+  "npc_captain",
+  "npc_locket",
+  "npc_fizz",
+  "npc_sable",
+  "npc_momo",
+  "npc_peep",
+  "npc_acorn",
+  "npc_moth",
+  "npc_bloop",
+  "npc_kumo"
+]);
+const SUPPORTED_ROTATIONS = new Set([0, 90, 180, 270]);
+
+function hasValidTimestamp(value) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+
+function isValidWorldDocument(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (value.schemaVersion !== SUPPORTED_WORLD_SCHEMA_VERSION) return false;
+  if (typeof value.id !== "string" || !value.id.trim() || value.id.length > 128) return false;
+  if (typeof value.name !== "string" || !value.name.trim() || value.name.length > 64) return false;
+  if (!Number.isInteger(value.width) || !Number.isInteger(value.height) ||
+      value.width < 1 || value.height < 1 ||
+      value.width > MAX_WORLD_DIMENSION || value.height > MAX_WORLD_DIMENSION) return false;
+  if (!hasValidTimestamp(value.updatedAt)) return false;
+  if (!Array.isArray(value.tiles) || value.tiles.length !== value.height) return false;
+
+  for (const row of value.tiles) {
+    if (!Array.isArray(row) || row.length !== value.width ||
+        !row.every((tile) => typeof tile === "string" && SUPPORTED_TILES.has(tile))) return false;
+  }
+
+  if (!Array.isArray(value.decorations) || value.decorations.length > MAX_WORLD_DECORATIONS) return false;
+  const decorationIds = new Set();
+  for (const item of value.decorations) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+    if (typeof item.id !== "string" || !item.id || item.id.length > 128 || decorationIds.has(item.id)) return false;
+    decorationIds.add(item.id);
+    if (typeof item.type !== "string" || !SUPPORTED_DECORATIONS.has(item.type)) return false;
+    if (!Number.isInteger(item.x) || !Number.isInteger(item.y) ||
+        item.x < 0 || item.y < 0 || item.x >= value.width || item.y >= value.height) return false;
+    if (!SUPPORTED_ROTATIONS.has(item.rotation)) return false;
+    if (typeof item.scale !== "number" || !Number.isFinite(item.scale) ||
+        item.scale < 0.5 || item.scale > 2) return false;
+    if (item.locked !== undefined && typeof item.locked !== "boolean") return false;
+  }
+  return true;
+}
+
+function isValidWorkspaceDocument(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (value.schemaVersion !== SUPPORTED_WORKSPACE_SCHEMA_VERSION) return false;
+  if (typeof value.activeWorldId !== "string" || !value.activeWorldId.trim()) return false;
+  if (!hasValidTimestamp(value.updatedAt)) return false;
+  if (!Array.isArray(value.worlds) || value.worlds.length < 1 ||
+      value.worlds.length > MAX_WORKSPACE_WORLDS) return false;
+
+  const worldIds = new Set();
+  for (const world of value.worlds) {
+    if (!isValidWorldDocument(world) || worldIds.has(world.id)) return false;
+    worldIds.add(world.id);
+  }
+  return worldIds.has(value.activeWorldId);
+}
+
+/** Validate either a current single-world document or a complete workspace backup. */
 export function validateWorldDocument(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return { ok: false, message: "World document must be a JSON object." };
+    return { ok: false, message: "Cloud document must be a world or workspace JSON object." };
   }
+
   let serialized;
   try { serialized = JSON.stringify(value); }
-  catch { return { ok: false, message: "World document is not valid JSON." }; }
-  if (typeof serialized !== "string" || new TextEncoder().encode(serialized).byteLength > MAX_DOCUMENT_BYTES) {
-    return { ok: false, message: "World document exceeds the 5 MiB limit." };
+  catch { return { ok: false, message: "Cloud document is not valid JSON." }; }
+  if (typeof serialized !== "string") {
+    return { ok: false, message: "Cloud document is not valid JSON." };
   }
-  return { ok: true, serialized };
+  if (new TextEncoder().encode(serialized).byteLength > MAX_DOCUMENT_BYTES) {
+    return { ok: false, message: "Cloud document exceeds the 5 MiB limit." };
+  }
+  if (isValidWorldDocument(value) || isValidWorkspaceDocument(value)) {
+    return { ok: true, serialized };
+  }
+  return {
+    ok: false,
+    message: "Cloud document does not match the supported world/workspace schema version 1."
+  };
 }
 
 export function normalizeWorldName(value) {
@@ -77,10 +227,55 @@ function json(data, status = 200) {
 }
 
 async function readJson(request) {
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_DOCUMENT_BYTES + 32_768) return { error: "Request body is too large." };
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_DOCUMENT_BYTES + 32_768) return { error: "Request body is too large." };
+  const maximumBytes = MAX_DOCUMENT_BYTES + 32_768;
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength !== null) {
+    const contentLength = Number(declaredLength);
+    if (!Number.isSafeInteger(contentLength) || contentLength < 0) {
+      return { error: "Request Content-Length is invalid." };
+    }
+    if (contentLength > maximumBytes) {
+      try { await request.body?.cancel(); } catch { /* The request may already be closed. */ }
+      return { error: "Request body is too large." };
+    }
+  }
+
+  const reader = request.body?.getReader();
+  let raw = "";
+  if (reader) {
+    const chunks = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > maximumBytes) {
+          await reader.cancel();
+          return { error: "Request body is too large." };
+        }
+        chunks.push(value);
+      }
+
+      const bytes = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      try {
+        raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      } catch {
+        return { error: "Request body is not valid UTF-8." };
+      }
+    } catch {
+      try { await reader.cancel(); } catch { /* The stream may already be closed. */ }
+      return { error: "Request body could not be read." };
+    } finally {
+      try { reader.releaseLock(); } catch { /* A cancelled stream may already be released. */ }
+    }
+  }
+
   try {
     const body = JSON.parse(raw);
     return body && typeof body === "object" && !Array.isArray(body)
@@ -178,22 +373,28 @@ export async function handleWorldApi(request, env, dependencies = {}) {
       if (!document.ok) return json({ error: document.message }, 400);
 
       const id = crypto.randomUUID();
-      const statements = await sql.transaction([
-        run(sql,
-          "INSERT INTO pocket_worlds (id, owner_id, name, description, visibility, document, version, published_at) " +
-          "VALUES (?::uuid, ?, ?, ?, ?, ?::jsonb, 1, CASE WHEN ? = 'public' THEN now() ELSE NULL END) " +
-          "RETURNING id, owner_id, name, description, visibility, version, created_at, updated_at, published_at",
-          [id, user.sub, name, description, visibility, document.serialized, visibility], true),
-        run(sql,
-          "INSERT INTO pocket_world_revisions (world_id, version, document, created_by) VALUES (?::uuid, 1, ?::jsonb, ?)",
-          [id, document.serialized, user.sub], true),
-        run(sql,
-          "INSERT INTO pocket_world_members (world_id, user_id, role, added_by) " +
-          "VALUES (?::uuid, ?, 'owner', ?) ON CONFLICT (world_id, user_id) DO NOTHING",
-          [id, user.sub, user.sub], true)
-      ]);
-      const row = statements[0]?.[0];
-      if (!row) return json({ error: "World could not be created." }, 500);
+      const rows = await run(sql,
+        "WITH owner_lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended(?::text, 0))), " +
+        "quota AS MATERIALIZED (SELECT count(*)::int AS world_count FROM pocket_worlds, owner_lock " +
+        "WHERE owner_id = ? AND deleted_at IS NULL), " +
+        "created AS (INSERT INTO pocket_worlds (id, owner_id, name, description, visibility, document, version, published_at) " +
+        "SELECT ?::uuid, ?, ?, ?, ?, ?::jsonb, 1, CASE WHEN ? = 'public' THEN now() ELSE NULL END " +
+        "FROM quota WHERE world_count < ? " +
+        "RETURNING id, owner_id, name, description, visibility, version, created_at, updated_at, published_at), " +
+        "revision_saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) " +
+        "SELECT id, 1, ?::jsonb, ? FROM created RETURNING world_id), " +
+        "owner_saved AS (INSERT INTO pocket_world_members (world_id, user_id, role, added_by) " +
+        "SELECT id, ?, 'owner', ? FROM created " +
+        "ON CONFLICT (world_id, user_id) DO NOTHING RETURNING world_id) " +
+        "SELECT created.* FROM created",
+        [user.sub, user.sub, id, user.sub, name, description, visibility, document.serialized,
+          visibility, MAX_CLOUD_WORLDS_PER_USER, document.serialized, user.sub, user.sub, user.sub]);
+      const row = rows[0];
+      if (!row) return json({
+        error: "You have reached the 100 active cloud worlds per account limit. Delete a world before creating another.",
+        code: "WORLD_LIMIT_REACHED",
+        limit: MAX_CLOUD_WORLDS_PER_USER
+      }, 409);
       return json({ world: { ...worldSummary({ ...row, member_role: "owner" }), document: body.document } }, 201);
     }
 
@@ -263,16 +464,26 @@ export async function handleWorldApi(request, env, dependencies = {}) {
         "WITH source AS (SELECT document FROM pocket_world_revisions WHERE world_id = ?::uuid AND version = ?), " +
         "changed AS (UPDATE pocket_worlds SET document = source.document, version = version + 1 FROM source " +
         "WHERE pocket_worlds.id = ?::uuid AND pocket_worlds.version = ? AND pocket_worlds.deleted_at IS NULL " +
+        "AND (pocket_worlds.owner_id = ? OR EXISTS (SELECT 1 FROM pocket_world_members " +
+        "WHERE world_id = ?::uuid AND user_id = ? AND role = 'editor')) " +
         "RETURNING pocket_worlds.id, pocket_worlds.owner_id, pocket_worlds.name, pocket_worlds.description, " +
         "pocket_worlds.visibility, pocket_worlds.document, pocket_worlds.version, pocket_worlds.created_at, " +
         "pocket_worlds.updated_at, pocket_worlds.published_at), " +
         "saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) " +
-        "SELECT id, version, document, ? FROM changed RETURNING version) " +
-        "SELECT changed.*, CASE WHEN changed.owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role FROM changed",
-        [id, targetVersion, id, baseVersion, user.sub, user.sub]);
+        "SELECT id, version, document, ? FROM changed RETURNING world_id, version), " +
+        "pruned AS (DELETE FROM pocket_world_revisions AS old_revision USING saved " +
+        "WHERE old_revision.world_id = saved.world_id AND old_revision.version <> saved.version " +
+        "AND old_revision.version NOT IN (SELECT version FROM pocket_world_revisions " +
+        "WHERE world_id = saved.world_id ORDER BY version DESC LIMIT 49) RETURNING old_revision.version) " +
+        "SELECT changed.*, CASE WHEN changed.owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role, " +
+        "(SELECT count(*) FROM pruned) AS pruned_revision_count FROM changed",
+        [id, targetVersion, id, baseVersion, user.sub, id, user.sub, user.sub, user.sub]);
       if (!rows[0]) {
         const current = await getAccessibleWorld(sql, id, user.sub);
         if (!current) return json({ error: "World not found." }, 404);
+        if (!["owner", "editor"].includes(current.member_role)) {
+          return json({ error: "You no longer have permission to restore this world." }, 403);
+        }
         if (current.version !== baseVersion) return json({
           error: "The world changed elsewhere. Reload before restoring.",
           code: "VERSION_CONFLICT", currentVersion: current.version
@@ -310,8 +521,13 @@ export async function handleWorldApi(request, env, dependencies = {}) {
         "WHERE world_id = ?::uuid AND user_id = ? AND role = 'editor')) " +
         "RETURNING id, owner_id, name, description, visibility, document, version, created_at, updated_at, published_at), " +
         "saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) " +
-        "SELECT id, version, document, ? FROM changed RETURNING version) " +
-        "SELECT changed.*, CASE WHEN owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role FROM changed",
+        "SELECT id, version, document, ? FROM changed RETURNING world_id, version), " +
+        "pruned AS (DELETE FROM pocket_world_revisions AS old_revision USING saved " +
+        "WHERE old_revision.world_id = saved.world_id AND old_revision.version <> saved.version " +
+        "AND old_revision.version NOT IN (SELECT version FROM pocket_world_revisions " +
+        "WHERE world_id = saved.world_id ORDER BY version DESC LIMIT 49) RETURNING old_revision.version) " +
+        "SELECT changed.*, CASE WHEN owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role, " +
+        "(SELECT count(*) FROM pruned) AS pruned_revision_count FROM changed",
         [name, description, visibility, visibility, document.serialized, id, baseVersion,
           user.sub, id, user.sub, user.sub, user.sub]);
       if (!rows[0]) {
@@ -329,7 +545,7 @@ export async function handleWorldApi(request, env, dependencies = {}) {
     if (method === "DELETE") {
       if (world.member_role !== "owner") return json({ error: "Only the owner can delete a world." }, 403);
       const rows = await run(sql,
-        "UPDATE pocket_worlds SET deleted_at = now() WHERE id = ?::uuid AND owner_id = ? AND deleted_at IS NULL RETURNING id",
+        "DELETE FROM pocket_worlds WHERE id = ?::uuid AND owner_id = ? RETURNING id",
         [id, user.sub]);
       return rows[0] ? json({ ok: true }) : json({ error: "World not found." }, 404);
     }
