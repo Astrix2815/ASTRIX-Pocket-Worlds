@@ -1962,6 +1962,7 @@ const brushModeButton = document.querySelector<HTMLButtonElement>('#character-br
 const fillToleranceInput = document.querySelector<HTMLInputElement>('#character-fill-tolerance');
 const fillToleranceValue = document.querySelector<HTMLOutputElement>('#character-fill-tolerance-value');
 let activeCutoutId: string | null = null;
+let aiRequestGeneration = 0;
 let sourceBitmap: ImageBitmap | null = null;
 let brushMode: 'erase' | 'restore' = 'erase';
 let cutoutMode: 'brush' | 'magic' = 'brush';
@@ -2006,6 +2007,9 @@ function setBrushMode(mode: 'erase' | 'restore'): void {
 }
 async function openCharacterCutout(id: string): Promise<void> {
   if (!cutoutDialog || !cutoutCanvas) return;
+  aiRequestGeneration += 1;
+  if (aiRemoveButton) aiRemoveButton.disabled = false;
+  if (aiStatus) aiStatus.hidden = true;
   try {
     const record = (await listCharacterImages()).find((image) => image.id === id);
     if (!record) throw new Error('The original character image could not be found.');
@@ -2052,6 +2056,7 @@ function paintCutoutSegment(from: { x: number; y: number }, to: { x: number; y: 
 }
 cutoutCanvas?.addEventListener('pointerdown', (event) => {
   if (!activeCutoutId || !cutoutCanvas) return;
+  aiRequestGeneration += 1;
   const rect = cutoutCanvas.getBoundingClientRect();
   const point = { x: Math.floor((event.clientX - rect.left) * cutoutCanvas.width / rect.width), y: Math.floor((event.clientY - rect.top) * cutoutCanvas.height / rect.height) };
   if (cutoutMode === 'magic') {
@@ -2132,6 +2137,7 @@ aiRemoveButton?.addEventListener('click', async () => {
   }
 
   const imageId = activeCutoutId;
+  const requestGeneration = ++aiRequestGeneration;
   aiRemoveButton.disabled = true;
   const previousLabel = aiRemoveButton.textContent ?? translate('AI remove background', appLanguage);
   let succeeded = false;
@@ -2139,6 +2145,7 @@ aiRemoveButton?.addEventListener('click', async () => {
   try {
     const source = context.getImageData(0, 0, width, height);
     const inputBlob = await canvasPng();
+    if (requestGeneration !== aiRequestGeneration || activeCutoutId !== imageId || !cutoutDialog.open) return;
     setAiStatus(translate('First use downloads an approximately {size} MB model. Your artwork stays in this browser.', appLanguage, {
       size: Math.round(ISNET_ANIME_MODEL_DOWNLOAD_BYTES / (1024 * 1024))
     }));
@@ -2148,7 +2155,7 @@ aiRemoveButton?.addEventListener('click', async () => {
       height,
       (progress) => setAiStatus(formatModelProgress(progress))
     );
-    if (activeCutoutId !== imageId || !cutoutDialog?.open) return;
+    if (requestGeneration !== aiRequestGeneration || activeCutoutId !== imageId || !cutoutDialog?.open) return;
     const output = applyAiSegmentationMask(
       { width, height, data: source.data },
       result.mask
@@ -2165,14 +2172,17 @@ aiRemoveButton?.addEventListener('click', async () => {
     const message = error instanceof Error ? error.message : 'AI background removal failed.';
     setAiStatus(translate('AI background removal failed. Your original image is unchanged; manual cleanup is still available.', appLanguage) + ' ' + message, true);
   } finally {
-    aiRemoveButton.disabled = false;
-    if (!succeeded) aiRemoveButton.textContent = previousLabel;
+    if (requestGeneration === aiRequestGeneration) {
+      aiRemoveButton.disabled = false;
+      if (!succeeded) aiRemoveButton.textContent = previousLabel;
+    }
   }
 });
 
 document.querySelector<HTMLButtonElement>('#character-cutout-close')?.addEventListener('click', () => aiStatus && (aiStatus.hidden = true));
 
 autoEdgeButton?.addEventListener('click', () => {
+  aiRequestGeneration += 1;
   if (!cutoutCanvas) return;
   const context = cutoutCanvas.getContext('2d', { willReadFrequently: true });
   if (!context) { setCutoutStatus('Your browser could not read image pixels.', true); return; }
@@ -2201,6 +2211,7 @@ restoreModeButton?.addEventListener('click', () => setBrushMode('restore'));
 brushSizeInput?.addEventListener('input', () => { if (brushSizeValue && brushSizeInput) brushSizeValue.textContent = brushSizeInput.value + ' px'; });
 document.querySelector<HTMLButtonElement>('#character-cutout-close')?.addEventListener('click', () => cutoutDialog?.close());
 document.querySelector<HTMLButtonElement>('#character-cutout-reset')?.addEventListener('click', async () => {
+  aiRequestGeneration += 1;
   if (!activeCutoutId || !sourceBitmap || !cutoutCanvas) return;
   const context = cutoutCanvas.getContext('2d'); if (!context) return;
   context.clearRect(0, 0, cutoutCanvas.width, cutoutCanvas.height); context.drawImage(sourceBitmap, 0, 0);
@@ -2222,7 +2233,15 @@ document.querySelector<HTMLButtonElement>('#character-cutout-export')?.addEventL
     setCutoutStatus('Transparent PNG exported. Save edit separately to keep it in your library.');
   } catch (error) { setCutoutStatus(error instanceof Error ? error.message : 'Could not export this image.', true); }
 });
-cutoutDialog?.addEventListener('close', () => { sourceBitmap?.close(); sourceBitmap = null; activeCutoutId = null; lastBrushPoint = null; });
+cutoutDialog?.addEventListener('close', () => {
+  aiRequestGeneration += 1;
+  if (aiRemoveButton) aiRemoveButton.disabled = false;
+  if (aiStatus) aiStatus.hidden = true;
+  sourceBitmap?.close();
+  sourceBitmap = null;
+  activeCutoutId = null;
+  lastBrushPoint = null;
+});
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-zoom]')) {
   button.addEventListener('click', () => dispatch('astrix:world-zoom', button.dataset.zoom));
