@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeWorldName, validateWorldDocument, handleWorldApi, withRestrictedRole } from "./src/worlds-api.js";
+import { normalizeWorldName, validateWorldDocument, handleWorldApi, withRestrictedRole, run } from "./src/worlds-api.js";
 
 test("validates world names and JSON documents before writing", () => {
   assert.equal(normalizeWorldName("  Mira's meadow  "), "Mira's meadow");
@@ -171,6 +171,30 @@ test("returns a version conflict instead of overwriting another editor's save", 
   assert.equal(database.statements.length, 3);
   assert.ok(database.statements[1].values.includes("verified-user-42"));
 });
+test("uses the Neon tagged-template API to bind query parameters", async () => {
+  const calls = [];
+  const fakeSql = (strings, ...values) => {
+    calls.push({ strings: [...strings], raw: strings.raw, values });
+    return Promise.resolve([{ ok: true }]);
+  };
+
+  const rows = await run(
+    fakeSql,
+    "SELECT id FROM pocket_worlds WHERE owner_id = ? AND name = ?",
+    ["user-1", "Mira's meadow"]
+  );
+
+  assert.deepEqual(rows, [{ ok: true }]);
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].strings, [
+    "SELECT id FROM pocket_worlds WHERE owner_id = ",
+    " AND name = ",
+    ""
+  ]);
+  assert.deepEqual(calls[0].raw, calls[0].strings);
+  assert.deepEqual(calls[0].values, ["user-1", "Mira's meadow"]);
+});
+
 test("executes reads under the restricted role and keeps multi-write saves in one transaction", async () => {
   const transactions = [];
   const rawSql = (strings, ...values) => ({
