@@ -208,11 +208,20 @@ const lobbyPresenceUrl = import.meta.env.VITE_MULTIPLAYER_URL ?? voiceSignalingU
 let lobbyPresenceClient: LobbyPresenceClient | null = null;
 let lobbyPresenceJoining = false;
 let lastLobbyPosition: { x: number; y: number } | null = null;
+let lobbyPresenceStatusMessage = 'Online lobby is not configured yet.';
+let lobbyPresenceStatusState: 'idle' | 'ready' | 'error' = 'idle';
 
 function setLobbyPresenceStatus(message: string, state: 'idle' | 'ready' | 'error' = 'idle'): void {
+  lobbyPresenceStatusMessage = message;
+  lobbyPresenceStatusState = state;
   if (!playLobbyStatus) return;
-  playLobbyStatus.textContent = message;
+  playLobbyStatus.textContent = translate(message, appLanguage);
   playLobbyStatus.dataset.state = state;
+}
+
+function refreshLobbyPresenceUi(): void {
+  setLobbyPresenceStatus(lobbyPresenceStatusMessage, lobbyPresenceStatusState);
+  renderLobbyPlayers(lobbyPresenceClient?.players ?? []);
 }
 
 function renderLobbyPlayers(players: LobbyPlayer[]): void {
@@ -239,7 +248,7 @@ function renderLobbyPlayers(players: LobbyPlayer[]): void {
 function connectLobbyPresence(): void {
   if (lobbyPresenceJoining || lobbyPresenceClient?.isConnected) return;
   if (!lobbyPresenceUrl.trim()) {
-    setLobbyPresenceStatus(translate('Online lobby is not configured yet.', appLanguage), 'error');
+    setLobbyPresenceStatus('Online lobby is not configured yet.', 'error');
     return;
   }
 
@@ -248,7 +257,7 @@ function connectLobbyPresence(): void {
       lobbyPresenceClient = new LobbyPresenceClient(lobbyPresenceUrl, {
         onStatus: (message) => setLobbyPresenceStatus(
           message === 'Connected to the shared Central Lobby.'
-            ? translate('Shared lobby connected.', appLanguage)
+            ? 'Shared lobby connected.'
             : message,
           lobbyPresenceClient?.isConnected ? 'ready' : 'idle'
         ),
@@ -266,14 +275,14 @@ function connectLobbyPresence(): void {
   }
 
   lobbyPresenceJoining = true;
-  setLobbyPresenceStatus(translate('Connecting to the shared lobby…', appLanguage), 'idle');
+  setLobbyPresenceStatus('Connecting to the shared lobby…', 'idle');
   const profile = readPlayerProfile();
   const startX = lastLobbyPosition?.x ?? 24;
   const startY = lastLobbyPosition?.y ?? 18;
   const client = lobbyPresenceClient;
   void client.join(profile.displayName, startX, startY).then(() => {
     if (lobbyPresenceClient !== client) return;
-    setLobbyPresenceStatus(translate('Shared lobby connected.', appLanguage), 'ready');
+    setLobbyPresenceStatus('Shared lobby connected.', 'ready');
     if (lastLobbyPosition) client.updatePosition(lastLobbyPosition.x, lastLobbyPosition.y);
   }).catch((error: unknown) => {
     if (lobbyPresenceClient !== client) return;
@@ -400,7 +409,7 @@ window.addEventListener('astrix:play-lobby-state', (event) => {
     lobbyPresenceJoining = false;
     lastLobbyPosition = null;
     renderLobbyPlayers([]);
-    setLobbyPresenceStatus(translate('Online lobby is not configured yet.', appLanguage), 'idle');
+    setLobbyPresenceStatus('Online lobby is not configured yet.', 'idle');
     if (voiceClient && (voiceClient.isJoined || voiceConnectBusy)) voiceClient.leave();
     voiceConnectBusy = false;
     refreshVoiceControls();
@@ -422,6 +431,7 @@ appLanguageSelect?.addEventListener('change', () => {
   applyAppLanguage(selected);
   dispatch('astrix:play-language', selected);
   if (currentFriendId) renderNpcChat(currentFriendId);
+  refreshLobbyPresenceUi();
   refreshVoiceControls();
 });
 
