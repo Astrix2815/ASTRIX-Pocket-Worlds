@@ -412,8 +412,13 @@ export async function handleWorldApi(request, env, dependencies = {}) {
         "pocket_worlds.visibility, pocket_worlds.document, pocket_worlds.version, pocket_worlds.created_at, " +
         "pocket_worlds.updated_at, pocket_worlds.published_at), " +
         "saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) " +
-        "SELECT id, version, document, ? FROM changed RETURNING version) " +
-        "SELECT changed.*, CASE WHEN changed.owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role FROM changed",
+        "SELECT id, version, document, ? FROM changed RETURNING world_id, version), " +
+        "pruned AS (DELETE FROM pocket_world_revisions AS old_revision USING saved " +
+        "WHERE old_revision.world_id = saved.world_id AND old_revision.version <> saved.version " +
+        "AND old_revision.version NOT IN (SELECT version FROM pocket_world_revisions " +
+        "WHERE world_id = saved.world_id ORDER BY version DESC LIMIT 49) RETURNING old_revision.version) " +
+        "SELECT changed.*, CASE WHEN changed.owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role, " +
+        "(SELECT count(*) FROM pruned) AS pruned_revision_count FROM changed",
         [id, targetVersion, id, baseVersion, user.sub, id, user.sub, user.sub, user.sub]);
       if (!rows[0]) {
         const current = await getAccessibleWorld(sql, id, user.sub);
@@ -458,8 +463,13 @@ export async function handleWorldApi(request, env, dependencies = {}) {
         "WHERE world_id = ?::uuid AND user_id = ? AND role = 'editor')) " +
         "RETURNING id, owner_id, name, description, visibility, document, version, created_at, updated_at, published_at), " +
         "saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) " +
-        "SELECT id, version, document, ? FROM changed RETURNING version) " +
-        "SELECT changed.*, CASE WHEN owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role FROM changed",
+        "SELECT id, version, document, ? FROM changed RETURNING world_id, version), " +
+        "pruned AS (DELETE FROM pocket_world_revisions AS old_revision USING saved " +
+        "WHERE old_revision.world_id = saved.world_id AND old_revision.version <> saved.version " +
+        "AND old_revision.version NOT IN (SELECT version FROM pocket_world_revisions " +
+        "WHERE world_id = saved.world_id ORDER BY version DESC LIMIT 49) RETURNING old_revision.version) " +
+        "SELECT changed.*, CASE WHEN owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role, " +
+        "(SELECT count(*) FROM pruned) AS pruned_revision_count FROM changed",
         [name, description, visibility, visibility, document.serialized, id, baseVersion,
           user.sub, id, user.sub, user.sub, user.sub]);
       if (!rows[0]) {
