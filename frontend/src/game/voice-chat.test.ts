@@ -15,6 +15,7 @@ class MockWebSocket {
   static readonly CLOSING = 2;
   static instances: MockWebSocket[] = [];
   static joinPeers: Array<{ id: string; displayName: string }> = [];
+  sent: Array<{ type: string; roomId?: string; displayName?: string; token?: string }> = [];
   readyState = 0;
   onmessage: ((event: { data: string }) => void) | null = null;
   onclose: (() => void) | null = null;
@@ -37,6 +38,7 @@ class MockWebSocket {
 
   send(raw: string): void {
     const message = JSON.parse(raw) as { type: string; roomId?: string; displayName?: string; token?: string };
+    this.sent.push(message);
     if (message.type === 'authenticate') {
       queueMicrotask(() => this.onmessage?.({
         data: JSON.stringify({ type: 'authenticated', expiresAt: Date.now() + 900_000 })
