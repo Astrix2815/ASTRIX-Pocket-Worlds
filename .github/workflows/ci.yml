@@ -7,11 +7,13 @@ on:
       - "foundation/**"
       - "feat/**"
       - "fix/**"
+      - "research/**"
   pull_request:
     branches:
       - main
       - "foundation/**"
       - "feat/**"
+      - "research/**"
   workflow_dispatch:
 
 permissions:
