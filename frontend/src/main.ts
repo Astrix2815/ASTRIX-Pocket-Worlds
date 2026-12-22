@@ -9,6 +9,7 @@ import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveChar
 import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
+import { getLocalizedStory } from './game/storybook-localization';
 import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
@@ -1062,6 +1063,11 @@ let storybookProgress = (() => {
 let activeStory: CrossGameStory | null = null;
 let activeStoryChapter = 0;
 let activeStoryFinished = false;
+let activeStoryChoice: 0 | 1 | null = null;
+
+function getActiveLocalizedStory(): CrossGameStory | null {
+  return activeStory ? getLocalizedStory(activeStory, appLanguage) : null;
+}
 
 function persistStorybookProgress(next: typeof storybookProgress): void {
   try {
@@ -1086,28 +1092,45 @@ function updateStorybookCount(): void {
 function refreshStorybookUi(): void {
   updateStorybookCount();
   updateStoryDescription();
-  if (activeStory && playStoryView && !playStoryView.hidden) {
-    if (playStorySubtitle) playStorySubtitle.textContent = activeStory.subtitle + translate(' — told by {name}', appLanguage, {
-      name: getStorytellerName(currentFriendId ?? 'npc_fable')
+  const story = getActiveLocalizedStory();
+  if (!story || !playStoryView || playStoryView.hidden) return;
+
+  if (playStoryTitle) playStoryTitle.textContent = story.character + ' · ' + story.game;
+  if (playStorySubtitle) playStorySubtitle.textContent = story.subtitle + translate(' — told by {name}', appLanguage, {
+    name: getStorytellerName(currentFriendId ?? 'npc_fable')
+  });
+  if (playStoryChapterProgress) playStoryChapterProgress.textContent = translate('Part {part} / {total} · {completed} / {collected} collected', appLanguage, {
+    part: activeStoryChapter + 1,
+    total: story.chapters.length,
+    completed: storybookProgress.completedStoryIds.length,
+    collected: CROSS_GAME_STORIES.length
+  });
+  const chapter = story.chapters[activeStoryChapter];
+  if (chapter) {
+    if (playStoryChapterTitle) playStoryChapterTitle.textContent = chapter.title;
+    if (playStoryText) playStoryText.textContent = chapter.text;
+  }
+  if (playStoryNext) {
+    playStoryNext.textContent = translate(activeStoryChapter === story.chapters.length - 1 ? 'Finish this tale' : 'Next part', appLanguage);
+    playStoryNext.hidden = activeStoryFinished;
+  }
+  if (playStorySource) {
+    playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: story.sourceLabel });
+  }
+  if (playStoryLanguageNote) {
+    playStoryLanguageNote.hidden = true;
+  }
+  if (activeStoryFinished) {
+    if (playStoryQuestion) playStoryQuestion.textContent = story.question;
+    const choiceButtons = document.querySelectorAll<HTMLButtonElement>('[data-story-choice]');
+    choiceButtons.forEach((button, index) => {
+      const choice = story.choices[index as 0 | 1];
+      button.textContent = choice?.label ?? '';
+      button.hidden = !choice;
+      button.disabled = activeStoryChoice !== null;
     });
-    if (playStoryChapterProgress) playStoryChapterProgress.textContent = translate('Part {part} / {total} · {completed} / {collected} collected', appLanguage, {
-      part: activeStoryChapter + 1,
-      total: activeStory.chapters.length,
-      completed: storybookProgress.completedStoryIds.length,
-      collected: CROSS_GAME_STORIES.length
-    });
-    if (playStoryNext) {
-      playStoryNext.textContent = translate(activeStoryChapter === activeStory.chapters.length - 1 ? 'Finish this tale' : 'Next part', appLanguage);
-    }
-    if (playStorySource) {
-      playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: activeStory.sourceLabel });
-    }
-    if (playStoryLanguageNote) {
-      playStoryLanguageNote.hidden = appLanguage === 'en';
-      playStoryLanguageNote.textContent = translate(
-        'Story chapters and choices are currently available in English. NPC conversations follow your selected language.',
-        appLanguage
-      );
+    if (playStoryResponse) {
+      playStoryResponse.textContent = activeStoryChoice === null ? '' : story.choices[activeStoryChoice].response;
     }
   }
 }
@@ -1140,7 +1163,8 @@ function populateStoryCharacters(): void {
 
 function updateStoryDescription(): void {
   if (!playStoryCharacterSelect || !playStoryDescription) return;
-  const story = getStoryById(playStoryCharacterSelect.value);
+  const original = getStoryById(playStoryCharacterSelect.value);
+  const story = original ? getLocalizedStory(original, appLanguage) : undefined;
   playStoryDescription.textContent = story
     ? translate('{subtitle} · {parts} parts · {spoilerLevel} spoilers', appLanguage, {
         subtitle: story.subtitle,
@@ -1154,17 +1178,18 @@ function updateStoryDescription(): void {
 function renderStoryChapter(): void {
   if (!activeStory || !playStoryView || !playStoryTitle || !playStoryChapterTitle ||
       !playStoryText || !playStoryChapterProgress || !playStoryNext || !playStoryPrevious) return;
-  const chapter = activeStory.chapters[activeStoryChapter];
+  const localizedStory = getLocalizedStory(activeStory, appLanguage);
+  const chapter = localizedStory.chapters[activeStoryChapter];
   if (!chapter) return;
   playStoryPicker && (playStoryPicker.hidden = true);
   playStoryView.hidden = false;
-  if (playStoryTitle) playStoryTitle.textContent = activeStory.character + ' · ' + activeStory.game;
-  if (playStorySubtitle) playStorySubtitle.textContent = activeStory.subtitle + translate(' — told by {name}', appLanguage, {
+  if (playStoryTitle) playStoryTitle.textContent = localizedStory.character + ' · ' + localizedStory.game;
+  if (playStorySubtitle) playStorySubtitle.textContent = localizedStory.subtitle + translate(' — told by {name}', appLanguage, {
     name: getStorytellerName(currentFriendId ?? 'npc_fable')
   });
   playStoryChapterProgress.textContent = translate('Part {part} / {total} · {completed} / {collected} collected', appLanguage, {
     part: activeStoryChapter + 1,
-    total: activeStory.chapters.length,
+    total: localizedStory.chapters.length,
     completed: storybookProgress.completedStoryIds.length,
     collected: CROSS_GAME_STORIES.length
   });
@@ -1178,20 +1203,23 @@ function renderStoryChapter(): void {
   if (playStoryResponse) playStoryResponse.textContent = '';
   if (playStorySource) {
     playStorySource.href = activeStory.sourceUrl;
-    playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: activeStory.sourceLabel });
+    playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: localizedStory.sourceLabel });
   }
+  if (playStoryLanguageNote) playStoryLanguageNote.hidden = true;
 }
 
 function finishCurrentStory(): void {
   if (!activeStory || activeStoryFinished) return;
   activeStoryFinished = true;
+  activeStoryChoice = null;
   persistStorybookProgress(completeStory(storybookProgress, activeStory.id));
+  const localizedStory = getLocalizedStory(activeStory, appLanguage);
   if (playStoryNext) playStoryNext.hidden = true;
   if (playStoryChoices) playStoryChoices.hidden = false;
-  if (playStoryQuestion) playStoryQuestion.textContent = activeStory.question;
+  if (playStoryQuestion) playStoryQuestion.textContent = localizedStory.question;
   const choiceButtons = document.querySelectorAll<HTMLButtonElement>('[data-story-choice]');
   choiceButtons.forEach((button, index) => {
-    const choice = activeStory?.choices[index as 0 | 1];
+    const choice = localizedStory.choices[index as 0 | 1];
     button.textContent = choice?.label ?? '';
     button.hidden = !choice;
     button.disabled = false;
@@ -1219,6 +1247,7 @@ playStoryBegin?.addEventListener('click', () => {
   activeStory = story;
   activeStoryChapter = 0;
   activeStoryFinished = false;
+  activeStoryChoice = null;
   renderStoryChapter();
 });
 playStorySurprise?.addEventListener('click', () => {
@@ -1228,6 +1257,7 @@ playStorySurprise?.addEventListener('click', () => {
   if (!activeStory) return;
   activeStoryChapter = 0;
   activeStoryFinished = false;
+  activeStoryChoice = null;
   renderStoryChapter();
 });
 playStoryPrevious?.addEventListener('click', () => {
@@ -1249,7 +1279,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-story-choice]').forEach((but
     if (!activeStory || !playStoryResponse || !playStoryAnother) return;
     const choiceIndex = Number(button.dataset.storyChoice);
     if (choiceIndex !== 0 && choiceIndex !== 1) return;
-    playStoryResponse.textContent = activeStory.choices[choiceIndex].response;
+    activeStoryChoice = choiceIndex;
+    const localizedStory = getLocalizedStory(activeStory, appLanguage);
+    playStoryResponse.textContent = localizedStory.choices[choiceIndex].response;
     document.querySelectorAll<HTMLButtonElement>('[data-story-choice]').forEach((choice) => {
       choice.disabled = true;
     });
