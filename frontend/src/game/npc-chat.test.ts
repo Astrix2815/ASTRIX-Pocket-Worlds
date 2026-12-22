@@ -121,6 +121,17 @@ describe('offline NPC conversation', () => {
     expect(() => getNpcEmoteResponse('not-a-friend', 'wave')).toThrow();
   });
 
+  it('clears one NPC conversation without erasing other friends’ memories', () => {
+    const first = buildNpcChatTurn('npc_mira', 'I like gardens.');
+    const second = buildNpcChatTurn('npc_fable', 'Tell me a story about stars.');
+    let save = withNpcChatMemory(createDefaultNpcChatSave(), 'npc_mira', first.memory);
+    save = withNpcChatMemory(save, 'npc_fable', second.memory);
+    const cleared = clearNpcChatConversation(save, 'npc_mira');
+    expect(getNpcChatMemory(cleared, 'npc_mira').recentMessages).toHaveLength(0);
+    expect(getNpcChatMemory(cleared, 'npc_fable').recentMessages.length).toBeGreaterThan(0);
+    expect(() => clearNpcChatConversation(save, 'unknown')).toThrow();
+  });
+
   it('persists recent conversation history with bounded, validated local data', () => {
     const save = createDefaultNpcChatSave();
     const first = buildNpcChatTurn('npc_lumi', 'Do you like the stars?');
