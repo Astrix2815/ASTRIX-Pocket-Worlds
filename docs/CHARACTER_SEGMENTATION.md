@@ -24,9 +24,14 @@ Candidate models are not interchangeable:
 
 | Candidate | Fit for this game | Delivery risk |
 | --- | --- | --- |
-| SkyTNT AnimeSeg / IS-Net Anime | Anime-specific training makes it the first candidate to benchmark against the project's character artwork. | Model format, exact redistribution terms, runtime compatibility, download size and mobile latency must be verified against the exact pinned artifact before bundling. |
-| ORMBG / RMBG family | Primarily human-photo matting; not the default choice for stylized game illustrations. | Some popular weights have non-commercial restrictions; never assume the code license covers the weights. |
-| MediaPipe Image Segmenter | Browser-oriented segmentation options exist, but general person masks may miss stylized character details. | Must test hair, ornaments, weapons, transparent effects and non-human characters. |
+| [SkyTNT AnimeSeg](https://huggingface.co/skytnt/anime-seg) | Anime-specific segmentation; the model repository currently declares Apache-2.0. | Its ONNX file is 176 MB. Pin the exact revision and file hash; benchmark memory and mobile latency before offering download. |
+| [BritishWerewolf IS-Net-Anime](https://huggingface.co/BritishWerewolf/IS-Net-Anime) | Anime-focused ONNX model with a documented Transformers.js image-segmentation example; repository declares Apache-2.0. | The listed model is also about 176 MB. Confirm the exact ONNX artifact, preprocessing and output-mask convention before integration. |
+| [ORMBG / RMBG family](https://huggingface.co/onnx-community/ormbg-ONNX) | General human-photo matting; not the default choice for stylized game illustrations. | Some popular RMBG weights have non-commercial restrictions; never assume the code license covers the weights. |
+| [MediaPipe Image Segmenter](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter) | Browser-oriented segmentation options exist, but general person masks may miss stylized character details. | Must test hair, ornaments, weapons, transparent effects and non-human characters. |
+
+### Browser runtime
+
+[Transformers.js](https://github.com/huggingface/transformers.js) runs ONNX models directly in the browser without an inference server. Its documented browser default is CPU/WASM; WebGPU is optional and remains experimental across browsers. Quantized model dtypes can reduce download and memory costs, but only if a compatible quantized build of the selected segmentation model actually exists. Do not assume that selecting `q4` or `q8` automatically converts arbitrary weights.
 
 The next implementation step is a separate, opt-in inference spike using an exact pinned anime model artifact. Do not add model weights to the normal app bundle. Lazy-load only after the player presses an explicit AI action, execute in a Worker where supported, expose progress/cancel, and fall back to the existing manual tools when WebGPU is unavailable or memory is constrained.
 
@@ -44,7 +49,7 @@ Record first-run download bytes, cached reload time, inference time, peak memory
 
 ## Licensing and privacy gates
 
-- Verify the exact model-weight license and redistribution terms, not only the repository's source-code license.
+- Verify the exact model-weight license and redistribution terms at the pinned revision, not only the repository's source-code license.
 - Keep inference in the browser; do not upload source images or masks.
 - Make model download explicit and disclose its size before it begins.
 - Cache model files only after user consent and provide a clear way to clear the cache.
