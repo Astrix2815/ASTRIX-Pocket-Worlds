@@ -28,6 +28,7 @@ import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, ty
 import { getWorldAtmosphere } from './world-atmosphere';
 import { getNpcWanderDestination } from './npc-routines';
 import { isAppLanguage } from './language';
+import { MULTIVERSE_GATEWAYS } from './multiverse-lobby';
 
 const TILE_SIZE = 32;
 const TILE_COLORS: Record<TileType, number> = {
@@ -49,6 +50,7 @@ const INTERACTION_COPY: Record<DecorationType, string> = {
   tree: 'A quiet tree. Its leaves move gently in the breeze.',
   house: 'A small home. It is not open yet, but it feels welcoming.',
   flower: 'A little flower. Someone must have planted it here.',
+  portal: 'A multiverse gateway. Stand close and interact to inspect its destination.',
   npc: 'Mira: Hi, traveler! Every tiny corner of this world can become a lovely adventure. Shall we explore together?',
   npc_mira: getWorldCharacter('npc_mira').greeting,
   npc_pip: getWorldCharacter('npc_pip').greeting,
@@ -255,6 +257,26 @@ export class PlayScene extends Phaser.Scene {
       });
       return;
     }
+    if (target.type === 'portal') {
+      const gatewayId = target.id.replace(/^lobby-portal-/, '');
+      const gateway = MULTIVERSE_GATEWAYS.find((item) => item.id === gatewayId);
+      if (gateway) {
+        const status = gateway.destinationReady
+          ? 'This area is part of the local prototype. Its complete multiplayer destination is not connected yet.'
+          : gateway.id === 'voice'
+            ? 'Voice Plaza is a preview. Real-time voice requires the shared multiplayer and voice service to be configured.'
+            : 'Gateway preview only. The destination world has not been connected yet.';
+        dispatchWindowEvent('astrix:lobby-gateway', {
+          id: gateway.id,
+          title: gateway.title,
+          subtitle: gateway.subtitle,
+          zone: gateway.zone,
+          destinationReady: gateway.destinationReady,
+          message: gateway.title + ' · ' + gateway.subtitle + ' ' + status
+        });
+        return;
+      }
+    }
     if (target.type === 'npc' || isWorldCharacterId(target.type)) {
       const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
       const character = getWorldCharacter(characterId);
@@ -309,6 +331,18 @@ export class PlayScene extends Phaser.Scene {
         this.worldGraphics.fillCircle(centerX, centerY - 5, 12);
         this.worldGraphics.fillStyle(0x4d8a57, 1);
         this.worldGraphics.fillCircle(centerX - 4, centerY - 8, 7);
+      } else if (decoration.type === 'portal') {
+        this.worldGraphics.fillStyle(0x17263d, 1);
+        this.worldGraphics.fillRoundedRect(centerX - 12, centerY - 13, 24, 27, 8);
+        this.worldGraphics.fillStyle(0x9b7bff, 0.24);
+        this.worldGraphics.fillRoundedRect(centerX - 8, centerY - 10, 16, 22, 6);
+        this.worldGraphics.lineStyle(3, 0x9b7bff, 0.95);
+        this.worldGraphics.strokeRoundedRect(centerX - 10, centerY - 12, 20, 25, 7);
+        this.worldGraphics.fillStyle(0x55c8e8, 0.9);
+        this.worldGraphics.fillCircle(centerX, centerY - 1, 3);
+        this.worldGraphics.fillStyle(0xf3f1ff, 0.95);
+        this.worldGraphics.fillCircle(centerX - 5, centerY - 15, 1.4);
+        this.worldGraphics.fillCircle(centerX + 6, centerY - 9, 1.2);
       } else if (decoration.type === 'house') {
         this.worldGraphics.fillStyle(0xe8d5a1, 1);
         this.worldGraphics.fillRect(centerX - 10, centerY - 3, 20, 16);
