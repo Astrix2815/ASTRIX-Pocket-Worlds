@@ -47,6 +47,12 @@ Before enabling the feature:
 - cap inference input dimensions and reject unsupported memory sizes;
 - keep Brush, Magic erase and Auto edge erase available.
 
+
+
+### Large-source image boundary
+
+Character Studio currently accepts source images up to 16 megapixels, while the segmentation mask refinement and source-mapping primitives intentionally cap their working buffers at 4,194,304 pixels. The future inference adapter must not pass a larger source dimension into these helpers or silently resize and overwrite the original. Until a separately tested, bounded-memory full-resolution compositing path exists, AI cleanup must be limited to a working image of at most 4 megapixels and must preserve the original source; larger uploads remain usable with the existing manual cleanup tools.
+
 ## Acceptance benchmark
 
 Evaluate at least 30 locally held images on desktop and a real mobile device: portraits, full-body art, creatures, textured/light/dark/gradient backgrounds, hair strands, ribbons, weapons, detached accessories and translucent effects. Record first-download bytes/time, cached load time, inference latency, peak memory, edge score, false removals and browser stability. Do not claim model quality until this benchmark is completed.
