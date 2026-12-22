@@ -252,6 +252,39 @@ test("rejects new cloud worlds after the per-owner quota without inserting orpha
   assert.match(database.statements[0].text, /INSERT INTO pocket_world_members/);
 });
 
+test("permanently deletes a cloud world only for its owner and cascades related records", async () => {
+  const worldId = "f2a9a4bf-88bf-4b94-904b-03b6fe2737ca";
+  const current = {
+    id: worldId,
+    owner_id: "verified-user-42",
+    name: "Temporary Meadow",
+    description: "",
+    visibility: "private",
+    document: worldDocument(),
+    version: 3,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-02T00:00:00.000Z",
+    published_at: null,
+    member_role: "owner"
+  };
+  const database = fakeDatabase([[current], [{ id: worldId }]]);
+  const response = await handleWorldApi(
+    new Request(`https://worker.example/api/worlds/${worldId}`, {
+      method: "DELETE",
+      headers: { authorization: "Bearer signed-token" }
+    }),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.equal(database.statements.length, 2);
+  assert.match(database.statements[1].text, /DELETE FROM pocket_worlds WHERE id = \?::uuid AND owner_id = \?/);
+  assert.doesNotMatch(database.statements[1].text, /UPDATE pocket_worlds SET deleted_at/);
+  assert.deepEqual(database.statements[1].values, [worldId, "verified-user-42"]);
+});
+
 test("returns a version conflict instead of overwriting another editor's save", async () => {
   const database = fakeDatabase([
     [{
