@@ -66,6 +66,7 @@ afterEach(() => {
   if (originalWebSocket) Object.defineProperty(globalThis, 'WebSocket', originalWebSocket);
   else Reflect.deleteProperty(globalThis, 'WebSocket');
   MockLobbyWebSocket.instances = [];
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -153,6 +154,53 @@ describe('public Central Lobby presence', () => {
     client.leave();
     expect(client.isConnected).toBe(false);
     expect(socket?.sent.at(-1)).toMatchObject({ type: 'leave' });
+  });
+
+  it('coalesces rapid movement and flushes the final position after the throttle window', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(1_000));
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    await client.join('Wanderer');
+    const socket = MockLobbyWebSocket.instances[0];
+
+    client.updatePosition(25, 18);
+    vi.advanceTimersByTime(20);
+    client.updatePosition(26, 18);
+    client.updatePosition(27, 18);
+
+    expect(socket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
+    expect(client.players.find((player) => player.self)).toMatchObject({ x: 27, y: 18 });
+
+    vi.advanceTimersByTime(60);
+    const moves = socket?.sent.filter((message) => message.type === 'move') ?? [];
+    expect(moves).toHaveLength(2);
+    expect(moves[1]).toMatchObject({ x: 27, y: 18 });
+
+    client.leave();
+  });
+
+  it('cancels a queued position flush when leaving the lobby', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(1_000));
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    await client.join('Wanderer');
+    const socket = MockLobbyWebSocket.instances[0];
+
+    client.updatePosition(25, 18);
+    vi.advanceTimersByTime(10);
+    client.updatePosition(26, 18);
+    client.leave();
+    vi.advanceTimersByTime(100);
+
+    expect(socket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
   });
 
   it('throttles repeated position events and ignores positions outside the lobby', async () => {
