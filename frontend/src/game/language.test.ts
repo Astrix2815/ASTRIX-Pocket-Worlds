@@ -77,6 +77,6 @@ describe('six-language Pocket Worlds localization', () => {
   });
 
   it('interpolates dynamic display names without altering the selected language', () => {
-    expect(translate('Player: {name}', 'vi', { name: 'Wanderer' })).toBe('Player: Wanderer');
+    expect(translate('Player: {name}', 'vi', { name: 'Wanderer' })).toBe('Người chơi: Wanderer');
   });
 });
