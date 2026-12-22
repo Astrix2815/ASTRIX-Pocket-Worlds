@@ -9,10 +9,10 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest full CI run 51097975956 passed all four jobs on PR head `3c1da5cc450e377d96647401248184862867928c`.
-- [x] Frontend TypeScript check, all 232 unit tests across 31 files, production build and actual pinned MODNet CPU inference passed.
-- [x] Desktop/mobile Playwright browser suite: 44 passed, 2 skipped (the skips are test-defined, not failures).
-- [x] Cloudflare Durable Objects tests/bundle, Neon Function API tests/bundle and legacy Voice Signaling tests all passed in the same run.
+- [x] Latest full CI run 51106538139 passed all four jobs on PR head `dc572cbea8d06e8093f0f24434acd8bc8d4625d6`.
+- [x] Frontend TypeScript check, all 245 unit tests across 32 files, production build and actual pinned MODNet CPU inference passed.
+- [x] Desktop/mobile Playwright browser suite: 44 passed.
+- [x] Cloudflare Durable Objects tests/bundle, Neon Function API (including private player asset API and SigV4) tests/bundle, and Voice Signaling tests all passed in the same run.
 
 ## Repository governance
 
@@ -81,7 +81,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] WorldDocument v1 and WorkspaceDocument v1 schema validation on the server, including bounds, tile/decorations, active world and size limits.
 - [x] Neon schema migration exists and was applied to the project branch; API saves and restores write immutable revisions atomically and retain the latest 50 snapshots per world.
 - [ ] Formal route-level API versioning/OpenAPI contract, automated migration pipeline and a real database backup/restore recovery drill.
-- [ ] Signed asset storage endpoints; a private object-storage bucket exists but upload/download authorization is not wired into the game. Artwork must not be committed to Git.
+- [x] PR source includes authenticated private player asset endpoints (`GET/POST /api/assets`, `GET/DELETE /api/assets/:id`), server-side PNG/JPEG/WebP validation, 8 MiB per-file and 20-image/64 MiB per-account quotas, owner-scoped access, pending/ready/deleting recovery states, private Neon S3 SigV4 access, and Character Studio backup/download/delete UI. Neon Function and frontend client tests are included.
+- [ ] Apply `0002_player_assets.sql` to the production Neon branch, deploy the updated Neon Function with its injected `AWS_*` variables, configure production trusted origins, and perform signed-in upload/list/download/delete tests. The live Function deployment #7 has not been updated; the migration was only tested and discarded on a temporary Neon branch.
 
 ## Gate 6 — Multiplayer
 
@@ -109,8 +110,9 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Add authenticated load-test client setup that uses distinct short-lived JWTs, measures broadcast delivery/latency and cleans up sockets.
 - [ ] Run authenticated multiplayer load tests against a deployed Worker with distinct test accounts at 4/8/16/32 clients.
 - [ ] Configure real frontend origin, production email verification/SMTP and Cloudflare deployment secrets; run a signed-in account CRUD/share/restore test against the live API.
-- [ ] Add signed character-asset upload/download endpoints and verify storage authorization on the deployed backend.
-- [ ] Complete real-device voice testing with a TURN relay provider and verify cross-network connectivity.
+- [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
+- [ ] Apply migration 0002, deploy asset endpoints to the live Neon Function and verify real signed-in storage operations against the production branch.
+- [ ] Configure Cloudflare TURN key secrets and complete real-device voice testing with `iceTransportPolicy: 'relay'`, ICE restart/recovery and cross-network connectivity.
 
 ## Definition of done
 
