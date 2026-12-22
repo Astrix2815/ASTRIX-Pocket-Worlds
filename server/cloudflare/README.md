@@ -111,7 +111,7 @@ required, and no separate Node process is needed for the game shell.
    - Secret `POCKET_WORLDS_CF_API_TOKEN`: the dedicated Cloudflare API token for Pocket Worlds (keep it separate from the ASTRIX Agent token).
    - Secret `CLOUDFLARE_ACCOUNT_ID`: the target Cloudflare account ID (the same account ID can be reused by both projects if they belong to the same Cloudflare account).
    - Variable `CLOUDFLARE_WORKER_URL`: the exact public HTTPS origin, e.g.
-     `https://astrix-pocket-worlds-realtime.<your-subdomain>.workers.dev`.
+     `https://astrix-pocket-worlds.<your-subdomain>.workers.dev`.
    - Variable `GAME_ORIGINS`: comma-separated exact HTTPS origins; include
      every published game origin and `CLOUDFLARE_WORKER_URL`.
    - Variable `NEON_AUTH_URL`: the exact Neon Managed Auth base URL for the
