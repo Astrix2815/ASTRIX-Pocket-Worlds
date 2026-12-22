@@ -700,3 +700,89 @@ html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none
   .play-voice-participant-row { gap:3px; }
   .play-voice-peer-mute { min-height:26px; padding:3px 6px; }
 }
+
+/* Explicit mobile control grids prevent overlapping tap targets on narrow screens. */
+@media (max-width: 620px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .topbar > .brand,
+  .topbar > .world-heading,
+  .topbar > .world-actions,
+  .topbar > .top-actions {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .topbar > .world-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(90px, auto);
+    align-items: center;
+    gap: 6px;
+  }
+  .topbar > .world-heading .save-state {
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+  }
+  .topbar > .world-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .topbar > .world-actions > * {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding-inline: 4px;
+    overflow-wrap: anywhere;
+  }
+  .topbar > .top-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: minmax(34px, auto);
+    gap: 6px;
+  }
+  .topbar > .top-actions > * {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 34px;
+    margin: 0;
+  }
+  .topbar > .top-actions .button {
+    flex: none;
+    padding-inline: 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .topbar .language-picker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    max-width: none;
+  }
+  #player-name-button {
+    max-width: none;
+  }
+  .workspace,
+  .asset-sidebar,
+  .asset-grid {
+    min-width: 0;
+  }
+  .asset-sidebar {
+    position: relative;
+    width: 100%;
+    flex: 0 0 auto;
+  }
+  .asset-card {
+    position: relative;
+    min-width: 0;
+  }
+  .asset-card > * {
+    pointer-events: none;
+  }
+}
