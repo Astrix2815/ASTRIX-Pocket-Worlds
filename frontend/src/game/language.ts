@@ -326,8 +326,8 @@ function applyTextNode(node: Text, language: AppLanguage): void {
   if (!ORIGINAL_TEXT.has(node)) ORIGINAL_TEXT.set(node, original);
   const trimmed = original.trim();
   if (!trimmed) return;
-  const leading = original.match(/^\\s*/)?.[0] ?? '';
-  const trailing = original.match(/\\s*$/)?.[0] ?? '';
+  const leading = original.match(/^\s*/)?.[0] ?? '';
+  const trailing = original.match(/\s*$/)?.[0] ?? '';
   const translated = translate(trimmed, language);
   const output = leading + translated + trailing;
   if (node.nodeValue !== output) node.nodeValue = output;
