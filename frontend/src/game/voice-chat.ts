@@ -70,6 +70,11 @@ export class VoiceChatClient {
   private localStream: MediaStream | null = null;
   private selfId: string | null = null;
   private roomId: string | null = null;
+  private desiredRoomId: string | null = null;
+  private displayName = 'Wanderer';
+  private shouldReconnect = false;
+  private reconnectAttempt = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private muted = false;
   private peers = new Map<string, PeerConnectionEntry>();
   private participantsById = new Map<string, VoiceParticipant>();
@@ -106,7 +111,7 @@ export class VoiceChatClient {
   }
 
   async join(roomCode: string, displayName: string): Promise<void> {
-    if (this.socket || this.localStream) throw new Error('You are already connecting to voice.');
+    if (this.socket || this.localStream || this.shouldReconnect) throw new Error('You are already connecting to voice.');
     const roomId = normalizeVoiceRoomId(roomCode);
     if (!roomId) throw new Error('Room codes must be 3–32 letters, numbers, dashes or underscores.');
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
@@ -138,49 +143,59 @@ export class VoiceChatClient {
       for (const track of stream.getTracks()) track.stop();
       throw new Error('Voice connection was cancelled.');
     }
+
     this.localStream = stream;
     this.muted = false;
+    this.desiredRoomId = roomId;
+    this.displayName = sanitizeVoiceDisplayName(displayName);
+    this.shouldReconnect = true;
+    this.reconnectAttempt = 0;
     this.callbacks.onMutedChange?.(false);
 
     try {
-      // Construct the socket inside the cleanup boundary: an invalid browser
-      // transport must not leave the microphone captured after getUserMedia.
-      const socketUrl = new URL(this.signalingUrl);
-      socketUrl.searchParams.set('roomId', roomId);
-      const socket = new WebSocket(socketUrl.toString());
-      this.socket = socket;
-      socket.onmessage = (event) => { void this.handleSocketMessage(event.data); };
-      socket.onclose = () => this.handleUnexpectedClose(socket);
-      socket.onerror = () => this.callbacks.onError?.('The voice signaling connection failed.');
-
-      await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Could not connect to the voice service.')), 10_000);
-        socket.addEventListener('open', () => { clearTimeout(timeout); resolve(); }, { once: true });
-        socket.addEventListener('error', () => { clearTimeout(timeout); reject(new Error('Could not connect to the voice service.')); }, { once: true });
-        socket.addEventListener('close', () => { clearTimeout(timeout); reject(new Error('The voice service closed the connection.')); }, { once: true });
-      });
-      await this.authenticateSocket(accessToken);
-
-      const joined = new Promise<void>((resolve, reject) => {
-        this.resolveJoin = resolve;
-        this.rejectJoin = reject;
-        this.joinTimer = setTimeout(() => {
-          this.rejectPendingJoin(new Error('The voice room did not respond. Please try again.'));
-        }, 10_000);
-      });
-      socket.send(JSON.stringify({
-        type: 'join',
-        roomId,
-        displayName: sanitizeVoiceDisplayName(displayName)
-      }));
-      await joined;
+      await this.connectSignalingAndJoin(accessToken, roomId, this.displayName);
+      if (generation !== this.joinGeneration || !this.shouldReconnect) {
+        throw new Error('Voice connection was cancelled.');
+      }
       this.callbacks.onStatus?.('Connected to voice room ' + roomId + '.');
     } catch (error) {
-      this.leave();
+      if (generation === this.joinGeneration) this.leave();
       throw error instanceof Error ? error : new Error('Could not join the voice room.');
     }
   }
 
+  private async connectSignalingAndJoin(token: string, roomId: string, displayName: string): Promise<void> {
+    if (this.socket) throw new Error('A voice signaling connection is already active.');
+    const socketUrl = new URL(this.signalingUrl);
+    socketUrl.searchParams.set('roomId', roomId);
+    const socket = new WebSocket(socketUrl.toString());
+    this.socket = socket;
+    socket.onmessage = (event) => { void this.handleSocketMessage(event.data); };
+    socket.onclose = () => this.handleUnexpectedClose(socket);
+    socket.onerror = () => this.callbacks.onError?.('The voice signaling connection failed.');
+
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('Could not connect to the voice service.')), 10_000);
+      socket.addEventListener('open', () => { clearTimeout(timeout); resolve(); }, { once: true });
+      socket.addEventListener('error', () => { clearTimeout(timeout); reject(new Error('Could not connect to the voice service.')); }, { once: true });
+      socket.addEventListener('close', () => { clearTimeout(timeout); reject(new Error('The voice service closed the connection.')); }, { once: true });
+    });
+    await this.authenticateSocket(token);
+
+    const joined = new Promise<void>((resolve, reject) => {
+      this.resolveJoin = resolve;
+      this.rejectJoin = reject;
+      this.joinTimer = setTimeout(() => {
+        this.rejectPendingJoin(new Error('The voice room did not respond. Please try again.'));
+      }, 10_000);
+    });
+    socket.send(JSON.stringify({
+      type: 'join',
+      roomId,
+      displayName
+    }));
+    await joined;
+  }
   private async authenticateSocket(token: string): Promise<void> {
     const authenticated = new Promise<void>((resolve, reject) => {
       this.resolveAuth = resolve;
@@ -221,16 +236,26 @@ export class VoiceChatClient {
   }
 
   private async refreshAuthentication(): Promise<void> {
-    if (!this.socket || this.socket.readyState !== WebSocket.OPEN || !this.isJoined) return;
+    const socket = this.socket;
+    if (!socket || socket.readyState !== WebSocket.OPEN || !this.isJoined) return;
     try {
       const token = await this.getAccessToken();
-      if (!token) throw new Error('Your account session ended. Sign in again to stay in voice.');
-      this.socket.send(JSON.stringify({ type: 'authenticate', token }));
+      if (!token) {
+        this.callbacks.onError?.('Your account session ended. Sign in again to stay in voice.');
+        this.leave();
+        return;
+      }
+      if (this.socket !== socket || socket.readyState !== WebSocket.OPEN) return;
+      socket.send(JSON.stringify({ type: 'authenticate', token }));
       this.scheduleAuthRefresh();
     } catch (error) {
-      const reason = error instanceof Error ? error.message : 'Your account session expired.';
+      const reason = error instanceof Error ? error.message : 'Could not refresh the account session.';
       this.callbacks.onError?.(reason);
-      this.leave();
+      if (this.socket === socket && this.shouldReconnect) {
+        try { socket.close(1011, 'Temporary authentication refresh failure'); } catch { this.leave(); }
+      } else {
+        this.leave();
+      }
     }
   }
 
@@ -254,6 +279,10 @@ export class VoiceChatClient {
 
   leave(): void {
     this.joinGeneration += 1;
+    this.shouldReconnect = false;
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this.reconnectAttempt = 0;
     if (this.authRefreshTimer) clearTimeout(this.authRefreshTimer);
     this.authRefreshTimer = null;
     this.rejectPendingAuthentication(new Error('Voice connection was closed.'));
@@ -265,6 +294,7 @@ export class VoiceChatClient {
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close(1000, 'Player left voice');
     this.rejectPendingJoin(new Error('Voice connection was closed.'));
     this.cleanupMediaAndPeers();
+    this.desiredRoomId = null;
     this.callbacks.onStatus?.('Left the voice room.');
   }
 
@@ -284,6 +314,9 @@ export class VoiceChatClient {
       this.callbacks.onError?.(error);
       if (this.rejectAuth) this.rejectPendingAuthentication(new Error(error));
       if (this.rejectJoin) this.rejectPendingJoin(new Error(error));
+      if (['AUTH_REQUIRED', 'AUTH_EXPIRED', 'AUTH_IDENTITY_CHANGED', 'ACCOUNT_SESSION_LIMIT'].includes(String(message.code))) {
+        this.leave();
+      }
       return;
     }
 
@@ -470,7 +503,7 @@ export class VoiceChatClient {
     reject?.(error);
   }
 
-  private cleanupMediaAndPeers(): void {
+  private cleanupPeerConnections(): void {
     for (const entry of this.peers.values()) {
       entry.connection.close();
       if (entry.audio) {
@@ -481,13 +514,61 @@ export class VoiceChatClient {
     }
     this.peers.clear();
     this.participantsById.clear();
+    this.selfId = null;
+    this.emitParticipants();
+  }
+
+  private cleanupMediaAndPeers(): void {
+    this.cleanupPeerConnections();
     for (const track of this.localStream?.getTracks() ?? []) track.stop();
     this.localStream = null;
-    this.selfId = null;
     this.roomId = null;
     this.muted = false;
     this.callbacks.onMutedChange?.(false);
-    this.emitParticipants();
+  }
+
+  private scheduleReconnect(): void {
+    if (!this.shouldReconnect || this.reconnectTimer || !this.localStream || !this.desiredRoomId) return;
+    const delay = Math.min(500 * (2 ** this.reconnectAttempt), 15_000);
+    this.reconnectAttempt = Math.min(this.reconnectAttempt + 1, 6);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      void this.reconnectSignaling();
+    }, delay);
+  }
+
+  private async reconnectSignaling(): Promise<void> {
+    if (!this.shouldReconnect || this.socket || !this.localStream || !this.desiredRoomId) return;
+    const generation = this.joinGeneration;
+    const roomId = this.desiredRoomId;
+    const displayName = this.displayName;
+    try {
+      const token = await this.getAccessToken();
+      if (!token) {
+        this.callbacks.onError?.('Your account session ended. Sign in again to stay in voice.');
+        this.leave();
+        return;
+      }
+      if (generation !== this.joinGeneration || !this.shouldReconnect) return;
+      await this.connectSignalingAndJoin(token, roomId, displayName);
+      if (generation !== this.joinGeneration || !this.shouldReconnect) return;
+      this.reconnectAttempt = 0;
+      this.callbacks.onStatus?.('Voice reconnected to room ' + roomId + '.');
+    } catch (error) {
+      if (generation !== this.joinGeneration || !this.shouldReconnect) return;
+      const failedSocket = this.socket;
+      this.socket = null;
+      if (failedSocket && failedSocket.readyState < WebSocket.CLOSING) {
+        try { failedSocket.close(1011, 'Voice reconnect retry'); } catch { /* Socket already closed. */ }
+      }
+      this.rejectPendingAuthentication(new Error('Voice reconnect attempt failed.'));
+      this.rejectPendingJoin(new Error('Voice reconnect attempt failed.'));
+      this.roomId = null;
+      this.cleanupPeerConnections();
+      const reason = error instanceof Error ? error.message : 'Voice reconnect failed.';
+      this.callbacks.onStatus?.('Voice reconnect failed. Retrying…');
+      this.scheduleReconnect();
+    }
   }
 
   private handleUnexpectedClose(socket: WebSocket): void {
@@ -497,6 +578,13 @@ export class VoiceChatClient {
     this.authRefreshTimer = null;
     this.rejectPendingAuthentication(new Error('The voice signaling service disconnected.'));
     this.rejectPendingJoin(new Error('The voice signaling service disconnected.'));
+    if (this.shouldReconnect && this.localStream && this.desiredRoomId) {
+      this.roomId = null;
+      this.cleanupPeerConnections();
+      this.callbacks.onStatus?.('Voice signaling disconnected. Reconnecting…');
+      this.scheduleReconnect();
+      return;
+    }
     this.cleanupMediaAndPeers();
     this.callbacks.onStatus?.('Voice disconnected. Rejoin to talk again.');
   }
