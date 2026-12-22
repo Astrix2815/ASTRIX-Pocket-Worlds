@@ -23,6 +23,7 @@ import {
   type PlayerProfile
 } from '../core/player-profile';
 import { listCharacterImages } from '../storage/characterAssetStore';
+import { drawPixelCharacter, getWorldCharacter, isWorldCharacterId } from './world-characters';
 
 const TILE_SIZE = 32;
 const TILE_COLORS: Record<TileType, number> = {
@@ -44,7 +45,13 @@ const INTERACTION_COPY: Record<DecorationType, string> = {
   tree: 'A quiet tree. Its leaves move gently in the breeze.',
   house: 'A small home. It is not open yet, but it feels welcoming.',
   flower: 'A little flower. Someone must have planted it here.',
-  npc: 'Mira: "Oh, hello! I am Mira. I love meeting travelers. This world is still growing — maybe we can build something wonderful here."'
+  npc: 'Mira: Hi, traveler! Every tiny corner of this world can become a lovely adventure. Shall we explore together?',
+  npc_mira: getWorldCharacter('npc_mira').greeting,
+  npc_pip: getWorldCharacter('npc_pip').greeting,
+  npc_mochi: getWorldCharacter('npc_mochi').greeting,
+  npc_lumi: getWorldCharacter('npc_lumi').greeting,
+  npc_fern: getWorldCharacter('npc_fern').greeting,
+  npc_bram: getWorldCharacter('npc_bram').greeting
 };
 
 export class PlayScene extends Phaser.Scene {
@@ -208,18 +215,9 @@ export class PlayScene extends Phaser.Scene {
         this.worldGraphics.fillStyle(0xe28b9a, 1);
         this.worldGraphics.fillCircle(centerX - 5, centerY - 2, 3);
         this.worldGraphics.fillCircle(centerX + 5, centerY - 2, 3);
-      } else {
-        this.worldGraphics.fillStyle(0x27324c, 1);
-        this.worldGraphics.fillRoundedRect(centerX - 8, centerY - 1, 16, 15, 4);
-        this.worldGraphics.fillStyle(0xe9bd9b, 1);
-        this.worldGraphics.fillCircle(centerX, centerY - 9, 7);
-        this.worldGraphics.fillStyle(0x765b9a, 1);
-        this.worldGraphics.fillRoundedRect(centerX - 8, centerY - 17, 16, 6, 3);
-        this.worldGraphics.fillStyle(0x30283b, 1);
-        this.worldGraphics.fillCircle(centerX - 2, centerY - 9, 1);
-        this.worldGraphics.fillCircle(centerX + 2, centerY - 9, 1);
-        this.worldGraphics.fillStyle(0xf2d7a0, 1);
-        this.worldGraphics.fillCircle(centerX + 11, centerY - 7, 3);
+      } else if (decoration.type === 'npc' || isWorldCharacterId(decoration.type)) {
+        drawPixelCharacter(this.worldGraphics, centerX, centerY, decoration.type === 'npc' ? 'npc_mira' : decoration.type);
+
       }
     }
 
