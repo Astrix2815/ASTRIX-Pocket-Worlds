@@ -320,11 +320,11 @@ html[data-play-mode="true"] .top-actions #workspace-export-button { display: non
   html[data-play-mode="true"] .canvas-wrap { min-height: 68dvh; }
 }
 
-#player-name-button { border-color: #4c6249; color: #d7e7cb; background: #213529; }
+#player-name-button { min-width: 0; max-width: 110px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-color: #4c6249; color: #d7e7cb; background: #213529; }
 .character-image-avatar { border-color: #607d55; color: #d9edc9; background: #243a2a; }
 .character-image-avatar:disabled { opacity: .8; color: #b7d49e; }
 html[data-play-mode="true"] .top-actions #player-name-button { display: inline-flex; }
 @media (max-width: 620px) {
-  #player-name-button { min-height: 30px; padding: 0 8px; font-size: 9px; }
+  #player-name-button { max-width: 82px; min-height: 30px; padding: 0 6px; font-size: 8px; }
 }
 
