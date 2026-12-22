@@ -77,3 +77,23 @@ jobs:
       - name: Run voice signaling tests
         working-directory: server/voice
         run: npm test
+
+  cloudflare-realtime:
+    name: Cloudflare Durable Objects tests and bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install Worker tooling
+        working-directory: server/cloudflare
+        run: npm install --no-audit --no-fund
+      - name: Durable Object protocol tests
+        working-directory: server/cloudflare
+        run: npm test
+      - name: Validate Worker bundle and Durable Object binding
+        working-directory: server/cloudflare
+        run: npm run dry-run
