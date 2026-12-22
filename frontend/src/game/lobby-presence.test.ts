@@ -60,6 +60,11 @@ class MockLobbyWebSocket {
     this.emit('close');
   }
 
+  simulateUnexpectedClose(): void {
+    this.readyState = 3;
+    this.onclose?.();
+  }
+
   private emit(type: string): void {
     for (const callback of this.listeners.get(type) ?? []) callback();
   }
@@ -178,6 +183,54 @@ describe('public Central Lobby presence', () => {
     client.leave();
     expect(client.isConnected).toBe(false);
     expect(socket?.sent.at(-1)).toMatchObject({ type: 'leave' });
+  });
+
+  it('reconnects automatically to the same room and restores the last position', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(1_000));
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const onStatus = vi.fn();
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', { onStatus });
+    await client.join('Mira', 24, 18, 'friends-room');
+    const firstSocket = MockLobbyWebSocket.instances[0];
+    client.updatePosition(27, 19);
+    firstSocket?.simulateUnexpectedClose();
+
+    expect(client.isConnected).toBe(false);
+    expect(onStatus).toHaveBeenCalledWith('Shared lobby disconnected. Reconnecting…');
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(MockLobbyWebSocket.instances).toHaveLength(2);
+    const secondSocket = MockLobbyWebSocket.instances[1];
+    expect(secondSocket?.sent[0]).toMatchObject({
+      type: 'join',
+      roomId: 'friends-room',
+      x: 27,
+      y: 19
+    });
+    expect(client.isConnected).toBe(true);
+    expect(client.roomId).toBe('friends-room');
+    expect(onStatus).toHaveBeenCalledWith('Shared lobby reconnected.');
+    client.leave();
+  });
+
+  it('does not reconnect after the player explicitly leaves', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(1_000));
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    await client.join('Mira');
+    MockLobbyWebSocket.instances[0]?.simulateUnexpectedClose();
+    client.leave();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(MockLobbyWebSocket.instances).toHaveLength(1);
+    expect(client.roomId).toBeNull();
   });
 
   it('coalesces rapid movement and flushes the final position after the throttle window', async () => {

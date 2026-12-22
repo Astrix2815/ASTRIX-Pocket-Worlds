@@ -88,6 +88,9 @@ export class LobbyPresenceClient {
   private moveFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private lastMoveSentAt = 0;
   private joinPromise: { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> } | null = null;
+  private shouldReconnect = false;
+  private reconnectAttempt = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(baseUrl: string, callbacks: LobbyPresenceCallbacks = {}) {
     this.endpoint = resolveLobbyPresenceUrl(baseUrl);
@@ -122,45 +125,98 @@ export class LobbyPresenceClient {
       throw new Error('Lobby room codes must be 3–32 letters, numbers, dashes or underscores.');
     }
 
+    this.cancelReconnect();
+    this.shouldReconnect = false;
+    this.reconnectAttempt = 0;
     this.displayName = sanitizeLobbyDisplayName(displayName);
     this.lobbyRoomId = normalizedRoomId;
     this.cancelPendingMove();
     this.lastPosition = { x: startX, y: startY };
     this.lastMoveSentAt = 0;
+    try {
+      await this.connectAndJoin(startX, startY);
+      this.shouldReconnect = true;
+      this.reconnectAttempt = 0;
+      this.callbacks.onStatus?.('Connected to the shared Central Lobby.');
+    } catch (error) {
+      this.leave();
+      throw error instanceof Error ? error : new Error('Could not join the shared lobby.');
+    }
+  }
+
+  private async connectAndJoin(startX: number, startY: number): Promise<void> {
+    if (this.socket) throw new Error('A lobby connection is already active.');
+    const roomId = this.lobbyRoomId;
+    if (!roomId) throw new Error('Choose a lobby room before connecting.');
     const socket = new WebSocket(this.endpoint);
     this.socket = socket;
     socket.onmessage = (event) => this.handleMessage(event.data);
     socket.onclose = () => this.handleUnexpectedClose(socket);
     socket.onerror = () => this.callbacks.onError?.('The online lobby connection failed.');
 
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Could not connect to the online lobby service.')), 10_000);
-        socket.addEventListener('open', () => { clearTimeout(timeout); resolve(); }, { once: true });
-        socket.addEventListener('error', () => { clearTimeout(timeout); reject(new Error('Could not connect to the online lobby service.')); }, { once: true });
-        socket.addEventListener('close', () => { clearTimeout(timeout); reject(new Error('The online lobby service closed the connection.')); }, { once: true });
-      });
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('Could not connect to the online lobby service.')), 10_000);
+      socket.addEventListener('open', () => { clearTimeout(timeout); resolve(); }, { once: true });
+      socket.addEventListener('error', () => { clearTimeout(timeout); reject(new Error('Could not connect to the online lobby service.')); }, { once: true });
+      socket.addEventListener('close', () => { clearTimeout(timeout); reject(new Error('The online lobby service closed the connection.')); }, { once: true });
+    });
 
-      const joined = new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => {
-          this.rejectPendingJoin(new Error('The shared lobby did not respond. Please try again.'));
-        }, 10_000);
-        this.joinPromise = { resolve, reject, timer };
+    const joined = new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.rejectPendingJoin(new Error('The shared lobby did not respond. Please try again.'));
+      }, 10_000);
+      this.joinPromise = { resolve, reject, timer };
+    });
+    this.send({
+      type: 'join',
+      worldId: CENTRAL_LOBBY_WORLD_ID,
+      roomId,
+      displayName: this.displayName,
+      x: startX,
+      y: startY
+    });
+    await joined;
+  }
+
+  private scheduleReconnect(): void {
+    if (!this.shouldReconnect || this.reconnectTimer || !this.lobbyRoomId) return;
+    const delay = Math.min(500 * (2 ** this.reconnectAttempt), 15_000);
+    this.reconnectAttempt = Math.min(this.reconnectAttempt + 1, 6);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (!this.shouldReconnect || this.socket || !this.lobbyRoomId) return;
+      const startX = this.lastPosition?.x ?? 24;
+      const startY = this.lastPosition?.y ?? 18;
+      this.callbacks.onStatus?.('Reconnecting to shared lobby…');
+      void this.connectAndJoin(startX, startY).then(() => {
+        if (!this.shouldReconnect) return;
+        this.reconnectAttempt = 0;
+        this.callbacks.onStatus?.('Shared lobby reconnected.');
+      }).catch(() => {
+        if (!this.shouldReconnect) return;
+        const failedSocket = this.socket;
+        this.socket = null;
+        if (failedSocket && failedSocket.readyState < WebSocket.CLOSING) {
+          failedSocket.close(1001, 'Lobby reconnect retry');
+        }
+        this.clearDisconnectedPlayers();
+        this.callbacks.onStatus?.('Shared lobby disconnected. Reconnecting…');
+        this.scheduleReconnect();
       });
-      this.send({
-        type: 'join',
-        worldId: CENTRAL_LOBBY_WORLD_ID,
-        roomId: normalizedRoomId,
-        displayName: this.displayName,
-        x: startX,
-        y: startY
-      });
-      await joined;
-      this.callbacks.onStatus?.('Connected to the shared Central Lobby.');
-    } catch (error) {
-      this.leave();
-      throw error instanceof Error ? error : new Error('Could not join the shared lobby.');
-    }
+    }, delay);
+  }
+
+  private cancelReconnect(): void {
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+  }
+
+  private clearDisconnectedPlayers(): void {
+    this.playerId = null;
+    this.playersById.clear();
+    this.cancelPendingMove();
+    this.lastMoveSentAt = 0;
+    this.callbacks.onPlayers?.([]);
   }
 
   updatePosition(x: number, y: number): void {
@@ -191,6 +247,9 @@ export class LobbyPresenceClient {
   }
 
   leave(): void {
+    this.shouldReconnect = false;
+    this.reconnectAttempt = 0;
+    this.cancelReconnect();
     this.cancelPendingMove();
     const socket = this.socket;
     this.socket = null;
@@ -339,7 +398,13 @@ export class LobbyPresenceClient {
     if (this.socket !== socket) return;
     this.socket = null;
     this.rejectPendingJoin(new Error('The shared lobby connection was lost.'));
+    if (this.shouldReconnect) {
+      this.clearDisconnectedPlayers();
+      this.callbacks.onStatus?.('Shared lobby disconnected. Reconnecting…');
+      this.scheduleReconnect();
+      return;
+    }
     this.resetPlayers();
-    this.callbacks.onStatus?.('Shared lobby disconnected. Reconnecting is not automatic yet.');
+    this.callbacks.onStatus?.('Shared lobby disconnected.');
   }
 }
