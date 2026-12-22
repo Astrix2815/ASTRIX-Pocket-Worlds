@@ -312,7 +312,6 @@ describe('voice room input safety', () => {
 
     expect(MockPeerConnection.offerOptions).toContainEqual({ iceRestart: true });
     expect(socket?.sent.some((message) =>
-    expect(socket?.sent.some((message) =>
       message.type === 'signal' && message.signalType === 'offer'
     )).toBe(true);
 
