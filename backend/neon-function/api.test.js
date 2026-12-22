@@ -149,6 +149,96 @@ const env = {
 
 const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
 
+test("visitors cannot save, restore, share or delete cloud worlds", async () => {
+  const worldId = "a3a9a4bf-88bf-4b94-904b-03b6fe2737ca";
+  const world = {
+    id: worldId,
+    owner_id: "owner-9",
+    name: "Shared Meadow",
+    description: "",
+    visibility: "private",
+    document: worldDocument(),
+    version: 3,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-02T00:00:00.000Z",
+    published_at: null,
+    member_role: "visitor"
+  };
+  const requests = [
+    ["PUT", `/api/worlds/${worldId}`, { baseVersion: 3, document: worldDocument() }],
+    ["POST", `/api/worlds/${worldId}/restore`, { baseVersion: 3, targetVersion: 2 }],
+    ["POST", `/api/worlds/${worldId}/members`, { userId: "other-user", role: "editor" }],
+    ["DELETE", `/api/worlds/${worldId}`, undefined]
+  ];
+
+  for (const [method, path, body] of requests) {
+    const database = fakeDatabase([[world]]);
+    const response = await handleWorldApi(
+      new Request(`https://worker.example${path}`, {
+        method,
+        headers: {
+          authorization: "Bearer signed-token",
+          ...(body ? { "content-type": "application/json" } : {})
+        },
+        body: body ? JSON.stringify(body) : undefined
+      }),
+      env,
+      { verifyToken: signedIn, createSql: database.createSql }
+    );
+
+    assert.equal(response.status, 403, `visitor must be denied ${method} ${path}`);
+    assert.equal(database.statements.length, 1, "a denied visitor action must not issue a write query");
+  }
+});
+
+test("editors can save world contents but cannot publish or delete an owner's world", async () => {
+  const worldId = "b3a9a4bf-88bf-4b94-904b-03b6fe2737ca";
+  const current = {
+    id: worldId,
+    owner_id: "owner-9",
+    name: "Shared Meadow",
+    description: "",
+    visibility: "private",
+    document: worldDocument(),
+    version: 3,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-02T00:00:00.000Z",
+    published_at: null,
+    member_role: "editor"
+  };
+  const saved = { ...current, version: 4 };
+  const database = fakeDatabase([[current], [saved]]);
+  const response = await handleWorldApi(
+    new Request(`https://worker.example/api/worlds/${worldId}`, {
+      method: "PUT",
+      headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
+      body: JSON.stringify({
+        baseVersion: 3,
+        document: worldDocument("local-world", { name: "Edited Meadow" }),
+        visibility: "public"
+      })
+    }),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(database.statements[1].values[2], "private");
+  assert.equal(database.statements[1].values[3], "private");
+
+  const deleteDatabase = fakeDatabase([[current]]);
+  const deleteResponse = await handleWorldApi(
+    new Request(`https://worker.example/api/worlds/${worldId}`, {
+      method: "DELETE",
+      headers: { authorization: "Bearer signed-token" }
+    }),
+    env,
+    { verifyToken: signedIn, createSql: deleteDatabase.createSql }
+  );
+  assert.equal(deleteResponse.status, 403);
+  assert.equal(deleteDatabase.statements.length, 1);
+});
+
 test("lists only worlds owned by or shared with the verified user", async () => {
   const database = fakeDatabase([[
     {
@@ -446,7 +536,7 @@ test("keeps only the latest 50 revision snapshots after a successful save", asyn
     new Request(`https://worker.example/api/worlds/${worldId}`, {
       method: "PUT",
       headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
-      body: JSON.stringify({ baseVersion: 50, document: saved.document })
+      body: JSON.stringify({ baseVersion: 50, document: saved.document, visibility: "public" })
     }),
     env,
     { verifyToken: signedIn, createSql: database.createSql }
@@ -461,6 +551,8 @@ test("keeps only the latest 50 revision snapshots after a successful save", asyn
   assert.match(save, /ORDER BY version DESC LIMIT 49/);
   assert.match(save, /RETURNING world_id, version/);
   assert.match(save, /pruned_revision_count/);
+  assert.equal(database.statements[1].values[2], "private", "an editor cannot change world visibility");
+  assert.equal(database.statements[1].values[3], "private");
   assert.ok(database.statements[1].values.includes("verified-user-42"));
 });
 
