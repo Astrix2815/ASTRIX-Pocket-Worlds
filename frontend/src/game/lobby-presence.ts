@@ -317,6 +317,9 @@ export class LobbyPresenceClient {
   private clearDisconnectedPlayers(): void {
     this.playerId = null;
     this.playersById.clear();
+    // Preserve a tile reached during the throttle window so a reconnect joins
+    // at the last locally confirmed position instead of the previous packet.
+    if (this.pendingPosition) this.lastPosition = { ...this.pendingPosition };
     this.cancelPendingMove();
     this.lastMoveSentAt = 0;
     this.callbacks.onPlayers?.([]);
