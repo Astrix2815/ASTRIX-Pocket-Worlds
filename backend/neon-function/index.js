@@ -1,4 +1,4 @@
-import { handleWorldApi } from "./worlds-api.js";
+import { handleWorldApi } from "./src/worlds-api.js";
 
 function allowedOrigin(origin) {
   if (!origin) return false;
