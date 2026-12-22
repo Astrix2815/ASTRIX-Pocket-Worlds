@@ -266,7 +266,7 @@ export class VoiceChatClient {
       displayName
     }));
     await joined;
-    this.scheduleIceServerRefresh();
+    this.scheduleIceServerRefresh(iceRefreshDelay);
   }
   private async authenticateSocket(token: string): Promise<void> {
     const authenticated = new Promise<void>((resolve, reject) => {
