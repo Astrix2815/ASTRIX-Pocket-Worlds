@@ -1,7 +1,7 @@
 import { normalizeRoomId, PocketWorldRoom } from "./room.js";
 
 function isLocalOrigin(origin) {
-  return /^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin);
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 }
 
 export function originAllowed(origin, env) {
