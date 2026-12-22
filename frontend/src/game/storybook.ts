@@ -51,7 +51,7 @@ export const CROSS_GAME_STORIES: readonly CrossGameStory[] = [
       { label: 'Ask about a good meal', response: 'Fable chuckles: “A very practical question. Just make sure someone remembers the bill this time.”' }
     ],
     sourceLabel: 'Official Genshin Impact character introduction',
-    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/103774'
+    sourceUrl: 'https://wiki.hoyolab.com/pc/genshin/entry/46?lang=en-us'
   },
   {
     id: 'genshin-nahida',
@@ -89,7 +89,7 @@ export const CROSS_GAME_STORIES: readonly CrossGameStory[] = [
       { label: 'A quiet view from the train', response: '“A beautiful choice. Sometimes a place becomes home because of the people beside the window.”' }
     ],
     sourceLabel: 'HoYoWiki character profile',
-    sourceUrl: 'https://wiki.hoyolab.com/pc/hsr/entry/7?lang=en-us'
+    sourceUrl: 'https://wiki.hoyolab.com/pc/hsr/entry/7?crawler=Googlebot&lang='
   },
   {
     id: 'hsr-dan-heng',
@@ -223,7 +223,7 @@ export const CROSS_GAME_STORIES: readonly CrossGameStory[] = [
       { label: 'Someone who needs a new beginning', response: '“That is generous. A journey can be a home for someone still finding their way.”' }
     ],
     sourceLabel: 'Official Honkai: Star Rail character profile',
-    sourceUrl: 'https://hsr.hoyoverse.com/ja-jp/character?charIndex=7&worldIndex=4'
+    sourceUrl: 'https://hsr.hoyoverse.com/en-us/character'
   },
   {
     id: 'wuwa-shorekeeper',
@@ -262,6 +262,63 @@ export const CROSS_GAME_STORIES: readonly CrossGameStory[] = [
     ],
     sourceLabel: 'Official Wuthering Waves Changli profile reveal',
     sourceUrl: 'https://wutheringwaves.kurogames.com/en/main/news/detail/1061'
+  },
+  {
+    id: 'genshin-yae-miko',
+    game: 'Genshin Impact',
+    character: 'Yae Miko',
+    subtitle: 'A shrine maiden and editor who enjoys interesting people',
+    spoilerLevel: 'low',
+    chapters: [
+      { title: 'The lady of the Grand Narukami Shrine', text: 'Yae Miko serves as the Guuji of the Grand Narukami Shrine in Inazuma. Her graceful manner can make her seem easy to read, but she is clever, observant, and rarely says everything she is thinking.' },
+      { title: 'Stories are another kind of shrine', text: 'Miko also oversees Yae Publishing House. She enjoys unusual novels and people who refuse to be boring. To her, a good story is not simply a sequence of events: it is a chance to see how someone thinks, hides, surprises, and changes.' },
+      { title: 'A fox who likes a good plot', text: 'Fable smiles at this part. Some people collect coins, some collect shells, and Miko collects interesting reactions. It is a reminder that curiosity can be playful, and that a clever person may still find joy in a silly story.' }
+    ],
+    question: 'Which book should Fable send to Yae Miko?',
+    choices: [
+      { label: 'A mystery with a clever twist', response: '“She would probably guess the culprit early,” Fable says, “then keep reading just to see whether the author can surprise her.”' },
+      { label: 'A wonderfully ridiculous romance', response: 'Fable grins. “A dangerous choice. She may enjoy the drama more than the characters do.”' }
+    ],
+    sourceLabel: 'Official Genshin Impact Yae Miko character introduction',
+    sourceUrl: 'https://wiki.hoyolab.com/pc/genshin/entry/7?lang=en-us'
+  },
+  {
+    id: 'zzz-lycaon',
+    game: 'Zenless Zone Zero',
+    character: 'Von Lycaon',
+    subtitle: 'A precise gentleman whose loyalty is as strong as his instincts',
+    spoilerLevel: 'low',
+    chapters: [
+      { title: 'A perfectly polished first impression', text: 'Von Lycaon is a trusted attendant associated with Victoria Housekeeping. He is rational, wise, and elegant, with an almost comical intolerance for stains and disorder. He approaches even difficult work with the care of someone who believes details matter.' },
+      { title: 'More than good manners', text: 'Beneath the polished manners is a capable fighter and a person with fierce instincts. His loyalty is not handed out carelessly: once he chooses to follow someone, he commits to that decision with the same seriousness he brings to his duties.' },
+      { title: 'The promise behind the uniform', text: 'Fable thinks Lycaon’s story is a useful reminder that kindness and strength do not need to look loud. Sometimes reliability is shown by arriving on time, remembering what matters to another person, and staying when the work becomes difficult.' }
+    ],
+    question: 'What would make the best thank-you gift for Lycaon?',
+    choices: [
+      { label: 'A carefully cleaned tea set', response: '“Impeccable,” Fable says. “He may inspect every cup before accepting it.”' },
+      { label: 'A day where nobody needs his help', response: '“That might be the rarer gift. Even a dependable person deserves to put the tray down.”' }
+    ],
+    sourceLabel: 'Official Zenless Zone Zero character profile',
+    sourceUrl: 'https://zenless.hoyoverse.com/en-us/character'
+  },
+  {
+    id: 'wuwa-jinhsi',
+    game: 'Wuthering Waves',
+    character: 'Jinhsi',
+    subtitle: 'A magistrate who turns hope into a responsibility',
+    spoilerLevel: 'low',
+    chapters: [
+      { title: 'The magistrate of Jinzhou', text: 'Jinhsi serves as the magistrate of Jinzhou. Her public role places her close to the hopes and worries of the people she represents. A title can sound grand, but its daily meaning is found in the decisions made for a living community.' },
+      { title: 'A light for the city', text: 'Her official introduction describes her as someone who weaves the brilliance of the sky into glimmers of hope for the people. Fable imagines that this is not about promising that every day will be easy; it is about helping people believe that tomorrow is still worth working toward.' },
+      { title: 'Hope needs hands', text: 'A city cannot live on beautiful words alone. Hope becomes real when someone listens, makes a difficult choice, and keeps looking for a way forward. That is the part of Jinhsi’s story the storyteller wants to remember.' }
+    ],
+    question: 'What should a leader do when the future looks uncertain?',
+    choices: [
+      { label: 'Give people a reason to hope', response: '“Yes,” Fable replies. “Hope is not a substitute for action, but it can help people begin.”' },
+      { label: 'Listen before making a promise', response: '“A wise answer. A promise means more when it begins with understanding.”' }
+    ],
+    sourceLabel: 'Official Wuthering Waves Jinhsi profile and update details',
+    sourceUrl: 'https://wutheringwaves.kurogames.com/en/main/news/detail/996'
   }
 ] as const;
 
