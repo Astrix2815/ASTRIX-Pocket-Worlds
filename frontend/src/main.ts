@@ -14,11 +14,11 @@ import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 import { createDefaultPlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
-import { readPlayerSave, writePlayerSave } from './storage/player-save';
-import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
-import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
+import { readPlayerSave, updatePlayerSave } from './storage/player-save';
+import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
+import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, type CrossGameStory } from './game/storybook';
 import { getLocalizedStory } from './game/storybook-localization';
-import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
+import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { getWorldCharacter } from './game/world-characters';
@@ -37,7 +37,7 @@ function readPlayerProfile(): PlayerProfile {
 }
 
 function writePlayerProfile(profile: PlayerProfile): void {
-  writePlayerSave(window.localStorage, profile);
+  updatePlayerSave(window.localStorage, { profile });
 }
 
 function dispatch<T>(name: string, detail: T): void {
@@ -212,8 +212,7 @@ const playLobbyLeave = document.querySelector<HTMLButtonElement>('#play-lobby-le
 const playLobbyRoomLabel = document.querySelector<HTMLElement>('#play-lobby-room-label');
 function readNpcChatSave() {
   try {
-    const raw = window.localStorage.getItem(NPC_CHAT_STORAGE_KEY);
-    return raw ? parseNpcChatSave(raw) : createDefaultNpcChatSave();
+    return readPlayerSave(window.localStorage).npcChat;
   } catch {
     return createDefaultNpcChatSave();
   }
@@ -604,8 +603,7 @@ appLanguageSelect?.addEventListener('change', () => {
 
 function persistNpcChatSave(next: typeof npcChatSave): boolean {
   try {
-    const serialized = serializeNpcChatSave(next);
-    window.localStorage.setItem(NPC_CHAT_STORAGE_KEY, serialized);
+    updatePlayerSave(window.localStorage, { npcChat: next });
     npcChatSave = next;
     return true;
   } catch {
@@ -967,8 +965,7 @@ let lastPlayPosition: { x: number; y: number } | null = null;
 
 function readFriendAdventureState() {
   try {
-    const raw = window.localStorage.getItem(FRIEND_ADVENTURE_STORAGE_KEY);
-    return raw ? parseFriendAdventureState(raw) : createDefaultFriendAdventureState();
+    return readPlayerSave(window.localStorage).friendAdventure;
   } catch {
     return createDefaultFriendAdventureState();
   }
@@ -978,8 +975,7 @@ let friendAdventureState = readFriendAdventureState();
 
 function persistFriendAdventureState(next: typeof friendAdventureState): boolean {
   try {
-    const serialized = serializeFriendAdventureState(next);
-    window.localStorage.setItem(FRIEND_ADVENTURE_STORAGE_KEY, serialized);
+    updatePlayerSave(window.localStorage, { friendAdventure: next });
     friendAdventureState = next;
     if (currentFriendId) renderFriendAdventure(currentFriendId);
     return true;
@@ -1062,8 +1058,7 @@ function applyQuestProgress(action: QuestAction, targetFriendId?: string): void 
 
 let storybookProgress = (() => {
   try {
-    const raw = window.localStorage.getItem(STORYBOOK_STORAGE_KEY);
-    return raw ? parseStorybookProgress(raw) : createDefaultStorybookProgress();
+    return readPlayerSave(window.localStorage).storybook;
   } catch {
     return createDefaultStorybookProgress();
   }
@@ -1079,8 +1074,7 @@ function getActiveLocalizedStory(): CrossGameStory | null {
 
 function persistStorybookProgress(next: typeof storybookProgress): void {
   try {
-    const serialized = serializeStorybookProgress(next);
-    window.localStorage.setItem(STORYBOOK_STORAGE_KEY, serialized);
+    updatePlayerSave(window.localStorage, { storybook: next });
     storybookProgress = next;
     updateStorybookCount();
   } catch {
