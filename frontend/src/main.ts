@@ -228,8 +228,7 @@ function renderVoiceParticipants(participants: VoiceParticipant[]): void {
       for (const participant of participants) {
         const pill = document.createElement('span');
         pill.className = 'play-voice-participant';
-        pill.textContent = participant.displayName +
-          (participant.self ? ' · ' + translate('You', appLanguage) : '');
+        pill.textContent = (participant.self ? '★ ' : '') + participant.displayName;
         playVoiceParticipants.append(pill);
       }
     }
