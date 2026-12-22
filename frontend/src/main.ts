@@ -202,7 +202,9 @@ function getWorldCharacterName(friendId: string): string {
 }
 
 function downloadPlayPhoto(): boolean {
-  const canvas = gameContainer.querySelector<HTMLCanvasElement>('canvas');
+  const root = gameContainer;
+  if (!root) return false;
+  const canvas = root.querySelector<HTMLCanvasElement>('canvas');
   if (!canvas) return false;
   try {
     const image = canvas.toDataURL('image/png');
