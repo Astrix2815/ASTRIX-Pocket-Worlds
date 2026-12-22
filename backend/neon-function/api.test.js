@@ -290,6 +290,49 @@ test("executes reads under the restricted role and keeps multi-write saves in on
   assert.equal(writes[1][0].index, 2);
 });
 
+test("keeps only the latest 50 revision snapshots after a successful save", async () => {
+  const worldId = "e2a9a4bf-88bf-4b94-904b-03b6fe2737ca";
+  const current = {
+    id: worldId,
+    owner_id: "owner-9",
+    name: "Shared Meadow",
+    description: "",
+    visibility: "private",
+    document: worldDocument(),
+    version: 50,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-02T00:00:00.000Z",
+    published_at: null,
+    member_role: "editor"
+  };
+  const saved = {
+    ...current,
+    version: 51,
+    document: worldDocument("local-world", { name: "Shared Meadow v51" })
+  };
+  const database = fakeDatabase([[current], [saved]]);
+  const response = await handleWorldApi(
+    new Request(`https://worker.example/api/worlds/${worldId}`, {
+      method: "PUT",
+      headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
+      body: JSON.stringify({ baseVersion: 50, document: saved.document })
+    }),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).world.version, 51);
+  assert.equal(database.statements.length, 2);
+  const save = database.statements[1].text;
+  assert.match(save, /INSERT INTO pocket_world_revisions/);
+  assert.match(save, /DELETE FROM pocket_world_revisions AS old_revision/);
+  assert.match(save, /ORDER BY version DESC LIMIT 49/);
+  assert.match(save, /RETURNING world_id, version/);
+  assert.match(save, /pruned_revision_count/);
+  assert.ok(database.statements[1].values.includes("verified-user-42"));
+});
+
 test("rechecks editor membership inside the restore update to prevent revoked-editor races", async () => {
   const worldId = "d2a9a4bf-88bf-4b94-904b-03b6fe2737ca";
   const current = {
