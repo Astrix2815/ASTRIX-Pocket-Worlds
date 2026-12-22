@@ -51,7 +51,7 @@ provider name to the frontend.
    origin and the canonical Cloudflare Worker origin
    `https://astrix-pocket-worlds.chillchill1825.workers.dev`. The matching origin
    is also allowed by the live Neon Function CORS configuration. The Cloudflare
-   Worker build/deploy and actual browser round-trip still need verification.
+   production Worker build/deploy has completed on `main`; the real Discord browser redirect, session restoration and protected API call still need verification with an actual player account.
 
 ## Adding another provider
 Set the allowlist to a comma-separated list, for example:
