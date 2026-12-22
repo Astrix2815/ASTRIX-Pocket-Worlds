@@ -37,11 +37,11 @@ function createPortraitFixture() {
   return new RawImage(data, WIDTH, HEIGHT, 3);
 }
 
-console.log('Loading pinned MODNet with Transformers.js 3.8.1 WASM backend...');
+console.log('Loading pinned MODNet with Transformers.js 3.8.1 Node CPU backend...');
 const removeBackground = await pipeline('background-removal', MODEL_ID, {
   revision: REVISION,
   dtype: 'fp32',
-  device: 'wasm'
+  device: 'cpu'
 });
 const output = await removeBackground(createPortraitFixture());
 assert.equal(output.width, WIDTH, 'matting output width must match the source image');
@@ -66,7 +66,7 @@ console.log(JSON.stringify({
   model: MODEL_ID,
   revision: REVISION,
   runtime: 'Transformers.js 3.8.1',
-  device: 'wasm',
+  device: 'cpu',
   width: output.width,
   height: output.height,
   channels: output.channels,
