@@ -43,7 +43,8 @@ function dispatchWindowEvent<T>(name: string, detail: T): void {
 const INTERACTION_COPY: Record<DecorationType, string> = {
   tree: 'A quiet tree. Its leaves move gently in the breeze.',
   house: 'A small home. It is not open yet, but it feels welcoming.',
-  flower: 'A little flower. Someone must have planted it here.'
+  flower: 'A little flower. Someone must have planted it here.',
+  npc: 'Mira: "Oh, hello! I am Mira. I love meeting travelers. This world is still growing — maybe we can build something wonderful here."'
 };
 
 export class PlayScene extends Phaser.Scene {
@@ -199,7 +200,7 @@ export class PlayScene extends Phaser.Scene {
         this.worldGraphics.fillTriangle(centerX - 13, centerY - 13, centerX, centerY - 3, centerX + 13, centerY - 13);
         this.worldGraphics.fillStyle(0x5d4839, 1);
         this.worldGraphics.fillRect(centerX - 3, centerY + 4, 6, 9);
-      } else {
+      } else if (decoration.type === 'flower') {
         this.worldGraphics.fillStyle(0x43834f, 1);
         this.worldGraphics.fillRect(centerX - 1, centerY, 2, 10);
         this.worldGraphics.fillStyle(0xf4d27b, 1);
@@ -207,6 +208,18 @@ export class PlayScene extends Phaser.Scene {
         this.worldGraphics.fillStyle(0xe28b9a, 1);
         this.worldGraphics.fillCircle(centerX - 5, centerY - 2, 3);
         this.worldGraphics.fillCircle(centerX + 5, centerY - 2, 3);
+      } else {
+        this.worldGraphics.fillStyle(0x27324c, 1);
+        this.worldGraphics.fillRoundedRect(centerX - 8, centerY - 1, 16, 15, 4);
+        this.worldGraphics.fillStyle(0xe9bd9b, 1);
+        this.worldGraphics.fillCircle(centerX, centerY - 9, 7);
+        this.worldGraphics.fillStyle(0x765b9a, 1);
+        this.worldGraphics.fillRoundedRect(centerX - 8, centerY - 17, 16, 6, 3);
+        this.worldGraphics.fillStyle(0x30283b, 1);
+        this.worldGraphics.fillCircle(centerX - 2, centerY - 9, 1);
+        this.worldGraphics.fillCircle(centerX + 2, centerY - 9, 1);
+        this.worldGraphics.fillStyle(0xf2d7a0, 1);
+        this.worldGraphics.fillCircle(centerX + 11, centerY - 7, 3);
       }
     }
 
