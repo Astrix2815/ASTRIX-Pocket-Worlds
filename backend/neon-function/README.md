@@ -23,9 +23,11 @@ The live function deployment:
 https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/
 ```
 
-The current function's `/health` endpoint is deployed. Direct HTTP verification
-from the current tooling session was unavailable, so this URL must still be
-checked from a browser or the eventual frontend host before launch.
+Deployment #6 is active. GitHub Actions verified the live `/health` response
+and sent an intentionally invalid bearer token to `/api/worlds`; the
+Function returned `401 INVALID_SESSION` as expected. This confirms the module
+loads and the JWT guard runs. A successful create/list/save using a real
+player account still needs an end-to-end account test before public launch.
 
 Every `/api` route requires a signed Neon Managed Better Auth EdDSA JWT. The
 function verifies the signature against Neon Auth JWKS, issuer, expiry, nbf,
@@ -42,11 +44,13 @@ port, no path). It currently permits only `http://localhost:5173`.
 The Neon Function runtime injects the branch database connection. The API does
 not ship a second database password. The official, zero-runtime-dependency
 `@neondatabase/serverless@1.2.2` ESM build is vendored under `vendor/` and
-imported locally, so the Function does not need npm installation at boot. Every API query is executed in a
-transaction after `SET LOCAL ROLE pocket_worlds_api`; the role has CRUD access
-only to the `public` schema and cannot read `neon_auth`. Multi-statement world
-creation, save, restore and member changes keep the role switch and all writes
-inside one database transaction.
+imported locally, so the Function does not need npm installation at boot.
+Queries are created with Neon's tagged-template API so parameters remain bound
+rather than interpolated into SQL. Every query is executed in a transaction
+after `SET LOCAL ROLE pocket_worlds_api`; the role has CRUD access only to the
+`public` schema and cannot read `neon_auth`. Multi-statement world creation,
+save, restore and member changes keep the role switch and all writes inside
+one database transaction.
 
 The database role was verified independently with Postgres:
 `current_user = pocket_worlds_api` after `SET LOCAL ROLE`, while access to
@@ -58,7 +62,7 @@ The database role was verified independently with Postgres:
 - Region: `aws-ap-southeast-1` (Singapore)
 - Postgres 18; database: `pocket_worlds`
 - Managed Better Auth app name: `ASTRIX Pocket Worlds`
-- Function slug: `worldapi`; runtime: `nodejs24`
+- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#6`
 - Compute autoscaling: 0.25–2 CU; Free tier scale-to-zero remains enabled.
 - Private object storage bucket: `player-assets` (signed upload/download
   endpoints are not wired yet).
@@ -106,8 +110,10 @@ explicit paid requirement.
   SMTP and verify signup before public launch.
 - Only localhost is presently trusted/configured. Add the final frontend origin
   to Neon Auth trusted domains and Function `ALLOWED_ORIGINS` before launch.
-- Add the frontend sign-up/sign-in UI, session restore and protected route.
-- Wire the frontend's typed `CloudWorldsClient` to create/load/save/share.
+- The frontend now includes email/password sign-up/sign-in, session restore,
+  sign-out, a cloud-world list, explicit save and load controls, and a typed
+  `CloudWorldsClient`. These controls passed browser smoke tests; a live
+  signed-in account CRUD test is still outstanding.
 - Configure production origin rate limits at the edge. The native Function URL
   remains public; JWT and resource authorization are enforced inside the
   Function.
@@ -117,9 +123,13 @@ explicit paid requirement.
 ## Test locally
 
 ```sh
-npm install
 npm test
 node --check index.js
+node --check src/auth.js
+node --check src/worlds-api.js
+node --check vendor/neon-serverless-1.2.2.mjs
 ```
 
-The CI workflow runs the JWT/API tests and checks the Function entrypoint.
+The Function is self-contained and does not run `npm install` at boot. CI runs
+JWT/API tests, checks every packaged module, and calls the live health and
+invalid-token endpoints through a GitHub-hosted runner.
