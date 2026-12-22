@@ -896,6 +896,13 @@ html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none
 }
 .account-form { display: grid; gap: 7px; }
 .account-form[hidden], .account-signed-in[hidden] { display: none !important; }
+.account-social-actions { display: grid; gap: 8px; margin-bottom: 4px; }
+.account-social-buttons { display: grid; gap: 7px; }
+.account-social-button { min-height: 42px; width: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.account-social-button[aria-busy="true"] { cursor: progress; }
+.account-social-note { margin: 0; color: #91a697; font-size: 10px; line-height: 1.45; }
+.account-method-divider { display: flex; align-items: center; gap: 10px; margin: 2px 0 0; color: #718679; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+.account-method-divider::before, .account-method-divider::after { content: ""; height: 1px; flex: 1; background: rgba(134, 160, 127, .2); }
 .account-form label {
   margin-top: 4px;
   color: #bdcdb6;

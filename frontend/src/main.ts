@@ -25,7 +25,8 @@ import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
-import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, isOnlineAccountConfigured } from './game/auth-client';
+import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
+import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
 import type { PlayerCloudAsset } from './game/player-assets';
 import { CloudWorldApiError } from './game/cloud-worlds';
 
@@ -2651,6 +2652,8 @@ const accountCloseButton = document.querySelector<HTMLButtonElement>('#account-c
 const accountStatus = document.querySelector<HTMLElement>('#account-status');
 const accountUserLabel = document.querySelector<HTMLElement>('#account-user-label');
 const accountForm = document.querySelector<HTMLFormElement>('#account-form');
+const accountSocialButtons = document.querySelector<HTMLElement>('#account-social-buttons');
+const accountSocialNote = document.querySelector<HTMLElement>('#account-social-note');
 const accountNameInput = document.querySelector<HTMLInputElement>('#account-name');
 const accountEmailInput = document.querySelector<HTMLInputElement>('#account-email');
 const accountPasswordInput = document.querySelector<HTMLInputElement>('#account-password');
@@ -2691,6 +2694,66 @@ function setAccountStatus(message: string, isError = false): void {
   if (cloudStatus) {
     cloudStatus.textContent = translate(message, appLanguage);
     cloudStatus.dataset.state = isError ? 'error' : 'ready';
+  }
+}
+
+function renderSocialAuthOptions(): void {
+  if (!accountSocialButtons) return;
+  const enabledProviders = new Set(getConfiguredSocialProviders());
+  accountSocialButtons.replaceChildren();
+  const visibleProviders = SOCIAL_AUTH_PROVIDER_OPTIONS.filter((provider) =>
+    provider.id === 'discord' || enabledProviders.has(provider.id)
+  );
+  for (const provider of visibleProviders) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button button-quiet account-social-button';
+    button.dataset.socialProvider = provider.id;
+    if (provider.id === 'discord') button.id = 'account-discord-button';
+    button.textContent = provider.translationKey;
+    button.disabled = !isAuthConfigured() || !enabledProviders.has(provider.id);
+    button.addEventListener('click', () => { void startSocialSignIn(provider.id, button); });
+    accountSocialButtons.append(button);
+  }
+  if (accountSocialNote) {
+    let note = 'Discord sign-in is not configured yet. Add Discord OAuth credentials to Neon Auth to enable it.';
+    if (!isAuthConfigured()) note = 'Online sign-in is not configured for this build.';
+    else if (enabledProviders.has('discord')) note = 'Use a verified email address on your Discord account.';
+    accountSocialNote.textContent = note;
+  }
+  if (accountSocialButtons.parentElement) applyAppLanguage(appLanguage, accountSocialButtons.parentElement);
+}
+
+async function startSocialSignIn(provider: SocialAuthProvider, button: HTMLButtonElement): Promise<void> {
+  if (!isAuthConfigured()) {
+    setAccountStatus('Online sign-in is not configured for this build.', true);
+    return;
+  }
+  if (!isSocialProviderConfigured(provider)) {
+    setAccountStatus('Discord sign-in is not configured yet. Add Discord OAuth credentials to Neon Auth to enable it.', true);
+    return;
+  }
+  const socialButtons = accountSocialButtons?.querySelectorAll<HTMLButtonElement>('[data-social-provider]') ?? [];
+  for (const socialButton of socialButtons) socialButton.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  try {
+    await signInWithSocialProvider(provider);
+    setAccountStatus('Opening social sign-in…');
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Could not start social sign-in.';
+    if (/email_not_found/i.test(message)) {
+      setAccountStatus('Discord requires a verified email address.', true);
+    } else if (/account_not_linked|unable_to_link_account/i.test(message)) {
+      setAccountStatus('This provider account could not be linked. Sign in with your existing method and verify the account email.', true);
+    } else {
+      setAccountStatus(message, true);
+    }
+  } finally {
+    button.removeAttribute('aria-busy');
+    for (const socialButton of socialButtons) {
+      const id = socialButton.dataset.socialProvider;
+      socialButton.disabled = !isAuthConfigured() || !id || !isSocialAuthProvider(id) || !isSocialProviderConfigured(id);
+    }
   }
 }
 
@@ -3311,6 +3374,7 @@ cloudSelect?.addEventListener('change', () => {
   setCloudControlsEnabled(Boolean(signedInUser));
 });
 
+renderSocialAuthOptions();
 void refreshAccountState();
 
 if (import.meta.hot) {
