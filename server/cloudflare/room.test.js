@@ -5,6 +5,7 @@ import { PocketWorldRoom, normalizeRoomId, safeSignal } from "./src/room.js";
 class FakeSocket {
   constructor(id, channel, roomId) {
     this.readyState = 1;
+    this.bufferedAmount = 0;
     this.sent = [];
     this.closed = null;
     this.serializeAttachment({
@@ -151,6 +152,31 @@ test("isolates lobby players by Durable Object room and synchronizes join, movem
 
   room.webSocketClose(first);
   assert.deepEqual(lastMessage(second, "player-left"), { type: "player-left", playerId: "p1" });
+});
+
+test("disconnects slow consumers before their outbound WebSocket queue grows without bound", async () => {
+  const { room, state } = createRoom();
+  const fast = new FakeSocket("fast", "lobby", "room-one");
+  const slow = new FakeSocket("slow", "lobby", "room-one");
+  [fast, slow].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, fast, "user-fast");
+  await authenticate(room, slow, "user-slow");
+  for (const socket of [fast, slow]) {
+    await send(room, socket, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "room-one" });
+  }
+
+  slow.bufferedAmount = 256 * 1024 + 1;
+  await send(room, fast, { type: "move", x: 25, y: 19 });
+
+  assert.equal(slow.closed.code, 1013);
+  assert.equal(slow.closed.reason, "Slow consumer");
+  assert.equal(lastMessage(slow, "player-moved"), undefined);
+
+  await room.webSocketClose(slow);
+  assert.deepEqual(lastMessage(fast, "player-left"), {
+    type: "player-left",
+    playerId: "slow"
+  });
 });
 
 test("rejects invalid lobby actions and enforces the per-room participant cap", async () => {
