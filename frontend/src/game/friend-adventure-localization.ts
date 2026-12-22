@@ -1,4 +1,4 @@
-import type { AppLanguage } from './language';
+import { translate, type AppLanguage } from './language';
 import { FRIEND_QUESTS, type FriendQuest, type QuestAction } from './friend-adventures';
 
 interface QuestPrompt {
@@ -276,7 +276,7 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
 
   const loved = message.match(/^(.+) loved the (.+?)( — it is one of their favorites! \+|\. \+)(\d+) friendship\.$/);
   if (loved?.[1] && loved[2] && loved[4]) {
-    return copy.giftLoved(loved[1], loved[2], loved[3]?.includes('favorites') ?? false, Number(loved[4]));
+    return copy.giftLoved(loved[1], translate(loved[2], language), loved[3]?.includes('favorites') ?? false, Number(loved[4]));
   }
 
   const reply = message.match(/^(.+): (You gave them time to finish their story\. They seem glad you listened\.|You shared a little encouragement\. Their shoulders look lighter already\.|You shared a small joke\. The two of you end up laughing together\.)$/);
