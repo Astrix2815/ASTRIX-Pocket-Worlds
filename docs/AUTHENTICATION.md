@@ -47,9 +47,10 @@ provider name to the frontend.
    untracked `frontend/.env.local`.
 6. Add the final frontend origin (scheme + host, no path) to Neon Auth trusted
    origins and to the Neon Function `ALLOWED_ORIGINS` / Cloudflare Worker
-   `GAME_ORIGINS`. The current project only trusts localhost, so production
-   login will not redirect safely until the actual frontend origin is known
-   and registered.
+   `GAME_ORIGINS`. The live Neon Auth configuration currently trusts localhost and the prior
+   realtime Worker origin. The canonical Cloudflare Git-integrated Worker origin
+   is `https://astrix-pocket-worlds.chillchill1825.workers.dev`; it must also be
+   trusted before releasing the corrected Worker build.
 
 ## Adding another provider
 Set the allowlist to a comma-separated list, for example:
