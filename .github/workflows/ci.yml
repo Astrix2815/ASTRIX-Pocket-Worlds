@@ -61,7 +61,7 @@ jobs:
         with:
           path: frontend/.cache/huggingface
           key: pocket-worlds-modnet-3.8.1-7aaa8a27c987ae9452a60443a7afeb6b2a52843a
-      - name: Verify actual MODNet WASM inference
+      - name: Verify actual MODNet Node CPU inference
         working-directory: frontend
         run: npm run test:ai-model
       - name: Production build
