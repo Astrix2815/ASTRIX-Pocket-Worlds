@@ -463,19 +463,20 @@ function renderVoiceParticipants(participants: VoiceParticipant[]): void {
 
 function refreshVoiceControls(): void {
   const connected = Boolean(voiceClient?.isJoined);
+  const active = Boolean(voiceClient?.isActive);
   if (playVoiceJoin) {
     playVoiceJoin.textContent = translate('Join voice', appLanguage);
-    playVoiceJoin.disabled = voiceConnectBusy || connected;
+    playVoiceJoin.disabled = voiceConnectBusy || active;
   }
   if (playVoiceMute) {
     playVoiceMute.textContent = translate(voiceClient?.isMuted ? 'Unmute microphone' : 'Mute microphone', appLanguage);
-    playVoiceMute.disabled = !connected || voiceConnectBusy;
+    playVoiceMute.disabled = !active || voiceConnectBusy;
   }
   if (playVoiceLeave) {
     playVoiceLeave.textContent = translate('Leave voice', appLanguage);
-    playVoiceLeave.disabled = !connected && !voiceConnectBusy;
+    playVoiceLeave.disabled = !active && !voiceConnectBusy;
   }
-  if (playVoiceRoomCode) playVoiceRoomCode.disabled = connected || voiceConnectBusy;
+  if (playVoiceRoomCode) playVoiceRoomCode.disabled = active || voiceConnectBusy;
   if (!voiceClient && playVoiceStatus && !voiceConnectBusy) {
     setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');
   } else if (voiceClient && !connected && !voiceConnectBusy && voiceStatusMessage === 'Voice is not configured yet.') {
@@ -553,7 +554,7 @@ window.addEventListener('astrix:play-lobby-state', (event) => {
     renderLobbyPlayers([]);
     setLobbyPresenceStatus('Online lobby is not configured yet.', 'idle');
     refreshLobbyPresenceControls();
-    if (voiceClient && (voiceClient.isJoined || voiceConnectBusy)) voiceClient.leave();
+    if (voiceClient && (voiceClient.isActive || voiceConnectBusy)) voiceClient.leave();
     voiceConnectBusy = false;
     refreshVoiceControls();
     return;
