@@ -56,9 +56,15 @@ export const WORLD_CHARACTERS = [
   { id: 'npc_zuzu', name: 'Zuzu', role: 'The playful wind spirit', greeting: 'Catch me if you can! Oh, you did? Okay, your turn to lead!', palette: { skin: 0xe5bd94, hair: 0x5e8c60, outfit: 0x8eca88, trim: 0xd8e8aa, accent: 0xf0d47a } },
   { id: 'npc_bean', name: 'Bean', role: 'The tiny farm keeper', greeting: 'Small seeds, small steps, big dreams. That is farm wisdom.', palette: { skin: 0xc98e69, hair: 0x666457, outfit: 0xd99d6e, trim: 0xf0c58e, accent: 0x6e9b8a } },
   { id: 'npc_captain', name: 'Captain', role: 'The paper boat sailor', greeting: 'My paper boat has crossed the great puddle sea. Twice!', palette: { skin: 0xf0c9aa, hair: 0x497c93, outfit: 0x63c0d8, trim: 0xd6f2f7, accent: 0x9be4ed } },
-  { id: 'npc_locket', name: 'Locket', role: 'The memory collector', greeting: 'Keep the little moments. They become the best stories.', palette: { skin: 0xf5dfc9, hair: 0xcbc8bb, outfit: 0xff04f4, trim: 0xffffff, accent: 0xb8d5e8 } },
+  { id: 'npc_locket', name: 'Locket', role: 'The memory collector', greeting: 'Keep the little moments. They become the best stories.', palette: { skin: 0xf5dfc9, hair: 0xcbc8bb, outfit: 0x8f7d68, trim: 0xffffff, accent: 0xb8d5e8 } },
   { id: 'npc_fizz', name: 'Fizz', role: 'The bubble scientist', greeting: 'My latest bubble lasted seven whole seconds. A new record!', palette: { skin: 0xf0c49e, hair: 0xaf7249, outfit: 0xfbab68, trim: 0xffd18d, accent: 0x4d382e } },
-  { id: 'npc_sable', name: 'Sable', role: 'The night garden watcher', greeting: 'The garden is not asleep at night. It is just whispering.', palette: { skin: 0x9bc99a, hair: 0x4e9d74, outfit: 0x7dce93, trim: 0xc9edaa, accent: 0xf1d96d } }
+  { id: 'npc_sable', name: 'Sable', role: 'The night garden watcher', greeting: 'The garden is not asleep at night. It is just whispering.', palette: { skin: 0x9bc99a, hair: 0x4e9d74, outfit: 0x7dce93, trim: 0xc9edaa, accent: 0xf1d96d } },
+  { id: 'npc_momo', name: 'Momo', role: 'The red-panda postkeeper', greeting: 'Oh! A visitor! I was just sorting letters by how much sunshine they have seen.', palette: { skin: 0xf0c49e, hair: 0x9b5037, outfit: 0xd77a4e, trim: 0xffd99a, accent: 0x6b3e32 } },
+  { id: 'npc_peep', name: 'Peep', role: 'The tiny chick explorer', greeting: 'Peep-peep! I found a path through the tall grass. It is only a little taller than me!', palette: { skin: 0xffe3a4, hair: 0xf5bd4d, outfit: 0xf1c84f, trim: 0xfff0bd, accent: 0xe58a43 } },
+  { id: 'npc_acorn', name: 'Acorn', role: 'The shy hedgehog', greeting: 'I brought a pocketful of leaves. Would you like the prettiest one?', palette: { skin: 0xe9bd91, hair: 0x79543b, outfit: 0x8b6b4b, trim: 0xe7c38e, accent: 0x5a4638 } },
+  { id: 'npc_moth', name: 'Moth', role: 'The lantern-wing artist', greeting: 'I paint with moonlight. The colors are softer when everyone else is asleep.', palette: { skin: 0xe7d6ed, hair: 0x79639d, outfit: 0x9b83c3, trim: 0xe9d9ff, accent: 0xf6e7a4 } },
+  { id: 'npc_bloop', name: 'Bloop', role: 'The pond's axolotl pal', greeting: 'Blub! I found a bubble that looks exactly like your smile.', palette: { skin: 0xf3b5b8, hair: 0xd87e9e, outfit: 0x65b8c8, trim: 0xd8fbf3, accent: 0xffd98a } },
+  { id: 'npc_kumo', name: 'Kumo', role: 'The cloud-forest tanuki', greeting: 'I can nap anywhere, but the clouds make the fluffiest pillows.', palette: { skin: 0xe8c3a0, hair: 0x625047, outfit: 0x8495a8, trim: 0xf0dfc9, accent: 0x9ed6c2 } }
 ] as const;
 
 export type WorldCharacterId = (typeof WORLD_CHARACTERS)[number]['id'];
@@ -69,6 +75,78 @@ export function isWorldCharacterId(value: string): value is WorldCharacterId {
 
 export function getWorldCharacter(id: string) {
   return WORLD_CHARACTERS.find((character) => character.id === id) ?? WORLD_CHARACTERS[0];
+}
+
+const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly [string, string]> = {
+  npc_mira: ["I keep a little map of places where kind things happen. This meadow has a lot of stars beside it.","If you ever feel lost, look for the warm lights. Someone is usually waiting there."],
+  npc_pip: ["This gear used to be part of a music box. Now it makes my toolbox hum.","Could you help me test my tiny wind-up bird next time? It is still learning to fly."],
+  npc_mochi: ["The berry buns are for sharing, not judging their funny shapes.","Come back after the rain. I want to try a new recipe with cloudberries."],
+  npc_lumi: ["That bright star is called the Wayfinder. I use it whenever the paths look unfamiliar.","One day I will chart every constellation. You can name the first one we discover."],
+  npc_fern: ["The seedlings lean toward kind voices. Try saying hello to them.","I saved a little patch of soil for you. Something lovely could grow there."],
+  npc_bram: ["I used to think being strong meant doing everything alone. I was wrong.","Building things together makes even the heaviest stones feel light."],
+  npc_nori: ["I deliver notes in little waterproof bottles. The river never loses a message.","If you find a blue ribbon by the bank, it marks my favorite shortcut."],
+  npc_tofu: ["I once saw a cloud shaped like a whole castle. It drifted away before I could move in.","Maybe we can build a cloud castle here, with pillows in every room."],
+  npc_kiko: ["I leave tiny paw-print marks near safe trails. They are easy to miss, so keep your eyes open.","There is a clearing beyond the old tree. The sunset looks extra orange there."],
+  npc_puddle: ["The tadpoles are practicing their first jumps. They are very proud of the splashes.","I will save you a lily pad seat. It is the one with the tiny flower."],
+  npc_wisp: ["My glow gets brighter when someone tells me a happy memory.","I am not afraid of the dark anymore. It is full of little lights like me."],
+  npc_sunny: ["I planted sunflowers along the path so everyone can find their way home.","When yours blooms, give it a name. Plants like having a friend."],
+  npc_biscuit: ["I tried to stay awake for the sunrise, but the blanket won.","The café keeps a biscuit tin just for sleepy visitors. I may have taste-tested a few."],
+  npc_pebble: ["This one has a stripe like a tiny river. I call it Ripple Jr.","A collection is more special when every stone has a story."],
+  npc_berry: ["The red berries are tart, the blue ones are sweet, and the golden ones giggle.","I am saving a basket for the picnic. You bring the blanket?"],
+  npc_clover: ["I do not think luck is magic. I think it is noticing little chances.","Here, take this clover. Maybe it will remind you to look a little closer."],
+  npc_miso: ["The broth needs one more minute. Good things should never be rushed.","My secret ingredient? Listening to the people who share the table."],
+  npc_button: ["I can mend a torn pocket, but I cannot mend a broken promise. Be gentle with both.","I made you a tiny star patch. It looks perfect on an adventure bag."],
+  npc_sprout: ["I grew two new leaves today. They are both facing the sun!","When I am taller, I want to shade a whole picnic for my friends."],
+  npc_bubbles: ["My bubble machine is almost ready. I only flooded the workshop once.","The biggest bubbles are made with patience, not extra soap."],
+  npc_comet: ["I carried a wish across the hills last night. It was a wish for someone else.","You can send one too. The sky has room for everyone's hopes."],
+  npc_maple: ["This leaf fell from the oldest tree. It remembers a hundred autumns.","I am writing its story down before the wind turns the page."],
+  npc_cocoa: ["A warm mug is a small kind of shelter on a chilly day.","I put cinnamon stars on top. They disappear if you smile too hard."],
+  npc_daisy: ["The daisies sing in a higher key when the morning dew is fresh.","Stay still for a moment. The garden has a song just for quiet listeners."],
+  npc_socks: ["I found the missing sock! It was being used as a hat by a very small frog.","I am keeping it anyway. It has become part of my travel outfit."],
+  npc_marsh: ["I made a pillow shaped like a cloud. It is dangerously comfortable.","If you fall asleep, I promise to keep the fireflies away from your nose."],
+  npc_tinsel: ["The festival lanterns look best when everyone helps hang one.","I saved a silver ribbon for you. It catches the light like a tiny comet."],
+  npc_ginger: ["The roof is gingerbread, but the walls are sturdy cinnamon biscuit.","I built a little bench outside. It smells like winter holidays."],
+  npc_peko: ["The sparrows know when the rain is coming before the clouds do.","Follow their chirps and you might find the quietest lookout."],
+  npc_soda: ["I call this flavor Starlight Fizz. It tastes like a very happy tingle.","The bubbles are ticklish. Please do not drink it while laughing."],
+  npc_lilac: ["Dream seeds only bloom when you give them time and a little care.","I planted one for you. Come see what it becomes tomorrow."],
+  npc_oreo: ["The midnight oven makes the softest cookies. Nobody knows why.","I left a warm one by the window. The moon asked me to save it."],
+  npc_moonie: ["The moon has quiet corners where even echoes take a nap.","I collect those peaceful moments and tuck them into my scarf."],
+  npc_rusty: ["This old clock runs backward when it is lonely. I am teaching it a new song.","A little repair can bring a whole room back to life."],
+  npc_poppy: ["This letter says thank you. Those are my favorite words to deliver.","I keep one blank envelope for messages you have not written yet."],
+  npc_sprinkles: ["We do not need a big reason to celebrate. Being here is enough.","I have confetti for the small victories too. Especially those."],
+  npc_kiwi: ["I found a hidden grove where the moss glows after sunset.","The fruit there tastes like sunshine and a little bit of mint."],
+  npc_snowdrop: ["The snow makes every footprint look like a story beginning.","I leave tiny snow lanterns along the trail for late walkers."],
+  npc_taffy: ["I can twist candy into almost any shape, except a straight line.","Pick a star color and I will make you a sweet little charm."],
+  npc_rocket: ["The cardboard rocket has a very important control panel: three buttons and a sticker.","Our first mission is to wave at the clouds. They always wave back."],
+  npc_mint: ["This tea is made from leaves I grew beside the window.","Take your time. There is nowhere more important than being here."],
+  npc_doodle: ["I drew this meadow before I arrived. Somehow it looks happier in person.","Would you like a sketch of your favorite corner?"],
+  npc_pancake: ["The first pancake is a practice round. The third is the chef's reward.","I made a tiny stack just for you. It has one extra blueberry."],
+  npc_ripple: ["The pond keeps a record of every raindrop. It never forgets a pattern.","Look at the rings. Even a tiny splash can travel far."],
+  npc_fable: ["I keep books for places that do not exist yet.","Maybe your next adventure will become a chapter in one of them."],
+  npc_coral: ["The reef is healthiest when every little creature has room to shine.","I found a shell with a swirl like a galaxy. It is yours if you like it."],
+  npc_waffle: ["The syrup river always flows toward the hungry side of the plate.","I drew a map on this waffle. The treasure is another waffle."],
+  npc_finch: ["I can carry a message across the whole forest, but seeds are my favorite stops.","If you need to send a hello, fold it small and I will take it."],
+  npc_ember: ["The fire is low tonight, so the stars have room to show off.","Tell me a story and I will keep the warmest ember for its ending."],
+  npc_mallow: ["This cloud is called Sir Floof the Third. The first two drifted away.","I collect soft things because the world can be a little loud sometimes."],
+  npc_sushi: ["I packed enough snacks for one more friend. That is always the right amount.","The best picnic spot is the one where everyone fits."],
+  npc_tulip: ["I write poems on petals, but the wind gets to edit them.","Maybe a little kindness is the prettiest line of all."],
+  npc_zuzu: ["I can carry a breeze in my pocket. It keeps trying to escape.","Race me to the hill! Winner gets to choose the next game."],
+  npc_bean: ["The smallest seed in my basket has the biggest plans.","I measure a good harvest by how many people get to share it."],
+  npc_captain: ["My paper boat has a flag made from a leaf. It is very official.","The puddle sea is calm today. Would you like to be my first mate?"],
+  npc_locket: ["I keep tiny memories in this locket: a laugh, a song, a hello.","The smallest moments are often the ones that stay with us."],
+  npc_fizz: ["I measured that bubble with a ruler. It was mostly air and excitement.","My next experiment is a bubble that can carry a firefly."],
+  npc_sable: ["At night, the garden smells like rain and sleepy flowers.","I watch over the quiet paths so the little dreamers can rest."],
+  npc_momo: ["My tail gets fluffier when the weather turns cold. It is basically a blanket.","I deliver the letters with the red stamps first. They are usually love notes."],
+  npc_peep: ["I am small enough to fit through the fence, but I always come back for my friends.","The tall grass is not scary when you have someone to explore with."],
+  npc_acorn: ["I hide snacks in my prickles. It is a very practical backpack.","When I feel shy, I count leaves until I remember I am brave."],
+  npc_moth: ["My wings catch the colors of lanterns. Every evening they look a little different.","I can show you a quiet path lit by fireflies. Walk softly with me."],
+  npc_bloop: ["My gills wiggle when I am excited. They are doing it right now!","If you make a wish into a bubble, I will try to keep it afloat."],
+  npc_kumo: ["I know a cloud that looks like a giant rice ball. It is my favorite nap spot.","A good nap is an adventure with your eyes closed. Want to try one?"]
+};
+
+export function getWorldCharacterDialogue(id: string): readonly string[] {
+  const character = getWorldCharacter(id);
+  return [character.greeting, ...CHARACTER_FOLLOW_UP[character.id]];
 }
 
 /** Draw a readable 32px-tile pixel character using hard-edged color blocks. */
@@ -457,6 +535,48 @@ export function drawPixelCharacter(
       graphics.fillRect(left + 6, top - 2, 4, 4);
       graphics.fillRect(left + 12, top + 19, 4, 4);
       graphics.fillRect(left + 2, top + 19, 3, 3);
+      break;
+    case 'npc_momo':
+      graphics.fillRect(left + 1, top + 1, 4, 7);
+      graphics.fillRect(left + 11, top + 1, 4, 7);
+      graphics.fillRect(left + 14, top + 20, 5, 4);
+      graphics.fillRect(left + 16, top + 18, 3, 3);
+      graphics.fillRect(left + 2, top + 18, 3, 3);
+      break;
+    case 'npc_peep':
+      graphics.fillRect(left + 6, top - 3, 4, 4);
+      graphics.fillRect(left + 13, top + 12, 4, 3);
+      graphics.fillRect(left + 1, top + 14, 4, 4);
+      graphics.fillRect(left + 5, top + 19, 7, 3);
+      break;
+    case 'npc_acorn':
+      graphics.fillRect(left + 1, top + 3, 3, 4);
+      graphics.fillRect(left + 4, top, 3, 4);
+      graphics.fillRect(left + 8, top - 1, 3, 4);
+      graphics.fillRect(left + 12, top + 2, 3, 4);
+      graphics.fillRect(left + 1, top + 18, 4, 4);
+      break;
+    case 'npc_moth':
+      graphics.fillRect(left - 5, top + 8, 6, 9);
+      graphics.fillRect(left + 15, top + 8, 6, 9);
+      graphics.fillRect(left - 3, top + 5, 4, 5);
+      graphics.fillRect(left + 15, top + 5, 4, 5);
+      graphics.fillRect(left + 4, top - 2, 2, 5);
+      graphics.fillRect(left + 10, top - 2, 2, 5);
+      break;
+    case 'npc_bloop':
+      graphics.fillRect(left - 3, top + 8, 4, 3);
+      graphics.fillRect(left - 4, top + 12, 4, 3);
+      graphics.fillRect(left + 15, top + 8, 4, 3);
+      graphics.fillRect(left + 16, top + 12, 4, 3);
+      graphics.fillRect(left + 7, top + 17, 3, 2);
+      break;
+    case 'npc_kumo':
+      graphics.fillRect(left + 1, top + 1, 4, 7);
+      graphics.fillRect(left + 11, top + 1, 4, 7);
+      graphics.fillRect(left + 3, top + 12, 10, 3);
+      graphics.fillRect(left + 14, top + 20, 5, 4);
+      graphics.fillRect(left + 16, top + 22, 3, 3);
       break;
   }
 }
