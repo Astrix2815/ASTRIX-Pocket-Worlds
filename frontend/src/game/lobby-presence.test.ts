@@ -116,6 +116,17 @@ describe('public Central Lobby presence', () => {
     expect(client.roomId).toBeNull();
   });
 
+  it('rejects online lobby access when the account token is unavailable', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    await expect(client.join('Wanderer')).rejects.toThrow(/Sign in/);
+    expect(MockLobbyWebSocket.instances).toHaveLength(0);
+    expect(client.isConnected).toBe(false);
+  });
+
   it('requires secure WebSockets in production', () => {
     expect(() => resolveLobbyPresenceUrl('https://voice.example.test')).toThrow(/WSS/);
     expect(() => resolveLobbyPresenceUrl('ws://voice.example.test/voice')).toThrow(/WSS/);
@@ -235,7 +246,7 @@ describe('public Central Lobby presence', () => {
       configurable: true,
       value: MockLobbyWebSocket
     });
-    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
     await client.join('Mira');
     MockLobbyWebSocket.instances[0]?.simulateUnexpectedClose();
     client.leave();
@@ -252,7 +263,7 @@ describe('public Central Lobby presence', () => {
       configurable: true,
       value: MockLobbyWebSocket
     });
-    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
     await client.join('Wanderer');
     const socket = MockLobbyWebSocket.instances[0];
 
@@ -279,7 +290,7 @@ describe('public Central Lobby presence', () => {
       configurable: true,
       value: MockLobbyWebSocket
     });
-    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
     await client.join('Wanderer');
     const socket = MockLobbyWebSocket.instances[0];
 
@@ -297,7 +308,7 @@ describe('public Central Lobby presence', () => {
       configurable: true,
       value: MockLobbyWebSocket
     });
-    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
     await client.join('Wanderer');
     const socket = MockLobbyWebSocket.instances[0];
     client.updatePosition(25, 18);
