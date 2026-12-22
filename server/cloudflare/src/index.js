@@ -1,10 +1,11 @@
 import { normalizeRoomId, PocketWorldRoom } from "./room.js";
+import { handleWorldApi } from "./worlds-api.js";
 
 function isLocalOrigin(origin) {
   return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 }
 
-function originAllowed(origin, env) {
+export function originAllowed(origin, env) {
   const configured = String(env.ALLOWED_ORIGINS ?? "")
     .split(",").map((value) => value.trim()).filter(Boolean);
   if (configured.includes(origin)) return true;
@@ -23,6 +24,30 @@ export default {
         architecture: "cloudflare-durable-objects",
         roomScoped: true
       }, { headers: { "cache-control": "no-store" } });
+    }
+
+    if (url.pathname.startsWith("/api/")) {
+      const origin = request.headers.get("Origin") ?? "";
+      if (!originAllowed(origin, env)) return new Response("Origin not allowed.", { status: 403 });
+      if (request.method === "OPTIONS") {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            "access-control-allow-origin": origin,
+            "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
+            "access-control-allow-headers": "authorization, content-type",
+            "access-control-max-age": "600",
+            "vary": "Origin"
+          }
+        });
+      }
+      const apiResponse = await handleWorldApi(request, env);
+      const headers = new Headers(apiResponse.headers);
+      headers.set("access-control-allow-origin", origin);
+      headers.set("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
+      headers.set("access-control-allow-headers", "authorization, content-type");
+      headers.set("vary", "Origin");
+      return new Response(apiResponse.body, { status: apiResponse.status, headers });
     }
 
     if (url.pathname !== "/lobby" && url.pathname !== "/voice") {
