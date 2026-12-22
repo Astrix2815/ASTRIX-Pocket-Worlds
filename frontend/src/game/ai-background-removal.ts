@@ -42,6 +42,10 @@ type PipelineFactory = (
 let pipelinePromise: Promise<SegmentationPipeline> | null = null;
 let selectedDevice: 'webgpu' | 'wasm' | null = null;
 
+export function getAnimeSegmentationDevice(): 'webgpu' | 'wasm' | null {
+  return selectedDevice;
+}
+
 /** Load the pinned anime segmentation model only after an explicit user action. */
 export async function loadAnimeSegmentationModel(
   onProgress?: SegmentationProgressCallback
