@@ -65,6 +65,22 @@ describe('offline NPC conversation', () => {
     expect(third.rapportLabel).not.toBe('New hello');
   });
 
+  it('remembers shared hangouts and increases rapport once per activity type', () => {
+    const initial = createDefaultNpcChatSave();
+    const picnic = shareNpcHangout(initial, 'npc_mochi', 'picnic', 'en');
+    expect(picnic.response).toContain('Mochi');
+    expect(picnic.rapport).toBe(2);
+    expect(picnic.repeated).toBe(false);
+    const repeated = shareNpcHangout(picnic.save, 'npc_mochi', 'picnic', 'en');
+    expect(repeated.rapport).toBe(2);
+    expect(repeated.repeated).toBe(true);
+    const stargazing = shareNpcHangout(repeated.save, 'npc_mochi', 'stargazing', 'vi');
+    expect(stargazing.rapport).toBe(4);
+    expect(stargazing.response).toContain('Mochi');
+    const restored = parseNpcChatSave(serializeNpcChatSave(stargazing.save));
+    expect(getNpcChatMemory(restored, 'npc_mochi').sharedMoments).toEqual(['picnic', 'stargazing']);
+  });
+
   it('gives nearby friends distinct, personality-aware reactions to social emotes', () => {
     const wave = getNpcEmoteResponse('npc_fable', 'wave');
     const dance = getNpcEmoteResponse('npc_pip', 'dance');
