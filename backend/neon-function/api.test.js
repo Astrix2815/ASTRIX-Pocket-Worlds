@@ -1,6 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeWorldName, validateWorldDocument, handleWorldApi, withRestrictedRole, run } from "./src/worlds-api.js";
+import { normalizeWorldName, validateWorldDocument, handleWorldApi, withRestrictedRole, run, checkDatabaseReady } from "./src/worlds-api.js";
+
+test("database readiness uses a restricted-role transaction", async () => {
+  const transactions = [];
+  const rawSql = (strings, ...values) => ({
+    text: Array.from(strings).join("?"),
+    values
+  });
+  rawSql.transaction = async (queries) => {
+    transactions.push(queries);
+    return queries.map((query, index) => index === 1 ? [{ ready: 1 }] : []);
+  };
+  const createSql = (url) => {
+    assert.equal(url, "postgres://restricted-user@db.example/pocket_worlds");
+    return rawSql;
+  };
+
+  assert.equal(await checkDatabaseReady(
+    "postgres://restricted-user@db.example/pocket_worlds",
+    createSql
+  ), true);
+  assert.equal(transactions.length, 1);
+  assert.match(transactions[0][0].text, /SET LOCAL ROLE pocket_worlds_api/);
+  assert.match(transactions[0][1].text, /SELECT 1 AS ready/);
+});
 
 test("validates world names and JSON documents before writing", () => {
   assert.equal(normalizeWorldName("  Mira's meadow  "), "Mira's meadow");
