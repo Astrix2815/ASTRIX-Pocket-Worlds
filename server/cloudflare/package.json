@@ -13,9 +13,6 @@
     "dry-run": "wrangler deploy --dry-run",
     "load-test": "node load-test.mjs"
   },
-  "dependencies": {
-    "@neondatabase/serverless": "1.2.2"
-  },
   "devDependencies": {
     "wrangler": "4.176.0",
     "ws": "8.18.3"
