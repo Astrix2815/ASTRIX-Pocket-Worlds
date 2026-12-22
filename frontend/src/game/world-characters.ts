@@ -63,7 +63,7 @@ export const WORLD_CHARACTERS = [
   { id: 'npc_peep', name: 'Peep', role: 'The tiny chick explorer', greeting: 'Peep-peep! I found a path through the tall grass. It is only a little taller than me!', palette: { skin: 0xffe3a4, hair: 0xf5bd4d, outfit: 0xf1c84f, trim: 0xfff0bd, accent: 0xe58a43 } },
   { id: 'npc_acorn', name: 'Acorn', role: 'The shy hedgehog', greeting: 'I brought a pocketful of leaves. Would you like the prettiest one?', palette: { skin: 0xe9bd91, hair: 0x79543b, outfit: 0x8b6b4b, trim: 0xe7c38e, accent: 0x5a4638 } },
   { id: 'npc_moth', name: 'Moth', role: 'The lantern-wing artist', greeting: 'I paint with moonlight. The colors are softer when everyone else is asleep.', palette: { skin: 0xe7d6ed, hair: 0x79639d, outfit: 0x9b83c3, trim: 0xe9d9ff, accent: 0xf6e7a4 } },
-  { id: 'npc_bloop', name: 'Bloop', role: 'The pond's axolotl pal', greeting: 'Blub! I found a bubble that looks exactly like your smile.', palette: { skin: 0xf3b5b8, hair: 0xd87e9e, outfit: 0x65b8c8, trim: 0xd8fbf3, accent: 0xffd98a } },
+  { id: 'npc_bloop', name: 'Bloop', role: 'The pond’s axolotl pal', greeting: 'Blub! I found a bubble that looks exactly like your smile.', palette: { skin: 0xf3b5b8, hair: 0xd87e9e, outfit: 0x65b8c8, trim: 0xd8fbf3, accent: 0xffd98a } },
   { id: 'npc_kumo', name: 'Kumo', role: 'The cloud-forest tanuki', greeting: 'I can nap anywhere, but the clouds make the fluffiest pillows.', palette: { skin: 0xe8c3a0, hair: 0x625047, outfit: 0x8495a8, trim: 0xf0dfc9, accent: 0x9ed6c2 } }
 ] as const;
 
