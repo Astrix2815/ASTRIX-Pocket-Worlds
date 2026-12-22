@@ -211,24 +211,41 @@ describe('voice room input safety', () => {
     expect(track.stop).toHaveBeenCalledTimes(1);
   });
 
-  it('falls back to public STUN when TURN credential service is unavailable', async () => {
+  it('falls back to public STUN and retries TURN after an initial provider failure', async () => {
+    vi.useFakeTimers();
     const track = { enabled: true, stop: vi.fn() };
     const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
     const getUserMedia = vi.fn(async () => stream);
     installVoiceBrowserMocks(getUserMedia);
     MockWebSocket.joinPeers = [{ id: 'peer-2', displayName: 'Pip' }];
     const onStatus = vi.fn();
+    const getIceServers = vi.fn()
+      .mockRejectedValueOnce(new Error('TURN unavailable'))
+      .mockResolvedValueOnce([{
+        urls: 'turn:turn.cloudflare.com:3478?transport=udp',
+        username: 'retry-user',
+        credential: 'retry-secret'
+      }]);
     const client = new VoiceChatClient(
       'ws://localhost:8080/voice',
       { onStatus },
       testAccessToken,
-      async () => { throw new Error('TURN unavailable'); }
+      getIceServers
     );
 
     await client.join('central-atrium', 'Mira');
     expect(MockPeerConnection.configurations[0]?.iceServers?.[0]?.urls).toBe('stun:stun.l.google.com:19302');
     expect(onStatus).toHaveBeenCalledWith('TURN relay is unavailable; trying direct peer-to-peer audio.');
+
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(getIceServers).toHaveBeenCalledTimes(2);
+    expect(MockPeerConnection.reconfigurations[0]?.iceServers?.[0]).toMatchObject({
+      username: 'retry-user',
+      credential: 'retry-secret'
+    });
+
     client.leave();
+    expect(track.stop).toHaveBeenCalledTimes(1);
   });
 
   it('requires secure WSS except on localhost development', () => {
