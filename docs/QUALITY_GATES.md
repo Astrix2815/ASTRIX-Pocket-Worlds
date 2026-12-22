@@ -97,10 +97,11 @@ This project is intentionally developed as small vertical slices. A later phase 
 ## Gate 7 — Distribution
 
 - [x] Responsive desktop/mobile editor and Play Mode touch controls; current Chromium mobile smoke coverage exists.
-- [ ] Discord Embedded App SDK initialization, Discord OAuth and Activity lifecycle.
+- [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
+- [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [ ] Verify Cloudflare production build/deploy and execute Discord sign-in plus browser CORS E2E on the canonical Worker origin.
-- [ ] Verify successful production Cloudflare deployment and run Discord sign-in/browser CORS E2E on the canonical Worker origin.
+- [ ] Verify Cloudflare production build/deploy and browser CORS E2E on the canonical Worker origin.
+- [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
 - [ ] Real device/browser compatibility evaluation, including low-memory phones and WebGPU/WASM fallback behavior.
 - [ ] Deployment rollback and data recovery drill.
 
