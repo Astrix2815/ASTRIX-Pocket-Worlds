@@ -3,6 +3,7 @@ import { verifyManagedAuthToken } from "./auth.js";
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 150;
+const AUTHENTICATION_TIMEOUT_MS = 10_000;
 const OPEN = 1;
 
 export function normalizeRoomId(value) {
@@ -100,6 +101,7 @@ export class PocketWorldRoom {
       id: crypto.randomUUID(),
       channel,
       roomId,
+      connectedAt: Date.now(),
       authenticated: false,
       userId: null,
       authExpiresAt: 0,
@@ -111,6 +113,7 @@ export class PocketWorldRoom {
       messageCount: 0
     });
     this.state.acceptWebSocket(server);
+    await this.scheduleAuthenticationDeadline();
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -199,6 +202,7 @@ export class PocketWorldRoom {
         userId: user.sub,
         authExpiresAt: user.exp * 1000
       });
+      await this.scheduleAuthenticationDeadline();
       sendJson(socket, {
         type: "authenticated",
         expiresAt: user.exp * 1000
@@ -235,14 +239,43 @@ export class PocketWorldRoom {
     else this.handleVoiceMessage(socket, meta, message);
   }
 
-  webSocketClose(socket) {
-    const meta = attachment(socket);
-    if (meta?.joined) this.removeConnection(socket, meta);
+  async scheduleAuthenticationDeadline() {
+    const storage = this.state.storage;
+    if (!storage?.setAlarm) return;
+    const deadlines = this.state.getWebSockets()
+      .filter((socket) => socket.readyState === OPEN)
+      .map((socket) => attachment(socket))
+      .filter((meta) => meta && !meta.authenticated)
+      .map((meta) => (Number.isFinite(meta.connectedAt) ? meta.connectedAt : Date.now()) + AUTHENTICATION_TIMEOUT_MS);
+    if (deadlines.length === 0) {
+      await storage.deleteAlarm?.();
+      return;
+    }
+    await storage.setAlarm(Math.min(...deadlines));
   }
 
-  webSocketError(socket) {
+  async alarm() {
+    const now = Date.now();
+    for (const socket of this.state.getWebSockets()) {
+      if (socket.readyState !== OPEN) continue;
+      const meta = attachment(socket);
+      if (!meta || meta.authenticated) continue;
+      const deadline = (Number.isFinite(meta.connectedAt) ? meta.connectedAt : now) + AUTHENTICATION_TIMEOUT_MS;
+      if (deadline <= now) socket.close(1008, "Authentication timeout");
+    }
+    await this.scheduleAuthenticationDeadline();
+  }
+
+  async webSocketClose(socket) {
     const meta = attachment(socket);
     if (meta?.joined) this.removeConnection(socket, meta);
+    await this.scheduleAuthenticationDeadline();
+  }
+
+  async webSocketError(socket) {
+    const meta = attachment(socket);
+    if (meta?.joined) this.removeConnection(socket, meta);
+    await this.scheduleAuthenticationDeadline();
   }
 
   joinedPeers(channel, exceptSocket = null) {
