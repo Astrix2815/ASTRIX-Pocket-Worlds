@@ -51,7 +51,13 @@ const INTERACTION_COPY: Record<DecorationType, string> = {
   npc_mochi: getWorldCharacter('npc_mochi').greeting,
   npc_lumi: getWorldCharacter('npc_lumi').greeting,
   npc_fern: getWorldCharacter('npc_fern').greeting,
-  npc_bram: getWorldCharacter('npc_bram').greeting
+  npc_bram: getWorldCharacter('npc_bram').greeting,
+  npc_nori: getWorldCharacter('npc_nori').greeting,
+  npc_tofu: getWorldCharacter('npc_tofu').greeting,
+  npc_kiko: getWorldCharacter('npc_kiko').greeting,
+  npc_puddle: getWorldCharacter('npc_puddle').greeting,
+  npc_wisp: getWorldCharacter('npc_wisp').greeting,
+  npc_sunny: getWorldCharacter('npc_sunny').greeting
 };
 
 export class PlayScene extends Phaser.Scene {
