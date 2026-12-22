@@ -183,6 +183,8 @@ for (const button of assetButtons) {
 }
 
 const categoryButtons = document.querySelectorAll<HTMLButtonElement>('[data-category]');
+const friendSearchWrap = document.querySelector<HTMLLabelElement>('#friend-search-wrap');
+const friendSearch = document.querySelector<HTMLInputElement>('#friend-search');
 const assetGrid = document.querySelector<HTMLDivElement>('#asset-grid');
 const assetCatalog = {
   terrain: [
@@ -261,6 +263,12 @@ const assetCatalog = {
   ]
 } as const;
 
+friendSearch?.addEventListener('input', () => {
+  for (const card of assetGrid?.querySelectorAll<HTMLButtonElement>('[data-asset-kind]') ?? []) {
+    card.hidden = !card.textContent?.toLocaleLowerCase().includes(friendSearch.value.trim().toLocaleLowerCase());
+  }
+});
+
 for (const button of categoryButtons) {
   button.addEventListener('click', () => {
     const category = button.dataset.category as keyof typeof assetCatalog;
@@ -268,6 +276,8 @@ for (const button of categoryButtons) {
     if (!items || !assetGrid) return;
 
     setPressed(categoryButtons, button, 'asset-tab-active');
+    if (friendSearchWrap) friendSearchWrap.hidden = category !== 'characters';
+    if (friendSearch) friendSearch.value = '';
     assetGrid.replaceChildren();
     for (const item of items) {
       const assetButton = document.createElement('button');
@@ -291,6 +301,15 @@ for (const button of categoryButtons) {
       });
       assetGrid.append(assetButton);
     }
+
+    const applyFriendFilter = (): void => {
+      if (category !== 'characters' || !friendSearch) return;
+      const query = friendSearch.value.trim().toLocaleLowerCase();
+      for (const card of assetGrid.querySelectorAll<HTMLButtonElement>('[data-asset-kind]')) {
+        card.hidden = !card.textContent?.toLocaleLowerCase().includes(query);
+      }
+    };
+    applyFriendFilter();
 
     const firstAssetButton = assetGrid.querySelector<HTMLButtonElement>('[data-asset-kind]');
     const firstItem = items[0];
