@@ -298,7 +298,7 @@ function choose(lines: readonly string[], index: number): string {
   return lines[Math.abs(index) % lines.length];
 }
 
-function personaLine(friendId: string, memory: NpcChatMemory, language: NpcChatLanguage): string {
+function personaLine(friendId: string, memory: NpcChatMemory, language: 'en' | 'vi'): string {
   const lines = PERSONA_LINES[personaFor(friendId)][language];
   return choose(lines, memory.messageCount);
 }
@@ -447,7 +447,7 @@ function responseFor(
   worldId: string
 ): string {
   const friend = getWorldCharacter(friendId);
-  const persona = personaLine(friendId, memory, language);
+  const persona = personaLine(friendId, memory, language === 'vi' ? 'vi' : 'en');
   const normalized = normalizeText(text);
   const next = persona;
   const knownLike = memory.playerLikes[0];
@@ -678,6 +678,10 @@ export function getNpcEmoteResponse(friendId: string, emote: NpcEmote, language:
     dance: persona === 'calm' || persona === 'gentle' ? 'vỗ tay theo điệu nhảy của bạn và mỉm cười.' : 'thử nhảy theo bạn nhưng lại nhầm một nhịp trông rất buồn cười.',
     cheer: 'giơ hai tay lên cổ vũ cùng bạn. Không khí vui hơn hẳn rồi!'
   };
+  if (language === 'ja') return friend.name + ' ' + ({ wave: '手を振り返してくれるよ。', heart: '胸に手を当てて、小さなハートを返してくれるよ。', dance: 'あなたのダンスをまねして楽しそうに踊るよ。', cheer: '一緒に元気よく応援してくれるよ。' } as const)[emote];
+  if (language === 'zh-CN') return friend.name + ' ' + ({ wave: '开心地向你挥手回应。', heart: '把手放在心口，回送你一颗小小的爱心。', dance: '跟着你的节奏跳起舞来。', cheer: '举起双手，和你一起欢呼。' } as const)[emote];
+  if (language === 'hi') return friend.name + ' ' + ({ wave: 'मुस्कुराकर तुम्हें हाथ हिलाता है।', heart: 'दिल पर हाथ रखकर तुम्हें एक छोटा दिल भेजता है।', dance: 'तुम्हारी नकल करते हुए खुशी से नाचता है।', cheer: 'दोनों हाथ उठाकर तुम्हारे साथ उत्साह मनाता है।' } as const)[emote];
+  if (language === 'ko') return friend.name + ' ' + ({ wave: '환하게 웃으며 손을 흔들어 줘.', heart: '가슴에 손을 얹고 작은 하트를 돌려줘.', dance: '네 춤을 따라 하며 즐겁게 춤춰.', cheer: '두 팔을 들고 너와 함께 신나게 응원해.' } as const)[emote];
   return language === 'vi'
     ? friend.name + ' ' + vietnamese[emote]
     : friend.name + ' ' + english[emote];
@@ -702,6 +706,13 @@ function hangoutReply(friendId: string, kind: NpcHangoutKind, language: NpcChatL
       vi: ['Mong bức ảnh đó sẽ giữ lại khoảnh khắc nhỏ này. Trông chúng ta như thuộc về thế giới này vậy.', 'Khoan, chụp thêm tấm nữa đi! Hình như tấm đầu mình chớp mắt mất rồi.']
     }
   };
+  const international: Record<InternationalLanguage, Record<NpcHangoutKind, string>> = {
+    ja: { picnic: '一緒にゆっくり座って話せてうれしかったよ。また行こうね。', stargazing: '一緒に星を見られてよかった。小さな星座に二人で名前をつけよう。', photo: 'この写真が今日の思い出を残してくれるといいな。' },
+    'zh-CN': { picnic: '今天的野餐真开心。一起分享的点心总是更美味，下次再来吧。', stargazing: '和你一起看星星真好。我们给那片小小的星座起个名字吧。', photo: '希望这张照片能留住今天这个温暖的小瞬间。' },
+    hi: { picnic: 'आज साथ बैठकर बातें करना बहुत अच्छा लगा। अगली बार फिर पिकनिक करेंगे।', stargazing: 'तुम्हारे साथ तारों को देखना अच्छा लगा। चलो उस छोटे तारामंडल का नाम साथ रखें।', photo: 'उम्मीद है यह तस्वीर आज के प्यारे पल को सँभालकर रखेगी।' },
+    ko: { picnic: '서두르지 않고 함께 앉아 이야기해서 정말 좋았어. 다음에도 또 하자.', stargazing: '너와 함께 별을 보니 참 좋았어. 작은 별자리에 우리만의 이름을 붙이자.', photo: '이 사진이 오늘의 따뜻한 순간을 오래 간직해 줬으면 좋겠어.' }
+  };
+  if (language !== 'en' && language !== 'vi') return friend.name + ': ' + international[language][kind];
   const selection = replies[kind][language];
   const flavour = persona === 'playful' ? 1 : 0;
   return friend.name + ': ' + selection[flavour];
@@ -718,9 +729,15 @@ export function shareNpcHangout(
   const repeated = (previous.sharedMoments ?? []).includes(kind);
   const rapport = Math.min(20, previous.rapport + (repeated ? 0 : 2));
   const response = hangoutReply(friendId, kind, language);
-  const activityLabel = language === 'vi'
-    ? ({ picnic: 'cùng đi picnic', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau' } as const)[kind]
-    : ({ picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together' } as const)[kind];
+  const activityLabels: Record<AppLanguage, Record<NpcHangoutKind, string>> = {
+    en: { picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together' },
+    vi: { picnic: 'cùng đi picnic', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau' },
+    ja: { picnic: '一緒にピクニックに行った', stargazing: '一緒に星を眺めた', photo: '一緒に写真を撮った' },
+    'zh-CN': { picnic: '一起野餐', stargazing: '一起看星星', photo: '一起拍了照片' },
+    hi: { picnic: 'साथ में पिकनिक मनाई', stargazing: 'साथ में तारे देखे', photo: 'साथ में तस्वीर ली' },
+    ko: { picnic: '함께 소풍을 갔어', stargazing: '함께 별을 봤어', photo: '함께 사진을 찍었어' }
+  };
+  const activityLabel = activityLabels[language][kind];
   const memory: NpcChatMemory = {
     ...previous,
     messageCount: Math.min(100000, previous.messageCount + 1),
