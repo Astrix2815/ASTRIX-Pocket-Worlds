@@ -309,3 +309,19 @@ test("rejects invalid asset ids without querying metadata", async () => {
   assert.equal(response.status, 400);
   assert.equal(database.statements.length, 0);
 });
+
+test("keeps deleting assets visible so an owner can retry a failed object deletion", async () => {
+  const id = "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa";
+  const database = fakeDatabase([[
+    { id, content_type: "image/png", byte_size: 24, width: 10, height: 20,
+      status: "deleting", created_at: "2026-12-22T00:00:00Z" }
+  ]]);
+  const response = await handlePlayerAssetsApi(
+    request("/api/assets"),
+    env,
+    { verifyToken, createSql: database.createSql, storage: {} }
+  );
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.assets[0].status, "deleting");
+});
