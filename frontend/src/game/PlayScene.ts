@@ -26,6 +26,7 @@ import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
+import { getNpcWanderDestination } from './npc-routines';
 
 const TILE_SIZE = 32;
 const TILE_COLORS: Record<TileType, number> = {
@@ -63,16 +64,33 @@ const INTERACTION_COPY: Record<DecorationType, string> = {
   ...Object.fromEntries(WORLD_CHARACTERS.map((character) => [character.id, character.greeting]))
 } as Record<DecorationType, string>;
 
+function isNpcDecoration(decoration: WorldDocument['decorations'][number]): boolean {
+  return decoration.type === 'npc' || isWorldCharacterId(decoration.type);
+}
+
+function copyWorldForPlay(world: WorldDocument): WorldDocument {
+  return {
+    ...world,
+    tiles: world.tiles.map((row) => [...row]),
+    decorations: world.decorations.map((decoration) => ({ ...decoration }))
+  };
+}
+
 export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
   private position!: AvatarPosition;
   private worldGraphics!: Phaser.GameObjects.Graphics;
+  private npcGraphics!: Phaser.GameObjects.Graphics;
   private avatarGraphics!: Phaser.GameObjects.Graphics;
   private avatarImage?: Phaser.GameObjects.Image;
   private avatarTextureKey?: string;
   private profile: PlayerProfile = createDefaultPlayerProfile();
   private dialogueProgress = new Map<string, number>();
   private atmosphereTimer?: Phaser.Time.TimerEvent;
+  private npcIdleTimer?: Phaser.Time.TimerEvent;
+  private npcHomePositions = new Map<string, AvatarPosition>();
+  private npcWanderSteps = new Map<string, number>();
+  private npcWanderCursor = 0;
   private isShuttingDown = false;
   private npcLanguage: NpcChatLanguage = 'en';
 
@@ -90,13 +108,25 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
 
-    this.world = data.world;
+    // Keep simulation movement ephemeral: NPCs can wander in Play Mode without
+    // mutating the saved editor document or creating accidental save changes.
+    this.world = copyWorldForPlay(data.world);
+    this.npcHomePositions.clear();
+    this.npcWanderSteps.clear();
+    this.npcWanderCursor = 0;
+    for (const decoration of this.world.decorations) {
+      if (!isNpcDecoration(decoration)) continue;
+      this.npcHomePositions.set(decoration.id, { x: decoration.x, y: decoration.y });
+      this.npcWanderSteps.set(decoration.id, 0);
+    }
     this.profile = this.loadPlayerProfile();
     this.position = getSavedPlayerPosition(this.profile, this.world) ?? findAvatarSpawn(this.world);
-    this.worldGraphics = this.add.graphics();
-    this.avatarGraphics = this.add.graphics();
+    this.worldGraphics = this.add.graphics().setDepth(0);
+    this.npcGraphics = this.add.graphics().setDepth(1);
+    this.avatarGraphics = this.add.graphics().setDepth(2);
 
     this.drawWorld();
+    this.drawNpcCharacters();
     this.drawAvatar();
     this.persistPlayerPosition();
     void this.loadPlayerAvatar();
@@ -104,6 +134,7 @@ export class PlayScene extends Phaser.Scene {
     this.centerCamera();
     this.updateWorldAtmosphere();
     this.atmosphereTimer = this.time.addEvent({ delay: 30_000, loop: true, callback: this.updateWorldAtmosphere });
+    this.npcIdleTimer = this.time.addEvent({ delay: 6_000, loop: true, callback: this.updateNpcIdleRoutines });
 
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('astrix:play-move', this.onPlayMove);
@@ -288,9 +319,6 @@ export class PlayScene extends Phaser.Scene {
         this.worldGraphics.fillStyle(0xe28b9a, 1);
         this.worldGraphics.fillCircle(centerX - 5, centerY - 2, 3);
         this.worldGraphics.fillCircle(centerX + 5, centerY - 2, 3);
-      } else if (decoration.type === 'npc' || isWorldCharacterId(decoration.type)) {
-        drawPixelCharacter(this.worldGraphics, centerX, centerY, decoration.type === 'npc' ? 'npc_mira' : decoration.type);
-
       }
     }
 
@@ -302,6 +330,44 @@ export class PlayScene extends Phaser.Scene {
       this.worldGraphics.lineBetween(0, y * TILE_SIZE, this.world.width * TILE_SIZE, y * TILE_SIZE);
     }
   }
+
+  private drawNpcCharacters(): void {
+    this.npcGraphics.clear();
+    for (const decoration of this.world.decorations) {
+      if (!isNpcDecoration(decoration)) continue;
+      const centerX = (decoration.x + 0.5) * TILE_SIZE;
+      const centerY = (decoration.y + 0.5) * TILE_SIZE;
+      drawPixelCharacter(this.npcGraphics, centerX, centerY, decoration.type === 'npc' ? 'npc_mira' : decoration.type);
+    }
+  }
+
+  private updateNpcIdleRoutines = (): void => {
+    if (this.isShuttingDown) return;
+    const residents = this.world.decorations.filter(isNpcDecoration);
+    if (!residents.length) return;
+
+    const start = this.npcWanderCursor % residents.length;
+    let checked = 0;
+    let moved = 0;
+    // A small number of residents move per tick. This avoids a large burst of
+    // redraw work in worlds containing dozens of characters.
+    while (checked < residents.length && moved < 2) {
+      const npc = residents[(start + checked) % residents.length];
+      checked += 1;
+      if (!npc) continue;
+      const home = this.npcHomePositions.get(npc.id);
+      if (!home) continue;
+      const nextStep = (this.npcWanderSteps.get(npc.id) ?? 0) + 1;
+      this.npcWanderSteps.set(npc.id, nextStep);
+      const destination = getNpcWanderDestination(this.world, npc, home, this.position, nextStep);
+      if (destination.x === npc.x && destination.y === npc.y) continue;
+      npc.x = destination.x;
+      npc.y = destination.y;
+      moved += 1;
+    }
+    this.npcWanderCursor = (start + Math.max(1, checked)) % residents.length;
+    if (moved > 0) this.drawNpcCharacters();
+  };
 
   private drawAvatar(): void {
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
@@ -426,6 +492,10 @@ export class PlayScene extends Phaser.Scene {
     this.isShuttingDown = true;
     this.atmosphereTimer?.remove(false);
     this.atmosphereTimer = undefined;
+    this.npcIdleTimer?.remove(false);
+    this.npcIdleTimer = undefined;
+    this.npcHomePositions.clear();
+    this.npcWanderSteps.clear();
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
