@@ -3,6 +3,7 @@ import { LobbyPresenceClient } from './lobby-presence';
 import {
   CENTRAL_LOBBY_WORLD_ID,
   DEFAULT_LOBBY_ROOM_ID,
+  LOBBY_POSITION_UPDATE_INTERVAL_MS,
   normalizeLobbyRoomId,
   normalizeLobbyPlayer,
   resolveLobbyPresenceUrl,
@@ -237,7 +238,8 @@ describe('public Central Lobby presence', () => {
     expect(client.roomId).toBeNull();
   });
 
-  it('coalesces rapid movement and flushes the final position after the throttle window', async () => {
+  it('coalesces rapid movement and flushes the final position after the 250ms network throttle', async () => {
+    expect(LOBBY_POSITION_UPDATE_INTERVAL_MS).toBe(250);
     vi.useFakeTimers();
     vi.setSystemTime(new Date(1_000));
     Object.defineProperty(globalThis, 'WebSocket', {
@@ -256,7 +258,7 @@ describe('public Central Lobby presence', () => {
     expect(socket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
     expect(client.players.find((player) => player.self)).toMatchObject({ x: 27, y: 18 });
 
-    vi.advanceTimersByTime(60);
+    vi.advanceTimersByTime(230);
     const moves = socket?.sent.filter((message) => message.type === 'move') ?? [];
     expect(moves).toHaveLength(2);
     expect(moves[1]).toMatchObject({ x: 27, y: 18 });
@@ -279,7 +281,7 @@ describe('public Central Lobby presence', () => {
     vi.advanceTimersByTime(10);
     client.updatePosition(26, 18);
     client.leave();
-    vi.advanceTimersByTime(100);
+    vi.advanceTimersByTime(300);
 
     expect(socket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
   });
