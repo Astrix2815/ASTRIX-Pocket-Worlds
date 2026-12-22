@@ -172,7 +172,7 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
     }
     if (url.pathname === "/api/assets" && method === "GET") {
       const rows = await run(sql,
-        "SELECT id, content_type, byte_size, width, height, created_at " +
+        "SELECT id, content_type, byte_size, width, height, created_at, status " +
         "FROM pocket_player_assets WHERE owner_id = ? AND status IN ('ready', 'deleting') " +
         "ORDER BY created_at DESC LIMIT ?",
         [user.sub, MAX_PLAYER_ASSETS_PER_USER]);
@@ -233,10 +233,18 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
       }
 
       try {
-        await run(sql,
+        const finalizedRows = await run(sql,
           "UPDATE pocket_player_assets SET status = 'ready' WHERE id = ?::uuid AND owner_id = ? AND status = 'pending' " +
           "RETURNING id, content_type, byte_size, width, height, created_at, status",
           [id, user.sub]);
+        if (!finalizedRows[0]) {
+          return json({
+            error: "Image upload succeeded but could not be finalized. Retry from your Character Library.",
+            code: "ASSET_FINALIZE_PENDING",
+            assetId: id
+          }, 503);
+        }
+        return json({ asset: assetSummary(finalizedRows[0]) }, 201);
       } catch {
         // Keep the pending row so a retry/maintenance task can reconcile the object.
         return json({
@@ -245,7 +253,6 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
           assetId: id
         }, 503);
       }
-      return json({ asset: assetSummary(rows[0] ?? { ...rows[0], status: "ready" }) }, 201);
     }
 
     const matchId = url.pathname.match(/^\/api\/assets\/([^/]+)$/);
