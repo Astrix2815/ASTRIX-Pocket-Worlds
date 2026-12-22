@@ -557,6 +557,10 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await page.locator('[data-npc-hangout="picnic"]').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('picnic');
   await expect(page.locator('#play-npc-chat-rapport')).not.toHaveText('New hello');
+  const photoDownload = page.waitForEvent('download');
+  await page.locator('[data-npc-hangout="photo"]').click();
+  const photo = await photoDownload;
+  expect(photo.suggestedFilename()).toMatch(/astrix-pocket-worlds-.*-memory\.png$/);
   await page.locator('[data-play-emote="wave"]').click();
   await expect(page.locator('#play-status')).toContainText('Mira waves back');
   await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
