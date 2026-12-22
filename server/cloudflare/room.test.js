@@ -227,7 +227,7 @@ test("a leave message removes only that connection and acknowledges departure", 
   assert.deepEqual(lastMessage(second, "player-left"), { type: "player-left", playerId: "p1" });
 });
 
-test("closes sockets that never authenticate and clears the room alarm", async () => {
+test("closes sockets that never authenticate and keeps an alarm for authenticated token expiry", async () => {
   const { room, state } = createRoom();
   const stale = new FakeSocket("stale", "lobby", "room-one");
   stale.state.connectedAt = Date.now() - 11_000;
@@ -245,7 +245,36 @@ test("closes sockets that never authenticate and clears the room alarm", async (
   assert.equal(stale.closed.code, 1008);
   assert.equal(stale.closed.reason, "Authentication timeout");
   assert.equal(signedIn.readyState, 1);
-  assert.equal(state.storage.alarmAt, null);
+  assert.ok(state.storage.alarmAt >= signedIn.state.authExpiresAt - 1_000);
+  assert.ok(state.storage.alarmAt <= signedIn.state.authExpiresAt);
+});
+
+test("closes idle authenticated sockets when their JWT expires and broadcasts their departure", async () => {
+  const { room, state } = createRoom();
+  const expired = new FakeSocket("expired", "lobby", "room-one");
+  const peer = new FakeSocket("peer", "lobby", "room-one");
+  state.acceptWebSocket(expired);
+  state.acceptWebSocket(peer);
+
+  await authenticate(room, expired, "user-expired");
+  await authenticate(room, peer, "user-peer");
+  expired.state.joined = true;
+  expired.state.authExpiresAt = Date.now() - 100;
+  peer.state.joined = true;
+  await room.scheduleAuthenticationDeadline();
+
+  assert.ok(state.storage.alarmAt <= Date.now());
+  await room.alarm();
+
+  assert.equal(expired.closed.code, 1008);
+  assert.equal(expired.closed.reason, "Authentication expired");
+  assert.equal(expired.state.joined, false);
+  assert.deepEqual(lastMessage(peer, "player-left"), {
+    type: "player-left",
+    playerId: "expired"
+  });
+  assert.equal(peer.readyState, 1);
+  assert.ok(state.storage.alarmAt > Date.now());
 });
 
 test("bounds unjoined WebSocket connections before accepting new sockets", async () => {
