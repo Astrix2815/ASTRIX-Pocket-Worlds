@@ -9,7 +9,7 @@ import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveChar
 import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
-import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcChatLanguageFromMemory, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
+import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
 import { getWorldCharacter } from './game/world-characters';
 
@@ -164,13 +164,6 @@ function readNpcChatLanguagePreference(): 'en' | 'vi' {
   catch { return 'en'; }
 }
 let npcChatLanguagePreference: 'en' | 'vi' = readNpcChatLanguagePreference();
-function getNpcLanguageForFriend(friendId: string | null): 'en' | 'vi' {
-  if (!friendId) return npcChatLanguagePreference;
-  const memory = getNpcChatMemory(npcChatSave, friendId);
-  return memory.recentMessages.some((message) => message.role === 'player')
-    ? getNpcChatLanguageFromMemory(memory)
-    : npcChatLanguagePreference;
-}
 
 function persistNpcChatSave(next: typeof npcChatSave): boolean {
   try {
@@ -234,7 +227,7 @@ function setNpcChatBusy(busy: boolean): void {
 function renderNpcChat(friendId: string): void {
   if (!playNpcChat || !playNpcChatTranscript) return;
   const memory = getNpcChatMemory(npcChatSave, friendId);
-  const language = getNpcLanguageForFriend(friendId);
+  const language = npcChatLanguagePreference;
   const vietnamese = language === 'vi';
   playNpcChat.hidden = false;
   const heading = playNpcChat.querySelector<HTMLElement>('.play-npc-chat-heading > strong');
@@ -390,7 +383,7 @@ playNpcChatForm?.addEventListener('submit', (event) => {
 playNpcChatClear?.addEventListener('click', () => {
   if (!currentFriendId || npcChatBusy) return;
   const friendId = currentFriendId;
-  const language = getNpcLanguageForFriend(friendId);
+  const language = npcChatLanguagePreference;
   npcChatSave = clearNpcChatConversation(npcChatSave, friendId);
   persistNpcChatSave(npcChatSave);
   renderNpcChat(friendId);
@@ -452,7 +445,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-han
     const kind = button.dataset.npcHangout;
     if (kind !== 'picnic' && kind !== 'stargazing' && kind !== 'photo') return;
     try {
-      const language = getNpcLanguageForFriend(currentFriendId);
+      const language = npcChatLanguagePreference;
       if (kind === 'photo' && !downloadPlayPhoto()) return;
       const result = shareNpcHangout(npcChatSave, currentFriendId, kind, language);
       persistNpcChatSave(result.save);
