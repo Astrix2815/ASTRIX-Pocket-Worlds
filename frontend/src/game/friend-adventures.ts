@@ -152,10 +152,12 @@ const QUEST_PATTERNS: readonly QuestPattern[] = [
   { title: 'A friendship constellation', request: 'Meet {goal} other friends. Imagine each new friend as a star in a growing constellation.', target: 'friend', goal: 3, objectiveLabel: 'meet 3 other friends' }
 ];
 
-export const FRIEND_QUESTS: readonly FriendQuest[] = WORLD_CHARACTERS.filter((friend) => QUEST_GIVER_IDS.includes(friend.id as (typeof QUEST_GIVER_IDS)[number])).map((friend, index) => {
-  const pattern = QUEST_PATTERNS[index % QUEST_PATTERNS.length];
+export const FRIEND_QUESTS: readonly FriendQuest[] = WORLD_CHARACTERS.flatMap((friend, originalIndex) => {
+  if (!QUEST_GIVER_IDS.includes(friend.id as (typeof QUEST_GIVER_IDS)[number])) return [];
+  // Keep the original 64-character index stable so existing active quests retain their objective and reward after migration.
+  const pattern = QUEST_PATTERNS[originalIndex % QUEST_PATTERNS.length];
   const favoriteGiftId = getFriendProfile(friend.id)?.favoriteGiftId ?? FRIEND_GIFTS[0].id;
-  return {
+  return [{
     id: 'quest-' + friend.id,
     friendId: friend.id,
     friendName: friend.name,
@@ -164,9 +166,9 @@ export const FRIEND_QUESTS: readonly FriendQuest[] = WORLD_CHARACTERS.filter((fr
     target: pattern.target,
     goal: pattern.goal,
     objectiveLabel: pattern.objectiveLabel,
-    reward: 5 + (index % 5),
+    reward: 5 + (originalIndex % 5),
     favoriteGiftId
-  };
+  }];
 });
 
 const questByFriend = new Map(FRIEND_QUESTS.map((quest) => [quest.friendId, quest]));
