@@ -206,7 +206,7 @@ function sendNpcChatMessage(value: string): void {
   if (!message) return;
   try {
     const memory = getNpcChatMemory(npcChatSave, currentFriendId);
-    const turn = buildNpcChatTurn(currentFriendId, message, memory);
+    const turn = buildNpcChatTurn(currentFriendId, message, memory, currentWorldId);
     const next = withNpcChatMemory(npcChatSave, currentFriendId, turn.memory);
     persistNpcChatSave(next);
     renderNpcChat(currentFriendId);
@@ -230,6 +230,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-cha
 }
 
 let currentFriendId: string | null = null;
+let currentWorldId = 'little-meadow';
 let lastPlayPosition: { x: number; y: number } | null = null;
 
 function readFriendAdventureState() {
@@ -595,8 +596,9 @@ window.addEventListener('astrix:play-state', (event) => {
   }
 });
 window.addEventListener('astrix:play-atmosphere', (event) => {
-  const atmosphere = (event as CustomEvent<{ dayPart: string; weather: string; season: string; icon: string; label: string }>).detail;
+  const atmosphere = (event as CustomEvent<{ dayPart: string; weather: string; season: string; icon: string; label: string; worldId?: string }>).detail;
   if (!atmosphere) return;
+  if (atmosphere.worldId) currentWorldId = atmosphere.worldId;
   if (playWorldAtmosphere) playWorldAtmosphere.textContent = atmosphere.icon + ' ' + atmosphere.label;
   if (playAtmosphereOverlay) {
     playAtmosphereOverlay.hidden = false;
