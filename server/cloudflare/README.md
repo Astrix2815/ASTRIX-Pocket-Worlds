@@ -21,7 +21,9 @@ database credentials, and does not serve cloud-world save/load APIs.
 - Caps: 32 joined Lobby players, 8 joined Voice participants, plus 64 Lobby and
   16 Voice open sockets per room (including clients that have not joined yet).
 - Per-socket payload size/rate checks and movement coordinate/emote/signalling
-  validation are enforced by the Durable Object.
+  validation are enforced by the Durable Object. Sockets whose outbound queue
+  exceeds 256 KiB are closed with a retryable slow-consumer code, protecting
+  other players from one stalled browser.
 - Durable alarms close unauthenticated handshakes after 10 seconds and close
   idle authenticated sockets at JWT expiry, broadcasting departure and
   releasing room capacity.
