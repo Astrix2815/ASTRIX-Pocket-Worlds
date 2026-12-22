@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FRIEND_PROFILES, QUEST_GIVER_IDS } from './friend-adventures';
 import {
   canTellStories,
   completeStory,
@@ -7,6 +8,7 @@ import {
   getStoryById,
   getStoriesForGame,
   parseStorybookProgress,
+  STORYTELLER_IDS,
   serializeStorybookProgress
 } from './storybook';
 
@@ -20,6 +22,15 @@ describe('multiverse storybook', () => {
       expect(story.sourceUrl).toMatch(/^https:\/\//);
       expect(story.question.length).toBeGreaterThan(10);
     }
+  });
+
+  it('keeps quest givers, storytellers and conversation-only friends as separate groups', () => {
+    expect(QUEST_GIVER_IDS).toHaveLength(20);
+    expect(STORYTELLER_IDS.size).toBe(8);
+    const questGivers = new Set<string>(QUEST_GIVER_IDS);
+    expect([...STORYTELLER_IDS].every((id) => !questGivers.has(id))).toBe(true);
+    const conversationOnly = FRIEND_PROFILES.filter((friend) => !friend.offersQuest && !STORYTELLER_IDS.has(friend.id));
+    expect(conversationOnly).toHaveLength(36);
   });
 
   it('lets designated storytellers access the shared multiverse archive', () => {
