@@ -265,6 +265,43 @@ describe('public Central Lobby presence', () => {
     expect(client.roomId).toBeNull();
   });
 
+  it('reconnects Lobby after a transient token-refresh network failure', async () => {
+    vi.useFakeTimers();
+    const getAccessToken = vi.fn()
+      .mockResolvedValueOnce('initial-neon-jwt')
+      .mockRejectedValueOnce(new Error('Temporary auth network failure'))
+      .mockResolvedValueOnce('refreshed-neon-jwt');
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const onStatus = vi.fn();
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', { onStatus }, getAccessToken);
+    await client.join('Mira', 24, 18, 'friends-room');
+    const firstSocket = MockLobbyWebSocket.instances[0];
+    expect(client.isConnected).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    expect(client.isReconnecting).toBe(true);
+    expect(onStatus).toHaveBeenCalledWith('Reconnecting to shared lobby…');
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(MockLobbyWebSocket.instances).toHaveLength(2);
+    const secondSocket = MockLobbyWebSocket.instances[1];
+    expect(secondSocket?.sent.find((message) => message.type === 'authenticate')).toMatchObject({
+      token: 'refreshed-neon-jwt'
+    });
+    expect(secondSocket?.sent.find((message) => message.type === 'join')).toMatchObject({
+      roomId: 'friends-room',
+      displayName: 'Mira'
+    });
+    expect(client.isConnected).toBe(true);
+    expect(getAccessToken).toHaveBeenCalledTimes(3);
+    firstSocket?.onmessage?.({ data: JSON.stringify({ type: 'left' }) });
+    expect(client.isConnected).toBe(true);
+    client.leave();
+  });
+
   it('coalesces rapid movement and flushes the final position after the 250ms network throttle', async () => {
     expect(LOBBY_POSITION_UPDATE_INTERVAL_MS).toBe(250);
     vi.useFakeTimers();
