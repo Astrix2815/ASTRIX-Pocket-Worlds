@@ -13,7 +13,8 @@ import { removeConnectedBackground } from './core/connected-fill';
 import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
-import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
+import { withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
+import { readPlayerSave, writePlayerSave } from './storage/player-save';
 import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
 import { getLocalizedStory } from './game/storybook-localization';
@@ -29,15 +30,18 @@ import { CloudWorldApiError } from './game/cloud-worlds';
 
 function readPlayerProfile(): PlayerProfile {
   try {
-    const raw = window.localStorage.getItem(PLAYER_PROFILE_STORAGE_KEY);
-    return raw ? parsePlayerProfile(raw) : createDefaultPlayerProfile();
+    return readPlayerSave(window.localStorage).profile;
   } catch {
-    return createDefaultPlayerProfile();
+    return readPlayerSave({
+      getItem: () => null,
+      setItem: () => undefined,
+      removeItem: () => undefined
+    }).profile;
   }
 }
 
 function writePlayerProfile(profile: PlayerProfile): void {
-  window.localStorage.setItem(PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile(profile));
+  writePlayerSave(window.localStorage, profile);
 }
 
 function dispatch<T>(name: string, detail: T): void {
