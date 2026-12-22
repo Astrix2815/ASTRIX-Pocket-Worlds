@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test';
+
+test('starts a usable editor at this viewport and keeps controls operable', async ({ page }, testInfo) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/');
+  await expect(page).toHaveTitle('ASTRIX Pocket Worlds');
+
+  const canvas = page.locator('#game-canvas canvas');
+  await expect(canvas).toBeVisible();
+  const canvasSize = await canvas.evaluate((element) => ({
+    width: (element as HTMLCanvasElement).width,
+    height: (element as HTMLCanvasElement).height,
+    rect: element.getBoundingClientRect().toJSON()
+  }));
+  expect(canvasSize.width).toBeGreaterThan(0);
+  expect(canvasSize.height).toBeGreaterThan(0);
+  expect(canvasSize.rect.width).toBeGreaterThan(200);
+  expect(canvasSize.rect.height).toBeGreaterThan(100);
+
+  const isMobile = testInfo.project.name === 'mobile-chromium';
+  const worldSidebar = page.locator('.world-sidebar');
+  if (isMobile) {
+    await expect(worldSidebar).toBeHidden();
+  } else {
+    await expect(worldSidebar).toBeVisible();
+  }
+
+  await page.locator('[data-category="nature"]').click();
+  await expect(page.locator('[data-asset-kind="decoration"][data-asset-id="tree"]'))
+    .toHaveAttribute('aria-pressed', 'true');
+
+  await page.locator('[data-tool="erase"]').click();
+  await expect(page.locator('[data-tool="erase"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(pageErrors).toEqual([]);
+});
+
+test('paints a tile, supports undo/redo, saves locally and exports JSON', async ({ page }, testInfo) => {
+  await page.goto('/');
+  const canvas = page.locator('#game-canvas canvas');
+  await expect(canvas).toBeVisible();
+
+  await page.locator('[data-asset-id="water"]').click();
+  const canvasBox = await canvas.boundingBox();
+  expect(canvasBox).not.toBeNull();
+  if (!canvasBox) throw new Error('Editor canvas has no browser layout box.');
+
+  const tapX = canvasBox.x + canvasBox.width / 2;
+  const tapY = canvasBox.y + canvasBox.height / 2;
+  if (testInfo.project.name === 'mobile-chromium') {
+    await page.touchscreen.tap(tapX, tapY);
+  } else {
+    await page.mouse.click(tapX, tapY);
+  }
+
+  const undoButton = page.locator('#undo-button');
+  const redoButton = page.locator('#redo-button');
+  await expect(undoButton).toBeEnabled();
+
+  await page.locator('#save-button').click();
+  const saved = await page.evaluate(() => {
+    const serialized = localStorage.getItem('astrix-pocket-worlds:local-world:v1');
+    return serialized ? JSON.parse(serialized) as { schemaVersion: number; tiles: string[][] } : null;
+  });
+  expect(saved?.schemaVersion).toBe(1);
+  expect(saved?.tiles.flat()).toContain('water');
+
+  await undoButton.click();
+  await expect(undoButton).toBeDisabled();
+  await expect(redoButton).toBeEnabled();
+  await page.locator('#save-button').click();
+  const afterUndo = await page.evaluate(() => {
+    const serialized = localStorage.getItem('astrix-pocket-worlds:local-world:v1');
+    return serialized ? JSON.parse(serialized) as { tiles: string[][] } : null;
+  });
+  expect(afterUndo?.tiles.flat()).not.toContain('water');
+
+  await redoButton.click();
+  await page.locator('#save-button').click();
+  const afterRedo = await page.evaluate(() => {
+    const serialized = localStorage.getItem('astrix-pocket-worlds:local-world:v1');
+    return serialized ? JSON.parse(serialized) as { tiles: string[][] } : null;
+  });
+  expect(afterRedo?.tiles.flat()).toContain('water');
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#export-button').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.astrix-world\.json$/);
+});
