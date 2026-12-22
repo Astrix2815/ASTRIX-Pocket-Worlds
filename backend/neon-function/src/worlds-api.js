@@ -11,6 +11,25 @@ function run(sql, statement, values = []) {
   return sql(template, ...values);
 }
 
+function withRestrictedRole(rawSql) {
+  function scopedSql(strings, ...values) {
+    return rawSql.transaction([
+      rawSql`SET LOCAL ROLE pocket_worlds_api`,
+      rawSql(strings, ...values)
+    ]).then((results) => results[1]);
+  }
+
+  scopedSql.transaction = async (queries) => {
+    const results = await rawSql.transaction([
+      rawSql`SET LOCAL ROLE pocket_worlds_api`,
+      ...queries
+    ]);
+    return results.slice(1);
+  };
+
+  return scopedSql;
+}
+
 export function validateWorldDocument(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { ok: false, message: "World document must be a JSON object." };
@@ -102,7 +121,8 @@ export async function handleWorldApi(request, env, dependencies = {}) {
   if (!user) return json({ error: "Your session is invalid or expired. Please sign in again.", code: "INVALID_SESSION" }, 401);
 
   const createSql = dependencies.createSql ?? neon;
-  const sql = createSql(env.DATABASE_URL);
+  const rawSql = createSql(env.DATABASE_URL);
+  const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
   const url = new URL(request.url);
   const method = request.method.toUpperCase();
 
