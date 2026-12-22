@@ -115,6 +115,7 @@ const playStoryGameSelect = document.querySelector<HTMLSelectElement>('#play-sto
 const playStoryCharacterSelect = document.querySelector<HTMLSelectElement>('#play-story-character');
 const playStoryDescription = document.querySelector<HTMLElement>('#play-story-description');
 const playStoryBegin = document.querySelector<HTMLButtonElement>('#play-story-begin');
+const playStorySurprise = document.querySelector<HTMLButtonElement>('#play-story-surprise');
 const playStoryCancel = document.querySelector<HTMLButtonElement>('#play-story-cancel');
 const playStoryTitle = document.querySelector<HTMLElement>('#play-story-title');
 const playStorySubtitle = document.querySelector<HTMLElement>('#play-story-subtitle');
@@ -349,6 +350,15 @@ playStoryBegin?.addEventListener('click', () => {
   activeStoryFinished = false;
   renderStoryChapter();
 });
+playStorySurprise?.addEventListener('click', () => {
+  if (!CROSS_GAME_STORIES.length) return;
+  const index = Math.floor(Math.random() * CROSS_GAME_STORIES.length);
+  activeStory = CROSS_GAME_STORIES[index] ?? null;
+  if (!activeStory) return;
+  activeStoryChapter = 0;
+  activeStoryFinished = false;
+  renderStoryChapter();
+});
 playStoryPrevious?.addEventListener('click', () => {
   if (!activeStory || activeStoryFinished || activeStoryChapter <= 0) return;
   activeStoryChapter -= 1;
@@ -514,6 +524,9 @@ window.addEventListener('astrix:play-interaction', (event) => {
     }
   } else {
     currentFriendId = null;
+    if (playStoryEntry) playStoryEntry.hidden = true;
+    if (playStoryPicker) playStoryPicker.hidden = true;
+    if (playStoryView) playStoryView.hidden = true;
     if (detail?.type === 'tree' || detail?.type === 'flower' || detail?.type === 'house') {
       applyQuestProgress(detail.type);
     }
