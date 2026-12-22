@@ -157,6 +157,20 @@ let npcChatSave = readNpcChatSave();
 let npcLocalAiEnabled = false;
 let npcLocalAiLoading = false;
 let npcChatBusy = false;
+let npcLocalAiError: string | null = null;
+const NPC_CHAT_LANGUAGE_KEY = 'astrix-pocket-worlds:chat-language:v1';
+function readNpcChatLanguagePreference(): 'en' | 'vi' {
+  try { return window.localStorage.getItem(NPC_CHAT_LANGUAGE_KEY) === 'vi' ? 'vi' : 'en'; }
+  catch { return 'en'; }
+}
+let npcChatLanguagePreference: 'en' | 'vi' = readNpcChatLanguagePreference();
+function getNpcLanguageForFriend(friendId: string | null): 'en' | 'vi' {
+  if (!friendId) return npcChatLanguagePreference;
+  const memory = getNpcChatMemory(npcChatSave, friendId);
+  return memory.recentMessages.some((message) => message.role === 'player')
+    ? getNpcChatLanguageFromMemory(memory)
+    : npcChatLanguagePreference;
+}
 
 function persistNpcChatSave(next: typeof npcChatSave): boolean {
   try {
@@ -200,7 +214,7 @@ function updateNpcLocalAiUi(language: 'en' | 'vi', statusOverride?: string, stat
           ? (vietnamese ? 'Trình duyệt/thiết bị chưa cung cấp WebGPU. Chế độ offline vẫn dùng bình thường.' : 'This browser/device does not expose WebGPU. Offline chat remains available.')
           : fallback;
   playNpcAiStatus.textContent = statusOverride ?? defaultStatus;
-  playNpcAiStatus.dataset.state = statusState ?? (npcLocalAiLoading ? 'loading' : npcLocalAiEnabled ? 'ready' : !isNpcLocalAiSupported() ? 'error' : 'idle');
+  playNpcAiStatus.dataset.state = statusState ?? (npcLocalAiLoading ? 'loading' : npcLocalAiEnabled ? 'ready' : npcLocalAiError || !isNpcLocalAiSupported() ? 'error' : 'idle');
 }
 
 function setNpcChatBusy(busy: boolean): void {
@@ -220,7 +234,7 @@ function setNpcChatBusy(busy: boolean): void {
 function renderNpcChat(friendId: string): void {
   if (!playNpcChat || !playNpcChatTranscript) return;
   const memory = getNpcChatMemory(npcChatSave, friendId);
-  const language = getNpcChatLanguageFromMemory(memory);
+  const language = getNpcLanguageForFriend(friendId);
   const vietnamese = language === 'vi';
   playNpcChat.hidden = false;
   const heading = playNpcChat.querySelector<HTMLElement>('.play-npc-chat-heading > strong');
@@ -349,7 +363,7 @@ async function sendNpcChatMessage(value: string): Promise<void> {
     const turn = buildNpcChatTurn(friendId, message, latestMemory, worldId, replyOverride);
     const next = withNpcChatMemory(npcChatSave, friendId, turn.memory);
     persistNpcChatSave(next);
-    dispatch('astrix:play-language', turn.language);
+    npcChatLanguagePreference = turn.language;\n    try { window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, turn.language); } catch { /* Keep the in-memory preference for this session. */ }\n    dispatch('astrix:play-language', turn.language);
     if (currentFriendId === friendId) {
       renderNpcChat(friendId);
       if (playStatus) {
@@ -376,7 +390,7 @@ playNpcChatForm?.addEventListener('submit', (event) => {
 playNpcChatClear?.addEventListener('click', () => {
   if (!currentFriendId || npcChatBusy) return;
   const friendId = currentFriendId;
-  const language = getNpcChatLanguageFromMemory(getNpcChatMemory(npcChatSave, friendId));
+  const language = getNpcLanguageForFriend(friendId);
   npcChatSave = clearNpcChatConversation(npcChatSave, friendId);
   persistNpcChatSave(npcChatSave);
   renderNpcChat(friendId);
@@ -438,7 +452,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-han
     const kind = button.dataset.npcHangout;
     if (kind !== 'picnic' && kind !== 'stargazing' && kind !== 'photo') return;
     try {
-      const language = document.documentElement.lang.toLowerCase().startsWith('vi') ? 'vi' : 'en';
+      const language = getNpcLanguageForFriend(currentFriendId);
       if (kind === 'photo' && !downloadPlayPhoto()) return;
       const result = shareNpcHangout(npcChatSave, currentFriendId, kind, language);
       persistNpcChatSave(result.save);
