@@ -163,9 +163,10 @@ test("a leave message removes only that connection and acknowledges departure", 
 });
 
 test("bounds unjoined WebSocket connections before accepting new sockets", async () => {
-  const { room, state } = createRoom({ MAX_LOBBY_CONNECTIONS: "2" });
-  state.acceptWebSocket(new FakeSocket("pending-1", "lobby", "room-one"));
-  state.acceptWebSocket(new FakeSocket("pending-2", "lobby", "room-one"));
+  const { room, state } = createRoom({ MAX_LOBBY_CONNECTIONS: "32" });
+  for (let index = 0; index < 32; index += 1) {
+    state.acceptWebSocket(new FakeSocket("pending-" + index, "lobby", "room-one"));
+  }
   const response = await room.fetch(new Request("https://worker.example/lobby?roomId=room-one", {
     headers: { Upgrade: "websocket" }
   }));
