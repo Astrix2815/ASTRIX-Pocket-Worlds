@@ -100,16 +100,14 @@ describe('IS-Net-Anime rembg-compatible tensor preparation', () => {
     expect([...rgb.slice(0, 3)]).toEqual(before);
   });
 
-  it('handles a fully black image with rembg’s 1e-6 denominator guard', async () => {
-    const { prepareIsNetAnimeRembgInput } = await import('../src/core/isnet-anime-preprocessing');
+  it('handles a fully black image with rembg’s 1e-6 denominator guard', () => {
     const tensor = prepareIsNetAnimeRembgInput({ resizedRgb: new Uint8Array(planeSize * 3) });
     expect(tensor[0]).toBeCloseTo(-0.485);
     expect(tensor[planeSize]).toBeCloseTo(-0.456);
     expect(tensor[2 * planeSize]).toBeCloseTo(-0.406);
   });
 
-  it('rejects any input that was not resized to exactly 1024×1024 RGB', async () => {
-    const { prepareIsNetAnimeRembgInput } = await import('../src/core/isnet-anime-preprocessing');
+  it('rejects any input that was not resized to exactly 1024×1024 RGB', () => {
     expect(() => prepareIsNetAnimeRembgInput({ resizedRgb: new Uint8Array(3) }))
       .toThrow('1024');
   });
