@@ -69,7 +69,7 @@ export function applyAiSegmentationMask(
   const sourcePixels = source.width * source.height;
   const output = new Uint8ClampedArray(source.data);
   let retainedPixels = 0;
-  let transparentPixels = 0;
+  let opaqueSourcePixels = 0;
 
   for (let y = 0; y < source.height; y += 1) {
     const maskY = (y + 0.5) * mask.height / source.height - 0.5;
@@ -101,7 +101,7 @@ export function applyAiSegmentationMask(
     }
   }
 
-  if (retainedPixels === 0 || retainedPixels === transparentPixels) {
+  if (retainedPixels === 0 || retainedPixels === opaqueSourcePixels) {
     throw new Error('The AI mask did not produce a usable foreground. Keep the original and try manual cleanup.');
   }
 
