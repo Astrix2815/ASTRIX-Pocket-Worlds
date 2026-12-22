@@ -72,9 +72,14 @@ export function buildNpcLocalAiMessages(
     atmosphere.weatherLabel.toLowerCase(),
     atmosphere.seasonLabel.toLowerCase()
   ].join(' · ');
-  const languageRule = language === 'vi'
-    ? 'Reply in natural, friendly Vietnamese. Match the player\'s casual register; understand accentless Vietnamese and common teencode without mocking it.'
-    : 'Reply in natural, friendly English. Match the player\'s casual register without sounding like a formal assistant.';
+  const languageRule: Record<NpcChatLanguage, string> = {
+    en: 'Reply in natural, friendly English. Match the player\\'s casual register without sounding like a formal assistant.',
+    vi: 'Reply in natural, friendly Vietnamese. Match the player\\'s casual register; understand accentless Vietnamese and common teencode without mocking it.',
+    ja: '自然で親しみやすい日本語で返事をしてください。キャラクターらしいカジュアルな話し方を保ち、丁寧すぎるAIのように話さないでください。',
+    'zh-CN': '请使用自然、友好、口语化的简体中文回复。保持角色个性，不要像正式的 AI 助手。',
+    hi: 'स्वाभाविक, दोस्ताना हिंदी में जवाब दें। पात्र का व्यक्तित्व बनाए रखें और औपचारिक AI सहायक की तरह न बोलें।',
+    ko: '자연스럽고 친근한 한국어로 답하세요. 캐릭터의 성격을 유지하고 딱딱한 AI 비서처럼 말하지 마세요.'
+  }[language];
   const system = [
     'You are role-playing as ' + character.name + ', an original resident of ASTRIX Pocket Worlds.',
     'Your in-world role: ' + character.role + '.',
