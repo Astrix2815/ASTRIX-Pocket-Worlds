@@ -1,0 +1,368 @@
+import { CROSS_GAME_STORIES } from './storybook';
+import { getWorldCharacter, WORLD_CHARACTERS } from './world-characters';
+
+export const NPC_CHAT_STORAGE_KEY = 'astrix-pocket-worlds:npc-chat:v1';
+export const NPC_CHAT_SCHEMA_VERSION = 1 as const;
+export const NPC_CHAT_MAX_MESSAGE_LENGTH = 240;
+const MAX_SAVED_MESSAGES_PER_NPC = 12;
+const MAX_SAVED_CONVERSATIONS = 64;
+const MAX_CHAT_SAVE_CHARS = 180 * 1024;
+
+export type NpcChatRole = 'player' | 'npc';
+export type NpcChatLanguage = 'en' | 'vi';
+export type NpcChatIntent =
+  | 'greeting' | 'identity' | 'mood' | 'likes' | 'story' | 'memory'
+  | 'world' | 'joke' | 'thanks' | 'farewell' | 'followup' | 'curiosity';
+
+export interface NpcChatMessage {
+  role: NpcChatRole;
+  text: string;
+}
+
+export interface NpcChatMemory {
+  messageCount: number;
+  rapport: number;
+  lastIntent: NpcChatIntent | null;
+  recentIntents: NpcChatIntent[];
+  playerLikes: string[];
+  recentMessages: NpcChatMessage[];
+}
+
+export interface NpcChatSave {
+  schemaVersion: typeof NPC_CHAT_SCHEMA_VERSION;
+  conversations: Record<string, NpcChatMemory>;
+}
+
+export interface NpcChatTurn {
+  reply: string;
+  intent: NpcChatIntent;
+  memory: NpcChatMemory;
+  language: NpcChatLanguage;
+  rapportLabel: string;
+}
+
+const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
+  greeting: ['hi', 'hello', 'hey', 'hiya', 'good morning', 'good evening', 'chao', 'xin chao', 'hello ban', 'hey ban'],
+  identity: ['who are you', 'your name', 'what is your name', 'tell me about yourself', 'ban la ai', 'ten ban', 'ban ten gi', 'gioi thieu'],
+  mood: ['how are you', 'how do you feel', 'are you okay', 'ban khoe khong', 'hom nay the nao', 'ban cam thay sao', 'dang lam gi'],
+  likes: ['what do you like', 'favorite', 'favourite', 'what do you enjoy', 'so thich', 'ban thich gi', 'ban thich lam gi', 'mon ua thich'],
+  story: ['tell me a story', 'story time', 'tell me about', 'ke chuyen', 'ke minh nghe', 'co chuyen gi', 'ke tiep di', 'another story'],
+  memory: ['remember me', 'what do you remember', 'do you remember', 'ban nho gi', 'nho minh khong', 'toi da noi gi'],
+  world: ['what should i build', 'what can i do', 'where should we go', 'lets explore', 'build idea', 'y tuong', 'nen lam gi', 'di dau', 'xay gi', 'trang tri'],
+  joke: ['tell me a joke', 'make me laugh', 'say something funny', 'ke chuyen cuoi', 'noi gi vui', 'dua di', 'ke mot cau vui'],
+  thanks: ['thank you', 'thanks', 'thank', 'cam on', 'da ta', 'thanks a lot'],
+  farewell: ['bye', 'goodbye', 'see you', 'gotta go', 'tam biet', 'hen gap lai', 'di day'],
+  followup: ['why', 'how so', 'really', 'tell me more', 'and then', 'what else', 'vi sao', 'sao vay', 'that sao', 'ke nua', 'roi sao', 'that a'],
+  curiosity: ['what do you think', 'do you think', 'can you', 'could you', 'what is', 'why is', 'how do', 'ban nghi sao', 'the nao', 'tai sao', 'co the khong']
+};
+
+const PERSONA_LINES: Record<string, { en: string[]; vi: string[] }> = {
+  storyteller: {
+    en: ['I like questions that leave a little room for wonder.', 'That could become a story. Let me turn it around in my head for a moment.', 'There is usually another side to a tale. I think we have only found the first page.'],
+    vi: ['Mình thích những câu hỏi còn chừa một chút chỗ cho điều kỳ diệu.', 'Chuyện đó có thể thành một câu chuyện đấy. Để mình nghĩ thêm một chút nhé.', 'Câu chuyện thường còn một mặt khác nữa. Có lẽ mình mới tìm thấy trang đầu thôi.']
+  },
+  gentle: {
+    en: ['No rush. We can just enjoy this little moment.', 'I like the way you notice small things.', 'That sounds like something worth taking gently, one step at a time.'],
+    vi: ['Không cần vội đâu. Mình cứ tận hưởng khoảnh khắc nhỏ này thôi.', 'Mình thích cách bạn để ý đến những điều bé xíu.', 'Chuyện đó đáng để từ từ cảm nhận, từng chút một.']
+  },
+  curious: {
+    en: ['Ooh, now that gives me something to think about!', 'I have three theories already, and one of them involves a very confused pigeon.', 'Can we test that idea? I promise to keep the tiny explosions under control.'],
+    vi: ['Ồ, câu đó khiến mình có thêm thứ để suy nghĩ rồi!', 'Mình nghĩ ra ba giả thuyết rồi, một cái có liên quan đến chú chim bồ câu đang hoang mang.', 'Mình thử ý tưởng đó nhé? Mình hứa sẽ kiểm soát mấy vụ nổ tí hon.']
+  },
+  dreamy: {
+    en: ['That thought feels like a little star drifting past the window.', 'I could sit here and wonder about that for ages.', 'Maybe the answer is hiding somewhere between the clouds and the quiet.'],
+    vi: ['Ý nghĩ đó giống như một ngôi sao nhỏ vừa lướt qua khung cửa vậy.', 'Mình có thể ngồi đây và mơ màng về nó cả buổi.', 'Có lẽ câu trả lời đang trốn đâu đó giữa những đám mây và sự yên tĩnh.']
+  },
+  playful: {
+    en: ['Ha! You have a talent for making an ordinary day interesting.', 'I was going to be sensible, but your idea sounds much more fun.', 'That gets a tiny gold star from me. A very shiny one.'],
+    vi: ['Ha! Bạn có tài biến một ngày bình thường thành thú vị đấy.', 'Mình định trả lời nghiêm túc, nhưng ý tưởng của bạn vui hơn nhiều.', 'Ý tưởng đó được mình tặng một ngôi sao vàng nhé. Loại lấp lánh nhất luôn.']
+  },
+  warm: {
+    en: ['Talking with you makes this place feel a little more like home.', 'That sounds lovely. There is always room for one more friend here.', 'I would save you the warmest seat while we talk about it.'],
+    vi: ['Nói chuyện với bạn khiến nơi này giống nhà hơn một chút.', 'Nghe dễ thương đấy. Ở đây lúc nào cũng còn chỗ cho thêm một người bạn.', 'Mình sẽ giữ cho bạn chỗ ngồi ấm nhất trong lúc chúng ta bàn chuyện đó.']
+  },
+  adventurous: {
+    en: ['We could turn that into a little expedition.', 'I know a path that might help us find out. Shall we look?', 'The best discoveries usually begin with a question like that.'],
+    vi: ['Mình có thể biến chuyện đó thành một chuyến thám hiểm nho nhỏ.', 'Mình biết một con đường có thể giúp tìm ra câu trả lời. Đi xem thử nhé?', 'Những khám phá hay nhất thường bắt đầu bằng một câu hỏi như thế.']
+  },
+  calm: {
+    en: ['That is worth thinking about before we rush to an answer.', 'I see what you mean. There is more than one way to look at it.', 'I am happy to keep you company while we figure it out.'],
+    vi: ['Chuyện đó đáng để suy nghĩ trước khi vội tìm câu trả lời.', 'Mình hiểu ý bạn. Có nhiều cách để nhìn nhận điều đó.', 'Mình sẵn lòng ở đây cùng bạn trong lúc chúng ta tìm hiểu.']
+  }
+};
+
+const PERSONA_BY_ID: Record<string, keyof typeof PERSONA_LINES> = {
+  npc_fable: 'storyteller', npc_maple: 'storyteller', npc_locket: 'storyteller', npc_ember: 'storyteller',
+  npc_lumi: 'dreamy', npc_wisp: 'gentle', npc_tofu: 'dreamy', npc_bubbles: 'curious',
+  npc_pip: 'curious', npc_rusty: 'curious', npc_fizz: 'curious', npc_doodle: 'curious',
+  npc_fern: 'gentle', npc_sunny: 'warm', npc_mint: 'calm', npc_sable: 'calm',
+  npc_mochi: 'warm', npc_miso: 'warm', npc_cocoa: 'warm', npc_sushi: 'warm', npc_biscuit: 'warm',
+  npc_kiko: 'adventurous', npc_nori: 'adventurous', npc_comet: 'adventurous', npc_rocket: 'adventurous',
+  npc_captain: 'adventurous', npc_peko: 'adventurous', npc_fin ch: 'adventurous',
+  npc_zuzu: 'playful', npc_peep: 'playful', npc_socks: 'playful', npc_puddle: 'playful',
+  npc_sprinkles: 'playful', npc_taffy: 'playful', npc_waffle: 'playful', npc_berry: 'warm'
+};
+
+function isWorldFriend(id: string): boolean {
+  return WORLD_CHARACTERS.some((character) => character.id === id);
+}
+
+export function createDefaultNpcChatMemory(): NpcChatMemory {
+  return { messageCount: 0, rapport: 0, lastIntent: null, recentIntents: [], playerLikes: [], recentMessages: [] };
+}
+
+export function createDefaultNpcChatSave(): NpcChatSave {
+  return { schemaVersion: NPC_CHAT_SCHEMA_VERSION, conversations: {} };
+}
+
+function isIntent(value: unknown): value is NpcChatIntent {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(INTENT_KEYWORDS, value);
+}
+
+function isMemory(value: unknown): value is NpcChatMemory {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const memory = value as Record<string, unknown>;
+  return Number.isInteger(memory.messageCount) && (memory.messageCount as number) >= 0 && (memory.messageCount as number) <= 100000 &&
+    Number.isInteger(memory.rapport) && (memory.rapport as number) >= 0 && (memory.rapport as number) <= 20 &&
+    (memory.lastIntent === null || isIntent(memory.lastIntent)) &&
+    Array.isArray(memory.recentIntents) && memory.recentIntents.length <= 12 && memory.recentIntents.every(isIntent) &&
+    Array.isArray(memory.playerLikes) && memory.playerLikes.length <= 5 && memory.playerLikes.every((like) => typeof like === 'string' && like.length <= 60) &&
+    Array.isArray(memory.recentMessages) && memory.recentMessages.length <= MAX_SAVED_MESSAGES_PER_NPC &&
+    memory.recentMessages.every((item) => !!item && typeof item === 'object' && !Array.isArray(item) &&
+      ((item as Record<string, unknown>).role === 'npc' || (item as Record<string, unknown>).role === 'player') &&
+      typeof (item as Record<string, unknown>).text === 'string' &&
+      ((item as Record<string, unknown>).text as string).length <= NPC_CHAT_MAX_MESSAGE_LENGTH);
+}
+
+export function isValidNpcChatSave(value: unknown): value is NpcChatSave {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const save = value as Record<string, unknown>;
+  if (save.schemaVersion !== NPC_CHAT_SCHEMA_VERSION || !save.conversations ||
+      typeof save.conversations !== 'object' || Array.isArray(save.conversations)) return false;
+  const entries = Object.entries(save.conversations as Record<string, unknown>);
+  return entries.length <= MAX_SAVED_CONVERSATIONS &&
+    entries.every(([id, memory]) => isWorldFriend(id) && isMemory(memory));
+}
+
+export function parseNpcChatSave(serialized: string): NpcChatSave {
+  if (serialized.length > MAX_CHAT_SAVE_CHARS) throw new RangeError('NPC chat history exceeds the 180 KB safety limit.');
+  let parsed: unknown;
+  try { parsed = JSON.parse(serialized); }
+  catch { throw new Error('NPC chat history contains invalid JSON.'); }
+  if (!isValidNpcChatSave(parsed)) throw new Error('NPC chat history is invalid or unsupported.');
+  return parsed;
+}
+
+export function serializeNpcChatSave(save: NpcChatSave): string {
+  const normalized: NpcChatSave = {
+    schemaVersion: NPC_CHAT_SCHEMA_VERSION,
+    conversations: Object.fromEntries(Object.entries(save.conversations).map(([id, memory]) => [
+      id,
+      {
+        ...memory,
+        recentIntents: memory.recentIntents.slice(-12),
+        playerLikes: memory.playerLikes.slice(-5),
+        recentMessages: memory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC)
+      }
+    ]))
+  };
+  if (!isValidNpcChatSave(normalized)) throw new Error('Cannot save invalid NPC chat history.');
+  const serialized = JSON.stringify(normalized);
+  if (serialized.length > MAX_CHAT_SAVE_CHARS) throw new RangeError('NPC chat history exceeds the 180 KB safety limit.');
+  return serialized;
+}
+
+function normalizeText(value: string): string {
+  return value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function detectLanguage(value: string): NpcChatLanguage {
+  const normalized = normalizeText(value);
+  const vietnameseWords = ['toi', 'minh', 'ban', 'chao', 'cam', 'on', 'thich', 'khong', 'gi', 'sao', 'nhe', 'nha', 'roi', 'vay', 'qua', 'mot', 'the', 'nay', 'dau', 'ke', 'chuyen'];
+  const words = new Set(normalized.split(' '));
+  return vietnameseWords.filter((word) => words.has(word)).length >= 2 ? 'vi' : 'en';
+}
+
+function findIntent(text: string): NpcChatIntent {
+  const normalized = normalizeText(text);
+  const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'likes', 'memory', 'story', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
+  for (const intent of ordered) {
+    if (INTENT_KEYWORDS[intent].some((keyword) => normalized.includes(keyword))) return intent;
+  }
+  if (normalized.includes('?') || normalized.endsWith(' nhi') || normalized.startsWith('why ') || normalized.startsWith('how ')) return 'curiosity';
+  return 'curiosity';
+}
+
+function personaFor(friendId: string): keyof typeof PERSONA_LINES {
+  if (PERSONA_BY_ID[friendId]) return PERSONA_BY_ID[friendId];
+  const role = getWorldCharacter(friendId).role.toLowerCase();
+  if (/story|memory|poet|librar/.test(role)) return 'storyteller';
+  if (/garden|seed|flower|keeper/.test(role)) return 'gentle';
+  if (/baker|chef|cafe|chocolate|food|maker/.test(role)) return 'warm';
+  if (/star|sky|moon|cloud|dream|night/.test(role)) return 'dreamy';
+  if (/tinker|mechanic|scient|invent|artist|tailor|geolog/.test(role)) return 'curious';
+  if (/scout|courier|sailor|explorer|wander|messenger/.test(role)) return 'adventurous';
+  if (/cat|pup|fox|rabbit|bird|hedgehog|chick|animal/.test(role)) return 'playful';
+  return 'calm';
+}
+
+function choose(lines: readonly string[], index: number): string {
+  return lines[Math.abs(index) % lines.length];
+}
+
+function personaLine(friendId: string, memory: NpcChatMemory, language: NpcChatLanguage): string {
+  const lines = PERSONA_LINES[personaFor(friendId)][language];
+  return choose(lines, memory.messageCount);
+}
+
+function capturePlayerLike(text: string): string | null {
+  const normalized = normalizeText(text);
+  const match = normalized.match(/(?:i like|i love|my favorite is|toi thich|minh thich|minh yeu|toi yeu)\s+(.{2,60})$/);
+  if (!match) return null;
+  const captured = match[1].trim();
+  if (!captured || ['you', 'ban', 'it', 'that', 'this', 'the game'].includes(captured)) return null;
+  return captured;
+}
+
+function rapportLabel(rapport: number): string {
+  if (rapport >= 16) return 'Close pals';
+  if (rapport >= 10) return 'Good friends';
+  if (rapport >= 5) return 'Getting comfy';
+  if (rapport >= 2) return 'Familiar';
+  return 'New hello';
+}
+
+function storyReply(text: string, friendId: string, language: NpcChatLanguage, memory: NpcChatMemory): string {
+  const normalized = normalizeText(text);
+  const matched = CROSS_GAME_STORIES.find((story) =>
+    normalized.includes(story.character.toLowerCase()) ||
+    normalized.includes(story.game.toLowerCase())
+  );
+  if (matched) {
+    return language === 'vi'
+      ? 'Mình có biết một câu chuyện nhỏ về ' + matched.character + ' trong ' + matched.game + ': ' + matched.subtitle + '. Bạn có thể hỏi mình về điều bạn tò mò, hoặc mở Storybook để nghe bản kể đầy đủ.'
+      : 'I know a little tale about ' + matched.character + ' from ' + matched.game + ': ' + matched.subtitle + '. Ask me what you are curious about, or open the Storybook for the full retelling.';
+  }
+  if (friendId === 'npc_fable' || friendId === 'npc_maple' || friendId === 'npc_ember' || friendId === 'npc_locket') {
+    return language === 'vi'
+      ? 'Được chứ. Bạn muốn nghe chuyện phiêu lưu, hài hước, bí ẩn hay một câu chuyện ấm áp về tình bạn?'
+      : 'Of course. Would you like an adventure, something silly, a little mystery, or a warm story about friendship?';
+  }
+  return language === 'vi'
+    ? 'Mình thích nghe Fable kể chuyện ở thư viện. Còn bạn, muốn nghe chuyện phiêu lưu hay chuyện đời thường hơn?'
+    : 'I like hearing Fable tell stories at the library. Would you rather hear an adventure or a small everyday story?';
+}
+
+function responseFor(
+  friendId: string,
+  text: string,
+  intent: NpcChatIntent,
+  language: NpcChatLanguage,
+  memory: NpcChatMemory
+): string {
+  const friend = getWorldCharacter(friendId);
+  const persona = personaLine(friendId, memory, language);
+  const normalized = normalizeText(text);
+  const next = persona;
+  const knownLike = memory.playerLikes[0];
+
+  switch (intent) {
+    case 'greeting':
+      return language === 'vi'
+        ? choose(['Chào bạn! Mình đang có một ngày khá dễ chịu. Bạn muốn ngồi chơi hay đi khám phá một chút?', 'Ê, bạn quay lại rồi! Hôm nay có chuyện gì vui kể mình nghe không?', 'Chào nha! Mình vừa định nghỉ một lát. Có bạn ở đây vui hơn hẳn.'], memory.messageCount);
+    case 'identity':
+      return language === 'vi'
+        ? 'Mình là ' + friend.name + ', ' + friend.role.toLowerCase() + '. ' + friend.greeting
+        : 'I am ' + friend.name + ', ' + friend.role.toLowerCase() + '. ' + friend.greeting;
+    case 'mood':
+      return language === 'vi'
+        ? choose(['Mình ổn lắm, cảm ơn đã hỏi! Hơi tò mò xem hôm nay bạn sẽ làm gì thôi.', 'Cũng thư thả. Mình đang tận hưởng chút thời gian yên bình ở đây.', 'Vui hơn rồi, vì có người ghé nói chuyện! Còn bạn thế nào?'], memory.messageCount)
+        : choose(['Pretty good, thanks for asking! I am mostly curious about what you will do today.', 'Quite relaxed. I am enjoying a quiet little moment here.', 'Better now that someone stopped by for a chat! How are you?'], memory.messageCount);
+    case 'likes':
+      return language === 'vi'
+        ? 'Mình thích ' + friend.role.toLowerCase() + ' và những cuộc trò chuyện không cần vội vàng. Mình cũng thích khi bạn kể về điều bạn quan tâm.'
+        : 'I enjoy being ' + friend.role.toLowerCase() + ' and having chats that do not need to rush. I also like hearing about the things you care about.';
+    case 'story':
+      return storyReply(text, friendId, language, memory);
+    case 'memory':
+      return language === 'vi'
+        ? (knownLike ? 'Mình nhớ bạn từng nói là thích ' + knownLike + '. Mình đang giữ lại những điều nhỏ nhỏ như vậy để lần sau mình nói chuyện tiếp nhé.' : 'Mình đang nhớ những chủ đề mình đã nói cùng nhau, nhưng bạn chưa kể nhiều về sở thích của mình. Bạn thích điều gì nhất?')
+        : (knownLike ? 'I remember you said you like ' + knownLike + '. I keep little details like that so we can pick up our chat next time.' : 'I remember the topics we have chatted about, but you have not told me much about your interests yet. What do you enjoy most?');
+    case 'world':
+      return language === 'vi'
+        ? choose(['Hay mình cùng trang trí một góc nhỏ thành nơi picnic nhé? Mình thích những chỗ có chỗ ngồi, cây và hoa.', 'Ta có thể đi dạo quanh hồ, tìm một góc đẹp rồi xây thứ gì đó ở đó.', 'Mình vote làm một căn nhà nhỏ có ban công, vườn và một chiếc ghế ngắm trời.'], memory.messageCount)
+        : choose(['Maybe we could turn a little corner into a picnic spot? I like places with a seat, a tree and a few flowers.', 'We could wander by the pond, find a pretty corner, and build something there.', 'My vote is a tiny home with a balcony, a garden and a chair for stargazing.'], memory.messageCount);
+    case 'joke':
+      return language === 'vi'
+        ? choose(['Mình định kể một câu đùa về cái cây, nhưng nó hơi... khô khan.', 'Tại sao đám mây không bao giờ đi lạc? Vì nó luôn biết đường... bay về!', 'Mình vừa kể chuyện cười cho hòn đá. Nó không cười, nhưng chắc đang suy ngẫm.'], memory.messageCount)
+        : choose(['I had a joke about a tree, but it was a little... dry.', 'Why did the cloud never get lost? It always knew which way to drift home.', 'I told a joke to a rock. It did not laugh, but I think it is still thinking about it.'], memory.messageCount);
+    case 'thanks':
+      return language === 'vi'
+        ? choose(['Có gì đâu! Mình vui vì được giúp bạn.', 'Không có chi. Lần sau mình lại trò chuyện nhé!', 'Bạn khách sáo quá. Bạn bè thì giúp nhau mà.'], memory.messageCount)
+        : choose(['Anytime! I am glad I could help.', 'No problem at all. Come chat again whenever you like.', 'You are sweet. Friends help each other out.'], memory.messageCount);
+    case 'farewell':
+      return language === 'vi'
+        ? choose(['Đi cẩn thận nhé! Mình vẫn ở đây khi bạn quay lại.', 'Tạm biệt nha. Nhớ nghỉ ngơi và ngắm cảnh một chút nữa nhé.', 'Hẹn gặp lại! Mình sẽ giữ chỗ này cho lần sau.'], memory.messageCount)
+        : choose(['Take care out there! I will be here when you come back.', 'See you soon. Remember to slow down and enjoy the view.', 'Bye for now! I will save this spot for next time.'], memory.messageCount);
+    case 'followup':
+      return language === 'vi'
+        ? (memory.lastIntent === 'story' ? 'Để mình kể tiếp nhé. Chuyện hay thường có một khúc ngoặt nho nhỏ.' : 'Ừ, mình đang nghe đây. Bạn muốn mình nói kỹ hơn phần nào?')
+        : (memory.lastIntent === 'story' ? 'Let me keep going. Good stories often have a tiny twist.' : 'I am listening. Which part would you like me to say a little more about?');
+    case 'curiosity':
+      if (knownLike && (normalized.includes('favorite') || normalized.includes('thich'))) {
+        return language === 'vi' ? 'Mình nhớ bạn thích ' + knownLike + '. Có lẽ mình sẽ thử tìm hiểu thêm về nó.' : 'I remember you like ' + knownLike + '. Maybe I should learn a little more about it.';
+      }
+      return language === 'vi'
+        ? next + ' Mình chưa có câu trả lời chắc chắn cho ý đó, nhưng bạn kể thêm cho mình một chút nhé?'
+        : next + ' I do not have a reliable answer for that yet, but tell me a little more and we can think it through together.';
+  }
+}
+
+export function buildNpcChatTurn(
+  friendId: string,
+  playerMessage: string,
+  previousMemory: NpcChatMemory = createDefaultNpcChatMemory()
+): NpcChatTurn {
+  if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
+  const message = playerMessage.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
+  if (!message) throw new Error('Write a message before sending it.');
+  const language = detectLanguage(message);
+  const intent = findIntent(message);
+  const capturedLike = capturePlayerLike(message);
+  const playerLikes = capturedLike
+    ? [capturedLike, ...previousMemory.playerLikes.filter((like) => like !== capturedLike)].slice(0, 5)
+    : previousMemory.playerLikes;
+  const topicAlreadySeen = previousMemory.recentIntents.includes(intent);
+  const rapport = Math.min(20, previousMemory.rapport + (topicAlreadySeen ? 0 : (previousMemory.messageCount >= 2 ? 1 : 0)));
+  const baseMemory: NpcChatMemory = {
+    ...previousMemory,
+    messageCount: Math.min(100000, previousMemory.messageCount + 1),
+    rapport,
+    lastIntent: intent,
+    recentIntents: [...previousMemory.recentIntents.filter((item) => item !== intent), intent].slice(-12),
+    playerLikes,
+    recentMessages: previousMemory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2)
+  };
+  const reply = responseFor(friendId, message, intent, language, baseMemory);
+  const memory: NpcChatMemory = {
+    ...baseMemory,
+    recentMessages: [...baseMemory.recentMessages, { role: 'player', text: message }, { role: 'npc', text: reply }].slice(-MAX_SAVED_MESSAGES_PER_NPC)
+  };
+  return { reply, intent, memory, language, rapportLabel: rapportLabel(rapport) };
+}
+
+export function getNpcChatMemory(save: NpcChatSave, friendId: string): NpcChatMemory {
+  return save.conversations[friendId] ?? createDefaultNpcChatMemory();
+}
+
+export function withNpcChatMemory(save: NpcChatSave, friendId: string, memory: NpcChatMemory): NpcChatSave {
+  if (!isWorldFriend(friendId) || !isMemory(memory)) throw new Error('Cannot save invalid NPC conversation.');
+  const conversations = { ...save.conversations, [friendId]: memory };
+  const entries = Object.entries(conversations);
+  if (entries.length > MAX_SAVED_CONVERSATIONS) {
+    const [oldest] = entries;
+    if (oldest) delete conversations[oldest[0]];
+  }
+  return { schemaVersion: NPC_CHAT_SCHEMA_VERSION, conversations };
+}
