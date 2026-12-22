@@ -418,3 +418,49 @@ test('Character Studio magic erase removes a connected background color and keep
   });
   expect(restoredAlpha).toBe(255);
 });
+
+
+test('Character Studio auto edge erase removes a dominant border background locally', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#character-image-file').evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'auto-edge-test.png', { type: 'image/png' }));
+    const input = element as HTMLInputElement;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('auto-edge-test.png');
+  await page.getByRole('button', { name: 'Remove background' }).click();
+  await expect(page.locator('#character-cutout-dialog')).toBeVisible();
+  const canvas = page.locator('#character-cutout-canvas');
+  await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    target.width = 5;
+    target.height = 5;
+    const context = target.getContext('2d');
+    if (!context) throw new Error('Canvas context unavailable');
+    const image = context.createImageData(5, 5);
+    for (let y = 0; y < 5; y += 1) for (let x = 0; x < 5; x += 1) {
+      const offset = (y * 5 + x) * 4;
+      const subject = x >= 1 && x <= 3 && y >= 1 && y <= 3;
+      image.data.set(subject ? [220, 45, 45, 255] : [30, 140, 190, 255], offset);
+    }
+    context.putImageData(image, 0, 0);
+  });
+  await page.getByRole('button', { name: 'Auto edge erase' }).click();
+  const alpha = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    const context = target.getContext('2d');
+    if (!context) return null;
+    return {
+      background: context.getImageData(0, 0, 1, 1).data[3],
+      subject: context.getImageData(2, 2, 1, 1).data[3]
+    };
+  });
+  expect(alpha).toEqual({ background: 0, subject: 255 });
+  await expect(page.locator('#character-cutout-status')).toContainText('border-connected pixels');
+});
