@@ -6,7 +6,9 @@ workers_dev = true
 
 # Wrangler deploy runs this before bundling, including Cloudflare Git Builds.
 [build]
-command = "npm run build:assets"
+# Works from either the monorepo root or server/cloudflare, which are the
+# two Cloudflare Workers Builds root-directory configurations.
+command = "if [ -f build-assets.mjs ]; then npm run build:assets; else npm --prefix server/cloudflare run build:assets; fi"
 
 # The Vite production build is staged here by build-assets.mjs before deploy.
 [assets]
