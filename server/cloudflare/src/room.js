@@ -242,11 +242,23 @@ export class PocketWorldRoom {
   async scheduleAuthenticationDeadline() {
     const storage = this.state.storage;
     if (!storage?.setAlarm) return;
-    const deadlines = this.state.getWebSockets()
-      .filter((socket) => socket.readyState === OPEN)
-      .map((socket) => attachment(socket))
-      .filter((meta) => meta && !meta.authenticated)
-      .map((meta) => (Number.isFinite(meta.connectedAt) ? meta.connectedAt : Date.now()) + AUTHENTICATION_TIMEOUT_MS);
+
+    const deadlines = [];
+    for (const socket of this.state.getWebSockets()) {
+      if (socket.readyState !== OPEN) continue;
+      const meta = attachment(socket);
+      if (!meta) continue;
+
+      if (meta.authenticated) {
+        if (Number.isFinite(meta.authExpiresAt) && meta.authExpiresAt > 0) {
+          deadlines.push(meta.authExpiresAt);
+        }
+      } else {
+        const connectedAt = Number.isFinite(meta.connectedAt) ? meta.connectedAt : Date.now();
+        deadlines.push(connectedAt + AUTHENTICATION_TIMEOUT_MS);
+      }
+    }
+
     if (deadlines.length === 0) {
       await storage.deleteAlarm?.();
       return;
@@ -259,9 +271,20 @@ export class PocketWorldRoom {
     for (const socket of this.state.getWebSockets()) {
       if (socket.readyState !== OPEN) continue;
       const meta = attachment(socket);
-      if (!meta || meta.authenticated) continue;
-      const deadline = (Number.isFinite(meta.connectedAt) ? meta.connectedAt : now) + AUTHENTICATION_TIMEOUT_MS;
-      if (deadline <= now) socket.close(1008, "Authentication timeout");
+      if (!meta) continue;
+
+      if (!meta.authenticated) {
+        const connectedAt = Number.isFinite(meta.connectedAt) ? meta.connectedAt : now;
+        if (connectedAt + AUTHENTICATION_TIMEOUT_MS <= now) {
+          socket.close(1008, "Authentication timeout");
+        }
+        continue;
+      }
+
+      if (Number.isFinite(meta.authExpiresAt) && meta.authExpiresAt <= now) {
+        if (meta.joined) this.removeConnection(socket, meta);
+        socket.close(1008, "Authentication expired");
+      }
     }
     await this.scheduleAuthenticationDeadline();
   }
