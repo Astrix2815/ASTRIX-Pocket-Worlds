@@ -557,3 +557,18 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 
 .play-npc-chat-heading #play-npc-chat-clear { min-height:24px; border:1px solid rgba(185,211,170,.22); border-radius:6px; padding:3px 7px; color:#c8d4c2; background:rgba(30,43,32,.75); font:inherit; font-size:8px; cursor:pointer; }
 .play-npc-chat-heading #play-npc-chat-clear:hover { background:#4b3b40; color:#fff0ec; }
+
+/* Optional browser-side NPC model: explicit opt-in, clear progress and compact phone layout. */
+.play-npc-ai-control { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:7px; }
+.play-npc-ai-control button { min-height:29px; border:1px solid rgba(193,211,164,.38); border-radius:8px; padding:5px 9px; color:#f5f4e8; background:linear-gradient(135deg,#344d3a,#263c32); font:inherit; font-size:9px; font-weight:750; cursor:pointer; white-space:nowrap; }
+.play-npc-ai-control button:hover:not(:disabled) { background:#48694d; }
+.play-npc-ai-control button:disabled { opacity:.56; cursor:wait; }
+.play-npc-ai-control small { min-width:0; color:#aebda7; font-size:8px; line-height:1.4; }
+.play-npc-ai-control small[data-state="ready"] { color:#c7e8ae; }
+.play-npc-ai-control small[data-state="error"] { color:#f0c4a9; }
+.play-npc-ai-control small[data-state="loading"] { color:#e6d8a8; }
+@media (max-width:560px) {
+  .play-npc-ai-control { grid-template-columns:1fr; gap:4px; }
+  .play-npc-ai-control button { min-height:34px; width:100%; font-size:10px; }
+  .play-npc-ai-control small { font-size:9px; }
+}
