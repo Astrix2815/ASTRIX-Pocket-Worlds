@@ -46,7 +46,7 @@ export interface NpcChatTurn {
 }
 
 const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
-  greeting: ['hi', 'hello', 'hey', 'hiya', 'good morning', 'good evening', 'chao', 'xin chao', 'hello ban', 'hey ban'],
+  greeting: ['hi', 'hello', 'hey', 'hiya', 'good morning', 'good evening', 'chao', 'xin chao', 'hello ban', 'hey ban', 'こんにちは', 'やあ', 'おはよう', 'こんばんは', '你好', '您好', '嗨', 'नमस्ते', 'नमस्कार', '안녕', '안녕하세요', '반가워'],
   identity: ['who are you', 'your name', 'what is your name', 'tell me about yourself', 'ban la ai', 'ten ban', 'ban ten gi', 'gioi thieu'],
   mood: ['how are you', 'how do you feel', 'are you okay', 'ban khoe khong', 'hom nay the nao', 'ban cam thay sao', 'dang lam gi'],
   likes: ['what do you like', 'favorite', 'favourite', 'what do you enjoy', 'i like', 'i love', 'i prefer', 'i enjoy', 'my favorite', 'minh thich', 'toi thich', 'minh yeu', 'toi yeu', 'so thich', 'ban thich gi', 'ban thich lam gi', 'mon ua thich'],
@@ -244,6 +244,8 @@ export function detectNpcChatLanguage(value: string, fallback: AppLanguage = 'en
 function containsPhrase(normalized: string, phrase: string): boolean {
   const index = normalized.indexOf(phrase);
   if (index < 0) return false;
+  // CJK, Hangul and Devanagari do not use Latin-style spaces between every word.
+  if (/[\\u3000-\\u9fff\\uac00-\\ud7af\\u0900-\\u097f]/u.test(phrase)) return true;
   const before = index === 0 || normalized[index - 1] === ' ';
   const afterIndex = index + phrase.length;
   const after = afterIndex === normalized.length || normalized[afterIndex] === ' ';
