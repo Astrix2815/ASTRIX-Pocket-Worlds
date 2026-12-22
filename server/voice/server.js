@@ -47,7 +47,10 @@ function safeSignal(signalType, data) {
 export function createVoiceServer(options = {}) {
   const allowedOrigins = new Set(options.allowedOrigins ?? (process.env.VOICE_ALLOWED_ORIGINS ?? '')
     .split(',').map((value) => value.trim()).filter(Boolean));
-  const maxRoomSize = Math.max(2, Math.min(8, Math.trunc(options.maxRoomSize ?? DEFAULT_MAX_ROOM_SIZE)));
+  const requestedRoomSize = Number(options.maxRoomSize ?? process.env.VOICE_MAX_ROOM_SIZE ?? DEFAULT_MAX_ROOM_SIZE);
+  const maxRoomSize = Number.isFinite(requestedRoomSize)
+    ? Math.max(2, Math.min(8, Math.trunc(requestedRoomSize)))
+    : DEFAULT_MAX_ROOM_SIZE;
   const rooms = new Map();
 
   const httpServer = createServer((request, response) => {
