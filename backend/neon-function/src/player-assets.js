@@ -152,11 +152,11 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
   const createSql = dependencies.createSql ?? neon;
   const rawSql = createSql(env.DATABASE_URL);
   const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
-  const storage = dependencies.storage ?? (() => createNeonObjectStorage(env))();
   const url = new URL(request.url);
   const method = request.method.toUpperCase();
 
   try {
+    const storage = dependencies.storage ?? createNeonObjectStorage(env);
     if (url.pathname === "/api/assets" && method === "GET") {
       const rows = await run(sql,
         "SELECT id, content_type, byte_size, width, height, created_at " +
