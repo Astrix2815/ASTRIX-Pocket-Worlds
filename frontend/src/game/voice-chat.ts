@@ -222,11 +222,15 @@ export class VoiceChatClient {
   private async connectSignalingAndJoin(token: string, roomId: string, displayName: string): Promise<void> {
     if (this.socket) throw new Error('A voice signaling connection is already active.');
     this.clearIceRefreshTimer();
+    let iceRefreshDelay = VOICE_ICE_REFRESH_INTERVAL_MS;
     if (this.getIceServers) {
       try {
         this.iceServers = resolveVoiceIceServers(await this.getIceServers(token));
       } catch {
         this.iceServers = PUBLIC_STUN_SERVERS;
+        // TURN may be temporarily unconfigured or rate-limited. Retry sooner
+        // than the normal pre-expiry refresh while keeping voice usable via STUN.
+        iceRefreshDelay = VOICE_ICE_REFRESH_RETRY_MS;
         this.callbacks.onStatus?.('TURN relay is unavailable; trying direct peer-to-peer audio.');
       }
     }
