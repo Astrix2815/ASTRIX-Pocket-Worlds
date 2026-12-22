@@ -530,6 +530,15 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   else await page.keyboard.press('e');
   await expect(page.locator('#play-status')).toContainText('Mira:');
   await expect(page.locator('#play-status')).toContainText('Hi, traveler!');
+  await expect(page.locator('#play-npc-chat')).toBeVisible();
+  await page.locator('#play-npc-chat-input').fill('I like blueberry pie.');
+  await page.locator('#play-npc-chat-send').click();
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('blueberry pie');
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('Mira');
+  await page.locator('[data-play-emote="wave"]').click();
+  await expect(page.locator('#play-status')).toContainText('Mira waves back');
+  await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
+  await expect(page.locator('#play-atmosphere-overlay')).toBeVisible();
 });
 
 test('Character Studio avatar and player name persist with the last safe position per world', async ({ page }, testInfo) => {
