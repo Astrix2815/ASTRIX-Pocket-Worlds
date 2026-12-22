@@ -236,12 +236,12 @@ function renderLobbyPlayers(players: LobbyPlayer[]): void {
       for (const player of players) {
         const pill = document.createElement('span');
         pill.className = 'play-voice-participant';
-        pill.textContent = player.displayName;
+        pill.textContent = player.displayName + (player.self ? ' · ' + translate('You', appLanguage) : '');
         playLobbyPlayers.append(pill);
       }
     }
   }
-  if (playLobbyCount) playLobbyCount.textContent = (players.length + 1) + ' / 32';
+  if (playLobbyCount) playLobbyCount.textContent = players.length + ' / 32';
   dispatch('astrix:lobby-players', players);
 }
 
