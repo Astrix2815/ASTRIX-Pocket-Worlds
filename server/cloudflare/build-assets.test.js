@@ -1,0 +1,170 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  buildFrontendAssets,
+  createFrontendBuildEnvironment,
+  DEFAULT_CLOUDFLARE_WORKER_URL,
+  DEFAULT_NEON_AUTH_URL,
+  DEFAULT_CLOUD_API_URL
+} from "./build-assets.mjs";
+
+test("creates matching production frontend endpoints from verified defaults", () => {
+  const env = createFrontendBuildEnvironment({});
+  assert.equal(env.VITE_NEON_AUTH_URL, DEFAULT_NEON_AUTH_URL);
+  assert.equal(env.VITE_CLOUD_API_URL, DEFAULT_CLOUD_API_URL);
+  assert.equal(env.VITE_AUTH_SOCIAL_PROVIDERS, "discord");
+  assert.equal(
+    env.VITE_MULTIPLAYER_URL,
+    new URL(DEFAULT_CLOUDFLARE_WORKER_URL).origin.replace("https://", "wss://") + "/lobby"
+  );
+  assert.equal(
+    env.VITE_VOICE_SIGNALING_URL,
+    new URL(DEFAULT_CLOUDFLARE_WORKER_URL).origin.replace("https://", "wss://") + "/voice"
+  );
+});
+
+test("uses explicit production overrides consistently", () => {
+  const env = createFrontendBuildEnvironment({
+    CLOUDFLARE_WORKER_URL: "https://astrix-pocket-worlds.chillchill1825.workers.dev",
+    NEON_AUTH_URL: "https://auth.example.com/pocket-worlds/auth",
+    CLOUD_API_URL: "https://api.example.com",
+    AUTH_SOCIAL_PROVIDERS: "discord,google"
+  });
+  assert.equal(env.VITE_NEON_AUTH_URL, "https://auth.example.com/pocket-worlds/auth");
+  assert.equal(env.VITE_CLOUD_API_URL, "https://api.example.com");
+  assert.equal(env.VITE_AUTH_SOCIAL_PROVIDERS, "discord,google");
+  assert.equal(env.VITE_MULTIPLAYER_URL, "wss://astrix-pocket-worlds.chillchill1825.workers.dev/lobby");
+  assert.equal(env.VITE_VOICE_SIGNALING_URL, "wss://astrix-pocket-worlds.chillchill1825.workers.dev/voice");
+});
+
+test("rejects insecure or path-based Worker origins", () => {
+  assert.throws(
+    () => createFrontendBuildEnvironment({ CLOUDFLARE_WORKER_URL: "http://astrix-pocket-worlds.workers.dev" }),
+    /must use HTTPS/
+  );
+  assert.throws(
+    () => createFrontendBuildEnvironment({ CLOUDFLARE_WORKER_URL: "https://astrix-pocket-worlds.workers.dev/game" }),
+    /origin without a path/
+  );
+});
+
+test("rejects a workers.dev hostname that does not match Wrangler's Worker name", () => {
+  assert.throws(
+    () => createFrontendBuildEnvironment({ CLOUDFLARE_WORKER_URL: "https://astrix-pocket-worlds-realtime.chillchill1825.workers.dev" }),
+    /does not match/
+  );
+});
+
+test("rejects unrecognized provider allowlists", () => {
+  assert.throws(
+    () => createFrontendBuildEnvironment({ AUTH_SOCIAL_PROVIDERS: "discord;google" }),
+    /comma-separated allowlist/
+  );
+});
+
+test("builds and stages the game shell into Wrangler's ignored Assets directory", () => {
+  const temporaryRoot = mkdtempSync(path.join(os.tmpdir(), "pocket-worlds-assets-"));
+  const workerRoot = path.join(temporaryRoot, "server", "cloudflare");
+  const frontendRoot = path.join(temporaryRoot, "frontend");
+  const viteBin = path.join(frontendRoot, "node_modules", ".bin", "vite");
+  const outputRoot = path.join(workerRoot, "public");
+  const calls = [];
+
+  try {
+    mkdirSync(workerRoot, { recursive: true });
+    mkdirSync(path.dirname(viteBin), { recursive: true });
+    mkdirSync(outputRoot, { recursive: true });
+    writeFileSync(path.join(frontendRoot, "package.json"), "{}");
+    writeFileSync(path.join(frontendRoot, "package-lock.json"), "{}");
+    writeFileSync(viteBin, "");
+    writeFileSync(path.join(outputRoot, "stale-file.txt"), "stale");
+
+    const result = buildFrontendAssets({
+      workerRoot,
+      sourceEnvironment: {},
+      runner(command, args, options) {
+        calls.push({ command, args, cwd: options.cwd, env: options.env });
+        mkdirSync(path.join(frontendRoot, "dist", "assets"), { recursive: true });
+        writeFileSync(path.join(frontendRoot, "dist", "index.html"), "<title>ASTRIX</title>");
+        writeFileSync(path.join(frontendRoot, "dist", "assets", "app.js"), "console.log('ok')");
+        return { status: 0 };
+      }
+    });
+
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].args, ["run", "build"]);
+    assert.equal(calls[0].cwd, frontendRoot);
+    assert.equal(calls[0].env.VITE_AUTH_SOCIAL_PROVIDERS, "discord");
+    assert.equal(result.publicRoot, outputRoot);
+    assert.equal(readFileSync(path.join(outputRoot, "index.html"), "utf8"), "<title>ASTRIX</title>");
+    assert.equal(readFileSync(path.join(outputRoot, "assets", "app.js"), "utf8"), "console.log('ok')");
+    assert.equal(existsSync(path.join(outputRoot, "stale-file.txt")), false);
+  } finally {
+    rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
+
+test("installs frontend dependencies when the Vite toolchain is absent", () => {
+  const temporaryRoot = mkdtempSync(path.join(os.tmpdir(), "pocket-worlds-install-"));
+  const workerRoot = path.join(temporaryRoot, "server", "cloudflare");
+  const frontendRoot = path.join(temporaryRoot, "frontend");
+  const calls = [];
+
+  try {
+    mkdirSync(workerRoot, { recursive: true });
+    mkdirSync(frontendRoot, { recursive: true });
+    writeFileSync(path.join(frontendRoot, "package.json"), "{}");
+    writeFileSync(path.join(frontendRoot, "package-lock.json"), "{}");
+
+    buildFrontendAssets({
+      workerRoot,
+      sourceEnvironment: {},
+      runner(command, args, options) {
+        calls.push({ args, cwd: options.cwd });
+        if (args[0] === "ci") {
+          mkdirSync(path.join(frontendRoot, "node_modules", ".bin"), { recursive: true });
+          writeFileSync(path.join(frontendRoot, "node_modules", ".bin", "vite"), "");
+        } else {
+          mkdirSync(path.join(frontendRoot, "dist"), { recursive: true });
+          writeFileSync(path.join(frontendRoot, "dist", "index.html"), "<title>ASTRIX</title>");
+        }
+        return { status: 0 };
+      }
+    });
+
+    assert.deepEqual(calls.map((call) => call.args[0]), ["ci", "run"]);
+  } finally {
+    rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
+
+test("preserves the previously staged assets when the frontend build fails", () => {
+  const temporaryRoot = mkdtempSync(path.join(os.tmpdir(), "pocket-worlds-failed-build-"));
+  const workerRoot = path.join(temporaryRoot, "server", "cloudflare");
+  const frontendRoot = path.join(temporaryRoot, "frontend");
+  const viteBin = path.join(frontendRoot, "node_modules", ".bin", "vite");
+  const outputRoot = path.join(workerRoot, "public");
+
+  try {
+    mkdirSync(path.dirname(viteBin), { recursive: true });
+    mkdirSync(outputRoot, { recursive: true });
+    writeFileSync(path.join(frontendRoot, "package.json"), "{}");
+    writeFileSync(path.join(frontendRoot, "package-lock.json"), "{}");
+    writeFileSync(viteBin, "");
+    writeFileSync(path.join(outputRoot, "index.html"), "previous-good-build");
+
+    assert.throws(() => buildFrontendAssets({
+      workerRoot,
+      sourceEnvironment: {},
+      runner() {
+        return { status: 1 };
+      }
+    }), /Command failed/);
+    assert.equal(readFileSync(path.join(outputRoot, "index.html"), "utf8"), "previous-good-build");
+  } finally {
+    rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});

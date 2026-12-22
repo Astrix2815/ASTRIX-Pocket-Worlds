@@ -1,0 +1,12 @@
+{
+  "name": "astrix-pocket-worlds-cloudflare-build-root",
+  "private": true,
+  "packageManager": "npm@11.21.3",
+  "scripts": {
+    "build": "npm --prefix server/cloudflare run build:assets",
+    "build:assets": "npm --prefix server/cloudflare run build:assets"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

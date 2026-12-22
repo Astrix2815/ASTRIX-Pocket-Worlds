@@ -98,44 +98,53 @@ stay in the room layer.
 
 ## Deploy game frontend and realtime together
 
-The private GitHub repository can stay private: the frontend is built by GitHub
-Actions and uploaded to the same Worker as static assets. GitHub Pages is not
+The private GitHub repository can stay private: the frontend is built by the
+Worker project and uploaded as Cloudflare Workers Assets. GitHub Pages is not
 required, and no separate Node process is needed for the game shell.
 
-1. Create a Cloudflare account and enable its `workers.dev` subdomain.
-2. Create a Cloudflare API token with **Workers Admin at the Workers product
-   scope** for the first deployment because the workflow creates the Worker.
-   After it exists, rotate to **Workers Editor scoped to this Worker** for
-   subsequent deployments. Durable Objects inherit the Worker permission.
-3. In GitHub, open **Settings → Secrets and variables → Actions** and add:
-   - Secret `POCKET_WORLDS_CF_API_TOKEN`: the dedicated Cloudflare API token for Pocket Worlds (keep it separate from the ASTRIX Agent token).
-   - Secret `CLOUDFLARE_ACCOUNT_ID`: the target Cloudflare account ID (the same account ID can be reused by both projects if they belong to the same Cloudflare account).
-   - Variable `CLOUDFLARE_WORKER_URL`: the exact public HTTPS origin, e.g.
-     `https://astrix-pocket-worlds-realtime.<your-subdomain>.workers.dev`.
-   - Variable `GAME_ORIGINS`: comma-separated exact HTTPS origins; include
-     every published game origin and `CLOUDFLARE_WORKER_URL`.
-   - Variable `NEON_AUTH_URL`: the exact Neon Managed Auth base URL for the
-     same production project that issues player JWTs.
-   - Variable `CLOUD_API_URL`: the matching Neon Function URL. These two
-     variables are required; the build intentionally has no shared test-backend
-     fallback.
-   - Optional variable `NEON_AUTH_JWKS_URL`: use only when the project's JWKS
-     URL differs from `NEON_AUTH_URL/.well-known/jwks.json`.
-4. Open **Actions → Deploy Pocket Worlds realtime → Run workflow**. The workflow
-   installs dependencies, builds the frontend with the correct WSS endpoints,
-   stages static assets, runs protocol tests and Wrangler dry-run, then deploys.
-5. It checks both `/health` and `/` after deployment. The same hostname serves
-   the game interface, Lobby/Voice WebSockets and static assets; cloud-world
-   REST calls still go directly to Neon Function.
+The build path is shared by Cloudflare Git Builds, local Wrangler and the
+manual GitHub Actions workflow:
 
-Never put the Cloudflare token in source code, workflow YAML or chat. Keep it in
-GitHub Actions Secrets. Do not grant Zone/DNS access unless you later add a
-custom domain or Worker route; the default `workers.dev` hostname does not
-need one.
+- `server/cloudflare/wrangler.toml` uses `[build].command = "npm run build:assets"`.
+- `server/cloudflare/build-assets.mjs` installs the locked frontend dependencies
+  when needed, builds Vite with the verified production Auth/API/Worker URLs,
+  then atomically replaces the ignored `server/cloudflare/public/` output.
+- `wrangler deploy` and `wrangler deploy --dry-run` both run the same asset
+  build command before uploading the Worker bundle.
 
-The Cloudflare account is not connected directly to this session. The source,
-tests and manual deployment workflow are prepared, but the first deployment
-still requires the secrets and variables above.
+For the Cloudflare Git integration, open **Workers & Pages → astrix-pocket-worlds
+→ Settings → Builds** and verify:
+
+1. Repository: `Astrix2815/ASTRIX-Pocket-Worlds`, production branch: `main`.
+2. Root directory: `server/cloudflare`.
+3. Deploy command: `npx wrangler deploy`.
+4. Leave the separate CI Build command empty. The Wrangler deploy command
+   invokes the repository's `[build].command`; configuring a second frontend
+   build command would build the app twice.
+
+The production Worker is `astrix-pocket-worlds` at
+`https://astrix-pocket-worlds.chillchill1825.workers.dev`. The Wrangler name
+and account ID are pinned in `wrangler.toml`; the Neon Auth and Function
+endpoints are verified defaults in the asset builder. The Cloudflare Git
+integration manages its own build token.
+
+For the optional manual GitHub Actions workflow, add only the dedicated secret
+`POCKET_WORLDS_CF_API_TOKEN` with Workers Editor permission scoped to this
+Worker. Optional variables `CLOUDFLARE_WORKER_URL`, `GAME_ORIGINS`,
+`NEON_AUTH_URL`, `CLOUD_API_URL`, `AUTH_SOCIAL_PROVIDERS` and
+`NEON_AUTH_JWKS_URL` override the verified defaults. The manual workflow
+runs Worker protocol tests, the same frontend asset build, Wrangler dry-run,
+deploy, then checks `/health` and `/`.
+
+Never put the Cloudflare token in source code, workflow YAML or chat. Do not
+grant Zone/DNS access unless you later add a custom domain or Worker route; the
+default `workers.dev` hostname does not need one.
+
+A successful build in a pull request is a preview, not a production release.
+Merge to `main` only after CI and the Cloudflare build checks pass, then verify
+the production Worker health and browser sign-in/cloud operations. The
+Cloudflare Git integration's build settings are stored in Cloudflare, not in
+the repository; confirm the four settings above if its build still fails.
 
 ## Local checks
 

@@ -76,13 +76,15 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 ## Gate 5 — Persistence and identity
 
-- [x] Neon Managed Better Auth JWT verification, issuer/audience/expiry checks and server-derived account subject; frontend has no implicit test-project fallback, and Worker deploy now binds its JWKS/issuer to the selected Neon Auth project. Public email verification and production trusted-origin configuration remain pending.
+- [x] Neon Managed Better Auth JWT verification, issuer/audience/expiry checks and server-derived account subject; frontend has no implicit test-project fallback, and Worker deploy now binds its JWKS/issuer to the selected Neon Auth project. The canonical Worker origin and Neon Function CORS origin are configured; custom production SMTP/email verification and a real browser sign-in round-trip remain pending.
 - [x] Cloud world Owner/Editor/Visitor authorization, owner-controlled sharing and permanent owner-only deletion; regression tests cover visitor denial and editor visibility restrictions. A richer co-owner/builder/interactor role matrix is not implemented.
 - [x] WorldDocument v1 and WorkspaceDocument v1 schema validation on the server, including bounds, tile/decorations, active world and size limits.
 - [x] Neon schema migration exists and was applied to the project branch; API saves and restores write immutable revisions atomically and retain the latest 50 snapshots per world.
 - [ ] Formal route-level API versioning/OpenAPI contract, automated migration pipeline and a real database backup/restore recovery drill.
 - [x] PR source includes authenticated private player asset endpoints (`GET/POST /api/assets`, `GET/DELETE /api/assets/:id`), server-side PNG/JPEG/WebP validation, 8 MiB per-file and 20-image/64 MiB per-account quotas, owner-scoped access, pending/ready/deleting recovery states, private Neon S3 SigV4 access, and Character Studio backup/download/delete UI. Neon Function and frontend client tests are included.
-- [ ] Apply `0002_player_assets.sql` to the production Neon branch, deploy the updated Neon Function with its injected `AWS_*` variables, configure production trusted origins, and perform signed-in upload/list/download/delete tests. The live Function deployment #7 has not been updated; the migration was only tested and discarded on a temporary Neon branch.
+- [x] Apply `0002_player_assets.sql` to the production Neon branch: `public.pocket_player_assets` and the private `player-assets` bucket are present in Neon project `astrix-pocket-worlds` (main branch).
+- [x] Deploy updated Neon Function: live `worldapi` deployment #10 is completed and active; the private asset endpoints and a narrowly scoped `storage:read`/`storage:write` credential are configured server-side.
+- [ ] Complete signed-in upload/list/download/delete browser E2E against the production Worker and live Neon bucket.
 
 ## Gate 6 — Multiplayer social hub (Lobby + Voice; no shared-world editing in this milestone)
 
@@ -95,8 +97,11 @@ This project is intentionally developed as small vertical slices. A later phase 
 ## Gate 7 — Distribution
 
 - [x] Responsive desktop/mobile editor and Play Mode touch controls; current Chromium mobile smoke coverage exists.
-- [ ] Discord Embedded App SDK initialization, Discord OAuth and Activity lifecycle.
-- [ ] Production web/Discord trusted origins, CORS and Cloudflare `ALLOWED_ORIGINS` deployment variables.
+- [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
+- [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
+- [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
+- [ ] Verify Cloudflare production build/deploy and browser CORS E2E on the canonical Worker origin.
+- [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
 - [ ] Real device/browser compatibility evaluation, including low-memory phones and WebGPU/WASM fallback behavior.
 - [ ] Deployment rollback and data recovery drill.
 
@@ -108,9 +113,11 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Localize all current Storybook chapter text, questions and choices in the six app languages; preserve canonical English source data.
 - [x] Add authenticated load-test client setup that uses distinct short-lived JWTs, measures broadcast delivery/latency and cleans up sockets.
 - [ ] Run authenticated Lobby presence load tests against a deployed Worker with distinct test accounts at 4/8/16/32 clients; this milestone tests meeting-room presence and voice, not collaborative editing.
-- [ ] Configure real frontend origin, production email verification/SMTP and Cloudflare deployment secrets; run a signed-in account CRUD/share/restore test against the live API.
+- [x] Register the canonical Cloudflare Worker origin in Neon Auth and Neon Function CORS.
+- [ ] Configure custom production SMTP/email verification and any missing Cloudflare deploy secret; run signed-in account CRUD/share/restore against the live API.
 - [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
-- [ ] Apply migration 0002, deploy asset endpoints to the live Neon Function and verify real signed-in storage operations against the production branch.
+- [x] Apply migration 0002 and deploy asset endpoints plus private S3 credentials to live Neon Function `worldapi` deployment #10.
+- [ ] Verify real signed-in storage upload/list/download/delete operations against the production branch.
 - [ ] Configure Cloudflare TURN key secrets and complete real-device voice testing with `iceTransportPolicy: 'relay'`, ICE restart/recovery and cross-network connectivity.
 
 ## Definition of done

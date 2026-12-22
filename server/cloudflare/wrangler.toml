@@ -1,9 +1,16 @@
-name = "astrix-pocket-worlds-realtime"
+name = "astrix-pocket-worlds"
+account_id = "41fa9709091fda2fc63510b57c23b818"
 main = "src/index.js"
 compatibility_date = "2026-12-22"
 workers_dev = true
 
-# The Vite production build is staged here by CI/deploy workflows.
+# Wrangler deploy runs this before bundling, including Cloudflare Git Builds.
+[build]
+# Works from either the monorepo root or server/cloudflare, which are the
+# two Cloudflare Workers Builds root-directory configurations.
+command = "if [ -f build-assets.mjs ]; then npm run build:assets; else npm --prefix server/cloudflare run build:assets; fi"
+
+# The Vite production build is staged here by build-assets.mjs before deploy.
 [assets]
 directory = "./public"
 binding = "ASSETS"
@@ -21,6 +28,9 @@ new_sqlite_classes = ["PocketWorldRoom"]
 
 [vars]
 ENVIRONMENT = "production"
+ALLOWED_ORIGINS = "https://astrix-pocket-worlds.chillchill1825.workers.dev"
+NEON_AUTH_BASE_URL = "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth"
+NEON_AUTH_JWKS_URL = "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth/.well-known/jwks.json"
 # Set the matching Neon Auth base URL and JWKS endpoint at deploy time.
 # Local development can provide the same values in an untracked .dev.vars file.
 MAX_LOBBY_SIZE = "32"

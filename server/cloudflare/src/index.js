@@ -90,7 +90,7 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") {
       return Response.json({
         ok: true,
-        service: "astrix-pocket-worlds-realtime",
+        service: "astrix-pocket-worlds",
         architecture: "cloudflare-durable-objects",
         roomScoped: true
       }, { headers: { "cache-control": "no-store" } });
