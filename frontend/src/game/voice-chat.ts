@@ -131,7 +131,9 @@ export class VoiceChatClient {
     try {
       // Construct the socket inside the cleanup boundary: an invalid browser
       // transport must not leave the microphone captured after getUserMedia.
-      const socket = new WebSocket(this.signalingUrl);
+      const socketUrl = new URL(this.signalingUrl);
+      socketUrl.searchParams.set('roomId', roomId);
+      const socket = new WebSocket(socketUrl.toString());
       this.socket = socket;
       socket.onmessage = (event) => { void this.handleSocketMessage(event.data); };
       socket.onclose = () => this.handleUnexpectedClose(socket);
