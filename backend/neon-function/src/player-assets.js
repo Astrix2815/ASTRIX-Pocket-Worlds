@@ -25,6 +25,10 @@ function parseImageDimensions(bytes, contentType) {
     (u8(index) * 0x1000000) + (u8(index + 1) << 16) +
     (u8(index + 2) << 8) + u8(index + 3)
   );
+  const u32le = (index) => (
+    u8(index) + (u8(index + 1) << 8) +
+    (u8(index + 2) << 16) + (u8(index + 3) * 0x1000000)
+  );
 
   if (contentType === "image/png") {
     if (length < 24 ||
@@ -62,7 +66,7 @@ function parseImageDimensions(bytes, contentType) {
         String.fromCharCode(...bytes.subarray(0, 4)) !== "RIFF" ||
         String.fromCharCode(...bytes.subarray(8, 12)) !== "WEBP") return null;
     const chunkType = String.fromCharCode(...bytes.subarray(12, 16));
-    const chunkLength = u32be(16);
+    const chunkLength = u32le(16);
     if (chunkLength + 20 > length) return null;
     if (chunkType === "VP8X" && chunkLength >= 10) {
       return { width: 1 + u24le(24), height: 1 + u24le(27) };
