@@ -2,6 +2,8 @@ import type Phaser from 'phaser';
 import './styles.css';
 import type { EditorAsset, EditorTool } from './core/world';
 import { analyzeCharacterPixels } from './core/image-companion';
+import { applyAiSegmentationMask, MAX_AI_SEGMENTATION_PIXELS } from './core/ai-segmentation';
+import { ISNET_ANIME_MODEL_DOWNLOAD_BYTES, runAnimeSegmentationInWorker } from './game/ai-background-removal';
 import { removeConnectedBackground } from './core/connected-fill';
 import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
@@ -1948,6 +1950,8 @@ void renderCharacterImages();
 const cutoutDialog = document.querySelector<HTMLDialogElement>('#character-cutout-dialog');
 const cutoutCanvas = document.querySelector<HTMLCanvasElement>('#character-cutout-canvas');
 const cutoutStatus = document.querySelector<HTMLElement>('#character-cutout-status');
+const aiRemoveButton = document.querySelector<HTMLButtonElement>('#character-ai-remove');
+const aiStatus = document.querySelector<HTMLElement>('#character-ai-status');
 const brushSizeInput = document.querySelector<HTMLInputElement>('#character-brush-size');
 const brushSizeValue = document.querySelector<HTMLOutputElement>('#character-brush-size-value');
 const eraseModeButton = document.querySelector<HTMLButtonElement>('#character-brush-erase');
@@ -2084,6 +2088,84 @@ cutoutCanvas?.addEventListener('pointercancel', stopCutoutStroke);
 cutoutCanvas?.addEventListener('lostpointercapture', stopCutoutStroke);
 brushModeButton?.addEventListener('click', () => setCutoutMode('brush'));
 magicModeButton?.addEventListener('click', () => setCutoutMode('magic'));
+function setAiStatus(message: string, isError = false): void {
+  if (aiStatus) {
+    aiStatus.hidden = false;
+    aiStatus.textContent = message;
+    aiStatus.dataset.state = isError ? 'error' : 'ready';
+  }
+  setCutoutStatus(message, isError);
+}
+
+function formatModelProgress(progress: { status?: string; file?: string; progress?: number; loaded?: number; total?: number }): string {
+  if (progress.status === 'progress_total' && Number.isFinite(progress.progress)) {
+    return 'Downloading the on-device AI model · ' + Math.round(progress.progress ?? 0) + '%';
+  }
+  if (progress.status === 'progress' && Number.isFinite(progress.progress)) {
+    const file = progress.file?.split('/').pop();
+    return (file ? file + ' · ' : '') + Math.round(progress.progress ?? 0) + '%';
+  }
+  if (progress.status === 'ready') return 'AI model ready. Preparing the foreground mask…';
+  if (progress.status === 'download') return 'Preparing model file ' + (progress.file ?? '') + '…';
+  return 'Loading the on-device AI model…';
+}
+
+aiRemoveButton?.addEventListener('click', async () => {
+  if (!activeCutoutId || !cutoutCanvas || !sourceBitmap || !aiRemoveButton) {
+    setAiStatus('Open an image in the editor before using AI background removal.', true);
+    return;
+  }
+  const width = cutoutCanvas.width;
+  const height = cutoutCanvas.height;
+  if (width * height > MAX_AI_SEGMENTATION_PIXELS) {
+    setAiStatus('AI cleanup currently supports images up to 4 megapixels. This larger image remains available with Brush, Magic erase and Auto edge erase.', true);
+    return;
+  }
+  const context = cutoutCanvas.getContext('2d', { willReadFrequently: true });
+  if (!context) {
+    setAiStatus('Your browser could not read the current image.', true);
+    return;
+  }
+
+  const imageId = activeCutoutId;
+  aiRemoveButton.disabled = true;
+  const previousLabel = aiRemoveButton.textContent ?? 'AI remove background';
+  aiRemoveButton.textContent = 'Preparing on-device AI…';
+  try {
+    const source = context.getImageData(0, 0, width, height);
+    const inputBlob = await canvasPng();
+    setAiStatus('First use downloads an approximately ' +
+      Math.round(ISNET_ANIME_MODEL_DOWNLOAD_BYTES / (1024 * 1024)) +
+      ' MB model. Your artwork stays in this browser.');
+    const result = await runAnimeSegmentationInWorker(
+      inputBlob,
+      width,
+      height,
+      (progress) => setAiStatus(formatModelProgress(progress))
+    );
+    if (activeCutoutId !== imageId || !cutoutDialog?.open) return;
+    const output = applyAiSegmentationMask(
+      { width, height, data: source.data },
+      result.mask
+    );
+    const currentContext = cutoutCanvas.getContext('2d');
+    if (!currentContext) throw new Error('Your browser could not update the image preview.');
+    const edited = new ImageData(output.data, output.width, output.height);
+    currentContext.putImageData(edited, 0, 0);
+    const deviceLabel = result.device === 'webgpu' ? 'WebGPU' : 'WASM CPU';
+    setAiStatus('AI foreground preview ready (' + deviceLabel + '). Check fine hair, thin accessories and translucent effects before saving. The original upload is unchanged.');
+    aiRemoveButton.textContent = '✦ Run AI again';
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'AI background removal failed.';
+    setAiStatus(message + ' Your original image is unchanged; manual cleanup is still available.', true);
+    aiRemoveButton.textContent = previousLabel;
+  } finally {
+    aiRemoveButton.disabled = false;
+  }
+});
+
+document.querySelector<HTMLButtonElement>('#character-cutout-close')?.addEventListener('click', () => aiStatus && (aiStatus.hidden = true));
+
 autoEdgeButton?.addEventListener('click', () => {
   if (!cutoutCanvas) return;
   const context = cutoutCanvas.getContext('2d', { willReadFrequently: true });
