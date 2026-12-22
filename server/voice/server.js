@@ -55,7 +55,7 @@ export function createVoiceServer(options = {}) {
     : DEFAULT_MAX_ROOM_SIZE;
   const requestedLobbySize = Number(options.maxLobbySize ?? process.env.VOICE_MAX_LOBBY_SIZE ?? DEFAULT_MAX_LOBBY_SIZE);
   const maxLobbySize = Number.isFinite(requestedLobbySize)
-    ? Math.max(2, Math.min(64, Math.trunc(requestedLobbySize)))
+    ? Math.max(2, Math.min(32, Math.trunc(requestedLobbySize)))
     : DEFAULT_MAX_LOBBY_SIZE;
   const rooms = new Map();
   const lobbyRooms = new Map();
