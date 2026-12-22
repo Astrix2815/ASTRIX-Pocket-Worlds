@@ -24,6 +24,7 @@ import {
 } from '../core/player-profile';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
+import { getNpcEmoteResponse, type NpcEmote } from './npc-chat';
 
 const TILE_SIZE = 32;
 const TILE_COLORS: Record<TileType, number> = {
@@ -102,6 +103,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('astrix:play-move', this.onPlayMove);
     window.addEventListener('astrix:play-interact', this.onPlayInteract);
+    window.addEventListener('astrix:play-emote', this.onPlayEmote);
     window.addEventListener('astrix:play-exit', this.onPlayExit);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
 
@@ -152,6 +154,34 @@ export class PlayScene extends Phaser.Scene {
 
   private onPlayInteract = (): void => {
     this.interact();
+  };
+
+  private onPlayEmote = (event: Event): void => {
+    const emote = (event as CustomEvent<NpcEmote>).detail;
+    if (emote !== 'wave' && emote !== 'heart' && emote !== 'dance' && emote !== 'cheer') return;
+    const target = findNearbyDecoration(this.world, this.position, 1);
+    if (target && (target.type === 'npc' || isWorldCharacterId(target.type))) {
+      const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
+      const character = getWorldCharacter(characterId);
+      dispatchWindowEvent('astrix:play-interaction', {
+        id: target.id,
+        type: target.type,
+        position: { x: target.x, y: target.y },
+        speaker: character.name,
+        role: character.role,
+        lineNumber: 1,
+        lineCount: 1,
+        message: getNpcEmoteResponse(characterId, emote)
+      });
+      return;
+    }
+    const messages: Record<NpcEmote, string> = {
+      wave: 'You wave to the world. Maybe someone will wave back.',
+      heart: 'You send a little heart into the air. It floats away like a tiny wish.',
+      dance: 'You dance for a moment. The meadow feels a little more cheerful.',
+      cheer: 'You cheer for your little world. Every small step counts!'
+    };
+    dispatchWindowEvent('astrix:play-interaction', { message: messages[emote] });
   };
 
   private onPlayExit = (): void => {
@@ -381,6 +411,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
+    window.removeEventListener('astrix:play-emote', this.onPlayEmote);
     window.removeEventListener('astrix:play-exit', this.onPlayExit);
     if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {
       this.textures.remove(this.avatarTextureKey);
