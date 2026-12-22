@@ -529,3 +529,18 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
   .play-social-emotes { gap:6px; }
   .play-social-emotes button { min-height:32px; font-size:10px; }
 }
+
+
+/* Each personal world keeps its own lightweight daily sky and local clock. */
+.play-world-atmosphere { color:#d5e3c6 !important; font-size:9px !important; letter-spacing:.02em; }
+.play-atmosphere-overlay { position:absolute; inset:0; z-index:2; pointer-events:none; opacity:1; transition:background-color .8s ease, opacity .8s ease; }
+.play-atmosphere-overlay[hidden] { display:none !important; }
+.play-atmosphere-overlay[data-time="dawn"] { background:linear-gradient(180deg,rgba(255,190,135,.16),rgba(255,220,170,.04) 48%,transparent); }
+.play-atmosphere-overlay[data-time="morning"] { background:linear-gradient(180deg,rgba(255,247,200,.08),transparent 55%); }
+.play-atmosphere-overlay[data-time="afternoon"] { background:rgba(255,235,165,.035); }
+.play-atmosphere-overlay[data-time="evening"] { background:linear-gradient(180deg,rgba(255,135,91,.13),rgba(100,69,122,.10) 70%,rgba(38,42,75,.08)); }
+.play-atmosphere-overlay[data-time="night"] { background:linear-gradient(180deg,rgba(22,29,86,.30),rgba(33,44,103,.18) 60%,rgba(13,24,56,.16)); }
+.play-atmosphere-overlay[data-weather="drizzle"] { background-image:repeating-linear-gradient(112deg,transparent 0 19px,rgba(198,220,232,.035) 20px 21px); }
+.play-atmosphere-overlay[data-weather="misty"] { box-shadow:inset 0 0 100px rgba(217,231,224,.12); }
+.play-atmosphere-overlay[data-season="autumn"] { box-shadow:inset 0 0 80px rgba(203,126,73,.06); }
+.play-atmosphere-overlay[data-season="winter"] { box-shadow:inset 0 0 90px rgba(190,218,246,.08); }
