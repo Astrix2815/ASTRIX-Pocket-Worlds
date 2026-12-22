@@ -33,6 +33,14 @@ Other candidates:
 - ORMBG/RMBG is primarily human-photo matting, not the default for stylized game art; some weights have non-commercial restrictions.
 - MediaPipe has browser segmentation options, but general person masks need testing on anime hair, accessories, effects and non-human characters.
 
+## Verified tensor-packing slice
+
+`prepareIsNetAnimeInput` now converts an already-resized, interleaved RGB byte buffer into the exact NCHW Float32 tensor layout expected by the pinned artifact: `[1, 3, 1024, 1024]`, input name `img`. It applies the pinned channel means `[0.485, 0.456, 0.406]`, standard deviations `[1, 1, 1]`, and byte rescaling by `1/255`. It returns the exact content rectangle used for later mask cropping.
+
+This function intentionally does **not** resize the source pixels or decide where/how to pad. The pinned preprocessor config does not specify the interpolation algorithm, padding placement or padding fill value. Those must be verified against the actual processor implementation or an authoritative reference run before an adapter chooses them. The function therefore requires the caller to provide the resized RGB bytes, actual dimensions, explicit padding offset and explicit RGB fill. It validates the geometry, rejects working images above 4 megapixels, and never mutates the caller's buffer.
+
+The new unit tests cover NCHW channel order, normalization, explicit padding values/offsets, boundary placement, immutable inputs and invalid/oversized buffers. This is a deterministic preprocessing primitive, not an ONNX runtime or a claim that inference works.
+
 ## Browser runtime and delivery
 
 [Transformers.js](https://github.com/huggingface/transformers.js) can execute ONNX models in the browser. The model must be lazy-loaded only after an explicit user action. Do not include 176 MB of weights in the normal app bundle.
@@ -59,4 +67,4 @@ Evaluate at least 30 locally held images on desktop and a real mobile device: po
 
 ## Current scope
 
-This change improves only mask post-processing and its safety tests. It does not run AI inference, download weights or claim that AI background removal is complete.
+This change includes mask post-processing safety tests and a deterministic tensor-packing primitive. It does not resize source images, determine padding policy, load ONNX Runtime, run AI inference, download weights or claim that AI background removal is complete.
