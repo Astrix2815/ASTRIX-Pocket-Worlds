@@ -9,7 +9,7 @@ describe('multiverse central lobby prototype', () => {
     expect(world.width).toBe(48);
     expect(world.height).toBe(36);
     expect(world.tiles[18]?.[24]).toBe('water');
-    expect(world.tiles[17]?.[24]).toBe('grass');
+    expect(world.tiles[21]?.[24]).toBe('grass');
   });
 
   it('creates one distinct portal decoration for every named gateway', () => {
