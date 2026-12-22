@@ -70,7 +70,7 @@ export const CROSS_GAME_STORIES: readonly CrossGameStory[] = [
       { label: 'Listen carefully', response: '“An excellent choice. A person often tells you what matters most when you give them room to speak.”' }
     ],
     sourceLabel: 'Official Genshin Impact update details',
-    sourceUrl: 'https://www.hoyolab.com/article/13287665/'
+    sourceUrl: 'https://wiki.hoyolab.com/pc/genshin/entry/2850?lang=en-us'
   },
   {
     id: 'hsr-march-7th',
