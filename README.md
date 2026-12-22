@@ -22,7 +22,7 @@ The project is developed in small, verifiable increments. The local world-editin
 - CI checks type safety, unit tests, production build and browser tests.
 - Character Studio source-image import (PNG/JPEG/WebP) with signature validation and a local IndexedDB library (20 images / 64 MB).
 - Local background cleanup with erase/restore brush, clicked-color Magic erase and conservative dominant-border Auto edge erase. Original source files remain unchanged.
-- Optional on-device anime background removal in Character Studio, loaded only after an explicit action through a Web Worker. The pinned IS-Net-Anime artifact is approximately 176 MB, runs with WebGPU when available and falls back to WASM, and preserves the original upload. AI inference is currently limited to 4 megapixels; manual tools remain available for larger images.
+- Optional on-device portrait matting in Character Studio, loaded only after an explicit action through a Web Worker. The pinned MODNet artifact is approximately 26 MB, runs with WebGPU when available and falls back to WASM, and preserves the original upload. It is designed for portraits, so results can vary on pixel art and highly stylized illustrations; manual tools remain available for refinement and larger images.
 - Storybook chapter text, questions and choices are localized for all 15 current stories in English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean.
 - Play Mode: enter a world, move with WASD/arrow keys or mobile D-pad, avoid placed decorations and interact with nearby objects. Choose an imported Character Studio image as the player avatar; the player name and last safe position are saved locally per world.
 - A roster of 64 original pixel residents, with optional quests, individual personalities, free-form offline conversations, per-NPC memory, emotes, hangouts and an original cross-game Storybook.
@@ -35,18 +35,19 @@ The project is developed in small, verifiable increments. The local world-editin
 
 The AI control is optional and separate from the regular editor bundle at runtime. The model is downloaded only when the player explicitly presses **AI remove background**. It runs in a dedicated browser Worker and does not upload the source artwork or mask.
 
-- Model: [BritishWerewolf/IS-Net-Anime](https://huggingface.co/BritishWerewolf/IS-Net-Anime)
-- Immutable model revision: `99b14ab0ce4311317febbfad1d2fc00da5ea6d90`
-- Artifact: `onnx/model.onnx`, 176,069,933 bytes (about 168 MiB / 176 MB decimal)
-- SHA-256: `f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99`
-- License declared by the upstream model card: Apache-2.0
-- Runtime: Transformers.js `3.8.1`; WebGPU first, WASM fallback
+- Model: [Xenova/modnet](https://huggingface.co/Xenova/modnet), an ONNX MODNet portrait-matting model.
+- Immutable model revision: `7aaa8a27c987ae9452a60443a7afeb6b2a52843a`
+- Artifact: `onnx/model.onnx`, approximately 25.9 MB (about 24.7 MiB).
+- SHA-256: `07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9`
+- License declared by the upstream model card: Apache-2.0.
+- Runtime: Transformers.js `3.8.1`; the model and image processor are registered in this exact runtime. WebGPU is preferred, with WASM fallback for both initialization and inference.
 - Working-image limit: 4,194,304 pixels. The original source is not resized, overwritten or uploaded.
-- The model produces a foreground confidence mask. The editor previews a feathered alpha composite, preserves the original RGB pixels and caps generated alpha at the source alpha. The player must review hair, thin accessories, semi-transparent effects and edge halos before choosing **Save edit**.
+- The editor extracts the soft alpha matte from Transformers.js' RGBA background-removal output, resamples it to the source grid, preserves original RGB pixels and caps generated alpha at the source alpha. MODNet is portrait-focused rather than anime/pixel-art-specific; review hair, thin accessories, flat-color boundaries and translucent effects before choosing **Save edit**.
+- CI runs an actual pinned MODNet WASM inference smoke test; real device/browser quality and WebGPU evaluation remain separate release gates.
 
 The manual Brush, Magic erase and Auto edge erase remain available for all supported source images, including images larger than the AI working limit. The AI preview is not an automatic rig or animation: Puppet Editor, rig adjustment and Animated Sprite export are separate outstanding features.
 
-Before calling this feature production-ready, complete a real-browser smoke test on representative stylized artwork using both WebGPU and WASM, validate cold and warm model-cache behavior, measure peak memory and inference duration on desktop and mobile hardware, and record false removals/edge artifacts. A green TypeScript or bundle check does not prove segmentation quality on actual artwork.
+Before calling this feature production-ready, complete real-browser smoke tests on portrait photographs and representative stylized artwork, exercise WebGPU and WASM on supported desktop/mobile hardware, validate cold and warm cache behavior, measure peak memory and inference duration, and record false removals/edge artifacts. A green TypeScript or bundle check does not prove segmentation quality on actual artwork.
 
 ## Optional voice signaling service
 
