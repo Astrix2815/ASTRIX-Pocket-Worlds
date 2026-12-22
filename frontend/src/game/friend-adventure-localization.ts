@@ -307,18 +307,24 @@ export function getFriendAdventureButtonCopy(language: AppLanguage): {
   activeElsewhere(friendName: string): string;
   completedStatus(friendName: string, title: string): string;
 } {
-  const status = (language === 'en'
-    ? {
-        accept: 'Accept optional request',
-        completedButton: 'Request completed',
-        inProgress: 'Request in progress',
-        anotherActive: 'Another request is active',
-        turnIn: (reward: number) => 'Turn in · +' + reward + ' seeds',
-        bond: (bond: number, seeds: number) => 'Bond ' + bond + ' / 20 · ' + seeds + ' Star Seeds',
-        activeElsewhere: (name: string) => 'Finish ' + name + '’s request before accepting another.',
-        completed: (name: string, title: string) => title + ' · complete. ' + name + ' remembers your help.'
-      }
-    : (language === 'vi' ? VIETNAMESE_COPY.status : INTERNATIONAL_COPY[language].status));
+  type ButtonStatus = Pick<AdventureCopy['status'],
+    'accept' | 'completedButton' | 'inProgress' | 'anotherActive' | 'turnIn' | 'bond' | 'activeElsewhere' | 'completed'>;
+
+  const englishStatus: ButtonStatus = {
+    accept: 'Accept optional request',
+    completedButton: 'Request completed',
+    inProgress: 'Request in progress',
+    anotherActive: 'Another request is active',
+    turnIn: (reward: number) => 'Turn in · +' + reward + ' seeds',
+    bond: (bond: number, seeds: number) => 'Bond ' + bond + ' / 20 · ' + seeds + ' Star Seeds',
+    activeElsewhere: (name: string) => 'Finish ' + name + '’s request before accepting another.',
+    completed: (name: string, title: string) => title + ' · complete. ' + name + ' remembers your help.'
+  };
+  const status: ButtonStatus = language === 'en'
+    ? englishStatus
+    : language === 'vi'
+      ? VIETNAMESE_COPY.status
+      : INTERNATIONAL_COPY[language].status;
   return {
     accept: status.accept,
     completed: status.completedButton,
