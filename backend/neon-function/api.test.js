@@ -548,7 +548,7 @@ test("keeps only the latest 50 revision snapshots after a successful save", asyn
   const save = database.statements[1].text;
   assert.match(save, /INSERT INTO pocket_world_revisions/);
   assert.match(save, /DELETE FROM pocket_world_revisions AS old_revision/);
-  assert.match(save, /ORDER BY version DESC LIMIT 49/);
+  assert.match(save, /ORDER BY version DESC LIMIT 50/);
   assert.match(save, /RETURNING world_id, version/);
   assert.match(save, /pruned_revision_count/);
   assert.equal(database.statements[1].values[2], "private", "an editor cannot change world visibility");
