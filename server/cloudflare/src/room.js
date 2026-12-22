@@ -1,3 +1,5 @@
+import { verifyManagedAuthToken } from "./auth.js";
+
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 150;
@@ -61,9 +63,10 @@ function lobbyPlayer(meta) {
 }
 
 export class PocketWorldRoom {
-  constructor(state, env) {
+  constructor(state, env, verifyToken = verifyManagedAuthToken) {
     this.state = state;
     this.env = env;
+    this.verifyToken = verifyToken;
   }
 
   async fetch(request) {
@@ -97,6 +100,9 @@ export class PocketWorldRoom {
       id: crypto.randomUUID(),
       channel,
       roomId,
+      authenticated: false,
+      userId: null,
+      authExpiresAt: 0,
       joined: false,
       displayName: "Wanderer",
       x: 24,
@@ -108,7 +114,7 @@ export class PocketWorldRoom {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  webSocketMessage(socket, rawMessage) {
+  async webSocketMessage(socket, rawMessage) {
     const meta = attachment(socket);
     if (!meta || (meta.channel !== "lobby" && meta.channel !== "voice")) return;
 
@@ -147,6 +153,77 @@ export class PocketWorldRoom {
       return;
     }
     if (!message || typeof message !== "object" || Array.isArray(message)) return;
+
+    if (message.type === "authenticate") {
+      const current = attachment(socket);
+      const token = typeof message.token === "string" ? message.token : "";
+      const user = token ? await this.verifyToken(token, this.env) : null;
+      if (!user || typeof user.sub !== "string" || !Number.isFinite(user.exp)) {
+        sendJson(socket, {
+          type: "error",
+          code: "AUTH_REQUIRED",
+          message: "Sign in to your ASTRIX account before joining online rooms."
+        });
+        socket.close(1008, "Authentication required");
+        return;
+      }
+      if (current.authenticated && current.userId !== user.sub) {
+        sendJson(socket, {
+          type: "error",
+          code: "AUTH_IDENTITY_CHANGED",
+          message: "This socket cannot switch accounts. Reconnect to change accounts."
+        });
+        socket.close(1008, "Identity changed");
+        return;
+      }
+      const sameUserSockets = this.state.getWebSockets().filter((candidate) => {
+        if (candidate === socket) return false;
+        const candidateMeta = attachment(candidate);
+        return candidateMeta?.channel === current.channel &&
+          candidateMeta?.roomId === current.roomId &&
+          candidateMeta?.authenticated &&
+          candidateMeta?.userId === user.sub;
+      }).length;
+      if (!current.authenticated && sameUserSockets >= 2) {
+        sendJson(socket, {
+          type: "error",
+          code: "ACCOUNT_SESSION_LIMIT",
+          message: "This account already has two active connections in this room."
+        });
+        socket.close(1008, "Account session limit");
+        return;
+      }
+      updateAttachment(socket, {
+        ...current,
+        authenticated: true,
+        userId: user.sub,
+        authExpiresAt: user.exp * 1000
+      });
+      sendJson(socket, {
+        type: "authenticated",
+        expiresAt: user.exp * 1000
+      });
+      return;
+    }
+
+    if (!meta.authenticated || !meta.userId) {
+      sendJson(socket, {
+        type: "error",
+        code: "AUTH_REQUIRED",
+        message: "Authenticate before joining or using an online room."
+      });
+      socket.close(1008, "Authentication required");
+      return;
+    }
+    if (meta.authExpiresAt <= Date.now()) {
+      sendJson(socket, {
+        type: "error",
+        code: "AUTH_EXPIRED",
+        message: "Your online session expired. Reconnect with a fresh account token."
+      });
+      socket.close(1008, "Authentication expired");
+      return;
+    }
 
     if (message.type === "leave") {
       this.removeConnection(socket, meta);
