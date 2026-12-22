@@ -85,3 +85,42 @@ export function mapSegmentationMaskToSource(
 
   return output;
 }
+
+
+/** Transformers.js reports resized input dimensions in [height, width] order. */
+export interface ProcessorResizeMetadata {
+  reshaped_input_sizes: ReadonlyArray<ReadonlyArray<number>>;
+}
+
+/**
+ * Builds a content rectangle from processor-reported resize geometry.
+ * Padding placement is explicit: callers must not infer it from aspect ratio.
+ * Offsets are model-output pixels, not source-image pixels.
+ */
+export function contentRectFromProcessorMetadata(
+  metadata: ProcessorResizeMetadata,
+  modelWidth: number,
+  modelHeight: number,
+  paddingOffset: { x: number; y: number }
+): SegmentationMaskContentRect {
+  const sizes = metadata.reshaped_input_sizes;
+  const size = sizes.length === 1 ? sizes[0] : undefined;
+  const resizedHeight = size?.[0];
+  const resizedWidth = size?.[1];
+  const { x, y } = paddingOffset;
+
+  if (
+    sizes.length !== 1 || !size || size.length !== 2 ||
+    !Number.isSafeInteger(modelWidth) || !Number.isSafeInteger(modelHeight) ||
+    modelWidth < 1 || modelHeight < 1 ||
+    !Number.isSafeInteger(resizedWidth) || !Number.isSafeInteger(resizedHeight) ||
+    resizedWidth! < 1 || resizedHeight! < 1 ||
+    resizedWidth! > modelWidth || resizedHeight! > modelHeight ||
+    !Number.isSafeInteger(x) || !Number.isSafeInteger(y) ||
+    x < 0 || y < 0 || x + resizedWidth! > modelWidth || y + resizedHeight! > modelHeight
+  ) {
+    throw new Error('Segmentation processor resize metadata or padding offset is invalid.');
+  }
+
+  return { x, y, width: resizedWidth!, height: resizedHeight! };
+}
