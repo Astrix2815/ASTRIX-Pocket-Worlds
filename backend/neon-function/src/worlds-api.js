@@ -545,7 +545,7 @@ export async function handleWorldApi(request, env, dependencies = {}) {
     if (method === "DELETE") {
       if (world.member_role !== "owner") return json({ error: "Only the owner can delete a world." }, 403);
       const rows = await run(sql,
-        "UPDATE pocket_worlds SET deleted_at = now() WHERE id = ?::uuid AND owner_id = ? AND deleted_at IS NULL RETURNING id",
+        "DELETE FROM pocket_worlds WHERE id = ?::uuid AND owner_id = ? RETURNING id",
         [id, user.sub]);
       return rows[0] ? json({ ok: true }) : json({ error: "World not found." }, 404);
     }
