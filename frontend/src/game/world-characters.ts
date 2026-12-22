@@ -77,18 +77,32 @@ export function getWorldCharacter(id: string) {
   return WORLD_CHARACTERS.find((character) => character.id === id) ?? WORLD_CHARACTERS[0];
 }
 
-const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly [string, string]> = {
+const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly string[]> = {
   npc_mira: ["I keep a little map of places where kind things happen. This meadow has a lot of stars beside it.","If you ever feel lost, look for the warm lights. Someone is usually waiting there."],
   npc_pip: ["This gear used to be part of a music box. Now it makes my toolbox hum.","Could you help me test my tiny wind-up bird next time? It is still learning to fly."],
   npc_mochi: ["The berry buns are for sharing, not judging their funny shapes.","Come back after the rain. I want to try a new recipe with cloudberries."],
-  npc_lumi: ["That bright star is called the Wayfinder. I use it whenever the paths look unfamiliar.","One day I will chart every constellation. You can name the first one we discover."],
+  npc_lumi: [
+    "That bright star is called the Wayfinder. I use it whenever the paths look unfamiliar.",
+    "One day I will chart every constellation. You can name the first one we discover.",
+    "I think distant stars are like old friends: we may not reach them, but their light can still find us.",
+    "Some nights I make up names for the little groups of stars. It makes the sky feel less far away.",
+    "If you could visit one moon, would you choose a quiet one or a moon full of music?",
+    "The sky changes every night, but it never forgets how to be beautiful."
+  ],
   npc_fern: ["The seedlings lean toward kind voices. Try saying hello to them.","I saved a little patch of soil for you. Something lovely could grow there."],
   npc_bram: ["I used to think being strong meant doing everything alone. I was wrong.","Building things together makes even the heaviest stones feel light."],
   npc_nori: ["I deliver notes in little waterproof bottles. The river never loses a message.","If you find a blue ribbon by the bank, it marks my favorite shortcut."],
   npc_tofu: ["I once saw a cloud shaped like a whole castle. It drifted away before I could move in.","Maybe we can build a cloud castle here, with pillows in every room."],
   npc_kiko: ["I leave tiny paw-print marks near safe trails. They are easy to miss, so keep your eyes open.","There is a clearing beyond the old tree. The sunset looks extra orange there."],
   npc_puddle: ["The tadpoles are practicing their first jumps. They are very proud of the splashes.","I will save you a lily pad seat. It is the one with the tiny flower."],
-  npc_wisp: ["My glow gets brighter when someone tells me a happy memory.","I am not afraid of the dark anymore. It is full of little lights like me."],
+  npc_wisp: [
+    "My glow gets brighter when someone tells me a happy memory.",
+    "I am not afraid of the dark anymore. It is full of little lights like me.",
+    "I once followed a moth for an entire evening. We both forgot where we were going.",
+    "The shadows are friendlier when you give them silly names.",
+    "Would you rather meet a ghost who tells jokes or a moon that tells secrets?",
+    "If you feel lonely at night, look for the smallest light. It may be looking for you too."
+  ],
   npc_sunny: ["I planted sunflowers along the path so everyone can find their way home.","When yours blooms, give it a name. Plants like having a friend."],
   npc_biscuit: ["I tried to stay awake for the sunrise, but the blanket won.","The café keeps a biscuit tin just for sleepy visitors. I may have taste-tested a few."],
   npc_pebble: ["This one has a stripe like a tiny river. I call it Ripple Jr.","A collection is more special when every stone has a story."],
@@ -99,7 +113,14 @@ const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly [string, string]> =
   npc_sprout: ["I grew two new leaves today. They are both facing the sun!","When I am taller, I want to shade a whole picnic for my friends."],
   npc_bubbles: ["My bubble machine is almost ready. I only flooded the workshop once.","The biggest bubbles are made with patience, not extra soap."],
   npc_comet: ["I carried a wish across the hills last night. It was a wish for someone else.","You can send one too. The sky has room for everyone's hopes."],
-  npc_maple: ["This leaf fell from the oldest tree. It remembers a hundred autumns.","I am writing its story down before the wind turns the page."],
+  npc_maple: [
+    "This leaf fell from the oldest tree. It remembers a hundred autumns.",
+    "I am writing its story down before the wind turns the page.",
+    "The oldest tree in the meadow remembers a picnic from before I was born.",
+    "I like stories that change a little each time someone tells them.",
+    "An autumn afternoon is just the world asking us to slow down.",
+    "If you find a leaf shaped like a star, bring it to me. I will give it a very important name."
+  ],
   npc_cocoa: ["A warm mug is a small kind of shelter on a chilly day.","I put cinnamon stars on top. They disappear if you smile too hard."],
   npc_daisy: ["The daisies sing in a higher key when the morning dew is fresh.","Stay still for a moment. The garden has a song just for quiet listeners."],
   npc_socks: ["I found the missing sock! It was being used as a hat by a very small frog.","I am keeping it anyway. It has become part of my travel outfit."],
@@ -122,18 +143,43 @@ const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly [string, string]> =
   npc_doodle: ["I drew this meadow before I arrived. Somehow it looks happier in person.","Would you like a sketch of your favorite corner?"],
   npc_pancake: ["The first pancake is a practice round. The third is the chef's reward.","I made a tiny stack just for you. It has one extra blueberry."],
   npc_ripple: ["The pond keeps a record of every raindrop. It never forgets a pattern.","Look at the rings. Even a tiny splash can travel far."],
-  npc_fable: ["I keep books for places that do not exist yet.","Maybe your next adventure will become a chapter in one of them."],
+  npc_fable: [
+    "I keep books for places that do not exist yet.",
+    "Maybe your next adventure will become a chapter in one of them.",
+    "My shelves hold tales from worlds with floating islands, clockwork cities, and trains that cross the stars.",
+    "I never tell a story exactly the same way twice. The listener always becomes part of the telling.",
+    "Some heroes are remembered for winning. Others are remembered because they stayed beside someone who needed them.",
+    "There are no unimportant characters in a good story. Even a quiet shopkeeper can change the day of a traveler.",
+    "When a tale becomes sad, I leave a little lantern burning beside the page.",
+    "A story from another world can still remind us of something true in our own.",
+    "If you have a favorite character, tell me their name. I will see whether my archive has a tale to share.",
+    "My favorite ending is not always 'happily ever after'. Sometimes it is simply 'and tomorrow, they tried again'."
+  ],
   npc_coral: ["The reef is healthiest when every little creature has room to shine.","I found a shell with a swirl like a galaxy. It is yours if you like it."],
   npc_waffle: ["The syrup river always flows toward the hungry side of the plate.","I drew a map on this waffle. The treasure is another waffle."],
   npc_finch: ["I can carry a message across the whole forest, but seeds are my favorite stops.","If you need to send a hello, fold it small and I will take it."],
-  npc_ember: ["The fire is low tonight, so the stars have room to show off.","Tell me a story and I will keep the warmest ember for its ending."],
+  npc_ember: [
+    "The fire is low tonight, so the stars have room to show off.",
+    "Tell me a story and I will keep the warmest ember for its ending.",
+    "I once stayed awake to guard a spark through a storm. It was smaller than a raindrop and twice as stubborn.",
+    "Heroes do not always need a sword. Sometimes they need a blanket, a plan, and one more friend.",
+    "The best campfire stories leave enough silence for everyone to imagine their own ending.",
+    "When the fire fades, the warmth we shared does not disappear all at once."
+  ],
   npc_mallow: ["This cloud is called Sir Floof the Third. The first two drifted away.","I collect soft things because the world can be a little loud sometimes."],
   npc_sushi: ["I packed enough snacks for one more friend. That is always the right amount.","The best picnic spot is the one where everyone fits."],
   npc_tulip: ["I write poems on petals, but the wind gets to edit them.","Maybe a little kindness is the prettiest line of all."],
   npc_zuzu: ["I can carry a breeze in my pocket. It keeps trying to escape.","Race me to the hill! Winner gets to choose the next game."],
   npc_bean: ["The smallest seed in my basket has the biggest plans.","I measure a good harvest by how many people get to share it."],
   npc_captain: ["My paper boat has a flag made from a leaf. It is very official.","The puddle sea is calm today. Would you like to be my first mate?"],
-  npc_locket: ["I keep tiny memories in this locket: a laugh, a song, a hello.","The smallest moments are often the ones that stay with us."],
+  npc_locket: [
+    "I keep tiny memories in this locket: a laugh, a song, a hello.",
+    "The smallest moments are often the ones that stay with us.",
+    "I have a memory of a rainy day that somehow smells like fresh bread.",
+    "A photograph keeps what the eyes saw. A story keeps what the heart noticed.",
+    "If you could save one sound forever, would it be rain, laughter, or someone saying welcome home?",
+    "Memories do not need to be perfect to be precious. They only need to be ours."
+  ],
   npc_fizz: ["I measured that bubble with a ruler. It was mostly air and excitement.","My next experiment is a bubble that can carry a firefly."],
   npc_sable: ["At night, the garden smells like rain and sleepy flowers.","I watch over the quiet paths so the little dreamers can rest."],
   npc_momo: ["My tail gets fluffier when the weather turns cold. It is basically a blanket.","I deliver the letters with the red stamps first. They are usually love notes."],
