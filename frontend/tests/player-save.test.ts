@@ -5,6 +5,7 @@ import {
   LEGACY_PLAYER_PROFILE_STORAGE_KEY,
   LEGACY_PLAYER_SAVE_V1_STORAGE_KEY,
   LEGACY_STORYBOOK_STORAGE_KEY,
+  CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY,
   PLAYER_SAVE_STORAGE_KEY,
   parsePlayerSave,
   readPlayerSave,
@@ -98,6 +99,45 @@ describe('versioned player save document', () => {
     });
     expect(readPlayerSave(storage).profile.displayName).toBe('Recovered');
     expect(parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '').profile.displayName).toBe('Recovered');
+  });
+
+  it('preserves a malformed current save in a recovery key before writing defaults', () => {
+    const malformed = '{broken-current-save';
+    const storage = memoryStorage({ [PLAYER_SAVE_STORAGE_KEY]: malformed });
+
+    const save = readPlayerSave(storage);
+
+    expect(save.schemaVersion).toBe(2);
+    expect(storage.getItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY)).toBe(malformed);
+    expect(() => parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '')).not.toThrow();
+  });
+
+  it('does not overwrite a malformed current save when its recovery backup cannot be written', () => {
+    const malformed = '{must-not-be-lost';
+    const storage = memoryStorage({ [PLAYER_SAVE_STORAGE_KEY]: malformed });
+    const originalSetItem = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (key === CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY) throw new Error('QuotaExceededError');
+      originalSetItem(key, value);
+    };
+
+    readPlayerSave(storage);
+
+    expect(storage.getItem(PLAYER_SAVE_STORAGE_KEY)).toBe(malformed);
+    expect(storage.getItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY)).toBeNull();
+  });
+
+  it('refuses to replace a second malformed save when an older recovery snapshot already exists', () => {
+    const malformed = '{new-corrupt-save';
+    const storage = memoryStorage({
+      [PLAYER_SAVE_STORAGE_KEY]: malformed,
+      [CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY]: '{older-recovery-snapshot'
+    });
+
+    readPlayerSave(storage);
+
+    expect(storage.getItem(PLAYER_SAVE_STORAGE_KEY)).toBe(malformed);
+    expect(storage.getItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY)).toBe('{older-recovery-snapshot');
   });
 
   it('does not discard legacy values when storage quota prevents migration', () => {
