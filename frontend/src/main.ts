@@ -11,7 +11,7 @@ import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
 import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
-import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, type AppLanguage } from './game/language';
+import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { getWorldCharacter } from './game/world-characters';
 
 function readPlayerProfile(): PlayerProfile {
@@ -214,7 +214,7 @@ function persistNpcChatSave(next: typeof npcChatSave): boolean {
   }
 }
 
-function updateNpcLocalAiUi(language: 'en' | 'vi', statusOverride?: string, statusState?: 'loading' | 'ready' | 'error'): void {
+function updateNpcLocalAiUi(language: AppLanguage, statusOverride?: string, statusState?: 'loading' | 'ready' | 'error'): void {
   if (!playNpcAiToggle || !playNpcAiStatus) return;
   const vietnamese = language === 'vi';
   if (npcLocalAiLoading) {
@@ -268,16 +268,16 @@ function renderNpcChat(friendId: string): void {
   const vietnamese = language === 'vi';
   playNpcChat.hidden = false;
   const heading = playNpcChat.querySelector<HTMLElement>('.play-npc-chat-heading > strong');
-  if (heading) heading.textContent = vietnamese ? 'Trò chuyện tự do' : 'Chat freely';
-  if (playNpcChatClear) playNpcChatClear.textContent = vietnamese ? 'Xóa trò chuyện' : 'Clear chat';
-  playNpcChat.setAttribute('aria-label', vietnamese ? 'Trò chuyện tự do với nhân vật' : 'Free conversation');
+  if (heading) heading.textContent = translate('Chat freely', language);
+  if (playNpcChatClear) playNpcChatClear.textContent = translate('Clear chat', language);
+  playNpcChat.setAttribute('aria-label', translate('Free conversation', language));
   playNpcChatTranscript.replaceChildren();
   if (!memory.recentMessages.length) {
     const empty = document.createElement('p');
     empty.className = 'npc-chat-empty';
     empty.textContent = vietnamese
       ? 'Chào hỏi, hỏi điều bạn tò mò hoặc kể cho mình nghe điều gì đó nhé.'
-      : 'Say hi, ask a question, or tell me something about yourself.';
+      : translate('Say hi, ask a question, or tell me something about yourself.', language);
     playNpcChatTranscript.append(empty);
   } else {
     for (const message of memory.recentMessages) {
@@ -293,17 +293,15 @@ function renderNpcChat(friendId: string): void {
   }
   if (playNpcChatRapport) playNpcChatRapport.textContent = getNpcRapportLabel(memory.rapport, language);
 
-  const prompts = vietnamese
-    ? [
-        { label: 'Bạn khỏe không?', prompt: 'Hôm nay bạn thế nào?' },
-        { label: 'Sở thích của bạn', prompt: 'Bạn thích làm gì?' },
-        { label: 'Kể chuyện đi', prompt: 'Kể mình nghe một câu chuyện nhé.' }
-      ]
-    : [
-        { label: 'How are you?', prompt: 'How are you today?' },
-        { label: 'Your hobbies', prompt: 'What do you like doing?' },
-        { label: 'A story', prompt: 'Tell me a story.' }
-      ];
+  const promptSets: Record<AppLanguage, Array<{ label: string; prompt: string }>> = {
+    en: [{ label: 'How are you?', prompt: 'How are you today?' }, { label: 'Your hobbies', prompt: 'What do you like doing?' }, { label: 'A story', prompt: 'Tell me a story.' }],
+    vi: [{ label: 'Bạn khỏe không?', prompt: 'Hôm nay bạn thế nào?' }, { label: 'Sở thích của bạn', prompt: 'Bạn thích làm gì?' }, { label: 'Kể chuyện đi', prompt: 'Kể mình nghe một câu chuyện nhé.' }],
+    ja: [{ label: '元気？', prompt: '今日は元気？' }, { label: '好きなこと', prompt: '何をするのが好き？' }, { label: '物語', prompt: '物語を聞かせて。' }],
+    'zh-CN': [{ label: '你好吗？', prompt: '你今天怎么样？' }, { label: '你的爱好', prompt: '你喜欢做什么？' }, { label: '讲个故事', prompt: '给我讲个故事吧。' }],
+    hi: [{ label: 'कैसे हो?', prompt: 'आज तुम कैसे हो?' }, { label: 'तुम्हारी रुचियाँ', prompt: 'तुम्हें क्या करना पसंद है?' }, { label: 'एक कहानी', prompt: 'मुझे एक कहानी सुनाओ।' }],
+    ko: [{ label: '오늘 어때?', prompt: '오늘 기분 어때?' }, { label: '좋아하는 것', prompt: '뭘 하는 걸 좋아해?' }, { label: '이야기', prompt: '이야기 하나 들려줘.' }]
+  };
+  const prompts = promptSets[language];
   document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]').forEach((button, index) => {
     const prompt = prompts[index];
     if (!prompt) return;
@@ -312,24 +310,24 @@ function renderNpcChat(friendId: string): void {
   });
 
   const hangoutHeading = playNpcChat.querySelector<HTMLElement>('.play-npc-hangouts > small');
-  if (hangoutHeading) hangoutHeading.textContent = vietnamese ? 'Cùng dành thời gian' : 'Spend time together';
-  const hangoutLabels: Record<string, string> = vietnamese
-    ? { picnic: '◉ Đi picnic', stargazing: '✦ Ngắm sao', photo: '▣ Lưu ảnh' }
-    : { picnic: '◉ Picnic', stargazing: '✦ Stargaze', photo: '▣ Save photo' };
+  if (hangoutHeading) hangoutHeading.textContent = translate('Spend time together', language);
+  const hangoutLabels: Record<string, string> = {
+    picnic: translate('◉ Picnic', language),
+    stargazing: translate('✦ Stargaze', language),
+    photo: translate('▣ Save photo', language)
+  };
   document.querySelectorAll<HTMLButtonElement>('[data-npc-hangout]').forEach((button) => {
     const kind = button.dataset.npcHangout ?? '';
     if (hangoutLabels[kind]) button.textContent = hangoutLabels[kind] ?? button.textContent;
   });
   if (playNpcChatInput) {
-    playNpcChatInput.placeholder = vietnamese ? 'Viết lời nhắn…' : 'Write a message…';
-    playNpcChatInput.setAttribute('aria-label', vietnamese ? 'Nhắn tin cho nhân vật' : 'Message this character');
+    playNpcChatInput.placeholder = translate('Write a message…', language);
+    playNpcChatInput.setAttribute('aria-label', translate('Message this character', language));
   }
   const send = playNpcChatForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
-  if (send) send.textContent = vietnamese ? 'Gửi' : 'Send';
+  if (send) send.textContent = translate('Send', language);
   const note = playNpcChat.querySelector<HTMLElement>('.play-npc-chat-note');
-  if (note) note.textContent = vietnamese
-    ? 'Chat offline luôn miễn phí. AI cục bộ cần WebGPU, dùng khoảng 945 MB VRAM ước tính và tải mô hình ở lần đầu; hội thoại được xử lý trong trình duyệt.'
-    : 'Offline chat is always free. Local AI requires WebGPU, uses about 945 MB estimated VRAM and downloads model files on first use; conversations run in your browser.';
+  if (note) note.textContent = translate('Offline chat is always free. Local AI requires WebGPU and downloads model files on first use; conversations run in your browser.', language);
   updateNpcLocalAiUi(language);
   playNpcChatTranscript.scrollTop = playNpcChatTranscript.scrollHeight;
 }
@@ -366,7 +364,7 @@ async function sendNpcChatMessage(value: string): Promise<void> {
   const worldId = currentWorldId;
   const message = value.trim().slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
   if (!message) return;
-  const language = detectNpcChatLanguage(message);
+  const language = detectNpcChatLanguage(message, appLanguage);
   npcChatLanguagePreference = language;
   try {
     window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, language);
@@ -398,7 +396,7 @@ async function sendNpcChatMessage(value: string): Promise<void> {
     }
     // Read again after generation: hangouts or other local actions may have updated this NPC's memory.
     const latestMemory = getNpcChatMemory(npcChatSave, friendId);
-    const turn = buildNpcChatTurn(friendId, message, latestMemory, worldId, replyOverride);
+    const turn = buildNpcChatTurn(friendId, message, latestMemory, worldId, replyOverride, language);
     const next = withNpcChatMemory(npcChatSave, friendId, turn.memory);
     persistNpcChatSave(next);
     npcChatLanguagePreference = turn.language;
