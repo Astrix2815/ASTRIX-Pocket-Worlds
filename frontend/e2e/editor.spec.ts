@@ -568,7 +568,7 @@ test('Character Studio avatar and player name persist with the last safe positio
   });
   expect(afterMove).toMatchObject({ x: beforeMove.x + 1, y: beforeMove.y });
 
-  const savedPositionText = 'Position ' + (afterMove?.x ?? 0) + ', ' + (afterMove?.y ?? 0);
+  const savedPositionText = 'Position ' + ((afterMove?.x ?? 0) + 1) + ', ' + ((afterMove?.y ?? 0) + 1);
   await page.locator('#play-mode-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
   await page.locator('#play-mode-button').click();
