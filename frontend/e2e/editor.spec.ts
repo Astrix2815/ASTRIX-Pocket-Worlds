@@ -706,8 +706,8 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.getByRole('button', { name: 'Use as player avatar' }).click();
 
   const selectedAvatar = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-profile:v1');
-    return raw ? JSON.parse(raw) as { avatarImageId: string | null; displayName: string } : null;
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v1');
+    return raw ? (JSON.parse(raw) as { profile: { avatarImageId: string | null; displayName: string } }).profile : null;
   });
   expect(selectedAvatar?.avatarImageId).toBeTruthy();
 
@@ -723,11 +723,11 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const beforeMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-profile:v1');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v1');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
-    const profile = JSON.parse(profileRaw) as { worldPositions: Record<string, { x: number; y: number }> };
-    return profile.worldPositions[workspace.activeWorldId] ?? null;
+    const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
+    return save.profile.worldPositions[workspace.activeWorldId] ?? null;
   });
   expect(beforeMove).not.toBeNull();
   if (!beforeMove) throw new Error('Initial player position was not saved.');
@@ -741,7 +741,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const afterMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-profile:v1');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v1');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const profile = JSON.parse(profileRaw) as { worldPositions: Record<string, { x: number; y: number }> };
