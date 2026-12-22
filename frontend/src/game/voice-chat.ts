@@ -493,6 +493,9 @@ export class VoiceChatClient {
   private handleUnexpectedClose(socket: WebSocket): void {
     if (this.socket !== socket) return;
     this.socket = null;
+    if (this.authRefreshTimer) clearTimeout(this.authRefreshTimer);
+    this.authRefreshTimer = null;
+    this.rejectPendingAuthentication(new Error('The voice signaling service disconnected.'));
     this.rejectPendingJoin(new Error('The voice signaling service disconnected.'));
     this.cleanupMediaAndPeers();
     this.callbacks.onStatus?.('Voice disconnected. Rejoin to talk again.');
