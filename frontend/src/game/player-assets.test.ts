@@ -2,12 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PlayerAssetsClient, PlayerAssetsApiError } from "./player-assets.js";
 
-function expectCapture(
-  value: { url: string; init: RequestInit } | null
-): asserts value is { url: string; init: RequestInit } {
-  assert.ok(value);
-}
-
 const asset = {
   id: "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa",
   contentType: "image/png",
@@ -40,7 +34,7 @@ test("requires a fresh account token before any request", async () => {
 test("lists the signed-in account's cloud images", async () => {
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const client = new PlayerAssetsClient("https://cloud.example/", async () => "signed-jwt", async (url, init) => {
-    calls.push({ url: String(url), init });
+    calls.push({ url: String(url), init: init ?? {} });
     return Response.json({ assets: [asset] });
   });
   assert.deepEqual(await client.list(), [asset]);
@@ -50,15 +44,14 @@ test("lists the signed-in account's cloud images", async () => {
 });
 
 test("uploads only supported bounded image blobs as raw bytes", async () => {
-  let captured: { url: string; init: RequestInit } | null = null;
+  const captured: Array<{ url: string; init: RequestInit }> = [];
   const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" });
   const client = new PlayerAssetsClient("https://cloud.example", async () => "jwt", async (url, init) => {
-    captured = { url: String(url), init };
+    captured.push({ url: String(url), init: init ?? {} });
     return Response.json({ asset }, { status: 201 });
   });
   assert.deepEqual(await client.upload(blob), asset);
-  expectCapture(captured);
-  const capture = captured;
+  const capture = captured[0]!;
   assert.equal(capture.url, "https://cloud.example/api/assets");
   assert.equal(capture.init.method, "POST");
   assert.equal(new Headers(capture.init.headers).get("content-type"), "image/png");
