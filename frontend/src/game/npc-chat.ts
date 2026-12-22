@@ -358,6 +358,30 @@ export function buildNpcChatTurn(
   return { reply, intent, memory, language, rapportLabel: rapportLabel(rapport) };
 }
 
+
+export type NpcEmote = 'wave' | 'heart' | 'dance' | 'cheer';
+
+export function getNpcEmoteResponse(friendId: string, emote: NpcEmote, language: NpcChatLanguage = 'en'): string {
+  if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
+  const friend = getWorldCharacter(friendId);
+  const persona = personaFor(friendId);
+  const english: Record<NpcEmote, string> = {
+    wave: persona === 'shy' ? 'gives you a small, bashful wave.' : 'waves back with a bright smile.',
+    heart: 'puts a hand over their heart and sends a little heart right back.',
+    dance: persona === 'calm' || persona === 'gentle' ? 'claps along to your dance, smiling at your energy.' : 'tries to copy your dance and gets one step hilariously wrong.',
+    cheer: 'raises both hands and cheers with you. The mood feels brighter already.'
+  };
+  const vietnamese: Record<NpcEmote, string> = {
+    wave: 'vẫy tay chào lại bạn với một nụ cười thật tươi.',
+    heart: 'đặt tay lên ngực rồi gửi lại bạn một trái tim nhỏ.',
+    dance: persona === 'calm' || persona === 'gentle' ? 'vỗ tay theo điệu nhảy của bạn và mỉm cười.' : 'thử nhảy theo bạn nhưng lại nhầm một nhịp trông rất buồn cười.',
+    cheer: 'giơ hai tay lên cổ vũ cùng bạn. Không khí vui hơn hẳn rồi!'
+  };
+  return language === 'vi'
+    ? friend.name + ' ' + vietnamese[emote]
+    : friend.name + ' ' + english[emote];
+}
+
 export function getNpcChatMemory(save: NpcChatSave, friendId: string): NpcChatMemory {
   return save.conversations[friendId] ?? createDefaultNpcChatMemory();
 }
