@@ -4,6 +4,8 @@ export interface VoiceParticipant {
   self: boolean;
 }
 
+export type VoiceAccessTokenProvider = () => Promise<string | null>;
+
 export interface VoiceChatCallbacks {
   onStatus?: (message: string) => void;
   onParticipants?: (participants: VoiceParticipant[]) => void;
@@ -75,10 +77,20 @@ export class VoiceChatClient {
   private rejectJoin: ((error: Error) => void) | null = null;
   private joinTimer: ReturnType<typeof setTimeout> | null = null;
   private joinGeneration = 0;
+  private readonly getAccessToken: VoiceAccessTokenProvider;
+  private resolveAuth: (() => void) | null = null;
+  private rejectAuth: ((error: Error) => void) | null = null;
+  private authTimer: ReturnType<typeof setTimeout> | null = null;
+  private authRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(signalingUrl: string, callbacks: VoiceChatCallbacks = {}) {
+  constructor(
+    signalingUrl: string,
+    callbacks: VoiceChatCallbacks = {},
+    getAccessToken: VoiceAccessTokenProvider = async () => null
+  ) {
     this.signalingUrl = resolveVoiceSignalingUrl(signalingUrl);
     this.callbacks = callbacks;
+    this.getAccessToken = getAccessToken;
   }
 
   get isJoined(): boolean {
@@ -109,6 +121,8 @@ export class VoiceChatClient {
     }
 
     const generation = ++this.joinGeneration;
+    const accessToken = await this.getAccessToken();
+    if (!accessToken) throw new Error('Sign in to your ASTRIX account before joining voice.');
     this.callbacks.onStatus?.('Requesting microphone permission…');
     let stream: MediaStream;
     try {
@@ -145,6 +159,8 @@ export class VoiceChatClient {
         socket.addEventListener('error', () => { clearTimeout(timeout); reject(new Error('Could not connect to the voice service.')); }, { once: true });
         socket.addEventListener('close', () => { clearTimeout(timeout); reject(new Error('The voice service closed the connection.')); }, { once: true });
       });
+      await this.authenticateSocket(accessToken);
+
       const joined = new Promise<void>((resolve, reject) => {
         this.resolveJoin = resolve;
         this.rejectJoin = reject;
@@ -162,6 +178,59 @@ export class VoiceChatClient {
     } catch (error) {
       this.leave();
       throw error instanceof Error ? error : new Error('Could not join the voice room.');
+    }
+  }
+
+  private async authenticateSocket(token: string): Promise<void> {
+    const authenticated = new Promise<void>((resolve, reject) => {
+      this.resolveAuth = resolve;
+      this.rejectAuth = reject;
+      this.authTimer = setTimeout(() => {
+        this.rejectPendingAuthentication(new Error('Account authentication timed out. Please reconnect.'));
+      }, 10_000);
+    });
+    this.socket?.send(JSON.stringify({ type: 'authenticate', token }));
+    await authenticated;
+    this.scheduleAuthRefresh();
+  }
+
+  private resolvePendingAuthentication(): void {
+    if (this.authTimer) clearTimeout(this.authTimer);
+    this.authTimer = null;
+    const resolve = this.resolveAuth;
+    this.resolveAuth = null;
+    this.rejectAuth = null;
+    resolve?.();
+  }
+
+  private rejectPendingAuthentication(error: Error): void {
+    if (this.authTimer) clearTimeout(this.authTimer);
+    this.authTimer = null;
+    const reject = this.rejectAuth;
+    this.resolveAuth = null;
+    this.rejectAuth = null;
+    reject?.(error);
+  }
+
+  private scheduleAuthRefresh(): void {
+    if (this.authRefreshTimer) clearTimeout(this.authRefreshTimer);
+    this.authRefreshTimer = setTimeout(() => {
+      this.authRefreshTimer = null;
+      void this.refreshAuthentication();
+    }, 10 * 60 * 1000);
+  }
+
+  private async refreshAuthentication(): Promise<void> {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN || !this.isJoined) return;
+    try {
+      const token = await this.getAccessToken();
+      if (!token) throw new Error('Your account session ended. Sign in again to stay in voice.');
+      this.socket.send(JSON.stringify({ type: 'authenticate', token }));
+      this.scheduleAuthRefresh();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Your account session expired.';
+      this.callbacks.onError?.(reason);
+      this.leave();
     }
   }
 
@@ -185,6 +254,9 @@ export class VoiceChatClient {
 
   leave(): void {
     this.joinGeneration += 1;
+    if (this.authRefreshTimer) clearTimeout(this.authRefreshTimer);
+    this.authRefreshTimer = null;
+    this.rejectPendingAuthentication(new Error('Voice connection was closed.'));
     const socket = this.socket;
     this.socket = null;
     if (socket && socket.readyState === WebSocket.OPEN) {
@@ -202,9 +274,15 @@ export class VoiceChatClient {
     try { message = JSON.parse(raw) as ServerMessage; }
     catch { return; }
 
+    if (message.type === 'authenticated') {
+      this.resolvePendingAuthentication();
+      return;
+    }
+
     if (message.type === 'error') {
       const error = typeof message.message === 'string' ? message.message : 'The voice service returned an error.';
       this.callbacks.onError?.(error);
+      if (this.rejectAuth) this.rejectPendingAuthentication(new Error(error));
       if (this.rejectJoin) this.rejectPendingJoin(new Error(error));
       return;
     }
