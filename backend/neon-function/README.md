@@ -86,8 +86,9 @@ applied to this project's main branch:
 
 Each account may own up to 100 active cloud worlds. Creation serializes the
 per-owner quota check with a transaction-scoped advisory lock and inserts the
-world, initial revision and owner membership atomically. Soft-deleted worlds
-do not count toward this limit.
+world, initial revision and owner membership atomically. Deleting a world
+permanently removes it; PostgreSQL cascades the delete to its membership,
+revision and visit records, so removed worlds cannot evade the storage quota.
 
 Neon Functions scale on demand and run next to Postgres. The API is only for
 explicit world create/load/save/share/revision operations. Do not send every
