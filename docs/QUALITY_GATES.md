@@ -41,6 +41,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Image Companion first slice: offline image inspection for existing transparency, visible bounds and edge-color uniformity hints.
 - [x] Connected-color Magic erase: 4-connected RGB tolerance fill, bounded to 4 MP per operation, with manual brush fallback; source image remains non-destructive. This is not AI segmentation or subject recognition.
 - [x] Conservative Auto edge erase: estimates a dominant perimeter color and removes only matching edge-connected pixels; uncertain/mixed edges are a no-op, uniform images are protected, and the source remains untouched.
+- [x] Optional IS-Net-Anime inference integration: pinned model revision, explicit user activation, Web Worker execution, WebGPU with WASM fallback, 4 MP working limit, confidence-mask resampling, non-destructive preview and unit tests for alpha preservation/bounds.
+- [ ] Real-browser model smoke test on representative character artwork, including WebGPU and WASM devices, cold/warm cache, memory and quality measurements.
 - [ ] Puppet editor and manual rig adjustments.
 - [ ] Animated Sprite workflow with clear source-image limitations.
 
@@ -80,6 +82,17 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [ ] Web and Discord origin/security configuration.
 - [ ] Browser/device compatibility checks.
 - [ ] Deployment rollback and data recovery drill.
+
+## Gate 8 — Cloud worlds and localization follow-up
+
+- [x] Add explicit cloud-world create vs save behavior and a complete local-workspace backup action.
+- [x] Expose backend-supported private/unlisted/public visibility, owner-controlled member sharing, visitor/editor roles, revision listing/restoration and public-world discovery UI.
+- [x] Localize all current Storybook chapter text, questions and choices in the six app languages; preserve canonical English source data.
+- [x] Add authenticated load-test client setup that uses distinct short-lived JWTs, measures broadcast delivery/latency and cleans up sockets.
+- [ ] Run authenticated multiplayer load tests against a deployed Worker with distinct test accounts at 4/8/16/32 clients.
+- [ ] Configure real frontend origin, production email verification/SMTP, Cloudflare deployment secrets and test a real signed-in cloud-world create/save/load/share/restore flow.
+- [ ] Add signed character-asset upload/download endpoints and verify storage authorization on the deployed backend.
+- [ ] Complete real-device voice testing with a TURN relay provider and verify cross-network connectivity.
 
 ## Definition of done
 
