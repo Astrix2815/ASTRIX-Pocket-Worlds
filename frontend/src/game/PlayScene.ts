@@ -23,7 +23,7 @@ import {
   type PlayerProfile
 } from '../core/player-profile';
 import { listCharacterImages } from '../storage/characterAssetStore';
-import { drawPixelCharacter, getWorldCharacter, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
+import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 
 const TILE_SIZE = 32;
 const TILE_COLORS: Record<TileType, number> = {
@@ -69,6 +69,7 @@ export class PlayScene extends Phaser.Scene {
   private avatarImage?: Phaser.GameObjects.Image;
   private avatarTextureKey?: string;
   private profile: PlayerProfile = createDefaultPlayerProfile();
+  private dialogueProgress = new Map<string, number>();
   private isShuttingDown = false;
 
   constructor() {
@@ -172,6 +173,25 @@ export class PlayScene extends Phaser.Scene {
     if (!target) {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'There is nothing close enough to interact with.'
+      });
+      return;
+    }
+    if (target.type === 'npc' || isWorldCharacterId(target.type)) {
+      const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
+      const character = getWorldCharacter(characterId);
+      const lines = getWorldCharacterDialogue(characterId);
+      const step = this.dialogueProgress.get(target.id) ?? 0;
+      const lineIndex = step % lines.length;
+      this.dialogueProgress.set(target.id, step + 1);
+      dispatchWindowEvent('astrix:play-interaction', {
+        id: target.id,
+        type: target.type,
+        position: { x: target.x, y: target.y },
+        speaker: character.name,
+        role: character.role,
+        lineNumber: lineIndex + 1,
+        lineCount: lines.length,
+        message: lines[lineIndex]
       });
       return;
     }
