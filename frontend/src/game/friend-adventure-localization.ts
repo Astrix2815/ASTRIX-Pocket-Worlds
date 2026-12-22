@@ -310,13 +310,13 @@ export function getFriendAdventureButtonCopy(language: AppLanguage): {
   const status = (language === 'en'
     ? {
         accept: 'Accept optional request',
-        completed: 'Request completed',
+        completedButton: 'Request completed',
         inProgress: 'Request in progress',
         anotherActive: 'Another request is active',
         turnIn: (reward: number) => 'Turn in · +' + reward + ' seeds',
         bond: (bond: number, seeds: number) => 'Bond ' + bond + ' / 20 · ' + seeds + ' Star Seeds',
         activeElsewhere: (name: string) => 'Finish ' + name + '’s request before accepting another.',
-        completedStatus: (name: string, title: string) => title + ' · complete. ' + name + ' remembers your help.'
+        completed: (name: string, title: string) => title + ' · complete. ' + name + ' remembers your help.'
       }
     : (language === 'vi' ? VIETNAMESE_COPY.status : INTERNATIONAL_COPY[language].status));
   return {
