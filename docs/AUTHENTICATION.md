@@ -47,10 +47,11 @@ provider name to the frontend.
    untracked `frontend/.env.local`.
 6. Add the final frontend origin (scheme + host, no path) to Neon Auth trusted
    origins and to the Neon Function `ALLOWED_ORIGINS` / Cloudflare Worker
-   `GAME_ORIGINS`. The live Neon Auth configuration currently trusts localhost and the prior
-   realtime Worker origin. The canonical Cloudflare Git-integrated Worker origin
-   is `https://astrix-pocket-worlds.chillchill1825.workers.dev`; it must also be
-   trusted before releasing the corrected Worker build.
+   `GAME_ORIGINS`. The live Neon Auth configuration trusts localhost, the previous realtime Worker
+   origin and the canonical Cloudflare Worker origin
+   `https://astrix-pocket-worlds.chillchill1825.workers.dev`. The matching origin
+   is also allowed by the live Neon Function CORS configuration. The Cloudflare
+   Worker build/deploy and actual browser round-trip still need verification.
 
 ## Adding another provider
 Set the allowlist to a comma-separated list, for example:
@@ -85,7 +86,8 @@ Before enabling Discord for players:
 - The Worker and Neon Function are configured for the same Neon Auth issuer
   and JWKS URL.
 
-Until the project owner creates the Discord OAuth app and registers its
-credentials, the client intentionally shows Discord as unavailable and keeps
-email/password sign-in as the working fallback. No placeholder or shared
-Discord secret is used.
+The Discord provider is now configured with the project's own Client ID and
+Client Secret in Neon Auth. The frontend allowlist is `discord` in the production
+build configuration. Email/password remains available as the fallback. The
+actual Discord browser redirect, session restore and protected API round-trip
+must still be tested before public release; no OAuth secret is stored in Git.
