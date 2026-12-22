@@ -128,6 +128,7 @@ const playStoryResponse = document.querySelector<HTMLElement>('#play-story-respo
 const playStoryPrevious = document.querySelector<HTMLButtonElement>('#play-story-previous');
 const playStoryNext = document.querySelector<HTMLButtonElement>('#play-story-next');
 const playStoryAnother = document.querySelector<HTMLButtonElement>('#play-story-another');
+const playStoryClose = document.querySelector<HTMLButtonElement>('#play-story-close');
 const playStorySource = document.querySelector<HTMLAnchorElement>('#play-story-source');
 const playStorybookCount = document.querySelector<HTMLElement>('#play-storybook-count');
 let currentFriendId: string | null = null;
@@ -385,6 +386,10 @@ document.querySelectorAll<HTMLButtonElement>('[data-story-choice]').forEach((but
     playStoryAnother.hidden = false;
   });
 });
+playStoryClose?.addEventListener('click', () => {
+  if (playStoryView) playStoryView.hidden = true;
+});
+
 playStoryAnother?.addEventListener('click', () => {
   activeStory = null;
   activeStoryFinished = false;
