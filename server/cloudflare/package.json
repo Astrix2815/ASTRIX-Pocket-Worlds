@@ -1,14 +1,17 @@
 {
   "name": "astrix-pocket-worlds-cloudflare-realtime",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22.12" },
   "scripts": {
     "dev": "wrangler dev --var ENVIRONMENT:development --var ALLOWED_ORIGINS:http://localhost:5173",
-    "test": "node --test room.test.js",
+    "test": "node --test *.test.js",
     "deploy": "wrangler deploy",
     "dry-run": "wrangler deploy --dry-run"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2"
   },
   "devDependencies": {
     "wrangler": "4.176.0"
