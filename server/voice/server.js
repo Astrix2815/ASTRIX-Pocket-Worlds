@@ -9,7 +9,7 @@ export const DEFAULT_MAX_LOBBY_SIZE = 32;
 export const LOBBY_WORLD_ID = 'astrix-multiverse-lobby';
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const RATE_WINDOW_MS = 10_000;
-const MAX_MESSAGES_PER_WINDOW = 60;
+const MAX_MESSAGES_PER_WINDOW = 150;
 
 export function normalizeRoomId(value) {
   if (typeof value !== 'string') return null;
