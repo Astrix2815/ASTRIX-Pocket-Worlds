@@ -34,6 +34,14 @@ describe('offline NPC conversation', () => {
     expect(followup.reply).toContain('banh dau');
   });
 
+  it('answers weather questions using the selected personal world without a network request', () => {
+    const worldId = 'my-private-meadow';
+    const turn = buildNpcChatTurn('npc_mira', 'What is the weather today?', createDefaultNpcChatMemory(), worldId);
+    expect(turn.intent).toBe('weather');
+    expect(turn.reply).toContain('in this world');
+    expect(turn.reply).toMatch(/weather is (Sunny|Breezy|Cloudy|Light rain|Misty)/);
+  });
+
   it('recognizes cross-game character references and storyteller intent', () => {
     const turn = buildNpcChatTurn('npc_fable', 'What do you think about Zhongli?');
     expect(turn.intent).toBe('story');
