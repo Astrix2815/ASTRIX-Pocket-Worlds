@@ -120,6 +120,15 @@ describe('voice room input safety', () => {
     expect(() => resolveVoiceSignalingUrl('')).toThrow(/not configured/);
   });
 
+  it('rejects voice access without an account token before requesting the microphone', async () => {
+    const getUserMedia = vi.fn();
+    installVoiceBrowserMocks(getUserMedia);
+    const client = new VoiceChatClient('ws://localhost:8080/voice');
+    await expect(client.join('central-atrium', 'Mira')).rejects.toThrow(/Sign in/);
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(MockWebSocket.instances).toHaveLength(0);
+  });
+
   it('requests the microphone only on join, mutes tracks and stops them on leave', async () => {
     const track = { enabled: true, stop: vi.fn() };
     const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
@@ -147,7 +156,7 @@ describe('voice room input safety', () => {
     const stream = { getTracks: () => [], getAudioTracks: () => [] } as unknown as MediaStream;
     installVoiceBrowserMocks(vi.fn(async () => stream));
     MockWebSocket.joinPeers = [{ id: 'peer-pip', displayName: 'Pip' }];
-    const client = new VoiceChatClient('ws://localhost:8080/voice');
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
 
     await client.join('central-atrium', 'Mira');
     expect(client.isPeerMuted('peer-pip')).toBe(false);
