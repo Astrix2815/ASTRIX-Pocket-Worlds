@@ -520,3 +520,12 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
   .play-npc-chat-form input, .play-npc-chat-form button { min-height:38px; font-size:12px; }
   .play-npc-chat-prompts button { min-height:30px; font-size:10px; }
 }
+
+
+.play-social-emotes { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
+.play-social-emotes button { min-height:27px; border:1px solid rgba(190,218,166,.3); border-radius:999px; padding:4px 8px; color:#e7efd9; background:rgba(47,67,48,.84); font:inherit; font-size:9px; cursor:pointer; }
+.play-social-emotes button:hover { background:#496748; }
+@media (max-width:560px) {
+  .play-social-emotes { gap:6px; }
+  .play-social-emotes button { min-height:32px; font-size:10px; }
+}
