@@ -102,6 +102,14 @@ export class VoiceChatClient {
     return Boolean(this.socket && this.socket.readyState === WebSocket.OPEN && this.roomId);
   }
 
+  get isActive(): boolean {
+    return this.shouldReconnect || Boolean(this.localStream);
+  }
+
+  get isReconnecting(): boolean {
+    return this.shouldReconnect && Boolean(this.localStream) && !this.isJoined;
+  }
+
   get isMuted(): boolean {
     return this.muted;
   }
