@@ -182,22 +182,56 @@ export function serializeNpcChatSave(save: NpcChatSave): string {
 }
 
 function normalizeText(value: string): string {
-  return value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim()
-    .replace(/\bko\b|\bk\b/g, 'khong')
-    .replace(/\bdc\b/g, 'duoc')
-    .replace(/\bntn\b/g, 'nhu the nao')
-    .replace(/\bbn\b/g, 'ban')
-    .replace(/\bj\b/g, 'gi')
-    .replace(/\bt\b/g, 'toi')
-    .replace(/\bmk\b/g, 'minh');
+  let normalized = value.toLocaleLowerCase().replace(/[đĐ]/g, (letter) => letter === 'Đ' ? 'D' : 'd')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
+  const aliases: Array<[RegExp, string]> = [
+    [/\b(?:ko|kh|k)\b/g, 'khong'],
+    [/\b(?:dc|dk|đc)\b/g, 'duoc'],
+    [/\bntn\b/g, 'nhu the nao'],
+    [/\bbn\b/g, 'ban'],
+    [/\b(?:j|z)\b/g, 'gi'],
+    [/\bt\b/g, 'toi'],
+    [/\b(?:mk|mik|mjk)\b/g, 'minh'],
+    [/\bvs\b/g, 'voi'],
+    [/\b(?:cx|cug)\b/g, 'cung'],
+    [/\br\b/g, 'roi'],
+    [/\bnx\b/g, 'nua'],
+    [/\bthik\b/g, 'thich'],
+    [/\biu\b/g, 'yeu'],
+    [/\btks\b/g, 'cam on'],
+    [/\bpls?\b/g, 'please'],
+    [/\bplz\b/g, 'please'],
+    [/\bthx\b/g, 'thanks'],
+    [/\bty\b/g, 'thanks'],
+    [/\bidk\b/g, 'i do not know'],
+    [/\btbh\b/g, 'to be honest'],
+    [/\bngl\b/g, 'not gonna lie'],
+    [/\bbtw\b/g, 'by the way'],
+    [/\bwyd\b/g, 'what are you doing'],
+    [/\bwya\b/g, 'where are you'],
+    [/\brn\b/g, 'right now'],
+    [/\bcuz\b/g, 'because'],
+    [/\btho\b/g, 'though']
+  ];
+  for (const [pattern, replacement] of aliases) normalized = normalized.replace(pattern, replacement);
+  return normalized.replace(/\s+/g, ' ').trim();
 }
 
-function detectLanguage(value: string): NpcChatLanguage {
+export function detectNpcChatLanguage(value: string): NpcChatLanguage {
   const normalized = normalizeText(value);
-  const vietnameseWords = ['toi', 'minh', 'ban', 'chao', 'cam', 'on', 'thich', 'khong', 'gi', 'sao', 'nhe', 'nha', 'roi', 'vay', 'qua', 'mot', 'the', 'nay', 'dau', 'ke', 'chuyen', 'duoc', 'nhu', 'buon', 'met', 'chan', 'vui', 'co', 'don'];
+  const vietnameseWords = [
+    'toi', 'minh', 'ban', 'chao', 'cam', 'on', 'thich', 'khong', 'gi', 'sao',
+    'nhe', 'nha', 'roi', 'vay', 'qua', 'mot', 'the', 'nay', 'dau', 'ke',
+    'chuyen', 'duoc', 'nhu', 'buon', 'met', 'chan', 'vui', 'co', 'don',
+    'dang', 'muon', 'voi', 'cung', 'nguoi', 'lam', 'xay', 'nua', 'biet'
+  ];
   const words = new Set(normalized.split(' '));
-  return vietnameseWords.filter((word) => words.has(word)).length >= 2 ? 'vi' : 'en';
+  const vietnameseHits = vietnameseWords.filter((word) => words.has(word)).length;
+  const englishHints = ['the', 'you', 'your', 'what', 'how', 'why', 'hello', 'thanks', 'please', 'with', 'from'];
+  const englishHits = englishHints.filter((word) => words.has(word)).length;
+  if (vietnameseHits >= 2 || (vietnameseHits === 1 && englishHits === 0)) return 'vi';
+  return 'en';
 }
 
 function containsPhrase(normalized: string, phrase: string): boolean {
@@ -256,7 +290,7 @@ function capturePlayerLike(text: string): string | null {
   return captured;
 }
 
-function rapportLabel(rapport: number): string {
+export function getNpcRapportLabel(rapport: number): string {
   if (rapport >= 14) return 'Close pals';
   if (rapport >= 8) return 'Good friends';
   if (rapport >= 4) return 'Getting comfy';
@@ -377,16 +411,22 @@ function responseFor(
   }
 }
 
+export function getNpcChatLanguageFromMemory(memory: NpcChatMemory): NpcChatLanguage {
+  const latestPlayerMessage = [...memory.recentMessages].reverse().find((message) => message.role === 'player');
+  return latestPlayerMessage ? detectNpcChatLanguage(latestPlayerMessage.text) : 'en';
+}
+
 export function buildNpcChatTurn(
   friendId: string,
   playerMessage: string,
   previousMemory: NpcChatMemory = createDefaultNpcChatMemory(),
-  worldId = 'little-meadow'
+  worldId = 'little-meadow',
+  replyOverride?: string
 ): NpcChatTurn {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
   const message = playerMessage.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
   if (!message) throw new Error('Write a message before sending it.');
-  const language = detectLanguage(message);
+  const language = detectNpcChatLanguage(message);
   const intent = findIntent(message);
   const capturedLike = capturePlayerLike(message);
   const playerLikes = capturedLike
@@ -404,12 +444,12 @@ export function buildNpcChatTurn(
     recentMessages: previousMemory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
     sharedMoments: previousMemory.sharedMoments ?? []
   };
-  const reply = responseFor(friendId, message, intent, language, baseMemory, worldId);
+  const fallbackReply = responseFor(friendId, message, intent, language, baseMemory, worldId);\n  const reply = (replyOverride?.trim() || fallbackReply).replace(/[\\u0000-\\u001f\\u007f]/g, '').slice(0, 700);
   const memory: NpcChatMemory = {
     ...baseMemory,
     recentMessages: [...baseMemory.recentMessages, { role: 'player' as const, text: message }, { role: 'npc' as const, text: reply }].slice(-MAX_SAVED_MESSAGES_PER_NPC)
   };
-  return { reply, intent, memory, language, rapportLabel: rapportLabel(rapport) };
+  return { reply, intent, memory, language, rapportLabel: getNpcRapportLabel(rapport) };
 }
 
 
