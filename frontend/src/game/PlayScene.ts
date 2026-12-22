@@ -1,0 +1,238 @@
+import Phaser from 'phaser';
+import {
+  isValidWorldDocument,
+  type DecorationType,
+  type TileType,
+  type WorldDocument
+} from '../core/world';
+import {
+  findAvatarSpawn,
+  findNearbyDecoration,
+  moveAvatar,
+  type AvatarDirection,
+  type AvatarPosition
+} from '../core/world-avatar';
+
+const TILE_SIZE = 32;
+const TILE_COLORS: Record<TileType, number> = {
+  grass: 0x75a85b,
+  water: 0x4e9eaa,
+  stone: 0x929b91,
+  sand: 0xd9bd78
+};
+
+interface PlaySceneData {
+  world?: unknown;
+}
+
+function dispatchWindowEvent<T>(name: string, detail: T): void {
+  window.dispatchEvent(new CustomEvent<T>(name, { detail }));
+}
+
+const INTERACTION_COPY: Record<DecorationType, string> = {
+  tree: 'A quiet tree. Its leaves move gently in the breeze.',
+  house: 'A small home. It is not open yet, but it feels welcoming.',
+  flower: 'A little flower. Someone must have planted it here.'
+};
+
+export class PlayScene extends Phaser.Scene {
+  private world!: WorldDocument;
+  private position!: AvatarPosition;
+  private worldGraphics!: Phaser.GameObjects.Graphics;
+  private avatarGraphics!: Phaser.GameObjects.Graphics;
+
+  constructor() {
+    super({ key: 'PlayScene' });
+  }
+
+  create(data: PlaySceneData = {}): void {
+    if (!isValidWorldDocument(data?.world)) {
+      dispatchWindowEvent('astrix:world-status', { message: 'Could not open Play Mode: the active world is invalid.' });
+      this.scene.start('WorldScene');
+      return;
+    }
+
+    this.world = data.world;
+    this.position = findAvatarSpawn(this.world);
+    this.worldGraphics = this.add.graphics();
+    this.avatarGraphics = this.add.graphics();
+
+    this.drawWorld();
+    this.drawAvatar();
+    this.cameras.main.setBounds(0, 0, this.world.width * TILE_SIZE, this.world.height * TILE_SIZE);
+    this.centerCamera();
+
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('astrix:play-move', this.onPlayMove);
+    window.addEventListener('astrix:play-interact', this.onPlayInteract);
+    window.addEventListener('astrix:play-exit', this.onPlayExit);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
+
+    dispatchWindowEvent('astrix:play-state', { active: true });
+    this.emitPosition();
+    dispatchWindowEvent('astrix:play-interaction', {
+      message: 'Explore your world. Use WASD or arrow keys to move; press E near an object to interact.'
+    });
+  }
+
+  private onKeyDown = (event: KeyboardEvent): void => {
+    const target = event.target;
+    if (target instanceof HTMLElement && (
+      target.isContentEditable ||
+      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+    )) return;
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const key = event.key.toLowerCase();
+    const direction: Record<string, AvatarDirection> = {
+      arrowup: 'up',
+      w: 'up',
+      arrowdown: 'down',
+      s: 'down',
+      arrowleft: 'left',
+      a: 'left',
+      arrowright: 'right',
+      d: 'right'
+    };
+    if (direction[key]) {
+      event.preventDefault();
+      this.move(direction[key]);
+    } else if (key === 'e' || key === 'enter') {
+      event.preventDefault();
+      this.interact();
+    } else if (key === 'escape') {
+      event.preventDefault();
+      this.exitToBuild();
+    }
+  };
+
+  private onPlayMove = (event: Event): void => {
+    const direction = (event as CustomEvent<AvatarDirection>).detail;
+    if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') {
+      this.move(direction);
+    }
+  };
+
+  private onPlayInteract = (): void => {
+    this.interact();
+  };
+
+  private onPlayExit = (): void => {
+    this.exitToBuild();
+  };
+
+  private move(direction: AvatarDirection): void {
+    const next = moveAvatar(this.world, this.position, direction);
+    if (next.x === this.position.x && next.y === this.position.y) return;
+    this.position = next;
+    this.drawAvatar();
+    this.centerCamera();
+    this.emitPosition();
+  }
+
+  private interact(): void {
+    const target = findNearbyDecoration(this.world, this.position, 1);
+    if (!target) {
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: 'There is nothing close enough to interact with.'
+      });
+      return;
+    }
+    dispatchWindowEvent('astrix:play-interaction', {
+      id: target.id,
+      type: target.type,
+      position: { x: target.x, y: target.y },
+      message: INTERACTION_COPY[target.type]
+    });
+  }
+
+  private exitToBuild(): void {
+    this.scene.start('WorldScene');
+  }
+
+  private drawWorld(): void {
+    this.worldGraphics.clear();
+    for (let y = 0; y < this.world.height; y += 1) {
+      for (let x = 0; x < this.world.width; x += 1) {
+        const tile = this.world.tiles[y][x];
+        this.worldGraphics.fillStyle(TILE_COLORS[tile], 1);
+        this.worldGraphics.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      }
+    }
+
+    for (const decoration of this.world.decorations) {
+      const centerX = (decoration.x + 0.5) * TILE_SIZE;
+      const centerY = (decoration.y + 0.5) * TILE_SIZE;
+      if (decoration.type === 'tree') {
+        this.worldGraphics.fillStyle(0x79563b, 1);
+        this.worldGraphics.fillRect(centerX - 3, centerY + 1, 6, 13);
+        this.worldGraphics.fillStyle(0x32694b, 1);
+        this.worldGraphics.fillCircle(centerX, centerY - 5, 12);
+        this.worldGraphics.fillStyle(0x4d8a57, 1);
+        this.worldGraphics.fillCircle(centerX - 4, centerY - 8, 7);
+      } else if (decoration.type === 'house') {
+        this.worldGraphics.fillStyle(0xe8d5a1, 1);
+        this.worldGraphics.fillRect(centerX - 10, centerY - 3, 20, 16);
+        this.worldGraphics.fillStyle(0x9c5f4d, 1);
+        this.worldGraphics.fillTriangle(centerX - 13, centerY - 13, centerX, centerY - 3, centerX + 13, centerY - 13);
+        this.worldGraphics.fillStyle(0x5d4839, 1);
+        this.worldGraphics.fillRect(centerX - 3, centerY + 4, 6, 9);
+      } else {
+        this.worldGraphics.fillStyle(0x43834f, 1);
+        this.worldGraphics.fillRect(centerX - 1, centerY, 2, 10);
+        this.worldGraphics.fillStyle(0xf4d27b, 1);
+        this.worldGraphics.fillCircle(centerX, centerY - 2, 4);
+        this.worldGraphics.fillStyle(0xe28b9a, 1);
+        this.worldGraphics.fillCircle(centerX - 5, centerY - 2, 3);
+        this.worldGraphics.fillCircle(centerX + 5, centerY - 2, 3);
+      }
+    }
+
+    this.worldGraphics.lineStyle(1, 0x284638, 0.28);
+    for (let x = 0; x <= this.world.width; x += 1) {
+      this.worldGraphics.lineBetween(x * TILE_SIZE, 0, x * TILE_SIZE, this.world.height * TILE_SIZE);
+    }
+    for (let y = 0; y <= this.world.height; y += 1) {
+      this.worldGraphics.lineBetween(0, y * TILE_SIZE, this.world.width * TILE_SIZE, y * TILE_SIZE);
+    }
+  }
+
+  private drawAvatar(): void {
+    const centerX = (this.position.x + 0.5) * TILE_SIZE;
+    const centerY = (this.position.y + 0.5) * TILE_SIZE;
+    this.avatarGraphics.clear();
+    this.avatarGraphics.fillStyle(0x1a2a26, 0.35);
+    this.avatarGraphics.fillEllipse(centerX, centerY + 9, 20, 8);
+    this.avatarGraphics.fillStyle(0x5d74b7, 1);
+    this.avatarGraphics.fillRoundedRect(centerX - 7, centerY - 1, 14, 17, 4);
+    this.avatarGraphics.fillStyle(0xf1c7a5, 1);
+    this.avatarGraphics.fillCircle(centerX, centerY - 8, 7);
+    this.avatarGraphics.fillStyle(0x303044, 1);
+    this.avatarGraphics.fillRoundedRect(centerX - 7, centerY - 15, 14, 6, 3);
+    this.avatarGraphics.fillStyle(0xf4f0df, 1);
+    this.avatarGraphics.fillCircle(centerX - 2, centerY - 8, 1);
+    this.avatarGraphics.fillCircle(centerX + 2, centerY - 8, 1);
+  }
+
+  private centerCamera(): void {
+    this.cameras.main.centerOn(
+      (this.position.x + 0.5) * TILE_SIZE,
+      (this.position.y + 0.5) * TILE_SIZE
+    );
+  }
+
+  private emitPosition(): void {
+    dispatchWindowEvent('astrix:play-position', {
+      x: this.position.x,
+      y: this.position.y
+    });
+  }
+
+  private removeWindowListeners = (): void => {
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('astrix:play-move', this.onPlayMove);
+    window.removeEventListener('astrix:play-interact', this.onPlayInteract);
+    window.removeEventListener('astrix:play-exit', this.onPlayExit);
+    dispatchWindowEvent('astrix:play-state', { active: false });
+  };
+}
