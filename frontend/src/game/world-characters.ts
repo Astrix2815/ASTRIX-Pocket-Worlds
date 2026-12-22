@@ -92,7 +92,14 @@ const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly string[]> = {
   npc_fern: ["The seedlings lean toward kind voices. Try saying hello to them.","I saved a little patch of soil for you. Something lovely could grow there."],
   npc_bram: ["I used to think being strong meant doing everything alone. I was wrong.","Building things together makes even the heaviest stones feel light."],
   npc_nori: ["I deliver notes in little waterproof bottles. The river never loses a message.","If you find a blue ribbon by the bank, it marks my favorite shortcut."],
-  npc_tofu: ["I once saw a cloud shaped like a whole castle. It drifted away before I could move in.","Maybe we can build a cloud castle here, with pillows in every room."],
+  npc_tofu: [
+    "I once saw a cloud shaped like a whole castle. It drifted away before I could move in.",
+    "Maybe we can build a cloud castle here, with pillows in every room.",
+    "I dream in places I have never visited. Sometimes I wake up with a map made of raindrops.",
+    "A cloud can look like a dragon to one person and a potato to another. Both are correct.",
+    "Would you like a story about a moon that forgot how to glow?",
+    "When I tell a story, I leave the ending soft so you can dream your own."
+  ],
   npc_kiko: ["I leave tiny paw-print marks near safe trails. They are easy to miss, so keep your eyes open.","There is a clearing beyond the old tree. The sunset looks extra orange there."],
   npc_puddle: ["The tadpoles are practicing their first jumps. They are very proud of the splashes.","I will save you a lily pad seat. It is the one with the tiny flower."],
   npc_wisp: [
@@ -111,7 +118,14 @@ const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly string[]> = {
   npc_miso: ["The broth needs one more minute. Good things should never be rushed.","My secret ingredient? Listening to the people who share the table."],
   npc_button: ["I can mend a torn pocket, but I cannot mend a broken promise. Be gentle with both.","I made you a tiny star patch. It looks perfect on an adventure bag."],
   npc_sprout: ["I grew two new leaves today. They are both facing the sun!","When I am taller, I want to shade a whole picnic for my friends."],
-  npc_bubbles: ["My bubble machine is almost ready. I only flooded the workshop once.","The biggest bubbles are made with patience, not extra soap."],
+  npc_bubbles: [
+    "My bubble machine is almost ready. I only flooded the workshop once.",
+    "The biggest bubbles are made with patience, not extra soap.",
+    "I once made a bubble that reflected a whole rainbow. It popped before I could write down the results.",
+    "Every invention begins with a question that sounds a little silly.",
+    "I collect stories about impossible machines. They help me think of possible ones.",
+    "Want to hear how a tiny robot learned to understand a garden?"
+  ],
   npc_comet: ["I carried a wish across the hills last night. It was a wish for someone else.","You can send one too. The sky has room for everyone's hopes."],
   npc_maple: [
     "This leaf fell from the oldest tree. It remembers a hundred autumns.",
