@@ -26,6 +26,7 @@ import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from '
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, isOnlineAccountConfigured } from './game/auth-client';
+import type { PlayerCloudAsset } from './game/player-assets';
 import { CloudWorldApiError } from './game/cloud-worlds';
 
 function readPlayerProfile(): PlayerProfile {
@@ -1760,6 +1761,7 @@ const characterCloudDownloadButton = document.querySelector<HTMLButtonElement>('
 const characterCloudDeleteButton = document.querySelector<HTMLButtonElement>('#character-cloud-delete');
 const characterCloudStatus = document.querySelector<HTMLElement>('#character-cloud-status');
 const characterImageObjectUrls = new Set<string>();
+let characterCloudAssets: PlayerCloudAsset[] = [];
 
 function setCharacterCloudStatus(message: string, isError = false): void {
   if (!characterCloudStatus) return;
@@ -1789,6 +1791,7 @@ async function refreshCloudCharacterImages(): Promise<void> {
   if (characterCloudRefreshButton) characterCloudRefreshButton.disabled = true;
   try {
     const assets = await getPlayerAssetsClient().list();
+    characterCloudAssets = assets;
     const previouslySelected = characterCloudSelect.value;
     characterCloudSelect.replaceChildren();
     const placeholder = document.createElement('option');
@@ -1799,16 +1802,17 @@ async function refreshCloudCharacterImages(): Promise<void> {
       const option = document.createElement('option');
       option.value = asset.id;
       option.textContent = asset.width + ' × ' + asset.height + ' · ' +
-        formatImageBytes(asset.byteSize) + ' · ' + new Date(asset.createdAt).toLocaleDateString();
+        formatImageBytes(asset.byteSize) + ' · ' + new Date(asset.createdAt).toLocaleDateString() +
+        (asset.status === 'deleting' ? ' · deletion pending' : '');
       characterCloudSelect.append(option);
     }
     characterCloudSelect.disabled = assets.length === 0;
     if (assets.some((asset) => asset.id === previouslySelected)) {
       characterCloudSelect.value = previouslySelected;
     }
-    const hasSelection = Boolean(characterCloudSelect.value);
-    if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = !hasSelection;
-    if (characterCloudDeleteButton) characterCloudDeleteButton.disabled = !hasSelection;
+    const selected = assets.find((asset) => asset.id === characterCloudSelect.value);
+    if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = !selected || selected.status !== 'ready';
+    if (characterCloudDeleteButton) characterCloudDeleteButton.disabled = !selected;
     setCharacterCloudStatus(assets.length + ' cloud images · private to your account');
   } catch (error) {
     setCharacterCloudStatus(error instanceof Error ? error.message : 'Could not load cloud images.', true);
@@ -1825,6 +1829,7 @@ async function downloadSelectedCloudCharacterImage(): Promise<void> {
     const assets = await getPlayerAssetsClient().list();
     const asset = assets.find((item) => item.id === id);
     if (!asset) throw new Error('The selected cloud image is no longer available. Refresh the list.');
+    if (asset.status !== 'ready') throw new Error('This cloud image is being deleted. Retry the delete operation instead.');
     const blob = await getPlayerAssetsClient().download(id);
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const detectedMime = detectCharacterImageMime(bytes.subarray(0, 12));
@@ -1879,8 +1884,10 @@ async function deleteSelectedCloudCharacterImage(): Promise<void> {
     setCharacterCloudStatus('Cloud image deleted. Local copies were not changed.');
   } catch (error) {
     setCharacterCloudStatus(error instanceof Error ? error.message : 'Could not delete cloud image.', true);
+    await refreshCloudCharacterImages();
   } finally {
-    if (characterCloudDeleteButton) characterCloudDeleteButton.disabled = !selectedCloudAssetId();
+    if (characterCloudDeleteButton) characterCloudDeleteButton.disabled =
+      !characterCloudAssets.some((asset) => asset.id === selectedCloudAssetId());
   }
 }
 
@@ -3311,8 +3318,8 @@ if (import.meta.hot) {
 
 characterCloudRefreshButton?.addEventListener('click', () => void refreshCloudCharacterImages());
 characterCloudSelect?.addEventListener('change', () => {
-  const selected = Boolean(selectedCloudAssetId());
-  if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = !selected;
+  const selected = characterCloudAssets.find((asset) => asset.id === selectedCloudAssetId());
+  if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = !selected || selected.status !== 'ready';
   if (characterCloudDeleteButton) characterCloudDeleteButton.disabled = !selected;
 });
 characterCloudDownloadButton?.addEventListener('click', () => void downloadSelectedCloudCharacterImage());
