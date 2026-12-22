@@ -53,8 +53,9 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Context interaction finds the nearest decoration within one Manhattan cell and returns type-specific feedback.
 - [x] Exit to Build Mode by button or Escape; world edits remain intact.
 - [x] Unit and desktop/mobile browser tests cover spawn, movement, collision, interaction and scene switching.
-- [ ] Replace placeholder avatar with a selected Character Studio asset and saved avatar profile.
-- [ ] Add object-specific interaction behaviors, animation and persistent player spawn state.
+- [x] Select an imported Character Studio image as the player avatar; image data remains in the local Character Library and only its record ID is stored in the player profile.
+- [x] Save a validated local player name and last safe position separately for each world; invalid or occupied saved positions fall back to a safe spawn.
+- [ ] Add richer object-specific interaction behaviors, avatar animation and NPC behavior.
 
 ## Gate 5 — Persistence and identity
 
