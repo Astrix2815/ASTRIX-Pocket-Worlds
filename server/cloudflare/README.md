@@ -1,12 +1,15 @@
-# Cloudflare Durable Objects — realtime rooms only
+# ASTRIX Pocket Worlds — Cloudflare game host and realtime rooms
 
-This Worker owns the multiplayer realtime plane. It does not connect to Neon
-Postgres, does not hold database credentials, and does not serve cloud-world
-save/load APIs.
+This Worker serves the built Vite game shell/static assets and owns the
+multiplayer realtime plane. It does not connect to Neon Postgres, does not hold
+database credentials, and does not serve cloud-world save/load APIs.
 
 ## Architecture
 
 - `GET /health`: Worker health.
+- `GET /`, `GET /assets/*` and SPA routes: Vite production frontend files,
+  staged into the Worker as static assets. Static file requests do not need a
+  separate always-on Node web server.
 - `WSS /lobby?roomId=<code>`: Central Lobby presence, one SQLite-backed Durable
   Object per lobby room.
 - `WSS /voice?roomId=<code>`: WebRTC signalling, one Durable Object per voice
@@ -40,22 +43,41 @@ credentials, or Neon Auth signing keys. World writes happen only on explicit
 create/save/share/revision actions; movement, presence and voice signalling
 stay in the room layer.
 
-## Deploy Cloudflare realtime
+## Deploy game frontend and realtime together
 
-1. Create a Cloudflare account and enable the `workers.dev` subdomain.
-2. Run `npm install` and `npx wrangler login` in this directory.
-3. Set the Worker variable `ALLOWED_ORIGINS` to exact frontend origins, comma
-   separated. For production, use HTTPS origins only.
-4. Run `npm test`, `npm run dry-run`, then `npm run deploy`.
-5. Verify `/health`, then connect two browsers to one Lobby room and check
-   that a second room code is isolated.
-6. Test Voice on two independent networks; some NAT/firewall combinations will
-   still require TURN. Do not announce Voice as universally available until
-   that has been measured.
+The private GitHub repository can stay private: the frontend is built by GitHub
+Actions and uploaded to the same Worker as static assets. GitHub Pages is not
+required, and no separate Node process is needed for the game shell.
 
-The Cloudflare account is not connected to this session. The source, tests and
-Wrangler bundle are prepared, but the Worker itself must be deployed from an
-authorized Cloudflare session. Do not place API tokens in this repository.
+1. Create a Cloudflare account and enable its `workers.dev` subdomain.
+2. Create a Cloudflare API token with **Workers Admin at the Workers product
+   scope** for the first deployment because the workflow creates the Worker.
+   After it exists, rotate to **Workers Editor scoped to this Worker** for
+   subsequent deployments. Durable Objects inherit the Worker permission.
+3. In GitHub, open **Settings → Secrets and variables → Actions** and add:
+   - Secret `CLOUDFLARE_API_TOKEN`: the Cloudflare API token.
+   - Secret `CLOUDFLARE_ACCOUNT_ID`: the target Cloudflare account ID.
+   - Variable `CLOUDFLARE_WORKER_URL`: the exact public HTTPS origin, e.g.
+     `https://astrix-pocket-worlds-realtime.<your-subdomain>.workers.dev`.
+   - Variable `GAME_ORIGINS`: a comma-separated list of exact HTTPS origins;
+     it must include `CLOUDFLARE_WORKER_URL`.
+   - Optional variables `NEON_AUTH_URL` and `CLOUD_API_URL` to override the
+     provisioned Singapore test endpoints in the frontend build.
+4. Open **Actions → Deploy Pocket Worlds realtime → Run workflow**. The workflow
+   installs dependencies, builds the frontend with the correct WSS endpoints,
+   stages static assets, runs protocol tests and Wrangler dry-run, then deploys.
+5. It checks both `/health` and `/` after deployment. The same hostname serves
+   the game interface, Lobby/Voice WebSockets and static assets; cloud-world
+   REST calls still go directly to Neon Function.
+
+Never put the Cloudflare token in source code, workflow YAML or chat. Keep it in
+GitHub Actions Secrets. Do not grant Zone/DNS access unless you later add a
+custom domain or Worker route; the default `workers.dev` hostname does not
+need one.
+
+The Cloudflare account is not connected directly to this session. The source,
+tests and manual deployment workflow are prepared, but the first deployment
+still requires the secrets and variables above.
 
 ## Local checks
 
