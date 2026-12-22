@@ -7,6 +7,7 @@ import {
   clearNpcChatConversation,
   getNpcEmoteResponse,
   getNpcAmbientDialogue,
+  getNpcLocalizedDialogue,
   createDefaultNpcChatMemory,
   createDefaultNpcChatSave,
   getNpcChatMemory,
@@ -237,6 +238,21 @@ describe('offline NPC conversation', () => {
       const turn = buildNpcChatTurn('npc_mira', item.message, createDefaultNpcChatMemory(), 'test-world', undefined, item.language);
       expect(turn.language).toBe(item.language);
       expect(turn.reply).toContain(item.expected);
+    }
+  });
+
+  it('keeps each NPC initial dialogue and ambient line in the selected non-Latin locale', () => {
+    const cases = [
+      { language: 'ja' as const, expected: 'こんにちは' },
+      { language: 'zh-CN' as const, expected: '你好' },
+      { language: 'hi' as const, expected: 'नमस्ते' },
+      { language: 'ko' as const, expected: '안녕' }
+    ];
+    for (const item of cases) {
+      const dialogue = getNpcLocalizedDialogue('npc_mira', item.language);
+      expect(dialogue.length).toBeGreaterThanOrEqual(3);
+      expect(dialogue[0]).toContain(item.expected);
+      expect(getNpcAmbientDialogue('npc_mira', 'locale-test', new Date('2026-12-22T08:00:00Z'), item.language)).toContain('Mira');
     }
   });
 
