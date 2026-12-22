@@ -603,7 +603,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
 
 
-test('offers six distinct pixel friends and keeps them in the world document', async ({ page }) => {
+test('offers all 58 distinct pixel friends and keeps them in the world document', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="characters"]').click();
