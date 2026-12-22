@@ -294,26 +294,41 @@ export function translate(key: string, language: AppLanguage, values: Record<str
   );
 }
 
+const ORIGINAL_TEXT = new WeakMap<Text, string>();
+
+function applyTextNode(node: Text, language: AppLanguage): void {
+  const original = ORIGINAL_TEXT.get(node) ?? node.nodeValue ?? '';
+  if (!ORIGINAL_TEXT.has(node)) ORIGINAL_TEXT.set(node, original);
+  const trimmed = original.trim();
+  if (!trimmed) return;
+  const leading = original.match(/^\\s*/)?.[0] ?? '';
+  const trailing = original.match(/\\s*$/)?.[0] ?? '';
+  const translated = translate(trimmed, language);
+  const output = leading + translated + trailing;
+  if (node.nodeValue !== output) node.nodeValue = output;
+}
+
 export function applyAppLanguage(language: AppLanguage, root: ParentNode = document): void {
   if (typeof document === 'undefined') return;
-  document.documentElement.lang = language === 'zh-CN' ? 'zh-CN' : language;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  let node: Node | null = walker.nextNode();
+  let node = walker.nextNode();
   while (node) {
-    const value = node.nodeValue ?? '';
-    const trimmed = value.trim();
-    if (trimmed && PHRASES[language][trimmed]) {
-      const leading = value.match(/^\s*/)?.[0] ?? '';
-      const trailing = value.match(/\s*$/)?.[0] ?? '';
-      node.nodeValue = leading + PHRASES[language][trimmed] + trailing;
-    }
+    applyTextNode(node as Text, language);
     node = walker.nextNode();
   }
-  const attributes = ['placeholder', 'aria-label', 'title'];
-  for (const element of root.querySelectorAll<HTMLElement>('*')) {
-    for (const attribute of attributes) {
+
+  const applyAttributes = (element: Element): void => {
+    for (const attribute of ['placeholder', 'aria-label', 'title']) {
       const value = element.getAttribute(attribute);
-      if (value && PHRASES[language][value]) element.setAttribute(attribute, PHRASES[language][value] ?? value);
+      if (value === null) continue;
+      const originalKey = 'data-i18n-original-' + attribute;
+      if (!element.hasAttribute(originalKey)) element.setAttribute(originalKey, value);
+      const original = element.getAttribute(originalKey) ?? value;
+      const translated = translate(original, language);
+      if (translated !== value) element.setAttribute(attribute, translated);
     }
-  }
+  };
+
+  if (root instanceof Element) applyAttributes(root);
+  for (const element of root.querySelectorAll('*')) applyAttributes(element);
 }
