@@ -74,8 +74,9 @@ The database role was verified independently with Postgres:
 - Managed Better Auth app name: `ASTRIX Pocket Worlds`
 - Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#7`
 - Compute autoscaling: 0.25–2 CU; Free tier scale-to-zero remains enabled.
-- Private object storage bucket: `player-assets` (signed upload/download
-  endpoints are not wired yet).
+- Private object storage bucket: `player-assets`. Signed asset routes and
+  Character Studio cloud controls are implemented on the PR branch; active
+  Neon Function deployment #7 does not yet include those routes.
 
 The existing schema in `backend/migrations/0001_cloud_worlds.sql` has been
 applied to this project's main branch:
@@ -88,7 +89,7 @@ The private `player-assets` bucket is served only through the authenticated
 Neon Function. Browser code never receives the branch's AWS/S3 credentials.
 The current source adds:
 
-- `GET /api/assets`: list the signed-in account's ready image records.
+- `GET /api/assets`: list the signed-in account's pending, ready and deleting image records, allowing cleanup retries.
 - `POST /api/assets`: upload raw PNG/JPEG/WebP bytes; the Function enforces an
   8 MiB image limit, validates file signature and dimensions (4096 px per edge,
   16 MP total), and stores a server-generated UUID object key.
@@ -99,13 +100,14 @@ The current source adds:
 Uploads are limited to 20 images and 64 MiB per account. Metadata is written as
 `pending` before object upload, then marked `ready` only after S3 returns
 success. Deleting uses a `deleting` status so a transient storage failure does
-not silently orphan an untracked object. The migration is
+not silently orphan an untracked object. Pending and deleting rows remain
+visible to the owner so incomplete operations can be cleaned up. The migration is
 `backend/migrations/0002_player_assets.sql`.
 
-This code is not live yet: apply migration 0002 to the intended Neon branch,
-deploy the updated Function bundle, verify its injected `AWS_*` credentials,
-and run signed-in upload/list/download/delete tests before enabling Character
-Library cloud buttons in a public build. Never put `AWS_ACCESS_KEY_ID`,
+This code is committed to the PR branch and passed CI, but it is not live yet:
+apply migration 0002 to the intended Neon branch, deploy the updated Function
+bundle, verify its injected `AWS_*` credentials, and run signed-in
+upload/list/download/delete tests before using it with real player accounts. Never put `AWS_ACCESS_KEY_ID`,
 `AWS_SECRET_ACCESS_KEY` or `AWS_ENDPOINT_URL_S3` into Vite variables or the
 browser.
 
