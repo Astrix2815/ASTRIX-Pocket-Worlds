@@ -744,8 +744,8 @@ test('Character Studio avatar and player name persist with the last safe positio
     const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v1');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
-    const profile = JSON.parse(profileRaw) as { worldPositions: Record<string, { x: number; y: number }> };
-    return profile.worldPositions[workspace.activeWorldId] ?? null;
+    const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
+    return save.profile.worldPositions[workspace.activeWorldId] ?? null;
   });
   expect(afterMove).toMatchObject({ x: beforeMove.x + 1, y: beforeMove.y });
 
