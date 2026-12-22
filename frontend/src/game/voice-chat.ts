@@ -5,6 +5,7 @@ export interface VoiceParticipant {
 }
 
 export type VoiceAccessTokenProvider = () => Promise<string | null>;
+export type VoiceIceServersProvider = (accessToken: string) => Promise<unknown>;
 
 export interface VoiceChatCallbacks {
   onStatus?: (message: string) => void;
@@ -31,6 +32,44 @@ const PUBLIC_STUN_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' }
 ];
+
+export function resolveVoiceIceServers(value: unknown): RTCIceServer[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 8) {
+    throw new Error('The voice service returned an invalid ICE server list.');
+  }
+  const servers: RTCIceServer[] = [];
+  for (const candidate of value) {
+    if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+      throw new Error('The voice service returned an invalid ICE server entry.');
+    }
+    const server = candidate as Record<string, unknown>;
+    const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+    if (urls.length < 1 || urls.length > 8 ||
+        !urls.every((url) => typeof url === 'string' && url.length <= 256 &&
+          /^(stun|stuns|turn|turns):/i.test(url))) {
+      throw new Error('The voice service returned invalid ICE server URLs.');
+    }
+    if (server.username !== undefined &&
+        (typeof server.username !== 'string' || server.username.length > 256)) {
+      throw new Error('The voice service returned an invalid ICE username.');
+    }
+    if (server.credential !== undefined &&
+        (typeof server.credential !== 'string' || server.credential.length > 512)) {
+      throw new Error('The voice service returned an invalid ICE credential.');
+    }
+    if (urls.some((url) => /^(turn|turns):/i.test(url)) &&
+        (typeof server.username !== 'string' || typeof server.credential !== 'string')) {
+      throw new Error('TURN relay credentials are missing.');
+    }
+    servers.push({
+      urls: urls as string[],
+      ...(typeof server.username === 'string' ? { username: server.username } : {}),
+      ...(typeof server.credential === 'string' ? { credential: server.credential } : {}),
+      ...(server.credentialType === 'oauth' ? { credentialType: 'oauth' as const } : {})
+    });
+  }
+  return servers;
+}
 
 export function normalizeVoiceRoomId(value: string): string | null {
   const normalized = String(value ?? '').trim().toLowerCase();
@@ -83,6 +122,8 @@ export class VoiceChatClient {
   private joinTimer: ReturnType<typeof setTimeout> | null = null;
   private joinGeneration = 0;
   private readonly getAccessToken: VoiceAccessTokenProvider;
+  private readonly getIceServers: VoiceIceServersProvider | null;
+  private iceServers: RTCIceServer[] = PUBLIC_STUN_SERVERS;
   private resolveAuth: (() => void) | null = null;
   private rejectAuth: ((error: Error) => void) | null = null;
   private authTimer: ReturnType<typeof setTimeout> | null = null;
@@ -91,11 +132,13 @@ export class VoiceChatClient {
   constructor(
     signalingUrl: string,
     callbacks: VoiceChatCallbacks = {},
-    getAccessToken: VoiceAccessTokenProvider = async () => null
+    getAccessToken: VoiceAccessTokenProvider = async () => null,
+    getIceServers: VoiceIceServersProvider | null = null
   ) {
     this.signalingUrl = resolveVoiceSignalingUrl(signalingUrl);
     this.callbacks = callbacks;
     this.getAccessToken = getAccessToken;
+    this.getIceServers = getIceServers;
   }
 
   get isJoined(): boolean {
@@ -174,6 +217,14 @@ export class VoiceChatClient {
 
   private async connectSignalingAndJoin(token: string, roomId: string, displayName: string): Promise<void> {
     if (this.socket) throw new Error('A voice signaling connection is already active.');
+    if (this.getIceServers) {
+      try {
+        this.iceServers = resolveVoiceIceServers(await this.getIceServers(token));
+      } catch {
+        this.iceServers = PUBLIC_STUN_SERVERS;
+        this.callbacks.onStatus?.('TURN relay is unavailable; trying direct peer-to-peer audio.');
+      }
+    }
     const socketUrl = new URL(this.signalingUrl);
     socketUrl.searchParams.set('roomId', roomId);
     const socket = new WebSocket(socketUrl.toString());
@@ -385,7 +436,7 @@ export class VoiceChatClient {
       existing.displayName = displayName;
       return existing;
     }
-    const connection = new RTCPeerConnection({ iceServers: PUBLIC_STUN_SERVERS });
+    const connection = new RTCPeerConnection({ iceServers: this.iceServers });
     const entry: PeerConnectionEntry = {
       id,
       displayName,
