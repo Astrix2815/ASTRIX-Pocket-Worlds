@@ -66,8 +66,8 @@ required, and no separate Node process is needed for the game shell.
    After it exists, rotate to **Workers Editor scoped to this Worker** for
    subsequent deployments. Durable Objects inherit the Worker permission.
 3. In GitHub, open **Settings → Secrets and variables → Actions** and add:
-   - Secret `CLOUDFLARE_API_TOKEN`: the Cloudflare API token.
-   - Secret `CLOUDFLARE_ACCOUNT_ID`: the target Cloudflare account ID.
+   - Secret `POCKET_WORLDS_CF_API_TOKEN`: the dedicated Cloudflare API token for Pocket Worlds (keep it separate from the ASTRIX Agent token).
+   - Secret `CLOUDFLARE_ACCOUNT_ID`: the target Cloudflare account ID (the same account ID can be reused by both projects if they belong to the same Cloudflare account).
    - Variable `CLOUDFLARE_WORKER_URL`: the exact public HTTPS origin, e.g.
      `https://astrix-pocket-worlds-realtime.<your-subdomain>.workers.dev`.
    - Variable `GAME_ORIGINS`: a comma-separated list of exact HTTPS origins;
