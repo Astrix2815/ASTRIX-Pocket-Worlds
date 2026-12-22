@@ -47,7 +47,7 @@ const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
   greeting: ['hi', 'hello', 'hey', 'hiya', 'good morning', 'good evening', 'chao', 'xin chao', 'hello ban', 'hey ban'],
   identity: ['who are you', 'your name', 'what is your name', 'tell me about yourself', 'ban la ai', 'ten ban', 'ban ten gi', 'gioi thieu'],
   mood: ['how are you', 'how do you feel', 'are you okay', 'ban khoe khong', 'hom nay the nao', 'ban cam thay sao', 'dang lam gi'],
-  likes: ['what do you like', 'favorite', 'favourite', 'what do you enjoy', 'so thich', 'ban thich gi', 'ban thich lam gi', 'mon ua thich'],
+  likes: ['what do you like', 'favorite', 'favourite', 'what do you enjoy', 'i like', 'i love', 'i prefer', 'i enjoy', 'my favorite', 'minh thich', 'toi thich', 'minh yeu', 'toi yeu', 'so thich', 'ban thich gi', 'ban thich lam gi', 'mon ua thich'],
   story: ['tell me a story', 'story time', 'tell me about', 'ke chuyen', 'ke minh nghe', 'co chuyen gi', 'ke tiep di', 'another story'],
   memory: ['remember me', 'what do you remember', 'do you remember', 'ban co nho', 'ban nho gi', 'nho minh khong', 'minh da noi gi', 'toi da noi gi'],
   feelings: ['i am sad', 'im sad', 'i feel sad', 'i am lonely', 'im lonely', 'i feel lonely', 'i am tired', 'im tired', 'i feel tired', 'i am bored', 'im bored', 'i feel bored', 'i am happy', 'im happy', 'i feel happy', 'i am worried', 'im worried', 'toi buon', 'minh buon', 'toi met', 'minh met', 'toi chan', 'minh chan', 'toi co don', 'minh co don', 'toi vui', 'minh vui', 'lo lang', 'that vong'],
