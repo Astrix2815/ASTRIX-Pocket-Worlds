@@ -99,6 +99,39 @@ Neon Free currently includes up to 60,000 monthly active auth users per project,
 1 GB Postgres storage/project and 100 CU-hours compute/project. Database
 storage remains while compute suspends; capacity is not unlimited.
 
+
+## Frontend cloud client
+
+The frontend contains a typed API wrapper at
+`frontend/src/game/cloud-worlds.ts`. It adds bearer tokens per request, validates
+world IDs before building URLs, uses a 15-second request timeout, preserves
+local play when the network is unavailable, and surfaces HTTP 409 version
+conflicts without automatically overwriting another player's changes.
+
+Once Managed Better Auth is enabled, the vanilla Vite client can provide the
+short-lived token:
+
+```typescript
+import { createAuthClient } from "@neon/auth";
+import { CloudWorldsClient } from "./cloud-worlds";
+
+const auth = createAuthClient(import.meta.env.VITE_NEON_AUTH_URL);
+const cloud = new CloudWorldsClient(
+  import.meta.env.VITE_CLOUD_API_URL,
+  async () => {
+    const { data, error } = await auth.token();
+    if (error) throw error;
+    return data?.token ?? null;
+  }
+);
+```
+
+Use the SDK's current `token()` method for a fresh short-lived JWT; do not
+persist access tokens in localStorage. The app still needs its sign-in UI,
+session restoration and cloud workspace actions wired to this client. Add
+localhost and the final game origin to Managed Better Auth trusted domains in
+the Neon Console before testing browser sign-in.
+
 ## Boundaries not solved by this PR
 
 - Frontend Managed Better Auth sign-in UI and cloud-save controls still need
