@@ -21,7 +21,7 @@ The official Transformers.js **3.8.1** release is commit [2ec882e](https://githu
 The official Transformers.js **4.3.2** source was checked as well. In that release:
 
 - `packages/transformers/src/models/models.js` has no U2Net model export.
-- `packages/transformers/src/models/registry.js` has image-segmentation mappings for DETR and CLIPSeg, plus other registered segmentation architectures (including `isnet`), but no `u2net` model-type mapping.
+- `packages/transformers/src/models/registry.js` has image-segmentation model mappings for DETR and CLIPSeg, but no `u2net` model-type mapping. Although `isnet` appears in a separate task-to-pipeline registration list, that is not a U2Net model implementation and does not make a config declaring `model_type: u2net` loadable.
 - The model config says `u2net`, not `isnet`.
 
 Sources: [Transformers.js 4.3.2 package](https://github.com/huggingface/transformers.js/blob/4.3.2/packages/transformers/package.json), [4.3.2 model registry](https://github.com/huggingface/transformers.js/blob/4.3.2/packages/transformers/src/models/registry.js), [4.3.2 model exports](https://github.com/huggingface/transformers.js/blob/4.3.2/packages/transformers/src/models/models.js).
