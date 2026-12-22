@@ -9,16 +9,16 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Frontend unit suite passed 209 tests across 30 test files on the last completed frontend run; the newest PR head still needs a fresh run.
+- [x] Frontend unit suite has 232 assertions across 31 test files; the latest run exposed a new TURN-refresh timer-order regression (231 passed, 1 failed), fixed in a follow-up commit; a fresh full run is pending.
 - [x] Production bundle builds.
-- [x] A previous full CI run passed frontend, Cloudflare, Neon and Voice jobs. Newer hardening commits are awaiting validation because GitHub-hosted jobs are currently failing before runner assignment (zero steps; no runner ID).
+- [ ] Latest full CI run must pass after the save-recovery, WebGPU, authenticated TURN issuance, production endpoint configuration and live TURN-refresh changes. Most recent evaluated run: Cloudflare, Neon and Voice jobs passed; frontend unit tests found one TURN-refresh test regression, now fixed in the subsequent commit.
 
 ## Player Save
 
 - [x] Dedicated versioned `player-save:v2` document, separate from world/workspace documents.
 - [x] Consolidated player profile, per-world positions, NPC bonds/quests, Storybook progress and NPC conversation memory.
 - [x] Backward-compatible migration from player-save v1 and all former standalone player-data keys.
-- [x] Corrupt-save fallback, quota-failure preservation, 512 KB limit and schema-version validation tests.
+- [x] Corrupt-save recovery snapshot, existing-backup collision protection, quota-failure preservation, 512 KB limit and schema-version validation tests.
 - [ ] Move future inventory and cloud-owned asset metadata into this document through explicit schema migrations; no inventory system is currently shipped.
 
 ## Gate 1 — Game Core
@@ -70,7 +70,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 ## Gate 5 — Persistence and identity
 
-- [x] Neon Managed Better Auth JWT verification, issuer/audience/expiry checks and server-derived account subject; public email verification and production trusted-origin configuration remain pending.
+- [x] Neon Managed Better Auth JWT verification, issuer/audience/expiry checks and server-derived account subject; frontend has no implicit test-project fallback, and Worker deploy now binds its JWKS/issuer to the selected Neon Auth project. Public email verification and production trusted-origin configuration remain pending.
 - [x] Cloud world Owner/Editor/Visitor authorization, owner-controlled sharing and permanent owner-only deletion; regression tests cover visitor denial and editor visibility restrictions. A richer co-owner/builder/interactor role matrix is not implemented.
 - [x] WorldDocument v1 and WorkspaceDocument v1 schema validation on the server, including bounds, tile/decorations, active world and size limits.
 - [x] Neon schema migration exists and was applied to the project branch; API saves and restores write immutable revisions atomically and retain the latest 50 snapshots per world.
@@ -90,7 +90,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 - [x] Responsive desktop/mobile editor and Play Mode touch controls; current Chromium mobile smoke coverage exists.
 - [ ] Discord Embedded App SDK initialization, Discord OAuth and Activity lifecycle.
-- [ ] Production web/Discord trusted origins, CORS and Cloudflare `ALLOWED_ORIGINS` deployment secrets.
+- [ ] Production web/Discord trusted origins, CORS and Cloudflare `ALLOWED_ORIGINS` deployment variables.
 - [ ] Real device/browser compatibility evaluation, including low-memory phones and WebGPU/WASM fallback behavior.
 - [ ] Deployment rollback and data recovery drill.
 
