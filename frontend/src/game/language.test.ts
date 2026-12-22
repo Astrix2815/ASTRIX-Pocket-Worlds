@@ -58,6 +58,19 @@ describe('six-language Pocket Worlds localization', () => {
     }
   });
 
+  it('translates player profile and atmosphere labels in every supported locale', () => {
+    const labels = [
+      'Dawn', 'Morning', 'Afternoon', 'Evening', 'Night',
+      'Sunny', 'Breezy', 'Cloudy', 'Light rain', 'Misty',
+      'Spring', 'Summer', 'Autumn', 'Winter'
+    ];
+    for (const language of APP_LANGUAGES.filter((item) => item !== 'en')) {
+      expect(translate('Player: {name}', language, { name: 'Wanderer' })).not.toBe('Player: Wanderer');
+      expect(translate('Playing as {name}', language, { name: 'Wanderer' })).not.toBe('Playing as Wanderer');
+      for (const label of labels) expect(translate(label, language)).not.toBe(label);
+    }
+  });
+
   it('uses English as a safe fallback for canonical data and unknown text', () => {
     expect(translate('Genshin Impact', 'ja')).toBe('Genshin Impact');
     expect(translate('A newly added NPC sentence', 'ko')).toBe('A newly added NPC sentence');
