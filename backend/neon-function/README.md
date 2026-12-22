@@ -118,6 +118,11 @@ compute alone (before storage/transfer or any autoscaling above 0.25 CU).
 Keep scale-to-zero enabled unless continuous database availability is an
 explicit paid requirement.
 
+The API rejects JSON request bodies above 5 MiB plus a small envelope allowance.
+It enforces this while reading the request stream and cancels the stream as soon
+as the limit is crossed, so missing or misleading Content-Length headers do not
+cause the Function to buffer an unbounded request in memory.
+
 ## Authentication and release hardening
 
 - Neon Auth email/password signup is enabled; email verification is currently
