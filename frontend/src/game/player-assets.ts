@@ -5,7 +5,7 @@ export interface PlayerCloudAsset {
   width: number;
   height: number;
   createdAt: string;
-  status: "ready" | "deleting";
+  status: "pending" | "ready" | "deleting";
 }
 
 export class PlayerAssetsApiError extends Error {
