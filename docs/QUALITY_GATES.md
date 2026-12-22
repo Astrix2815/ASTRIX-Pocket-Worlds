@@ -40,6 +40,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Manual client-side background cleanup: erase/restore brush, transparent PNG export, derived edit persistence and full reset to the untouched source image. Automatic subject detection remains a later Image Companion task.
 - [x] Image Companion first slice: offline image inspection for existing transparency, visible bounds and edge-color uniformity hints.
 - [x] Connected-color Magic erase: 4-connected RGB tolerance fill, bounded to 4 MP per operation, with manual brush fallback; source image remains non-destructive. This is not AI segmentation or subject recognition.
+- [x] Conservative Auto edge erase: estimates a dominant perimeter color and removes only matching edge-connected pixels; uncertain/mixed edges are a no-op, uniform images are protected, and the source remains untouched.
 - [ ] Puppet editor and manual rig adjustments.
 - [ ] Animated Sprite workflow with clear source-image limitations.
 
