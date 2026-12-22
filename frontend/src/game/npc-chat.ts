@@ -230,10 +230,10 @@ function capturePlayerLike(text: string): string | null {
 }
 
 function rapportLabel(rapport: number): string {
-  if (rapport >= 16) return 'Close pals';
-  if (rapport >= 10) return 'Good friends';
-  if (rapport >= 5) return 'Getting comfy';
-  if (rapport >= 2) return 'Familiar';
+  if (rapport >= 14) return 'Close pals';
+  if (rapport >= 8) return 'Good friends';
+  if (rapport >= 4) return 'Getting comfy';
+  if (rapport >= 1) return 'Familiar';
   return 'New hello';
 }
 
