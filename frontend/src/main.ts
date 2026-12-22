@@ -2157,7 +2157,7 @@ aiRemoveButton?.addEventListener('click', async () => {
   try {
     const source = context.getImageData(0, 0, width, height);
     const inputBlob = await canvasPng();
-    if (requestGeneration !== aiRequestGeneration || activeCutoutId !== imageId || !cutoutDialog.open) return;
+    if (requestGeneration !== aiRequestGeneration || activeCutoutId !== imageId || !cutoutDialog?.open) return;
     setAiStatus(translate('First use downloads an approximately {size} MB model. Your artwork stays in this browser.', appLanguage, {
       size: Math.round(ISNET_ANIME_MODEL_DOWNLOAD_BYTES / (1024 * 1024))
     }));
