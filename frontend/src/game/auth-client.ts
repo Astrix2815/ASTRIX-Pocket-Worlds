@@ -1,17 +1,25 @@
 import { createAuthClient } from "@neon/auth";
+import { BetterAuthVanillaAdapter } from "@neon/auth/vanilla/adapters";
 import { CloudWorldsClient } from "./cloud-worlds";
 
 const authUrl = String(import.meta.env.VITE_NEON_AUTH_URL ?? "").trim();
 const cloudApiUrl = String(import.meta.env.VITE_CLOUD_API_URL ?? "").trim();
 
-let authClient: ReturnType<typeof createAuthClient> | null = null;
-let cloudClient: CloudWorldsClient | null = null;
-
-export function getAuthClient(): ReturnType<typeof createAuthClient> {
+const createManagedAuthClient = () => {
   if (!authUrl) {
     throw new Error("Neon Auth is not configured for this build.");
   }
-  if (!authClient) authClient = createAuthClient(authUrl);
+  return createAuthClient(authUrl, {
+    adapter: BetterAuthVanillaAdapter()
+  });
+};
+
+type ManagedAuthClient = ReturnType<typeof createManagedAuthClient>;
+let authClient: ManagedAuthClient | null = null;
+let cloudClient: CloudWorldsClient | null = null;
+
+export function getAuthClient(): ManagedAuthClient {
+  if (!authClient) authClient = createManagedAuthClient();
   return authClient;
 }
 
