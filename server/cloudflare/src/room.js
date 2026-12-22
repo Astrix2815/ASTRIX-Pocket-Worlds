@@ -1,6 +1,7 @@
 import { verifyManagedAuthToken } from "./auth.js";
 
 const MAX_PAYLOAD_BYTES = 16 * 1024;
+const MAX_BUFFERED_BYTES = 256 * 1024;
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 150;
 const AUTHENTICATION_TIMEOUT_MS = 10_000;
@@ -41,7 +42,15 @@ function boundedInteger(value, fallback, minimum, maximum) {
 
 function sendJson(socket, message) {
   try {
-    if (socket.readyState === OPEN) socket.send(JSON.stringify(message));
+    if (socket.readyState !== OPEN) return;
+    const bufferedBytes = Number(socket.bufferedAmount ?? 0);
+    if (Number.isFinite(bufferedBytes) && bufferedBytes > MAX_BUFFERED_BYTES) {
+      // Do not let one slow browser retain an unbounded outbound queue or
+      // delay movement delivery to every other player in the room.
+      socket.close(1013, "Slow consumer");
+      return;
+    }
+    socket.send(JSON.stringify(message));
   } catch {
     // A closing peer is removed by the Durable Object close/error callback.
   }
