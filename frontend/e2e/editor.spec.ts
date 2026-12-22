@@ -712,6 +712,10 @@ test('storytellers can tell cross-game character stories without assigning a que
   await expect(page.locator('#play-story-response')).toContainText('Fable smiles');
   await page.locator('#play-story-another').click();
   await expect(page.locator('#play-story-picker')).toBeVisible();
+  await page.locator('#play-story-surprise').click();
+  await expect(page.locator('#play-story-view')).toBeVisible();
+  await expect(page.locator('#play-story-chapter-progress')).toContainText('Part 1 / 3');
+  await expect(page.locator('#play-story-title')).not.toBeEmpty();
 
   const saved = await page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:storybook:v1');
