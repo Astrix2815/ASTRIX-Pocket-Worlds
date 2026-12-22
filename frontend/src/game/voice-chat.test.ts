@@ -93,6 +93,8 @@ afterEach(() => {
   }
   originalGlobals.clear();
   MockWebSocket.instances = [];
+  MockWebSocket.joinPeers = [];
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -149,6 +151,68 @@ describe('voice room input safety', () => {
 
     client.leave();
     expect(client.isJoined).toBe(false);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('reconnects voice signaling with a fresh token without requesting the microphone again', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    const getAccessToken = vi.fn()
+      .mockResolvedValueOnce('first-neon-jwt')
+      .mockResolvedValueOnce('refreshed-neon-jwt');
+    installVoiceBrowserMocks(getUserMedia);
+    const onStatus = vi.fn();
+    const client = new VoiceChatClient('ws://localhost:8080/voice', { onStatus }, getAccessToken);
+
+    await client.join('central-atrium', 'Mira');
+    const firstSocket = MockWebSocket.instances[0];
+    expect(client.isJoined).toBe(true);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(firstSocket?.sent.map((message) => message.type)).toEqual(['authenticate', 'join']);
+
+    firstSocket?.close();
+    expect(client.isJoined).toBe(false);
+    expect(track.stop).not.toHaveBeenCalled();
+    expect(onStatus).toHaveBeenCalledWith('Voice signaling disconnected. Reconnecting…');
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(MockWebSocket.instances).toHaveLength(2);
+    const secondSocket = MockWebSocket.instances[1];
+    expect(secondSocket?.sent[0]).toMatchObject({
+      type: 'authenticate',
+      token: 'refreshed-neon-jwt'
+    });
+    expect(secondSocket?.sent[1]).toMatchObject({
+      type: 'join',
+      roomId: 'central-atrium',
+      displayName: 'Mira'
+    });
+    expect(client.isJoined).toBe(true);
+    expect(getAccessToken).toHaveBeenCalledTimes(2);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(track.stop).not.toHaveBeenCalled();
+
+    client.leave();
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(client.isJoined).toBe(false);
+  });
+
+  it('does not reconnect voice after the player explicitly leaves', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    installVoiceBrowserMocks(getUserMedia);
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
+    await client.join('central-atrium', 'Mira');
+
+    MockWebSocket.instances[0]?.close();
+    client.leave();
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(MockWebSocket.instances).toHaveLength(1);
     expect(track.stop).toHaveBeenCalledTimes(1);
   });
 
