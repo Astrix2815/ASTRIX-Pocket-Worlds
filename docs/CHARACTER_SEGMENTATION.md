@@ -67,11 +67,11 @@ References:
 
 ### Reproducible reference experiment
 
-Use `scripts/isnet_anime_reference.py` with the exact pinned ONNX file and a small, licensed local fixture set. The script refuses a model with the wrong byte size or SHA-256, validates the raw ONNX input metadata, records the raw output metadata, and writes the normalized input tensor, raw output tensor, final reference mask and a JSON manifest for each fixture. It does not download weights or fixture images and is not part of normal app startup or CI.
+Use `scripts/isnet_anime_reference.py` with a small, licensed local fixture set. If `--model` is omitted (or points to a missing file), the script downloads the immutable Hugging Face revision, verifies its exact byte size and SHA-256 before accepting it, validates the raw ONNX input metadata, records raw output metadata, and writes the normalized input tensor, raw output tensor, final reference mask and a JSON manifest for each fixture. It never downloads fixture images and is not part of normal app startup or CI.
 
 ```bash
 python -m pip install numpy Pillow onnxruntime
-python scripts/isnet_anime_reference.py --model ./model.onnx --output ./reference-output ./fixtures/portrait.png ./fixtures/landscape.png ./fixtures/square.png
+python scripts/isnet_anime_reference.py --output ./reference-output ./fixtures/portrait.png ./fixtures/landscape.png ./fixtures/square.png
 ```
 
 The first run must establish the actual raw ONNX output name, rank, dtype and dimensions. rembg's `ort_outs[0][:, 0, :, :]` requires a four-dimensional raw output, while the Hugging Face model-card example reports a three-dimensional processed mask. Those are not the same tensor contract. Reconcile the measured raw ONNX metadata with `isnet-anime-runtime-contract.ts` before any browser adapter calls inference.
