@@ -550,6 +550,9 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await expect(page.locator('#play-status')).toContainText('Mira:');
   await expect(page.locator('#play-status')).toContainText('Hi, traveler!');
   await expect(page.locator('#play-npc-chat')).toBeVisible();
+  await expect(page.locator('#play-npc-ai-toggle')).toBeVisible();
+  await expect(page.locator('#play-npc-ai-status')).not.toBeEmpty();
+  await expect(page.locator('#play-npc-ai-toggle')).toHaveText(/Load on-device AI|WebGPU unavailable/);
   await page.locator('#play-npc-chat-input').fill('I like blueberry pie.');
   await page.locator('#play-npc-chat-send').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('blueberry pie');
@@ -563,6 +566,11 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   expect(photo.suggestedFilename()).toMatch(/astrix-pocket-worlds-.*-memory\.png$/);
   await page.locator('[data-play-emote="wave"]').click();
   await expect(page.locator('#play-status')).toContainText('Mira waves back');
+  await page.locator('#play-npc-chat-input').fill('bn oi, mik thik di picnic nha');
+  await page.locator('#play-npc-chat-send').click();
+  await expect(page.locator('#play-npc-chat-prompts button').first()).toHaveText('Bạn khỏe không?');
+  await page.locator('[data-play-emote="wave"]').click();
+  await expect(page.locator('#play-status')).toContainText('vẫy tay chào lại');
   await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
   await expect(page.locator('#play-atmosphere-overlay')).toBeVisible();
 
