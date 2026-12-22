@@ -556,7 +556,7 @@ export class VoiceChatClient {
       this.callbacks.onStatus?.('Voice reconnected to room ' + roomId + '.');
     } catch (error) {
       if (generation !== this.joinGeneration || !this.shouldReconnect) return;
-      const failedSocket = this.socket;
+      const failedSocket = this.socket as WebSocket | null;
       this.socket = null;
       if (failedSocket && failedSocket.readyState < WebSocket.CLOSING) {
         try { failedSocket.close(1011, 'Voice reconnect retry'); } catch { /* Socket already closed. */ }
