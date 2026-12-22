@@ -200,7 +200,7 @@ test("enforces per-account image and storage quotas atomically", async () => {
   assert.equal((await response.json()).code, "ASSET_QUOTA_REACHED");
 });
 
-test("lists only the signed-in player's ready assets", async () => {
+test("lists only the signed-in player's active and pending assets", async () => {
   const database = fakeDatabase([[
     { id: "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa", content_type: "image/png",
       byte_size: 24, width: 10, height: 20, status: "ready", created_at: "2026-12-22T00:00:00Z" }
@@ -213,7 +213,7 @@ test("lists only the signed-in player's ready assets", async () => {
   assert.equal(response.status, 200);
   const result = await response.json();
   assert.equal(result.assets.length, 1);
-  assert.match(database.statements[0].text, /owner_id = \? AND status = 'ready'/);
+  assert.match(database.statements[0].text, /owner_id = \? AND status IN \('pending', 'ready', 'deleting'\)/);
   assert.equal(database.statements[0].values[0], "player-42");
 });
 
