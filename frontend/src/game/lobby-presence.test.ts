@@ -12,6 +12,7 @@ import {
 
 
 const originalWebSocket = Object.getOwnPropertyDescriptor(globalThis, 'WebSocket');
+const testAccessToken = async (): Promise<string> => 'test-neon-jwt';
 
 class MockLobbyWebSocket {
   static readonly OPEN = 1;
@@ -41,6 +42,11 @@ class MockLobbyWebSocket {
   send(raw: string): void {
     const message = JSON.parse(raw) as Record<string, unknown>;
     this.sent.push(message);
+    if (message.type === 'authenticate') {
+      queueMicrotask(() => this.onmessage?.({
+        data: JSON.stringify({ type: 'authenticated', expiresAt: Date.now() + 900_000 })
+      }));
+    }
     if (message.type === 'join') {
       queueMicrotask(() => this.onmessage?.({
         data: JSON.stringify({
@@ -97,11 +103,11 @@ describe('public Central Lobby presence', () => {
       configurable: true,
       value: MockLobbyWebSocket
     });
-    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
     await client.join('Mira', 24, 18, 'friends-room');
     expect(client.roomId).toBe('friends-room');
     expect(new URL(MockLobbyWebSocket.instances[0]!.url).searchParams.get('roomId')).toBe('friends-room');
-    expect(MockLobbyWebSocket.instances[0]?.sent[0]).toMatchObject({
+    expect(MockLobbyWebSocket.instances[0]?.sent.find((message) => message.type === 'join')).toMatchObject({
       type: 'join',
       worldId: CENTRAL_LOBBY_WORLD_ID,
       roomId: 'friends-room'
@@ -145,7 +151,7 @@ describe('public Central Lobby presence', () => {
       onPlayerMoved,
       onPlayerEmote,
       onPlayerLeft
-    });
+    }, testAccessToken);
 
     expect(client.isConnected).toBe(false);
     await client.join('Mira', 24, 18);
@@ -195,7 +201,7 @@ describe('public Central Lobby presence', () => {
       value: MockLobbyWebSocket
     });
     const onStatus = vi.fn();
-    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', { onStatus });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', { onStatus }, testAccessToken);
     await client.join('Mira', 24, 18, 'friends-room');
     const firstSocket = MockLobbyWebSocket.instances[0];
     client.updatePosition(27, 19);
