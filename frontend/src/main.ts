@@ -4,7 +4,11 @@ import './styles.css';
 import type { EditorAsset, EditorTool } from './core/world';
 import { analyzeCharacterPixels } from './core/image-companion';
 import { applyAiSegmentationMask, MAX_AI_SEGMENTATION_PIXELS } from './core/ai-segmentation';
-import { AI_BACKGROUND_MODEL_DOWNLOAD_BYTES, runAiBackgroundRemovalInWorker } from './game/ai-background-removal';
+import {
+  AI_BACKGROUND_MODEL_DOWNLOAD_BYTES,
+  cancelAiBackgroundRemovalInWorker,
+  runAiBackgroundRemovalInWorker
+} from './game/ai-background-removal';
 import { removeConnectedBackground } from './core/connected-fill';
 import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
@@ -2065,6 +2069,7 @@ async function openCharacterCutout(id: string): Promise<void> {
 }
 function invalidateAiRequest(): void {
   aiRequestGeneration += 1;
+  cancelAiBackgroundRemovalInWorker();
   if (aiRemoveButton) {
     aiRemoveButton.disabled = false;
     aiRemoveButton.textContent = translate('AI remove background', appLanguage);
