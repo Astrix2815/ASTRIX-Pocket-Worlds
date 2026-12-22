@@ -26,6 +26,9 @@ export default {
     }
 
     if (url.pathname !== "/lobby" && url.pathname !== "/voice") {
+      if ((request.method === "GET" || request.method === "HEAD") && env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
       return new Response("Not found", { status: 404 });
     }
     if (request.method !== "GET" || request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
