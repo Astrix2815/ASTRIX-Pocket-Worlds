@@ -134,9 +134,9 @@ jobs:
             *) echo "::error::NEON_AUTH_JWKS_URL must use HTTPS."; exit 1 ;;
           esac
           export CLOUDFLARE_API_TOKEN="$POCKET_WORLDS_CF_API_TOKEN"
-          npx wrangler deploy \\
-            --var "ALLOWED_ORIGINS:$GAME_ORIGINS" \\
-            --var "NEON_AUTH_BASE_URL:$NEON_AUTH_URL" \\
+          npx wrangler deploy \
+            --var "ALLOWED_ORIGINS:$GAME_ORIGINS" \
+            --var "NEON_AUTH_BASE_URL:$NEON_AUTH_URL" \
             --var "NEON_AUTH_JWKS_URL:$NEON_AUTH_JWKS_URL"
 
       - name: Verify game shell and realtime Worker health
