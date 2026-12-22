@@ -261,6 +261,43 @@ test("uses the Neon tagged-template API to bind query parameters", async () => {
   assert.deepEqual(calls[0].values, ["user-1", "Mira's meadow"]);
 });
 
+test("routes production queries through the restricted-role adapter and defers batch writes", async () => {
+  const transactions = [];
+  const rawSql = (strings, ...values) => ({
+    text: Array.from(strings).join("?"),
+    values
+  });
+  rawSql.transaction = async (queries) => {
+    transactions.push(queries);
+    return queries.map((query, index) => index === 0 ? [] : [{ text: query.text }]);
+  };
+
+  const restrictedSql = withRestrictedRole(rawSql);
+  const rows = await run(
+    restrictedSql,
+    "SELECT current_user WHERE user_id = ?",
+    ["user-42"]
+  );
+  assert.deepEqual(rows, [{ text: "SELECT current_user WHERE user_id = ?" }]);
+  assert.equal(transactions.length, 1);
+  assert.match(transactions[0][0].text, /SET LOCAL ROLE pocket_worlds_api/);
+  assert.match(transactions[0][1].text, /SELECT current_user/);
+  assert.deepEqual(transactions[0][1].values, ["user-42"]);
+
+  const deferred = run(
+    restrictedSql,
+    "INSERT INTO pocket_worlds (name) VALUES (?)",
+    ["Mira's Meadow"],
+    true
+  );
+  assert.equal(transactions.length, 1, "deferred query must not execute before its transaction");
+  const inserted = await restrictedSql.transaction([deferred]);
+  assert.deepEqual(inserted, [[{ text: "INSERT INTO pocket_worlds (name) VALUES (?)" }]]);
+  assert.equal(transactions.length, 2);
+  assert.match(transactions[1][0].text, /SET LOCAL ROLE pocket_worlds_api/);
+  assert.deepEqual(transactions[1][1].values, ["Mira's Meadow"]);
+});
+
 test("executes reads under the restricted role and keeps multi-write saves in one transaction", async () => {
   const transactions = [];
   const rawSql = (strings, ...values) => ({
