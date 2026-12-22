@@ -47,7 +47,9 @@ service key, or unrestricted database token to the browser.
 
 ## Current limitation
 
-The existing Phaser client still saves to localStorage/IndexedDB. This migration
-does not itself enable login, cloud sync, public discovery, or multiplayer.
-Those require a deployed authenticated API and an explicit production database
-connection. The local editor remains usable without network access.
+The local workspace and Player Save v2 still use browser storage. Cloud-world
+CRUD/share/revision APIs are implemented separately, but account-bound profile
+progress sync, signed character-asset uploads/downloads, collaborative world
+editing and public visit analytics are not implemented. Production origins,
+SMTP/email verification and a real signed-in account round-trip must be verified
+before public launch. The local editor remains usable without network access.
