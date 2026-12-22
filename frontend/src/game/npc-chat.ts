@@ -1,6 +1,6 @@
 import { CROSS_GAME_STORIES } from './storybook';
 import { getWorldAtmosphere } from './world-atmosphere';
-import { getWorldCharacter, WORLD_CHARACTERS } from './world-characters';
+import { getWorldCharacter, getWorldCharacterDialogue, WORLD_CHARACTERS } from './world-characters';
 import type { AppLanguage } from './language';
 import { translate } from './language';
 
