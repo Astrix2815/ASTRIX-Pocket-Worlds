@@ -200,7 +200,8 @@ export class LobbyPresenceClient {
   }
 
   private async refreshAuthentication(): Promise<void> {
-    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    const socket = this.socket;
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
     try {
       const token = await this.getAccessToken();
       if (!token) {
@@ -210,12 +211,18 @@ export class LobbyPresenceClient {
         this.callbacks.onStatus?.(reason);
         return;
       }
-      this.send({ type: 'authenticate', token });
+      if (this.socket !== socket || socket.readyState !== WebSocket.OPEN) return;
+      socket.send(JSON.stringify({ type: 'authenticate', token }));
       this.scheduleAuthRefresh();
     } catch (error) {
-      const reason = error instanceof Error ? error.message : 'Your account session expired.';
+      const reason = error instanceof Error ? error.message : 'Could not refresh the account session.';
       this.callbacks.onError?.(reason);
-      this.leave();
+      if (this.socket === socket && this.shouldReconnect) {
+        try { socket.close(1011, 'Temporary authentication refresh failure'); }
+        catch { this.leave(); }
+      } else {
+        this.leave();
+      }
     }
   }
 
