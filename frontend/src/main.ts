@@ -1803,7 +1803,8 @@ async function refreshCloudCharacterImages(): Promise<void> {
       option.value = asset.id;
       option.textContent = asset.width + ' × ' + asset.height + ' · ' +
         formatImageBytes(asset.byteSize) + ' · ' + new Date(asset.createdAt).toLocaleDateString() +
-        (asset.status === 'deleting' ? ' · deletion pending' : '');
+        (asset.status === 'deleting' ? ' · deletion pending' :
+          asset.status === 'pending' ? ' · upload pending (safe to retry delete)' : '');
       characterCloudSelect.append(option);
     }
     characterCloudSelect.disabled = assets.length === 0;
@@ -1869,7 +1870,8 @@ async function downloadSelectedCloudCharacterImage(): Promise<void> {
   } catch (error) {
     setCharacterCloudStatus(error instanceof Error ? error.message : 'Could not download cloud image.', true);
   } finally {
-    if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = !selectedCloudAssetId();
+    const selected = characterCloudAssets.find((asset) => asset.id === selectedCloudAssetId());
+    if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = !selected || selected.status !== 'ready';
   }
 }
 
