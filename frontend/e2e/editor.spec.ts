@@ -721,6 +721,9 @@ test('storytellers can tell cross-game character stories without assigning a que
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('#play-mode-button').click();
+  // Play Mode is a Phaser scene transition. Wait for its HUD to become visible
+  // before sending keyboard input, rather than racing the scene startup.
+  await expect(page.locator('#play-hud')).toBeVisible();
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
   else await page.keyboard.press('e');
 
