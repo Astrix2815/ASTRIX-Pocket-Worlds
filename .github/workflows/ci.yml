@@ -142,17 +142,36 @@ jobs:
       - name: Verify deployed Neon Function runtime and auth guard
         env:
           FUNCTION_URL: https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech
+          WORKER_ORIGIN: https://astrix-pocket-worlds.chillchill1825.workers.dev
         run: |
           curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors \
             "$FUNCTION_URL/health" | tee /tmp/neon-health.json
           node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-health.json","utf8")); if(v.ok!==true || v.service!=="astrix-pocket-worlds-api") process.exit(1)'
           curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors \
-            "$FUNCTION_URL/health/ready" \
-            -H "Origin: http://localhost:5173" | tee /tmp/neon-ready.json
+            "$FUNCTION_URL/health/ready" | tee /tmp/neon-ready.json
           node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-ready.json","utf8")); if(v.ok!==true || v.database!=="ready") process.exit(1)'
-          status=$(curl --silent --output /tmp/neon-auth-guard.json --write-out "%{http_code}" \
+          preflight_status=$(curl --silent --output /tmp/neon-preflight.json --dump-header /tmp/neon-preflight.headers --write-out "%{http_code}" \
+            -X OPTIONS "$FUNCTION_URL/api/worlds" \
+            -H "Origin: $WORKER_ORIGIN" \
+            -H "Access-Control-Request-Method: GET" \
+            -H "Access-Control-Request-Headers: authorization,content-type")
+          test "$preflight_status" = "204"
+          grep -iF "access-control-allow-origin: $WORKER_ORIGIN" /tmp/neon-preflight.headers
+          grep -iF "access-control-allow-methods:" /tmp/neon-preflight.headers
+          status=$(curl --silent --output /tmp/neon-auth-guard.json --dump-header /tmp/neon-auth-guard.headers --write-out "%{http_code}" \
             "$FUNCTION_URL/api/worlds" \
-            -H "Origin: http://localhost:5173" \
+            -H "Origin: $WORKER_ORIGIN" \
             -H "Authorization: Bearer invalid-test-token")
           test "$status" = "401"
+          grep -iF "access-control-allow-origin: $WORKER_ORIGIN" /tmp/neon-auth-guard.headers
           node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-auth-guard.json","utf8")); if(v.code!=="INVALID_SESSION") process.exit(1)'
+          rejected_origin_status=$(curl --silent --output /tmp/neon-rejected-origin.json --dump-header /tmp/neon-rejected-origin.headers --write-out "%{http_code}" \
+            -X OPTIONS "$FUNCTION_URL/api/worlds" \
+            -H "Origin: https://not-the-game.example" \
+            -H "Access-Control-Request-Method: GET")
+          test "$rejected_origin_status" = "403"
+          if grep -qi "access-control-allow-origin:" /tmp/neon-rejected-origin.headers; then
+            echo "::error::Neon Function returned CORS permission to an untrusted origin."
+            exit 1
+          fi
+          node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-rejected-origin.json","utf8")); if(v.code!=="ORIGIN_NOT_ALLOWED") process.exit(1)'
