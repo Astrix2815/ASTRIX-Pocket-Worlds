@@ -304,6 +304,8 @@ export function getFriendAdventureButtonCopy(language: AppLanguage): {
   anotherActive: string;
   turnIn(reward: number): string;
   bond(bond: number, seeds: number): string;
+  activeElsewhere(friendName: string): string;
+  completedStatus(friendName: string, title: string): string;
 } {
   const status = (language === 'en'
     ? {
@@ -312,7 +314,9 @@ export function getFriendAdventureButtonCopy(language: AppLanguage): {
         inProgress: 'Request in progress',
         anotherActive: 'Another request is active',
         turnIn: (reward: number) => 'Turn in · +' + reward + ' seeds',
-        bond: (bond: number, seeds: number) => 'Bond ' + bond + ' / 20 · ' + seeds + ' Star Seeds'
+        bond: (bond: number, seeds: number) => 'Bond ' + bond + ' / 20 · ' + seeds + ' Star Seeds',
+        activeElsewhere: (name: string) => 'Finish ' + name + '’s request before accepting another.',
+        completedStatus: (name: string, title: string) => title + ' · complete. ' + name + ' remembers your help.'
       }
     : (language === 'vi' ? VIETNAMESE_COPY.status : INTERNATIONAL_COPY[language].status));
   return {
@@ -321,6 +325,8 @@ export function getFriendAdventureButtonCopy(language: AppLanguage): {
     inProgress: status.inProgress,
     anotherActive: status.anotherActive,
     turnIn: status.turnIn,
-    bond: status.bond
+    bond: status.bond,
+    activeElsewhere: status.activeElsewhere,
+    completedStatus: status.completed
   };
 }
