@@ -24,7 +24,7 @@ import {
 } from '../core/player-profile';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
-import { getNpcAmbientDialogue, getNpcEmoteResponse, type NpcChatLanguage, type NpcEmote } from './npc-chat';
+import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
 import { getNpcWanderDestination } from './npc-routines';
 import { isAppLanguage } from './language';
@@ -258,7 +258,10 @@ export class PlayScene extends Phaser.Scene {
     if (target.type === 'npc' || isWorldCharacterId(target.type)) {
       const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
       const character = getWorldCharacter(characterId);
-      const lines = [...getWorldCharacterDialogue(characterId), getNpcAmbientDialogue(characterId, this.world.id, new Date(), this.npcLanguage)];
+      const dialogue = this.npcLanguage === 'en' || this.npcLanguage === 'vi'
+        ? getWorldCharacterDialogue(characterId)
+        : getNpcLocalizedDialogue(characterId, this.npcLanguage);
+      const lines = [...dialogue, getNpcAmbientDialogue(characterId, this.world.id, new Date(), this.npcLanguage)];
       const step = this.dialogueProgress.get(target.id) ?? 0;
       const lineIndex = step % lines.length;
       this.dialogueProgress.set(target.id, step + 1);
