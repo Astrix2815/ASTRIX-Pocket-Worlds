@@ -86,6 +86,8 @@ test("isolates lobby players by Durable Object room and synchronizes join, movem
     type: "player-moved", playerId: "p1", x: 25, y: 19
   });
   assert.equal(first.state.x, 25);
+  send(room, first, { type: "move", x: 25, y: 19 });
+  assert.equal(second.sent.filter((message) => message.type === "player-moved").length, 1);
 
   send(room, first, { type: "emote", emote: "wave" });
   assert.deepEqual(lastMessage(second, "player-emote"), {
