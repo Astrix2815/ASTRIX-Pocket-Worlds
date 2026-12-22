@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld, WorldDocumentStore } from '../src/core/world';
 import { findAvatarSpawn, findNearbyDecoration, moveAvatar } from '../src/core/world-avatar';
+import { getCenteredWorldBounds } from '../src/core/camera-bounds';
 
 describe('play-mode avatar movement', () => {
   it('starts near the center and avoids spawning on a decoration', () => {
@@ -33,7 +34,6 @@ describe('play-mode avatar movement', () => {
     expect(findNearbyDecoration(store.getSnapshot(), { x: 0, y: 0 })).toBeUndefined();
   });
   it('centers small worlds inside a larger desktop viewport', async () => {
-    const { getCenteredWorldBounds } = await import('../src/core/camera-bounds');
     expect(getCenteredWorldBounds(1024, 640, 1024, 768, 1)).toEqual({
       x: 0,
       y: -64,
@@ -43,7 +43,6 @@ describe('play-mode avatar movement', () => {
   });
 
   it('keeps large worlds clamped without adding unnecessary camera padding', async () => {
-    const { getCenteredWorldBounds } = await import('../src/core/camera-bounds');
     expect(getCenteredWorldBounds(1024, 640, 800, 500, 1)).toEqual({
       x: 0,
       y: 0,
@@ -53,7 +52,6 @@ describe('play-mode avatar movement', () => {
   });
 
   it('recomputes centered padding when zoom changes', async () => {
-    const { getCenteredWorldBounds } = await import('../src/core/camera-bounds');
     expect(getCenteredWorldBounds(1024, 640, 1024, 768, 0.5)).toEqual({
       x: -512,
       y: -448,
@@ -69,7 +67,6 @@ describe('play-mode avatar movement', () => {
   });
 
   it('rejects invalid camera geometry instead of producing NaN bounds', async () => {
-    const { getCenteredWorldBounds } = await import('../src/core/camera-bounds');
     expect(() => getCenteredWorldBounds(0, 640, 1024, 768)).toThrow(/positive finite/);
     expect(() => getCenteredWorldBounds(1024, 640, 1024, 768, 0)).toThrow(/positive finite/);
   });
