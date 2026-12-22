@@ -13,6 +13,13 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Production bundle builds.
 - [x] A previous full CI run passed frontend, Cloudflare, Neon and Voice jobs. Newer hardening commits are awaiting validation because GitHub-hosted jobs are currently failing before runner assignment (zero steps; no runner ID).
 
+## Player Save
+
+- [x] Dedicated versioned player-save document, separate from world/workspace documents.
+- [x] Backward-compatible migration from the previous standalone player-profile key.
+- [x] Corrupt-save fallback, quota-failure preservation, size limits and schema-version validation tests.
+- [ ] Move additional player-owned progress (NPC relationships, Storybook progress, inventory and cloud-owned assets) into this document in explicit schema migrations; these remain in their existing stores until each subsystem is migrated and tested.
+
 ## Gate 1 — Game Core
 
 - [x] Phaser boots into a responsive editor canvas.
