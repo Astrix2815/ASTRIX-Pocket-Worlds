@@ -207,6 +207,24 @@
                   <a id="play-story-source" class="play-story-source" target="_blank" rel="noreferrer">Read the official character introduction</a>
                   <small class="play-story-disclaimer">An original Pocket Worlds retelling inspired by the linked public character profile. Not official game dialogue or canon.</small>
                 </section>
+                <section id="play-voice-chat" class="play-voice-chat" hidden aria-label="Voice chat">
+                  <div class="play-voice-heading">
+                    <strong>Voice Plaza</strong>
+                    <small id="play-voice-room-count">0 / 8</small>
+                  </div>
+                  <p class="play-voice-description">Join the same room code as your friends. Audio is peer-to-peer; this service only connects the calls.</p>
+                  <label class="play-voice-room-label" for="play-voice-room-code">Voice room code
+                    <input id="play-voice-room-code" type="text" maxlength="32" autocomplete="off" spellcheck="false" value="central-atrium" />
+                  </label>
+                  <div class="play-voice-actions">
+                    <button id="play-voice-join" type="button">Join voice</button>
+                    <button id="play-voice-mute" type="button" disabled>Mute microphone</button>
+                    <button id="play-voice-leave" type="button" disabled>Leave voice</button>
+                  </div>
+                  <small id="play-voice-status" class="play-voice-status" role="status" aria-live="polite">Voice is not configured yet.</small>
+                  <div id="play-voice-participants" class="play-voice-participants" aria-label="Nearby players"></div>
+                  <small class="play-voice-network-note">Small room: up to eight players. Some networks need TURN support.</small>
+                </section>
                 <small id="play-player-name">Playing as Wanderer</small>
                 <small id="play-position">Position —</small>
                 <div class="play-social-emotes" aria-label="Social emotes">
