@@ -7,7 +7,8 @@ import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
-import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
+import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
+import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -105,6 +106,29 @@ const playFriendshipState = document.querySelector<HTMLElement>('#play-friendshi
 const playFriendQuestButton = document.querySelector<HTMLButtonElement>('#play-friend-quest-button');
 const playFriendGiftSelect = document.querySelector<HTMLSelectElement>('#play-friend-gift-select');
 const playFriendGiftButton = document.querySelector<HTMLButtonElement>('#play-friend-gift-button');
+const playFriendQuestArea = document.querySelector<HTMLElement>('#play-friend-quest-area');
+const playStoryEntry = document.querySelector<HTMLElement>('#play-story-entry');
+const playStoryOpen = document.querySelector<HTMLButtonElement>('#play-story-open');
+const playStoryPicker = document.querySelector<HTMLElement>('#play-story-picker');
+const playStoryView = document.querySelector<HTMLElement>('#play-story-view');
+const playStoryGameSelect = document.querySelector<HTMLSelectElement>('#play-story-game');
+const playStoryCharacterSelect = document.querySelector<HTMLSelectElement>('#play-story-character');
+const playStoryDescription = document.querySelector<HTMLElement>('#play-story-description');
+const playStoryBegin = document.querySelector<HTMLButtonElement>('#play-story-begin');
+const playStoryCancel = document.querySelector<HTMLButtonElement>('#play-story-cancel');
+const playStoryTitle = document.querySelector<HTMLElement>('#play-story-title');
+const playStorySubtitle = document.querySelector<HTMLElement>('#play-story-subtitle');
+const playStoryChapterProgress = document.querySelector<HTMLElement>('#play-story-chapter-progress');
+const playStoryChapterTitle = document.querySelector<HTMLElement>('#play-story-chapter-title');
+const playStoryText = document.querySelector<HTMLElement>('#play-story-text');
+const playStoryChoices = document.querySelector<HTMLElement>('#play-story-choices');
+const playStoryQuestion = document.querySelector<HTMLElement>('#play-story-question');
+const playStoryResponse = document.querySelector<HTMLElement>('#play-story-response');
+const playStoryPrevious = document.querySelector<HTMLButtonElement>('#play-story-previous');
+const playStoryNext = document.querySelector<HTMLButtonElement>('#play-story-next');
+const playStoryAnother = document.querySelector<HTMLButtonElement>('#play-story-another');
+const playStorySource = document.querySelector<HTMLAnchorElement>('#play-story-source');
+const playStorybookCount = document.querySelector<HTMLElement>('#play-storybook-count');
 let currentFriendId: string | null = null;
 let lastPlayPosition: { x: number; y: number } | null = null;
 
@@ -133,16 +157,15 @@ function persistFriendAdventureState(next: typeof friendAdventureState): boolean
 }
 
 function renderFriendAdventure(friendId: string): void {
+  const profile = getFriendProfile(friendId);
+  if (!profile) return;
   const quest = getFriendQuest(friendId);
-  if (!quest) return;
   const active = friendAdventureState.activeQuest;
-  const completed = friendAdventureState.completedQuestIds.includes(quest.id);
+  const completed = quest ? friendAdventureState.completedQuestIds.includes(quest.id) : false;
   const bond = friendAdventureState.friendship[friendId] ?? 0;
 
-  if (playFriendshipState) {
-    playFriendshipState.textContent = 'Bond ' + bond + ' / 20 · ' + friendAdventureState.seeds + ' Star Seeds';
-  }
-  if (playFriendQuestStatus) {
+  if (playFriendQuestArea) playFriendQuestArea.hidden = !quest;
+  if (quest && playFriendQuestStatus) {
     if (active?.friendId === friendId) {
       playFriendQuestStatus.textContent = quest.title + ' · ' + quest.objectiveLabel + ' · ' + active.progress + ' / ' + quest.goal;
     } else if (active) {
@@ -155,7 +178,7 @@ function renderFriendAdventure(friendId: string): void {
     }
   }
 
-  if (playFriendQuestButton) {
+  if (quest && playFriendQuestButton) {
     if (completed) {
       playFriendQuestButton.textContent = 'Request completed';
       playFriendQuestButton.disabled = true;
@@ -169,9 +192,12 @@ function renderFriendAdventure(friendId: string): void {
       playFriendQuestButton.textContent = 'Another request is active';
       playFriendQuestButton.disabled = true;
     } else {
-      playFriendQuestButton.textContent = 'Accept request';
+      playFriendQuestButton.textContent = 'Accept optional request';
       playFriendQuestButton.disabled = false;
     }
+  }
+  if (playFriendshipState) {
+    playFriendshipState.textContent = 'Bond ' + bond + ' / 20 · ' + friendAdventureState.seeds + ' Star Seeds';
   }
   if (playFriendGiftButton) playFriendGiftButton.disabled = friendAdventureState.seeds < 2;
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-reply]')) {
@@ -194,6 +220,168 @@ function applyQuestProgress(action: QuestAction, targetFriendId?: string): void 
   }
 }
 
+
+let storybookProgress = (() => {
+  try {
+    const raw = window.localStorage.getItem(STORYBOOK_STORAGE_KEY);
+    return raw ? parseStorybookProgress(raw) : createDefaultStorybookProgress();
+  } catch {
+    return createDefaultStorybookProgress();
+  }
+})();
+let activeStory: CrossGameStory | null = null;
+let activeStoryChapter = 0;
+let activeStoryFinished = false;
+
+function persistStorybookProgress(next: typeof storybookProgress): void {
+  try {
+    const serialized = serializeStorybookProgress(next);
+    window.localStorage.setItem(STORYBOOK_STORAGE_KEY, serialized);
+    storybookProgress = next;
+    updateStorybookCount();
+  } catch {
+    if (playStatus) playStatus.textContent = 'The story could not be saved in this browser.';
+  }
+}
+
+function updateStorybookCount(): void {
+  if (!playStorybookCount) return;
+  playStorybookCount.textContent = storybookProgress.completedStoryIds.length + ' / ' +
+    CROSS_GAME_STORIES.length + ' tales collected · ' + storybookProgress.storiesHeard + ' readings';
+}
+
+function populateStoryGames(): void {
+  if (!playStoryGameSelect) return;
+  playStoryGameSelect.replaceChildren();
+  const games = [...new Set(CROSS_GAME_STORIES.map((story) => story.game))];
+  for (const gameName of games) {
+    const option = document.createElement('option');
+    option.value = gameName;
+    option.textContent = gameName;
+    playStoryGameSelect.append(option);
+  }
+  populateStoryCharacters();
+}
+
+function populateStoryCharacters(): void {
+  if (!playStoryGameSelect || !playStoryCharacterSelect) return;
+  playStoryCharacterSelect.replaceChildren();
+  const stories = getStoriesForGame(playStoryGameSelect.value);
+  for (const story of stories) {
+    const option = document.createElement('option');
+    option.value = story.id;
+    option.textContent = story.character;
+    playStoryCharacterSelect.append(option);
+  }
+  updateStoryDescription();
+}
+
+function updateStoryDescription(): void {
+  if (!playStoryCharacterSelect || !playStoryDescription) return;
+  const story = getStoryById(playStoryCharacterSelect.value);
+  playStoryDescription.textContent = story
+    ? story.subtitle + ' · ' + story.chapters.length + ' parts · ' + story.spoilerLevel + ' spoilers'
+    : 'No story is available for this game yet.';
+  if (playStoryBegin) playStoryBegin.disabled = !story;
+}
+
+function renderStoryChapter(): void {
+  if (!activeStory || !playStoryView || !playStoryTitle || !playStoryChapterTitle ||
+      !playStoryText || !playStoryChapterProgress || !playStoryNext || !playStoryPrevious) return;
+  const chapter = activeStory.chapters[activeStoryChapter];
+  if (!chapter) return;
+  playStoryPicker && (playStoryPicker.hidden = true);
+  playStoryView.hidden = false;
+  if (playStoryTitle) playStoryTitle.textContent = activeStory.character + ' · ' + activeStory.game;
+  if (playStorySubtitle) playStorySubtitle.textContent = activeStory.subtitle + ' — told by ' + getStorytellerName(currentFriendId ?? 'npc_fable');
+  playStoryChapterProgress.textContent = 'Part ' + (activeStoryChapter + 1) + ' / ' + activeStory.chapters.length +
+    ' · ' + storybookProgress.completedStoryIds.length + ' / ' + CROSS_GAME_STORIES.length + ' collected';
+  playStoryChapterTitle.textContent = chapter.title;
+  playStoryText.textContent = chapter.text;
+  playStoryPrevious.disabled = activeStoryChapter === 0;
+  playStoryNext.hidden = activeStoryFinished;
+  playStoryNext.textContent = activeStoryChapter === activeStory.chapters.length - 1 ? 'Finish this tale' : 'Next part';
+  if (playStoryChoices) playStoryChoices.hidden = true;
+  if (playStoryAnother) playStoryAnother.hidden = true;
+  if (playStoryResponse) playStoryResponse.textContent = '';
+  if (playStorySource) {
+    playStorySource.href = activeStory.sourceUrl;
+    playStorySource.textContent = 'Lore reference: ' + activeStory.sourceLabel;
+  }
+}
+
+function finishCurrentStory(): void {
+  if (!activeStory || activeStoryFinished) return;
+  activeStoryFinished = true;
+  persistStorybookProgress(completeStory(storybookProgress, activeStory.id));
+  if (playStoryNext) playStoryNext.hidden = true;
+  if (playStoryChoices) playStoryChoices.hidden = false;
+  if (playStoryQuestion) playStoryQuestion.textContent = activeStory.question;
+  const choiceButtons = document.querySelectorAll<HTMLButtonElement>('[data-story-choice]');
+  choiceButtons.forEach((button, index) => {
+    const choice = activeStory?.choices[index as 0 | 1];
+    button.textContent = choice?.label ?? '';
+    button.hidden = !choice;
+    button.disabled = false;
+  });
+  if (playStoryPrevious) playStoryPrevious.disabled = true;
+  if (playStoryAnother) playStoryAnother.hidden = true;
+}
+
+populateStoryGames();
+updateStorybookCount();
+
+playStoryGameSelect?.addEventListener('change', populateStoryCharacters);
+playStoryCharacterSelect?.addEventListener('change', updateStoryDescription);
+playStoryOpen?.addEventListener('click', () => {
+  if (playStoryPicker) playStoryPicker.hidden = false;
+  if (playStoryView) playStoryView.hidden = true;
+  populateStoryCharacters();
+});
+playStoryCancel?.addEventListener('click', () => {
+  if (playStoryPicker) playStoryPicker.hidden = true;
+});
+playStoryBegin?.addEventListener('click', () => {
+  const story = playStoryCharacterSelect ? getStoryById(playStoryCharacterSelect.value) : undefined;
+  if (!story) return;
+  activeStory = story;
+  activeStoryChapter = 0;
+  activeStoryFinished = false;
+  renderStoryChapter();
+});
+playStoryPrevious?.addEventListener('click', () => {
+  if (!activeStory || activeStoryFinished || activeStoryChapter <= 0) return;
+  activeStoryChapter -= 1;
+  renderStoryChapter();
+});
+playStoryNext?.addEventListener('click', () => {
+  if (!activeStory) return;
+  if (activeStoryChapter >= activeStory.chapters.length - 1) {
+    finishCurrentStory();
+    return;
+  }
+  activeStoryChapter += 1;
+  renderStoryChapter();
+});
+document.querySelectorAll<HTMLButtonElement>('[data-story-choice]').forEach((button) => {
+  button.addEventListener('click', () => {
+    if (!activeStory || !playStoryResponse || !playStoryAnother) return;
+    const choiceIndex = Number(button.dataset.storyChoice);
+    if (choiceIndex !== 0 && choiceIndex !== 1) return;
+    playStoryResponse.textContent = activeStory.choices[choiceIndex].response;
+    document.querySelectorAll<HTMLButtonElement>('[data-story-choice]').forEach((choice) => {
+      choice.disabled = true;
+    });
+    playStoryAnother.hidden = false;
+  });
+});
+playStoryAnother?.addEventListener('click', () => {
+  activeStory = null;
+  activeStoryFinished = false;
+  if (playStoryView) playStoryView.hidden = true;
+  if (playStoryPicker) playStoryPicker.hidden = false;
+  populateStoryCharacters();
+});
 
 function refreshPlayerName(): void {
   const profile = readPlayerProfile();
@@ -277,6 +465,9 @@ window.addEventListener('astrix:play-state', (event) => {
     currentFriendId = null;
     lastPlayPosition = null;
     if (playDialogue) playDialogue.hidden = true;
+    if (playStoryEntry) playStoryEntry.hidden = true;
+    if (playStoryPicker) playStoryPicker.hidden = true;
+    if (playStoryView) playStoryView.hidden = true;
   }
 });
 window.addEventListener('astrix:play-profile-state', (event) => {
@@ -311,7 +502,12 @@ window.addEventListener('astrix:play-interaction', (event) => {
     if (playDialogueLine) playDialogueLine.textContent = detail.message ?? '';
     if (playDialogueProgress) playDialogueProgress.textContent = (detail.lineNumber ?? 1) + ' / ' + (detail.lineCount ?? 3) + ' · Press E to continue';
     const friendId = detail.type === 'npc' ? 'npc_mira' : detail.type;
-    currentFriendId = friendId && getFriendQuest(friendId) ? friendId : null;
+    currentFriendId = friendId && getFriendProfile(friendId) ? friendId : null;
+    const isStoryteller = Boolean(currentFriendId && canTellStories(currentFriendId));
+    if (playStoryEntry) playStoryEntry.hidden = !isStoryteller;
+    if (playStoryPicker) playStoryPicker.hidden = true;
+    if (playStoryView) playStoryView.hidden = true;
+    if (isStoryteller && playStorybookCount) updateStorybookCount();
     if (currentFriendId) {
       applyQuestProgress('friend', currentFriendId);
       renderFriendAdventure(currentFriendId);
