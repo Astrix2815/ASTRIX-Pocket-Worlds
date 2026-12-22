@@ -25,6 +25,7 @@ import {
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcEmoteResponse, type NpcEmote } from './npc-chat';
+import { getWorldAtmosphere } from './world-atmosphere';
 
 const TILE_SIZE = 32;
 const TILE_COLORS: Record<TileType, number> = {
@@ -71,6 +72,7 @@ export class PlayScene extends Phaser.Scene {
   private avatarTextureKey?: string;
   private profile: PlayerProfile = createDefaultPlayerProfile();
   private dialogueProgress = new Map<string, number>();
+  private atmosphereTimer?: Phaser.Time.TimerEvent;
   private isShuttingDown = false;
 
   constructor() {
@@ -99,6 +101,8 @@ export class PlayScene extends Phaser.Scene {
     void this.loadPlayerAvatar();
     this.cameras.main.setBounds(0, 0, this.world.width * TILE_SIZE, this.world.height * TILE_SIZE);
     this.centerCamera();
+    this.updateWorldAtmosphere();
+    this.atmosphereTimer = this.time.addEvent({ delay: 30_000, loop: true, callback: this.updateWorldAtmosphere });
 
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('astrix:play-move', this.onPlayMove);
@@ -113,6 +117,11 @@ export class PlayScene extends Phaser.Scene {
       message: 'Explore your world. Use WASD or arrow keys to move; press E near an object to interact.'
     });
   }
+
+  private updateWorldAtmosphere = (): void => {
+    const atmosphere = getWorldAtmosphere(new Date(), this.world.id);
+    dispatchWindowEvent('astrix:play-atmosphere', atmosphere);
+  };
 
   private onKeyDown = (event: KeyboardEvent): void => {
     const target = event.target;
@@ -408,6 +417,8 @@ export class PlayScene extends Phaser.Scene {
 
   private removeWindowListeners = (): void => {
     this.isShuttingDown = true;
+    this.atmosphereTimer?.remove(false);
+    this.atmosphereTimer = undefined;
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
