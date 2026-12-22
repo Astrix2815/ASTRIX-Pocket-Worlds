@@ -73,8 +73,8 @@ export function buildNpcLocalAiMessages(
     atmosphere.seasonLabel.toLowerCase()
   ].join(' · ');
   const languageRule: Record<NpcChatLanguage, string> = {
-    en: 'Reply in natural, friendly English. Match the player\\'s casual register without sounding like a formal assistant.',
-    vi: 'Reply in natural, friendly Vietnamese. Match the player\\'s casual register; understand accentless Vietnamese and common teencode without mocking it.',
+    en: 'Reply in natural, friendly English. Match the player\'s casual register without sounding like a formal assistant.',
+    vi: 'Reply in natural, friendly Vietnamese. Match the player\'s casual register; understand accentless Vietnamese and common teencode without mocking it.',
     ja: '自然で親しみやすい日本語で返事をしてください。キャラクターらしいカジュアルな話し方を保ち、丁寧すぎるAIのように話さないでください。',
     'zh-CN': '请使用自然、友好、口语化的简体中文回复。保持角色个性，不要像正式的 AI 助手。',
     hi: 'स्वाभाविक, दोस्ताना हिंदी में जवाब दें। पात्र का व्यक्तित्व बनाए रखें और औपचारिक AI सहायक की तरह न बोलें।',
