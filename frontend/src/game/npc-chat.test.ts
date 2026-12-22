@@ -52,6 +52,16 @@ describe('offline NPC conversation', () => {
     expect(followup.reply).toContain('banh dau');
   });
 
+  it('understands common no-diacritic Vietnamese teencode and responds naturally', () => {
+    const turn = buildNpcChatTurn('npc_mochi', 'bn oi, t buon qua, ko biet lam j');
+    expect(turn.language).toBe('vi');
+    expect(turn.intent).toBe('feelings');
+    expect(turn.reply).toContain('Mình ở đây nghe bạn kể');
+    const buildIdea = buildNpcChatTurn('npc_pip', 't thich xay nha va lam vuon');
+    expect(buildIdea.language).toBe('vi');
+    expect(buildIdea.memory.playerLikes[0]).toContain('xay nha');
+  });
+
   it('recognizes cross-game character references and storyteller intent', () => {
     const turn = buildNpcChatTurn('npc_fable', 'What do you think about Zhongli?');
     expect(turn.intent).toBe('story');
