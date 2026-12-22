@@ -108,7 +108,7 @@ export default {
       }
 
       const authHeader = request.headers.get("authorization") ?? "";
-      const tokenMatch = authHeader.match(/^Bearer\\s+(.+)$/i);
+      const tokenMatch = authHeader.match(/^Bearer\s+(.+)$/i);
       if (!tokenMatch) {
         return Response.json({ error: "Sign in is required." }, { status: 401, headers });
       }
