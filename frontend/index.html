@@ -74,13 +74,48 @@
               <span class="tiny-count" id="cloud-account-state">OFFLINE</span>
             </div>
             <p id="cloud-status" class="cloud-status" role="status" aria-live="polite">Sign in to back up worlds and use them on other devices.</p>
-            <button class="button button-primary cloud-save-button" id="cloud-save-button" type="button" disabled>☁ Save current world</button>
+            <div class="cloud-primary-actions">
+              <button class="button button-primary cloud-save-button" id="cloud-save-button" type="button" disabled>☁ Save selected world</button>
+              <button class="button button-quiet" id="cloud-new-button" type="button" disabled>＋ Create cloud copy</button>
+              <button class="button button-quiet" id="cloud-backup-all-button" type="button" disabled>Backup all local worlds</button>
+            </div>
             <label class="cloud-world-label" for="cloud-world-select">Your online worlds</label>
             <select id="cloud-world-select" class="cloud-world-select" aria-label="Cloud world"></select>
+            <label class="cloud-world-label" for="cloud-visibility-select">Selected world visibility</label>
+            <select id="cloud-visibility-select" class="cloud-world-select" aria-label="World visibility" disabled>
+              <option value="private">Private · only you and shared members</option>
+              <option value="unlisted">Unlisted · people with the link</option>
+              <option value="public">Public · community discovery</option>
+            </select>
             <div class="cloud-world-actions">
               <button class="button button-quiet" id="cloud-refresh-button" type="button" disabled>Refresh</button>
               <button class="button button-quiet" id="cloud-load-button" type="button" disabled>Load</button>
+              <button class="button button-quiet" id="cloud-delete-button" type="button" disabled>Delete</button>
             </div>
+            <details class="cloud-advanced">
+              <summary>Sharing and version history</summary>
+              <label class="cloud-world-label" for="cloud-share-user">Share with account user ID</label>
+              <input id="cloud-share-user" class="cloud-world-select" type="text" maxlength="200" autocomplete="off" placeholder="Paste account user ID" disabled>
+              <div class="cloud-inline-actions">
+                <select id="cloud-share-role" class="cloud-world-select" aria-label="Share role" disabled>
+                  <option value="visitor">Visitor · read only</option>
+                  <option value="editor">Editor · can edit</option>
+                </select>
+                <button class="button button-quiet" id="cloud-share-button" type="button" disabled>Share</button>
+              </div>
+              <div id="cloud-member-list" class="cloud-member-list" aria-live="polite"></div>
+              <div class="cloud-inline-actions">
+                <button class="button button-quiet" id="cloud-revisions-button" type="button" disabled>Load history</button>
+                <select id="cloud-revision-select" class="cloud-world-select" aria-label="Revision history" disabled></select>
+              </div>
+              <button class="button button-quiet" id="cloud-restore-button" type="button" disabled>Restore selected version</button>
+            </details>
+            <details class="cloud-advanced">
+              <summary>Community worlds</summary>
+              <button class="button button-quiet" id="cloud-public-refresh-button" type="button" disabled>Discover public worlds</button>
+              <select id="cloud-public-select" class="cloud-world-select" aria-label="Public worlds"></select>
+              <button class="button button-quiet" id="cloud-public-load-button" type="button" disabled>Visit public world</button>
+            </details>
           </section>
           <div class="sidebar-note">
             <span class="note-icon" aria-hidden="true">✦</span>
