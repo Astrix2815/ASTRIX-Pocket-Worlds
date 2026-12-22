@@ -103,21 +103,26 @@ Actions and uploaded to the same Worker as static assets. GitHub Pages is not
 required, and no separate Node process is needed for the game shell.
 
 1. Create a Cloudflare account and enable its `workers.dev` subdomain.
-2. Create a Cloudflare API token with **Workers Admin at the Workers product
-   scope** for the first deployment because the workflow creates the Worker.
-   After it exists, rotate to **Workers Editor scoped to this Worker** for
-   subsequent deployments. Durable Objects inherit the Worker permission.
+2. The Cloudflare GitHub integration already identifies the production Worker
+   as `astrix-pocket-worlds`. For the optional manual GitHub Actions workflow,
+   create a dedicated API token with **Workers Editor scoped to this Worker**;
+   use Workers Admin only when creating a brand-new Worker. Durable Objects
+   inherit the Worker permission. The account ID is already recorded in
+   `wrangler.toml` and is not a secret.
 3. In GitHub, open **Settings → Secrets and variables → Actions** and add:
    - Secret `POCKET_WORLDS_CF_API_TOKEN`: the dedicated Cloudflare API token for Pocket Worlds (keep it separate from the ASTRIX Agent token).
-   - Variable `CLOUDFLARE_WORKER_URL`: the exact public HTTPS origin, e.g.
-     `https://astrix-pocket-worlds.<your-subdomain>.workers.dev`.
-   - Variable `GAME_ORIGINS`: comma-separated exact HTTPS origins; include
-     every published game origin and `CLOUDFLARE_WORKER_URL`.
-   - Variable `NEON_AUTH_URL`: the exact Neon Managed Auth base URL for the
-     same production project that issues player JWTs.
-   - Variable `CLOUD_API_URL`: the matching Neon Function URL. These two
-     variables are required; the build intentionally has no shared test-backend
+   - Optional variable `CLOUDFLARE_WORKER_URL`: override the configured
+     default `https://astrix-pocket-worlds.chillchill1825.workers.dev` only when
+     the published Worker origin changes.
+   - Optional variable `GAME_ORIGINS`: comma-separated exact HTTPS origins;
+     include every published game origin and `CLOUDFLARE_WORKER_URL`.
+   - Optional variable `NEON_AUTH_URL`: override the verified live Neon
+     Managed Auth base URL only when the Auth project changes.
+   - Optional variable `CLOUD_API_URL`: override the matching verified Neon
+     Function URL only when the API deployment changes. The workflow defaults
+     point to the current production Neon project; there is no shared test-backend
      fallback.
+   - Optional variable `AUTH_SOCIAL_PROVIDERS`: defaults to `discord`.
    - Optional variable `NEON_AUTH_JWKS_URL`: use only when the project's JWKS
      URL differs from `NEON_AUTH_URL/.well-known/jwks.json`.
 4. Open **Actions → Deploy Pocket Worlds realtime → Run workflow**. The workflow
