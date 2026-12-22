@@ -65,6 +65,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('astrix:play-move', this.onPlayMove);
     window.addEventListener('astrix:play-interact', this.onPlayInteract);
+    window.addEventListener('astrix:play-exit', this.onPlayExit);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
 
     dispatchWindowEvent('astrix:play-state', { active: true });
@@ -114,6 +115,10 @@ export class PlayScene extends Phaser.Scene {
 
   private onPlayInteract = (): void => {
     this.interact();
+  };
+
+  private onPlayExit = (): void => {
+    this.exitToBuild();
   };
 
   private move(direction: AvatarDirection): void {
@@ -227,6 +232,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
+    window.removeEventListener('astrix:play-exit', this.onPlayExit);
     dispatchWindowEvent('astrix:play-state', { active: false });
   };
 }
