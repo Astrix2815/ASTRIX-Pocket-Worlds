@@ -109,6 +109,14 @@ export class LobbyPresenceClient {
     return this.lobbyRoomId;
   }
 
+  get isConnecting(): boolean {
+    return Boolean(this.socket) && !this.isConnected && !this.shouldReconnect;
+  }
+
+  get isReconnecting(): boolean {
+    return this.shouldReconnect && !this.isConnected;
+  }
+
   async join(
     displayName: string,
     startX = 24,

@@ -195,7 +195,9 @@ const playLobbyStatus = document.querySelector<HTMLElement>('#play-lobby-status'
 const playLobbyPlayers = document.querySelector<HTMLElement>('#play-lobby-players');
 const playLobbyCount = document.querySelector<HTMLElement>('#play-lobby-count');
 const playLobbyRoomCode = document.querySelector<HTMLInputElement>('#play-lobby-room-code');
+const playLobbyCreate = document.querySelector<HTMLButtonElement>('#play-lobby-create');
 const playLobbyJoin = document.querySelector<HTMLButtonElement>('#play-lobby-join');
+const playLobbyCopy = document.querySelector<HTMLButtonElement>('#play-lobby-copy');
 const playLobbyLeave = document.querySelector<HTMLButtonElement>('#play-lobby-leave');
 const playLobbyRoomLabel = document.querySelector<HTMLElement>('#play-lobby-room-label');
 function readNpcChatSave() {
@@ -240,14 +242,18 @@ if (playLobbyRoomCode) playLobbyRoomCode.value = readSavedLobbyRoomId();
 function refreshLobbyPresenceControls(): void {
   const selectedRoom = normalizeLobbyRoomId(playLobbyRoomCode?.value ?? '') ?? DEFAULT_LOBBY_ROOM_ID;
   const connected = Boolean(lobbyPresenceClient?.isConnected);
+  const connecting = Boolean(lobbyPresenceClient?.isConnecting || lobbyPresenceClient?.isReconnecting);
+  const hasRoomSession = connected || connecting;
   const activeRoom = lobbyPresenceClient?.roomId;
   if (playLobbyRoomLabel) {
     playLobbyRoomLabel.textContent = translate('Room: {roomId}', appLanguage, {
       roomId: activeRoom ?? selectedRoom
     });
   }
-  if (playLobbyJoin) playLobbyJoin.disabled = lobbyPresenceJoining || (connected && activeRoom === selectedRoom);
-  if (playLobbyLeave) playLobbyLeave.disabled = !connected && !lobbyPresenceJoining;
+  if (playLobbyCreate) playLobbyCreate.disabled = lobbyPresenceJoining;
+  if (playLobbyJoin) playLobbyJoin.disabled = lobbyPresenceJoining || (hasRoomSession && activeRoom === selectedRoom);
+  if (playLobbyCopy) playLobbyCopy.disabled = !normalizeLobbyRoomId(playLobbyRoomCode?.value ?? '');
+  if (playLobbyLeave) playLobbyLeave.disabled = !hasRoomSession && !lobbyPresenceJoining;
 }
 
 function setLobbyPresenceStatus(message: string, state: 'idle' | 'ready' | 'error' = 'idle'): void {
@@ -293,11 +299,15 @@ function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOB
     return;
   }
   if (lobbyPresenceJoining) return;
-  if (lobbyPresenceClient?.isConnected && lobbyPresenceClient.roomId === roomId) return;
-  if (lobbyPresenceClient?.isConnected) {
-    lobbyPresenceClient.leave();
+  const existingClient = lobbyPresenceClient;
+  const existingSession = Boolean(existingClient?.isConnected || existingClient?.isConnecting || existingClient?.isReconnecting);
+  if (existingSession && existingClient?.roomId === roomId) return;
+  if (existingClient) {
+    existingClient.leave();
     lobbyPresenceClient = null;
+    renderLobbyPlayers([]);
   }
+  try { window.localStorage.setItem(LOBBY_ROOM_STORAGE_KEY, roomId); } catch { /* Keep the selected room for this session. */ }
   if (!lobbyPresenceUrl.trim()) {
     setLobbyPresenceStatus('Online lobby is not configured yet.', 'error');
     return;
@@ -351,6 +361,40 @@ function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOB
 
 let voiceStatusMessage = 'Voice is not configured yet.';
 let voiceStatusState: 'idle' | 'ready' | 'error' = 'error';
+
+const LOBBY_ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+playLobbyCreate?.addEventListener('click', () => {
+  if (lobbyPresenceJoining) return;
+  try {
+    const random = new Uint8Array(8);
+    window.crypto.getRandomValues(random);
+    const roomCode = Array.from(random, (value) => LOBBY_ROOM_CODE_ALPHABET.charAt(value & 31)).join('').toLowerCase();
+    if (playLobbyRoomCode) playLobbyRoomCode.value = roomCode;
+    refreshLobbyPresenceControls();
+    connectLobbyPresence(roomCode);
+  } catch {
+    setLobbyPresenceStatus('Could not generate a room code in this browser.', 'error');
+  }
+});
+
+playLobbyCopy?.addEventListener('click', async () => {
+  const roomCode = lobbyPresenceClient?.roomId ?? normalizeLobbyRoomId(playLobbyRoomCode?.value ?? '');
+  if (!roomCode) {
+    setLobbyPresenceStatus('Lobby room codes must be 3–32 letters, numbers, dashes or underscores.', 'error');
+    return;
+  }
+  if (!navigator.clipboard?.writeText) {
+    setLobbyPresenceStatus('Copying requires a secure browser context.', 'error');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(roomCode);
+    setLobbyPresenceStatus('Room code copied. Share it with friends.', 'ready');
+  } catch {
+    setLobbyPresenceStatus('Could not copy room code. Select the code to copy it.', 'error');
+  }
+});
 
 playLobbyRoomCode?.addEventListener('change', refreshLobbyPresenceControls);
 playLobbyJoin?.addEventListener('click', () => connectLobbyPresence(playLobbyRoomCode?.value ?? DEFAULT_LOBBY_ROOM_ID));

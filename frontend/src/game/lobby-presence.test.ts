@@ -200,6 +200,8 @@ describe('public Central Lobby presence', () => {
     firstSocket?.simulateUnexpectedClose();
 
     expect(client.isConnected).toBe(false);
+    expect(client.isReconnecting).toBe(true);
+    expect(client.isConnecting).toBe(false);
     expect(onStatus).toHaveBeenCalledWith('Shared lobby disconnected. Reconnecting…');
 
     await vi.advanceTimersByTimeAsync(500);
@@ -212,6 +214,7 @@ describe('public Central Lobby presence', () => {
       y: 19
     });
     expect(client.isConnected).toBe(true);
+    expect(client.isReconnecting).toBe(false);
     expect(client.roomId).toBe('friends-room');
     expect(onStatus).toHaveBeenCalledWith('Shared lobby reconnected.');
     client.leave();

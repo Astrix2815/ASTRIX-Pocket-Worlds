@@ -849,6 +849,12 @@ test('keeps voice controls inside the multiverse lobby and never requests the mi
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('#play-lobby-status')).toContainText('Online lobby is not configured yet.');
   await expect(page.locator('#play-lobby-count')).toHaveText('1 / 32');
+  await expect(page.locator('#play-lobby-create')).toBeEnabled();
+  await expect(page.locator('#play-lobby-join')).toBeEnabled();
+  await expect(page.locator('#play-lobby-copy')).toBeEnabled();
+  await page.locator('#play-lobby-create').click();
+  await expect(page.locator('#play-lobby-room-code')).toHaveValue(/^[a-hj-np-z2-9]{8}$/);
+  await expect(page.locator('#play-lobby-status')).toContainText('Online lobby is not configured yet.');
   await expect(page.locator('#play-voice-status')).toContainText('Voice is not configured yet.');
   await page.locator('#app-language-select').selectOption('vi');
   await expect(page.locator('#play-lobby-presence strong')).toHaveText('Sảnh trung tâm');
