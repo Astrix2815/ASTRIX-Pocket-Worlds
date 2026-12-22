@@ -1,4 +1,4 @@
-import { neon } from "@neondatabase/serverless";
+import { neon } from "../vendor/neon-serverless-1.2.2.mjs";
 import { verifyManagedAuthToken } from "./auth.js";
 
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
