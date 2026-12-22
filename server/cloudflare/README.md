@@ -40,6 +40,36 @@ database credentials, and does not serve cloud-world save/load APIs.
   stream while retrying; the player can still mute or leave at any time.
 - No world document, avatar file or inventory is broadcast through Postgres.
 
+## Voice TURN relay
+
+The Worker exposes `POST /turn-credentials`. It verifies the caller's Neon
+Managed Auth JWT and allowed Origin before asking Cloudflare Realtime for
+short-lived ICE credentials. The long-lived TURN key never reaches the browser;
+the client receives one-hour credentials and refreshes them on voice reconnect.
+If TURN is not configured or temporarily unavailable, the client falls back to
+public STUN, but restrictive NATs/firewalls may still prevent peer audio.
+
+After the first Worker deployment, create a TURN key in Cloudflare Dashboard
+under **Realtime → TURN Server** (or with the Cloudflare Realtime CLI), then
+store the returned key ID and secret as Worker secrets:
+
+```sh
+npx wrangler secret put TURN_KEY_ID
+npx wrangler secret put TURN_KEY_API_TOKEN
+```
+
+Do not put either value in `wrangler.toml`, frontend variables, GitHub source,
+or browser code. The TURN key needs Cloudflare Realtime permissions. TURN
+service is metered by relayed traffic; monitor usage in Cloudflare Realtime
+analytics. Credentials are tagged with a one-way hash of the authenticated
+user ID, not an email address or other profile data.
+
+To verify the relay after secrets are configured, run a browser test with
+`RTCPeerConnection({ iceServers, iceTransportPolicy: "relay" })` and confirm
+that a candidate with `type === "relay"` is gathered. A Worker bundle test
+does not prove that the account's TURN key is configured or that real networks
+can reach the relay.
+
 ## Service split
 
 The cloud-world REST API runs separately on Neon Functions in the same
