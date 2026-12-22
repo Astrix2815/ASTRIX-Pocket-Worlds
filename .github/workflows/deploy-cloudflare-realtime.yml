@@ -1,0 +1,76 @@
+name: Deploy Pocket Worlds realtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pocket-worlds-cloudflare-realtime-production
+  cancel-in-progress: false
+
+jobs:
+  deploy-realtime:
+    name: Deploy Cloudflare Durable Objects
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/cloudflare/package.json
+
+      - name: Install Worker tooling
+        working-directory: server/cloudflare
+        run: npm install --no-audit --no-fund
+
+      - name: Test realtime protocol and validate Worker bundle
+        working-directory: server/cloudflare
+        run: |
+          npm test
+          node --check load-test.mjs
+          npm run dry-run
+
+      - name: Verify production origin configuration
+        env:
+          GAME_ORIGINS: \${{ vars.GAME_ORIGINS }}
+        run: |
+          if [ -z "$GAME_ORIGINS" ]; then
+            echo "::error::Set the GitHub Actions variable GAME_ORIGINS to exact comma-separated HTTPS origins."
+            exit 1
+          fi
+          case ",$GAME_ORIGINS," in
+            *",http://"*|*",http://localhost"*|*",http://127.0.0.1"*)
+              echo "::error::Production GAME_ORIGINS must use HTTPS."
+              exit 1
+              ;;
+          esac
+
+      - name: Deploy Worker
+        working-directory: server/cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GAME_ORIGINS: \${{ vars.GAME_ORIGINS }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as GitHub Actions secrets."
+            exit 1
+          fi
+          npx wrangler deploy --var "ALLOWED_ORIGINS:$GAME_ORIGINS"
+
+      - name: Verify deployed Worker health
+        env:
+          WORKER_URL: \${{ vars.CLOUDFLARE_WORKER_URL }}
+        run: |
+          if [ -z "$WORKER_URL" ]; then
+            echo "::warning::Set CLOUDFLARE_WORKER_URL to the deployed https://...workers.dev URL to enable the health check."
+            exit 0
+          fi
+          curl --fail --retry 5 --retry-delay 2 "$WORKER_URL/health"
