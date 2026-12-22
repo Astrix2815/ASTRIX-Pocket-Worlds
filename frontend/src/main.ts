@@ -9,7 +9,7 @@ import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveChar
 import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
-import { buildNpcChatTurn, createDefaultNpcChatSave, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, withNpcChatMemory } from './game/npc-chat';
+import { buildNpcChatTurn, createDefaultNpcChatSave, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
 import { getWorldCharacter } from './game/world-characters';
 
 function readPlayerProfile(): PlayerProfile {
@@ -226,6 +226,23 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-cha
   button.addEventListener('click', () => {
     const prompt = button.dataset.npcChatPrompt;
     if (prompt) sendNpcChatMessage(prompt);
+  });
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-hangout]')) {
+  button.addEventListener('click', () => {
+    if (!currentFriendId) return;
+    const kind = button.dataset.npcHangout;
+    if (kind !== 'picnic' && kind !== 'stargazing' && kind !== 'photo') return;
+    try {
+      const language = document.documentElement.lang.toLowerCase().startsWith('vi') ? 'vi' : 'en';
+      const result = shareNpcHangout(npcChatSave, currentFriendId, kind, language);
+      persistNpcChatSave(result.save);
+      renderNpcChat(currentFriendId);
+      if (playStatus) playStatus.textContent = result.response + (result.repeated ? (language === 'vi' ? ' Mình vẫn vui vì được đi cùng bạn lần nữa!' : ' I still love spending time with you again!') : '');
+    } catch (error) {
+      if (playStatus) playStatus.textContent = error instanceof Error ? error.message : 'Could not start this shared moment.';
+    }
   });
 }
 
