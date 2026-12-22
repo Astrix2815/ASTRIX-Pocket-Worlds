@@ -2,7 +2,7 @@
 
 A 2D pixel-art creative sandbox built with Phaser 4 and TypeScript.
 
-The project is developed in small, verifiable increments. The local world-editing and exploration foundation is in place. A public Central Lobby presence prototype now synchronizes player display names, pixel avatars, positions and emotes. Account-backed identity, persistent shared worlds, multiplayer editing and Discord Activity integration remain separate milestones; voice signaling is implemented but is not deployed or enabled by default.
+The project is developed in small, verifiable increments. The local editor and first playable exploration slice are implemented; cloud-world REST APIs and authenticated Cloudflare Lobby/Voice infrastructure are also present behind explicit deployment configuration. The online services are not yet a public launch: production origins/SMTP, a successful signed-in live account round-trip, TURN relay verification, shared-world editing, player asset sync, moderation and Discord Activity remain outstanding.
 
 ## Current milestone
 
