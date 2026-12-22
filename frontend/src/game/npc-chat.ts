@@ -495,7 +495,7 @@ export function buildNpcChatTurn(
     ...baseMemory,
     recentMessages: [...baseMemory.recentMessages, { role: 'player' as const, text: message }, { role: 'npc' as const, text: reply }].slice(-MAX_SAVED_MESSAGES_PER_NPC)
   };
-  return { reply, intent, memory, language, rapportLabel: getNpcRapportLabel(rapport) };
+  return { reply, intent, memory, language, rapportLabel: getNpcRapportLabel(rapport, language) };
 }
 
 
