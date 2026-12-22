@@ -73,6 +73,7 @@ export class VoiceChatClient {
   private resolveJoin: (() => void) | null = null;
   private rejectJoin: ((error: Error) => void) | null = null;
   private joinTimer: ReturnType<typeof setTimeout> | null = null;
+  private joinGeneration = 0;
 
   constructor(signalingUrl: string, callbacks: VoiceChatCallbacks = {}) {
     this.signalingUrl = resolveVoiceSignalingUrl(signalingUrl);
@@ -106,6 +107,7 @@ export class VoiceChatClient {
       throw new Error('Microphone access requires HTTPS.');
     }
 
+    const generation = ++this.joinGeneration;
     this.callbacks.onStatus?.('Requesting microphone permission…');
     let stream: MediaStream;
     try {
@@ -116,6 +118,10 @@ export class VoiceChatClient {
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Microphone access was denied.';
       throw new Error(reason);
+    }
+    if (generation !== this.joinGeneration) {
+      for (const track of stream.getTracks()) track.stop();
+      throw new Error('Voice connection was cancelled.');
     }
     this.localStream = stream;
     this.muted = false;
@@ -163,6 +169,7 @@ export class VoiceChatClient {
   }
 
   leave(): void {
+    this.joinGeneration += 1;
     const socket = this.socket;
     this.socket = null;
     if (socket && socket.readyState === WebSocket.OPEN) {
