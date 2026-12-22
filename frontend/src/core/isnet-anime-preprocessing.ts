@@ -100,3 +100,47 @@ export function prepareIsNetAnimeInput(
     height: ISNET_ANIME_MODEL_HEIGHT
   };
 }
+
+export interface IsNetAnimeRembgInput {
+  /** RGB bytes after Pillow-compatible LANCZOS resize to exactly 1024×1024. */
+  resizedRgb: Uint8Array | Uint8ClampedArray;
+}
+
+/**
+ * Reproduces rembg v2.0.94 BaseSession.normalize's tensor conversion stage
+ * for the byte-identical IS-Net-Anime artifact. The caller must first convert
+ * to RGB and resize directly to 1024×1024 with Pillow-compatible LANCZOS.
+ *
+ * rembg divides every channel by the single image-wide maximum byte value
+ * (guarded by 1e-6), then applies mean [0.485, 0.456, 0.406] and std [1,1,1].
+ * This is deliberately separate from the Hugging Face config's 1/255 path.
+ */
+export function prepareIsNetAnimeRembgInput(
+  input: IsNetAnimeRembgInput
+): Float32Array {
+  const { resizedRgb } = input;
+  const expectedBytes = ISNET_ANIME_MODEL_WIDTH * ISNET_ANIME_MODEL_HEIGHT * 3;
+  if (resizedRgb.length !== expectedBytes) {
+    throw new Error('IS-Net-Anime rembg input must be exactly 1024×1024 RGB bytes.');
+  }
+
+  let maximum = 0;
+  for (let index = 0; index < resizedRgb.length; index += 1) {
+    maximum = Math.max(maximum, resizedRgb[index]!);
+  }
+  const denominator = Math.max(maximum, 1e-6);
+  const planeSize = ISNET_ANIME_MODEL_WIDTH * ISNET_ANIME_MODEL_HEIGHT;
+  const pixelValues = new Float32Array(planeSize * 3);
+
+  for (let channel = 0; channel < 3; channel += 1) {
+    const mean = ISNET_ANIME_IMAGE_MEAN[channel]!;
+    const planeOffset = channel * planeSize;
+    for (let pixel = 0; pixel < planeSize; pixel += 1) {
+      pixelValues[planeOffset + pixel] =
+        (resizedRgb[pixel * 3 + channel]! / denominator) - mean;
+    }
+  }
+
+  return pixelValues;
+}
+
