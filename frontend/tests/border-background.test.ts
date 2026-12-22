@@ -52,9 +52,15 @@ describe('conservative border-connected background cleanup', () => {
   });
 
   it('respects existing transparent pixels and rejects invalid or oversized buffers', () => {
-    const source = pixels(3, 3, (x, y) =>
-      x === 1 && y === 1 ? [0, 0, 0, 0] : [30, 140, 190, 255]);
-    expect(removeBorderBackground(source).status).toBe('removed');
+    const source = pixels(4, 4, (x, y) => {
+      if (x === 1 && y === 1) return [220, 45, 45, 255];
+      if (x === 2 && y === 2) return [0, 0, 0, 0];
+      return [30, 140, 190, 255];
+    });
+    const result = removeBorderBackground(source);
+    expect(result.status).toBe('removed');
+    expect(result.data[(2 * 4 + 2) * 4 + 3]).toBe(0);
+    expect(result.data[(1 * 4 + 1) * 4 + 3]).toBe(255);
     expect(() => removeBorderBackground({ ...source, data: new Uint8ClampedArray(1) })).toThrow('invalid');
     expect(() => removeBorderBackground(source, 442)).toThrow('invalid');
     expect(() => removeBorderBackground({
