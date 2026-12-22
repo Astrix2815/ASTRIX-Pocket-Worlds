@@ -146,6 +146,10 @@ export class LobbyPresenceClient {
     if (now - this.lastMoveSentAt < 80) return;
     this.lastMoveSentAt = now;
     this.lastPosition = { x, y };
+    if (this.playerId) {
+      const own = this.playersById.get(this.playerId);
+      if (own) this.playersById.set(this.playerId, { ...own, x, y });
+    }
     this.send({ type: 'move', x, y });
   }
 
@@ -205,7 +209,7 @@ export class LobbyPresenceClient {
     if (message.type === 'player-joined') {
       const player = normalizeLobbyPlayer(message.player);
       if (!player || player.id === this.playerId) return;
-      this.playersById.set(player.id, player);
+      this.playersById.set(player.id, { ...player, self: false });
       this.callbacks.onPlayerJoined?.(player);
       this.callbacks.onPlayers?.(this.players);
       return;
