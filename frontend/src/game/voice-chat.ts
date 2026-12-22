@@ -121,13 +121,15 @@ export class VoiceChatClient {
     this.muted = false;
     this.callbacks.onMutedChange?.(false);
 
-    const socket = new WebSocket(this.signalingUrl);
-    this.socket = socket;
-    socket.onmessage = (event) => { void this.handleSocketMessage(event.data); };
-    socket.onclose = () => this.handleUnexpectedClose(socket);
-    socket.onerror = () => this.callbacks.onError?.('The voice signaling connection failed.');
-
     try {
+      // Construct the socket inside the cleanup boundary: an invalid browser
+      // transport must not leave the microphone captured after getUserMedia.
+      const socket = new WebSocket(this.signalingUrl);
+      this.socket = socket;
+      socket.onmessage = (event) => { void this.handleSocketMessage(event.data); };
+      socket.onclose = () => this.handleUnexpectedClose(socket);
+      socket.onerror = () => this.callbacks.onError?.('The voice signaling connection failed.');
+
       await new Promise<void>((resolve, reject) => {
         const timeout = setTimeout(() => reject(new Error('Could not connect to the voice service.')), 10_000);
         socket.addEventListener('open', () => { clearTimeout(timeout); resolve(); }, { once: true });
