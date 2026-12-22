@@ -9,9 +9,9 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Unit tests pass (15 tests after the follow-up regression cases).
+- [x] Frontend unit suite passed 209 tests across 30 test files on the last completed frontend run; the newest PR head still needs a fresh run.
 - [x] Production bundle builds.
-- [x] First CI run is green.
+- [x] A previous full CI run passed frontend, Cloudflare, Neon and Voice jobs. Newer hardening commits are awaiting validation because GitHub-hosted jobs are currently failing before runner assignment (zero steps; no runner ID).
 
 ## Gate 1 — Game Core
 
@@ -42,7 +42,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Connected-color Magic erase: 4-connected RGB tolerance fill, bounded to 4 MP per operation, with manual brush fallback; source image remains non-destructive. This is not AI segmentation or subject recognition.
 - [x] Conservative Auto edge erase: estimates a dominant perimeter color and removes only matching edge-connected pixels; uncertain/mixed edges are a no-op, uniform images are protected, and the source remains untouched.
 - [x] Optional Xenova/MODNet portrait-matting integration: pinned model revision, Transformers.js 3.8.1 model/processor compatibility verified, explicit user activation, Web Worker execution, WebGPU with inference-time WASM fallback, 4 MP working limit, soft-alpha resampling, non-destructive preview and unit tests for source-alpha preservation/bounds.
-- [x] CI Node CPU inference smoke test executes the pinned MODNet model and validates a real non-uniform RGBA matte; browser WASM/WebGPU evaluation remains an explicit release gate.
+- [x] A completed CI run executed the pinned MODNet model on the Node CPU backend and validated a non-uniform RGBA matte (128×128; 116 alpha levels). The new browser Worker smoke test is authored but still awaits a runner-backed result; real-device WebGPU/WASM evaluation remains a release gate.
 - [ ] Real-device/browser evaluation on photographs and representative character artwork, including WebGPU and WASM, cold/warm cache, peak memory, duration and quality measurements.
 - [ ] Puppet editor and manual rig adjustments.
 - [ ] Animated Sprite workflow with clear source-image limitations.
@@ -62,36 +62,39 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 ## Gate 5 — Persistence and identity
 
-- [ ] Authentication and ownership model.
-- [ ] Versioned API contract.
-- [ ] Database migrations and backup/restore test.
-- [ ] Asset storage abstraction; uploads never go into Git.
-- [ ] Permission tests for owner, co-owner, builder, interactor and visitor.
+- [x] Neon Managed Better Auth JWT verification, issuer/audience/expiry checks and server-derived account subject; public email verification and production trusted-origin configuration remain pending.
+- [x] Cloud world Owner/Editor/Visitor authorization, owner-controlled sharing and permanent owner-only deletion; regression tests cover visitor denial and editor visibility restrictions. A richer co-owner/builder/interactor role matrix is not implemented.
+- [x] WorldDocument v1 and WorkspaceDocument v1 schema validation on the server, including bounds, tile/decorations, active world and size limits.
+- [x] Neon schema migration exists and was applied to the project branch; API saves and restores write immutable revisions atomically and retain the latest 50 snapshots per world.
+- [ ] Formal route-level API versioning/OpenAPI contract, automated migration pipeline and a real database backup/restore recovery drill.
+- [ ] Signed asset storage endpoints; a private object-storage bucket exists but upload/download authorization is not wired into the game. Artwork must not be committed to Git.
 
 ## Gate 6 — Multiplayer
 
-- [ ] Authoritative room/session protocol.
-- [ ] Deterministic edit events and conflict policy.
-- [ ] Reconnect and resynchronization.
-- [ ] Load test for 8–12 concurrent clients in one world.
-- [ ] Abuse/rate-limit and authorization tests.
+- [x] Authenticated room/session presence protocol in Cloudflare Durable Objects: JWT-bound identity, room/channel isolation, two sessions per account, 10-second unauthenticated timeout and automatic socket expiry at JWT expiry.
+- [x] Per-socket payload/rate limits, room/channel connection caps, participant caps, input validation and slow-consumer backpressure (disconnect above 256 KiB buffered output), with protocol regression tests.
+- [x] Bounded authenticated load-test client exists and measures delivery/latency using distinct JWT subjects.
+- [ ] Authoritative multiplayer world editing, deterministic edit events, conflict policy and state persistence across reconnects.
+- [ ] Full reconnect/resynchronization UX across Lobby and Voice; capped reconnect is implemented, but recovery under live network faults is not proven.
+- [ ] Run deployed load tests with distinct signed-in accounts at 4/8/16/32 clients and record delivery/latency thresholds.
 
 ## Gate 7 — Distribution
 
-- [ ] Responsive touch controls.
-- [ ] Discord Embedded App SDK initialization and OAuth flow.
-- [ ] Web and Discord origin/security configuration.
-- [ ] Browser/device compatibility checks.
+- [x] Responsive desktop/mobile editor and Play Mode touch controls; current Chromium mobile smoke coverage exists.
+- [ ] Discord Embedded App SDK initialization, Discord OAuth and Activity lifecycle.
+- [ ] Production web/Discord trusted origins, CORS and Cloudflare `ALLOWED_ORIGINS` deployment secrets.
+- [ ] Real device/browser compatibility evaluation, including low-memory phones and WebGPU/WASM fallback behavior.
 - [ ] Deployment rollback and data recovery drill.
 
 ## Gate 8 — Cloud worlds and localization follow-up
 
-- [x] Add explicit cloud-world create vs save behavior and a complete local-workspace backup action.
-- [x] Expose backend-supported private/unlisted/public visibility, owner-controlled member sharing, visitor/editor roles, revision listing/restoration and public-world discovery UI.
+- [x] Cloud UI distinguishes new cloud copies, saving an owned/shared world and private full-workspace backup; includes visibility, member roles, delete, public discovery, revisions and restore.
+- [x] Neon API enforces world/workspace v1 schemas, optimistic concurrency, same-transaction revision writes, a 50-revision retention cap, 100 active worlds per owner and streaming request-size limits.
+- [x] API adapter executes production reads/writes under the restricted `pocket_worlds_api` database role; restore rechecks editor access inside the SQL update.
 - [x] Localize all current Storybook chapter text, questions and choices in the six app languages; preserve canonical English source data.
 - [x] Add authenticated load-test client setup that uses distinct short-lived JWTs, measures broadcast delivery/latency and cleans up sockets.
 - [ ] Run authenticated multiplayer load tests against a deployed Worker with distinct test accounts at 4/8/16/32 clients.
-- [ ] Configure real frontend origin, production email verification/SMTP, Cloudflare deployment secrets and test a real signed-in cloud-world create/save/load/share/restore flow.
+- [ ] Configure real frontend origin, production email verification/SMTP and Cloudflare deployment secrets; run a signed-in account CRUD/share/restore test against the live API.
 - [ ] Add signed character-asset upload/download endpoints and verify storage authorization on the deployed backend.
 - [ ] Complete real-device voice testing with a TURN relay provider and verify cross-network connectivity.
 
