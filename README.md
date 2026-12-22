@@ -43,7 +43,7 @@ The AI control is optional and separate from the regular editor bundle at runtim
 - Runtime: Transformers.js `3.8.1`; the model and image processor are registered in this exact runtime. WebGPU is preferred, with WASM fallback for both initialization and inference.
 - Working-image limit: 4,194,304 pixels. The original source is not resized, overwritten or uploaded.
 - The editor extracts the soft alpha matte from Transformers.js' RGBA background-removal output, resamples it to the source grid, preserves original RGB pixels and caps generated alpha at the source alpha. MODNet is portrait-focused rather than anime/pixel-art-specific; review hair, thin accessories, flat-color boundaries and translucent effects before choosing **Save edit**.
-- CI runs an actual pinned MODNet WASM inference smoke test; real device/browser quality and WebGPU evaluation remain separate release gates.
+- CI runs an actual pinned MODNet inference smoke test on the Node CPU backend. Real-browser WASM/WebGPU execution, device performance and visual quality remain separate release gates.
 
 The manual Brush, Magic erase and Auto edge erase remain available for all supported source images, including images larger than the AI working limit. The AI preview is not an automatic rig or animation: Puppet Editor, rig adjustment and Animated Sprite export are separate outstanding features.
 
