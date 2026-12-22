@@ -5,14 +5,15 @@ This project is intentionally developed as small vertical slices. A later phase 
 ## Gate 0 — Repository foundation
 
 - [x] Dedicated repository, separate from the Discord bot and player-data repository.
-- [x] Feature branch created; `main` left untouched.
+- [x] Feature changes were developed on a dedicated branch and merged to `main` through PR #30.
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest full CI run 51107392169 passed all four jobs on PR head `54e7f53e01f9f5fb7dfecd0fd06d7808f8ce85c1`.
-- [x] Frontend TypeScript check, all 245 unit tests across 32 files, production build and actual pinned MODNet CPU inference passed.
-- [x] Desktop/mobile Playwright browser suite: 44 passed.
-- [x] Cloudflare Durable Objects tests/bundle, Neon Function API (including private player asset API and SigV4) tests/bundle, and Voice Signaling tests all passed in the same run.
+- [x] Latest production `main` CI run 51134316445 completed successfully on merge commit `da860b44107f19c133ece5de0496127984fa8636`.
+- [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
+- [x] Desktop/mobile Playwright browser suite: 46 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
+- [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
+- [x] Cloudflare Workers Builds completed the production `main` rollout; build `fd011508-ca61-4ee8-9583-72b399785372` returned Worker version `38a25346-9b9b-4764-a50a-12ec6d3e0810`.
 
 ## Repository governance
 
