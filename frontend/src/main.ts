@@ -72,7 +72,7 @@ if (!gameContainer) throw new Error('Missing #game-canvas mount element.');
 document.documentElement.dataset.editorReady = 'false';
 const startupControls = document.querySelectorAll<HTMLButtonElement>(
   '#create-world, #create-world-sidebar, #rename-world, #duplicate-world, #delete-world, ' +
-  '#save-button, #export-button, #workspace-export-button, #import-button, #play-mode-button, #player-name-button, #play-interact-button, [data-play-move], [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
+  '#save-button, #export-button, #workspace-export-button, #import-button, #play-mode-button, #multiverse-lobby-button, #player-name-button, #play-interact-button, [data-play-move], [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
 );
 for (const control of startupControls) control.disabled = true;
 const worldSelect = document.querySelector<HTMLSelectElement>('#world-select');
@@ -117,6 +117,7 @@ async function bootGame(): Promise<void> {
 void bootGame();
 
 const playModeButton = document.querySelector<HTMLButtonElement>('#play-mode-button');
+const multiverseLobbyButton = document.querySelector<HTMLButtonElement>('#multiverse-lobby-button');
 const playHud = document.querySelector<HTMLElement>('#play-hud');
 const playStatus = document.querySelector<HTMLElement>('#play-status');
 const playWorldAtmosphere = document.querySelector<HTMLElement>('#play-world-atmosphere');
@@ -851,6 +852,10 @@ playModeButton?.addEventListener('click', () => {
   dispatch(active ? 'astrix:play-exit' : 'astrix:play-start', true);
 });
 
+multiverseLobbyButton?.addEventListener('click', () => {
+  dispatch('astrix:lobby-start', true);
+});
+
 playFriendQuestButton?.addEventListener('click', () => {
   if (!currentFriendId) return;
   const active = friendAdventureState.activeQuest;
@@ -922,6 +927,18 @@ window.addEventListener('astrix:play-state', (event) => {
     if (playStoryView) playStoryView.hidden = true;
   }
 });
+window.addEventListener('astrix:lobby-gateway', (event) => {
+  const detail = (event as CustomEvent<{ id: string; title: string; subtitle: string; destinationReady: boolean }>).detail;
+  if (!detail || !playStatus) return;
+  const language = appLanguage;
+  const message = detail.id === 'voice'
+    ? translate('Voice Plaza is a preview. A shared voice service is not connected yet.', language)
+    : detail.destinationReady
+      ? translate('This Storybook entrance is a local preview. Shared multiplayer travel is not connected yet.', language)
+      : translate('Gateway preview only. This destination world is not connected yet.', language);
+  playStatus.textContent = detail.title + ' · ' + detail.subtitle + ' ' + message;
+});
+
 window.addEventListener('astrix:play-atmosphere', (event) => {
   const atmosphere = (event as CustomEvent<{ dayPart: string; weather: string; season: string; icon: string; label: string; worldId?: string }>).detail;
   if (!atmosphere) return;
