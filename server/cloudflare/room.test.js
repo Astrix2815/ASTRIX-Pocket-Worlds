@@ -161,3 +161,29 @@ test("a leave message removes only that connection and acknowledges departure", 
   assert.equal(first.state.joined, false);
   assert.deepEqual(lastMessage(second, "player-left"), { type: "player-left", playerId: "p1" });
 });
+
+test("bounds unjoined WebSocket connections before accepting new sockets", async () => {
+  const { room, state } = createRoom({ MAX_LOBBY_CONNECTIONS: "2" });
+  state.acceptWebSocket(new FakeSocket("pending-1", "lobby", "room-one"));
+  state.acceptWebSocket(new FakeSocket("pending-2", "lobby", "room-one"));
+  const response = await room.fetch(new Request("https://worker.example/lobby?roomId=room-one", {
+    headers: { Upgrade: "websocket" }
+  }));
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("retry-after"), "5");
+});
+
+test("rejects oversized messages and closes sockets that exceed the message rate limit", () => {
+  const { room } = createRoom();
+  const large = new FakeSocket("large", "lobby", "room-one");
+  room.webSocketMessage(large, "x".repeat(16 * 1024 + 1));
+  assert.equal(lastMessage(large, "error").code, "PAYLOAD_TOO_LARGE");
+  assert.equal(large.closed.code, 1009);
+
+  const spammer = new FakeSocket("spammer", "lobby", "room-one");
+  for (let index = 0; index < 151; index += 1) {
+    send(room, spammer, { type: "unknown" });
+  }
+  assert.equal(lastMessage(spammer, "error").code, "RATE_LIMITED");
+  assert.equal(spammer.closed.code, 1008);
+});
