@@ -23,7 +23,7 @@ import {
   type PlayerProfile
 } from '../core/player-profile';
 import { listCharacterImages } from '../storage/characterAssetStore';
-import { drawPixelCharacter, getWorldCharacter, isWorldCharacterId } from './world-characters';
+import { drawPixelCharacter, getWorldCharacter, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 
 const TILE_SIZE = 32;
 const TILE_COLORS: Record<TileType, number> = {
@@ -57,8 +57,9 @@ const INTERACTION_COPY: Record<DecorationType, string> = {
   npc_kiko: getWorldCharacter('npc_kiko').greeting,
   npc_puddle: getWorldCharacter('npc_puddle').greeting,
   npc_wisp: getWorldCharacter('npc_wisp').greeting,
-  npc_sunny: getWorldCharacter('npc_sunny').greeting
-};
+  npc_sunny: getWorldCharacter('npc_sunny').greeting,
+  ...Object.fromEntries(WORLD_CHARACTERS.map((character) => [character.id, character.greeting]))
+} as Record<DecorationType, string>;
 
 export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
