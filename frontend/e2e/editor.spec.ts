@@ -507,3 +507,72 @@ test('Play Mode lets the player explore, interact and return to building on desk
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
 });
 
+test('Character Studio avatar and player name persist with the last safe position per world', async ({ page }, testInfo) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+
+  await page.locator('#character-image-file').evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'player-avatar.png', { type: 'image/png' }));
+    const input = element as HTMLInputElement;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('player-avatar.png');
+  await page.getByRole('button', { name: 'Use as player avatar' }).click();
+
+  const selectedAvatar = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-profile:v1');
+    return raw ? JSON.parse(raw) as { avatarImageId: string | null; displayName: string } : null;
+  });
+  expect(selectedAvatar?.avatarImageId).toBeTruthy();
+
+  const renameDialog = page.waitForEvent('dialog').then((dialog) => dialog.accept('Mira'));
+  await page.locator('#player-name-button').click();
+  await renameDialog;
+  await expect(page.locator('#player-name-button')).toHaveText('Player: Mira');
+
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-avatar-loaded', 'true');
+  await expect(page.locator('#play-player-name')).toHaveText('Playing as Mira');
+
+  const beforeMove = await page.evaluate(() => {
+    const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-profile:v1');
+    if (!workspaceRaw || !profileRaw) return null;
+    const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
+    const profile = JSON.parse(profileRaw) as { worldPositions: Record<string, { x: number; y: number }> };
+    return profile.worldPositions[workspace.activeWorldId] ?? null;
+  });
+  expect(beforeMove).not.toBeNull();
+  if (!beforeMove) throw new Error('Initial player position was not saved.');
+
+  if (testInfo.project.name === 'mobile-chromium') {
+    await page.locator('[data-play-move="right"]').click();
+  } else {
+    await page.keyboard.press('ArrowRight');
+  }
+  await expect(page.locator('#play-position')).not.toHaveText('Position ' + (beforeMove.x + 1) + ', ' + (beforeMove.y + 1));
+
+  const afterMove = await page.evaluate(() => {
+    const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-profile:v1');
+    if (!workspaceRaw || !profileRaw) return null;
+    const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
+    const profile = JSON.parse(profileRaw) as { worldPositions: Record<string, { x: number; y: number }> };
+    return profile.worldPositions[workspace.activeWorldId] ?? null;
+  });
+  expect(afterMove).toMatchObject({ x: beforeMove.x + 1, y: beforeMove.y });
+
+  const savedPositionText = 'Position ' + ((afterMove?.x ?? 0) + 1) + ', ' + ((afterMove?.y ?? 0) + 1);
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('#play-position')).toHaveText(savedPositionText);
+  await expect(page.locator('html')).toHaveAttribute('data-avatar-loaded', 'true');
+});
+

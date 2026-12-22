@@ -291,6 +291,7 @@ html[data-play-mode="true"] .editor { grid-column: 1; min-height: 0; }
 html[data-play-mode="true"] .canvas-help { display: none; }
 html[data-play-mode="true"] .editor-statusbar { display: none; }
 html[data-play-mode="true"] .canvas-wrap { min-height: min(72vh, 760px); }
+html[data-play-mode="true"] .top-actions #player-name-button,
 html[data-play-mode="true"] .top-actions #save-button,
 html[data-play-mode="true"] .top-actions #import-button,
 html[data-play-mode="true"] .top-actions #export-button,
@@ -318,5 +319,13 @@ html[data-play-mode="true"] .top-actions #workspace-export-button { display: non
     font-size: 11px;
   }
   html[data-play-mode="true"] .canvas-wrap { min-height: 68dvh; }
+}
+
+#player-name-button { min-width: 0; max-width: 110px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-color: #4c6249; color: #d7e7cb; background: #213529; }
+.character-image-avatar { border-color: #607d55; color: #d9edc9; background: #243a2a; }
+.character-image-avatar:disabled { opacity: .8; color: #b7d49e; }
+html[data-play-mode="true"] .top-actions #player-name-button { display: inline-flex; }
+@media (max-width: 620px) {
+  #player-name-button { max-width: 82px; min-height: 30px; padding: 0 6px; font-size: 8px; }
 }
 
