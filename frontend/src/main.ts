@@ -1112,7 +1112,8 @@ const assetCatalog = {
     { kind: 'decoration', id: 'npc_kumo', label: 'Kumo · The cloud-forest tanuki', preview: 'preview-friend preview-npc_kumo' }
   ],
   buildings: [
-    { kind: 'decoration', id: 'house', label: 'House', preview: 'preview-house' }
+    { kind: 'decoration', id: 'house', label: 'House', preview: 'preview-house' },
+    { kind: 'decoration', id: 'portal', label: 'Gateway portal', preview: 'preview-portal' }
   ]
 } as const;
 
