@@ -63,6 +63,7 @@ async function connectClient({ index, token, endpoint, origin, roomId, errors, a
       perMessageDeflate: false,
       maxPayload: 16 * 1024
     });
+    activeSockets.push(socket);
     const state = {
       index, socket, playerId: null, pending: new Map(),
       joined: false, authenticated: false, onMove: null
@@ -83,6 +84,7 @@ async function connectClient({ index, token, endpoint, origin, roomId, errors, a
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
+      try { socket.close(1008, "Load test client failed"); } catch { /* already closed */ }
       rejectPromise(error);
     }
 
@@ -160,7 +162,7 @@ export async function runLoadTest(args, dependencies = {}) {
   }
 
   endpoint.searchParams.set("roomId", roomId);
-  const clients = [];
+  const activeSockets = [];
   const latencies = [];
   const errors = [];
   let receivedBroadcasts = 0;
@@ -169,9 +171,8 @@ export async function runLoadTest(args, dependencies = {}) {
   try {
     const connected = await Promise.all(Array.from({ length: clientCount }, async (_, index) => {
       const state = await connectClient({
-        index, token: tokens[index], endpoint, origin: appOrigin.origin, roomId, errors
+        index, token: tokens[index], endpoint, origin: appOrigin.origin, roomId, errors, activeSockets
       });
-      clients.push(state);
       return state;
     }));
 
@@ -232,8 +233,8 @@ export async function runLoadTest(args, dependencies = {}) {
     if (receivedBroadcasts !== expectedBroadcasts || errors.length > 0) process.exitCode = 1;
     return report;
   } finally {
-    for (const client of clients) {
-      try { client.socket.close(1000, "Load test complete"); }
+    for (const socket of activeSockets) {
+      try { socket.close(1000, "Load test complete"); }
       catch { /* Socket already closed. */ }
     }
   }
