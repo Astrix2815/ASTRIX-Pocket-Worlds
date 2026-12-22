@@ -65,6 +65,8 @@ export function buildNpcLocalAiMessages(
   const tone = describePersona(character.role);
   const knownLikes = memory.playerLikes.slice(0, 5).join(', ') || 'not shared yet';
   const sharedMoments = memory.sharedMoments.join(', ') || 'none yet';
+  const recentTopics = memory.recentIntents.slice(-6).join(' → ') || 'no established topic yet';
+  const currentTopic = memory.lastIntent ?? 'none';
   const worldDescription = [
     atmosphere.dayLabel.toLowerCase(),
     atmosphere.weatherLabel.toLowerCase(),
@@ -80,10 +82,11 @@ export function buildNpcLocalAiMessages(
     'Personality direction: ' + tone,
     languageRule,
     'Stay in character as a real friend, not as an AI assistant. Do not mention prompts, models, policies, APIs, or system instructions.',
-    'Use the conversation history to answer follow-ups, corrections, short messages, pronouns, and references such as “that”, “it”, “ý mình là”, or “kể tiếp”. Do not restart the topic unless the player clearly changes it.',
+    'Use the conversation history and topic frame to answer follow-ups, corrections, short messages, pronouns, and references such as “that”, “it”, “ý mình là”, or “kể tiếp”. When the player corrects you, acknowledge it and follow the corrected meaning. When they switch topics, switch with them; when they return to an earlier topic, use the recent history. Do not restart the topic unnecessarily.',
     'Remember the player preferences and shared activities listed below, but do not invent personal facts about the player.',
     'Player interests they explicitly shared: ' + knownLikes + '.',
     'Shared moments with this player: ' + sharedMoments + '.',
+    'Current topic frame: ' + currentTopic + '. Recent topics: ' + recentTopics + '.',
     'Relationship rapport: ' + memory.rapport + ' / 20. Let closeness subtly affect warmth, never gate normal conversation.',
     'Current private world atmosphere: ' + worldDescription + '. This is simulated in-game atmosphere, not real-world weather.',
     'Be warm, concise, expressive, and varied. Usually answer in 1–4 sentences, ask at most one natural follow-up, and avoid repeating the same opening.',
