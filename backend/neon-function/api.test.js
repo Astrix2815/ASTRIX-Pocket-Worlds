@@ -247,3 +247,41 @@ test("executes reads under the restricted role and keeps multi-write saves in on
   assert.equal(writes[0][0].index, 1);
   assert.equal(writes[1][0].index, 2);
 });
+
+test("rechecks editor membership inside the restore update to prevent revoked-editor races", async () => {
+  const worldId = "d2a9a4bf-88bf-4b94-904b-03b6fe2737ca";
+  const current = {
+    id: worldId,
+    owner_id: "owner-9",
+    name: "Shared Meadow",
+    description: "",
+    visibility: "public",
+    document: { schemaVersion: 1 },
+    version: 4,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-02T00:00:00.000Z",
+    published_at: null
+  };
+  const database = fakeDatabase([
+    [{ ...current, member_role: "editor" }],
+    [],
+    [{ ...current, member_role: null }]
+  ]);
+  const response = await handleWorldApi(
+    new Request(`https://worker.example/api/worlds/${worldId}/restore`, {
+      method: "POST",
+      headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
+      body: JSON.stringify({ baseVersion: 4, targetVersion: 2 })
+    }),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /no longer have permission/);
+  assert.equal(database.statements.length, 3);
+  const update = database.statements[1];
+  assert.match(update.text, /owner_id = \?/);
+  assert.match(update.text, /role = 'editor'/);
+  assert.ok(update.values.includes("verified-user-42"));
+});
