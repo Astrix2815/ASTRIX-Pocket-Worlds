@@ -152,7 +152,7 @@ export class PlayScene extends Phaser.Scene {
     this.atmosphereTimer = this.time.addEvent({ delay: 30_000, loop: true, callback: this.updateWorldAtmosphere });
     this.npcIdleTimer = this.time.addEvent({ delay: 6_000, loop: true, callback: this.updateNpcIdleRoutines });
 
-    window.addEventListener('keydown', this.onKeyDown);
+    this.input.keyboard?.on('keydown', this.onKeyDown);
     window.addEventListener('astrix:play-move', this.onPlayMove);
     window.addEventListener('astrix:play-interact', this.onPlayInteract);
     window.addEventListener('astrix:play-emote', this.onPlayEmote);
@@ -692,7 +692,7 @@ export class PlayScene extends Phaser.Scene {
     this.npcIdleTimer = undefined;
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
-    window.removeEventListener('keydown', this.onKeyDown);
+    this.input.keyboard?.off('keydown', this.onKeyDown);
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
     window.removeEventListener('astrix:play-emote', this.onPlayEmote);
