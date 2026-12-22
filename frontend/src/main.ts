@@ -21,6 +21,15 @@ function setPressed(
 const gameContainer = document.querySelector<HTMLDivElement>('#game-canvas');
 if (!gameContainer) throw new Error('Missing #game-canvas mount element.');
 
+document.documentElement.dataset.editorReady = 'false';
+const startupControls = document.querySelectorAll<HTMLButtonElement>(
+  '#create-world, #create-world-sidebar, #rename-world, #duplicate-world, #delete-world, ' +
+  '#save-button, #export-button, #workspace-export-button, #import-button, [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
+);
+for (const control of startupControls) control.disabled = true;
+const worldSelect = document.querySelector<HTMLSelectElement>('#world-select');
+if (worldSelect) worldSelect.disabled = true;
+
 let game: Phaser.Game | undefined;
 
 async function bootGame(): Promise<void> {
@@ -137,7 +146,42 @@ for (const button of categoryButtons) {
 }
 
 document.querySelector<HTMLButtonElement>('#save-button')?.addEventListener('click', () => dispatch('astrix:world-save', true));
+
+document.querySelector<HTMLButtonElement>('#create-world')?.addEventListener('click', () => dispatch('astrix:world-create', undefined));
+document.querySelector<HTMLButtonElement>('#create-world-sidebar')?.addEventListener('click', () => dispatch('astrix:world-create', undefined));
+document.querySelector<HTMLButtonElement>('#duplicate-world')?.addEventListener('click', () => {
+  const active = document.querySelector<HTMLSelectElement>('#world-select')?.value;
+  if (active) dispatch('astrix:world-duplicate', active);
+});
+document.querySelector<HTMLButtonElement>('#rename-world')?.addEventListener('click', () => {
+  const active = document.querySelector<HTMLSelectElement>('#world-select')?.value;
+  const currentName = document.querySelector<HTMLElement>('#world-name')?.textContent ?? '';
+  if (!active) return;
+  const requested = window.prompt('Rename this world (1–64 characters)', currentName);
+  if (requested !== null) dispatch('astrix:world-rename', { id: active, name: requested });
+});
+document.querySelector<HTMLButtonElement>('#delete-world')?.addEventListener('click', () => {
+  const active = document.querySelector<HTMLSelectElement>('#world-select')?.value;
+  const currentName = document.querySelector<HTMLElement>('#world-name')?.textContent ?? 'this world';
+  if (!active) return;
+  if (window.confirm('Delete "' + currentName + '" from this browser? This cannot be undone.')) {
+    dispatch('astrix:world-delete', active);
+  }
+});
+
+document.querySelector<HTMLSelectElement>('#world-select')?.addEventListener('change', (event) => {
+  const select = event.currentTarget as HTMLSelectElement;
+  dispatch('astrix:world-select', select.value);
+});
+
+document.querySelectorAll<HTMLButtonElement>('[data-object-action]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const action = button.dataset.objectAction;
+    if (action) dispatch('astrix:object-action', action);
+  });
+});
 document.querySelector<HTMLButtonElement>('#export-button')?.addEventListener('click', () => dispatch('astrix:world-export', true));
+document.querySelector<HTMLButtonElement>('#workspace-export-button')?.addEventListener('click', () => dispatch('astrix:workspace-export', true));
 document.querySelector<HTMLButtonElement>('#undo-button')?.addEventListener('click', () => dispatch('astrix:world-undo', true));
 document.querySelector<HTMLButtonElement>('#redo-button')?.addEventListener('click', () => dispatch('astrix:world-redo', true));
 
@@ -168,6 +212,105 @@ window.addEventListener('astrix:world-status', (event) => {
   const detail = (event as CustomEvent<{ message: string }>).detail;
   if (detail?.message) setStatus(detail.message);
 });
+window.addEventListener('astrix:workspace-state', (event) => {
+  document.documentElement.dataset.editorReady = 'true';
+  for (const control of startupControls) control.disabled = false;
+  if (worldSelect) worldSelect.disabled = false;
+
+  const detail = (event as CustomEvent<{
+    activeWorldId: string;
+    worlds: Array<{ id: string; name: string; updatedAt: string; decorationCount: number }>;
+  }>).detail;
+  if (!detail) return;
+
+  const select = document.querySelector<HTMLSelectElement>('#world-select');
+  const list = document.querySelector<HTMLDivElement>('#world-list');
+  const count = document.querySelector<HTMLElement>('#world-count');
+  const active = detail.worlds.find((world) => world.id === detail.activeWorldId);
+  if (select) {
+    select.replaceChildren();
+    for (const world of detail.worlds) {
+      const option = document.createElement('option');
+      option.value = world.id;
+      option.textContent = world.name;
+      option.selected = world.id === detail.activeWorldId;
+      select.append(option);
+    }
+  }
+  if (count) count.textContent = String(detail.worlds.length).padStart(2, '0') + ' WORLDS';
+  if (list) {
+    list.replaceChildren();
+    for (const world of detail.worlds) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'world-card' + (world.id === detail.activeWorldId ? ' world-card-active' : '');
+      card.dataset.worldId = world.id;
+      card.setAttribute('aria-current', world.id === detail.activeWorldId ? 'page' : 'false');
+
+      const preview = document.createElement('span');
+      preview.className = 'world-card-preview';
+      preview.setAttribute('aria-hidden', 'true');
+      for (let index = 0; index < 3; index += 1) preview.append(document.createElement('i'));
+
+      const copy = document.createElement('span');
+      copy.className = 'world-card-copy';
+      const title = document.createElement('strong');
+      title.textContent = world.name;
+      const subtitle = document.createElement('small');
+      subtitle.textContent = world.decorationCount + ' decorations';
+      copy.append(title, subtitle);
+
+      const activeDot = document.createElement('span');
+      activeDot.className = 'active-dot';
+      activeDot.setAttribute('aria-hidden', 'true');
+      card.append(preview, copy, activeDot);
+      card.addEventListener('click', () => dispatch('astrix:world-select', world.id));
+      list.append(card);
+    }
+  }
+  if (active) {
+    const title = document.querySelector<HTMLElement>('#world-name');
+    if (title) title.textContent = active.name;
+  }
+
+  const createButtons = [
+    document.querySelector<HTMLButtonElement>('#create-world'),
+    document.querySelector<HTMLButtonElement>('#create-world-sidebar')
+  ];
+  for (const button of createButtons) if (button) button.disabled = detail.worlds.length >= 20;
+
+  const deleteButton = document.querySelector<HTMLButtonElement>('#delete-world');
+  if (deleteButton) deleteButton.disabled = detail.worlds.length <= 1;
+  const renameButton = document.querySelector<HTMLButtonElement>('#rename-world');
+  if (renameButton) renameButton.disabled = !active;
+  const duplicateButton = document.querySelector<HTMLButtonElement>('#duplicate-world');
+  if (duplicateButton) duplicateButton.disabled = detail.worlds.length >= 20;
+});
+
+window.addEventListener('astrix:object-selection', (event) => {
+  const detail = (event as CustomEvent<{
+    id: string; type: string; x: number; y: number; rotation: number; scale: number; locked?: boolean
+  } | null>).detail;
+  const panel = document.querySelector<HTMLElement>('#object-inspector');
+  const name = document.querySelector<HTMLElement>('#object-name');
+  const details = document.querySelector<HTMLElement>('#object-details');
+  const lockState = document.querySelector<HTMLElement>('#object-lock-state');
+  if (!panel) return;
+  panel.hidden = !detail;
+  if (!detail) return;
+  if (name) name.textContent = detail.type.charAt(0).toUpperCase() + detail.type.slice(1);
+  if (details) details.textContent = 'Tile ' + (detail.x + 1) + ', ' + (detail.y + 1) + ' · ' + detail.rotation + '° · ' + detail.scale.toFixed(1) + '×';
+  if (lockState) lockState.textContent = detail.locked ? 'LOCKED' : 'EDITABLE';
+
+  const lockButton = document.querySelector<HTMLButtonElement>('[data-object-action="toggle-lock"]');
+  if (lockButton) lockButton.textContent = detail.locked ? 'Unlock' : 'Lock';
+  for (const action of ['rotate-left', 'rotate-right', 'scale-down', 'scale-up', 'duplicate', 'delete']) {
+    const button = document.querySelector<HTMLButtonElement>('[data-object-action="' + action + '"]');
+    if (button) button.disabled = Boolean(detail.locked);
+  }
+  if (lockButton) lockButton.disabled = false;
+});
+
 window.addEventListener('astrix:world-state', (event) => {
   const detail = (event as CustomEvent<{ name: string; width: number; height: number; decorationCount: number }>).detail;
   if (!detail) return;
@@ -198,6 +341,18 @@ window.addEventListener('astrix:tool-shortcut', (event) => {
     dispatch('astrix:tool-change', detail.tool);
   }
 });
+window.addEventListener('astrix:workspace-export-ready', (event) => {
+  const detail = (event as CustomEvent<{ fileName: string; serialized: string }>).detail;
+  if (!detail) return;
+  const url = URL.createObjectURL(new Blob([detail.serialized], { type: 'application/json' }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = detail.fileName + '.astrix-workspace.json';
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  setStatus('Full workspace backup exported.');
+});
+
 window.addEventListener('astrix:world-export-ready', (event) => {
   const detail = (event as CustomEvent<{ fileName: string; serialized: string }>).detail;
   if (!detail) return;
