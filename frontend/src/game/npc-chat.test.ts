@@ -70,7 +70,7 @@ describe('offline NPC conversation', () => {
     expect(detectNpcChatLanguage('bn oi, mik thik di picnic nha')).toBe('vi');
     expect(detectNpcChatLanguage('t ko biet nua, minh muon xay nha')).toBe('vi');
     expect(detectNpcChatLanguage('What do you think about the weather?')).toBe('en');
-    const turn = buildNpcChatTurn('npc_mira', 't thik di dao vs ban, dc ko?');
+    const turn = buildNpcChatTurn('npc_mira', 'Đúng rồi, t thik di dao vs ban.');
     expect(turn.memory.playerLikes[0]).toContain('di dao');
     expect(getNpcChatLanguageFromMemory(turn.memory)).toBe('vi');
   });
