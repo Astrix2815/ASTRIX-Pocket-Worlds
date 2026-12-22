@@ -160,7 +160,15 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
   const method = request.method.toUpperCase();
 
   try {
-    const storage = dependencies.storage ?? createNeonObjectStorage(env);
+    let storage;
+    try {
+      storage = dependencies.storage ?? createNeonObjectStorage(env);
+    } catch {
+      return json({
+        error: "Private player asset storage is not configured yet.",
+        code: "ASSET_STORAGE_NOT_CONFIGURED"
+      }, 503);
+    }
     if (url.pathname === "/api/assets" && method === "GET") {
       const rows = await run(sql,
         "SELECT id, content_type, byte_size, width, height, created_at " +
