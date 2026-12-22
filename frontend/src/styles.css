@@ -595,3 +595,53 @@ html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none
 @media (max-width:620px) {
   #multiverse-lobby-button { flex:0 0 64px; min-width:64px; min-height:30px; padding:0 5px; font-size:8px; white-space:nowrap; }
 }
+
+
+/* Voice Plaza: a compact, explicitly opt-in peer-to-peer audio panel. */
+.play-voice-chat {
+  display:grid;
+  gap:7px;
+  margin:8px 0;
+  padding:10px;
+  border:1px solid rgba(155,123,255,.4);
+  border-radius:10px;
+  background:linear-gradient(145deg,rgba(32,34,56,.96),rgba(20,29,40,.96));
+  color:#f3f1ff;
+  pointer-events:auto;
+}
+.play-voice-chat[hidden] { display:none; }
+.play-voice-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.play-voice-heading strong { color:#e6dcff; font-size:12px; }
+.play-voice-heading small { color:#a9a5c9; font-size:9px; font-variant-numeric:tabular-nums; }
+.play-voice-description,.play-voice-network-note { margin:0; color:#b1b6d0; font-size:9px; line-height:1.45; }
+.play-voice-room-label { display:grid; gap:4px; color:#d5d1eb; font-size:9px; }
+.play-voice-room-label input {
+  width:100%; min-width:0; min-height:32px; padding:6px 9px;
+  border:1px solid #505078; border-radius:7px; color:#f4f1ff;
+  background:#121725; font:inherit; font-size:11px;
+}
+.play-voice-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.play-voice-actions button {
+  min-width:0; min-height:31px; padding:5px 7px;
+  border:1px solid rgba(155,123,255,.44); border-radius:7px;
+  color:#f3f1ff; background:#302b50; font:inherit; font-size:9px;
+  font-weight:750; cursor:pointer;
+}
+.play-voice-actions button:first-child { background:linear-gradient(135deg,#504080,#34546c); }
+.play-voice-actions button:disabled { opacity:.4; cursor:not-allowed; }
+.play-voice-status { color:#d5d0e9; font-size:9px; line-height:1.45; overflow-wrap:anywhere; }
+.play-voice-status[data-state="ready"] { color:#bfe9d0; }
+.play-voice-status[data-state="error"] { color:#f1bdb9; }
+.play-voice-participants { display:flex; flex-wrap:wrap; gap:5px; }
+.play-voice-participant {
+  padding:4px 7px; border:1px solid #48506d; border-radius:999px;
+  color:#d8e8ef; background:#202c40; font-size:8px;
+}
+@media (max-width:620px) {
+  .play-voice-chat { padding:8px; gap:6px; }
+  .play-voice-actions { grid-template-columns:1fr 1fr; }
+  .play-voice-actions button:first-child { grid-column:1 / -1; }
+  .play-voice-actions button { min-height:34px; font-size:10px; }
+  .play-voice-room-label input { min-height:36px; }
+  .play-voice-description,.play-voice-network-note,.play-voice-status { font-size:9px; }
+}
