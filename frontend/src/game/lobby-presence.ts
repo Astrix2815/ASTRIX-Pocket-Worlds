@@ -203,7 +203,13 @@ export class LobbyPresenceClient {
     if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
     try {
       const token = await this.getAccessToken();
-      if (!token) throw new Error('Your account session ended. Sign in again to stay online.');
+      if (!token) {
+        const reason = 'Your account session ended. Sign in again to stay online.';
+        this.callbacks.onError?.(reason);
+        this.leave();
+        this.callbacks.onStatus?.(reason);
+        return;
+      }
       this.send({ type: 'authenticate', token });
       this.scheduleAuthRefresh();
     } catch (error) {
@@ -220,7 +226,17 @@ export class LobbyPresenceClient {
     // Obtain the account token before opening a socket so signed-out clients
     // cannot consume a room's unauthenticated connection slots.
     const accessToken = await this.getAccessToken();
-    if (!accessToken) throw new Error('Sign in to your ASTRIX account before joining the online lobby.');
+    if (!accessToken) {
+      const reason = this.shouldReconnect
+        ? 'Your account session ended. Sign in again to stay online.'
+        : 'Sign in to your ASTRIX account before joining the online lobby.';
+      if (this.shouldReconnect) {
+        this.callbacks.onError?.(reason);
+        this.leave();
+        this.callbacks.onStatus?.(reason);
+      }
+      throw new Error(reason);
+    }
     const socketUrl = new URL(this.endpoint);
     socketUrl.searchParams.set('roomId', roomId);
     const socket = new WebSocket(socketUrl.toString());
