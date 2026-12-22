@@ -1,0 +1,338 @@
+import { translate, type AppLanguage } from './language';
+import { FRIEND_QUESTS, type FriendQuest, type QuestAction } from './friend-adventures';
+
+interface QuestPrompt {
+  title: string;
+  request(goal: number): string;
+  objective(goal: number): string;
+}
+
+interface AdventureCopy {
+  quests: Record<QuestAction, QuestPrompt>;
+  status: {
+    noRequest: string;
+    alreadyCompleted: string;
+    activeElsewhere(friendName: string): string;
+    readyToCollect(friendName: string): string;
+    completed(friendName: string, title: string): string;
+    shared(friendName: string, objective: string): string;
+    progress(friendName: string, progress: number, goal: number, objective: string): string;
+    notFinished(progress: number, goal: number): string;
+    reward(friendName: string, seeds: number): string;
+    bond(bond: number, seeds: number): string;
+    accept: string;
+    completedButton: string;
+    inProgress: string;
+    anotherActive: string;
+    turnIn(seeds: number): string;
+    chooseGift: string;
+    chooseReply: string;
+    chooseReplyAgain(friendName: string): string;
+    chooseValidGift: string;
+    needSeeds(cost: number): string;
+    giftLoved(friendName: string, gift: string, favorite: boolean, bond: number): string;
+    reply(friendName: string, kind: 'listen' | 'cheer' | 'joke'): string;
+  };
+}
+
+const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCopy> = {
+  ja: {
+    quests: {
+      tree: { title: '木々のささやき', request: (n) => '木を' + n + '本訪ねて、葉が風に何を伝えているか聞いてみてね。', objective: (n) => '木を' + n + '本調べる' },
+      flower: { title: '花だより', request: (n) => '小道に咲く花を' + n + '輪見て、それぞれの色を覚えておいてね。', objective: (n) => '花を' + n + '輪調べる' },
+      friend: { title: '新しい友達との出会い', request: (n) => 'ほかの友達' + n + '人に挨拶して、新しい話を聞かせてね。', objective: (n) => 'ほかの友達' + n + '人に会う' },
+      walk: { title: '小さな散歩', request: (n) => 'この場所を' + n + '歩ほど散策して、まだ知らない景色を見つけてね。', objective: (n) => n + 'マス歩く' },
+      house: { title: '村のお宅訪問', request: (n) => '家を' + n + '軒訪ねて、そこに誰が暮らしているか想像してみてね。', objective: (n) => '家を' + n + '軒訪ねる' }
+    },
+    status: {
+      noRequest: 'この友達からのお願いはありません。',
+      alreadyCompleted: 'この友達のお願いはもう達成しています。',
+      activeElsewhere: (name) => name + 'のお願いを先に終わらせてね。',
+      readyToCollect: (name) => name + 'のお願いは完了したよ。戻って報酬を受け取ろう！',
+      completed: (name, title) => title + ' · 完了。' + name + 'は助けてもらったことを覚えているよ。',
+      shared: (name, objective) => name + 'からのお願い：' + objective + '。',
+      progress: (name, progress, goal, objective) => name + 'からのお願い：' + progress + ' / ' + goal + '（' + objective + '）。',
+      notFinished: (progress, goal) => 'お願いはまだ終わっていないよ：' + progress + ' / ' + goal + '。',
+      reward: (name, seeds) => name + 'はとても喜んでいるよ！星の種を' + seeds + '個、友情ポイントを2獲得したよ。',
+      bond: (bond, seeds) => '絆 ' + bond + ' / 20 · 星の種 ' + seeds + '個',
+      accept: '任意のお願いを受ける',
+      completedButton: 'お願い達成済み',
+      inProgress: 'お願い進行中',
+      anotherActive: '別のお願いが進行中',
+      turnIn: (seeds) => '報告する · +' + seeds + '個の種',
+      chooseGift: '贈り物を選ぶ',
+      chooseReply: '返事を選ぶ',
+      chooseReplyAgain: (name) => name + 'には同じ返事をもう伝えたよ。',
+      chooseValidGift: '友達と贈り物を選び直してね。',
+      needSeeds: (cost) => '贈り物には星の種が' + cost + '個必要だよ。',
+      giftLoved: (name, gift, favorite, bond) => name + 'は' + gift + 'を気に入ったよ' + (favorite ? '。特にお気に入り！' : '。') + '友情 +' + bond + '。',
+      reply: (_name, kind) => ({
+        listen: '最後まで話を聞いてくれてうれしそうだよ。',
+        cheer: '励ましの言葉で、少し元気が出たみたい。',
+        joke: '小さな冗談を一緒に笑い合ったよ。'
+      })[kind]
+    }
+  },
+  'zh-CN': {
+    quests: {
+      tree: { title: '树叶的悄悄话', request: (n) => '去拜访' + n + '棵树，听听风想通过树叶告诉我们什么吧。', objective: (n) => '与' + n + '棵树互动' },
+      flower: { title: '花朵小调查', request: (n) => '沿着小路看看' + n + '朵花，记住它们各自的颜色吧。', objective: (n) => '与' + n + '朵花互动' },
+      friend: { title: '认识新朋友', request: (n) => '向另外' + n + '位朋友打个招呼，回来和我分享新故事吧。', objective: (n) => '认识另外' + n + '位朋友' },
+      walk: { title: '慢慢逛一逛', request: (n) => '在这里走上' + n + '步，看看能不能发现一处新的风景。', objective: (n) => '行走' + n + '格' },
+      house: { title: '拜访温暖的小屋', request: (n) => '去看看' + n + '间小屋，想象里面住着怎样的人吧。', objective: (n) => '拜访' + n + '间小屋' }
+    },
+    status: {
+      noRequest: '这位朋友暂时没有请求。',
+      alreadyCompleted: '你已经完成这位朋友的请求了。',
+      activeElsewhere: (name) => '请先完成' + name + '的请求，再接受新的请求。',
+      readyToCollect: (name) => name + '的请求已经完成！回去找他领取奖励吧。',
+      completed: (name, title) => title + ' · 已完成。' + name + '会记得你的帮助。',
+      shared: (name, objective) => name + '拜托你：' + objective + '。',
+      progress: (name, progress, goal, objective) => name + '的请求：' + progress + ' / ' + goal + '（' + objective + '）。',
+      notFinished: (progress, goal) => '请求还没有完成：' + progress + ' / ' + goal + '。',
+      reward: (name, seeds) => name + '非常开心！你获得了' + seeds + '颗星种和2点友情。',
+      bond: (bond, seeds) => '羁绊 ' + bond + ' / 20 · 星种 ' + seeds,
+      accept: '接受可选请求',
+      completedButton: '请求已完成',
+      inProgress: '请求进行中',
+      anotherActive: '已有其他请求正在进行',
+      turnIn: (seeds) => '提交 · +' + seeds + '颗星种',
+      chooseGift: '选择礼物',
+      chooseReply: '选择回复',
+      chooseReplyAgain: (name) => '你已经对' + name + '说过这种回应了。',
+      chooseValidGift: '请选择有效的朋友和礼物。',
+      needSeeds: (cost) => '赠送这份礼物需要' + cost + '颗星种。',
+      giftLoved: (name, gift, favorite, bond) => name + '很喜欢' + gift + (favorite ? '，这正是他最喜欢的礼物之一！' : '。') + '友情 +' + bond + '。',
+      reply: (_name, kind) => ({
+        listen: '你耐心听完了故事，对方很高兴你愿意倾听。',
+        cheer: '你送上了鼓励，对方看起来轻松了不少。',
+        joke: '你们分享了一个小笑话，一起笑了起来。'
+      })[kind]
+    }
+  },
+  hi: {
+    quests: {
+      tree: { title: 'पेड़ों की सरगोशी', request: (n) => n + ' पेड़ों के पास जाओ और सुनो कि पत्तों से हवा क्या कहती है।', objective: (n) => n + ' पेड़ों से मिलें' },
+      flower: { title: 'फूलों की छोटी सूची', request: (n) => 'रास्ते के ' + n + ' फूलों को देखो और उनके रंग याद रखो।', objective: (n) => n + ' फूलों को देखें' },
+      friend: { title: 'नए दोस्तों से मुलाकात', request: (n) => n + ' दूसरे दोस्तों को नमस्ते कहो और उनकी कोई नई बात सुनो।', objective: (n) => n + ' दूसरे दोस्तों से मिलें' },
+      walk: { title: 'एक छोटी सैर', request: (n) => 'इस जगह पर ' + n + ' कदम चलो और कोई नया कोना खोजो।', objective: (n) => n + ' टाइल चलें' },
+      house: { title: 'गाँव के घरों की सैर', request: (n) => n + ' घरों के पास जाओ और सोचो कि वहाँ कौन रहता होगा।', objective: (n) => n + ' घरों पर जाएँ' }
+    },
+    status: {
+      noRequest: 'इस दोस्त का कोई अनुरोध नहीं है।',
+      alreadyCompleted: 'तुम इस दोस्त का अनुरोध पहले ही पूरा कर चुके हो।',
+      activeElsewhere: (name) => 'पहले ' + name + ' का अनुरोध पूरा करो, फिर दूसरा स्वीकार करना।',
+      readyToCollect: (name) => name + ' का अनुरोध पूरा हो गया है। इनाम लेने वापस जाओ!',
+      completed: (name, title) => title + ' · पूरा हुआ। ' + name + ' तुम्हारी मदद याद रखेगा।',
+      shared: (name, objective) => name + ' ने तुमसे कहा: ' + objective + '।',
+      progress: (name, progress, goal, objective) => name + ' का अनुरोध: ' + progress + ' / ' + goal + ' (' + objective + ')।',
+      notFinished: (progress, goal) => 'अनुरोध अभी पूरा नहीं हुआ: ' + progress + ' / ' + goal + '।',
+      reward: (name, seeds) => name + ' बहुत खुश है! तुम्हें ' + seeds + ' स्टार सीड्स और 2 दोस्ती अंक मिले।',
+      bond: (bond, seeds) => 'दोस्ती ' + bond + ' / 20 · ' + seeds + ' स्टार सीड्स',
+      accept: 'वैकल्पिक अनुरोध स्वीकारें',
+      completedButton: 'अनुरोध पूरा हुआ',
+      inProgress: 'अनुरोध जारी है',
+      anotherActive: 'एक और अनुरोध पहले से चल रहा है',
+      turnIn: (seeds) => 'जमा करें · +' + seeds + ' स्टार सीड्स',
+      chooseGift: 'उपहार चुनें',
+      chooseReply: 'जवाब चुनें',
+      chooseReplyAgain: (name) => 'तुम ' + name + ' को ऐसा जवाब पहले ही दे चुके हो।',
+      chooseValidGift: 'कृपया सही दोस्त और उपहार चुनें।',
+      needSeeds: (cost) => 'यह उपहार देने के लिए ' + cost + ' स्टार सीड्स चाहिए।',
+      giftLoved: (name, gift, favorite, bond) => name + ' को ' + gift + ' बहुत पसंद आया' + (favorite ? ' — यह उनके पसंदीदा उपहारों में से एक है!' : '।') + ' दोस्ती +' + bond + '।',
+      reply: (_name, kind) => ({
+        listen: 'तुमने उनकी बात पूरी सुनी। उन्हें अच्छा लगा कि तुमने ध्यान दिया।',
+        cheer: 'तुम्हारी हौसला-अफ़ज़ाई से वे थोड़ा हल्का महसूस कर रहे हैं।',
+        joke: 'तुम दोनों ने एक छोटा मज़ाक साझा किया और साथ हँसे।'
+      })[kind]
+    }
+  },
+  ko: {
+    quests: {
+      tree: { title: '나뭇잎의 속삭임', request: (n) => '나무 ' + n + '그루를 찾아가 바람이 잎사귀로 들려주는 이야기를 들어봐.', objective: (n) => '나무 ' + n + '그루 살펴보기' },
+      flower: { title: '작은 꽃 조사', request: (n) => '길가의 꽃 ' + n + '송이를 살펴보고 저마다의 색을 기억해 줘.', objective: (n) => '꽃 ' + n + '송이 살펴보기' },
+      friend: { title: '새로운 친구 만나기', request: (n) => '다른 친구 ' + n + '명에게 인사하고 새로운 이야기를 들려줘.', objective: (n) => '다른 친구 ' + n + '명 만나기' },
+      walk: { title: '느긋한 산책', request: (n) => '이곳을 ' + n + '칸 걸으며 새로운 풍경을 찾아봐.', objective: (n) => n + '칸 걷기' },
+      house: { title: '마을의 작은 집들', request: (n) => '집 ' + n + '채를 둘러보고 누가 살고 있을지 상상해 봐.', objective: (n) => '집 ' + n + '채 방문하기' }
+    },
+    status: {
+      noRequest: '이 친구에게는 요청이 없습니다.',
+      alreadyCompleted: '이 친구의 요청은 이미 완료했어요.',
+      activeElsewhere: (name) => '먼저 ' + name + '의 요청을 완료한 뒤 다른 요청을 받아 주세요.',
+      readyToCollect: (name) => name + '의 요청을 완료했어요. 돌아가서 보상을 받아요!',
+      completed: (name, title) => title + ' · 완료. ' + name + '은(는) 당신의 도움을 기억할 거예요.',
+      shared: (name, objective) => name + '의 부탁: ' + objective + '.',
+      progress: (name, progress, goal, objective) => name + '의 부탁: ' + progress + ' / ' + goal + ' (' + objective + ').',
+      notFinished: (progress, goal) => '아직 부탁을 완료하지 않았어요: ' + progress + ' / ' + goal + '.',
+      reward: (name, seeds) => name + '이(가) 정말 기뻐해요! 별 씨앗 ' + seeds + '개와 우정 포인트 2점을 얻었어요.',
+      bond: (bond, seeds) => '유대감 ' + bond + ' / 20 · 별 씨앗 ' + seeds + '개',
+      accept: '선택 요청 수락',
+      completedButton: '요청 완료',
+      inProgress: '요청 진행 중',
+      anotherActive: '다른 요청이 이미 진행 중이에요',
+      turnIn: (seeds) => '완료 보고 · 별 씨앗 +' + seeds,
+      chooseGift: '선물 선택',
+      chooseReply: '대답 선택',
+      chooseReplyAgain: (name) => name + '에게 같은 대답을 이미 전했어요.',
+      chooseValidGift: '친구와 선물을 올바르게 선택해 주세요.',
+      needSeeds: (cost) => '이 선물을 주려면 별 씨앗 ' + cost + '개가 필요해요.',
+      giftLoved: (name, gift, favorite, bond) => name + '이(가) ' + gift + '을(를) 좋아해요' + (favorite ? ' — 특히 가장 좋아하는 선물 중 하나예요!' : '.') + ' 우정 +' + bond + '.',
+      reply: (_name, kind) => ({
+        listen: '이야기를 끝까지 들어 줘서 고마워하는 것 같아요.',
+        cheer: '응원 덕분에 한결 마음이 가벼워진 것 같아요.',
+        joke: '작은 농담을 나누며 둘이 함께 웃었어요.'
+      })[kind]
+    }
+  }
+};
+
+const VIETNAMESE_COPY: AdventureCopy = {
+  quests: {
+    tree: { title: 'Lời thì thầm của cây', request: (n) => 'Bạn ghé thăm ' + n + ' cái cây và lắng nghe tiếng lá kể chuyện nhé.', objective: (n) => 'tương tác với ' + n + ' cây' },
+    flower: { title: 'Khảo sát những bông hoa', request: (n) => 'Bạn ngắm ' + n + ' bông hoa ven đường và nhớ màu sắc của chúng nhé.', objective: (n) => 'tương tác với ' + n + ' bông hoa' },
+    friend: { title: 'Làm quen bạn mới', request: (n) => 'Bạn hãy chào hỏi ' + n + ' người bạn khác và kể mình nghe chuyện mới nhé.', objective: (n) => 'chào hỏi ' + n + ' người bạn khác' },
+    walk: { title: 'Một chuyến dạo chơi', request: (n) => 'Bạn đi dạo ' + n + ' bước quanh đây và khám phá một góc mới nhé.', objective: (n) => 'đi bộ ' + n + ' ô' },
+    house: { title: 'Ghé thăm những mái nhà', request: (n) => 'Bạn ghé thăm ' + n + ' ngôi nhà và tưởng tượng ai đang sống ở đó nhé.', objective: (n) => 'ghé thăm ' + n + ' ngôi nhà' }
+  },
+  status: {
+    noRequest: 'Người bạn này chưa có lời nhờ nào.',
+    alreadyCompleted: 'Bạn đã hoàn thành lời nhờ của người bạn này rồi.',
+    activeElsewhere: (name) => 'Hãy hoàn thành lời nhờ của ' + name + ' trước khi nhận lời nhờ khác.',
+    readyToCollect: (name) => 'Bạn đã hoàn thành lời nhờ của ' + name + '. Quay lại trò chuyện để nhận thưởng nhé!',
+    completed: (name, title) => title + ' · Đã hoàn thành. ' + name + ' sẽ nhớ sự giúp đỡ của bạn.',
+    shared: (name, objective) => name + ' gửi lời nhờ: ' + objective + '.',
+    progress: (name, progress, goal, objective) => 'Lời nhờ của ' + name + ': ' + progress + ' / ' + goal + ' (' + objective + ').',
+    notFinished: (progress, goal) => 'Bạn chưa hoàn thành lời nhờ: ' + progress + ' / ' + goal + '.',
+    reward: (name, seeds) => name + ' vui lắm! Bạn nhận được ' + seeds + ' Hạt Sao và 2 điểm tình bạn.',
+    bond: (bond, seeds) => 'Tình bạn ' + bond + ' / 20 · ' + seeds + ' Hạt Sao',
+    accept: 'Nhận lời nhờ (tùy chọn)',
+    completedButton: 'Đã hoàn thành lời nhờ',
+    inProgress: 'Đang thực hiện lời nhờ',
+    anotherActive: 'Bạn đang có một lời nhờ khác',
+    turnIn: (seeds) => 'Báo hoàn thành · +' + seeds + ' Hạt Sao',
+    chooseGift: 'Chọn quà tặng',
+    chooseReply: 'Chọn cách trả lời',
+    chooseReplyAgain: (name) => 'Bạn đã chia sẻ kiểu phản hồi này với ' + name + ' rồi.',
+    chooseValidGift: 'Hãy chọn một người bạn và món quà hợp lệ.',
+    needSeeds: (cost) => 'Bạn cần ' + cost + ' Hạt Sao để tặng món quà này.',
+    giftLoved: (name, gift, favorite, bond) => name + ' rất thích ' + gift + (favorite ? ' — đây là một trong những món quà yêu thích của bạn ấy!' : '.') + ' Tình bạn +' + bond + '.',
+    reply: (_name, kind) => ({
+      listen: 'Bạn đã kiên nhẫn lắng nghe hết câu chuyện. Người bạn ấy rất vui vì được lắng nghe.',
+      cheer: 'Bạn đã gửi một lời động viên. Trông người bạn ấy nhẹ nhõm hơn rồi.',
+      joke: 'Hai bạn chia sẻ một câu đùa nhỏ rồi cùng bật cười.'
+    })[kind]
+  }
+};
+
+export function getLocalizedFriendQuest(quest: FriendQuest, language: AppLanguage): {
+  title: string;
+  request: string;
+  objectiveLabel: string;
+} {
+  if (language === 'en') {
+    return { title: quest.title, request: quest.request, objectiveLabel: quest.objectiveLabel };
+  }
+  const copy = language === 'vi' ? VIETNAMESE_COPY : INTERNATIONAL_COPY[language];
+  const prompt = copy.quests[quest.target];
+  return {
+    title: quest.friendName + ' · ' + prompt.title,
+    request: prompt.request(quest.goal),
+    objectiveLabel: prompt.objective(quest.goal)
+  };
+}
+
+export function localizeFriendAdventureMessage(message: string, language: AppLanguage): string {
+  if (language === 'en' || !message) return message;
+  const copy = language === 'vi' ? VIETNAMESE_COPY.status : INTERNATIONAL_COPY[language].status;
+
+  const shared = message.match(/^(.+) shared a request: (.+)\.$/);
+  if (shared?.[1] && shared[2]) {
+    const quest = FRIEND_QUESTS.find((item) => item.friendName === shared[1]);
+    const objective = quest ? getLocalizedFriendQuest(quest, language).objectiveLabel : shared[2];
+    return copy.shared(shared[1], objective);
+  }
+
+  const activeElsewhere = message.match(/^Finish (.+)’s request before accepting another\.$/);
+  if (activeElsewhere?.[1]) return copy.activeElsewhere(activeElsewhere[1]);
+
+  const ready = message.match(/^(.+)’s request is ready\. Go back and talk to them to collect your reward!$/);
+  if (ready?.[1]) return copy.readyToCollect(ready[1]);
+
+  const progress = message.match(/^(.+)’s request: (\d+) \/ (\d+) \((.+)\)\.$/);
+  if (progress?.[1] && progress[2] && progress[3] && progress[4]) {
+    const quest = FRIEND_QUESTS.find((item) => item.friendName === progress[1]);
+    const objective = quest ? getLocalizedFriendQuest(quest, language).objectiveLabel : progress[4];
+    return copy.progress(progress[1], Number(progress[2]), Number(progress[3]), objective);
+  }
+
+  const notFinished = message.match(/^The request is not finished yet: (\d+) \/ (\d+)\.$/);
+  if (notFinished?.[1] && notFinished[2]) return copy.notFinished(Number(notFinished[1]), Number(notFinished[2]));
+
+  const reward = message.match(/^(.+) is delighted! You earned (\d+) Star Seeds and 2 friendship points\.$/);
+  if (reward?.[1] && reward[2]) return copy.reward(reward[1], Number(reward[2]));
+
+  const needSeeds = message.match(/^You need (\d+) Star Seeds to give this gift\.$/);
+  if (needSeeds?.[1]) return copy.needSeeds(Number(needSeeds[1]));
+
+  const loved = message.match(/^(.+) loved the (.+?)( — it is one of their favorites! \+|\. \+)(\d+) friendship\.$/);
+  if (loved?.[1] && loved[2] && loved[4]) {
+    return copy.giftLoved(loved[1], translate(loved[2], language), loved[3]?.includes('favorites') ?? false, Number(loved[4]));
+  }
+
+  const reply = message.match(/^(.+): (You gave them time to finish their story\. They seem glad you listened\.|You shared a little encouragement\. Their shoulders look lighter already\.|You shared a small joke\. The two of you end up laughing together\.)$/);
+  if (reply?.[1] && reply[2]) {
+    const kind = reply[2].startsWith('You gave') ? 'listen' : reply[2].startsWith('You shared a little') ? 'cheer' : 'joke';
+    return reply[1] + ': ' + copy.reply(reply[1], kind);
+  }
+
+  const repeatedReply = message.match(/^You have already shared that kind of reply with (.+)\.$/);
+  if (repeatedReply?.[1]) return copy.chooseReplyAgain(repeatedReply[1]);
+
+  const fixed: Record<string, string> = {
+    'This friend has no available request.': copy.noRequest,
+    'You have already completed this friend’s request.': copy.alreadyCompleted,
+    'Choose a valid friend and gift.': copy.chooseValidGift,
+    'Choose a valid reply.': copy.chooseReply
+  };
+  return fixed[message] ?? message;
+}
+
+export function getFriendAdventureButtonCopy(language: AppLanguage): {
+  accept: string;
+  completed: string;
+  inProgress: string;
+  anotherActive: string;
+  turnIn(reward: number): string;
+  bond(bond: number, seeds: number): string;
+  activeElsewhere(friendName: string): string;
+  completedStatus(friendName: string, title: string): string;
+} {
+  type ButtonStatus = Pick<AdventureCopy['status'],
+    'accept' | 'completedButton' | 'inProgress' | 'anotherActive' | 'turnIn' | 'bond' | 'activeElsewhere' | 'completed'>;
+
+  const englishStatus: ButtonStatus = {
+    accept: 'Accept optional request',
+    completedButton: 'Request completed',
+    inProgress: 'Request in progress',
+    anotherActive: 'Another request is active',
+    turnIn: (reward: number) => 'Turn in · +' + reward + ' seeds',
+    bond: (bond: number, seeds: number) => 'Bond ' + bond + ' / 20 · ' + seeds + ' Star Seeds',
+    activeElsewhere: (name: string) => 'Finish ' + name + '’s request before accepting another.',
+    completed: (name: string, title: string) => title + ' · complete. ' + name + ' remembers your help.'
+  };
+  const status: ButtonStatus = language === 'en'
+    ? englishStatus
+    : language === 'vi'
+      ? VIETNAMESE_COPY.status
+      : INTERNATIONAL_COPY[language].status;
+  return {
+    accept: status.accept,
+    completed: status.completedButton,
+    inProgress: status.inProgress,
+    anotherActive: status.anotherActive,
+    turnIn: status.turnIn,
+    bond: status.bond,
+    activeElsewhere: status.activeElsewhere,
+    completedStatus: status.completed
+  };
+}

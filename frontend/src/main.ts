@@ -7,6 +7,15 @@ import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
+import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
+import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
+import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
+import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
+import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
+import { getWorldCharacter } from './game/world-characters';
+import { VoiceChatClient, type VoiceParticipant } from './game/voice-chat';
+import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
+import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -37,13 +46,36 @@ function setPressed(
   }
 }
 
+const appLanguageSelect = document.querySelector<HTMLSelectElement>('#app-language-select');
+let appLanguage: AppLanguage = getSavedAppLanguage();
+if (appLanguageSelect) {
+  appLanguageSelect.replaceChildren(...LANGUAGE_OPTIONS.map((language) => {
+    const option = document.createElement('option');
+    option.value = language.value;
+    option.textContent = language.flag + ' ' + language.label;
+    return option;
+  }));
+  appLanguageSelect.value = appLanguage;
+}
+applyAppLanguage(appLanguage);
+const languageObserver = new MutationObserver((records) => {
+  if (appLanguage === 'en') return;
+  for (const record of records) {
+    for (const added of record.addedNodes) {
+      if (added instanceof Element) applyAppLanguage(appLanguage, added);
+      else if (added instanceof Text && added.parentElement) applyAppLanguage(appLanguage, added.parentElement);
+    }
+  }
+});
+if (document.body) languageObserver.observe(document.body, { childList: true, subtree: true });
+
 const gameContainer = document.querySelector<HTMLDivElement>('#game-canvas');
 if (!gameContainer) throw new Error('Missing #game-canvas mount element.');
 
 document.documentElement.dataset.editorReady = 'false';
 const startupControls = document.querySelectorAll<HTMLButtonElement>(
   '#create-world, #create-world-sidebar, #rename-world, #duplicate-world, #delete-world, ' +
-  '#save-button, #export-button, #workspace-export-button, #import-button, #play-mode-button, #player-name-button, #play-interact-button, [data-play-move], [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
+  '#save-button, #export-button, #workspace-export-button, #import-button, #play-mode-button, #multiverse-lobby-button, #player-name-button, #play-interact-button, [data-play-move], [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
 );
 for (const control of startupControls) control.disabled = true;
 const worldSelect = document.querySelector<HTMLSelectElement>('#world-select');
@@ -88,16 +120,1153 @@ async function bootGame(): Promise<void> {
 void bootGame();
 
 const playModeButton = document.querySelector<HTMLButtonElement>('#play-mode-button');
+const multiverseLobbyButton = document.querySelector<HTMLButtonElement>('#multiverse-lobby-button');
 const playHud = document.querySelector<HTMLElement>('#play-hud');
 const playStatus = document.querySelector<HTMLElement>('#play-status');
+const playWorldAtmosphere = document.querySelector<HTMLElement>('#play-world-atmosphere');
+let currentAtmosphere: { dayPart: string; weather: string; season: string; icon: string; dayLabel: string; weatherLabel: string; seasonLabel: string } | null = null;
+function refreshWorldAtmosphereLabel(): void {
+  if (!playWorldAtmosphere || !currentAtmosphere) return;
+  const atmosphere = currentAtmosphere;
+  playWorldAtmosphere.textContent = atmosphere.icon + ' ' +
+    translate(atmosphere.dayLabel, appLanguage) + ' · ' +
+    translate(atmosphere.weatherLabel, appLanguage) + ' · ' +
+    translate(atmosphere.seasonLabel, appLanguage);
+}
+const playAtmosphereOverlay = document.querySelector<HTMLElement>('#play-atmosphere-overlay');
+const playDialogue = document.querySelector<HTMLElement>('#play-dialogue');
+const playDialogueSpeaker = document.querySelector<HTMLElement>('#play-dialogue-speaker');
+const playDialogueRole = document.querySelector<HTMLElement>('#play-dialogue-role');
+const playDialogueLine = document.querySelector<HTMLElement>('#play-dialogue-line');
+const playDialogueProgress = document.querySelector<HTMLElement>('#play-dialogue-progress');
 const playPosition = document.querySelector<HTMLElement>('#play-position');
 const playPlayerName = document.querySelector<HTMLElement>('#play-player-name');
 const playerNameButton = document.querySelector<HTMLButtonElement>('#player-name-button');
 
+const playFriendQuestStatus = document.querySelector<HTMLElement>('#play-friend-quest-status');
+const playFriendshipState = document.querySelector<HTMLElement>('#play-friendship-state');
+const playFriendQuestButton = document.querySelector<HTMLButtonElement>('#play-friend-quest-button');
+const playFriendGiftSelect = document.querySelector<HTMLSelectElement>('#play-friend-gift-select');
+const playFriendGiftButton = document.querySelector<HTMLButtonElement>('#play-friend-gift-button');
+const playFriendQuestArea = document.querySelector<HTMLElement>('#play-friend-quest-area');
+const playNpcChat = document.querySelector<HTMLElement>('#play-npc-chat');
+const playNpcChatTranscript = document.querySelector<HTMLElement>('#play-npc-chat-transcript');
+const playNpcChatRapport = document.querySelector<HTMLElement>('#play-npc-chat-rapport');
+const playNpcChatForm = document.querySelector<HTMLFormElement>('#play-npc-chat-form');
+const playNpcChatInput = document.querySelector<HTMLInputElement>('#play-npc-chat-input');
+const playNpcChatClear = document.querySelector<HTMLButtonElement>('#play-npc-chat-clear');
+const playNpcAiToggle = document.querySelector<HTMLButtonElement>('#play-npc-ai-toggle');
+const playNpcAiStatus = document.querySelector<HTMLElement>('#play-npc-ai-status');
+const playStoryEntry = document.querySelector<HTMLElement>('#play-story-entry');
+const playStoryOpen = document.querySelector<HTMLButtonElement>('#play-story-open');
+const playStoryPicker = document.querySelector<HTMLElement>('#play-story-picker');
+const playStoryView = document.querySelector<HTMLElement>('#play-story-view');
+const playStoryGameSelect = document.querySelector<HTMLSelectElement>('#play-story-game');
+const playStoryCharacterSelect = document.querySelector<HTMLSelectElement>('#play-story-character');
+const playStoryDescription = document.querySelector<HTMLElement>('#play-story-description');
+const playStoryBegin = document.querySelector<HTMLButtonElement>('#play-story-begin');
+const playStorySurprise = document.querySelector<HTMLButtonElement>('#play-story-surprise');
+const playStoryCancel = document.querySelector<HTMLButtonElement>('#play-story-cancel');
+const playStoryTitle = document.querySelector<HTMLElement>('#play-story-title');
+const playStorySubtitle = document.querySelector<HTMLElement>('#play-story-subtitle');
+const playStoryChapterProgress = document.querySelector<HTMLElement>('#play-story-chapter-progress');
+const playStoryChapterTitle = document.querySelector<HTMLElement>('#play-story-chapter-title');
+const playStoryText = document.querySelector<HTMLElement>('#play-story-text');
+const playStoryChoices = document.querySelector<HTMLElement>('#play-story-choices');
+const playStoryQuestion = document.querySelector<HTMLElement>('#play-story-question');
+const playStoryResponse = document.querySelector<HTMLElement>('#play-story-response');
+const playStoryPrevious = document.querySelector<HTMLButtonElement>('#play-story-previous');
+const playStoryNext = document.querySelector<HTMLButtonElement>('#play-story-next');
+const playStoryAnother = document.querySelector<HTMLButtonElement>('#play-story-another');
+const playStoryClose = document.querySelector<HTMLButtonElement>('#play-story-close');
+const playStorySource = document.querySelector<HTMLAnchorElement>('#play-story-source');
+const playStorybookCount = document.querySelector<HTMLElement>('#play-storybook-count');
+const playStoryLanguageNote = document.querySelector<HTMLElement>('#play-story-language-note');
+const playVoiceSection = document.querySelector<HTMLElement>('#play-voice-chat');
+const playVoiceRoomCode = document.querySelector<HTMLInputElement>('#play-voice-room-code');
+const playVoiceJoin = document.querySelector<HTMLButtonElement>('#play-voice-join');
+const playVoiceMute = document.querySelector<HTMLButtonElement>('#play-voice-mute');
+const playVoiceLeave = document.querySelector<HTMLButtonElement>('#play-voice-leave');
+const playVoiceStatus = document.querySelector<HTMLElement>('#play-voice-status');
+const playVoiceParticipants = document.querySelector<HTMLElement>('#play-voice-participants');
+const playVoiceRoomCount = document.querySelector<HTMLElement>('#play-voice-room-count');
+const playLobbyPresence = document.querySelector<HTMLElement>('#play-lobby-presence');
+const playLobbyStatus = document.querySelector<HTMLElement>('#play-lobby-status');
+const playLobbyPlayers = document.querySelector<HTMLElement>('#play-lobby-players');
+const playLobbyCount = document.querySelector<HTMLElement>('#play-lobby-count');
+const playLobbyRoomCode = document.querySelector<HTMLInputElement>('#play-lobby-room-code');
+const playLobbyCreate = document.querySelector<HTMLButtonElement>('#play-lobby-create');
+const playLobbyJoin = document.querySelector<HTMLButtonElement>('#play-lobby-join');
+const playLobbyCopy = document.querySelector<HTMLButtonElement>('#play-lobby-copy');
+const playLobbyLeave = document.querySelector<HTMLButtonElement>('#play-lobby-leave');
+const playLobbyRoomLabel = document.querySelector<HTMLElement>('#play-lobby-room-label');
+function readNpcChatSave() {
+  try {
+    const raw = window.localStorage.getItem(NPC_CHAT_STORAGE_KEY);
+    return raw ? parseNpcChatSave(raw) : createDefaultNpcChatSave();
+  } catch {
+    return createDefaultNpcChatSave();
+  }
+}
+
+let npcChatSave = readNpcChatSave();
+let npcLocalAiEnabled = false;
+let npcLocalAiLoading = false;
+let npcChatBusy = false;
+let npcLocalAiError: string | null = null;
+const NPC_CHAT_LANGUAGE_KEY = 'astrix-pocket-worlds:chat-language:v1';
+let npcChatLanguagePreference: AppLanguage = appLanguage;
+
+let voiceClient: VoiceChatClient | null = null;
+let voiceConnectBusy = false;
+let voiceConfigurationError: string | null = null;
+const voiceSignalingUrl = import.meta.env.VITE_VOICE_SIGNALING_URL ?? '';
+const lobbyPresenceUrl = import.meta.env.VITE_MULTIPLAYER_URL ?? voiceSignalingUrl;
+let lobbyPresenceClient: LobbyPresenceClient | null = null;
+let lobbyPresenceJoining = false;
+let lastLobbyPosition: { x: number; y: number } | null = null;
+let lobbyPresenceStatusMessage = 'Online lobby is not configured yet.';
+let lobbyPresenceStatusState: 'idle' | 'ready' | 'error' = 'idle';
+const LOBBY_ROOM_STORAGE_KEY = 'astrix-pocket-worlds:lobby-room:v1';
+
+function readSavedLobbyRoomId(): string {
+  try {
+    return normalizeLobbyRoomId(window.localStorage.getItem(LOBBY_ROOM_STORAGE_KEY) ?? '') ?? DEFAULT_LOBBY_ROOM_ID;
+  } catch {
+    return DEFAULT_LOBBY_ROOM_ID;
+  }
+}
+
+if (playLobbyRoomCode) playLobbyRoomCode.value = readSavedLobbyRoomId();
+
+function refreshLobbyPresenceControls(): void {
+  const selectedRoom = normalizeLobbyRoomId(playLobbyRoomCode?.value ?? '') ?? DEFAULT_LOBBY_ROOM_ID;
+  const connected = Boolean(lobbyPresenceClient?.isConnected);
+  const connecting = Boolean(lobbyPresenceClient?.isConnecting || lobbyPresenceClient?.isReconnecting);
+  const hasRoomSession = connected || connecting;
+  const activeRoom = lobbyPresenceClient?.roomId;
+  if (playLobbyRoomLabel) {
+    playLobbyRoomLabel.textContent = translate('Room: {roomId}', appLanguage, {
+      roomId: activeRoom ?? selectedRoom
+    });
+  }
+  if (playLobbyCreate) playLobbyCreate.disabled = lobbyPresenceJoining;
+  if (playLobbyJoin) playLobbyJoin.disabled = lobbyPresenceJoining || (hasRoomSession && activeRoom === selectedRoom);
+  if (playLobbyCopy) playLobbyCopy.disabled = !normalizeLobbyRoomId(playLobbyRoomCode?.value ?? '');
+  if (playLobbyLeave) playLobbyLeave.disabled = !hasRoomSession && !lobbyPresenceJoining;
+}
+
+function setLobbyPresenceStatus(message: string, state: 'idle' | 'ready' | 'error' = 'idle'): void {
+  lobbyPresenceStatusMessage = message;
+  lobbyPresenceStatusState = state;
+  if (!playLobbyStatus) return;
+  playLobbyStatus.textContent = translate(message, appLanguage);
+  playLobbyStatus.dataset.state = state;
+  refreshLobbyPresenceControls();
+}
+
+function refreshLobbyPresenceUi(): void {
+  setLobbyPresenceStatus(lobbyPresenceStatusMessage, lobbyPresenceStatusState);
+  renderLobbyPlayers(lobbyPresenceClient?.players ?? []);
+  refreshLobbyPresenceControls();
+}
+
+function renderLobbyPlayers(players: LobbyPlayer[]): void {
+  if (playLobbyPlayers) {
+    playLobbyPlayers.replaceChildren();
+    if (!players.length) {
+      const empty = document.createElement('span');
+      empty.className = 'play-voice-network-note';
+      empty.textContent = translate('You are alone in this lobby for now.', appLanguage);
+      playLobbyPlayers.append(empty);
+    } else {
+      for (const player of players) {
+        const pill = document.createElement('span');
+        pill.className = 'play-voice-participant';
+        pill.textContent = player.displayName + (player.self ? ' · ' + translate('You', appLanguage) : '');
+        playLobbyPlayers.append(pill);
+      }
+    }
+  }
+  if (playLobbyCount) playLobbyCount.textContent = players.length + ' / 32';
+  dispatch('astrix:lobby-players', players);
+}
+
+function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOBBY_ROOM_ID): void {
+  const roomId = normalizeLobbyRoomId(roomCode);
+  if (!roomId) {
+    setLobbyPresenceStatus('Lobby room codes must be 3–32 letters, numbers, dashes or underscores.', 'error');
+    return;
+  }
+  if (lobbyPresenceJoining) return;
+  const existingClient = lobbyPresenceClient;
+  const existingSession = Boolean(existingClient?.isConnected || existingClient?.isConnecting || existingClient?.isReconnecting);
+  if (existingSession && existingClient?.roomId === roomId) return;
+  if (existingClient) {
+    existingClient.leave();
+    lobbyPresenceClient = null;
+    renderLobbyPlayers([]);
+  }
+  try { window.localStorage.setItem(LOBBY_ROOM_STORAGE_KEY, roomId); } catch { /* Keep the selected room for this session. */ }
+  if (!lobbyPresenceUrl.trim()) {
+    setLobbyPresenceStatus('Online lobby is not configured yet.', 'error');
+    return;
+  }
+
+  try {
+    if (!lobbyPresenceClient) {
+      lobbyPresenceClient = new LobbyPresenceClient(lobbyPresenceUrl, {
+        onStatus: (message) => setLobbyPresenceStatus(
+          message === 'Connected to the shared Central Lobby.'
+            ? 'Shared lobby connected.'
+            : message,
+          lobbyPresenceClient?.isConnected ? 'ready' : 'idle'
+        ),
+        onPlayers: renderLobbyPlayers,
+        onPlayerJoined: (player) => dispatch('astrix:lobby-player-joined', player),
+        onPlayerMoved: (player) => dispatch('astrix:lobby-player-moved', player),
+        onPlayerLeft: (playerId) => dispatch('astrix:lobby-player-left', playerId),
+        onPlayerEmote: (playerId, emote) => dispatch('astrix:lobby-player-emote', { playerId, emote }),
+        onError: (message) => setLobbyPresenceStatus(translate(message, appLanguage), 'error')
+      });
+    }
+  } catch (error) {
+    setLobbyPresenceStatus(error instanceof Error ? error.message : 'Online lobby is unavailable.', 'error');
+    return;
+  }
+
+  lobbyPresenceJoining = true;
+  setLobbyPresenceStatus('Connecting to the shared lobby…', 'idle');
+  const profile = readPlayerProfile();
+  const startX = lastLobbyPosition?.x ?? 24;
+  const startY = lastLobbyPosition?.y ?? 18;
+  const client = lobbyPresenceClient;
+  void client.join(profile.displayName, startX, startY, roomId).then(() => {
+    if (lobbyPresenceClient !== client) return;
+    if (playLobbyRoomCode) playLobbyRoomCode.value = roomId;
+    try { window.localStorage.setItem(LOBBY_ROOM_STORAGE_KEY, roomId); } catch { /* Session room selection still works. */ }
+    setLobbyPresenceStatus('Shared lobby connected.', 'ready');
+    if (lastLobbyPosition) client.updatePosition(lastLobbyPosition.x, lastLobbyPosition.y);
+  }).catch((error: unknown) => {
+    if (lobbyPresenceClient !== client) return;
+    setLobbyPresenceStatus(
+      error instanceof Error ? error.message : 'Could not join the shared lobby.',
+      'error'
+    );
+  }).finally(() => {
+    lobbyPresenceJoining = false;
+    refreshLobbyPresenceControls();
+  });
+}
+
+let voiceStatusMessage = 'Voice is not configured yet.';
+let voiceStatusState: 'idle' | 'ready' | 'error' = 'error';
+
+const LOBBY_ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+playLobbyCreate?.addEventListener('click', () => {
+  if (lobbyPresenceJoining) return;
+  try {
+    const random = new Uint8Array(8);
+    window.crypto.getRandomValues(random);
+    const roomCode = Array.from(random, (value) => LOBBY_ROOM_CODE_ALPHABET.charAt(value & 31)).join('').toLowerCase();
+    if (playLobbyRoomCode) playLobbyRoomCode.value = roomCode;
+    refreshLobbyPresenceControls();
+    connectLobbyPresence(roomCode);
+  } catch {
+    setLobbyPresenceStatus('Could not generate a room code in this browser.', 'error');
+  }
+});
+
+playLobbyCopy?.addEventListener('click', async () => {
+  const roomCode = lobbyPresenceClient?.roomId ?? normalizeLobbyRoomId(playLobbyRoomCode?.value ?? '');
+  if (!roomCode) {
+    setLobbyPresenceStatus('Lobby room codes must be 3–32 letters, numbers, dashes or underscores.', 'error');
+    return;
+  }
+  if (!navigator.clipboard?.writeText) {
+    setLobbyPresenceStatus('Copying requires a secure browser context.', 'error');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(roomCode);
+    setLobbyPresenceStatus('Room code copied. Share it with friends.', 'ready');
+  } catch {
+    setLobbyPresenceStatus('Could not copy room code. Select the code to copy it.', 'error');
+  }
+});
+
+playLobbyRoomCode?.addEventListener('change', refreshLobbyPresenceControls);
+playLobbyJoin?.addEventListener('click', () => connectLobbyPresence(playLobbyRoomCode?.value ?? DEFAULT_LOBBY_ROOM_ID));
+playLobbyLeave?.addEventListener('click', () => {
+  lobbyPresenceClient?.leave();
+  lobbyPresenceClient = null;
+  lobbyPresenceJoining = false;
+  renderLobbyPlayers([]);
+  setLobbyPresenceStatus('Left the shared lobby.');
+  refreshLobbyPresenceControls();
+});
+
+function localizeVoiceStatus(message: string): string {
+  if (message === 'Requesting microphone permission…') return translate('Requesting microphone permission…', appLanguage);
+  if (message === 'Left the voice room.') return translate('Left the voice room.', appLanguage);
+  if (message === 'Tap the page once to allow incoming voice audio.') return translate('Tap the page once to allow incoming voice audio.', appLanguage);
+  if (message === 'Voice disconnected. Rejoin to talk again.') return translate('Voice disconnected. Rejoin to talk again.', appLanguage);
+  if (message === 'Voice Plaza is ready. Tap Join voice to connect to other players in this room.') return translate('Voice Plaza is ready. Tap Join voice to connect to other players in this room.', appLanguage);
+  if (message === 'No other players are in this voice room yet.') return translate('No other players are in this voice room yet.', appLanguage);
+  const joined = message.match(/^Connected to voice room (.+)\.$/);
+  if (joined?.[1]) return translate('Connected to voice room {roomId}.', appLanguage, { roomId: joined[1] });
+  return message;
+}
+
+function setVoiceStatus(message: string, state: 'idle' | 'ready' | 'error' = 'idle'): void {
+  voiceStatusMessage = message;
+  voiceStatusState = state;
+  if (!playVoiceStatus) return;
+  playVoiceStatus.textContent = localizeVoiceStatus(message);
+  playVoiceStatus.dataset.state = state;
+}
+
+function renderVoiceParticipants(participants: VoiceParticipant[]): void {
+  if (playVoiceParticipants) {
+    playVoiceParticipants.replaceChildren();
+    if (!participants.length) {
+      const empty = document.createElement('span');
+      empty.className = 'play-voice-network-note';
+      empty.textContent = translate('No other players are in this voice room yet.', appLanguage);
+      playVoiceParticipants.append(empty);
+    } else {
+      for (const participant of participants) {
+        const row = document.createElement('div');
+        row.className = 'play-voice-participant-row';
+        const pill = document.createElement('span');
+        pill.className = 'play-voice-participant';
+        pill.textContent = (participant.self ? '★ ' : '') + participant.displayName;
+        row.append(pill);
+        if (!participant.self) {
+          const mute = document.createElement('button');
+          const muted = voiceClient?.isPeerMuted(participant.id) ?? false;
+          mute.type = 'button';
+          mute.className = 'play-voice-peer-mute';
+          mute.dataset.voicePeerId = participant.id;
+          mute.textContent = translate(muted ? 'Unmute this player' : 'Mute this player', appLanguage);
+          mute.setAttribute('aria-pressed', String(muted));
+          row.append(mute);
+        }
+        playVoiceParticipants.append(row);
+      }
+    }
+  }
+  if (playVoiceRoomCount) playVoiceRoomCount.textContent = participants.length + ' / 8';
+}
+
+function refreshVoiceControls(): void {
+  const connected = Boolean(voiceClient?.isJoined);
+  if (playVoiceJoin) {
+    playVoiceJoin.textContent = translate('Join voice', appLanguage);
+    playVoiceJoin.disabled = voiceConnectBusy || connected;
+  }
+  if (playVoiceMute) {
+    playVoiceMute.textContent = translate(voiceClient?.isMuted ? 'Unmute microphone' : 'Mute microphone', appLanguage);
+    playVoiceMute.disabled = !connected || voiceConnectBusy;
+  }
+  if (playVoiceLeave) {
+    playVoiceLeave.textContent = translate('Leave voice', appLanguage);
+    playVoiceLeave.disabled = !connected && !voiceConnectBusy;
+  }
+  if (playVoiceRoomCode) playVoiceRoomCode.disabled = connected || voiceConnectBusy;
+  if (!voiceClient && playVoiceStatus && !voiceConnectBusy) {
+    setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');
+  } else if (voiceClient && !connected && !voiceConnectBusy && voiceStatusMessage === 'Voice is not configured yet.') {
+    setVoiceStatus('Voice Plaza is ready. Tap Join voice to connect to other players in this room.', 'idle');
+  }
+  renderVoiceParticipants(voiceClient?.participants ?? []);
+}
+
+if (voiceSignalingUrl.trim()) {
+  try {
+    voiceClient = new VoiceChatClient(voiceSignalingUrl, {
+      onStatus: (message) => setVoiceStatus(message, voiceClient?.isJoined ? 'ready' : 'idle'),
+      onParticipants: renderVoiceParticipants,
+      onMutedChange: refreshVoiceControls,
+      onError: (message) => setVoiceStatus(message, 'error')
+    });
+  } catch (error) {
+    voiceConfigurationError = error instanceof Error ? error.message : 'Voice signaling is unavailable.';
+  }
+}
+
+playVoiceJoin?.addEventListener('click', async () => {
+  if (!voiceClient) {
+    setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');
+    return;
+  }
+  if (voiceConnectBusy || voiceClient.isJoined) return;
+  voiceConnectBusy = true;
+  refreshVoiceControls();
+  setVoiceStatus(translate('Requesting microphone permission…', appLanguage));
+  try {
+    const roomCode = playVoiceRoomCode?.value ?? 'central-atrium';
+    const playerName = readPlayerProfile().displayName;
+    await voiceClient.join(roomCode, playerName);
+    setVoiceStatus(translate('Connected to voice room {roomId}.', appLanguage, { roomId: roomCode.trim().toLowerCase() }), 'ready');
+  } catch (error) {
+    setVoiceStatus(error instanceof Error ? error.message : 'Could not join the voice room.', 'error');
+  } finally {
+    voiceConnectBusy = false;
+    refreshVoiceControls();
+  }
+});
+
+playVoiceMute?.addEventListener('click', () => {
+  if (!voiceClient?.isJoined) return;
+  voiceClient.setMuted(!voiceClient.isMuted);
+  refreshVoiceControls();
+});
+
+playVoiceParticipants?.addEventListener('click', (event) => {
+  const target = event.target instanceof Element
+    ? event.target.closest<HTMLButtonElement>('[data-voice-peer-id]')
+    : null;
+  const peerId = target?.dataset.voicePeerId;
+  if (!peerId || !voiceClient?.isJoined) return;
+  voiceClient.setPeerMuted(peerId, !voiceClient.isPeerMuted(peerId));
+  renderVoiceParticipants(voiceClient.participants);
+});
+
+playVoiceLeave?.addEventListener('click', () => {
+  if (!voiceClient) return;
+  voiceClient.leave();
+  refreshVoiceControls();
+});
+
+window.addEventListener('astrix:play-lobby-state', (event) => {
+  const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
+  if (playVoiceSection) playVoiceSection.hidden = !active;
+  if (playLobbyPresence) playLobbyPresence.hidden = !active;
+  if (!active) {
+    lobbyPresenceClient?.leave();
+    lobbyPresenceClient = null;
+    lobbyPresenceJoining = false;
+    lastLobbyPosition = null;
+    renderLobbyPlayers([]);
+    setLobbyPresenceStatus('Online lobby is not configured yet.', 'idle');
+    refreshLobbyPresenceControls();
+    if (voiceClient && (voiceClient.isJoined || voiceConnectBusy)) voiceClient.leave();
+    voiceConnectBusy = false;
+    refreshVoiceControls();
+    return;
+  }
+  // A previous private world may have a position outside the shared 48 × 36
+  // lobby. Start from its safe center; PlayScene immediately emits the lobby's
+  // own saved position, which is sent after the presence socket joins.
+  lastLobbyPosition = { x: 24, y: 18 };
+  refreshVoiceControls();
+  connectLobbyPresence();
+  if (!voiceClient) setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');
+});
+
+
+appLanguageSelect?.addEventListener('change', () => {
+  const selected = appLanguageSelect.value;
+  if (!isAppLanguage(selected)) return;
+  appLanguage = selected;
+  npcChatLanguagePreference = selected;
+  saveAppLanguage(selected);
+  try { window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, selected); } catch { /* Keep in-memory choice. */ }
+  applyAppLanguage(selected);
+  dispatch('astrix:play-language', selected);
+  if (currentFriendId) {
+    renderNpcChat(currentFriendId);
+    renderFriendAdventure(currentFriendId);
+  }
+  refreshPlayerName();
+  refreshWorldAtmosphereLabel();
+  setVoiceStatus(voiceStatusMessage, voiceStatusState);
+  refreshStorybookUi();
+  refreshLobbyPresenceUi();
+  refreshVoiceControls();
+});
+
+function persistNpcChatSave(next: typeof npcChatSave): boolean {
+  try {
+    const serialized = serializeNpcChatSave(next);
+    window.localStorage.setItem(NPC_CHAT_STORAGE_KEY, serialized);
+    npcChatSave = next;
+    return true;
+  } catch {
+    npcChatSave = next;
+    if (playStatus) playStatus.textContent = 'Chat history is available for this session, but could not be saved on this device.';
+    return false;
+  }
+}
+
+const NPC_AI_COPY: Record<AppLanguage, {
+  loading: string; unsupported: string; pause: string; resume: string; load: string;
+  fallback: string; preparing: string; running: string; paused: string; unavailable: string;
+  thinking: string; failed: string; loadFailed: string; ready: string;
+}> = {
+  en: {
+    loading: 'Loading model…', unsupported: 'WebGPU unavailable', pause: 'On-device AI on · Pause',
+    resume: 'Resume local AI', load: 'Load on-device AI',
+    fallback: 'Offline chat always works. Local AI needs WebGPU and downloads model files on first use; messages stay in this browser.',
+    preparing: 'Preparing the on-device model…', running: 'AI is running on this device. Chat is not sent to an AI server.',
+    paused: 'The model is loaded and paused; you can resume it at any time.',
+    unavailable: 'This browser/device does not expose WebGPU. Offline chat remains available.',
+    thinking: 'Thinking with the on-device model…', failed: 'Local AI failed; switched to offline chat. ',
+    loadFailed: 'Could not load on-device AI: ', ready: 'On-device AI is ready. Messages will be processed locally.'
+  },
+  vi: {
+    loading: 'Đang tải mô hình…', unsupported: 'Thiết bị chưa hỗ trợ WebGPU',
+    pause: 'AI cục bộ đang bật · Tạm dừng', resume: 'Dùng lại AI cục bộ', load: 'Tải AI về thiết bị',
+    fallback: 'Chat offline luôn hoạt động. AI cục bộ cần WebGPU và tải mô hình ở lần đầu; tin nhắn được xử lý trong trình duyệt này.',
+    preparing: 'Đang chuẩn bị mô hình trên thiết bị…',
+    running: 'AI đang chạy ngay trên thiết bị. Không gửi nội dung chat đến máy chủ AI.',
+    paused: 'Mô hình đã tải và đang tạm dừng; có thể bật lại bất cứ lúc nào.',
+    unavailable: 'Trình duyệt/thiết bị chưa cung cấp WebGPU. Chế độ offline vẫn dùng bình thường.',
+    thinking: 'Đang suy nghĩ bằng mô hình chạy trên thiết bị…',
+    failed: 'AI cục bộ gặp lỗi; đã chuyển về chat offline. ',
+    loadFailed: 'Không tải được AI cục bộ: ',
+    ready: 'AI cục bộ đã sẵn sàng. Tin nhắn sẽ được xử lý ngay trên thiết bị.'
+  },
+  ja: {
+    loading: 'モデルを読み込み中…', unsupported: 'WebGPUを利用できません',
+    pause: '端末内AIを使用中 · 一時停止', resume: '端末内AIを再開', load: '端末内AIを読み込む',
+    fallback: 'オフライン会話はいつでも利用できます。端末内AIはWebGPUが必要で、初回にモデルをダウンロードします。',
+    preparing: '端末内モデルを準備しています…', running: 'AIはこの端末で動作しています。会話はAIサーバーに送信されません。',
+    paused: 'モデルは読み込み済みで一時停止中です。いつでも再開できます。',
+    unavailable: 'このブラウザーまたは端末ではWebGPUを利用できません。オフライン会話は引き続き利用できます。',
+    thinking: '端末内モデルで考えています…', failed: '端末内AIでエラーが発生したため、オフライン会話に切り替えました。 ',
+    loadFailed: '端末内AIを読み込めませんでした：', ready: '端末内AIの準備ができました。メッセージは端末内で処理されます。'
+  },
+  'zh-CN': {
+    loading: '正在加载模型…', unsupported: '设备不支持 WebGPU',
+    pause: '本地 AI 已开启 · 暂停', resume: '恢复本地 AI', load: '加载本地 AI',
+    fallback: '离线聊天始终可用。本地 AI 需要 WebGPU，并会在首次使用时下载模型；消息在此浏览器中处理。',
+    preparing: '正在准备本地模型…', running: 'AI 正在此设备上运行。聊天内容不会发送到 AI 服务器。',
+    paused: '模型已加载并暂停，你可以随时恢复。',
+    unavailable: '此浏览器或设备未提供 WebGPU。离线聊天仍可使用。',
+    thinking: '正在使用本地模型思考…', failed: '本地 AI 出错，已切换到离线聊天。 ',
+    loadFailed: '无法加载本地 AI：', ready: '本地 AI 已就绪。消息将在设备本地处理。'
+  },
+  hi: {
+    loading: 'मॉडल लोड हो रहा है…', unsupported: 'WebGPU उपलब्ध नहीं है',
+    pause: 'डिवाइस AI चालू · रोकें', resume: 'स्थानीय AI फिर शुरू करें', load: 'डिवाइस पर AI लोड करें',
+    fallback: 'ऑफ़लाइन चैट हमेशा उपलब्ध है। स्थानीय AI के लिए WebGPU चाहिए और पहली बार मॉडल डाउनलोड होगा; संदेश इसी ब्राउज़र में रहते हैं।',
+    preparing: 'डिवाइस पर मॉडल तैयार हो रहा है…', running: 'AI इसी डिवाइस पर चल रहा है। चैट किसी AI सर्वर को नहीं भेजी जाती।',
+    paused: 'मॉडल लोड है और रुका हुआ है; आप इसे कभी भी फिर शुरू कर सकते हैं।',
+    unavailable: 'इस ब्राउज़र या डिवाइस में WebGPU उपलब्ध नहीं है। ऑफ़लाइन चैट जारी रहेगी।',
+    thinking: 'डिवाइस मॉडल सोच रहा है…', failed: 'स्थानीय AI में त्रुटि हुई; ऑफ़लाइन चैट पर स्विच किया गया। ',
+    loadFailed: 'डिवाइस AI लोड नहीं हो सका: ', ready: 'डिवाइस AI तैयार है। संदेश स्थानीय रूप से संसाधित होंगे।'
+  },
+  ko: {
+    loading: '모델 불러오는 중…', unsupported: 'WebGPU를 사용할 수 없음',
+    pause: '기기 내 AI 켜짐 · 일시정지', resume: '기기 내 AI 다시 시작', load: '기기 내 AI 불러오기',
+    fallback: '오프라인 대화는 항상 사용할 수 있습니다. 기기 내 AI는 WebGPU가 필요하고 처음에 모델을 다운로드합니다.',
+    preparing: '기기 내 모델을 준비하는 중…', running: 'AI가 이 기기에서 실행 중입니다. 대화는 AI 서버로 전송되지 않습니다.',
+    paused: '모델이 로드되어 일시정지되었습니다. 언제든 다시 시작할 수 있습니다.',
+    unavailable: '이 브라우저나 기기에서는 WebGPU를 사용할 수 없습니다. 오프라인 대화는 계속 이용할 수 있습니다.',
+    thinking: '기기 내 모델이 생각하는 중…', failed: '기기 내 AI 오류가 발생해 오프라인 대화로 전환했습니다. ',
+    loadFailed: '기기 내 AI를 불러오지 못했습니다: ', ready: '기기 내 AI가 준비되었습니다. 메시지는 로컬에서 처리됩니다.'
+  }
+};
+
+function updateNpcLocalAiUi(language: AppLanguage, statusOverride?: string, statusState?: 'loading' | 'ready' | 'error'): void {
+  if (!playNpcAiToggle || !playNpcAiStatus) return;
+  const copy = NPC_AI_COPY[language];
+  if (npcLocalAiLoading) playNpcAiToggle.textContent = copy.loading;
+  else if (!isNpcLocalAiSupported() && !isNpcLocalAiReady()) playNpcAiToggle.textContent = copy.unsupported;
+  else if (npcLocalAiEnabled) playNpcAiToggle.textContent = copy.pause;
+  else if (isNpcLocalAiReady()) playNpcAiToggle.textContent = copy.resume;
+  else playNpcAiToggle.textContent = copy.load;
+
+  playNpcAiToggle.disabled = npcLocalAiLoading || npcChatBusy ||
+    (!isNpcLocalAiSupported() && !isNpcLocalAiReady());
+  const defaultStatus = npcLocalAiLoading
+    ? copy.preparing
+    : npcLocalAiEnabled
+      ? copy.running
+      : npcLocalAiError
+        ? npcLocalAiError
+        : isNpcLocalAiReady()
+          ? copy.paused
+          : !isNpcLocalAiSupported()
+            ? copy.unavailable
+            : copy.fallback;
+  playNpcAiStatus.textContent = statusOverride ?? defaultStatus;
+  playNpcAiStatus.dataset.state = statusState ?? (npcLocalAiLoading ? 'loading' : npcLocalAiEnabled ? 'ready' : npcLocalAiError || !isNpcLocalAiSupported() ? 'error' : 'idle');
+}
+
+function setNpcChatBusy(busy: boolean): void {
+  npcChatBusy = busy;
+  if (playNpcChatInput) playNpcChatInput.disabled = busy;
+  if (playNpcChatClear) playNpcChatClear.disabled = busy;
+  const send = playNpcChatForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (send) send.disabled = busy;
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]')) {
+    button.disabled = busy;
+  }
+  const language = npcChatLanguagePreference;
+  updateNpcLocalAiUi(language);
+}
+
+function renderNpcChat(friendId: string): void {
+  if (!playNpcChat || !playNpcChatTranscript) return;
+  const memory = getNpcChatMemory(npcChatSave, friendId);
+  const language = npcChatLanguagePreference;
+  const vietnamese = language === 'vi';
+  playNpcChat.hidden = false;
+  const heading = playNpcChat.querySelector<HTMLElement>('.play-npc-chat-heading > strong');
+  if (heading) heading.textContent = translate('Chat freely', language);
+  if (playNpcChatClear) playNpcChatClear.textContent = translate('Clear chat', language);
+  playNpcChat.setAttribute('aria-label', translate('Free conversation', language));
+  playNpcChatTranscript.replaceChildren();
+  if (!memory.recentMessages.length) {
+    const empty = document.createElement('p');
+    empty.className = 'npc-chat-empty';
+    empty.textContent = vietnamese
+      ? 'Chào hỏi, hỏi điều bạn tò mò hoặc kể cho mình nghe điều gì đó nhé.'
+      : translate('Say hi, ask a question, or tell me something about yourself.', language);
+    playNpcChatTranscript.append(empty);
+  } else {
+    for (const message of memory.recentMessages) {
+      const bubble = document.createElement('div');
+      bubble.className = 'npc-chat-message npc-chat-message-' + message.role;
+      const speaker = document.createElement('strong');
+      speaker.textContent = message.role === 'player' ? (vietnamese ? 'Bạn' : 'You') : getWorldCharacterName(friendId);
+      const body = document.createElement('p');
+      body.textContent = message.text;
+      bubble.append(speaker, body);
+      playNpcChatTranscript.append(bubble);
+    }
+  }
+  if (playNpcChatRapport) playNpcChatRapport.textContent = getNpcRapportLabel(memory.rapport, language);
+
+  const promptSets: Record<AppLanguage, Array<{ label: string; prompt: string }>> = {
+    en: [{ label: 'How are you?', prompt: 'How are you today?' }, { label: 'Your hobbies', prompt: 'What do you like doing?' }, { label: 'A story', prompt: 'Tell me a story.' }],
+    vi: [{ label: 'Bạn khỏe không?', prompt: 'Hôm nay bạn thế nào?' }, { label: 'Sở thích của bạn', prompt: 'Bạn thích làm gì?' }, { label: 'Kể chuyện đi', prompt: 'Kể mình nghe một câu chuyện nhé.' }],
+    ja: [{ label: '元気？', prompt: '今日は元気？' }, { label: '好きなこと', prompt: '何をするのが好き？' }, { label: '物語', prompt: '物語を聞かせて。' }],
+    'zh-CN': [{ label: '你好吗？', prompt: '你今天怎么样？' }, { label: '你的爱好', prompt: '你喜欢做什么？' }, { label: '讲个故事', prompt: '给我讲个故事吧。' }],
+    hi: [{ label: 'कैसे हो?', prompt: 'आज तुम कैसे हो?' }, { label: 'तुम्हारी रुचियाँ', prompt: 'तुम्हें क्या करना पसंद है?' }, { label: 'एक कहानी', prompt: 'मुझे एक कहानी सुनाओ।' }],
+    ko: [{ label: '오늘 어때?', prompt: '오늘 기분 어때?' }, { label: '좋아하는 것', prompt: '뭘 하는 걸 좋아해?' }, { label: '이야기', prompt: '이야기 하나 들려줘.' }]
+  };
+  const prompts = promptSets[language];
+  document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]').forEach((button, index) => {
+    const prompt = prompts[index];
+    if (!prompt) return;
+    button.textContent = prompt.label;
+    button.dataset.npcChatPrompt = prompt.prompt;
+  });
+
+  const hangoutHeading = playNpcChat.querySelector<HTMLElement>('.play-npc-hangouts > small');
+  if (hangoutHeading) hangoutHeading.textContent = translate('Spend time together', language);
+  const hangoutLabels: Record<string, string> = {
+    picnic: translate('◉ Picnic', language),
+    stargazing: translate('✦ Stargaze', language),
+    photo: translate('▣ Save photo', language)
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-npc-hangout]').forEach((button) => {
+    const kind = button.dataset.npcHangout ?? '';
+    if (hangoutLabels[kind]) button.textContent = hangoutLabels[kind] ?? button.textContent;
+  });
+  if (playNpcChatInput) {
+    playNpcChatInput.placeholder = translate('Write a message…', language);
+    playNpcChatInput.setAttribute('aria-label', translate('Message this character', language));
+  }
+  const send = playNpcChatForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (send) send.textContent = translate('Send', language);
+  const note = playNpcChat.querySelector<HTMLElement>('.play-npc-chat-note');
+  if (note) note.textContent = translate('Offline chat is always free. Local AI requires WebGPU and downloads model files on first use; conversations run in your browser.', language);
+  updateNpcLocalAiUi(language);
+  playNpcChatTranscript.scrollTop = playNpcChatTranscript.scrollHeight;
+}
+function getWorldCharacterName(friendId: string): string {
+  const match = getWorldCharacter(friendId);
+  return match.name;
+}
+
+function downloadPlayPhoto(): boolean {
+  const root = gameContainer;
+  if (!root) return false;
+  const canvas = root.querySelector<HTMLCanvasElement>('canvas');
+  if (!canvas) return false;
+  try {
+    const image = canvas.toDataURL('image/png');
+    const worldLabel = (document.querySelector<HTMLElement>('#world-name')?.textContent ?? 'little-world')
+      .trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'little-world';
+    const anchor = document.createElement('a');
+    anchor.href = image;
+    anchor.download = 'astrix-pocket-worlds-' + worldLabel + '-memory.png';
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    return true;
+  } catch {
+    if (playStatus) playStatus.textContent = 'This browser could not capture the world view. Try again after the scene finishes rendering.';
+    return false;
+  }
+}
+
+async function sendNpcChatMessage(value: string): Promise<void> {
+  if (!currentFriendId || !playNpcChatInput || npcChatBusy) return;
+  const friendId = currentFriendId;
+  const worldId = currentWorldId;
+  const message = value.trim().slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
+  if (!message) return;
+  const language = detectNpcChatLanguage(message, appLanguage);
+  npcChatLanguagePreference = language;
+  try {
+    window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, language);
+  } catch {
+    // Keep the in-memory preference for this session.
+  }
+  dispatch('astrix:play-language', language);
+  setNpcChatBusy(true);
+  let replyOverride: string | undefined;
+  let localAiFailed = false;
+  try {
+    const memoryAtSend = getNpcChatMemory(npcChatSave, friendId);
+    if (npcLocalAiEnabled && isNpcLocalAiReady()) {
+      if (playNpcAiStatus) {
+        playNpcAiStatus.textContent = NPC_AI_COPY[language].thinking;
+        playNpcAiStatus.dataset.state = 'loading';
+      }
+      try {
+        replyOverride = await generateNpcLocalAiReply(friendId, message, memoryAtSend, worldId, language);
+      } catch (error) {
+        localAiFailed = true;
+        npcLocalAiEnabled = false;
+        const reason = error instanceof Error ? error.message : 'The local model could not answer.';
+        npcLocalAiError = NPC_AI_COPY[language].failed + reason;
+        updateNpcLocalAiUi(language, npcLocalAiError, 'error');
+      }
+    }
+    // Read again after generation: hangouts or other local actions may have updated this NPC's memory.
+    const latestMemory = getNpcChatMemory(npcChatSave, friendId);
+    const turn = buildNpcChatTurn(friendId, message, latestMemory, worldId, replyOverride, language);
+    const next = withNpcChatMemory(npcChatSave, friendId, turn.memory);
+    persistNpcChatSave(next);
+    npcChatLanguagePreference = turn.language;
+    try {
+      window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, turn.language);
+    } catch {
+      // Keep the in-memory preference for this session.
+    }
+    dispatch('astrix:play-language', turn.language);
+    if (currentFriendId === friendId) {
+      renderNpcChat(friendId);
+      if (playStatus) {
+        playStatus.textContent = getWorldCharacterName(friendId) + ': ' + turn.reply +
+          (localAiFailed ? (turn.language === 'vi' ? ' (đã dùng chế độ offline).' : ' (offline reply used).') : '');
+      }
+      playNpcChatInput.value = '';
+      playNpcChatInput.focus();
+    }
+  } catch (error) {
+    if (playStatus && currentFriendId === friendId) {
+      playStatus.textContent = error instanceof Error ? error.message : 'The character could not reply right now.';
+    }
+  } finally {
+    setNpcChatBusy(false);
+    if (currentFriendId === friendId) renderNpcChat(friendId);
+  }
+}
+
+playNpcChatForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  void sendNpcChatMessage(playNpcChatInput?.value ?? '');
+});
+playNpcChatClear?.addEventListener('click', () => {
+  if (!currentFriendId || npcChatBusy) return;
+  const friendId = currentFriendId;
+  const language = npcChatLanguagePreference;
+  npcChatSave = clearNpcChatConversation(npcChatSave, friendId);
+  persistNpcChatSave(npcChatSave);
+  renderNpcChat(friendId);
+  if (playStatus) playStatus.textContent = language === 'vi'
+    ? 'Đã xóa lịch sử trò chuyện với ' + getWorldCharacterName(friendId) + '. Tình bạn và những nhân vật khác không bị ảnh hưởng.'
+    : 'Conversation history cleared for ' + getWorldCharacterName(friendId) + '. Your friendship and other friends are unchanged.';
+});
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]')) {
+  button.addEventListener('click', () => {
+    const prompt = button.dataset.npcChatPrompt;
+    if (prompt) void sendNpcChatMessage(prompt);
+  });
+}
+
+playNpcAiToggle?.addEventListener('click', () => {
+  void toggleNpcLocalAi();
+});
+
+async function toggleNpcLocalAi(): Promise<void> {
+  if (npcLocalAiLoading || npcChatBusy) return;
+  const language = npcChatLanguagePreference;
+  if (isNpcLocalAiReady()) {
+    npcLocalAiEnabled = !npcLocalAiEnabled;
+    if (npcLocalAiEnabled) npcLocalAiError = null;
+    updateNpcLocalAiUi(language);
+    return;
+  }
+  if (!isNpcLocalAiSupported()) {
+    updateNpcLocalAiUi(language, NPC_AI_COPY[language].unavailable, 'error');
+    return;
+  }
+  npcLocalAiLoading = true;
+  updateNpcLocalAiUi(language, NPC_AI_COPY[language].preparing, 'loading');
+  try {
+    await loadNpcLocalAi((progress) => {
+      updateNpcLocalAiUi(language, progress.text, 'loading');
+    });
+    npcLocalAiEnabled = true;
+    npcLocalAiError = null;
+    updateNpcLocalAiUi(language, NPC_AI_COPY[language].ready, 'ready');
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'The local model could not be loaded.';
+    npcLocalAiError = NPC_AI_COPY[language].loadFailed + reason;
+  } finally {
+    npcLocalAiLoading = false;
+    updateNpcLocalAiUi(language);
+  }
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-hangout]')) {
+  button.addEventListener('click', () => {
+    if (!currentFriendId) return;
+    const kind = button.dataset.npcHangout;
+    if (kind !== 'picnic' && kind !== 'stargazing' && kind !== 'photo') return;
+    try {
+      const language = npcChatLanguagePreference;
+      if (kind === 'photo' && !downloadPlayPhoto()) return;
+      const result = shareNpcHangout(npcChatSave, currentFriendId, kind, language);
+      persistNpcChatSave(result.save);
+      renderNpcChat(currentFriendId);
+      if (playStatus) playStatus.textContent = result.response + (result.repeated ? (language === 'vi' ? ' Mình vẫn vui vì được đi cùng bạn lần nữa!' : ' I still love spending time with you again!') : '');
+    } catch (error) {
+      if (playStatus) playStatus.textContent = error instanceof Error ? error.message : 'Could not start this shared moment.';
+    }
+  });
+}
+
+let currentFriendId: string | null = null;
+let currentWorldId = 'little-meadow';
+let lastPlayPosition: { x: number; y: number } | null = null;
+
+function readFriendAdventureState() {
+  try {
+    const raw = window.localStorage.getItem(FRIEND_ADVENTURE_STORAGE_KEY);
+    return raw ? parseFriendAdventureState(raw) : createDefaultFriendAdventureState();
+  } catch {
+    return createDefaultFriendAdventureState();
+  }
+}
+
+let friendAdventureState = readFriendAdventureState();
+
+function persistFriendAdventureState(next: typeof friendAdventureState): boolean {
+  try {
+    const serialized = serializeFriendAdventureState(next);
+    window.localStorage.setItem(FRIEND_ADVENTURE_STORAGE_KEY, serialized);
+    friendAdventureState = next;
+    if (currentFriendId) renderFriendAdventure(currentFriendId);
+    return true;
+  } catch {
+    if (playStatus) playStatus.textContent = 'Friend progress could not be saved in this browser. Export a backup before clearing site data.';
+    return false;
+  }
+}
+
+function renderFriendAdventure(friendId: string): void {
+  const profile = getFriendProfile(friendId);
+  if (!profile) return;
+  const quest = getFriendQuest(friendId);
+  const localizedQuest = quest ? getLocalizedFriendQuest(quest, appLanguage) : null;
+  const adventureCopy = getFriendAdventureButtonCopy(appLanguage);
+  const active = friendAdventureState.activeQuest;
+  const completed = quest ? friendAdventureState.completedQuestIds.includes(quest.id) : false;
+  const bond = friendAdventureState.friendship[friendId] ?? 0;
+
+  if (playFriendQuestArea) playFriendQuestArea.hidden = !quest;
+  if (quest && localizedQuest && playFriendQuestStatus) {
+    if (active?.friendId === friendId) {
+      playFriendQuestStatus.textContent = localizedQuest.title + ' · ' + active.progress + ' / ' + quest.goal +
+        ' (' + localizedQuest.objectiveLabel + ')';
+    } else if (active) {
+      const otherQuest = getFriendQuest(active.friendId);
+      playFriendQuestStatus.textContent = adventureCopy.activeElsewhere(otherQuest?.friendName ?? translate('your current friend', appLanguage));
+    } else if (completed) {
+      playFriendQuestStatus.textContent = adventureCopy.completedStatus(quest.friendName, localizedQuest.title);
+    } else {
+      playFriendQuestStatus.textContent = appLanguage === 'en'
+        ? localizedQuest.request + ' Goal: ' + localizedQuest.objectiveLabel + '.'
+        : localizedQuest.request + ' ' + localizedQuest.objectiveLabel + '.';
+    }
+  }
+
+  if (quest && playFriendQuestButton) {
+    if (completed) {
+      playFriendQuestButton.textContent = adventureCopy.completed;
+      playFriendQuestButton.disabled = true;
+    } else if (active?.friendId === friendId && active.progress >= quest.goal) {
+      playFriendQuestButton.textContent = adventureCopy.turnIn(quest.reward);
+      playFriendQuestButton.disabled = false;
+    } else if (active?.friendId === friendId) {
+      playFriendQuestButton.textContent = adventureCopy.inProgress;
+      playFriendQuestButton.disabled = true;
+    } else if (active) {
+      playFriendQuestButton.textContent = adventureCopy.anotherActive;
+      playFriendQuestButton.disabled = true;
+    } else {
+      playFriendQuestButton.textContent = adventureCopy.accept;
+      playFriendQuestButton.disabled = false;
+    }
+  }
+  if (playFriendshipState) {
+    playFriendshipState.textContent = adventureCopy.bond(bond, friendAdventureState.seeds);
+  }
+  if (playFriendGiftButton) playFriendGiftButton.disabled = friendAdventureState.seeds < 2;
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-reply]')) {
+    const reply = button.dataset.friendReply as FriendReplyId | undefined;
+    button.disabled = !reply || (friendAdventureState.repliesUsed[friendId] ?? []).includes(reply);
+  }
+}
+
+function showAdventureMessage(message: string): void {
+  const localized = localizeFriendAdventureMessage(message, appLanguage);
+  if (playStatus) playStatus.textContent = localized;
+  if (playDialogueLine) playDialogueLine.textContent = localized;
+}
+
+function applyQuestProgress(action: QuestAction, targetFriendId?: string): void {
+  const result = recordQuestProgress(friendAdventureState, action, targetFriendId);
+  if (!result.changed) return;
+  if (persistFriendAdventureState(result.state)) {
+    showAdventureMessage(result.message);
+    if (currentFriendId) renderFriendAdventure(currentFriendId);
+  }
+}
+
+
+let storybookProgress = (() => {
+  try {
+    const raw = window.localStorage.getItem(STORYBOOK_STORAGE_KEY);
+    return raw ? parseStorybookProgress(raw) : createDefaultStorybookProgress();
+  } catch {
+    return createDefaultStorybookProgress();
+  }
+})();
+let activeStory: CrossGameStory | null = null;
+let activeStoryChapter = 0;
+let activeStoryFinished = false;
+
+function persistStorybookProgress(next: typeof storybookProgress): void {
+  try {
+    const serialized = serializeStorybookProgress(next);
+    window.localStorage.setItem(STORYBOOK_STORAGE_KEY, serialized);
+    storybookProgress = next;
+    updateStorybookCount();
+  } catch {
+    if (playStatus) playStatus.textContent = 'The story could not be saved in this browser.';
+  }
+}
+
+function updateStorybookCount(): void {
+  if (!playStorybookCount) return;
+  playStorybookCount.textContent = translate('{completed} / {total} tales collected · {readings} readings', appLanguage, {
+    completed: storybookProgress.completedStoryIds.length,
+    total: CROSS_GAME_STORIES.length,
+    readings: storybookProgress.storiesHeard
+  });
+}
+
+function refreshStorybookUi(): void {
+  updateStorybookCount();
+  updateStoryDescription();
+  if (activeStory && playStoryView && !playStoryView.hidden) {
+    if (playStorySubtitle) playStorySubtitle.textContent = activeStory.subtitle + translate(' — told by {name}', appLanguage, {
+      name: getStorytellerName(currentFriendId ?? 'npc_fable')
+    });
+    if (playStoryChapterProgress) playStoryChapterProgress.textContent = translate('Part {part} / {total} · {completed} / {collected} collected', appLanguage, {
+      part: activeStoryChapter + 1,
+      total: activeStory.chapters.length,
+      completed: storybookProgress.completedStoryIds.length,
+      collected: CROSS_GAME_STORIES.length
+    });
+    if (playStoryNext) {
+      playStoryNext.textContent = translate(activeStoryChapter === activeStory.chapters.length - 1 ? 'Finish this tale' : 'Next part', appLanguage);
+    }
+    if (playStorySource) {
+      playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: activeStory.sourceLabel });
+    }
+    if (playStoryLanguageNote) {
+      playStoryLanguageNote.hidden = appLanguage === 'en';
+      playStoryLanguageNote.textContent = translate(
+        'Story chapters and choices are currently available in English. NPC conversations follow your selected language.',
+        appLanguage
+      );
+    }
+  }
+}
+
+function populateStoryGames(): void {
+  if (!playStoryGameSelect) return;
+  playStoryGameSelect.replaceChildren();
+  const games = [...new Set(CROSS_GAME_STORIES.map((story) => story.game))];
+  for (const gameName of games) {
+    const option = document.createElement('option');
+    option.value = gameName;
+    option.textContent = gameName;
+    playStoryGameSelect.append(option);
+  }
+  populateStoryCharacters();
+}
+
+function populateStoryCharacters(): void {
+  if (!playStoryGameSelect || !playStoryCharacterSelect) return;
+  playStoryCharacterSelect.replaceChildren();
+  const stories = getStoriesForGame(playStoryGameSelect.value);
+  for (const story of stories) {
+    const option = document.createElement('option');
+    option.value = story.id;
+    option.textContent = story.character;
+    playStoryCharacterSelect.append(option);
+  }
+  updateStoryDescription();
+}
+
+function updateStoryDescription(): void {
+  if (!playStoryCharacterSelect || !playStoryDescription) return;
+  const story = getStoryById(playStoryCharacterSelect.value);
+  playStoryDescription.textContent = story
+    ? translate('{subtitle} · {parts} parts · {spoilerLevel} spoilers', appLanguage, {
+        subtitle: story.subtitle,
+        parts: story.chapters.length,
+        spoilerLevel: translate(story.spoilerLevel, appLanguage)
+      })
+    : translate('No story is available for this game yet.', appLanguage);
+  if (playStoryBegin) playStoryBegin.disabled = !story;
+}
+
+function renderStoryChapter(): void {
+  if (!activeStory || !playStoryView || !playStoryTitle || !playStoryChapterTitle ||
+      !playStoryText || !playStoryChapterProgress || !playStoryNext || !playStoryPrevious) return;
+  const chapter = activeStory.chapters[activeStoryChapter];
+  if (!chapter) return;
+  playStoryPicker && (playStoryPicker.hidden = true);
+  playStoryView.hidden = false;
+  if (playStoryTitle) playStoryTitle.textContent = activeStory.character + ' · ' + activeStory.game;
+  if (playStorySubtitle) playStorySubtitle.textContent = activeStory.subtitle + translate(' — told by {name}', appLanguage, {
+    name: getStorytellerName(currentFriendId ?? 'npc_fable')
+  });
+  playStoryChapterProgress.textContent = translate('Part {part} / {total} · {completed} / {collected} collected', appLanguage, {
+    part: activeStoryChapter + 1,
+    total: activeStory.chapters.length,
+    completed: storybookProgress.completedStoryIds.length,
+    collected: CROSS_GAME_STORIES.length
+  });
+  playStoryChapterTitle.textContent = chapter.title;
+  playStoryText.textContent = chapter.text;
+  playStoryPrevious.disabled = activeStoryChapter === 0;
+  playStoryNext.hidden = activeStoryFinished;
+  playStoryNext.textContent = translate(activeStoryChapter === activeStory.chapters.length - 1 ? 'Finish this tale' : 'Next part', appLanguage);
+  if (playStoryChoices) playStoryChoices.hidden = true;
+  if (playStoryAnother) playStoryAnother.hidden = true;
+  if (playStoryResponse) playStoryResponse.textContent = '';
+  if (playStorySource) {
+    playStorySource.href = activeStory.sourceUrl;
+    playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: activeStory.sourceLabel });
+  }
+}
+
+function finishCurrentStory(): void {
+  if (!activeStory || activeStoryFinished) return;
+  activeStoryFinished = true;
+  persistStorybookProgress(completeStory(storybookProgress, activeStory.id));
+  if (playStoryNext) playStoryNext.hidden = true;
+  if (playStoryChoices) playStoryChoices.hidden = false;
+  if (playStoryQuestion) playStoryQuestion.textContent = activeStory.question;
+  const choiceButtons = document.querySelectorAll<HTMLButtonElement>('[data-story-choice]');
+  choiceButtons.forEach((button, index) => {
+    const choice = activeStory?.choices[index as 0 | 1];
+    button.textContent = choice?.label ?? '';
+    button.hidden = !choice;
+    button.disabled = false;
+  });
+  if (playStoryPrevious) playStoryPrevious.disabled = true;
+  if (playStoryAnother) playStoryAnother.hidden = true;
+}
+
+populateStoryGames();
+updateStorybookCount();
+
+playStoryGameSelect?.addEventListener('change', populateStoryCharacters);
+playStoryCharacterSelect?.addEventListener('change', updateStoryDescription);
+playStoryOpen?.addEventListener('click', () => {
+  if (playStoryPicker) playStoryPicker.hidden = false;
+  if (playStoryView) playStoryView.hidden = true;
+  populateStoryCharacters();
+});
+playStoryCancel?.addEventListener('click', () => {
+  if (playStoryPicker) playStoryPicker.hidden = true;
+});
+playStoryBegin?.addEventListener('click', () => {
+  const story = playStoryCharacterSelect ? getStoryById(playStoryCharacterSelect.value) : undefined;
+  if (!story) return;
+  activeStory = story;
+  activeStoryChapter = 0;
+  activeStoryFinished = false;
+  renderStoryChapter();
+});
+playStorySurprise?.addEventListener('click', () => {
+  if (!CROSS_GAME_STORIES.length) return;
+  const index = Math.floor(Math.random() * CROSS_GAME_STORIES.length);
+  activeStory = CROSS_GAME_STORIES[index] ?? null;
+  if (!activeStory) return;
+  activeStoryChapter = 0;
+  activeStoryFinished = false;
+  renderStoryChapter();
+});
+playStoryPrevious?.addEventListener('click', () => {
+  if (!activeStory || activeStoryFinished || activeStoryChapter <= 0) return;
+  activeStoryChapter -= 1;
+  renderStoryChapter();
+});
+playStoryNext?.addEventListener('click', () => {
+  if (!activeStory) return;
+  if (activeStoryChapter >= activeStory.chapters.length - 1) {
+    finishCurrentStory();
+    return;
+  }
+  activeStoryChapter += 1;
+  renderStoryChapter();
+});
+document.querySelectorAll<HTMLButtonElement>('[data-story-choice]').forEach((button) => {
+  button.addEventListener('click', () => {
+    if (!activeStory || !playStoryResponse || !playStoryAnother) return;
+    const choiceIndex = Number(button.dataset.storyChoice);
+    if (choiceIndex !== 0 && choiceIndex !== 1) return;
+    playStoryResponse.textContent = activeStory.choices[choiceIndex].response;
+    document.querySelectorAll<HTMLButtonElement>('[data-story-choice]').forEach((choice) => {
+      choice.disabled = true;
+    });
+    playStoryAnother.hidden = false;
+  });
+});
+playStoryClose?.addEventListener('click', () => {
+  if (playStoryView) playStoryView.hidden = true;
+});
+
+playStoryAnother?.addEventListener('click', () => {
+  activeStory = null;
+  activeStoryFinished = false;
+  if (playStoryView) playStoryView.hidden = true;
+  if (playStoryPicker) playStoryPicker.hidden = false;
+  populateStoryCharacters();
+});
+
 function refreshPlayerName(): void {
   const profile = readPlayerProfile();
-  if (playerNameButton) playerNameButton.textContent = 'Player: ' + profile.displayName;
-  if (playPlayerName) playPlayerName.textContent = 'Playing as ' + profile.displayName;
+  if (playerNameButton) playerNameButton.textContent = translate('Player: {name}', appLanguage, { name: profile.displayName });
+  if (playPlayerName) playPlayerName.textContent = translate('Playing as {name}', appLanguage, { name: profile.displayName });
 }
 refreshPlayerName();
 
@@ -120,6 +1289,51 @@ playModeButton?.addEventListener('click', () => {
   const active = document.documentElement.dataset.playMode === 'true';
   dispatch(active ? 'astrix:play-exit' : 'astrix:play-start', true);
 });
+
+multiverseLobbyButton?.addEventListener('click', () => {
+  dispatch('astrix:lobby-start', true);
+});
+
+playFriendQuestButton?.addEventListener('click', () => {
+  if (!currentFriendId) return;
+  const active = friendAdventureState.activeQuest;
+  const quest = getFriendQuest(currentFriendId);
+  if (!quest) return;
+  const result = active?.friendId === currentFriendId && active.progress >= quest.goal
+    ? turnInFriendQuest(friendAdventureState, currentFriendId)
+    : startFriendQuest(friendAdventureState, currentFriendId);
+  if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
+  else showAdventureMessage(result.message);
+});
+
+playFriendGiftButton?.addEventListener('click', () => {
+  if (!currentFriendId || !playFriendGiftSelect) return;
+  const result = giveFriendGift(friendAdventureState, currentFriendId, playFriendGiftSelect.value);
+  if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
+  else showAdventureMessage(result.message);
+});
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-reply]')) {
+  button.addEventListener('click', () => {
+    if (!currentFriendId) return;
+    const reply = button.dataset.friendReply as FriendReplyId | undefined;
+    if (!reply) return;
+    const result = chooseFriendReply(friendAdventureState, currentFriendId, reply);
+    if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
+    else showAdventureMessage(result.message);
+  });
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-emote]')) {
+  button.addEventListener('click', () => {
+    const emote = button.dataset.playEmote;
+    if (emote === 'wave' || emote === 'heart' || emote === 'dance' || emote === 'cheer') {
+      dispatch('astrix:play-emote', emote);
+      lobbyPresenceClient?.sendEmote(emote);
+    }
+  });
+}
+
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-move]')) {
   button.addEventListener('click', () => {
     const direction = button.dataset.playMove;
@@ -139,13 +1353,68 @@ window.addEventListener('astrix:play-state', (event) => {
   if (playHud) playHud.hidden = !active;
   if (active && playStatus) {
     playStatus.textContent = 'Explore your world · WASD / arrows to move · E to interact';
+    lastPlayPosition = null;
+  }
+  if (!active) {
+    currentFriendId = null;
+    if (playAtmosphereOverlay) playAtmosphereOverlay.hidden = true;
+    lastPlayPosition = null;
+    if (playDialogue) playDialogue.hidden = true;
+    if (playNpcChat) playNpcChat.hidden = true;
+    if (playStoryEntry) playStoryEntry.hidden = true;
+    if (playStoryPicker) playStoryPicker.hidden = true;
+    if (playStoryView) playStoryView.hidden = true;
   }
 });
+window.addEventListener('astrix:lobby-open-storybook', () => {
+  if (playStoryPicker) playStoryPicker.hidden = false;
+  if (playStoryView) playStoryView.hidden = true;
+  populateStoryCharacters();
+});
+
+window.addEventListener('astrix:lobby-gateway', (event) => {
+  const detail = (event as CustomEvent<{ id: string; title: string; subtitle: string; destinationReady: boolean }>).detail;
+  if (!detail || !playStatus) return;
+  const language = appLanguage;
+  if (detail.id === 'voice') {
+    if (playVoiceSection) {
+      playVoiceSection.hidden = false;
+      playVoiceSection.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    const message = voiceClient
+      ? translate('Voice Plaza is ready. Tap Join voice to connect to other players in this room.', language)
+      : translate('Voice is not configured yet.', language);
+    playStatus.textContent = detail.title + ' · ' + detail.subtitle + ' ' + message;
+    setVoiceStatus(voiceClient
+      ? translate('Voice Plaza is ready. Tap Join voice to connect to other players in this room.', language)
+      : translate('Voice is not configured yet.', language), voiceClient ? 'idle' : 'error');
+    return;
+  }
+  const message = detail.destinationReady
+    ? translate('This Storybook entrance is a local preview. Shared multiplayer travel is not connected yet.', language)
+    : translate('Gateway preview only. This destination world is not connected yet.', language);
+  playStatus.textContent = detail.title + ' · ' + detail.subtitle + ' ' + message;
+});
+
+window.addEventListener('astrix:play-atmosphere', (event) => {
+  const atmosphere = (event as CustomEvent<{ dayPart: string; weather: string; season: string; icon: string; label: string; dayLabel: string; weatherLabel: string; seasonLabel: string; worldId?: string }>).detail;
+  if (!atmosphere) return;
+  if (atmosphere.worldId) currentWorldId = atmosphere.worldId;
+  currentAtmosphere = atmosphere;
+  refreshWorldAtmosphereLabel();
+  if (playAtmosphereOverlay) {
+    playAtmosphereOverlay.hidden = false;
+    playAtmosphereOverlay.dataset.time = atmosphere.dayPart;
+    playAtmosphereOverlay.dataset.weather = atmosphere.weather;
+    playAtmosphereOverlay.dataset.season = atmosphere.season;
+  }
+});
+
 window.addEventListener('astrix:play-profile-state', (event) => {
   const detail = (event as CustomEvent<{ displayName: string }>).detail;
   if (detail?.displayName) {
-    if (playerNameButton) playerNameButton.textContent = 'Player: ' + detail.displayName;
-    if (playPlayerName) playPlayerName.textContent = 'Playing as ' + detail.displayName;
+    if (playerNameButton) playerNameButton.textContent = translate('Player: {name}', appLanguage, { name: detail.displayName });
+    if (playPlayerName) playPlayerName.textContent = translate('Playing as {name}', appLanguage, { name: detail.displayName });
   }
 });
 window.addEventListener('astrix:play-avatar-state', (event) => {
@@ -155,11 +1424,49 @@ window.addEventListener('astrix:play-avatar-state', (event) => {
 });
 window.addEventListener('astrix:play-position', (event) => {
   const detail = (event as CustomEvent<{ x: number; y: number }>).detail;
-  if (playPosition && detail) playPosition.textContent = 'Position ' + (detail.x + 1) + ', ' + (detail.y + 1);
+  if (!detail || !Number.isInteger(detail.x) || !Number.isInteger(detail.y)) return;
+  lastLobbyPosition = { x: detail.x, y: detail.y };
+  lobbyPresenceClient?.updatePosition(detail.x, detail.y);
+  if (playPosition) playPosition.textContent = 'Position ' + (detail.x + 1) + ', ' + (detail.y + 1);
+  if (lastPlayPosition) {
+    const distance = Math.abs(detail.x - lastPlayPosition.x) + Math.abs(detail.y - lastPlayPosition.y);
+    if (distance === 1) applyQuestProgress('walk');
+  }
+  lastPlayPosition = { x: detail.x, y: detail.y };
 });
 window.addEventListener('astrix:play-interaction', (event) => {
-  const detail = (event as CustomEvent<{ message?: string }>).detail;
-  if (playStatus && detail?.message) playStatus.textContent = detail.message;
+  const detail = (event as CustomEvent<{ message?: string; speaker?: string; role?: string; lineNumber?: number; lineCount?: number; type?: string }>).detail;
+  if (playStatus && detail?.message) playStatus.textContent = detail.speaker ? detail.speaker + ': ' + detail.message : detail.message;
+  if (playDialogue) playDialogue.hidden = !detail?.speaker;
+  if (detail?.speaker) {
+    if (playDialogueSpeaker) playDialogueSpeaker.textContent = detail.speaker;
+    if (playDialogueRole) playDialogueRole.textContent = detail.role ?? 'Friend';
+    if (playDialogueLine) playDialogueLine.textContent = detail.message ?? '';
+    if (playDialogueProgress) playDialogueProgress.textContent = (detail.lineNumber ?? 1) + ' / ' + (detail.lineCount ?? 3) + ' · Press E to continue';
+    const friendId = detail.type === 'npc' ? 'npc_mira' : detail.type;
+    currentFriendId = friendId && getFriendProfile(friendId) ? friendId : null;
+    const isStoryteller = Boolean(currentFriendId && canTellStories(currentFriendId));
+    if (playStoryEntry) playStoryEntry.hidden = !isStoryteller;
+    if (playStoryPicker) playStoryPicker.hidden = true;
+    if (playStoryView) playStoryView.hidden = true;
+    if (isStoryteller && playStorybookCount) updateStorybookCount();
+    if (currentFriendId) {
+      applyQuestProgress('friend', currentFriendId);
+      renderFriendAdventure(currentFriendId);
+      renderNpcChat(currentFriendId);
+    } else if (playNpcChat) {
+      playNpcChat.hidden = true;
+    }
+  } else {
+    currentFriendId = null;
+    if (playNpcChat) playNpcChat.hidden = true;
+    if (playStoryEntry) playStoryEntry.hidden = true;
+    if (playStoryPicker) playStoryPicker.hidden = true;
+    if (playStoryView) playStoryView.hidden = true;
+    if (detail?.type === 'tree' || detail?.type === 'flower' || detail?.type === 'house') {
+      applyQuestProgress(detail.type);
+    }
+  }
 });
 
 const toolButtons = document.querySelectorAll<HTMLButtonElement>('[data-tool]');
@@ -183,6 +1490,8 @@ for (const button of assetButtons) {
 }
 
 const categoryButtons = document.querySelectorAll<HTMLButtonElement>('[data-category]');
+const friendSearchWrap = document.querySelector<HTMLLabelElement>('#friend-search-wrap');
+const friendSearch = document.querySelector<HTMLInputElement>('#friend-search');
 const assetGrid = document.querySelector<HTMLDivElement>('#asset-grid');
 const assetCatalog = {
   terrain: [
@@ -194,12 +1503,85 @@ const assetCatalog = {
   nature: [
     { kind: 'decoration', id: 'tree', label: 'Tree', preview: 'preview-tree' },
     { kind: 'decoration', id: 'flower', label: 'Flower', preview: 'preview-flower' },
-    { kind: 'decoration', id: 'npc', label: 'Mira · NPC', preview: 'preview-npc' }
+    { kind: 'decoration', id: 'npc', label: 'Mira · Classic NPC', preview: 'preview-npc' }
+  ],
+  characters: [
+    { kind: 'decoration', id: 'npc_mira', label: 'Mira · Guide', preview: 'preview-mira' },
+    { kind: 'decoration', id: 'npc_pip', label: 'Pip · Tinkerer', preview: 'preview-pip' },
+    { kind: 'decoration', id: 'npc_mochi', label: 'Mochi · Baker', preview: 'preview-mochi' },
+    { kind: 'decoration', id: 'npc_lumi', label: 'Lumi · Stargazer', preview: 'preview-lumi' },
+    { kind: 'decoration', id: 'npc_fern', label: 'Fern · Gardener', preview: 'preview-fern' },
+    { kind: 'decoration', id: 'npc_bram', label: 'Bram · Helper', preview: 'preview-bram' },
+    { kind: 'decoration', id: 'npc_nori', label: 'Nori · River courier', preview: 'preview-nori' },
+    { kind: 'decoration', id: 'npc_tofu', label: 'Tofu · Cloud dreamer', preview: 'preview-tofu' },
+    { kind: 'decoration', id: 'npc_kiko', label: 'Kiko · Fox scout', preview: 'preview-kiko' },
+    { kind: 'decoration', id: 'npc_puddle', label: 'Puddle · Pond pal', preview: 'preview-puddle' },
+    { kind: 'decoration', id: 'npc_wisp', label: 'Wisp · Night light', preview: 'preview-wisp' },
+    { kind: 'decoration', id: 'npc_sunny', label: 'Sunny · Gardener', preview: 'preview-sunny' },
+    { kind: 'decoration', id: 'npc_biscuit', label: 'Biscuit · The sleepy café pup', preview: 'preview-friend preview-npc_biscuit' },
+    { kind: 'decoration', id: 'npc_pebble', label: 'Pebble · The pocket-sized geologist', preview: 'preview-friend preview-npc_pebble' },
+    { kind: 'decoration', id: 'npc_berry', label: 'Berry · The berry picker', preview: 'preview-friend preview-npc_berry' },
+    { kind: 'decoration', id: 'npc_clover', label: 'Clover · The lucky wanderer', preview: 'preview-friend preview-npc_clover' },
+    { kind: 'decoration', id: 'npc_miso', label: 'Miso · The noodle chef', preview: 'preview-friend preview-npc_miso' },
+    { kind: 'decoration', id: 'npc_button', label: 'Button · The tiny tailor', preview: 'preview-friend preview-npc_button' },
+    { kind: 'decoration', id: 'npc_sprout', label: 'Sprout · The seedling sprite', preview: 'preview-friend preview-npc_sprout' },
+    { kind: 'decoration', id: 'npc_bubbles', label: 'Bubbles · The bath-time inventor', preview: 'preview-friend preview-npc_bubbles' },
+    { kind: 'decoration', id: 'npc_comet', label: 'Comet · The sky messenger', preview: 'preview-friend preview-npc_comet' },
+    { kind: 'decoration', id: 'npc_maple', label: 'Maple · The autumn storyteller', preview: 'preview-friend preview-npc_maple' },
+    { kind: 'decoration', id: 'npc_cocoa', label: 'Cocoa · The hot chocolate maker', preview: 'preview-friend preview-npc_cocoa' },
+    { kind: 'decoration', id: 'npc_daisy', label: 'Daisy · The flower musician', preview: 'preview-friend preview-npc_daisy' },
+    { kind: 'decoration', id: 'npc_socks', label: 'Socks · The wandering cat', preview: 'preview-friend preview-npc_socks' },
+    { kind: 'decoration', id: 'npc_marsh', label: 'Marsh · The marshmallow maker', preview: 'preview-friend preview-npc_marsh' },
+    { kind: 'decoration', id: 'npc_tinsel', label: 'Tinsel · The festival decorator', preview: 'preview-friend preview-npc_tinsel' },
+    { kind: 'decoration', id: 'npc_ginger', label: 'Ginger · The gingerbread builder', preview: 'preview-friend preview-npc_ginger' },
+    { kind: 'decoration', id: 'npc_peko', label: 'Peko · The tiny bird watcher', preview: 'preview-friend preview-npc_peko' },
+    { kind: 'decoration', id: 'npc_soda', label: 'Soda · The fizzy drink mixer', preview: 'preview-friend preview-npc_soda' },
+    { kind: 'decoration', id: 'npc_lilac', label: 'Lilac · The dream gardener', preview: 'preview-friend preview-npc_lilac' },
+    { kind: 'decoration', id: 'npc_oreo', label: 'Oreo · The midnight baker', preview: 'preview-friend preview-npc_oreo' },
+    { kind: 'decoration', id: 'npc_moonie', label: 'Moonie · The moon rabbit', preview: 'preview-friend preview-npc_moonie' },
+    { kind: 'decoration', id: 'npc_rusty', label: 'Rusty · The clockwork mechanic', preview: 'preview-friend preview-npc_rusty' },
+    { kind: 'decoration', id: 'npc_poppy', label: 'Poppy · The cheerful mail carrier', preview: 'preview-friend preview-npc_poppy' },
+    { kind: 'decoration', id: 'npc_sprinkles', label: 'Sprinkles · The party planner', preview: 'preview-friend preview-npc_sprinkles' },
+    { kind: 'decoration', id: 'npc_kiwi', label: 'Kiwi · The forest fruit fan', preview: 'preview-friend preview-npc_kiwi' },
+    { kind: 'decoration', id: 'npc_snowdrop', label: 'Snowdrop · The winter explorer', preview: 'preview-friend preview-npc_snowdrop' },
+    { kind: 'decoration', id: 'npc_taffy', label: 'Taffy · The candy artist', preview: 'preview-friend preview-npc_taffy' },
+    { kind: 'decoration', id: 'npc_rocket', label: 'Rocket · The backyard astronaut', preview: 'preview-friend preview-npc_rocket' },
+    { kind: 'decoration', id: 'npc_mint', label: 'Mint · The tea shop helper', preview: 'preview-friend preview-npc_mint' },
+    { kind: 'decoration', id: 'npc_doodle', label: 'Doodle · The sketchbook artist', preview: 'preview-friend preview-npc_doodle' },
+    { kind: 'decoration', id: 'npc_pancake', label: 'Pancake · The breakfast champion', preview: 'preview-friend preview-npc_pancake' },
+    { kind: 'decoration', id: 'npc_ripple', label: 'Ripple · The pond researcher', preview: 'preview-friend preview-npc_ripple' },
+    { kind: 'decoration', id: 'npc_fable', label: 'Fable · The travelling librarian', preview: 'preview-friend preview-npc_fable' },
+    { kind: 'decoration', id: 'npc_coral', label: 'Coral · The reef keeper', preview: 'preview-friend preview-npc_coral' },
+    { kind: 'decoration', id: 'npc_waffle', label: 'Waffle · The breakfast cart owner', preview: 'preview-friend preview-npc_waffle' },
+    { kind: 'decoration', id: 'npc_finch', label: 'Finch · The little bird courier', preview: 'preview-friend preview-npc_finch' },
+    { kind: 'decoration', id: 'npc_ember', label: 'Ember · The campfire keeper', preview: 'preview-friend preview-npc_ember' },
+    { kind: 'decoration', id: 'npc_mallow', label: 'Mallow · The soft cloud collector', preview: 'preview-friend preview-npc_mallow' },
+    { kind: 'decoration', id: 'npc_sushi', label: 'Sushi · The picnic chef', preview: 'preview-friend preview-npc_sushi' },
+    { kind: 'decoration', id: 'npc_tulip', label: 'Tulip · The springtime poet', preview: 'preview-friend preview-npc_tulip' },
+    { kind: 'decoration', id: 'npc_zuzu', label: 'Zuzu · The playful wind spirit', preview: 'preview-friend preview-npc_zuzu' },
+    { kind: 'decoration', id: 'npc_bean', label: 'Bean · The tiny farm keeper', preview: 'preview-friend preview-npc_bean' },
+    { kind: 'decoration', id: 'npc_captain', label: 'Captain · The paper boat sailor', preview: 'preview-friend preview-npc_captain' },
+    { kind: 'decoration', id: 'npc_locket', label: 'Locket · The memory collector', preview: 'preview-friend preview-npc_locket' },
+    { kind: 'decoration', id: 'npc_fizz', label: 'Fizz · The bubble scientist', preview: 'preview-friend preview-npc_fizz' },
+    { kind: 'decoration', id: 'npc_sable', label: 'Sable · The night garden watcher', preview: 'preview-friend preview-npc_sable' },
+    { kind: 'decoration', id: 'npc_momo', label: 'Momo · The red-panda postkeeper', preview: 'preview-friend preview-npc_momo' },
+    { kind: 'decoration', id: 'npc_peep', label: 'Peep · The tiny chick explorer', preview: 'preview-friend preview-npc_peep' },
+    { kind: 'decoration', id: 'npc_acorn', label: 'Acorn · The shy hedgehog', preview: 'preview-friend preview-npc_acorn' },
+    { kind: 'decoration', id: 'npc_moth', label: 'Moth · The lantern-wing artist', preview: 'preview-friend preview-npc_moth' },
+    { kind: 'decoration', id: 'npc_bloop', label: 'Bloop · The pond’s axolotl pal', preview: 'preview-friend preview-npc_bloop' },
+    { kind: 'decoration', id: 'npc_kumo', label: 'Kumo · The cloud-forest tanuki', preview: 'preview-friend preview-npc_kumo' }
   ],
   buildings: [
-    { kind: 'decoration', id: 'house', label: 'House', preview: 'preview-house' }
+    { kind: 'decoration', id: 'house', label: 'House', preview: 'preview-house' },
+    { kind: 'decoration', id: 'portal', label: 'Gateway portal', preview: 'preview-portal' }
   ]
 } as const;
+
+friendSearch?.addEventListener('input', () => {
+  for (const card of assetGrid?.querySelectorAll<HTMLButtonElement>('[data-asset-kind]') ?? []) {
+    card.hidden = !card.textContent?.toLocaleLowerCase().includes(friendSearch.value.trim().toLocaleLowerCase());
+  }
+});
 
 for (const button of categoryButtons) {
   button.addEventListener('click', () => {
@@ -208,6 +1590,8 @@ for (const button of categoryButtons) {
     if (!items || !assetGrid) return;
 
     setPressed(categoryButtons, button, 'asset-tab-active');
+    if (friendSearchWrap) friendSearchWrap.hidden = category !== 'characters';
+    if (friendSearch) friendSearch.value = '';
     assetGrid.replaceChildren();
     for (const item of items) {
       const assetButton = document.createElement('button');
@@ -231,6 +1615,15 @@ for (const button of categoryButtons) {
       });
       assetGrid.append(assetButton);
     }
+
+    const applyFriendFilter = (): void => {
+      if (category !== 'characters' || !friendSearch) return;
+      const query = friendSearch.value.trim().toLocaleLowerCase();
+      for (const card of assetGrid.querySelectorAll<HTMLButtonElement>('[data-asset-kind]')) {
+        card.hidden = !card.textContent?.toLocaleLowerCase().includes(query);
+      }
+    };
+    applyFriendFilter();
 
     const firstAssetButton = assetGrid.querySelector<HTMLButtonElement>('[data-asset-kind]');
     const firstItem = items[0];

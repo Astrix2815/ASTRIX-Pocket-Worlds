@@ -1,4 +1,23 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function seedWorldWithNpc(page: Page, npcId: string): Promise<void> {
+  await page.addInitScript((type) => {
+    const now = new Date().toISOString();
+    const worldId = 'e2e-social-world';
+    const world = {
+      schemaVersion: 1,
+      id: worldId,
+      name: 'E2E Social Meadow',
+      width: 32,
+      height: 20,
+      tiles: Array.from({ length: 20 }, () => Array<string>(32).fill('grass')),
+      decorations: [{ id: 'e2e-npc', type, x: 16, y: 10, rotation: 0, scale: 1, locked: false }],
+      updatedAt: now
+    };
+    const workspace = { schemaVersion: 1, activeWorldId: worldId, worlds: [world], updatedAt: now };
+    localStorage.setItem('astrix-pocket-worlds:workspace:v1', JSON.stringify(workspace));
+  }, npcId);
+}
 
 test('starts a usable editor at this viewport and keeps controls operable', async ({ page }, testInfo) => {
   const pageErrors: string[] = [];
@@ -508,6 +527,7 @@ test('Play Mode lets the player explore, interact and return to building on desk
 });
 
 test('places and talks to the first world NPC in Play Mode', async ({ page }, testInfo) => {
+  await page.addInitScript(() => localStorage.setItem('astrix-pocket-worlds:language:v1', 'vi'));
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="nature"]').click();
@@ -529,7 +549,47 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
   else await page.keyboard.press('e');
   await expect(page.locator('#play-status')).toContainText('Mira:');
-  await expect(page.locator('#play-status')).toContainText('meeting travelers');
+  await expect(page.locator('#play-status')).toContainText('Hi, traveler!');
+  await expect(page.locator('#play-npc-chat')).toBeVisible();
+  await expect(page.locator('#play-npc-ai-toggle')).toBeVisible();
+  await expect(page.locator('#play-npc-ai-status')).not.toBeEmpty();
+  await expect(page.locator('#play-npc-ai-toggle')).toHaveText('Tải AI về thiết bị');
+  await page.locator('#play-npc-chat-input').fill('I like blueberry pie.');
+  await page.locator('#play-npc-chat-send').click();
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('blueberry pie');
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('Mira');
+  await page.locator('[data-npc-hangout="picnic"]').click();
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('picnic');
+  await expect(page.locator('#play-npc-chat-rapport')).not.toHaveText('New hello');
+  const photoDownload = page.waitForEvent('download');
+  await page.locator('[data-npc-hangout="photo"]').click();
+  const photo = await photoDownload;
+  expect(photo.suggestedFilename()).toMatch(/astrix-pocket-worlds-.*-memory\.png$/);
+  await page.locator('[data-play-emote="wave"]').click();
+  await expect(page.locator('#play-status')).toContainText('vẫy tay chào lại');
+  await page.locator('#play-npc-chat-input').fill('bn oi, mik thik di picnic nha');
+  await page.locator('#play-npc-chat-send').click();
+  await expect(page.locator('.play-npc-chat-prompts button').first()).toHaveText('Bạn khỏe không?');
+  await page.locator('[data-play-emote="wave"]').click();
+  await expect(page.locator('#play-status')).toContainText('vẫy tay chào lại');
+  await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
+  await expect(page.locator('#play-atmosphere-overlay')).toBeVisible();
+
+  await page.locator('#play-npc-chat-clear').click();
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('Chào hỏi, hỏi điều bạn tò mò');
+  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:npc-chat:v1'));
+  expect(savedChat).not.toBeNull();
+  expect(JSON.parse(savedChat ?? '{}').conversations).not.toHaveProperty('npc_mira');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#play-mode-button').click();
+  // Exercise the interaction event directly after reload. Keyboard and mobile
+  // tap behavior are covered by the earlier interaction checks in this test;
+  // this assertion focuses on restored NPC chat state without focus timing.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('astrix:play-interact')));
+  await expect(page.locator('#play-npc-chat')).toBeVisible();
+  await expect(page.locator('.play-npc-chat-heading > strong')).toHaveText('Trò chuyện tự do');
+  await expect(page.locator('.play-npc-chat-prompts button').first()).toHaveText('Bạn khỏe không?');
 });
 
 test('Character Studio avatar and player name persist with the last safe position per world', async ({ page }, testInfo) => {
@@ -601,3 +661,235 @@ test('Character Studio avatar and player name persist with the last safe positio
   await expect(page.locator('html')).toHaveAttribute('data-avatar-loaded', 'true');
 });
 
+
+
+test('offers all 64 distinct pixel friends and preserves a placed friend in the world document', async ({ page }) => {
+  await seedWorldWithNpc(page, 'npc_pip');
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="characters"]').click();
+  const friends = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo"];
+  for (const id of friends) await expect(page.locator('[data-asset-id="' + id + '"]')).toBeVisible();
+  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(64);
+
+  const isPipSaved = async () => page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!raw) return false;
+    const workspace = JSON.parse(raw) as { activeWorldId: string; worlds: Array<{ id: string; decorations: Array<{ type: string }> }> };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations.some((decoration) => decoration.type === 'npc_pip') ?? false;
+  });
+  await expect.poll(isPipSaved).toBe(true);
+  await page.locator('#save-button').click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect.poll(isPipSaved).toBe(true);
+});
+
+test('filters the expanded 64-friend roster by name', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="characters"]').click();
+  await page.locator('#friend-search').fill('moon');
+  await expect(page.locator('[data-asset-id="npc_moonie"]')).toBeVisible();
+  await expect(page.locator('[data-asset-id="npc_mira"]')).toBeHidden();
+});
+
+
+test('character dialogue advances through personal and ambient lines on desktop and mobile', async ({ page }, testInfo) => {
+  await seedWorldWithNpc(page, 'npc_mira');
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#play-mode-button').click();
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('#play-dialogue')).toBeVisible();
+  await expect(page.locator('#play-dialogue-speaker')).toHaveText('Mira');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 4');
+  await page.keyboard.press('e');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('2 / 4');
+  await expect(page.locator('#play-dialogue-line')).toContainText('little map');
+  await page.keyboard.press('e');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('3 / 4');
+  await page.keyboard.press('e');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('4 / 4');
+  await page.keyboard.press('e');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 4');
+});
+
+test('storytellers can tell cross-game character stories without assigning a quest', async ({ page }, testInfo) => {
+  await seedWorldWithNpc(page, 'npc_fable');
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#play-mode-button').click();
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+
+  await expect(page.locator('#play-dialogue')).toBeVisible();
+  await expect(page.locator('#play-friend-quest-area')).toBeHidden();
+  await expect(page.locator('#play-story-entry')).toBeVisible();
+  await page.locator('#play-story-open').click();
+  await expect(page.locator('#play-story-picker')).toBeVisible();
+  await page.locator('#play-story-game').selectOption({ label: 'Genshin Impact' });
+  await page.locator('#play-story-character').selectOption('genshin-zhongli');
+  await page.locator('#play-story-begin').click();
+
+  await expect(page.locator('#play-story-view')).toBeVisible();
+  await expect(page.locator('#play-story-title')).toContainText('Zhongli');
+  await expect(page.locator('#play-story-chapter-progress')).toContainText('Part 1 / 3');
+  await page.locator('#play-story-next').click();
+  await expect(page.locator('#play-story-chapter-progress')).toContainText('Part 2 / 3');
+  await page.locator('#play-story-next').click();
+  await expect(page.locator('#play-story-chapter-progress')).toContainText('Part 3 / 3');
+  await page.locator('#play-story-next').click();
+
+  await expect(page.locator('#play-story-choices')).toBeVisible();
+  await page.locator('[data-story-choice="0"]').click();
+  await expect(page.locator('#play-story-response')).toContainText('Fable smiles');
+  await page.locator('#play-story-another').click();
+  await expect(page.locator('#play-story-picker')).toBeVisible();
+  await page.locator('#play-story-surprise').click();
+  await expect(page.locator('#play-story-view')).toBeVisible();
+  await expect(page.locator('#play-story-chapter-progress')).toContainText('Part 1 / 3');
+  await expect(page.locator('#play-story-title')).not.toBeEmpty();
+  await page.locator('#play-story-close').click();
+  await expect(page.locator('#play-story-view')).toBeHidden();
+  await expect(page.locator('#play-story-entry')).toBeVisible();
+
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:storybook:v1');
+    return raw ? JSON.parse(raw) as { schemaVersion: number; completedStoryIds: string[]; storiesHeard: number } : null;
+  });
+  expect(saved).toMatchObject({
+    schemaVersion: 1,
+    completedStoryIds: ['genshin-zhongli'],
+    storiesHeard: 1
+  });
+});
+
+test('friends offer persistent quests, favorite gifts and meaningful reply choices', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="nature"]').click();
+  await page.locator('[data-asset-id="npc"]').click();
+  await page.locator('[data-tool="paint"]').click();
+  const canvas = page.locator('#game-canvas canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.locator('#play-mode-button').click();
+  await page.keyboard.press('e');
+
+  await expect(page.locator('#play-dialogue')).toBeVisible();
+  await expect(page.locator('#play-friend-tools')).toBeVisible();
+  await expect(page.locator('#play-friendship-state')).toContainText('8 Star Seeds');
+  await page.locator('#play-friend-quest-button').click();
+  await expect(page.locator('#play-friend-quest-status')).toContainText('interact with 2 trees');
+  await expect(page.locator('#play-friend-quest-status')).toContainText('0 / 2');
+  await expect(page.locator('#play-friend-quest-button')).toBeDisabled();
+
+  await page.locator('#play-friend-gift-select').selectOption('pressed-flower');
+  await page.locator('#play-friend-gift-button').click();
+  await expect(page.locator('#play-friendship-state')).toContainText('Bond 2 / 20');
+  await expect(page.locator('#play-friendship-state')).toContainText('6 Star Seeds');
+
+  await page.locator('[data-friend-reply="listen"]').click();
+  await expect(page.locator('#play-friendship-state')).toContainText('Bond 3 / 20');
+  await expect(page.locator('[data-friend-reply="listen"]')).toBeDisabled();
+
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:friend-adventures:v1');
+    return raw ? JSON.parse(raw) as { activeQuest: { friendId: string; progress: number } | null; friendship: Record<string, number>; seeds: number } : null;
+  });
+  expect(saved).toMatchObject({
+    activeQuest: { friendId: 'npc_mira', progress: 0 },
+    friendship: { npc_mira: 3 },
+    seeds: 6
+  });
+});
+
+test('multiverse central lobby opens and returns safely on desktop and mobile', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('#multiverse-lobby-button')).toBeEnabled();
+
+  await page.locator('#multiverse-lobby-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('#play-hud')).toBeVisible();
+  await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
+  await expect(page.locator('#play-position')).not.toBeEmpty();
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
+  await expect(page.locator('#world-name')).toHaveText('Little Meadow');
+  await expect(page.locator('#multiverse-lobby-button')).toBeEnabled();
+});
+
+test('keeps voice controls inside the multiverse lobby and never requests the microphone automatically', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __micPermissionRequests: number }).__micPermissionRequests = 0;
+    const media = navigator.mediaDevices;
+    if (media) {
+      Object.defineProperty(media, 'getUserMedia', {
+        configurable: true,
+        value: async () => {
+          (window as unknown as { __micPermissionRequests: number }).__micPermissionRequests += 1;
+          throw new Error('Microphone should only be requested after the player opts in.');
+        }
+      });
+    }
+  });
+
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('#play-voice-chat')).toBeHidden();
+  await expect(page.locator('#play-lobby-presence')).toBeHidden();
+
+  await page.locator('#multiverse-lobby-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('#play-voice-chat')).toBeVisible();
+  await expect(page.locator('#play-lobby-presence')).toBeVisible();
+  await expect(page.locator('#play-lobby-status')).toContainText('Online lobby is not configured yet.');
+  await expect(page.locator('#play-lobby-count')).toHaveText('1 / 32');
+  await expect(page.locator('#play-lobby-create')).toBeEnabled();
+  await expect(page.locator('#play-lobby-join')).toBeEnabled();
+  await expect(page.locator('#play-lobby-copy')).toBeEnabled();
+  await page.locator('#play-lobby-create').click();
+  await expect(page.locator('#play-lobby-room-code')).toHaveValue(/^[a-hj-np-z2-9]{8}$/);
+  await expect(page.locator('#play-lobby-status')).toContainText('Online lobby is not configured yet.');
+  await expect(page.locator('#play-voice-status')).toContainText('Voice is not configured yet.');
+  await page.locator('#app-language-select').selectOption('vi');
+  await expect(page.locator('#play-lobby-presence strong')).toHaveText('Sảnh trung tâm');
+  await expect(page.locator('#play-lobby-status')).toContainText('Sảnh trực tuyến chưa được cấu hình.');
+  await page.locator('#app-language-select').selectOption('en');
+  await expect(page.locator('#play-voice-join')).toBeEnabled();
+  await expect(page.locator('#play-voice-mute')).toBeDisabled();
+  await expect(page.locator('#play-voice-leave')).toBeDisabled();
+
+  const permissionRequests = await page.evaluate(() =>
+    (window as unknown as { __micPermissionRequests: number }).__micPermissionRequests
+  );
+  expect(permissionRequests).toBe(0);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
+  await expect(page.locator('#play-voice-chat')).toBeHidden();
+  await expect(page.locator('#play-lobby-presence')).toBeHidden();
+});
+
+test('switches the saved game language across all six ASTRIX locales', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  const languagePicker = page.locator('#app-language-select');
+  await expect(languagePicker.locator('option')).toHaveCount(6);
+
+  await languagePicker.selectOption('hi');
+  await expect(page.locator('#play-mode-button')).toHaveText('खेलें');
+  await languagePicker.selectOption('ko');
+  await expect(page.locator('#play-mode-button')).toHaveText('플레이');
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('#app-language-select')).toHaveValue('ko');
+  await expect(page.locator('#play-mode-button')).toHaveText('플레이');
+});

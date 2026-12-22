@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { worldToCell, isInsideGrid } from '../core/grid';
+import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
+import { createMultiverseLobbyWorld } from './multiverse-lobby';
 import {
   createWorld,
   parseWorldDocument,
@@ -110,6 +112,7 @@ export class WorldScene extends Phaser.Scene {
     window.addEventListener('astrix:world-delete', this.onWorldDelete);
     window.addEventListener('astrix:object-action', this.onObjectAction);
     window.addEventListener('astrix:play-start', this.onPlayStart);
+    window.addEventListener('astrix:lobby-start', this.onLobbyStart);
     window.addEventListener('keydown', this.onKeyboardShortcut);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
@@ -275,6 +278,11 @@ export class WorldScene extends Phaser.Scene {
   private onPlayStart = (): void => {
     this.persistWorkspace();
     this.scene.start('PlayScene', { world: this.store.getSnapshot() });
+  };
+
+  private onLobbyStart = (): void => {
+    this.persistWorkspace();
+    this.scene.start('PlayScene', { world: createMultiverseLobbyWorld() });
   };
 
   private onWorldCreate = (event: Event): void => {
@@ -503,6 +511,18 @@ export class WorldScene extends Phaser.Scene {
       graphics.fillCircle(0, -5, 12);
       graphics.fillStyle(0x4d8a57, 1);
       graphics.fillCircle(-4, -8, 7);
+    } else if (decoration.type === 'portal') {
+      graphics.fillStyle(0x17263d, 1);
+      graphics.fillRoundedRect(-12, -13, 24, 27, 8);
+      graphics.fillStyle(0x9b7bff, 0.24);
+      graphics.fillRoundedRect(-8, -10, 16, 22, 6);
+      graphics.lineStyle(3, 0x9b7bff, 0.95);
+      graphics.strokeRoundedRect(-10, -12, 20, 25, 7);
+      graphics.fillStyle(0x55c8e8, 0.9);
+      graphics.fillCircle(0, -1, 3);
+      graphics.fillStyle(0xf3f1ff, 0.95);
+      graphics.fillCircle(-5, -15, 1.4);
+      graphics.fillCircle(6, -9, 1.2);
     } else if (decoration.type === 'house') {
       graphics.fillStyle(0xe8d5a1, 1);
       graphics.fillRect(-10, -3, 20, 16);
@@ -518,18 +538,9 @@ export class WorldScene extends Phaser.Scene {
       graphics.fillStyle(0xe28b9a, 1);
       graphics.fillCircle(-5, -2, 3);
       graphics.fillCircle(5, -2, 3);
-    } else {
-      graphics.fillStyle(0x27324c, 1);
-      graphics.fillRoundedRect(-8, -1, 16, 15, 4);
-      graphics.fillStyle(0xe9bd9b, 1);
-      graphics.fillCircle(0, -9, 7);
-      graphics.fillStyle(0x765b9a, 1);
-      graphics.fillRoundedRect(-8, -17, 16, 6, 3);
-      graphics.fillStyle(0x30283b, 1);
-      graphics.fillCircle(-2, -9, 1);
-      graphics.fillCircle(2, -9, 1);
-      graphics.fillStyle(0xf2d7a0, 1);
-      graphics.fillCircle(11, -7, 3);
+    } else if (decoration.type === 'npc' || isWorldCharacterId(decoration.type)) {
+      drawPixelCharacter(graphics, 0, 0, decoration.type === 'npc' ? 'npc_mira' : decoration.type);
+
     }
 
     if (decoration.locked) {
@@ -648,6 +659,7 @@ export class WorldScene extends Phaser.Scene {
     window.removeEventListener('astrix:world-delete', this.onWorldDelete);
     window.removeEventListener('astrix:object-action', this.onObjectAction);
     window.removeEventListener('astrix:play-start', this.onPlayStart);
+    window.removeEventListener('astrix:lobby-start', this.onLobbyStart);
     window.removeEventListener('keydown', this.onKeyboardShortcut);
   };
 }

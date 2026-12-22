@@ -36,8 +36,11 @@
           <input id="import-file" type="file" accept="application/json,.json" hidden />
           <button class="button button-quiet" id="export-button" type="button">Export world</button>
           <button class="button button-quiet" id="workspace-export-button" type="button">Backup all</button>
+          <label class="language-picker" for="app-language-select"><span aria-hidden="true">文</span><select id="app-language-select" aria-label="Language" title="Language"></select></label>
           <button class="button button-quiet" id="player-name-button" type="button" disabled>Player: Wanderer</button>
+          <button class="button button-quiet" id="multiverse-lobby-button" type="button" disabled>✦ Lobby</button>
           <button class="button button-quiet" id="play-mode-button" type="button" disabled>Play</button>
+          <button class="button button-quiet" id="account-button" type="button">Sign in</button>
           <button class="button button-primary" id="save-button" type="button">Save world</button>
         </div>
       </header>
@@ -65,6 +68,20 @@
               <span class="active-dot" aria-hidden="true"></span>
             </button>
           </div>
+          <section class="cloud-world-panel" aria-label="Cloud worlds">
+            <div class="panel-heading">
+              <span class="eyebrow">CLOUD WORLDS</span>
+              <span class="tiny-count" id="cloud-account-state">OFFLINE</span>
+            </div>
+            <p id="cloud-status" class="cloud-status" role="status" aria-live="polite">Sign in to back up worlds and use them on other devices.</p>
+            <button class="button button-primary cloud-save-button" id="cloud-save-button" type="button" disabled>☁ Save current world</button>
+            <label class="cloud-world-label" for="cloud-world-select">Your online worlds</label>
+            <select id="cloud-world-select" class="cloud-world-select" aria-label="Cloud world"></select>
+            <div class="cloud-world-actions">
+              <button class="button button-quiet" id="cloud-refresh-button" type="button" disabled>Refresh</button>
+              <button class="button button-quiet" id="cloud-load-button" type="button" disabled>Load</button>
+            </div>
+          </section>
           <div class="sidebar-note">
             <span class="note-icon" aria-hidden="true">✦</span>
             <p>Your worlds start private. Invite friends when you're ready.</p>
@@ -94,13 +111,164 @@
           </div>
           <div class="canvas-wrap">
             <div id="game-canvas" class="game-canvas" aria-label="Interactive pixel world canvas"></div>
+            <div id="play-atmosphere-overlay" class="play-atmosphere-overlay" hidden aria-hidden="true"></div>
             <div class="canvas-help"><kbd>Click</kbd> place <span>·</span> <kbd>Wheel</kbd> zoom <span>·</span> <kbd>Ctrl Z</kbd> undo</div>
             <section id="play-hud" class="play-hud" hidden aria-label="Play mode controls">
               <div class="play-hud-copy">
                 <strong>Explore mode</strong>
                 <span id="play-status" role="status" aria-live="polite">Explore your world.</span>
+                <small id="play-world-atmosphere" class="play-world-atmosphere">Daylight · Meadow breeze</small>
+                <section id="play-dialogue" class="play-dialogue" hidden aria-live="polite" aria-label="Character dialogue">
+                  <div class="play-dialogue-heading"><strong id="play-dialogue-speaker"></strong><small id="play-dialogue-role"></small></div>
+                  <p id="play-dialogue-line"></p>
+                  <small id="play-dialogue-progress">1 / 3 · Press E to continue</small>
+                  <section id="play-npc-chat" class="play-npc-chat" aria-label="Free conversation">
+                    <div class="play-npc-chat-heading">
+                      <strong>Chat freely</strong>
+                      <small id="play-npc-chat-rapport">New hello</small>
+                      <button id="play-npc-chat-clear" type="button">Clear chat</button>
+                    </div>
+                    <div class="play-npc-ai-control">
+                      <button id="play-npc-ai-toggle" type="button">Load on-device AI</button>
+                      <small id="play-npc-ai-status" role="status" aria-live="polite">Offline chat is always free. Local AI requires WebGPU and downloads model files on first use; conversations run in your browser.</small>
+                    </div>
+                    <div id="play-npc-chat-transcript" class="play-npc-chat-transcript" role="log" aria-live="polite" aria-relevant="additions text">
+                      <p class="npc-chat-empty">Say hi, ask a question, or tell me something about yourself.</p>
+                    </div>
+                    <div class="play-npc-chat-prompts" aria-label="Conversation starters">
+                      <button type="button" data-npc-chat-prompt="How are you today?">How are you?</button>
+                      <button type="button" data-npc-chat-prompt="What do you like doing?">Your hobbies</button>
+                      <button type="button" data-npc-chat-prompt="Tell me a story.">A story</button>
+                    </div>
+                    <div class="play-npc-hangouts" aria-label="Spend time together">
+                      <small>Spend time together</small>
+                      <button type="button" data-npc-hangout="picnic">◉ Picnic</button>
+                      <button type="button" data-npc-hangout="stargazing">✦ Stargaze</button>
+                      <button type="button" data-npc-hangout="photo">▣ Save photo</button>
+                    </div>
+                    <form id="play-npc-chat-form" class="play-npc-chat-form">
+                      <input id="play-npc-chat-input" type="text" maxlength="240" autocomplete="off" placeholder="Write a message…" aria-label="Message this character" />
+                      <button id="play-npc-chat-send" type="submit">Send</button>
+                    </form>
+                    <small class="play-npc-chat-note">Offline chat is always free. Local AI requires WebGPU and downloads model files on first use; conversations run in your browser.</small>
+                  </section>
+                  <div id="play-friend-tools" class="play-friend-tools">
+                    <div id="play-friend-quest-area" class="play-friend-quest-area">
+                      <small id="play-friend-quest-status" class="play-friend-quest-status">This friend has no request.</small>
+                      <button id="play-friend-quest-button" class="play-friend-primary" type="button">Accept optional request</button>
+                    </div>
+                    <div class="play-friend-gift-row">
+                      <select id="play-friend-gift-select" aria-label="Choose a gift">
+                        <option value="pressed-flower">Pressed-flower bookmark · 2 seeds</option>
+                        <option value="berry-tart">Cloudberry tart · 2 seeds</option>
+                        <option value="polished-stone">Polished lucky stone · 2 seeds</option>
+                        <option value="star-charm">Tiny star charm · 2 seeds</option>
+                        <option value="clockwork-toy">Wind-up toy · 2 seeds</option>
+                        <option value="warm-tea">Warm mint tea · 2 seeds</option>
+                        <option value="sea-shell">Shimmering seashell · 2 seeds</option>
+                        <option value="soft-plush">Cloud-soft plush · 2 seeds</option>
+                      </select>
+                      <button id="play-friend-gift-button" type="button">Give gift</button>
+                    </div>
+                    <div class="play-friend-replies" aria-label="Choose a reply">
+                      <button type="button" data-friend-reply="listen">Listen</button>
+                      <button type="button" data-friend-reply="cheer">Encourage</button>
+                      <button type="button" data-friend-reply="joke">Joke</button>
+                    </div>
+                    <small id="play-friendship-state" class="play-friendship-state">Bond 0 / 20 · 8 Star Seeds</small>
+                  </div>
+                </section>
+                <section id="play-story-entry" class="play-story-entry" hidden aria-label="Storyteller">
+                  <div class="play-story-entry-copy">
+                    <strong>Multiverse Storybook</strong>
+                    <small id="play-storybook-count">No tales heard yet</small>
+                  </div>
+                  <button id="play-story-open" type="button">Ask for a story</button>
+                </section>
+                <section id="play-story-picker" class="play-story-panel" hidden aria-label="Choose a story">
+                  <label>Game world
+                    <select id="play-story-game" aria-label="Choose a game world"></select>
+                  </label>
+                  <label>Character
+                    <select id="play-story-character" aria-label="Choose a character"></select>
+                  </label>
+                  <p id="play-story-description" class="play-story-description"></p>
+                  <div class="play-story-actions">
+                    <button id="play-story-begin" class="play-friend-primary" type="button">Listen to this tale</button>
+                    <button id="play-story-surprise" type="button">Surprise me</button>
+                    <button id="play-story-cancel" type="button">Close</button>
+                  </div>
+                </section>
+                <section id="play-story-view" class="play-story-panel play-story-view" hidden aria-label="Story">
+                  <div class="play-story-heading">
+                    <strong id="play-story-title"></strong>
+                    <small id="play-story-subtitle"></small>
+                    <small id="play-story-language-note" class="play-story-disclaimer" hidden></small>
+                  </div>
+                  <small id="play-story-chapter-progress"></small>
+                  <h4 id="play-story-chapter-title"></h4>
+                  <p id="play-story-text"></p>
+                  <div id="play-story-choices" class="play-story-choices" hidden>
+                    <small id="play-story-question"></small>
+                    <button type="button" data-story-choice="0"></button>
+                    <button type="button" data-story-choice="1"></button>
+                    <p id="play-story-response" aria-live="polite"></p>
+                  </div>
+                  <div class="play-story-actions">
+                    <button id="play-story-previous" type="button">Previous part</button>
+                    <button id="play-story-next" class="play-friend-primary" type="button">Next part</button>
+                    <button id="play-story-another" type="button" hidden>Choose another tale</button>
+                    <button id="play-story-close" type="button">Close story</button>
+                  </div>
+                  <a id="play-story-source" class="play-story-source" target="_blank" rel="noreferrer">Read the official character introduction</a>
+                  <small class="play-story-disclaimer">An original Pocket Worlds retelling inspired by the linked public character profile. Not official game dialogue or canon.</small>
+                </section>
+                <section id="play-lobby-presence" class="play-lobby-presence" hidden aria-label="Central Lobby">
+                  <div class="play-voice-heading">
+                    <strong>Central Lobby</strong>
+                    <small id="play-lobby-count">1 / 32</small>
+                  </div>
+                  <small id="play-lobby-status" class="play-voice-status" role="status" aria-live="polite">Online lobby is not configured yet.</small>
+                  <label class="play-voice-room-label" for="play-lobby-room-code">Lobby room code
+                    <input id="play-lobby-room-code" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Room code" value="central-atrium" />
+                  </label>
+                  <div class="play-voice-actions">
+                    <button id="play-lobby-create" type="button">Create room</button>
+                    <button id="play-lobby-join" type="button">Join lobby</button>
+                    <button id="play-lobby-copy" type="button" disabled>Copy room code</button>
+                    <button id="play-lobby-leave" type="button" disabled>Leave lobby</button>
+                  </div>
+                  <small id="play-lobby-room-label" class="play-voice-network-note" aria-live="polite">Room: central-atrium</small>
+                  <small class="play-voice-network-note">Each room supports up to 32 players. Use the same code to meet friends; a new code opens a separate room.</small>
+                  <div id="play-lobby-players" class="play-voice-participants" aria-label="Players in this lobby"></div>
+                  <small class="play-voice-network-note">Central Lobby presence only shares your display name and location in this room.</small>
+                </section>
+                <section id="play-voice-chat" class="play-voice-chat" hidden aria-label="Voice chat">
+                  <div class="play-voice-heading">
+                    <strong>Voice Plaza</strong>
+                    <small id="play-voice-room-count">0 / 8</small>
+                  </div>
+                  <p class="play-voice-description">Join the same room code as your friends. Audio is peer-to-peer; this service only connects the calls.</p>
+                  <label class="play-voice-room-label" for="play-voice-room-code">Voice room code
+                    <input id="play-voice-room-code" type="text" maxlength="32" autocomplete="off" spellcheck="false" value="central-atrium" />
+                  </label>
+                  <div class="play-voice-actions">
+                    <button id="play-voice-join" type="button">Join voice</button>
+                    <button id="play-voice-mute" type="button" disabled>Mute microphone</button>
+                    <button id="play-voice-leave" type="button" disabled>Leave voice</button>
+                  </div>
+                  <small id="play-voice-status" class="play-voice-status" role="status" aria-live="polite">Voice is not configured yet.</small>
+                  <div id="play-voice-participants" class="play-voice-participants" aria-label="Players in voice room"></div>
+                  <small class="play-voice-network-note">Small room: up to eight players. Some networks need TURN support.</small>
+                </section>
                 <small id="play-player-name">Playing as Wanderer</small>
                 <small id="play-position">Position —</small>
+                <div class="play-social-emotes" aria-label="Social emotes">
+                  <button type="button" data-play-emote="wave">👋 Wave</button>
+                  <button type="button" data-play-emote="heart">♡ Heart</button>
+                  <button type="button" data-play-emote="dance">♪ Dance</button>
+                  <button type="button" data-play-emote="cheer">✦ Cheer</button>
+                </div>
               </div>
               <div class="play-touch-controls" aria-label="Touch movement controls">
                 <button type="button" data-play-move="up" aria-label="Move up">▲</button>
@@ -124,13 +292,15 @@
         <aside class="asset-sidebar panel" aria-label="Asset library">
           <div class="asset-heading">
             <div><span class="eyebrow">BUILD YOUR WORLD</span><h2>Asset library</h2></div>
-            <span class="asset-count">08</span>
+            <span class="asset-count">73</span>
           </div>
           <div class="asset-tabs" role="group" aria-label="Asset category">
             <button class="asset-tab asset-tab-active" type="button" data-category="terrain" aria-pressed="true">Terrain</button>
             <button class="asset-tab" type="button" data-category="nature" aria-pressed="false">Nature</button>
+            <button class="asset-tab" type="button" data-category="characters" aria-pressed="false">Friends</button>
             <button class="asset-tab" type="button" data-category="buildings" aria-pressed="false">Build</button>
           </div>
+          <label class="friend-search" id="friend-search-wrap" hidden><span>Find a friend</span><input id="friend-search" type="search" placeholder="Search 64 characters..." autocomplete="off" aria-label="Search characters" /></label>
           <div class="asset-grid" id="asset-grid" role="group" aria-label="Available assets">
             <button class="asset-card asset-card-active" type="button" data-asset-kind="tile" data-asset-id="grass" aria-pressed="true"><span class="asset-preview preview-grass" aria-hidden="true"></span><span>Grass</span></button>
             <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="water" aria-pressed="false"><span class="asset-preview preview-water" aria-hidden="true"></span><span>Water</span></button>
@@ -202,6 +372,36 @@
         </aside>
       </main>
     </div>
+    <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-dialog-title">
+      <div class="account-dialog-shell">
+        <header class="account-dialog-heading">
+          <div>
+            <span class="eyebrow">ASTRIX IDENTITY</span>
+            <h2 id="account-dialog-title">Your Pocket Worlds account</h2>
+          </div>
+          <button class="icon-button" id="account-close-button" type="button" aria-label="Close account dialog">×</button>
+        </header>
+        <p id="account-status" class="account-status" role="status" aria-live="polite">Your worlds stay local until you sign in and save them to the cloud.</p>
+        <form id="account-form" class="account-form">
+          <label for="account-name">Display name</label>
+          <input id="account-name" name="name" type="text" maxlength="64" autocomplete="name" placeholder="Wanderer" />
+          <label for="account-email">Email</label>
+          <input id="account-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
+          <label for="account-password">Password</label>
+          <input id="account-password" name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters" />
+          <div class="account-form-actions">
+            <button class="button button-primary" id="account-signin-button" type="button">Sign in</button>
+            <button class="button button-quiet" id="account-signup-button" type="button">Create account</button>
+          </div>
+        </form>
+        <div id="account-signed-in" class="account-signed-in" hidden>
+          <strong id="account-user-label"></strong>
+          <p>Cloud saves are linked to this account. Signing out does not delete your local worlds.</p>
+          <button class="button button-quiet" id="account-signout-button" type="button">Sign out</button>
+        </div>
+        <p class="account-privacy-note">Do not share your password. ASTRIX stores your account session with Neon Auth; world documents are stored separately from your login credentials.</p>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

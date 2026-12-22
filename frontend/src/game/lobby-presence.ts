@@ -1,0 +1,418 @@
+export interface LobbyPlayer {
+  id: string;
+  displayName: string;
+  x: number;
+  y: number;
+  self?: boolean;
+}
+
+export interface LobbyPresenceCallbacks {
+  onStatus?: (message: string) => void;
+  onPlayers?: (players: LobbyPlayer[]) => void;
+  onPlayerJoined?: (player: LobbyPlayer) => void;
+  onPlayerMoved?: (player: LobbyPlayer) => void;
+  onPlayerLeft?: (playerId: string) => void;
+  onPlayerEmote?: (playerId: string, emote: LobbyEmote) => void;
+  onError?: (message: string) => void;
+}
+
+export type LobbyEmote = 'wave' | 'heart' | 'dance' | 'cheer';
+
+interface LobbyServerMessage {
+  type?: string;
+  [key: string]: unknown;
+}
+
+export const CENTRAL_LOBBY_WORLD_ID = 'astrix-multiverse-lobby' as const;
+export const DEFAULT_LOBBY_ROOM_ID = 'central-atrium' as const;
+
+export function normalizeLobbyRoomId(value: string): string | null {
+  const normalized = String(value ?? '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9_-]{2,31}$/.test(normalized) ? normalized : null;
+}
+
+export function resolveLobbyPresenceUrl(value: string): string {
+  const raw = String(value ?? '').trim();
+  if (!raw) throw new Error('Online lobby is not configured yet.');
+  let url: URL;
+  try { url = new URL(raw); }
+  catch { throw new Error('The online lobby URL is invalid.'); }
+  const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+  if (url.protocol !== 'wss:' && !(url.protocol === 'ws:' && local)) {
+    throw new Error('Online lobby connections must use secure WSS in production.');
+  }
+  if (url.pathname === '/' || url.pathname === '/voice') url.pathname = '/lobby';
+  if (url.pathname !== '/lobby') throw new Error('The online lobby endpoint must end with /lobby.');
+  url.search = '';
+  url.hash = '';
+  return url.toString();
+}
+
+export function normalizeLobbyPlayer(value: unknown): LobbyPlayer | null {
+  if (!value || typeof value !== 'object') return null;
+  const player = value as Record<string, unknown>;
+  if (typeof player.id !== 'string' || typeof player.displayName !== 'string' ||
+      !Number.isInteger(player.x) || !Number.isInteger(player.y)) return null;
+  const x = player.x as number;
+  const y = player.y as number;
+  if (x < 0 || x >= 48 || y < 0 || y >= 36) return null;
+  return {
+    id: player.id.slice(0, 64),
+    displayName: sanitizeLobbyDisplayName(player.displayName),
+    x,
+    y
+  };
+}
+
+export function sanitizeLobbyDisplayName(value: string): string {
+  const cleaned = String(value ?? '').normalize('NFKC')
+    .replace(/[\u0000-\u001f\u007f<>]/g, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 24);
+  return cleaned || 'Wanderer';
+}
+
+/**
+ * Presence for the public Central Lobby. It carries positions and emotes only;
+ * voice uses a separate opt-in WebRTC connection and microphone permission.
+ */
+export class LobbyPresenceClient {
+  private readonly endpoint: string;
+  private readonly callbacks: LobbyPresenceCallbacks;
+  private socket: WebSocket | null = null;
+  private playerId: string | null = null;
+  private displayName = 'Wanderer';
+  private lobbyRoomId: string | null = null;
+  private playersById = new Map<string, LobbyPlayer>();
+  private lastPosition: { x: number; y: number } | null = null;
+  private pendingPosition: { x: number; y: number } | null = null;
+  private moveFlushTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastMoveSentAt = 0;
+  private joinPromise: { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> } | null = null;
+  private shouldReconnect = false;
+  private reconnectAttempt = 0;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(baseUrl: string, callbacks: LobbyPresenceCallbacks = {}) {
+    this.endpoint = resolveLobbyPresenceUrl(baseUrl);
+    this.callbacks = callbacks;
+  }
+
+  get isConnected(): boolean {
+    return Boolean(this.socket && this.socket.readyState === WebSocket.OPEN && this.playerId);
+  }
+
+  get players(): LobbyPlayer[] {
+    return [...this.playersById.values()];
+  }
+
+  get roomId(): string | null {
+    return this.lobbyRoomId;
+  }
+
+  get isConnecting(): boolean {
+    return Boolean(this.socket) && !this.isConnected && !this.shouldReconnect;
+  }
+
+  get isReconnecting(): boolean {
+    return this.shouldReconnect && !this.isConnected;
+  }
+
+  async join(
+    displayName: string,
+    startX = 24,
+    startY = 18,
+    roomId: string = DEFAULT_LOBBY_ROOM_ID
+  ): Promise<void> {
+    if (this.socket) throw new Error('You are already connecting to the shared lobby.');
+    if (!Number.isInteger(startX) || !Number.isInteger(startY) ||
+        startX < 0 || startX >= 48 || startY < 0 || startY >= 36) {
+      throw new Error('The starting lobby position is invalid.');
+    }
+    const normalizedRoomId = normalizeLobbyRoomId(roomId);
+    if (!normalizedRoomId) {
+      throw new Error('Lobby room codes must be 3–32 letters, numbers, dashes or underscores.');
+    }
+
+    this.cancelReconnect();
+    this.shouldReconnect = false;
+    this.reconnectAttempt = 0;
+    this.displayName = sanitizeLobbyDisplayName(displayName);
+    this.lobbyRoomId = normalizedRoomId;
+    this.cancelPendingMove();
+    this.lastPosition = { x: startX, y: startY };
+    this.lastMoveSentAt = 0;
+    try {
+      await this.connectAndJoin(startX, startY);
+      this.shouldReconnect = true;
+      this.reconnectAttempt = 0;
+      this.callbacks.onStatus?.('Connected to the shared Central Lobby.');
+    } catch (error) {
+      this.leave();
+      throw error instanceof Error ? error : new Error('Could not join the shared lobby.');
+    }
+  }
+
+  private async connectAndJoin(startX: number, startY: number): Promise<void> {
+    if (this.socket) throw new Error('A lobby connection is already active.');
+    const roomId = this.lobbyRoomId;
+    if (!roomId) throw new Error('Choose a lobby room before connecting.');
+    const socket = new WebSocket(this.endpoint);
+    this.socket = socket;
+    socket.onmessage = (event) => this.handleMessage(event.data);
+    socket.onclose = () => this.handleUnexpectedClose(socket);
+    socket.onerror = () => this.callbacks.onError?.('The online lobby connection failed.');
+
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('Could not connect to the online lobby service.')), 10_000);
+      socket.addEventListener('open', () => { clearTimeout(timeout); resolve(); }, { once: true });
+      socket.addEventListener('error', () => { clearTimeout(timeout); reject(new Error('Could not connect to the online lobby service.')); }, { once: true });
+      socket.addEventListener('close', () => { clearTimeout(timeout); reject(new Error('The online lobby service closed the connection.')); }, { once: true });
+    });
+
+    const joined = new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.rejectPendingJoin(new Error('The shared lobby did not respond. Please try again.'));
+      }, 10_000);
+      this.joinPromise = { resolve, reject, timer };
+    });
+    this.send({
+      type: 'join',
+      worldId: CENTRAL_LOBBY_WORLD_ID,
+      roomId,
+      displayName: this.displayName,
+      x: startX,
+      y: startY
+    });
+    await joined;
+  }
+
+  private scheduleReconnect(): void {
+    if (!this.shouldReconnect || this.reconnectTimer || !this.lobbyRoomId) return;
+    const delay = Math.min(500 * (2 ** this.reconnectAttempt), 15_000);
+    this.reconnectAttempt = Math.min(this.reconnectAttempt + 1, 6);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (!this.shouldReconnect || this.socket || !this.lobbyRoomId) return;
+      const startX = this.lastPosition?.x ?? 24;
+      const startY = this.lastPosition?.y ?? 18;
+      this.callbacks.onStatus?.('Reconnecting to shared lobby…');
+      void this.connectAndJoin(startX, startY).then(() => {
+        if (!this.shouldReconnect) return;
+        this.reconnectAttempt = 0;
+        this.callbacks.onStatus?.('Shared lobby reconnected.');
+      }).catch(() => {
+        if (!this.shouldReconnect) return;
+        const failedSocket = this.socket;
+        this.socket = null;
+        if (failedSocket && failedSocket.readyState < WebSocket.CLOSING) {
+          failedSocket.close(1001, 'Lobby reconnect retry');
+        }
+        this.clearDisconnectedPlayers();
+        this.callbacks.onStatus?.('Shared lobby disconnected. Reconnecting…');
+        this.scheduleReconnect();
+      });
+    }, delay);
+  }
+
+  private cancelReconnect(): void {
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+  }
+
+  private clearDisconnectedPlayers(): void {
+    this.playerId = null;
+    this.playersById.clear();
+    this.cancelPendingMove();
+    this.lastMoveSentAt = 0;
+    this.callbacks.onPlayers?.([]);
+  }
+
+  updatePosition(x: number, y: number): void {
+    if (!this.isConnected || !Number.isInteger(x) || !Number.isInteger(y) ||
+        x < 0 || x >= 48 || y < 0 || y >= 36) return;
+    if (this.pendingPosition?.x === x && this.pendingPosition.y === y) return;
+    if (!this.pendingPosition && this.lastPosition?.x === x && this.lastPosition.y === y) return;
+
+    const now = Date.now();
+    const elapsed = now - this.lastMoveSentAt;
+    if (elapsed >= 80) {
+      this.sendPosition(x, y, now);
+      return;
+    }
+
+    // Keep only the newest tile and send it once the throttle window expires.
+    // This bounds network traffic without losing the final stopped position.
+    this.pendingPosition = { x, y };
+    this.updateLocalPosition(x, y);
+    if (!this.moveFlushTimer) {
+      this.moveFlushTimer = setTimeout(() => this.flushPendingMove(), Math.max(0, 80 - elapsed));
+    }
+  }
+
+  sendEmote(emote: LobbyEmote): void {
+    if (!this.isConnected) return;
+    this.send({ type: 'emote', emote });
+  }
+
+  leave(): void {
+    this.shouldReconnect = false;
+    this.reconnectAttempt = 0;
+    this.cancelReconnect();
+    this.cancelPendingMove();
+    const socket = this.socket;
+    this.socket = null;
+    if (socket?.readyState === WebSocket.OPEN) {
+      try { socket.send(JSON.stringify({ type: 'leave' })); } catch { /* Socket is closing. */ }
+    }
+    if (socket && socket.readyState < WebSocket.CLOSING) socket.close(1000, 'Player left the lobby');
+    this.rejectPendingJoin(new Error('Online lobby connection was closed.'));
+    this.resetPlayers();
+    this.callbacks.onStatus?.('Left the shared lobby.');
+  }
+
+  private handleMessage(raw: unknown): void {
+    if (typeof raw !== 'string') return;
+    let message: LobbyServerMessage;
+    try { message = JSON.parse(raw) as LobbyServerMessage; }
+    catch { return; }
+
+    if (message.type === 'error') {
+      const reason = typeof message.message === 'string' ? message.message : 'The online lobby returned an error.';
+      this.callbacks.onError?.(reason);
+      if (this.joinPromise) this.rejectPendingJoin(new Error(reason));
+      return;
+    }
+
+    if (message.type === 'lobby-joined') {
+      if (message.worldId !== CENTRAL_LOBBY_WORLD_ID || message.roomId !== this.lobbyRoomId ||
+          typeof message.playerId !== 'string' || !Array.isArray(message.players)) {
+        this.rejectPendingJoin(new Error('The online lobby returned an invalid response.'));
+        return;
+      }
+      this.playerId = message.playerId;
+      this.playersById.clear();
+      this.playersById.set(this.playerId, {
+        id: this.playerId,
+        displayName: this.displayName,
+        x: this.lastPosition?.x ?? 24,
+        y: this.lastPosition?.y ?? 18,
+        self: true
+      });
+      for (const rawPlayer of message.players) {
+        const player = normalizeLobbyPlayer(rawPlayer);
+        if (player) this.playersById.set(player.id, player);
+      }
+      this.callbacks.onPlayers?.(this.players);
+      this.resolvePendingJoin();
+      return;
+    }
+
+    if (message.type === 'player-joined') {
+      const player = normalizeLobbyPlayer(message.player);
+      if (!player || player.id === this.playerId) return;
+      this.playersById.set(player.id, { ...player, self: false });
+      this.callbacks.onPlayerJoined?.(player);
+      this.callbacks.onPlayers?.(this.players);
+      return;
+    }
+
+    if (message.type === 'player-moved') {
+      if (typeof message.playerId !== 'string' || !Number.isInteger(message.x) || !Number.isInteger(message.y)) return;
+      const previous = this.playersById.get(message.playerId);
+      if (!previous) return;
+      const player = normalizeLobbyPlayer({
+        id: previous.id, displayName: previous.displayName, x: message.x, y: message.y
+      });
+      if (!player) return;
+      this.playersById.set(player.id, { ...player, self: previous.self });
+      this.callbacks.onPlayerMoved?.(player);
+      return;
+    }
+
+    if (message.type === 'player-emote') {
+      const allowed: LobbyEmote[] = ['wave', 'heart', 'dance', 'cheer'];
+      if (typeof message.playerId === 'string' && allowed.includes(message.emote as LobbyEmote)) {
+        this.callbacks.onPlayerEmote?.(message.playerId, message.emote as LobbyEmote);
+      }
+      return;
+    }
+
+    if (message.type === 'player-left' && typeof message.playerId === 'string') {
+      this.playersById.delete(message.playerId);
+      this.callbacks.onPlayerLeft?.(message.playerId);
+      this.callbacks.onPlayers?.(this.players);
+    }
+  }
+
+  private updateLocalPosition(x: number, y: number): void {
+    if (!this.playerId) return;
+    const own = this.playersById.get(this.playerId);
+    if (own) this.playersById.set(this.playerId, { ...own, x, y });
+  }
+
+  private sendPosition(x: number, y: number, sentAt = Date.now()): void {
+    this.lastMoveSentAt = sentAt;
+    this.lastPosition = { x, y };
+    this.updateLocalPosition(x, y);
+    this.send({ type: 'move', x, y });
+  }
+
+  private flushPendingMove(): void {
+    this.moveFlushTimer = null;
+    const pending = this.pendingPosition;
+    this.pendingPosition = null;
+    if (!pending || !this.isConnected) return;
+    if (this.lastPosition?.x === pending.x && this.lastPosition.y === pending.y) return;
+    this.sendPosition(pending.x, pending.y);
+  }
+
+  private cancelPendingMove(): void {
+    if (this.moveFlushTimer) clearTimeout(this.moveFlushTimer);
+    this.moveFlushTimer = null;
+    this.pendingPosition = null;
+  }
+
+  private send(value: Record<string, unknown>): void {
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(value));
+  }
+
+  private resolvePendingJoin(): void {
+    if (!this.joinPromise) return;
+    clearTimeout(this.joinPromise.timer);
+    const resolve = this.joinPromise.resolve;
+    this.joinPromise = null;
+    resolve();
+  }
+
+  private rejectPendingJoin(error: Error): void {
+    if (!this.joinPromise) return;
+    clearTimeout(this.joinPromise.timer);
+    const reject = this.joinPromise.reject;
+    this.joinPromise = null;
+    reject(error);
+  }
+
+  private resetPlayers(): void {
+    this.playerId = null;
+    this.lobbyRoomId = null;
+    this.playersById.clear();
+    this.cancelPendingMove();
+    this.lastPosition = null;
+    this.lastMoveSentAt = 0;
+    this.callbacks.onPlayers?.([]);
+  }
+
+  private handleUnexpectedClose(socket: WebSocket): void {
+    if (this.socket !== socket) return;
+    this.socket = null;
+    this.rejectPendingJoin(new Error('The shared lobby connection was lost.'));
+    if (this.shouldReconnect) {
+      this.clearDisconnectedPlayers();
+      this.callbacks.onStatus?.('Shared lobby disconnected. Reconnecting…');
+      this.scheduleReconnect();
+      return;
+    }
+    this.resetPlayers();
+    this.callbacks.onStatus?.('Shared lobby disconnected.');
+  }
+}

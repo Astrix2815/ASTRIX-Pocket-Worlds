@@ -1,0 +1,301 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LobbyPresenceClient } from './lobby-presence';
+import {
+  CENTRAL_LOBBY_WORLD_ID,
+  DEFAULT_LOBBY_ROOM_ID,
+  normalizeLobbyRoomId,
+  normalizeLobbyPlayer,
+  resolveLobbyPresenceUrl,
+  sanitizeLobbyDisplayName
+} from './lobby-presence';
+
+
+const originalWebSocket = Object.getOwnPropertyDescriptor(globalThis, 'WebSocket');
+
+class MockLobbyWebSocket {
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static instances: MockLobbyWebSocket[] = [];
+  readyState = 0;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  sent: Array<Record<string, unknown>> = [];
+  private listeners = new Map<string, Array<() => void>>();
+
+  constructor(readonly url: string) {
+    MockLobbyWebSocket.instances.push(this);
+    queueMicrotask(() => {
+      this.readyState = MockLobbyWebSocket.OPEN;
+      this.emit('open');
+    });
+  }
+
+  addEventListener(type: string, callback: () => void): void {
+    const listeners = this.listeners.get(type) ?? [];
+    listeners.push(callback);
+    this.listeners.set(type, listeners);
+  }
+
+  send(raw: string): void {
+    const message = JSON.parse(raw) as Record<string, unknown>;
+    this.sent.push(message);
+    if (message.type === 'join') {
+      queueMicrotask(() => this.onmessage?.({
+        data: JSON.stringify({
+          type: 'lobby-joined',
+          worldId: 'astrix-multiverse-lobby',
+          roomId: message.roomId ?? DEFAULT_LOBBY_ROOM_ID,
+          playerId: 'local-player',
+          maxPlayers: 32,
+          players: [{ id: 'remote-player', displayName: 'Pip', x: 20, y: 18 }]
+        })
+      }));
+    }
+  }
+
+  close(): void {
+    this.readyState = 3;
+    this.onclose?.();
+    this.emit('close');
+  }
+
+  simulateUnexpectedClose(): void {
+    this.readyState = 3;
+    this.onclose?.();
+  }
+
+  private emit(type: string): void {
+    for (const callback of this.listeners.get(type) ?? []) callback();
+  }
+}
+
+afterEach(() => {
+  if (originalWebSocket) Object.defineProperty(globalThis, 'WebSocket', originalWebSocket);
+  else Reflect.deleteProperty(globalThis, 'WebSocket');
+  MockLobbyWebSocket.instances = [];
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('public Central Lobby presence', () => {
+  it('targets the shared lobby endpoint without changing the deployment host', () => {
+    expect(resolveLobbyPresenceUrl('wss://voice.example.test/voice'))
+      .toBe('wss://voice.example.test/lobby');
+    expect(resolveLobbyPresenceUrl('ws://localhost:8080/voice'))
+      .toBe('ws://localhost:8080/lobby');
+    expect(CENTRAL_LOBBY_WORLD_ID).toBe('astrix-multiverse-lobby');
+    expect(DEFAULT_LOBBY_ROOM_ID).toBe('central-atrium');
+    expect(normalizeLobbyRoomId('  Friends_01  ')).toBe('friends_01');
+    expect(normalizeLobbyRoomId('not a room')).toBeNull();
+    expect(normalizeLobbyRoomId('ab')).toBeNull();
+  });
+
+  it('joins a separately named lobby room and keeps that room identity on the client', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    await client.join('Mira', 24, 18, 'friends-room');
+    expect(client.roomId).toBe('friends-room');
+    expect(MockLobbyWebSocket.instances[0]?.sent[0]).toMatchObject({
+      type: 'join',
+      worldId: CENTRAL_LOBBY_WORLD_ID,
+      roomId: 'friends-room'
+    });
+    client.leave();
+    expect(client.roomId).toBeNull();
+  });
+
+  it('requires secure WebSockets in production', () => {
+    expect(() => resolveLobbyPresenceUrl('https://voice.example.test')).toThrow(/WSS/);
+    expect(() => resolveLobbyPresenceUrl('ws://voice.example.test/voice')).toThrow(/WSS/);
+    expect(() => resolveLobbyPresenceUrl('wss://voice.example.test/voice/other')).toThrow(/\/lobby/);
+    expect(() => resolveLobbyPresenceUrl('')).toThrow(/not configured/);
+  });
+
+  it('normalizes bounded, display-safe player snapshots', () => {
+    expect(sanitizeLobbyDisplayName('  <Mira>   Visitor  ')).toBe('Mira Visitor');
+    expect(sanitizeLobbyDisplayName('')).toBe('Wanderer');
+    expect(sanitizeLobbyDisplayName('A'.repeat(40))).toHaveLength(24);
+    expect(normalizeLobbyPlayer({ id: 'p1', displayName: 'Mira', x: 4, y: 9 }))
+      .toEqual({ id: 'p1', displayName: 'Mira', x: 4, y: 9 });
+    expect(normalizeLobbyPlayer({ id: 'p2', displayName: 'Guest', x: 48, y: 9 })).toBeNull();
+    expect(normalizeLobbyPlayer({ id: 'p3', displayName: 'Guest', x: 3, y: 36 })).toBeNull();
+    expect(normalizeLobbyPlayer({ id: 'p4', displayName: 'Guest', x: 1.5, y: 2 })).toBeNull();
+    expect(normalizeLobbyPlayer({ id: 'p5', displayName: 'Guest', x: 1, y: 2 })).not.toBeNull();
+  });
+
+  it('joins the shared lobby and syncs positions, emotes and clean departure', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const onPlayers = vi.fn();
+    const onPlayerJoined = vi.fn();
+    const onPlayerMoved = vi.fn();
+    const onPlayerEmote = vi.fn();
+    const onPlayerLeft = vi.fn();
+    const client = new LobbyPresenceClient('ws://localhost:8080/voice', {
+      onPlayers,
+      onPlayerJoined,
+      onPlayerMoved,
+      onPlayerEmote,
+      onPlayerLeft
+    });
+
+    expect(client.isConnected).toBe(false);
+    await client.join('Mira', 24, 18);
+    expect(client.isConnected).toBe(true);
+    expect(client.players).toEqual([
+      { id: 'local-player', displayName: 'Mira', x: 24, y: 18, self: true },
+      { id: 'remote-player', displayName: 'Pip', x: 20, y: 18 }
+    ]);
+    expect(onPlayers).toHaveBeenCalledWith(client.players);
+
+    client.updatePosition(25, 18);
+    client.sendEmote('wave');
+    const socket = MockLobbyWebSocket.instances[0];
+    expect(socket?.sent.map((message) => message.type)).toEqual(['join', 'move', 'emote']);
+    expect(socket?.sent[1]).toMatchObject({ x: 25, y: 18 });
+    expect(client.players.find((player) => player.self)).toMatchObject({ x: 25, y: 18 });
+    expect(socket?.sent[2]).toMatchObject({ emote: 'wave' });
+
+    socket?.onmessage?.({ data: JSON.stringify({
+      type: 'player-joined',
+      player: { id: 'new-player', displayName: 'Mochi', x: 12, y: 12 }
+    }) });
+    socket?.onmessage?.({ data: JSON.stringify({
+      type: 'player-moved', playerId: 'remote-player', x: 21, y: 18
+    }) });
+    socket?.onmessage?.({ data: JSON.stringify({
+      type: 'player-emote', playerId: 'remote-player', emote: 'heart'
+    }) });
+    expect(onPlayerJoined).toHaveBeenCalledWith({ id: 'new-player', displayName: 'Mochi', x: 12, y: 12 });
+    expect(onPlayerMoved).toHaveBeenCalledWith({ id: 'remote-player', displayName: 'Pip', x: 21, y: 18 });
+    expect(onPlayerEmote).toHaveBeenCalledWith('remote-player', 'heart');
+
+    socket?.onmessage?.({ data: JSON.stringify({ type: 'player-left', playerId: 'remote-player' }) });
+    expect(onPlayerLeft).toHaveBeenCalledWith('remote-player');
+    expect(client.players.some((player) => player.id === 'remote-player')).toBe(false);
+
+    client.leave();
+    expect(client.isConnected).toBe(false);
+    expect(socket?.sent.at(-1)).toMatchObject({ type: 'leave' });
+  });
+
+  it('reconnects automatically to the same room and restores the last position', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(1_000));
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const onStatus = vi.fn();
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', { onStatus });
+    await client.join('Mira', 24, 18, 'friends-room');
+    const firstSocket = MockLobbyWebSocket.instances[0];
+    client.updatePosition(27, 19);
+    firstSocket?.simulateUnexpectedClose();
+
+    expect(client.isConnected).toBe(false);
+    expect(client.isReconnecting).toBe(true);
+    expect(client.isConnecting).toBe(false);
+    expect(onStatus).toHaveBeenCalledWith('Shared lobby disconnected. Reconnecting…');
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(MockLobbyWebSocket.instances).toHaveLength(2);
+    const secondSocket = MockLobbyWebSocket.instances[1];
+    expect(secondSocket?.sent[0]).toMatchObject({
+      type: 'join',
+      roomId: 'friends-room',
+      x: 27,
+      y: 19
+    });
+    expect(client.isConnected).toBe(true);
+    expect(client.isReconnecting).toBe(false);
+    expect(client.roomId).toBe('friends-room');
+    expect(onStatus).toHaveBeenCalledWith('Shared lobby reconnected.');
+    client.leave();
+  });
+
+  it('does not reconnect after the player explicitly leaves', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(1_000));
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    await client.join('Mira');
+    MockLobbyWebSocket.instances[0]?.simulateUnexpectedClose();
+    client.leave();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(MockLobbyWebSocket.instances).toHaveLength(1);
+    expect(client.roomId).toBeNull();
+  });
+
+  it('coalesces rapid movement and flushes the final position after the throttle window', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(1_000));
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    await client.join('Wanderer');
+    const socket = MockLobbyWebSocket.instances[0];
+
+    client.updatePosition(25, 18);
+    vi.advanceTimersByTime(20);
+    client.updatePosition(26, 18);
+    client.updatePosition(27, 18);
+
+    expect(socket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
+    expect(client.players.find((player) => player.self)).toMatchObject({ x: 27, y: 18 });
+
+    vi.advanceTimersByTime(60);
+    const moves = socket?.sent.filter((message) => message.type === 'move') ?? [];
+    expect(moves).toHaveLength(2);
+    expect(moves[1]).toMatchObject({ x: 27, y: 18 });
+
+    client.leave();
+  });
+
+  it('cancels a queued position flush when leaving the lobby', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(1_000));
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    await client.join('Wanderer');
+    const socket = MockLobbyWebSocket.instances[0];
+
+    client.updatePosition(25, 18);
+    vi.advanceTimersByTime(10);
+    client.updatePosition(26, 18);
+    client.leave();
+    vi.advanceTimersByTime(100);
+
+    expect(socket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
+  });
+
+  it('throttles repeated position events and ignores positions outside the lobby', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    await client.join('Wanderer');
+    const socket = MockLobbyWebSocket.instances[0];
+    client.updatePosition(25, 18);
+    client.updatePosition(25, 18);
+    client.updatePosition(48, 18);
+    expect(socket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
+    client.leave();
+  });
+
+});
