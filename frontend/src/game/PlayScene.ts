@@ -24,7 +24,7 @@ import {
 } from '../core/player-profile';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
-import { getNpcEmoteResponse, type NpcEmote } from './npc-chat';
+import { getNpcAmbientDialogue, getNpcEmoteResponse, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
 
 const TILE_SIZE = 32;
@@ -218,7 +218,7 @@ export class PlayScene extends Phaser.Scene {
     if (target.type === 'npc' || isWorldCharacterId(target.type)) {
       const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
       const character = getWorldCharacter(characterId);
-      const lines = getWorldCharacterDialogue(characterId);
+      const lines = [...getWorldCharacterDialogue(characterId), getNpcAmbientDialogue(characterId, this.world.id)];
       const step = this.dialogueProgress.get(target.id) ?? 0;
       const lineIndex = step % lines.length;
       this.dialogueProgress.set(target.id, step + 1);
