@@ -22,7 +22,7 @@ import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, d
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { getWorldCharacter } from './game/world-characters';
-import { VoiceChatClient, type VoiceParticipant } from './game/voice-chat';
+import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken } from './game/auth-client';
@@ -230,6 +230,23 @@ let voiceClient: VoiceChatClient | null = null;
 let voiceConnectBusy = false;
 let voiceConfigurationError: string | null = null;
 const voiceSignalingUrl = import.meta.env.VITE_VOICE_SIGNALING_URL ?? '';
+
+async function getVoiceIceServers(accessToken: string): Promise<RTCIceServer[]> {
+  const endpoint = new URL(voiceSignalingUrl);
+  endpoint.protocol = endpoint.protocol === 'wss:' ? 'https:' : 'http:';
+  endpoint.pathname = '/turn-credentials';
+  endpoint.search = '';
+  endpoint.hash = '';
+  const response = await fetch(endpoint.toString(), {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + accessToken, accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8_000)
+  });
+  if (!response.ok) throw new Error('TURN credentials are unavailable.');
+  const payload = await response.json() as { iceServers?: unknown };
+  return resolveVoiceIceServers(payload.iceServers);
+}
 const lobbyPresenceUrl = import.meta.env.VITE_MULTIPLAYER_URL ?? voiceSignalingUrl;
 let lobbyPresenceClient: LobbyPresenceClient | null = null;
 let lobbyPresenceJoining = false;
@@ -337,7 +354,7 @@ function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOB
         onPlayerLeft: (playerId) => dispatch('astrix:lobby-player-left', playerId),
         onPlayerEmote: (playerId, emote) => dispatch('astrix:lobby-player-emote', { playerId, emote }),
         onError: (message) => setLobbyPresenceStatus(translate(message, appLanguage), 'error')
-      }, getFreshAccessToken);
+      }, getFreshAccessToken, getVoiceIceServers);
     }
   } catch (error) {
     setLobbyPresenceStatus(error instanceof Error ? error.message : 'Online lobby is unavailable.', 'error');
