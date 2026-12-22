@@ -200,6 +200,26 @@ function getWorldCharacterName(friendId: string): string {
   return match.name;
 }
 
+function downloadPlayPhoto(): boolean {
+  const canvas = gameContainer.querySelector<HTMLCanvasElement>('canvas');
+  if (!canvas) return false;
+  try {
+    const image = canvas.toDataURL('image/png');
+    const worldLabel = (document.querySelector<HTMLElement>('#world-name')?.textContent ?? 'little-world')
+      .trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'little-world';
+    const anchor = document.createElement('a');
+    anchor.href = image;
+    anchor.download = 'astrix-pocket-worlds-' + worldLabel + '-memory.png';
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    return true;
+  } catch {
+    if (playStatus) playStatus.textContent = 'This browser could not capture the world view. Try again after the scene finishes rendering.';
+    return false;
+  }
+}
+
 function sendNpcChatMessage(value: string): void {
   if (!currentFriendId || !playNpcChatInput) return;
   const message = value.trim().slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
@@ -236,6 +256,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-han
     if (kind !== 'picnic' && kind !== 'stargazing' && kind !== 'photo') return;
     try {
       const language = document.documentElement.lang.toLowerCase().startsWith('vi') ? 'vi' : 'en';
+      if (kind === 'photo' && !downloadPlayPhoto()) return;
       const result = shareNpcHangout(npcChatSave, currentFriendId, kind, language);
       persistNpcChatSave(result.save);
       renderNpcChat(currentFriendId);
