@@ -8,14 +8,20 @@ export function run(sql, statement, values = [], deferExecution = false) {
   const template = statement.split("?");
   if (template.length !== values.length + 1) throw new Error("SQL placeholder mismatch.");
 
-  // Rebuild a genuine tagged-template input. Neon's sql.query() overload
-  // expects a SQL string and a values array, not TemplateStringsArray.
+  // Build the same tagged-template query for both the raw Neon function and
+  // the restricted-role adapter. Production calls must never bypass the
+  // adapter's SET LOCAL ROLE transaction.
   Object.defineProperty(template, "raw", { value: [...template] });
-  const query = sql(template, ...values);
+  const queryFactory = typeof sql === "function" ? sql : sql?.query;
+  if (typeof queryFactory !== "function") {
+    throw new TypeError("SQL client must be a Neon query function or restricted-role adapter.");
+  }
+  const query = queryFactory(template, ...values);
 
-  // Transaction batches need the unresolved Neon query object; regular
-  // callers await this same query promise directly.
-  return query;
+  // Multi-write operations pass unresolved queries into one restricted-role
+  // transaction. Normal production reads/writes execute under the API role.
+  if (deferExecution) return query;
+  return typeof sql === "function" ? query : sql.execute(query);
 }
 
 export function withRestrictedRole(rawSql) {
