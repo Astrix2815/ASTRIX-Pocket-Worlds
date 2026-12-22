@@ -82,6 +82,33 @@ applied to this project's main branch:
 `pocket_worlds`, `pocket_world_members`, `pocket_world_revisions` and
 `pocket_world_visits`, with indexes and an update timestamp trigger.
 
+## Player asset storage
+
+The private `player-assets` bucket is served only through the authenticated
+Neon Function. Browser code never receives the branch's AWS/S3 credentials.
+The current source adds:
+
+- `GET /api/assets`: list the signed-in account's ready image records.
+- `POST /api/assets`: upload raw PNG/JPEG/WebP bytes; the Function enforces an
+  8 MiB image limit, validates file signature and dimensions (4096 px per edge,
+  16 MP total), and stores a server-generated UUID object key.
+- `GET /api/assets/:id`: download only after an owner-scoped metadata lookup.
+- `DELETE /api/assets/:id`: mark deleting, remove the private object and then
+  remove its metadata record; failed deletes remain retryable.
+
+Uploads are limited to 20 images and 64 MiB per account. Metadata is written as
+`pending` before object upload, then marked `ready` only after S3 returns
+success. Deleting uses a `deleting` status so a transient storage failure does
+not silently orphan an untracked object. The migration is
+`backend/migrations/0002_player_assets.sql`.
+
+This code is not live yet: apply migration 0002 to the intended Neon branch,
+deploy the updated Function bundle, verify its injected `AWS_*` credentials,
+and run signed-in upload/list/download/delete tests before enabling Character
+Library cloud buttons in a public build. Never put `AWS_ACCESS_KEY_ID`,
+`AWS_SECRET_ACCESS_KEY` or `AWS_ENDPOINT_URL_S3` into Vite variables or the
+browser.
+
 ## Quotas and scaling
 
 Each account may own up to 100 active cloud worlds. Creation serializes the
