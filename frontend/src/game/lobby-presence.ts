@@ -179,9 +179,7 @@ export class LobbyPresenceClient {
     pending.reject(error);
   }
 
-  private async authenticateSocket(): Promise<void> {
-    const token = await this.getAccessToken();
-    if (!token) throw new Error('Sign in to your ASTRIX account before joining the online lobby.');
+  private async authenticateSocket(token: string): Promise<void> {
     const authenticated = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.rejectPendingAuthentication(new Error('Account authentication timed out. Please reconnect.'));
@@ -219,6 +217,10 @@ export class LobbyPresenceClient {
     if (this.socket) throw new Error('A lobby connection is already active.');
     const roomId = this.lobbyRoomId;
     if (!roomId) throw new Error('Choose a lobby room before connecting.');
+    // Obtain the account token before opening a socket so signed-out clients
+    // cannot consume a room's unauthenticated connection slots.
+    const accessToken = await this.getAccessToken();
+    if (!accessToken) throw new Error('Sign in to your ASTRIX account before joining the online lobby.');
     const socketUrl = new URL(this.endpoint);
     socketUrl.searchParams.set('roomId', roomId);
     const socket = new WebSocket(socketUrl.toString());
@@ -234,7 +236,7 @@ export class LobbyPresenceClient {
       socket.addEventListener('close', () => { clearTimeout(timeout); reject(new Error('The online lobby service closed the connection.')); }, { once: true });
     });
 
-    await this.authenticateSocket();
+    await this.authenticateSocket(accessToken);
 
     const joined = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
