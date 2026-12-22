@@ -40,6 +40,7 @@
           <button class="button button-quiet" id="player-name-button" type="button" disabled>Player: Wanderer</button>
           <button class="button button-quiet" id="multiverse-lobby-button" type="button" disabled>✦ Lobby</button>
           <button class="button button-quiet" id="play-mode-button" type="button" disabled>Play</button>
+          <button class="button button-quiet" id="account-button" type="button">Sign in</button>
           <button class="button button-primary" id="save-button" type="button">Save world</button>
         </div>
       </header>
@@ -67,6 +68,20 @@
               <span class="active-dot" aria-hidden="true"></span>
             </button>
           </div>
+          <section class="cloud-world-panel" aria-label="Cloud worlds">
+            <div class="panel-heading">
+              <span class="eyebrow">CLOUD WORLDS</span>
+              <span class="tiny-count" id="cloud-account-state">OFFLINE</span>
+            </div>
+            <p id="cloud-status" class="cloud-status" role="status" aria-live="polite">Sign in to back up worlds and use them on other devices.</p>
+            <button class="button button-primary cloud-save-button" id="cloud-save-button" type="button" disabled>☁ Save current world</button>
+            <label class="cloud-world-label" for="cloud-world-select">Your online worlds</label>
+            <select id="cloud-world-select" class="cloud-world-select" aria-label="Cloud world"></select>
+            <div class="cloud-world-actions">
+              <button class="button button-quiet" id="cloud-refresh-button" type="button" disabled>Refresh</button>
+              <button class="button button-quiet" id="cloud-load-button" type="button" disabled>Load</button>
+            </div>
+          </section>
           <div class="sidebar-note">
             <span class="note-icon" aria-hidden="true">✦</span>
             <p>Your worlds start private. Invite friends when you're ready.</p>
@@ -357,6 +372,36 @@
         </aside>
       </main>
     </div>
+    <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-dialog-title">
+      <div class="account-dialog-shell">
+        <header class="account-dialog-heading">
+          <div>
+            <span class="eyebrow">ASTRIX IDENTITY</span>
+            <h2 id="account-dialog-title">Your Pocket Worlds account</h2>
+          </div>
+          <button class="icon-button" id="account-close-button" type="button" aria-label="Close account dialog">×</button>
+        </header>
+        <p id="account-status" class="account-status" role="status" aria-live="polite">Your worlds stay local until you sign in and save them to the cloud.</p>
+        <form id="account-form" class="account-form">
+          <label for="account-name">Display name</label>
+          <input id="account-name" name="name" type="text" maxlength="64" autocomplete="name" placeholder="Wanderer" />
+          <label for="account-email">Email</label>
+          <input id="account-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" />
+          <label for="account-password">Password</label>
+          <input id="account-password" name="password" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters" />
+          <div class="account-form-actions">
+            <button class="button button-primary" id="account-signin-button" type="button">Sign in</button>
+            <button class="button button-quiet" id="account-signup-button" type="button">Create account</button>
+          </div>
+        </form>
+        <div id="account-signed-in" class="account-signed-in" hidden>
+          <strong id="account-user-label"></strong>
+          <p>Cloud saves are linked to this account. Signing out does not delete your local worlds.</p>
+          <button class="button button-quiet" id="account-signout-button" type="button">Sign out</button>
+        </div>
+        <p class="account-privacy-note">Do not share your password. ASTRIX stores your account session with Neon Auth; world documents are stored separately from your login credentials.</p>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
