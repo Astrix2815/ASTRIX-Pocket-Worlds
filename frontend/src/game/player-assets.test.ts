@@ -2,6 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PlayerAssetsClient, PlayerAssetsApiError } from "./player-assets.js";
 
+function expectCapture(
+  value: { url: string; init: RequestInit } | null
+): asserts value is { url: string; init: RequestInit } {
+  assert.ok(value);
+}
+
 const asset = {
   id: "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa",
   contentType: "image/png",
@@ -31,7 +37,7 @@ test("requires a fresh account token before any request", async () => {
 });
 
 test("lists the signed-in account's cloud images", async () => {
-  const calls = [];
+  const calls: Array<{ url: string; init: RequestInit }> = [];
   const client = new PlayerAssetsClient("https://cloud.example/", async () => "signed-jwt", async (url, init) => {
     calls.push({ url: String(url), init });
     return Response.json({ assets: [asset] });
@@ -43,18 +49,20 @@ test("lists the signed-in account's cloud images", async () => {
 });
 
 test("uploads only supported bounded image blobs as raw bytes", async () => {
-  let captured;
+  let captured: { url: string; init: RequestInit } | null = null;
   const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" });
   const client = new PlayerAssetsClient("https://cloud.example", async () => "jwt", async (url, init) => {
     captured = { url: String(url), init };
     return Response.json({ asset }, { status: 201 });
   });
   assert.deepEqual(await client.upload(blob), asset);
-  assert.equal(captured.url, "https://cloud.example/api/assets");
-  assert.equal(captured.init.method, "POST");
-  assert.equal(captured.init.headers.get("content-type"), "image/png");
-  assert.equal(captured.init.body, blob);
-  assert.equal(captured.init.signal instanceof AbortSignal, true);
+  expectCapture(captured);
+  const capture = captured;
+  assert.equal(capture.url, "https://cloud.example/api/assets");
+  assert.equal(capture.init.method, "POST");
+  assert.equal(new Headers(capture.init.headers).get("content-type"), "image/png");
+  assert.equal(capture.init.body, blob);
+  assert.equal(capture.init.signal instanceof AbortSignal, true);
 });
 
 test("rejects unsupported, empty and oversized images before network access", async () => {
