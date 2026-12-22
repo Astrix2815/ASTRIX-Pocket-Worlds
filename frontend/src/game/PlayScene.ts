@@ -15,13 +15,11 @@ import {
 import {
   createDefaultPlayerProfile,
   getSavedPlayerPosition,
-  parsePlayerProfile,
-  PLAYER_PROFILE_STORAGE_KEY,
-  serializePlayerProfile,
   withPlayerAvatar,
   withPlayerPosition,
   type PlayerProfile
 } from '../core/player-profile';
+import { readPlayerSave, writePlayerSave } from '../storage/player-save';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
@@ -612,11 +610,10 @@ export class PlayScene extends Phaser.Scene {
 
   private loadPlayerProfile(): PlayerProfile {
     try {
-      const raw = window.localStorage.getItem(PLAYER_PROFILE_STORAGE_KEY);
-      return raw ? parsePlayerProfile(raw) : createDefaultPlayerProfile();
+      return readPlayerSave(window.localStorage).profile;
     } catch {
       dispatchWindowEvent('astrix:play-interaction', {
-        message: 'Player profile could not be read. This session will use a temporary profile.'
+        message: 'Player save could not be read. This session will use a temporary profile.'
       });
       return createDefaultPlayerProfile();
     }
@@ -625,7 +622,7 @@ export class PlayScene extends Phaser.Scene {
   private persistPlayerPosition(): void {
     try {
       this.profile = withPlayerPosition(this.profile, this.world.id, this.position);
-      window.localStorage.setItem(PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile(this.profile));
+      writePlayerSave(window.localStorage, this.profile);
       dispatchWindowEvent('astrix:play-profile-state', { displayName: this.profile.displayName });
     } catch {
       dispatchWindowEvent('astrix:play-interaction', {
@@ -648,7 +645,7 @@ export class PlayScene extends Phaser.Scene {
       const record = records.find((image) => image.id === imageId);
       if (!record) {
         this.profile = withPlayerAvatar(this.profile, null);
-        window.localStorage.setItem(PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile(this.profile));
+        writePlayerSave(window.localStorage, this.profile);
         dispatchWindowEvent('astrix:play-avatar-state', { loaded: false, selected: false });
         dispatchWindowEvent('astrix:play-interaction', {
           message: 'The selected avatar image is no longer in your Character Library. A placeholder avatar is being used.'
