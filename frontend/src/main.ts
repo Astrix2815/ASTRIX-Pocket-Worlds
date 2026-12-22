@@ -10,6 +10,7 @@ import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_
 import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
 import { buildNpcChatTurn, createDefaultNpcChatSave, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, withNpcChatMemory } from './game/npc-chat';
+import { getWorldCharacter } from './game/world-characters';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -113,7 +114,6 @@ const playNpcChatTranscript = document.querySelector<HTMLElement>('#play-npc-cha
 const playNpcChatRapport = document.querySelector<HTMLElement>('#play-npc-chat-rapport');
 const playNpcChatForm = document.querySelector<HTMLFormElement>('#play-npc-chat-form');
 const playNpcChatInput = document.querySelector<HTMLInputElement>('#play-npc-chat-input');
-const playNpcChatSend = document.querySelector<HTMLButtonElement>('#play-npc-chat-send');
 const playStoryEntry = document.querySelector<HTMLElement>('#play-story-entry');
 const playStoryOpen = document.querySelector<HTMLButtonElement>('#play-story-open');
 const playStoryPicker = document.querySelector<HTMLElement>('#play-story-picker');
@@ -576,6 +576,7 @@ window.addEventListener('astrix:play-state', (event) => {
     currentFriendId = null;
     lastPlayPosition = null;
     if (playDialogue) playDialogue.hidden = true;
+    if (playNpcChat) playNpcChat.hidden = true;
     if (playStoryEntry) playStoryEntry.hidden = true;
     if (playStoryPicker) playStoryPicker.hidden = true;
     if (playStoryView) playStoryView.hidden = true;
@@ -622,9 +623,13 @@ window.addEventListener('astrix:play-interaction', (event) => {
     if (currentFriendId) {
       applyQuestProgress('friend', currentFriendId);
       renderFriendAdventure(currentFriendId);
+      renderNpcChat(currentFriendId);
+    } else if (playNpcChat) {
+      playNpcChat.hidden = true;
     }
   } else {
     currentFriendId = null;
+    if (playNpcChat) playNpcChat.hidden = true;
     if (playStoryEntry) playStoryEntry.hidden = true;
     if (playStoryPicker) playStoryPicker.hidden = true;
     if (playStoryView) playStoryView.hidden = true;
