@@ -90,6 +90,11 @@ void bootGame();
 const playModeButton = document.querySelector<HTMLButtonElement>('#play-mode-button');
 const playHud = document.querySelector<HTMLElement>('#play-hud');
 const playStatus = document.querySelector<HTMLElement>('#play-status');
+const playDialogue = document.querySelector<HTMLElement>('#play-dialogue');
+const playDialogueSpeaker = document.querySelector<HTMLElement>('#play-dialogue-speaker');
+const playDialogueRole = document.querySelector<HTMLElement>('#play-dialogue-role');
+const playDialogueLine = document.querySelector<HTMLElement>('#play-dialogue-line');
+const playDialogueProgress = document.querySelector<HTMLElement>('#play-dialogue-progress');
 const playPosition = document.querySelector<HTMLElement>('#play-position');
 const playPlayerName = document.querySelector<HTMLElement>('#play-player-name');
 const playerNameButton = document.querySelector<HTMLButtonElement>('#player-name-button');
@@ -158,8 +163,15 @@ window.addEventListener('astrix:play-position', (event) => {
   if (playPosition && detail) playPosition.textContent = 'Position ' + (detail.x + 1) + ', ' + (detail.y + 1);
 });
 window.addEventListener('astrix:play-interaction', (event) => {
-  const detail = (event as CustomEvent<{ message?: string }>).detail;
-  if (playStatus && detail?.message) playStatus.textContent = detail.message;
+  const detail = (event as CustomEvent<{ message?: string; speaker?: string; role?: string; lineNumber?: number; lineCount?: number }>).detail;
+  if (playStatus && detail?.message) playStatus.textContent = detail.speaker ? detail.speaker + ': ' + detail.message : detail.message;
+  if (playDialogue) playDialogue.hidden = !detail?.speaker;
+  if (detail?.speaker) {
+    if (playDialogueSpeaker) playDialogueSpeaker.textContent = detail.speaker;
+    if (playDialogueRole) playDialogueRole.textContent = detail.role ?? 'Friend';
+    if (playDialogueLine) playDialogueLine.textContent = detail.message ?? '';
+    if (playDialogueProgress) playDialogueProgress.textContent = (detail.lineNumber ?? 1) + ' / ' + (detail.lineCount ?? 3) + ' · Press E to continue';
+  }
 });
 
 const toolButtons = document.querySelectorAll<HTMLButtonElement>('[data-tool]');
@@ -256,7 +268,13 @@ const assetCatalog = {
     { kind: 'decoration', id: 'npc_captain', label: 'Captain · The paper boat sailor', preview: 'preview-friend preview-npc_captain' },
     { kind: 'decoration', id: 'npc_locket', label: 'Locket · The memory collector', preview: 'preview-friend preview-npc_locket' },
     { kind: 'decoration', id: 'npc_fizz', label: 'Fizz · The bubble scientist', preview: 'preview-friend preview-npc_fizz' },
-    { kind: 'decoration', id: 'npc_sable', label: 'Sable · The night garden watcher', preview: 'preview-friend preview-npc_sable' }
+    { kind: 'decoration', id: 'npc_sable', label: 'Sable · The night garden watcher', preview: 'preview-friend preview-npc_sable' },
+    { kind: 'decoration', id: 'npc_momo', label: 'Momo · The red-panda postkeeper', preview: 'preview-friend preview-npc_momo' },
+    { kind: 'decoration', id: 'npc_peep', label: 'Peep · The tiny chick explorer', preview: 'preview-friend preview-npc_peep' },
+    { kind: 'decoration', id: 'npc_acorn', label: 'Acorn · The shy hedgehog', preview: 'preview-friend preview-npc_acorn' },
+    { kind: 'decoration', id: 'npc_moth', label: 'Moth · The lantern-wing artist', preview: 'preview-friend preview-npc_moth' },
+    { kind: 'decoration', id: 'npc_bloop', label: 'Bloop · The pond's axolotl pal', preview: 'preview-friend preview-npc_bloop' },
+    { kind: 'decoration', id: 'npc_kumo', label: 'Kumo · The cloud-forest tanuki', preview: 'preview-friend preview-npc_kumo' }
   ],
   buildings: [
     { kind: 'decoration', id: 'house', label: 'House', preview: 'preview-house' }
