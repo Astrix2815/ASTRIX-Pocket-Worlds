@@ -89,7 +89,7 @@ export const CROSS_GAME_STORIES: readonly CrossGameStory[] = [
       { label: 'A quiet view from the train', response: '“A beautiful choice. Sometimes a place becomes home because of the people beside the window.”' }
     ],
     sourceLabel: 'HoYoWiki character profile',
-    sourceUrl: 'https://wiki.hoyolab.com/pc/hsr/entry/7?crawler=Googlebot&lang='
+    sourceUrl: 'https://wiki.hoyolab.com/pc/hsr/entry/7?lang=en-us'
   },
   {
     id: 'hsr-dan-heng',
@@ -185,6 +185,83 @@ export const CROSS_GAME_STORIES: readonly CrossGameStory[] = [
     ],
     sourceLabel: 'Official Arknights: Endfield character introduction',
     sourceUrl: 'https://www.youtube.com/watch?v=0mPQzpUuvnc'
+  }
+  ,
+  {
+    id: 'genshin-furina',
+    game: 'Genshin Impact',
+    character: 'Furina',
+    subtitle: 'A performer who finds meaning in the story beyond the stage',
+    spoilerLevel: 'low',
+    chapters: [
+      { title: 'A life beneath the spotlight', text: 'In Fontaine, Furina is closely associated with the stage and the art of performance. She knows how a gesture, a pause, and a perfectly timed entrance can hold the attention of an entire audience.' },
+      { title: 'When the curtain falls', text: 'The storyteller wonders what happens after the applause fades. A performer is still a person when the lights go out, and the feelings hidden behind a public role can be more complicated than the scene everyone remembers.' },
+      { title: 'Choosing to believe', text: 'Furina’s story leaves Fable with a thought: even when life is unpredictable, people can still choose what is worth believing in. A stage may end, but the courage to begin another chapter belongs to the person, not the audience.' }
+    ],
+    question: 'What should every performer have after the curtain falls?',
+    choices: [
+      { label: 'A quiet place to rest', response: '“Yes,” Fable says. “Even the brightest spotlight should leave room for a peaceful evening.”' },
+      { label: 'A friend who sees the real person', response: '“A lovely answer. The best audience is sometimes just one person who listens without judging.”' }
+    ],
+    sourceLabel: 'Official Furina character teaser',
+    sourceUrl: 'https://genshin.hoyoverse.com/en/news/detail/113484'
+  },
+  {
+    id: 'hsr-himeko',
+    game: 'Honkai: Star Rail',
+    character: 'Himeko',
+    subtitle: 'The scientist who repaired a stranded train and chose the stars',
+    spoilerLevel: 'low',
+    chapters: [
+      { title: 'A train waiting at home', text: 'When Himeko was young, she came across the Astral Express stranded in her home world. Many people might have seen an impossible machine and walked away. Himeko saw a challenge worth understanding.' },
+      { title: 'The long repair', text: 'Years of curiosity and work brought the train back to life. But repairing the Express was not the end of the story. It became the beginning of a journey that would need companions willing to look toward unfamiliar skies.' },
+      { title: 'A seat for another traveler', text: 'Fable likes this part most: Himeko did not keep the repaired train as a private victory. She turned it into a home for a crew and an invitation to explore. Sometimes the best thing we build is a place where others can begin.' }
+    ],
+    question: 'Who deserves the next seat on the Astral Express?',
+    choices: [
+      { label: 'Someone with a question', response: '“Naturally,” Fable replies. “Curiosity is a fine ticket for a long journey.”' },
+      { label: 'Someone who needs a new beginning', response: '“That is generous. A journey can be a home for someone still finding their way.”' }
+    ],
+    sourceLabel: 'Official Honkai: Star Rail character profile',
+    sourceUrl: 'https://hsr.hoyoverse.com/ja-jp/character?charIndex=7&worldIndex=4'
+  },
+  {
+    id: 'wuwa-shorekeeper',
+    game: 'Wuthering Waves',
+    character: 'The Shorekeeper',
+    subtitle: 'A guardian who learns the language of bonds and feelings',
+    spoilerLevel: 'low',
+    chapters: [
+      { title: 'A title that describes a duty', text: 'The Shorekeeper is known as the guardian of the Black Shores. A title like that can become a whole identity: a purpose to fulfill, a place to protect, and a promise that shapes every day.' },
+      { title: 'More than a function', text: 'Her story also turns toward something less easily measured. Through meeting another person, she begins to understand desires, bonds, and emotions. These are not tasks to complete; they are experiences that give a duty a human meaning.' },
+      { title: 'The meaning of staying', text: 'Fable closes the book gently. Protecting a place matters, but so do the connections that make it worth protecting. Sometimes a guardian discovers that belonging is not a command. It grows from being known and choosing to care.' }
+    ],
+    question: 'What makes a place worth protecting?',
+    choices: [
+      { label: 'The people who call it home', response: '“Yes,” Fable says. “A place becomes precious through the lives that fill it.”' },
+      { label: 'The memories made there', response: '“And memories give those people a reason to return. Both answers belong together.”' }
+    ],
+    sourceLabel: 'Official Wuthering Waves Shorekeeper introduction',
+    sourceUrl: 'https://wutheringwaves.kurogames.com/en/main/news/detail/1398'
+  },
+  {
+    id: 'wuwa-changli',
+    game: 'Wuthering Waves',
+    character: 'Changli',
+    subtitle: 'A strategist who treats every move as part of a larger plan',
+    spoilerLevel: 'low',
+    chapters: [
+      { title: 'A mind trained for the long game', text: 'Changli once served as Secretary-General of the Central Secretariat and later became Counselor to the Jinzhou Magistrate. Her work asks her to understand people, timing, and the consequences that can follow a single decision.' },
+      { title: 'The strategist’s patience', text: 'Her ambition is steady, and she is known for calculating each move in a race against time. A good strategist must look beyond the easiest victory and consider what the next day will demand.' },
+      { title: 'Wisdom beyond prediction', text: 'Fable thinks planning is useful, but it cannot replace judgment. A map can show possible roads; it cannot decide what is worth doing. The wisest plan leaves room for people, surprises, and compassion.' }
+    ],
+    question: 'What should a clever strategist never forget?',
+    choices: [
+      { label: 'People are not pieces on a board', response: '“A very important rule,” Fable answers. “A plan is only good if it remembers the lives inside it.”' },
+      { label: 'Every plan needs room to change', response: '“Exactly. The world rarely follows a neat diagram, no matter how beautiful it looks.”' }
+    ],
+    sourceLabel: 'Official Wuthering Waves Changli profile reveal',
+    sourceUrl: 'https://wutheringwaves.kurogames.com/en/main/news/detail/1061'
   }
 ] as const;
 
