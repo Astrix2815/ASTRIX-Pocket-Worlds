@@ -66,7 +66,6 @@ export function applyAiSegmentationMask(
     throw new Error('Segmentation thresholds must be ordered values between 0 and 1.');
   }
 
-  const sourcePixels = source.width * source.height;
   const output = new Uint8ClampedArray(source.data);
   let retainedPixels = 0;
   let opaqueSourcePixels = 0;
@@ -79,10 +78,8 @@ export function applyAiSegmentationMask(
     for (let x = 0; x < source.width; x += 1) {
       const sourceIndex = (y * source.width + x) * 4;
       const originalAlpha = source.data[sourceIndex + 3] ?? 0;
-      if (originalAlpha === 0) {
-        transparentPixels += 1;
-        continue;
-      }
+      if (originalAlpha === 0) continue;
+      opaqueSourcePixels += 1;
 
       const maskX = (x + 0.5) * mask.width / source.width - 0.5;
       const x0 = Math.max(0, Math.min(mask.width - 1, Math.floor(maskX)));
