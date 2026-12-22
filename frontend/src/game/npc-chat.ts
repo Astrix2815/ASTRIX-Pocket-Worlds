@@ -98,7 +98,7 @@ const PERSONA_BY_ID: Record<string, keyof typeof PERSONA_LINES> = {
   npc_fern: 'gentle', npc_sunny: 'warm', npc_mint: 'calm', npc_sable: 'calm',
   npc_mochi: 'warm', npc_miso: 'warm', npc_cocoa: 'warm', npc_sushi: 'warm', npc_biscuit: 'warm',
   npc_kiko: 'adventurous', npc_nori: 'adventurous', npc_comet: 'adventurous', npc_rocket: 'adventurous',
-  npc_captain: 'adventurous', npc_peko: 'adventurous', npc_fin ch: 'adventurous',
+  npc_captain: 'adventurous', npc_peko: 'adventurous', npc_finch: 'adventurous',
   npc_zuzu: 'playful', npc_peep: 'playful', npc_socks: 'playful', npc_puddle: 'playful',
   npc_sprinkles: 'playful', npc_taffy: 'playful', npc_waffle: 'playful', npc_berry: 'warm'
 };
@@ -186,6 +186,10 @@ function detectLanguage(value: string): NpcChatLanguage {
 
 function findIntent(text: string): NpcChatIntent {
   const normalized = normalizeText(text);
+  const storyMentioned = CROSS_GAME_STORIES.some((story) =>
+    normalized.includes(normalizeText(story.character)) || normalized.includes(normalizeText(story.game))
+  );
+  if (storyMentioned) return 'story';
   const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'likes', 'memory', 'story', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
   for (const intent of ordered) {
     if (INTENT_KEYWORDS[intent].some((keyword) => normalized.includes(keyword))) return intent;
