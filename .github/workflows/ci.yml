@@ -100,3 +100,23 @@ jobs:
       - name: Validate Worker bundle and Durable Object binding
         working-directory: server/cloudflare
         run: npm run dry-run
+
+  neon-function:
+    name: Neon Function API tests and bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install Function dependencies
+        working-directory: backend/neon-function
+        run: npm install --no-audit --no-fund
+      - name: Check Function entrypoint syntax
+        working-directory: backend/neon-function
+        run: node --check index.js
+      - name: Managed Auth and world API tests
+        working-directory: backend/neon-function
+        run: npm test
