@@ -20,7 +20,7 @@ export interface BackgroundRemovalOutput {
 export type BackgroundRemovalPipeline = (
   image: Blob,
   options?: { target_sizes?: Array<[number, number]> }
-) => Promise<BackgroundRemovalOutput>;
+) => Promise<BackgroundRemovalOutput | BackgroundRemovalOutput[]>;
 
 export type SegmentationProgressCallback = (progress: ModelLoadProgress) => void;
 
@@ -93,6 +93,20 @@ export async function loadAiBackgroundModel(
   return pipelinePromise;
 }
 
+async function runOneImage(
+  pipeline: BackgroundRemovalPipeline,
+  image: Blob,
+  options: { target_sizes?: Array<[number, number]> }
+): Promise<BackgroundRemovalOutput> {
+  const output = await pipeline(image, options);
+  const matte = Array.isArray(output) ? output[0] : output;
+  if (!matte || !matte.data || !Number.isInteger(matte.width) ||
+      !Number.isInteger(matte.height) || !Number.isInteger(matte.channels)) {
+    throw new Error('The AI model returned an unsupported background-removal result.');
+  }
+  return matte;
+}
+
 /**
  * Run matting and retry on WASM if WebGPU initializes but fails during inference.
  * The Worker serializes calls, so replacing the cached pipeline is race-safe.
@@ -104,7 +118,7 @@ export async function runAiBackgroundMatting(
 ): Promise<BackgroundRemovalOutput> {
   const current = await loadAiBackgroundModel(onProgress);
   try {
-    return await current(image, options);
+    return await runOneImage(current, image, options);
   } catch (webgpuError) {
     if (selectedDevice !== 'webgpu') throw webgpuError;
 
@@ -121,7 +135,7 @@ export async function runAiBackgroundMatting(
 
     const fallback = await pipelinePromise;
     try {
-      return await fallback(image, options);
+      return await runOneImage(fallback, image, options);
     } catch (wasmError) {
       pipelinePromise = null;
       selectedDevice = null;
