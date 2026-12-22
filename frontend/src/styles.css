@@ -163,3 +163,81 @@ button:disabled { opacity: .35; cursor: not-allowed; }
   .object-inspector { margin-top: 10px; }
   .inspector-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+
+/* Character Studio: local, validated source-image library */
+.character-studio { display: grid; gap: 9px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #2b4035; }
+.character-studio-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.character-studio-heading h3 { margin: 5px 0 0; color: #e2eddf; font-size: 14px; }
+.character-studio-copy { margin: 0; color: #91a797; font-size: 9px; line-height: 1.55; }
+.character-upload-button { width: 100%; min-height: 34px; font-size: 10px; }
+.character-image-status { margin: 0; color: #91a797; font-size: 9px; line-height: 1.45; }
+.character-image-status[data-state="error"] { color: #efaa9e; }
+.character-image-grid { display: grid; gap: 7px; max-height: 260px; overflow: auto; }
+.character-image-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; padding: 7px; border: 1px solid #314839; border-radius: 9px; background: #182920; }
+.character-image-preview { width: 48px; height: 52px; border-radius: 6px; object-fit: contain; background: #0e1913; image-rendering: auto; }
+.character-image-details { display: grid; gap: 4px; min-width: 0; }
+.character-image-details strong { overflow: hidden; color: #dbe8d8; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.character-image-details small { color: #8fa393; font-size: 8px; }
+.character-image-remove { padding: 5px 6px; border: 1px solid #60413b; border-radius: 6px; color: #e5b9ad; background: #382622; font-size: 8px; cursor: pointer; }
+.character-image-empty { margin: 0; padding: 12px 8px; border: 1px dashed #344a3a; border-radius: 8px; color: #819888; font-size: 9px; text-align: center; }
+@media (max-width: 620px) {
+  .character-studio { margin-top: 12px; padding-top: 11px; }
+  .character-studio-copy { max-width: 48ch; }
+  .character-image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 220px; }
+  .character-image-card { grid-template-columns: 40px minmax(0, 1fr); gap: 6px; }
+  .character-image-preview { width: 40px; height: 44px; }
+  .character-image-remove { grid-column: 1 / -1; width: 100%; }
+}
+
+
+/* Character Studio manual transparency editor */
+.character-image-details { align-content: center; }
+.character-image-edit { justify-self: start; padding: 4px 6px; border: 1px solid #47634b; border-radius: 6px; color: #d3e6c4; background: #263d2c; font-size: 8px; cursor: pointer; }
+.character-cutout-dialog { width: min(900px, calc(100vw - 24px)); max-width: 900px; max-height: calc(100dvh - 24px); padding: 0; overflow: auto; border: 1px solid #45614a; border-radius: 15px; color: var(--text); background: #14211c; box-shadow: 0 24px 90px rgba(0,0,0,.6); }
+.character-cutout-dialog::backdrop { background: rgba(3, 9, 6, .78); backdrop-filter: blur(5px); }
+.character-cutout-shell { display: grid; gap: 12px; padding: 16px; }
+.character-cutout-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.character-cutout-heading h3 { margin: 5px 0 0; font-size: 17px; }
+.character-cutout-help { margin: 0; color: #a3b7a6; font-size: 11px; line-height: 1.5; }
+.character-cutout-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.character-cutout-modes { display: flex; gap: 6px; }
+.character-cutout-modes .button { min-height: 32px; }
+.character-brush-size { display: flex; align-items: center; gap: 9px; color: #a8bba9; font-size: 10px; }
+.character-brush-size output { color: #e2efd7; font-variant-numeric: tabular-nums; }
+#character-brush-size { width: min(220px, 42vw); accent-color: var(--accent); }
+.character-cutout-stage { display: grid; place-items: center; min-height: 220px; max-height: 62dvh; overflow: auto; padding: 14px; border: 1px solid #334b3b; border-radius: 10px; background-color: #101a15; background-image: linear-gradient(45deg, #1b2a21 25%, transparent 25%), linear-gradient(-45deg, #1b2a21 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1b2a21 75%), linear-gradient(-45deg, transparent 75%, #1b2a21 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0; }
+#character-cutout-canvas { display: block; max-width: 100%; max-height: 58dvh; width: auto; height: auto; touch-action: none; cursor: crosshair; }
+.character-cutout-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.character-cutout-actions .button { min-height: 34px; }
+.character-cutout-spacer { flex: 1; }
+@media (max-width: 620px) {
+  .character-cutout-shell { gap: 10px; padding: 11px; }
+  .character-cutout-dialog { width: calc(100vw - 12px); max-height: calc(100dvh - 12px); border-radius: 11px; }
+  .character-cutout-stage { min-height: 180px; max-height: 54dvh; padding: 7px; }
+  #character-cutout-canvas { max-height: 50dvh; }
+  .character-cutout-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .character-cutout-actions .button { width: 100%; padding: 0 7px; font-size: 9px; }
+  .character-cutout-spacer { display: none; }
+}
+
+
+/* Image Companion local inspection */
+.character-image-analyze { border-color: #3f6370; color: #c8e7ed; background: #1d3540; }
+.character-image-analysis { display: block; max-width: 260px; color: #a9c5c8; font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; }
+.character-image-analysis[hidden] { display: none; }
+
+
+/* Connected-color cleanup controls */
+.character-fill-tolerance { display: flex; align-items: center; gap: 8px; color: #a8bba9; font-size: 10px; }
+.character-fill-tolerance output { color: #e2efd7; font-variant-numeric: tabular-nums; }
+#character-fill-tolerance { width: min(150px, 32vw); accent-color: var(--accent); }
+@media (max-width: 620px) {
+  .character-cutout-tools { gap: 8px; }
+  .character-fill-tolerance { flex-basis: 100%; }
+  #character-fill-tolerance { flex: 1; width: auto; }
+}
+
+
+/* Conservative local border-color cleanup */
+.character-auto-edge { border-color: #54705a; color: #d8e9cb; background: #24382a; }

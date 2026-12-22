@@ -269,3 +269,198 @@ test('drags a selected object to another grid cell and persists the snapped move
   });
   expect(afterUndo).toMatchObject({ x: initial.x, y: initial.y });
 });
+
+
+test('Character Studio imports real PNG files, rejects spoofed files and persists the library', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  const input = page.locator('#character-image-file');
+
+  await input.evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const file = new File([bytes], 'tiny-character.png', { type: 'image/png' });
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    const fileInput = element as HTMLInputElement;
+    fileInput.files = transfer.files;
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('tiny-character.png');
+  await expect(page.locator('#character-image-count')).toHaveText('1 / 20');
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('#character-image-grid')).toContainText('tiny-character.png');
+
+  await input.evaluate((element) => {
+    const file = new File(['<svg></svg>'], 'spoofed.svg', { type: 'image/png' });
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    const fileInput = element as HTMLInputElement;
+    fileInput.files = transfer.files;
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-status')).toContainText('Unsupported image');
+  await expect(page.locator('#character-image-count')).toHaveText('1 / 20');
+  await page.getByRole('button', { name: 'Remove tiny-character.png' }).click();
+  await expect(page.locator('#character-image-count')).toHaveText('0 / 20');
+});
+
+
+test('Character Studio erases and restores background pixels, saves edits separately and exports transparent PNG', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  const input = page.locator('#character-image-file');
+  await input.evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const file = new File([bytes], 'cutout-test.png', { type: 'image/png' });
+    const transfer = new DataTransfer(); transfer.items.add(file);
+    const fileInput = element as HTMLInputElement; fileInput.files = transfer.files;
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('cutout-test.png');
+  await page.getByRole('button', { name: 'Remove background' }).click();
+  await expect(page.locator('#character-cutout-dialog')).toBeVisible();
+  await page.locator('#character-brush-size').evaluate((element) => {
+    const slider = element as HTMLInputElement;
+    slider.value = '180';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const canvas = page.locator('#character-cutout-canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Character cutout canvas has no layout bounds.');
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.locator('#character-cutout-save').click();
+  await expect(page.locator('#character-cutout-status')).toContainText('saved locally');
+  const erasedAlpha = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    return target.getContext('2d')?.getImageData(1, 1, 1, 1).data[3] ?? -1;
+  });
+  expect(erasedAlpha).toBe(0);
+  const exportPromise = page.waitForEvent('download');
+  await page.locator('#character-cutout-export').click();
+  const download = await exportPromise;
+  expect(download.suggestedFilename()).toBe('cutout-test-transparent.png');
+  await page.locator('#character-brush-restore').click();
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  const restoredAlpha = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    return target.getContext('2d')?.getImageData(1, 1, 1, 1).data[3] ?? -1;
+  });
+  expect(restoredAlpha).toBe(255);
+  await page.locator('#character-cutout-reset').click();
+  await expect(page.locator('#character-cutout-status')).toContainText('Restored the untouched original');
+  await page.locator('#character-cutout-close').click();
+  await expect(page.locator('#character-cutout-dialog')).not.toBeVisible();
+  await expect(page.locator('#character-image-grid')).toContainText('cutout-test.png');
+});
+
+
+test('Image Companion inspects a local source image without uploading it', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#character-image-file').evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'companion-test.png', { type: 'image/png' }));
+    const input = element as HTMLInputElement;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('companion-test.png');
+  await page.getByRole('button', { name: 'Analyze companion-test.png' }).click();
+  const report = page.locator('.character-image-analysis').filter({ hasText: 'Edge looks fairly uniform' });
+  await expect(report).toBeVisible();
+  await expect(report).toContainText('Transparency 0%');
+  await expect(report).toContainText('Edge uniformity 100%');
+});
+
+
+test('Character Studio magic erase removes a connected background color and keeps the original safe', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#character-image-file').evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'magic-fill-test.png', { type: 'image/png' }));
+    const input = element as HTMLInputElement;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('magic-fill-test.png');
+  await page.getByRole('button', { name: 'Remove background' }).click();
+  await page.locator('#character-fill-mode').click();
+  await expect(page.locator('#character-fill-mode')).toHaveAttribute('aria-pressed', 'true');
+  const canvas = page.locator('#character-cutout-canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Magic erase canvas has no layout bounds.');
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  const alpha = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    return target.getContext('2d')?.getImageData(1, 1, 1, 1).data[3] ?? -1;
+  });
+  expect(alpha).toBe(0);
+  await expect(page.locator('#character-cutout-status')).toContainText('Magic erase removed');
+  await page.locator('#character-cutout-reset').click();
+  const restoredAlpha = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    return target.getContext('2d')?.getImageData(1, 1, 1, 1).data[3] ?? -1;
+  });
+  expect(restoredAlpha).toBe(255);
+});
+
+
+test('Character Studio auto edge erase removes a dominant border background locally', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#character-image-file').evaluate((element) => {
+    const imageBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z/D/PwMDAwMTAxQAAC4IAwGyw9v6AAAAAElFTkSuQmCC';
+    const binary = atob(imageBase64);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([bytes], 'auto-edge-test.png', { type: 'image/png' }));
+    const input = element as HTMLInputElement;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#character-image-grid')).toContainText('auto-edge-test.png');
+  await page.getByRole('button', { name: 'Remove background' }).click();
+  await expect(page.locator('#character-cutout-dialog')).toBeVisible();
+  const canvas = page.locator('#character-cutout-canvas');
+  await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    target.width = 5;
+    target.height = 5;
+    const context = target.getContext('2d');
+    if (!context) throw new Error('Canvas context unavailable');
+    const image = context.createImageData(5, 5);
+    for (let y = 0; y < 5; y += 1) for (let x = 0; x < 5; x += 1) {
+      const offset = (y * 5 + x) * 4;
+      const subject = x >= 1 && x <= 3 && y >= 1 && y <= 3;
+      image.data.set(subject ? [220, 45, 45, 255] : [30, 140, 190, 255], offset);
+    }
+    context.putImageData(image, 0, 0);
+  });
+  await page.getByRole('button', { name: 'Auto edge erase' }).click();
+  const alpha = await canvas.evaluate((element) => {
+    const target = element as HTMLCanvasElement;
+    const context = target.getContext('2d');
+    if (!context) return null;
+    return {
+      background: context.getImageData(0, 0, 1, 1).data[3],
+      subject: context.getImageData(2, 2, 1, 1).data[3]
+    };
+  });
+  expect(alpha).toEqual({ background: 0, subject: 255 });
+  await expect(page.locator('#character-cutout-status')).toContainText('border-connected pixels');
+});
