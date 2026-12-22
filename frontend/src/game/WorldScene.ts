@@ -13,9 +13,17 @@ import {
   type DecorationType,
   type PlacedDecoration
 } from '../core/world';
+import {
+  createWorkspace,
+  parseWorkspaceDocument,
+  serializeWorkspaceDocument,
+  WorldCollectionStore
+} from '../core/workspace';
 
 const TILE_SIZE = 32;
-const LOCAL_SAVE_KEY = 'astrix-pocket-worlds:local-world:v1';
+const WORKSPACE_SAVE_KEY = 'astrix-pocket-worlds:workspace:v1';
+const LEGACY_WORLD_SAVE_KEY = 'astrix-pocket-worlds:local-world:v1';
+
 const TILE_COLORS: Record<TileType, number> = {
   grass: 0x75a85b,
   water: 0x4e9eaa,
@@ -23,23 +31,47 @@ const TILE_COLORS: Record<TileType, number> = {
   sand: 0xd9bd78
 };
 
+type ObjectAction =
+  | 'duplicate'
+  | 'rotate-left'
+  | 'rotate-right'
+  | 'scale-down'
+  | 'scale-up'
+  | 'toggle-lock'
+  | 'delete';
+
+interface DragState {
+  id: string;
+  destination: { x: number; y: number };
+}
+
 function dispatchWindowEvent<T>(name: string, detail: T): void {
   window.dispatchEvent(new CustomEvent<T>(name, { detail }));
 }
 
-function createObjectId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
-  return 'dec-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1_000_000).toString(36);
+function createLocalId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return prefix + '-' + crypto.randomUUID();
+  }
+  return prefix + '-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1_000_000).toString(36);
 }
 
 export class WorldScene extends Phaser.Scene {
-  private store = new WorldDocumentStore(createWorld());
+  private workspace = new WorldCollectionStore(createWorkspace(createWorld()));
+  private get store(): WorldDocumentStore {
+    return this.workspace.getActiveStore();
+  }
+
   private activeTool: EditorTool = 'paint';
   private selectedAsset: EditorAsset = { kind: 'tile', id: 'grass' };
+  private selectedDecorationId: string | null = null;
+  private dragState: DragState | null = null;
+
   private tileGraphics!: Phaser.GameObjects.Graphics;
-  private decorationGraphics!: Phaser.GameObjects.Graphics;
+  private decorationLayer!: Phaser.GameObjects.Container;
   private gridGraphics!: Phaser.GameObjects.Graphics;
   private hoverGraphics!: Phaser.GameObjects.Graphics;
+  private selectionGraphics!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super({ key: 'WorldScene' });
@@ -47,41 +79,40 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     this.tileGraphics = this.add.graphics();
-    this.decorationGraphics = this.add.graphics();
+    this.decorationLayer = this.add.container(0, 0);
     this.gridGraphics = this.add.graphics();
     this.hoverGraphics = this.add.graphics();
+    this.selectionGraphics = this.add.graphics();
 
     this.loadLocalDraft();
     this.drawWorld();
     this.updateCameraBounds();
-    this.cameras.main.centerOn(
-      (this.store.getSnapshot().width * TILE_SIZE) / 2,
-      (this.store.getSnapshot().height * TILE_SIZE) / 2
-    );
+    this.centerCamera();
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this.onPointerMove);
+    this.input.on(Phaser.Input.Events.POINTER_UP, this.onPointerUp);
     this.input.on(Phaser.Input.Events.POINTER_WHEEL, this.onPointerWheel);
 
     window.addEventListener('astrix:tool-change', this.onToolChange);
     window.addEventListener('astrix:asset-change', this.onAssetChange);
     window.addEventListener('astrix:world-save', this.onSaveRequest);
     window.addEventListener('astrix:world-export', this.onExportRequest);
+    window.addEventListener('astrix:workspace-export', this.onWorkspaceExportRequest);
     window.addEventListener('astrix:world-import', this.onImportRequest);
     window.addEventListener('astrix:world-undo', this.onUndoRequest);
     window.addEventListener('astrix:world-redo', this.onRedoRequest);
     window.addEventListener('astrix:world-zoom', this.onZoomRequest);
-
-    if (this.input.keyboard) {
-      this.input.keyboard.on(Phaser.Input.Keyboard.Events.KEY_DOWN + 'Z', this.onUndoShortcut);
-      this.input.keyboard.on(Phaser.Input.Keyboard.Events.KEY_DOWN + 'Y', this.onRedoShortcut);
-      this.input.keyboard.on(Phaser.Input.Keyboard.Events.KEY_DOWN + 'B', this.onPaintShortcut);
-      this.input.keyboard.on(Phaser.Input.Keyboard.Events.KEY_DOWN + 'E', this.onEraseShortcut);
-      this.input.keyboard.on(Phaser.Input.Keyboard.Events.KEY_DOWN + 'V', this.onSelectShortcut);
-    }
+    window.addEventListener('astrix:world-create', this.onWorldCreate);
+    window.addEventListener('astrix:world-select', this.onWorldSelect);
+    window.addEventListener('astrix:world-rename', this.onWorldRename);
+    window.addEventListener('astrix:world-duplicate', this.onWorldDuplicate);
+    window.addEventListener('astrix:world-delete', this.onWorldDelete);
+    window.addEventListener('astrix:object-action', this.onObjectAction);
+    window.addEventListener('keydown', this.onKeyboardShortcut);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
-    this.emitWorldState();
+    this.emitWorkspaceState();
   }
 
   private onPointerDown = (pointer: Phaser.Input.Pointer): void => {
@@ -93,9 +124,18 @@ export class WorldScene extends Phaser.Scene {
     if (!isInsideGrid(cell, world.width, world.height)) return;
 
     if (this.activeTool === 'select') {
-      dispatchWindowEvent('astrix:cell-selected', cell);
+      const decoration = world.decorations.find((item) => item.x === cell.x && item.y === cell.y);
+      this.selectedDecorationId = decoration?.id ?? null;
+      this.dragState = decoration && !decoration.locked
+        ? { id: decoration.id, destination: cell }
+        : null;
+      this.emitObjectSelection();
+      this.drawSelection();
       return;
     }
+
+    this.selectedDecorationId = null;
+    this.emitObjectSelection();
 
     let changed = false;
     if (this.activeTool === 'erase') {
@@ -104,12 +144,13 @@ export class WorldScene extends Phaser.Scene {
       changed = this.store.setTile(cell, this.selectedAsset.id);
     } else {
       changed = this.store.placeDecoration({
-        id: createObjectId(),
+        id: createLocalId('dec'),
         type: this.selectedAsset.id,
         x: cell.x,
         y: cell.y,
         rotation: 0,
-        scale: 1
+        scale: 1,
+        locked: false
       });
     }
 
@@ -120,8 +161,21 @@ export class WorldScene extends Phaser.Scene {
     const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     const cell = worldToCell(point.x, point.y, TILE_SIZE);
     const world = this.store.getSnapshot();
+
     this.hoverGraphics.clear();
     if (!isInsideGrid(cell, world.width, world.height)) return;
+
+    if (this.dragState && pointer.isDown) {
+      this.dragState.destination = cell;
+      this.hoverGraphics.lineStyle(3, 0xd5ecb9, 0.95);
+      this.hoverGraphics.strokeRect(
+        cell.x * TILE_SIZE + 2,
+        cell.y * TILE_SIZE + 2,
+        TILE_SIZE - 4,
+        TILE_SIZE - 4
+      );
+      return;
+    }
 
     this.hoverGraphics.lineStyle(2, 0xfff0c4, 0.95);
     this.hoverGraphics.strokeRect(
@@ -130,6 +184,18 @@ export class WorldScene extends Phaser.Scene {
       TILE_SIZE - 2,
       TILE_SIZE - 2
     );
+  };
+
+  private onPointerUp = (): void => {
+    const drag = this.dragState;
+    this.dragState = null;
+    if (!drag) return;
+
+    if (this.store.moveDecoration(drag.id, drag.destination)) {
+      this.afterWorldChange();
+    } else {
+      this.drawSelection();
+    }
   };
 
   private onPointerWheel = (
@@ -143,7 +209,14 @@ export class WorldScene extends Phaser.Scene {
 
   private onToolChange = (event: Event): void => {
     const tool = (event as CustomEvent<EditorTool>).detail;
-    if (tool === 'select' || tool === 'paint' || tool === 'erase') this.activeTool = tool;
+    if (tool !== 'select' && tool !== 'paint' && tool !== 'erase') return;
+    this.activeTool = tool;
+    if (tool !== 'select') {
+      this.selectedDecorationId = null;
+      this.dragState = null;
+      this.emitObjectSelection();
+      this.drawSelection();
+    }
   };
 
   private onAssetChange = (event: Event): void => {
@@ -157,34 +230,142 @@ export class WorldScene extends Phaser.Scene {
   };
 
   private onSaveRequest = (): void => {
-    try {
-      window.localStorage.setItem(LOCAL_SAVE_KEY, serializeWorldDocument(this.store.getSnapshot()));
-      dispatchWindowEvent('astrix:world-status', { message: 'Saved in this browser.' });
-    } catch {
-      dispatchWindowEvent('astrix:world-status', { message: 'Could not save locally. Export a JSON backup instead.' });
-    }
+    this.persistWorkspace(true);
   };
 
   private onExportRequest = (): void => {
+    const world = this.store.getSnapshot();
     dispatchWindowEvent('astrix:world-export-ready', {
-      fileName: this.store.getSnapshot().name,
-      serialized: serializeWorldDocument(this.store.getSnapshot())
+      fileName: world.name,
+      serialized: serializeWorldDocument(world)
+    });
+  };
+
+  private onWorkspaceExportRequest = (): void => {
+    dispatchWindowEvent('astrix:workspace-export-ready', {
+      fileName: 'astrix-pocket-worlds-workspace',
+      serialized: serializeWorkspaceDocument(this.workspace.toDocument())
     });
   };
 
   private onImportRequest = (event: Event): void => {
     const serialized = (event as CustomEvent<string>).detail;
     if (typeof serialized !== 'string') return;
+
     try {
+      const parsed: unknown = JSON.parse(serialized);
+      if (typeof parsed === 'object' && parsed !== null && 'worlds' in parsed) {
+        this.workspace.replace(parseWorkspaceDocument(serialized));
+        this.selectedDecorationId = null;
+        this.afterWorkspaceChange('Workspace imported and validated.');
+        return;
+      }
+
       this.store.replace(parseWorldDocument(serialized));
-      this.drawWorld();
-      this.updateCameraBounds();
-      this.emitWorldState();
+      this.selectedDecorationId = null;
+      this.afterWorldChange();
       dispatchWindowEvent('astrix:world-status', { message: 'World imported and validated.' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'The selected file could not be imported.';
       dispatchWindowEvent('astrix:world-status', { message });
     }
+  };
+
+  private onWorldCreate = (event: Event): void => {
+    const requestedName = (event as CustomEvent<string | undefined>).detail;
+    const name = typeof requestedName === 'string' && requestedName.trim()
+      ? requestedName.trim()
+      : 'New World ' + (this.workspace.size + 1);
+    const created = this.workspace.create(name, createLocalId('world'));
+    if (!created) {
+      dispatchWindowEvent('astrix:world-status', { message: 'You have reached the 20-world local limit.' });
+      return;
+    }
+    this.selectedDecorationId = null;
+    this.afterWorkspaceChange('Created ' + created.name + '.');
+  };
+
+  private onWorldSelect = (event: Event): void => {
+    const id = (event as CustomEvent<string>).detail;
+    if (!this.workspace.select(id)) return;
+    this.selectedDecorationId = null;
+    this.afterWorkspaceChange('Opened ' + this.store.getSnapshot().name + '.');
+  };
+
+  private onWorldRename = (event: Event): void => {
+    const detail = (event as CustomEvent<{ id: string; name: string }>).detail;
+    if (!detail || !this.workspace.rename(detail.id, detail.name)) {
+      dispatchWindowEvent('astrix:world-status', { message: 'World name was unchanged or invalid.' });
+      return;
+    }
+    this.afterWorkspaceChange('World renamed.');
+  };
+
+  private onWorldDuplicate = (event: Event): void => {
+    const id = (event as CustomEvent<string>).detail;
+    const copy = this.workspace.duplicate(id, createLocalId('world'));
+    if (!copy) {
+      dispatchWindowEvent('astrix:world-status', { message: 'Could not duplicate this world. Check the 20-world limit or selected world.' });
+      return;
+    }
+    this.selectedDecorationId = null;
+    this.afterWorkspaceChange('Duplicated world as ' + copy.name + '.');
+  };
+
+  private onWorldDelete = (event: Event): void => {
+    const id = (event as CustomEvent<string>).detail;
+    if (!this.workspace.delete(id)) {
+      dispatchWindowEvent('astrix:world-status', { message: 'Keep at least one world in your workspace.' });
+      return;
+    }
+    this.selectedDecorationId = null;
+    this.afterWorkspaceChange('World deleted.');
+  };
+
+  private onObjectAction = (event: Event): void => {
+    const action = (event as CustomEvent<ObjectAction>).detail;
+    const id = this.selectedDecorationId;
+    if (!id) return;
+    const selected = this.store.getDecoration(id);
+    if (!selected) {
+      this.selectedDecorationId = null;
+      this.emitObjectSelection();
+      return;
+    }
+
+    let changed = false;
+    switch (action) {
+      case 'duplicate': {
+        const copy = this.store.duplicateDecoration(id, createLocalId('dec'));
+        if (copy) {
+          this.selectedDecorationId = copy.id;
+          changed = true;
+        }
+        break;
+      }
+      case 'rotate-left':
+        changed = this.store.rotateDecoration(id, -1);
+        break;
+      case 'rotate-right':
+        changed = this.store.rotateDecoration(id, 1);
+        break;
+      case 'scale-down':
+        changed = this.store.setDecorationScale(id, Math.max(0.5, Math.round((selected.scale - 0.1) * 100) / 100));
+        break;
+      case 'scale-up':
+        changed = this.store.setDecorationScale(id, Math.min(2, Math.round((selected.scale + 0.1) * 100) / 100));
+        break;
+      case 'toggle-lock':
+        changed = this.store.setDecorationLocked(id, !selected.locked);
+        break;
+      case 'delete':
+        changed = this.store.deleteDecoration(id);
+        if (changed) this.selectedDecorationId = null;
+        break;
+    }
+
+    if (changed) this.afterWorldChange();
+    else this.emitObjectSelection();
   };
 
   private onUndoRequest = (): void => {
@@ -202,34 +383,39 @@ export class WorldScene extends Phaser.Scene {
     if (action === 'reset') this.setZoom(1);
   };
 
-  private onUndoShortcut = (event: KeyboardEvent): void => {
-    if (event.ctrlKey || event.metaKey) {
-      event.preventDefault();
-      this.onUndoRequest();
-    }
-  };
+  private onKeyboardShortcut = (event: KeyboardEvent): void => {
+    const target = event.target;
+    if (target instanceof HTMLElement && (
+      target.isContentEditable ||
+      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+    )) return;
 
-  private onRedoShortcut = (event: KeyboardEvent): void => {
-    if (event.ctrlKey || event.metaKey) {
+    const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && key === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) this.onRedoRequest();
+      else this.onUndoRequest();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && key === 'y') {
       event.preventDefault();
       this.onRedoRequest();
+      return;
     }
-  };
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
 
-  private onPaintShortcut = (event: KeyboardEvent): void => {
-    if (!event.repeat) this.setTool('paint');
-  };
-
-  private onEraseShortcut = (event: KeyboardEvent): void => {
-    if (!event.repeat) this.setTool('erase');
-  };
-
-  private onSelectShortcut = (event: KeyboardEvent): void => {
-    if (!event.repeat) this.setTool('select');
+    if (key === 'v') this.setTool('select');
+    if (key === 'b') this.setTool('paint');
+    if (key === 'e') this.setTool('erase');
   };
 
   private setTool(tool: EditorTool): void {
     this.activeTool = tool;
+    if (tool !== 'select') {
+      this.selectedDecorationId = null;
+      this.emitObjectSelection();
+      this.drawSelection();
+    }
     dispatchWindowEvent('astrix:tool-shortcut', { tool });
   }
 
@@ -240,14 +426,37 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private afterWorldChange(): void {
+    this.persistWorkspace();
     this.drawWorld();
-    this.emitWorldState();
+    this.emitWorkspaceState();
+  }
+
+  private afterWorkspaceChange(message: string): void {
+    this.persistWorkspace();
+    this.drawWorld();
+    this.updateCameraBounds();
+    this.centerCamera();
+    this.emitWorkspaceState();
+    dispatchWindowEvent('astrix:world-status', { message });
+  }
+
+  private persistWorkspace(showMessage = false): void {
+    try {
+      window.localStorage.setItem(WORKSPACE_SAVE_KEY, serializeWorkspaceDocument(this.workspace.toDocument()));
+      if (showMessage) {
+        dispatchWindowEvent('astrix:world-status', { message: 'Workspace autosaved in this browser.' });
+      }
+    } catch {
+      dispatchWindowEvent('astrix:world-status', {
+        message: 'Local autosave failed. Export the current world JSON as a backup.'
+      });
+    }
   }
 
   private drawWorld(): void {
     const world = this.store.getSnapshot();
     this.tileGraphics.clear();
-    this.decorationGraphics.clear();
+    this.decorationLayer.removeAll(true);
     this.gridGraphics.clear();
 
     for (let y = 0; y < world.height; y += 1) {
@@ -258,7 +467,9 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    for (const decoration of world.decorations) this.drawDecoration(decoration);
+    for (const decoration of world.decorations) {
+      this.decorationLayer.add(this.drawDecoration(decoration));
+    }
 
     this.gridGraphics.lineStyle(1, 0x284638, 0.5);
     for (let x = 0; x <= world.width; x += 1) {
@@ -267,38 +478,75 @@ export class WorldScene extends Phaser.Scene {
     for (let y = 0; y <= world.height; y += 1) {
       this.gridGraphics.lineBetween(0, y * TILE_SIZE, world.width * TILE_SIZE, y * TILE_SIZE);
     }
+
+    this.drawSelection();
   }
 
-  private drawDecoration(decoration: PlacedDecoration): void {
-    const x = decoration.x * TILE_SIZE;
-    const y = decoration.y * TILE_SIZE;
-    const centerX = x + TILE_SIZE / 2;
-    const centerY = y + TILE_SIZE / 2;
-    const graphics = this.decorationGraphics;
+  private drawDecoration(decoration: PlacedDecoration): Phaser.GameObjects.Container {
+    const centerX = (decoration.x + 0.5) * TILE_SIZE;
+    const centerY = (decoration.y + 0.5) * TILE_SIZE;
+    const container = this.add.container(centerX, centerY);
+    container.setRotation((decoration.rotation * Math.PI) / 180);
+    container.setScale(decoration.scale);
 
+    const graphics = this.add.graphics();
     if (decoration.type === 'tree') {
       graphics.fillStyle(0x79563b, 1);
-      graphics.fillRect(centerX - 3, centerY + 1, 6, 13);
+      graphics.fillRect(-3, 1, 6, 13);
       graphics.fillStyle(0x32694b, 1);
-      graphics.fillCircle(centerX, centerY - 5, 12);
+      graphics.fillCircle(0, -5, 12);
       graphics.fillStyle(0x4d8a57, 1);
-      graphics.fillCircle(centerX - 4, centerY - 8, 7);
+      graphics.fillCircle(-4, -8, 7);
     } else if (decoration.type === 'house') {
       graphics.fillStyle(0xe8d5a1, 1);
-      graphics.fillRect(x + 6, y + 13, 20, 16);
+      graphics.fillRect(-10, -3, 20, 16);
       graphics.fillStyle(0x9c5f4d, 1);
-      graphics.fillTriangle(x + 3, y + 15, centerX, y + 3, x + 29, y + 15);
+      graphics.fillTriangle(-13, -13, 0, -3, 13, -13);
       graphics.fillStyle(0x5d4839, 1);
-      graphics.fillRect(centerX - 3, y + 20, 6, 9);
+      graphics.fillRect(-3, 4, 6, 9);
     } else {
       graphics.fillStyle(0x43834f, 1);
-      graphics.fillRect(centerX - 1, centerY, 2, 10);
+      graphics.fillRect(-1, 0, 2, 10);
       graphics.fillStyle(0xf4d27b, 1);
-      graphics.fillCircle(centerX, centerY - 2, 4);
+      graphics.fillCircle(0, -2, 4);
       graphics.fillStyle(0xe28b9a, 1);
-      graphics.fillCircle(centerX - 5, centerY - 2, 3);
-      graphics.fillCircle(centerX + 5, centerY - 2, 3);
+      graphics.fillCircle(-5, -2, 3);
+      graphics.fillCircle(5, -2, 3);
     }
+
+    if (decoration.locked) {
+      graphics.fillStyle(0x1b2922, 0.95);
+      graphics.fillRoundedRect(7, -15, 11, 10, 2);
+      graphics.lineStyle(2, 0xe5edcf, 1);
+      graphics.strokeRoundedRect(9, -18, 7, 7, 3);
+    }
+
+    container.add(graphics);
+    return container;
+  }
+
+  private drawSelection(): void {
+    this.selectionGraphics.clear();
+    if (!this.selectedDecorationId) return;
+    const selected = this.store.getDecoration(this.selectedDecorationId);
+    if (!selected) return;
+
+    this.selectionGraphics.lineStyle(2, selected.locked ? 0xe5bf77 : 0xfff1b8, 1);
+    this.selectionGraphics.strokeRect(
+      selected.x * TILE_SIZE + 2,
+      selected.y * TILE_SIZE + 2,
+      TILE_SIZE - 4,
+      TILE_SIZE - 4
+    );
+  }
+
+  private centerCamera(): void {
+    const world = this.store.getSnapshot();
+    this.cameras.main.centerOn(
+      (world.width * TILE_SIZE) / 2,
+      (world.height * TILE_SIZE) / 2
+    );
+    this.setZoom(1);
   }
 
   private updateCameraBounds(): void {
@@ -306,9 +554,19 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, world.width * TILE_SIZE, world.height * TILE_SIZE);
   }
 
-  private emitWorldState(): void {
+  private emitWorkspaceState(): void {
     const world = this.store.getSnapshot();
+    dispatchWindowEvent('astrix:workspace-state', {
+      activeWorldId: this.workspace.activeId,
+      worlds: this.workspace.list().map((item) => ({
+        id: item.id,
+        name: item.name,
+        updatedAt: item.updatedAt,
+        decorationCount: item.decorations.length
+      }))
+    });
     dispatchWindowEvent('astrix:world-state', {
+      id: world.id,
       name: world.name,
       width: world.width,
       height: world.height,
@@ -318,14 +576,40 @@ export class WorldScene extends Phaser.Scene {
       canUndo: this.store.canUndo,
       canRedo: this.store.canRedo
     });
+    this.emitObjectSelection();
+  }
+
+  private emitObjectSelection(): void {
+    const decoration = this.selectedDecorationId
+      ? this.store.getDecoration(this.selectedDecorationId)
+      : undefined;
+    dispatchWindowEvent('astrix:object-selection', decoration ?? null);
+    this.drawSelection();
   }
 
   private loadLocalDraft(): void {
-    try {
-      const raw = window.localStorage.getItem(LOCAL_SAVE_KEY);
-      if (raw) this.store.replace(parseWorldDocument(raw));
-    } catch {
-      dispatchWindowEvent('astrix:world-status', { message: 'Local draft could not be read; a fresh world was opened.' });
+    const workspaceRaw = window.localStorage.getItem(WORKSPACE_SAVE_KEY);
+    if (workspaceRaw) {
+      try {
+        this.workspace.replace(parseWorkspaceDocument(workspaceRaw));
+        return;
+      } catch {
+        dispatchWindowEvent('astrix:world-status', {
+          message: 'Saved workspace was invalid. Attempting recovery from the previous single-world backup.'
+        });
+      }
+    }
+
+    const legacyRaw = window.localStorage.getItem(LEGACY_WORLD_SAVE_KEY);
+    if (legacyRaw) {
+      try {
+        this.workspace.replace(createWorkspace(parseWorldDocument(legacyRaw)));
+        this.persistWorkspace();
+        dispatchWindowEvent('astrix:world-status', { message: 'Recovered your previous world into the new workspace format.' });
+        return;
+      } catch {
+        dispatchWindowEvent('astrix:world-status', { message: 'Previous local draft could not be recovered; a fresh world was opened.' });
+      }
     }
   }
 
@@ -334,9 +618,17 @@ export class WorldScene extends Phaser.Scene {
     window.removeEventListener('astrix:asset-change', this.onAssetChange);
     window.removeEventListener('astrix:world-save', this.onSaveRequest);
     window.removeEventListener('astrix:world-export', this.onExportRequest);
+    window.removeEventListener('astrix:workspace-export', this.onWorkspaceExportRequest);
     window.removeEventListener('astrix:world-import', this.onImportRequest);
     window.removeEventListener('astrix:world-undo', this.onUndoRequest);
     window.removeEventListener('astrix:world-redo', this.onRedoRequest);
     window.removeEventListener('astrix:world-zoom', this.onZoomRequest);
+    window.removeEventListener('astrix:world-create', this.onWorldCreate);
+    window.removeEventListener('astrix:world-select', this.onWorldSelect);
+    window.removeEventListener('astrix:world-rename', this.onWorldRename);
+    window.removeEventListener('astrix:world-duplicate', this.onWorldDuplicate);
+    window.removeEventListener('astrix:world-delete', this.onWorldDelete);
+    window.removeEventListener('astrix:object-action', this.onObjectAction);
+    window.removeEventListener('keydown', this.onKeyboardShortcut);
   };
 }
