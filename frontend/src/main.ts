@@ -183,10 +183,6 @@ let npcLocalAiLoading = false;
 let npcChatBusy = false;
 let npcLocalAiError: string | null = null;
 const NPC_CHAT_LANGUAGE_KEY = 'astrix-pocket-worlds:chat-language:v1';
-function readNpcChatLanguagePreference(): 'en' | 'vi' {
-  try { return window.localStorage.getItem(NPC_CHAT_LANGUAGE_KEY) === 'vi' ? 'vi' : 'en'; }
-  catch { return 'en'; }
-}
 let npcChatLanguagePreference: AppLanguage = appLanguage;
 
 appLanguageSelect?.addEventListener('change', () => {
