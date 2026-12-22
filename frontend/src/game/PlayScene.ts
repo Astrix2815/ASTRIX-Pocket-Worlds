@@ -44,6 +44,7 @@ interface PlaySceneData {
 }
 
 interface RemotePlayerVisual {
+  container: Phaser.GameObjects.Container;
   graphic: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
   x: number;
@@ -495,10 +496,12 @@ export class PlayScene extends Phaser.Scene {
         !Number.isInteger(player.x) || !Number.isInteger(player.y) ||
         player.x < 0 || player.x >= this.world.width || player.y < 0 || player.y >= this.world.height) return;
 
+    const centerX = (player.x + 0.5) * TILE_SIZE;
+    const centerY = (player.y + 0.5) * TILE_SIZE;
     let visual = this.remotePlayers.get(player.id);
     if (!visual) {
       const graphic = this.add.graphics();
-      const label = this.add.text(0, 0, player.displayName, {
+      const label = this.add.text(0, -17, player.displayName, {
         fontFamily: 'monospace',
         fontSize: '8px',
         color: '#f7f3ff',
@@ -506,14 +509,23 @@ export class PlayScene extends Phaser.Scene {
         padding: { x: 3, y: 2 },
         align: 'center'
       }).setOrigin(0.5, 1);
-      visual = { graphic, label, x: player.x, y: player.y, emoteVersion: 0 };
+      const container = this.add.container(centerX, centerY, [graphic, label]);
+      visual = { container, graphic, label, x: player.x, y: player.y, emoteVersion: 0 };
       this.remotePlayers.set(player.id, visual);
+    } else {
+      // Interpolate tile changes instead of teleporting remote residents.
+      this.tweens.killTweensOf(visual.container);
+      this.tweens.add({
+        targets: visual.container,
+        x: centerX,
+        y: centerY,
+        duration: 110,
+        ease: 'Linear'
+      });
     }
 
     visual.x = player.x;
     visual.y = player.y;
-    const centerX = (player.x + 0.5) * TILE_SIZE;
-    const centerY = (player.y + 0.5) * TILE_SIZE;
     const palette = [0x6f93d1, 0x9877c9, 0x4e9c9e, 0xc47f89, 0x8a9c63, 0xc08b55];
     let hash = 0;
     for (let index = 0; index < player.id.length; index += 1) {
@@ -523,30 +535,29 @@ export class PlayScene extends Phaser.Scene {
 
     visual.graphic.clear();
     visual.graphic.fillStyle(0x101525, 0.4);
-    visual.graphic.fillEllipse(centerX, centerY + 9, 20, 8);
+    visual.graphic.fillEllipse(0, 9, 20, 8);
     visual.graphic.fillStyle(shirt, 1);
-    visual.graphic.fillRoundedRect(centerX - 7, centerY - 2, 14, 16, 3);
+    visual.graphic.fillRoundedRect(-7, -2, 14, 16, 3);
     visual.graphic.fillStyle(0xf0c8a7, 1);
-    visual.graphic.fillRoundedRect(centerX - 5, centerY - 13, 10, 10, 3);
+    visual.graphic.fillRoundedRect(-5, -13, 10, 10, 3);
     visual.graphic.fillStyle(0x34344c, 1);
-    visual.graphic.fillRect(centerX - 6, centerY - 15, 12, 4);
+    visual.graphic.fillRect(-6, -15, 12, 4);
     visual.graphic.fillStyle(0xf8f2df, 1);
-    visual.graphic.fillRect(centerX - 2, centerY - 9, 1.5, 1.5);
-    visual.graphic.fillRect(centerX + 2, centerY - 9, 1.5, 1.5);
-    visual.graphic.setDepth(centerY + 1);
+    visual.graphic.fillRect(-2, -9, 1.5, 1.5);
+    visual.graphic.fillRect(2, -9, 1.5, 1.5);
+    visual.container.setDepth(centerY + 1);
     visual.label.name = player.displayName.slice(0, 16);
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
         !visual.label.text.startsWith('♪') && !visual.label.text.startsWith('✦')) {
       visual.label.setText(visual.label.name);
     }
-    visual.label.setPosition(centerX, centerY - 17).setDepth(centerY + 4);
   }
 
   private removeRemotePlayer(playerId: string): void {
     const visual = this.remotePlayers.get(playerId);
     if (!visual) return;
-    visual.graphic.destroy();
-    visual.label.destroy();
+    this.tweens.killTweensOf(visual.container);
+    visual.container.destroy(true);
     this.remotePlayers.delete(playerId);
   }
 
