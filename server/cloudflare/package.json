@@ -12,7 +12,8 @@
     "deploy": "wrangler deploy",
     "dry-run": "wrangler deploy --dry-run",
     "load-test": "node load-test.mjs",
-    "build:assets": "node build-assets.mjs"
+    "build:assets": "node build-assets.mjs",
+    "build": "npm run build:assets"
   },
   "devDependencies": {
     "wrangler": "4.176.0",
