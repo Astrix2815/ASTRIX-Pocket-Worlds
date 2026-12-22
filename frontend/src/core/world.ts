@@ -23,6 +23,8 @@ export interface PlacedDecoration extends GridCell {
   type: DecorationType;
   rotation: 0 | 90 | 180 | 270;
   scale: number;
+  /** Optional for backward compatibility with version-1 world files created before locking existed. */
+  locked?: boolean;
 }
 
 export interface WorldDocument {
@@ -106,6 +108,7 @@ export function isValidWorldDocument(value: unknown): value is WorldDocument {
     if (!isInsideGrid({ x: decoration.x as number, y: decoration.y as number }, width, height)) return false;
     if (typeof decoration.rotation !== 'number' || !allowedRotations.has(decoration.rotation)) return false;
     if (typeof decoration.scale !== 'number' || !Number.isFinite(decoration.scale) || decoration.scale < 0.5 || decoration.scale > 2) return false;
+    if (decoration.locked !== undefined && typeof decoration.locked !== 'boolean') return false;
   }
 
   return true;
@@ -170,20 +173,131 @@ export class WorldDocumentStore {
     if (this.document.decorations.length >= MAX_WORLD_OBJECTS) return false;
 
     const next = cloneWorld(this.document);
-    next.decorations.push({ ...decoration });
+    next.decorations.push({ ...decoration, locked: decoration.locked ?? false });
     this.commit(next);
     return true;
   }
 
   eraseAt(cell: GridCell): boolean {
     if (!isInsideGrid(cell, this.document.width, this.document.height)) return false;
-    const hasDecoration = this.document.decorations.some((item) => item.x === cell.x && item.y === cell.y);
+    const removableDecorations = this.document.decorations.filter(
+      (item) => item.x === cell.x && item.y === cell.y && !item.locked
+    );
     const currentTile = this.document.tiles[cell.y][cell.x];
-    if (!hasDecoration && currentTile === 'grass') return false;
+    if (removableDecorations.length === 0 && currentTile === 'grass') return false;
 
     const next = cloneWorld(this.document);
     next.tiles[cell.y][cell.x] = 'grass';
-    next.decorations = next.decorations.filter((item) => item.x !== cell.x || item.y !== cell.y);
+    const removableIds = new Set(removableDecorations.map((item) => item.id));
+    next.decorations = next.decorations.filter((item) => !removableIds.has(item.id));
+    this.commit(next);
+    return true;
+  }
+
+  getDecoration(id: string): PlacedDecoration | undefined {
+    const decoration = this.document.decorations.find((item) => item.id === id);
+    return decoration ? { ...decoration, locked: decoration.locked ?? false } : undefined;
+  }
+
+  moveDecoration(id: string, destination: GridCell): boolean {
+    if (!isInsideGrid(destination, this.document.width, this.document.height)) return false;
+    const current = this.document.decorations.find((item) => item.id === id);
+    if (!current || current.locked) return false;
+    if (current.x === destination.x && current.y === destination.y) return false;
+    if (this.document.decorations.some((item) => item.id !== id && item.x === destination.x && item.y === destination.y)) {
+      return false;
+    }
+
+    const next = cloneWorld(this.document);
+    const moving = next.decorations.find((item) => item.id === id);
+    if (!moving) return false;
+    moving.x = destination.x;
+    moving.y = destination.y;
+    this.commit(next);
+    return true;
+  }
+
+  rotateDecoration(id: string, direction: -1 | 1): boolean {
+    const current = this.document.decorations.find((item) => item.id === id);
+    if (!current || current.locked) return false;
+    const next = cloneWorld(this.document);
+    const target = next.decorations.find((item) => item.id === id);
+    if (!target) return false;
+    target.rotation = (((target.rotation + direction * 90 + 360) % 360) as 0 | 90 | 180 | 270);
+    this.commit(next);
+    return true;
+  }
+
+  setDecorationScale(id: string, scale: number): boolean {
+    if (!Number.isFinite(scale) || scale < 0.5 || scale > 2) return false;
+    const current = this.document.decorations.find((item) => item.id === id);
+    if (!current || current.locked || current.scale === scale) return false;
+    const next = cloneWorld(this.document);
+    const target = next.decorations.find((item) => item.id === id);
+    if (!target) return false;
+    target.scale = Math.round(scale * 100) / 100;
+    this.commit(next);
+    return true;
+  }
+
+  duplicateDecoration(id: string, newId: string): PlacedDecoration | undefined {
+    const current = this.document.decorations.find((item) => item.id === id);
+    if (!current || current.locked || this.document.decorations.length >= MAX_WORLD_OBJECTS) return undefined;
+    if (!newId.trim() || newId.length > 128 || this.document.decorations.some((item) => item.id === newId)) return undefined;
+
+    const occupied = new Set(this.document.decorations.map((item) => item.x + ',' + item.y));
+    const candidates: GridCell[] = [];
+    for (let y = 0; y < this.document.height; y += 1) {
+      for (let x = 0; x < this.document.width; x += 1) {
+        if (!occupied.has(x + ',' + y)) candidates.push({ x, y });
+      }
+    }
+    candidates.sort((a, b) => {
+      const distanceA = Math.abs(a.x - current.x) + Math.abs(a.y - current.y);
+      const distanceB = Math.abs(b.x - current.x) + Math.abs(b.y - current.y);
+      return distanceA - distanceB || a.y - b.y || a.x - b.x;
+    });
+    const destination = candidates[0];
+    if (!destination) return undefined;
+
+    const duplicate: PlacedDecoration = {
+      ...current,
+      id: newId,
+      x: destination.x,
+      y: destination.y,
+      locked: false
+    };
+    const next = cloneWorld(this.document);
+    next.decorations.push(duplicate);
+    this.commit(next);
+    return { ...duplicate };
+  }
+
+  deleteDecoration(id: string): boolean {
+    const current = this.document.decorations.find((item) => item.id === id);
+    if (!current || current.locked) return false;
+    const next = cloneWorld(this.document);
+    next.decorations = next.decorations.filter((item) => item.id !== id);
+    this.commit(next);
+    return true;
+  }
+
+  setDecorationLocked(id: string, locked: boolean): boolean {
+    const current = this.document.decorations.find((item) => item.id === id);
+    if (!current || (current.locked ?? false) === locked) return false;
+    const next = cloneWorld(this.document);
+    const target = next.decorations.find((item) => item.id === id);
+    if (!target) return false;
+    target.locked = locked;
+    this.commit(next);
+    return true;
+  }
+
+  rename(name: string): boolean {
+    const normalized = name.trim();
+    if (!normalized || normalized.length > 64 || normalized === this.document.name) return false;
+    const next = cloneWorld(this.document);
+    next.name = normalized;
     this.commit(next);
     return true;
   }
