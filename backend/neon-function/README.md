@@ -6,7 +6,8 @@ Durable Objects realtime plane.
 
 ## Routes
 
-- `GET /health`
+- `GET /health` (Function process/runtime health)
+- `GET /health/ready` (restricted-role Postgres readiness probe)
 - `GET /api/worlds`
 - `GET /api/worlds/public`
 - `POST /api/worlds`
@@ -23,11 +24,15 @@ The live function deployment:
 https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/
 ```
 
-Deployment #6 is active. GitHub Actions verified the live `/health` response
-and sent an intentionally invalid bearer token to `/api/worlds`; the
-Function returned `401 INVALID_SESSION` as expected. This confirms the module
-loads and the JWT guard runs. A successful create/list/save using a real
-player account still needs an end-to-end account test before public launch.
+Deployment #7 is active. GitHub Actions verified the live `/health` response,
+then called `/health/ready`, which opened Postgres and ran `SELECT 1` inside
+a transaction using `pocket_worlds_api`. It also sent an intentionally
+invalid bearer token to `/api/worlds`; the Function returned
+`401 INVALID_SESSION` as expected. This confirms the self-contained driver
+loads, the real database connection works, the restricted role can execute a
+read query, and the JWT guard rejects invalid tokens. A successful create/list/
+save using a real player account still needs a dedicated signed-in end-to-end
+account test before public launch.
 
 Every `/api` route requires a signed Neon Managed Better Auth EdDSA JWT. The
 function verifies the signature against Neon Auth JWKS, issuer, expiry, nbf,
@@ -62,7 +67,7 @@ The database role was verified independently with Postgres:
 - Region: `aws-ap-southeast-1` (Singapore)
 - Postgres 18; database: `pocket_worlds`
 - Managed Better Auth app name: `ASTRIX Pocket Worlds`
-- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#6`
+- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#7`
 - Compute autoscaling: 0.25–2 CU; Free tier scale-to-zero remains enabled.
 - Private object storage bucket: `player-assets` (signed upload/download
   endpoints are not wired yet).
