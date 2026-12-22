@@ -214,36 +214,98 @@ function persistNpcChatSave(next: typeof npcChatSave): boolean {
   }
 }
 
+const NPC_AI_COPY: Record<AppLanguage, {
+  loading: string; unsupported: string; pause: string; resume: string; load: string;
+  fallback: string; preparing: string; running: string; paused: string; unavailable: string;
+  thinking: string; failed: string; loadFailed: string; ready: string;
+}> = {
+  en: {
+    loading: 'Loading model…', unsupported: 'WebGPU unavailable', pause: 'On-device AI on · Pause',
+    resume: 'Resume local AI', load: 'Load on-device AI',
+    fallback: 'Offline chat always works. Local AI needs WebGPU and downloads model files on first use; messages stay in this browser.',
+    preparing: 'Preparing the on-device model…', running: 'AI is running on this device. Chat is not sent to an AI server.',
+    paused: 'The model is loaded and paused; you can resume it at any time.',
+    unavailable: 'This browser/device does not expose WebGPU. Offline chat remains available.',
+    thinking: 'Thinking with the on-device model…', failed: 'Local AI failed; switched to offline chat. ',
+    loadFailed: 'Could not load on-device AI: ', ready: 'On-device AI is ready. Messages will be processed locally.'
+  },
+  vi: {
+    loading: 'Đang tải mô hình…', unsupported: 'Thiết bị chưa hỗ trợ WebGPU',
+    pause: 'AI cục bộ đang bật · Tạm dừng', resume: 'Dùng lại AI cục bộ', load: 'Tải AI về thiết bị',
+    fallback: 'Chat offline luôn hoạt động. AI cục bộ cần WebGPU và tải mô hình ở lần đầu; tin nhắn được xử lý trong trình duyệt này.',
+    preparing: 'Đang chuẩn bị mô hình trên thiết bị…',
+    running: 'AI đang chạy ngay trên thiết bị. Không gửi nội dung chat đến máy chủ AI.',
+    paused: 'Mô hình đã tải và đang tạm dừng; có thể bật lại bất cứ lúc nào.',
+    unavailable: 'Trình duyệt/thiết bị chưa cung cấp WebGPU. Chế độ offline vẫn dùng bình thường.',
+    thinking: 'Đang suy nghĩ bằng mô hình chạy trên thiết bị…',
+    failed: 'AI cục bộ gặp lỗi; đã chuyển về chat offline. ',
+    loadFailed: 'Không tải được AI cục bộ: ',
+    ready: 'AI cục bộ đã sẵn sàng. Tin nhắn sẽ được xử lý ngay trên thiết bị.'
+  },
+  ja: {
+    loading: 'モデルを読み込み中…', unsupported: 'WebGPUを利用できません',
+    pause: '端末内AIを使用中 · 一時停止', resume: '端末内AIを再開', load: '端末内AIを読み込む',
+    fallback: 'オフライン会話はいつでも利用できます。端末内AIはWebGPUが必要で、初回にモデルをダウンロードします。',
+    preparing: '端末内モデルを準備しています…', running: 'AIはこの端末で動作しています。会話はAIサーバーに送信されません。',
+    paused: 'モデルは読み込み済みで一時停止中です。いつでも再開できます。',
+    unavailable: 'このブラウザーまたは端末ではWebGPUを利用できません。オフライン会話は引き続き利用できます。',
+    thinking: '端末内モデルで考えています…', failed: '端末内AIでエラーが発生したため、オフライン会話に切り替えました。 ',
+    loadFailed: '端末内AIを読み込めませんでした：', ready: '端末内AIの準備ができました。メッセージは端末内で処理されます。'
+  },
+  'zh-CN': {
+    loading: '正在加载模型…', unsupported: '设备不支持 WebGPU',
+    pause: '本地 AI 已开启 · 暂停', resume: '恢复本地 AI', load: '加载本地 AI',
+    fallback: '离线聊天始终可用。本地 AI 需要 WebGPU，并会在首次使用时下载模型；消息在此浏览器中处理。',
+    preparing: '正在准备本地模型…', running: 'AI 正在此设备上运行。聊天内容不会发送到 AI 服务器。',
+    paused: '模型已加载并暂停，你可以随时恢复。',
+    unavailable: '此浏览器或设备未提供 WebGPU。离线聊天仍可使用。',
+    thinking: '正在使用本地模型思考…', failed: '本地 AI 出错，已切换到离线聊天。 ',
+    loadFailed: '无法加载本地 AI：', ready: '本地 AI 已就绪。消息将在设备本地处理。'
+  },
+  hi: {
+    loading: 'मॉडल लोड हो रहा है…', unsupported: 'WebGPU उपलब्ध नहीं है',
+    pause: 'डिवाइस AI चालू · रोकें', resume: 'स्थानीय AI फिर शुरू करें', load: 'डिवाइस पर AI लोड करें',
+    fallback: 'ऑफ़लाइन चैट हमेशा उपलब्ध है। स्थानीय AI के लिए WebGPU चाहिए और पहली बार मॉडल डाउनलोड होगा; संदेश इसी ब्राउज़र में रहते हैं।',
+    preparing: 'डिवाइस पर मॉडल तैयार हो रहा है…', running: 'AI इसी डिवाइस पर चल रहा है। चैट किसी AI सर्वर को नहीं भेजी जाती।',
+    paused: 'मॉडल लोड है और रुका हुआ है; आप इसे कभी भी फिर शुरू कर सकते हैं।',
+    unavailable: 'इस ब्राउज़र या डिवाइस में WebGPU उपलब्ध नहीं है। ऑफ़लाइन चैट जारी रहेगी।',
+    thinking: 'डिवाइस मॉडल सोच रहा है…', failed: 'स्थानीय AI में त्रुटि हुई; ऑफ़लाइन चैट पर स्विच किया गया। ',
+    loadFailed: 'डिवाइस AI लोड नहीं हो सका: ', ready: 'डिवाइस AI तैयार है। संदेश स्थानीय रूप से संसाधित होंगे।'
+  },
+  ko: {
+    loading: '모델 불러오는 중…', unsupported: 'WebGPU를 사용할 수 없음',
+    pause: '기기 내 AI 켜짐 · 일시정지', resume: '기기 내 AI 다시 시작', load: '기기 내 AI 불러오기',
+    fallback: '오프라인 대화는 항상 사용할 수 있습니다. 기기 내 AI는 WebGPU가 필요하고 처음에 모델을 다운로드합니다.',
+    preparing: '기기 내 모델을 준비하는 중…', running: 'AI가 이 기기에서 실행 중입니다. 대화는 AI 서버로 전송되지 않습니다.',
+    paused: '모델이 로드되어 일시정지되었습니다. 언제든 다시 시작할 수 있습니다.',
+    unavailable: '이 브라우저나 기기에서는 WebGPU를 사용할 수 없습니다. 오프라인 대화는 계속 이용할 수 있습니다.',
+    thinking: '기기 내 모델이 생각하는 중…', failed: '기기 내 AI 오류가 발생해 오프라인 대화로 전환했습니다. ',
+    loadFailed: '기기 내 AI를 불러오지 못했습니다: ', ready: '기기 내 AI가 준비되었습니다. 메시지는 로컬에서 처리됩니다.'
+  }
+};
+
 function updateNpcLocalAiUi(language: AppLanguage, statusOverride?: string, statusState?: 'loading' | 'ready' | 'error'): void {
   if (!playNpcAiToggle || !playNpcAiStatus) return;
-  const vietnamese = language === 'vi';
-  if (npcLocalAiLoading) {
-    playNpcAiToggle.textContent = vietnamese ? 'Đang tải mô hình…' : 'Loading model…';
-  } else if (!isNpcLocalAiSupported() && !isNpcLocalAiReady()) {
-    playNpcAiToggle.textContent = vietnamese ? 'Thiết bị chưa hỗ trợ WebGPU' : 'WebGPU unavailable';
-  } else if (npcLocalAiEnabled) {
-    playNpcAiToggle.textContent = vietnamese ? 'AI cục bộ đang bật · Tạm dừng' : 'On-device AI on · Pause';
-  } else if (isNpcLocalAiReady()) {
-    playNpcAiToggle.textContent = vietnamese ? 'Dùng lại AI cục bộ' : 'Resume local AI';
-  } else {
-    playNpcAiToggle.textContent = vietnamese ? 'Tải AI về thiết bị' : 'Load on-device AI';
-  }
+  const copy = NPC_AI_COPY[language];
+  if (npcLocalAiLoading) playNpcAiToggle.textContent = copy.loading;
+  else if (!isNpcLocalAiSupported() && !isNpcLocalAiReady()) playNpcAiToggle.textContent = copy.unsupported;
+  else if (npcLocalAiEnabled) playNpcAiToggle.textContent = copy.pause;
+  else if (isNpcLocalAiReady()) playNpcAiToggle.textContent = copy.resume;
+  else playNpcAiToggle.textContent = copy.load;
+
   playNpcAiToggle.disabled = npcLocalAiLoading || npcChatBusy ||
     (!isNpcLocalAiSupported() && !isNpcLocalAiReady());
-  const fallback = vietnamese
-    ? 'Chat offline luôn hoạt động. AI cục bộ cần WebGPU và tải mô hình ở lần đầu; tin nhắn được xử lý trong trình duyệt này.'
-    : 'Offline chat always works. Local AI needs WebGPU and downloads model files on first use; messages are processed in this browser.';
   const defaultStatus = npcLocalAiLoading
-    ? (vietnamese ? 'Đang chuẩn bị mô hình trên thiết bị…' : 'Preparing the on-device model…')
+    ? copy.preparing
     : npcLocalAiEnabled
-      ? (vietnamese ? 'AI đang chạy ngay trên thiết bị. Không gửi nội dung chat đến máy chủ AI.' : 'AI is running on this device. Chat is not sent to an AI server.')
+      ? copy.running
       : npcLocalAiError
         ? npcLocalAiError
         : isNpcLocalAiReady()
-          ? (vietnamese ? 'Mô hình đã tải và đang tạm dừng; có thể bật lại bất cứ lúc nào.' : 'The model is loaded and paused; you can resume it at any time.')
+          ? copy.paused
           : !isNpcLocalAiSupported()
-            ? (vietnamese ? 'Trình duyệt/thiết bị chưa cung cấp WebGPU. Chế độ offline vẫn dùng bình thường.' : 'This browser/device does not expose WebGPU. Offline chat remains available.')
-            : fallback;
+            ? copy.unavailable
+            : copy.fallback;
   playNpcAiStatus.textContent = statusOverride ?? defaultStatus;
   playNpcAiStatus.dataset.state = statusState ?? (npcLocalAiLoading ? 'loading' : npcLocalAiEnabled ? 'ready' : npcLocalAiError || !isNpcLocalAiSupported() ? 'error' : 'idle');
 }
@@ -379,9 +441,7 @@ async function sendNpcChatMessage(value: string): Promise<void> {
     const memoryAtSend = getNpcChatMemory(npcChatSave, friendId);
     if (npcLocalAiEnabled && isNpcLocalAiReady()) {
       if (playNpcAiStatus) {
-        playNpcAiStatus.textContent = language === 'vi'
-          ? 'Đang suy nghĩ bằng mô hình chạy trên thiết bị…'
-          : 'Thinking with the on-device model…';
+        playNpcAiStatus.textContent = NPC_AI_COPY[language].thinking;
         playNpcAiStatus.dataset.state = 'loading';
       }
       try {
@@ -390,7 +450,7 @@ async function sendNpcChatMessage(value: string): Promise<void> {
         localAiFailed = true;
         npcLocalAiEnabled = false;
         const reason = error instanceof Error ? error.message : 'The local model could not answer.';
-        npcLocalAiError = (language === 'vi' ? 'AI cục bộ gặp lỗi; đã chuyển về chat offline. ' : 'Local AI failed; switched to offline chat. ') + reason;
+        npcLocalAiError = NPC_AI_COPY[language].failed + reason;
         updateNpcLocalAiUi(language, npcLocalAiError, 'error');
       }
     }
@@ -461,27 +521,21 @@ async function toggleNpcLocalAi(): Promise<void> {
     return;
   }
   if (!isNpcLocalAiSupported()) {
-    updateNpcLocalAiUi(language, language === 'vi'
-      ? 'Thiết bị không hỗ trợ WebGPU. Bạn vẫn có thể trò chuyện bằng chế độ offline.'
-      : 'This device does not support WebGPU. Offline conversation is still available.', 'error');
+    updateNpcLocalAiUi(language, NPC_AI_COPY[language].unavailable, 'error');
     return;
   }
   npcLocalAiLoading = true;
-  updateNpcLocalAiUi(language, language === 'vi'
-    ? 'Đang tải runtime và mô hình AI. Lần đầu có thể cần tải nhiều dữ liệu…'
-    : 'Downloading the AI runtime and model. The first load may take a while…', 'loading');
+  updateNpcLocalAiUi(language, NPC_AI_COPY[language].preparing, 'loading');
   try {
     await loadNpcLocalAi((progress) => {
       updateNpcLocalAiUi(language, progress.text, 'loading');
     });
     npcLocalAiEnabled = true;
     npcLocalAiError = null;
-    updateNpcLocalAiUi(language, language === 'vi'
-      ? 'AI cục bộ đã sẵn sàng. Tin nhắn sẽ được xử lý ngay trên thiết bị.'
-      : 'On-device AI is ready. Messages will be processed locally.', 'ready');
+    updateNpcLocalAiUi(language, NPC_AI_COPY[language].ready, 'ready');
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'The local model could not be loaded.';
-    npcLocalAiError = (language === 'vi' ? 'Không tải được AI cục bộ: ' : 'Could not load on-device AI: ') + reason;
+    npcLocalAiError = NPC_AI_COPY[language].loadFailed + reason;
   } finally {
     npcLocalAiLoading = false;
     updateNpcLocalAiUi(language);
