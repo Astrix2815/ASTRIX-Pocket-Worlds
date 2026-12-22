@@ -849,7 +849,7 @@ function renderFriendAdventure(friendId: string): void {
       const otherQuest = getFriendQuest(active.friendId);
       playFriendQuestStatus.textContent = adventureCopy.activeElsewhere(otherQuest?.friendName ?? translate('your current friend', appLanguage));
     } else if (completed) {
-      playFriendQuestStatus.textContent = adventureCopy.completed(quest.friendName, localizedQuest.title);
+      playFriendQuestStatus.textContent = adventureCopy.completedStatus(quest.friendName, localizedQuest.title);
     } else {
       playFriendQuestStatus.textContent = appLanguage === 'en'
         ? localizedQuest.request + ' Goal: ' + localizedQuest.objectiveLabel + '.'
