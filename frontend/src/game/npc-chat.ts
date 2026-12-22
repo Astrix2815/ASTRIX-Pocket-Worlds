@@ -49,7 +49,7 @@ const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
   mood: ['how are you', 'how do you feel', 'are you okay', 'ban khoe khong', 'hom nay the nao', 'ban cam thay sao', 'dang lam gi'],
   likes: ['what do you like', 'favorite', 'favourite', 'what do you enjoy', 'so thich', 'ban thich gi', 'ban thich lam gi', 'mon ua thich'],
   story: ['tell me a story', 'story time', 'tell me about', 'ke chuyen', 'ke minh nghe', 'co chuyen gi', 'ke tiep di', 'another story'],
-  memory: ['remember me', 'what do you remember', 'do you remember', 'ban nho gi', 'nho minh khong', 'toi da noi gi'],
+  memory: ['remember me', 'what do you remember', 'do you remember', 'ban co nho', 'ban nho gi', 'nho minh khong', 'minh da noi gi', 'toi da noi gi'],
   weather: ['what is the weather', 'how is the weather', 'is it raining', 'is it sunny', 'weather today', 'thoi tiet', 'troi hom nay', 'hom nay troi', 'co mua khong', 'troi dep khong'],
   world: ['what should i build', 'what can i do', 'where should we go', 'lets explore', 'build idea', 'y tuong', 'nen lam gi', 'di dau', 'xay gi', 'trang tri'],
   joke: ['tell me a joke', 'make me laugh', 'say something funny', 'ke chuyen cuoi', 'noi gi vui', 'dua di', 'ke mot cau vui'],
@@ -192,17 +192,25 @@ function detectLanguage(value: string): NpcChatLanguage {
   return vietnameseWords.filter((word) => words.has(word)).length >= 2 ? 'vi' : 'en';
 }
 
+function containsPhrase(normalized: string, phrase: string): boolean {
+  const index = normalized.indexOf(phrase);
+  if (index < 0) return false;
+  const before = index === 0 || normalized[index - 1] === ' ';
+  const afterIndex = index + phrase.length;
+  const after = afterIndex === normalized.length || normalized[afterIndex] === ' ';
+  return before && after;
+}
+
 function findIntent(text: string): NpcChatIntent {
   const normalized = normalizeText(text);
   const storyMentioned = CROSS_GAME_STORIES.some((story) =>
-    normalized.includes(normalizeText(story.character)) || normalized.includes(normalizeText(story.game))
+    containsPhrase(normalized, normalizeText(story.character)) || containsPhrase(normalized, normalizeText(story.game))
   );
   if (storyMentioned) return 'story';
   const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'likes', 'memory', 'story', 'weather', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
   for (const intent of ordered) {
-    if (INTENT_KEYWORDS[intent].some((keyword) => normalized.includes(keyword))) return intent;
+    if (INTENT_KEYWORDS[intent].some((keyword) => containsPhrase(normalized, keyword))) return intent;
   }
-  if (normalized.includes('?') || normalized.endsWith(' nhi') || normalized.startsWith('why ') || normalized.startsWith('how ')) return 'curiosity';
   return 'curiosity';
 }
 
