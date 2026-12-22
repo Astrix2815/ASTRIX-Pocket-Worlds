@@ -291,8 +291,8 @@ function renderNpcChat(friendId: string): void {
   if (send) send.textContent = vietnamese ? 'Gửi' : 'Send';
   const note = playNpcChat.querySelector<HTMLElement>('.play-npc-chat-note');
   if (note) note.textContent = vietnamese
-    ? 'Chat offline luôn miễn phí. AI cục bộ là tùy chọn; hội thoại được xử lý trong trình duyệt của bạn.'
-    : 'Offline chat is always free. On-device AI is optional; conversations are processed in your browser.';
+    ? 'Chat offline luôn miễn phí. AI cục bộ cần WebGPU, dùng khoảng 945 MB VRAM ước tính và tải mô hình ở lần đầu; hội thoại được xử lý trong trình duyệt.'
+    : 'Offline chat is always free. Local AI requires WebGPU, uses about 945 MB estimated VRAM and downloads model files on first use; conversations run in your browser.';
   updateNpcLocalAiUi(language);
   playNpcChatTranscript.scrollTop = playNpcChatTranscript.scrollHeight;
 }
