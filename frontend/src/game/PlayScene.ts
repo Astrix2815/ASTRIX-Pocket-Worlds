@@ -62,6 +62,8 @@ export class PlayScene extends Phaser.Scene {
 
   create(data: PlaySceneData = {}): void {
     this.isShuttingDown = false;
+    this.avatarImage = undefined;
+    this.avatarTextureKey = undefined;
     if (!isValidWorldDocument(data?.world)) {
       dispatchWindowEvent('astrix:world-status', { message: 'Could not open Play Mode: the active world is invalid.' });
       this.scene.start('WorldScene');
