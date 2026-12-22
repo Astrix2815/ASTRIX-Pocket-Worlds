@@ -511,7 +511,7 @@ test("executes reads under the restricted role and keeps multi-write saves in on
   assert.equal(writes[1][0].index, 2);
 });
 
-test("keeps only the latest 50 revision snapshots after a successful save", async () => {
+test("keeps at most 50 snapshots after a save by retaining 49 old revisions plus the new one", async () => {
   const worldId = "e2a9a4bf-88bf-4b94-904b-03b6fe2737ca";
   const current = {
     id: worldId,
@@ -548,7 +548,7 @@ test("keeps only the latest 50 revision snapshots after a successful save", asyn
   const save = database.statements[1].text;
   assert.match(save, /INSERT INTO pocket_world_revisions/);
   assert.match(save, /DELETE FROM pocket_world_revisions AS old_revision/);
-  assert.match(save, /ORDER BY version DESC LIMIT 50/);
+  assert.match(save, /ORDER BY version DESC LIMIT 49/);
   assert.match(save, /RETURNING world_id, version/);
   assert.match(save, /pruned_revision_count/);
   assert.equal(database.statements[1].values[2], "private", "an editor cannot change world visibility");
