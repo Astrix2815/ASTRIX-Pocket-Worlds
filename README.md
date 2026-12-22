@@ -69,14 +69,23 @@ Before calling this feature production-ready, complete real-browser smoke tests 
 
 ## Online accounts, cloud worlds and realtime deployment
 
-The online services are deliberately configured per deployment. Set these frontend build variables explicitly:
+The online services are deliberately configured per deployment. For local frontend development, set these variables in an untracked
+`frontend/.env.local`:
 
 - `VITE_NEON_AUTH_URL`: the Neon Managed Auth base URL for the target environment.
 - `VITE_CLOUD_API_URL`: the matching Neon Function URL for that same environment.
 - `VITE_MULTIPLAYER_URL`: the Cloudflare Worker WSS endpoint ending in `/lobby`.
 - `VITE_VOICE_SIGNALING_URL`: the same Worker origin ending in `/voice`.
 
-When the two Neon variables are absent, sign-in/cloud-world controls report **NOT CONFIGURED**; no fallback to the shared test project occurs. This is intentional. Keep local/offline play independent of online service availability. Never point a public release at the test Neon project. The canonical Worker origin `https://astrix-pocket-worlds.chillchill1825.workers.dev` is registered in Neon Auth and Neon Function CORS. Cloudflare Worker deployment and browser-level CORS/auth verification remain release checks. See [server/cloudflare/README.md](server/cloudflare/README.md) and [backend/neon-function/README.md](backend/neon-function/README.md).
+Production Worker deployments use the shared `server/cloudflare/build-assets.mjs`
+builder and verified production defaults; no test-project fallback is present.
+When the Neon variables are absent in a local development build, sign-in/cloud
+controls report **NOT CONFIGURED**. The canonical Worker origin
+`https://astrix-pocket-worlds.chillchill1825.workers.dev` is registered in Neon
+Auth and Neon Function CORS. Cloudflare production deployment and browser-level
+CORS/auth verification remain release checks. See
+[server/cloudflare/README.md](server/cloudflare/README.md) and
+[backend/neon-function/README.md](backend/neon-function/README.md).
 
 The intended production real-time service is the Cloudflare Worker in `server/cloudflare/`, which serves the game shell and routes authenticated Lobby/Voice sockets to Durable Objects. Its Cloudflare build/deploy still needs a successful production run. The older standalone Node service in `server/voice/` is an unauthenticated prototype kept for local protocol experiments only; **do not deploy it for public players**.
 
