@@ -76,7 +76,7 @@ describe('offline NPC conversation', () => {
   });
 
   it('lets a generated local model reply replace the fallback without losing memory updates', () => {
-    const initial = buildNpcChatTurn('npc_mochi', 'Mình thích bánh dâu nhé!');
+    const initial = buildNpcChatTurn('npc_mochi', 'Mình thích bánh dâu.');
     const generated = buildNpcChatTurn(
       'npc_mochi',
       'Bạn có nhớ mình thích gì không?',
