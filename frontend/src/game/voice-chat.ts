@@ -16,6 +16,7 @@ interface PeerConnectionEntry {
   displayName: string;
   connection: RTCPeerConnection;
   audio: HTMLAudioElement | null;
+  muted: boolean;
   pendingCandidates: RTCIceCandidateInit[];
 }
 
@@ -168,6 +169,18 @@ export class VoiceChatClient {
     this.callbacks.onMutedChange?.(this.muted);
   }
 
+  setPeerMuted(peerId: string, muted: boolean): boolean {
+    const entry = this.peers.get(peerId);
+    if (!entry) return false;
+    entry.muted = Boolean(muted);
+    if (entry.audio) entry.audio.muted = entry.muted;
+    return true;
+  }
+
+  isPeerMuted(peerId: string): boolean {
+    return this.peers.get(peerId)?.muted ?? false;
+  }
+
   leave(): void {
     this.joinGeneration += 1;
     const socket = this.socket;
@@ -251,6 +264,7 @@ export class VoiceChatClient {
       displayName,
       connection,
       audio: null,
+      muted: false,
       pendingCandidates: []
     };
     this.peers.set(id, entry);
@@ -322,6 +336,7 @@ export class VoiceChatClient {
       audio.setAttribute('playsinline', '');
       audio.dataset.voicePeerId = entry.id;
       audio.hidden = true;
+      audio.muted = entry.muted;
       document.body.append(audio);
       entry.audio = audio;
     }
