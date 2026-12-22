@@ -8,9 +8,12 @@ The segmentation mask core is model-agnostic and separate from inference. It add
 
 ## Mask contract and safety
 
-A future segmentation adapter must return a grayscale foreground mask at a known width and height. The adapter must explicitly resize/map that mask to the source image's pixel grid before compositing. The core:
+A future segmentation adapter must return a grayscale foreground mask at a known width and height. Before compositing, it must report the exact unpadded content rectangle in model-output coordinates and map the mask back to the original image grid. `mapSegmentationMaskToSource` performs that crop and pixel-center-aligned bilinear resampling; it deliberately does not guess how a particular processor rounds or positions padding. The adapter must supply that geometry from the processor's actual preprocessing result. The core:
 
 - validates dimensions and caps processing at 4,194,304 pixels;
+- crops only the processor-reported content rectangle, excluding padded model pixels;
+- resamples grayscale confidence with bilinear, pixel-center-aligned interpolation onto the original source dimensions;
+- rejects missing/out-of-bounds geometry rather than guessing letterboxing;
 - maps low/high confidence to transparent/opaque with a smoothstep curve;
 - preserves source alpha as an upper bound;
 - never mutates the source image, source-alpha buffer or model mask;
