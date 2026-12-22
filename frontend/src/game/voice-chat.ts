@@ -556,8 +556,10 @@ export class VoiceChatClient {
     try {
       const token = await this.getAccessToken();
       if (!token) {
-        this.callbacks.onError?.('Your account session ended. Sign in again to stay in voice.');
+        const reason = 'Your account session ended. Sign in again to stay in voice.';
+        this.callbacks.onError?.(reason);
         this.leave();
+        this.callbacks.onStatus?.(reason);
         return;
       }
       if (generation !== this.joinGeneration || !this.shouldReconnect) return;
