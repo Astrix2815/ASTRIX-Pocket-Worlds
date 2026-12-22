@@ -94,11 +94,13 @@
           </div>
           <div class="canvas-wrap">
             <div id="game-canvas" class="game-canvas" aria-label="Interactive pixel world canvas"></div>
+            <div id="play-atmosphere-overlay" class="play-atmosphere-overlay" hidden aria-hidden="true"></div>
             <div class="canvas-help"><kbd>Click</kbd> place <span>·</span> <kbd>Wheel</kbd> zoom <span>·</span> <kbd>Ctrl Z</kbd> undo</div>
             <section id="play-hud" class="play-hud" hidden aria-label="Play mode controls">
               <div class="play-hud-copy">
                 <strong>Explore mode</strong>
                 <span id="play-status" role="status" aria-live="polite">Explore your world.</span>
+                <small id="play-world-atmosphere" class="play-world-atmosphere">Daylight · Meadow breeze</small>
                 <section id="play-dialogue" class="play-dialogue" hidden aria-live="polite" aria-label="Character dialogue">
                   <div class="play-dialogue-heading"><strong id="play-dialogue-speaker"></strong><small id="play-dialogue-role"></small></div>
                   <p id="play-dialogue-line"></p>
