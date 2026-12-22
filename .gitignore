@@ -12,3 +12,9 @@ server/cloudflare/public/
 # Local, short-lived credentials used only by the manual realtime load test.
 .load-test-tokens.json
 load-test-tokens*.json
+
+# Local inference model files and Python test caches stay outside Git.
+frontend/.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
