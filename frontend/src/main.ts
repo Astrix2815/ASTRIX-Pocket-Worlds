@@ -2099,44 +2099,49 @@ function setAiStatus(message: string, isError = false): void {
 
 function formatModelProgress(progress: { status?: string; file?: string; progress?: number; loaded?: number; total?: number }): string {
   if (progress.status === 'progress_total' && Number.isFinite(progress.progress)) {
-    return 'Downloading the on-device AI model · ' + Math.round(progress.progress ?? 0) + '%';
+    return translate('Downloading the on-device AI model · {progress}%', appLanguage, {
+      progress: Math.round(progress.progress ?? 0)
+    });
   }
   if (progress.status === 'progress' && Number.isFinite(progress.progress)) {
-    const file = progress.file?.split('/').pop();
-    return (file ? file + ' · ' : '') + Math.round(progress.progress ?? 0) + '%';
+    return translate('{file} · {progress}%', appLanguage, {
+      file: progress.file?.split('/').pop() ?? 'AI model',
+      progress: Math.round(progress.progress ?? 0)
+    });
   }
-  if (progress.status === 'ready') return 'AI model ready. Preparing the foreground mask…';
-  if (progress.status === 'download') return 'Preparing model file ' + (progress.file ?? '') + '…';
-  return 'Loading the on-device AI model…';
+  if (progress.status === 'ready') return translate('AI model ready. Preparing the foreground mask…', appLanguage);
+  if (progress.status === 'download') return translate('Preparing model file {file}…', appLanguage, { file: progress.file ?? '' });
+  return translate('Loading the on-device AI model…', appLanguage);
 }
 
 aiRemoveButton?.addEventListener('click', async () => {
   if (!activeCutoutId || !cutoutCanvas || !sourceBitmap || !aiRemoveButton) {
-    setAiStatus('Open an image in the editor before using AI background removal.', true);
+    setAiStatus(translate('Open an image in the editor before using AI background removal.', appLanguage), true);
     return;
   }
   const width = cutoutCanvas.width;
   const height = cutoutCanvas.height;
   if (width * height > MAX_AI_SEGMENTATION_PIXELS) {
-    setAiStatus('AI cleanup currently supports images up to 4 megapixels. This larger image remains available with Brush, Magic erase and Auto edge erase.', true);
+    setAiStatus(translate('AI cleanup currently supports images up to 4 megapixels. This larger image remains available with Brush, Magic erase and Auto edge erase.', appLanguage), true);
     return;
   }
   const context = cutoutCanvas.getContext('2d', { willReadFrequently: true });
   if (!context) {
-    setAiStatus('Your browser could not read the current image.', true);
+    setAiStatus(translate('Your browser could not read the current image.', appLanguage), true);
     return;
   }
 
   const imageId = activeCutoutId;
   aiRemoveButton.disabled = true;
-  const previousLabel = aiRemoveButton.textContent ?? 'AI remove background';
-  aiRemoveButton.textContent = 'Preparing on-device AI…';
+  const previousLabel = aiRemoveButton.textContent ?? translate('AI remove background', appLanguage);
+  let succeeded = false;
+  aiRemoveButton.textContent = translate('Preparing on-device AI…', appLanguage);
   try {
     const source = context.getImageData(0, 0, width, height);
     const inputBlob = await canvasPng();
-    setAiStatus('First use downloads an approximately ' +
-      Math.round(ISNET_ANIME_MODEL_DOWNLOAD_BYTES / (1024 * 1024)) +
-      ' MB model. Your artwork stays in this browser.');
+    setAiStatus(translate('First use downloads an approximately {size} MB model. Your artwork stays in this browser.', appLanguage, {
+      size: Math.round(ISNET_ANIME_MODEL_DOWNLOAD_BYTES / (1024 * 1024))
+    }));
     const result = await runAnimeSegmentationInWorker(
       inputBlob,
       width,
@@ -2153,14 +2158,15 @@ aiRemoveButton?.addEventListener('click', async () => {
     const edited = new ImageData(output.data, output.width, output.height);
     currentContext.putImageData(edited, 0, 0);
     const deviceLabel = result.device === 'webgpu' ? 'WebGPU' : 'WASM CPU';
-    setAiStatus('AI foreground preview ready (' + deviceLabel + '). Check fine hair, thin accessories and translucent effects before saving. The original upload is unchanged.');
-    aiRemoveButton.textContent = '✦ Run AI again';
+    setAiStatus(translate('AI foreground preview ready ({device}). Check fine hair, thin accessories and translucent effects before saving. The original upload is unchanged.', appLanguage, { device: deviceLabel }));
+    aiRemoveButton.textContent = translate('✦ Run AI again', appLanguage);
+    succeeded = true;
   } catch (error) {
     const message = error instanceof Error ? error.message : 'AI background removal failed.';
-    setAiStatus(message + ' Your original image is unchanged; manual cleanup is still available.', true);
-    aiRemoveButton.textContent = previousLabel;
+    setAiStatus(translate('AI background removal failed. Your original image is unchanged; manual cleanup is still available.', appLanguage) + ' ' + message, true);
   } finally {
     aiRemoveButton.disabled = false;
+    if (!succeeded) aiRemoveButton.textContent = previousLabel;
   }
 });
 
