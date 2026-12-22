@@ -40,7 +40,9 @@ containing exact comma-separated browser origins (scheme + host + optional
 port, no path). It currently permits only `http://localhost:5173`.
 
 The Neon Function runtime injects the branch database connection. The API does
-not ship a second database password. Every API query is executed in a
+not ship a second database password. The official, zero-runtime-dependency
+`@neondatabase/serverless@1.2.2` ESM build is vendored under `vendor/` and
+imported locally, so the Function does not need npm installation at boot. Every API query is executed in a
 transaction after `SET LOCAL ROLE pocket_worlds_api`; the role has CRUD access
 only to the `public` schema and cannot read `neon_auth`. Multi-statement world
 creation, save, restore and member changes keep the role switch and all writes
