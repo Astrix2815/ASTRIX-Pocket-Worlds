@@ -504,6 +504,18 @@ export class WorldScene extends Phaser.Scene {
       graphics.fillCircle(0, -5, 12);
       graphics.fillStyle(0x4d8a57, 1);
       graphics.fillCircle(-4, -8, 7);
+    } else if (decoration.type === 'portal') {
+      graphics.fillStyle(0x17263d, 1);
+      graphics.fillRoundedRect(-12, -13, 24, 27, 8);
+      graphics.fillStyle(0x9b7bff, 0.24);
+      graphics.fillRoundedRect(-8, -10, 16, 22, 6);
+      graphics.lineStyle(3, 0x9b7bff, 0.95);
+      graphics.strokeRoundedRect(-10, -12, 20, 25, 7);
+      graphics.fillStyle(0x55c8e8, 0.9);
+      graphics.fillCircle(0, -1, 3);
+      graphics.fillStyle(0xf3f1ff, 0.95);
+      graphics.fillCircle(-5, -15, 1.4);
+      graphics.fillCircle(6, -9, 1.2);
     } else if (decoration.type === 'house') {
       graphics.fillStyle(0xe8d5a1, 1);
       graphics.fillRect(-10, -3, 20, 16);
