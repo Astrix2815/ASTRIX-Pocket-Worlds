@@ -113,7 +113,7 @@ export class LobbyPresenceClient {
     displayName: string,
     startX = 24,
     startY = 18,
-    roomId = DEFAULT_LOBBY_ROOM_ID
+    roomId: string = DEFAULT_LOBBY_ROOM_ID
   ): Promise<void> {
     if (this.socket) throw new Error('You are already connecting to the shared lobby.');
     if (!Number.isInteger(startX) || !Number.isInteger(startY) ||
