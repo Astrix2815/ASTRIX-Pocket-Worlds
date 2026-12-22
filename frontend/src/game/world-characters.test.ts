@@ -19,7 +19,7 @@ describe('world character conversations', () => {
   });
 
   it('gives specialist storytellers extra personal conversation topics', () => {
-    for (const id of ['npc_lumi', 'npc_wisp', 'npc_maple', 'npc_ember', 'npc_locket']) {
+    for (const id of ['npc_lumi', 'npc_wisp', 'npc_maple', 'npc_ember', 'npc_locket', 'npc_tofu', 'npc_bubbles']) {
       expect(getWorldCharacterDialogue(id).length).toBeGreaterThanOrEqual(7);
     }
   });
