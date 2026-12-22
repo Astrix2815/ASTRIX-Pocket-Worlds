@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VoiceChatClient } from './voice-chat';
 import {
   normalizeVoiceRoomId,
+  resolveVoiceIceServers,
   resolveVoiceSignalingUrl,
   sanitizeVoiceDisplayName
 } from './voice-chat';
@@ -70,7 +71,11 @@ class MockWebSocket {
 }
 
 class MockPeerConnection {
+  static configurations: RTCConfiguration[] = [];
   connectionState = 'new';
+  constructor(configuration?: RTCConfiguration) {
+    if (configuration) MockPeerConnection.configurations.push(configuration);
+  }
   addTrack(): void {}
   close(): void { this.connectionState = 'closed'; }
 }
@@ -113,6 +118,64 @@ describe('voice room input safety', () => {
     expect(sanitizeVoiceDisplayName('  <Mira>    Visitor ')).toBe('Mira Visitor');
     expect(sanitizeVoiceDisplayName('')).toBe('Wanderer');
     expect(sanitizeVoiceDisplayName('a'.repeat(40))).toHaveLength(24);
+  });
+
+
+  it('validates short-lived ICE server configurations and rejects unsafe URLs', () => {
+    expect(resolveVoiceIceServers([
+      { urls: ['stun:stun.cloudflare.com:3478'] },
+      { urls: 'turn:turn.cloudflare.com:3478?transport=udp', username: 'short-user', credential: 'short-password' }
+    ])).toHaveLength(2);
+    expect(() => resolveVoiceIceServers([{ urls: 'javascript:alert(1)' }])).toThrow(/URLs/);
+    expect(() => resolveVoiceIceServers([{ urls: 'turn:relay.example:3478' }])).toThrow(/credentials/);
+    expect(() => resolveVoiceIceServers([])).toThrow(/ICE server list/);
+  });
+
+  it('fetches fresh TURN credentials for a voice session and uses them for peer connections', async () => {
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    installVoiceBrowserMocks(getUserMedia);
+    MockWebSocket.joinPeers = [{ id: 'peer-2', displayName: 'Pip' }];
+    const getIceServers = vi.fn(async (token: string) => {
+      expect(token).toBe('test-neon-jwt');
+      return [{ urls: 'turn:turn.cloudflare.com:3478?transport=udp', username: 'ephemeral-user', credential: 'ephemeral-pass' }];
+    });
+    const client = new VoiceChatClient(
+      'ws://localhost:8080/voice',
+      {},
+      testAccessToken,
+      getIceServers
+    );
+
+    await client.join('central-atrium', 'Mira');
+    expect(getIceServers).toHaveBeenCalledTimes(1);
+    expect(MockPeerConnection.configurations[0]?.iceServers?.[0]).toMatchObject({
+      urls: ['turn:turn.cloudflare.com:3478?transport=udp'],
+      username: 'ephemeral-user',
+      credential: 'ephemeral-pass'
+    });
+    client.leave();
+  });
+
+  it('falls back to public STUN when TURN credential service is unavailable', async () => {
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    installVoiceBrowserMocks(getUserMedia);
+    MockWebSocket.joinPeers = [{ id: 'peer-2', displayName: 'Pip' }];
+    const onStatus = vi.fn();
+    const client = new VoiceChatClient(
+      'ws://localhost:8080/voice',
+      { onStatus },
+      testAccessToken,
+      async () => { throw new Error('TURN unavailable'); }
+    );
+
+    await client.join('central-atrium', 'Mira');
+    expect(MockPeerConnection.configurations[0]?.iceServers?.[0]?.urls).toBe('stun:stun.l.google.com:19302');
+    expect(onStatus).toHaveBeenCalledWith('TURN relay is unavailable; trying direct peer-to-peer audio.');
+    client.leave();
   });
 
   it('requires secure WSS except on localhost development', () => {
