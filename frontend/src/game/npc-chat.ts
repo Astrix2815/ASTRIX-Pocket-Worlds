@@ -290,12 +290,16 @@ function capturePlayerLike(text: string): string | null {
   return captured;
 }
 
-export function getNpcRapportLabel(rapport: number): string {
-  if (rapport >= 14) return 'Close pals';
-  if (rapport >= 8) return 'Good friends';
-  if (rapport >= 4) return 'Getting comfy';
-  if (rapport >= 1) return 'Familiar';
-  return 'New hello';
+export function getNpcRapportLabel(rapport: number, language: NpcChatLanguage = 'en'): string {
+  const english = rapport >= 14 ? 'Close pals'
+    : rapport >= 8 ? 'Good friends'
+    : rapport >= 4 ? 'Getting comfy'
+    : rapport >= 1 ? 'Familiar' : 'New hello';
+  if (language !== 'vi') return english;
+  return rapport >= 14 ? 'Bạn thân thiết'
+    : rapport >= 8 ? 'Bạn tốt'
+    : rapport >= 4 ? 'Dần thân quen'
+    : rapport >= 1 ? 'Đã quen' : 'Mới gặp';
 }
 
 function storyReply(text: string, friendId: string, language: NpcChatLanguage): string {
