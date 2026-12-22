@@ -575,10 +575,18 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await expect(page.locator('#play-atmosphere-overlay')).toBeVisible();
 
   await page.locator('#play-npc-chat-clear').click();
-  await expect(page.locator('#play-npc-chat-transcript')).toContainText('Say hi, ask a question');
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('Chào hỏi, hỏi điều bạn tò mò');
   const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:npc-chat:v1'));
   expect(savedChat).not.toBeNull();
   expect(JSON.parse(savedChat ?? '{}').conversations).not.toHaveProperty('npc_mira');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#play-mode-button').click();
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('#play-npc-chat')).toBeVisible();
+  await expect(page.locator('.play-npc-chat-heading > strong')).toHaveText('Trò chuyện tự do');
+  await expect(page.locator('#play-npc-chat-prompts button').first()).toHaveText('Bạn khỏe không?');
 });
 
 test('Character Studio avatar and player name persist with the last safe position per world', async ({ page }, testInfo) => {
