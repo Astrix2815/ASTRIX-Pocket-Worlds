@@ -16,6 +16,7 @@ import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, type VoiceParticipant } from './game/voice-chat';
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
+import { getAuthClient, getCloudWorldsClient } from './game/auth-client';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -2248,9 +2249,17 @@ window.addEventListener('astrix:workspace-export-ready', (event) => {
   setStatus('Full workspace backup exported.');
 });
 
+let pendingCloudExport: ((detail: { fileName: string; serialized: string }) => void) | null = null;
+
 window.addEventListener('astrix:world-export-ready', (event) => {
   const detail = (event as CustomEvent<{ fileName: string; serialized: string }>).detail;
   if (!detail) return;
+  if (pendingCloudExport) {
+    const resolve = pendingCloudExport;
+    pendingCloudExport = null;
+    resolve(detail);
+    return;
+  }
   const safeName = detail.fileName.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '') || 'world';
   const url = URL.createObjectURL(new Blob([detail.serialized], { type: 'application/json' }));
   const anchor = document.createElement('a');
@@ -2265,6 +2274,280 @@ function setStatus(message: string): void {
   const state = document.querySelector<HTMLElement>('#save-state');
   if (state) state.textContent = message;
 }
+
+const accountButton = document.querySelector<HTMLButtonElement>('#account-button');
+const accountDialog = document.querySelector<HTMLDialogElement>('#account-dialog');
+const accountCloseButton = document.querySelector<HTMLButtonElement>('#account-close-button');
+const accountStatus = document.querySelector<HTMLElement>('#account-status');
+const accountUserLabel = document.querySelector<HTMLElement>('#account-user-label');
+const accountForm = document.querySelector<HTMLFormElement>('#account-form');
+const accountNameInput = document.querySelector<HTMLInputElement>('#account-name');
+const accountEmailInput = document.querySelector<HTMLInputElement>('#account-email');
+const accountPasswordInput = document.querySelector<HTMLInputElement>('#account-password');
+const accountSignedIn = document.querySelector<HTMLElement>('#account-signed-in');
+const accountSignInButton = document.querySelector<HTMLButtonElement>('#account-signin-button');
+const accountSignUpButton = document.querySelector<HTMLButtonElement>('#account-signup-button');
+const accountSignOutButton = document.querySelector<HTMLButtonElement>('#account-signout-button');
+const cloudStatus = document.querySelector<HTMLElement>('#cloud-status');
+const cloudAccountState = document.querySelector<HTMLElement>('#cloud-account-state');
+const cloudSaveButton = document.querySelector<HTMLButtonElement>('#cloud-save-button');
+const cloudSelect = document.querySelector<HTMLSelectElement>('#cloud-world-select');
+const cloudRefreshButton = document.querySelector<HTMLButtonElement>('#cloud-refresh-button');
+const cloudLoadButton = document.querySelector<HTMLButtonElement>('#cloud-load-button');
+const CLOUD_SELECTED_WORLD_KEY = 'astrix-pocket-worlds:cloud-selected-world:v1';
+let signedInUser: { name?: string; email?: string } | null = null;
+
+function setAccountStatus(message: string, isError = false): void {
+  if (accountStatus) {
+    accountStatus.textContent = message;
+    accountStatus.dataset.state = isError ? 'error' : 'ready';
+  }
+  if (cloudStatus) {
+    cloudStatus.textContent = message;
+    cloudStatus.dataset.state = isError ? 'error' : 'ready';
+  }
+}
+
+function setCloudControlsEnabled(enabled: boolean): void {
+  if (cloudSaveButton) cloudSaveButton.disabled = !enabled;
+  if (cloudRefreshButton) cloudRefreshButton.disabled = !enabled;
+  if (cloudLoadButton) cloudLoadButton.disabled = !enabled || !cloudSelect?.value;
+}
+
+async function refreshCloudWorldList(): Promise<void> {
+  if (!signedInUser || !cloudSelect) return;
+  const selectedBefore = cloudSelect.value ||
+    window.localStorage.getItem(CLOUD_SELECTED_WORLD_KEY) || '';
+  try {
+    const worlds = await getCloudWorldsClient().list();
+    cloudSelect.replaceChildren();
+    for (const world of worlds) {
+      const option = document.createElement('option');
+      option.value = world.id;
+      option.textContent = world.name + ' · v' + world.version;
+      option.dataset.version = String(world.version);
+      cloudSelect.append(option);
+    }
+    if (selectedBefore && worlds.some((world) => world.id === selectedBefore)) {
+      cloudSelect.value = selectedBefore;
+    }
+    const selected = worlds.find((world) => world.id === cloudSelect.value);
+    if (selected) window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, selected.id);
+    else window.localStorage.removeItem(CLOUD_SELECTED_WORLD_KEY);
+    setCloudControlsEnabled(true);
+    if (cloudLoadButton) cloudLoadButton.disabled = !selected;
+    if (cloudStatus) {
+      cloudStatus.textContent = worlds.length
+        ? worlds.length + ' online worlds · last list refreshed'
+        : 'No cloud worlds yet. Save this world to create your first backup.';
+      cloudStatus.dataset.state = 'ready';
+    }
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not load cloud worlds.', true);
+    if (cloudLoadButton) cloudLoadButton.disabled = true;
+  }
+}
+
+async function refreshAccountState(): Promise<void> {
+  try {
+    const auth = getAuthClient();
+    const result = await auth.getSession();
+    if (result.error) throw result.error;
+    const sessionData = result.data as { user?: { name?: string; email?: string } } | null;
+    signedInUser = sessionData?.user ?? null;
+    if (signedInUser) {
+      const label = signedInUser.name || signedInUser.email || 'Signed in';
+      if (accountButton) accountButton.textContent = label.length > 18 ? label.slice(0, 16) + '…' : label;
+      if (accountUserLabel) accountUserLabel.textContent = label;
+      if (accountForm) accountForm.hidden = true;
+      if (accountSignedIn) accountSignedIn.hidden = false;
+      if (cloudAccountState) cloudAccountState.textContent = 'SIGNED IN';
+      setCloudControlsEnabled(true);
+      await refreshCloudWorldList();
+    } else {
+      if (accountButton) accountButton.textContent = 'Sign in';
+      if (accountForm) accountForm.hidden = false;
+      if (accountSignedIn) accountSignedIn.hidden = true;
+      if (cloudAccountState) cloudAccountState.textContent = 'OFFLINE';
+      setCloudControlsEnabled(false);
+      if (cloudSelect) cloudSelect.replaceChildren();
+      if (cloudLoadButton) cloudLoadButton.disabled = true;
+      setAccountStatus('Sign in to back up worlds and use them on other devices.');
+    }
+  } catch (error) {
+    signedInUser = null;
+    if (accountButton) accountButton.textContent = 'Sign in';
+    if (accountForm) accountForm.hidden = false;
+    if (accountSignedIn) accountSignedIn.hidden = true;
+    if (cloudAccountState) cloudAccountState.textContent = 'NOT CONFIGURED';
+    setCloudControlsEnabled(false);
+    const message = error instanceof Error ? error.message : 'Neon Auth is not available.';
+    setAccountStatus(message, true);
+  }
+}
+
+async function requestCurrentWorldExport(): Promise<{ fileName: string; serialized: string }> {
+  return new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      pendingCloudExport = null;
+      reject(new Error('The active world could not be read for cloud save.'));
+    }, 5000);
+    pendingCloudExport = (detail) => {
+      window.clearTimeout(timeout);
+      resolve(detail);
+    };
+    dispatch('astrix:world-export', true);
+  });
+}
+
+async function saveCurrentWorldToCloud(): Promise<void> {
+  if (!signedInUser || !cloudSaveButton) {
+    setAccountStatus('Sign in before saving a world to the cloud.', true);
+    accountDialog?.showModal();
+    return;
+  }
+  cloudSaveButton.disabled = true;
+  if (cloudStatus) cloudStatus.textContent = 'Preparing a snapshot of the current world…';
+  try {
+    const exported = await requestCurrentWorldExport();
+    const document = JSON.parse(exported.serialized) as unknown;
+    const selectedId = cloudSelect?.value || '';
+    const option = cloudSelect?.selectedOptions[0];
+    let saved;
+    if (selectedId && option) {
+      const baseVersion = Number(option.dataset.version);
+      if (!Number.isInteger(baseVersion) || baseVersion < 1) {
+        throw new Error('Refresh your cloud-world list before saving this world.');
+      }
+      saved = await getCloudWorldsClient().save(selectedId, {
+        baseVersion,
+        document,
+        name: exported.fileName
+      });
+    } else {
+      saved = await getCloudWorldsClient().create({
+        name: exported.fileName,
+        description: 'Saved from ASTRIX Pocket Worlds',
+        visibility: 'private',
+        document
+      });
+    }
+    if (cloudSelect) cloudSelect.value = saved.id;
+    window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, saved.id);
+    setStatus('Cloud backup saved · version ' + saved.version);
+    setAccountStatus('Cloud backup saved successfully · version ' + saved.version);
+    await refreshCloudWorldList();
+    if (cloudSelect) cloudSelect.value = saved.id;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Cloud save failed.';
+    setAccountStatus(message, true);
+    if (message.includes('409') || message.toLowerCase().includes('updated elsewhere')) {
+      setAccountStatus('This world changed on another device. Refresh the cloud list and load the latest version before saving again.', true);
+    }
+  } finally {
+    setCloudControlsEnabled(Boolean(signedInUser));
+  }
+}
+
+async function loadSelectedCloudWorld(): Promise<void> {
+  const id = cloudSelect?.value;
+  if (!id) return;
+  if (cloudLoadButton) cloudLoadButton.disabled = true;
+  try {
+    const remote = await getCloudWorldsClient().get(id);
+    if (!window.confirm('Load "' + remote.name + '" from the cloud and replace the current local workspace? Your current local world remains backed up in this browser only.')) {
+      return;
+    }
+    dispatch('astrix:world-import', JSON.stringify(remote.document));
+    window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, remote.id);
+    setStatus('Loaded cloud world · version ' + remote.version);
+    setAccountStatus('Loaded "' + remote.name + '" from the cloud.');
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not load this cloud world.', true);
+  } finally {
+    if (cloudLoadButton) cloudLoadButton.disabled = !signedInUser || !cloudSelect?.value;
+  }
+}
+
+accountButton?.addEventListener('click', () => {
+  accountDialog?.showModal();
+});
+accountCloseButton?.addEventListener('click', () => accountDialog?.close());
+accountDialog?.addEventListener('click', (event) => {
+  if (event.target === accountDialog) accountDialog.close();
+});
+accountForm?.addEventListener('submit', (event) => event.preventDefault());
+accountSignInButton?.addEventListener('click', async () => {
+  const email = accountEmailInput?.value.trim() ?? '';
+  const password = accountPasswordInput?.value ?? '';
+  if (!email || !password) {
+    setAccountStatus('Enter your email and password.', true);
+    return;
+  }
+  accountSignInButton.disabled = true;
+  try {
+    const result = await getAuthClient().signIn.email({ email, password });
+    if (result.error) throw result.error;
+    setAccountStatus('Signed in successfully.');
+    await refreshAccountState();
+    accountDialog?.close();
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not sign in.', true);
+  } finally {
+    accountSignInButton.disabled = false;
+  }
+});
+accountSignUpButton?.addEventListener('click', async () => {
+  const email = accountEmailInput?.value.trim() ?? '';
+  const password = accountPasswordInput?.value ?? '';
+  const name = accountNameInput?.value.trim() || email.split('@')[0] || 'Wanderer';
+  if (!email || !password) {
+    setAccountStatus('Enter your email and password to create an account.', true);
+    return;
+  }
+  if (password.length < 8) {
+    setAccountStatus('Your password must contain at least 8 characters.', true);
+    return;
+  }
+  accountSignUpButton.disabled = true;
+  try {
+    const result = await getAuthClient().signUp.email({ email, password, name });
+    if (result.error) throw result.error;
+    setAccountStatus('Account created. You can now sign in.');
+    await refreshAccountState();
+    if (signedInUser) accountDialog?.close();
+    else if (accountPasswordInput) accountPasswordInput.value = '';
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not create your account.', true);
+  } finally {
+    accountSignUpButton.disabled = false;
+  }
+});
+accountSignOutButton?.addEventListener('click', async () => {
+  if (accountSignOutButton) accountSignOutButton.disabled = true;
+  try {
+    const result = await getAuthClient().signOut();
+    if (result.error) throw result.error;
+    window.localStorage.removeItem(CLOUD_SELECTED_WORLD_KEY);
+    setAccountStatus('You have signed out. Your local worlds are unchanged.');
+    await refreshAccountState();
+  } catch (error) {
+    setAccountStatus(error instanceof Error ? error.message : 'Could not sign out.', true);
+  } finally {
+    if (accountSignOutButton) accountSignOutButton.disabled = false;
+  }
+});
+cloudSaveButton?.addEventListener('click', () => { void saveCurrentWorldToCloud(); });
+cloudRefreshButton?.addEventListener('click', () => { void refreshCloudWorldList(); });
+cloudLoadButton?.addEventListener('click', () => { void loadSelectedCloudWorld(); });
+cloudSelect?.addEventListener('change', () => {
+  const value = cloudSelect.value;
+  if (value) window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, value);
+  else window.localStorage.removeItem(CLOUD_SELECTED_WORLD_KEY);
+  if (cloudLoadButton) cloudLoadButton.disabled = !signedInUser || !value;
+});
+
+void refreshAccountState();
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => game?.destroy(true));
