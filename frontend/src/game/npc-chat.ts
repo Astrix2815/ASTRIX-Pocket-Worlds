@@ -366,7 +366,7 @@ export function getNpcEmoteResponse(friendId: string, emote: NpcEmote, language:
   const friend = getWorldCharacter(friendId);
   const persona = personaFor(friendId);
   const english: Record<NpcEmote, string> = {
-    wave: persona === 'shy' ? 'gives you a small, bashful wave.' : 'waves back with a bright smile.',
+    wave: persona === 'gentle' ? 'gives you a small, bashful wave.' : 'waves back with a bright smile.',
     heart: 'puts a hand over their heart and sends a little heart right back.',
     dance: persona === 'calm' || persona === 'gentle' ? 'claps along to your dance, smiling at your energy.' : 'tries to copy your dance and gets one step hilariously wrong.',
     cheer: 'raises both hands and cheers with you. The mood feels brighter already.'
