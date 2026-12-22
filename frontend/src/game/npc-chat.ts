@@ -50,6 +50,7 @@ const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
   likes: ['what do you like', 'favorite', 'favourite', 'what do you enjoy', 'so thich', 'ban thich gi', 'ban thich lam gi', 'mon ua thich'],
   story: ['tell me a story', 'story time', 'tell me about', 'ke chuyen', 'ke minh nghe', 'co chuyen gi', 'ke tiep di', 'another story'],
   memory: ['remember me', 'what do you remember', 'do you remember', 'ban co nho', 'ban nho gi', 'nho minh khong', 'minh da noi gi', 'toi da noi gi'],
+  feelings: ['i am sad', 'im sad', 'i feel sad', 'i am lonely', 'im lonely', 'i feel lonely', 'i am tired', 'im tired', 'i feel tired', 'i am bored', 'im bored', 'i feel bored', 'i am happy', 'im happy', 'i feel happy', 'i am worried', 'im worried', 'toi buon', 'minh buon', 'toi met', 'minh met', 'toi chan', 'minh chan', 'toi co don', 'minh co don', 'toi vui', 'minh vui', 'lo lang', 'that vong'],
   weather: ['what is the weather', 'how is the weather', 'is it raining', 'is it sunny', 'weather today', 'thoi tiet', 'troi hom nay', 'hom nay troi', 'co mua khong', 'troi dep khong'],
   world: ['what should i build', 'what can i do', 'where should we go', 'lets explore', 'build idea', 'y tuong', 'nen lam gi', 'di dau', 'xay gi', 'trang tri'],
   joke: ['tell me a joke', 'make me laugh', 'say something funny', 'ke chuyen cuoi', 'noi gi vui', 'dua di', 'ke mot cau vui'],
@@ -182,12 +183,19 @@ export function serializeNpcChatSave(save: NpcChatSave): string {
 
 function normalizeText(value: string): string {
   return value.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim()
+    .replace(/\bko\b|\bk\b/g, 'khong')
+    .replace(/\bdc\b/g, 'duoc')
+    .replace(/\bntn\b/g, 'nhu the nao')
+    .replace(/\bbn\b/g, 'ban')
+    .replace(/\bj\b/g, 'gi')
+    .replace(/\bt\b/g, 'toi')
+    .replace(/\bmk\b/g, 'minh');
 }
 
 function detectLanguage(value: string): NpcChatLanguage {
   const normalized = normalizeText(value);
-  const vietnameseWords = ['toi', 'minh', 'ban', 'chao', 'cam', 'on', 'thich', 'khong', 'gi', 'sao', 'nhe', 'nha', 'roi', 'vay', 'qua', 'mot', 'the', 'nay', 'dau', 'ke', 'chuyen'];
+  const vietnameseWords = ['toi', 'minh', 'ban', 'chao', 'cam', 'on', 'thich', 'khong', 'gi', 'sao', 'nhe', 'nha', 'roi', 'vay', 'qua', 'mot', 'the', 'nay', 'dau', 'ke', 'chuyen', 'duoc', 'nhu', 'buon', 'met', 'chan', 'vui', 'co', 'don'];
   const words = new Set(normalized.split(' '));
   return vietnameseWords.filter((word) => words.has(word)).length >= 2 ? 'vi' : 'en';
 }
@@ -207,7 +215,7 @@ function findIntent(text: string): NpcChatIntent {
     containsPhrase(normalized, normalizeText(story.character)) || containsPhrase(normalized, normalizeText(story.game))
   );
   if (storyMentioned) return 'story';
-  const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'likes', 'memory', 'story', 'weather', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
+  const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'likes', 'memory', 'story', 'weather', 'feelings', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
   for (const intent of ordered) {
     if (INTENT_KEYWORDS[intent].some((keyword) => containsPhrase(normalized, keyword))) return intent;
   }
@@ -314,6 +322,23 @@ function responseFor(
       return language === 'vi'
         ? (knownLike ? 'Mình nhớ bạn từng nói là thích ' + knownLike + '. Mình đang giữ lại những điều nhỏ nhỏ như vậy để lần sau mình nói chuyện tiếp nhé.' : 'Mình đang nhớ những chủ đề mình đã nói cùng nhau, nhưng bạn chưa kể nhiều về sở thích của mình. Bạn thích điều gì nhất?')
         : (knownLike ? 'I remember you said you like ' + knownLike + '. I keep little details like that so we can pick up our chat next time.' : 'I remember the topics we have chatted about, but you have not told me much about your interests yet. What do you enjoy most?');
+    case 'feelings': {
+      const sad = /\b(sad|lonely|buon|co don|that vong)\b/.test(normalized);
+      const tired = /\b(tired|met|exhausted|chan)\b/.test(normalized);
+      const happy = /\b(happy|vui|excited|phấn khoi)\b/.test(normalized);
+      if (happy) return language === 'vi'
+        ? 'Nghe bạn vui là mình cũng vui lây! Có chuyện gì hay ho vừa xảy ra vậy? Kể mình nghe với.'
+        : 'I love hearing that you are happy! What happened? Tell me the best part.';
+      if (tired) return language === 'vi'
+        ? 'Vậy mình nghỉ một chút nhé. Bạn không cần phải làm gì cho xong ngay đâu. Muốn ngồi yên nghe mưa hay đi dạo thật chậm?'
+        : 'Then let us take a little breather. You do not have to finish everything right now. Would you rather sit quietly or take a very slow walk?';
+      if (sad) return language === 'vi'
+        ? 'Mình ở đây nghe bạn kể nhé. Không cần phải giả vờ ổn đâu. Bạn muốn nói chuyện thêm, hay mình cùng đi dạo một vòng cho nhẹ đầu?'
+        : 'I am here to listen. You do not have to pretend everything is fine. Would you like to talk a little more, or take a gentle walk together?';
+      return language === 'vi'
+        ? 'Mình nghe đây. Hôm nay bạn đang cảm thấy thế nào?'
+        : 'I am listening. What has today been feeling like for you?';
+    }
     case 'weather': {
       const atmosphere = getWorldAtmosphere(new Date(), worldId);
       return language === 'vi'
