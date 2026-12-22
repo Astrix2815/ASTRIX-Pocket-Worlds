@@ -823,3 +823,56 @@ test('multiverse central lobby opens and returns safely on desktop and mobile', 
   await expect(page.locator('#multiverse-lobby-button')).toBeEnabled();
 });
 
+test('keeps voice controls inside the multiverse lobby and never requests the microphone automatically', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __micPermissionRequests: number }).__micPermissionRequests = 0;
+    const media = navigator.mediaDevices;
+    if (media) {
+      Object.defineProperty(media, 'getUserMedia', {
+        configurable: true,
+        value: async () => {
+          (window as unknown as { __micPermissionRequests: number }).__micPermissionRequests += 1;
+          throw new Error('Microphone should only be requested after the player opts in.');
+        }
+      });
+    }
+  });
+
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('#play-voice-chat')).toBeHidden();
+
+  await page.locator('#multiverse-lobby-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('#play-voice-chat')).toBeVisible();
+  await expect(page.locator('#play-voice-status')).toContainText('Voice is not configured yet.');
+  await expect(page.locator('#play-voice-join')).toBeEnabled();
+  await expect(page.locator('#play-voice-mute')).toBeDisabled();
+  await expect(page.locator('#play-voice-leave')).toBeDisabled();
+
+  const permissionRequests = await page.evaluate(() =>
+    (window as unknown as { __micPermissionRequests: number }).__micPermissionRequests
+  );
+  expect(permissionRequests).toBe(0);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
+  await expect(page.locator('#play-voice-chat')).toBeHidden();
+});
+
+test('switches the saved game language across all six ASTRIX locales', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  const languagePicker = page.locator('#app-language-select');
+  await expect(languagePicker.locator('option')).toHaveCount(6);
+
+  await languagePicker.selectOption('hi');
+  await expect(page.locator('#play-mode-button')).toHaveText('खेलें');
+  await languagePicker.selectOption('ko');
+  await expect(page.locator('#play-mode-button')).toHaveText('플레이');
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('#app-language-select')).toHaveValue('ko');
+  await expect(page.locator('#play-mode-button')).toHaveText('플레이');
+});
