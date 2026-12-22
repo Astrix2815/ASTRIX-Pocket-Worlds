@@ -19,7 +19,7 @@ import {
   withPlayerPosition,
   type PlayerProfile
 } from '../core/player-profile';
-import { readPlayerSave, writePlayerSave } from '../storage/player-save';
+import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
@@ -622,7 +622,7 @@ export class PlayScene extends Phaser.Scene {
   private persistPlayerPosition(): void {
     try {
       this.profile = withPlayerPosition(this.profile, this.world.id, this.position);
-      writePlayerSave(window.localStorage, this.profile);
+      updatePlayerSave(window.localStorage, { profile: this.profile });
       dispatchWindowEvent('astrix:play-profile-state', { displayName: this.profile.displayName });
     } catch {
       dispatchWindowEvent('astrix:play-interaction', {
