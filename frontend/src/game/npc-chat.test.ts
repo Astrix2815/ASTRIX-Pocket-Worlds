@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildNpcChatTurn,
+  createDefaultNpcChatMemory,
+  createDefaultNpcChatSave,
+  getNpcChatMemory,
+  isValidNpcChatSave,
+  NPC_CHAT_MAX_MESSAGE_LENGTH,
+  parseNpcChatSave,
+  serializeNpcChatSave,
+  withNpcChatMemory
+} from './npc-chat';
+
+describe('offline NPC conversation', () => {
+  it('lets every named friend reply without requiring an API or an external service', async () => {
+    const { WORLD_CHARACTERS } = await import('./world-characters');
+    for (const friend of WORLD_CHARACTERS) {
+      const turn = buildNpcChatTurn(friend.id, 'Hello! How are you today?');
+      expect(turn.reply.length).toBeGreaterThan(12);
+      expect(turn.memory.messageCount).toBe(1);
+      expect(turn.memory.recentMessages).toHaveLength(2);
+    }
+  });
+
+  it('responds in Vietnamese and remembers a simple preference locally', () => {
+    const first = buildNpcChatTurn('npc_mochi', 'Chào bạn, mình thích bánh dâu nhé!');
+    expect(first.language).toBe('vi');
+    expect(first.reply.length).toBeGreaterThan(12);
+    expect(first.memory.playerLikes[0]).toContain('banh dau');
+
+    const followup = buildNpcChatTurn('npc_mochi', 'Bạn có nhớ mình thích gì không?', first.memory);
+    expect(followup.language).toBe('vi');
+    expect(followup.reply).toContain('banh dau');
+  });
+
+  it('recognizes cross-game character references and storyteller intent', () => {
+    const turn = buildNpcChatTurn('npc_fable', 'What do you think about Zhongli?');
+    expect(turn.intent).toBe('story');
+    expect(turn.reply).toContain('Zhongli');
+    expect(turn.reply).toContain('Genshin Impact');
+  });
+
+  it('keeps context for short follow-up messages instead of restarting the conversation', () => {
+    const first = buildNpcChatTurn('npc_fable', 'Tell me a story about a lost star.');
+    const followup = buildNpcChatTurn('npc_fable', 'Tell me more.', first.memory);
+    expect(followup.intent).toBe('followup');
+    expect(followup.reply).toContain('Good stories');
+  });
+
+  it('varies responses and keeps a lightweight per-character relationship memory', () => {
+    const first = buildNpcChatTurn('npc_pip', 'Hi!');
+    const second = buildNpcChatTurn('npc_pip', 'How are you?', first.memory);
+    const third = buildNpcChatTurn('npc_pip', 'What do you like doing?', second.memory);
+    expect(new Set([first.reply, second.reply, third.reply]).size).toBeGreaterThan(1);
+    expect(third.memory.rapport).toBeGreaterThan(0);
+    expect(third.rapportLabel).not.toBe('New hello');
+  });
+
+  it('persists recent conversation history with bounded, validated local data', () => {
+    const save = createDefaultNpcChatSave();
+    const first = buildNpcChatTurn('npc_lumi', 'Do you like the stars?');
+    const next = withNpcChatMemory(save, 'npc_lumi', first.memory);
+    expect(isValidNpcChatSave(next)).toBe(true);
+    const serialized = serializeNpcChatSave(next);
+    expect(parseNpcChatSave(serialized)).toEqual(next);
+    expect(getNpcChatMemory(parseNpcChatSave(serialized), 'npc_lumi').recentMessages[0]?.role).toBe('player');
+    expect(() => parseNpcChatSave('{bad json')).toThrow();
+    expect(() => buildNpcChatTurn('npc_mira', 'x'.repeat(NPC_CHAT_MAX_MESSAGE_LENGTH + 10))).not.toThrow();
+    expect(() => parseNpcChatSave('x'.repeat(180 * 1024 + 1))).toThrow();
+  });
+
+  it('rejects attempts to address an unknown NPC and blank input', () => {
+    expect(() => buildNpcChatTurn('npc_does_not_exist', 'Hello')).toThrow();
+    expect(() => buildNpcChatTurn('npc_mira', '   ')).toThrow();
+    expect(isValidNpcChatSave({ schemaVersion: 1, conversations: { stranger: createDefaultNpcChatMemory() } })).toBe(false);
+  });
+});
