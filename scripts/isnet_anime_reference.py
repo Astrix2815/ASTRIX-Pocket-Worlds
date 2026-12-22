@@ -54,6 +54,7 @@ def ensure_pinned_model(path: Path) -> str:
                 target.flush()
                 os.fsync(target.fileno())
             if byte_count != EXPECTED_MODEL_BYTES or digest.hexdigest() != EXPECTED_MODEL_SHA256:
+                partial.unlink(missing_ok=True)
                 raise SystemExit(
                     "Downloaded model failed pinned integrity check: "
                     f"bytes={byte_count}, sha256={digest.hexdigest()}"
