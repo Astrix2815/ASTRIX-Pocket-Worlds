@@ -21,6 +21,8 @@ new_sqlite_classes = ["PocketWorldRoom"]
 
 [vars]
 ENVIRONMENT = "production"
+NEON_AUTH_BASE_URL = "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth"
+NEON_AUTH_JWKS_URL = "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth/.well-known/jwks.json"
 MAX_LOBBY_SIZE = "32"
 MAX_VOICE_SIZE = "8"
 MAX_LOBBY_CONNECTIONS = "64"
