@@ -13,7 +13,7 @@ import { removeConnectedBackground } from './core/connected-fill';
 import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
-import { withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
+import { createDefaultPlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { readPlayerSave, writePlayerSave } from './storage/player-save';
 import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
@@ -32,11 +32,7 @@ function readPlayerProfile(): PlayerProfile {
   try {
     return readPlayerSave(window.localStorage).profile;
   } catch {
-    return readPlayerSave({
-      getItem: () => null,
-      setItem: () => undefined,
-      removeItem: () => undefined
-    }).profile;
+    return createDefaultPlayerProfile();
   }
 }
 
