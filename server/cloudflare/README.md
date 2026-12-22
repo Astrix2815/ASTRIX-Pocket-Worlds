@@ -22,6 +22,9 @@ database credentials, and does not serve cloud-world save/load APIs.
   16 Voice open sockets per room (including clients that have not joined yet).
 - Per-socket payload size/rate checks and movement coordinate/emote/signalling
   validation are enforced by the Durable Object.
+- Durable alarms close unauthenticated handshakes after 10 seconds and close
+  idle authenticated sockets at JWT expiry, broadcasting departure and
+  releasing room capacity.
 - Lobby movement is coalesced to one network update per 250 ms at most; local
   movement remains immediate and the last stopped tile is flushed.
 - Every socket authenticates with a Neon Managed Auth JWT verified by the
@@ -159,8 +162,8 @@ the Ed25519 signature against Neon Auth JWKS, issuer, expiry, not-before,
 subject and authenticated role; it binds the verified subject to the socket
 attachment and rejects account switching. A player may hold at most two
 connections for the same account, room and channel. Unauthenticated sockets
-are closed after 10 seconds by a Durable Object alarm so idle handshakes do not
-occupy the room's connection slots indefinitely.
+are closed after 10 seconds and authenticated sockets at JWT expiry by Durable
+Object alarms, so abandoned connections do not occupy room capacity.
 
 Room codes are still public join labels, not secure private invitations. The
 current room layer does not provide invitation ACLs, block/report, moderation,
