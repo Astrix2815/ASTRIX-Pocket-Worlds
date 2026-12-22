@@ -354,7 +354,7 @@ function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOB
         onPlayerLeft: (playerId) => dispatch('astrix:lobby-player-left', playerId),
         onPlayerEmote: (playerId, emote) => dispatch('astrix:lobby-player-emote', { playerId, emote }),
         onError: (message) => setLobbyPresenceStatus(translate(message, appLanguage), 'error')
-      }, getFreshAccessToken, getVoiceIceServers);
+      }, getFreshAccessToken);
     }
   } catch (error) {
     setLobbyPresenceStatus(error instanceof Error ? error.message : 'Online lobby is unavailable.', 'error');
@@ -520,7 +520,7 @@ if (voiceSignalingUrl.trim()) {
       onParticipants: renderVoiceParticipants,
       onMutedChange: refreshVoiceControls,
       onError: (message) => setVoiceStatus(message, 'error')
-    }, getFreshAccessToken);
+    }, getFreshAccessToken, getVoiceIceServers);
   } catch (error) {
     voiceConfigurationError = error instanceof Error ? error.message : 'Voice signaling is unavailable.';
   }
