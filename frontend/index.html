@@ -360,6 +360,11 @@
                 </header>
                 <p class="character-cutout-help">Auto edge erase looks for a dominant color touching the image border; Magic erase removes a color region you click. Both are local color heuristics, not AI segmentation. Review the result before saving; your original source is never overwritten.</p>
                 <div class="character-cutout-tools">
+                  <section class="character-ai-tools" aria-label="AI background removal">
+                    <button id="character-ai-remove" class="button button-primary character-ai-remove" type="button">✦ AI remove background · on-device</button>
+                    <p class="character-ai-note">First use downloads a 176 MB model. Inference runs on this device; your image is never uploaded. AI works with images up to 4 megapixels.</p>
+                    <p id="character-ai-status" class="character-image-status" role="status" aria-live="polite" hidden></p>
+                  </section>
                   <div class="character-cutout-modes" role="group" aria-label="Cleanup mode">
                     <button id="character-brush-mode" class="button button-primary" type="button" aria-pressed="true">Brush</button>
                     <button id="character-fill-mode" class="button button-quiet" type="button" aria-pressed="false">Magic erase</button>
