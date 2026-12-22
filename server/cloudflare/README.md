@@ -1,31 +1,79 @@
-# Cloudflare Durable Objects realtime service
+# Cloudflare Durable Objects realtime and cloud-world API
 
-This Worker is the scale-out replacement for the process-local WebSocket maps in
-`server/voice`. It preserves the existing browser message protocol while moving
-each lobby/voice room into its own SQLite-backed Durable Object.
+This Worker replaces the process-local room maps in `server/voice` and adds an
+authenticated API backed by a dedicated Neon Postgres project.
 
 ## Architecture
 
-- `GET /health`: lightweight service health.
-- `WSS /lobby?roomId=<code>`: public Central Lobby presence.
-- `WSS /voice?roomId=<code>`: WebRTC signaling only; audio remains peer-to-peer.
-- Room keys are namespaced as `lobby:<code>` and `voice:<code>`, so voice and
-  lobby traffic cannot cross into one another.
-- WebSocket attachments store bounded player metadata and rate-limit counters.
-  The Durable Object Hibernation API keeps idle WebSocket connections without
-  keeping the Worker process continuously active.
-- Default caps remain 32 players per lobby room and 8 participants per voice
-  room. These are safety limits, not a load-test result or a promise of unlimited
-  total users.
+- `GET /health`: service health.
+- `WSS /lobby?roomId=<code>`: public Central Lobby presence, one Durable Object
+  per lobby room.
+- `WSS /voice?roomId=<code>`: WebRTC signaling, one Durable Object per voice
+  room. Audio remains peer-to-peer.
+- `GET /api/worlds`: list worlds owned by or shared with the signed-in player.
+- `POST /api/worlds`: create a private world and initial revision.
+- `GET /api/worlds/:id`: load an accessible world.
+- `PUT /api/worlds/:id`: save with optimistic `baseVersion` concurrency; every
+  successful save creates an immutable revision.
+- `GET /api/worlds/:id/revisions` and `POST /api/worlds/:id/restore`: inspect
+  or restore recent revisions.
+- `GET|POST|DELETE /api/worlds/:id/members`: view membership, share by known
+  user ID as editor/visitor, or remove a member. Only the owner changes
+  membership.
+- `DELETE /api/worlds/:id`: soft-delete an owned world.
+- `GET /api/worlds/public`: list published worlds.
 
-The worker validates the Origin header, room ID, payload size, per-socket message
-rate, player coordinates, emote allowlist and WebRTC signaling shape. It does not
-yet authenticate room membership. Current room codes remain public join labels,
-not secure invitations.
+## Security model
+
+The API rejects requests without a valid Neon Managed Better Auth JWT. The
+Worker verifies the EdDSA signature against the project's HTTPS JWKS endpoint,
+checks issuer, expiry, not-before, subject and the authenticated role, then
+uses only the verified subject as owner/member identity. Client-supplied owner
+IDs are never accepted. SQL values use parameterized statements. Private worlds
+require owner/member access; editors may save but cannot change sharing;
+visitors are read-only. Public and unlisted worlds are readable by signed-in
+users with the world ID.
+
+The existing database migration is
+`backend/migrations/0001_cloud_worlds.sql`. Apply it to a dedicated Pocket
+Worlds database before enabling `/api/worlds`. Use a pooled Neon connection
+string and a dedicated restricted database role, not `neondb_owner`. Never put
+credentials in browser variables or Git.
+
+## Required Worker configuration
+
+After creating a separate Neon project for Pocket Worlds and enabling Managed
+Better Auth, configure:
+
+- `DATABASE_URL`: pooled Postgres URL, Worker secret.
+- `NEON_AUTH_JWKS_URL`: project HTTPS signing-key endpoint, Worker secret.
+- `NEON_AUTH_BASE_URL`: exact Auth base URL from Neon Console.
+- `NEON_AUTH_ISSUER`: optional explicit JWT issuer override.
+- `NEON_AUTH_AUDIENCE`: only if the project's JWT includes a documented
+  audience.
+- `ALLOWED_ORIGINS`: comma-separated exact production HTTPS frontend origins.
+
+The Worker returns HTTP 503 for cloud APIs until database and auth values are
+configured. Requests from unlisted origins are rejected.
+
+## Cloudflare setup
+
+1. Create or choose a Cloudflare Workers account and enable the `workers.dev`
+   development subdomain. A custom domain is optional for initial testing.
+2. Run `npm install` and `npx wrangler login` in this directory.
+3. Set Worker secrets with the dashboard or `npx wrangler secret put`. Never
+   place secret values in `wrangler.toml`.
+4. Run `npm run dry-run`, review the SQLite Durable Object migration, then
+   `npm run deploy`.
+5. Configure frontend build variables:
+   - `VITE_MULTIPLAYER_URL=wss://<worker-subdomain>.workers.dev/voice`
+   - `VITE_VOICE_SIGNALING_URL=wss://<worker-subdomain>.workers.dev/voice`
+   - `VITE_CLOUD_API_URL=https://<worker-subdomain>.workers.dev`
+   - `VITE_NEON_AUTH_URL=<Neon Auth base URL>`
+6. Test sign-up/sign-in, session restore, world create/load/save, two-user sharing,
+   409 version conflicts, revision restore and two-device Lobby/Voice.
 
 ## Local checks
-
-Requires Node.js 22.12+.
 
 ```sh
 npm install
@@ -33,57 +81,32 @@ npm test
 npm run dev
 ```
 
-The local dev command accepts `http://localhost:5173` as the only allowed origin.
-The browser connects with the selected room code in the WebSocket URL.
+For local Worker development, use a local test JWT/JWKS and development
+database; never copy production secrets into local env files. The dev script
+allows only `http://localhost:5173`.
 
-## Deploy to Cloudflare
-
-1. Sign in to Cloudflare and create/choose a Workers account.
-2. Enable the Workers development subdomain (`workers.dev`) if no custom domain
-   is ready. A custom domain is optional for initial testing.
-3. From this directory run `npm install`, then `npx wrangler login`.
-4. Add the exact frontend HTTPS origin:
-   `npx wrangler secret put ALLOWED_ORIGINS`.
-   For multiple origins, use comma-separated exact origins with no trailing slash.
-5. Review the Durable Object migration in `wrangler.toml`, then run
-   `npm run dry-run` and `npm run deploy`.
-6. Configure the frontend build with both variables:
-   - `VITE_MULTIPLAYER_URL=wss://<worker-subdomain>.workers.dev/voice`
-   - `VITE_VOICE_SIGNALING_URL=wss://<worker-subdomain>.workers.dev/voice`
-7. Verify `https://<worker-subdomain>.workers.dev/health`, then test lobby
-   presence from two separate browsers/devices and confirm that different room
-   codes remain isolated. Verify WebRTC on at least two distinct networks before
-   treating voice as available; TURN is not included in this first deployment.
-
-The Worker and Durable Object binding are not deployed by this repository change.
-Cloudflare account authorization, the production frontend origin and the two
-frontend build variables are still required.
-
-## Free-tier and capacity notes
+## Capacity and free-tier notes
 
 Cloudflare Durable Objects Free currently include 100,000 billed requests/day
-and 13,000 GB-s/day. Incoming WebSocket messages are billed at a 20:1 ratio;
-outgoing WebSocket messages and protocol ping/pong frames are not billed as
-requests. A busy 32-player room can therefore consume the request allowance
-quickly if everyone sends frequent movement updates. Throttle/batch movement,
-measure actual usage and load-test before inviting a large audience. Durable
-Objects are independently addressable and horizontally scalable by room, but
-free quotas still apply.
+and 13,000 GB-s/day. Incoming WebSocket messages use a 20:1 request billing
+ratio; outgoing messages and protocol ping/pong frames are not billed. A
+continuously active 32-player room can exhaust the daily request allowance at
+high movement rates, so optimize batching, measure usage and load-test before
+advertising a population limit. Separate room objects scale by room, but free
+quotas still apply.
 
-The free plan requires SQLite-backed Durable Objects; this Worker uses the
-SQLite class migration. It does not use process-local Maps for room membership.
+Neon Free currently includes up to 60,000 monthly active auth users per project,
+1 GB Postgres storage/project and 100 CU-hours compute/project. Database
+storage remains while compute suspends; capacity is not unlimited.
 
-## Not implemented by this service
+## Boundaries not solved by this PR
 
-- Account authentication, verified identity, signed room invitations, block,
-  report or moderator tools.
-- Persistent world documents, ownership, revision history or inventory.
-- Asset uploads, player image sync or CDN delivery.
-- TURN relay credentials for difficult NAT/firewall combinations.
-- NPC-generated TTS/broadcast voice.
-- Automated load testing or a verified maximum total population.
-
-Use Neon Postgres + Managed Auth for account identity and persistent world
-documents in a separate Pocket Worlds project. Keep database credentials out of
-the browser; the trusted API that connects Neon to this Worker/client still
-needs to be implemented and configured as a separate step.
+- Frontend Managed Better Auth sign-in UI and cloud-save controls still need
+  wiring to these endpoints.
+- Account-bound private invitations/email invitations are not implemented;
+  this API shares by known Neon user ID.
+- Character Studio art needs object storage plus access-controlled signed URLs.
+- TURN credentials, moderation/reporting and human voice reconnect remain open.
+- Load testing is required before claiming total population capacity.
+- This code is not deployed. Cloudflare login, a separate Neon project, applying
+  the migration and setting secrets are explicit setup steps.
