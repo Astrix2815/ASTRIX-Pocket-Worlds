@@ -488,7 +488,10 @@ function refreshVoiceControls(): void {
 if (voiceSignalingUrl.trim()) {
   try {
     voiceClient = new VoiceChatClient(voiceSignalingUrl, {
-      onStatus: (message) => setVoiceStatus(message, voiceClient?.isJoined ? 'ready' : 'idle'),
+      onStatus: (message) => {
+        setVoiceStatus(message, voiceClient?.isJoined ? 'ready' : 'idle');
+        refreshVoiceControls();
+      },
       onParticipants: renderVoiceParticipants,
       onMutedChange: refreshVoiceControls,
       onError: (message) => setVoiceStatus(message, 'error')
