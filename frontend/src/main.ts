@@ -215,6 +215,7 @@ function updateNpcLocalAiUi(language: 'en' | 'vi', statusOverride?: string, stat
 function setNpcChatBusy(busy: boolean): void {
   npcChatBusy = busy;
   if (playNpcChatInput) playNpcChatInput.disabled = busy;
+  if (playNpcChatClear) playNpcChatClear.disabled = busy;
   const send = playNpcChatForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
   if (send) send.disabled = busy;
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]')) {
