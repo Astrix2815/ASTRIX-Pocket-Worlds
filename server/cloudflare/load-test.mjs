@@ -15,7 +15,7 @@ function parseArgs(argv) {
 function numberArg(args, key, fallback, minimum, maximum) {
   const value = Number(args[key] ?? fallback);
   if (!Number.isInteger(value) || value < minimum || value > maximum) {
-    throw new Error(\`--\${key} must be an integer from \${minimum} to \${maximum}.\`);
+    throw new Error(`--\${key} must be an integer from \${minimum} to \${maximum}.`);
   }
   return value;
 }
@@ -75,7 +75,7 @@ async function main() {
       };
       clients.push(state);
 
-      const timeout = setTimeout(() => reject(new Error(\`Client \${index + 1} did not join within 10 seconds.\`)), 10_000);
+      const timeout = setTimeout(() => reject(new Error(`Client \${index + 1} did not join within 10 seconds.`)), 10_000);
       socket.once("open", () => {
         socket.send(JSON.stringify({
           type: "join",
@@ -89,7 +89,7 @@ async function main() {
       socket.on("message", (raw) => {
         let message;
         try { message = JSON.parse(raw.toString()); }
-        catch { errors.push(\`Client \${index + 1} received invalid JSON.\`); return; }
+        catch { errors.push(`Client \${index + 1} received invalid JSON.`); return; }
 
         if (message.type === "lobby-joined") {
           state.playerId = message.playerId;
@@ -105,7 +105,7 @@ async function main() {
             if (queue.length === 0) state.pending.delete(message.playerId);
           }
         } else if (message.type === "error") {
-          errors.push(\`Client \${index + 1}: \${message.code ?? "ERROR"} — \${message.message ?? "unknown error"}\`);
+          errors.push(`Client \${index + 1}: \${message.code ?? "ERROR"} — \${message.message ?? "unknown error"}`);
           if (!state.joined) {
             clearTimeout(timeout);
             reject(new Error(errors.at(-1)));
@@ -119,7 +119,7 @@ async function main() {
       socket.once("close", (code, reason) => {
         if (!state.joined) {
           clearTimeout(timeout);
-          reject(new Error(\`Client \${index + 1} closed before joining (\${code}: \${reason.toString()}).\`));
+          reject(new Error(`Client \${index + 1} closed before joining (\${code}: \${reason.toString()}).`));
         }
       });
     });
