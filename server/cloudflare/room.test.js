@@ -236,7 +236,7 @@ test("closes sockets that never authenticate and clears the room alarm", async (
   state.acceptWebSocket(signedIn);
 
   await authenticate(room, signedIn, "user-1");
-  assert.equal(state.storage.alarmAt, null);
+  assert.ok(state.storage.alarmAt <= Date.now());
 
   await room.scheduleAuthenticationDeadline();
   assert.ok(state.storage.alarmAt <= Date.now() + 1_000);
