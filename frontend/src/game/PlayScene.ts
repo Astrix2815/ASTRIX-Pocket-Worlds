@@ -54,12 +54,14 @@ export class PlayScene extends Phaser.Scene {
   private avatarImage?: Phaser.GameObjects.Image;
   private avatarTextureKey?: string;
   private profile: PlayerProfile = createDefaultPlayerProfile();
+  private isShuttingDown = false;
 
   constructor() {
     super({ key: 'PlayScene' });
   }
 
   create(data: PlaySceneData = {}): void {
+    this.isShuttingDown = false;
     if (!isValidWorldDocument(data?.world)) {
       dispatchWindowEvent('astrix:world-status', { message: 'Could not open Play Mode: the active world is invalid.' });
       this.scene.start('WorldScene');
@@ -278,7 +280,9 @@ export class PlayScene extends Phaser.Scene {
     }
 
     try {
-      const record = (await listCharacterImages()).find((image) => image.id === imageId);
+      const records = await listCharacterImages();
+      if (this.isShuttingDown) return;
+      const record = records.find((image) => image.id === imageId);
       if (!record) {
         this.profile = withPlayerAvatar(this.profile, null);
         window.localStorage.setItem(PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile(this.profile));
@@ -290,6 +294,7 @@ export class PlayScene extends Phaser.Scene {
       }
 
       const bitmap = await createImageBitmap(record.editedBlob ?? record.blob);
+      if (this.isShuttingDown) { bitmap.close(); return; }
       const canvas = document.createElement('canvas');
       canvas.width = 64;
       canvas.height = 64;
@@ -332,6 +337,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private removeWindowListeners = (): void => {
+    this.isShuttingDown = true;
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
