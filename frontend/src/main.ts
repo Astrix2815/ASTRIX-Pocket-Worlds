@@ -13,6 +13,7 @@ import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, d
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { getWorldCharacter } from './game/world-characters';
+import { VoiceChatClient, type VoiceParticipant } from './game/voice-chat';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -169,6 +170,14 @@ const playStoryAnother = document.querySelector<HTMLButtonElement>('#play-story-
 const playStoryClose = document.querySelector<HTMLButtonElement>('#play-story-close');
 const playStorySource = document.querySelector<HTMLAnchorElement>('#play-story-source');
 const playStorybookCount = document.querySelector<HTMLElement>('#play-storybook-count');
+const playVoiceSection = document.querySelector<HTMLElement>('#play-voice-chat');
+const playVoiceRoomCode = document.querySelector<HTMLInputElement>('#play-voice-room-code');
+const playVoiceJoin = document.querySelector<HTMLButtonElement>('#play-voice-join');
+const playVoiceMute = document.querySelector<HTMLButtonElement>('#play-voice-mute');
+const playVoiceLeave = document.querySelector<HTMLButtonElement>('#play-voice-leave');
+const playVoiceStatus = document.querySelector<HTMLElement>('#play-voice-status');
+const playVoiceParticipants = document.querySelector<HTMLElement>('#play-voice-participants');
+const playVoiceRoomCount = document.querySelector<HTMLElement>('#play-voice-room-count');
 function readNpcChatSave() {
   try {
     const raw = window.localStorage.getItem(NPC_CHAT_STORAGE_KEY);
@@ -186,6 +195,130 @@ let npcLocalAiError: string | null = null;
 const NPC_CHAT_LANGUAGE_KEY = 'astrix-pocket-worlds:chat-language:v1';
 let npcChatLanguagePreference: AppLanguage = appLanguage;
 
+let voiceClient: VoiceChatClient | null = null;
+let voiceConnectBusy = false;
+let voiceConfigurationError: string | null = null;
+const voiceSignalingUrl = import.meta.env.VITE_VOICE_SIGNALING_URL ?? '';
+
+function localizeVoiceStatus(message: string): string {
+  if (message === 'Requesting microphone permission…') return translate('Requesting microphone permission…', appLanguage);
+  if (message === 'Left the voice room.') return translate('Left the voice room.', appLanguage);
+  if (message === 'Tap the page once to allow incoming voice audio.') return translate('Tap the page once to allow incoming voice audio.', appLanguage);
+  if (message === 'Voice disconnected. Rejoin to talk again.') return translate('Voice disconnected. Rejoin to talk again.', appLanguage);
+  const joined = message.match(/^Connected to voice room (.+)\.$/);
+  if (joined?.[1]) return translate('Connected to voice room {roomId}.', appLanguage, { roomId: joined[1] });
+  return message;
+}
+
+function setVoiceStatus(message: string, state: 'idle' | 'ready' | 'error' = 'idle'): void {
+  if (!playVoiceStatus) return;
+  playVoiceStatus.textContent = localizeVoiceStatus(message);
+  playVoiceStatus.dataset.state = state;
+}
+
+function renderVoiceParticipants(participants: VoiceParticipant[]): void {
+  if (playVoiceParticipants) {
+    playVoiceParticipants.replaceChildren();
+    if (!participants.length) {
+      const empty = document.createElement('span');
+      empty.className = 'play-voice-network-note';
+      empty.textContent = translate('No one is nearby.', appLanguage);
+      playVoiceParticipants.append(empty);
+    } else {
+      for (const participant of participants) {
+        const pill = document.createElement('span');
+        pill.className = 'play-voice-participant';
+        pill.textContent = participant.displayName +
+          (participant.self ? ' · ' + translate('You', appLanguage) : '');
+        playVoiceParticipants.append(pill);
+      }
+    }
+  }
+  if (playVoiceRoomCount) playVoiceRoomCount.textContent = participants.length + ' / 8';
+}
+
+function refreshVoiceControls(): void {
+  const connected = Boolean(voiceClient?.isJoined);
+  if (playVoiceJoin) {
+    playVoiceJoin.textContent = translate('Join voice', appLanguage);
+    playVoiceJoin.disabled = voiceConnectBusy || connected;
+  }
+  if (playVoiceMute) {
+    playVoiceMute.textContent = translate(voiceClient?.isMuted ? 'Unmute microphone' : 'Mute microphone', appLanguage);
+    playVoiceMute.disabled = !connected || voiceConnectBusy;
+  }
+  if (playVoiceLeave) {
+    playVoiceLeave.textContent = translate('Leave voice', appLanguage);
+    playVoiceLeave.disabled = !connected && !voiceConnectBusy;
+  }
+  if (playVoiceRoomCode) playVoiceRoomCode.disabled = connected || voiceConnectBusy;
+  if (!voiceClient && playVoiceStatus && !voiceConnectBusy) {
+    setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');
+  }
+  renderVoiceParticipants(voiceClient?.participants ?? []);
+}
+
+if (voiceSignalingUrl.trim()) {
+  try {
+    voiceClient = new VoiceChatClient(voiceSignalingUrl, {
+      onStatus: (message) => setVoiceStatus(message, voiceClient?.isJoined ? 'ready' : 'idle'),
+      onParticipants: renderVoiceParticipants,
+      onMutedChange: refreshVoiceControls,
+      onError: (message) => setVoiceStatus(message, 'error')
+    });
+  } catch (error) {
+    voiceConfigurationError = error instanceof Error ? error.message : 'Voice signaling is unavailable.';
+  }
+}
+
+playVoiceJoin?.addEventListener('click', async () => {
+  if (!voiceClient) {
+    setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');
+    return;
+  }
+  if (voiceConnectBusy || voiceClient.isJoined) return;
+  voiceConnectBusy = true;
+  refreshVoiceControls();
+  setVoiceStatus(translate('Requesting microphone permission…', appLanguage));
+  try {
+    const roomCode = playVoiceRoomCode?.value ?? 'central-atrium';
+    const playerName = readPlayerProfile().displayName;
+    await voiceClient.join(roomCode, playerName);
+    setVoiceStatus(translate('Connected to voice room {roomId}.', appLanguage, { roomId: roomCode.trim().toLowerCase() }), 'ready');
+  } catch (error) {
+    setVoiceStatus(error instanceof Error ? error.message : 'Could not join the voice room.', 'error');
+  } finally {
+    voiceConnectBusy = false;
+    refreshVoiceControls();
+  }
+});
+
+playVoiceMute?.addEventListener('click', () => {
+  if (!voiceClient?.isJoined) return;
+  voiceClient.setMuted(!voiceClient.isMuted);
+  refreshVoiceControls();
+});
+
+playVoiceLeave?.addEventListener('click', () => {
+  if (!voiceClient) return;
+  voiceClient.leave();
+  refreshVoiceControls();
+});
+
+window.addEventListener('astrix:play-lobby-state', (event) => {
+  const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
+  if (playVoiceSection) playVoiceSection.hidden = !active;
+  if (!active) {
+    if (voiceClient && (voiceClient.isJoined || voiceConnectBusy)) voiceClient.leave();
+    voiceConnectBusy = false;
+    refreshVoiceControls();
+    return;
+  }
+  refreshVoiceControls();
+  if (!voiceClient) setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');
+});
+
+
 appLanguageSelect?.addEventListener('change', () => {
   const selected = appLanguageSelect.value;
   if (!isAppLanguage(selected)) return;
@@ -196,6 +329,7 @@ appLanguageSelect?.addEventListener('change', () => {
   applyAppLanguage(selected);
   dispatch('astrix:play-language', selected);
   if (currentFriendId) renderNpcChat(currentFriendId);
+  refreshVoiceControls();
 });
 
 function persistNpcChatSave(next: typeof npcChatSave): boolean {
@@ -937,11 +1071,23 @@ window.addEventListener('astrix:lobby-gateway', (event) => {
   const detail = (event as CustomEvent<{ id: string; title: string; subtitle: string; destinationReady: boolean }>).detail;
   if (!detail || !playStatus) return;
   const language = appLanguage;
-  const message = detail.id === 'voice'
-    ? translate('Voice Plaza is a preview. A shared voice service is not connected yet.', language)
-    : detail.destinationReady
-      ? translate('This Storybook entrance is a local preview. Shared multiplayer travel is not connected yet.', language)
-      : translate('Gateway preview only. This destination world is not connected yet.', language);
+  if (detail.id === 'voice') {
+    if (playVoiceSection) {
+      playVoiceSection.hidden = false;
+      playVoiceSection.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    const message = voiceClient
+      ? translate('Voice Plaza is ready. Tap Join voice to connect to other players in this room.', language)
+      : translate('Voice is not configured yet.', language);
+    playStatus.textContent = detail.title + ' · ' + detail.subtitle + ' ' + message;
+    setVoiceStatus(voiceClient
+      ? translate('Voice Plaza is ready. Tap Join voice to connect to other players in this room.', language)
+      : translate('Voice is not configured yet.', language), voiceClient ? 'idle' : 'error');
+    return;
+  }
+  const message = detail.destinationReady
+    ? translate('This Storybook entrance is a local preview. Shared multiplayer travel is not connected yet.', language)
+    : translate('Gateway preview only. This destination world is not connected yet.', language);
   playStatus.textContent = detail.title + ' · ' + detail.subtitle + ' ' + message;
 });
 
