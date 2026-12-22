@@ -551,6 +551,15 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-
   });
 }
 
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-emote]')) {
+  button.addEventListener('click', () => {
+    const emote = button.dataset.playEmote;
+    if (emote === 'wave' || emote === 'heart' || emote === 'dance' || emote === 'cheer') {
+      dispatch('astrix:play-emote', emote);
+    }
+  });
+}
+
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-move]')) {
   button.addEventListener('click', () => {
     const direction = button.dataset.playMove;
