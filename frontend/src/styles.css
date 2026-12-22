@@ -668,3 +668,35 @@ html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none
   .play-lobby-presence { padding:8px; gap:6px; }
   .play-lobby-presence .play-voice-network-note { font-size:8px; }
 }
+
+
+.play-voice-participant-row {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  min-width:0;
+}
+.play-voice-peer-mute {
+  min-height:22px;
+  padding:2px 6px;
+  border:1px solid rgba(155,123,255,.35);
+  border-radius:6px;
+  color:#d8e8ef;
+  background:#20263a;
+  font:inherit;
+  font-size:8px;
+  cursor:pointer;
+}
+.play-voice-peer-mute[aria-pressed="true"] {
+  border-color:rgba(241,189,185,.6);
+  color:#ffd8d2;
+  background:#422b39;
+}
+.play-voice-peer-mute:focus-visible {
+  outline:2px solid #9b7bff;
+  outline-offset:2px;
+}
+@media (max-width:620px) {
+  .play-voice-participant-row { gap:3px; }
+  .play-voice-peer-mute { min-height:26px; padding:3px 6px; }
+}
