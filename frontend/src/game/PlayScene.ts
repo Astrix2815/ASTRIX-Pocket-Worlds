@@ -27,6 +27,7 @@ import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWor
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
 import { getNpcWanderDestination } from './npc-routines';
+import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS } from './multiverse-lobby';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
@@ -146,7 +147,7 @@ export class PlayScene extends Phaser.Scene {
     this.drawAvatar();
     this.persistPlayerPosition();
     void this.loadPlayerAvatar();
-    this.cameras.main.setBounds(0, 0, this.world.width * TILE_SIZE, this.world.height * TILE_SIZE);
+    this.updateCameraBounds();
     this.centerCamera();
     this.updateWorldAtmosphere();
     this.atmosphereTimer = this.time.addEvent({ delay: 30_000, loop: true, callback: this.updateWorldAtmosphere });
@@ -593,6 +594,18 @@ export class PlayScene extends Phaser.Scene {
       (this.position.x + 0.5) * TILE_SIZE,
       (this.position.y + 0.5) * TILE_SIZE
     );
+  }
+
+  private updateCameraBounds(): void {
+    const camera = this.cameras.main;
+    const bounds = getCenteredWorldBounds(
+      this.world.width * TILE_SIZE,
+      this.world.height * TILE_SIZE,
+      camera.width,
+      camera.height,
+      camera.zoom
+    );
+    camera.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
   }
 
   private loadPlayerProfile(): PlayerProfile {
