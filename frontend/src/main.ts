@@ -4,7 +4,7 @@ import './styles.css';
 import type { EditorAsset, EditorTool } from './core/world';
 import { analyzeCharacterPixels } from './core/image-companion';
 import { applyAiSegmentationMask, MAX_AI_SEGMENTATION_PIXELS } from './core/ai-segmentation';
-import { ISNET_ANIME_MODEL_DOWNLOAD_BYTES, runAnimeSegmentationInWorker } from './game/ai-background-removal';
+import { AI_BACKGROUND_MODEL_DOWNLOAD_BYTES, runAiBackgroundRemovalInWorker } from './game/ai-background-removal';
 import { removeConnectedBackground } from './core/connected-fill';
 import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
@@ -2161,9 +2161,9 @@ aiRemoveButton?.addEventListener('click', async () => {
     const inputBlob = await canvasPng();
     if (requestGeneration !== aiRequestGeneration || activeCutoutId !== imageId || !cutoutDialog?.open) return;
     setAiStatus(translate('First use downloads an approximately {size} MB model. Your artwork stays in this browser.', appLanguage, {
-      size: Math.round(ISNET_ANIME_MODEL_DOWNLOAD_BYTES / (1024 * 1024))
+      size: Math.round(AI_BACKGROUND_MODEL_DOWNLOAD_BYTES / 1_000_000)
     }));
-    const result = await runAnimeSegmentationInWorker(
+    const result = await runAiBackgroundRemovalInWorker(
       inputBlob,
       width,
       height,
