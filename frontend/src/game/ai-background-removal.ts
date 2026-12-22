@@ -190,6 +190,17 @@ function failAllWorkerRequests(error: Error): void {
   worker = null;
 }
 
+/**
+ * Stop an in-flight inference when the user closes or changes the image.
+ * Terminating the dedicated Worker releases WebGPU/WASM memory and prevents
+ * stale CPU work from delaying the next image. The browser HTTP cache keeps
+ * model assets available for a later run.
+ */
+export function cancelAiBackgroundRemovalInWorker(): void {
+  if (pending.size === 0) return;
+  failAllWorkerRequests(new Error('AI background removal was cancelled.'));
+}
+
 function getWorker(): Worker {
   if (worker) return worker;
   const next = new Worker(new URL('../workers/ai-background-removal.worker.ts', import.meta.url), {
