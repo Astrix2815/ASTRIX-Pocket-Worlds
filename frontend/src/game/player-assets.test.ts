@@ -14,7 +14,8 @@ const asset = {
   byteSize: 3,
   width: 1,
   height: 1,
-  createdAt: "2026-12-22T00:00:00.000Z"
+  createdAt: "2026-12-22T00:00:00.000Z",
+  status: "ready"
 };
 
 test("validates HTTPS endpoints and refuses unconfigured URLs", () => {
