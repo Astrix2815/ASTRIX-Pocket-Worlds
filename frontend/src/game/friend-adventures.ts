@@ -386,7 +386,6 @@ export function giveFriendGift(
   friendId: string,
   giftId: string
 ): { state: FriendAdventureState; changed: boolean; message: string } {
-  const quest = getFriendQuest(friendId);
   const gift = giftById.get(giftId as FriendGiftId);
   const profile = getFriendProfile(friendId);
   if (!profile || !gift) return { state, changed: false, message: 'Choose a valid friend and gift.' };
