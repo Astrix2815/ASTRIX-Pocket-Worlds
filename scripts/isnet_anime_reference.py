@@ -9,10 +9,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import urllib.request
 from pathlib import Path
 
 EXPECTED_MODEL_BYTES = 176_069_933
 EXPECTED_MODEL_SHA256 = "f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99"
+MODEL_URL = "https://huggingface.co/BritishWerewolf/IS-Net-Anime/resolve/99b14ab0ce4311317febbfad1d2fc00da5ea6d90/onnx/model.onnx"
 REMBG_REFERENCE = "v2.0.94"
 MODEL_INPUT_NAME = "img"
 MODEL_SIZE = (1024, 1024)
@@ -26,6 +29,47 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def ensure_pinned_model(path: Path) -> str:
+    """Download the immutable model revision only when no local model exists."""
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_suffix(path.suffix + ".partial")
+        request = urllib.request.Request(
+            MODEL_URL,
+            headers={"User-Agent": "ASTRIX-Pocket-Worlds-ISNet-Parity/1.0"},
+        )
+        digest = hashlib.sha256()
+        byte_count = 0
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response, partial.open("wb") as target:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    target.write(chunk)
+                    digest.update(chunk)
+                    byte_count += len(chunk)
+                target.flush()
+                os.fsync(target.fileno())
+            if byte_count != EXPECTED_MODEL_BYTES or digest.hexdigest() != EXPECTED_MODEL_SHA256:
+                raise SystemExit(
+                    "Downloaded model failed pinned integrity check: "
+                    f"bytes={byte_count}, sha256={digest.hexdigest()}"
+                )
+            partial.replace(path)
+        except Exception:
+            partial.unlink(missing_ok=True)
+            raise
+    byte_count = path.stat().st_size
+    digest_hex = sha256_file(path)
+    if byte_count != EXPECTED_MODEL_BYTES or digest_hex != EXPECTED_MODEL_SHA256:
+        raise SystemExit(
+            "Refusing to run an unpinned model artifact: "
+            f"size={byte_count}, sha256={digest_hex}"
+        )
+    return digest_hex
 
 
 def rembg_v2_0_94_input(image, np, Image):
@@ -42,7 +86,7 @@ def rembg_v2_0_94_input(image, np, Image):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", required=True, type=Path, help="Pinned model.onnx file")
+    parser.add_argument("--model", type=Path, help="Optional local model.onnx; downloads the pinned artifact if omitted or missing")
     parser.add_argument("--output", required=True, type=Path, help="Directory for local reference artifacts")
     parser.add_argument("images", nargs="+", type=Path, help="Licensed local fixture images")
     args = parser.parse_args()
@@ -54,17 +98,12 @@ def main() -> int:
     except ImportError as exc:
         raise SystemExit("Install numpy, Pillow and onnxruntime before running this reference harness.") from exc
 
-    if not args.model.is_file():
-        raise SystemExit(f"Model file does not exist: {args.model}")
-    model_size = args.model.stat().st_size
-    model_hash = sha256_file(args.model)
-    if model_size != EXPECTED_MODEL_BYTES or model_hash != EXPECTED_MODEL_SHA256:
-        raise SystemExit(
-            "Refusing to run an unpinned model artifact: "
-            f"size={model_size}, sha256={model_hash}"
-        )
+    args.output.mkdir(parents=True, exist_ok=True)
+    model_path = args.model or (args.output / "model.onnx")
+    model_hash = ensure_pinned_model(model_path)
+    model_size = model_path.stat().st_size
 
-    session = ort.InferenceSession(str(args.model), providers=["CPUExecutionProvider"])
+    session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
     inputs = session.get_inputs()
     outputs = session.get_outputs()
     if len(inputs) != 1 or inputs[0].name != MODEL_INPUT_NAME:
@@ -74,12 +113,12 @@ def main() -> int:
     if len(outputs) != 1:
         raise SystemExit(f"Expected one raw ONNX output, got: {[(x.name, x.type, x.shape) for x in outputs]}")
 
-    args.output.mkdir(parents=True, exist_ok=True)
     manifest = {
         "reference": f"rembg {REMBG_REFERENCE}",
         "model": {
             "bytes": model_size,
             "sha256": model_hash,
+            "url": MODEL_URL,
             "input": {"name": inputs[0].name, "type": inputs[0].type, "shape": inputs[0].shape},
             "raw_output": {
                 "name": outputs[0].name,
