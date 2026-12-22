@@ -240,7 +240,7 @@ function rapportLabel(rapport: number): string {
 function storyReply(text: string, friendId: string, language: NpcChatLanguage, memory: NpcChatMemory): string {
   const normalized = normalizeText(text);
   const matched = CROSS_GAME_STORIES.find((story) =>
-    normalized.includes(story.character.toLowerCase()) ||
+    normalized.includes(normalizeText(story.character)) ||
     normalized.includes(story.game.toLowerCase())
   );
   if (matched) {
@@ -309,10 +309,12 @@ function responseFor(
       return language === 'vi'
         ? choose(['Đi cẩn thận nhé! Mình vẫn ở đây khi bạn quay lại.', 'Tạm biệt nha. Nhớ nghỉ ngơi và ngắm cảnh một chút nữa nhé.', 'Hẹn gặp lại! Mình sẽ giữ chỗ này cho lần sau.'], memory.messageCount)
         : choose(['Take care out there! I will be here when you come back.', 'See you soon. Remember to slow down and enjoy the view.', 'Bye for now! I will save this spot for next time.'], memory.messageCount);
-    case 'followup':
+    case 'followup': {
+      const previousIntent = memory.recentIntents.length > 1 ? memory.recentIntents[memory.recentIntents.length - 2] : null;
       return language === 'vi'
-        ? (memory.lastIntent === 'story' ? 'Để mình kể tiếp nhé. Chuyện hay thường có một khúc ngoặt nho nhỏ.' : 'Ừ, mình đang nghe đây. Bạn muốn mình nói kỹ hơn phần nào?')
-        : (memory.lastIntent === 'story' ? 'Let me keep going. Good stories often have a tiny twist.' : 'I am listening. Which part would you like me to say a little more about?');
+        ? (previousIntent === 'story' ? 'Để mình kể tiếp nhé. Chuyện hay thường có một khúc ngoặt nho nhỏ.' : 'Ừ, mình đang nghe đây. Bạn muốn mình nói kỹ hơn phần nào?')
+        : (previousIntent === 'story' ? 'Let me keep going. Good stories often have a tiny twist.' : 'I am listening. Which part would you like me to say a little more about?');
+    }
     case 'curiosity':
       if (knownLike && (normalized.includes('favorite') || normalized.includes('thich'))) {
         return language === 'vi' ? 'Mình nhớ bạn thích ' + knownLike + '. Có lẽ mình sẽ thử tìm hiểu thêm về nó.' : 'I remember you like ' + knownLike + '. Maybe I should learn a little more about it.';
