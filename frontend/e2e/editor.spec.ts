@@ -681,7 +681,8 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
   await expect(page.locator('#play-friend-tools')).toBeVisible();
   await expect(page.locator('#play-friendship-state')).toContainText('8 Star Seeds');
   await page.locator('#play-friend-quest-button').click();
-  await expect(page.locator('#play-friend-quest-status')).toContainText('2 / 2 trees');
+  await expect(page.locator('#play-friend-quest-status')).toContainText('interact with 2 trees');
+  await expect(page.locator('#play-friend-quest-status')).toContainText('0 / 2');
   await expect(page.locator('#play-friend-quest-button')).toBeDisabled();
 
   await page.locator('#play-friend-gift-select').selectOption('pressed-flower');
