@@ -238,10 +238,13 @@ function personaLine(friendId: string, memory: NpcChatMemory, language: NpcChatL
 
 function capturePlayerLike(text: string): string | null {
   const normalized = normalizeText(text);
+  // Questions such as "mình thích gì?" must not overwrite a previously shared preference.
+  if (/[?？]/.test(text)) return null;
   const match = normalized.match(/(?:i like|i love|my favorite is|toi thich|minh thich|minh yeu|toi yeu)\s+(.{2,60})$/);
   if (!match) return null;
   const captured = match[1].trim();
-  if (!captured || ['you', 'ban', 'it', 'that', 'this', 'the game'].includes(captured)) return null;
+  if (!captured || ['you', 'ban', 'it', 'that', 'this', 'the game', 'gi', 'gi khong', 'khong', 'nao'].includes(captured) ||
+      /^(?:gi|khong|nao|what|which|why)(?:\s|$)/.test(captured) || /\s(?:gi|khong|nao)$/.test(captured)) return null;
   return captured;
 }
 
