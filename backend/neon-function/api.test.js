@@ -1,0 +1,173 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeWorldName, validateWorldDocument, handleWorldApi } from "./src/worlds-api.js";
+
+test("validates world names and JSON documents before writing", () => {
+  assert.equal(normalizeWorldName("  Mira's meadow  "), "Mira's meadow");
+  assert.equal(normalizeWorldName("<bad>"), "bad");
+  assert.equal(normalizeWorldName("  "), null);
+  assert.equal(normalizeWorldName("x".repeat(65)), null);
+  assert.equal(validateWorldDocument({ schemaVersion: 1, tiles: [] }).ok, true);
+  assert.equal(validateWorldDocument([]).ok, false);
+  assert.equal(validateWorldDocument(null).ok, false);
+});
+
+test("rejects oversized world documents at the 5 MiB boundary", () => {
+  const result = validateWorldDocument({ description: "x".repeat(5 * 1024 * 1024) });
+  assert.equal(result.ok, false);
+  assert.match(result.message, /5 MiB/);
+});
+
+test("world API requires a valid session and configured cloud database", async () => {
+  const noToken = new Request("https://worker.example/api/worlds");
+  const unauthorized = await handleWorldApi(noToken, {
+    DATABASE_URL: "postgres://not-used",
+    NEON_AUTH_JWKS_URL: "https://auth.example/jwks",
+    NEON_AUTH_ISSUER: "https://auth.example"
+  });
+  assert.equal(unauthorized.status, 401);
+  assert.equal((await unauthorized.json()).code, "AUTH_REQUIRED");
+
+  const noConfig = await handleWorldApi(new Request("https://worker.example/api/worlds"), {});
+  assert.equal(noConfig.status, 503);
+  assert.equal((await noConfig.json()).code, "CLOUD_NOT_CONFIGURED");
+});
+
+function fakeDatabase(responses) {
+  const statements = [];
+  const sql = (strings, ...values) => {
+    const text = Array.from(strings).join("?");
+    statements.push({ text, values });
+    return Promise.resolve(responses.shift() ?? []);
+  };
+  sql.transaction = async (queries) => Promise.all(queries);
+  return { sql, statements, createSql: (url) => {
+    assert.equal(url, "postgres://restricted-user@db.example/pocket_worlds");
+    return sql;
+  } };
+}
+
+const env = {
+  DATABASE_URL: "postgres://restricted-user@db.example/pocket_worlds",
+  NEON_AUTH_JWKS_URL: "https://auth.example/jwks",
+  NEON_AUTH_ISSUER: "https://auth.example"
+};
+
+const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
+
+test("lists only worlds owned by or shared with the verified user", async () => {
+  const database = fakeDatabase([[
+    {
+      id: "a2a9a4bf-88bf-4b94-904b-03b6fe2737ca",
+      owner_id: "verified-user-42",
+      name: "Little Meadow",
+      description: "",
+      visibility: "private",
+      version: 3,
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-02T00:00:00.000Z",
+      published_at: null,
+      member_role: "owner"
+    }
+  ]]);
+  const response = await handleWorldApi(
+    new Request("https://worker.example/api/worlds", {
+      headers: { authorization: "Bearer signed-token" }
+    }),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.worlds[0].id, "a2a9a4bf-88bf-4b94-904b-03b6fe2737ca");
+  assert.equal(body.worlds[0].role, "owner");
+  assert.equal("document" in body.worlds[0], false);
+  assert.ok(database.statements[0].values.every((value) => value === "verified-user-42"));
+});
+
+test("creates a private cloud world under the verified identity, never a client-supplied owner id", async () => {
+  const database = fakeDatabase([[
+    {
+      id: "b2a9a4bf-88bf-4b94-904b-03b6fe2737ca",
+      owner_id: "verified-user-42",
+      name: "Aster Garden",
+      description: "My first shared world",
+      visibility: "private",
+      version: 1,
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-01T00:00:00.000Z",
+      published_at: null
+    }
+  ], [], []]);
+  const document = { schemaVersion: 1, worlds: [{ id: "local-world" }] };
+  const response = await handleWorldApi(
+    new Request("https://worker.example/api/worlds", {
+      method: "POST",
+      headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
+      body: JSON.stringify({
+        ownerId: "attacker-controlled-owner",
+        name: "Aster Garden",
+        description: "My first shared world",
+        visibility: "private",
+        document
+      })
+    }),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+  assert.equal(response.status, 201);
+  const body = await response.json();
+  assert.equal(body.world.ownerId, "verified-user-42");
+  assert.deepEqual(body.world.document, document);
+  assert.equal(database.statements.length, 3);
+  assert.equal(database.statements[0].values[1], "verified-user-42");
+  assert.equal(database.statements[1].values[2], "verified-user-42");
+  assert.equal(database.statements[2].values[1], "verified-user-42");
+});
+
+test("returns a version conflict instead of overwriting another editor's save", async () => {
+  const database = fakeDatabase([
+    [{
+      id: "c2a9a4bf-88bf-4b94-904b-03b6fe2737ca",
+      owner_id: "owner-7",
+      name: "Shared Meadow",
+      description: "",
+      visibility: "private",
+      document: { schemaVersion: 1 },
+      version: 9,
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-02T00:00:00.000Z",
+      published_at: null,
+      member_role: "editor"
+    }],
+    [],
+    [{
+      id: "c2a9a4bf-88bf-4b94-904b-03b6fe2737ca",
+      owner_id: "owner-7",
+      name: "Shared Meadow",
+      description: "",
+      visibility: "private",
+      document: { schemaVersion: 1 },
+      version: 10,
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-02T00:00:00.000Z",
+      published_at: null,
+      member_role: "editor"
+    }]
+  ]);
+  const response = await handleWorldApi(
+    new Request("https://worker.example/api/worlds/c2a9a4bf-88bf-4b94-904b-03b6fe2737ca", {
+      method: "PUT",
+      headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
+      body: JSON.stringify({ baseVersion: 8, document: { schemaVersion: 1, changed: true } })
+    }),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.equal(body.code, "VERSION_CONFLICT");
+  assert.equal(body.currentVersion, 10);
+  assert.equal(database.statements.length, 3);
+  assert.ok(database.statements[1].values.includes("verified-user-42"));
+});
