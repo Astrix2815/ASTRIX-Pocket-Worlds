@@ -44,7 +44,19 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [ ] Puppet editor and manual rig adjustments.
 - [ ] Animated Sprite workflow with clear source-image limitations.
 
-## Gate 4 — Persistence and identity
+## Gate 4 — First playable world mode
+
+- [x] Switch between Build Mode and Play Mode without losing the active local world.
+- [x] Player spawn avoids occupied decoration cells when a free cell exists.
+- [x] Keyboard movement (WASD / arrow keys) and mobile D-pad movement.
+- [x] Movement is bounded by world dimensions and cannot pass through placed decorations.
+- [x] Context interaction finds the nearest decoration within one Manhattan cell and returns type-specific feedback.
+- [x] Exit to Build Mode by button or Escape; world edits remain intact.
+- [x] Unit and desktop/mobile browser tests cover spawn, movement, collision, interaction and scene switching.
+- [ ] Replace placeholder avatar with a selected Character Studio asset and saved avatar profile.
+- [ ] Add object-specific interaction behaviors, animation and persistent player spawn state.
+
+## Gate 5 — Persistence and identity
 
 - [ ] Authentication and ownership model.
 - [ ] Versioned API contract.
@@ -52,7 +64,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [ ] Asset storage abstraction; uploads never go into Git.
 - [ ] Permission tests for owner, co-owner, builder, interactor and visitor.
 
-## Gate 5 — Multiplayer
+## Gate 6 — Multiplayer
 
 - [ ] Authoritative room/session protocol.
 - [ ] Deterministic edit events and conflict policy.
@@ -60,7 +72,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [ ] Load test for 8–12 concurrent clients in one world.
 - [ ] Abuse/rate-limit and authorization tests.
 
-## Gate 6 — Distribution
+## Gate 7 — Distribution
 
 - [ ] Responsive touch controls.
 - [ ] Discord Embedded App SDK initialization and OAuth flow.
