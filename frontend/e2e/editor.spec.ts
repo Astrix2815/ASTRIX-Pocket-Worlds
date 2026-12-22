@@ -804,3 +804,21 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
     seeds: 6
   });
 });
+
+test('multiverse central lobby opens and returns safely on desktop and mobile', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('#multiverse-lobby-button')).toBeEnabled();
+
+  await page.locator('#multiverse-lobby-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('#play-hud')).toBeVisible();
+  await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
+  await expect(page.locator('#play-position')).not.toBeEmpty();
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
+  await expect(page.locator('#world-name')).toHaveText('Little Meadow');
+  await expect(page.locator('#multiverse-lobby-button')).toBeEnabled();
+});
+
