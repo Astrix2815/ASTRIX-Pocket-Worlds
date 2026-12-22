@@ -6,6 +6,20 @@ import { removeConnectedBackground } from './core/connected-fill';
 import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
+import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
+
+function readPlayerProfile(): PlayerProfile {
+  try {
+    const raw = window.localStorage.getItem(PLAYER_PROFILE_STORAGE_KEY);
+    return raw ? parsePlayerProfile(raw) : createDefaultPlayerProfile();
+  } catch {
+    return createDefaultPlayerProfile();
+  }
+}
+
+function writePlayerProfile(profile: PlayerProfile): void {
+  window.localStorage.setItem(PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile(profile));
+}
 
 function dispatch<T>(name: string, detail: T): void {
   window.dispatchEvent(new CustomEvent<T>(name, { detail }));
@@ -29,7 +43,7 @@ if (!gameContainer) throw new Error('Missing #game-canvas mount element.');
 document.documentElement.dataset.editorReady = 'false';
 const startupControls = document.querySelectorAll<HTMLButtonElement>(
   '#create-world, #create-world-sidebar, #rename-world, #duplicate-world, #delete-world, ' +
-  '#save-button, #export-button, #workspace-export-button, #import-button, #play-mode-button, #play-interact-button, [data-play-move], [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
+  '#save-button, #export-button, #workspace-export-button, #import-button, #play-mode-button, #player-name-button, #play-interact-button, [data-play-move], [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
 );
 for (const control of startupControls) control.disabled = true;
 const worldSelect = document.querySelector<HTMLSelectElement>('#world-select');
@@ -77,6 +91,30 @@ const playModeButton = document.querySelector<HTMLButtonElement>('#play-mode-but
 const playHud = document.querySelector<HTMLElement>('#play-hud');
 const playStatus = document.querySelector<HTMLElement>('#play-status');
 const playPosition = document.querySelector<HTMLElement>('#play-position');
+const playPlayerName = document.querySelector<HTMLElement>('#play-player-name');
+const playerNameButton = document.querySelector<HTMLButtonElement>('#player-name-button');
+
+function refreshPlayerName(): void {
+  const profile = readPlayerProfile();
+  if (playerNameButton) playerNameButton.textContent = 'Player: ' + profile.displayName;
+  if (playPlayerName) playPlayerName.textContent = 'Playing as ' + profile.displayName;
+}
+refreshPlayerName();
+
+playerNameButton?.addEventListener('click', () => {
+  const current = readPlayerProfile();
+  const requested = window.prompt('Player name (1–24 characters)', current.displayName);
+  if (requested === null) return;
+  try {
+    const updated = withPlayerDisplayName(current, requested);
+    writePlayerProfile(updated);
+    refreshPlayerName();
+    dispatch('astrix:play-profile-state', { displayName: updated.displayName });
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : 'Player name could not be saved.');
+  }
+});
+
 
 playModeButton?.addEventListener('click', () => {
   const active = document.documentElement.dataset.playMode === 'true';
@@ -102,6 +140,18 @@ window.addEventListener('astrix:play-state', (event) => {
   if (active && playStatus) {
     playStatus.textContent = 'Explore your world · WASD / arrows to move · E to interact';
   }
+});
+window.addEventListener('astrix:play-profile-state', (event) => {
+  const detail = (event as CustomEvent<{ displayName: string }>).detail;
+  if (detail?.displayName) {
+    if (playerNameButton) playerNameButton.textContent = 'Player: ' + detail.displayName;
+    if (playPlayerName) playPlayerName.textContent = 'Playing as ' + detail.displayName;
+  }
+});
+window.addEventListener('astrix:play-avatar-state', (event) => {
+  const detail = (event as CustomEvent<{ loaded: boolean; selected: boolean }>).detail;
+  document.documentElement.dataset.avatarLoaded = String(Boolean(detail?.loaded));
+  document.documentElement.dataset.avatarSelected = String(Boolean(detail?.selected));
 });
 window.addEventListener('astrix:play-position', (event) => {
   const detail = (event as CustomEvent<{ x: number; y: number }>).detail;
@@ -287,6 +337,26 @@ async function renderCharacterImages(): Promise<void> {
       const metadata = document.createElement('small');
       metadata.textContent = record.width + ' × ' + record.height + ' · ' + formatImageBytes(record.byteSize);
       details.append(name, metadata);
+      const profile = readPlayerProfile();
+      const useAvatar = document.createElement('button');
+      useAvatar.type = 'button';
+      useAvatar.className = 'character-image-edit character-image-avatar';
+      const isCurrentAvatar = profile.avatarImageId === record.id;
+      useAvatar.textContent = isCurrentAvatar ? 'Current player avatar' : 'Use as player avatar';
+      useAvatar.disabled = isCurrentAvatar;
+      useAvatar.setAttribute('aria-pressed', String(isCurrentAvatar));
+      useAvatar.addEventListener('click', () => {
+        try {
+          const updated = withPlayerAvatar(readPlayerProfile(), record.id);
+          writePlayerProfile(updated);
+          refreshPlayerName();
+          setCharacterImageStatus(record.fileName + ' is now your player avatar.');
+          void renderCharacterImages();
+        } catch (error) {
+          setCharacterImageStatus(error instanceof Error ? error.message : 'Could not select this avatar.', true);
+        }
+      });
+      details.append(useAvatar);
       const analyze = document.createElement('button');
       analyze.type = 'button';
       analyze.className = 'character-image-edit character-image-analyze';
@@ -361,6 +431,11 @@ async function renderCharacterImages(): Promise<void> {
         remove.disabled = true;
         try {
           await deleteCharacterImage(record.id);
+          const currentProfile = readPlayerProfile();
+          if (currentProfile.avatarImageId === record.id) {
+            writePlayerProfile(withPlayerAvatar(currentProfile, null));
+            refreshPlayerName();
+          }
           await renderCharacterImages();
           setCharacterImageStatus('Image removed from this browser.');
         } catch {
