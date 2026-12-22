@@ -9,9 +9,15 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Frontend unit suite has 232 assertions across 31 test files; the latest run exposed a new TURN-refresh timer-order regression (231 passed, 1 failed), fixed in a follow-up commit; a fresh full run is pending.
-- [x] Production bundle builds.
-- [ ] Latest full CI run must pass after the save-recovery, WebGPU, authenticated TURN issuance, production endpoint configuration and live TURN-refresh changes. Most recent evaluated run: Cloudflare, Neon and Voice jobs passed; frontend unit tests found one TURN-refresh test regression, now fixed in the subsequent commit.
+- [x] Latest full CI run 51097975956 passed all four jobs on PR head `3c1da5cc450e377d96647401248184862867928c`.
+- [x] Frontend TypeScript check, all 232 unit tests across 31 files, production build and actual pinned MODNet CPU inference passed.
+- [x] Desktop/mobile Playwright browser suite: 44 passed, 2 skipped (the skips are test-defined, not failures).
+- [x] Cloudflare Durable Objects tests/bundle, Neon Function API tests/bundle and legacy Voice Signaling tests all passed in the same run.
+
+## Repository governance
+
+- [ ] Protect `main`: require pull requests, require the four CI jobs above, block force-push and deletion, and restrict direct pushes. The current GitHub API reports `main` as unprotected and the repository has no rulesets; configure this in GitHub repository Settings before production use.
+- [ ] Keep production deployment restricted to an approved GitHub Environment with required reviewers and deployment-branch restrictions.
 
 ## Player Save
 
@@ -50,7 +56,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Connected-color Magic erase: 4-connected RGB tolerance fill, bounded to 4 MP per operation, with manual brush fallback; source image remains non-destructive. This is not AI segmentation or subject recognition.
 - [x] Conservative Auto edge erase: estimates a dominant perimeter color and removes only matching edge-connected pixels; uncertain/mixed edges are a no-op, uniform images are protected, and the source remains untouched.
 - [x] Optional Xenova/MODNet portrait-matting integration: pinned model revision, Transformers.js 3.8.1 model/processor compatibility verified, explicit user activation, Web Worker execution, WebGPU with inference-time WASM fallback, 4 MP working limit, soft-alpha resampling, non-destructive preview and unit tests for source-alpha preservation/bounds.
-- [x] A completed CI run executed the pinned MODNet model on the Node CPU backend and validated a non-uniform RGBA matte (128×128; 116 alpha levels). The new browser Worker smoke test is authored but still awaits a runner-backed result; real-device WebGPU/WASM evaluation remains a release gate.
+- [x] CI executed the pinned MODNet model on the Node CPU backend and validated a non-uniform RGBA matte (128×128; 116 alpha levels). WebGPU adapter detection and WASM fallback are unit-tested; actual real-browser WebGPU/WASM performance and visual quality on representative devices remain a release gate.
 - [ ] Real-device/browser evaluation on photographs and representative character artwork, including WebGPU and WASM, cold/warm cache, peak memory, duration and quality measurements.
 - [ ] Puppet editor and manual rig adjustments.
 - [ ] Animated Sprite workflow with clear source-image limitations.
