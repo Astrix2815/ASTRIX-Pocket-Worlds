@@ -166,7 +166,7 @@ const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly string[]> = {
     "There are no unimportant characters in a good story. Even a quiet shopkeeper can change the day of a traveler.",
     "When a tale becomes sad, I leave a little lantern burning beside the page.",
     "A story from another world can still remind us of something true in our own.",
-    "If you have a favorite character, tell me their name. I will see whether my archive has a tale to share.",
+    "If you have a favorite character, look for their tale in the archive. I am always saving room for another volume.",
     "My favorite ending is not always 'happily ever after'. Sometimes it is simply 'and tomorrow, they tried again'."
   ],
   npc_coral: ["The reef is healthiest when every little creature has room to shine.","I found a shell with a swirl like a galaxy. It is yours if you like it."],
