@@ -1965,6 +1965,7 @@ const fillToleranceInput = document.querySelector<HTMLInputElement>('#character-
 const fillToleranceValue = document.querySelector<HTMLOutputElement>('#character-fill-tolerance-value');
 let activeCutoutId: string | null = null;
 let aiRequestGeneration = 0;
+let cutoutOpenGeneration = 0;
 let sourceBitmap: ImageBitmap | null = null;
 let brushMode: 'erase' | 'restore' = 'erase';
 let cutoutMode: 'brush' | 'magic' = 'brush';
@@ -2009,34 +2010,57 @@ function setBrushMode(mode: 'erase' | 'restore'): void {
 }
 async function openCharacterCutout(id: string): Promise<void> {
   if (!cutoutDialog || !cutoutCanvas) return;
-  aiRequestGeneration += 1;
+
+  // Close any previous editor before starting a new generation. The close
+  // handler invalidates older async opens and releases its source bitmap.
+  if (cutoutDialog.open) cutoutDialog.close();
+  const generation = ++cutoutOpenGeneration;
+  invalidateAiRequest();
   if (aiRemoveButton) {
     aiRemoveButton.disabled = false;
     aiRemoveButton.textContent = translate('AI remove background', appLanguage);
   }
   if (aiStatus) aiStatus.hidden = true;
-  if (aiRemoveButton) aiRemoveButton.textContent = translate('AI remove background', appLanguage);
+
+  let nextSource: ImageBitmap | null = null;
+  let nextDisplay: ImageBitmap | null = null;
   try {
     const record = (await listCharacterImages()).find((image) => image.id === id);
+    if (generation !== cutoutOpenGeneration) return;
     if (!record) throw new Error('The original character image could not be found.');
-    sourceBitmap?.close();
-    sourceBitmap = await createImageBitmap(record.blob);
-    const displayBitmap = record.editedBlob ? await createImageBitmap(record.editedBlob) : sourceBitmap;
-    cutoutCanvas.width = sourceBitmap.width; cutoutCanvas.height = sourceBitmap.height;
+
+    nextSource = await createImageBitmap(record.blob);
+    if (generation !== cutoutOpenGeneration) return;
+    nextDisplay = record.editedBlob ? await createImageBitmap(record.editedBlob) : nextSource;
+    if (generation !== cutoutOpenGeneration) return;
+
     const context = cutoutCanvas.getContext('2d');
     if (!context) throw new Error('Your browser could not create an image editing canvas.');
+    cutoutCanvas.width = nextSource.width;
+    cutoutCanvas.height = nextSource.height;
     context.clearRect(0, 0, cutoutCanvas.width, cutoutCanvas.height);
-    context.drawImage(displayBitmap, 0, 0);
-    if (displayBitmap !== sourceBitmap) displayBitmap.close();
-    activeCutoutId = id; setBrushMode('erase'); setCutoutMode('brush');
+    context.drawImage(nextDisplay, 0, 0);
+
+    sourceBitmap?.close();
+    sourceBitmap = nextSource;
+    activeCutoutId = id;
+    setBrushMode('erase');
+    setCutoutMode('brush');
     if (fillToleranceInput) fillToleranceInput.value = '32';
     if (fillToleranceValue) fillToleranceValue.textContent = '32';
     if (brushSizeInput) brushSizeInput.value = '36';
     if (brushSizeValue) brushSizeValue.textContent = '36 px';
-    setCutoutStatus(record.editedBlob ? 'Editing your saved transparent PNG. The original remains unchanged.' : 'Erase background pixels, then save your edit.');
-    cutoutDialog.showModal();
+    setCutoutStatus(record.editedBlob
+      ? 'Editing your saved transparent PNG. The original remains unchanged.'
+      : 'Erase background pixels, then save your edit.');
+    if (!cutoutDialog.open) cutoutDialog.showModal();
   } catch (error) {
-    setCharacterImageStatus(error instanceof Error ? error.message : 'Could not open the image editor.', true);
+    if (generation === cutoutOpenGeneration) {
+      setCharacterImageStatus(error instanceof Error ? error.message : 'Could not open the image editor.', true);
+    }
+  } finally {
+    if (nextDisplay && nextDisplay !== nextSource) nextDisplay.close();
+    if (nextSource && sourceBitmap !== nextSource) nextSource.close();
   }
 }
 function invalidateAiRequest(): void {
@@ -2256,6 +2280,7 @@ document.querySelector<HTMLButtonElement>('#character-cutout-export')?.addEventL
   } catch (error) { setCutoutStatus(error instanceof Error ? error.message : 'Could not export this image.', true); }
 });
 cutoutDialog?.addEventListener('close', () => {
+  cutoutOpenGeneration += 1;
   invalidateAiRequest();
   if (aiStatus) aiStatus.hidden = true;
   sourceBitmap?.close();
