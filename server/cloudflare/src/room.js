@@ -238,6 +238,7 @@ export class PocketWorldRoom {
         sendJson(socket, { type: "error", code: "INVALID_POSITION", message: "Lobby position is outside the shared map." });
         return;
       }
+      if (meta.x === message.x && meta.y === message.y) return;
       const next = { ...meta, x: message.x, y: message.y };
       updateAttachment(socket, next);
       this.broadcast("lobby", { type: "player-moved", playerId: meta.id, x: next.x, y: next.y }, socket);
