@@ -12,7 +12,7 @@ import {
 
 describe('multiverse storybook', () => {
   it('ships original multi-part stories from multiple game worlds', () => {
-    expect(CROSS_GAME_STORIES.length).toBeGreaterThanOrEqual(8);
+    expect(CROSS_GAME_STORIES).toHaveLength(15);
     expect(new Set(CROSS_GAME_STORIES.map((story) => story.game)).size).toBeGreaterThanOrEqual(5);
     expect(new Set(CROSS_GAME_STORIES.map((story) => story.id)).size).toBe(CROSS_GAME_STORIES.length);
     for (const story of CROSS_GAME_STORIES) {
