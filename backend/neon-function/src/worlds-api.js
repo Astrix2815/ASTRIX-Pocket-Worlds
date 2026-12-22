@@ -4,15 +4,18 @@ import { verifyManagedAuthToken } from "./auth.js";
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 const WORLD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function run(sql, statement, values = [], deferExecution = false) {
+export function run(sql, statement, values = [], deferExecution = false) {
   const template = statement.split("?");
   if (template.length !== values.length + 1) throw new Error("SQL placeholder mismatch.");
+
+  // Rebuild a genuine tagged-template input. Neon's sql.query() overload
+  // expects a SQL string and a values array, not TemplateStringsArray.
   Object.defineProperty(template, "raw", { value: [...template] });
-  const query = typeof sql.query === "function"
-    ? sql.query(template, ...values)
-    : sql(template, ...values);
-  if (deferExecution) return query;
-  return typeof sql.execute === "function" ? sql.execute(query) : query;
+  const query = sql(template, ...values);
+
+  // Transaction batches need the unresolved Neon query object; regular
+  // callers await this same query promise directly.
+  return query;
 }
 
 export function withRestrictedRole(rawSql) {
