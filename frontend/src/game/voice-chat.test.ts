@@ -200,6 +200,13 @@ describe('voice room input safety', () => {
     });
     expect(client.isJoined).toBe(true);
     expect(client.isReconnecting).toBe(false);
+    firstSocket?.onmessage?.({ data: JSON.stringify({
+      type: 'joined',
+      selfId: 'stale-player',
+      roomId: 'wrong-room',
+      peers: []
+    }) });
+    expect(client.participants.some((participant) => participant.id === 'stale-player')).toBe(false);
     expect(getAccessToken).toHaveBeenCalledTimes(2);
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     expect(track.stop).not.toHaveBeenCalled();
