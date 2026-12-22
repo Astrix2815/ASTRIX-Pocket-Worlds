@@ -5,6 +5,7 @@ test('starts a usable editor at this viewport and keeps controls operable', asyn
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page).toHaveTitle('ASTRIX Pocket Worlds');
 
   const canvas = page.locator('#game-canvas canvas');
@@ -38,6 +39,7 @@ test('starts a usable editor at this viewport and keeps controls operable', asyn
 
 test('paints a tile, supports undo/redo, saves locally and exports JSON', async ({ page }, testInfo) => {
   await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   const canvas = page.locator('#game-canvas canvas');
   await expect(canvas).toBeVisible();
 
@@ -60,8 +62,13 @@ test('paints a tile, supports undo/redo, saves locally and exports JSON', async 
 
   await page.locator('#save-button').click();
   const saved = await page.evaluate(() => {
-    const serialized = localStorage.getItem('astrix-pocket-worlds:local-world:v1');
-    return serialized ? JSON.parse(serialized) as { schemaVersion: number; tiles: string[][] } : null;
+    const serialized = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!serialized) return null;
+    const workspace = JSON.parse(serialized) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; schemaVersion: number; tiles: string[][] }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId) ?? null;
   });
   expect(saved?.schemaVersion).toBe(1);
   expect(saved?.tiles.flat()).toContain('water');
@@ -71,16 +78,26 @@ test('paints a tile, supports undo/redo, saves locally and exports JSON', async 
   await expect(redoButton).toBeEnabled();
   await page.locator('#save-button').click();
   const afterUndo = await page.evaluate(() => {
-    const serialized = localStorage.getItem('astrix-pocket-worlds:local-world:v1');
-    return serialized ? JSON.parse(serialized) as { tiles: string[][] } : null;
+    const serialized = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!serialized) return null;
+    const workspace = JSON.parse(serialized) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; tiles: string[][] }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId) ?? null;
   });
   expect(afterUndo?.tiles.flat()).not.toContain('water');
 
   await redoButton.click();
   await page.locator('#save-button').click();
   const afterRedo = await page.evaluate(() => {
-    const serialized = localStorage.getItem('astrix-pocket-worlds:local-world:v1');
-    return serialized ? JSON.parse(serialized) as { tiles: string[][] } : null;
+    const serialized = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!serialized) return null;
+    const workspace = JSON.parse(serialized) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; tiles: string[][] }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId) ?? null;
   });
   expect(afterRedo?.tiles.flat()).toContain('water');
 
@@ -88,4 +105,167 @@ test('paints a tile, supports undo/redo, saves locally and exports JSON', async 
   await page.locator('#export-button').click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.astrix-world\.json$/);
+});
+
+
+test('creates isolated worlds, renames and duplicates them, then survives reload', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('#world-select option')).toHaveCount(1);
+
+  await page.locator('#create-world').click();
+  await expect(page.locator('#world-select option')).toHaveCount(2);
+  const createdId = await page.locator('#world-select').inputValue();
+  await expect(page.locator('#world-name')).toHaveText('New World 2');
+
+  const renameDialog = page.waitForEvent('dialog').then((dialog) => dialog.accept('Moon Garden'));
+  await page.locator('#rename-world').click();
+  await renameDialog;
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden');
+
+  await page.locator('#duplicate-world').click();
+  await expect(page.locator('#world-select option')).toHaveCount(3);
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+
+  await expect(page.locator('#world-select option')).toHaveCount(3);
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
+
+  const workspaceBackup = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:workspace:v1'));
+  expect(workspaceBackup).not.toBeNull();
+  const backupDownloadPromise = page.waitForEvent('download');
+  await page.locator('#workspace-export-button').click();
+  const backupDownload = await backupDownloadPromise;
+  expect(backupDownload.suggestedFilename()).toBe('astrix-pocket-worlds-workspace.astrix-workspace.json');
+
+  const deleteDialog = page.waitForEvent('dialog').then((dialog) => dialog.accept());
+  await page.locator('#delete-world').click();
+  await deleteDialog;
+  await expect(page.locator('#world-select option')).toHaveCount(2);
+  await expect(page.locator('#world-name')).toHaveText('Little Meadow');
+
+  await page.locator('#import-file').evaluate((element, serialized) => {
+    const input = element as HTMLInputElement;
+    const file = new File(
+      [serialized],
+      'workspace-backup.astrix-workspace.json',
+      { type: 'application/json' }
+    );
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    input.files = transfer.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, workspaceBackup ?? '{}');
+  await expect(page.locator('#world-select option')).toHaveCount(3);
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('#world-select option')).toHaveCount(3);
+  await expect(page.locator('#world-name')).toHaveText('Moon Garden Copy');
+  expect(createdId).not.toBe('');
+});
+
+test('selects a decoration and exposes object editing controls', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="nature"]').click();
+  const canvas = page.locator('#game-canvas canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
+
+  const centerX = bounds.x + bounds.width / 2;
+  const centerY = bounds.y + bounds.height / 2;
+  await page.mouse.click(centerX, centerY);
+
+  await page.locator('[data-tool="select"]').click();
+  // The first object is painted into the world-space center tile.
+  await page.mouse.click(centerX, centerY);
+  await expect(page.locator('#object-inspector')).toBeVisible();
+  await expect(page.locator('#object-name')).toHaveText('Tree');
+  await page.locator('[data-object-action="rotate-right"]').click();
+  await expect(page.locator('#object-details')).toContainText('90°');
+  await page.locator('[data-object-action="scale-up"]').click();
+  await expect(page.locator('#object-details')).toContainText('1.1×');
+  await page.locator('[data-object-action="scale-down"]').click();
+  await expect(page.locator('#object-details')).toContainText('1.0×');
+  await page.locator('[data-object-action="toggle-lock"]').click();
+  await expect(page.locator('#object-lock-state')).toHaveText('LOCKED');
+  await expect(page.locator('[data-object-action="delete"]')).toBeDisabled();
+  await page.locator('[data-object-action="toggle-lock"]').click();
+  await page.locator('[data-object-action="duplicate"]').click();
+  await expect(page.locator('#object-details')).toBeVisible();
+  await page.locator('[data-object-action="delete"]').click();
+  await expect(page.locator('#object-inspector')).toBeHidden();
+  const remainingObjects = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!raw) return -1;
+    const workspace = JSON.parse(raw) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; decorations: unknown[] }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations.length ?? -1;
+  });
+  expect(remainingObjects).toBe(1);
+});
+
+
+test('drags a selected object to another grid cell and persists the snapped move', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile-chromium', 'Pointer drag is covered by the desktop mouse path; mobile tap is covered above.');
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="nature"]').click();
+  const canvas = page.locator('#game-canvas canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
+
+  const startX = bounds.x + bounds.width / 2;
+  const startY = bounds.y + bounds.height / 2;
+  await page.mouse.click(startX, startY);
+  await page.locator('#save-button').click();
+
+  const initial = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!raw) return null;
+    const workspace = JSON.parse(raw) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; decorations: Array<{ x: number; y: number }> }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0] ?? null;
+  });
+  expect(initial).not.toBeNull();
+  if (!initial) throw new Error('Initial object was not autosaved.');
+
+  await page.locator('[data-tool="select"]').click();
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 64, startY, { steps: 5 });
+  await page.mouse.up();
+
+  const moved = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!raw) return null;
+    const workspace = JSON.parse(raw) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; decorations: Array<{ x: number; y: number }> }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0] ?? null;
+  });
+  expect(moved).not.toBeNull();
+  expect(moved?.x).toBe(initial.x + 2);
+  expect(moved?.y).toBe(initial.y);
+
+  await page.locator('#undo-button').click();
+  const afterUndo = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!raw) return null;
+    const workspace = JSON.parse(raw) as {
+      activeWorldId: string;
+      worlds: Array<{ id: string; decorations: Array<{ x: number; y: number }> }>;
+    };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0] ?? null;
+  });
+  expect(afterUndo).toMatchObject({ x: initial.x, y: initial.y });
 });
