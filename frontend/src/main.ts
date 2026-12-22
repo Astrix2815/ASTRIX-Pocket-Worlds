@@ -15,6 +15,7 @@ import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS,
 import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, type VoiceParticipant } from './game/voice-chat';
 import { LobbyPresenceClient, type LobbyPlayer } from './game/lobby-presence';
+import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -434,7 +435,10 @@ appLanguageSelect?.addEventListener('change', () => {
   try { window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, selected); } catch { /* Keep in-memory choice. */ }
   applyAppLanguage(selected);
   dispatch('astrix:play-language', selected);
-  if (currentFriendId) renderNpcChat(currentFriendId);
+  if (currentFriendId) {
+    renderNpcChat(currentFriendId);
+    renderFriendAdventure(currentFriendId);
+  }
   refreshLobbyPresenceUi();
   refreshVoiceControls();
 });
@@ -829,45 +833,50 @@ function persistFriendAdventureState(next: typeof friendAdventureState): boolean
 function renderFriendAdventure(friendId: string): void {
   const profile = getFriendProfile(friendId);
   if (!profile) return;
-  const quest = getFriendQuest(friendId);
+  const localizedQuest = quest ? getLocalizedFriendQuest(quest, appLanguage) : null;
+  const adventureCopy = getFriendAdventureButtonCopy(appLanguage);
   const active = friendAdventureState.activeQuest;
   const completed = quest ? friendAdventureState.completedQuestIds.includes(quest.id) : false;
   const bond = friendAdventureState.friendship[friendId] ?? 0;
 
   if (playFriendQuestArea) playFriendQuestArea.hidden = !quest;
-  if (quest && playFriendQuestStatus) {
+  if (quest && localizedQuest && playFriendQuestStatus) {
     if (active?.friendId === friendId) {
-      playFriendQuestStatus.textContent = quest.title + ' · ' + quest.objectiveLabel + ' · ' + active.progress + ' / ' + quest.goal;
+      playFriendQuestStatus.textContent = quest.friendName + ' · ' +
+        localizedQuest.title + ' · ' + active.progress + ' / ' + quest.goal +
+        ' (' + localizedQuest.objectiveLabel + ')';
     } else if (active) {
       const otherQuest = getFriendQuest(active.friendId);
-      playFriendQuestStatus.textContent = 'Finish ' + (otherQuest?.friendName ?? 'your current friend') + '’s request before accepting another.';
+      playFriendQuestStatus.textContent = adventureCopy.activeElsewhere(otherQuest?.friendName ?? translate('your current friend', appLanguage));
     } else if (completed) {
-      playFriendQuestStatus.textContent = quest.title + ' · complete. ' + quest.friendName + ' remembers your help.';
+      playFriendQuestStatus.textContent = adventureCopy.completed(quest.friendName, localizedQuest.title);
     } else {
-      playFriendQuestStatus.textContent = quest.request + ' Goal: ' + quest.objectiveLabel + '.';
+      playFriendQuestStatus.textContent = appLanguage === 'en'
+        ? localizedQuest.request + ' Goal: ' + localizedQuest.objectiveLabel + '.'
+        : localizedQuest.request + ' ' + localizedQuest.objectiveLabel + '.';
     }
   }
 
   if (quest && playFriendQuestButton) {
     if (completed) {
-      playFriendQuestButton.textContent = 'Request completed';
+      playFriendQuestButton.textContent = adventureCopy.completedButton;
       playFriendQuestButton.disabled = true;
     } else if (active?.friendId === friendId && active.progress >= quest.goal) {
-      playFriendQuestButton.textContent = 'Turn in · +' + quest.reward + ' seeds';
+      playFriendQuestButton.textContent = adventureCopy.turnIn(quest.reward);
       playFriendQuestButton.disabled = false;
     } else if (active?.friendId === friendId) {
-      playFriendQuestButton.textContent = 'Request in progress';
+      playFriendQuestButton.textContent = adventureCopy.inProgress;
       playFriendQuestButton.disabled = true;
     } else if (active) {
-      playFriendQuestButton.textContent = 'Another request is active';
+      playFriendQuestButton.textContent = adventureCopy.anotherActive;
       playFriendQuestButton.disabled = true;
     } else {
-      playFriendQuestButton.textContent = 'Accept optional request';
+      playFriendQuestButton.textContent = adventureCopy.accept;
       playFriendQuestButton.disabled = false;
     }
   }
   if (playFriendshipState) {
-    playFriendshipState.textContent = 'Bond ' + bond + ' / 20 · ' + friendAdventureState.seeds + ' Star Seeds';
+    playFriendshipState.textContent = adventureCopy.bond(bond, friendAdventureState.seeds);
   }
   if (playFriendGiftButton) playFriendGiftButton.disabled = friendAdventureState.seeds < 2;
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-reply]')) {
@@ -877,8 +886,9 @@ function renderFriendAdventure(friendId: string): void {
 }
 
 function showAdventureMessage(message: string): void {
-  if (playStatus) playStatus.textContent = message;
-  if (playDialogueLine) playDialogueLine.textContent = message;
+  const localized = localizeFriendAdventureMessage(message, appLanguage);
+  if (playStatus) playStatus.textContent = localized;
+  if (playDialogueLine) playDialogueLine.textContent = localized;
 }
 
 function applyQuestProgress(action: QuestAction, targetFriendId?: string): void {
