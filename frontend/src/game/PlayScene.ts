@@ -149,6 +149,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-exit', this.onPlayExit);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
 
+    dispatchWindowEvent('astrix:play-lobby-state', { active: this.world.id === 'astrix-multiverse-lobby' });
     dispatchWindowEvent('astrix:play-state', { active: true });
     this.emitPosition();
     dispatchWindowEvent('astrix:play-interaction', {
@@ -562,6 +563,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {
       this.textures.remove(this.avatarTextureKey);
     }
+    dispatchWindowEvent('astrix:play-lobby-state', { active: false });
     dispatchWindowEvent('astrix:play-state', { active: false });
   };
 }
