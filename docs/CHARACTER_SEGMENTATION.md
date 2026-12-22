@@ -41,6 +41,11 @@ This function intentionally does **not** resize the source pixels or decide wher
 
 The new unit tests cover NCHW channel order, normalization, explicit padding values/offsets, boundary placement, immutable inputs and invalid/oversized buffers. This is a deterministic preprocessing primitive, not an ONNX runtime or a claim that inference works.
 
+## ONNX session contract gate
+
+The validateIsNetAnimeSessionMetadata helper is the runtime boundary check for a future ONNX Runtime Web Worker. It accepts only one input named img with type float32 and shape [1, 3, 1024, 1024], plus one output named mask with shape [1, 1024, 1024]. The output type is read from the loaded session and currently accepts only uint8 or float32; the pinned model config documents the output name and shape but does not declare the ONNX element type.
+
+This gate rejects missing, dynamic, unexpected, or additional tensors before inference. It does not prove the downloaded ONNX bytes match the pinned artifact, execute inference, or establish that the output values have the expected range. Those checks still require inspecting and running the actual pinned model file in the browser runtime.
 ## Browser runtime and delivery
 
 [Transformers.js](https://github.com/huggingface/transformers.js) can execute ONNX models in the browser. The model must be lazy-loaded only after an explicit user action. Do not include 176 MB of weights in the normal app bundle.
