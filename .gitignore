@@ -7,6 +7,8 @@ coverage/
 .env
 .env.*
 !.env.example
+.dev.vars
+.dev.vars.*
 server/cloudflare/public/
 
 # Local, short-lived credentials used only by the manual realtime load test.
