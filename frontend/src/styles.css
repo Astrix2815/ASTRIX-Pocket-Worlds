@@ -329,3 +329,22 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
   #player-name-button { max-width: 82px; min-height: 30px; padding: 0 6px; font-size: 8px; }
 }
 
+
+/* Readable pixel-friend thumbnails in the asset library. */
+.preview-mira, .preview-pip, .preview-mochi, .preview-lumi, .preview-fern, .preview-bram {
+  position: relative; overflow: hidden; image-rendering: pixelated; background-color: #263a30;
+}
+.preview-mira::before, .preview-pip::before, .preview-mochi::before, .preview-lumi::before, .preview-fern::before, .preview-bram::before {
+  content: ""; position: absolute; left: 50%; top: 27%; width: 15px; height: 13px;
+  transform: translateX(-50%); background: #f1c6a5;
+  box-shadow: -2px -4px 0 1px var(--friend-hair), 2px 11px 0 3px var(--friend-outfit),
+    -4px 3px 0 -2px #3b3440, 4px 3px 0 -2px #3b3440;
+}
+.preview-mira { --friend-hair:#76508e; --friend-outfit:#8b79c8; }
+.preview-pip { --friend-hair:#5b493c; --friend-outfit:#64b99c; }
+.preview-mochi { --friend-hair:#9a5b48; --friend-outfit:#e98f9e; }
+.preview-lumi { --friend-hair:#557ba9; --friend-outfit:#6ba9d2; }
+.preview-fern { --friend-hair:#496b45; --friend-outfit:#79a96d; }
+.preview-bram { --friend-hair:#51433c; --friend-outfit:#c47c53; }
+.preview-pip::after, .preview-fern::after { content:""; position:absolute; left:5px; top:5px; width:6px; height:8px; background:var(--friend-hair); box-shadow:20px 0 0 var(--friend-hair); }
+.preview-mochi::after, .preview-lumi::after, .preview-mira::after, .preview-bram::after { content:""; position:absolute; left:50%; top:4px; width:8px; height:4px; transform:translateX(-50%); background:var(--friend-hair); }
