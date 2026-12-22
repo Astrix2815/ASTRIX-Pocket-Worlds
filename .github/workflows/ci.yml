@@ -1,18 +1,17 @@
 name: Pocket Worlds CI
 
 on:
+  # PR branch pushes are validated by the pull_request event only. Avoid
+  # running the same commit twice on private GitHub-hosted runners.
   push:
     branches:
       - main
-      - "foundation/**"
-      - "feat/**"
-      - "fix/**"
-      - "research/**"
   pull_request:
     branches:
       - main
       - "foundation/**"
       - "feat/**"
+      - "fix/**"
       - "research/**"
   workflow_dispatch:
 
@@ -20,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pocket-worlds-ci-${{ github.workflow }}-${{ github.ref }}
+  group: pocket-worlds-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
