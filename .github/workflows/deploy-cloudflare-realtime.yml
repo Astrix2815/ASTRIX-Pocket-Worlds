@@ -95,6 +95,17 @@ jobs:
             exit 1
           fi
           WORKER_URL="${CLOUDFLARE_WORKER_URL%/}"
+          WORKER_HOST="${WORKER_URL#https://}"
+          WRANGLER_NAME="$(sed -n 's/^name = "\([^"]*\)"/\1/p' server/cloudflare/wrangler.toml | head -n 1)"
+          case "$WORKER_HOST" in
+            *.workers.dev)
+              WORKER_NAME="${WORKER_HOST%%.*}"
+              if [ "$WORKER_NAME" != "$WRANGLER_NAME" ]; then
+                echo "::error::CLOUDFLARE_WORKER_URL service name must match server/cloudflare/wrangler.toml (expected $WRANGLER_NAME)."
+                exit 1
+              fi
+              ;;
+          esac
           case ",$GAME_ORIGINS," in
             *",$WORKER_URL,"*) ;;
             *) echo "::error::GAME_ORIGINS must include CLOUDFLARE_WORKER_URL."; exit 1 ;;
@@ -110,13 +121,12 @@ jobs:
         working-directory: server/cloudflare
         env:
           POCKET_WORLDS_CF_API_TOKEN: ${{ secrets.POCKET_WORLDS_CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GAME_ORIGINS: ${{ vars.GAME_ORIGINS || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
           NEON_AUTH_URL: ${{ vars.NEON_AUTH_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth' }}
           NEON_AUTH_JWKS_URL: ${{ vars.NEON_AUTH_JWKS_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth/.well-known/jwks.json' }}
         run: |
-          if [ -z "$POCKET_WORLDS_CF_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Add POCKET_WORLDS_CF_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as GitHub Actions secrets."
+          if [ -z "$POCKET_WORLDS_CF_API_TOKEN" ]; then
+            echo "::error::Add POCKET_WORLDS_CF_API_TOKEN as a GitHub Actions secret."
             exit 1
           fi
           if [ -z "$GAME_ORIGINS" ] || [ -z "$NEON_AUTH_URL" ]; then
