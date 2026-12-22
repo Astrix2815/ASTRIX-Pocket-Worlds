@@ -2008,7 +2008,10 @@ function setBrushMode(mode: 'erase' | 'restore'): void {
 async function openCharacterCutout(id: string): Promise<void> {
   if (!cutoutDialog || !cutoutCanvas) return;
   aiRequestGeneration += 1;
-  if (aiRemoveButton) aiRemoveButton.disabled = false;
+  if (aiRemoveButton) {
+    aiRemoveButton.disabled = false;
+    aiRemoveButton.textContent = translate('AI remove background', appLanguage);
+  }
   if (aiStatus) aiStatus.hidden = true;
   if (aiRemoveButton) aiRemoveButton.textContent = translate('AI remove background', appLanguage);
   try {
@@ -2162,7 +2165,11 @@ aiRemoveButton?.addEventListener('click', async () => {
       inputBlob,
       width,
       height,
-      (progress) => setAiStatus(formatModelProgress(progress))
+      (progress) => {
+        if (requestGeneration === aiRequestGeneration && activeCutoutId === imageId && cutoutDialog?.open) {
+          setAiStatus(formatModelProgress(progress));
+        }
+      }
     );
     if (requestGeneration !== aiRequestGeneration || activeCutoutId !== imageId || !cutoutDialog?.open) return;
     const output = applyAiSegmentationMask(
@@ -2178,8 +2185,10 @@ aiRemoveButton?.addEventListener('click', async () => {
     aiRemoveButton.textContent = translate('✦ Run AI again', appLanguage);
     succeeded = true;
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'AI background removal failed.';
-    setAiStatus(translate('AI background removal failed. Your original image is unchanged; manual cleanup is still available.', appLanguage) + ' ' + message, true);
+    if (requestGeneration === aiRequestGeneration && activeCutoutId === imageId && cutoutDialog?.open) {
+      const message = error instanceof Error ? error.message : 'AI background removal failed.';
+      setAiStatus(translate('AI background removal failed. Your original image is unchanged; manual cleanup is still available.', appLanguage) + ' ' + message, true);
+    }
   } finally {
     if (requestGeneration === aiRequestGeneration) {
       aiRemoveButton.disabled = false;
