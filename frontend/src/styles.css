@@ -492,3 +492,31 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
   .play-story-panel button { min-height:34px; font-size:11px; }
   .play-story-view > p { font-size:12px; }
 }
+
+
+/* Friendly, low-pressure chat that works entirely in the browser. */
+.play-npc-chat { display:grid; gap:7px; margin-top:8px; padding:9px; border:1px solid rgba(185,211,170,.28); border-radius:9px; background:rgba(24,39,29,.88); }
+.play-npc-chat[hidden] { display:none !important; }
+.play-npc-chat-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.play-npc-chat-heading strong { color:#f2eacb; font-size:11px; }
+.play-npc-chat-heading small { color:#b7d6a8; font-size:9px; }
+.play-npc-chat-transcript { display:grid; gap:6px; max-height:148px; min-height:38px; overflow:auto; padding:2px 2px 5px; overscroll-behavior:contain; }
+.npc-chat-empty { margin:0; color:#a9bca9; font-size:10px; line-height:1.5; }
+.npc-chat-message { display:grid; gap:2px; max-width:94%; padding:6px 8px; border-radius:8px; }
+.npc-chat-message-player { justify-self:end; background:rgba(89,111,79,.45); }
+.npc-chat-message-npc { justify-self:start; background:rgba(58,74,57,.62); }
+.npc-chat-message strong { color:#e6edda; font-size:9px; }
+.npc-chat-message p { margin:0; color:#f2f3e9; font-size:10px; line-height:1.45; overflow-wrap:anywhere; }
+.play-npc-chat-prompts { display:flex; flex-wrap:wrap; gap:5px; }
+.play-npc-chat-prompts button { min-height:27px; padding:4px 7px; border:1px solid rgba(185,211,170,.25); border-radius:999px; color:#dbe7d1; background:#2a3c2d; font:inherit; font-size:9px; cursor:pointer; }
+.play-npc-chat-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+.play-npc-chat-form input { width:100%; min-width:0; min-height:34px; border:1px solid rgba(185,211,170,.35); border-radius:8px; padding:7px 9px; outline:none; color:#f3f4eb; background:#18271d; font:inherit; font-size:11px; }
+.play-npc-chat-form input:focus-visible { border-color:#c7dfa9; box-shadow:0 0 0 2px rgba(199,223,169,.14); }
+.play-npc-chat-form button { min-width:53px; min-height:34px; border:1px solid rgba(213,236,185,.4); border-radius:8px; padding:6px 10px; color:#fff6dc; background:#3b5a43; font:inherit; font-size:10px; font-weight:750; cursor:pointer; }
+.play-npc-chat-note { color:#9daf9c; font-size:8px; line-height:1.4; }
+@media (max-width:560px) {
+  .play-npc-chat { gap:7px; padding:8px; }
+  .play-npc-chat-transcript { max-height:118px; }
+  .play-npc-chat-form input, .play-npc-chat-form button { min-height:38px; font-size:12px; }
+  .play-npc-chat-prompts button { min-height:30px; font-size:10px; }
+}
