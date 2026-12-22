@@ -273,7 +273,7 @@ const assetCatalog = {
     { kind: 'decoration', id: 'npc_peep', label: 'Peep · The tiny chick explorer', preview: 'preview-friend preview-npc_peep' },
     { kind: 'decoration', id: 'npc_acorn', label: 'Acorn · The shy hedgehog', preview: 'preview-friend preview-npc_acorn' },
     { kind: 'decoration', id: 'npc_moth', label: 'Moth · The lantern-wing artist', preview: 'preview-friend preview-npc_moth' },
-    { kind: 'decoration', id: 'npc_bloop', label: 'Bloop · The pond's axolotl pal', preview: 'preview-friend preview-npc_bloop' },
+    { kind: 'decoration', id: 'npc_bloop', label: 'Bloop · The pond’s axolotl pal', preview: 'preview-friend preview-npc_bloop' },
     { kind: 'decoration', id: 'npc_kumo', label: 'Kumo · The cloud-forest tanuki', preview: 'preview-friend preview-npc_kumo' }
   ],
   buildings: [
