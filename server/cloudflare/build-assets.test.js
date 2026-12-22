@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   createFrontendBuildEnvironment,
   DEFAULT_CLOUDFLARE_WORKER_URL,
@@ -59,4 +62,108 @@ test("rejects unrecognized provider allowlists", () => {
     () => createFrontendBuildEnvironment({ AUTH_SOCIAL_PROVIDERS: "discord;google" }),
     /comma-separated allowlist/
   );
+});
+
+test("builds and stages the game shell into Wrangler's ignored Assets directory", () => {
+  const temporaryRoot = mkdtempSync(path.join(os.tmpdir(), "pocket-worlds-assets-"));
+  const workerRoot = path.join(temporaryRoot, "server", "cloudflare");
+  const frontendRoot = path.join(temporaryRoot, "frontend");
+  const viteBin = path.join(frontendRoot, "node_modules", ".bin", "vite");
+  const outputRoot = path.join(workerRoot, "public");
+  const calls = [];
+
+  try {
+    mkdirSync(workerRoot, { recursive: true });
+    mkdirSync(path.dirname(viteBin), { recursive: true });
+    mkdirSync(outputRoot, { recursive: true });
+    writeFileSync(path.join(frontendRoot, "package.json"), "{}");
+    writeFileSync(path.join(frontendRoot, "package-lock.json"), "{}");
+    writeFileSync(viteBin, "");
+    writeFileSync(path.join(outputRoot, "stale-file.txt"), "stale");
+
+    const result = buildFrontendAssets({
+      workerRoot,
+      sourceEnvironment: {},
+      runner(command, args, options) {
+        calls.push({ command, args, cwd: options.cwd, env: options.env });
+        mkdirSync(path.join(frontendRoot, "dist", "assets"), { recursive: true });
+        writeFileSync(path.join(frontendRoot, "dist", "index.html"), "<title>ASTRIX</title>");
+        writeFileSync(path.join(frontendRoot, "dist", "assets", "app.js"), "console.log('ok')");
+        return { status: 0 };
+      }
+    });
+
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].args, ["run", "build"]);
+    assert.equal(calls[0].cwd, frontendRoot);
+    assert.equal(calls[0].env.VITE_AUTH_SOCIAL_PROVIDERS, "discord");
+    assert.equal(result.publicRoot, outputRoot);
+    assert.equal(readFileSync(path.join(outputRoot, "index.html"), "utf8"), "<title>ASTRIX</title>");
+    assert.equal(readFileSync(path.join(outputRoot, "assets", "app.js"), "utf8"), "console.log('ok')");
+    assert.equal(path.join(outputRoot, "stale-file.txt") === outputRoot, false);
+  } finally {
+    rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
+
+test("installs frontend dependencies when the Vite toolchain is absent", () => {
+  const temporaryRoot = mkdtempSync(path.join(os.tmpdir(), "pocket-worlds-install-"));
+  const workerRoot = path.join(temporaryRoot, "server", "cloudflare");
+  const frontendRoot = path.join(temporaryRoot, "frontend");
+  const calls = [];
+
+  try {
+    mkdirSync(workerRoot, { recursive: true });
+    mkdirSync(frontendRoot, { recursive: true });
+    writeFileSync(path.join(frontendRoot, "package.json"), "{}");
+    writeFileSync(path.join(frontendRoot, "package-lock.json"), "{}");
+
+    buildFrontendAssets({
+      workerRoot,
+      sourceEnvironment: {},
+      runner(command, args, options) {
+        calls.push({ args, cwd: options.cwd });
+        if (args[0] === "ci") {
+          mkdirSync(path.join(frontendRoot, "node_modules", ".bin"), { recursive: true });
+          writeFileSync(path.join(frontendRoot, "node_modules", ".bin", "vite"), "");
+        } else {
+          mkdirSync(path.join(frontendRoot, "dist"), { recursive: true });
+          writeFileSync(path.join(frontendRoot, "dist", "index.html"), "<title>ASTRIX</title>");
+        }
+        return { status: 0 };
+      }
+    });
+
+    assert.deepEqual(calls.map((call) => call.args[0]), ["ci", "run"]);
+  } finally {
+    rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
+
+test("preserves the previously staged assets when the frontend build fails", () => {
+  const temporaryRoot = mkdtempSync(path.join(os.tmpdir(), "pocket-worlds-failed-build-"));
+  const workerRoot = path.join(temporaryRoot, "server", "cloudflare");
+  const frontendRoot = path.join(temporaryRoot, "frontend");
+  const viteBin = path.join(frontendRoot, "node_modules", ".bin", "vite");
+  const outputRoot = path.join(workerRoot, "public");
+
+  try {
+    mkdirSync(path.dirname(viteBin), { recursive: true });
+    mkdirSync(outputRoot, { recursive: true });
+    writeFileSync(path.join(frontendRoot, "package.json"), "{}");
+    writeFileSync(path.join(frontendRoot, "package-lock.json"), "{}");
+    writeFileSync(viteBin, "");
+    writeFileSync(path.join(outputRoot, "index.html"), "previous-good-build");
+
+    assert.throws(() => buildFrontendAssets({
+      workerRoot,
+      sourceEnvironment: {},
+      runner() {
+        return { status: 1 };
+      }
+    }), /Command failed/);
+    assert.equal(readFileSync(path.join(outputRoot, "index.html"), "utf8"), "previous-good-build");
+  } finally {
+    rmSync(temporaryRoot, { recursive: true, force: true });
+  }
 });
