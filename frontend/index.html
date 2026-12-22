@@ -118,6 +118,49 @@
             <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="stone" aria-pressed="false"><span class="asset-preview preview-stone" aria-hidden="true"></span><span>Stone</span></button>
             <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="sand" aria-pressed="false"><span class="asset-preview preview-sand" aria-hidden="true"></span><span>Sand</span></button>
           </div>
+          <section class="character-studio" aria-labelledby="character-studio-title">
+            <div class="character-studio-heading">
+              <div><span class="eyebrow">YOUR SOURCE ART</span><h3 id="character-studio-title">Character Studio</h3></div>
+              <span id="character-image-count" class="tiny-count">0 / 20</span>
+            </div>
+            <p class="character-studio-copy">Import original artwork, inspect transparency and bounds, and prepare it for companion and puppet tools. Analysis runs locally in your browser.</p>
+            <input id="character-image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <button id="character-upload-button" class="button button-primary character-upload-button" type="button">＋ Import character image</button>
+            <p id="character-image-status" class="character-image-status" role="status" aria-live="polite">PNG, JPG or WebP · up to 8 MB per image</p>
+            <div id="character-image-grid" class="character-image-grid" aria-label="Imported character images"></div>
+            <dialog id="character-cutout-dialog" class="character-cutout-dialog" aria-labelledby="character-cutout-title">
+              <div class="character-cutout-shell">
+                <header class="character-cutout-heading">
+                  <div><span class="eyebrow">NON-DESTRUCTIVE SOURCE EDIT</span><h3 id="character-cutout-title">Background cleanup</h3></div>
+                  <button id="character-cutout-close" class="icon-button" type="button" aria-label="Close editor">×</button>
+                </header>
+                <p class="character-cutout-help">Auto edge erase looks for a dominant color touching the image border; Magic erase removes a color region you click. Both are local color heuristics, not AI segmentation. Review the result before saving; your original source is never overwritten.</p>
+                <div class="character-cutout-tools">
+                  <div class="character-cutout-modes" role="group" aria-label="Cleanup mode">
+                    <button id="character-brush-mode" class="button button-primary" type="button" aria-pressed="true">Brush</button>
+                    <button id="character-fill-mode" class="button button-quiet" type="button" aria-pressed="false">Magic erase</button>
+                    <button id="character-auto-edge" class="button button-quiet character-auto-edge" type="button">Auto edge erase</button>
+                  </div>
+                  <label class="character-fill-tolerance" for="character-fill-tolerance">Color tolerance <output id="character-fill-tolerance-value" for="character-fill-tolerance">32</output></label>
+                  <input id="character-fill-tolerance" type="range" min="0" max="180" value="32" />
+                  <div class="character-cutout-modes" role="group" aria-label="Brush action">
+                    <button id="character-brush-erase" class="button button-primary" type="button" aria-pressed="true">Erase</button>
+                    <button id="character-brush-restore" class="button button-quiet" type="button" aria-pressed="false">Restore</button>
+                  </div>
+                  <label class="character-brush-size" for="character-brush-size">Brush <output id="character-brush-size-value" for="character-brush-size">36 px</output></label>
+                  <input id="character-brush-size" type="range" min="2" max="180" value="36" />
+                </div>
+                <div class="character-cutout-stage"><canvas id="character-cutout-canvas" aria-label="Image background editing canvas"></canvas></div>
+                <footer class="character-cutout-actions">
+                  <button id="character-cutout-reset" class="button button-quiet" type="button">Reset to original</button>
+                  <span class="character-cutout-spacer"></span>
+                  <button id="character-cutout-save" class="button button-quiet" type="button">Save edit</button>
+                  <button id="character-cutout-export" class="button button-primary" type="button">Export transparent PNG</button>
+                </footer>
+                <p id="character-cutout-status" class="character-image-status" role="status" aria-live="polite">Erase background pixels, then save your edit.</p>
+              </div>
+            </dialog>
+          </section>
           <div class="asset-tip"><strong>How to build</strong><p>Choose an asset, then paint on the map. Switch to Select to move and edit objects.</p></div>
           <section id="object-inspector" class="object-inspector" hidden aria-label="Selected object">
             <div class="inspector-heading">
