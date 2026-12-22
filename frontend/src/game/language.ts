@@ -73,7 +73,8 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     'Voice is not configured yet.': 'Chức năng thoại chưa được cấu hình máy chủ.',
     'Your voice will be shared with nearby players.': 'Giọng nói của bạn sẽ được truyền đến những người chơi ở gần.',
     'Players in voice room': 'Người chơi trong phòng thoại',
-    'No other players are in this voice room yet.': 'Chưa có người chơi nào khác trong phòng thoại này.',
+    'No other players are in this voice room yet.': 'Chưa có người chơi nào khác trong phòng thoại này.'
+    'Mute this player': 'Tắt tiếng người chơi này', 'Unmute this player': 'Bật tiếng người chơi này',,
     'No one is nearby.': 'Hiện không có ai ở gần.', 'Nearby players': 'Người chơi ở gần',
     'Free conversation': 'Trò chuyện tự do với nhân vật',
     'Say hi, ask a question, or tell me something about yourself.': 'Chào hỏi, đặt câu hỏi hoặc kể cho mình nghe điều gì đó nhé.',
@@ -188,7 +189,8 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     'Voice is not configured yet.': 'ボイスサーバーはまだ設定されていません。',
     'Your voice will be shared with nearby players.': 'あなたの声は近くのプレイヤーに届きます。',
     'Players in voice room': 'ボイスルームの参加者',
-    'No other players are in this voice room yet.': 'このボイスルームにはまだ他のプレイヤーはいません。',
+    'No other players are in this voice room yet.': 'このボイスルームにはまだ他のプレイヤーはいません。'
+    'Mute this player': 'このプレイヤーをミュート', 'Unmute this player': 'このプレイヤーのミュートを解除',,
     'No one is nearby.': '近くにプレイヤーはいません。', 'Nearby players': '近くのプレイヤー',
     'Free conversation': 'キャラクターと自由に会話',
     'Say hi, ask a question, or tell me something about yourself.': '挨拶したり、質問したり、自分のことを話してみてね。',
@@ -303,7 +305,8 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     'Voice is not configured yet.': '语音服务器尚未配置。',
     'Your voice will be shared with nearby players.': '你的声音会传给附近的玩家。',
     'Players in voice room': '语音房间中的玩家',
-    'No other players are in this voice room yet.': '语音房间中暂时还没有其他玩家。',
+    'No other players are in this voice room yet.': '语音房间中暂时还没有其他玩家。'
+    'Mute this player': '将此玩家静音', 'Unmute this player': '取消此玩家静音',,
     'No one is nearby.': '附近没有其他玩家。', 'Nearby players': '附近玩家',
     'Free conversation': '与角色自由聊天',
     'Say hi, ask a question, or tell me something about yourself.': '打个招呼、问个问题，或分享一点你的故事吧。',
@@ -418,7 +421,8 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     'Voice is not configured yet.': 'वॉइस सर्वर अभी कॉन्फ़िगर नहीं है।',
     'Your voice will be shared with nearby players.': 'आपकी आवाज़ पास के खिलाड़ियों तक पहुँचेगी।',
     'Players in voice room': 'वॉइस रूम में खिलाड़ी',
-    'No other players are in this voice room yet.': 'इस वॉइस रूम में अभी कोई और खिलाड़ी नहीं है।',
+    'No other players are in this voice room yet.': 'इस वॉइस रूम में अभी कोई और खिलाड़ी नहीं है।'
+    'Mute this player': 'इस खिलाड़ी को म्यूट करें', 'Unmute this player': 'इस खिलाड़ी का म्यूट हटाएँ',,
     'No one is nearby.': 'आस-पास कोई खिलाड़ी नहीं है।', 'Nearby players': 'पास के खिलाड़ी',
     'Free conversation': 'इस पात्र से खुलकर बात करें',
     'Say hi, ask a question, or tell me something about yourself.': 'नमस्ते कहें, सवाल पूछें या अपने बारे में कुछ बताएँ।',
@@ -533,7 +537,8 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     'Voice is not configured yet.': '음성 서버가 아직 설정되지 않았습니다.',
     'Your voice will be shared with nearby players.': '내 목소리가 근처 플레이어에게 전달됩니다.',
     'Players in voice room': '음성 방 참가자',
-    'No other players are in this voice room yet.': '이 음성 방에는 아직 다른 플레이어가 없습니다.',
+    'No other players are in this voice room yet.': '이 음성 방에는 아직 다른 플레이어가 없습니다.'
+    'Mute this player': '이 플레이어 음소거', 'Unmute this player': '이 플레이어 음소거 해제',,
     'No one is nearby.': '근처에 플레이어가 없습니다.', 'Nearby players': '근처 플레이어',
     'Free conversation': '캐릭터와 자유롭게 대화하기',
     'Say hi, ask a question, or tell me something about yourself.': '인사하거나 질문하거나 네 이야기를 들려줘.',
