@@ -606,6 +606,35 @@ export function buildNpcChatTurn(
 }
 
 
+export function getNpcLocalizedDialogue(friendId: string, language: NpcChatLanguage): readonly string[] {
+  if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
+  if (language === 'en' || language === 'vi') return getWorldCharacterDialogue(friendId);
+  const friend = getWorldCharacter(friendId);
+  const lines: Record<InternationalLanguage, readonly string[]> = {
+    ja: [
+      'こんにちは、' + friend.name + 'だよ！また会えてうれしい。今日はどんな一日にしようか？',
+      'ここでは急がなくていいよ。小さな発見も、誰かと過ごす時間も大切にしたいんだ。',
+      '気になることがあったら何でも聞いてね。おしゃべりでも、冒険でも、一緒に楽しもう！'
+    ],
+    'zh-CN': [
+      '你好，我是' + friend.name + '！很高兴又见到你。今天想一起度过怎样的一天？',
+      '在这里不用着急。小小的发现和与朋友相处的时光，都值得好好珍惜。',
+      '有什么好奇的事都可以问我。聊天也好，冒险也好，我们一起享受吧！'
+    ],
+    hi: [
+      'नमस्ते, मैं ' + friend.name + ' हूँ! तुमसे फिर मिलकर अच्छा लगा। आज हम क्या करें?',
+      'यहाँ हमें जल्दी करने की ज़रूरत नहीं। छोटी खोजें और दोस्तों के साथ बिताया समय भी खास होता है।',
+      'कुछ जानना हो तो मुझसे पूछना। बातें हों या रोमांच, हम साथ में आनंद लेंगे!'
+    ],
+    ko: [
+      '안녕, 나는 ' + friend.name + '이야! 다시 만나서 반가워. 오늘은 어떤 하루를 만들어 볼까?',
+      '여기서는 서두르지 않아도 돼. 작은 발견과 친구와 함께하는 시간도 소중하니까.',
+      '궁금한 게 있으면 언제든 물어봐. 수다도 모험도 우리 함께 즐기자!'
+    ]
+  };
+  return lines[language];
+}
+
 export function getNpcAmbientDialogue(
   friendId: string,
   worldId: string,
@@ -616,6 +645,53 @@ export function getNpcAmbientDialogue(
   const atmosphere = getWorldAtmosphere(date, worldId);
   const persona = personaFor(friendId);
   const friend = getWorldCharacter(friendId);
+  if (language !== 'en' && language !== 'vi') {
+    const condition = atmosphere.weather === 'drizzle' ? 'rain'
+      : atmosphere.weather === 'misty' ? 'mist'
+      : atmosphere.dayPart === 'night' ? 'night'
+      : atmosphere.dayPart === 'dawn' ? 'dawn'
+      : atmosphere.dayPart === 'evening' ? 'evening'
+      : atmosphere.season === 'spring' ? 'spring' : 'day';
+    const lines: Record<InternationalLanguage, Record<string, string>> = {
+      ja: {
+        rain: '雨の音を聞くと、温かいお茶を飲みたくなるね。少しゆっくりしよう。',
+        mist: '霧で見慣れた道も新しい場所みたい。今日は何を見つけるかな？',
+        night: '今夜は星がきれいだね。静かな時間を一緒に楽しもう。',
+        dawn: '世界が目を覚ますところに出会えたね。この穏やかな時間が好きなんだ。',
+        evening: '一日の終わりは、世界がそっと息をついているようだね。',
+        spring: 'すべてがまた始まる季節だね。小さなアイデアも花開くかもしれない。',
+        day: '行き先を決めずに散歩するのにぴったりの日だね。'
+      },
+      'zh-CN': {
+        rain: '听着雨声，我想泡一壶热茶。我们找个舒服的地方坐一会儿吧。',
+        mist: '雾气让熟悉的小路也像新地方一样。今天会发现什么呢？',
+        night: '今晚的星星真漂亮。我们一起享受这段安静时光吧。',
+        dawn: '你正好遇见世界苏醒的时刻。我很喜欢这样温柔的清晨。',
+        evening: '我喜欢傍晚，仿佛整个世界都轻轻地呼了一口气。',
+        spring: '万物仿佛重新开始了。今天，一个小小的想法也能开花。',
+        day: '今天很适合随意走走，不必特意决定目的地。'
+      },
+      hi: {
+        rain: 'बारिश सुनकर चाय बनाने का मन करता है। चलो थोड़ी देर किसी आरामदायक जगह बैठें।',
+        mist: 'धुंध में जानी-पहचानी राह भी नई लगती है। आज क्या खोजेंगे?',
+        night: 'आज रात तारे बहुत सुंदर हैं। चलो इस शांत पल को साथ में महसूस करें।',
+        dawn: 'तुम दुनिया के जागने के समय आए हो। मुझे यह शांत सुबह बहुत पसंद है।',
+        evening: 'मुझे शाम पसंद है। लगता है जैसे पूरी दुनिया धीरे से साँस ले रही हो।',
+        spring: 'सब कुछ फिर से शुरू होता लगता है। आज एक छोटा विचार भी खिल सकता है।',
+        day: 'आज बिना किसी खास मंज़िल के टहलने के लिए बहुत अच्छा दिन है।'
+      },
+      ko: {
+        rain: '빗소리를 들으니 따뜻한 차를 끓이고 싶어. 포근한 곳에서 잠깐 쉬자.',
+        mist: '안개가 끼니 익숙한 길도 새로운 장소처럼 보여. 오늘은 뭘 발견할까?',
+        night: '오늘 밤 별이 참 예쁘네. 이 조용한 시간을 함께 즐기자.',
+        dawn: '세상이 막 깨어나는 순간에 왔구나. 난 이 부드러운 아침이 좋아.',
+        evening: '하루가 저물면 세상이 조용히 숨을 고르는 것 같아.',
+        spring: '모든 것이 다시 시작되는 계절이야. 작은 생각도 오늘 꽃필 수 있어.',
+        day: '목적지를 정하지 않고 산책하기에 참 좋은 날이야.'
+      }
+    };
+    return friend.name + ': ' + lines[language][condition];
+  }
   const line = (english: string, vietnamese: string): string =>
     friend.name + ': ' + (language === 'vi' ? vietnamese : english);
   if (atmosphere.weather === 'drizzle') {
