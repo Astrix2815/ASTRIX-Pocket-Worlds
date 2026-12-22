@@ -46,29 +46,40 @@ The new unit tests cover NCHW channel order, normalization, explicit padding val
 The validateIsNetAnimeSessionMetadata helper is the runtime boundary check for a future ONNX Runtime Web Worker. It accepts only one input named img with type float32 and shape [1, 3, 1024, 1024], plus one output named mask with shape [1, 1024, 1024]. The output type is read from the loaded session and currently accepts only uint8 or float32; the pinned model config documents the output name and shape but does not declare the ONNX element type.
 
 This gate rejects missing, dynamic, unexpected, or additional tensors before inference. It does not prove the downloaded ONNX bytes match the pinned artifact, execute inference, or establish that the output values have the expected range. Those checks still require inspecting and running the actual pinned model file in the browser runtime.
-## Preprocessing parity audit — do not select a path by assumption
+## Preprocessing parity audit — artifact and reference now pinned
 
-Two published descriptions of the IS-Net-Anime artifact currently disagree:
+Two processor descriptions exist for this model family and must not be mixed:
 
-1. The pinned Hugging Face `preprocessor_config.json` specifies RGB conversion, byte rescaling, channel normalization with mean `[0.485, 0.456, 0.406]` and std `[1, 1, 1]`, longest-edge resize to 1024 while keeping aspect ratio, then padding to 1024×1024. It does not state the resize kernel, padding offsets, or padding fill.
-2. The `rembg` implementation credited by the model card uses a different reference path for its `isnet-anime` session: convert to RGB, resize directly to 1024×1024 with Pillow LANCZOS (aspect ratio is not preserved), divide all RGB byte values by the image-wide maximum (guarded by `1e-6`), then apply the same per-channel mean/std normalization. It selects output channel zero, min-max normalizes that predicted map, converts it to 8-bit grayscale, and resizes the mask back to the original image size with Pillow LANCZOS.
+1. The pinned Hugging Face `preprocessor_config.json` specifies RGB conversion, byte rescaling, channel normalization with mean `[0.485, 0.456, 0.406]` and std `[1, 1, 1]`, longest-edge resize to 1024 while keeping aspect ratio, then padding to 1024×1024.
+2. The pinned rembg reference (release `v2.0.94`) converts to RGB, resizes directly to 1024×1024 with Pillow LANCZOS (aspect ratio is not preserved), divides all RGB byte values by the image-wide maximum (guarded by `1e-6`), then applies the same channel mean/std. It selects channel zero from the raw ONNX output, min-max normalizes that map, converts it to 8-bit grayscale, and resizes the mask to the original image dimensions with Pillow LANCZOS.
 
-These are not interchangeable preprocessing recipes. The existing `prepareIsNetAnimeInput` helper implements the documented Hugging Face byte-rescale + mean/std tensor packing **after** an upstream resize/pad decision. It does not implement the rembg global-maximum normalization or resize kernel. The helper is therefore a tested tensor-packing primitive, not yet a parity-verified implementation of the original rembg pipeline.
+**Artifact provenance has been strengthened:** the pinned Hugging Face ONNX artifact and the rembg model mirror at `fofr/comfyui` revision `b24971859a2d244d5f746ce707c3dfa4dd574108` both report SHA-256 `f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99` and size 176,069,933 bytes. This proves byte identity between those two hosted artifacts. The rembg implementation is pinned to release `v2.0.94`, not mutable `main`. A direct download/hash check of the original GitHub release URL remains a final provenance check; the mirror match is not misrepresented as a direct fetch of that URL.
+
+For this byte-identical model artifact, rembg v2.0.94 is the concrete reference implementation available for input/output experiments. Do not combine the Hugging Face aspect-preserving resize/padding path with rembg's square resize/global-maximum normalization. The existing `prepareIsNetAnimeInput` helper is only the Hugging Face-config tensor-packing primitive. The new `prepareIsNetAnimeRembgInput` helper implements only rembg's post-resize global-maximum tensor conversion; neither helper performs image resizing or proves browser parity.
 
 References:
 - Pinned model preprocessor config: https://huggingface.co/BritishWerewolf/IS-Net-Anime/blob/99b14ab0ce4311317febbfad1d2fc00da5ea6d90/preprocessor_config.json
-- Pinned model config and tensor names: https://huggingface.co/BritishWerewolf/IS-Net-Anime/blob/99b14ab0ce4311317febbfad1d2fc00da5ea6d90/config.json
-- rembg base RGB resize/normalization implementation: https://github.com/danielgatis/rembg/blob/main/rembg/sessions/base.py
-- rembg anime session input and mask post-processing: https://github.com/danielgatis/rembg/blob/main/rembg/sessions/dis_anime.py
-- Model card: https://huggingface.co/BritishWerewolf/IS-Net-Anime/blob/99b14ab0ce4311317febbfad1d2fc00da5ea6d90/README.md
+- Pinned model config: https://huggingface.co/BritishWerewolf/IS-Net-Anime/blob/99b14ab0ce4311317febbfad1d2fc00da5ea6d90/config.json
+- Pinned model ONNX artifact and SHA-256: https://huggingface.co/BritishWerewolf/IS-Net-Anime/blob/99b14ab0ce4311317febbfad1d2fc00da5ea6d90/onnx/model.onnx
+- Same-hash rembg model mirror: https://huggingface.co/fofr/comfyui/blob/b24971859a2d244d5f746ce707c3dfa4dd574108/rembg/isnet-anime.onnx
+- Pinned rembg v2.0.94 preprocessing: https://github.com/danielgatis/rembg/blob/v2.0.94/rembg/sessions/base.py
+- Pinned rembg v2.0.94 output handling: https://github.com/danielgatis/rembg/blob/v2.0.94/rembg/sessions/dis_anime.py
 
-**Artifact-provenance limitation:** the model card's credit to rembg is not proof that the pinned Hugging Face `onnx/model.onnx` bytes are identical to rembg's separately hosted `isnet-anime.onnx` release asset. The rembg source inspected here calls its own release URL and validates an MD5; the Hugging Face file is pinned by a different repository revision and SHA-256. Until the two binaries are downloaded and compared (or their exporter lineage is independently verified), treat rembg as a *reference implementation candidate*, not as the confirmed preprocessing contract for this exact Hugging Face artifact. Also pin the rembg source to a commit/release before recording a reproducible parity result; a `main` URL is mutable.
+### Reproducible reference experiment
 
-### Required parity experiment
+Use `scripts/isnet_anime_reference.py` with the exact pinned ONNX file and a small, licensed local fixture set. The script refuses a model with the wrong byte size or SHA-256, validates the raw ONNX input metadata, records the raw output metadata, and writes the normalized input tensor, raw output tensor, final reference mask and a JSON manifest for each fixture. It does not download weights or fixture images and is not part of normal app startup or CI.
 
-Before choosing either recipe, use the exact pinned ONNX bytes and a small, licensed local fixture set. For each fixture, capture the ONNX input tensor and raw output from a trusted reference run; compare browser-side tensor values, raw output dimensions/type/range, and final masks. Include portrait, landscape and square illustrations, transparent source images, near-black artwork, and high-contrast fine hair/accessories. The test must compare numeric tensors and mask pixels with explicit tolerances; visual inspection alone is insufficient. If the Hugging Face wrapper's `uint8` mask differs from raw rembg logits, document that post-processing boundary separately.
+```bash
+python -m pip install numpy Pillow onnxruntime
+python scripts/isnet_anime_reference.py --model ./model.onnx --output ./reference-output ./fixtures/portrait.png ./fixtures/landscape.png ./fixtures/square.png
+```
 
-Do not change the resize, padding, normalization, output-channel selection, min-max normalization or mask interpolation based only on these descriptions. In particular, the current bilinear source-mapping helper is a general-purpose safe mapper; it is not proven pixel-identical to Pillow LANCZOS. Preserve the original source and keep AI disabled until parity tests pass.
+The first run must establish the actual raw ONNX output name, rank, dtype and dimensions. rembg's `ort_outs[0][:, 0, :, :]` requires a four-dimensional raw output, while the Hugging Face model-card example reports a three-dimensional processed mask. Those are not the same tensor contract. Reconcile the measured raw ONNX metadata with `isnet-anime-runtime-contract.ts` before any browser adapter calls inference.
+
+Then compare browser-side input tensors, raw outputs and final masks numerically against the generated references, with explicit tolerances. Include portrait, landscape and square illustrations, transparent images, near-black artwork, and high-contrast hair/accessories. Visual inspection is a separate quality check, not a substitute for numeric comparison.
+
+Do not infer padding, mix the two resize/normalization paths, or treat the existing bilinear source mapper as pixel-identical to Pillow LANCZOS. Preserve the original source and keep AI disabled until raw metadata and browser parity tests pass.
+
 ## Browser runtime and delivery
 
 [Transformers.js](https://github.com/huggingface/transformers.js) can execute ONNX models in the browser. The model must be lazy-loaded only after an explicit user action. Do not include 176 MB of weights in the normal app bundle.
