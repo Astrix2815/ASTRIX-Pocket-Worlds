@@ -134,7 +134,7 @@ function assetSummary(row) {
     byteSize: Number(row.byte_size),
     width: Number(row.width),
     height: Number(row.height),
-    status: row.status === "deleting" ? "deleting" : "ready",
+    status: ["pending", "ready", "deleting"].includes(row.status) ? row.status : "ready",
     createdAt: row.created_at
   };
 }
@@ -173,7 +173,7 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
     if (url.pathname === "/api/assets" && method === "GET") {
       const rows = await run(sql,
         "SELECT id, content_type, byte_size, width, height, created_at, status " +
-        "FROM pocket_player_assets WHERE owner_id = ? AND status IN ('ready', 'deleting') " +
+        "FROM pocket_player_assets WHERE owner_id = ? AND status IN ('pending', 'ready', 'deleting') " +
         "ORDER BY created_at DESC LIMIT ?",
         [user.sub, MAX_PLAYER_ASSETS_PER_USER]);
       return json({ assets: rows.map(assetSummary) });
@@ -284,7 +284,7 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
     if (method === "DELETE") {
       const rows = await run(sql,
         "SELECT id, object_key FROM pocket_player_assets " +
-        "WHERE id = ?::uuid AND owner_id = ? AND status IN ('ready', 'deleting') LIMIT 1",
+        "WHERE id = ?::uuid AND owner_id = ? AND status IN ('pending', 'ready', 'deleting') LIMIT 1",
         [id, user.sub]);
       if (!rows[0]) return json({ error: "Player image not found." }, 404);
       await run(sql,
