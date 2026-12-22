@@ -237,6 +237,15 @@ describe('public Central Lobby presence', () => {
     expect(client.isReconnecting).toBe(false);
     expect(client.roomId).toBe('friends-room');
     expect(onStatus).toHaveBeenCalledWith('Shared lobby reconnected.');
+    firstSocket?.onmessage?.({ data: JSON.stringify({
+      type: 'lobby-joined',
+      worldId: CENTRAL_LOBBY_WORLD_ID,
+      roomId: 'stale-room',
+      playerId: 'stale-player',
+      players: []
+    }) });
+    expect(client.roomId).toBe('friends-room');
+    expect(client.players.some((player) => player.id === 'stale-player')).toBe(false);
     client.leave();
   });
 
