@@ -193,7 +193,8 @@ const assetCatalog = {
   ],
   nature: [
     { kind: 'decoration', id: 'tree', label: 'Tree', preview: 'preview-tree' },
-    { kind: 'decoration', id: 'flower', label: 'Flower', preview: 'preview-flower' }
+    { kind: 'decoration', id: 'flower', label: 'Flower', preview: 'preview-flower' },
+    { kind: 'decoration', id: 'npc', label: 'Mira · Classic NPC', preview: 'preview-npc' }
   ],
   characters: [
     { kind: 'decoration', id: 'npc_mira', label: 'Mira · Guide', preview: 'preview-mira' },
@@ -201,7 +202,13 @@ const assetCatalog = {
     { kind: 'decoration', id: 'npc_mochi', label: 'Mochi · Baker', preview: 'preview-mochi' },
     { kind: 'decoration', id: 'npc_lumi', label: 'Lumi · Stargazer', preview: 'preview-lumi' },
     { kind: 'decoration', id: 'npc_fern', label: 'Fern · Gardener', preview: 'preview-fern' },
-    { kind: 'decoration', id: 'npc_bram', label: 'Bram · Helper', preview: 'preview-bram' }
+    { kind: 'decoration', id: 'npc_bram', label: 'Bram · Helper', preview: 'preview-bram' },
+    { kind: 'decoration', id: 'npc_nori', label: 'Nori · River courier', preview: 'preview-nori' },
+    { kind: 'decoration', id: 'npc_tofu', label: 'Tofu · Cloud dreamer', preview: 'preview-tofu' },
+    { kind: 'decoration', id: 'npc_kiko', label: 'Kiko · Fox scout', preview: 'preview-kiko' },
+    { kind: 'decoration', id: 'npc_puddle', label: 'Puddle · Pond pal', preview: 'preview-puddle' },
+    { kind: 'decoration', id: 'npc_wisp', label: 'Wisp · Night light', preview: 'preview-wisp' },
+    { kind: 'decoration', id: 'npc_sunny', label: 'Sunny · Gardener', preview: 'preview-sunny' }
   ],
   buildings: [
     { kind: 'decoration', id: 'house', label: 'House', preview: 'preview-house' }
