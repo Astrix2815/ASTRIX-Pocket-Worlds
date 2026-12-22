@@ -13,7 +13,7 @@ export type NpcChatRole = 'player' | 'npc';
 export type NpcChatLanguage = 'en' | 'vi';
 export type NpcChatIntent =
   | 'greeting' | 'identity' | 'mood' | 'likes' | 'story' | 'memory'
-  | 'world' | 'weather' | 'joke' | 'thanks' | 'farewell' | 'followup' | 'curiosity';
+  | 'world' | 'weather' | 'feelings' | 'joke' | 'thanks' | 'farewell' | 'followup' | 'curiosity';
 
 export interface NpcChatMessage {
   role: NpcChatRole;
