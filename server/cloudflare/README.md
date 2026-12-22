@@ -117,6 +117,21 @@ more rooms to be added horizontally. Free-tier account quotas still apply.
 A paid plan or an alternate realtime host may be needed when usage consistently
 exceeds those quotas.
 
+## Realtime identity boundary
+
+Cloud-world REST operations require a verified Neon Auth JWT. The public
+Lobby/Voice WebSocket protocol does not yet verify that JWT: joining currently
+requires only a valid room code and a sanitized display name. Room codes are
+public join labels, not secure private invitations, and the presence layer does
+not yet enforce per-account quotas or block/report controls.
+
+Before opening a large public population, add a short-lived signed session
+token to the Lobby/Voice join handshake, verify it at the Worker using the
+Neon Auth JWKS, bind player IDs to the verified subject, and add abuse controls
+at the edge. Do not use unguessable room codes as a substitute for identity or
+authorization. The current per-socket message and connection limits are
+defence-in-depth, not full moderation.
+
 ## Not included
 
 - Neon account authentication and world-save API (handled by Neon Function).
