@@ -845,8 +845,7 @@ function renderFriendAdventure(friendId: string): void {
   if (playFriendQuestArea) playFriendQuestArea.hidden = !quest;
   if (quest && localizedQuest && playFriendQuestStatus) {
     if (active?.friendId === friendId) {
-      playFriendQuestStatus.textContent = quest.friendName + ' · ' +
-        localizedQuest.title + ' · ' + active.progress + ' / ' + quest.goal +
+      playFriendQuestStatus.textContent = localizedQuest.title + ' · ' + active.progress + ' / ' + quest.goal +
         ' (' + localizedQuest.objectiveLabel + ')';
     } else if (active) {
       const otherQuest = getFriendQuest(active.friendId);
