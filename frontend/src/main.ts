@@ -172,6 +172,7 @@ const playStoryAnother = document.querySelector<HTMLButtonElement>('#play-story-
 const playStoryClose = document.querySelector<HTMLButtonElement>('#play-story-close');
 const playStorySource = document.querySelector<HTMLAnchorElement>('#play-story-source');
 const playStorybookCount = document.querySelector<HTMLElement>('#play-storybook-count');
+const playStoryLanguageNote = document.querySelector<HTMLElement>('#play-story-language-note');
 const playVoiceSection = document.querySelector<HTMLElement>('#play-voice-chat');
 const playVoiceRoomCode = document.querySelector<HTMLInputElement>('#play-voice-room-code');
 const playVoiceJoin = document.querySelector<HTMLButtonElement>('#play-voice-join');
@@ -439,6 +440,7 @@ appLanguageSelect?.addEventListener('change', () => {
     renderNpcChat(currentFriendId);
     renderFriendAdventure(currentFriendId);
   }
+  refreshStorybookUi();
   refreshLobbyPresenceUi();
   refreshVoiceControls();
 });
@@ -927,8 +929,40 @@ function persistStorybookProgress(next: typeof storybookProgress): void {
 
 function updateStorybookCount(): void {
   if (!playStorybookCount) return;
-  playStorybookCount.textContent = storybookProgress.completedStoryIds.length + ' / ' +
-    CROSS_GAME_STORIES.length + ' tales collected · ' + storybookProgress.storiesHeard + ' readings';
+  playStorybookCount.textContent = translate('{completed} / {total} tales collected · {readings} readings', appLanguage, {
+    completed: storybookProgress.completedStoryIds.length,
+    total: CROSS_GAME_STORIES.length,
+    readings: storybookProgress.storiesHeard
+  });
+}
+
+function refreshStorybookUi(): void {
+  updateStorybookCount();
+  updateStoryDescription();
+  if (activeStory && playStoryView && !playStoryView.hidden) {
+    if (playStorySubtitle) playStorySubtitle.textContent = activeStory.subtitle + translate(' — told by {name}', appLanguage, {
+      name: getStorytellerName(currentFriendId ?? 'npc_fable')
+    });
+    if (playStoryChapterProgress) playStoryChapterProgress.textContent = translate('Part {part} / {total} · {completed} / {collected} collected', appLanguage, {
+      part: activeStoryChapter + 1,
+      total: activeStory.chapters.length,
+      completed: storybookProgress.completedStoryIds.length,
+      collected: CROSS_GAME_STORIES.length
+    });
+    if (playStoryNext) {
+      playStoryNext.textContent = translate(activeStoryChapter === activeStory.chapters.length - 1 ? 'Finish this tale' : 'Next part', appLanguage);
+    }
+    if (playStorySource) {
+      playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: activeStory.sourceLabel });
+    }
+    if (playStoryLanguageNote) {
+      playStoryLanguageNote.hidden = appLanguage === 'en';
+      playStoryLanguageNote.textContent = translate(
+        'Story chapters and choices are currently available in English. NPC conversations follow your selected language.',
+        appLanguage
+      );
+    }
+  }
 }
 
 function populateStoryGames(): void {
@@ -961,8 +995,12 @@ function updateStoryDescription(): void {
   if (!playStoryCharacterSelect || !playStoryDescription) return;
   const story = getStoryById(playStoryCharacterSelect.value);
   playStoryDescription.textContent = story
-    ? story.subtitle + ' · ' + story.chapters.length + ' parts · ' + story.spoilerLevel + ' spoilers'
-    : 'No story is available for this game yet.';
+    ? translate('{subtitle} · {parts} parts · {spoilerLevel} spoilers', appLanguage, {
+        subtitle: story.subtitle,
+        parts: story.chapters.length,
+        spoilerLevel: translate(story.spoilerLevel, appLanguage)
+      })
+    : translate('No story is available for this game yet.', appLanguage);
   if (playStoryBegin) playStoryBegin.disabled = !story;
 }
 
@@ -974,20 +1012,26 @@ function renderStoryChapter(): void {
   playStoryPicker && (playStoryPicker.hidden = true);
   playStoryView.hidden = false;
   if (playStoryTitle) playStoryTitle.textContent = activeStory.character + ' · ' + activeStory.game;
-  if (playStorySubtitle) playStorySubtitle.textContent = activeStory.subtitle + ' — told by ' + getStorytellerName(currentFriendId ?? 'npc_fable');
-  playStoryChapterProgress.textContent = 'Part ' + (activeStoryChapter + 1) + ' / ' + activeStory.chapters.length +
-    ' · ' + storybookProgress.completedStoryIds.length + ' / ' + CROSS_GAME_STORIES.length + ' collected';
+  if (playStorySubtitle) playStorySubtitle.textContent = activeStory.subtitle + translate(' — told by {name}', appLanguage, {
+    name: getStorytellerName(currentFriendId ?? 'npc_fable')
+  });
+  playStoryChapterProgress.textContent = translate('Part {part} / {total} · {completed} / {collected} collected', appLanguage, {
+    part: activeStoryChapter + 1,
+    total: activeStory.chapters.length,
+    completed: storybookProgress.completedStoryIds.length,
+    collected: CROSS_GAME_STORIES.length
+  });
   playStoryChapterTitle.textContent = chapter.title;
   playStoryText.textContent = chapter.text;
   playStoryPrevious.disabled = activeStoryChapter === 0;
   playStoryNext.hidden = activeStoryFinished;
-  playStoryNext.textContent = activeStoryChapter === activeStory.chapters.length - 1 ? 'Finish this tale' : 'Next part';
+  playStoryNext.textContent = translate(activeStoryChapter === activeStory.chapters.length - 1 ? 'Finish this tale' : 'Next part', appLanguage);
   if (playStoryChoices) playStoryChoices.hidden = true;
   if (playStoryAnother) playStoryAnother.hidden = true;
   if (playStoryResponse) playStoryResponse.textContent = '';
   if (playStorySource) {
     playStorySource.href = activeStory.sourceUrl;
-    playStorySource.textContent = 'Lore reference: ' + activeStory.sourceLabel;
+    playStorySource.textContent = translate('Lore reference: {label}', appLanguage, { label: activeStory.sourceLabel });
   }
 }
 
