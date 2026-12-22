@@ -187,7 +187,7 @@ export function serializeNpcChatSave(save: NpcChatSave): string {
 function normalizeText(value: string): string {
   let normalized = value.toLocaleLowerCase().replace(/[đĐ]/g, (letter) => letter === 'Đ' ? 'D' : 'd')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\p{L}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/[^\p{L}\p{M}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
   const aliases: Array<[RegExp, string]> = [
     [/\b(?:ko|kh|k)\b/g, 'khong'],
     [/\b(?:dc|dk|đc)\b/g, 'duoc'],
