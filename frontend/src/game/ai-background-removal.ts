@@ -53,11 +53,28 @@ export async function loadAnimeSegmentationModel(
   pipelinePromise = (async () => {
     const transformers = await import('@huggingface/transformers');
     const createPipeline = transformers.pipeline as unknown as PipelineFactory;
-    return createPipeline('image-segmentation', ISNET_ANIME_MODEL_ID, {
+    const options = {
       revision: ISNET_ANIME_MODEL_REVISION,
-      dtype: 'fp32',
-      device,
+      dtype: 'fp32' as const,
       progress_callback: onProgress
+    };
+    if (device === 'webgpu') {
+      try {
+        return await createPipeline('image-segmentation', ISNET_ANIME_MODEL_ID, {
+          ...options,
+          device: 'webgpu'
+        });
+      } catch {
+        // Some browsers expose WebGPU but cannot initialize this model's kernels.
+        // Retry using the portable WASM backend without changing the source image.
+        selectedDevice = 'wasm';
+        onProgress?.({ status: 'download', file: 'WebGPU unavailable; switching to WASM CPU' });
+      }
+    }
+    selectedDevice = 'wasm';
+    return createPipeline('image-segmentation', ISNET_ANIME_MODEL_ID, {
+      ...options,
+      device: 'wasm'
     });
   })().catch((error: unknown) => {
     pipelinePromise = null;
