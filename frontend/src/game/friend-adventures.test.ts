@@ -18,13 +18,13 @@ import {
 } from './friend-adventures';
 
 describe('friend adventures', () => {
-  it('creates a distinct quest for every world friend', () => {
+  it('creates one distinct quest per quest-giving friend', () => {
     expect(FRIEND_QUESTS).toHaveLength(20);
     expect(QUEST_GIVER_IDS).toHaveLength(20);
     expect(FRIEND_PROFILES).toHaveLength(64);
-    expect(new Set(FRIEND_QUESTS.map((quest) => quest.id)).size).toBe(64);
-    expect(new Set(FRIEND_QUESTS.map((quest) => quest.friendId)).size).toBe(64);
-    expect(new Set(FRIEND_QUESTS.map((quest) => quest.request)).size).toBe(64);
+    expect(new Set(FRIEND_QUESTS.map((quest) => quest.id)).size).toBe(20);
+    expect(new Set(FRIEND_QUESTS.map((quest) => quest.friendId)).size).toBe(20);
+    expect(new Set(FRIEND_QUESTS.map((quest) => quest.request)).size).toBe(20);
     expect(new Set(FRIEND_QUESTS.map((quest) => quest.target)).size).toBe(5);
     expect(FRIEND_QUESTS.every((quest) => quest.title.includes(quest.friendName))).toBe(true);
     expect(FRIEND_QUESTS.every((quest) => quest.goal >= 1 && quest.goal <= 10)).toBe(true);
@@ -69,6 +69,29 @@ describe('friend adventures', () => {
     expect(migrated.repliesUsed).toMatchObject({ npc_fable: ['listen'] });
     expect(migrated.seeds).toBe(6);
     expect(migrated.giftsGiven).toBe(3);
+  });
+
+  it('keeps the original quest objective and reward for active quest givers during migration', () => {
+    const legacy = {
+      schemaVersion: 1,
+      seeds: 8,
+      activeQuest: { questId: 'quest-npc_fern', friendId: 'npc_fern', progress: 0 },
+      completedQuestIds: [],
+      friendship: {},
+      repliesUsed: {},
+      giftsGiven: 0
+    };
+    const migrated = parseFriendAdventureState(JSON.stringify(legacy));
+    expect(migrated.activeQuest).toEqual({
+      questId: 'quest-npc_fern',
+      friendId: 'npc_fern',
+      progress: 0
+    });
+    expect(getFriendQuest('npc_fern')).toMatchObject({
+      target: 'house',
+      goal: 1,
+      reward: 9
+    });
   });
 
   it('allows one active request and only counts matching exploration actions', () => {
