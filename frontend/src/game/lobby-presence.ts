@@ -156,7 +156,9 @@ export class LobbyPresenceClient {
     if (this.socket) throw new Error('A lobby connection is already active.');
     const roomId = this.lobbyRoomId;
     if (!roomId) throw new Error('Choose a lobby room before connecting.');
-    const socket = new WebSocket(this.endpoint);
+    const socketUrl = new URL(this.endpoint);
+    socketUrl.searchParams.set('roomId', roomId);
+    const socket = new WebSocket(socketUrl.toString());
     this.socket = socket;
     socket.onmessage = (event) => this.handleMessage(event.data);
     socket.onclose = () => this.handleUnexpectedClose(socket);
