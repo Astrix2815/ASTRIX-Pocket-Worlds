@@ -511,6 +511,13 @@ export function shareNpcHangout(
   return { save: withNpcChatMemory(save, friendId, memory), response, rapport, repeated };
 }
 
+export function clearNpcChatConversation(save: NpcChatSave, friendId: string): NpcChatSave {
+  if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
+  const conversations = { ...save.conversations };
+  delete conversations[friendId];
+  return { schemaVersion: NPC_CHAT_SCHEMA_VERSION, conversations };
+}
+
 export function getNpcChatMemory(save: NpcChatSave, friendId: string): NpcChatMemory {
   return save.conversations[friendId] ?? createDefaultNpcChatMemory();
 }
