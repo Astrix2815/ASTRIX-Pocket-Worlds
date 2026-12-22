@@ -26,14 +26,56 @@ test("database readiness uses a restricted-role transaction", async () => {
   assert.match(transactions[0][1].text, /SELECT 1 AS ready/);
 });
 
-test("validates world names and JSON documents before writing", () => {
+function worldDocument(id = "local-world", overrides = {}) {
+  return {
+    schemaVersion: 1,
+    id,
+    name: "Little Meadow",
+    width: 2,
+    height: 2,
+    tiles: [["grass", "water"], ["stone", "sand"]],
+    decorations: [],
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    ...overrides
+  };
+}
+
+function workspaceDocument(worlds = [worldDocument()]) {
+  return {
+    schemaVersion: 1,
+    activeWorldId: worlds[0]?.id ?? "",
+    worlds,
+    updatedAt: "2026-01-01T00:00:00.000Z"
+  };
+}
+
+test("validates world names, supported world schemas and complete workspace backups", () => {
   assert.equal(normalizeWorldName("  Mira's meadow  "), "Mira's meadow");
   assert.equal(normalizeWorldName("<bad>"), "bad");
   assert.equal(normalizeWorldName("  "), null);
   assert.equal(normalizeWorldName("x".repeat(65)), null);
-  assert.equal(validateWorldDocument({ schemaVersion: 1, tiles: [] }).ok, true);
+
+  assert.equal(validateWorldDocument(worldDocument()).ok, true);
+  assert.equal(validateWorldDocument(workspaceDocument()).ok, true);
   assert.equal(validateWorldDocument([]).ok, false);
   assert.equal(validateWorldDocument(null).ok, false);
+  assert.equal(validateWorldDocument({ schemaVersion: 1, tiles: [] }).ok, false);
+  assert.equal(validateWorldDocument(worldDocument("bad", { schemaVersion: 2 })).ok, false);
+  assert.equal(validateWorldDocument(worldDocument("bad", { width: 129 })).ok, false);
+  assert.equal(validateWorldDocument(worldDocument("bad", { tiles: [["grass"]] })).ok, false);
+  assert.equal(validateWorldDocument(worldDocument("bad", {
+    decorations: [{ id: "tree-1", type: "tree", x: 2, y: 0, rotation: 0, scale: 1 }]
+  })).ok, false);
+  assert.equal(validateWorldDocument(worldDocument("bad", {
+    decorations: [{ id: "npc-1", type: "npc_not_registered", x: 0, y: 0, rotation: 0, scale: 1 }]
+  })).ok, false);
+  assert.equal(validateWorldDocument(workspaceDocument([
+    worldDocument("same"), worldDocument("same")
+  ])).ok, false);
+  assert.equal(validateWorldDocument({
+    ...workspaceDocument(),
+    activeWorldId: "missing-world"
+  }).ok, false);
 });
 
 test("rejects oversized world documents at the 5 MiB boundary", () => {
@@ -123,7 +165,7 @@ test("creates a private cloud world under the verified identity, never a client-
       published_at: null
     }
   ], [], []]);
-  const document = { schemaVersion: 1, worlds: [{ id: "local-world" }] };
+  const document = workspaceDocument();
   const response = await handleWorldApi(
     new Request("https://worker.example/api/worlds", {
       method: "POST",
@@ -157,7 +199,7 @@ test("returns a version conflict instead of overwriting another editor's save", 
       name: "Shared Meadow",
       description: "",
       visibility: "private",
-      document: { schemaVersion: 1 },
+      document: worldDocument(),
       version: 9,
       created_at: "2026-01-01T00:00:00.000Z",
       updated_at: "2026-01-02T00:00:00.000Z",
@@ -171,7 +213,7 @@ test("returns a version conflict instead of overwriting another editor's save", 
       name: "Shared Meadow",
       description: "",
       visibility: "private",
-      document: { schemaVersion: 1 },
+      document: worldDocument(),
       version: 10,
       created_at: "2026-01-01T00:00:00.000Z",
       updated_at: "2026-01-02T00:00:00.000Z",
@@ -183,7 +225,7 @@ test("returns a version conflict instead of overwriting another editor's save", 
     new Request("https://worker.example/api/worlds/c2a9a4bf-88bf-4b94-904b-03b6fe2737ca", {
       method: "PUT",
       headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
-      body: JSON.stringify({ baseVersion: 8, document: { schemaVersion: 1, changed: true } })
+      body: JSON.stringify({ baseVersion: 8, document: worldDocument("local-world", { name: "Changed Meadow" }) })
     }),
     env,
     { verifyToken: signedIn, createSql: database.createSql }
@@ -256,7 +298,7 @@ test("rechecks editor membership inside the restore update to prevent revoked-ed
     name: "Shared Meadow",
     description: "",
     visibility: "public",
-    document: { schemaVersion: 1 },
+    document: worldDocument(),
     version: 4,
     created_at: "2026-01-01T00:00:00.000Z",
     updated_at: "2026-01-02T00:00:00.000Z",
