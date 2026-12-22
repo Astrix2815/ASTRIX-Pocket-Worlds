@@ -565,6 +565,12 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await expect(page.locator('#play-status')).toContainText('Mira waves back');
   await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
   await expect(page.locator('#play-atmosphere-overlay')).toBeVisible();
+
+  await page.locator('#play-npc-chat-clear').click();
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('Say hi, ask a question');
+  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:npc-chat:v1'));
+  expect(savedChat).not.toBeNull();
+  expect(JSON.parse(savedChat ?? '{}').conversations).not.toHaveProperty('npc_mira');
 });
 
 test('Character Studio avatar and player name persist with the last safe position per world', async ({ page }, testInfo) => {
