@@ -28,6 +28,9 @@ interface ServerMessage {
   [key: string]: unknown;
 }
 
+export const VOICE_ICE_REFRESH_INTERVAL_MS = 45 * 60 * 1000;
+const VOICE_ICE_REFRESH_RETRY_MS = 5 * 60 * 1000;
+
 const PUBLIC_STUN_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' }
@@ -128,6 +131,7 @@ export class VoiceChatClient {
   private rejectAuth: ((error: Error) => void) | null = null;
   private authTimer: ReturnType<typeof setTimeout> | null = null;
   private authRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private iceRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     signalingUrl: string,
@@ -217,9 +221,11 @@ export class VoiceChatClient {
 
   private async connectSignalingAndJoin(token: string, roomId: string, displayName: string): Promise<void> {
     if (this.socket) throw new Error('A voice signaling connection is already active.');
+    this.clearIceRefreshTimer();
     if (this.getIceServers) {
       try {
         this.iceServers = resolveVoiceIceServers(await this.getIceServers(token));
+        this.scheduleIceServerRefresh();
       } catch {
         this.iceServers = PUBLIC_STUN_SERVERS;
         this.callbacks.onStatus?.('TURN relay is unavailable; trying direct peer-to-peer audio.');
@@ -349,6 +355,7 @@ export class VoiceChatClient {
     this.reconnectAttempt = 0;
     if (this.authRefreshTimer) clearTimeout(this.authRefreshTimer);
     this.authRefreshTimer = null;
+    this.clearIceRefreshTimer();
     this.rejectPendingAuthentication(new Error('Voice connection was closed.'));
     const socket = this.socket;
     this.socket = null;
@@ -592,6 +599,56 @@ export class VoiceChatClient {
     this.callbacks.onMutedChange?.(false);
   }
 
+  private clearIceRefreshTimer(): void {
+    if (this.iceRefreshTimer) clearTimeout(this.iceRefreshTimer);
+    this.iceRefreshTimer = null;
+  }
+
+  private scheduleIceServerRefresh(delay = VOICE_ICE_REFRESH_INTERVAL_MS): void {
+    this.clearIceRefreshTimer();
+    if (!this.getIceServers || !this.shouldReconnect || !this.socket ||
+        this.socket.readyState !== WebSocket.OPEN || !this.localStream) return;
+    this.iceRefreshTimer = setTimeout(() => {
+      this.iceRefreshTimer = null;
+      void this.refreshIceServers();
+    }, delay);
+  }
+
+  /**
+   * Cloudflare TURN credentials expire after one hour. Refresh them before
+   * expiry and update every active peer connection without restarting the
+   * signaling session or asking the player for microphone permission again.
+   */
+  private async refreshIceServers(): Promise<void> {
+    if (!this.getIceServers || !this.shouldReconnect || !this.socket ||
+        this.socket.readyState !== WebSocket.OPEN || !this.localStream) return;
+    try {
+      const token = await this.getAccessToken();
+      if (!token) {
+        const reason = 'Your account session ended. Sign in again to stay in voice.';
+        this.callbacks.onError?.(reason);
+        this.leave();
+        this.callbacks.onStatus?.(reason);
+        return;
+      }
+      const servers = resolveVoiceIceServers(await this.getIceServers(token));
+      if (!this.shouldReconnect || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+      this.iceServers = servers;
+      for (const entry of this.peers.values()) {
+        try {
+          entry.connection.setConfiguration({ iceServers: servers });
+        } catch {
+          // A peer may close while credentials are being refreshed. Other
+          // participants still receive the updated configuration.
+        }
+      }
+      this.scheduleIceServerRefresh();
+    } catch {
+      this.callbacks.onError?.('TURN credentials could not be refreshed; the current voice connection will keep running.');
+      this.scheduleIceServerRefresh(VOICE_ICE_REFRESH_RETRY_MS);
+    }
+  }
+
   private scheduleReconnect(): void {
     if (!this.shouldReconnect || this.reconnectTimer || !this.localStream || !this.desiredRoomId) return;
     const delay = Math.min(500 * (2 ** this.reconnectAttempt), 15_000);
@@ -642,6 +699,7 @@ export class VoiceChatClient {
     this.socket = null;
     if (this.authRefreshTimer) clearTimeout(this.authRefreshTimer);
     this.authRefreshTimer = null;
+    this.clearIceRefreshTimer();
     this.rejectPendingAuthentication(new Error('The voice signaling service disconnected.'));
     this.rejectPendingJoin(new Error('The voice signaling service disconnected.'));
     if (this.shouldReconnect && this.localStream && this.desiredRoomId) {
