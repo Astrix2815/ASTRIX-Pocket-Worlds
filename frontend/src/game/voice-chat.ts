@@ -225,7 +225,6 @@ export class VoiceChatClient {
     if (this.getIceServers) {
       try {
         this.iceServers = resolveVoiceIceServers(await this.getIceServers(token));
-        this.scheduleIceServerRefresh();
       } catch {
         this.iceServers = PUBLIC_STUN_SERVERS;
         this.callbacks.onStatus?.('TURN relay is unavailable; trying direct peer-to-peer audio.');
@@ -263,6 +262,7 @@ export class VoiceChatClient {
       displayName
     }));
     await joined;
+    this.scheduleIceServerRefresh();
   }
   private async authenticateSocket(token: string): Promise<void> {
     const authenticated = new Promise<void>((resolve, reject) => {
