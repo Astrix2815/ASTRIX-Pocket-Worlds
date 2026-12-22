@@ -139,12 +139,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Install Function dependencies
+      - name: Check self-contained Function source syntax
         working-directory: backend/neon-function
-        run: npm install --no-audit --no-fund
-      - name: Check Function entrypoint syntax
-        working-directory: backend/neon-function
-        run: node --check index.js
+        run: |
+          node --check index.js
+          node --check src/auth.js
+          node --check src/worlds-api.js
+          node --check vendor/neon-serverless-1.2.2.mjs
       - name: Managed Auth and world API tests
         working-directory: backend/neon-function
         run: npm test
