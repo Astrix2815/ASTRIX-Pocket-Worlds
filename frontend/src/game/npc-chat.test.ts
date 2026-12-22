@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildNpcChatTurn,
+  detectNpcChatLanguage,
+  getNpcChatLanguageFromMemory,
+  getNpcRapportLabel,
   clearNpcChatConversation,
   getNpcEmoteResponse,
   getNpcAmbientDialogue,
@@ -63,6 +66,37 @@ describe('offline NPC conversation', () => {
     expect(buildIdea.memory.playerLikes[0]).toContain('xay nha');
   });
 
+  it('normalizes accentless Vietnamese, đ, and common ASTRIX-style teencode safely by whole word', () => {
+    expect(detectNpcChatLanguage('bn oi, mik thik di picnic nha')).toBe('vi');
+    expect(detectNpcChatLanguage('t ko biet nua, minh muon xay nha')).toBe('vi');
+    expect(detectNpcChatLanguage('What do you think about the weather?')).toBe('en');
+    const turn = buildNpcChatTurn('npc_mira', 't thik di dao vs ban, dc ko?');
+    expect(turn.memory.playerLikes[0]).toContain('di dao');
+    expect(getNpcChatLanguageFromMemory(turn.memory)).toBe('vi');
+  });
+
+  it('lets a generated local model reply replace the fallback without losing memory updates', () => {
+    const initial = buildNpcChatTurn('npc_mochi', 'Mình thích bánh dâu nhé!');
+    const generated = buildNpcChatTurn(
+      'npc_mochi',
+      'Bạn có nhớ mình thích gì không?',
+      initial.memory,
+      'little-meadow',
+      'Mình nhớ bạn thích bánh dâu. Lần sau mình sẽ để dành một chiếc nhé!'
+    );
+    expect(generated.reply).toContain('bánh dâu');
+    expect(generated.memory.playerLikes).toEqual(['banh dau']);
+    expect(generated.memory.recentMessages.at(-1)?.text).toBe(generated.reply);
+  });
+
+  it('uses the same relationship thresholds for labels across UI and chat results', () => {
+    expect(getNpcRapportLabel(0)).toBe('New hello');
+    expect(getNpcRapportLabel(4)).toBe('Getting comfy');
+    expect(getNpcRapportLabel(8)).toBe('Good friends');
+    expect(getNpcRapportLabel(14)).toBe('Close pals');
+    expect(getNpcRapportLabel(14, 'vi')).toBe('Bạn thân thiết');
+  });
+
   it('recognizes cross-game character references and storyteller intent', () => {
     const turn = buildNpcChatTurn('npc_fable', 'What do you think about Zhongli?');
     expect(turn.intent).toBe('story');
@@ -109,6 +143,13 @@ describe('offline NPC conversation', () => {
     expect(summerNight.toLowerCase()).toContain('night');
     expect(springMorning).toContain('Fern');
     expect(springMorning.toLowerCase()).toContain('morning');
+  });
+
+  it('localizes ambient NPC remarks and social reactions to Vietnamese', () => {
+    const line = getNpcAmbientDialogue('npc_lumi', 'sky-garden', new Date(2026, 6, 14, 22, 0), 'vi');
+    expect(line).toContain('Lumi:');
+    expect(line).toContain('Đêm nay');
+    expect(getNpcEmoteResponse('npc_mochi', 'heart', 'vi')).toContain('trái tim');
   });
 
   it('gives nearby friends distinct, personality-aware reactions to social emotes', () => {
