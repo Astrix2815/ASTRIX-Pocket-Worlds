@@ -50,7 +50,25 @@ let enginePromise: Promise<WebLlmEngine> | null = null;
 let generationQueue: Promise<void> = Promise.resolve();
 
 export function isNpcLocalAiSupported(): boolean {
-  return typeof navigator !== 'undefined' && 'gpu' in navigator;
+  if (typeof navigator === 'undefined') return false;
+  const gpu = (navigator as Navigator & { gpu?: { requestAdapter?: unknown } }).gpu;
+  return Boolean(gpu && typeof gpu.requestAdapter === 'function');
+}
+
+/**
+ * WebGPU API presence alone does not guarantee a usable adapter. Headless
+ * browsers and unsupported graphics drivers can expose navigator.gpu while
+ * requestAdapter() returns null or rejects.
+ */
+export async function hasUsableNpcLocalAiAdapter(
+  gpu: { requestAdapter: () => Promise<unknown | null> } | undefined
+): Promise<boolean> {
+  if (!gpu || typeof gpu.requestAdapter !== 'function') return false;
+  try {
+    return Boolean(await gpu.requestAdapter());
+  } catch {
+    return false;
+  }
 }
 
 export function buildNpcLocalAiMessages(
@@ -147,6 +165,12 @@ export async function loadNpcLocalAi(
   if (engine) return;
   if (!isNpcLocalAiSupported()) {
     throw new Error('This browser does not expose WebGPU. The offline NPC chat is still available.');
+  }
+  const gpu = (navigator as Navigator & {
+    gpu?: { requestAdapter: () => Promise<unknown | null> }
+  }).gpu;
+  if (!await hasUsableNpcLocalAiAdapter(gpu)) {
+    throw new Error('This device does not have a usable WebGPU adapter. The offline NPC chat is still available.');
   }
   if (enginePromise) {
     await enginePromise;
