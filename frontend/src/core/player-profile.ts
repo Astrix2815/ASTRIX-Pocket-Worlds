@@ -96,7 +96,9 @@ export function withPlayerPosition(
       position.x < 0 || position.y < 0 || position.x >= 128 || position.y >= 128) {
     throw new Error('Player position is invalid.');
   }
-  const positions = { ...profile.worldPositions, [worldId]: { x: position.x, y: position.y } };
+  const positions = { ...profile.worldPositions };
+  delete positions[worldId];
+  positions[worldId] = { x: position.x, y: position.y };
   const entries = Object.entries(positions);
   const bounded = entries.length > MAX_SAVED_WORLD_POSITIONS
     ? Object.fromEntries(entries.slice(entries.length - MAX_SAVED_WORLD_POSITIONS))
