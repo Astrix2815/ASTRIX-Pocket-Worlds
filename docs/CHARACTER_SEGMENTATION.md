@@ -8,7 +8,7 @@ The segmentation mask core is model-agnostic and separate from inference. It add
 
 ## Mask contract and safety
 
-A future segmentation adapter must return a grayscale foreground mask at a known width and height. Before compositing, it must report the exact unpadded content rectangle in model-output coordinates and map the mask back to the original image grid. `mapSegmentationMaskToSource` performs that crop and pixel-center-aligned bilinear resampling; it deliberately does not guess how a particular processor rounds or positions padding. The adapter must supply that geometry from the processor's actual preprocessing result. The core:
+A future segmentation adapter must return a grayscale foreground mask at a known width and height. Before compositing, it must report the exact unpadded content rectangle in model-output coordinates and map the mask back to the original image grid. `mapSegmentationMaskToSource` performs that crop and pixel-center-aligned bilinear resampling; it deliberately does not guess how a particular processor rounds or positions padding. The adapter must supply that geometry from the processor's actual preprocessing result. Transformers.js image-processor results expose `reshaped_input_sizes` in `[height, width]` order; use that returned value rather than recomputing rounded resize dimensions. Padding offsets must come from the processor's actual padding policy and be passed explicitly. The helper `contentRectFromProcessorMetadata` validates the single-image metadata and explicit offsets before any crop is attempted. The core:
 
 - validates dimensions and caps processing at 4,194,304 pixels;
 - crops only the processor-reported content rectangle, excluding padded model pixels;
