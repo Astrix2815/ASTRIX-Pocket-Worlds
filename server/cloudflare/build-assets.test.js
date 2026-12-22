@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -100,7 +100,7 @@ test("builds and stages the game shell into Wrangler's ignored Assets directory"
     assert.equal(result.publicRoot, outputRoot);
     assert.equal(readFileSync(path.join(outputRoot, "index.html"), "utf8"), "<title>ASTRIX</title>");
     assert.equal(readFileSync(path.join(outputRoot, "assets", "app.js"), "utf8"), "console.log('ok')");
-    assert.equal(path.join(outputRoot, "stale-file.txt") === outputRoot, false);
+    assert.equal(existsSync(path.join(outputRoot, "stale-file.txt")), false);
   } finally {
     rmSync(temporaryRoot, { recursive: true, force: true });
   }
