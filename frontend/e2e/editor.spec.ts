@@ -841,11 +841,19 @@ test('keeps voice controls inside the multiverse lobby and never requests the mi
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page.locator('#play-voice-chat')).toBeHidden();
+  await expect(page.locator('#play-lobby-presence')).toBeHidden();
 
   await page.locator('#multiverse-lobby-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   await expect(page.locator('#play-voice-chat')).toBeVisible();
+  await expect(page.locator('#play-lobby-presence')).toBeVisible();
+  await expect(page.locator('#play-lobby-status')).toContainText('Online lobby is not configured yet.');
+  await expect(page.locator('#play-lobby-count')).toHaveText('1 / 32');
   await expect(page.locator('#play-voice-status')).toContainText('Voice is not configured yet.');
+  await page.locator('#app-language-select').selectOption('vi');
+  await expect(page.locator('#play-lobby-presence strong')).toHaveText('Sảnh trung tâm');
+  await expect(page.locator('#play-lobby-status')).toContainText('Sảnh trực tuyến chưa được cấu hình.');
+  await page.locator('#app-language-select').selectOption('en');
   await expect(page.locator('#play-voice-join')).toBeEnabled();
   await expect(page.locator('#play-voice-mute')).toBeDisabled();
   await expect(page.locator('#play-voice-leave')).toBeDisabled();
@@ -858,6 +866,7 @@ test('keeps voice controls inside the multiverse lobby and never requests the mi
   await page.keyboard.press('Escape');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
   await expect(page.locator('#play-voice-chat')).toBeHidden();
+  await expect(page.locator('#play-lobby-presence')).toBeHidden();
 });
 
 test('switches the saved game language across all six ASTRIX locales', async ({ page }) => {
