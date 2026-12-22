@@ -227,10 +227,55 @@ function json(data, status = 200) {
 }
 
 async function readJson(request) {
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_DOCUMENT_BYTES + 32_768) return { error: "Request body is too large." };
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_DOCUMENT_BYTES + 32_768) return { error: "Request body is too large." };
+  const maximumBytes = MAX_DOCUMENT_BYTES + 32_768;
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength !== null) {
+    const contentLength = Number(declaredLength);
+    if (!Number.isSafeInteger(contentLength) || contentLength < 0) {
+      return { error: "Request Content-Length is invalid." };
+    }
+    if (contentLength > maximumBytes) {
+      try { await request.body?.cancel(); } catch { /* The request may already be closed. */ }
+      return { error: "Request body is too large." };
+    }
+  }
+
+  const reader = request.body?.getReader();
+  let raw = "";
+  if (reader) {
+    const chunks = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > maximumBytes) {
+          await reader.cancel();
+          return { error: "Request body is too large." };
+        }
+        chunks.push(value);
+      }
+
+      const bytes = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      try {
+        raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      } catch {
+        return { error: "Request body is not valid UTF-8." };
+      }
+    } catch {
+      try { await reader.cancel(); } catch { /* The stream may already be closed. */ }
+      return { error: "Request body could not be read." };
+    } finally {
+      try { reader.releaseLock(); } catch { /* A cancelled stream may already be released. */ }
+    }
+  }
+
   try {
     const body = JSON.parse(raw);
     return body && typeof body === "object" && !Array.isArray(body)
