@@ -669,9 +669,9 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
 
   await page.locator('#play-npc-chat-clear').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('Chào hỏi, hỏi điều bạn tò mò');
-  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:npc-chat:v1'));
+  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v2'));
   expect(savedChat).not.toBeNull();
-  expect(JSON.parse(savedChat ?? '{}').conversations).not.toHaveProperty('npc_mira');
+  expect(JSON.parse(savedChat ?? '{}').npcChat.conversations).not.toHaveProperty('npc_mira');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('#play-mode-button').click();
@@ -706,7 +706,7 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.getByRole('button', { name: 'Use as player avatar' }).click();
 
   const selectedAvatar = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v1');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
     return raw ? (JSON.parse(raw) as { profile: { avatarImageId: string | null; displayName: string } }).profile : null;
   });
   expect(selectedAvatar?.avatarImageId).toBeTruthy();
@@ -723,7 +723,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const beforeMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v1');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
@@ -741,7 +741,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const afterMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v1');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
@@ -855,8 +855,8 @@ test('storytellers can tell cross-game character stories without assigning a que
   await expect(page.locator('#play-story-entry')).toBeVisible();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:storybook:v1');
-    return raw ? JSON.parse(raw) as { schemaVersion: number; completedStoryIds: string[]; storiesHeard: number } : null;
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
+    return raw ? (JSON.parse(raw) as { storybook: { schemaVersion: number; completedStoryIds: string[]; storiesHeard: number } }).storybook : null;
   });
   expect(saved).toMatchObject({
     schemaVersion: 1,
@@ -897,8 +897,8 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
   await expect(page.locator('[data-friend-reply="listen"]')).toBeDisabled();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:friend-adventures:v1');
-    return raw ? JSON.parse(raw) as { activeQuest: { friendId: string; progress: number } | null; friendship: Record<string, number>; seeds: number } : null;
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
+    return raw ? (JSON.parse(raw) as { friendAdventure: { activeQuest: { friendId: string; progress: number } | null; friendship: Record<string, number>; seeds: number } }).friendAdventure : null;
   });
   expect(saved).toMatchObject({
     activeQuest: { friendId: 'npc_mira', progress: 0 },
