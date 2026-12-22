@@ -109,6 +109,7 @@ export class WorldScene extends Phaser.Scene {
     window.addEventListener('astrix:world-duplicate', this.onWorldDuplicate);
     window.addEventListener('astrix:world-delete', this.onWorldDelete);
     window.addEventListener('astrix:object-action', this.onObjectAction);
+    window.addEventListener('astrix:play-start', this.onPlayStart);
     window.addEventListener('keydown', this.onKeyboardShortcut);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
@@ -269,6 +270,11 @@ export class WorldScene extends Phaser.Scene {
       const message = error instanceof Error ? error.message : 'The selected file could not be imported.';
       dispatchWindowEvent('astrix:world-status', { message });
     }
+  };
+
+  private onPlayStart = (): void => {
+    this.persistWorkspace();
+    this.scene.start('PlayScene', { world: this.store.getSnapshot() });
   };
 
   private onWorldCreate = (event: Event): void => {
@@ -629,6 +635,7 @@ export class WorldScene extends Phaser.Scene {
     window.removeEventListener('astrix:world-duplicate', this.onWorldDuplicate);
     window.removeEventListener('astrix:world-delete', this.onWorldDelete);
     window.removeEventListener('astrix:object-action', this.onObjectAction);
+    window.removeEventListener('astrix:play-start', this.onPlayStart);
     window.removeEventListener('keydown', this.onKeyboardShortcut);
   };
 }
