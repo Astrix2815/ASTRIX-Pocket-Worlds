@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildNpcChatTurn,
+  getNpcEmoteResponse,
   createDefaultNpcChatMemory,
   createDefaultNpcChatSave,
   getNpcChatMemory,
@@ -54,6 +55,17 @@ describe('offline NPC conversation', () => {
     expect(new Set([first.reply, second.reply, third.reply]).size).toBeGreaterThan(1);
     expect(third.memory.rapport).toBeGreaterThan(0);
     expect(third.rapportLabel).not.toBe('New hello');
+  });
+
+  it('gives nearby friends distinct, personality-aware reactions to social emotes', () => {
+    const wave = getNpcEmoteResponse('npc_fable', 'wave');
+    const dance = getNpcEmoteResponse('npc_pip', 'dance');
+    const heart = getNpcEmoteResponse('npc_mochi', 'heart', 'vi');
+    expect(wave).toContain('Fable');
+    expect(dance).toContain('Pip');
+    expect(heart).toContain('Mochi');
+    expect(heart).toContain('trái tim');
+    expect(() => getNpcEmoteResponse('not-a-friend', 'wave')).toThrow();
   });
 
   it('persists recent conversation history with bounded, validated local data', () => {
