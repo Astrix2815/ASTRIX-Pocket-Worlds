@@ -10,7 +10,7 @@ export const MAX_HISTORY_STEPS = 100;
 export const TILE_TYPES = ['grass', 'water', 'stone', 'sand'] as const;
 export type TileType = (typeof TILE_TYPES)[number];
 
-export const DECORATION_TYPES = ['tree', 'house', 'flower', 'npc', 'npc_mira', 'npc_pip', 'npc_mochi', 'npc_lumi', 'npc_fern', 'npc_bram'] as const;
+export const DECORATION_TYPES = ['tree', 'house', 'flower', 'npc', 'npc_mira', 'npc_pip', 'npc_mochi', 'npc_lumi', 'npc_fern', 'npc_bram', 'npc_nori', 'npc_tofu', 'npc_kiko', 'npc_puddle', 'npc_wisp', 'npc_sunny'] as const;
 export type DecorationType = (typeof DECORATION_TYPES)[number];
 
 export type EditorTool = 'select' | 'paint' | 'erase';
