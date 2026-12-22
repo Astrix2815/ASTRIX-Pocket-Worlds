@@ -174,7 +174,7 @@ describe('voice room input safety', () => {
     let resolveStream: ((stream: MediaStream) => void) | undefined;
     const getUserMedia = vi.fn(() => new Promise<MediaStream>((resolve) => { resolveStream = resolve; }));
     installVoiceBrowserMocks(getUserMedia);
-    const client = new VoiceChatClient('ws://localhost:8080/voice');
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
     const joining = client.join('central-atrium', 'Mira');
     await Promise.resolve();
     expect(getUserMedia).toHaveBeenCalledTimes(1);
