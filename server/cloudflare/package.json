@@ -17,5 +17,6 @@
   "devDependencies": {
     "wrangler": "4.176.0",
     "ws": "8.18.3"
-  }
+  },
+  "packageManager": "npm@11.21.3"
 }
