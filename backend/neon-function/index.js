@@ -1,4 +1,4 @@
-import { handleWorldApi } from "./src/worlds-api.js";
+import { checkDatabaseReady, handleWorldApi } from "./src/worlds-api.js";
 
 function allowedOrigin(origin) {
   if (!origin) return false;
@@ -34,6 +34,25 @@ export default {
         region: "aws-ap-southeast-1"
       });
     }
+
+    if (url.pathname === "/health/ready" && request.method === "GET") {
+      try {
+        await checkDatabaseReady(process.env.DATABASE_URL);
+        return json({
+          ok: true,
+          service: "astrix-pocket-worlds-api",
+          database: "ready",
+          region: "aws-ap-southeast-1"
+        });
+      } catch {
+        return json({
+          ok: false,
+          service: "astrix-pocket-worlds-api",
+          database: "unavailable"
+        }, 503);
+      }
+    }
+
 
     const origin = request.headers.get("Origin") ?? "";
     if (!allowedOrigin(origin)) {
