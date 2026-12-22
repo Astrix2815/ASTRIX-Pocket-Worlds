@@ -2,7 +2,7 @@
 
 A 2D pixel-art creative sandbox built with Phaser 4 and TypeScript.
 
-The project is developed in small, verifiable increments. The local editor and first playable exploration slice are implemented; cloud-world REST APIs and authenticated Cloudflare Lobby/Voice infrastructure are also present behind explicit deployment configuration. The online services are not yet a public launch: production origins/SMTP, a successful signed-in live account round-trip, TURN relay verification, moderation/invite controls and Discord Activity remain outstanding. Multiplayer in this milestone is a social meeting lobby with voice; collaborative world editing is explicitly out of scope.
+The project is developed in small, verifiable increments. The local editor and first playable exploration slice are implemented; cloud-world REST APIs, Neon Auth and the authenticated Cloudflare Lobby/Voice backend are configured. The online services are not yet a public launch: the canonical Worker production build/deploy, custom production SMTP, signed-in live account and asset round-trips, TURN relay verification, moderation/invite controls and Discord Activity remain outstanding. Multiplayer in this milestone is a social meeting lobby with voice; collaborative world editing is explicitly out of scope.
 
 ## Authentication
 
@@ -14,11 +14,10 @@ when the matching OAuth provider is configured in Neon Auth and explicitly
 allowlisted in the frontend build. OAuth client secrets belong in Neon Auth,
 never in browser variables, Git, or the frontend bundle.
 
-See [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) for Discord application
-setup, the exact Neon callback URL, trusted-origin requirements and adding
-more providers. Discord OAuth cannot be activated until the project owner
-creates an application in the Discord Developer Portal and configures its
-client credentials in Neon Auth.
+See [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) for the configured Discord
+application, exact Neon callback URL, trusted-origin requirements and adding
+more providers. Discord credentials are configured in Neon Auth; real browser
+sign-in and the protected API round-trip remain release checks.
 
 ## Current milestone
 
@@ -47,7 +46,7 @@ client credentials in Neon Auth.
 - Authentication uses a provider-neutral Neon Managed Better Auth user ID. Discord-first social OAuth and future supported social providers share the same player/world identity; email/password remains the fallback. Discord OAuth credentials are already configured in the live Neon Auth project. The actual browser sign-in, session restoration and protected cloud-save round-trip remain production verification gates.
 - Cloud-backed world copies use Neon Managed Auth + Neon Functions; the current API enforces authenticated owner/editor/visitor permissions, optimistic concurrency and up to 50 retained revisions. Local Player Save v2 and the workspace still remain browser-local: cross-device profile/progress sync is not implemented.
 - The current multiplayer/voice service is the authenticated Cloudflare Worker in `server/cloudflare/`: Neon JWT verification, Durable Object room isolation, up to 32 Lobby players and 8 Voice participants per room, rate/payload/connection limits, capped reconnect, and peer-to-peer WebRTC audio. Voice TURN credential code is present, but relay is inactive until Cloudflare TURN secrets are configured and a deployed relay test passes. Lobby room codes are public join labels, not private invitations; moderation/block/report tools are not implemented.
-- Character Studio now includes authenticated private cloud asset backup/list/download/delete source code and UI. The Neon `player-assets` bucket is private; migration `0002_player_assets.sql` is present in the live database (`pocket_player_assets` exists), and Neon Function `worldapi` deployment #8 is active with the player-asset API code. Signed-in upload/list/download/delete still need a real browser E2E run. Local IndexedDB remains available independently. Multiplayer currently shares Lobby presence and peer-to-peer voice, not edits to player-created worlds.
+- Character Studio now includes authenticated private cloud asset backup/list/download/delete source code and UI. The Neon `player-assets` bucket is private; migration `0002_player_assets.sql` is present in the live database (`pocket_player_assets` exists), and Neon Function `worldapi` deployment #9 is active with the player-asset API code. Signed-in upload/list/download/delete still need a real browser E2E run. Local IndexedDB remains available independently. Multiplayer currently shares Lobby presence and peer-to-peer voice, not edits to player-created worlds.
 
 
 ## Character Studio — on-device AI background removal
@@ -77,7 +76,7 @@ The online services are deliberately configured per deployment. Set these fronte
 - `VITE_MULTIPLAYER_URL`: the Cloudflare Worker WSS endpoint ending in `/lobby`.
 - `VITE_VOICE_SIGNALING_URL`: the same Worker origin ending in `/voice`.
 
-When the two Neon variables are absent, sign-in/cloud-world controls report **NOT CONFIGURED**; no fallback to the shared test project occurs. This is intentional. Keep local/offline play independent of online service availability. Never point a public release at the test Neon project. Configure exact trusted frontend origins in Neon Auth, Neon Function `ALLOWED_ORIGINS`, and Cloudflare `ALLOWED_ORIGINS` before deployment. See [server/cloudflare/README.md](server/cloudflare/README.md) and [backend/neon-function/README.md](backend/neon-function/README.md).
+When the two Neon variables are absent, sign-in/cloud-world controls report **NOT CONFIGURED**; no fallback to the shared test project occurs. This is intentional. Keep local/offline play independent of online service availability. Never point a public release at the test Neon project. The canonical Worker origin `https://astrix-pocket-worlds.chillchill1825.workers.dev` is registered in Neon Auth and Neon Function CORS. Cloudflare Worker deployment and browser-level CORS/auth verification remain release checks. See [server/cloudflare/README.md](server/cloudflare/README.md) and [backend/neon-function/README.md](backend/neon-function/README.md).
 
 The current real-time service is the Cloudflare Worker in `server/cloudflare/`, which serves the game shell and routes authenticated Lobby/Voice sockets to Durable Objects. The older standalone Node service in `server/voice/` is an unauthenticated prototype kept for local protocol experiments only; **do not deploy it for public players**.
 
