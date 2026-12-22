@@ -420,3 +420,17 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 .friend-search input { width:100%; min-width:0; border:1px solid var(--panel-border,#34394b); border-radius:9px; padding:9px 10px; color:var(--text,#f4f5fb); background:var(--panel-raised,#1a2030); font:inherit; letter-spacing:normal; }
 .friend-search input:focus-visible { outline:2px solid #9b8cff; outline-offset:2px; }
 .asset-card[hidden] { display:none !important; }
+
+.play-dialogue { display:grid; gap:6px; margin-top:5px; padding:10px 11px; border:1px solid rgba(213,236,185,.3); border-radius:10px; background:rgba(31,49,36,.96); }
+.play-dialogue[hidden] { display:none; }
+.play-dialogue-heading { display:flex; flex-wrap:wrap; align-items:baseline; gap:7px; }
+.play-dialogue-heading strong { color:#f3e6b5; font-size:12px; }
+.play-dialogue-heading small { color:#a9c4a1; font-size:9px; }
+.play-dialogue p { margin:0; color:#f0f3e9; font-size:12px; line-height:1.55; }
+.play-dialogue > small { color:#a9c4a1; font-size:9px; }
+.preview-npc_momo { --friend-skin:#f0c49e; --friend-hair:#9b5037; --friend-outfit:#d77a4e; }
+.preview-npc_peep { --friend-skin:#ffe3a4; --friend-hair:#f5bd4d; --friend-outfit:#f1c84f; }
+.preview-npc_acorn { --friend-skin:#e9bd91; --friend-hair:#79543b; --friend-outfit:#8b6b4b; }
+.preview-npc_moth { --friend-skin:#e7d6ed; --friend-hair:#79639d; --friend-outfit:#9b83c3; }
+.preview-npc_bloop { --friend-skin:#f3b5b8; --friend-hair:#d87e9e; --friend-outfit:#65b8c8; }
+.preview-npc_kumo { --friend-skin:#e8c3a0; --friend-hair:#625047; --friend-outfit:#8495a8; }
