@@ -216,7 +216,10 @@ describe('public Central Lobby presence', () => {
     const client = new LobbyPresenceClient('ws://localhost:8080/lobby', { onStatus }, testAccessToken);
     await client.join('Mira', 24, 18, 'friends-room');
     const firstSocket = MockLobbyWebSocket.instances[0];
+    client.updatePosition(25, 18);
+    vi.advanceTimersByTime(20);
     client.updatePosition(27, 19);
+    expect(firstSocket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
     firstSocket?.simulateUnexpectedClose();
 
     expect(client.isConnected).toBe(false);
