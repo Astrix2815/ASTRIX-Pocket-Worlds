@@ -9,6 +9,7 @@ import {
   NPC_CHAT_MAX_MESSAGE_LENGTH,
   parseNpcChatSave,
   serializeNpcChatSave,
+  shareNpcHangout,
   withNpcChatMemory
 } from './npc-chat';
 
