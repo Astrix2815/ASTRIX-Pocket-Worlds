@@ -24,6 +24,7 @@ import {
 } from '../game/npc-chat';
 
 export const PLAYER_SAVE_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v2';
+export const CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY = 'astrix-pocket-worlds:player-save:recovery:v1';
 export const LEGACY_PLAYER_SAVE_V1_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v1';
 export const LEGACY_PLAYER_PROFILE_STORAGE_KEY = 'astrix-pocket-worlds:player-profile:v1';
 export const LEGACY_FRIEND_ADVENTURE_STORAGE_KEY = 'astrix-pocket-worlds:friend-adventures:v1';
@@ -108,6 +109,27 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
   };
 }
 
+function preserveMalformedCurrentSave(storage: PlayerSaveStorage): void {
+  const current = storage.getItem(PLAYER_SAVE_STORAGE_KEY);
+  if (current === null) return;
+
+  try {
+    parsePlayerSave(current);
+    return;
+  } catch {
+    // A malformed or unsupported current save must be preserved before replacement.
+  }
+
+  const recovery = storage.getItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY);
+  if (recovery === current) return;
+  if (recovery !== null) {
+    throw new Error('A previous player-save recovery snapshot already exists; refusing to overwrite unrecovered data.');
+  }
+  // If this write fails (for example, quota exhaustion), callers must leave the
+  // original current save untouched instead of silently replacing it with defaults.
+  storage.setItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY, current);
+}
+
 function readLegacyValue<T>(
   storage: PlayerSaveStorage,
   key: string,
@@ -132,7 +154,7 @@ function readLegacyValue<T>(
 export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
   try {
     const current = storage.getItem(PLAYER_SAVE_STORAGE_KEY);
-    if (current) return parsePlayerSave(current);
+    if (current !== null) return parsePlayerSave(current);
   } catch {
     // Recover from legacy keys while leaving a malformed current save untouched.
   }
@@ -187,6 +209,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     npcChat: npcChat.value
   };
   try {
+    preserveMalformedCurrentSave(storage);
     storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migrated));
     for (const key of migratedKeys) {
       try { storage.removeItem(key); } catch { /* The unified save is already safe. */ }
@@ -207,6 +230,7 @@ export function writePlayerSave(
     schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
     updatedAt: now.toISOString()
   };
+  preserveMalformedCurrentSave(storage);
   storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(next));
   for (const key of [
     LEGACY_PLAYER_SAVE_V1_STORAGE_KEY,
