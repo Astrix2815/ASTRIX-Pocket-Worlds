@@ -474,7 +474,7 @@ export async function handleWorldApi(request, env, dependencies = {}) {
         "pruned AS (DELETE FROM pocket_world_revisions AS old_revision USING saved " +
         "WHERE old_revision.world_id = saved.world_id AND old_revision.version <> saved.version " +
         "AND old_revision.version NOT IN (SELECT version FROM pocket_world_revisions " +
-        "WHERE world_id = saved.world_id ORDER BY version DESC LIMIT 49) RETURNING old_revision.version) " +
+        "WHERE world_id = saved.world_id ORDER BY version DESC LIMIT 50) RETURNING old_revision.version) " +
         "SELECT changed.*, CASE WHEN changed.owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role, " +
         "(SELECT count(*) FROM pruned) AS pruned_revision_count FROM changed",
         [id, targetVersion, id, baseVersion, user.sub, id, user.sub, user.sub, user.sub]);
@@ -525,7 +525,7 @@ export async function handleWorldApi(request, env, dependencies = {}) {
         "pruned AS (DELETE FROM pocket_world_revisions AS old_revision USING saved " +
         "WHERE old_revision.world_id = saved.world_id AND old_revision.version <> saved.version " +
         "AND old_revision.version NOT IN (SELECT version FROM pocket_world_revisions " +
-        "WHERE world_id = saved.world_id ORDER BY version DESC LIMIT 49) RETURNING old_revision.version) " +
+        "WHERE world_id = saved.world_id ORDER BY version DESC LIMIT 50) RETURNING old_revision.version) " +
         "SELECT changed.*, CASE WHEN owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role, " +
         "(SELECT count(*) FROM pruned) AS pruned_revision_count FROM changed",
         [name, description, visibility, visibility, document.serialized, id, baseVersion,
