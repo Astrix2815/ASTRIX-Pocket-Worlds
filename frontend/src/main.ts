@@ -833,6 +833,7 @@ function persistFriendAdventureState(next: typeof friendAdventureState): boolean
 function renderFriendAdventure(friendId: string): void {
   const profile = getFriendProfile(friendId);
   if (!profile) return;
+  const quest = getFriendQuest(friendId);
   const localizedQuest = quest ? getLocalizedFriendQuest(quest, appLanguage) : null;
   const adventureCopy = getFriendAdventureButtonCopy(appLanguage);
   const active = friendAdventureState.activeQuest;
@@ -859,7 +860,7 @@ function renderFriendAdventure(friendId: string): void {
 
   if (quest && playFriendQuestButton) {
     if (completed) {
-      playFriendQuestButton.textContent = adventureCopy.completedButton;
+      playFriendQuestButton.textContent = adventureCopy.completed;
       playFriendQuestButton.disabled = true;
     } else if (active?.friendId === friendId && active.progress >= quest.goal) {
       playFriendQuestButton.textContent = adventureCopy.turnIn(quest.reward);
