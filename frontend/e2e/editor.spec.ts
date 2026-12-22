@@ -601,3 +601,27 @@ test('Character Studio avatar and player name persist with the last safe positio
   await expect(page.locator('html')).toHaveAttribute('data-avatar-loaded', 'true');
 });
 
+
+
+test('offers six distinct pixel friends and keeps them in the world document', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="characters"]').click();
+  const friends = ['npc_mira', 'npc_pip', 'npc_mochi', 'npc_lumi', 'npc_fern', 'npc_bram'];
+  for (const id of friends) await expect(page.locator('[data-asset-id="' + id + '"]')).toBeVisible();
+  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(6);
+  await page.locator('[data-asset-id="npc_pip"]').click();
+  const canvas = page.locator('#game-canvas canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.locator('#save-button').click();
+  const placed = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!raw) return null;
+    const workspace = JSON.parse(raw) as { activeWorldId: string; worlds: Array<{ id: string; decorations: Array<{ type: string }> }> };
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0]?.type ?? null;
+  });
+  expect(placed).toBe('npc_pip');
+});
