@@ -3,7 +3,8 @@ import { MAX_SEGMENTATION_MASK_PIXELS } from '../src/core/segmentation-mask';
 import {
   ISNET_ANIME_MODEL_HEIGHT,
   ISNET_ANIME_MODEL_WIDTH,
-  prepareIsNetAnimeInput
+  prepareIsNetAnimeInput,
+  prepareIsNetAnimeRembgInput
 } from '../src/core/isnet-anime-preprocessing';
 
 const planeSize = ISNET_ANIME_MODEL_WIDTH * ISNET_ANIME_MODEL_HEIGHT;
@@ -87,8 +88,7 @@ describe('IS-Net-Anime tensor preparation', () => {
 });
 
 describe('IS-Net-Anime rembg-compatible tensor preparation', () => {
-  it('uses one image-wide maximum across RGB channels, not byte rescaling or per-channel maxima', async () => {
-    const { prepareIsNetAnimeRembgInput } = await import('../src/core/isnet-anime-preprocessing');
+  it('uses one image-wide maximum across RGB channels, not byte rescaling or per-channel maxima', () => {
     const rgb = new Uint8Array(planeSize * 3);
     rgb.set([10, 20, 40], 0);
     const before = [...rgb.slice(0, 3)];
