@@ -134,6 +134,7 @@ function assetSummary(row) {
     byteSize: Number(row.byte_size),
     width: Number(row.width),
     height: Number(row.height),
+    status: row.status === "deleting" ? "deleting" : "ready",
     createdAt: row.created_at
   };
 }
@@ -172,7 +173,7 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
     if (url.pathname === "/api/assets" && method === "GET") {
       const rows = await run(sql,
         "SELECT id, content_type, byte_size, width, height, created_at " +
-        "FROM pocket_player_assets WHERE owner_id = ? AND status = 'ready' " +
+        "FROM pocket_player_assets WHERE owner_id = ? AND status IN ('ready', 'deleting') " +
         "ORDER BY created_at DESC LIMIT ?",
         [user.sub, MAX_PLAYER_ASSETS_PER_USER]);
       return json({ assets: rows.map(assetSummary) });
@@ -233,13 +234,18 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
 
       try {
         await run(sql,
-          "UPDATE pocket_player_assets SET status = 'ready' WHERE id = ?::uuid AND owner_id = ? AND status = 'pending'",
+          "UPDATE pocket_player_assets SET status = 'ready' WHERE id = ?::uuid AND owner_id = ? AND status = 'pending' " +
+          "RETURNING id, content_type, byte_size, width, height, created_at, status",
           [id, user.sub]);
       } catch {
         // Keep the pending row so a retry/maintenance task can reconcile the object.
-        return json({ error: "Image upload succeeded but could not be finalized. Retry from your Character Library.", code: "ASSET_FINALIZE_PENDING" }, 503);
+        return json({
+          error: "Image upload succeeded but could not be finalized. Retry from your Character Library.",
+          code: "ASSET_FINALIZE_PENDING",
+          assetId: id
+        }, 503);
       }
-      return json({ asset: assetSummary(rows[0]) }, 201);
+      return json({ asset: assetSummary(rows[0] ?? { ...rows[0], status: "ready" }) }, 201);
     }
 
     const matchId = url.pathname.match(/^\/api\/assets\/([^/]+)$/);
