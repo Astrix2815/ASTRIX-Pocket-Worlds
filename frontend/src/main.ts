@@ -393,10 +393,23 @@ function renderVoiceParticipants(participants: VoiceParticipant[]): void {
       playVoiceParticipants.append(empty);
     } else {
       for (const participant of participants) {
+        const row = document.createElement('div');
+        row.className = 'play-voice-participant-row';
         const pill = document.createElement('span');
         pill.className = 'play-voice-participant';
         pill.textContent = (participant.self ? '★ ' : '') + participant.displayName;
-        playVoiceParticipants.append(pill);
+        row.append(pill);
+        if (!participant.self) {
+          const mute = document.createElement('button');
+          const muted = voiceClient?.isPeerMuted(participant.id) ?? false;
+          mute.type = 'button';
+          mute.className = 'play-voice-peer-mute';
+          mute.dataset.voicePeerId = participant.id;
+          mute.textContent = translate(muted ? 'Unmute this player' : 'Mute this player', appLanguage);
+          mute.setAttribute('aria-pressed', String(muted));
+          row.append(mute);
+        }
+        playVoiceParticipants.append(row);
       }
     }
   }
@@ -465,6 +478,16 @@ playVoiceMute?.addEventListener('click', () => {
   if (!voiceClient?.isJoined) return;
   voiceClient.setMuted(!voiceClient.isMuted);
   refreshVoiceControls();
+});
+
+playVoiceParticipants?.addEventListener('click', (event) => {
+  const target = event.target instanceof Element
+    ? event.target.closest<HTMLButtonElement>('[data-voice-peer-id]')
+    : null;
+  const peerId = target?.dataset.voicePeerId;
+  if (!peerId || !voiceClient?.isJoined) return;
+  voiceClient.setPeerMuted(peerId, !voiceClient.isPeerMuted(peerId));
+  renderVoiceParticipants(voiceClient.participants);
 });
 
 playVoiceLeave?.addEventListener('click', () => {
