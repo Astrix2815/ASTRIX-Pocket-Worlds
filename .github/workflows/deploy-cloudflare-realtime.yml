@@ -94,14 +94,15 @@ jobs:
       - name: Deploy Worker
         working-directory: server/cloudflare
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          POCKET_WORLDS_CF_API_TOKEN: ${{ secrets.POCKET_WORLDS_CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GAME_ORIGINS: ${{ vars.GAME_ORIGINS }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as GitHub Actions secrets."
+          if [ -z "$POCKET_WORLDS_CF_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add POCKET_WORLDS_CF_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as GitHub Actions secrets."
             exit 1
           fi
+          export CLOUDFLARE_API_TOKEN="$POCKET_WORLDS_CF_API_TOKEN"
           npx wrangler deploy --var "ALLOWED_ORIGINS:$GAME_ORIGINS"
 
       - name: Verify game shell and realtime Worker health
