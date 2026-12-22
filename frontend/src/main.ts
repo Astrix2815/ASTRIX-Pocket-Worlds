@@ -20,6 +20,7 @@ import { VoiceChatClient, type VoiceParticipant } from './game/voice-chat';
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken } from './game/auth-client';
+import { CloudWorldApiError } from './game/cloud-worlds';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -2471,7 +2472,9 @@ const cloudDeleteButton = document.querySelector<HTMLButtonElement>('#cloud-dele
 const cloudShareUserInput = document.querySelector<HTMLInputElement>('#cloud-share-user');
 const cloudShareRoleSelect = document.querySelector<HTMLSelectElement>('#cloud-share-role');
 const cloudShareButton = document.querySelector<HTMLButtonElement>('#cloud-share-button');
+const cloudMembersButton = document.querySelector<HTMLButtonElement>('#cloud-members-button');
 const cloudMemberList = document.querySelector<HTMLElement>('#cloud-member-list');
+let cloudOperationInProgress = false;
 const cloudRevisionsButton = document.querySelector<HTMLButtonElement>('#cloud-revisions-button');
 const cloudRevisionSelect = document.querySelector<HTMLSelectElement>('#cloud-revision-select');
 const cloudRestoreButton = document.querySelector<HTMLButtonElement>('#cloud-restore-button');
@@ -2500,23 +2503,28 @@ function setCloudControlsEnabled(enabled: boolean): void {
   const selected = selectedCloudOption();
   const hasSelection = Boolean(selected?.value);
   const role = selected?.dataset.role ?? '';
+  const busy = cloudOperationInProgress;
   const canEdit = enabled && (!hasSelection || role === 'owner' || role === 'editor');
   const isOwner = enabled && (!hasSelection || role === 'owner');
-  if (cloudSaveButton) cloudSaveButton.disabled = !canEdit;
-  if (cloudNewButton) cloudNewButton.disabled = !enabled;
-  if (cloudBackupAllButton) cloudBackupAllButton.disabled = !enabled;
-  if (cloudRefreshButton) cloudRefreshButton.disabled = !enabled;
-  if (cloudLoadButton) cloudLoadButton.disabled = !enabled || !hasSelection;
-  if (cloudDeleteButton) cloudDeleteButton.disabled = !enabled || !hasSelection || role !== 'owner';
-  if (cloudVisibilitySelect) cloudVisibilitySelect.disabled = !enabled || !hasSelection || !isOwner;
-  if (cloudShareUserInput) cloudShareUserInput.disabled = !enabled || !hasSelection || role !== 'owner';
-  if (cloudShareRoleSelect) cloudShareRoleSelect.disabled = !enabled || !hasSelection || role !== 'owner';
-  if (cloudShareButton) cloudShareButton.disabled = !enabled || !hasSelection || role !== 'owner';
-  if (cloudRevisionsButton) cloudRevisionsButton.disabled = !enabled || !hasSelection || !(role === 'owner' || role === 'editor');
-  if (cloudRevisionSelect) cloudRevisionSelect.disabled = !enabled || !hasSelection || !(role === 'owner' || role === 'editor');
+  const canViewMembers = enabled && hasSelection && (role === 'owner' || role === 'editor');
+  if (cloudSelect) cloudSelect.disabled = !enabled || busy;
+  if (cloudSaveButton) cloudSaveButton.disabled = !canEdit || busy;
+  if (cloudNewButton) cloudNewButton.disabled = !enabled || busy;
+  if (cloudBackupAllButton) cloudBackupAllButton.disabled = !enabled || busy;
+  if (cloudRefreshButton) cloudRefreshButton.disabled = !enabled || busy;
+  if (cloudLoadButton) cloudLoadButton.disabled = !enabled || !hasSelection || busy;
+  if (cloudDeleteButton) cloudDeleteButton.disabled = !enabled || !hasSelection || role !== 'owner' || busy;
+  if (cloudVisibilitySelect) cloudVisibilitySelect.disabled = !enabled || !hasSelection || !isOwner || busy;
+  if (cloudShareUserInput) cloudShareUserInput.disabled = !enabled || !hasSelection || role !== 'owner' || busy;
+  if (cloudShareRoleSelect) cloudShareRoleSelect.disabled = !enabled || !hasSelection || role !== 'owner' || busy;
+  if (cloudShareButton) cloudShareButton.disabled = !enabled || !hasSelection || role !== 'owner' || busy;
+  if (cloudMembersButton) cloudMembersButton.disabled = !canViewMembers || busy;
+  if (cloudRevisionsButton) cloudRevisionsButton.disabled = !enabled || !hasSelection || !(role === 'owner' || role === 'editor') || busy;
+  if (cloudRevisionSelect) cloudRevisionSelect.disabled = !enabled || !hasSelection || !(role === 'owner' || role === 'editor') || busy;
   if (cloudRestoreButton) cloudRestoreButton.disabled = true;
-  if (cloudPublicRefreshButton) cloudPublicRefreshButton.disabled = !enabled;
-  if (cloudPublicLoadButton) cloudPublicLoadButton.disabled = !enabled || !cloudPublicSelect?.value;
+  if (cloudPublicRefreshButton) cloudPublicRefreshButton.disabled = !enabled || busy;
+  if (cloudPublicSelect) cloudPublicSelect.disabled = !enabled || busy;
+  if (cloudPublicLoadButton) cloudPublicLoadButton.disabled = !enabled || !cloudPublicSelect?.value || busy;
 }
 
 function resetCloudWorldDetails(): void {
@@ -2702,47 +2710,64 @@ async function backupAllLocalWorldsToCloud(): Promise<void> {
 }
 
 async function saveCurrentWorldToCloud(): Promise<void> {
-  if (!requireCloudAccount() || !cloudSaveButton) return;
-  cloudSaveButton.disabled = true;
+  if (!requireCloudAccount() || !cloudSaveButton || cloudOperationInProgress) return;
+
+  // Capture the selected destination before the asynchronous export. Never
+  // let a later UI selection redirect this snapshot to another cloud world.
+  const selectedOption = selectedCloudOption();
+  const selectedId = selectedOption?.value ?? '';
+  const selectedRole = selectedOption?.dataset.role ?? '';
+  const baseVersion = selectedId ? Number(selectedOption?.dataset.version) : null;
+  const selectedVisibility = cloudVisibilitySelect?.value === 'public' ||
+    cloudVisibilitySelect?.value === 'unlisted'
+      ? cloudVisibilitySelect.value
+      : 'private';
+
+  if (selectedId && selectedRole !== 'owner' && selectedRole !== 'editor') {
+    setAccountStatus('Select a cloud world you own or can edit before saving.', true);
+    return;
+  }
+  if (selectedId && (!Number.isInteger(baseVersion) || (baseVersion ?? 0) < 1)) {
+    setAccountStatus('Refresh your cloud-world list before saving this world.', true);
+    return;
+  }
+
+  cloudOperationInProgress = true;
+  setCloudControlsEnabled(Boolean(signedInUser));
   if (cloudStatus) cloudStatus.textContent = 'Preparing a snapshot of the current world…';
   try {
     const exported = await requestCurrentWorldExport();
     const document = JSON.parse(exported.serialized) as unknown;
-    const option = selectedCloudOption();
-    const selectedId = option?.value ?? '';
     let saved;
     if (selectedId) {
-      const baseVersion = Number(option?.dataset.version);
-      if (!Number.isInteger(baseVersion) || baseVersion < 1) {
-        throw new Error('Refresh your cloud-world list before saving this world.');
-      }
       saved = await getCloudWorldsClient().save(selectedId, {
-        baseVersion,
+        baseVersion: baseVersion as number,
         document,
         name: exported.fileName,
-        visibility: (cloudVisibilitySelect?.value ?? 'private') as 'private' | 'unlisted' | 'public'
+        ...(selectedRole === 'owner' ? { visibility: selectedVisibility } : {})
       });
     } else {
       saved = await getCloudWorldsClient().create({
         name: exported.fileName,
         description: 'Saved from ASTRIX Pocket Worlds',
-        visibility: (cloudVisibilitySelect?.value ?? 'private') as 'private' | 'unlisted' | 'public',
+        visibility: selectedVisibility,
         document
       });
     }
     window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, saved.id);
     await refreshCloudWorldList();
     if (cloudSelect) cloudSelect.value = saved.id;
-    setCloudControlsEnabled(true);
     setStatus('Cloud backup saved · version ' + saved.version);
     setAccountStatus(translate('Cloud backup saved successfully · version {version}', appLanguage, { version: saved.version }));
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Cloud save failed.';
-    setAccountStatus(message, true);
-    if (message.includes('409') || message.toLowerCase().includes('updated elsewhere')) {
-      setAccountStatus('This world changed on another device. Refresh the cloud list and load the latest version before saving again.', true);
+    if (error instanceof CloudWorldApiError && error.status === 409) {
+      const current = error.currentVersion ? ' Server version: ' + error.currentVersion + '.' : '';
+      setAccountStatus('This world changed on another device. Refresh the cloud list and load the latest version before saving again.' + current, true);
+    } else {
+      setAccountStatus(error instanceof Error ? error.message : 'Cloud save failed.', true);
     }
   } finally {
+    cloudOperationInProgress = false;
     setCloudControlsEnabled(Boolean(signedInUser));
   }
 }
@@ -2843,10 +2868,18 @@ async function restoreSelectedCloudRevision(): Promise<void> {
 
 async function refreshSelectedCloudMembers(): Promise<void> {
   const option = selectedCloudOption();
-  if (!option?.value || !requireCloudAccount()) return;
+  const worldId = option?.value ?? '';
+  const role = option?.dataset.role ?? '';
+  const ownerId = option?.dataset.ownerId ?? '';
+  if (!worldId || !requireCloudAccount()) return;
+  if (role !== 'owner' && role !== 'editor') {
+    setAccountStatus('Only owners and editors can view shared members.', true);
+    return;
+  }
+  if (cloudMembersButton) cloudMembersButton.disabled = true;
   try {
-    const members = await getCloudWorldsClient().members(option.value);
-    if (!cloudMemberList) return;
+    const members = await getCloudWorldsClient().members(worldId);
+    if (cloudSelect?.value !== worldId || !cloudMemberList) return;
     cloudMemberList.replaceChildren();
     if (!members.length) {
       const empty = document.createElement('p');
@@ -2861,7 +2894,7 @@ async function refreshSelectedCloudMembers(): Promise<void> {
       const label = document.createElement('span');
       label.textContent = member.user_id + ' · ' + member.role;
       row.append(label);
-      if (option.dataset.role === 'owner' && member.user_id !== option.dataset.ownerId) {
+      if (role === 'owner' && member.user_id !== ownerId) {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'cloud-member-remove';
@@ -2873,6 +2906,8 @@ async function refreshSelectedCloudMembers(): Promise<void> {
     }
   } catch (error) {
     setAccountStatus(error instanceof Error ? error.message : 'Could not load shared members.', true);
+  } finally {
+    setCloudControlsEnabled(Boolean(signedInUser));
   }
 }
 
@@ -3033,6 +3068,7 @@ cloudRefreshButton?.addEventListener('click', () => { void refreshCloudWorldList
 cloudLoadButton?.addEventListener('click', () => { void loadSelectedCloudWorld(); });
 cloudDeleteButton?.addEventListener('click', () => { void deleteSelectedCloudWorld(); });
 cloudShareButton?.addEventListener('click', () => { void shareSelectedCloudWorld(); });
+cloudMembersButton?.addEventListener('click', () => { void refreshSelectedCloudMembers(); });
 cloudRevisionsButton?.addEventListener('click', () => { void refreshSelectedCloudRevisions(); });
 cloudRestoreButton?.addEventListener('click', () => { void restoreSelectedCloudRevision(); });
 cloudPublicRefreshButton?.addEventListener('click', () => { void refreshPublicCloudWorlds(); });
