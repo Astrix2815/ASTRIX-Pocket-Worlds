@@ -20,6 +20,17 @@ describe('six-language Pocket Worlds localization', () => {
       expect(translate('Save world', language)).not.toBe('Save world');
       expect(translate('Voice chat', language)).not.toBe('Voice chat');
       expect(translate('Multiverse Lobby', language)).not.toBe('Multiverse Lobby');
+      expect(translate('Voice Plaza', language)).not.toBe('Voice Plaza');
+      expect(translate('Voice room code', language)).not.toBe('Voice room code');
+      expect(translate('Audio is peer-to-peer; this service only connects the calls.', language)).not.toBe('Audio is peer-to-peer; this service only connects the calls.');
+    }
+  });
+
+  it('preserves interpolated room identifiers in translated voice statuses', () => {
+    for (const language of APP_LANGUAGES.filter((item) => item !== 'en')) {
+      const message = translate('Connected to voice room {roomId}.', language, { roomId: 'central-atrium' });
+      expect(message).toContain('central-atrium');
+      expect(message).not.toContain('{roomId}');
     }
   });
 
