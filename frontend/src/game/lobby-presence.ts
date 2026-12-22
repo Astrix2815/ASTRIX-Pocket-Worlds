@@ -77,6 +77,8 @@ export class LobbyPresenceClient {
   private displayName = 'Wanderer';
   private playersById = new Map<string, LobbyPlayer>();
   private lastPosition: { x: number; y: number } | null = null;
+  private pendingPosition: { x: number; y: number } | null = null;
+  private moveFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private lastMoveSentAt = 0;
   private joinPromise: { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> } | null = null;
 
@@ -101,6 +103,7 @@ export class LobbyPresenceClient {
     }
 
     this.displayName = sanitizeLobbyDisplayName(displayName);
+    this.cancelPendingMove();
     this.lastPosition = { x: startX, y: startY };
     this.lastMoveSentAt = 0;
     const socket = new WebSocket(this.endpoint);
@@ -141,16 +144,23 @@ export class LobbyPresenceClient {
   updatePosition(x: number, y: number): void {
     if (!this.isConnected || !Number.isInteger(x) || !Number.isInteger(y) ||
         x < 0 || x >= 48 || y < 0 || y >= 36) return;
-    if (this.lastPosition?.x === x && this.lastPosition.y === y) return;
+    if (this.pendingPosition?.x === x && this.pendingPosition.y === y) return;
+    if (!this.pendingPosition && this.lastPosition?.x === x && this.lastPosition.y === y) return;
+
     const now = Date.now();
-    if (now - this.lastMoveSentAt < 80) return;
-    this.lastMoveSentAt = now;
-    this.lastPosition = { x, y };
-    if (this.playerId) {
-      const own = this.playersById.get(this.playerId);
-      if (own) this.playersById.set(this.playerId, { ...own, x, y });
+    const elapsed = now - this.lastMoveSentAt;
+    if (elapsed >= 80) {
+      this.sendPosition(x, y, now);
+      return;
     }
-    this.send({ type: 'move', x, y });
+
+    // Keep only the newest tile and send it once the throttle window expires.
+    // This bounds network traffic without losing the final stopped position.
+    this.pendingPosition = { x, y };
+    this.updateLocalPosition(x, y);
+    if (!this.moveFlushTimer) {
+      this.moveFlushTimer = setTimeout(() => this.flushPendingMove(), Math.max(0, 80 - elapsed));
+    }
   }
 
   sendEmote(emote: LobbyEmote): void {
@@ -159,6 +169,7 @@ export class LobbyPresenceClient {
   }
 
   leave(): void {
+    this.cancelPendingMove();
     const socket = this.socket;
     this.socket = null;
     if (socket?.readyState === WebSocket.OPEN) {
@@ -243,6 +254,34 @@ export class LobbyPresenceClient {
     }
   }
 
+  private updateLocalPosition(x: number, y: number): void {
+    if (!this.playerId) return;
+    const own = this.playersById.get(this.playerId);
+    if (own) this.playersById.set(this.playerId, { ...own, x, y });
+  }
+
+  private sendPosition(x: number, y: number, sentAt = Date.now()): void {
+    this.lastMoveSentAt = sentAt;
+    this.lastPosition = { x, y };
+    this.updateLocalPosition(x, y);
+    this.send({ type: 'move', x, y });
+  }
+
+  private flushPendingMove(): void {
+    this.moveFlushTimer = null;
+    const pending = this.pendingPosition;
+    this.pendingPosition = null;
+    if (!pending || !this.isConnected) return;
+    if (this.lastPosition?.x === pending.x && this.lastPosition.y === pending.y) return;
+    this.sendPosition(pending.x, pending.y);
+  }
+
+  private cancelPendingMove(): void {
+    if (this.moveFlushTimer) clearTimeout(this.moveFlushTimer);
+    this.moveFlushTimer = null;
+    this.pendingPosition = null;
+  }
+
   private send(value: Record<string, unknown>): void {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(value));
   }
@@ -266,6 +305,7 @@ export class LobbyPresenceClient {
   private resetPlayers(): void {
     this.playerId = null;
     this.playersById.clear();
+    this.cancelPendingMove();
     this.lastPosition = null;
     this.lastMoveSentAt = 0;
     this.callbacks.onPlayers?.([]);
