@@ -145,6 +145,7 @@ describe('voice room input safety', () => {
     expect(new URL(MockWebSocket.instances[0]!.url).searchParams.get('roomId')).toBe('central-atrium');
 
     expect(client.isJoined).toBe(true);
+    expect(client.isActive).toBe(true);
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     client.setMuted(true);
     expect(track.enabled).toBe(false);
@@ -176,6 +177,12 @@ describe('voice room input safety', () => {
 
     firstSocket?.close();
     expect(client.isJoined).toBe(false);
+    expect(client.isActive).toBe(true);
+    expect(client.isReconnecting).toBe(true);
+    client.setMuted(true);
+    expect(track.enabled).toBe(false);
+    client.setMuted(false);
+    expect(track.enabled).toBe(true);
     expect(track.stop).not.toHaveBeenCalled();
     expect(onStatus).toHaveBeenCalledWith('Voice signaling disconnected. Reconnecting…');
 
@@ -192,6 +199,7 @@ describe('voice room input safety', () => {
       displayName: 'Mira'
     });
     expect(client.isJoined).toBe(true);
+    expect(client.isReconnecting).toBe(false);
     expect(getAccessToken).toHaveBeenCalledTimes(2);
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     expect(track.stop).not.toHaveBeenCalled();
@@ -199,6 +207,7 @@ describe('voice room input safety', () => {
     client.leave();
     expect(track.stop).toHaveBeenCalledTimes(1);
     expect(client.isJoined).toBe(false);
+    expect(client.isActive).toBe(false);
   });
 
   it('does not reconnect voice after the player explicitly leaves', async () => {
