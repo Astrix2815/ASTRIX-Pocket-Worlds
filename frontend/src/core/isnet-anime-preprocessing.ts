@@ -10,7 +10,7 @@ export const ISNET_ANIME_IMAGE_MEAN = [0.485, 0.456, 0.406] as const;
 export const ISNET_ANIME_IMAGE_STD = [1, 1, 1] as const;
 
 export interface IsNetAnimePreprocessingInput {
-  /** RGB bytes after aspect-preserving resize; row-major, interleaved RGB. */
+  /** RGB bytes after a caller-selected resize; row-major, interleaved RGB. This helper does not verify the resize recipe. */
   resizedRgb: Uint8Array | Uint8ClampedArray;
   resizedWidth: number;
   resizedHeight: number;
@@ -29,7 +29,10 @@ export interface IsNetAnimePreprocessingResult {
 }
 
 /**
- * Packs an already-resized RGB image into the pinned IS-Net-Anime NCHW input.
+ * Packs already-resized RGB bytes using the Hugging Face config's byte-rescale
+ * and channel mean/std normalization into the pinned IS-Net-Anime NCHW shape.
+ * This does not establish that the Hugging Face preprocessing recipe matches
+ * the exact ONNX artifact or the rembg reference implementation.
  *
  * This deliberately does not resize pixels or choose padding placement/fill:
  * those are processor-adapter responsibilities and must be verified against
