@@ -8,7 +8,7 @@ class FakeSocket {
     this.sent = [];
     this.closed = null;
     this.serializeAttachment({
-      id, channel, roomId, authenticated: false, userId: null, authExpiresAt: 0,
+      id, channel, roomId, connectedAt: Date.now(), authenticated: false, userId: null, authExpiresAt: 0,
       joined: false, displayName: "Wanderer", x: 24, y: 18,
       messageWindowStarted: Date.now(), messageCount: 0
     });
@@ -37,6 +37,11 @@ function createRoom(env = {}, verifyToken = async (token) => {
 }) {
   const sockets = [];
   const state = {
+    storage: {
+      alarmAt: null,
+      async setAlarm(timestamp) { this.alarmAt = timestamp; },
+      async deleteAlarm() { this.alarmAt = null; }
+    },
     acceptWebSocket(socket) { sockets.push(socket); },
     getWebSockets() { return sockets.filter((socket) => socket.readyState === 1); }
   };
@@ -220,6 +225,27 @@ test("a leave message removes only that connection and acknowledges departure", 
   assert.equal(lastMessage(first, "left").type, "left");
   assert.equal(first.state.joined, false);
   assert.deepEqual(lastMessage(second, "player-left"), { type: "player-left", playerId: "p1" });
+});
+
+test("closes sockets that never authenticate and clears the room alarm", async () => {
+  const { room, state } = createRoom();
+  const stale = new FakeSocket("stale", "lobby", "room-one");
+  stale.state.connectedAt = Date.now() - 11_000;
+  const signedIn = new FakeSocket("signed-in", "lobby", "room-one");
+  state.acceptWebSocket(stale);
+  state.acceptWebSocket(signedIn);
+
+  await authenticate(room, signedIn, "user-1");
+  assert.equal(state.storage.alarmAt, null);
+
+  await room.scheduleAuthenticationDeadline();
+  assert.ok(state.storage.alarmAt <= Date.now() + 1_000);
+  await room.alarm();
+
+  assert.equal(stale.closed.code, 1008);
+  assert.equal(stale.closed.reason, "Authentication timeout");
+  assert.equal(signedIn.readyState, 1);
+  assert.equal(state.storage.alarmAt, null);
 });
 
 test("bounds unjoined WebSocket connections before accepting new sockets", async () => {
