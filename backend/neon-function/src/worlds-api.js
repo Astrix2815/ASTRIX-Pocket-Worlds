@@ -38,6 +38,17 @@ export function withRestrictedRole(rawSql) {
   };
 }
 
+export async function checkDatabaseReady(databaseUrl, createSql = neon) {
+  if (!databaseUrl) throw new Error("Cloud database is not configured.");
+  const rawSql = createSql(databaseUrl);
+  const sql = withRestrictedRole(rawSql);
+  const rows = await sql.execute(rawSql`SELECT 1 AS ready`);
+  if (Number(rows?.[0]?.ready) !== 1) {
+    throw new Error("Cloud database readiness query returned an unexpected result.");
+  }
+  return true;
+}
+
 export function validateWorldDocument(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { ok: false, message: "World document must be a JSON object." };
