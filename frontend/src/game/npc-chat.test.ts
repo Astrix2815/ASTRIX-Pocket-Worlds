@@ -217,4 +217,27 @@ describe('offline NPC conversation', () => {
     expect(() => buildNpcChatTurn('npc_mira', '   ')).toThrow();
     expect(isValidNpcChatSave({ schemaVersion: 1, conversations: { stranger: createDefaultNpcChatMemory() } })).toBe(false);
   });
+  it('detects all six selected chat languages and respects the saved locale for Latin text', () => {
+    expect(detectNpcChatLanguage('Hello, how are you?', 'ja')).toBe('ja');
+    expect(detectNpcChatLanguage('Mình thích ngắm sao.', 'en')).toBe('vi');
+    expect(detectNpcChatLanguage('こんにちは！', 'en')).toBe('ja');
+    expect(detectNpcChatLanguage('你好！', 'en')).toBe('zh-CN');
+    expect(detectNpcChatLanguage('नमस्ते!', 'en')).toBe('hi');
+    expect(detectNpcChatLanguage('안녕!', 'en')).toBe('ko');
+  });
+
+  it('can answer offline in Japanese, Simplified Chinese, Hindi and Korean', () => {
+    const cases = [
+      { language: 'ja' as const, message: 'こんにちは', expected: 'こんにちは' },
+      { language: 'zh-CN' as const, message: '你好', expected: '你好' },
+      { language: 'hi' as const, message: 'नमस्ते', expected: 'नमस्ते' },
+      { language: 'ko' as const, message: '안녕', expected: '안녕' }
+    ];
+    for (const item of cases) {
+      const turn = buildNpcChatTurn('npc_mira', item.message, createDefaultNpcChatMemory(), 'test-world', undefined, item.language);
+      expect(turn.language).toBe(item.language);
+      expect(turn.reply).toContain(item.expected);
+    }
+  });
+
 });
