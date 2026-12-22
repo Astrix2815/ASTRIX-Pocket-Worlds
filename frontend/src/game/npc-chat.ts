@@ -454,27 +454,64 @@ export function buildNpcChatTurn(
 }
 
 
-export function getNpcAmbientDialogue(friendId: string, worldId: string, date = new Date()): string {
+export function getNpcAmbientDialogue(
+  friendId: string,
+  worldId: string,
+  date = new Date(),
+  language: NpcChatLanguage = 'en'
+): string {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
   const atmosphere = getWorldAtmosphere(date, worldId);
   const persona = personaFor(friendId);
   const friend = getWorldCharacter(friendId);
+  const line = (english: string, vietnamese: string): string =>
+    friend.name + ': ' + (language === 'vi' ? vietnamese : english);
   if (atmosphere.weather === 'drizzle') {
-    if (persona === 'warm' || /baker|chef|cafe|tea/i.test(friend.role)) return friend.name + ': The rain makes me want to put the kettle on. Shall we stay somewhere cozy for a while?';
-    if (persona === 'gentle') return friend.name + ': Listen to the rain on the leaves. The garden sounds like it is telling us a secret.';
-    return friend.name + ': A little rain is not so bad. It gives the world a reason to slow down.';
+    if (persona === 'warm' || /baker|chef|cafe|tea/i.test(friend.role)) {
+      return line('The rain makes me want to put the kettle on. Shall we stay somewhere cozy for a while?',
+        'Trời mưa làm mình muốn đun một ấm trà quá. Hay chúng ta tìm một chỗ ấm áp ngồi chơi nhé?');
+    }
+    if (persona === 'gentle') {
+      return line('Listen to the rain on the leaves. The garden sounds like it is telling us a secret.',
+        'Nghe tiếng mưa trên lá kìa. Khu vườn như đang thì thầm một bí mật với chúng ta vậy.');
+    }
+    return line('A little rain is not so bad. It gives the world a reason to slow down.',
+      'Mưa một chút cũng không tệ. Nhờ vậy mà cả thế giới có thể chậm lại một nhịp.');
   }
-  if (atmosphere.weather === 'misty') return friend.name + ': The mist makes familiar paths look like somewhere new. I wonder what we will notice today.';
+  if (atmosphere.weather === 'misty') {
+    return line('The mist makes familiar paths look like somewhere new. I wonder what we will notice today.',
+      'Sương mờ khiến con đường quen thuộc trông như một nơi hoàn toàn mới. Hôm nay chúng ta sẽ khám phá ra điều gì nhỉ?');
+  }
   if (atmosphere.dayPart === 'night') {
-    if (persona === 'storyteller' || persona === 'dreamy') return friend.name + ': The night is full of little stories. I think the stars are waiting for someone to ask.';
-    return friend.name + ': It is peaceful out here tonight. We do not have to fill every quiet moment with words.';
+    if (persona === 'storyteller' || persona === 'dreamy') {
+      return line('The night is full of little stories. I think the stars are waiting for someone to ask.',
+        'Đêm nay có biết bao câu chuyện nhỏ. Mình nghĩ những vì sao đang chờ ai đó hỏi thăm đấy.');
+    }
+    return line('It is peaceful out here tonight. We do not have to fill every quiet moment with words.',
+      'Tối nay ở đây thật yên bình. Chúng ta không cần phải lấp đầy mọi khoảng lặng bằng lời nói đâu.');
   }
-  if (atmosphere.dayPart === 'dawn') return friend.name + ': You caught the world just as it is waking up. I like this gentle hour.';
-  if (atmosphere.dayPart === 'morning' && (persona === 'gentle' || /garden|seed|flower/i.test(friend.role))) return friend.name + ': The morning light is perfect for checking on the little things that are growing.';
-  if (atmosphere.season === 'autumn') return friend.name + ': The air feels a little different today. I think the leaves are getting ready to tell us something.';
-  if (atmosphere.season === 'spring') return friend.name + ': Everything feels like it is beginning again. Even a small idea could bloom today.';
-  if (atmosphere.dayPart === 'evening') return friend.name + ': I like this time of day. It feels as though the world is taking a soft breath.';
-  return friend.name + ': It is a lovely day to wander without needing a particular destination.';
+  if (atmosphere.dayPart === 'dawn') {
+    return line('You caught the world just as it is waking up. I like this gentle hour.',
+      'Bạn gặp thế giới đúng lúc nó vừa thức giấc rồi. Mình thích khoảnh khắc dịu dàng này.');
+  }
+  if (atmosphere.dayPart === 'morning' && (persona === 'gentle' || /garden|seed|flower/i.test(friend.role))) {
+    return line('The morning light is perfect for checking on the little things that are growing.',
+      'Ánh nắng ban mai thật hợp để ghé thăm những mầm cây bé xíu đang lớn lên.');
+  }
+  if (atmosphere.season === 'autumn') {
+    return line('The air feels a little different today. I think the leaves are getting ready to tell us something.',
+      'Không khí hôm nay hơi khác một chút. Có lẽ những chiếc lá đang chuẩn bị kể chúng ta nghe điều gì đó.');
+  }
+  if (atmosphere.season === 'spring') {
+    return line('Everything feels like it is beginning again. Even a small idea could bloom today.',
+      'Mọi thứ như đang bắt đầu lại. Ngay cả một ý tưởng nhỏ hôm nay cũng có thể nở hoa.');
+  }
+  if (atmosphere.dayPart === 'evening') {
+    return line('I like this time of day. It feels as though the world is taking a soft breath.',
+      'Mình thích khoảng thời gian này. Cứ như cả thế giới đang khẽ thở ra vậy.');
+  }
+  return line('It is a lovely day to wander without needing a particular destination.',
+    'Hôm nay thật đẹp để đi dạo mà chẳng cần một điểm đến cụ thể nào.');
 }
 
 export type NpcEmote = 'wave' | 'heart' | 'dance' | 'cheer';
