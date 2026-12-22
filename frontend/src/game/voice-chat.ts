@@ -21,6 +21,13 @@ interface PeerConnectionEntry {
   audio: HTMLAudioElement | null;
   muted: boolean;
   pendingCandidates: RTCIceCandidateInit[];
+  polite: boolean;
+  makingOffer: boolean;
+  ignoreOffer: boolean;
+  isSettingRemoteAnswerPending: boolean;
+  restartTimer: ReturnType<typeof setTimeout> | null;
+  restartAttempts: number;
+  recoveryExhausted: boolean;
 }
 
 interface ServerMessage {
@@ -29,7 +36,10 @@ interface ServerMessage {
 }
 
 export const VOICE_ICE_REFRESH_INTERVAL_MS = 45 * 60 * 1000;
-const VOICE_ICE_REFRESH_RETRY_MS = 5 * 60 * 1000;
+export const VOICE_ICE_REFRESH_RETRY_MS = 5 * 60 * 1000;
+export const VOICE_ICE_DISCONNECTED_GRACE_MS = 8_000;
+export const VOICE_ICE_RESTART_RETRY_MS = 5_000;
+export const MAX_VOICE_ICE_RESTART_ATTEMPTS = 3;
 
 const PUBLIC_STUN_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -454,7 +464,16 @@ export class VoiceChatClient {
       connection,
       audio: null,
       muted: false,
-      pendingCandidates: []
+      pendingCandidates: [],
+      // A deterministic tie-breaker gives exactly one side the polite role,
+      // avoiding two peers repeatedly colliding during ICE restarts.
+      polite: Boolean(this.selfId && this.selfId.localeCompare(id) > 0),
+      makingOffer: false,
+      ignoreOffer: false,
+      isSettingRemoteAnswerPending: false,
+      restartTimer: null,
+      restartAttempts: 0,
+      recoveryExhausted: false
     };
     this.peers.set(id, entry);
 
@@ -466,21 +485,112 @@ export class VoiceChatClient {
       const stream = event.streams[0] ?? new MediaStream([event.track]);
       this.attachRemoteAudio(entry, stream);
     };
+    connection.oniceconnectionstatechange = () => this.handlePeerIceConnectionState(entry);
     connection.onconnectionstatechange = () => {
-      if (connection.connectionState === 'failed') {
-        this.callbacks.onError?.('Could not establish an audio connection with ' + entry.displayName + '. Their network may require TURN.');
+      if (connection.connectionState === 'failed' && connection.iceConnectionState === 'failed') {
+        this.handlePeerIceConnectionState(entry);
       }
     };
     return entry;
   }
 
-  private async createOffer(entry: PeerConnectionEntry): Promise<void> {
+  private async createOffer(entry: PeerConnectionEntry, iceRestart = false): Promise<boolean> {
+    const connection = entry.connection;
+    if (entry.makingOffer || connection.signalingState !== 'stable' ||
+        !this.socket || this.socket.readyState !== WebSocket.OPEN) return false;
+
+    entry.makingOffer = true;
     try {
-      const offer = await entry.connection.createOffer();
-      await entry.connection.setLocalDescription(offer);
-      if (entry.connection.localDescription) this.sendSignal(entry.id, 'offer', entry.connection.localDescription.toJSON());
+      const offer = await connection.createOffer(iceRestart ? { iceRestart: true } : undefined);
+      if (this.peers.get(entry.id) !== entry || !this.shouldReconnect ||
+          !this.socket || this.socket.readyState !== WebSocket.OPEN ||
+          connection.signalingState !== 'stable') return false;
+      await connection.setLocalDescription(offer);
+      if (connection.localDescription) {
+        this.sendSignal(entry.id, 'offer', connection.localDescription.toJSON());
+        return true;
+      }
+      return false;
     } catch {
-      this.callbacks.onError?.('Could not start the voice connection with ' + entry.displayName + '.');
+      this.callbacks.onError?.(
+        iceRestart
+          ? 'Could not restart the audio connection with ' + entry.displayName + '.'
+          : 'Could not start the voice connection with ' + entry.displayName + '.'
+      );
+      return false;
+    } finally {
+      entry.makingOffer = false;
+    }
+  }
+
+  private handlePeerIceConnectionState(entry: PeerConnectionEntry): void {
+    if (this.peers.get(entry.id) !== entry) return;
+    const state = entry.connection.iceConnectionState;
+    if (state === 'connected' || state === 'completed') {
+      if (entry.restartTimer) clearTimeout(entry.restartTimer);
+      entry.restartTimer = null;
+      if (entry.restartAttempts > 0) {
+        this.callbacks.onStatus?.('Voice connection restored with ' + entry.displayName + '.');
+      }
+      entry.restartAttempts = 0;
+      entry.recoveryExhausted = false;
+      return;
+    }
+    if (state === 'failed') {
+      this.schedulePeerIceRecovery(entry, 0, true);
+    } else if (state === 'disconnected') {
+      this.schedulePeerIceRecovery(entry, VOICE_ICE_DISCONNECTED_GRACE_MS);
+    }
+  }
+
+  private schedulePeerIceRecovery(
+    entry: PeerConnectionEntry,
+    delay: number,
+    replaceExisting = false
+  ): void {
+    if (!this.shouldReconnect || !this.socket || this.socket.readyState !== WebSocket.OPEN ||
+        !this.localStream || this.peers.get(entry.id) !== entry || entry.recoveryExhausted) return;
+    if (entry.restartTimer) {
+      if (!replaceExisting) return;
+      clearTimeout(entry.restartTimer);
+    }
+    entry.restartTimer = setTimeout(() => {
+      entry.restartTimer = null;
+      void this.restartPeerIce(entry);
+    }, delay);
+  }
+
+  private async restartPeerIce(entry: PeerConnectionEntry): Promise<void> {
+    if (!this.shouldReconnect || !this.socket || this.socket.readyState !== WebSocket.OPEN ||
+        !this.localStream || this.peers.get(entry.id) !== entry) return;
+    const state = entry.connection.iceConnectionState;
+    if (state === 'connected' || state === 'completed' ||
+        (state !== 'failed' && state !== 'disconnected')) return;
+    if (entry.connection.signalingState !== 'stable' || entry.makingOffer) {
+      this.schedulePeerIceRecovery(entry, VOICE_ICE_RESTART_RETRY_MS);
+      return;
+    }
+    if (entry.restartAttempts >= MAX_VOICE_ICE_RESTART_ATTEMPTS) {
+      if (!entry.recoveryExhausted) {
+        entry.recoveryExhausted = true;
+        this.callbacks.onError?.(
+          'The audio connection with ' + entry.displayName +
+          ' could not recover after several attempts. Rejoin the voice room or check your network.'
+        );
+      }
+      return;
+    }
+
+    entry.restartAttempts += 1;
+    const restarted = await this.createOffer(entry, true);
+    if (!restarted && entry.restartAttempts < MAX_VOICE_ICE_RESTART_ATTEMPTS) {
+      this.schedulePeerIceRecovery(entry, VOICE_ICE_RESTART_RETRY_MS);
+    } else if (!restarted && !entry.recoveryExhausted) {
+      entry.recoveryExhausted = true;
+      this.callbacks.onError?.(
+        'The audio connection with ' + entry.displayName +
+        ' could not be restarted. Rejoin the voice room or check your network.'
+      );
     }
   }
 
@@ -493,22 +603,45 @@ export class VoiceChatClient {
       if (signalType === 'offer' || signalType === 'answer') {
         const description = data as RTCSessionDescriptionInit;
         if (!description || description.type !== signalType || typeof description.sdp !== 'string') return;
-        await entry.connection.setRemoteDescription(description);
+
+        const connection = entry.connection;
+        const readyForOffer = !entry.makingOffer &&
+          (connection.signalingState === 'stable' || entry.isSettingRemoteAnswerPending);
+        const offerCollision = description.type === 'offer' && !readyForOffer;
+        entry.ignoreOffer = !entry.polite && offerCollision;
+        if (entry.ignoreOffer) {
+          // Candidates belonging to an ignored colliding offer must not leak
+          // into the next negotiation.
+          entry.pendingCandidates = [];
+          return;
+        }
+
+        if (offerCollision) {
+          await connection.setLocalDescription({ type: 'rollback' });
+        }
+        entry.isSettingRemoteAnswerPending = description.type === 'answer';
+        await connection.setRemoteDescription(description);
+        entry.isSettingRemoteAnswerPending = false;
+        entry.ignoreOffer = false;
         await this.flushPendingCandidates(entry);
-        if (signalType === 'offer') {
-          const answer = await entry.connection.createAnswer();
-          await entry.connection.setLocalDescription(answer);
-          if (entry.connection.localDescription) this.sendSignal(entry.id, 'answer', entry.connection.localDescription.toJSON());
+
+        if (description.type === 'offer') {
+          const answer = await connection.createAnswer();
+          await connection.setLocalDescription(answer);
+          if (connection.localDescription) {
+            this.sendSignal(entry.id, 'answer', connection.localDescription.toJSON());
+          }
         }
         return;
       }
       if (signalType === 'ice') {
         const candidate = data as RTCIceCandidateInit;
-        if (!candidate || typeof candidate.candidate !== 'string') return;
+        if (!candidate || typeof candidate.candidate !== 'string' || entry.ignoreOffer) return;
         if (entry.connection.remoteDescription) await entry.connection.addIceCandidate(candidate);
         else entry.pendingCandidates.push(candidate);
       }
     } catch {
+      entry.isSettingRemoteAnswerPending = false;
       this.callbacks.onError?.('A voice connection update failed for ' + entry.displayName + '.');
     }
   }
@@ -543,8 +676,12 @@ export class VoiceChatClient {
   private removePeer(id: string): void {
     const entry = this.peers.get(id);
     if (entry) {
+      if (entry.restartTimer) clearTimeout(entry.restartTimer);
+      entry.restartTimer = null;
       entry.connection.onicecandidate = null;
       entry.connection.ontrack = null;
+      entry.connection.oniceconnectionstatechange = null;
+      entry.connection.onconnectionstatechange = null;
       entry.connection.close();
       if (entry.audio) {
         entry.audio.pause();
@@ -581,6 +718,12 @@ export class VoiceChatClient {
 
   private cleanupPeerConnections(): void {
     for (const entry of this.peers.values()) {
+      if (entry.restartTimer) clearTimeout(entry.restartTimer);
+      entry.restartTimer = null;
+      entry.connection.onicecandidate = null;
+      entry.connection.ontrack = null;
+      entry.connection.oniceconnectionstatechange = null;
+      entry.connection.onconnectionstatechange = null;
       entry.connection.close();
       if (entry.audio) {
         entry.audio.pause();
@@ -641,6 +784,7 @@ export class VoiceChatClient {
       for (const entry of this.peers.values()) {
         try {
           entry.connection.setConfiguration({ iceServers: servers });
+          this.handlePeerIceConnectionState(entry);
         } catch {
           // A peer may close while credentials are being refreshed. Other
           // participants still receive the updated configuration.
