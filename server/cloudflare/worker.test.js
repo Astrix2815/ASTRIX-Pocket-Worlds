@@ -16,33 +16,14 @@ test("matches only configured production origins and local development origins",
   assert.equal(originAllowed("http://192.168.1.4:5173", development), false);
 });
 
-test("answers API preflight without invoking authentication or the database", async () => {
-  const response = await worker.fetch(new Request("https://worker.example/api/worlds", {
-    method: "OPTIONS",
-    headers: {
-      origin: "https://game.example",
-      "access-control-request-method": "POST",
-      "access-control-request-headers": "authorization,content-type"
-    }
-  }), {
-    ENVIRONMENT: "production",
-    ALLOWED_ORIGINS: "https://game.example"
-  });
-  assert.equal(response.status, 204);
-  assert.equal(response.headers.get("access-control-allow-origin"), "https://game.example");
-  assert.match(response.headers.get("access-control-allow-methods") ?? "", /PUT/);
-});
-
-test("returns a fail-closed cloud configuration response with CORS for an allowed app", async () => {
+test("keeps world persistence API outside the realtime Worker", async () => {
   const response = await worker.fetch(new Request("https://worker.example/api/worlds", {
     headers: { origin: "https://game.example" }
   }), {
     ENVIRONMENT: "production",
     ALLOWED_ORIGINS: "https://game.example"
   });
-  assert.equal(response.status, 503);
-  assert.equal(response.headers.get("access-control-allow-origin"), "https://game.example");
-  assert.equal((await response.json()).code, "CLOUD_NOT_CONFIGURED");
+  assert.equal(response.status, 404);
 });
 
 test("routes lobby and voice WebSockets to independent room identities", async () => {
