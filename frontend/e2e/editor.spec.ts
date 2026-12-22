@@ -607,9 +607,9 @@ test('offers six distinct pixel friends and keeps them in the world document', a
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="characters"]').click();
-  const friends = ['npc_mira', 'npc_pip', 'npc_mochi', 'npc_lumi', 'npc_fern', 'npc_bram'];
+  const friends = ['npc_mira', 'npc_pip', 'npc_mochi', 'npc_lumi', 'npc_fern', 'npc_bram', 'npc_nori', 'npc_tofu', 'npc_kiko', 'npc_puddle', 'npc_wisp', 'npc_sunny'];
   for (const id of friends) await expect(page.locator('[data-asset-id="' + id + '"]')).toBeVisible();
-  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(6);
+  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(12);
   await page.locator('[data-asset-id="npc_pip"]').click();
   const canvas = page.locator('#game-canvas canvas');
   const bounds = await canvas.boundingBox();
