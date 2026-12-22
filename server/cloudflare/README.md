@@ -22,6 +22,17 @@ database credentials, and does not serve cloud-world save/load APIs.
   16 Voice open sockets per room (including clients that have not joined yet).
 - Per-socket payload size/rate checks and movement coordinate/emote/signalling
   validation are enforced by the Durable Object.
+- Lobby movement is coalesced to one network update per 250 ms at most; local
+  movement remains immediate and the last stopped tile is flushed.
+- Every socket authenticates with a Neon Managed Auth JWT verified by the
+  Durable Object against the configured JWKS and issuer. The verified subject
+  is bound to the socket attachment; an account may hold at most two sessions
+  per room/channel. A socket that never authenticates is closed by a durable
+  10-second alarm.
+- Lobby and Voice clients obtain tokens before opening sockets, refresh them
+  during long sessions, and reconnect with capped exponential backoff after
+  transient network loss. Voice retains the explicitly granted microphone
+  stream while retrying; the player can still mute or leave at any time.
 - No world document, avatar file or inventory is broadcast through Postgres.
 
 ## Service split
@@ -141,18 +152,27 @@ exceeds those quotas.
 
 ## Realtime identity boundary
 
-Cloud-world REST operations require a verified Neon Auth JWT. The public
-Lobby/Voice WebSocket protocol does not yet verify that JWT: joining currently
-requires only a valid room code and a sanitized display name. Room codes are
-public join labels, not secure private invitations, and the presence layer does
-not yet enforce per-account quotas or block/report controls.
+Lobby and Voice WebSockets require a signed Neon Managed Better Auth JWT.
+The browser obtains the token before opening a socket and sends an
+`authenticate` message after the WebSocket upgrade. The Durable Object checks
+the Ed25519 signature against Neon Auth JWKS, issuer, expiry, not-before,
+subject and authenticated role; it binds the verified subject to the socket
+attachment and rejects account switching. A player may hold at most two
+connections for the same account, room and channel. Unauthenticated sockets
+are closed after 10 seconds by a Durable Object alarm so idle handshakes do not
+occupy the room's connection slots indefinitely.
 
-Before opening a large public population, add a short-lived signed session
-token to the Lobby/Voice join handshake, verify it at the Worker using the
-Neon Auth JWKS, bind player IDs to the verified subject, and add abuse controls
-at the edge. Do not use unguessable room codes as a substitute for identity or
-authorization. The current per-socket message and connection limits are
-defence-in-depth, not full moderation.
+Room codes are still public join labels, not secure private invitations. The
+current room layer does not provide invitation ACLs, block/report, moderation,
+or a complete abuse-review workflow. Authentication identifies the player;
+it does not by itself make a room private or authorize editing a cloud world.
+Cloud-world read/write permissions are enforced separately by the Neon API.
+
+The clients refresh tokens during long sessions and reconnect after transient
+network loss. Voice retries with capped exponential backoff and releases the
+microphone if the account session expires; the player can mute or leave while
+reconnecting. Voice media remains peer-to-peer, with public STUN only; some
+restrictive NAT/firewall combinations will still need TURN.
 
 ## Not included
 
