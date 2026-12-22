@@ -610,20 +610,28 @@ test('offers all 64 distinct pixel friends and keeps them in the world document'
   const friends = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo"];
   for (const id of friends) await expect(page.locator('[data-asset-id="' + id + '"]')).toBeVisible();
   await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(64);
-  await page.locator('[data-asset-id="npc_pip"]').click();
+  const pipCard = page.locator('[data-asset-id="npc_pip"]');
+  await pipCard.click();
+  await expect(pipCard).toHaveAttribute('aria-pressed', 'true');
   await page.locator('[data-tool="paint"]').click();
   const canvas = page.locator('#game-canvas canvas');
   const bounds = await canvas.boundingBox();
   expect(bounds).not.toBeNull();
   if (!bounds) throw new Error('Editor canvas has no layout bounds.');
-  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-  await page.locator('#save-button').click();
-  await expect.poll(async () => page.evaluate(() => {
+
+  const isPipSaved = async () => page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
     if (!raw) return false;
     const workspace = JSON.parse(raw) as { activeWorldId: string; worlds: Array<{ id: string; decorations: Array<{ type: string }> }> };
     return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations.some((decoration) => decoration.type === 'npc_pip') ?? false;
-  })).toBe(true);
+  });
+  // Try the center and its neighboring cells so the test does not rely on one camera rounding edge.
+  for (const [dx, dy] of [[0, 0], [-24, 0], [24, 0], [0, -24], [0, 24]] as const) {
+    await page.mouse.click(bounds.x + bounds.width / 2 + dx, bounds.y + bounds.height / 2 + dy);
+    if (await isPipSaved()) break;
+  }
+  await page.locator('#save-button').click();
+  await expect.poll(isPipSaved).toBe(true);
 });
 
 
@@ -662,6 +670,59 @@ test('character dialogue advances through three personal lines and shows speaker
   await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 3');
 });
 
+
+test('storytellers can tell cross-game character stories without assigning a quest', async ({ page }, testInfo) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="characters"]').click();
+  const fableCard = page.locator('[data-asset-id="npc_fable"]');
+  await fableCard.click();
+  await expect(fableCard).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-tool="paint"]').click();
+
+  const canvas = page.locator('#game-canvas canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.locator('#play-mode-button').click();
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+
+  await expect(page.locator('#play-dialogue')).toBeVisible();
+  await expect(page.locator('#play-friend-quest-area')).toBeHidden();
+  await expect(page.locator('#play-story-entry')).toBeVisible();
+  await page.locator('#play-story-open').click();
+  await expect(page.locator('#play-story-picker')).toBeVisible();
+  await page.locator('#play-story-game').selectOption({ label: 'Genshin Impact' });
+  await page.locator('#play-story-character').selectOption('genshin-zhongli');
+  await page.locator('#play-story-begin').click();
+
+  await expect(page.locator('#play-story-view')).toBeVisible();
+  await expect(page.locator('#play-story-title')).toContainText('Zhongli');
+  await expect(page.locator('#play-story-chapter-progress')).toContainText('Part 1 / 3');
+  await page.locator('#play-story-next').click();
+  await expect(page.locator('#play-story-chapter-progress')).toContainText('Part 2 / 3');
+  await page.locator('#play-story-next').click();
+  await expect(page.locator('#play-story-chapter-progress')).toContainText('Part 3 / 3');
+  await page.locator('#play-story-next').click();
+
+  await expect(page.locator('#play-story-choices')).toBeVisible();
+  await page.locator('[data-story-choice="0"]').click();
+  await expect(page.locator('#play-story-response')).toContainText('Fable smiles');
+  await page.locator('#play-story-another').click();
+  await expect(page.locator('#play-story-picker')).toBeVisible();
+
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:storybook:v1');
+    return raw ? JSON.parse(raw) as { schemaVersion: number; completedStoryIds: string[]; storiesHeard: number } : null;
+  });
+  expect(saved).toMatchObject({
+    schemaVersion: 1,
+    completedStoryIds: ['genshin-zhongli'],
+    storiesHeard: 1
+  });
+});
 
 test('friends offer persistent quests, favorite gifts and meaningful reply choices', async ({ page }) => {
   await page.goto('/');
