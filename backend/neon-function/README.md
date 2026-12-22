@@ -73,11 +73,29 @@ explicit world create/load/save/share/revision operations. Do not send every
 movement, presence update, emote or NPC chat token to Postgres. The realtime
 plane shards by room ID in Cloudflare Durable Objects.
 
-On the Free plan, the database compute can suspend after inactivity and needs
-to wake on the next request. The user experience should preserve local play
-while cloud requests wake/retry; do not send repeated autosave writes every
-movement frame. Monitor compute-hours, egress, Function invocation and waiting
-capacity as player population grows.
+Current Neon Free allowances are 100 CU-hours/project/month (autoscale
+up to 2 CU), 1 GB Postgres, 5 GB public transfer, and 5 GB object storage.
+Compute suspends after 5 minutes idle and cannot be configured as always-on.
+Neon Functions on Free include 10 active Capacity-Hours, 400 waiting
+Capacity-Hours and 1 million invocations per project/month. If the project uses
+all 100 CU-hours or 5 GB transfer, compute/HTTP requests are suspended until
+the period resets or the plan is upgraded. If Function limits are exceeded,
+new requests can fail until allowances reset or billing is enabled.
+
+This is intentionally a low-write data plane: save/load/share/revision actions
+go through this Function; movement, presence, voice signalling and NPC chat do
+not write to Postgres. Keep local autosave and local play available while the
+cloud database wakes or is unavailable. Do not run a "keep alive" timer just to
+prevent scale-to-zero; it wastes quota without providing a guaranteed uptime
+SLA. Monitor compute-hours, egress, Function invocation/waiting capacity and
+storage as the population grows.
+
+For a database that must remain continuously online, Neon Launch permits
+disabling scale-to-zero but charges $0.106 per CU-hour. Holding the smallest
+0.25-CU compute continuously for a 730-hour month is about $19.35/month for
+compute alone (before storage/transfer or any autoscaling above 0.25 CU).
+Keep scale-to-zero enabled unless continuous database availability is an
+explicit paid requirement.
 
 ## Authentication and release hardening
 
