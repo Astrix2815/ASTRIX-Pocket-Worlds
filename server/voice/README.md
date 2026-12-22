@@ -25,7 +25,7 @@ Deploy this folder as its own Node 22+ service (the included Dockerfile expects 
 - `PORT`: supplied by the host.
 - `VOICE_ALLOWED_ORIGINS`: comma-separated exact HTTPS origins of the published game, for example `https://pocket-worlds.example`.
 - `VOICE_MAX_ROOM_SIZE`: optional voice room capacity, clamped to 2–8 (default 8).
-- `VOICE_MAX_LOBBY_SIZE`: optional Central Lobby capacity, clamped to 2–64 (default 32).
+- `VOICE_MAX_LOBBY_SIZE`: optional Central Lobby capacity, clamped to 2–32 (default 32).
 
 Build the frontend with:
 
