@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-async function seedWorldWithNpc(page: Parameters<Parameters<typeof test>[1]>[0]['page'], npcId: string): Promise<void> {
+async function seedWorldWithNpc(page: Page, npcId: string): Promise<void> {
   await page.addInitScript((type) => {
     const now = new Date().toISOString();
     const worldId = 'e2e-social-world';
@@ -554,6 +554,9 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await page.locator('#play-npc-chat-send').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('blueberry pie');
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('Mira');
+  await page.locator('[data-npc-hangout="picnic"]').click();
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('picnic');
+  await expect(page.locator('#play-npc-chat-rapport')).not.toHaveText('New hello');
   await page.locator('[data-play-emote="wave"]').click();
   await expect(page.locator('#play-status')).toContainText('Mira waves back');
   await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
