@@ -29,7 +29,7 @@ if (!gameContainer) throw new Error('Missing #game-canvas mount element.');
 document.documentElement.dataset.editorReady = 'false';
 const startupControls = document.querySelectorAll<HTMLButtonElement>(
   '#create-world, #create-world-sidebar, #rename-world, #duplicate-world, #delete-world, ' +
-  '#save-button, #export-button, #workspace-export-button, #import-button, [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
+  '#save-button, #export-button, #workspace-export-button, #import-button, #play-mode-button, #play-interact-button, [data-play-move], [data-tool], [data-asset-kind], [data-category], [data-zoom], [data-object-action]'
 );
 for (const control of startupControls) control.disabled = true;
 const worldSelect = document.querySelector<HTMLSelectElement>('#world-select');
@@ -39,9 +39,10 @@ let game: Phaser.Game | undefined;
 
 async function bootGame(): Promise<void> {
   try {
-    const [{ default: PhaserRuntime }, { WorldScene }] = await Promise.all([
+    const [{ default: PhaserRuntime }, { WorldScene }, { PlayScene }] = await Promise.all([
       import('phaser'),
-      import('./game/WorldScene')
+      import('./game/WorldScene'),
+      import('./game/PlayScene')
     ]);
 
     game = new PhaserRuntime.Game({
@@ -62,7 +63,7 @@ async function bootGame(): Promise<void> {
         parent: gameContainer,
         autoCenter: PhaserRuntime.Scale.CENTER_BOTH
       },
-      scene: [WorldScene]
+      scene: [WorldScene, PlayScene]
     });
   } catch (error) {
     console.error('ASTRIX Pocket Worlds failed to start.', error);
@@ -71,6 +72,45 @@ async function bootGame(): Promise<void> {
 }
 
 void bootGame();
+
+const playModeButton = document.querySelector<HTMLButtonElement>('#play-mode-button');
+const playHud = document.querySelector<HTMLElement>('#play-hud');
+const playStatus = document.querySelector<HTMLElement>('#play-status');
+const playPosition = document.querySelector<HTMLElement>('#play-position');
+
+playModeButton?.addEventListener('click', () => {
+  const active = document.documentElement.dataset.playMode === 'true';
+  dispatch(active ? 'astrix:play-exit' : 'astrix:play-start', true);
+});
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-move]')) {
+  button.addEventListener('click', () => {
+    const direction = button.dataset.playMove;
+    if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') {
+      dispatch('astrix:play-move', direction);
+    }
+  });
+}
+document.querySelector<HTMLButtonElement>('#play-interact-button')?.addEventListener('click', () => {
+  dispatch('astrix:play-interact', true);
+});
+
+window.addEventListener('astrix:play-state', (event) => {
+  const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
+  document.documentElement.dataset.playMode = String(active);
+  if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
+  if (playHud) playHud.hidden = !active;
+  if (active && playStatus) {
+    playStatus.textContent = 'Explore your world · WASD / arrows to move · E to interact';
+  }
+});
+window.addEventListener('astrix:play-position', (event) => {
+  const detail = (event as CustomEvent<{ x: number; y: number }>).detail;
+  if (playPosition && detail) playPosition.textContent = 'Position ' + (detail.x + 1) + ', ' + (detail.y + 1);
+});
+window.addEventListener('astrix:play-interaction', (event) => {
+  const detail = (event as CustomEvent<{ message?: string }>).detail;
+  if (playStatus && detail?.message) playStatus.textContent = detail.message;
+});
 
 const toolButtons = document.querySelectorAll<HTMLButtonElement>('[data-tool]');
 for (const button of toolButtons) {
