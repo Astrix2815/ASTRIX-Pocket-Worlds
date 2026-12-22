@@ -210,6 +210,26 @@ describe('voice room input safety', () => {
     expect(client.isActive).toBe(false);
   });
 
+  it('stops the microphone when the account session expires during voice reconnect', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    const getAccessToken = vi.fn()
+      .mockResolvedValueOnce('first-neon-jwt')
+      .mockResolvedValueOnce(null);
+    installVoiceBrowserMocks(getUserMedia);
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, getAccessToken);
+    await client.join('central-atrium', 'Mira');
+
+    MockWebSocket.instances[0]?.close();
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(MockWebSocket.instances).toHaveLength(1);
+    expect(client.isActive).toBe(false);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
   it('does not reconnect voice after the player explicitly leaves', async () => {
     vi.useFakeTimers();
     const track = { enabled: true, stop: vi.fn() };
