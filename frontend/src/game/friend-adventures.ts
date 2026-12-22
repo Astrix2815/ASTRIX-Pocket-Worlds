@@ -1,7 +1,7 @@
 import { isWorldCharacterId, WORLD_CHARACTERS, type WorldCharacterId } from './world-characters';
 
 export const FRIEND_ADVENTURE_STORAGE_KEY = 'astrix-pocket-worlds:friend-adventures:v1';
-export const FRIEND_ADVENTURE_SCHEMA_VERSION = 1 as const;
+export const FRIEND_ADVENTURE_SCHEMA_VERSION = 2 as const;
 export const MAX_FRIEND_SEEDS = 10000;
 export const MAX_FRIEND_BOND = 20;
 
@@ -17,6 +17,33 @@ export const FRIEND_GIFTS = [
 ] as const;
 
 export type FriendGiftId = (typeof FRIEND_GIFTS)[number]['id'];
+
+export const QUEST_GIVER_IDS = [
+  'npc_mira', 'npc_pip', 'npc_mochi', 'npc_fern', 'npc_bram',
+  'npc_nori', 'npc_kiko', 'npc_puddle', 'npc_sunny', 'npc_biscuit',
+  'npc_clover', 'npc_miso', 'npc_button', 'npc_sprout', 'npc_rusty',
+  'npc_poppy', 'npc_momo', 'npc_peep', 'npc_rocket', 'npc_mint'
+] as const satisfies readonly WorldCharacterId[];
+
+export interface FriendProfile {
+  id: WorldCharacterId;
+  name: string;
+  favoriteGiftId: FriendGiftId;
+  offersQuest: boolean;
+}
+
+export const FRIEND_PROFILES: readonly FriendProfile[] = WORLD_CHARACTERS.map((friend, index) => ({
+  id: friend.id,
+  name: friend.name,
+  favoriteGiftId: FRIEND_GIFTS[index % FRIEND_GIFTS.length].id,
+  offersQuest: QUEST_GIVER_IDS.includes(friend.id as (typeof QUEST_GIVER_IDS)[number])
+}));
+
+const profileByFriend = new Map(FRIEND_PROFILES.map((profile) => [profile.id, profile]));
+
+export function getFriendProfile(friendId: string): FriendProfile | undefined {
+  return profileByFriend.get(friendId as WorldCharacterId);
+}
 export type FriendReplyId = 'listen' | 'cheer' | 'joke';
 export type QuestAction = 'tree' | 'flower' | 'house' | 'walk' | 'friend';
 
@@ -125,9 +152,9 @@ const QUEST_PATTERNS: readonly QuestPattern[] = [
   { title: 'A friendship constellation', request: 'Meet {goal} other friends. Imagine each new friend as a star in a growing constellation.', target: 'friend', goal: 3, objectiveLabel: 'meet 3 other friends' }
 ];
 
-export const FRIEND_QUESTS: readonly FriendQuest[] = WORLD_CHARACTERS.map((friend, index) => {
+export const FRIEND_QUESTS: readonly FriendQuest[] = WORLD_CHARACTERS.filter((friend) => QUEST_GIVER_IDS.includes(friend.id as (typeof QUEST_GIVER_IDS)[number])).map((friend, index) => {
   const pattern = QUEST_PATTERNS[index % QUEST_PATTERNS.length];
-  const favoriteGift = FRIEND_GIFTS[index % FRIEND_GIFTS.length];
+  const favoriteGiftId = getFriendProfile(friend.id)?.favoriteGiftId ?? FRIEND_GIFTS[0].id;
   return {
     id: 'quest-' + friend.id,
     friendId: friend.id,
@@ -138,7 +165,7 @@ export const FRIEND_QUESTS: readonly FriendQuest[] = WORLD_CHARACTERS.map((frien
     goal: pattern.goal,
     objectiveLabel: pattern.objectiveLabel,
     reward: 5 + (index % 5),
-    favoriteGiftId: favoriteGift.id
+    favoriteGiftId
   };
 });
 
@@ -214,6 +241,61 @@ export function parseFriendAdventureState(serialized: string): FriendAdventureSt
   } catch {
     throw new Error('Friend progress contains invalid JSON.');
   }
+  if (!isRecord(parsed)) throw new Error('Friend progress is invalid or unsupported.');
+
+  if (parsed.schemaVersion === 1) {
+    if (!Number.isInteger(parsed.seeds) || (parsed.seeds as number) < 0 || (parsed.seeds as number) > MAX_FRIEND_SEEDS ||
+        !Number.isInteger(parsed.giftsGiven) || (parsed.giftsGiven as number) < 0 || (parsed.giftsGiven as number) > 10000 ||
+        !Array.isArray(parsed.completedQuestIds) || !isRecord(parsed.friendship) || !isRecord(parsed.repliesUsed)) {
+      throw new Error('Legacy friend progress is invalid.');
+    }
+
+    const friendshipEntries = Object.entries(parsed.friendship);
+    if (friendshipEntries.length > WORLD_CHARACTERS.length ||
+        !friendshipEntries.every(([id, bond]) => isWorldCharacterId(id) && Number.isInteger(bond) &&
+          (bond as number) >= 0 && (bond as number) <= MAX_FRIEND_BOND)) {
+      throw new Error('Legacy friendship data is invalid.');
+    }
+
+    const allowedReplies = new Set<FriendReplyId>(['listen', 'cheer', 'joke']);
+    const replyEntries = Object.entries(parsed.repliesUsed);
+    if (replyEntries.length > WORLD_CHARACTERS.length ||
+        !replyEntries.every(([id, replies]) => isWorldCharacterId(id) && Array.isArray(replies) &&
+          replies.length <= 3 && replies.every((reply) => typeof reply === 'string' && allowedReplies.has(reply as FriendReplyId)) &&
+          new Set(replies).size === replies.length)) {
+      throw new Error('Legacy reply data is invalid.');
+    }
+
+    const legacyCompleted = parsed.completedQuestIds as unknown[];
+    const completedQuestIds = [...new Set(legacyCompleted.filter((id): id is string => typeof id === 'string' && questById.has(id)))];
+    let activeQuest: ActiveFriendQuest | null = null;
+    if (isRecord(parsed.activeQuest) && typeof parsed.activeQuest.questId === 'string' &&
+        typeof parsed.activeQuest.friendId === 'string' && Number.isInteger(parsed.activeQuest.progress)) {
+      const oldQuest = questById.get(parsed.activeQuest.questId);
+      if (oldQuest && oldQuest.friendId === parsed.activeQuest.friendId &&
+          (parsed.activeQuest.progress as number) >= 0 && (parsed.activeQuest.progress as number) <= oldQuest.goal &&
+          !completedQuestIds.includes(oldQuest.id)) {
+        activeQuest = {
+          questId: oldQuest.id,
+          friendId: oldQuest.friendId,
+          progress: parsed.activeQuest.progress as number
+        };
+      }
+    }
+
+    const migrated: FriendAdventureState = {
+      schemaVersion: FRIEND_ADVENTURE_SCHEMA_VERSION,
+      seeds: parsed.seeds as number,
+      activeQuest,
+      completedQuestIds,
+      friendship: { ...(parsed.friendship as Record<string, number>) },
+      repliesUsed: Object.fromEntries(replyEntries.map(([id, replies]) => [id, [...(replies as FriendReplyId[])]])),
+      giftsGiven: parsed.giftsGiven as number
+    };
+    if (!isValidFriendAdventureState(migrated)) throw new Error('Migrated friend progress is invalid.');
+    return migrated;
+  }
+
   if (!isValidFriendAdventureState(parsed)) throw new Error('Friend progress is invalid or unsupported.');
   return {
     ...parsed,
@@ -306,9 +388,10 @@ export function giveFriendGift(
 ): { state: FriendAdventureState; changed: boolean; message: string } {
   const quest = getFriendQuest(friendId);
   const gift = giftById.get(giftId as FriendGiftId);
-  if (!quest || !gift) return { state, changed: false, message: 'Choose a valid friend and gift.' };
+  const profile = getFriendProfile(friendId);
+  if (!profile || !gift) return { state, changed: false, message: 'Choose a valid friend and gift.' };
   if (state.seeds < gift.cost) return { state, changed: false, message: 'You need ' + gift.cost + ' Star Seeds to give this gift.' };
-  const favorite = quest.favoriteGiftId === gift.id;
+  const favorite = profile.favoriteGiftId === gift.id;
   const bondGain = favorite ? 2 : 1;
   const next: FriendAdventureState = {
     ...state,
@@ -319,7 +402,7 @@ export function giveFriendGift(
   return {
     state: next,
     changed: true,
-    message: quest.friendName + ' loved the ' + gift.label + (favorite ? ' — it is one of their favorites! +' : '. +') + bondGain + ' friendship.'
+    message: profile.name + ' loved the ' + gift.label + (favorite ? ' — it is one of their favorites! +' : '. +') + bondGain + ' friendship.'
   };
 }
 
@@ -328,16 +411,16 @@ export function chooseFriendReply(
   friendId: string,
   reply: FriendReplyId
 ): { state: FriendAdventureState; changed: boolean; message: string } {
-  const quest = getFriendQuest(friendId);
-  if (!quest || !(['listen', 'cheer', 'joke'] as const).includes(reply)) {
+  const profile = getFriendProfile(friendId);
+  if (!profile || !(['listen', 'cheer', 'joke'] as const).includes(reply)) {
     return { state, changed: false, message: 'Choose a valid reply.' };
   }
   const used = state.repliesUsed[friendId] ?? [];
-  if (used.includes(reply)) return { state, changed: false, message: 'You have already shared that kind of reply with ' + quest.friendName + '.' };
+  if (used.includes(reply)) return { state, changed: false, message: 'You have already shared that kind of reply with ' + profile.name + '.' };
   const next: FriendAdventureState = {
     ...state,
     friendship: withBond(state, friendId, 1),
     repliesUsed: { ...state.repliesUsed, [friendId]: [...used, reply] }
   };
-  return { state: next, changed: true, message: quest.friendName + ': ' + replyCopy[reply] };
+  return { state: next, changed: true, message: profile.name + ': ' + replyCopy[reply] };
 }
