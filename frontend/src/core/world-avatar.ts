@@ -8,13 +8,13 @@ export interface AvatarPosition extends GridCell {}
 export function findAvatarSpawn(world: WorldDocument): AvatarPosition {
   const occupied = new Set(world.decorations.map((item) => cellKey(item)));
   const center = { x: Math.floor(world.width / 2), y: Math.floor(world.height / 2) };
-  if (!occupied.has(cellKey(center))) return center;
+  if (!occupied.has(cellKey(center)) && world.tiles[center.y]?.[center.x] !== 'water') return center;
 
   const candidates: AvatarPosition[] = [];
   for (let y = 0; y < world.height; y += 1) {
     for (let x = 0; x < world.width; x += 1) {
       const cell = { x, y };
-      if (!occupied.has(cellKey(cell))) candidates.push(cell);
+      if (!occupied.has(cellKey(cell)) && world.tiles[y]?.[x] !== 'water') candidates.push(cell);
     }
   }
   candidates.sort((a, b) => {
@@ -40,6 +40,7 @@ export function moveAvatar(
   const next = { x: current.x + step.x, y: current.y + step.y };
   if (!isInsideGrid(next, world.width, world.height)) return { ...current };
   if (world.decorations.some((item) => item.x === next.x && item.y === next.y)) return { ...current };
+  if (world.tiles[next.y]?.[next.x] === 'water') return { ...current };
   return next;
 }
 
