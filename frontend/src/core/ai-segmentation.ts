@@ -71,20 +71,20 @@ export function applyAiSegmentationMask(
   let opaqueSourcePixels = 0;
 
   for (let y = 0; y < source.height; y += 1) {
-    const maskY = (y + 0.5) * mask.height / source.height - 0.5;
-    const y0 = Math.max(0, Math.min(mask.height - 1, Math.floor(maskY)));
-    const y1 = Math.max(0, Math.min(mask.height - 1, y0 + 1));
-    const fy = Math.max(0, Math.min(1, maskY - Math.floor(maskY)));
+    const maskY = Math.max(0, Math.min(mask.height - 1, (y + 0.5) * mask.height / source.height - 0.5));
+    const y0 = Math.floor(maskY);
+    const y1 = Math.min(mask.height - 1, y0 + 1);
+    const fy = maskY - y0;
     for (let x = 0; x < source.width; x += 1) {
       const sourceIndex = (y * source.width + x) * 4;
       const originalAlpha = source.data[sourceIndex + 3] ?? 0;
       if (originalAlpha === 0) continue;
       opaqueSourcePixels += 1;
 
-      const maskX = (x + 0.5) * mask.width / source.width - 0.5;
-      const x0 = Math.max(0, Math.min(mask.width - 1, Math.floor(maskX)));
-      const x1 = Math.max(0, Math.min(mask.width - 1, x0 + 1));
-      const fx = Math.max(0, Math.min(1, maskX - Math.floor(maskX)));
+      const maskX = Math.max(0, Math.min(mask.width - 1, (x + 0.5) * mask.width / source.width - 0.5));
+      const x0 = Math.floor(maskX);
+      const x1 = Math.min(mask.width - 1, x0 + 1);
+      const fx = maskX - x0;
       const topLeft = sampleMask(mask, x0, y0);
       const topRight = sampleMask(mask, x1, y0);
       const bottomLeft = sampleMask(mask, x0, y1);
