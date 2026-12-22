@@ -109,7 +109,6 @@ required, and no separate Node process is needed for the game shell.
    subsequent deployments. Durable Objects inherit the Worker permission.
 3. In GitHub, open **Settings → Secrets and variables → Actions** and add:
    - Secret `POCKET_WORLDS_CF_API_TOKEN`: the dedicated Cloudflare API token for Pocket Worlds (keep it separate from the ASTRIX Agent token).
-   - Secret `CLOUDFLARE_ACCOUNT_ID`: the target Cloudflare account ID (the same account ID can be reused by both projects if they belong to the same Cloudflare account).
    - Variable `CLOUDFLARE_WORKER_URL`: the exact public HTTPS origin, e.g.
      `https://astrix-pocket-worlds.<your-subdomain>.workers.dev`.
    - Variable `GAME_ORIGINS`: comma-separated exact HTTPS origins; include
@@ -133,9 +132,14 @@ GitHub Actions Secrets. Do not grant Zone/DNS access unless you later add a
 custom domain or Worker route; the default `workers.dev` hostname does not
 need one.
 
-The Cloudflare account is not connected directly to this session. The source,
-tests and manual deployment workflow are prepared, but the first deployment
-still requires the secrets and variables above.
+The Cloudflare GitHub App is connected to this repository and reports the production
+Worker service as `astrix-pocket-worlds`. The Wrangler configuration now uses the
+same service name and the known account ID; the canonical origin is
+`https://astrix-pocket-worlds.chillchill1825.workers.dev`. The app-side deploy
+workflow still needs the dedicated `POCKET_WORLDS_CF_API_TOKEN` secret if it is
+run manually; the Cloudflare Git integration can deploy the production build
+when the approved change is merged. A successful production build and live E2E
+are still required before public launch.
 
 ## Local checks
 
