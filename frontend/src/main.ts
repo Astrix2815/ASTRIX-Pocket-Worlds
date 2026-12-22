@@ -14,6 +14,7 @@ import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, load
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, type VoiceParticipant } from './game/voice-chat';
+import { LobbyPresenceClient, type LobbyPlayer } from './game/lobby-presence';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -178,6 +179,10 @@ const playVoiceLeave = document.querySelector<HTMLButtonElement>('#play-voice-le
 const playVoiceStatus = document.querySelector<HTMLElement>('#play-voice-status');
 const playVoiceParticipants = document.querySelector<HTMLElement>('#play-voice-participants');
 const playVoiceRoomCount = document.querySelector<HTMLElement>('#play-voice-room-count');
+const playLobbyPresence = document.querySelector<HTMLElement>('#play-lobby-presence');
+const playLobbyStatus = document.querySelector<HTMLElement>('#play-lobby-status');
+const playLobbyPlayers = document.querySelector<HTMLElement>('#play-lobby-players');
+const playLobbyCount = document.querySelector<HTMLElement>('#play-lobby-count');
 function readNpcChatSave() {
   try {
     const raw = window.localStorage.getItem(NPC_CHAT_STORAGE_KEY);
@@ -199,6 +204,87 @@ let voiceClient: VoiceChatClient | null = null;
 let voiceConnectBusy = false;
 let voiceConfigurationError: string | null = null;
 const voiceSignalingUrl = import.meta.env.VITE_VOICE_SIGNALING_URL ?? '';
+const lobbyPresenceUrl = import.meta.env.VITE_MULTIPLAYER_URL ?? voiceSignalingUrl;
+let lobbyPresenceClient: LobbyPresenceClient | null = null;
+let lobbyPresenceJoining = false;
+let lastLobbyPosition: { x: number; y: number } | null = null;
+
+function setLobbyPresenceStatus(message: string, state: 'idle' | 'ready' | 'error' = 'idle'): void {
+  if (!playLobbyStatus) return;
+  playLobbyStatus.textContent = message;
+  playLobbyStatus.dataset.state = state;
+}
+
+function renderLobbyPlayers(players: LobbyPlayer[]): void {
+  if (playLobbyPlayers) {
+    playLobbyPlayers.replaceChildren();
+    if (!players.length) {
+      const empty = document.createElement('span');
+      empty.className = 'play-voice-network-note';
+      empty.textContent = translate('You are alone in this lobby for now.', appLanguage);
+      playLobbyPlayers.append(empty);
+    } else {
+      for (const player of players) {
+        const pill = document.createElement('span');
+        pill.className = 'play-voice-participant';
+        pill.textContent = player.displayName;
+        playLobbyPlayers.append(pill);
+      }
+    }
+  }
+  if (playLobbyCount) playLobbyCount.textContent = (players.length + 1) + ' / 32';
+  dispatch('astrix:lobby-players', players);
+}
+
+function connectLobbyPresence(): void {
+  if (lobbyPresenceJoining || lobbyPresenceClient?.isConnected) return;
+  if (!lobbyPresenceUrl.trim()) {
+    setLobbyPresenceStatus(translate('Online lobby is not configured yet.', appLanguage), 'error');
+    return;
+  }
+
+  try {
+    if (!lobbyPresenceClient) {
+      lobbyPresenceClient = new LobbyPresenceClient(lobbyPresenceUrl, {
+        onStatus: (message) => setLobbyPresenceStatus(
+          message === 'Connected to the shared Central Lobby.'
+            ? translate('Shared lobby connected.', appLanguage)
+            : message,
+          lobbyPresenceClient?.isConnected ? 'ready' : 'idle'
+        ),
+        onPlayers: renderLobbyPlayers,
+        onPlayerJoined: (player) => dispatch('astrix:lobby-player-joined', player),
+        onPlayerMoved: (player) => dispatch('astrix:lobby-player-moved', player),
+        onPlayerLeft: (playerId) => dispatch('astrix:lobby-player-left', playerId),
+        onPlayerEmote: (playerId, emote) => dispatch('astrix:lobby-player-emote', { playerId, emote }),
+        onError: (message) => setLobbyPresenceStatus(message, 'error')
+      });
+    }
+  } catch (error) {
+    setLobbyPresenceStatus(error instanceof Error ? error.message : 'Online lobby is unavailable.', 'error');
+    return;
+  }
+
+  lobbyPresenceJoining = true;
+  setLobbyPresenceStatus(translate('Connecting to the shared lobby…', appLanguage), 'idle');
+  const profile = readPlayerProfile();
+  const startX = lastLobbyPosition?.x ?? 24;
+  const startY = lastLobbyPosition?.y ?? 18;
+  const client = lobbyPresenceClient;
+  void client.join(profile.displayName, startX, startY).then(() => {
+    if (lobbyPresenceClient !== client) return;
+    setLobbyPresenceStatus(translate('Shared lobby connected.', appLanguage), 'ready');
+    if (lastLobbyPosition) client.updatePosition(lastLobbyPosition.x, lastLobbyPosition.y);
+  }).catch((error: unknown) => {
+    if (lobbyPresenceClient !== client) return;
+    setLobbyPresenceStatus(
+      error instanceof Error ? error.message : 'Could not join the shared lobby.',
+      'error'
+    );
+  }).finally(() => {
+    lobbyPresenceJoining = false;
+  });
+}
 
 function localizeVoiceStatus(message: string): string {
   if (message === 'Requesting microphone permission…') return translate('Requesting microphone permission…', appLanguage);
@@ -307,13 +393,21 @@ playVoiceLeave?.addEventListener('click', () => {
 window.addEventListener('astrix:play-lobby-state', (event) => {
   const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
   if (playVoiceSection) playVoiceSection.hidden = !active;
+  if (playLobbyPresence) playLobbyPresence.hidden = !active;
   if (!active) {
+    lobbyPresenceClient?.leave();
+    lobbyPresenceClient = null;
+    lobbyPresenceJoining = false;
+    lastLobbyPosition = null;
+    renderLobbyPlayers([]);
+    setLobbyPresenceStatus(translate('Online lobby is not configured yet.', appLanguage), 'idle');
     if (voiceClient && (voiceClient.isJoined || voiceConnectBusy)) voiceClient.leave();
     voiceConnectBusy = false;
     refreshVoiceControls();
     return;
   }
   refreshVoiceControls();
+  connectLobbyPresence();
   if (!voiceClient) setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');
 });
 
@@ -1024,6 +1118,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-em
     const emote = button.dataset.playEmote;
     if (emote === 'wave' || emote === 'heart' || emote === 'dance' || emote === 'cheer') {
       dispatch('astrix:play-emote', emote);
+      lobbyPresenceClient?.sendEmote(emote);
     }
   });
 }
@@ -1118,6 +1213,8 @@ window.addEventListener('astrix:play-avatar-state', (event) => {
 window.addEventListener('astrix:play-position', (event) => {
   const detail = (event as CustomEvent<{ x: number; y: number }>).detail;
   if (!detail || !Number.isInteger(detail.x) || !Number.isInteger(detail.y)) return;
+  lastLobbyPosition = { x: detail.x, y: detail.y };
+  lobbyPresenceClient?.updatePosition(detail.x, detail.y);
   if (playPosition) playPosition.textContent = 'Position ' + (detail.x + 1) + ', ' + (detail.y + 1);
   if (lastPlayPosition) {
     const distance = Math.abs(detail.x - lastPlayPosition.x) + Math.abs(detail.y - lastPlayPosition.y);
