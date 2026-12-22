@@ -29,6 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      VITE_NEON_AUTH_URL: ""
+      VITE_CLOUD_API_URL: ""
     steps:
       - name: Checkout
         uses: actions/checkout@v7
