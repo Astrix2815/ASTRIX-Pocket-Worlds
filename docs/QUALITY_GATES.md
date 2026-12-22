@@ -35,9 +35,12 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 ## Gate 3 — Character Studio
 
-- [ ] Upload size/MIME/dimension limits.
-- [ ] Client-side background removal with manual fallback.
-- [ ] Image Companion.
+- [x] Source-image import validates PNG/JPEG/WebP file signatures, MIME consistency, decoded dimensions, 8 MB per-file limit, 4096 px edge limit and 16 MP pixel limit.
+- [x] Local Character Library stores up to 20 source images / 64 MB in IndexedDB, with preview, removal and reload persistence.
+- [x] Manual client-side background cleanup: erase/restore brush, transparent PNG export, derived edit persistence and full reset to the untouched source image. Automatic subject detection remains a later Image Companion task.
+- [x] Image Companion first slice: offline image inspection for existing transparency, visible bounds and edge-color uniformity hints.
+- [x] Connected-color Magic erase: 4-connected RGB tolerance fill, bounded to 4 MP per operation, with manual brush fallback; source image remains non-destructive. This is not AI segmentation or subject recognition.
+- [x] Conservative Auto edge erase: estimates a dominant perimeter color and removes only matching edge-connected pixels; uncertain/mixed edges are a no-op, uniform images are protected, and the source remains untouched.
 - [ ] Puppet editor and manual rig adjustments.
 - [ ] Animated Sprite workflow with clear source-image limitations.
 
