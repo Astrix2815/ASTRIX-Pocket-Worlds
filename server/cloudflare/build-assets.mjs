@@ -1,0 +1,125 @@
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+export const DEFAULT_CLOUDFLARE_WORKER_URL =
+  "https://astrix-pocket-worlds.chillchill1825.workers.dev";
+export const DEFAULT_NEON_AUTH_URL =
+  "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth";
+export const DEFAULT_CLOUD_API_URL =
+  "https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech";
+
+function requireHttpsUrl(value, label, { originOnly = false } = {}) {
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error(label + " must be a valid absolute URL.");
+  }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    throw new Error(label + " must use HTTPS and must not include credentials.");
+  }
+  if (originOnly && (parsed.pathname !== "/" || parsed.search || parsed.hash)) {
+    throw new Error(label + " must be an origin without a path, query or fragment.");
+  }
+  return parsed;
+}
+
+export function createFrontendBuildEnvironment(source = process.env) {
+  const workerUrl = String(
+    source.CLOUDFLARE_WORKER_URL || DEFAULT_CLOUDFLARE_WORKER_URL
+  ).trim();
+  const authUrl = String(source.NEON_AUTH_URL || DEFAULT_NEON_AUTH_URL).trim();
+  const cloudApiUrl = String(source.CLOUD_API_URL || DEFAULT_CLOUD_API_URL).trim();
+  const providers = String(source.AUTH_SOCIAL_PROVIDERS || "discord").trim();
+
+  const worker = requireHttpsUrl(workerUrl, "CLOUDFLARE_WORKER_URL", { originOnly: true });
+  const auth = requireHttpsUrl(authUrl, "NEON_AUTH_URL");
+  const cloudApi = requireHttpsUrl(cloudApiUrl, "CLOUD_API_URL");
+
+  if (!providers || providers.length > 128 || !/^[a-z,]+$/.test(providers)) {
+    throw new Error("AUTH_SOCIAL_PROVIDERS must be a comma-separated allowlist of provider IDs.");
+  }
+
+  const host = worker.host;
+  const workerSlug = host.split(".")[0];
+  if (host.endsWith(".workers.dev") && workerSlug !== "astrix-pocket-worlds") {
+    throw new Error("CLOUDFLARE_WORKER_URL does not match the configured astrix-pocket-worlds Worker service.");
+  }
+
+  return {
+    ...source,
+    VITE_NEON_AUTH_URL: auth.toString().replace(/\/$/, ""),
+    VITE_CLOUD_API_URL: cloudApi.toString().replace(/\/$/, ""),
+    VITE_AUTH_SOCIAL_PROVIDERS: providers,
+    VITE_MULTIPLAYER_URL: "wss://" + host + "/lobby",
+    VITE_VOICE_SIGNALING_URL: "wss://" + host + "/voice"
+  };
+}
+
+function runNpm(args, cwd, env, runner) {
+  const command = process.platform === "win32" ? "npm.cmd" : "npm";
+  const result = runner(command, args, { cwd, env, stdio: "inherit" });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error("Command failed: npm " + args.join(" ") +
+      " (exit " + String(result.status) + ").");
+  }
+}
+
+/**
+ * Build the Vite frontend and stage it beside Wrangler's configured Assets
+ * directory. This runs from Wrangler's [build] command so Cloudflare Git Builds,
+ * local Wrangler deployments and GitHub Actions all use the same asset path.
+ */
+export function buildFrontendAssets({
+  workerRoot = path.dirname(fileURLToPath(import.meta.url)),
+  sourceEnvironment = process.env,
+  runner = spawnSync
+} = {}) {
+  const resolvedWorkerRoot = path.resolve(workerRoot);
+  const frontendRoot = path.resolve(resolvedWorkerRoot, "../../frontend");
+  const distRoot = path.join(frontendRoot, "dist");
+  const publicRoot = path.resolve(resolvedWorkerRoot, "public");
+
+  if (!existsSync(path.join(frontendRoot, "package.json")) ||
+      !existsSync(path.join(frontendRoot, "package-lock.json"))) {
+    throw new Error("Could not locate the frontend package and lock files.");
+  }
+  if (publicRoot === resolvedWorkerRoot ||
+      !publicRoot.startsWith(resolvedWorkerRoot + path.sep)) {
+    throw new Error("Resolved Workers Assets directory is outside the Worker project.");
+  }
+
+  const buildEnvironment = createFrontendBuildEnvironment(sourceEnvironment);
+  if (!existsSync(path.join(frontendRoot, "node_modules", ".bin", "vite"))) {
+    runNpm(["ci", "--no-audit", "--no-fund"], frontendRoot, buildEnvironment, runner);
+  }
+  runNpm(["run", "build"], frontendRoot, buildEnvironment, runner);
+
+  const indexHtml = path.join(distRoot, "index.html");
+  if (!existsSync(indexHtml)) {
+    throw new Error("The frontend build did not produce dist/index.html.");
+  }
+
+  rmSync(publicRoot, { recursive: true, force: true });
+  mkdirSync(publicRoot, { recursive: true });
+  cpSync(distRoot, publicRoot, { recursive: true });
+  if (!existsSync(path.join(publicRoot, "index.html"))) {
+    throw new Error("Failed to stage the game shell for Cloudflare Workers Assets.");
+  }
+
+  return { frontendRoot, distRoot, publicRoot };
+}
+
+const invokedPath = process.argv[1] ? pathToFileURL(path.resolve(process.argv[1])).href : "";
+if (invokedPath === import.meta.url) {
+  try {
+    const paths = buildFrontendAssets();
+    process.stdout.write("Staged the Pocket Worlds frontend in " + paths.publicRoot + "\n");
+  } catch (error) {
+    process.stderr.write(String(error?.stack || error) + "\n");
+    process.exitCode = 1;
+  }
+}
