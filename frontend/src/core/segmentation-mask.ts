@@ -27,7 +27,7 @@ export const MAX_SEGMENTATION_MASK_PIXELS = 4_194_304;
  * Converts a model-produced grayscale foreground mask into an alpha channel.
  *
  * The source image is never mutated. A smoothstep transition retains uncertain
- * model edges, optional feathering softens only the one-pixel boundary band,
+ * model edges, optional feathering softens foreground boundary pixels only,
  * and existing source transparency is always preserved.
  *
  * This function deliberately does not load or run a model: callers can feed it
@@ -87,8 +87,8 @@ export function refineSegmentationMask(
             count += 1;
           }
         }
-        // Do not soften large solid interiors or fully transparent exterior.
-        if (hasTransparent && hasOpaque && count > 0) {
+        // Feather foreground pixels near the edge; never grow alpha into the exterior.
+        if (current[index] > 0 && hasTransparent && hasOpaque && count > 0) {
           const neighborhood = sum / count;
           next[index] = Math.round(current[index] * 0.5 + neighborhood * 0.5);
         }
