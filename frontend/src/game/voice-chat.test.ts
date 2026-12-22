@@ -4,7 +4,8 @@ import {
   normalizeVoiceRoomId,
   resolveVoiceIceServers,
   resolveVoiceSignalingUrl,
-  sanitizeVoiceDisplayName
+  sanitizeVoiceDisplayName,
+  VOICE_ICE_REFRESH_INTERVAL_MS
 } from './voice-chat';
 
 
@@ -72,11 +73,15 @@ class MockWebSocket {
 
 class MockPeerConnection {
   static configurations: RTCConfiguration[] = [];
+  static reconfigurations: RTCConfiguration[] = [];
   connectionState = 'new';
   constructor(configuration?: RTCConfiguration) {
     if (configuration) MockPeerConnection.configurations.push(configuration);
   }
   addTrack(): void {}
+  setConfiguration(configuration: RTCConfiguration): void {
+    MockPeerConnection.reconfigurations.push(configuration);
+  }
   close(): void { this.connectionState = 'closed'; }
 }
 
@@ -92,6 +97,7 @@ function installVoiceBrowserMocks(getUserMedia: ReturnType<typeof vi.fn>): void 
   Object.defineProperty(globalThis, 'RTCPeerConnection', { configurable: true, value: MockPeerConnection });
   MockWebSocket.instances = [];
   MockPeerConnection.configurations = [];
+  MockPeerConnection.reconfigurations = [];
 }
 
 afterEach(() => {
@@ -103,6 +109,7 @@ afterEach(() => {
   MockWebSocket.instances = [];
   MockWebSocket.joinPeers = [];
   MockPeerConnection.configurations = [];
+  MockPeerConnection.reconfigurations = [];
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -158,6 +165,50 @@ describe('voice room input safety', () => {
       credential: 'ephemeral-pass'
     });
     client.leave();
+  });
+
+
+  it('refreshes TURN credentials before expiry and updates active peer connections', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    installVoiceBrowserMocks(vi.fn(async () => stream));
+    MockWebSocket.joinPeers = [{ id: 'peer-2', displayName: 'Pip' }];
+    let credentialVersion = 0;
+    const getIceServers = vi.fn(async () => {
+      credentialVersion += 1;
+      return [{
+        urls: 'turn:turn.cloudflare.com:3478?transport=udp',
+        username: 'ephemeral-user-' + credentialVersion,
+        credential: 'ephemeral-pass-' + credentialVersion
+      }];
+    });
+    const client = new VoiceChatClient(
+      'ws://localhost:8080/voice',
+      {},
+      testAccessToken,
+      getIceServers
+    );
+
+    await client.join('central-atrium', 'Mira');
+    expect(getIceServers).toHaveBeenCalledTimes(1);
+    expect(MockPeerConnection.configurations[0]?.iceServers?.[0]).toMatchObject({
+      username: 'ephemeral-user-1',
+      credential: 'ephemeral-pass-1'
+    });
+
+    await vi.advanceTimersByTimeAsync(VOICE_ICE_REFRESH_INTERVAL_MS);
+
+    expect(getIceServers).toHaveBeenCalledTimes(2);
+    expect(MockPeerConnection.reconfigurations[0]?.iceServers?.[0]).toMatchObject({
+      username: 'ephemeral-user-2',
+      credential: 'ephemeral-pass-2'
+    });
+    expect(client.isJoined).toBe(true);
+    client.leave();
+    await vi.advanceTimersByTimeAsync(VOICE_ICE_REFRESH_INTERVAL_MS * 2);
+    expect(getIceServers).toHaveBeenCalledTimes(2);
+    expect(track.stop).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to public STUN when TURN credential service is unavailable', async () => {
