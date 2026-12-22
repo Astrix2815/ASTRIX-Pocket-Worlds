@@ -1255,7 +1255,7 @@ window.addEventListener('astrix:lobby-gateway', (event) => {
 });
 
 window.addEventListener('astrix:play-atmosphere', (event) => {
-  const atmosphere = (event as CustomEvent<{ dayPart: string; weather: string; season: string; icon: string; label: string; worldId?: string }>).detail;
+  const atmosphere = (event as CustomEvent<{ dayPart: string; weather: string; season: string; icon: string; label: string; dayLabel: string; weatherLabel: string; seasonLabel: string; worldId?: string }>).detail;
   if (!atmosphere) return;
   if (atmosphere.worldId) currentWorldId = atmosphere.worldId;
   if (playWorldAtmosphere) {
