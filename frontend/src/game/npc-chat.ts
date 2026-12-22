@@ -245,7 +245,7 @@ function rapportLabel(rapport: number): string {
   return 'New hello';
 }
 
-function storyReply(text: string, friendId: string, language: NpcChatLanguage, memory: NpcChatMemory): string {
+function storyReply(text: string, friendId: string, language: NpcChatLanguage): string {
   const normalized = normalizeText(text);
   const matched = CROSS_GAME_STORIES.find((story) =>
     normalized.includes(normalizeText(story.character)) ||
@@ -298,7 +298,7 @@ function responseFor(
         ? 'Mình thích ' + friend.role.toLowerCase() + ' và những cuộc trò chuyện không cần vội vàng. Mình cũng thích khi bạn kể về điều bạn quan tâm.'
         : 'I enjoy being ' + friend.role.toLowerCase() + ' and having chats that do not need to rush. I also like hearing about the things you care about.';
     case 'story':
-      return storyReply(text, friendId, language, memory);
+      return storyReply(text, friendId, language);
     case 'memory':
       return language === 'vi'
         ? (knownLike ? 'Mình nhớ bạn từng nói là thích ' + knownLike + '. Mình đang giữ lại những điều nhỏ nhỏ như vậy để lần sau mình nói chuyện tiếp nhé.' : 'Mình đang nhớ những chủ đề mình đã nói cùng nhau, nhưng bạn chưa kể nhiều về sở thích của mình. Bạn thích điều gì nhất?')
@@ -371,7 +371,7 @@ export function buildNpcChatTurn(
   const reply = responseFor(friendId, message, intent, language, baseMemory, worldId);
   const memory: NpcChatMemory = {
     ...baseMemory,
-    recentMessages: [...baseMemory.recentMessages, { role: 'player', text: message }, { role: 'npc', text: reply }].slice(-MAX_SAVED_MESSAGES_PER_NPC)
+    recentMessages: [...baseMemory.recentMessages, { role: 'player' as const, text: message }, { role: 'npc' as const, text: reply }].slice(-MAX_SAVED_MESSAGES_PER_NPC)
   };
   return { reply, intent, memory, language, rapportLabel: rapportLabel(rapport) };
 }
@@ -444,8 +444,8 @@ export function shareNpcHangout(
     rapport,
     recentMessages: [
       ...previous.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
-      { role: 'player', text: language === 'vi' ? 'Chúng ta ' + activityLabel + '.' : 'We ' + activityLabel + '.' },
-      { role: 'npc', text: response }
+      { role: 'player' as const, text: language === 'vi' ? 'Chúng ta ' + activityLabel + '.' : 'We ' + activityLabel + '.' },
+      { role: 'npc' as const, text: response }
     ].slice(-MAX_SAVED_MESSAGES_PER_NPC),
     sharedMoments: [...(previous.sharedMoments ?? []), ...(repeated ? [] : [kind])].slice(-12)
   };
