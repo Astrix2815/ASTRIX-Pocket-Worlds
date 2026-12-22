@@ -55,7 +55,7 @@ async function readTokens(args, clientCount) {
   return tokens;
 }
 
-async function connectClient({ index, token, endpoint, origin, roomId, errors }) {
+async function connectClient({ index, token, endpoint, origin, roomId, errors, activeSockets }) {
   return new Promise((resolvePromise, rejectPromise) => {
     const socket = new WebSocket(endpoint, {
       headers: { Origin: origin },
