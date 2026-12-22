@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LobbyPresenceClient } from './lobby-presence';
 import {
   CENTRAL_LOBBY_WORLD_ID,
+  DEFAULT_LOBBY_ROOM_ID,
+  normalizeLobbyRoomId,
   normalizeLobbyPlayer,
   resolveLobbyPresenceUrl,
   sanitizeLobbyDisplayName
@@ -43,6 +45,7 @@ class MockLobbyWebSocket {
         data: JSON.stringify({
           type: 'lobby-joined',
           worldId: 'astrix-multiverse-lobby',
+          roomId: message.roomId ?? DEFAULT_LOBBY_ROOM_ID,
           playerId: 'local-player',
           maxPlayers: 32,
           players: [{ id: 'remote-player', displayName: 'Pip', x: 20, y: 18 }]
@@ -77,6 +80,27 @@ describe('public Central Lobby presence', () => {
     expect(resolveLobbyPresenceUrl('ws://localhost:8080/voice'))
       .toBe('ws://localhost:8080/lobby');
     expect(CENTRAL_LOBBY_WORLD_ID).toBe('astrix-multiverse-lobby');
+    expect(DEFAULT_LOBBY_ROOM_ID).toBe('central-atrium');
+    expect(normalizeLobbyRoomId('  Friends_01  ')).toBe('friends_01');
+    expect(normalizeLobbyRoomId('not a room')).toBeNull();
+    expect(normalizeLobbyRoomId('ab')).toBeNull();
+  });
+
+  it('joins a separately named lobby room and keeps that room identity on the client', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby');
+    await client.join('Mira', 24, 18, 'friends-room');
+    expect(client.roomId).toBe('friends-room');
+    expect(MockLobbyWebSocket.instances[0]?.sent[0]).toMatchObject({
+      type: 'join',
+      worldId: CENTRAL_LOBBY_WORLD_ID,
+      roomId: 'friends-room'
+    });
+    client.leave();
+    expect(client.roomId).toBeNull();
   });
 
   it('requires secure WebSockets in production', () => {

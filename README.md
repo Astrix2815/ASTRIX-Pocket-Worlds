@@ -25,7 +25,7 @@ The project is developed in small, verifiable increments. The local world-editin
 - Play Mode: enter a world, move with WASD/arrow keys or mobile D-pad, avoid placed decorations and interact with nearby objects. Choose an imported Character Studio image as the player avatar; the player name and last safe position are saved locally per world.
 - A roster of 64 original pixel residents, with optional quests, individual personalities, free-form offline conversations, per-NPC memory, emotes, hangouts and an original cross-game Storybook.
 - ASTRIX-style language selection for English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean. UI labels, NPC fallback dialogue, local-AI prompt rules and the player's language preference are localized.
-- A 48 × 36 Multiverse Central Lobby prototype with a central atrium, fountain, garden edges and gateways for the five game universes, Storybook, community, voice and creator gallery. The new optional `/lobby` WebSocket channel synchronizes display names, tile positions and emotes for up to 32 people in this public hub; other personal worlds remain local.
+- A 48 × 36 Multiverse Central Lobby prototype with a central atrium, fountain, garden edges and gateways for the five game universes, Storybook, community, voice and creator gallery. The optional `/lobby` WebSocket channel supports multiple independent room codes; **each room holds up to 32 players**, and a different code opens a separate room. Other personal worlds remain local.
 - A separate WebRTC voice client and WebSocket signaling service. When deployed and configured, small groups can talk peer-to-peer in shared room codes; the signaling service does not relay or record audio. Lobby visitors receive a shared generic pixel-player avatar, but imported custom portrait images, private-world edits and inventory are not synchronized.
 
 ## Optional voice signaling service
@@ -34,7 +34,9 @@ The real-time service lives in `server/voice/` and can run independently from th
 
 To enable the online Central Lobby, build with `VITE_MULTIPLAYER_URL=wss://your-realtime-service.example/voice`; the client automatically uses `/lobby`. To enable Voice Plaza as well, set `VITE_VOICE_SIGNALING_URL=wss://your-realtime-service.example/voice`. Configure `VOICE_ALLOWED_ORIGINS` with the exact HTTPS origin of the frontend. Until a WSS endpoint is deployed and tested from two separate devices, the UI correctly reports that online presence/voice is not configured.
 
-The initial peer mesh is limited to eight participants. STUN-only connectivity is best effort; some networks require TURN. Room codes are not authentication, so this prototype should not be opened as a public, private-call service without account-bound room authorization, moderation/report controls and TURN planning.
+Lobby rooms are created automatically when the first player joins a room code; friends enter the same code to meet, and empty rooms are removed. Lobby membership is held in the realtime service's memory, so a restart clears presence and separate server replicas do not share rooms without a future shared pub/sub layer. A free host may impose its own CPU, memory and connection limits; 32 is a per-room cap, not a promise of unlimited total players.
+
+The initial peer voice mesh is limited to eight participants per voice room. STUN-only connectivity is best effort; some networks require TURN. Lobby and voice room codes are public labels, not authentication or private invitations, so this prototype should not be used for private calls or sensitive spaces without account-bound authorization and moderation/report controls.
 
 ## Requirements
 

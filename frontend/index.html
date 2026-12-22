@@ -214,7 +214,15 @@
                     <small id="play-lobby-count">1 / 32</small>
                   </div>
                   <small id="play-lobby-status" class="play-voice-status" role="status" aria-live="polite">Online lobby is not configured yet.</small>
-                  <small class="play-voice-network-note">Up to 32 people can share the central lobby.</small>
+                  <label class="play-voice-room-label" for="play-lobby-room-code">Lobby room code
+                    <input id="play-lobby-room-code" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Room code" value="central-atrium" />
+                  </label>
+                  <div class="play-voice-actions">
+                    <button id="play-lobby-join" type="button">Join lobby</button>
+                    <button id="play-lobby-leave" type="button" disabled>Leave lobby</button>
+                  </div>
+                  <small id="play-lobby-room-label" class="play-voice-network-note" aria-live="polite">Room: central-atrium</small>
+                  <small class="play-voice-network-note">Each room supports up to 32 players. Use the same code to meet friends; a new code opens a separate room.</small>
                   <div id="play-lobby-players" class="play-voice-participants" aria-label="Players in this lobby"></div>
                   <small class="play-voice-network-note">Central Lobby presence only shares your display name and location in this room.</small>
                 </section>

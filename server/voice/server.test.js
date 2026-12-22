@@ -160,6 +160,50 @@ test('syncs shared central-lobby presence and movement without joining voice', a
   assert.equal((await leftPromise).playerId, secondJoined.playerId);
 });
 
+test('keeps separate lobby room codes isolated and enforces the cap per room', async () => {
+  const voiceUrl = await startService({ maxLobbySize: 2 });
+  const lobbyUrl = voiceUrl.replace('/voice', '/lobby');
+  const sockets = Array.from({ length: 5 }, () => connect(lobbyUrl));
+  await Promise.all(sockets.map((socket) => new Promise((resolve, reject) => {
+    socket.once('open', resolve);
+    socket.once('error', reject);
+  })));
+  const joinLobby = (socket, roomId, name) => {
+    const response = nextMessage(socket, (message) => message.type === 'lobby-joined' || message.type === 'error');
+    socket.send(JSON.stringify({
+      type: 'join',
+      worldId: 'astrix-multiverse-lobby',
+      roomId,
+      displayName: name,
+      x: 24,
+      y: 18
+    }));
+    return response;
+  };
+  const [a1, a2, b1, b2] = await Promise.all([
+    joinLobby(sockets[0], 'central-atrium', 'Mira'),
+    joinLobby(sockets[1], 'central-atrium', 'Pip'),
+    joinLobby(sockets[2], 'quiet-garden', 'Lumi'),
+    joinLobby(sockets[3], 'quiet-garden', 'Mochi')
+  ]);
+  assert.equal(a1.type, 'lobby-joined');
+  assert.equal(a2.type, 'lobby-joined');
+  assert.equal(b1.type, 'lobby-joined');
+  assert.equal(b2.type, 'lobby-joined');
+  assert.equal(a1.roomId, 'central-atrium');
+  assert.equal(b1.roomId, 'quiet-garden');
+  assert.equal(a1.players.length, 0);
+  assert.equal(b1.players.length, 0);
+  assert.equal(a2.players[0]?.displayName, 'Mira');
+  assert.equal(b2.players[0]?.displayName, 'Lumi');
+  assert.equal(services[services.length - 1]?.lobbyRooms.size, 2);
+  const full = await joinLobby(sockets[4], 'central-atrium', 'Guest');
+  assert.equal(full.type, 'error');
+  assert.equal(full.code, 'LOBBY_FULL');
+  assert.equal(services[services.length - 1]?.lobbyRooms.get('quiet-garden')?.size, 2);
+  sockets.forEach((socket) => socket.close());
+});
+
 test('rejects unknown shared worlds and out-of-bounds lobby movement', async () => {
   const voiceUrl = await startService();
   const lobbyUrl = voiceUrl.replace('/voice', '/lobby');

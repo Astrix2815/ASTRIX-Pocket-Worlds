@@ -24,6 +24,12 @@ interface LobbyServerMessage {
 }
 
 export const CENTRAL_LOBBY_WORLD_ID = 'astrix-multiverse-lobby' as const;
+export const DEFAULT_LOBBY_ROOM_ID = 'central-atrium' as const;
+
+export function normalizeLobbyRoomId(value: string): string | null {
+  const normalized = String(value ?? '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9_-]{2,31}$/.test(normalized) ? normalized : null;
+}
 
 export function resolveLobbyPresenceUrl(value: string): string {
   const raw = String(value ?? '').trim();
@@ -75,6 +81,7 @@ export class LobbyPresenceClient {
   private socket: WebSocket | null = null;
   private playerId: string | null = null;
   private displayName = 'Wanderer';
+  private lobbyRoomId: string | null = null;
   private playersById = new Map<string, LobbyPlayer>();
   private lastPosition: { x: number; y: number } | null = null;
   private pendingPosition: { x: number; y: number } | null = null;
@@ -95,14 +102,28 @@ export class LobbyPresenceClient {
     return [...this.playersById.values()];
   }
 
-  async join(displayName: string, startX = 24, startY = 18): Promise<void> {
+  get roomId(): string | null {
+    return this.lobbyRoomId;
+  }
+
+  async join(
+    displayName: string,
+    startX = 24,
+    startY = 18,
+    roomId = DEFAULT_LOBBY_ROOM_ID
+  ): Promise<void> {
     if (this.socket) throw new Error('You are already connecting to the shared lobby.');
     if (!Number.isInteger(startX) || !Number.isInteger(startY) ||
         startX < 0 || startX >= 48 || startY < 0 || startY >= 36) {
       throw new Error('The starting lobby position is invalid.');
     }
+    const normalizedRoomId = normalizeLobbyRoomId(roomId);
+    if (!normalizedRoomId) {
+      throw new Error('Lobby room codes must be 3–32 letters, numbers, dashes or underscores.');
+    }
 
     this.displayName = sanitizeLobbyDisplayName(displayName);
+    this.lobbyRoomId = normalizedRoomId;
     this.cancelPendingMove();
     this.lastPosition = { x: startX, y: startY };
     this.lastMoveSentAt = 0;
@@ -129,6 +150,7 @@ export class LobbyPresenceClient {
       this.send({
         type: 'join',
         worldId: CENTRAL_LOBBY_WORLD_ID,
+        roomId: normalizedRoomId,
         displayName: this.displayName,
         x: startX,
         y: startY
@@ -178,7 +200,7 @@ export class LobbyPresenceClient {
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close(1000, 'Player left the lobby');
     this.rejectPendingJoin(new Error('Online lobby connection was closed.'));
     this.resetPlayers();
-    this.callbacks.onStatus?.('Left the shared Central Lobby.');
+    this.callbacks.onStatus?.('Left the shared lobby.');
   }
 
   private handleMessage(raw: unknown): void {
@@ -195,7 +217,8 @@ export class LobbyPresenceClient {
     }
 
     if (message.type === 'lobby-joined') {
-      if (message.worldId !== CENTRAL_LOBBY_WORLD_ID || typeof message.playerId !== 'string' || !Array.isArray(message.players)) {
+      if (message.worldId !== CENTRAL_LOBBY_WORLD_ID || message.roomId !== this.lobbyRoomId ||
+          typeof message.playerId !== 'string' || !Array.isArray(message.players)) {
         this.rejectPendingJoin(new Error('The online lobby returned an invalid response.'));
         return;
       }
@@ -304,6 +327,7 @@ export class LobbyPresenceClient {
 
   private resetPlayers(): void {
     this.playerId = null;
+    this.lobbyRoomId = null;
     this.playersById.clear();
     this.cancelPendingMove();
     this.lastPosition = null;

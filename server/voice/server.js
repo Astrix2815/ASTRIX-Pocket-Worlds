@@ -7,6 +7,7 @@ export const VOICE_PATH = '/voice';
 export const DEFAULT_MAX_ROOM_SIZE = 8;
 export const DEFAULT_MAX_LOBBY_SIZE = 32;
 export const LOBBY_WORLD_ID = 'astrix-multiverse-lobby';
+export const DEFAULT_LOBBY_ROOM_ID = 'central-atrium';
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 150;
@@ -166,13 +167,17 @@ export function createVoiceServer(options = {}) {
             sendJson(socket, { type: 'error', code: 'UNKNOWN_WORLD', message: 'This world is not available for shared lobby presence.' });
             return;
           }
-          const room = lobbyRooms.get(LOBBY_WORLD_ID) ?? new Map();
-          if (room.size >= maxLobbySize) {
-            sendJson(socket, { type: 'error', code: 'LOBBY_FULL', message: 'The central lobby is full. Please try again later.' });
-            socket.close(1008, 'Lobby full');
+          const lobbyRoomId = normalizeRoomId(message.roomId ?? DEFAULT_LOBBY_ROOM_ID);
+          if (!lobbyRoomId) {
+            sendJson(socket, { type: 'error', code: 'INVALID_ROOM', message: 'Lobby room codes must be 3–32 letters, numbers, dashes or underscores.' });
             return;
           }
-          client.lobbyRoomId = LOBBY_WORLD_ID;
+          const room = lobbyRooms.get(lobbyRoomId) ?? new Map();
+          if (room.size >= maxLobbySize) {
+            sendJson(socket, { type: 'error', code: 'LOBBY_FULL', message: 'This lobby room is full. Try another room code.' });
+            return;
+          }
+          client.lobbyRoomId = lobbyRoomId;
           client.displayName = sanitizeDisplayName(message.displayName);
           client.x = Number.isInteger(message.x) && message.x >= 0 && message.x < 48 ? message.x : 24;
           client.y = Number.isInteger(message.y) && message.y >= 0 && message.y < 36 ? message.y : 18;
@@ -180,9 +185,9 @@ export function createVoiceServer(options = {}) {
             id: player.id, displayName: player.displayName, x: player.x, y: player.y
           }));
           room.set(client.id, client);
-          lobbyRooms.set(LOBBY_WORLD_ID, room);
+          lobbyRooms.set(lobbyRoomId, room);
           sendJson(socket, {
-            type: 'lobby-joined', worldId: LOBBY_WORLD_ID, playerId: client.id,
+            type: 'lobby-joined', worldId: LOBBY_WORLD_ID, roomId: lobbyRoomId, playerId: client.id,
             players: existingPlayers, maxPlayers: maxLobbySize
           });
           for (const peer of room.values()) {
