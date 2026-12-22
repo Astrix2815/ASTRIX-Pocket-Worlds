@@ -9,14 +9,14 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest full CI run 51106538139 passed all four jobs on PR head `dc572cbea8d06e8093f0f24434acd8bc8d4625d6`.
+- [x] Latest full CI run 51107392169 passed all four jobs on PR head `54e7f53e01f9f5fb7dfecd0fd06d7808f8ce85c1`.
 - [x] Frontend TypeScript check, all 245 unit tests across 32 files, production build and actual pinned MODNet CPU inference passed.
 - [x] Desktop/mobile Playwright browser suite: 44 passed.
 - [x] Cloudflare Durable Objects tests/bundle, Neon Function API (including private player asset API and SigV4) tests/bundle, and Voice Signaling tests all passed in the same run.
 
 ## Repository governance
 
-- [ ] Protect `main`: require pull requests, require the four CI jobs above, block force-push and deletion, and restrict direct pushes. The current GitHub API reports `main` as unprotected and the repository has no rulesets; configure this in GitHub repository Settings before production use.
+- [ ] Verify repository governance: the repository owner reports that `main` protection has now been enabled (2026-12-22). The connected GitHub integration cannot read the branch-protection endpoint (HTTP 403), so the exact required-check, force-push, deletion and bypass settings could not be independently verified here. Confirm that all four CI jobs are required and that direct pushes/force-push/deletion are blocked.
 - [ ] Keep production deployment restricted to an approved GitHub Environment with required reviewers and deployment-branch restrictions.
 
 ## Player Save
@@ -84,13 +84,12 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] PR source includes authenticated private player asset endpoints (`GET/POST /api/assets`, `GET/DELETE /api/assets/:id`), server-side PNG/JPEG/WebP validation, 8 MiB per-file and 20-image/64 MiB per-account quotas, owner-scoped access, pending/ready/deleting recovery states, private Neon S3 SigV4 access, and Character Studio backup/download/delete UI. Neon Function and frontend client tests are included.
 - [ ] Apply `0002_player_assets.sql` to the production Neon branch, deploy the updated Neon Function with its injected `AWS_*` variables, configure production trusted origins, and perform signed-in upload/list/download/delete tests. The live Function deployment #7 has not been updated; the migration was only tested and discarded on a temporary Neon branch.
 
-## Gate 6 — Multiplayer
+## Gate 6 — Multiplayer social hub (Lobby + Voice; no shared-world editing in this milestone)
 
 - [x] Authenticated room/session presence protocol in Cloudflare Durable Objects: JWT-bound identity, room/channel isolation, two sessions per account, 10-second unauthenticated timeout and automatic socket expiry at JWT expiry.
 - [x] Per-socket payload/rate limits, room/channel connection caps, participant caps, input validation and slow-consumer backpressure (disconnect above 256 KiB buffered output), with protocol regression tests.
 - [x] Bounded authenticated load-test client exists and measures delivery/latency using distinct JWT subjects.
-- [ ] Authoritative multiplayer world editing, deterministic edit events, conflict policy and state persistence across reconnects.
-- [ ] Full reconnect/resynchronization UX across Lobby and Voice; capped reconnect is implemented, but recovery under live network faults is not proven.
+- [ ] Verify Lobby presence reconnect/resynchronization and Voice recovery under live network faults; capped reconnect and ICE restart are implemented, but live network-fault recovery is not yet proven.
 - [ ] Run deployed load tests with distinct signed-in accounts at 4/8/16/32 clients and record delivery/latency thresholds.
 
 ## Gate 7 — Distribution
@@ -108,7 +107,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] API adapter executes production reads/writes under the restricted `pocket_worlds_api` database role; restore rechecks editor access inside the SQL update.
 - [x] Localize all current Storybook chapter text, questions and choices in the six app languages; preserve canonical English source data.
 - [x] Add authenticated load-test client setup that uses distinct short-lived JWTs, measures broadcast delivery/latency and cleans up sockets.
-- [ ] Run authenticated multiplayer load tests against a deployed Worker with distinct test accounts at 4/8/16/32 clients.
+- [ ] Run authenticated Lobby presence load tests against a deployed Worker with distinct test accounts at 4/8/16/32 clients; this milestone tests meeting-room presence and voice, not collaborative editing.
 - [ ] Configure real frontend origin, production email verification/SMTP and Cloudflare deployment secrets; run a signed-in account CRUD/share/restore test against the live API.
 - [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
 - [ ] Apply migration 0002, deploy asset endpoints to the live Neon Function and verify real signed-in storage operations against the production branch.
