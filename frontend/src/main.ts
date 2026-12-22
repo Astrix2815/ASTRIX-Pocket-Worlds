@@ -927,6 +927,12 @@ window.addEventListener('astrix:play-state', (event) => {
     if (playStoryView) playStoryView.hidden = true;
   }
 });
+window.addEventListener('astrix:lobby-open-storybook', () => {
+  if (playStoryPicker) playStoryPicker.hidden = false;
+  if (playStoryView) playStoryView.hidden = true;
+  populateStoryCharacters();
+});
+
 window.addEventListener('astrix:lobby-gateway', (event) => {
   const detail = (event as CustomEvent<{ id: string; title: string; subtitle: string; destinationReady: boolean }>).detail;
   if (!detail || !playStatus) return;
