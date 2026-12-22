@@ -91,6 +91,7 @@ function installVoiceBrowserMocks(getUserMedia: ReturnType<typeof vi.fn>): void 
   Object.defineProperty(globalThis, 'WebSocket', { configurable: true, value: MockWebSocket });
   Object.defineProperty(globalThis, 'RTCPeerConnection', { configurable: true, value: MockPeerConnection });
   MockWebSocket.instances = [];
+  MockPeerConnection.configurations = [];
 }
 
 afterEach(() => {
@@ -101,6 +102,7 @@ afterEach(() => {
   originalGlobals.clear();
   MockWebSocket.instances = [];
   MockWebSocket.joinPeers = [];
+  MockPeerConnection.configurations = [];
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
