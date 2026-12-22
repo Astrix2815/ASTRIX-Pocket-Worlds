@@ -28,7 +28,9 @@ The project is developed in small, verifiable increments. The local world-editin
 - A roster of 64 original pixel residents, with optional quests, individual personalities, free-form offline conversations, per-NPC memory, emotes, hangouts and an original cross-game Storybook.
 - ASTRIX-style language selection for English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean. UI labels, NPC fallback dialogue, local-AI prompt rules and the player's language preference are localized.
 - A 48 × 36 Multiverse Central Lobby prototype with a central atrium, fountain, garden edges and gateways for the five game universes, Storybook, community, voice and creator gallery. The optional `/lobby` WebSocket channel supports multiple independent room codes; **each room holds up to 32 players**, and a different code opens a separate room. Other personal worlds remain local.
-- A separate WebRTC voice client and WebSocket signaling service. When deployed and configured, small groups can talk peer-to-peer in shared room codes; the signaling service does not relay or record audio. Lobby visitors receive a shared generic pixel-player avatar, but imported custom portrait images, private-world edits and inventory are not synchronized.
+- Cloud-backed world copies use Neon Managed Auth + Neon Functions; the current API enforces authenticated owner/editor/visitor permissions, optimistic concurrency and up to 50 retained revisions. Local Player Save v2 and the workspace still remain browser-local: cross-device profile/progress sync is not implemented.
+- The current multiplayer/voice service is the authenticated Cloudflare Worker in `server/cloudflare/`: Neon JWT verification, Durable Object room isolation, up to 32 Lobby players and 8 Voice participants per room, rate/payload/connection limits, capped reconnect, and peer-to-peer WebRTC audio. Voice TURN credential code is present, but relay is inactive until Cloudflare TURN secrets are configured and a deployed relay test passes. Lobby room codes are public join labels, not private invitations; moderation/block/report tools are not implemented.
+- Custom portrait images remain in the local IndexedDB Character Library. The private Neon Storage bucket exists, but signed player-asset upload/download and cross-device asset delivery are not connected. Multiplayer currently shares Lobby presence, not edits to player-created worlds.
 
 
 ## Character Studio — on-device AI background removal
@@ -49,15 +51,20 @@ The manual Brush, Magic erase and Auto edge erase remain available for all suppo
 
 Before calling this feature production-ready, complete real-browser smoke tests on portrait photographs and representative stylized artwork, exercise WebGPU and WASM on supported desktop/mobile hardware, validate cold and warm cache behavior, measure peak memory and inference duration, and record false removals/edge artifacts. A green TypeScript or bundle check does not prove segmentation quality on actual artwork.
 
-## Optional voice signaling service
+## Online accounts, cloud worlds and realtime deployment
 
-The real-time service lives in `server/voice/` and can run independently from the frontend. It exposes `/lobby` for shared Central Lobby presence and `/voice` for WebRTC signaling. See [server/voice/README.md](server/voice/README.md) for local setup, container deployment and required environment variables.
+The online services are deliberately configured per deployment. Set these frontend build variables explicitly:
 
-To enable the online Central Lobby, build with `VITE_MULTIPLAYER_URL=wss://your-realtime-service.example/voice`; the client automatically uses `/lobby`. To enable Voice Plaza as well, set `VITE_VOICE_SIGNALING_URL=wss://your-realtime-service.example/voice`. Configure `VOICE_ALLOWED_ORIGINS` with the exact HTTPS origin of the frontend. Until a WSS endpoint is deployed and tested from two separate devices, the UI correctly reports that online presence/voice is not configured.
+- `VITE_NEON_AUTH_URL`: the Neon Managed Auth base URL for the target environment.
+- `VITE_CLOUD_API_URL`: the matching Neon Function URL for that same environment.
+- `VITE_MULTIPLAYER_URL`: the Cloudflare Worker WSS endpoint ending in `/lobby`.
+- `VITE_VOICE_SIGNALING_URL`: the same Worker origin ending in `/voice`.
 
-Lobby rooms are created automatically when the first player joins a room code; friends enter the same code to meet, and empty rooms are removed. Lobby membership is held in the realtime service's memory, so a restart clears presence and separate server replicas do not share rooms without a future shared pub/sub layer. A free host may impose its own CPU, memory and connection limits; 32 is a per-room cap, not a promise of unlimited total players.
+When the two Neon variables are absent, sign-in/cloud-world controls report **NOT CONFIGURED**; no fallback to the shared test project occurs. This is intentional. Keep local/offline play independent of online service availability. Never point a public release at the test Neon project. Configure exact trusted frontend origins in Neon Auth, Neon Function `ALLOWED_ORIGINS`, and Cloudflare `ALLOWED_ORIGINS` before deployment. See [server/cloudflare/README.md](server/cloudflare/README.md) and [backend/neon-function/README.md](backend/neon-function/README.md).
 
-The initial peer voice mesh is limited to eight participants per voice room. STUN-only connectivity is best effort; some networks require TURN. Lobby and voice room codes are public labels, not authentication or private invitations, so this prototype should not be used for private calls or sensitive spaces without account-bound authorization and moderation/report controls.
+The current real-time service is the Cloudflare Worker in `server/cloudflare/`, which serves the game shell and routes authenticated Lobby/Voice sockets to Durable Objects. The older standalone Node service in `server/voice/` is an unauthenticated prototype kept for local protocol experiments only; **do not deploy it for public players**.
+
+Lobby room codes are join labels, not private invitations. Account authentication is required by the current Cloudflare Worker, but invitation ACLs, block/report and moderation workflows are still outstanding. Lobby presence does not synchronize player-created world edits, inventory or custom character portraits. Voice is peer-to-peer and capped at eight participants; TURN code is integrated but needs Cloudflare TURN secrets and real cross-network relay verification before restrictive-network connectivity can be claimed.
 
 ## Requirements
 
