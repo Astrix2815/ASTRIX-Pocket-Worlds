@@ -13,6 +13,7 @@ class MockWebSocket {
   static readonly OPEN = 1;
   static readonly CLOSING = 2;
   static instances: MockWebSocket[] = [];
+  static joinPeers: Array<{ id: string; displayName: string }> = [];
   readyState = 0;
   onmessage: ((event: { data: string }) => void) | null = null;
   onclose: (() => void) | null = null;
@@ -43,7 +44,7 @@ class MockWebSocket {
           roomId: message.roomId,
           displayName: message.displayName,
           maxRoomSize: 8,
-          peers: []
+          peers: MockWebSocket.joinPeers
         })
       }));
     }
@@ -133,6 +134,24 @@ describe('voice room input safety', () => {
     client.leave();
     expect(client.isJoined).toBe(false);
     expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('mutes one incoming participant locally without muting the microphone or other peers', async () => {
+    const stream = { getTracks: () => [], getAudioTracks: () => [] } as unknown as MediaStream;
+    installVoiceBrowserMocks(vi.fn(async () => stream));
+    MockWebSocket.joinPeers = [{ id: 'peer-pip', displayName: 'Pip' }];
+    const client = new VoiceChatClient('ws://localhost:8080/voice');
+
+    await client.join('central-atrium', 'Mira');
+    expect(client.isPeerMuted('peer-pip')).toBe(false);
+    expect(client.setPeerMuted('peer-pip', true)).toBe(true);
+    expect(client.isPeerMuted('peer-pip')).toBe(true);
+    expect(client.isMuted).toBe(false);
+    expect(client.setPeerMuted('peer-pip', false)).toBe(true);
+    expect(client.isPeerMuted('peer-pip')).toBe(false);
+    expect(client.setPeerMuted('peer-that-left', true)).toBe(false);
+
+    client.leave();
   });
 
   it('stops a microphone stream that resolves after the player already left the lobby', async () => {
