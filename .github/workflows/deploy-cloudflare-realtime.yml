@@ -32,7 +32,7 @@ jobs:
       - name: Build static frontend for the Worker origin
         working-directory: frontend
         env:
-          CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds-realtime.chillchill1825.workers.dev' }}
+          CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
           NEON_AUTH_URL: ${{ vars.NEON_AUTH_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth' }}
           CLOUD_API_URL: ${{ vars.CLOUD_API_URL || 'https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech' }}
           AUTH_SOCIAL_PROVIDERS: ${{ vars.AUTH_SOCIAL_PROVIDERS || 'discord' }}
@@ -87,8 +87,8 @@ jobs:
 
       - name: Verify production origin configuration
         env:
-          GAME_ORIGINS: ${{ vars.GAME_ORIGINS || 'https://astrix-pocket-worlds-realtime.chillchill1825.workers.dev' }}
-          CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds-realtime.chillchill1825.workers.dev' }}
+          GAME_ORIGINS: ${{ vars.GAME_ORIGINS || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
+          CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
         run: |
           if [ -z "$GAME_ORIGINS" ] || [ -z "$CLOUDFLARE_WORKER_URL" ]; then
             echo "::error::Set GAME_ORIGINS and CLOUDFLARE_WORKER_URL in GitHub Actions variables."
@@ -111,7 +111,7 @@ jobs:
         env:
           POCKET_WORLDS_CF_API_TOKEN: ${{ secrets.POCKET_WORLDS_CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          GAME_ORIGINS: ${{ vars.GAME_ORIGINS || 'https://astrix-pocket-worlds-realtime.chillchill1825.workers.dev' }}
+          GAME_ORIGINS: ${{ vars.GAME_ORIGINS || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
           NEON_AUTH_URL: ${{ vars.NEON_AUTH_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth' }}
           NEON_AUTH_JWKS_URL: ${{ vars.NEON_AUTH_JWKS_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth/.well-known/jwks.json' }}
         run: |
@@ -142,7 +142,7 @@ jobs:
 
       - name: Verify game shell and realtime Worker health
         env:
-          WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds-realtime.chillchill1825.workers.dev' }}
+          WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
         run: |
           WORKER_URL="${WORKER_URL%/}"
           curl --fail --retry 5 --retry-delay 2 "$WORKER_URL/health"
