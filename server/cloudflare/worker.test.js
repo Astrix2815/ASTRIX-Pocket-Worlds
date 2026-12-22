@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { originAllowed } from "./src/index.js";
+import worker, { generateTurnCredentials, originAllowed } from "./src/index.js";
 
 test("matches only configured production origins and local development origins", () => {
   const production = { ENVIRONMENT: "production", ALLOWED_ORIGINS: "https://game.example,https://staging.example" };
@@ -128,4 +128,76 @@ test("does not send writes or realtime routes to the static asset binding", asyn
   }), workerEnv);
   assert.equal(post.status, 404);
   assert.equal(staticCalls, 0);
+});
+
+
+test("generates short-lived TURN credentials with a server-only key and opaque user identifier", async () => {
+  let requestUrl = "";
+  let requestInit;
+  const payload = {
+    iceServers: [
+      { urls: ["stun:stun.cloudflare.com:3478"] },
+      { urls: ["turn:turn.cloudflare.com:3478?transport=udp"], username: "short-user", credential: "short-password" }
+    ]
+  };
+  const result = await generateTurnCredentials(
+    { TURN_KEY_ID: "turn-key-id", TURN_KEY_API_TOKEN: "server-secret" },
+    { sub: "neon-user-123" },
+    async (url, init) => {
+      requestUrl = url;
+      requestInit = init;
+      return Response.json(payload, { status: 201 });
+    }
+  );
+
+  assert.match(requestUrl, /generate-ice-servers$/);
+  assert.equal(requestInit.method, "POST");
+  assert.equal(requestInit.headers.authorization, "Bearer server-secret");
+  const body = JSON.parse(requestInit.body);
+  assert.equal(body.ttl, 3600);
+  assert.equal(body.customIdentifier.length, 32);
+  assert.notEqual(body.customIdentifier, "neon-user-123");
+  assert.deepEqual(result, payload);
+});
+
+test("rejects malformed or failed TURN provider responses", async () => {
+  const env = { TURN_KEY_ID: "key", TURN_KEY_API_TOKEN: "secret" };
+  await assert.rejects(
+    generateTurnCredentials(env, { sub: "player" }, async () => new Response("no", { status: 503 })),
+    /generation failed/
+  );
+  await assert.rejects(
+    generateTurnCredentials(env, { sub: "player" }, async () => Response.json({ iceServers: [{ urls: ["javascript:alert(1)"] }] })),
+    /ICE server URLs/
+  );
+  await assert.rejects(
+    generateTurnCredentials({ TURN_KEY_ID: "key" }, { sub: "player" }, async () => Response.json({ iceServers: [] })),
+    /not configured/
+  );
+});
+
+test("TURN credentials endpoint enforces origin, method and authenticated session", async () => {
+  const env = {
+    ENVIRONMENT: "production",
+    ALLOWED_ORIGINS: "https://game.example",
+    NEON_AUTH_JWKS_URL: "",
+    NEON_AUTH_BASE_URL: "https://auth.example"
+  };
+  const badOrigin = await worker.fetch(new Request("https://worker.example/turn-credentials", {
+    method: "POST",
+    headers: { origin: "https://evil.example" }
+  }), env);
+  assert.equal(badOrigin.status, 403);
+
+  const wrongMethod = await worker.fetch(new Request("https://worker.example/turn-credentials", {
+    method: "GET",
+    headers: { origin: "https://game.example" }
+  }), env);
+  assert.equal(wrongMethod.status, 405);
+
+  const noAuth = await worker.fetch(new Request("https://worker.example/turn-credentials", {
+    method: "POST",
+    headers: { origin: "https://game.example" }
+  }), env);
+  assert.equal(noAuth.status, 401);
 });
