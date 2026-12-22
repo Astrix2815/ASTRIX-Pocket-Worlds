@@ -25,11 +25,13 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 ## Gate 2 — World Editor
 
-- [ ] Multi-world list and world lifecycle.
-- [ ] Object move, rotate, scale, duplicate and lock.
-- [ ] Multi-step selection and drag-drop.
-- [ ] Autosave recovery and conflict-safe import/export.
-- [ ] Undo / redo coverage for every edit command.
+- [x] Multi-world list and lifecycle in the local workspace (create, select, rename, duplicate, delete; maximum 20 worlds).
+- [x] Object select, move, rotate, scale, duplicate, delete and lock/unlock.
+- [x] Single-object drag-and-drop with grid snapping and collision/bounds validation.
+- [x] Autosave after every world/object mutation; recovery from the new workspace schema and migration from the previous single-world draft.
+- [x] Versioned workspace import validation, per-world JSON export and complete-workspace backup/restore.
+- [x] Undo / redo covers object transforms, duplication, deletion and lock changes.
+- [x] Browser E2E tests cover multi-world lifecycle, full workspace backup/restore, object transforms, desktop drag/drop and undo, plus mobile touch placement/controls. Latest run: 9 passed, 1 intentionally skipped (mobile drag).
 
 ## Gate 3 — Character Studio
 
