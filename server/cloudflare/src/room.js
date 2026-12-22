@@ -77,6 +77,20 @@ export class PocketWorldRoom {
       return new Response("WebSocket upgrade required.", { status: 426 });
     }
 
+    const channelConnections = this.state.getWebSockets().filter((socket) => {
+      const meta = attachment(socket);
+      return meta?.channel === channel;
+    }).length;
+    const maxConnections = channel === "lobby"
+      ? boundedInteger(this.env.MAX_LOBBY_CONNECTIONS, 64, 32, 64)
+      : boundedInteger(this.env.MAX_VOICE_CONNECTIONS, 16, 8, 16);
+    if (channelConnections >= maxConnections) {
+      return new Response("This room is temporarily at its connection limit. Please retry shortly.", {
+        status: 503,
+        headers: { "retry-after": "5", "cache-control": "no-store" }
+      });
+    }
+
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     server.serializeAttachment({
