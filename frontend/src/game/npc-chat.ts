@@ -185,8 +185,12 @@ export function serializeNpcChatSave(save: NpcChatSave): string {
 }
 
 function normalizeText(value: string): string {
-  let normalized = value.toLocaleLowerCase().replace(/[đĐ]/g, (letter) => letter === 'Đ' ? 'D' : 'd')
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  let source = value.toLocaleLowerCase().replace(/[đĐ]/g, (letter) => letter === 'Đ' ? 'D' : 'd');
+  // NFD is useful for accent-insensitive Vietnamese/Latin search, but it breaks
+  // Hangul syllables into Jamo. Keep non-Latin scripts in their original form.
+  const hasNonLatinScript = /[\u3000-\u9fff\uac00-\ud7af\u0900-\u097f]/u.test(source);
+  if (!hasNonLatinScript) source = source.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let normalized = source
     .replace(/[^\p{L}\p{M}\p{N}\s']/gu, ' ').replace(/\s+/g, ' ').trim();
   const aliases: Array<[RegExp, string]> = [
     [/\b(?:ko|kh|k)\b/g, 'khong'],
