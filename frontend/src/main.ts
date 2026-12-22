@@ -9,6 +9,7 @@ import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveChar
 import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
+import { buildNpcChatTurn, createDefaultNpcChatSave, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, withNpcChatMemory } from './game/npc-chat';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -107,6 +108,12 @@ const playFriendQuestButton = document.querySelector<HTMLButtonElement>('#play-f
 const playFriendGiftSelect = document.querySelector<HTMLSelectElement>('#play-friend-gift-select');
 const playFriendGiftButton = document.querySelector<HTMLButtonElement>('#play-friend-gift-button');
 const playFriendQuestArea = document.querySelector<HTMLElement>('#play-friend-quest-area');
+const playNpcChat = document.querySelector<HTMLElement>('#play-npc-chat');
+const playNpcChatTranscript = document.querySelector<HTMLElement>('#play-npc-chat-transcript');
+const playNpcChatRapport = document.querySelector<HTMLElement>('#play-npc-chat-rapport');
+const playNpcChatForm = document.querySelector<HTMLFormElement>('#play-npc-chat-form');
+const playNpcChatInput = document.querySelector<HTMLInputElement>('#play-npc-chat-input');
+const playNpcChatSend = document.querySelector<HTMLButtonElement>('#play-npc-chat-send');
 const playStoryEntry = document.querySelector<HTMLElement>('#play-story-entry');
 const playStoryOpen = document.querySelector<HTMLButtonElement>('#play-story-open');
 const playStoryPicker = document.querySelector<HTMLElement>('#play-story-picker');
@@ -131,6 +138,95 @@ const playStoryAnother = document.querySelector<HTMLButtonElement>('#play-story-
 const playStoryClose = document.querySelector<HTMLButtonElement>('#play-story-close');
 const playStorySource = document.querySelector<HTMLAnchorElement>('#play-story-source');
 const playStorybookCount = document.querySelector<HTMLElement>('#play-storybook-count');
+function readNpcChatSave() {
+  try {
+    const raw = window.localStorage.getItem(NPC_CHAT_STORAGE_KEY);
+    return raw ? parseNpcChatSave(raw) : createDefaultNpcChatSave();
+  } catch {
+    return createDefaultNpcChatSave();
+  }
+}
+
+let npcChatSave = readNpcChatSave();
+
+function persistNpcChatSave(next: typeof npcChatSave): boolean {
+  try {
+    const serialized = serializeNpcChatSave(next);
+    window.localStorage.setItem(NPC_CHAT_STORAGE_KEY, serialized);
+    npcChatSave = next;
+    return true;
+  } catch {
+    npcChatSave = next;
+    if (playStatus) playStatus.textContent = 'Chat history is available for this session, but could not be saved on this device.';
+    return false;
+  }
+}
+
+function renderNpcChat(friendId: string): void {
+  if (!playNpcChat || !playNpcChatTranscript) return;
+  const memory = getNpcChatMemory(npcChatSave, friendId);
+  playNpcChat.hidden = false;
+  playNpcChatTranscript.replaceChildren();
+  if (!memory.recentMessages.length) {
+    const empty = document.createElement('p');
+    empty.className = 'npc-chat-empty';
+    empty.textContent = 'Say hi, ask a question, or tell me something about yourself.';
+    playNpcChatTranscript.append(empty);
+  } else {
+    for (const message of memory.recentMessages) {
+      const bubble = document.createElement('div');
+      bubble.className = 'npc-chat-message npc-chat-message-' + message.role;
+      const speaker = document.createElement('strong');
+      speaker.textContent = message.role === 'player' ? 'You' : getWorldCharacterName(friendId);
+      const body = document.createElement('p');
+      body.textContent = message.text;
+      bubble.append(speaker, body);
+      playNpcChatTranscript.append(bubble);
+    }
+  }
+  if (playNpcChatRapport) {
+    playNpcChatRapport.textContent = memory.rapport >= 16 ? 'Close pals'
+      : memory.rapport >= 10 ? 'Good friends'
+      : memory.rapport >= 5 ? 'Getting comfy'
+      : memory.rapport >= 2 ? 'Familiar' : 'New hello';
+  }
+  playNpcChatTranscript.scrollTop = playNpcChatTranscript.scrollHeight;
+}
+
+function getWorldCharacterName(friendId: string): string {
+  const match = getWorldCharacter(friendId);
+  return match.name;
+}
+
+function sendNpcChatMessage(value: string): void {
+  if (!currentFriendId || !playNpcChatInput) return;
+  const message = value.trim().slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
+  if (!message) return;
+  try {
+    const memory = getNpcChatMemory(npcChatSave, currentFriendId);
+    const turn = buildNpcChatTurn(currentFriendId, message, memory);
+    const next = withNpcChatMemory(npcChatSave, currentFriendId, turn.memory);
+    persistNpcChatSave(next);
+    renderNpcChat(currentFriendId);
+    if (playStatus) playStatus.textContent = getWorldCharacterName(currentFriendId) + ': ' + turn.reply;
+    playNpcChatInput.value = '';
+    playNpcChatInput.focus();
+  } catch (error) {
+    if (playStatus) playStatus.textContent = error instanceof Error ? error.message : 'The character could not reply right now.';
+  }
+}
+
+playNpcChatForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  sendNpcChatMessage(playNpcChatInput?.value ?? '');
+});
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]')) {
+  button.addEventListener('click', () => {
+    const prompt = button.dataset.npcChatPrompt;
+    if (prompt) sendNpcChatMessage(prompt);
+  });
+}
+
 let currentFriendId: string | null = null;
 let lastPlayPosition: { x: number; y: number } | null = null;
 
