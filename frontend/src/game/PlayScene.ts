@@ -27,7 +27,7 @@ import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWor
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
 import { getNpcWanderDestination } from './npc-routines';
-import { isAppLanguage } from './language';
+import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS } from './multiverse-lobby';
 
 const TILE_SIZE = 32;
@@ -103,6 +103,7 @@ export class PlayScene extends Phaser.Scene {
 
   create(data: PlaySceneData = {}): void {
     this.isShuttingDown = false;
+    this.npcLanguage = getSavedAppLanguage();
     this.avatarImage = undefined;
     this.avatarTextureKey = undefined;
     if (!isValidWorldDocument(data?.world)) {
