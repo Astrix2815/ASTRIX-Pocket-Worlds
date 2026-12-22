@@ -4,9 +4,10 @@ import { verifyManagedAuthToken } from "./auth.js";
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 const WORLD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function run(sql, segments, ...values) {
-  const template = [...segments];
-  Object.defineProperty(template, "raw", { value: [...segments] });
+function run(sql, statement, values = []) {
+  const template = statement.split("?");
+  if (template.length !== values.length + 1) throw new Error("SQL placeholder mismatch.");
+  Object.defineProperty(template, "raw", { value: [...template] });
   return sql(template, ...values);
 }
 
@@ -17,8 +18,7 @@ export function validateWorldDocument(value) {
   let serialized;
   try { serialized = JSON.stringify(value); }
   catch { return { ok: false, message: "World document is not valid JSON." }; }
-  if (typeof serialized !== "string" ||
-      new TextEncoder().encode(serialized).byteLength > MAX_DOCUMENT_BYTES) {
+  if (typeof serialized !== "string" || new TextEncoder().encode(serialized).byteLength > MAX_DOCUMENT_BYTES) {
     return { ok: false, message: "World document exceeds the 5 MiB limit." };
   }
   return { ok: true, serialized };
@@ -61,15 +61,15 @@ function getWorldId(pathname) {
 }
 
 async function getAccessibleWorld(sql, id, userId) {
-  const rows = await run(sql, [
-    "SELECT w.id, w.owner_id, w.name, w.description, w.visibility, w.document, ",
-    "w.version, w.created_at, w.updated_at, w.published_at, ",
-    "CASE WHEN w.owner_id = ", " THEN 'owner' ELSE wm.role END AS member_role ",
-    "FROM pocket_worlds AS w LEFT JOIN pocket_world_members AS wm ",
-    "ON wm.world_id = w.id AND wm.user_id = ", " ",
-    "WHERE w.id = ", "::uuid AND w.deleted_at IS NULL ",
-    "AND (w.owner_id = ", " OR wm.user_id = ", " OR w.visibility IN ('public', 'unlisted')) LIMIT 1"
-  ], userId, userId, id, userId, userId);
+  const rows = await run(sql,
+    "SELECT w.id, w.owner_id, w.name, w.description, w.visibility, w.document, " +
+    "w.version, w.created_at, w.updated_at, w.published_at, " +
+    "CASE WHEN w.owner_id = ? THEN 'owner' ELSE wm.role END AS member_role " +
+    "FROM pocket_worlds AS w LEFT JOIN pocket_world_members AS wm " +
+    "ON wm.world_id = w.id AND wm.user_id = ? " +
+    "WHERE w.id = ?::uuid AND w.deleted_at IS NULL " +
+    "AND (w.owner_id = ? OR wm.user_id = ? OR w.visibility IN ('public', 'unlisted')) LIMIT 1",
+    [userId, userId, id, userId, userId]);
   return rows[0] ?? null;
 }
 
@@ -106,23 +106,22 @@ export async function handleWorldApi(request, env) {
 
   try {
     if (url.pathname === "/api/worlds" && method === "GET") {
-      const rows = await run(sql, [
-        "SELECT w.id, w.owner_id, w.name, w.description, w.visibility, ",
-        "w.version, w.created_at, w.updated_at, w.published_at, ",
-        "CASE WHEN w.owner_id = ", " THEN 'owner' ELSE wm.role END AS member_role ",
-        "FROM pocket_worlds AS w LEFT JOIN pocket_world_members AS wm ",
-        "ON wm.world_id = w.id AND wm.user_id = ", " ",
-        "WHERE w.deleted_at IS NULL AND (w.owner_id = ", " OR wm.user_id = ", ") ",
-        "ORDER BY w.updated_at DESC LIMIT 100"
-      ], user.sub, user.sub, user.sub, user.sub);
+      const rows = await run(sql,
+        "SELECT w.id, w.owner_id, w.name, w.description, w.visibility, " +
+        "w.version, w.created_at, w.updated_at, w.published_at, " +
+        "CASE WHEN w.owner_id = ? THEN 'owner' ELSE wm.role END AS member_role " +
+        "FROM pocket_worlds AS w LEFT JOIN pocket_world_members AS wm " +
+        "ON wm.world_id = w.id AND wm.user_id = ? " +
+        "WHERE w.deleted_at IS NULL AND (w.owner_id = ? OR wm.user_id = ?) " +
+        "ORDER BY w.updated_at DESC LIMIT 100",
+        [user.sub, user.sub, user.sub, user.sub]);
       return json({ worlds: rows.map(worldSummary) });
     }
 
     if (url.pathname === "/api/worlds/public" && method === "GET") {
-      const rows = await run(sql, [
-        "SELECT id, name, description, updated_at, version FROM pocket_worlds ",
-        "WHERE visibility = 'public' AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 50"
-      ]);
+      const rows = await run(sql,
+        "SELECT id, name, description, updated_at, version FROM pocket_worlds " +
+        "WHERE visibility = 'public' AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 50");
       return json({ worlds: rows });
     }
 
@@ -139,20 +138,18 @@ export async function handleWorldApi(request, env) {
 
       const id = crypto.randomUUID();
       const statements = await sql.transaction([
-        run(sql, [
-          "INSERT INTO pocket_worlds (id, owner_id, name, description, visibility, document, version, published_at) ",
-          "VALUES (", "::uuid, ", ", ", ", ", ", ", "::jsonb, 1, CASE WHEN ",
-          " = 'public' THEN now() ELSE NULL END) ",
-          "RETURNING id, owner_id, name, description, visibility, version, created_at, updated_at, published_at"
-        ], id, user.sub, name, description, visibility, document.serialized, visibility),
-        run(sql, [
-          "INSERT INTO pocket_world_revisions (world_id, version, document, created_by) ",
-          "VALUES (", "::uuid, 1, ", "::jsonb, ", ")"
-        ], id, document.serialized, user.sub),
-        run(sql, [
-          "INSERT INTO pocket_world_members (world_id, user_id, role, added_by) ",
-          "VALUES (", "::uuid, ", ", 'owner', ", ") ON CONFLICT (world_id, user_id) DO NOTHING"
-        ], id, user.sub, user.sub)
+        run(sql,
+          "INSERT INTO pocket_worlds (id, owner_id, name, description, visibility, document, version, published_at) " +
+          "VALUES (?::uuid, ?, ?, ?, ?, ?::jsonb, 1, CASE WHEN ? = 'public' THEN now() ELSE NULL END) " +
+          "RETURNING id, owner_id, name, description, visibility, version, created_at, updated_at, published_at",
+          [id, user.sub, name, description, visibility, document.serialized, visibility]),
+        run(sql,
+          "INSERT INTO pocket_world_revisions (world_id, version, document, created_by) VALUES (?::uuid, 1, ?::jsonb, ?)",
+          [id, document.serialized, user.sub]),
+        run(sql,
+          "INSERT INTO pocket_world_members (world_id, user_id, role, added_by) " +
+          "VALUES (?::uuid, ?, 'owner', ?) ON CONFLICT (world_id, user_id) DO NOTHING",
+          [id, user.sub, user.sub])
       ]);
       const row = statements[0]?.[0];
       if (!row) return json({ error: "World could not be created." }, 500);
@@ -168,10 +165,9 @@ export async function handleWorldApi(request, env) {
     if (action === "members") {
       if (!["owner", "editor"].includes(world.member_role)) return json({ error: "You cannot view this world's member list." }, 403);
       if (method === "GET") {
-        const members = await run(sql, [
-          "SELECT user_id, role, added_by, created_at FROM pocket_world_members ",
-          "WHERE world_id = ", "::uuid ORDER BY created_at ASC"
-        ], id);
+        const members = await run(sql,
+          "SELECT user_id, role, added_by, created_at FROM pocket_world_members WHERE world_id = ?::uuid ORDER BY created_at ASC",
+          [id]);
         return json({ members });
       }
       if (method === "POST") {
@@ -184,20 +180,20 @@ export async function handleWorldApi(request, env) {
             !["editor", "visitor"].includes(role)) {
           return json({ error: "A valid userId and editor/visitor role are required." }, 400);
         }
-        await run(sql, [
-          "INSERT INTO pocket_world_members (world_id, user_id, role, added_by) ",
-          "VALUES (", "::uuid, ", ", ", ") ON CONFLICT (world_id, user_id) ",
-          "DO UPDATE SET role = EXCLUDED.role, added_by = EXCLUDED.added_by"
-        ], id, targetUserId, role, user.sub);
+        await run(sql,
+          "INSERT INTO pocket_world_members (world_id, user_id, role, added_by) " +
+          "VALUES (?::uuid, ?, ?, ?) ON CONFLICT (world_id, user_id) " +
+          "DO UPDATE SET role = EXCLUDED.role, added_by = EXCLUDED.added_by",
+          [id, targetUserId, role, user.sub]);
         return json({ ok: true });
       }
       if (method === "DELETE") {
         if (world.member_role !== "owner") return json({ error: "Only the world owner can remove members." }, 403);
         const targetUserId = url.searchParams.get("userId")?.trim() ?? "";
         if (!targetUserId || targetUserId === world.owner_id) return json({ error: "A removable member userId is required." }, 400);
-        await run(sql, [
-          "DELETE FROM pocket_world_members WHERE world_id = ", "::uuid AND user_id = ", ""
-        ], id, targetUserId);
+        await run(sql,
+          "DELETE FROM pocket_world_members WHERE world_id = ?::uuid AND user_id = ?",
+          [id, targetUserId]);
         return json({ ok: true });
       }
       return json({ error: "Method not allowed." }, 405);
@@ -205,11 +201,10 @@ export async function handleWorldApi(request, env) {
 
     if (action === "revisions") {
       if (method !== "GET") return json({ error: "Method not allowed." }, 405);
-      if (world.member_role === "visitor") return json({ error: "Visitors cannot view edit history." }, 403);
-      const revisions = await run(sql, [
-        "SELECT version, created_by, created_at FROM pocket_world_revisions ",
-        "WHERE world_id = ", "::uuid ORDER BY version DESC LIMIT 50"
-      ], id);
+      if (!["owner", "editor"].includes(world.member_role)) return json({ error: "Only owners and editors can view edit history." }, 403);
+      const revisions = await run(sql,
+        "SELECT version, created_by, created_at FROM pocket_world_revisions " +
+        "WHERE world_id = ?::uuid ORDER BY version DESC LIMIT 50", [id]);
       return json({ revisions });
     }
 
@@ -223,18 +218,17 @@ export async function handleWorldApi(request, env) {
       if (!Number.isInteger(baseVersion) || !Number.isInteger(targetVersion) || targetVersion < 1) {
         return json({ error: "baseVersion and targetVersion must be positive integers." }, 400);
       }
-      const rows = await run(sql, [
-        "WITH source AS (SELECT document FROM pocket_world_revisions WHERE world_id = ",
-        "::uuid AND version = ", "), changed AS (",
-        "UPDATE pocket_worlds SET document = source.document, version = version + 1 FROM source ",
-        "WHERE pocket_worlds.id = ", "::uuid AND pocket_worlds.version = ", " AND pocket_worlds.deleted_at IS NULL ",
-        "RETURNING pocket_worlds.id, pocket_worlds.owner_id, pocket_worlds.name, pocket_worlds.description, ",
-        "pocket_worlds.visibility, pocket_worlds.document, pocket_worlds.version, pocket_worlds.created_at, ",
-        "pocket_worlds.updated_at, pocket_worlds.published_at), saved AS (",
-        "INSERT INTO pocket_world_revisions (world_id, version, document, created_by) ",
-        "SELECT id, version, document, ", " FROM changed RETURNING version) ",
-        "SELECT changed.*, 'owner' AS member_role FROM changed"
-      ], id, targetVersion, id, baseVersion, user.sub);
+      const rows = await run(sql,
+        "WITH source AS (SELECT document FROM pocket_world_revisions WHERE world_id = ?::uuid AND version = ?), " +
+        "changed AS (UPDATE pocket_worlds SET document = source.document, version = version + 1 FROM source " +
+        "WHERE pocket_worlds.id = ?::uuid AND pocket_worlds.version = ? AND pocket_worlds.deleted_at IS NULL " +
+        "RETURNING pocket_worlds.id, pocket_worlds.owner_id, pocket_worlds.name, pocket_worlds.description, " +
+        "pocket_worlds.visibility, pocket_worlds.document, pocket_worlds.version, pocket_worlds.created_at, " +
+        "pocket_worlds.updated_at, pocket_worlds.published_at), " +
+        "saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) " +
+        "SELECT id, version, document, ? FROM changed RETURNING version) " +
+        "SELECT changed.*, 'owner' AS member_role FROM changed",
+        [id, targetVersion, id, baseVersion, user.sub]);
       if (!rows[0]) {
         const current = await getAccessibleWorld(sql, id, user.sub);
         if (!current) return json({ error: "World not found." }, 404);
@@ -267,18 +261,18 @@ export async function handleWorldApi(request, env) {
         if (!["private", "unlisted", "public"].includes(parsed.body.visibility)) return json({ error: "Visibility must be private, unlisted or public." }, 400);
         visibility = parsed.body.visibility;
       }
-      const rows = await run(sql, [
-        "WITH changed AS (UPDATE pocket_worlds SET name = ", ", description = ", ", visibility = ", ", ",
-        "published_at = CASE WHEN ", " = 'public' THEN COALESCE(published_at, now()) ELSE NULL END, ",
-        "document = ", "::jsonb, version = version + 1 WHERE id = ", "::uuid AND version = ", " AND deleted_at IS NULL ",
-        "AND (owner_id = ", " OR EXISTS (SELECT 1 FROM pocket_world_members ",
-        "WHERE world_id = ", "::uuid AND user_id = ", " AND role = 'editor')) ",
-        "RETURNING id, owner_id, name, description, visibility, document, version, created_at, updated_at, published_at), ",
-        "saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) ",
-        "SELECT id, version, document, ", " FROM changed RETURNING version) ",
-        "SELECT changed.*, CASE WHEN owner_id = ", " THEN 'owner' ELSE 'editor' END AS member_role FROM changed"
-      ], name, description, visibility, visibility, document.serialized, id, baseVersion,
-      user.sub, id, user.sub, user.sub, user.sub);
+      const rows = await run(sql,
+        "WITH changed AS (UPDATE pocket_worlds SET name = ?, description = ?, visibility = ?, " +
+        "published_at = CASE WHEN ? = 'public' THEN COALESCE(published_at, now()) ELSE NULL END, " +
+        "document = ?::jsonb, version = version + 1 WHERE id = ?::uuid AND version = ? AND deleted_at IS NULL " +
+        "AND (owner_id = ? OR EXISTS (SELECT 1 FROM pocket_world_members " +
+        "WHERE world_id = ?::uuid AND user_id = ? AND role = 'editor')) " +
+        "RETURNING id, owner_id, name, description, visibility, document, version, created_at, updated_at, published_at), " +
+        "saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) " +
+        "SELECT id, version, document, ? FROM changed RETURNING version) " +
+        "SELECT changed.*, CASE WHEN owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role FROM changed",
+        [name, description, visibility, visibility, document.serialized, id, baseVersion,
+          user.sub, id, user.sub, user.sub, user.sub]);
       if (!rows[0]) {
         const current = await getAccessibleWorld(sql, id, user.sub);
         if (!current) return json({ error: "World not found." }, 404);
@@ -293,9 +287,9 @@ export async function handleWorldApi(request, env) {
 
     if (method === "DELETE") {
       if (world.member_role !== "owner") return json({ error: "Only the owner can delete a world." }, 403);
-      const rows = await run(sql, [
-        "UPDATE pocket_worlds SET deleted_at = now() WHERE id = ", "::uuid AND owner_id = ", " AND deleted_at IS NULL RETURNING id"
-      ], id, user.sub);
+      const rows = await run(sql,
+        "UPDATE pocket_worlds SET deleted_at = now() WHERE id = ?::uuid AND owner_id = ? AND deleted_at IS NULL RETURNING id",
+        [id, user.sub]);
       return rows[0] ? json({ ok: true }) : json({ error: "World not found." }, 404);
     }
 
