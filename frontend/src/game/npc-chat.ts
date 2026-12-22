@@ -27,6 +27,7 @@ export interface NpcChatMemory {
   recentIntents: NpcChatIntent[];
   playerLikes: string[];
   recentMessages: NpcChatMessage[];
+  sharedMoments: string[];
 }
 
 export interface NpcChatSave {
@@ -110,7 +111,7 @@ function isWorldFriend(id: string): boolean {
 }
 
 export function createDefaultNpcChatMemory(): NpcChatMemory {
-  return { messageCount: 0, rapport: 0, lastIntent: null, recentIntents: [], playerLikes: [], recentMessages: [] };
+  return { messageCount: 0, rapport: 0, lastIntent: null, recentIntents: [], playerLikes: [], recentMessages: [], sharedMoments: [] };
 }
 
 export function createDefaultNpcChatSave(): NpcChatSave {
@@ -133,7 +134,9 @@ function isMemory(value: unknown): value is NpcChatMemory {
     memory.recentMessages.every((item) => !!item && typeof item === 'object' && !Array.isArray(item) &&
       ((item as Record<string, unknown>).role === 'npc' || (item as Record<string, unknown>).role === 'player') &&
       typeof (item as Record<string, unknown>).text === 'string' &&
-      ((item as Record<string, unknown>).text as string).length <= NPC_CHAT_MAX_MESSAGE_LENGTH);
+      ((item as Record<string, unknown>).text as string).length <= NPC_CHAT_MAX_MESSAGE_LENGTH) &&
+    (memory.sharedMoments === undefined || (Array.isArray(memory.sharedMoments) &&
+      memory.sharedMoments.length <= 12 && memory.sharedMoments.every((moment) => moment === 'picnic' || moment === 'stargazing' || moment === 'photo')));
 }
 
 export function isValidNpcChatSave(value: unknown): value is NpcChatSave {
@@ -152,7 +155,9 @@ export function parseNpcChatSave(serialized: string): NpcChatSave {
   try { parsed = JSON.parse(serialized); }
   catch { throw new Error('NPC chat history contains invalid JSON.'); }
   if (!isValidNpcChatSave(parsed)) throw new Error('NPC chat history is invalid or unsupported.');
-  return parsed;
+  const normalized = { ...parsed, conversations: Object.fromEntries(Object.entries(parsed.conversations).map(([id, memory]) => [id, { ...(memory as NpcChatMemory), sharedMoments: (memory as NpcChatMemory).sharedMoments ?? [] }])) };
+  if (!isValidNpcChatSave(normalized)) throw new Error('NPC chat history is invalid or unsupported.');
+  return normalized;
 }
 
 export function serializeNpcChatSave(save: NpcChatSave): string {
@@ -164,7 +169,8 @@ export function serializeNpcChatSave(save: NpcChatSave): string {
         ...memory,
         recentIntents: memory.recentIntents.slice(-12),
         playerLikes: memory.playerLikes.slice(-5),
-        recentMessages: memory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC)
+        recentMessages: memory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC),
+        sharedMoments: (memory.sharedMoments ?? []).slice(-12)
       }
     ]))
   };
@@ -359,7 +365,8 @@ export function buildNpcChatTurn(
     lastIntent: intent,
     recentIntents: [...previousMemory.recentIntents.filter((item) => item !== intent), intent].slice(-12),
     playerLikes,
-    recentMessages: previousMemory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2)
+    recentMessages: previousMemory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
+    sharedMoments: previousMemory.sharedMoments ?? []
   };
   const reply = responseFor(friendId, message, intent, language, baseMemory, worldId);
   const memory: NpcChatMemory = {
@@ -391,6 +398,58 @@ export function getNpcEmoteResponse(friendId: string, emote: NpcEmote, language:
   return language === 'vi'
     ? friend.name + ' ' + vietnamese[emote]
     : friend.name + ' ' + english[emote];
+}
+
+export type NpcHangoutKind = 'picnic' | 'stargazing' | 'photo';
+
+function hangoutReply(friendId: string, kind: NpcHangoutKind, language: NpcChatLanguage): string {
+  const friend = getWorldCharacter(friendId);
+  const persona = personaFor(friendId);
+  const replies: Record<NpcHangoutKind, { en: string[]; vi: string[] }> = {
+    picnic: {
+      en: ['That was lovely. I liked having time to sit and talk without rushing anywhere.', 'The snacks somehow taste better when they are shared. Let us do this again.'],
+      vi: ['Vui thật đấy. Mình thích được ngồi trò chuyện mà không phải vội đi đâu cả.', 'Đồ ăn dường như ngon hơn khi được chia sẻ. Lần sau mình lại đi nhé.']
+    },
+    stargazing: {
+      en: ['I could watch those stars for hours. Thanks for sharing this quiet moment with me.', 'I spotted a tiny constellation. I think we should give it a name together.'],
+      vi: ['Mình có thể ngắm những ngôi sao đó hàng giờ. Cảm ơn bạn đã cùng mình tận hưởng khoảnh khắc yên bình này.', 'Mình thấy một chòm sao nhỏ rồi. Hay chúng ta cùng đặt tên cho nó nhé.']
+    },
+    photo: {
+      en: ['I hope that photo keeps this little moment safe. We look like we belong in this world.', 'Wait, take one more! I blinked in the first one. Well, I think I did.'],
+      vi: ['Mong bức ảnh đó sẽ giữ lại khoảnh khắc nhỏ này. Trông chúng ta như thuộc về thế giới này vậy.', 'Khoan, chụp thêm tấm nữa đi! Hình như tấm đầu mình chớp mắt mất rồi.']
+    }
+  };
+  const selection = replies[kind][language];
+  const flavour = persona === 'playful' ? 1 : 0;
+  return friend.name + ': ' + selection[flavour];
+}
+
+export function shareNpcHangout(
+  save: NpcChatSave,
+  friendId: string,
+  kind: NpcHangoutKind,
+  language: NpcChatLanguage = 'en'
+): { save: NpcChatSave; response: string; rapport: number; repeated: boolean } {
+  if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
+  const previous = getNpcChatMemory(save, friendId);
+  const repeated = (previous.sharedMoments ?? []).includes(kind);
+  const rapport = Math.min(20, previous.rapport + (repeated ? 0 : 2));
+  const response = hangoutReply(friendId, kind, language);
+  const activityLabel = language === 'vi'
+    ? ({ picnic: 'cùng đi picnic', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau' } as const)[kind]
+    : ({ picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together' } as const)[kind];
+  const memory: NpcChatMemory = {
+    ...previous,
+    messageCount: Math.min(100000, previous.messageCount + 1),
+    rapport,
+    recentMessages: [
+      ...previous.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
+      { role: 'player', text: language === 'vi' ? 'Chúng ta ' + activityLabel + '.' : 'We ' + activityLabel + '.' },
+      { role: 'npc', text: response }
+    ].slice(-MAX_SAVED_MESSAGES_PER_NPC),
+    sharedMoments: [...(previous.sharedMoments ?? []), ...(repeated ? [] : [kind])].slice(-12)
+  };
+  return { save: withNpcChatMemory(save, friendId, memory), response, rapport, repeated };
 }
 
 export function getNpcChatMemory(save: NpcChatSave, friendId: string): NpcChatMemory {
