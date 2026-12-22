@@ -193,7 +193,8 @@ const assetCatalog = {
   ],
   nature: [
     { kind: 'decoration', id: 'tree', label: 'Tree', preview: 'preview-tree' },
-    { kind: 'decoration', id: 'flower', label: 'Flower', preview: 'preview-flower' }
+    { kind: 'decoration', id: 'flower', label: 'Flower', preview: 'preview-flower' },
+    { kind: 'decoration', id: 'npc', label: 'Mira · NPC', preview: 'preview-npc' }
   ],
   buildings: [
     { kind: 'decoration', id: 'house', label: 'House', preview: 'preview-house' }

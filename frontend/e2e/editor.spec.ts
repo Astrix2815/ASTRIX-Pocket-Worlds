@@ -507,6 +507,31 @@ test('Play Mode lets the player explore, interact and return to building on desk
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
 });
 
+test('places and talks to the first world NPC in Play Mode', async ({ page }, testInfo) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="nature"]').click();
+  const npc = page.locator('[data-asset-kind="decoration"][data-asset-id="npc"]');
+  await expect(npc).toBeVisible();
+  await npc.click();
+
+  const canvas = page.locator('#game-canvas canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Editor canvas has no browser layout bounds.');
+  const centerX = bounds.x + bounds.width / 2;
+  const centerY = bounds.y + bounds.height / 2;
+  if (testInfo.project.name === 'mobile-chromium') await page.touchscreen.tap(centerX, centerY);
+  else await page.mouse.click(centerX, centerY);
+
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('#play-hud')).toBeVisible();
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('#play-status')).toContainText('Mira:');
+  await expect(page.locator('#play-status')).toContainText('meeting travelers');
+});
+
 test('Character Studio avatar and player name persist with the last safe position per world', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
