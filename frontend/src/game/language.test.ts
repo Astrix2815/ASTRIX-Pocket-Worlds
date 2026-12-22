@@ -23,6 +23,10 @@ describe('six-language Pocket Worlds localization', () => {
       expect(translate('Voice Plaza', language)).not.toBe('Voice Plaza');
       expect(translate('Voice room code', language)).not.toBe('Voice room code');
       expect(translate('Audio is peer-to-peer; this service only connects the calls.', language)).not.toBe('Audio is peer-to-peer; this service only connects the calls.');
+      expect(translate('Central Lobby', language)).not.toBe('Central Lobby');
+      expect(translate('Players in this lobby', language)).not.toBe('Players in this lobby');
+      expect(translate('Shared lobby connected.', language)).not.toBe('Shared lobby connected.');
+      expect(translate('Online lobby is not configured yet.', language)).not.toBe('Online lobby is not configured yet.');
     }
   });
 
