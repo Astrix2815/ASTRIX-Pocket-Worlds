@@ -1,0 +1,302 @@
+import { isWorldCharacterId, WORLD_CHARACTERS, type WorldCharacterId } from './world-characters';
+
+export const FRIEND_ADVENTURE_STORAGE_KEY = 'astrix-pocket-worlds:friend-adventures:v1';
+export const FRIEND_ADVENTURE_SCHEMA_VERSION = 1 as const;
+export const MAX_FRIEND_SEEDS = 10000;
+export const MAX_FRIEND_BOND = 20;
+
+export const FRIEND_GIFTS = [
+  { id: 'pressed-flower', label: 'Pressed-flower bookmark', cost: 2 },
+  { id: 'berry-tart', label: 'Cloudberry tart', cost: 2 },
+  { id: 'polished-stone', label: 'Polished lucky stone', cost: 2 },
+  { id: 'star-charm', label: 'Tiny star charm', cost: 2 },
+  { id: 'clockwork-toy', label: 'Wind-up toy', cost: 2 },
+  { id: 'warm-tea', label: 'Warm mint tea', cost: 2 },
+  { id: 'sea-shell', label: 'Shimmering seashell', cost: 2 },
+  { id: 'soft-plush', label: 'Cloud-soft plush', cost: 2 }
+] as const;
+
+export type FriendGiftId = (typeof FRIEND_GIFTS)[number]['id'];
+export type FriendReplyId = 'listen' | 'cheer' | 'joke';
+export type QuestAction = 'tree' | 'flower' | 'house' | 'walk' | 'friend';
+
+export interface FriendQuest {
+  id: string;
+  friendId: WorldCharacterId;
+  friendName: string;
+  title: string;
+  request: string;
+  target: QuestAction;
+  goal: number;
+  objectiveLabel: string;
+  reward: number;
+  favoriteGiftId: FriendGiftId;
+}
+
+export interface ActiveFriendQuest {
+  questId: string;
+  friendId: WorldCharacterId;
+  progress: number;
+}
+
+export interface FriendAdventureState {
+  schemaVersion: typeof FRIEND_ADVENTURE_SCHEMA_VERSION;
+  seeds: number;
+  activeQuest: ActiveFriendQuest | null;
+  completedQuestIds: string[];
+  friendship: Record<string, number>;
+  repliesUsed: Record<string, FriendReplyId[]>;
+  giftsGiven: number;
+}
+
+interface QuestPattern {
+  title: string;
+  request: string;
+  target: QuestAction;
+  goal: number;
+  objectiveLabel: string;
+}
+
+const QUEST_PATTERNS: readonly QuestPattern[] = [
+  { title: 'Leaf-whisper survey', request: 'Could you visit {goal} trees and listen for the leaf-whispers? I want to know what the wind is saying.', target: 'tree', goal: 2, objectiveLabel: 'interact with 2 trees' },
+  { title: 'A little flower census', request: 'Please check {goal} flowers along the paths. Every bloom has a different shade of courage.', target: 'flower', goal: 3, objectiveLabel: 'interact with 3 flowers' },
+  { title: 'Friendly introductions', request: 'Would you say hello to {goal} other friends? New names make a world feel bigger.', target: 'friend', goal: 2, objectiveLabel: 'meet 2 other friends' },
+  { title: 'The long way home', request: 'Take {goal} little steps around this place. I want to hear which corners feel happiest.', target: 'walk', goal: 6, objectiveLabel: 'walk 6 tiles' },
+  { title: 'A door with a story', request: 'Visit {goal} little homes and imagine who might live there.', target: 'house', goal: 1, objectiveLabel: 'visit 1 home' },
+  { title: 'A single bright bloom', request: 'Find one flower that makes you smile, then come tell me its color.', target: 'flower', goal: 1, objectiveLabel: 'visit 1 flower' },
+  { title: 'Old tree memories', request: 'Please check {goal} trees. I wonder which one has watched the most seasons pass.', target: 'tree', goal: 3, objectiveLabel: 'visit 3 trees' },
+  { title: 'Cloud-shaped footsteps', request: 'Wander for {goal} steps. Try not to follow the same thought twice.', target: 'walk', goal: 8, objectiveLabel: 'walk 8 tiles' },
+  { title: 'A new face', request: 'Could you meet {goal} other friend? I would love to hear a story from someone new.', target: 'friend', goal: 1, objectiveLabel: 'meet 1 other friend' },
+  { title: 'The welcome mat', request: 'Take a look around {goal} homes. A good neighborhood begins with curiosity.', target: 'house', goal: 2, objectiveLabel: 'visit 2 homes' },
+  { title: 'Petal colors', request: 'Find {goal} flowers and remember one detail about each. Little things deserve attention.', target: 'flower', goal: 2, objectiveLabel: 'visit 2 flowers' },
+  { title: 'One patient old tree', request: 'Visit one tree and stay close long enough to notice its shape.', target: 'tree', goal: 1, objectiveLabel: 'visit 1 tree' },
+  { title: 'A tiny expedition', request: 'Walk {goal} tiles and see whether the world feels different from another angle.', target: 'walk', goal: 4, objectiveLabel: 'walk 4 tiles' },
+  { title: 'The neighborhood chorus', request: 'Talk with {goal} other friends. Maybe you can collect a chorus of greetings.', target: 'friend', goal: 3, objectiveLabel: 'meet 3 other friends' },
+  { title: 'Three warm windows', request: 'Visit {goal} homes and picture the cozy things happening inside.', target: 'house', goal: 3, objectiveLabel: 'visit 3 homes' },
+  { title: 'A pocketful of petals', request: 'Please visit {goal} flowers. I am gathering inspiration for a little garden design.', target: 'flower', goal: 4, objectiveLabel: 'visit 4 flowers' },
+  { title: 'Root and branch', request: 'Check {goal} trees and look for a safe place where a tiny bird could rest.', target: 'tree', goal: 2, objectiveLabel: 'visit 2 trees' },
+  { title: 'Beyond the usual path', request: 'Take {goal} steps somewhere you do not usually go. Curiosity is a compass.', target: 'walk', goal: 10, objectiveLabel: 'walk 10 tiles' },
+  { title: 'A home for every story', request: 'Visit {goal} home and imagine one small improvement that would make it welcoming.', target: 'house', goal: 1, objectiveLabel: 'visit 1 home' },
+  { title: 'Kindness travels', request: 'Meet {goal} other friends. A kind hello can travel farther than a letter.', target: 'friend', goal: 2, objectiveLabel: 'meet 2 other friends' },
+  { title: 'The flower path', request: 'Find {goal} flowers. I want to remember this place as a garden, not just a path.', target: 'flower', goal: 2, objectiveLabel: 'visit 2 flowers' },
+  { title: 'Forest watch', request: 'Visit {goal} trees and make sure the little paths around them are clear.', target: 'tree', goal: 4, objectiveLabel: 'visit 4 trees' },
+  { title: 'Five-minute ramble', request: 'Walk {goal} tiles at your own pace. There is no prize for rushing.', target: 'walk', goal: 5, objectiveLabel: 'walk 5 tiles' },
+  { title: 'A circle of new friends', request: 'Say hello to {goal} other friends and bring back one cheerful thought.', target: 'friend', goal: 4, objectiveLabel: 'meet 4 other friends' }
+];
+
+export const FRIEND_QUESTS: readonly FriendQuest[] = WORLD_CHARACTERS.map((friend, index) => {
+  const pattern = QUEST_PATTERNS[index % QUEST_PATTERNS.length];
+  const favoriteGift = FRIEND_GIFTS[index % FRIEND_GIFTS.length];
+  return {
+    id: 'quest-' + friend.id,
+    friendId: friend.id,
+    friendName: friend.name,
+    title: friend.name + '’s ' + pattern.title,
+    request: pattern.request.replace(/\{goal\}/g, String(pattern.goal)),
+    target: pattern.target,
+    goal: pattern.goal,
+    objectiveLabel: pattern.objectiveLabel,
+    reward: 5 + (index % 5),
+    favoriteGiftId: favoriteGift.id
+  };
+});
+
+const questByFriend = new Map(FRIEND_QUESTS.map((quest) => [quest.friendId, quest]));
+const questById = new Map(FRIEND_QUESTS.map((quest) => [quest.id, quest]));
+const giftById = new Map(FRIEND_GIFTS.map((gift) => [gift.id, gift]));
+const replyCopy: Record<FriendReplyId, string> = {
+  listen: 'You gave them time to finish their story. They seem glad you listened.',
+  cheer: 'You shared a little encouragement. Their shoulders look lighter already.',
+  joke: 'You shared a small joke. The two of you end up laughing together.'
+};
+
+export function getFriendQuest(friendId: string): FriendQuest | undefined {
+  return questByFriend.get(friendId as WorldCharacterId);
+}
+
+export function createDefaultFriendAdventureState(): FriendAdventureState {
+  return {
+    schemaVersion: FRIEND_ADVENTURE_SCHEMA_VERSION,
+    seeds: 8,
+    activeQuest: null,
+    completedQuestIds: [],
+    friendship: {},
+    repliesUsed: {},
+    giftsGiven: 0
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function isValidFriendAdventureState(value: unknown): value is FriendAdventureState {
+  if (!isRecord(value) || value.schemaVersion !== FRIEND_ADVENTURE_SCHEMA_VERSION) return false;
+  if (!Number.isInteger(value.seeds) || (value.seeds as number) < 0 || (value.seeds as number) > MAX_FRIEND_SEEDS) return false;
+  if (!Number.isInteger(value.giftsGiven) || (value.giftsGiven as number) < 0 || (value.giftsGiven as number) > 10000) return false;
+  if (!Array.isArray(value.completedQuestIds) || value.completedQuestIds.length > FRIEND_QUESTS.length) return false;
+
+  const completed = value.completedQuestIds as unknown[];
+  if (!completed.every((id) => typeof id === 'string' && questById.has(id))) return false;
+  if (new Set(completed).size !== completed.length) return false;
+
+  if (value.activeQuest !== null) {
+    if (!isRecord(value.activeQuest) || typeof value.activeQuest.friendId !== 'string' ||
+        !isWorldCharacterId(value.activeQuest.friendId) || typeof value.activeQuest.questId !== 'string') return false;
+    const quest = questById.get(value.activeQuest.questId);
+    if (!quest || quest.friendId !== value.activeQuest.friendId ||
+        !Number.isInteger(value.activeQuest.progress) || (value.activeQuest.progress as number) < 0 ||
+        (value.activeQuest.progress as number) > quest.goal || completed.includes(quest.id)) return false;
+  }
+
+  if (!isRecord(value.friendship)) return false;
+  const friendshipEntries = Object.entries(value.friendship);
+  if (friendshipEntries.length > WORLD_CHARACTERS.length ||
+      !friendshipEntries.every(([id, bond]) => isWorldCharacterId(id) && Number.isInteger(bond) &&
+        (bond as number) >= 0 && (bond as number) <= MAX_FRIEND_BOND)) return false;
+
+  if (!isRecord(value.repliesUsed)) return false;
+  const replyEntries = Object.entries(value.repliesUsed);
+  const allowedReplies = new Set<FriendReplyId>(['listen', 'cheer', 'joke']);
+  if (replyEntries.length > WORLD_CHARACTERS.length ||
+      !replyEntries.every(([id, replies]) => isWorldCharacterId(id) && Array.isArray(replies) &&
+        replies.length <= 3 && replies.every((reply) => typeof reply === 'string' && allowedReplies.has(reply as FriendReplyId)) &&
+        new Set(replies).size === replies.length)) return false;
+  return true;
+}
+
+export function parseFriendAdventureState(serialized: string): FriendAdventureState {
+  if (serialized.length > 64 * 1024) throw new RangeError('Friend progress exceeds the 64 KB safety limit.');
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(serialized);
+  } catch {
+    throw new Error('Friend progress contains invalid JSON.');
+  }
+  if (!isValidFriendAdventureState(parsed)) throw new Error('Friend progress is invalid or unsupported.');
+  return {
+    ...parsed,
+    activeQuest: parsed.activeQuest ? { ...parsed.activeQuest } : null,
+    completedQuestIds: [...parsed.completedQuestIds],
+    friendship: { ...parsed.friendship },
+    repliesUsed: Object.fromEntries(Object.entries(parsed.repliesUsed).map(([id, replies]) => [id, [...replies]]))
+  };
+}
+
+export function serializeFriendAdventureState(state: FriendAdventureState): string {
+  if (!isValidFriendAdventureState(state)) throw new Error('Cannot save invalid friend progress.');
+  return JSON.stringify(state);
+}
+
+function withBond(state: FriendAdventureState, friendId: string, amount: number): Record<string, number> {
+  return { ...state.friendship, [friendId]: Math.min(MAX_FRIEND_BOND, (state.friendship[friendId] ?? 0) + amount) };
+}
+
+export function startFriendQuest(
+  state: FriendAdventureState,
+  friendId: string
+): { state: FriendAdventureState; changed: boolean; message: string } {
+  const quest = getFriendQuest(friendId);
+  if (!quest) return { state, changed: false, message: 'This friend has no available request.' };
+  if (state.completedQuestIds.includes(quest.id)) return { state, changed: false, message: 'You have already completed this friend’s request.' };
+  if (state.activeQuest) return { state, changed: false, message: 'Finish your current request before accepting another.' };
+  return {
+    state: { ...state, activeQuest: { questId: quest.id, friendId: quest.friendId, progress: 0 } },
+    changed: true,
+    message: quest.friendName + ' shared a request: ' + quest.objectiveLabel + '.'
+  };
+}
+
+export function recordQuestProgress(
+  state: FriendAdventureState,
+  action: QuestAction,
+  targetFriendId?: string
+): { state: FriendAdventureState; changed: boolean; readyToTurnIn: boolean; message: string } {
+  const active = state.activeQuest;
+  const quest = active ? questById.get(active.questId) : undefined;
+  if (!active || !quest || quest.target !== action ||
+      (action === 'friend' && (!targetFriendId || targetFriendId === quest.friendId)) ||
+      active.progress >= quest.goal) {
+    return { state, changed: false, readyToTurnIn: Boolean(active && quest && active.progress >= quest.goal), message: '' };
+  }
+  const progress = Math.min(quest.goal, active.progress + 1);
+  const next = { ...state, activeQuest: { ...active, progress } };
+  const readyToTurnIn = progress >= quest.goal;
+  return {
+    state: next,
+    changed: true,
+    readyToTurnIn,
+    message: readyToTurnIn
+      ? quest.friendName + '’s request is ready. Go back and talk to them to collect your reward!'
+      : quest.friendName + '’s request: ' + progress + ' / ' + quest.goal + ' (' + quest.objectiveLabel + ').'
+  };
+}
+
+export function turnInFriendQuest(
+  state: FriendAdventureState,
+  friendId: string
+): { state: FriendAdventureState; changed: boolean; message: string } {
+  const active = state.activeQuest;
+  const quest = active ? questById.get(active.questId) : undefined;
+  if (!active || !quest || active.friendId !== friendId) {
+    return { state, changed: false, message: 'This is not the friend who gave you the active request.' };
+  }
+  if (active.progress < quest.goal) {
+    return { state, changed: false, message: 'The request is not finished yet: ' + active.progress + ' / ' + quest.goal + '.' };
+  }
+  const next: FriendAdventureState = {
+    ...state,
+    seeds: Math.min(MAX_FRIEND_SEEDS, state.seeds + quest.reward),
+    activeQuest: null,
+    completedQuestIds: [...state.completedQuestIds, quest.id],
+    friendship: withBond(state, friendId, 2)
+  };
+  return {
+    state: next,
+    changed: true,
+    message: quest.friendName + ' is delighted! You earned ' + quest.reward + ' Star Seeds and 2 friendship points.'
+  };
+}
+
+export function giveFriendGift(
+  state: FriendAdventureState,
+  friendId: string,
+  giftId: string
+): { state: FriendAdventureState; changed: boolean; message: string } {
+  const quest = getFriendQuest(friendId);
+  const gift = giftById.get(giftId as FriendGiftId);
+  if (!quest || !gift) return { state, changed: false, message: 'Choose a valid friend and gift.' };
+  if (state.seeds < gift.cost) return { state, changed: false, message: 'You need ' + gift.cost + ' Star Seeds to give this gift.' };
+  const favorite = quest.favoriteGiftId === gift.id;
+  const bondGain = favorite ? 2 : 1;
+  const next: FriendAdventureState = {
+    ...state,
+    seeds: state.seeds - gift.cost,
+    giftsGiven: Math.min(10000, state.giftsGiven + 1),
+    friendship: withBond(state, friendId, bondGain)
+  };
+  return {
+    state: next,
+    changed: true,
+    message: quest.friendName + ' loved the ' + gift.label + (favorite ? ' — it is one of their favorites! +' : '. +') + bondGain + ' friendship.'
+  };
+}
+
+export function chooseFriendReply(
+  state: FriendAdventureState,
+  friendId: string,
+  reply: FriendReplyId
+): { state: FriendAdventureState; changed: boolean; message: string } {
+  const quest = getFriendQuest(friendId);
+  if (!quest || !(['listen', 'cheer', 'joke'] as const).includes(reply)) {
+    return { state, changed: false, message: 'Choose a valid reply.' };
+  }
+  const used = state.repliesUsed[friendId] ?? [];
+  if (used.includes(reply)) return { state, changed: false, message: 'You have already shared that kind of reply with ' + quest.friendName + '.' };
+  const next: FriendAdventureState = {
+    ...state,
+    friendship: withBond(state, friendId, 1),
+    repliesUsed: { ...state.repliesUsed, [friendId]: [...used, reply] }
+  };
+  return { state: next, changed: true, message: quest.friendName + ': ' + replyCopy[reply] };
+}

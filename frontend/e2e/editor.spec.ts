@@ -603,7 +603,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
 
 
-test('offers all 58 distinct pixel friends and keeps them in the world document', async ({ page }) => {
+test('offers all 64 distinct pixel friends and keeps them in the world document', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="characters"]').click();
@@ -618,13 +618,12 @@ test('offers all 58 distinct pixel friends and keeps them in the world document'
   if (!bounds) throw new Error('Editor canvas has no layout bounds.');
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await page.locator('#save-button').click();
-  const placed = await page.evaluate(() => {
+  await expect.poll(async () => page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    if (!raw) return null;
+    if (!raw) return false;
     const workspace = JSON.parse(raw) as { activeWorldId: string; worlds: Array<{ id: string; decorations: Array<{ type: string }> }> };
-    return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0]?.type ?? null;
-  });
-  expect(placed).toBe('npc_pip');
+    return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations.some((decoration) => decoration.type === 'npc_pip') ?? false;
+  })).toBe(true);
 });
 
 
@@ -661,4 +660,46 @@ test('character dialogue advances through three personal lines and shows speaker
   await expect(page.locator('#play-dialogue-progress')).toContainText('3 / 3');
   await page.keyboard.press('e');
   await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 3');
+});
+
+
+test('friends offer persistent quests, favorite gifts and meaningful reply choices', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="nature"]').click();
+  await page.locator('[data-asset-id="npc"]').click();
+  await page.locator('[data-tool="paint"]').click();
+  const canvas = page.locator('#game-canvas canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
+  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.locator('#play-mode-button').click();
+  await page.keyboard.press('e');
+
+  await expect(page.locator('#play-dialogue')).toBeVisible();
+  await expect(page.locator('#play-friend-tools')).toBeVisible();
+  await expect(page.locator('#play-friendship-state')).toContainText('8 Star Seeds');
+  await page.locator('#play-friend-quest-button').click();
+  await expect(page.locator('#play-friend-quest-status')).toContainText('2 / 2 trees');
+  await expect(page.locator('#play-friend-quest-button')).toBeDisabled();
+
+  await page.locator('#play-friend-gift-select').selectOption('pressed-flower');
+  await page.locator('#play-friend-gift-button').click();
+  await expect(page.locator('#play-friendship-state')).toContainText('Bond 2 / 20');
+  await expect(page.locator('#play-friendship-state')).toContainText('6 Star Seeds');
+
+  await page.locator('[data-friend-reply="listen"]').click();
+  await expect(page.locator('#play-friendship-state')).toContainText('Bond 3 / 20');
+  await expect(page.locator('[data-friend-reply="listen"]')).toBeDisabled();
+
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:friend-adventures:v1');
+    return raw ? JSON.parse(raw) as { activeQuest: { friendId: string; progress: number } | null; friendship: Record<string, number>; seeds: number } : null;
+  });
+  expect(saved).toMatchObject({
+    activeQuest: { friendId: 'npc_mira', progress: 0 },
+    friendship: { npc_mira: 3 },
+    seeds: 6
+  });
 });

@@ -434,3 +434,21 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 .preview-npc_moth { --friend-skin:#e7d6ed; --friend-hair:#79639d; --friend-outfit:#9b83c3; }
 .preview-npc_bloop { --friend-skin:#f3b5b8; --friend-hair:#d87e9e; --friend-outfit:#65b8c8; }
 .preview-npc_kumo { --friend-skin:#e8c3a0; --friend-hair:#625047; --friend-outfit:#8495a8; }
+
+
+.play-friend-tools { display:grid; gap:7px; margin-top:5px; padding-top:8px; border-top:1px solid rgba(213,236,185,.18); }
+.play-friend-quest-status { color:#d7e8c9; font-size:10px; line-height:1.45; }
+.play-friend-tools button, .play-friend-tools select { min-height:30px; border:1px solid rgba(213,236,185,.24); border-radius:7px; padding:5px 8px; color:#edf3e8; background:#25392e; font:inherit; font-size:10px; }
+.play-friend-tools button { cursor:pointer; }
+.play-friend-tools button:disabled { opacity:.38; cursor:not-allowed; }
+.play-friend-tools .play-friend-primary { border-color:rgba(213,236,185,.45); background:#3b5a43; color:#fff6d8; font-weight:700; }
+.play-friend-gift-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px; }
+.play-friend-gift-row select { width:100%; min-width:0; }
+.play-friend-replies { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.play-friend-replies button { padding-inline:4px; }
+.play-friendship-state { color:#b6d6ae; font-size:9px; font-weight:650; }
+@media (max-width:560px) {
+  .play-friend-tools { gap:6px; padding-top:7px; }
+  .play-friend-tools button, .play-friend-tools select { min-height:34px; font-size:11px; }
+  .play-friend-quest-status { font-size:11px; }
+}

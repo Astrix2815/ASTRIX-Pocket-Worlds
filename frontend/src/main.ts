@@ -7,6 +7,7 @@ import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
+import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, FRIEND_GIFTS, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -99,6 +100,101 @@ const playPosition = document.querySelector<HTMLElement>('#play-position');
 const playPlayerName = document.querySelector<HTMLElement>('#play-player-name');
 const playerNameButton = document.querySelector<HTMLButtonElement>('#player-name-button');
 
+const playFriendQuestStatus = document.querySelector<HTMLElement>('#play-friend-quest-status');
+const playFriendshipState = document.querySelector<HTMLElement>('#play-friendship-state');
+const playFriendQuestButton = document.querySelector<HTMLButtonElement>('#play-friend-quest-button');
+const playFriendGiftSelect = document.querySelector<HTMLSelectElement>('#play-friend-gift-select');
+const playFriendGiftButton = document.querySelector<HTMLButtonElement>('#play-friend-gift-button');
+let currentFriendId: string | null = null;
+let lastPlayPosition: { x: number; y: number } | null = null;
+
+function readFriendAdventureState() {
+  try {
+    const raw = window.localStorage.getItem(FRIEND_ADVENTURE_STORAGE_KEY);
+    return raw ? parseFriendAdventureState(raw) : createDefaultFriendAdventureState();
+  } catch {
+    return createDefaultFriendAdventureState();
+  }
+}
+
+let friendAdventureState = readFriendAdventureState();
+
+function persistFriendAdventureState(next: typeof friendAdventureState): boolean {
+  try {
+    const serialized = serializeFriendAdventureState(next);
+    window.localStorage.setItem(FRIEND_ADVENTURE_STORAGE_KEY, serialized);
+    friendAdventureState = next;
+    if (currentFriendId) renderFriendAdventure(currentFriendId);
+    return true;
+  } catch {
+    if (playStatus) playStatus.textContent = 'Friend progress could not be saved in this browser. Export a backup before clearing site data.';
+    return false;
+  }
+}
+
+function renderFriendAdventure(friendId: string): void {
+  const quest = getFriendQuest(friendId);
+  if (!quest) return;
+  const active = friendAdventureState.activeQuest;
+  const completed = friendAdventureState.completedQuestIds.includes(quest.id);
+  const bond = friendAdventureState.friendship[friendId] ?? 0;
+
+  if (playFriendshipState) {
+    playFriendshipState.textContent = 'Bond ' + bond + ' / 20 · ' + friendAdventureState.seeds + ' Star Seeds';
+  }
+  if (playFriendQuestStatus) {
+    if (active?.friendId === friendId) {
+      playFriendQuestStatus.textContent = quest.title + ' · ' + quest.objectiveLabel + ' · ' + active.progress + ' / ' + quest.goal;
+    } else if (active) {
+      const otherQuest = getFriendQuest(active.friendId);
+      playFriendQuestStatus.textContent = 'Finish ' + (otherQuest?.friendName ?? 'your current friend') + '’s request before accepting another.';
+    } else if (completed) {
+      playFriendQuestStatus.textContent = quest.title + ' · complete. ' + quest.friendName + ' remembers your help.';
+    } else {
+      playFriendQuestStatus.textContent = quest.request + ' Goal: ' + quest.objectiveLabel + '.';
+    }
+  }
+
+  if (playFriendQuestButton) {
+    if (completed) {
+      playFriendQuestButton.textContent = 'Request completed';
+      playFriendQuestButton.disabled = true;
+    } else if (active?.friendId === friendId && active.progress >= quest.goal) {
+      playFriendQuestButton.textContent = 'Turn in · +' + quest.reward + ' seeds';
+      playFriendQuestButton.disabled = false;
+    } else if (active?.friendId === friendId) {
+      playFriendQuestButton.textContent = 'Request in progress';
+      playFriendQuestButton.disabled = true;
+    } else if (active) {
+      playFriendQuestButton.textContent = 'Another request is active';
+      playFriendQuestButton.disabled = true;
+    } else {
+      playFriendQuestButton.textContent = 'Accept request';
+      playFriendQuestButton.disabled = false;
+    }
+  }
+  if (playFriendGiftButton) playFriendGiftButton.disabled = friendAdventureState.seeds < 2;
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-reply]')) {
+    const reply = button.dataset.friendReply as FriendReplyId | undefined;
+    button.disabled = !reply || (friendAdventureState.repliesUsed[friendId] ?? []).includes(reply);
+  }
+}
+
+function showAdventureMessage(message: string): void {
+  if (playStatus) playStatus.textContent = message;
+  if (playDialogueLine) playDialogueLine.textContent = message;
+}
+
+function applyQuestProgress(action: QuestAction, targetFriendId?: string): void {
+  const result = recordQuestProgress(friendAdventureState, action, targetFriendId);
+  if (!result.changed) return;
+  if (persistFriendAdventureState(result.state)) {
+    showAdventureMessage(result.message);
+    if (currentFriendId) renderFriendAdventure(currentFriendId);
+  }
+}
+
+
 function refreshPlayerName(): void {
   const profile = readPlayerProfile();
   if (playerNameButton) playerNameButton.textContent = 'Player: ' + profile.displayName;
@@ -125,6 +221,37 @@ playModeButton?.addEventListener('click', () => {
   const active = document.documentElement.dataset.playMode === 'true';
   dispatch(active ? 'astrix:play-exit' : 'astrix:play-start', true);
 });
+
+playFriendQuestButton?.addEventListener('click', () => {
+  if (!currentFriendId) return;
+  const active = friendAdventureState.activeQuest;
+  const quest = getFriendQuest(currentFriendId);
+  if (!quest) return;
+  const result = active?.friendId === currentFriendId && active.progress >= quest.goal
+    ? turnInFriendQuest(friendAdventureState, currentFriendId)
+    : startFriendQuest(friendAdventureState, currentFriendId);
+  if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
+  else showAdventureMessage(result.message);
+});
+
+playFriendGiftButton?.addEventListener('click', () => {
+  if (!currentFriendId || !playFriendGiftSelect) return;
+  const result = giveFriendGift(friendAdventureState, currentFriendId, playFriendGiftSelect.value);
+  if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
+  else showAdventureMessage(result.message);
+});
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-reply]')) {
+  button.addEventListener('click', () => {
+    if (!currentFriendId) return;
+    const reply = button.dataset.friendReply as FriendReplyId | undefined;
+    if (!reply) return;
+    const result = chooseFriendReply(friendAdventureState, currentFriendId, reply);
+    if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
+    else showAdventureMessage(result.message);
+  });
+}
+
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-move]')) {
   button.addEventListener('click', () => {
     const direction = button.dataset.playMove;
@@ -144,6 +271,12 @@ window.addEventListener('astrix:play-state', (event) => {
   if (playHud) playHud.hidden = !active;
   if (active && playStatus) {
     playStatus.textContent = 'Explore your world · WASD / arrows to move · E to interact';
+    lastPlayPosition = null;
+  }
+  if (!active) {
+    currentFriendId = null;
+    lastPlayPosition = null;
+    if (playDialogue) playDialogue.hidden = true;
   }
 });
 window.addEventListener('astrix:play-profile-state', (event) => {
@@ -160,10 +293,16 @@ window.addEventListener('astrix:play-avatar-state', (event) => {
 });
 window.addEventListener('astrix:play-position', (event) => {
   const detail = (event as CustomEvent<{ x: number; y: number }>).detail;
-  if (playPosition && detail) playPosition.textContent = 'Position ' + (detail.x + 1) + ', ' + (detail.y + 1);
+  if (!detail || !Number.isInteger(detail.x) || !Number.isInteger(detail.y)) return;
+  if (playPosition) playPosition.textContent = 'Position ' + (detail.x + 1) + ', ' + (detail.y + 1);
+  if (lastPlayPosition) {
+    const distance = Math.abs(detail.x - lastPlayPosition.x) + Math.abs(detail.y - lastPlayPosition.y);
+    if (distance === 1) applyQuestProgress('walk');
+  }
+  lastPlayPosition = { x: detail.x, y: detail.y };
 });
 window.addEventListener('astrix:play-interaction', (event) => {
-  const detail = (event as CustomEvent<{ message?: string; speaker?: string; role?: string; lineNumber?: number; lineCount?: number }>).detail;
+  const detail = (event as CustomEvent<{ message?: string; speaker?: string; role?: string; lineNumber?: number; lineCount?: number; type?: string }>).detail;
   if (playStatus && detail?.message) playStatus.textContent = detail.speaker ? detail.speaker + ': ' + detail.message : detail.message;
   if (playDialogue) playDialogue.hidden = !detail?.speaker;
   if (detail?.speaker) {
@@ -171,6 +310,17 @@ window.addEventListener('astrix:play-interaction', (event) => {
     if (playDialogueRole) playDialogueRole.textContent = detail.role ?? 'Friend';
     if (playDialogueLine) playDialogueLine.textContent = detail.message ?? '';
     if (playDialogueProgress) playDialogueProgress.textContent = (detail.lineNumber ?? 1) + ' / ' + (detail.lineCount ?? 3) + ' · Press E to continue';
+    const friendId = detail.type === 'npc' ? 'npc_mira' : detail.type;
+    currentFriendId = friendId && getFriendQuest(friendId) ? friendId : null;
+    if (currentFriendId) {
+      applyQuestProgress('friend', currentFriendId);
+      renderFriendAdventure(currentFriendId);
+    }
+  } else {
+    currentFriendId = null;
+    if (detail?.type === 'tree' || detail?.type === 'flower' || detail?.type === 'house') {
+      applyQuestProgress(detail.type);
+    }
   }
 });
 
