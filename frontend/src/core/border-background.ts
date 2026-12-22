@@ -59,19 +59,23 @@ export function removeBorderBackground(
 
   const perimeter = width === 1 ? height : height === 1 ? width : 2 * width + 2 * height - 4;
   const stride = Math.max(1, Math.floor(perimeter / 2048));
-  for (let x = 0; x < width; x += stride) {
-    addSample(x, 0);
-    if (height > 1) addSample(x, height - 1);
-  }
-  for (let y = stride; y < height - 1; y += stride) {
-    addSample(0, y);
-    if (width > 1) addSample(width - 1, y);
-  }
-  if (width === 1 && height > 1) {
-    for (let y = 0; y < height; y += stride) addSample(0, y);
-  } else if (height === 1 && width > 1) {
-    for (let x = 0; x < width; x += stride) addSample(x, 0);
-  }
+  const samplePerimeterIndex = (index: number): void => {
+    if (height === 1) {
+      addSample(index, 0);
+    } else if (width === 1) {
+      addSample(0, index);
+    } else if (index < width) {
+      addSample(index, 0);
+    } else if (index < width + height - 1) {
+      addSample(width - 1, index - width + 1);
+    } else if (index < 2 * width + height - 2) {
+      addSample(width - 2 - (index - width - height + 1), height - 1);
+    } else {
+      addSample(0, height - 2 - (index - 2 * width - height + 2));
+    }
+  };
+  for (let index = 0; index < perimeter; index += stride) samplePerimeterIndex(index);
+  if ((perimeter - 1) % stride !== 0) samplePerimeterIndex(perimeter - 1);
 
   if (opaqueBorderSamples === 0) {
     return { data: output, status: 'no-background-found', removedPixels: 0, borderCoveragePercent: 0, backgroundColor: null };
