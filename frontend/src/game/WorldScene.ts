@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { worldToCell, isInsideGrid } from '../core/grid';
 import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
+import { createMultiverseLobbyWorld } from './multiverse-lobby';
 import {
   createWorld,
   parseWorldDocument,
@@ -111,6 +112,7 @@ export class WorldScene extends Phaser.Scene {
     window.addEventListener('astrix:world-delete', this.onWorldDelete);
     window.addEventListener('astrix:object-action', this.onObjectAction);
     window.addEventListener('astrix:play-start', this.onPlayStart);
+    window.addEventListener('astrix:lobby-start', this.onLobbyStart);
     window.addEventListener('keydown', this.onKeyboardShortcut);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
@@ -276,6 +278,11 @@ export class WorldScene extends Phaser.Scene {
   private onPlayStart = (): void => {
     this.persistWorkspace();
     this.scene.start('PlayScene', { world: this.store.getSnapshot() });
+  };
+
+  private onLobbyStart = (): void => {
+    this.persistWorkspace();
+    this.scene.start('PlayScene', { world: createMultiverseLobbyWorld() });
   };
 
   private onWorldCreate = (event: Event): void => {
@@ -652,6 +659,7 @@ export class WorldScene extends Phaser.Scene {
     window.removeEventListener('astrix:world-delete', this.onWorldDelete);
     window.removeEventListener('astrix:object-action', this.onObjectAction);
     window.removeEventListener('astrix:play-start', this.onPlayStart);
+    window.removeEventListener('astrix:lobby-start', this.onLobbyStart);
     window.removeEventListener('keydown', this.onKeyboardShortcut);
   };
 }
