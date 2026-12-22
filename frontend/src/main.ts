@@ -2299,11 +2299,11 @@ let signedInUser: { name?: string; email?: string } | null = null;
 
 function setAccountStatus(message: string, isError = false): void {
   if (accountStatus) {
-    accountStatus.textContent = message;
+    accountStatus.textContent = translate(message, appLanguage);
     accountStatus.dataset.state = isError ? 'error' : 'ready';
   }
   if (cloudStatus) {
-    cloudStatus.textContent = message;
+    cloudStatus.textContent = translate(message, appLanguage);
     cloudStatus.dataset.state = isError ? 'error' : 'ready';
   }
 }
@@ -2365,7 +2365,7 @@ async function refreshAccountState(): Promise<void> {
       setCloudControlsEnabled(true);
       await refreshCloudWorldList();
     } else {
-      if (accountButton) accountButton.textContent = 'Sign in';
+      if (accountButton) accountButton.textContent = translate('Sign in', appLanguage);
       if (accountForm) accountForm.hidden = false;
       if (accountSignedIn) accountSignedIn.hidden = true;
       if (cloudAccountState) cloudAccountState.textContent = 'OFFLINE';
@@ -2435,7 +2435,7 @@ async function saveCurrentWorldToCloud(): Promise<void> {
     if (cloudSelect) cloudSelect.value = saved.id;
     window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, saved.id);
     setStatus('Cloud backup saved · version ' + saved.version);
-    setAccountStatus('Cloud backup saved successfully · version ' + saved.version);
+    setAccountStatus(translate('Cloud backup saved successfully · version {version}', appLanguage, { version: saved.version }));
     await refreshCloudWorldList();
     if (cloudSelect) cloudSelect.value = saved.id;
   } catch (error) {
@@ -2460,7 +2460,7 @@ async function loadSelectedCloudWorld(): Promise<void> {
     }
     dispatch('astrix:world-import', JSON.stringify(remote.document));
     window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, remote.id);
-    setStatus('Loaded cloud world · version ' + remote.version);
+    setStatus(translate('Loaded cloud world · version {version}', appLanguage, { version: remote.version }));
     setAccountStatus('Loaded "' + remote.name + '" from the cloud.');
   } catch (error) {
     setAccountStatus(error instanceof Error ? error.message : 'Could not load this cloud world.', true);
