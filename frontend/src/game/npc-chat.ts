@@ -309,16 +309,28 @@ function personaLine(friendId: string, memory: NpcChatMemory, language: 'en' | '
   return choose(lines, memory.messageCount);
 }
 
-function capturePlayerLike(text: string): string | null {
+function capturePlayerLike(text: string, language: NpcChatLanguage): string | null {
   const normalized = normalizeText(text);
-  // Questions such as "mình thích gì?" must not overwrite a previously shared preference.
+  // Questions such as "what do I like?" must never overwrite a saved preference.
   if (/[?？]/.test(text)) return null;
-  const match = normalized.match(/(?:i like|i love|my favorite is|toi thich|minh thich|minh yeu|toi yeu)\s+(.{2,60})$/);
+
+  const internationalPatterns: Partial<Record<InternationalLanguage, RegExp>> = {
+    ja: /^(?:私は|僕は|俺は)?(.{1,60}?)が好き(?:です|だよ|だ)?$/u,
+    'zh-CN': /^(?:我最喜欢|我喜欢|我爱)(.{1,60})$/u,
+    hi: /^मुझे\s+(.{1,60}?)\s+पसंद\s+है$/u,
+    ko: /^(?:나는|난|저는|전)\s+(.{1,60}?)(?:을|를)?\s+좋아해(?:요)?$/u
+  };
+  const internationalPattern = language !== 'en' && language !== 'vi'
+    ? internationalPatterns[language]
+    : undefined;
+  const match = internationalPattern
+    ? normalized.match(internationalPattern)
+    : normalized.match(/(?:i like|i love|my favorite is|toi thich|minh thich|minh yeu|toi yeu)\s+(.{2,60})$/);
   if (!match) return null;
-  const captured = match[1].trim();
+  const captured = match[1].trim().replace(/[。！!,.，]+$/u, '');
   if (!captured || ['you', 'ban', 'it', 'that', 'this', 'the game', 'gi', 'gi khong', 'khong', 'nao'].includes(captured) ||
-      /^(?:gi|khong|nao|what|which|why)(?:\s|$)/.test(captured) || /\s(?:gi|khong|nao)$/.test(captured)) return null;
-  return captured;
+      /^(?:gi|khong|nao|what|which|why)(?:\s|$)/u.test(captured) || /\s(?:gi|khong|nao)$/u.test(captured)) return null;
+  return captured.slice(0, 60);
 }
 
 export function getNpcRapportLabel(rapport: number, language: NpcChatLanguage = 'en'): string {
@@ -580,7 +592,7 @@ export function buildNpcChatTurn(
   if (!message) throw new Error('Write a message before sending it.');
   const language = detectNpcChatLanguage(message, preferredLanguage);
   const intent = findIntent(message);
-  const capturedLike = capturePlayerLike(message);
+  const capturedLike = capturePlayerLike(message, language);
   const playerLikes = capturedLike
     ? [capturedLike, ...previousMemory.playerLikes.filter((like) => like !== capturedLike)].slice(0, 5)
     : previousMemory.playerLikes;
