@@ -25,6 +25,8 @@ describe('multiverse storybook', () => {
   it('lets designated storytellers access the shared multiverse archive', () => {
     expect(canTellStories('npc_fable')).toBe(true);
     expect(canTellStories('npc_maple')).toBe(true);
+    expect(canTellStories('npc_tofu')).toBe(true);
+    expect(canTellStories('npc_bubbles')).toBe(true);
     expect(canTellStories('npc_pip')).toBe(false);
     expect(getStoriesForGame('Genshin Impact').length).toBeGreaterThanOrEqual(2);
     expect(getStoryById('zzz-anby')?.character).toBe('Anby Demara');
