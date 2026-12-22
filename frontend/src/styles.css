@@ -572,3 +572,26 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
   .play-npc-ai-control button { min-height:34px; width:100%; font-size:10px; }
   .play-npc-ai-control small { font-size:9px; }
 }
+
+
+/* Multiverse hub gateways and direct lobby entry. */
+.preview-portal {
+  position:relative;
+  border:2px solid #9b7bff;
+  border-radius:45% 45% 8px 8px;
+  background:radial-gradient(ellipse at 50% 55%,rgba(85,200,232,.8) 0 13%,rgba(155,123,255,.32) 14% 48%,#17263d 50%);
+  box-shadow:0 0 12px rgba(155,123,255,.32), inset 0 0 8px rgba(85,200,232,.25);
+}
+#multiverse-lobby-button {
+  border-color:#6758a7;
+  color:#e9e3ff;
+  background:linear-gradient(135deg,#312951,#253b51);
+}
+#multiverse-lobby-button:hover:not(:disabled) {
+  border-color:#a48cff;
+  background:linear-gradient(135deg,#49366e,#2b5365);
+}
+html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none; }
+@media (max-width:620px) {
+  #multiverse-lobby-button { min-height:30px; padding:0 7px; font-size:8px; }
+}
