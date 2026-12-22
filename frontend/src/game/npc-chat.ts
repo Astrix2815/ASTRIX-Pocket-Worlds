@@ -377,6 +377,29 @@ export function buildNpcChatTurn(
 }
 
 
+export function getNpcAmbientDialogue(friendId: string, worldId: string, date = new Date()): string {
+  if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
+  const atmosphere = getWorldAtmosphere(date, worldId);
+  const persona = personaFor(friendId);
+  const friend = getWorldCharacter(friendId);
+  if (atmosphere.weather === 'drizzle') {
+    if (persona === 'warm' || /baker|chef|cafe|tea/i.test(friend.role)) return friend.name + ': The rain makes me want to put the kettle on. Shall we stay somewhere cozy for a while?';
+    if (persona === 'gentle') return friend.name + ': Listen to the rain on the leaves. The garden sounds like it is telling us a secret.';
+    return friend.name + ': A little rain is not so bad. It gives the world a reason to slow down.';
+  }
+  if (atmosphere.weather === 'misty') return friend.name + ': The mist makes familiar paths look like somewhere new. I wonder what we will notice today.';
+  if (atmosphere.dayPart === 'night') {
+    if (persona === 'storyteller' || persona === 'dreamy') return friend.name + ': The night is full of little stories. I think the stars are waiting for someone to ask.';
+    return friend.name + ': It is peaceful out here tonight. We do not have to fill every quiet moment with words.';
+  }
+  if (atmosphere.dayPart === 'dawn') return friend.name + ': You caught the world just as it is waking up. I like this gentle hour.';
+  if (atmosphere.dayPart === 'morning' && (persona === 'gentle' || /garden|seed|flower/i.test(friend.role))) return friend.name + ': The morning light is perfect for checking on the little things that are growing.';
+  if (atmosphere.season === 'autumn') return friend.name + ': The air feels a little different today. I think the leaves are getting ready to tell us something.';
+  if (atmosphere.season === 'spring') return friend.name + ': Everything feels like it is beginning again. Even a small idea could bloom today.';
+  if (atmosphere.dayPart === 'evening') return friend.name + ': I like this time of day. It feels as though the world is taking a soft breath.';
+  return friend.name + ': It is a lovely day to wander without needing a particular destination.';
+}
+
 export type NpcEmote = 'wave' | 'heart' | 'dance' | 'cheer';
 
 export function getNpcEmoteResponse(friendId: string, emote: NpcEmote, language: NpcChatLanguage = 'en'): string {
