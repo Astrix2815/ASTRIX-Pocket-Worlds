@@ -1,6 +1,8 @@
 import test from "node:test";
+import { webcrypto } from "node:crypto";
 import assert from "node:assert/strict";
 import worker, { generateTurnCredentials, originAllowed } from "./src/index.js";
+import { clearAuthKeyCacheForTests } from "./src/auth.js";
 
 test("matches only configured production origins and local development origins", () => {
   const production = { ENVIRONMENT: "production", ALLOWED_ORIGINS: "https://game.example,https://staging.example" };
@@ -200,4 +202,71 @@ test("TURN credentials endpoint enforces origin, method and authenticated sessio
     headers: { origin: "https://game.example" }
   }), env);
   assert.equal(noAuth.status, 401);
+});
+
+test("TURN endpoint accepts a valid Bearer JWT and returns short-lived relay credentials", async () => {
+  clearAuthKeyCacheForTests();
+  const pair = await webcrypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+  const publicJwk = await webcrypto.subtle.exportKey("jwk", pair.publicKey);
+  const key = { ...publicJwk, kid: "turn-test-key", alg: "EdDSA", use: "sig" };
+  const encode = (value) => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
+  const header = encode({ alg: "EdDSA", typ: "JWT", kid: "turn-test-key" });
+  const payload = encode({
+    iss: "https://auth.example",
+    sub: "player-turn-test",
+    role: "authenticated",
+    iat: Math.floor(Date.now() / 1000),
+    exp: Math.floor(Date.now() / 1000) + 300
+  });
+  const signingInput = header + "." + payload;
+  const signature = await webcrypto.subtle.sign(
+    { name: "Ed25519" }, pair.privateKey, new TextEncoder().encode(signingInput)
+  );
+  const token = signingInput + "." + Buffer.from(signature).toString("base64url");
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url) === "https://auth.example/jwks") {
+      return Response.json({ keys: [key] });
+    }
+    if (String(url).includes("/generate-ice-servers")) {
+      return Response.json({
+        iceServers: [{
+          urls: ["turn:turn.cloudflare.com:3478?transport=udp"],
+          username: "temporary-player",
+          credential: "temporary-secret"
+        }]
+      }, { status: 201 });
+    }
+    throw new Error("Unexpected fetch target: " + String(url));
+  };
+
+  try {
+    const response = await worker.fetch(new Request("https://worker.example/turn-credentials", {
+      method: "POST",
+      headers: {
+        origin: "https://game.example",
+        authorization: "Bearer " + token
+      }
+    }), {
+      ENVIRONMENT: "production",
+      ALLOWED_ORIGINS: "https://game.example",
+      NEON_AUTH_JWKS_URL: "https://auth.example/jwks",
+      NEON_AUTH_BASE_URL: "https://auth.example",
+      TURN_KEY_ID: "turn-key-id",
+      TURN_KEY_API_TOKEN: "server-only-token"
+    });
+
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+    const result = await response.json();
+    assert.equal(result.iceServers[0].username, "temporary-player");
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].init.headers.authorization, "Bearer server-only-token");
+    assert.equal(JSON.stringify(result).includes("server-only-token"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearAuthKeyCacheForTests();
+  }
 });
