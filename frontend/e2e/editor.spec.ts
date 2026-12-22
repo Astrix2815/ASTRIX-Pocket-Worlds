@@ -676,19 +676,13 @@ test('filters the expanded 64-friend roster by name', async ({ page }) => {
 });
 
 
-test('character dialogue advances through three personal lines and shows speaker details', async ({ page }) => {
+test('character dialogue advances through personal and ambient lines on desktop and mobile', async ({ page }, testInfo) => {
+  await seedWorldWithNpc(page, 'npc_mira');
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
-  await page.locator('[data-category="nature"]').click();
-  await page.locator('[data-asset-id="npc"]').click();
-  await page.locator('[data-tool="paint"]').click();
-  const canvas = page.locator('#game-canvas canvas');
-  const bounds = await canvas.boundingBox();
-  expect(bounds).not.toBeNull();
-  if (!bounds) throw new Error('Editor canvas has no layout bounds.');
-  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await page.locator('#play-mode-button').click();
-  await page.keyboard.press('e');
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
   await expect(page.locator('#play-dialogue')).toBeVisible();
   await expect(page.locator('#play-dialogue-speaker')).toHaveText('Mira');
   await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 4');
@@ -698,9 +692,10 @@ test('character dialogue advances through three personal lines and shows speaker
   await page.keyboard.press('e');
   await expect(page.locator('#play-dialogue-progress')).toContainText('3 / 4');
   await page.keyboard.press('e');
+  await expect(page.locator('#play-dialogue-progress')).toContainText('4 / 4');
+  await page.keyboard.press('e');
   await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 4');
 });
-
 
 test('storytellers can tell cross-game character stories without assigning a quest', async ({ page }, testInfo) => {
   await seedWorldWithNpc(page, 'npc_fable');
