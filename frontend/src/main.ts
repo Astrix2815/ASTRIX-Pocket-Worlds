@@ -124,6 +124,15 @@ const multiverseLobbyButton = document.querySelector<HTMLButtonElement>('#multiv
 const playHud = document.querySelector<HTMLElement>('#play-hud');
 const playStatus = document.querySelector<HTMLElement>('#play-status');
 const playWorldAtmosphere = document.querySelector<HTMLElement>('#play-world-atmosphere');
+let currentAtmosphere: { dayPart: string; weather: string; season: string; icon: string; dayLabel: string; weatherLabel: string; seasonLabel: string } | null = null;
+function refreshWorldAtmosphereLabel(): void {
+  if (!playWorldAtmosphere || !currentAtmosphere) return;
+  const atmosphere = currentAtmosphere;
+  playWorldAtmosphere.textContent = atmosphere.icon + ' ' +
+    translate(atmosphere.dayLabel, appLanguage) + ' · ' +
+    translate(atmosphere.weatherLabel, appLanguage) + ' · ' +
+    translate(atmosphere.seasonLabel, appLanguage);
+}
 const playAtmosphereOverlay = document.querySelector<HTMLElement>('#play-atmosphere-overlay');
 const playDialogue = document.querySelector<HTMLElement>('#play-dialogue');
 const playDialogueSpeaker = document.querySelector<HTMLElement>('#play-dialogue-speaker');
@@ -297,17 +306,23 @@ function connectLobbyPresence(): void {
   });
 }
 
+let voiceStatusMessage = 'Voice is not configured yet.';
+let voiceStatusState: 'idle' | 'ready' | 'error' = 'error';
+
 function localizeVoiceStatus(message: string): string {
   if (message === 'Requesting microphone permission…') return translate('Requesting microphone permission…', appLanguage);
   if (message === 'Left the voice room.') return translate('Left the voice room.', appLanguage);
   if (message === 'Tap the page once to allow incoming voice audio.') return translate('Tap the page once to allow incoming voice audio.', appLanguage);
   if (message === 'Voice disconnected. Rejoin to talk again.') return translate('Voice disconnected. Rejoin to talk again.', appLanguage);
+  if (message === 'No other players are in this voice room yet.') return translate('No other players are in this voice room yet.', appLanguage);
   const joined = message.match(/^Connected to voice room (.+)\.$/);
   if (joined?.[1]) return translate('Connected to voice room {roomId}.', appLanguage, { roomId: joined[1] });
   return message;
 }
 
 function setVoiceStatus(message: string, state: 'idle' | 'ready' | 'error' = 'idle'): void {
+  voiceStatusMessage = message;
+  voiceStatusState = state;
   if (!playVoiceStatus) return;
   playVoiceStatus.textContent = localizeVoiceStatus(message);
   playVoiceStatus.dataset.state = state;
@@ -319,7 +334,7 @@ function renderVoiceParticipants(participants: VoiceParticipant[]): void {
     if (!participants.length) {
       const empty = document.createElement('span');
       empty.className = 'play-voice-network-note';
-      empty.textContent = translate('No one is nearby.', appLanguage);
+      empty.textContent = translate('No other players are in this voice room yet.', appLanguage);
       playVoiceParticipants.append(empty);
     } else {
       for (const participant of participants) {
@@ -441,6 +456,8 @@ appLanguageSelect?.addEventListener('change', () => {
     renderFriendAdventure(currentFriendId);
   }
   refreshPlayerName();
+  refreshWorldAtmosphereLabel();
+  setVoiceStatus(voiceStatusMessage, voiceStatusState);
   refreshStorybookUi();
   refreshLobbyPresenceUi();
   refreshVoiceControls();
@@ -1258,12 +1275,8 @@ window.addEventListener('astrix:play-atmosphere', (event) => {
   const atmosphere = (event as CustomEvent<{ dayPart: string; weather: string; season: string; icon: string; label: string; dayLabel: string; weatherLabel: string; seasonLabel: string; worldId?: string }>).detail;
   if (!atmosphere) return;
   if (atmosphere.worldId) currentWorldId = atmosphere.worldId;
-  if (playWorldAtmosphere) {
-    playWorldAtmosphere.textContent = atmosphere.icon + ' ' +
-      translate(atmosphere.dayLabel, appLanguage) + ' · ' +
-      translate(atmosphere.weatherLabel, appLanguage) + ' · ' +
-      translate(atmosphere.seasonLabel, appLanguage);
-  }
+  currentAtmosphere = atmosphere;
+  refreshWorldAtmosphereLabel();
   if (playAtmosphereOverlay) {
     playAtmosphereOverlay.hidden = false;
     playAtmosphereOverlay.dataset.time = atmosphere.dayPart;
