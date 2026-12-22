@@ -38,7 +38,7 @@ export function createFrontendBuildEnvironment(source = process.env) {
   const auth = requireHttpsUrl(authUrl, "NEON_AUTH_URL");
   const cloudApi = requireHttpsUrl(cloudApiUrl, "CLOUD_API_URL");
 
-  if (!providers || providers.length > 128 || !/^[a-z,]+$/.test(providers)) {
+  if (!providers || providers.length > 128 || !/^[a-z]+(?:,[a-z]+)*$/.test(providers)) {
     throw new Error("AUTH_SOCIAL_PROVIDERS must be a comma-separated allowlist of provider IDs.");
   }
 
