@@ -73,7 +73,7 @@ player ID; it verifies the JWT and derives ownership from its signed subject.
 
 ## Verification checklist
 
-Before enabling Discord for players:
+Before public release of Discord sign-in:
 
 - Discord OAuth2 callback URI exactly matches the active Neon Auth callback.
 - Discord is present in Neon Auth's configured social provider list.
