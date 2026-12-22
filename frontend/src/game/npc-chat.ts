@@ -1,6 +1,8 @@
 import { CROSS_GAME_STORIES } from './storybook';
 import { getWorldAtmosphere } from './world-atmosphere';
 import { getWorldCharacter, WORLD_CHARACTERS } from './world-characters';
+import type { AppLanguage } from './language';
+import { translate } from './language';
 
 export const NPC_CHAT_STORAGE_KEY = 'astrix-pocket-worlds:npc-chat:v1';
 export const NPC_CHAT_SCHEMA_VERSION = 1 as const;
@@ -10,7 +12,7 @@ const MAX_SAVED_CONVERSATIONS = 64;
 const MAX_CHAT_SAVE_CHARS = 180 * 1024;
 
 export type NpcChatRole = 'player' | 'npc';
-export type NpcChatLanguage = 'en' | 'vi';
+export type NpcChatLanguage = AppLanguage;
 export type NpcChatIntent =
   | 'greeting' | 'identity' | 'mood' | 'likes' | 'story' | 'memory'
   | 'world' | 'weather' | 'feelings' | 'joke' | 'thanks' | 'farewell' | 'followup' | 'correction' | 'curiosity';
@@ -219,8 +221,14 @@ function normalizeText(value: string): string {
   return normalized.replace(/\s+/g, ' ').trim();
 }
 
-export function detectNpcChatLanguage(value: string): NpcChatLanguage {
-  const normalized = normalizeText(value);
+export function detectNpcChatLanguage(value: string, fallback: AppLanguage = 'en'): NpcChatLanguage {
+  const source = String(value ?? '').normalize('NFKC');
+  if (/[\\uac00-\\ud7af\\u1100-\\u11ff]/u.test(source)) return 'ko';
+  if (/[\\u0900-\\u097f]/u.test(source)) return 'hi';
+  if (/[\\u3040-\\u30ff]/u.test(source)) return 'ja';
+  if (/[\\u4e00-\\u9fff]/u.test(source)) return 'zh-CN';
+  const normalized = normalizeText(source);
+  if (/[ăâđêôơưĂÂĐÊÔƠƯàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]/u.test(source)) return 'vi';
   const vietnameseWords = [
     'toi', 'minh', 'ban', 'chao', 'cam', 'on', 'thich', 'khong', 'gi', 'sao',
     'nhe', 'nha', 'roi', 'vay', 'qua', 'mot', 'the', 'nay', 'dau', 'ke',
@@ -229,10 +237,8 @@ export function detectNpcChatLanguage(value: string): NpcChatLanguage {
   ];
   const words = new Set(normalized.split(' '));
   const vietnameseHits = vietnameseWords.filter((word) => words.has(word)).length;
-  const englishHints = ['the', 'you', 'your', 'what', 'how', 'why', 'hello', 'thanks', 'please', 'with', 'from'];
-  const englishHits = englishHints.filter((word) => words.has(word)).length;
-  if (vietnameseHits >= 2 || (vietnameseHits === 1 && englishHits === 0)) return 'vi';
-  return 'en';
+  if (vietnameseHits >= 2) return 'vi';
+  return fallback;
 }
 
 function containsPhrase(normalized: string, phrase: string): boolean {
@@ -310,15 +316,11 @@ function capturePlayerLike(text: string): string | null {
 }
 
 export function getNpcRapportLabel(rapport: number, language: NpcChatLanguage = 'en'): string {
-  const english = rapport >= 14 ? 'Close pals'
+  const key = rapport >= 14 ? 'Close pals'
     : rapport >= 8 ? 'Good friends'
     : rapport >= 4 ? 'Getting comfy'
     : rapport >= 1 ? 'Familiar' : 'New hello';
-  if (language !== 'vi') return english;
-  return rapport >= 14 ? 'Bạn thân thiết'
-    : rapport >= 8 ? 'Bạn tốt'
-    : rapport >= 4 ? 'Dần thân quen'
-    : rapport >= 1 ? 'Đã quen' : 'Mới gặp';
+  return translate(key, language);
 }
 
 function storyReply(text: string, friendId: string, language: NpcChatLanguage): string {
@@ -342,6 +344,100 @@ function storyReply(text: string, friendId: string, language: NpcChatLanguage): 
     : 'I like hearing Fable tell stories at the library. Would you rather hear an adventure or a small everyday story?';
 }
 
+type InternationalLanguage = Exclude<AppLanguage, 'en' | 'vi'>;
+
+const INTERNATIONAL_CHAT: Record<InternationalLanguage, Record<NpcChatIntent, string>> = {
+  ja: {
+    greeting: 'こんにちは！また会えてうれしいよ。今日は何をして過ごそうか？',
+    identity: 'ぼくは{name}。この村に住んでいる友達の一人だよ。会いに来てくれてありがとう！',
+    mood: '元気だよ。ここでゆっくり過ごしているところ。あなたは今日はどんな気分？',
+    likes: 'ぼくは小さな発見や、急がずに話せる時間が好きなんだ。あなたの好きなことも聞かせてね。',
+    story: 'もちろん！冒険の物語、ちょっと不思議な話、それとも友情のあたたかい物語がいい？',
+    memory: '一緒に話したことを少しずつ覚えているよ。好きなものを教えてくれたら、次に会ったときも覚えておくね。',
+    world: '湖のそばを散歩したり、小さな庭や星を眺める場所を作ったりするのはどう？',
+    weather: 'この世界の空模様は変わりやすいね。雨の日は温かい場所で、夜は星を眺めるのが好きだよ。',
+    feelings: '話してくれてありがとう。無理しなくていいよ。ここで少し話してもいいし、静かに一緒に過ごしてもいいからね。',
+    joke: '雲が道に迷わないのはどうして？いつも風に道案内してもらうから！',
+    thanks: 'どういたしまして！またいつでも話しに来てね。',
+    farewell: 'またね！戻ってきたら、ここで待っているよ。',
+    followup: 'うん、聞いているよ。どの部分をもう少し話そうか？',
+    correction: 'なるほど、言いたいことが分かったよ。教えてくれてありがとう。続けて聞かせてね。',
+    curiosity: 'それは面白い質問だね。まだ確かな答えはないけれど、一緒に考えてみよう。'
+  },
+  'zh-CN': {
+    greeting: '你好！很高兴你又来了。今天想一起做些什么？',
+    identity: '我叫{name}，是住在这个村庄里的朋友之一。谢谢你来看我！',
+    mood: '我很好，正在这里享受一段悠闲时光。你今天感觉怎么样？',
+    likes: '我喜欢小小的发现，也喜欢不用着急、慢慢聊天的时光。也告诉我你喜欢什么吧。',
+    story: '当然可以！你想听冒险故事、有点神秘的故事，还是关于友情的温暖故事？',
+    memory: '我会慢慢记住我们聊过的事情。告诉我你的喜好，下次见面时我们就能接着聊啦。',
+    world: '要不要沿着湖边散步，或者一起建一座小花园和观星角？',
+    weather: '这个世界的天空每天都有变化。下雨时适合找个温暖的地方，夜晚则适合看星星。',
+    feelings: '谢谢你愿意告诉我。别勉强自己，我们可以慢慢聊，也可以安静地待一会儿。',
+    joke: '为什么云朵从来不会迷路？因为风总会给它指路！',
+    thanks: '不客气！想聊天的时候随时来找我。',
+    farewell: '再见啦！下次回来时，我还会在这里等你。',
+    followup: '嗯，我在听呢。你想让我再多说说哪一部分？',
+    correction: '我明白你的意思了，谢谢你纠正我。继续说吧，我在认真听。',
+    curiosity: '这是个有趣的问题。我还没有确定的答案，但我们可以一起想一想。'
+  },
+  hi: {
+    greeting: 'नमस्ते! तुमसे फिर मिलकर अच्छा लगा। आज हम क्या करें?',
+    identity: 'मेरा नाम {name} है। मैं इस गाँव में रहने वाला तुम्हारा एक दोस्त हूँ। मिलने आने के लिए धन्यवाद!',
+    mood: 'मैं अच्छा हूँ और यहाँ आराम से समय बिता रहा हूँ। तुम्हारा आज का दिन कैसा है?',
+    likes: 'मुझे छोटी-छोटी खोजें और बिना जल्दबाज़ी की बातें पसंद हैं। तुम भी बताओ कि तुम्हें क्या पसंद है।',
+    story: 'ज़रूर! रोमांच की कहानी सुनोगे, कोई रहस्य, या दोस्ती की प्यारी कहानी?',
+    memory: 'हमारी बातचीत की छोटी बातें मैं याद रखता हूँ। अपनी पसंद बताओ, अगली बार वहीं से बात आगे बढ़ाएँगे।',
+    world: 'चलो झील के किनारे टहलें या एक छोटा बगीचा और तारों को देखने की जगह बनाएँ।',
+    weather: 'इस दुनिया का आसमान बदलता रहता है। बारिश में गर्म जगह पर बैठना और रात में तारे देखना अच्छा लगता है।',
+    feelings: 'मुझसे साझा करने के लिए धन्यवाद। कोई जल्दी नहीं है। हम बात कर सकते हैं या बस कुछ देर साथ बैठ सकते हैं।',
+    joke: 'बादल रास्ता क्यों नहीं भूलता? क्योंकि हवा उसे रास्ता दिखाती रहती है!',
+    thanks: 'कोई बात नहीं! जब चाहो फिर बात करने आ जाना।',
+    farewell: 'फिर मिलेंगे! तुम लौटोगे तो मैं यहीं मिलूँगा।',
+    followup: 'हाँ, मैं सुन रहा हूँ। किस बात के बारे में और जानना चाहोगे?',
+    correction: 'अब समझ गया। मुझे सुधारने के लिए धन्यवाद। बताओ, मैं ध्यान से सुन रहा हूँ।',
+    curiosity: 'यह दिलचस्प सवाल है। मेरे पास अभी पक्का जवाब नहीं है, लेकिन हम साथ में सोच सकते हैं।'
+  },
+  ko: {
+    greeting: '안녕! 다시 만나서 반가워. 오늘은 우리 뭐 해볼까?',
+    identity: '나는 {name}이야. 이 마을에 사는 친구 중 한 명이지. 찾아와 줘서 고마워!',
+    mood: '난 잘 지내고 있어. 여기서 여유롭게 시간을 보내는 중이야. 오늘 기분은 어때?',
+    likes: '나는 작은 발견과 서두르지 않는 대화를 좋아해. 네가 좋아하는 것도 들려줘!',
+    story: '물론이지! 모험 이야기, 조금 신비로운 이야기, 아니면 따뜻한 우정 이야기 중 뭐가 좋아?',
+    memory: '우리 대화의 작은 순간들을 조금씩 기억하고 있어. 네 취향을 알려주면 다음에도 이어서 이야기할게.',
+    world: '호숫가를 산책하거나 작은 정원과 별을 보는 공간을 함께 만들어 볼까?',
+    weather: '이 세계의 하늘은 매일 달라져. 비 오는 날엔 포근한 곳에서, 밤에는 별을 보는 게 좋아.',
+    feelings: '이야기해 줘서 고마워. 서두르지 않아도 돼. 더 이야기해도 좋고, 조용히 함께 있어도 괜찮아.',
+    joke: '구름은 왜 길을 잃지 않을까? 바람이 길을 알려주거든!',
+    thanks: '천만에! 언제든 다시 이야기하러 와.',
+    farewell: '또 만나! 네가 돌아오면 여기서 기다리고 있을게.',
+    followup: '응, 듣고 있어. 어떤 부분을 더 이야기해 볼까?',
+    correction: '아, 이제 무슨 뜻인지 알겠어. 알려줘서 고마워. 계속 이야기해 줘!',
+    curiosity: '재미있는 질문이네. 아직 확실한 답은 없지만 함께 생각해 보자.'
+  }
+};
+
+function internationalReply(
+  friend: ReturnType<typeof getWorldCharacter>,
+  intent: NpcChatIntent,
+  language: InternationalLanguage,
+  memory: NpcChatMemory
+): string {
+  let line = INTERNATIONAL_CHAT[language][intent];
+  const knownLike = memory.playerLikes[0];
+  if (intent === 'identity') line = line.replace('{name}', friend.name);
+  if (intent === 'memory' && knownLike) {
+    const memories: Record<InternationalLanguage, string> = {
+      ja: '前に' + knownLike + 'が好きだと話してくれたことを覚えているよ。',
+      'zh-CN': '我记得你之前说过你喜欢' + knownLike + '。',
+      hi: 'मुझे याद है कि तुमने पहले ' + knownLike + ' पसंद होने की बात कही थी।',
+      ko: '전에 ' + knownLike + '을(를) 좋아한다고 말한 거 기억하고 있어.'
+    };
+    line = memories[language];
+  }
+  return friend.name + ': ' + line;
+}
+
 function responseFor(
   friendId: string,
   text: string,
@@ -355,6 +451,10 @@ function responseFor(
   const normalized = normalizeText(text);
   const next = persona;
   const knownLike = memory.playerLikes[0];
+
+  if (language !== 'en' && language !== 'vi') {
+    return internationalReply(friend, intent, language, memory);
+  }
 
   switch (intent) {
     case 'greeting':
@@ -466,12 +566,13 @@ export function buildNpcChatTurn(
   playerMessage: string,
   previousMemory: NpcChatMemory = createDefaultNpcChatMemory(),
   worldId = 'little-meadow',
-  replyOverride?: string
+  replyOverride?: string,
+  preferredLanguage: NpcChatLanguage = 'en'
 ): NpcChatTurn {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
   const message = playerMessage.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
   if (!message) throw new Error('Write a message before sending it.');
-  const language = detectNpcChatLanguage(message);
+  const language = detectNpcChatLanguage(message, preferredLanguage);
   const intent = findIntent(message);
   const capturedLike = capturePlayerLike(message);
   const playerLikes = capturedLike
