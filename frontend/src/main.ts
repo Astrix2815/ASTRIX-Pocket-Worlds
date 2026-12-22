@@ -2492,7 +2492,8 @@ function requireCloudAccount(): boolean {
 
 async function createCloudWorldFromExport(
   exported: { fileName: string; serialized: string },
-  nameOverride?: string
+  nameOverride?: string,
+  visibility: 'private' | 'unlisted' | 'public' = 'private'
 ): Promise<string> {
   const document = JSON.parse(exported.serialized) as unknown;
   const created = await getCloudWorldsClient().create({
@@ -2500,9 +2501,7 @@ async function createCloudWorldFromExport(
     description: nameOverride === 'Pocket Worlds Backup'
       ? 'Complete local workspace backup from ASTRIX Pocket Worlds'
       : 'Saved from ASTRIX Pocket Worlds',
-    visibility: cloudVisibilitySelect?.value === 'public' || cloudVisibilitySelect?.value === 'unlisted'
-      ? cloudVisibilitySelect.value
-      : 'private',
+    visibility,
     document
   });
   return created.id;
@@ -2531,7 +2530,7 @@ async function backupAllLocalWorldsToCloud(): Promise<void> {
   cloudBackupAllButton.disabled = true;
   try {
     const exported = await requestCurrentWorkspaceExport();
-    const id = await createCloudWorldFromExport(exported, 'Pocket Worlds Backup');
+    const id = await createCloudWorldFromExport(exported, 'Pocket Worlds Backup', 'private');
     window.localStorage.setItem(CLOUD_SELECTED_WORLD_KEY, id);
     await refreshCloudWorldList();
     if (cloudSelect) cloudSelect.value = id;
