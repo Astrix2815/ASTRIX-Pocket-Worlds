@@ -22,7 +22,7 @@ The project is developed in small, verifiable increments. The first milestone is
 - CI checks type safety, unit tests, production build and browser tests.
 - Character Studio source-image import (PNG/JPEG/WebP) with signature validation and a local IndexedDB library (20 images / 64 MB).
 - Local background cleanup with erase/restore brush, clicked-color Magic erase and conservative dominant-border Auto edge erase. Original source files remain unchanged.
-- Play Mode: enter a world, move a placeholder avatar with WASD/arrow keys or mobile D-pad, avoid placed decorations and interact with nearby objects. Player position is session-local; online multiplayer and persistent character avatars are not yet integrated.
+- Play Mode: enter a world, move with WASD/arrow keys or mobile D-pad, avoid placed decorations and interact with nearby objects. Choose an imported Character Studio image as the player avatar; the player name and last safe position are saved locally per world. Online multiplayer is not yet integrated.
 
 ## Requirements
 
