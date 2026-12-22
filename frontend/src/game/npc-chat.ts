@@ -223,10 +223,10 @@ function normalizeText(value: string): string {
 
 export function detectNpcChatLanguage(value: string, fallback: AppLanguage = 'en'): NpcChatLanguage {
   const source = String(value ?? '').normalize('NFKC');
-  if (/[\\uac00-\\ud7af\\u1100-\\u11ff]/u.test(source)) return 'ko';
-  if (/[\\u0900-\\u097f]/u.test(source)) return 'hi';
-  if (/[\\u3040-\\u30ff]/u.test(source)) return 'ja';
-  if (/[\\u4e00-\\u9fff]/u.test(source)) return 'zh-CN';
+  if (/[\uac00-\ud7af\u1100-\u11ff]/u.test(source)) return 'ko';
+  if (/[\u0900-\u097f]/u.test(source)) return 'hi';
+  if (/[\u3040-\u30ff]/u.test(source)) return 'ja';
+  if (/[\u4e00-\u9fff]/u.test(source)) return 'zh-CN';
   const normalized = normalizeText(source);
   if (/[ăâđêôơưĂÂĐÊÔƠƯàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]/u.test(source)) return 'vi';
   const vietnameseWords = [
