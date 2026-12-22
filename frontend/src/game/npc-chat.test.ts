@@ -89,6 +89,31 @@ describe('offline NPC conversation', () => {
     expect(generated.memory.recentMessages.at(-1)?.text).toBe(generated.reply);
   });
 
+  it('understands corrections, topic switches and short follow-ups without losing the thread', () => {
+    const weather = buildNpcChatTurn('npc_mira', 'What is the weather today?');
+    const weatherFollowup = buildNpcChatTurn('npc_mira', 'What about that?', weather.memory);
+    expect(weatherFollowup.intent).toBe('followup');
+    expect(weatherFollowup.reply).toContain('weather in this world');
+
+    const corrected = buildNpcChatTurn('npc_fable', 'No, I meant tell me a story about Furina.');
+    expect(corrected.intent).toBe('story');
+    expect(corrected.reply).toContain('Furina');
+
+    const vietnameseCorrection = buildNpcChatTurn('npc_fable', 'Không phải, ý mình là kể chuyện về Zhongli.');
+    expect(vietnameseCorrection.intent).toBe('story');
+    expect(vietnameseCorrection.reply).toContain('Zhongli');
+
+    const unclearCorrection = buildNpcChatTurn('npc_mira', 'I meant the other thing.');
+    expect(unclearCorrection.intent).toBe('correction');
+    expect(unclearCorrection.reply).toContain('rephrase');
+  });
+
+  it('responds gently to worry and pressure, not only sadness or tiredness', () => {
+    const worried = buildNpcChatTurn('npc_fern', 'Mình đang lo lắng quá.');
+    expect(worried.intent).toBe('feelings');
+    expect(worried.reply).toContain('gỡ từng chuyện một');
+  });
+
   it('uses the same relationship thresholds for labels across UI and chat results', () => {
     expect(getNpcRapportLabel(0)).toBe('New hello');
     expect(getNpcRapportLabel(4)).toBe('Getting comfy');
