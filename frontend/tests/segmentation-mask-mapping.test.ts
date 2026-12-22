@@ -112,6 +112,10 @@ describe('processor-reported segmentation geometry', () => {
       1024, 1024, { x: 0, y: 0 }
     )).toThrow('invalid');
     expect(() => contentRectFromProcessorMetadata(
+      {},
+      1024, 1024, { x: 0, y: 0 }
+    )).toThrow('invalid');
+    expect(() => contentRectFromProcessorMetadata(
       { reshaped_input_sizes: [[768]] },
       1024, 1024, { x: 0, y: 0 }
     )).toThrow('invalid');
