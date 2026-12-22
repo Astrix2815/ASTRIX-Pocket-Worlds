@@ -42,7 +42,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Connected-color Magic erase: 4-connected RGB tolerance fill, bounded to 4 MP per operation, with manual brush fallback; source image remains non-destructive. This is not AI segmentation or subject recognition.
 - [x] Conservative Auto edge erase: estimates a dominant perimeter color and removes only matching edge-connected pixels; uncertain/mixed edges are a no-op, uniform images are protected, and the source remains untouched.
 - [x] Optional Xenova/MODNet portrait-matting integration: pinned model revision, Transformers.js 3.8.1 model/processor compatibility verified, explicit user activation, Web Worker execution, WebGPU with inference-time WASM fallback, 4 MP working limit, soft-alpha resampling, non-destructive preview and unit tests for source-alpha preservation/bounds.
-- [x] CI WASM inference smoke test executes the pinned MODNet model and validates a real non-uniform RGBA matte.
+- [x] CI Node CPU inference smoke test executes the pinned MODNet model and validates a real non-uniform RGBA matte; browser WASM/WebGPU evaluation remains an explicit release gate.
 - [ ] Real-device/browser evaluation on photographs and representative character artwork, including WebGPU and WASM, cold/warm cache, peak memory, duration and quality measurements.
 - [ ] Puppet editor and manual rig adjustments.
 - [ ] Animated Sprite workflow with clear source-image limitations.
