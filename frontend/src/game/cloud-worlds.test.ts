@@ -88,7 +88,7 @@ describe("CloudWorldsClient", () => {
   });
 
   it("encodes a member ID in the removal query", async () => {
-    const fetcher = vi.fn(async () => response({ ok: true }));
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => response({ ok: true }));
     const client = new CloudWorldsClient("https://cloud.example", async () => "test-jwt", fetcher);
     await client.removeMember(world.id, "user@example.com");
     expect(fetcher.mock.calls[0]?.[0]).toBe(
