@@ -645,7 +645,7 @@ export class PlayScene extends Phaser.Scene {
       const record = records.find((image) => image.id === imageId);
       if (!record) {
         this.profile = withPlayerAvatar(this.profile, null);
-        writePlayerSave(window.localStorage, this.profile);
+        updatePlayerSave(window.localStorage, { profile: this.profile });
         dispatchWindowEvent('astrix:play-avatar-state', { loaded: false, selected: false });
         dispatchWindowEvent('astrix:play-interaction', {
           message: 'The selected avatar image is no longer in your Character Library. A placeholder avatar is being used.'
