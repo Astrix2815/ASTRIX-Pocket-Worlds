@@ -227,8 +227,8 @@ export async function handleWorldApi(request, env) {
         "pocket_worlds.updated_at, pocket_worlds.published_at), " +
         "saved AS (INSERT INTO pocket_world_revisions (world_id, version, document, created_by) " +
         "SELECT id, version, document, ? FROM changed RETURNING version) " +
-        "SELECT changed.*, 'owner' AS member_role FROM changed",
-        [id, targetVersion, id, baseVersion, user.sub]);
+        "SELECT changed.*, CASE WHEN changed.owner_id = ? THEN 'owner' ELSE 'editor' END AS member_role FROM changed",
+        [id, targetVersion, id, baseVersion, user.sub, user.sub]);
       if (!rows[0]) {
         const current = await getAccessibleWorld(sql, id, user.sub);
         if (!current) return json({ error: "World not found." }, 404);
