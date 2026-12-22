@@ -259,6 +259,9 @@ button:disabled { opacity: .35; cursor: not-allowed; }
   display: grid;
   gap: 5px;
   max-width: min(420px, 100%);
+  max-height: min(65vh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 11px 13px;
   border: 1px solid rgba(170, 203, 145, .35);
   border-radius: 11px;
@@ -298,7 +301,7 @@ html[data-play-mode="true"] .top-actions #export-button,
 html[data-play-mode="true"] .top-actions #workspace-export-button { display: none; }
 @media (max-width: 620px) {
   .play-hud { inset: 8px; }
-  .play-hud-copy { max-width: calc(100% - 4px); padding: 9px 10px; }
+  .play-hud-copy { max-width: calc(100% - 4px); max-height: calc(68dvh - 154px); padding: 9px 10px; }
   .play-touch-controls {
     display: grid;
     grid-template-columns: repeat(3, 44px);
