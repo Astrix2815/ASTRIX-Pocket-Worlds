@@ -71,6 +71,15 @@ describe('six-language Pocket Worlds localization', () => {
     }
   });
 
+  it('localizes individual voice participant mute controls in all five non-English locales', () => {
+    for (const language of APP_LANGUAGES.filter((item) => item !== 'en')) {
+      expect(translate('Mute this player', language)).not.toBe('Mute this player');
+      expect(translate('Unmute this player', language)).not.toBe('Unmute this player');
+      expect(translate('No other players are in this voice room yet.', language))
+        .not.toBe('No other players are in this voice room yet.');
+    }
+  });
+
   it('uses English as a safe fallback for canonical data and unknown text', () => {
     expect(translate('Genshin Impact', 'ja')).toBe('Genshin Impact');
     expect(translate('A newly added NPC sentence', 'ko')).toBe('A newly added NPC sentence');
