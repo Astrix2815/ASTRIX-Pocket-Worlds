@@ -34,6 +34,7 @@ jobs:
           CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL }}
           NEON_AUTH_URL: ${{ vars.NEON_AUTH_URL }}
           CLOUD_API_URL: ${{ vars.CLOUD_API_URL }}
+          AUTH_SOCIAL_PROVIDERS: ${{ vars.AUTH_SOCIAL_PROVIDERS }}
         run: |
           if [ -z "$CLOUDFLARE_WORKER_URL" ]; then
             echo "::error::Set CLOUDFLARE_WORKER_URL to the full https://...workers.dev origin."
@@ -62,6 +63,7 @@ jobs:
           WORKER_HOST="${WORKER_HOST%/}"
           export VITE_NEON_AUTH_URL="$NEON_AUTH_URL"
           export VITE_CLOUD_API_URL="$CLOUD_API_URL"
+          export VITE_AUTH_SOCIAL_PROVIDERS="$AUTH_SOCIAL_PROVIDERS"
           export VITE_MULTIPLAYER_URL="wss://$WORKER_HOST/lobby"
           export VITE_VOICE_SIGNALING_URL="wss://$WORKER_HOST/voice"
           npm run build

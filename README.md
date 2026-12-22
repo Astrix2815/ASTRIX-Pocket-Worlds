@@ -4,6 +4,22 @@ A 2D pixel-art creative sandbox built with Phaser 4 and TypeScript.
 
 The project is developed in small, verifiable increments. The local editor and first playable exploration slice are implemented; cloud-world REST APIs and authenticated Cloudflare Lobby/Voice infrastructure are also present behind explicit deployment configuration. The online services are not yet a public launch: production origins/SMTP, a successful signed-in live account round-trip, TURN relay verification, moderation/invite controls and Discord Activity remain outstanding. Multiplayer in this milestone is a social meeting lobby with voice; collaborative world editing is explicitly out of scope.
 
+## Authentication
+
+Pocket Worlds uses one canonical Neon Managed Better Auth identity for each
+player. Discord is the primary planned social login; email/password remains
+available, and Google, GitHub, Microsoft, Apple and Vercel can be enabled later
+without changing the world ownership model. Provider buttons are enabled only
+when the matching OAuth provider is configured in Neon Auth and explicitly
+allowlisted in the frontend build. OAuth client secrets belong in Neon Auth,
+never in browser variables, Git, or the frontend bundle.
+
+See [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) for Discord application
+setup, the exact Neon callback URL, trusted-origin requirements and adding
+more providers. Discord OAuth cannot be activated until the project owner
+creates an application in the Discord Developer Portal and configures its
+client credentials in Neon Auth.
+
 ## Current milestone
 
 **Local sandbox foundation + first playable exploration slice (in progress)**
@@ -28,6 +44,7 @@ The project is developed in small, verifiable increments. The local editor and f
 - A roster of 64 original pixel residents, with optional quests, individual personalities, free-form offline conversations, per-NPC memory, emotes, hangouts and an original cross-game Storybook.
 - ASTRIX-style language selection for English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean. UI labels, NPC fallback dialogue, local-AI prompt rules and the player's language preference are localized.
 - A 48 × 36 Multiverse Central Lobby prototype with a central atrium, fountain, garden edges and gateways for the five game universes, Storybook, community, voice and creator gallery. The optional `/lobby` WebSocket channel supports multiple independent room codes; **each room holds up to 32 players**, and a different code opens a separate room. Other personal worlds remain local.
+- Authentication uses a provider-neutral Neon Managed Better Auth user ID. Discord-first social OAuth and future supported social providers share the same player/world identity; email/password remains the fallback. The project owner must provision OAuth credentials before Discord sign-in is active.
 - Cloud-backed world copies use Neon Managed Auth + Neon Functions; the current API enforces authenticated owner/editor/visitor permissions, optimistic concurrency and up to 50 retained revisions. Local Player Save v2 and the workspace still remain browser-local: cross-device profile/progress sync is not implemented.
 - The current multiplayer/voice service is the authenticated Cloudflare Worker in `server/cloudflare/`: Neon JWT verification, Durable Object room isolation, up to 32 Lobby players and 8 Voice participants per room, rate/payload/connection limits, capped reconnect, and peer-to-peer WebRTC audio. Voice TURN credential code is present, but relay is inactive until Cloudflare TURN secrets are configured and a deployed relay test passes. Lobby room codes are public join labels, not private invitations; moderation/block/report tools are not implemented.
 - Character Studio now includes authenticated private cloud asset backup/list/download/delete source code and UI. The Neon Storage bucket is private; migration `0002_player_assets.sql` and the updated Neon Function still need deployment to the live branch before this cloud backup is available to players. Local IndexedDB remains available independently. Multiplayer currently shares Lobby presence and peer-to-peer voice, not edits to player-created worlds.

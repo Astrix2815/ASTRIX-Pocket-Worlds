@@ -1014,3 +1014,17 @@ test('keeps local play available when cloud account configuration is disabled in
   await expect(page.locator('#cloud-save-button')).toBeDisabled();
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
 });
+
+
+test('account dialog exposes Discord-first login and keeps email as a fallback', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#account-button').click();
+  await expect(page.locator('#account-dialog')).toBeVisible();
+  await expect(page.locator('#account-discord-button')).toBeVisible();
+  await expect(page.locator('#account-discord-button')).toBeDisabled();
+  await expect(page.locator('#account-email')).toBeVisible();
+  await expect(page.locator('#account-password')).toBeVisible();
+  await expect(page.locator('#account-signin-button')).toBeVisible();
+  await expect(page.locator('#account-social-note')).toContainText('Online sign-in is not configured for this build');
+});
