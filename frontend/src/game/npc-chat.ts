@@ -1,4 +1,5 @@
 import { CROSS_GAME_STORIES } from './storybook';
+import { getWorldAtmosphere } from './world-atmosphere';
 import { getWorldCharacter, WORLD_CHARACTERS } from './world-characters';
 
 export const NPC_CHAT_STORAGE_KEY = 'astrix-pocket-worlds:npc-chat:v1';
@@ -12,7 +13,7 @@ export type NpcChatRole = 'player' | 'npc';
 export type NpcChatLanguage = 'en' | 'vi';
 export type NpcChatIntent =
   | 'greeting' | 'identity' | 'mood' | 'likes' | 'story' | 'memory'
-  | 'world' | 'joke' | 'thanks' | 'farewell' | 'followup' | 'curiosity';
+  | 'world' | 'weather' | 'joke' | 'thanks' | 'farewell' | 'followup' | 'curiosity';
 
 export interface NpcChatMessage {
   role: NpcChatRole;
@@ -48,6 +49,7 @@ const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
   likes: ['what do you like', 'favorite', 'favourite', 'what do you enjoy', 'so thich', 'ban thich gi', 'ban thich lam gi', 'mon ua thich'],
   story: ['tell me a story', 'story time', 'tell me about', 'ke chuyen', 'ke minh nghe', 'co chuyen gi', 'ke tiep di', 'another story'],
   memory: ['remember me', 'what do you remember', 'do you remember', 'ban nho gi', 'nho minh khong', 'toi da noi gi'],
+  weather: ['what is the weather', 'how is the weather', 'is it raining', 'is it sunny', 'weather today', 'thoi tiet', 'troi hom nay', 'hom nay troi', 'co mua khong', 'troi dep khong'],
   world: ['what should i build', 'what can i do', 'where should we go', 'lets explore', 'build idea', 'y tuong', 'nen lam gi', 'di dau', 'xay gi', 'trang tri'],
   joke: ['tell me a joke', 'make me laugh', 'say something funny', 'ke chuyen cuoi', 'noi gi vui', 'dua di', 'ke mot cau vui'],
   thanks: ['thank you', 'thanks', 'thank', 'cam on', 'da ta', 'thanks a lot'],
@@ -190,7 +192,7 @@ function findIntent(text: string): NpcChatIntent {
     normalized.includes(normalizeText(story.character)) || normalized.includes(normalizeText(story.game))
   );
   if (storyMentioned) return 'story';
-  const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'likes', 'memory', 'story', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
+  const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'likes', 'memory', 'story', 'weather', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
   for (const intent of ordered) {
     if (INTENT_KEYWORDS[intent].some((keyword) => normalized.includes(keyword))) return intent;
   }
@@ -263,7 +265,8 @@ function responseFor(
   text: string,
   intent: NpcChatIntent,
   language: NpcChatLanguage,
-  memory: NpcChatMemory
+  memory: NpcChatMemory,
+  worldId: string
 ): string {
   const friend = getWorldCharacter(friendId);
   const persona = personaLine(friendId, memory, language);
@@ -294,6 +297,12 @@ function responseFor(
       return language === 'vi'
         ? (knownLike ? 'Mình nhớ bạn từng nói là thích ' + knownLike + '. Mình đang giữ lại những điều nhỏ nhỏ như vậy để lần sau mình nói chuyện tiếp nhé.' : 'Mình đang nhớ những chủ đề mình đã nói cùng nhau, nhưng bạn chưa kể nhiều về sở thích của mình. Bạn thích điều gì nhất?')
         : (knownLike ? 'I remember you said you like ' + knownLike + '. I keep little details like that so we can pick up our chat next time.' : 'I remember the topics we have chatted about, but you have not told me much about your interests yet. What do you enjoy most?');
+    case 'weather': {
+      const atmosphere = getWorldAtmosphere(new Date(), worldId);
+      return language === 'vi'
+        ? 'Ở thế giới này hiện là ' + atmosphere.dayLabel.toLowerCase() + ', trời ' + atmosphere.weatherLabel.toLowerCase() + ' và đang vào mùa ' + atmosphere.seasonLabel.toLowerCase() + '. Mình thấy thời tiết hôm nay khá hợp để ' + (atmosphere.weather === 'drizzle' ? 'ngồi trú mưa, uống trà và nghe chuyện' : atmosphere.dayPart === 'night' ? 'ngắm trời và đi dạo chậm rãi' : 'đi dạo, chụp ảnh hoặc xây một góc nhỏ ngoài trời') + '.'
+        : 'It is ' + atmosphere.dayLabel.toLowerCase() + ' in this world, the weather is ' + atmosphere.weatherLabel.toLowerCase() + ', and the season is ' + atmosphere.seasonLabel.toLowerCase() + '. It feels like a good time to ' + (atmosphere.weather === 'drizzle' ? 'find a cozy spot, sip tea and listen to a story' : atmosphere.dayPart === 'night' ? 'stargaze and take a slow walk' : 'wander, take photos or build a little outdoor nook') + '.';
+    }
     case 'world':
       return language === 'vi'
         ? choose(['Hay mình cùng trang trí một góc nhỏ thành nơi picnic nhé? Mình thích những chỗ có chỗ ngồi, cây và hoa.', 'Ta có thể đi dạo quanh hồ, tìm một góc đẹp rồi xây thứ gì đó ở đó.', 'Mình vote làm một căn nhà nhỏ có ban công, vườn và một chiếc ghế ngắm trời.'], memory.messageCount)
@@ -329,7 +338,8 @@ function responseFor(
 export function buildNpcChatTurn(
   friendId: string,
   playerMessage: string,
-  previousMemory: NpcChatMemory = createDefaultNpcChatMemory()
+  previousMemory: NpcChatMemory = createDefaultNpcChatMemory(),
+  worldId = 'little-meadow'
 ): NpcChatTurn {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
   const message = playerMessage.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
@@ -351,7 +361,7 @@ export function buildNpcChatTurn(
     playerLikes,
     recentMessages: previousMemory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2)
   };
-  const reply = responseFor(friendId, message, intent, language, baseMemory);
+  const reply = responseFor(friendId, message, intent, language, baseMemory, worldId);
   const memory: NpcChatMemory = {
     ...baseMemory,
     recentMessages: [...baseMemory.recentMessages, { role: 'player', text: message }, { role: 'npc', text: reply }].slice(-MAX_SAVED_MESSAGES_PER_NPC)
