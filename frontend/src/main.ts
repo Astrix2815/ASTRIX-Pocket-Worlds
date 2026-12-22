@@ -1,6 +1,11 @@
 import type Phaser from 'phaser';
 import './styles.css';
 import type { EditorAsset, EditorTool } from './core/world';
+import { analyzeCharacterPixels } from './core/image-companion';
+import { removeConnectedBackground } from './core/connected-fill';
+import { removeBorderBackground } from './core/border-background';
+import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
+import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 
 function dispatch<T>(name: string, detail: T): void {
   window.dispatchEvent(new CustomEvent<T>(name, { detail }));
@@ -203,6 +208,387 @@ importInput?.addEventListener('change', async () => {
     importInput.value = '';
   }
 });
+
+const characterUploadButton = document.querySelector<HTMLButtonElement>('#character-upload-button');
+const characterImageInput = document.querySelector<HTMLInputElement>('#character-image-file');
+const characterImageGrid = document.querySelector<HTMLDivElement>('#character-image-grid');
+const characterImageStatus = document.querySelector<HTMLElement>('#character-image-status');
+const characterImageCount = document.querySelector<HTMLElement>('#character-image-count');
+const characterImageObjectUrls = new Set<string>();
+
+function setCharacterImageStatus(message: string, isError = false): void {
+  if (!characterImageStatus) return;
+  characterImageStatus.textContent = message;
+  characterImageStatus.dataset.state = isError ? 'error' : 'ready';
+}
+
+async function renderCharacterImages(): Promise<void> {
+  if (!characterImageGrid) return;
+  for (const url of characterImageObjectUrls) URL.revokeObjectURL(url);
+  characterImageObjectUrls.clear();
+  try {
+    const records = await listCharacterImages();
+    if (characterImageCount) characterImageCount.textContent = records.length + ' / 20';
+    characterImageGrid.replaceChildren();
+    for (const record of records) {
+      const card = document.createElement('article');
+      card.className = 'character-image-card';
+      const preview = document.createElement('img');
+      preview.className = 'character-image-preview';
+      preview.alt = '';
+      preview.loading = 'lazy';
+      const objectUrl = URL.createObjectURL(record.editedBlob ?? record.blob);
+      characterImageObjectUrls.add(objectUrl);
+      preview.src = objectUrl;
+      const details = document.createElement('div');
+      details.className = 'character-image-details';
+      const name = document.createElement('strong');
+      name.textContent = record.fileName;
+      const metadata = document.createElement('small');
+      metadata.textContent = record.width + ' × ' + record.height + ' · ' + formatImageBytes(record.byteSize);
+      details.append(name, metadata);
+      const analyze = document.createElement('button');
+      analyze.type = 'button';
+      analyze.className = 'character-image-edit character-image-analyze';
+      analyze.textContent = 'Analyze image';
+      analyze.setAttribute('aria-label', 'Analyze ' + record.fileName);
+      analyze.addEventListener('click', async () => {
+        analyze.disabled = true;
+        analyze.textContent = 'Analyzing…';
+        try {
+          const bitmap = await createImageBitmap(record.editedBlob ?? record.blob);
+          try {
+            const scale = Math.min(1, 384 / Math.max(bitmap.width, bitmap.height));
+            const sampleWidth = Math.max(1, Math.round(bitmap.width * scale));
+            const sampleHeight = Math.max(1, Math.round(bitmap.height * scale));
+            const sampleCanvas = document.createElement('canvas');
+            sampleCanvas.width = sampleWidth;
+            sampleCanvas.height = sampleHeight;
+            const sampleContext = sampleCanvas.getContext('2d', { willReadFrequently: true });
+            if (!sampleContext) throw new Error('Your browser could not inspect this image.');
+            sampleContext.clearRect(0, 0, sampleWidth, sampleHeight);
+            sampleContext.drawImage(bitmap, 0, 0, sampleWidth, sampleHeight);
+            const analysis = analyzeCharacterPixels(
+              { width: sampleWidth, height: sampleHeight, data: sampleContext.getImageData(0, 0, sampleWidth, sampleHeight).data },
+              bitmap.width,
+              bitmap.height
+            );
+            let hint = analysis.backgroundHint === 'transparent'
+              ? 'Transparent pixels already present'
+              : analysis.backgroundHint === 'likely-uniform-edge'
+                ? 'Edge looks fairly uniform (background candidate)'
+                : 'Mixed edge colors (manual review recommended)';
+            const bounds = analysis.visibleBounds
+              ? analysis.visibleBounds.x + ', ' + analysis.visibleBounds.y + ' · ' + analysis.visibleBounds.width + ' × ' + analysis.visibleBounds.height + ' px'
+              : 'No visible pixels detected';
+            report.textContent = hint + ' · Transparency ' + analysis.transparentPercent + '% · Edge uniformity ' + analysis.edgeUniformityPercent + '% · Visible bounds ' + bounds;
+            report.hidden = false;
+          } finally {
+            bitmap.close();
+          }
+        } catch (error) {
+          report.textContent = error instanceof Error ? error.message : 'Could not analyze this image.';
+          report.hidden = false;
+        } finally {
+          analyze.disabled = false;
+          analyze.textContent = 'Analyze image';
+        }
+      });
+      const report = document.createElement('small');
+      report.className = 'character-image-analysis';
+      report.hidden = true;
+      details.append(analyze, report);
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'character-image-edit';
+      edit.textContent = record.editedBlob ? 'Edit background' : 'Remove background';
+      edit.addEventListener('click', () => openCharacterCutout(record.id));
+      details.append(edit);
+      if (record.editedBlob) {
+        const exportEdited = document.createElement('button');
+        exportEdited.type = 'button';
+        exportEdited.className = 'character-image-edit';
+        exportEdited.textContent = 'Export transparent PNG';
+        exportEdited.addEventListener('click', () => downloadCharacterPng(record.editedBlob!, record.fileName));
+        details.append(exportEdited);
+      }
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'character-image-remove';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove ' + record.fileName);
+      remove.addEventListener('click', async () => {
+        remove.disabled = true;
+        try {
+          await deleteCharacterImage(record.id);
+          await renderCharacterImages();
+          setCharacterImageStatus('Image removed from this browser.');
+        } catch {
+          remove.disabled = false;
+          setCharacterImageStatus('Could not remove this image. Browser storage may be unavailable.', true);
+        }
+      });
+      card.append(preview, details, remove);
+      characterImageGrid.append(card);
+    }
+    if (records.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'character-image-empty';
+      empty.textContent = 'No character images yet.';
+      characterImageGrid.append(empty);
+    }
+  } catch {
+    setCharacterImageStatus('Local image storage is unavailable in this browser.', true);
+  }
+}
+
+characterUploadButton?.addEventListener('click', () => characterImageInput?.click());
+characterImageInput?.addEventListener('change', async () => {
+  const file = characterImageInput.files?.[0];
+  if (!file) return;
+  characterUploadButton && (characterUploadButton.disabled = true);
+  try {
+    if (file.size > 8 * 1024 * 1024) throw new Error('Image rejected: each image must be 8 MB or smaller.');
+    const imageBytes = new Uint8Array(await file.arrayBuffer());
+    const detectedMime = detectCharacterImageMime(imageBytes.subarray(0, 12));
+    if (!detectedMime) throw new Error('Unsupported image. Use a real PNG, JPEG or WebP file.');
+    const headerDimensions = readCharacterImageDimensions(imageBytes, detectedMime);
+    if (!headerDimensions) throw new Error('Image dimensions could not be verified from the file header.');
+    const headerValidation = validateCharacterImage({
+      fileName: file.name,
+      declaredMime: file.type,
+      detectedMime,
+      byteSize: file.size,
+      width: headerDimensions.width,
+      height: headerDimensions.height
+    });
+    if (!headerValidation.ok) throw new Error(headerValidation.message);
+    let bitmap: ImageBitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      throw new Error('The image could not be decoded. Try exporting it as PNG, JPG or WebP.');
+    }
+    const decodedValidation = validateCharacterImage({
+      fileName: file.name,
+      declaredMime: file.type,
+      detectedMime,
+      byteSize: file.size,
+      width: bitmap.width,
+      height: bitmap.height
+    });
+    bitmap.close();
+    if (!decodedValidation.ok) throw new Error(decodedValidation.message);
+    await saveCharacterImage({
+      fileName: sanitizeCharacterImageName(file.name),
+      mimeType: decodedValidation.mimeType,
+      byteSize: file.size,
+      width: decodedValidation.width,
+      height: decodedValidation.height,
+      blob: file
+    });
+    await renderCharacterImages();
+    setCharacterImageStatus('Image imported safely and saved in this browser.');
+  } catch (error) {
+    setCharacterImageStatus(error instanceof Error ? error.message : 'Image import failed.', true);
+  } finally {
+    if (characterUploadButton) characterUploadButton.disabled = false;
+    characterImageInput.value = '';
+  }
+});
+void renderCharacterImages();
+
+
+const cutoutDialog = document.querySelector<HTMLDialogElement>('#character-cutout-dialog');
+const cutoutCanvas = document.querySelector<HTMLCanvasElement>('#character-cutout-canvas');
+const cutoutStatus = document.querySelector<HTMLElement>('#character-cutout-status');
+const brushSizeInput = document.querySelector<HTMLInputElement>('#character-brush-size');
+const brushSizeValue = document.querySelector<HTMLOutputElement>('#character-brush-size-value');
+const eraseModeButton = document.querySelector<HTMLButtonElement>('#character-brush-erase');
+const restoreModeButton = document.querySelector<HTMLButtonElement>('#character-brush-restore');
+const magicModeButton = document.querySelector<HTMLButtonElement>('#character-fill-mode');
+const autoEdgeButton = document.querySelector<HTMLButtonElement>('#character-auto-edge');
+const brushModeButton = document.querySelector<HTMLButtonElement>('#character-brush-mode');
+const fillToleranceInput = document.querySelector<HTMLInputElement>('#character-fill-tolerance');
+const fillToleranceValue = document.querySelector<HTMLOutputElement>('#character-fill-tolerance-value');
+let activeCutoutId: string | null = null;
+let sourceBitmap: ImageBitmap | null = null;
+let brushMode: 'erase' | 'restore' = 'erase';
+let cutoutMode: 'brush' | 'magic' = 'brush';
+let lastBrushPoint: { x: number; y: number } | null = null;
+
+function setCutoutStatus(message: string, isError = false): void {
+  if (!cutoutStatus) return;
+  cutoutStatus.textContent = message;
+  cutoutStatus.dataset.state = isError ? 'error' : 'ready';
+}
+function downloadCharacterPng(blob: Blob, sourceName: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = sourceName.replace(/\.[^.]+$/, '') + '-transparent.png';
+  document.body.append(anchor); anchor.click(); anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function canvasPng(): Promise<Blob> {
+  if (!cutoutCanvas) throw new Error('The image editor is unavailable.');
+  return new Promise((resolve, reject) => cutoutCanvas.toBlob((blob) => {
+    if (blob) resolve(blob); else reject(new Error('Could not export this image.'));
+  }, 'image/png'));
+}
+function setCutoutMode(mode: 'brush' | 'magic'): void {
+  cutoutMode = mode;
+  brushModeButton?.classList.toggle('button-primary', mode === 'brush');
+  brushModeButton?.classList.toggle('button-quiet', mode !== 'brush');
+  magicModeButton?.classList.toggle('button-primary', mode === 'magic');
+  magicModeButton?.classList.toggle('button-quiet', mode !== 'magic');
+  brushModeButton?.setAttribute('aria-pressed', String(mode === 'brush'));
+  magicModeButton?.setAttribute('aria-pressed', String(mode === 'magic'));
+}
+function setBrushMode(mode: 'erase' | 'restore'): void {
+  brushMode = mode;
+  eraseModeButton?.classList.toggle('button-primary', mode === 'erase');
+  eraseModeButton?.classList.toggle('button-quiet', mode !== 'erase');
+  restoreModeButton?.classList.toggle('button-primary', mode === 'restore');
+  restoreModeButton?.classList.toggle('button-quiet', mode !== 'restore');
+  eraseModeButton?.setAttribute('aria-pressed', String(mode === 'erase'));
+  restoreModeButton?.setAttribute('aria-pressed', String(mode === 'restore'));
+}
+async function openCharacterCutout(id: string): Promise<void> {
+  if (!cutoutDialog || !cutoutCanvas) return;
+  try {
+    const record = (await listCharacterImages()).find((image) => image.id === id);
+    if (!record) throw new Error('The original character image could not be found.');
+    sourceBitmap?.close();
+    sourceBitmap = await createImageBitmap(record.blob);
+    const displayBitmap = record.editedBlob ? await createImageBitmap(record.editedBlob) : sourceBitmap;
+    cutoutCanvas.width = sourceBitmap.width; cutoutCanvas.height = sourceBitmap.height;
+    const context = cutoutCanvas.getContext('2d');
+    if (!context) throw new Error('Your browser could not create an image editing canvas.');
+    context.clearRect(0, 0, cutoutCanvas.width, cutoutCanvas.height);
+    context.drawImage(displayBitmap, 0, 0);
+    if (displayBitmap !== sourceBitmap) displayBitmap.close();
+    activeCutoutId = id; setBrushMode('erase'); setCutoutMode('brush');
+    if (fillToleranceInput) fillToleranceInput.value = '32';
+    if (fillToleranceValue) fillToleranceValue.textContent = '32';
+    if (brushSizeInput) brushSizeInput.value = '36';
+    if (brushSizeValue) brushSizeValue.textContent = '36 px';
+    setCutoutStatus(record.editedBlob ? 'Editing your saved transparent PNG. The original remains unchanged.' : 'Erase background pixels, then save your edit.');
+    cutoutDialog.showModal();
+  } catch (error) {
+    setCharacterImageStatus(error instanceof Error ? error.message : 'Could not open the image editor.', true);
+  }
+}
+function paintCutoutSegment(from: { x: number; y: number }, to: { x: number; y: number }): void {
+  if (!cutoutCanvas || !sourceBitmap) return;
+  const context = cutoutCanvas.getContext('2d');
+  if (!context) return;
+  const radius = Math.max(1, Number(brushSizeInput?.value ?? 36) / 2);
+  const distance = Math.hypot(to.x - from.x, to.y - from.y);
+  const steps = Math.max(1, Math.ceil(distance / Math.max(1, radius * 0.45)));
+  context.save(); context.beginPath();
+  for (let step = 0; step <= steps; step += 1) {
+    const progress = step / steps;
+    const x = from.x + (to.x - from.x) * progress;
+    const y = from.y + (to.y - from.y) * progress;
+    context.moveTo(x + radius, y); context.arc(x, y, radius, 0, Math.PI * 2);
+  }
+  if (brushMode === 'erase') {
+    context.globalCompositeOperation = 'destination-out'; context.fill();
+  } else {
+    context.clip(); context.globalCompositeOperation = 'source-over'; context.drawImage(sourceBitmap, 0, 0);
+  }
+  context.restore();
+}
+cutoutCanvas?.addEventListener('pointerdown', (event) => {
+  if (!activeCutoutId || !cutoutCanvas) return;
+  const rect = cutoutCanvas.getBoundingClientRect();
+  const point = { x: Math.floor((event.clientX - rect.left) * cutoutCanvas.width / rect.width), y: Math.floor((event.clientY - rect.top) * cutoutCanvas.height / rect.height) };
+  if (cutoutMode === 'magic') {
+    const context = cutoutCanvas.getContext('2d', { willReadFrequently: true });
+    if (!context) { setCutoutStatus('Your browser could not read image pixels.', true); return; }
+    try {
+      const image = context.getImageData(0, 0, cutoutCanvas.width, cutoutCanvas.height);
+      const result = removeConnectedBackground(
+        { width: image.width, height: image.height, data: image.data },
+        point.x, point.y, Number(fillToleranceInput?.value ?? 32)
+      );
+      image.data.set(result.data);
+      context.putImageData(image, 0, 0);
+      setCutoutStatus(result.removedPixels > 0
+        ? 'Magic erase removed ' + result.removedPixels.toLocaleString() + ' connected pixels. Increase tolerance carefully if a halo remains.'
+        : 'No connected opaque pixels matched here. Try a different seed or tolerance.');
+    } catch (error) {
+      setCutoutStatus(error instanceof Error ? error.message : 'Magic erase could not process this image.', true);
+    }
+    event.preventDefault();
+    return;
+  }
+  lastBrushPoint = point; cutoutCanvas.setPointerCapture(event.pointerId); paintCutoutSegment(point, point); event.preventDefault();
+});
+cutoutCanvas?.addEventListener('pointermove', (event) => {
+  if (!lastBrushPoint || !cutoutCanvas) return;
+  const rect = cutoutCanvas.getBoundingClientRect();
+  const point = { x: (event.clientX - rect.left) * cutoutCanvas.width / rect.width, y: (event.clientY - rect.top) * cutoutCanvas.height / rect.height };
+  paintCutoutSegment(lastBrushPoint, point); lastBrushPoint = point;
+});
+const stopCutoutStroke = (): void => { lastBrushPoint = null; };
+cutoutCanvas?.addEventListener('pointerup', stopCutoutStroke);
+cutoutCanvas?.addEventListener('pointercancel', stopCutoutStroke);
+cutoutCanvas?.addEventListener('lostpointercapture', stopCutoutStroke);
+brushModeButton?.addEventListener('click', () => setCutoutMode('brush'));
+magicModeButton?.addEventListener('click', () => setCutoutMode('magic'));
+autoEdgeButton?.addEventListener('click', () => {
+  if (!cutoutCanvas) return;
+  const context = cutoutCanvas.getContext('2d', { willReadFrequently: true });
+  if (!context) { setCutoutStatus('Your browser could not read image pixels.', true); return; }
+  try {
+    const image = context.getImageData(0, 0, cutoutCanvas.width, cutoutCanvas.height);
+    const result = removeBorderBackground(
+      { width: image.width, height: image.height, data: image.data },
+      Number(fillToleranceInput?.value ?? 36)
+    );
+    if (result.status === 'removed') {
+      image.data.set(result.data);
+      context.putImageData(image, 0, 0);
+      setCutoutStatus('Auto edge erase removed ' + result.removedPixels.toLocaleString() + ' border-connected pixels. Border color coverage: ' + result.borderCoveragePercent + '%. Review the result before saving.');
+    } else if (result.status === 'uniform-image') {
+      setCutoutStatus('The image appears uniformly colored, so nothing was erased. This safety check prevents removing the entire image.');
+    } else {
+      setCutoutStatus('No confident background color found around the image edge. Try Magic erase or the Brush instead.');
+    }
+  } catch (error) {
+    setCutoutStatus(error instanceof Error ? error.message : 'Auto edge erase could not process this image.', true);
+  }
+});
+fillToleranceInput?.addEventListener('input', () => { if (fillToleranceValue && fillToleranceInput) fillToleranceValue.textContent = fillToleranceInput.value; });
+eraseModeButton?.addEventListener('click', () => setBrushMode('erase'));
+restoreModeButton?.addEventListener('click', () => setBrushMode('restore'));
+brushSizeInput?.addEventListener('input', () => { if (brushSizeValue && brushSizeInput) brushSizeValue.textContent = brushSizeInput.value + ' px'; });
+document.querySelector<HTMLButtonElement>('#character-cutout-close')?.addEventListener('click', () => cutoutDialog?.close());
+document.querySelector<HTMLButtonElement>('#character-cutout-reset')?.addEventListener('click', async () => {
+  if (!activeCutoutId || !sourceBitmap || !cutoutCanvas) return;
+  const context = cutoutCanvas.getContext('2d'); if (!context) return;
+  context.clearRect(0, 0, cutoutCanvas.width, cutoutCanvas.height); context.drawImage(sourceBitmap, 0, 0);
+  try { await resetCharacterImageEdit(activeCutoutId); await renderCharacterImages(); setCutoutStatus('Restored the untouched original image and removed the saved edit.'); }
+  catch { setCutoutStatus('The canvas was reset, but the saved edit could not be removed.', true); }
+});
+document.querySelector<HTMLButtonElement>('#character-cutout-save')?.addEventListener('click', async () => {
+  if (!activeCutoutId) return;
+  const button = document.querySelector<HTMLButtonElement>('#character-cutout-save'); if (button) button.disabled = true;
+  try { await saveCharacterImageEdit(activeCutoutId, await canvasPng()); await renderCharacterImages(); setCutoutStatus('Transparent background edit saved locally. Your original source is safe.'); }
+  catch (error) { setCutoutStatus(error instanceof Error ? error.message : 'Could not save this edit.', true); }
+  finally { if (button) button.disabled = false; }
+});
+document.querySelector<HTMLButtonElement>('#character-cutout-export')?.addEventListener('click', async () => {
+  try {
+    const blob = await canvasPng();
+    const record = activeCutoutId ? (await listCharacterImages()).find((image) => image.id === activeCutoutId) : undefined;
+    downloadCharacterPng(blob, record?.fileName ?? 'character');
+    setCutoutStatus('Transparent PNG exported. Save edit separately to keep it in your library.');
+  } catch (error) { setCutoutStatus(error instanceof Error ? error.message : 'Could not export this image.', true); }
+});
+cutoutDialog?.addEventListener('close', () => { sourceBitmap?.close(); sourceBitmap = null; activeCutoutId = null; lastBrushPoint = null; });
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-zoom]')) {
   button.addEventListener('click', () => dispatch('astrix:world-zoom', button.dataset.zoom));
