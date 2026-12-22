@@ -44,7 +44,7 @@ test("lists the signed-in account's cloud images", async () => {
   });
   assert.deepEqual(await client.list(), [asset]);
   assert.equal(calls[0].url, "https://cloud.example/api/assets");
-  assert.equal(calls[0].init.headers.get("authorization"), "Bearer signed-jwt");
+  assert.equal(new Headers(calls[0].init.headers).get("authorization"), "Bearer signed-jwt");
   assert.equal(calls[0].init.cache, "no-store");
 });
 
