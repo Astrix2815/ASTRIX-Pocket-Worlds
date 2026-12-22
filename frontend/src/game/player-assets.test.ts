@@ -1,115 +1,105 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { PlayerAssetsClient, PlayerAssetsApiError } from "./player-assets.js";
+import { describe, expect, it, vi } from 'vitest';
+import { PlayerAssetsClient, PlayerAssetsApiError, type PlayerCloudAsset } from './player-assets';
 
-const asset = {
-  id: "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa",
-  contentType: "image/png",
+const asset: PlayerCloudAsset = {
+  id: '3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa',
+  contentType: 'image/png',
   byteSize: 3,
   width: 1,
   height: 1,
-  createdAt: "2026-12-22T00:00:00.000Z",
-  status: "ready"
+  createdAt: '2026-12-22T00:00:00.000Z',
+  status: 'ready'
 };
 
-test("validates HTTPS endpoints and refuses unconfigured URLs", () => {
-  assert.throws(() => new PlayerAssetsClient("", async () => "token"), /not configured/);
-  assert.throws(() => new PlayerAssetsClient("http://cloud.example", async () => "token"), /HTTPS/);
-  assert.doesNotThrow(() => new PlayerAssetsClient("https://cloud.example", async () => "token"));
-  assert.doesNotThrow(() => new PlayerAssetsClient("http://localhost:8080", async () => "token"));
-});
-
-test("requires a fresh account token before any request", async () => {
-  let calls = 0;
-  const client = new PlayerAssetsClient("https://cloud.example", async () => null, async () => {
-    calls += 1;
-    return Response.json({});
+describe('PlayerAssetsClient', () => {
+  it('validates HTTPS endpoints and refuses unconfigured URLs', () => {
+    expect(() => new PlayerAssetsClient('', async () => 'token')).toThrow(/not configured/);
+    expect(() => new PlayerAssetsClient('http://cloud.example', async () => 'token')).toThrow(/HTTPS/);
+    expect(() => new PlayerAssetsClient('https://cloud.example', async () => 'token')).not.toThrow();
+    expect(() => new PlayerAssetsClient('http://localhost:8080', async () => 'token')).not.toThrow();
   });
-  await assert.rejects(client.list(), (error) =>
-    error instanceof PlayerAssetsApiError && error.status === 401
-  );
-  assert.equal(calls, 0);
-});
 
-test("lists the signed-in account's cloud images", async () => {
-  const calls: Array<{ url: string; init: RequestInit }> = [];
-  const client = new PlayerAssetsClient("https://cloud.example/", async () => "signed-jwt", async (url, init) => {
-    calls.push({ url: String(url), init: init ?? {} });
-    return Response.json({ assets: [asset] });
+  it('requires a fresh account token before any request', async () => {
+    const fetcher = vi.fn(async () => Response.json({}));
+    const client = new PlayerAssetsClient('https://cloud.example', async () => null, fetcher);
+    await expect(client.list()).rejects.toMatchObject({ status: 401 });
+    expect(fetcher).not.toHaveBeenCalled();
   });
-  assert.deepEqual(await client.list(), [asset]);
-  assert.equal(calls[0].url, "https://cloud.example/api/assets");
-  assert.equal(new Headers(calls[0].init.headers).get("authorization"), "Bearer signed-jwt");
-  assert.equal(calls[0].init.cache, "no-store");
-});
 
-test("uploads only supported bounded image blobs as raw bytes", async () => {
-  const captured: Array<{ url: string; init: RequestInit }> = [];
-  const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" });
-  const client = new PlayerAssetsClient("https://cloud.example", async () => "jwt", async (url, init) => {
-    captured.push({ url: String(url), init: init ?? {} });
-    return Response.json({ asset }, { status: 201 });
+  it('lists the signed-in account cloud images with no-store caching', async () => {
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const client = new PlayerAssetsClient('https://cloud.example/', async () => 'signed-jwt', async (url, init) => {
+      calls.push({ url: String(url), init: init ?? {} });
+      return Response.json({ assets: [asset] });
+    });
+    await expect(client.list()).resolves.toEqual([asset]);
+    expect(calls[0]?.url).toBe('https://cloud.example/api/assets');
+    expect(new Headers(calls[0]?.init.headers).get('authorization')).toBe('Bearer signed-jwt');
+    expect(calls[0]?.init.cache).toBe('no-store');
   });
-  assert.deepEqual(await client.upload(blob), asset);
-  const capture = captured[0]!;
-  assert.equal(capture.url, "https://cloud.example/api/assets");
-  assert.equal(capture.init.method, "POST");
-  assert.equal(new Headers(capture.init.headers).get("content-type"), "image/png");
-  assert.equal(capture.init.body, blob);
-  assert.equal(capture.init.signal instanceof AbortSignal, true);
-});
 
-test("rejects unsupported, empty and oversized images before network access", async () => {
-  let calls = 0;
-  const client = new PlayerAssetsClient("https://cloud.example", async () => "jwt", async () => {
-    calls += 1;
-    return Response.json({ asset });
+  it('uploads only supported bounded image blobs as raw bytes', async () => {
+    const captured: Array<{ url: string; init: RequestInit }> = [];
+    const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
+    const client = new PlayerAssetsClient('https://cloud.example', async () => 'jwt', async (url, init) => {
+      captured.push({ url: String(url), init: init ?? {} });
+      return Response.json({ asset }, { status: 201 });
+    });
+    await expect(client.upload(blob)).resolves.toEqual(asset);
+    const call = captured[0];
+    expect(call?.url).toBe('https://cloud.example/api/assets');
+    expect(call?.init.method).toBe('POST');
+    expect(new Headers(call?.init.headers).get('content-type')).toBe('image/png');
+    expect(call?.init.body).toBe(blob);
+    expect(call?.init.signal).toBeInstanceOf(AbortSignal);
   });
-  await assert.rejects(client.upload(new Blob(["x"], { type: "image/svg+xml" })), /PNG, JPEG and WebP/);
-  await assert.rejects(client.upload(new Blob([], { type: "image/png" })), /non-empty/);
-  await assert.rejects(client.upload(new Blob([new Uint8Array(8 * 1024 * 1024 + 1)], { type: "image/png" })), /8 MB/);
-  assert.equal(calls, 0);
-});
 
-test("downloads image bytes only from a valid supported media response", async () => {
-  const client = new PlayerAssetsClient("https://cloud.example", async () => "jwt", async (url) => {
-    assert.equal(String(url), "https://cloud.example/api/assets/" + asset.id);
-    return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/png" } });
+  it('rejects unsupported, empty and oversized images before network access', async () => {
+    const fetcher = vi.fn(async () => Response.json({ asset }));
+    const client = new PlayerAssetsClient('https://cloud.example', async () => 'jwt', fetcher);
+    await expect(client.upload(new Blob(['x'], { type: 'image/svg+xml' }))).rejects.toThrow(/PNG, JPEG and WebP/);
+    await expect(client.upload(new Blob([], { type: 'image/png' }))).rejects.toThrow(/non-empty/);
+    await expect(client.upload(new Blob([new Uint8Array(8 * 1024 * 1024 + 1)], { type: 'image/png' }))).rejects.toThrow(/8 MB/);
+    expect(fetcher).not.toHaveBeenCalled();
   });
-  const blob = await client.download(asset.id);
-  assert.equal(blob.type, "image/png");
-  assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [1, 2, 3]);
-});
 
-test("rejects malformed IDs before network access", async () => {
-  let calls = 0;
-  const client = new PlayerAssetsClient("https://cloud.example", async () => "jwt", async () => {
-    calls += 1;
-    return Response.json({});
+  it('downloads image bytes only from a valid supported media response', async () => {
+    const fetcher = vi.fn(async (url: RequestInfo | URL) => {
+      expect(String(url)).toBe('https://cloud.example/api/assets/' + asset.id);
+      return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } });
+    });
+    const client = new PlayerAssetsClient('https://cloud.example', async () => 'jwt', fetcher);
+    const blob = await client.download(asset.id);
+    expect(blob.type).toBe('image/png');
+    expect([...new Uint8Array(await blob.arrayBuffer())]).toEqual([1, 2, 3]);
   });
-  await assert.rejects(client.download("../secret"), /ID is invalid/);
-  await assert.rejects(client.delete("not-a-uuid"), /ID is invalid/);
-  assert.equal(calls, 0);
-});
 
-test("deletes only the selected cloud asset", async () => {
-  let url = "";
-  const client = new PlayerAssetsClient("https://cloud.example", async () => "jwt", async (input, init) => {
-    url = String(input);
-    assert.equal(init?.method, "DELETE");
-    return Response.json({ ok: true });
+  it('rejects malformed IDs before network access', async () => {
+    const fetcher = vi.fn(async () => Response.json({}));
+    const client = new PlayerAssetsClient('https://cloud.example', async () => 'jwt', fetcher);
+    await expect(client.download('../secret')).rejects.toMatchObject({ code: 'INVALID_ASSET_ID' });
+    await expect(client.delete('not-a-uuid')).rejects.toMatchObject({ code: 'INVALID_ASSET_ID' });
+    expect(fetcher).not.toHaveBeenCalled();
   });
-  await client.delete(asset.id);
-  assert.equal(url, "https://cloud.example/api/assets/" + asset.id);
-});
 
-test("surfaces server status and preserves offline local files when cloud API fails", async () => {
-  const client = new PlayerAssetsClient("https://cloud.example", async () => "jwt", async () =>
-    Response.json({ error: "Quota reached.", code: "ASSET_QUOTA_REACHED" }, { status: 409 })
-  );
-  await assert.rejects(client.upload(new Blob(["x"], { type: "image/png" })), (error) =>
-    error instanceof PlayerAssetsApiError &&
-    error.status === 409 &&
-    error.code === "ASSET_QUOTA_REACHED"
-  );
+  it('deletes only the selected cloud asset', async () => {
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe('https://cloud.example/api/assets/' + asset.id);
+      expect(init?.method).toBe('DELETE');
+      return Response.json({ ok: true });
+    });
+    const client = new PlayerAssetsClient('https://cloud.example', async () => 'jwt', fetcher);
+    await expect(client.delete(asset.id)).resolves.toBeUndefined();
+  });
+
+  it('surfaces server status and quota code while local files remain independent', async () => {
+    const fetcher = vi.fn(async () =>
+      Response.json({ error: 'Quota reached.', code: 'ASSET_QUOTA_REACHED' }, { status: 409 })
+    );
+    const client = new PlayerAssetsClient('https://cloud.example', async () => 'jwt', fetcher);
+    await expect(client.upload(new Blob(['x'], { type: 'image/png' }))).rejects.toMatchObject({
+      status: 409,
+      code: 'ASSET_QUOTA_REACHED'
+    } satisfies Partial<PlayerAssetsApiError>);
+  });
 });
