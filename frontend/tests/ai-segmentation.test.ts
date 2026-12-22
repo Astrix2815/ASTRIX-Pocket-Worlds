@@ -83,9 +83,10 @@ describe('AI segmentation mask compositor', () => {
     expect(() => applyAiSegmentationMask(rgba(1, 1), {
       width: 1, height: 1, channels: 1, data: new Uint8Array([0])
     })).toThrow(/usable foreground/);
-    expect(() => applyAiSegmentationMask(rgba(1, 1), {
+    const allForeground = applyAiSegmentationMask(rgba(1, 1), {
       width: 1, height: 1, channels: 1, data: new Uint8Array([255])
-    })).toThrow(/usable foreground/);
+    });
+    expect(allForeground.data[3]).toBe(255);
   });
 
   it('rejects unordered or out-of-range feather thresholds', () => {
