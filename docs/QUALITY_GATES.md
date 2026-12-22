@@ -82,7 +82,9 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Neon schema migration exists and was applied to the project branch; API saves and restores write immutable revisions atomically and retain the latest 50 snapshots per world.
 - [ ] Formal route-level API versioning/OpenAPI contract, automated migration pipeline and a real database backup/restore recovery drill.
 - [x] PR source includes authenticated private player asset endpoints (`GET/POST /api/assets`, `GET/DELETE /api/assets/:id`), server-side PNG/JPEG/WebP validation, 8 MiB per-file and 20-image/64 MiB per-account quotas, owner-scoped access, pending/ready/deleting recovery states, private Neon S3 SigV4 access, and Character Studio backup/download/delete UI. Neon Function and frontend client tests are included.
-- [ ] Apply `0002_player_assets.sql` to the production Neon branch, deploy the updated Neon Function with its injected `AWS_*` variables, configure production trusted origins, and perform signed-in upload/list/download/delete tests. The live Function deployment #7 has not been updated; the migration was only tested and discarded on a temporary Neon branch.
+- [x] Apply `0002_player_assets.sql` to the production Neon branch: `public.pocket_player_assets` and the private `player-assets` bucket are present in Neon project `astrix-pocket-worlds` (main branch).
+- [x] Deploy updated Neon Function: live `worldapi` deployment #8 is completed and active; the private asset endpoints are included in the source and deployment.
+- [ ] Complete signed-in upload/list/download/delete browser E2E against the production Worker and live Neon bucket.
 
 ## Gate 6 — Multiplayer social hub (Lobby + Voice; no shared-world editing in this milestone)
 
@@ -96,7 +98,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 - [x] Responsive desktop/mobile editor and Play Mode touch controls; current Chromium mobile smoke coverage exists.
 - [ ] Discord Embedded App SDK initialization, Discord OAuth and Activity lifecycle.
-- [ ] Production web/Discord trusted origins, CORS and Cloudflare `ALLOWED_ORIGINS` deployment variables.
+- [x] Neon Auth trusted origin and Neon Function `ALLOWED_ORIGINS` include the original realtime Worker origin; align and verify the canonical Cloudflare Git-integrated Worker origin before release.
+- [ ] Verify successful production Cloudflare deployment and run Discord sign-in/browser CORS E2E on the canonical Worker origin.
 - [ ] Real device/browser compatibility evaluation, including low-memory phones and WebGPU/WASM fallback behavior.
 - [ ] Deployment rollback and data recovery drill.
 
@@ -110,7 +113,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [ ] Run authenticated Lobby presence load tests against a deployed Worker with distinct test accounts at 4/8/16/32 clients; this milestone tests meeting-room presence and voice, not collaborative editing.
 - [ ] Configure real frontend origin, production email verification/SMTP and Cloudflare deployment secrets; run a signed-in account CRUD/share/restore test against the live API.
 - [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
-- [ ] Apply migration 0002, deploy asset endpoints to the live Neon Function and verify real signed-in storage operations against the production branch.
+- [x] Apply migration 0002 and deploy asset endpoints to live Neon Function `worldapi` deployment #8.
+- [ ] Verify real signed-in storage upload/list/download/delete operations against the production branch.
 - [ ] Configure Cloudflare TURN key secrets and complete real-device voice testing with `iceTransportPolicy: 'relay'`, ICE restart/recovery and cross-network connectivity.
 
 ## Definition of done
