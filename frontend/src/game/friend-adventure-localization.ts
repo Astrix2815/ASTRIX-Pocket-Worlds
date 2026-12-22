@@ -1,5 +1,5 @@
 import type { AppLanguage } from './language';
-import type { FriendQuest, QuestAction } from './friend-adventures';
+import { FRIEND_QUESTS, type FriendQuest, type QuestAction } from './friend-adventures';
 
 interface QuestPrompt {
   title: string;
@@ -246,7 +246,11 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
   const copy = language === 'vi' ? VIETNAMESE_COPY.status : INTERNATIONAL_COPY[language].status;
 
   const shared = message.match(/^(.+) shared a request: (.+)\.$/);
-  if (shared?.[1] && shared[2]) return copy.shared(shared[1], shared[2]);
+  if (shared?.[1] && shared[2]) {
+    const quest = FRIEND_QUESTS.find((item) => item.friendName === shared[1]);
+    const objective = quest ? getLocalizedFriendQuest(quest, language).objectiveLabel : shared[2];
+    return copy.shared(shared[1], objective);
+  }
 
   const activeElsewhere = message.match(/^Finish (.+)’s request before accepting another\.$/);
   if (activeElsewhere?.[1]) return copy.activeElsewhere(activeElsewhere[1]);
@@ -256,7 +260,9 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
 
   const progress = message.match(/^(.+)’s request: (\d+) \/ (\d+) \((.+)\)\.$/);
   if (progress?.[1] && progress[2] && progress[3] && progress[4]) {
-    return copy.progress(progress[1], Number(progress[2]), Number(progress[3]), progress[4]);
+    const quest = FRIEND_QUESTS.find((item) => item.friendName === progress[1]);
+    const objective = quest ? getLocalizedFriendQuest(quest, language).objectiveLabel : progress[4];
+    return copy.progress(progress[1], Number(progress[2]), Number(progress[3]), objective);
   }
 
   const notFinished = message.match(/^The request is not finished yet: (\d+) \/ (\d+)\.$/);
