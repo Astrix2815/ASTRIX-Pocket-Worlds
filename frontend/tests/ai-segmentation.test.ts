@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { detectAiBackgroundDevice } from '../src/game/ai-background-removal';
 import {
   applyAiSegmentationMask,
   MAX_AI_SEGMENTATION_PIXELS,
@@ -93,5 +94,27 @@ describe('AI segmentation mask compositor', () => {
     expect(() => applyAiSegmentationMask(rgba(1, 1), {
       width: 1, height: 1, channels: 1, data: new Uint8Array([128])
     }, { lowThreshold: 0.8, highThreshold: 0.2 })).toThrow(/thresholds/);
+  });
+});
+
+
+describe('AI execution-device detection', () => {
+  it('uses WASM when WebGPU is missing', async () => {
+    await expect(detectAiBackgroundDevice(undefined)).resolves.toBe('wasm');
+  });
+
+  it('uses WASM when the browser exposes WebGPU but no adapter is available', async () => {
+    const requestAdapter = async () => null;
+    await expect(detectAiBackgroundDevice({ requestAdapter })).resolves.toBe('wasm');
+  });
+
+  it('uses WASM when requesting a WebGPU adapter rejects', async () => {
+    const requestAdapter = async () => { throw new Error('GPU adapter unavailable'); };
+    await expect(detectAiBackgroundDevice({ requestAdapter })).resolves.toBe('wasm');
+  });
+
+  it('prefers WebGPU only after a real adapter is returned', async () => {
+    const requestAdapter = async () => ({ name: 'test-adapter' });
+    await expect(detectAiBackgroundDevice({ requestAdapter })).resolves.toBe('webgpu');
   });
 });
