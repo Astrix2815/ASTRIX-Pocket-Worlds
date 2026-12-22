@@ -133,7 +133,7 @@ describe('CloudWorldsClient', () => {
     await expect(client.save(WORLD_ID, {
       baseVersion: 7,
       document: { tiles: [] }
-    })).rejects.toMatchObject<Partial<CloudWorldApiError>>({
+    })).rejects.toMatchObject({
       name: 'CloudWorldApiError',
       status: 409,
       code: 'VERSION_CONFLICT',
