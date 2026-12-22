@@ -330,6 +330,13 @@ async function sendNpcChatMessage(value: string): Promise<void> {
   const message = value.trim().slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
   if (!message) return;
   const language = detectNpcChatLanguage(message);
+  npcChatLanguagePreference = language;
+  try {
+    window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, language);
+  } catch {
+    // Keep the in-memory preference for this session.
+  }
+  dispatch('astrix:play-language', language);
   setNpcChatBusy(true);
   let replyOverride: string | undefined;
   let localAiFailed = false;
