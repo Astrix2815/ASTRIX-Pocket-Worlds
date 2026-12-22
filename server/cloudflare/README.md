@@ -85,6 +85,25 @@ For local Worker development, use a local test JWT/JWKS and development
 database; never copy production secrets into local env files. The dev script
 allows only `http://localhost:5173`.
 
+## Explicit realtime load test
+
+After deployment, install this directory's dependencies and run a deliberately
+small first pass:
+
+```sh
+npm run load-test -- --url wss://<worker-subdomain>.workers.dev/lobby \
+  --origin https://<game-origin> --clients 4 --seconds 30 --hz 1
+```
+
+Increase gradually (4, 8, 16, then at most 32 clients in one lobby room).
+The runner reports sent movement messages, received broadcasts, matched
+broadcasts and p50/p95/max observed delivery latency. It uses a dedicated
+`load-...` room ID by default and closes all sockets at the end. Set
+`--room` only when intentionally testing a known room. Do not run a large or
+long test against a production population without checking Cloudflare usage
+and warning active players first. This is a measurement tool, not a pre-verified
+capacity claim.
+
 ## Capacity and free-tier notes
 
 Cloudflare Durable Objects Free currently include 100,000 billed
