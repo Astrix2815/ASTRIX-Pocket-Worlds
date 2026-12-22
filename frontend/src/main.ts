@@ -440,6 +440,7 @@ appLanguageSelect?.addEventListener('change', () => {
     renderNpcChat(currentFriendId);
     renderFriendAdventure(currentFriendId);
   }
+  refreshPlayerName();
   refreshStorybookUi();
   refreshLobbyPresenceUi();
   refreshVoiceControls();
@@ -1122,8 +1123,8 @@ playStoryAnother?.addEventListener('click', () => {
 
 function refreshPlayerName(): void {
   const profile = readPlayerProfile();
-  if (playerNameButton) playerNameButton.textContent = 'Player: ' + profile.displayName;
-  if (playPlayerName) playPlayerName.textContent = 'Playing as ' + profile.displayName;
+  if (playerNameButton) playerNameButton.textContent = translate('Player: {name}', appLanguage, { name: profile.displayName });
+  if (playPlayerName) playPlayerName.textContent = translate('Playing as {name}', appLanguage, { name: profile.displayName });
 }
 refreshPlayerName();
 
@@ -1257,7 +1258,12 @@ window.addEventListener('astrix:play-atmosphere', (event) => {
   const atmosphere = (event as CustomEvent<{ dayPart: string; weather: string; season: string; icon: string; label: string; worldId?: string }>).detail;
   if (!atmosphere) return;
   if (atmosphere.worldId) currentWorldId = atmosphere.worldId;
-  if (playWorldAtmosphere) playWorldAtmosphere.textContent = atmosphere.icon + ' ' + atmosphere.label;
+  if (playWorldAtmosphere) {
+    playWorldAtmosphere.textContent = atmosphere.icon + ' ' +
+      translate(atmosphere.dayLabel, appLanguage) + ' · ' +
+      translate(atmosphere.weatherLabel, appLanguage) + ' · ' +
+      translate(atmosphere.seasonLabel, appLanguage);
+  }
   if (playAtmosphereOverlay) {
     playAtmosphereOverlay.hidden = false;
     playAtmosphereOverlay.dataset.time = atmosphere.dayPart;
@@ -1269,8 +1275,8 @@ window.addEventListener('astrix:play-atmosphere', (event) => {
 window.addEventListener('astrix:play-profile-state', (event) => {
   const detail = (event as CustomEvent<{ displayName: string }>).detail;
   if (detail?.displayName) {
-    if (playerNameButton) playerNameButton.textContent = 'Player: ' + detail.displayName;
-    if (playPlayerName) playPlayerName.textContent = 'Playing as ' + detail.displayName;
+    if (playerNameButton) playerNameButton.textContent = translate('Player: {name}', appLanguage, { name: detail.displayName });
+    if (playPlayerName) playPlayerName.textContent = translate('Playing as {name}', appLanguage, { name: detail.displayName });
   }
 });
 window.addEventListener('astrix:play-avatar-state', (event) => {
