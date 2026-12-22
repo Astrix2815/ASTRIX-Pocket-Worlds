@@ -607,9 +607,9 @@ test('offers six distinct pixel friends and keeps them in the world document', a
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="characters"]').click();
-  const friends = ['npc_mira', 'npc_pip', 'npc_mochi', 'npc_lumi', 'npc_fern', 'npc_bram', 'npc_nori', 'npc_tofu', 'npc_kiko', 'npc_puddle', 'npc_wisp', 'npc_sunny'];
+  const friends = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable"];
   for (const id of friends) await expect(page.locator('[data-asset-id="' + id + '"]')).toBeVisible();
-  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(12);
+  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(58);
   await page.locator('[data-asset-id="npc_pip"]').click();
   const canvas = page.locator('#game-canvas canvas');
   const bounds = await canvas.boundingBox();
@@ -624,4 +624,14 @@ test('offers six distinct pixel friends and keeps them in the world document', a
     return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0]?.type ?? null;
   });
   expect(placed).toBe('npc_pip');
+});
+
+
+test('filters the expanded friend roster by name', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('[data-category="characters"]').click();
+  await page.locator('#friend-search').fill('moon');
+  await expect(page.locator('[data-asset-id="npc_moonie"]')).toBeVisible();
+  await expect(page.locator('[data-asset-id="npc_mira"]')).toBeHidden();
 });
