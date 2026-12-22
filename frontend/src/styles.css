@@ -645,3 +645,26 @@ html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none
   .play-voice-room-label input { min-height:36px; }
   .play-voice-description,.play-voice-network-note,.play-voice-status { font-size:9px; }
 }
+
+
+/* Shared player presence stays available without requesting microphone access. */
+.play-lobby-presence {
+  display:grid;
+  gap:6px;
+  margin:8px 0;
+  padding:9px 10px;
+  border:1px solid rgba(85,200,232,.36);
+  border-radius:10px;
+  background:linear-gradient(145deg,rgba(26,44,61,.96),rgba(22,31,48,.96));
+  color:#f3f1ff;
+  pointer-events:auto;
+}
+.play-lobby-presence[hidden] { display:none !important; }
+.play-lobby-presence .play-voice-heading strong { color:#c8efff; }
+.play-lobby-presence .play-voice-status[data-state="ready"] { color:#bfe9d0; }
+.play-lobby-presence .play-voice-status[data-state="error"] { color:#f1bdb9; }
+.play-lobby-presence .play-voice-network-note { font-size:8px; }
+@media (max-width:620px) {
+  .play-lobby-presence { padding:8px; gap:6px; }
+  .play-lobby-presence .play-voice-network-note { font-size:8px; }
+}
