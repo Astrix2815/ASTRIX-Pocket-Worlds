@@ -237,3 +237,7 @@ button:disabled { opacity: .35; cursor: not-allowed; }
   .character-fill-tolerance { flex-basis: 100%; }
   #character-fill-tolerance { flex: 1; width: auto; }
 }
+
+
+/* Conservative local border-color cleanup */
+.character-auto-edge { border-color: #54705a; color: #d8e9cb; background: #24382a; }
