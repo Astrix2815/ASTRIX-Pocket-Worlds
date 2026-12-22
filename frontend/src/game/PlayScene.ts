@@ -24,7 +24,7 @@ import {
 } from '../core/player-profile';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
-import { getNpcAmbientDialogue, getNpcEmoteResponse, type NpcEmote } from './npc-chat';
+import { getNpcAmbientDialogue, getNpcEmoteResponse, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
 
 const TILE_SIZE = 32;
@@ -74,6 +74,7 @@ export class PlayScene extends Phaser.Scene {
   private dialogueProgress = new Map<string, number>();
   private atmosphereTimer?: Phaser.Time.TimerEvent;
   private isShuttingDown = false;
+  private npcLanguage: NpcChatLanguage = 'en';
 
   constructor() {
     super({ key: 'PlayScene' });
@@ -108,6 +109,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-move', this.onPlayMove);
     window.addEventListener('astrix:play-interact', this.onPlayInteract);
     window.addEventListener('astrix:play-emote', this.onPlayEmote);
+    window.addEventListener('astrix:play-language', this.onPlayLanguage);
     window.addEventListener('astrix:play-exit', this.onPlayExit);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
 
@@ -180,7 +182,7 @@ export class PlayScene extends Phaser.Scene {
         role: character.role,
         lineNumber: 1,
         lineCount: 1,
-        message: getNpcEmoteResponse(characterId, emote)
+        message: getNpcEmoteResponse(characterId, emote, this.npcLanguage)
       });
       return;
     }
@@ -191,6 +193,11 @@ export class PlayScene extends Phaser.Scene {
       cheer: 'You cheer for your little world. Every small step counts!'
     };
     dispatchWindowEvent('astrix:play-interaction', { message: messages[emote] });
+  };
+
+  private onPlayLanguage = (event: Event): void => {
+    const language = (event as CustomEvent<NpcChatLanguage>).detail;
+    if (language === 'en' || language === 'vi') this.npcLanguage = language;
   };
 
   private onPlayExit = (): void => {
@@ -218,7 +225,7 @@ export class PlayScene extends Phaser.Scene {
     if (target.type === 'npc' || isWorldCharacterId(target.type)) {
       const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
       const character = getWorldCharacter(characterId);
-      const lines = [...getWorldCharacterDialogue(characterId), getNpcAmbientDialogue(characterId, this.world.id)];
+      const lines = [...getWorldCharacterDialogue(characterId), getNpcAmbientDialogue(characterId, this.world.id, new Date(), this.npcLanguage)];
       const step = this.dialogueProgress.get(target.id) ?? 0;
       const lineIndex = step % lines.length;
       this.dialogueProgress.set(target.id, step + 1);
@@ -423,6 +430,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
     window.removeEventListener('astrix:play-emote', this.onPlayEmote);
+    window.removeEventListener('astrix:play-language', this.onPlayLanguage);
     window.removeEventListener('astrix:play-exit', this.onPlayExit);
     if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {
       this.textures.remove(this.avatarTextureKey);
