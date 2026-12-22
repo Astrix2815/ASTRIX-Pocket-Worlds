@@ -22,11 +22,31 @@ The project is developed in small, verifiable increments. The local world-editin
 - CI checks type safety, unit tests, production build and browser tests.
 - Character Studio source-image import (PNG/JPEG/WebP) with signature validation and a local IndexedDB library (20 images / 64 MB).
 - Local background cleanup with erase/restore brush, clicked-color Magic erase and conservative dominant-border Auto edge erase. Original source files remain unchanged.
+- Optional on-device anime background removal in Character Studio, loaded only after an explicit action through a Web Worker. The pinned IS-Net-Anime artifact is approximately 176 MB, runs with WebGPU when available and falls back to WASM, and preserves the original upload. AI inference is currently limited to 4 megapixels; manual tools remain available for larger images.
+- Storybook chapter text, questions and choices are localized for all 15 current stories in English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean.
 - Play Mode: enter a world, move with WASD/arrow keys or mobile D-pad, avoid placed decorations and interact with nearby objects. Choose an imported Character Studio image as the player avatar; the player name and last safe position are saved locally per world.
 - A roster of 64 original pixel residents, with optional quests, individual personalities, free-form offline conversations, per-NPC memory, emotes, hangouts and an original cross-game Storybook.
 - ASTRIX-style language selection for English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean. UI labels, NPC fallback dialogue, local-AI prompt rules and the player's language preference are localized.
 - A 48 × 36 Multiverse Central Lobby prototype with a central atrium, fountain, garden edges and gateways for the five game universes, Storybook, community, voice and creator gallery. The optional `/lobby` WebSocket channel supports multiple independent room codes; **each room holds up to 32 players**, and a different code opens a separate room. Other personal worlds remain local.
 - A separate WebRTC voice client and WebSocket signaling service. When deployed and configured, small groups can talk peer-to-peer in shared room codes; the signaling service does not relay or record audio. Lobby visitors receive a shared generic pixel-player avatar, but imported custom portrait images, private-world edits and inventory are not synchronized.
+
+
+## Character Studio — on-device AI background removal
+
+The AI control is optional and separate from the regular editor bundle at runtime. The model is downloaded only when the player explicitly presses **AI remove background**. It runs in a dedicated browser Worker and does not upload the source artwork or mask.
+
+- Model: [BritishWerewolf/IS-Net-Anime](https://huggingface.co/BritishWerewolf/IS-Net-Anime)
+- Immutable model revision: `99b14ab0ce4311317febbfad1d2fc00da5ea6d90`
+- Artifact: `onnx/model.onnx`, 176,069,933 bytes (about 168 MiB / 176 MB decimal)
+- SHA-256: `f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99`
+- License declared by the upstream model card: Apache-2.0
+- Runtime: Transformers.js `3.8.1`; WebGPU first, WASM fallback
+- Working-image limit: 4,194,304 pixels. The original source is not resized, overwritten or uploaded.
+- The model produces a foreground confidence mask. The editor previews a feathered alpha composite, preserves the original RGB pixels and caps generated alpha at the source alpha. The player must review hair, thin accessories, semi-transparent effects and edge halos before choosing **Save edit**.
+
+The manual Brush, Magic erase and Auto edge erase remain available for all supported source images, including images larger than the AI working limit. The AI preview is not an automatic rig or animation: Puppet Editor, rig adjustment and Animated Sprite export are separate outstanding features.
+
+Before calling this feature production-ready, complete a real-browser smoke test on representative stylized artwork using both WebGPU and WASM, validate cold and warm model-cache behavior, measure peak memory and inference duration on desktop and mobile hardware, and record false removals/edge artifacts. A green TypeScript or bundle check does not prove segmentation quality on actual artwork.
 
 ## Optional voice signaling service
 
