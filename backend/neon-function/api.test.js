@@ -185,10 +185,43 @@ test("creates a private cloud world under the verified identity, never a client-
   const body = await response.json();
   assert.equal(body.world.ownerId, "verified-user-42");
   assert.deepEqual(body.world.document, document);
-  assert.equal(database.statements.length, 3);
-  assert.equal(database.statements[0].values[1], "verified-user-42");
-  assert.equal(database.statements[1].values[2], "verified-user-42");
-  assert.equal(database.statements[2].values[1], "verified-user-42");
+  assert.equal(database.statements.length, 1);
+  const create = database.statements[0];
+  assert.match(create.text, /pg_advisory_xact_lock\(hashtextextended/);
+  assert.match(create.text, /count\(\*\)::int AS world_count/);
+  assert.match(create.text, /world_count < \?/);
+  assert.match(create.text, /INSERT INTO pocket_world_revisions/);
+  assert.match(create.text, /INSERT INTO pocket_world_members/);
+  assert.equal(create.values[0], "verified-user-42");
+  assert.equal(create.values[1], "verified-user-42");
+  assert.equal(create.values[3], "verified-user-42");
+  assert.equal(create.values[11], "verified-user-42");
+});
+
+test("rejects new cloud worlds after the per-owner quota without inserting orphan rows", async () => {
+  const database = fakeDatabase([[]]);
+  const response = await handleWorldApi(
+    new Request("https://worker.example/api/worlds", {
+      method: "POST",
+      headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "One Too Many",
+        visibility: "private",
+        document: workspaceDocument()
+      })
+    }),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.equal(body.code, "WORLD_LIMIT_REACHED");
+  assert.equal(body.limit, 100);
+  assert.equal(database.statements.length, 1);
+  assert.match(database.statements[0].text, /pg_advisory_xact_lock/);
+  assert.match(database.statements[0].text, /INSERT INTO pocket_world_revisions/);
+  assert.match(database.statements[0].text, /INSERT INTO pocket_world_members/);
 });
 
 test("returns a version conflict instead of overwriting another editor's save", async () => {
