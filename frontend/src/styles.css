@@ -452,3 +452,43 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
   .play-friend-tools button, .play-friend-tools select { min-height:34px; font-size:11px; }
   .play-friend-quest-status { font-size:11px; }
 }
+
+
+/* The request UI is optional per character; gifts and friendship stay available to everyone. */
+.play-friend-quest-area[hidden] { display:none !important; }
+.play-friend-quest-area { display:grid; gap:6px; }
+
+/* Multiverse storybook: compact, readable and scroll-safe on both desktop and phones. */
+.play-story-entry { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:9px; margin-top:7px; padding:9px 10px; border:1px solid rgba(194,177,255,.34); border-radius:10px; background:rgba(42,35,65,.96); }
+.play-story-entry[hidden], .play-story-panel[hidden] { display:none !important; }
+.play-story-entry-copy { display:grid; gap:3px; min-width:0; }
+.play-story-entry-copy strong { color:#f1eaff; font-size:11px; }
+.play-story-entry-copy small { color:#c0b7d8; font-size:9px; line-height:1.35; }
+.play-story-entry button, .play-story-panel button { min-height:30px; border:1px solid rgba(210,195,255,.34); border-radius:8px; padding:6px 9px; color:#f3edff; background:#393052; font:inherit; font-size:10px; cursor:pointer; }
+.play-story-entry button { white-space:nowrap; }
+.play-story-panel { display:grid; gap:8px; max-height:42vh; overflow:auto; margin-top:7px; padding:10px; border:1px solid rgba(194,177,255,.34); border-radius:10px; background:rgba(30,27,46,.98); overscroll-behavior:contain; }
+.play-story-panel label { display:grid; gap:4px; color:#d6ccef; font-size:10px; font-weight:650; }
+.play-story-panel select { width:100%; min-width:0; min-height:32px; border:1px solid rgba(210,195,255,.28); border-radius:8px; padding:6px 8px; color:#f3edff; background:#29243c; font:inherit; font-size:11px; }
+.play-story-description { margin:0; color:#c9bfdc; font-size:10px; line-height:1.5; }
+.play-story-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.play-story-actions button:disabled, .play-story-choices button:disabled { opacity:.48; cursor:not-allowed; }
+.play-story-heading { display:grid; gap:3px; }
+.play-story-heading strong { color:#f5edff; font-size:12px; }
+.play-story-heading small { color:#c4b7df; font-size:9px; line-height:1.4; }
+#play-story-chapter-progress { color:#c1b2e5; font-size:9px; font-weight:700; }
+.play-story-view h4 { margin:0; color:#f3dfb5; font-size:11px; }
+.play-story-view > p { margin:0; color:#f1eff8; font-size:11px; line-height:1.65; white-space:normal; }
+.play-story-choices { display:grid; gap:6px; padding-top:8px; border-top:1px solid rgba(210,195,255,.18); }
+.play-story-choices[hidden] { display:none !important; }
+.play-story-choices small { color:#ddd2f2; font-size:10px; line-height:1.5; }
+.play-story-choices button { text-align:left; }
+#play-story-response { margin:2px 0 0; color:#d8edcf; font-size:10px; line-height:1.55; }
+.play-story-source { color:#c5b4f6; font-size:9px; text-decoration:underline; text-underline-offset:2px; }
+.play-story-disclaimer { color:#9f98b2; font-size:8px; line-height:1.45; }
+@media (max-width:560px) {
+  .play-story-entry { grid-template-columns:minmax(0,1fr); gap:7px; }
+  .play-story-entry button { width:100%; min-height:34px; }
+  .play-story-panel { max-height:48vh; padding:9px; }
+  .play-story-panel button { min-height:34px; font-size:11px; }
+  .play-story-view > p { font-size:12px; }
+}
