@@ -183,3 +183,93 @@ test('rejects unknown shared worlds and out-of-bounds lobby movement', async () 
   assert.ok(response.playerId);
   socket.close();
 });
+
+
+test('does not relay voice signaling across different rooms', async () => {
+  const url = await startService();
+  const first = connect(url);
+  const second = connect(url);
+  await Promise.all([
+    new Promise((resolve, reject) => { first.once('open', resolve); first.once('error', reject); }),
+    new Promise((resolve, reject) => { second.once('open', resolve); second.once('error', reject); })
+  ]);
+  const firstJoined = await join(first, 'private-one', 'Mira');
+  const secondJoined = await join(second, 'private-two', 'Pip');
+  const rejected = nextMessage(first, (message) => message.type === 'error');
+  first.send(JSON.stringify({
+    type: 'signal',
+    to: secondJoined.selfId,
+    signalType: 'offer',
+    data: { type: 'offer', sdp: 'v=0\\r\\n' }
+  }));
+  assert.equal((await rejected).code, 'PEER_NOT_FOUND');
+  assert.ok(firstJoined.selfId);
+  first.close();
+  second.close();
+});
+
+test('rejects malformed signaling payloads before they reach another participant', async () => {
+  const url = await startService();
+  const first = connect(url);
+  const second = connect(url);
+  await Promise.all([
+    new Promise((resolve, reject) => { first.once('open', resolve); first.once('error', reject); }),
+    new Promise((resolve, reject) => { second.once('open', resolve); second.once('error', reject); })
+  ]);
+  const firstJoined = await join(first, 'safe-room', 'Mira');
+  await join(second, 'safe-room', 'Pip');
+  const rejected = nextMessage(first, (message) => message.type === 'error');
+  first.send(JSON.stringify({
+    type: 'signal',
+    to: 'not-a-peer',
+    signalType: 'offer',
+    data: { type: 'answer', sdp: 'x'.repeat(20_000) }
+  }));
+  assert.equal((await rejected).code, 'INVALID_SIGNAL');
+  assert.ok(firstJoined.selfId);
+  first.close();
+  second.close();
+});
+
+test('enforces the central lobby capacity and broadcasts player emotes', async () => {
+  const voiceUrl = await startService({ maxLobbySize: 2 });
+  const lobbyUrl = voiceUrl.replace('/voice', '/lobby');
+  const sockets = [connect(lobbyUrl), connect(lobbyUrl), connect(lobbyUrl)];
+  await Promise.all(sockets.map((socket) => new Promise((resolve, reject) => {
+    socket.once('open', resolve);
+    socket.once('error', reject);
+  })));
+  const joinLobby = (socket, name) => {
+    const response = nextMessage(socket, (message) => message.type === 'lobby-joined' || message.type === 'error');
+    socket.send(JSON.stringify({
+      type: 'join', worldId: 'astrix-multiverse-lobby', displayName: name, x: 24, y: 18
+    }));
+    return response;
+  };
+  const first = await joinLobby(sockets[0], 'Mira');
+  assert.equal(first.type, 'lobby-joined');
+  const emote = nextMessage(sockets[0], (message) => message.type === 'player-emote');
+  const second = await joinLobby(sockets[1], 'Pip');
+  assert.equal(second.type, 'lobby-joined');
+  sockets[1].send(JSON.stringify({ type: 'emote', emote: 'wave' }));
+  assert.equal((await emote).emote, 'wave');
+  const full = await joinLobby(sockets[2], 'Guest');
+  assert.equal(full.type, 'error');
+  assert.equal(full.code, 'LOBBY_FULL');
+  sockets.forEach((socket) => socket.close());
+});
+
+test('rejects WebSocket upgrades from unapproved browser origins', async () => {
+  const url = await startService();
+  const rejected = new WebSocket(url, { headers: { Origin: 'https://attacker.example' } });
+  await new Promise((resolve, reject) => {
+    rejected.once('unexpected-response', (_request, response) => {
+      assert.equal(response.statusCode, 403);
+      resolve();
+    });
+    rejected.once('open', () => reject(new Error('An unapproved origin was allowed to connect.')));
+    rejected.once('error', (error) => {
+      if (!String(error.message).includes('Unexpected server response')) reject(error);
+    });
+  });
+});
