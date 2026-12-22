@@ -89,7 +89,7 @@ export function mapSegmentationMaskToSource(
 
 /** Transformers.js reports resized input dimensions in [height, width] order. */
 export interface ProcessorResizeMetadata {
-  reshaped_input_sizes: ReadonlyArray<ReadonlyArray<number>>;
+  reshaped_input_sizes?: ReadonlyArray<ReadonlyArray<number>>;
 }
 
 /**
@@ -103,14 +103,14 @@ export function contentRectFromProcessorMetadata(
   modelHeight: number,
   paddingOffset: { x: number; y: number }
 ): SegmentationMaskContentRect {
-  const sizes = metadata.reshaped_input_sizes;
-  const size = sizes.length === 1 ? sizes[0] : undefined;
+  const sizes = metadata?.reshaped_input_sizes;
+  const size = sizes?.length === 1 ? sizes[0] : undefined;
   const resizedHeight = size?.[0];
   const resizedWidth = size?.[1];
   const { x, y } = paddingOffset;
 
   if (
-    sizes.length !== 1 || !size || size.length !== 2 ||
+    !sizes || sizes.length !== 1 || !size || size.length !== 2 ||
     !Number.isSafeInteger(modelWidth) || !Number.isSafeInteger(modelHeight) ||
     modelWidth < 1 || modelHeight < 1 ||
     !Number.isSafeInteger(resizedWidth) || !Number.isSafeInteger(resizedHeight) ||
