@@ -25,6 +25,7 @@ interface LobbyServerMessage {
 
 export const CENTRAL_LOBBY_WORLD_ID = 'astrix-multiverse-lobby' as const;
 export const DEFAULT_LOBBY_ROOM_ID = 'central-atrium' as const;
+export const LOBBY_POSITION_UPDATE_INTERVAL_MS = 250;
 
 export function normalizeLobbyRoomId(value: string): string | null {
   const normalized = String(value ?? '').trim().toLowerCase();
@@ -237,7 +238,7 @@ export class LobbyPresenceClient {
 
     const now = Date.now();
     const elapsed = now - this.lastMoveSentAt;
-    if (elapsed >= 80) {
+    if (elapsed >= LOBBY_POSITION_UPDATE_INTERVAL_MS) {
       this.sendPosition(x, y, now);
       return;
     }
@@ -247,7 +248,7 @@ export class LobbyPresenceClient {
     this.pendingPosition = { x, y };
     this.updateLocalPosition(x, y);
     if (!this.moveFlushTimer) {
-      this.moveFlushTimer = setTimeout(() => this.flushPendingMove(), Math.max(0, 80 - elapsed));
+      this.moveFlushTimer = setTimeout(() => this.flushPendingMove(), Math.max(0, LOBBY_POSITION_UPDATE_INTERVAL_MS - elapsed));
     }
   }
 
