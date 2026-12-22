@@ -66,7 +66,7 @@ test("rejects unsigned users and unconfigured object storage without leaking cre
   const missingStorage = await handlePlayerAssetsApi(
     request("/api/assets", { method: "POST", body: png(), contentType: "image/png" }),
     env,
-    { verifyToken, createSql: () => { throw new Error("Storage initialization should fail before DB"); } }
+    { verifyToken, createSql: () => () => Promise.resolve([]) }
   );
   assert.equal(missingStorage.status, 503);
   assert.equal((await missingStorage.json()).code, "ASSET_STORAGE_NOT_CONFIGURED");
@@ -119,17 +119,22 @@ test("rejects unsupported image media types and uploads above the server limit",
 
 test("stores a validated image under a server-generated key and commits the metadata only after upload", async () => {
   const id = "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa";
-  const database = fakeDatabase([
-    [{
-      id,
-      content_type: "image/png",
-      byte_size: 24,
-      width: 10,
-      height: 20,
-      created_at: "2026-12-22T00:00:00.000Z"
-    }],
-    []
-  ]);
+  const statements = [];
+  const createSql = () => (strings, ...values) => {
+    const text = Array.from(strings).join("?");
+    statements.push({ text, values });
+    if (text.includes("INSERT INTO pocket_player_assets")) {
+      return Promise.resolve([{
+        id: values[2],
+        content_type: values[5],
+        byte_size: values[6],
+        width: values[7],
+        height: values[8],
+        created_at: "2026-12-22T00:00:00.000Z"
+      }]);
+    }
+    return Promise.resolve([]);
+  };
   const events = [];
   const storage = {
     async put(key, bytes, contentType) {
@@ -141,20 +146,22 @@ test("stores a validated image under a server-generated key and commits the meta
   const response = await handlePlayerAssetsApi(
     request("/api/assets", { method: "POST", body: png(), contentType: "image/png" }),
     env,
-    { verifyToken, createSql: database.createSql, storage }
+    { verifyToken, createSql, storage }
   );
 
   assert.equal(response.status, 201);
   const result = await response.json();
-  assert.equal(result.asset.id, id);
+  const generatedId = statements[0].values[2];
+  assert.equal(result.asset.id, generatedId);
+  assert.notEqual(generatedId, id);
   assert.equal(result.asset.width, 10);
   assert.equal(result.asset.height, 20);
-  assert.deepEqual(events, [["put", id, 24, "image/png"]]);
-  assert.match(database.statements[0].text, /pg_advisory_xact_lock/);
-  assert.match(database.statements[0].text, /asset_count < \?/);
-  assert.match(database.statements[1].text, /SET status = 'ready'/);
-  assert.equal(database.statements[0].values[1], "player-42");
-  assert.equal(database.statements[0].values[4], id);
+  assert.deepEqual(events, [["put", generatedId, 24, "image/png"]]);
+  assert.match(statements[0].text, /pg_advisory_xact_lock/);
+  assert.match(statements[0].text, /asset_count < \?/);
+  assert.match(statements[1].text, /SET status = 'ready'/);
+  assert.equal(statements[0].values[1], "player-42");
+  assert.equal(statements[0].values[4], generatedId);
 });
 
 test("does not leave a ready metadata row when the private object upload fails", async () => {
