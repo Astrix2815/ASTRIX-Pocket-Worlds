@@ -41,6 +41,9 @@ export function removeBorderBackground(
   }
 
   const output = new Uint8ClampedArray(data);
+  if (width < 3 || height < 3) {
+    return { data: output, status: 'no-background-found', removedPixels: 0, borderCoveragePercent: 0, backgroundColor: null };
+  }
   const bins = new Map<number, { count: number; r: number; g: number; b: number }>();
   let opaqueBorderSamples = 0;
   const addSample = (x: number, y: number): void => {
