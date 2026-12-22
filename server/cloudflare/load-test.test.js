@@ -35,7 +35,7 @@ test("rejects expired, not-yet-valid, unauthenticated and malformed tokens", () 
   assert.throws(() => parseLoadTestTokens(JSON.stringify([notYetValid.join("."), jwt("player-d")]), 1_900_000_000), /expired/);
   assert.throws(() => parseLoadTestTokens(JSON.stringify([jwt("a"), jwt("b", 2_000_000_000, "anonymous")]), 1), /authenticated subject/);
   assert.throws(() => parseLoadTestTokens("not-json"), /JSON array/);
-  assert.throws(() => parseLoadTestTokens(JSON.stringify(["bad.jwt"])), /three JWT segments/);
+  assert.throws(() => parseLoadTestTokens(JSON.stringify(["bad.jwt", jwt("second-player")]), 1_900_000_000), /three JWT segments/);
 });
 
 test("rejects token counts outside the supported room range", () => {
