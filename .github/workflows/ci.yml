@@ -104,7 +104,8 @@ jobs:
           node-version: 24
       - name: Install Worker tooling
         working-directory: server/cloudflare
-        run: npm ci --no-audit --no-fund
+        # This package has exact direct dependency pins but intentionally has no lockfile.
+        run: npm install --no-package-lock --no-audit --no-fund
       - name: Check bounded load-test runner syntax
         working-directory: server/cloudflare
         run: node --check load-test.mjs
