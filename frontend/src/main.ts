@@ -3,6 +3,7 @@ import './styles.css';
 import type { EditorAsset, EditorTool } from './core/world';
 import { analyzeCharacterPixels } from './core/image-companion';
 import { removeConnectedBackground } from './core/connected-fill';
+import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 
@@ -406,6 +407,7 @@ const brushSizeValue = document.querySelector<HTMLOutputElement>('#character-bru
 const eraseModeButton = document.querySelector<HTMLButtonElement>('#character-brush-erase');
 const restoreModeButton = document.querySelector<HTMLButtonElement>('#character-brush-restore');
 const magicModeButton = document.querySelector<HTMLButtonElement>('#character-fill-mode');
+const autoEdgeButton = document.querySelector<HTMLButtonElement>('#character-auto-edge');
 const brushModeButton = document.querySelector<HTMLButtonElement>('#character-brush-mode');
 const fillToleranceInput = document.querySelector<HTMLInputElement>('#character-fill-tolerance');
 const fillToleranceValue = document.querySelector<HTMLOutputElement>('#character-fill-tolerance-value');
@@ -536,6 +538,29 @@ cutoutCanvas?.addEventListener('pointercancel', stopCutoutStroke);
 cutoutCanvas?.addEventListener('lostpointercapture', stopCutoutStroke);
 brushModeButton?.addEventListener('click', () => setCutoutMode('brush'));
 magicModeButton?.addEventListener('click', () => setCutoutMode('magic'));
+autoEdgeButton?.addEventListener('click', () => {
+  if (!cutoutCanvas) return;
+  const context = cutoutCanvas.getContext('2d', { willReadFrequently: true });
+  if (!context) { setCutoutStatus('Your browser could not read image pixels.', true); return; }
+  try {
+    const image = context.getImageData(0, 0, cutoutCanvas.width, cutoutCanvas.height);
+    const result = removeBorderBackground(
+      { width: image.width, height: image.height, data: image.data },
+      Number(fillToleranceInput?.value ?? 36)
+    );
+    if (result.status === 'removed') {
+      image.data.set(result.data);
+      context.putImageData(image, 0, 0);
+      setCutoutStatus('Auto edge erase removed ' + result.removedPixels.toLocaleString() + ' border-connected pixels. Border color coverage: ' + result.borderCoveragePercent + '%. Review the result before saving.');
+    } else if (result.status === 'uniform-image') {
+      setCutoutStatus('The image appears uniformly colored, so nothing was erased. This safety check prevents removing the entire image.');
+    } else {
+      setCutoutStatus('No confident background color found around the image edge. Try Magic erase or the Brush instead.');
+    }
+  } catch (error) {
+    setCutoutStatus(error instanceof Error ? error.message : 'Auto edge erase could not process this image.', true);
+  }
+});
 fillToleranceInput?.addEventListener('input', () => { if (fillToleranceValue && fillToleranceInput) fillToleranceValue.textContent = fillToleranceInput.value; });
 eraseModeButton?.addEventListener('click', () => setBrushMode('erase'));
 restoreModeButton?.addEventListener('click', () => setBrushMode('restore'));
