@@ -261,6 +261,9 @@ export class PlayScene extends Phaser.Scene {
       const gatewayId = target.id.replace(/^lobby-portal-/, '');
       const gateway = MULTIVERSE_GATEWAYS.find((item) => item.id === gatewayId);
       if (gateway) {
+        if (gateway.id === 'storybook') {
+          dispatchWindowEvent('astrix:lobby-open-storybook', true);
+        }
         const status = gateway.destinationReady
           ? 'This area is part of the local prototype. Its complete multiplayer destination is not connected yet.'
           : gateway.id === 'voice'
