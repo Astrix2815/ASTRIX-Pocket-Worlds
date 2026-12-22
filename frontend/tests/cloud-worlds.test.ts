@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CloudWorldApiError,
   CloudWorldsClient,
   type CloudFetch
 } from '../src/game/cloud-worlds';
