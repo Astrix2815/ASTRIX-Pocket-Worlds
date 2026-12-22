@@ -138,20 +138,15 @@ The dev script allows `http://localhost:5173`. Use a separate room code for
 each local test. No development or production database connection is needed
 for realtime-only tests.
 
-## Explicit realtime load test
+## Realtime load testing
 
-After deployment, run a small first pass:
-
-```sh
-npm run load-test -- --url wss://<worker-subdomain>.workers.dev/lobby \
-  --origin https://<game-origin> --clients 4 --seconds 30 --hz 1
-```
-
-Increase gradually (4, 8, 16, then at most 32 clients in one room). The runner
-reports sent movement messages, received broadcasts, matched broadcasts and
-p50/p95/max observed delivery latency. It creates a dedicated `load-...` room
-by default and closes all sockets at the end. Do not run heavy tests against
-a room with active players.
+The load-test runner requires one short-lived signed access token for each
+distinct test account. It rejects missing, expired, duplicate-subject or
+incorrectly sized token sets before opening sockets. Never commit test tokens
+or include them in CI logs. The exact authenticated procedure and command are
+documented in [Authenticated realtime load test](#authenticated-realtime-load-test)
+below. Start with 4 clients, then increase to 8, 16 and at most 32 in one room.
+Use its dedicated `load-...` room and never load-test a room with active players.
 
 ## Free-tier limits and honest capacity
 
@@ -206,8 +201,9 @@ Cloud-world read/write permissions are enforced separately by the Neon API.
 The clients refresh tokens during long sessions and reconnect after transient
 network loss. Voice retries with capped exponential backoff and releases the
 microphone if the account session expires; the player can mute or leave while
-reconnecting. Voice media remains peer-to-peer, with public STUN only; some
-restrictive NAT/firewall combinations will still need TURN.
+reconnecting. Voice media remains peer-to-peer. Public STUN is the fallback; TURN
+credential integration is implemented, but TURN relay is not active until the
+Cloudflare TURN key ID/secret are configured and a real relay test succeeds.
 
 ## Authenticated realtime load test
 
@@ -250,6 +246,7 @@ gradually; the 32-player room cap is not a Free-tier capacity guarantee.
 - User-owned/private world synchronisation in realtime.
 - Character image storage/CDN (the separate private Neon Storage bucket is
   provisioned, signed-upload endpoints still need to be wired).
-- TURN relay for difficult NAT networks.
+- Active TURN relay: one-hour credential issuance is implemented, but account
+  secrets and cross-network relay verification are still required.
 - Moderation, block/report and anti-abuse workflows.
 - Load-test results on a deployed public Worker.
