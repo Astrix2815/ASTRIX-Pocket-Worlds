@@ -67,16 +67,114 @@ export async function loadAnimeSegmentationModel(
   return pipelinePromise;
 }
 
-export function isAnimeSegmentationModelLoaded(): boolean {
-  return pipelinePromise !== null;
+export interface AiSegmentationResult {
+  mask: {
+    width: number;
+    height: number;
+    channels: number;
+    data: Uint8Array;
+  };
+  device: 'webgpu' | 'wasm' | null;
 }
 
-export function getAnimeSegmentationDevice(): 'webgpu' | 'wasm' | null {
-  return selectedDevice;
+interface WorkerProgressMessage {
+  type: 'progress';
+  id: number;
+  progress: ModelLoadProgress;
+}
+interface WorkerResultMessage {
+  type: 'result';
+  id: number;
+  mask: { width: number; height: number; channels: number; data: ArrayBuffer };
+  device: 'webgpu' | 'wasm' | null;
+}
+interface WorkerErrorMessage {
+  type: 'error';
+  id: number;
+  message: string;
+}
+type WorkerResponse = WorkerProgressMessage | WorkerResultMessage | WorkerErrorMessage;
+
+interface PendingRequest {
+  resolve(result: AiSegmentationResult): void;
+  reject(error: Error): void;
+  onProgress?: SegmentationProgressCallback;
 }
 
-/** Test-only reset; production UI does not unload the cached model. */
-export function resetAnimeSegmentationModelForTests(): void {
-  pipelinePromise = null;
-  selectedDevice = null;
+let worker: Worker | null = null;
+let nextRequestId = 1;
+const pending = new Map<number, PendingRequest>();
+
+function failAllWorkerRequests(error: Error): void {
+  for (const request of pending.values()) request.reject(error);
+  pending.clear();
+  worker?.terminate();
+  worker = null;
+}
+
+function getWorker(): Worker {
+  if (worker) return worker;
+  const next = new Worker(new URL('../workers/ai-background-removal.worker.ts', import.meta.url), {
+    type: 'module',
+    name: 'astrix-character-segmentation'
+  });
+  next.onmessage = (event: MessageEvent<WorkerResponse>) => {
+    const message = event.data;
+    const request = pending.get(message.id);
+    if (!request) return;
+    if (message.type === 'progress') {
+      request.onProgress?.(message.progress);
+      return;
+    }
+    pending.delete(message.id);
+    if (message.type === 'error') {
+      request.reject(new Error(message.message));
+      return;
+    }
+    request.resolve({
+      mask: {
+        width: message.mask.width,
+        height: message.mask.height,
+        channels: message.mask.channels,
+        data: new Uint8Array(message.mask.data)
+      },
+      device: message.device
+    });
+  };
+  next.onerror = (event) => {
+    event.preventDefault();
+    failAllWorkerRequests(new Error('The AI worker stopped unexpectedly. Close and reopen the image editor, then try again.'));
+  };
+  next.onmessageerror = () => {
+    failAllWorkerRequests(new Error('The AI worker returned data the browser could not read.'));
+  };
+  worker = next;
+  return next;
+}
+
+/** Runs inference away from the UI thread and keeps the loaded model worker alive for reuse. */
+export function runAnimeSegmentationInWorker(
+  blob: Blob,
+  width: number,
+  height: number,
+  onProgress?: SegmentationProgressCallback
+): Promise<AiSegmentationResult> {
+  if (!(blob instanceof Blob) ||
+      !Number.isInteger(width) ||
+      !Number.isInteger(height) ||
+      width < 1 ||
+      height < 1 ||
+      width * height > 4_194_304) {
+    return Promise.reject(new Error('AI background removal is limited to valid images up to 4 megapixels.'));
+  }
+  const id = nextRequestId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject, onProgress });
+    try {
+      getWorker().postMessage({ type: 'run', id, blob, width, height });
+    } catch (error) {
+      pending.delete(id);
+      reject(error instanceof Error ? error : new Error('Could not start the AI worker.'));
+    }
+  });
 }
