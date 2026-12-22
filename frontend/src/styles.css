@@ -414,3 +414,9 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 .preview-npc_locket { --friend-skin:0xf5dfc9; --friend-hair:0xcbc8bb; --friend-outfit:0xff04f4; }
 .preview-npc_fizz { --friend-skin:0xf0c49e; --friend-hair:0xaf7249; --friend-outfit:0xfbab68; }
 .preview-npc_sable { --friend-skin:0x9bc99a; --friend-hair:0x4e9d74; --friend-outfit:0x7dce93; }
+
+.friend-search { display:grid; gap:5px; margin:0 0 10px; color:var(--muted,#9da4b8); font-size:11px; font-weight:650; letter-spacing:.04em; }
+.friend-search[hidden] { display:none; }
+.friend-search input { width:100%; min-width:0; border:1px solid var(--panel-border,#34394b); border-radius:9px; padding:9px 10px; color:var(--text,#f4f5fb); background:var(--panel-raised,#1a2030); font:inherit; letter-spacing:normal; }
+.friend-search input:focus-visible { outline:2px solid #9b8cff; outline-offset:2px; }
+.asset-card[hidden] { display:none !important; }
