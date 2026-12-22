@@ -16,6 +16,11 @@ Durable Objects realtime plane.
 - `DELETE /api/worlds/:id`
 - `GET|POST|DELETE /api/worlds/:id/members`
 - `GET /api/worlds/:id/revisions`
+
+Each world retains its latest 50 immutable revisions. Save and restore add the
+new snapshot and prune older history in the same SQL statement, so revision
+storage stays bounded without creating a gap between the live world and its
+history.
 - `POST /api/worlds/:id/restore`
 
 The live function deployment:
