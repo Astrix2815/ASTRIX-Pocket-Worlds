@@ -293,6 +293,31 @@ describe('public Central Lobby presence', () => {
     client.leave();
   });
 
+  it('stops Lobby reconnect when the account session has expired', async () => {
+    vi.useFakeTimers();
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const getAccessToken = vi.fn()
+      .mockResolvedValueOnce('first-neon-jwt')
+      .mockResolvedValueOnce(null);
+    const onError = vi.fn();
+    const onStatus = vi.fn();
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', { onError, onStatus }, getAccessToken);
+
+    await client.join('Mira', 24, 18, 'friends-room');
+    expect(client.isConnected).toBe(true);
+    MockLobbyWebSocket.instances[0]?.simulateUnexpectedClose();
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(MockLobbyWebSocket.instances).toHaveLength(1);
+    expect(client.roomId).toBeNull();
+    expect(client.isReconnecting).toBe(false);
+    expect(onError).toHaveBeenCalledWith('Your account session ended. Sign in again to stay online.');
+    expect(onStatus).toHaveBeenCalledWith('Your account session ended. Sign in again to stay online.');
+  });
+
   it('cancels a queued position flush when leaving the lobby', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(1_000));
