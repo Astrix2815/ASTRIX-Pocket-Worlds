@@ -1,0 +1,185 @@
+# ASTRIX Pocket Worlds — Cloudflare game host and realtime rooms
+
+This Worker serves the built Vite game shell/static assets and owns the
+multiplayer realtime plane. It does not connect to Neon Postgres, does not hold
+database credentials, and does not serve cloud-world save/load APIs.
+
+## Architecture
+
+- `GET /health`: Worker health.
+- `GET /`, `GET /assets/*` and SPA routes: Vite production frontend files,
+  staged into the Worker as static assets. Static file requests do not need a
+  separate always-on Node web server.
+- `WSS /lobby?roomId=<code>`: Central Lobby presence, one SQLite-backed Durable
+  Object per lobby room.
+- `WSS /voice?roomId=<code>`: WebRTC signalling, one Durable Object per voice
+  room. Audio itself stays peer-to-peer between browsers.
+- Every DO uses the WebSocket Hibernation API and serialized socket attachments
+  so idle room connections do not require a continuously running Worker
+  isolate.
+- Room identifiers are namespaced as `lobby:<code>` and `voice:<code>`.
+- Caps: 32 joined Lobby players, 8 joined Voice participants, plus 64 Lobby and
+  16 Voice open sockets per room (including clients that have not joined yet).
+- Per-socket payload size/rate checks and movement coordinate/emote/signalling
+  validation are enforced by the Durable Object.
+- Lobby movement is coalesced to one network update per 250 ms at most; local
+  movement remains immediate and the last stopped tile is flushed.
+- Every socket authenticates with a Neon Managed Auth JWT verified by the
+  Durable Object against the configured JWKS and issuer. The verified subject
+  is bound to the socket attachment; an account may hold at most two sessions
+  per room/channel. A socket that never authenticates is closed by a durable
+  10-second alarm.
+- Lobby and Voice clients obtain tokens before opening sockets, refresh them
+  during long sessions, and reconnect with capped exponential backoff after
+  transient network loss. Voice retains the explicitly granted microphone
+  stream while retrying; the player can still mute or leave at any time.
+- No world document, avatar file or inventory is broadcast through Postgres.
+
+## Service split
+
+The cloud-world REST API runs separately on Neon Functions in the same
+Singapore region as the database. Its URL is the value of
+`VITE_CLOUD_API_URL`. Authentication uses Neon Managed Better Auth; the
+browser obtains a short-lived signed JWT and sends it to that Function.
+
+The frontend build variables are:
+
+- `VITE_MULTIPLAYER_URL=wss://<worker-subdomain>.workers.dev/lobby`
+- `VITE_VOICE_SIGNALING_URL=wss://<worker-subdomain>.workers.dev/voice`
+- `VITE_CLOUD_API_URL=https://<branch>-worldapi.compute.<cell>.aws.neon.tech/`
+- `VITE_NEON_AUTH_URL=<branch Neon Auth base URL>`
+
+The realtime Worker never receives or stores `DATABASE_URL`, Neon owner
+credentials, or Neon Auth signing keys. World writes happen only on explicit
+create/save/share/revision actions; movement, presence and voice signalling
+stay in the room layer.
+
+## Deploy game frontend and realtime together
+
+The private GitHub repository can stay private: the frontend is built by GitHub
+Actions and uploaded to the same Worker as static assets. GitHub Pages is not
+required, and no separate Node process is needed for the game shell.
+
+1. Create a Cloudflare account and enable its `workers.dev` subdomain.
+2. Create a Cloudflare API token with **Workers Admin at the Workers product
+   scope** for the first deployment because the workflow creates the Worker.
+   After it exists, rotate to **Workers Editor scoped to this Worker** for
+   subsequent deployments. Durable Objects inherit the Worker permission.
+3. In GitHub, open **Settings → Secrets and variables → Actions** and add:
+   - Secret `POCKET_WORLDS_CF_API_TOKEN`: the dedicated Cloudflare API token for Pocket Worlds (keep it separate from the ASTRIX Agent token).
+   - Secret `CLOUDFLARE_ACCOUNT_ID`: the target Cloudflare account ID (the same account ID can be reused by both projects if they belong to the same Cloudflare account).
+   - Variable `CLOUDFLARE_WORKER_URL`: the exact public HTTPS origin, e.g.
+     `https://astrix-pocket-worlds-realtime.<your-subdomain>.workers.dev`.
+   - Variable `GAME_ORIGINS`: a comma-separated list of exact HTTPS origins;
+     it must include `CLOUDFLARE_WORKER_URL`.
+   - Optional variables `NEON_AUTH_URL` and `CLOUD_API_URL` to override the
+     provisioned Singapore test endpoints in the frontend build.
+4. Open **Actions → Deploy Pocket Worlds realtime → Run workflow**. The workflow
+   installs dependencies, builds the frontend with the correct WSS endpoints,
+   stages static assets, runs protocol tests and Wrangler dry-run, then deploys.
+5. It checks both `/health` and `/` after deployment. The same hostname serves
+   the game interface, Lobby/Voice WebSockets and static assets; cloud-world
+   REST calls still go directly to Neon Function.
+
+Never put the Cloudflare token in source code, workflow YAML or chat. Keep it in
+GitHub Actions Secrets. Do not grant Zone/DNS access unless you later add a
+custom domain or Worker route; the default `workers.dev` hostname does not
+need one.
+
+The Cloudflare account is not connected directly to this session. The source,
+tests and manual deployment workflow are prepared, but the first deployment
+still requires the secrets and variables above.
+
+## Local checks
+
+```sh
+npm install
+npm test
+npm run dry-run
+npm run dev
+```
+
+The dev script allows `http://localhost:5173`. Use a separate room code for
+each local test. No development or production database connection is needed
+for realtime-only tests.
+
+## Explicit realtime load test
+
+After deployment, run a small first pass:
+
+```sh
+npm run load-test -- --url wss://<worker-subdomain>.workers.dev/lobby \
+  --origin https://<game-origin> --clients 4 --seconds 30 --hz 1
+```
+
+Increase gradually (4, 8, 16, then at most 32 clients in one room). The runner
+reports sent movement messages, received broadcasts, matched broadcasts and
+p50/p95/max observed delivery latency. It creates a dedicated `load-...` room
+by default and closes all sockets at the end. Do not run heavy tests against
+a room with active players.
+
+## Free-tier limits and honest capacity
+
+Cloudflare Durable Objects Free currently include 100,000 billed request
+units/day and 13,000 GB-s/day. Incoming WebSocket messages are billed at 20:1;
+outgoing messages and protocol ping/pong frames do not count as requests. This
+is about 2,000,000 incoming WebSocket messages/day before connection handshakes
+and other requests.
+
+The client coalesces Lobby positions to at most four updates/second per moving
+player and sends only the latest tile after a burst. At that maximum rate, 32
+players moving continuously for 24 hours would generate about 552,960 billed
+request units/day (32 × 4 × 86,400 ÷ 20), over five times the Free daily request
+allowance. The 32-player cap is a safety limit per room, not a promise that a
+full room can be active continuously on Free.
+
+A lighter illustrative workload — 2,000 daily players, each in a 15-minute
+session with movement updates during 25% of that session — generates about
+1.8 million incoming position messages/day, or about 90,000 billed request
+units before connection handshakes and other requests. This is a sizing
+scenario, not a load-test result or a guaranteed user capacity; actual movement
+patterns, room joins, voice sessions and other traffic will change the result.
+
+Use movement coalescing, only broadcast changed positions, throttle emotes,
+and do not send NPC dialogue or world-save payloads as presence updates. Monitor
+the account-level daily quota, run gradual multi-client tests, and advertise a
+population only after measuring the real workload.
+
+Durable Objects shard by room ID, which avoids one global hot room and permits
+more rooms to be added horizontally. Free-tier account quotas still apply.
+A paid plan or an alternate realtime host may be needed when usage consistently
+exceeds those quotas.
+
+## Realtime identity boundary
+
+Lobby and Voice WebSockets require a signed Neon Managed Better Auth JWT.
+The browser obtains the token before opening a socket and sends an
+`authenticate` message after the WebSocket upgrade. The Durable Object checks
+the Ed25519 signature against Neon Auth JWKS, issuer, expiry, not-before,
+subject and authenticated role; it binds the verified subject to the socket
+attachment and rejects account switching. A player may hold at most two
+connections for the same account, room and channel. Unauthenticated sockets
+are closed after 10 seconds by a Durable Object alarm so idle handshakes do not
+occupy the room's connection slots indefinitely.
+
+Room codes are still public join labels, not secure private invitations. The
+current room layer does not provide invitation ACLs, block/report, moderation,
+or a complete abuse-review workflow. Authentication identifies the player;
+it does not by itself make a room private or authorize editing a cloud world.
+Cloud-world read/write permissions are enforced separately by the Neon API.
+
+The clients refresh tokens during long sessions and reconnect after transient
+network loss. Voice retries with capped exponential backoff and releases the
+microphone if the account session expires; the player can mute or leave while
+reconnecting. Voice media remains peer-to-peer, with public STUN only; some
+restrictive NAT/firewall combinations will still need TURN.
+
+## Not included
+
+- Neon account authentication and world-save API (handled by Neon Function).
+- User-owned/private world synchronisation in realtime.
+- Character image storage/CDN (the separate private Neon Storage bucket is
+  provisioned, signed-upload endpoints still need to be wired).
+- TURN relay for difficult NAT networks.
+- Moderation, block/report and anti-abuse workflows.
+- Load-test results on a deployed public Worker.

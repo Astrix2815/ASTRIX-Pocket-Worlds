@@ -786,3 +786,155 @@ html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none
     pointer-events: none;
   }
 }
+
+/* Account and cloud backup controls */
+.cloud-world-panel {
+  display: grid;
+  gap: 8px;
+  margin: 12px 12px 10px;
+  padding: 12px;
+  border: 1px solid rgba(130, 170, 126, .24);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(26, 42, 33, .94), rgba(23, 34, 32, .96));
+  color: #e9f2e3;
+}
+.cloud-world-panel .panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cloud-world-panel .tiny-count { color: #9fc4a0; }
+.cloud-status {
+  min-height: 32px;
+  margin: 0;
+  color: #aebdac;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.cloud-status[data-state="error"] { color: #f0b7ad; }
+.cloud-status[data-state="ready"] { color: #c5dfbd; }
+.cloud-save-button { width: 100%; min-height: 36px; }
+.cloud-world-label {
+  color: #b3c6af;
+  font-size: 10px;
+  font-weight: 700;
+}
+.cloud-world-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 1px solid rgba(154, 186, 146, .35);
+  border-radius: 8px;
+  color: #edf3e8;
+  background: #172720;
+  font: inherit;
+  font-size: 10px;
+}
+.cloud-world-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.cloud-world-actions button { min-height: 32px; font-size: 10px; }
+#account-button { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.account-dialog {
+  width: min(440px, calc(100vw - 28px));
+  max-width: 440px;
+  max-height: min(88dvh, 720px);
+  padding: 0;
+  border: 1px solid rgba(148, 187, 140, .42);
+  border-radius: 18px;
+  color: #edf3e8;
+  background: #111d19;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .55);
+}
+.account-dialog::backdrop { background: rgba(5, 12, 10, .76); backdrop-filter: blur(5px); }
+.account-dialog-shell {
+  display: grid;
+  gap: 12px;
+  padding: clamp(16px, 4vw, 24px);
+  overflow: auto;
+}
+.account-dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.account-dialog-heading h2 {
+  margin: 5px 0 0;
+  color: #f0f5e9;
+  font-size: clamp(18px, 4vw, 22px);
+  line-height: 1.25;
+}
+.account-status {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(125, 164, 118, .24);
+  border-radius: 9px;
+  color: #bbceb5;
+  background: rgba(36, 57, 43, .42);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.account-status[data-state="error"] {
+  border-color: rgba(220, 132, 120, .35);
+  color: #ffd1c8;
+  background: rgba(87, 43, 39, .32);
+}
+.account-form { display: grid; gap: 7px; }
+.account-form[hidden], .account-signed-in[hidden] { display: none !important; }
+.account-form label {
+  margin-top: 4px;
+  color: #bdcdb6;
+  font-size: 11px;
+  font-weight: 700;
+}
+.account-form input {
+  width: 100%;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid rgba(152, 183, 142, .32);
+  border-radius: 9px;
+  outline: none;
+  color: #f0f5e9;
+  background: #172720;
+  font: inherit;
+  font-size: 13px;
+}
+.account-form input:focus-visible {
+  border-color: #a7c99b;
+  box-shadow: 0 0 0 3px rgba(128, 177, 119, .16);
+}
+.account-form input::placeholder { color: #718275; }
+.account-form-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.account-form-actions button { min-height: 40px; }
+.account-signed-in {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(126, 170, 125, .3);
+  border-radius: 10px;
+  background: rgba(37, 63, 44, .35);
+}
+.account-signed-in strong { color: #eff8e8; overflow-wrap: anywhere; }
+.account-signed-in p, .account-privacy-note {
+  margin: 0;
+  color: #a8b6a4;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.account-signed-in button { justify-self: start; }
+.account-privacy-note { padding-top: 7px; border-top: 1px solid rgba(134, 160, 127, .16); }
+
+@media (max-width: 620px) {
+  .cloud-world-panel { margin-inline: 8px; padding: 10px; }
+  .account-dialog { width: calc(100vw - 20px); border-radius: 14px; }
+  .account-dialog-shell { gap: 10px; padding: 14px; }
+  .account-form input { min-height: 42px; font-size: 16px; }
+  .account-form-actions { grid-template-columns: 1fr; }
+}

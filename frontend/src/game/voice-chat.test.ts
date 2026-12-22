@@ -8,12 +8,14 @@ import {
 
 
 const originalGlobals = new Map<string, PropertyDescriptor | undefined>();
+const testAccessToken = async (): Promise<string> => 'test-neon-jwt';
 
 class MockWebSocket {
   static readonly OPEN = 1;
   static readonly CLOSING = 2;
   static instances: MockWebSocket[] = [];
   static joinPeers: Array<{ id: string; displayName: string }> = [];
+  sent: Array<{ type: string; roomId?: string; displayName?: string; token?: string }> = [];
   readyState = 0;
   onmessage: ((event: { data: string }) => void) | null = null;
   onclose: (() => void) | null = null;
@@ -35,7 +37,13 @@ class MockWebSocket {
   }
 
   send(raw: string): void {
-    const message = JSON.parse(raw) as { type: string; roomId?: string; displayName?: string };
+    const message = JSON.parse(raw) as { type: string; roomId?: string; displayName?: string; token?: string };
+    this.sent.push(message);
+    if (message.type === 'authenticate') {
+      queueMicrotask(() => this.onmessage?.({
+        data: JSON.stringify({ type: 'authenticated', expiresAt: Date.now() + 900_000 })
+      }));
+    }
     if (message.type === 'join') {
       queueMicrotask(() => this.onmessage?.({
         data: JSON.stringify({
@@ -87,6 +95,8 @@ afterEach(() => {
   }
   originalGlobals.clear();
   MockWebSocket.instances = [];
+  MockWebSocket.joinPeers = [];
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -114,17 +124,28 @@ describe('voice room input safety', () => {
     expect(() => resolveVoiceSignalingUrl('')).toThrow(/not configured/);
   });
 
+  it('rejects voice access without an account token before requesting the microphone', async () => {
+    const getUserMedia = vi.fn();
+    installVoiceBrowserMocks(getUserMedia);
+    const client = new VoiceChatClient('ws://localhost:8080/voice');
+    await expect(client.join('central-atrium', 'Mira')).rejects.toThrow(/Sign in/);
+    expect(getUserMedia).not.toHaveBeenCalled();
+    expect(MockWebSocket.instances).toHaveLength(0);
+  });
+
   it('requests the microphone only on join, mutes tracks and stops them on leave', async () => {
     const track = { enabled: true, stop: vi.fn() };
     const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
     const getUserMedia = vi.fn(async () => stream);
     installVoiceBrowserMocks(getUserMedia);
 
-    const client = new VoiceChatClient('ws://localhost:8080/voice');
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
     expect(getUserMedia).not.toHaveBeenCalled();
     await client.join('central-atrium', 'Mira');
+    expect(new URL(MockWebSocket.instances[0]!.url).searchParams.get('roomId')).toBe('central-atrium');
 
     expect(client.isJoined).toBe(true);
+    expect(client.isActive).toBe(true);
     expect(getUserMedia).toHaveBeenCalledTimes(1);
     client.setMuted(true);
     expect(track.enabled).toBe(false);
@@ -136,11 +157,108 @@ describe('voice room input safety', () => {
     expect(track.stop).toHaveBeenCalledTimes(1);
   });
 
+  it('reconnects voice signaling with a fresh token without requesting the microphone again', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    const getAccessToken = vi.fn()
+      .mockResolvedValueOnce('first-neon-jwt')
+      .mockResolvedValueOnce('refreshed-neon-jwt');
+    installVoiceBrowserMocks(getUserMedia);
+    const onStatus = vi.fn();
+    const client = new VoiceChatClient('ws://localhost:8080/voice', { onStatus }, getAccessToken);
+
+    await client.join('central-atrium', 'Mira');
+    const firstSocket = MockWebSocket.instances[0];
+    expect(client.isJoined).toBe(true);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(firstSocket?.sent.map((message) => message.type)).toEqual(['authenticate', 'join']);
+
+    firstSocket?.close();
+    expect(client.isJoined).toBe(false);
+    expect(client.isActive).toBe(true);
+    expect(client.isReconnecting).toBe(true);
+    client.setMuted(true);
+    expect(track.enabled).toBe(false);
+    client.setMuted(false);
+    expect(track.enabled).toBe(true);
+    expect(track.stop).not.toHaveBeenCalled();
+    expect(onStatus).toHaveBeenCalledWith('Voice signaling disconnected. Reconnecting…');
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(MockWebSocket.instances).toHaveLength(2);
+    const secondSocket = MockWebSocket.instances[1];
+    expect(secondSocket?.sent[0]).toMatchObject({
+      type: 'authenticate',
+      token: 'refreshed-neon-jwt'
+    });
+    expect(secondSocket?.sent[1]).toMatchObject({
+      type: 'join',
+      roomId: 'central-atrium',
+      displayName: 'Mira'
+    });
+    expect(client.isJoined).toBe(true);
+    expect(client.isReconnecting).toBe(false);
+    firstSocket?.onmessage?.({ data: JSON.stringify({
+      type: 'joined',
+      selfId: 'stale-player',
+      roomId: 'wrong-room',
+      peers: []
+    }) });
+    expect(client.participants.some((participant) => participant.id === 'stale-player')).toBe(false);
+    expect(getAccessToken).toHaveBeenCalledTimes(2);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(track.stop).not.toHaveBeenCalled();
+
+    client.leave();
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(client.isJoined).toBe(false);
+    expect(client.isActive).toBe(false);
+  });
+
+  it('stops the microphone when the account session expires during voice reconnect', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    const getAccessToken = vi.fn()
+      .mockResolvedValueOnce('first-neon-jwt')
+      .mockResolvedValueOnce(null);
+    installVoiceBrowserMocks(getUserMedia);
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, getAccessToken);
+    await client.join('central-atrium', 'Mira');
+
+    MockWebSocket.instances[0]?.close();
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(MockWebSocket.instances).toHaveLength(1);
+    expect(client.isActive).toBe(false);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not reconnect voice after the player explicitly leaves', async () => {
+    vi.useFakeTimers();
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    const getUserMedia = vi.fn(async () => stream);
+    installVoiceBrowserMocks(getUserMedia);
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
+    await client.join('central-atrium', 'Mira');
+
+    MockWebSocket.instances[0]?.close();
+    client.leave();
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(MockWebSocket.instances).toHaveLength(1);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
   it('mutes one incoming participant locally without muting the microphone or other peers', async () => {
     const stream = { getTracks: () => [], getAudioTracks: () => [] } as unknown as MediaStream;
     installVoiceBrowserMocks(vi.fn(async () => stream));
     MockWebSocket.joinPeers = [{ id: 'peer-pip', displayName: 'Pip' }];
-    const client = new VoiceChatClient('ws://localhost:8080/voice');
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
 
     await client.join('central-atrium', 'Mira');
     expect(client.isPeerMuted('peer-pip')).toBe(false);
@@ -158,7 +276,7 @@ describe('voice room input safety', () => {
     let resolveStream: ((stream: MediaStream) => void) | undefined;
     const getUserMedia = vi.fn(() => new Promise<MediaStream>((resolve) => { resolveStream = resolve; }));
     installVoiceBrowserMocks(getUserMedia);
-    const client = new VoiceChatClient('ws://localhost:8080/voice');
+    const client = new VoiceChatClient('ws://localhost:8080/voice', {}, testAccessToken);
     const joining = client.join('central-atrium', 'Mira');
     await Promise.resolve();
     expect(getUserMedia).toHaveBeenCalledTimes(1);

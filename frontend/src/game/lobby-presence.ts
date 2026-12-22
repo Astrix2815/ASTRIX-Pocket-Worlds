@@ -6,6 +6,8 @@ export interface LobbyPlayer {
   self?: boolean;
 }
 
+export type LobbyAccessTokenProvider = () => Promise<string | null>;
+
 export interface LobbyPresenceCallbacks {
   onStatus?: (message: string) => void;
   onPlayers?: (players: LobbyPlayer[]) => void;
@@ -25,6 +27,7 @@ interface LobbyServerMessage {
 
 export const CENTRAL_LOBBY_WORLD_ID = 'astrix-multiverse-lobby' as const;
 export const DEFAULT_LOBBY_ROOM_ID = 'central-atrium' as const;
+export const LOBBY_POSITION_UPDATE_INTERVAL_MS = 250;
 
 export function normalizeLobbyRoomId(value: string): string | null {
   const normalized = String(value ?? '').trim().toLowerCase();
@@ -91,10 +94,18 @@ export class LobbyPresenceClient {
   private shouldReconnect = false;
   private reconnectAttempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private authRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private authPromise: { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> } | null = null;
+  private readonly getAccessToken: LobbyAccessTokenProvider;
 
-  constructor(baseUrl: string, callbacks: LobbyPresenceCallbacks = {}) {
+  constructor(
+    baseUrl: string,
+    callbacks: LobbyPresenceCallbacks = {},
+    getAccessToken: LobbyAccessTokenProvider = async () => null
+  ) {
     this.endpoint = resolveLobbyPresenceUrl(baseUrl);
     this.callbacks = callbacks;
+    this.getAccessToken = getAccessToken;
   }
 
   get isConnected(): boolean {
@@ -152,13 +163,95 @@ export class LobbyPresenceClient {
     }
   }
 
+  private resolvePendingAuthentication(): void {
+    const pending = this.authPromise;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    this.authPromise = null;
+    pending.resolve();
+  }
+
+  private rejectPendingAuthentication(error: Error): void {
+    const pending = this.authPromise;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    this.authPromise = null;
+    pending.reject(error);
+  }
+
+  private async authenticateSocket(token: string): Promise<void> {
+    const authenticated = new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.rejectPendingAuthentication(new Error('Account authentication timed out. Please reconnect.'));
+      }, 10_000);
+      this.authPromise = { resolve, reject, timer };
+    });
+    this.send({ type: 'authenticate', token });
+    await authenticated;
+    this.scheduleAuthRefresh();
+  }
+
+  private scheduleAuthRefresh(): void {
+    if (this.authRefreshTimer) clearTimeout(this.authRefreshTimer);
+    this.authRefreshTimer = setTimeout(() => {
+      this.authRefreshTimer = null;
+      void this.refreshAuthentication();
+    }, 10 * 60 * 1000);
+  }
+
+  private async refreshAuthentication(): Promise<void> {
+    const socket = this.socket;
+    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    try {
+      const token = await this.getAccessToken();
+      if (!token) {
+        const reason = 'Your account session ended. Sign in again to stay online.';
+        this.callbacks.onError?.(reason);
+        this.leave();
+        this.callbacks.onStatus?.(reason);
+        return;
+      }
+      if (this.socket !== socket || socket.readyState !== WebSocket.OPEN) return;
+      socket.send(JSON.stringify({ type: 'authenticate', token }));
+      this.scheduleAuthRefresh();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Could not refresh the account session.';
+      this.callbacks.onError?.(reason);
+      if (this.socket === socket && this.shouldReconnect) {
+        try { socket.close(1011, 'Temporary authentication refresh failure'); }
+        catch { this.leave(); }
+      } else {
+        this.leave();
+      }
+    }
+  }
+
   private async connectAndJoin(startX: number, startY: number): Promise<void> {
     if (this.socket) throw new Error('A lobby connection is already active.');
     const roomId = this.lobbyRoomId;
     if (!roomId) throw new Error('Choose a lobby room before connecting.');
-    const socket = new WebSocket(this.endpoint);
+    // Obtain the account token before opening a socket so signed-out clients
+    // cannot consume a room's unauthenticated connection slots.
+    const accessToken = await this.getAccessToken();
+    if (!accessToken) {
+      const reason = this.shouldReconnect
+        ? 'Your account session ended. Sign in again to stay online.'
+        : 'Sign in to your ASTRIX account before joining the online lobby.';
+      if (this.shouldReconnect) {
+        this.callbacks.onError?.(reason);
+        this.leave();
+        this.callbacks.onStatus?.(reason);
+      }
+      throw new Error(reason);
+    }
+    const socketUrl = new URL(this.endpoint);
+    socketUrl.searchParams.set('roomId', roomId);
+    const socket = new WebSocket(socketUrl.toString());
     this.socket = socket;
-    socket.onmessage = (event) => this.handleMessage(event.data);
+    socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
+      this.handleMessage(event.data);
+    };
     socket.onclose = () => this.handleUnexpectedClose(socket);
     socket.onerror = () => this.callbacks.onError?.('The online lobby connection failed.');
 
@@ -168,6 +261,8 @@ export class LobbyPresenceClient {
       socket.addEventListener('error', () => { clearTimeout(timeout); reject(new Error('Could not connect to the online lobby service.')); }, { once: true });
       socket.addEventListener('close', () => { clearTimeout(timeout); reject(new Error('The online lobby service closed the connection.')); }, { once: true });
     });
+
+    await this.authenticateSocket(accessToken);
 
     const joined = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -222,6 +317,9 @@ export class LobbyPresenceClient {
   private clearDisconnectedPlayers(): void {
     this.playerId = null;
     this.playersById.clear();
+    // Preserve a tile reached during the throttle window so a reconnect joins
+    // at the last locally confirmed position instead of the previous packet.
+    if (this.pendingPosition) this.lastPosition = { ...this.pendingPosition };
     this.cancelPendingMove();
     this.lastMoveSentAt = 0;
     this.callbacks.onPlayers?.([]);
@@ -235,7 +333,7 @@ export class LobbyPresenceClient {
 
     const now = Date.now();
     const elapsed = now - this.lastMoveSentAt;
-    if (elapsed >= 80) {
+    if (elapsed >= LOBBY_POSITION_UPDATE_INTERVAL_MS) {
       this.sendPosition(x, y, now);
       return;
     }
@@ -245,7 +343,7 @@ export class LobbyPresenceClient {
     this.pendingPosition = { x, y };
     this.updateLocalPosition(x, y);
     if (!this.moveFlushTimer) {
-      this.moveFlushTimer = setTimeout(() => this.flushPendingMove(), Math.max(0, 80 - elapsed));
+      this.moveFlushTimer = setTimeout(() => this.flushPendingMove(), Math.max(0, LOBBY_POSITION_UPDATE_INTERVAL_MS - elapsed));
     }
   }
 
@@ -259,6 +357,9 @@ export class LobbyPresenceClient {
     this.reconnectAttempt = 0;
     this.cancelReconnect();
     this.cancelPendingMove();
+    if (this.authRefreshTimer) clearTimeout(this.authRefreshTimer);
+    this.authRefreshTimer = null;
+    this.rejectPendingAuthentication(new Error('Online lobby connection was closed.'));
     const socket = this.socket;
     this.socket = null;
     if (socket?.readyState === WebSocket.OPEN) {
@@ -276,9 +377,15 @@ export class LobbyPresenceClient {
     try { message = JSON.parse(raw) as LobbyServerMessage; }
     catch { return; }
 
+    if (message.type === 'authenticated') {
+      this.resolvePendingAuthentication();
+      return;
+    }
+
     if (message.type === 'error') {
       const reason = typeof message.message === 'string' ? message.message : 'The online lobby returned an error.';
       this.callbacks.onError?.(reason);
+      if (this.authPromise) this.rejectPendingAuthentication(new Error(reason));
       if (this.joinPromise) this.rejectPendingJoin(new Error(reason));
       return;
     }
@@ -405,6 +512,9 @@ export class LobbyPresenceClient {
   private handleUnexpectedClose(socket: WebSocket): void {
     if (this.socket !== socket) return;
     this.socket = null;
+    if (this.authRefreshTimer) clearTimeout(this.authRefreshTimer);
+    this.authRefreshTimer = null;
+    this.rejectPendingAuthentication(new Error('The shared lobby connection was lost.'));
     this.rejectPendingJoin(new Error('The shared lobby connection was lost.'));
     if (this.shouldReconnect) {
       this.clearDisconnectedPlayers();

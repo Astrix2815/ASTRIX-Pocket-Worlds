@@ -1,0 +1,140 @@
+# ASTRIX Pocket Worlds API — Neon Function
+
+The world-save REST API runs in Neon Functions in the same Singapore region as
+the Pocket Worlds Postgres database. It is separate from the Cloudflare
+Durable Objects realtime plane.
+
+## Routes
+
+- `GET /health` (Function process/runtime health)
+- `GET /health/ready` (restricted-role Postgres readiness probe)
+- `GET /api/worlds`
+- `GET /api/worlds/public`
+- `POST /api/worlds`
+- `GET /api/worlds/:id`
+- `PUT /api/worlds/:id`
+- `DELETE /api/worlds/:id`
+- `GET|POST|DELETE /api/worlds/:id/members`
+- `GET /api/worlds/:id/revisions`
+- `POST /api/worlds/:id/restore`
+
+The live function deployment:
+
+```text
+https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/
+```
+
+Deployment #7 is active. GitHub Actions verified the live `/health` response,
+then called `/health/ready`, which opened Postgres and ran `SELECT 1` inside
+a transaction using `pocket_worlds_api`. It also sent an intentionally
+invalid bearer token to `/api/worlds`; the Function returned
+`401 INVALID_SESSION` as expected. This confirms the self-contained driver
+loads, the real database connection works, the restricted role can execute a
+read query, and the JWT guard rejects invalid tokens. A successful create/list/
+save using a real player account still needs a dedicated signed-in end-to-end
+account test before public launch.
+
+Every `/api` route requires a signed Neon Managed Better Auth EdDSA JWT. The
+function verifies the signature against Neon Auth JWKS, issuer, expiry, nbf,
+subject and authenticated role. It uses only the verified JWT subject as the
+player identity and ignores client-supplied owner IDs.
+
+## Runtime configuration
+
+Neon injects `DATABASE_URL`, `NEON_AUTH_BASE_URL` and
+`NEON_AUTH_JWKS_URL`. `ALLOWED_ORIGINS` is a readable Function config value
+containing exact comma-separated browser origins (scheme + host + optional
+port, no path). It currently permits only `http://localhost:5173`.
+
+The Neon Function runtime injects the branch database connection. The API does
+not ship a second database password. The official, zero-runtime-dependency
+`@neondatabase/serverless@1.2.2` ESM build is vendored under `vendor/` and
+imported locally, so the Function does not need npm installation at boot.
+Queries are created with Neon's tagged-template API so parameters remain bound
+rather than interpolated into SQL. Every query is executed in a transaction
+after `SET LOCAL ROLE pocket_worlds_api`; the role has CRUD access only to the
+`public` schema and cannot read `neon_auth`. Multi-statement world creation,
+save, restore and member changes keep the role switch and all writes inside
+one database transaction.
+
+The database role was verified independently with Postgres:
+`current_user = pocket_worlds_api` after `SET LOCAL ROLE`, while access to
+`neon_auth` is denied. This keeps account/session tables outside the world API.
+
+## Provisioned resources
+
+- Neon project: `astrix-pocket-worlds`
+- Region: `aws-ap-southeast-1` (Singapore)
+- Postgres 18; database: `pocket_worlds`
+- Managed Better Auth app name: `ASTRIX Pocket Worlds`
+- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#7`
+- Compute autoscaling: 0.25–2 CU; Free tier scale-to-zero remains enabled.
+- Private object storage bucket: `player-assets` (signed upload/download
+  endpoints are not wired yet).
+
+The existing schema in `backend/migrations/0001_cloud_worlds.sql` has been
+applied to this project's main branch:
+`pocket_worlds`, `pocket_world_members`, `pocket_world_revisions` and
+`pocket_world_visits`, with indexes and an update timestamp trigger.
+
+## Quotas and scaling
+
+Neon Functions scale on demand and run next to Postgres. The API is only for
+explicit world create/load/save/share/revision operations. Do not send every
+movement, presence update, emote or NPC chat token to Postgres. The realtime
+plane shards by room ID in Cloudflare Durable Objects.
+
+Current Neon Free allowances are 100 CU-hours/project/month (autoscale
+up to 2 CU), 1 GB Postgres, 5 GB public transfer, and 5 GB object storage.
+Compute suspends after 5 minutes idle and cannot be configured as always-on.
+Neon Functions on Free include 10 active Capacity-Hours, 400 waiting
+Capacity-Hours and 1 million invocations per project/month. If the project uses
+all 100 CU-hours or 5 GB transfer, compute/HTTP requests are suspended until
+the period resets or the plan is upgraded. If Function limits are exceeded,
+new requests can fail until allowances reset or billing is enabled.
+
+This is intentionally a low-write data plane: save/load/share/revision actions
+go through this Function; movement, presence, voice signalling and NPC chat do
+not write to Postgres. Keep local autosave and local play available while the
+cloud database wakes or is unavailable. Do not run a "keep alive" timer just to
+prevent scale-to-zero; it wastes quota without providing a guaranteed uptime
+SLA. Monitor compute-hours, egress, Function invocation/waiting capacity and
+storage as the population grows.
+
+For a database that must remain continuously online, Neon Launch permits
+disabling scale-to-zero but charges $0.106 per CU-hour. Holding the smallest
+0.25-CU compute continuously for a 730-hour month is about $19.35/month for
+compute alone (before storage/transfer or any autoscaling above 0.25 CU).
+Keep scale-to-zero enabled unless continuous database availability is an
+explicit paid requirement.
+
+## Authentication and release hardening
+
+- Neon Auth email/password signup is enabled; email verification is currently
+  off for initial testing. Shared SMTP is development-only; configure custom
+  SMTP and verify signup before public launch.
+- Only localhost is presently trusted/configured. Add the final frontend origin
+  to Neon Auth trusted domains and Function `ALLOWED_ORIGINS` before launch.
+- The frontend now includes email/password sign-up/sign-in, session restore,
+  sign-out, a cloud-world list, explicit save and load controls, and a typed
+  `CloudWorldsClient`. These controls passed browser smoke tests; a live
+  signed-in account CRUD test is still outstanding.
+- Configure production origin rate limits at the edge. The native Function URL
+  remains public; JWT and resource authorization are enforced inside the
+  Function.
+- Load-test save/load concurrency and monitor quota/egress before inviting
+  many players.
+
+## Test locally
+
+```sh
+npm test
+node --check index.js
+node --check src/auth.js
+node --check src/worlds-api.js
+node --check vendor/neon-serverless-1.2.2.mjs
+```
+
+The Function is self-contained and does not run `npm install` at boot. CI runs
+JWT/API tests, checks every packaged module, and calls the live health and
+invalid-token endpoints through a GitHub-hosted runner.

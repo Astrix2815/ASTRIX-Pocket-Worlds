@@ -893,3 +893,25 @@ test('switches the saved game language across all six ASTRIX locales', async ({ 
   await expect(page.locator('#app-language-select')).toHaveValue('ko');
   await expect(page.locator('#play-mode-button')).toHaveText('플레이');
 });
+
+test('keeps local play available when cloud account configuration is disabled in CI', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('astrix-pocket-worlds:language:v1', 'en');
+  });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+
+  await expect(page.locator('#account-button')).toBeVisible();
+  await expect(page.locator('#cloud-save-button')).toBeDisabled();
+  await expect(page.locator('#cloud-status')).toContainText('not configured');
+
+  await page.locator('#account-button').click();
+  await expect(page.locator('#account-dialog')).toBeVisible();
+  await expect(page.locator('#account-email')).toBeVisible();
+  await expect(page.locator('#account-password')).toBeVisible();
+  await page.locator('#account-close-button').click();
+  await expect(page.locator('#account-dialog')).toBeHidden();
+
+  await expect(page.locator('#cloud-save-button')).toBeDisabled();
+  await expect(page.locator('#game-canvas canvas')).toBeVisible();
+});

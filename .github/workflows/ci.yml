@@ -29,6 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      VITE_NEON_AUTH_URL: ""
+      VITE_CLOUD_API_URL: ""
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -66,7 +69,6 @@ jobs:
       - name: Commit refreshed npm lockfile on branch pushes
         if: github.event_name == 'push' && github.ref != 'refs/heads/main'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BRANCH_NAME: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
@@ -93,3 +95,74 @@ jobs:
       - name: Run voice signaling tests
         working-directory: server/voice
         run: npm test
+
+  cloudflare-realtime:
+    name: Cloudflare Durable Objects tests and bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install frontend dependencies for static assets
+        working-directory: frontend
+        run: npm install --no-audit --no-fund
+      - name: Build static game frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Stage frontend assets for Cloudflare Worker
+        run: |
+          mkdir -p server/cloudflare/public
+          cp -R frontend/dist/. server/cloudflare/public/
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install Worker tooling
+        working-directory: server/cloudflare
+        run: npm install --no-audit --no-fund
+      - name: Check bounded load-test runner syntax
+        working-directory: server/cloudflare
+        run: node --check load-test.mjs
+      - name: Durable Object protocol tests
+        working-directory: server/cloudflare
+        run: npm test
+      - name: Validate Worker bundle and Durable Object binding
+        working-directory: server/cloudflare
+        run: npm run dry-run
+
+  neon-function:
+    name: Neon Function API tests and bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check self-contained Function source syntax
+        working-directory: backend/neon-function
+        run: |
+          node --check index.js
+          node --check src/auth.js
+          node --check src/worlds-api.js
+          node --check vendor/neon-serverless-1.2.2.mjs
+      - name: Managed Auth and world API tests
+        working-directory: backend/neon-function
+        run: npm test
+      - name: Verify deployed Neon Function runtime and auth guard
+        env:
+          FUNCTION_URL: https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech
+        run: |
+          curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors \
+            "$FUNCTION_URL/health" | tee /tmp/neon-health.json
+          node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-health.json","utf8")); if(v.ok!==true || v.service!=="astrix-pocket-worlds-api") process.exit(1)'
+          curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors \
+            "$FUNCTION_URL/health/ready" \
+            -H "Origin: http://localhost:5173" | tee /tmp/neon-ready.json
+          node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-ready.json","utf8")); if(v.ok!==true || v.database!=="ready") process.exit(1)'
+          status=$(curl --silent --output /tmp/neon-auth-guard.json --write-out "%{http_code}" \
+            "$FUNCTION_URL/api/worlds" \
+            -H "Origin: http://localhost:5173" \
+            -H "Authorization: Bearer invalid-test-token")
+          test "$status" = "401"
+          node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-auth-guard.json","utf8")); if(v.code!=="INVALID_SESSION") process.exit(1)'

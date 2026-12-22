@@ -1,0 +1,20 @@
+{
+  "name": "astrix-pocket-worlds-cloudflare-realtime",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "wrangler dev --var ENVIRONMENT:development --var ALLOWED_ORIGINS:http://localhost:5173",
+    "test": "node --test *.test.js",
+    "deploy": "wrangler deploy",
+    "dry-run": "wrangler deploy --dry-run",
+    "load-test": "node load-test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0",
+    "ws": "8.18.3"
+  }
+}

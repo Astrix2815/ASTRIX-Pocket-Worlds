@@ -1,0 +1,33 @@
+name = "astrix-pocket-worlds-realtime"
+main = "src/index.js"
+compatibility_date = "2026-12-22"
+workers_dev = true
+
+# The Vite production build is staged here by CI/deploy workflows.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = true
+
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "PocketWorldRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PocketWorldRoom"]
+
+[vars]
+ENVIRONMENT = "production"
+NEON_AUTH_BASE_URL = "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth"
+NEON_AUTH_JWKS_URL = "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth/.well-known/jwks.json"
+MAX_LOBBY_SIZE = "32"
+MAX_VOICE_SIZE = "8"
+MAX_LOBBY_CONNECTIONS = "64"
+MAX_VOICE_CONNECTIONS = "16"
+
+# Set ALLOWED_ORIGINS as a Worker secret before deployment:
+# npx wrangler secret put ALLOWED_ORIGINS
+# Value: https://your-game-domain.example
