@@ -593,5 +593,5 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 }
 html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none; }
 @media (max-width:620px) {
-  #multiverse-lobby-button { min-height:30px; padding:0 7px; font-size:8px; }
+  #multiverse-lobby-button { flex:0 0 64px; min-width:64px; min-height:30px; padding:0 5px; font-size:8px; white-space:nowrap; }
 }
