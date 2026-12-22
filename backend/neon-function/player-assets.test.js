@@ -120,18 +120,23 @@ test("rejects unsupported image media types and uploads above the server limit",
 test("stores a validated image under a server-generated key and commits the metadata only after upload", async () => {
   const id = "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa";
   const statements = [];
+  let insertedRow;
   const createSql = () => (strings, ...values) => {
     const text = Array.from(strings).join("?");
     statements.push({ text, values });
     if (text.includes("INSERT INTO pocket_player_assets")) {
-      return Promise.resolve([{
+      insertedRow = {
         id: values[2],
         content_type: values[5],
         byte_size: values[6],
         width: values[7],
         height: values[8],
         created_at: "2026-12-22T00:00:00.000Z"
-      }]);
+      };
+      return Promise.resolve([insertedRow]);
+    }
+    if (text.includes("SET status = 'ready'")) {
+      return Promise.resolve([{ ...insertedRow, status: "ready" }]);
     }
     return Promise.resolve([]);
   };
@@ -156,6 +161,7 @@ test("stores a validated image under a server-generated key and commits the meta
   assert.notEqual(generatedId, id);
   assert.equal(result.asset.width, 10);
   assert.equal(result.asset.height, 20);
+  assert.equal(result.asset.status, "ready");
   assert.deepEqual(events, [["put", generatedId, 24, "image/png"]]);
   assert.match(statements[0].text, /pg_advisory_xact_lock/);
   assert.match(statements[0].text, /asset_count < \?/);
@@ -197,7 +203,7 @@ test("enforces per-account image and storage quotas atomically", async () => {
 test("lists only the signed-in player's ready assets", async () => {
   const database = fakeDatabase([[
     { id: "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa", content_type: "image/png",
-      byte_size: 24, width: 10, height: 20, created_at: "2026-12-22T00:00:00Z" }
+      byte_size: 24, width: 10, height: 20, status: "ready", created_at: "2026-12-22T00:00:00Z" }
   ]]);
   const response = await handlePlayerAssetsApi(
     request("/api/assets"),
