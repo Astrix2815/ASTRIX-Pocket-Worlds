@@ -4,30 +4,35 @@ import { verifyManagedAuthToken } from "./auth.js";
 const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 const WORLD_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function run(sql, statement, values = []) {
+function run(sql, statement, values = [], deferExecution = false) {
   const template = statement.split("?");
   if (template.length !== values.length + 1) throw new Error("SQL placeholder mismatch.");
   Object.defineProperty(template, "raw", { value: [...template] });
-  return sql(template, ...values);
+  const query = typeof sql.query === "function"
+    ? sql.query(template, ...values)
+    : sql(template, ...values);
+  if (deferExecution) return query;
+  return typeof sql.execute === "function" ? sql.execute(query) : query;
 }
 
-function withRestrictedRole(rawSql) {
-  function scopedSql(strings, ...values) {
-    return rawSql.transaction([
-      rawSql`SET LOCAL ROLE pocket_worlds_api`,
-      rawSql(strings, ...values)
-    ]).then((results) => results[1]);
-  }
-
-  scopedSql.transaction = async (queries) => {
-    const results = await rawSql.transaction([
-      rawSql`SET LOCAL ROLE pocket_worlds_api`,
-      ...queries
-    ]);
-    return results.slice(1);
+export function withRestrictedRole(rawSql) {
+  return {
+    query: rawSql,
+    execute: async (query) => {
+      const results = await rawSql.transaction([
+        rawSql`SET LOCAL ROLE pocket_worlds_api`,
+        query
+      ]);
+      return results[1];
+    },
+    transaction: async (queries) => {
+      const results = await rawSql.transaction([
+        rawSql`SET LOCAL ROLE pocket_worlds_api`,
+        ...queries
+      ]);
+      return results.slice(1);
+    }
   };
-
-  return scopedSql;
 }
 
 export function validateWorldDocument(value) {
@@ -164,14 +169,14 @@ export async function handleWorldApi(request, env, dependencies = {}) {
           "INSERT INTO pocket_worlds (id, owner_id, name, description, visibility, document, version, published_at) " +
           "VALUES (?::uuid, ?, ?, ?, ?, ?::jsonb, 1, CASE WHEN ? = 'public' THEN now() ELSE NULL END) " +
           "RETURNING id, owner_id, name, description, visibility, version, created_at, updated_at, published_at",
-          [id, user.sub, name, description, visibility, document.serialized, visibility]),
+          [id, user.sub, name, description, visibility, document.serialized, visibility], true),
         run(sql,
           "INSERT INTO pocket_world_revisions (world_id, version, document, created_by) VALUES (?::uuid, 1, ?::jsonb, ?)",
-          [id, document.serialized, user.sub]),
+          [id, document.serialized, user.sub], true),
         run(sql,
           "INSERT INTO pocket_world_members (world_id, user_id, role, added_by) " +
           "VALUES (?::uuid, ?, 'owner', ?) ON CONFLICT (world_id, user_id) DO NOTHING",
-          [id, user.sub, user.sub])
+          [id, user.sub, user.sub], true)
       ]);
       const row = statements[0]?.[0];
       if (!row) return json({ error: "World could not be created." }, 500);
