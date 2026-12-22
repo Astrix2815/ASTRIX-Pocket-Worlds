@@ -76,7 +76,7 @@ export class PlayerAssetsClient {
   }
 
   async download(id: string): Promise<Blob> {
-    const response = await this.request(id, { method: "GET" });
+    const response = await this.request(this.assetPath(id), { method: "GET" });
     const contentType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
     if (!contentType || !ALLOWED_TYPES.has(contentType)) {
       throw new PlayerAssetsApiError("Cloud image has an unsupported content type.", 502, "INVALID_ASSET_RESPONSE");
