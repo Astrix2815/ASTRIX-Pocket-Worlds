@@ -249,7 +249,7 @@ function findIntentFromNormalized(normalized: string): NpcChatIntent {
     containsPhrase(normalized, normalizeText(story.character)) || containsPhrase(normalized, normalizeText(story.game))
   );
   if (storyMentioned) return 'story';
-  const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'likes', 'memory', 'story', 'weather', 'feelings', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
+  const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'memory', 'likes', 'story', 'weather', 'feelings', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
   for (const intent of ordered) {
     if (INTENT_KEYWORDS[intent].some((keyword) => containsPhrase(normalized, keyword))) return intent;
   }
