@@ -89,16 +89,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-      - name: Install frontend dependencies for static assets
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-      - name: Build static game frontend
-        working-directory: frontend
-        run: npm run build
-      - name: Stage frontend assets for Cloudflare Worker
-        run: |
-          mkdir -p server/cloudflare/public
-          cp -R frontend/dist/. server/cloudflare/public/
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -107,14 +97,21 @@ jobs:
         working-directory: server/cloudflare
         # This package has exact direct dependency pins but intentionally has no lockfile.
         run: npm install --no-package-lock --no-audit --no-fund
-      - name: Check bounded load-test runner syntax
+      - name: Check Worker build and bounded load-test runner syntax
         working-directory: server/cloudflare
-        run: node --check load-test.mjs
-      - name: Durable Object protocol tests
+        run: |
+          node --check build-assets.mjs
+          node --check load-test.mjs
+      - name: Durable Object protocol and asset-build configuration tests
         working-directory: server/cloudflare
         run: npm test
-      - name: Validate Worker bundle and Durable Object binding
+      - name: Validate Worker bundle with the production frontend build
         working-directory: server/cloudflare
+        env:
+          CLOUDFLARE_WORKER_URL: https://astrix-pocket-worlds.chillchill1825.workers.dev
+          NEON_AUTH_URL: https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth
+          CLOUD_API_URL: https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech
+          AUTH_SOCIAL_PROVIDERS: discord
         run: npm run dry-run
 
   neon-function:
