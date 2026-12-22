@@ -5,14 +5,15 @@ This project is intentionally developed as small vertical slices. A later phase 
 ## Gate 0 — Repository foundation
 
 - [x] Dedicated repository, separate from the Discord bot and player-data repository.
-- [x] Feature branch created; `main` left untouched.
+- [x] Feature changes were developed on a dedicated branch and merged to `main` through PR #30.
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest full CI run 51107392169 passed all four jobs on PR head `54e7f53e01f9f5fb7dfecd0fd06d7808f8ce85c1`.
-- [x] Frontend TypeScript check, all 245 unit tests across 32 files, production build and actual pinned MODNet CPU inference passed.
-- [x] Desktop/mobile Playwright browser suite: 44 passed.
-- [x] Cloudflare Durable Objects tests/bundle, Neon Function API (including private player asset API and SigV4) tests/bundle, and Voice Signaling tests all passed in the same run.
+- [x] Latest production `main` CI run 51134316445 completed successfully on merge commit `da860b44107f19c133ece5de0496127984fa8636`.
+- [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
+- [x] Desktop/mobile Playwright browser suite: 46 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
+- [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
+- [x] Cloudflare Workers Builds completed the production `main` rollout; build `fd011508-ca61-4ee8-9583-72b399785372` returned Worker version `38a25346-9b9b-4764-a50a-12ec6d3e0810`.
 
 ## Repository governance
 
@@ -100,7 +101,9 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [ ] Verify Cloudflare production build/deploy and browser CORS E2E on the canonical Worker origin.
+- [x] Cloudflare Workers Builds completed the production rollout on `main`; the successful check returned Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810`.
+- [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
+- [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
 - [ ] Real device/browser compatibility evaluation, including low-memory phones and WebGPU/WASM fallback behavior.
 - [ ] Deployment rollback and data recovery drill.
@@ -114,7 +117,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Add authenticated load-test client setup that uses distinct short-lived JWTs, measures broadcast delivery/latency and cleans up sockets.
 - [ ] Run authenticated Lobby presence load tests against a deployed Worker with distinct test accounts at 4/8/16/32 clients; this milestone tests meeting-room presence and voice, not collaborative editing.
 - [x] Register the canonical Cloudflare Worker origin in Neon Auth and Neon Function CORS.
-- [ ] Configure custom production SMTP/email verification and any missing Cloudflare deploy secret; run signed-in account CRUD/share/restore against the live API.
+- [ ] Configure custom production SMTP/email verification; run signed-in account CRUD/share/restore against the live API.
 - [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
 - [x] Apply migration 0002 and deploy asset endpoints plus private S3 credentials to live Neon Function `worldapi` deployment #10.
 - [ ] Verify real signed-in storage upload/list/download/delete operations against the production branch.

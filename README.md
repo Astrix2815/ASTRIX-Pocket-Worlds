@@ -2,7 +2,7 @@
 
 A 2D pixel-art creative sandbox built with Phaser 4 and TypeScript.
 
-The project is developed in small, verifiable increments. The local editor and first playable exploration slice are implemented; cloud-world REST APIs and Neon Auth are configured, and the Cloudflare Lobby/Voice Worker code is prepared. The canonical production Worker is not yet confirmed deployed. The online services are not yet a public launch: the canonical Worker production build/deploy, custom production SMTP, signed-in live account and asset round-trips, TURN relay verification, moderation/invite controls and Discord Activity remain outstanding. Multiplayer in this milestone is a social meeting lobby with voice; collaborative world editing is explicitly out of scope.
+The project is developed in small, verifiable increments. The local editor and first playable exploration slice are implemented; cloud-world REST APIs and Neon Auth are configured, and the canonical Cloudflare Lobby/Voice Worker has completed its production Workers Build (`astrix-pocket-worlds`, version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). This is a deployed infrastructure milestone, not yet a public launch: custom production SMTP, real signed-in account and asset round-trips, TURN relay verification, moderation/invite controls, cross-device player-save/inventory sync and Discord Activity remain outstanding. Multiplayer in this milestone is a social meeting lobby with voice; collaborative world editing is explicitly out of scope.
 
 ## Authentication
 
@@ -82,12 +82,14 @@ builder and verified production defaults; no test-project fallback is present.
 When the Neon variables are absent in a local development build, sign-in/cloud
 controls report **NOT CONFIGURED**. The canonical Worker origin
 `https://astrix-pocket-worlds.chillchill1825.workers.dev` is registered in Neon
-Auth and Neon Function CORS. Cloudflare production deployment and browser-level
-CORS/auth verification remain release checks. See
+Auth and Neon Function CORS. The production Cloudflare Worker build completed
+successfully; CI also checks the production-origin CORS allowlist and rejects
+untrusted origins. A real Discord browser sign-in/session/API round-trip remains
+a release gate. See
 [server/cloudflare/README.md](server/cloudflare/README.md) and
 [backend/neon-function/README.md](backend/neon-function/README.md).
 
-The intended production real-time service is the Cloudflare Worker in `server/cloudflare/`, which serves the game shell and routes authenticated Lobby/Voice sockets to Durable Objects. Its Cloudflare build/deploy still needs a successful production run. The older standalone Node service in `server/voice/` is an unauthenticated prototype kept for local protocol experiments only; **do not deploy it for public players**.
+The production real-time service is the Cloudflare Worker in `server/cloudflare/`, serving the game shell and routing authenticated Lobby/Voice sockets to Durable Objects. Cloudflare Workers Builds completed the production rollout on `main`; the returned Worker Version ID is recorded above. The older standalone Node service in `server/voice/` is an unauthenticated prototype kept for local protocol experiments only; **do not deploy it for public players**.
 
 Lobby room codes are join labels, not private invitations. Account authentication is required by the current Cloudflare Worker, but invitation ACLs, block/report and moderation workflows are still outstanding. Lobby presence does not synchronize player-created world edits, inventory or custom character portraits. Voice is peer-to-peer and capped at eight participants; TURN code is integrated but needs Cloudflare TURN secrets and real cross-network relay verification before restrictive-network connectivity can be claimed.
 

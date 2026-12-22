@@ -140,11 +140,17 @@ Never put the Cloudflare token in source code, workflow YAML or chat. Do not
 grant Zone/DNS access unless you later add a custom domain or Worker route; the
 default `workers.dev` hostname does not need one.
 
-A successful build in a pull request is a preview, not a production release.
-Merge to `main` only after CI and the Cloudflare build checks pass, then verify
-the production Worker health and browser sign-in/cloud operations. The
-Cloudflare Git integration's build settings are stored in Cloudflare, not in
-the repository; confirm the four settings above if its build still fails.
+The production Worker rollout on `main` has completed successfully through
+Cloudflare Workers Builds. The successful production build returned Worker
+Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810` for
+`https://astrix-pocket-worlds.chillchill1825.workers.dev`. The GitHub production
+CI also passed Neon Function readiness/JWT/CORS checks, Worker protocol and
+asset-build tests, and voice-signalling tests. A real Discord browser
+sign-in/session restore, signed-in cloud-world CRUD and player-asset
+upload/list/download/delete round-trip are still release gates. The Cloudflare
+Git integration's root directory, build command and deploy command are stored
+in Cloudflare, not in the repository; retain the configured production branch
+and deployment settings documented above.
 
 ## Local checks
 
