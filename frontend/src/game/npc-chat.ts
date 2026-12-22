@@ -444,7 +444,8 @@ export function buildNpcChatTurn(
     recentMessages: previousMemory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
     sharedMoments: previousMemory.sharedMoments ?? []
   };
-  const fallbackReply = responseFor(friendId, message, intent, language, baseMemory, worldId);\n  const reply = (replyOverride?.trim() || fallbackReply).replace(/[\\u0000-\\u001f\\u007f]/g, '').slice(0, 700);
+  const fallbackReply = responseFor(friendId, message, intent, language, baseMemory, worldId);
+  const reply = (replyOverride?.trim() || fallbackReply).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 700);
   const memory: NpcChatMemory = {
     ...baseMemory,
     recentMessages: [...baseMemory.recentMessages, { role: 'player' as const, text: message }, { role: 'npc' as const, text: reply }].slice(-MAX_SAVED_MESSAGES_PER_NPC)
