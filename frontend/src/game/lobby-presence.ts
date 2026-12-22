@@ -225,7 +225,10 @@ export class LobbyPresenceClient {
     socketUrl.searchParams.set('roomId', roomId);
     const socket = new WebSocket(socketUrl.toString());
     this.socket = socket;
-    socket.onmessage = (event) => this.handleMessage(event.data);
+    socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
+      this.handleMessage(event.data);
+    };
     socket.onclose = () => this.handleUnexpectedClose(socket);
     socket.onerror = () => this.callbacks.onError?.('The online lobby connection failed.');
 
