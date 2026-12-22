@@ -60,7 +60,9 @@ References:
 - Pinned model config and tensor names: https://huggingface.co/BritishWerewolf/IS-Net-Anime/blob/99b14ab0ce4311317febbfad1d2fc00da5ea6d90/config.json
 - rembg base RGB resize/normalization implementation: https://github.com/danielgatis/rembg/blob/main/rembg/sessions/base.py
 - rembg anime session input and mask post-processing: https://github.com/danielgatis/rembg/blob/main/rembg/sessions/dis_anime.py
-- Model card credits rembg for the ONNX model: https://huggingface.co/BritishWerewolf/IS-Net-Anime/blob/99b14ab0ce4311317febbfad1d2fc00da5ea6d90/README.md
+- Model card: https://huggingface.co/BritishWerewolf/IS-Net-Anime/blob/99b14ab0ce4311317febbfad1d2fc00da5ea6d90/README.md
+
+**Artifact-provenance limitation:** the model card's credit to rembg is not proof that the pinned Hugging Face `onnx/model.onnx` bytes are identical to rembg's separately hosted `isnet-anime.onnx` release asset. The rembg source inspected here calls its own release URL and validates an MD5; the Hugging Face file is pinned by a different repository revision and SHA-256. Until the two binaries are downloaded and compared (or their exporter lineage is independently verified), treat rembg as a *reference implementation candidate*, not as the confirmed preprocessing contract for this exact Hugging Face artifact. Also pin the rembg source to a commit/release before recording a reproducible parity result; a `main` URL is mutable.
 
 ### Required parity experiment
 
