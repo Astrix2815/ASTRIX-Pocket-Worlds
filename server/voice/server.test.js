@@ -119,3 +119,67 @@ test('enforces the room participant cap instead of silently growing a mesh forev
   assert.equal(rejected.code, 'ROOM_FULL');
   sockets.forEach((socket) => socket.close());
 });
+
+test('syncs shared central-lobby presence and movement without joining voice', async () => {
+  const voiceUrl = await startService();
+  const lobbyUrl = voiceUrl.replace('/voice', '/lobby');
+  const first = connect(lobbyUrl);
+  const second = connect(lobbyUrl);
+  await Promise.all([
+    new Promise((resolve, reject) => { first.once('open', resolve); first.once('error', reject); }),
+    new Promise((resolve, reject) => { second.once('open', resolve); second.once('error', reject); })
+  ]);
+
+  const firstJoinedPromise = nextMessage(first, (message) => message.type === 'lobby-joined');
+  first.send(JSON.stringify({
+    type: 'join', worldId: 'astrix-multiverse-lobby', displayName: 'Mira', x: 24, y: 18
+  }));
+  const firstJoined = await firstJoinedPromise;
+  assert.equal(firstJoined.worldId, 'astrix-multiverse-lobby');
+  assert.equal(firstJoined.players.length, 0);
+
+  const joinedNotice = nextMessage(first, (message) => message.type === 'player-joined');
+  const secondJoinedPromise = nextMessage(second, (message) => message.type === 'lobby-joined');
+  second.send(JSON.stringify({
+    type: 'join', worldId: 'astrix-multiverse-lobby', displayName: 'Pip', x: 20, y: 20
+  }));
+  const secondJoined = await secondJoinedPromise;
+  assert.equal(secondJoined.players.length, 1);
+  assert.equal(secondJoined.players[0]?.displayName, 'Mira');
+  assert.equal((await joinedNotice).player.displayName, 'Pip');
+
+  const movedPromise = nextMessage(first, (message) => message.type === 'player-moved');
+  second.send(JSON.stringify({ type: 'move', x: 21, y: 20 }));
+  const moved = await movedPromise;
+  assert.equal(moved.playerId, secondJoined.playerId);
+  assert.equal(moved.x, 21);
+  assert.equal(moved.y, 20);
+
+  const leftPromise = nextMessage(first, (message) => message.type === 'player-left');
+  second.close();
+  assert.equal((await leftPromise).playerId, secondJoined.playerId);
+});
+
+test('rejects unknown shared worlds and out-of-bounds lobby movement', async () => {
+  const voiceUrl = await startService();
+  const lobbyUrl = voiceUrl.replace('/voice', '/lobby');
+  const socket = connect(lobbyUrl);
+  await new Promise((resolve, reject) => {
+    socket.once('open', resolve);
+    socket.once('error', reject);
+  });
+
+  const unknown = nextMessage(socket, (message) => message.type === 'error');
+  socket.send(JSON.stringify({ type: 'join', worldId: 'private-world', displayName: 'Guest' }));
+  assert.equal((await unknown).code, 'UNKNOWN_WORLD');
+
+  const joined = nextMessage(socket, (message) => message.type === 'lobby-joined');
+  socket.send(JSON.stringify({ type: 'join', worldId: 'astrix-multiverse-lobby', displayName: 'Guest' }));
+  const response = await joined;
+
+  const invalid = nextMessage(socket, (message) => message.type === 'error');
+  socket.send(JSON.stringify({ type: 'move', x: 48, y: 20 }));
+  assert.equal((await invalid).code, 'INVALID_POSITION');
+  assert.ok(response.playerId);
+  socket.close();
+});
