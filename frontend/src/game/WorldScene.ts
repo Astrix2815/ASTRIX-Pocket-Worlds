@@ -113,7 +113,7 @@ export class WorldScene extends Phaser.Scene {
     window.addEventListener('astrix:object-action', this.onObjectAction);
     window.addEventListener('astrix:play-start', this.onPlayStart);
     window.addEventListener('astrix:lobby-start', this.onLobbyStart);
-    window.addEventListener('keydown', this.onKeyboardShortcut);
+    this.input.keyboard?.on('keydown', this.onKeyboardShortcut);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
     this.emitWorkspaceState();
@@ -660,6 +660,6 @@ export class WorldScene extends Phaser.Scene {
     window.removeEventListener('astrix:object-action', this.onObjectAction);
     window.removeEventListener('astrix:play-start', this.onPlayStart);
     window.removeEventListener('astrix:lobby-start', this.onLobbyStart);
-    window.removeEventListener('keydown', this.onKeyboardShortcut);
+    this.input.keyboard?.off('keydown', this.onKeyboardShortcut);
   };
 }
