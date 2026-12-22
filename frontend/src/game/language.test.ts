@@ -38,6 +38,26 @@ describe('six-language Pocket Worlds localization', () => {
     }
   });
 
+  it('localizes gift, Storybook and shared-lobby controls in every non-English locale', () => {
+    for (const language of APP_LANGUAGES.filter((item) => item !== 'en')) {
+      expect(translate('Choose a gift', language)).not.toBe('Choose a gift');
+      expect(translate('Pressed-flower bookmark', language)).not.toBe('Pressed-flower bookmark');
+      expect(translate('No tales heard yet', language)).not.toBe('No tales heard yet');
+      expect(translate('Finish this tale', language)).not.toBe('Finish this tale');
+      expect(translate('Story chapters and choices are currently available in English. NPC conversations follow your selected language.', language))
+        .not.toBe('Story chapters and choices are currently available in English. NPC conversations follow your selected language.');
+      const storyCount = translate('{completed} / {total} tales collected · {readings} readings', language, {
+        completed: 2,
+        total: 15,
+        readings: 4
+      });
+      expect(storyCount).toContain('2');
+      expect(storyCount).toContain('15');
+      expect(storyCount).toContain('4');
+      expect(storyCount).not.toContain('{completed}');
+    }
+  });
+
   it('uses English as a safe fallback for canonical data and unknown text', () => {
     expect(translate('Genshin Impact', 'ja')).toBe('Genshin Impact');
     expect(translate('A newly added NPC sentence', 'ko')).toBe('A newly added NPC sentence');
