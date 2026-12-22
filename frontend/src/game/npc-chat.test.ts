@@ -227,6 +227,22 @@ describe('offline NPC conversation', () => {
     expect(detectNpcChatLanguage('안녕!', 'en')).toBe('ko');
   });
 
+  it('remembers player preferences written in all six supported languages', () => {
+    const cases = [
+      { language: 'en' as const, message: 'I like stargazing', expected: 'stargazing' },
+      { language: 'vi' as const, message: 'Mình thích ngắm sao', expected: 'ngam sao' },
+      { language: 'ja' as const, message: '私は猫が好きです', expected: '猫' },
+      { language: 'zh-CN' as const, message: '我喜欢画画', expected: '画画' },
+      { language: 'hi' as const, message: 'मुझे संगीत पसंद है', expected: 'संगीत' },
+      { language: 'ko' as const, message: '나는 고양이를 좋아해', expected: '고양이' }
+    ];
+    for (const item of cases) {
+      const turn = buildNpcChatTurn('npc_mira', item.message, createDefaultNpcChatMemory(), 'test-world', undefined, item.language);
+      expect(turn.language).toBe(item.language);
+      expect(turn.memory.playerLikes[0]).toBe(item.expected);
+    }
+  });
+
   it('can answer offline in Japanese, Simplified Chinese, Hindi and Korean', () => {
     const cases = [
       { language: 'ja' as const, message: 'こんにちは', expected: 'こんにちは' },
