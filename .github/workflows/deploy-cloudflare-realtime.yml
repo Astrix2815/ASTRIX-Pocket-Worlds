@@ -25,63 +25,20 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci --no-audit --no-fund
-
-      - name: Build static frontend for the Worker origin
-        working-directory: frontend
-        env:
-          CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
-          NEON_AUTH_URL: ${{ vars.NEON_AUTH_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth' }}
-          CLOUD_API_URL: ${{ vars.CLOUD_API_URL || 'https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech' }}
-          AUTH_SOCIAL_PROVIDERS: ${{ vars.AUTH_SOCIAL_PROVIDERS || 'discord' }}
-        run: |
-          if [ -z "$CLOUDFLARE_WORKER_URL" ]; then
-            echo "::error::Set CLOUDFLARE_WORKER_URL to the full https://...workers.dev origin."
-            exit 1
-          fi
-          if [ -z "$NEON_AUTH_URL" ] || [ -z "$CLOUD_API_URL" ]; then
-            echo "::error::Set matching production NEON_AUTH_URL and CLOUD_API_URL; deployments must not fall back to the shared test backend."
-            exit 1
-          fi
-          case "$NEON_AUTH_URL" in
-            https://*) ;;
-            *) echo "::error::NEON_AUTH_URL must use HTTPS."; exit 1 ;;
-          esac
-          case "$CLOUD_API_URL" in
-            https://*) ;;
-            *) echo "::error::CLOUD_API_URL must use HTTPS."; exit 1 ;;
-          esac
-          case "$CLOUDFLARE_WORKER_URL" in
-            https://*) ;;
-            *) echo "::error::CLOUDFLARE_WORKER_URL must use HTTPS."; exit 1 ;;
-          esac
-          case "$CLOUDFLARE_WORKER_URL" in
-            https://*/*) echo "::error::CLOUDFLARE_WORKER_URL must be an origin without a path."; exit 1 ;;
-          esac
-          WORKER_HOST="${CLOUDFLARE_WORKER_URL#https://}"
-          WORKER_HOST="${WORKER_HOST%/}"
-          export VITE_NEON_AUTH_URL="$NEON_AUTH_URL"
-          export VITE_CLOUD_API_URL="$CLOUD_API_URL"
-          export VITE_AUTH_SOCIAL_PROVIDERS="$AUTH_SOCIAL_PROVIDERS"
-          export VITE_MULTIPLAYER_URL="wss://$WORKER_HOST/lobby"
-          export VITE_VOICE_SIGNALING_URL="wss://$WORKER_HOST/voice"
-          npm run build
-
-      - name: Stage static files for Workers Assets
-        run: |
-          mkdir -p server/cloudflare/public
-          cp -R frontend/dist/. server/cloudflare/public/
-
       - name: Install Worker tooling
         working-directory: server/cloudflare
         run: npm install --no-audit --no-fund
 
       - name: Test realtime protocol and validate Worker bundle
         working-directory: server/cloudflare
+        env:
+          CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
+          NEON_AUTH_URL: ${{ vars.NEON_AUTH_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth' }}
+          CLOUD_API_URL: ${{ vars.CLOUD_API_URL || 'https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech' }}
+          AUTH_SOCIAL_PROVIDERS: ${{ vars.AUTH_SOCIAL_PROVIDERS || 'discord' }}
         run: |
           npm test
+          node --check build-assets.mjs
           node --check load-test.mjs
           npm run dry-run
 
@@ -121,8 +78,11 @@ jobs:
         working-directory: server/cloudflare
         env:
           POCKET_WORLDS_CF_API_TOKEN: ${{ secrets.POCKET_WORLDS_CF_API_TOKEN }}
+          CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
           GAME_ORIGINS: ${{ vars.GAME_ORIGINS || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
           NEON_AUTH_URL: ${{ vars.NEON_AUTH_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth' }}
+          CLOUD_API_URL: ${{ vars.CLOUD_API_URL || 'https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech' }}
+          AUTH_SOCIAL_PROVIDERS: ${{ vars.AUTH_SOCIAL_PROVIDERS || 'discord' }}
           NEON_AUTH_JWKS_URL: ${{ vars.NEON_AUTH_JWKS_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth/.well-known/jwks.json' }}
         run: |
           if [ -z "$POCKET_WORLDS_CF_API_TOKEN" ]; then
