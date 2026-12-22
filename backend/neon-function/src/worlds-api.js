@@ -49,17 +49,160 @@ export async function checkDatabaseReady(databaseUrl, createSql = neon) {
   return true;
 }
 
+const SUPPORTED_WORLD_SCHEMA_VERSION = 1;
+const SUPPORTED_WORKSPACE_SCHEMA_VERSION = 1;
+const MAX_WORLD_DIMENSION = 128;
+const MAX_WORLD_DECORATIONS = 4096;
+const MAX_WORKSPACE_WORLDS = 20;
+const SUPPORTED_TILES = new Set(["grass", "water", "stone", "sand"]);
+const SUPPORTED_DECORATIONS = new Set([
+  "tree",
+  "house",
+  "flower",
+  "portal",
+  "npc",
+  "npc_mira",
+  "npc_pip",
+  "npc_mochi",
+  "npc_lumi",
+  "npc_fern",
+  "npc_bram",
+  "npc_nori",
+  "npc_tofu",
+  "npc_kiko",
+  "npc_puddle",
+  "npc_wisp",
+  "npc_sunny",
+  "npc_biscuit",
+  "npc_pebble",
+  "npc_berry",
+  "npc_clover",
+  "npc_miso",
+  "npc_button",
+  "npc_sprout",
+  "npc_bubbles",
+  "npc_comet",
+  "npc_maple",
+  "npc_cocoa",
+  "npc_daisy",
+  "npc_socks",
+  "npc_marsh",
+  "npc_tinsel",
+  "npc_ginger",
+  "npc_peko",
+  "npc_soda",
+  "npc_lilac",
+  "npc_oreo",
+  "npc_moonie",
+  "npc_rusty",
+  "npc_poppy",
+  "npc_sprinkles",
+  "npc_kiwi",
+  "npc_snowdrop",
+  "npc_taffy",
+  "npc_rocket",
+  "npc_mint",
+  "npc_doodle",
+  "npc_pancake",
+  "npc_ripple",
+  "npc_fable",
+  "npc_coral",
+  "npc_waffle",
+  "npc_finch",
+  "npc_ember",
+  "npc_mallow",
+  "npc_sushi",
+  "npc_tulip",
+  "npc_zuzu",
+  "npc_bean",
+  "npc_captain",
+  "npc_locket",
+  "npc_fizz",
+  "npc_sable",
+  "npc_momo",
+  "npc_peep",
+  "npc_acorn",
+  "npc_moth",
+  "npc_bloop",
+  "npc_kumo"
+]);
+const SUPPORTED_ROTATIONS = new Set([0, 90, 180, 270]);
+
+function hasValidTimestamp(value) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+
+function isValidWorldDocument(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (value.schemaVersion !== SUPPORTED_WORLD_SCHEMA_VERSION) return false;
+  if (typeof value.id !== "string" || !value.id.trim() || value.id.length > 128) return false;
+  if (typeof value.name !== "string" || !value.name.trim() || value.name.length > 64) return false;
+  if (!Number.isInteger(value.width) || !Number.isInteger(value.height) ||
+      value.width < 1 || value.height < 1 ||
+      value.width > MAX_WORLD_DIMENSION || value.height > MAX_WORLD_DIMENSION) return false;
+  if (!hasValidTimestamp(value.updatedAt)) return false;
+  if (!Array.isArray(value.tiles) || value.tiles.length !== value.height) return false;
+
+  for (const row of value.tiles) {
+    if (!Array.isArray(row) || row.length !== value.width ||
+        !row.every((tile) => typeof tile === "string" && SUPPORTED_TILES.has(tile))) return false;
+  }
+
+  if (!Array.isArray(value.decorations) || value.decorations.length > MAX_WORLD_DECORATIONS) return false;
+  const decorationIds = new Set();
+  for (const item of value.decorations) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+    if (typeof item.id !== "string" || !item.id || item.id.length > 128 || decorationIds.has(item.id)) return false;
+    decorationIds.add(item.id);
+    if (typeof item.type !== "string" || !SUPPORTED_DECORATIONS.has(item.type)) return false;
+    if (!Number.isInteger(item.x) || !Number.isInteger(item.y) ||
+        item.x < 0 || item.y < 0 || item.x >= value.width || item.y >= value.height) return false;
+    if (!SUPPORTED_ROTATIONS.has(item.rotation)) return false;
+    if (typeof item.scale !== "number" || !Number.isFinite(item.scale) ||
+        item.scale < 0.5 || item.scale > 2) return false;
+    if (item.locked !== undefined && typeof item.locked !== "boolean") return false;
+  }
+  return true;
+}
+
+function isValidWorkspaceDocument(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (value.schemaVersion !== SUPPORTED_WORKSPACE_SCHEMA_VERSION) return false;
+  if (typeof value.activeWorldId !== "string" || !value.activeWorldId.trim()) return false;
+  if (!hasValidTimestamp(value.updatedAt)) return false;
+  if (!Array.isArray(value.worlds) || value.worlds.length < 1 ||
+      value.worlds.length > MAX_WORKSPACE_WORLDS) return false;
+
+  const worldIds = new Set();
+  for (const world of value.worlds) {
+    if (!isValidWorldDocument(world) || worldIds.has(world.id)) return false;
+    worldIds.add(world.id);
+  }
+  return worldIds.has(value.activeWorldId);
+}
+
+/** Validate either a current single-world document or a complete workspace backup. */
 export function validateWorldDocument(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return { ok: false, message: "World document must be a JSON object." };
+    return { ok: false, message: "Cloud document must be a world or workspace JSON object." };
   }
+
   let serialized;
   try { serialized = JSON.stringify(value); }
-  catch { return { ok: false, message: "World document is not valid JSON." }; }
-  if (typeof serialized !== "string" || new TextEncoder().encode(serialized).byteLength > MAX_DOCUMENT_BYTES) {
-    return { ok: false, message: "World document exceeds the 5 MiB limit." };
+  catch { return { ok: false, message: "Cloud document is not valid JSON." }; }
+  if (typeof serialized !== "string") {
+    return { ok: false, message: "Cloud document is not valid JSON." };
   }
-  return { ok: true, serialized };
+  if (new TextEncoder().encode(serialized).byteLength > MAX_DOCUMENT_BYTES) {
+    return { ok: false, message: "Cloud document exceeds the 5 MiB limit." };
+  }
+  if (isValidWorldDocument(value) || isValidWorkspaceDocument(value)) {
+    return { ok: true, serialized };
+  }
+  return {
+    ok: false,
+    message: "Cloud document does not match the supported world/workspace schema version 1."
+  };
 }
 
 export function normalizeWorldName(value) {
