@@ -1,6 +1,6 @@
-export const ISNET_ANIME_MODEL_ID = 'BritishWerewolf/IS-Net-Anime';
-export const ISNET_ANIME_MODEL_REVISION = '99b14ab0ce4311317febbfad1d2fc00da5ea6d90';
-export const ISNET_ANIME_MODEL_DOWNLOAD_BYTES = 176_069_933;
+export const AI_BACKGROUND_MODEL_ID = 'Xenova/modnet';
+export const AI_BACKGROUND_MODEL_REVISION = '7aaa8a27c987ae9452a60443a7afeb6b2a52843a';
+export const AI_BACKGROUND_MODEL_DOWNLOAD_BYTES = 25_888_640;
 
 export interface ModelLoadProgress {
   status?: string;
@@ -10,26 +10,22 @@ export interface ModelLoadProgress {
   total?: number;
 }
 
-export interface ModelSegment {
-  label?: string;
-  score?: number;
-  mask: {
-    data: Uint8Array | Uint8ClampedArray;
-    width: number;
-    height: number;
-    channels: number;
-  };
+export interface BackgroundRemovalOutput {
+  data: Uint8Array | Uint8ClampedArray;
+  width: number;
+  height: number;
+  channels: number;
 }
 
-export type SegmentationPipeline = (
+export type BackgroundRemovalPipeline = (
   image: Blob,
   options?: { target_sizes?: Array<[number, number]> }
-) => Promise<ModelSegment[]>;
+) => Promise<BackgroundRemovalOutput>;
 
 export type SegmentationProgressCallback = (progress: ModelLoadProgress) => void;
 
 type PipelineFactory = (
-  task: 'image-segmentation',
+  task: 'background-removal',
   model: string,
   options: {
     revision: string;
@@ -37,55 +33,102 @@ type PipelineFactory = (
     device: 'webgpu' | 'wasm';
     progress_callback?: SegmentationProgressCallback;
   }
-) => Promise<SegmentationPipeline>;
+) => Promise<BackgroundRemovalPipeline>;
 
-let pipelinePromise: Promise<SegmentationPipeline> | null = null;
+let pipelinePromise: Promise<BackgroundRemovalPipeline> | null = null;
 let selectedDevice: 'webgpu' | 'wasm' | null = null;
 
-export function getAnimeSegmentationDevice(): 'webgpu' | 'wasm' | null {
+export function getAiBackgroundDevice(): 'webgpu' | 'wasm' | null {
   return selectedDevice;
 }
 
-/** Load the pinned anime segmentation model only after an explicit user action. */
-export async function loadAnimeSegmentationModel(
+async function createBackgroundRemovalPipeline(
+  device: 'webgpu' | 'wasm',
   onProgress?: SegmentationProgressCallback
-): Promise<SegmentationPipeline> {
+): Promise<BackgroundRemovalPipeline> {
+  const transformers = await import('@huggingface/transformers');
+  const createPipeline = transformers.pipeline as unknown as PipelineFactory;
+  return createPipeline('background-removal', AI_BACKGROUND_MODEL_ID, {
+    revision: AI_BACKGROUND_MODEL_REVISION,
+    dtype: 'fp32',
+    device,
+    progress_callback: onProgress
+  });
+}
+
+/**
+ * Load the pinned MODNet portrait-matting model only after explicit user action.
+ * Its model and ImageFeatureExtractor processor are registered by Transformers.js 3.8.1.
+ */
+export async function loadAiBackgroundModel(
+  onProgress?: SegmentationProgressCallback
+): Promise<BackgroundRemovalPipeline> {
   if (pipelinePromise) return pipelinePromise;
-  const device: 'webgpu' | 'wasm' =
+
+  const preferredDevice: 'webgpu' | 'wasm' =
     typeof navigator !== 'undefined' && 'gpu' in navigator ? 'webgpu' : 'wasm';
-  selectedDevice = device;
+  selectedDevice = preferredDevice;
+
   pipelinePromise = (async () => {
-    const transformers = await import('@huggingface/transformers');
-    const createPipeline = transformers.pipeline as unknown as PipelineFactory;
-    const options = {
-      revision: ISNET_ANIME_MODEL_REVISION,
-      dtype: 'fp32' as const,
-      progress_callback: onProgress
-    };
-    if (device === 'webgpu') {
+    if (preferredDevice === 'webgpu') {
       try {
-        return await createPipeline('image-segmentation', ISNET_ANIME_MODEL_ID, {
-          ...options,
-          device: 'webgpu'
-        });
+        return await createBackgroundRemovalPipeline('webgpu', onProgress);
       } catch {
-        // Some browsers expose WebGPU but cannot initialize this model's kernels.
-        // Retry using the portable WASM backend without changing the source image.
         selectedDevice = 'wasm';
-        onProgress?.({ status: 'download', file: 'WebGPU unavailable; switching to WASM CPU' });
+        onProgress?.({
+          status: 'download',
+          file: 'WebGPU could not initialize; switching to WASM CPU'
+        });
       }
     }
+
     selectedDevice = 'wasm';
-    return createPipeline('image-segmentation', ISNET_ANIME_MODEL_ID, {
-      ...options,
-      device: 'wasm'
-    });
+    return createBackgroundRemovalPipeline('wasm', onProgress);
   })().catch((error: unknown) => {
     pipelinePromise = null;
     selectedDevice = null;
     throw error;
   });
+
   return pipelinePromise;
+}
+
+/**
+ * Run matting and retry on WASM if WebGPU initializes but fails during inference.
+ * The Worker serializes calls, so replacing the cached pipeline is race-safe.
+ */
+export async function runAiBackgroundMatting(
+  image: Blob,
+  options: { target_sizes?: Array<[number, number]> },
+  onProgress?: SegmentationProgressCallback
+): Promise<BackgroundRemovalOutput> {
+  const current = await loadAiBackgroundModel(onProgress);
+  try {
+    return await current(image, options);
+  } catch (webgpuError) {
+    if (selectedDevice !== 'webgpu') throw webgpuError;
+
+    selectedDevice = 'wasm';
+    onProgress?.({
+      status: 'download',
+      file: 'WebGPU inference failed; retrying with WASM CPU'
+    });
+    pipelinePromise = createBackgroundRemovalPipeline('wasm', onProgress).catch((error: unknown) => {
+      pipelinePromise = null;
+      selectedDevice = null;
+      throw error;
+    });
+
+    const fallback = await pipelinePromise;
+    try {
+      return await fallback(image, options);
+    } catch (wasmError) {
+      pipelinePromise = null;
+      selectedDevice = null;
+      const reason = wasmError instanceof Error ? wasmError.message : 'Unknown WASM inference error.';
+      throw new Error('AI inference failed on WebGPU and its WASM fallback: ' + reason);
+    }
+  }
 }
 
 export interface AiSegmentationResult {
@@ -173,8 +216,8 @@ function getWorker(): Worker {
   return next;
 }
 
-/** Runs inference away from the UI thread and keeps the loaded model worker alive for reuse. */
-export function runAnimeSegmentationInWorker(
+/** Runs model inference away from the UI thread and reuses the model while the Worker remains alive. */
+export function runAiBackgroundRemovalInWorker(
   blob: Blob,
   width: number,
   height: number,
