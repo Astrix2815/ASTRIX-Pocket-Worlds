@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import os from "node:os";
 import path from "node:path";
 import {
+  buildFrontendAssets,
   createFrontendBuildEnvironment,
   DEFAULT_CLOUDFLARE_WORKER_URL,
   DEFAULT_NEON_AUTH_URL,
