@@ -223,7 +223,7 @@ test('rejects malformed signaling payloads before they reach another participant
     type: 'signal',
     to: 'not-a-peer',
     signalType: 'offer',
-    data: { type: 'answer', sdp: 'x'.repeat(20_000) }
+    data: { type: 'answer', sdp: 'v=0\\r\\n' }
   }));
   assert.equal((await rejected).code, 'INVALID_SIGNAL');
   assert.ok(firstJoined.selfId);
