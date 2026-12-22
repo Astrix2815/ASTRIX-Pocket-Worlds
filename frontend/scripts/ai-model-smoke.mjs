@@ -43,7 +43,9 @@ const removeBackground = await pipeline('background-removal', MODEL_ID, {
   dtype: 'fp32',
   device: 'cpu'
 });
-const output = await removeBackground(createPortraitFixture());
+const rawOutput = await removeBackground(createPortraitFixture());
+const output = Array.isArray(rawOutput) ? rawOutput[0] : rawOutput;
+assert.ok(output, 'background-removal pipeline must return one matte image');
 assert.equal(output.width, WIDTH, 'matting output width must match the source image');
 assert.equal(output.height, HEIGHT, 'matting output height must match the source image');
 assert.equal(output.channels, 4, 'background-removal pipeline must return RGBA');
