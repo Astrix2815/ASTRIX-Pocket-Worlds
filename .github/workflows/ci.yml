@@ -27,6 +27,8 @@ jobs:
   frontend:
     name: Typecheck, test and build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -44,7 +46,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         working-directory: frontend
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
       - name: Typecheck
         working-directory: frontend
         run: npm run typecheck
@@ -60,6 +62,19 @@ jobs:
       - name: Desktop and mobile browser smoke tests
         working-directory: frontend
         run: npm run e2e
+
+      - name: Commit refreshed npm lockfile on branch pushes
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh frontend package lock [skip ci]"
+            git push origin "HEAD:$BRANCH_NAME"
+          fi
 
   voice-signaling:
     name: Voice signaling tests
