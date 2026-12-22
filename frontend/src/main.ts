@@ -9,7 +9,7 @@ import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveChar
 import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
-import { buildNpcChatTurn, createDefaultNpcChatSave, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
+import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
 import { getWorldCharacter } from './game/world-characters';
 
 function readPlayerProfile(): PlayerProfile {
@@ -116,6 +116,7 @@ const playNpcChatTranscript = document.querySelector<HTMLElement>('#play-npc-cha
 const playNpcChatRapport = document.querySelector<HTMLElement>('#play-npc-chat-rapport');
 const playNpcChatForm = document.querySelector<HTMLFormElement>('#play-npc-chat-form');
 const playNpcChatInput = document.querySelector<HTMLInputElement>('#play-npc-chat-input');
+const playNpcChatClear = document.querySelector<HTMLButtonElement>('#play-npc-chat-clear');
 const playStoryEntry = document.querySelector<HTMLElement>('#play-story-entry');
 const playStoryOpen = document.querySelector<HTMLButtonElement>('#play-story-open');
 const playStoryPicker = document.querySelector<HTMLElement>('#play-story-picker');
@@ -241,6 +242,13 @@ function sendNpcChatMessage(value: string): void {
 playNpcChatForm?.addEventListener('submit', (event) => {
   event.preventDefault();
   sendNpcChatMessage(playNpcChatInput?.value ?? '');
+});
+playNpcChatClear?.addEventListener('click', () => {
+  if (!currentFriendId) return;
+  npcChatSave = clearNpcChatConversation(npcChatSave, currentFriendId);
+  persistNpcChatSave(npcChatSave);
+  renderNpcChat(currentFriendId);
+  if (playStatus) playStatus.textContent = 'Conversation history cleared for ' + getWorldCharacterName(currentFriendId) + '. Your friendship and other friends are unchanged.';
 });
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]')) {
   button.addEventListener('click', () => {
