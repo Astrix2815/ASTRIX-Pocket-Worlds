@@ -9,7 +9,8 @@ import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveChar
 import { createDefaultPlayerProfile, parsePlayerProfile, PLAYER_PROFILE_STORAGE_KEY, serializePlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { chooseFriendReply, createDefaultFriendAdventureState, FRIEND_ADVENTURE_STORAGE_KEY, getFriendProfile, getFriendQuest, giveFriendGift, parseFriendAdventureState, recordQuestProgress, serializeFriendAdventureState, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, parseStorybookProgress, serializeStorybookProgress, STORYBOOK_STORAGE_KEY, type CrossGameStory } from './game/storybook';
-import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
+import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcChatLanguageFromMemory, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, NPC_CHAT_STORAGE_KEY, parseNpcChatSave, serializeNpcChatSave, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
+import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
 import { getWorldCharacter } from './game/world-characters';
 
 function readPlayerProfile(): PlayerProfile {
@@ -117,6 +118,8 @@ const playNpcChatRapport = document.querySelector<HTMLElement>('#play-npc-chat-r
 const playNpcChatForm = document.querySelector<HTMLFormElement>('#play-npc-chat-form');
 const playNpcChatInput = document.querySelector<HTMLInputElement>('#play-npc-chat-input');
 const playNpcChatClear = document.querySelector<HTMLButtonElement>('#play-npc-chat-clear');
+const playNpcAiToggle = document.querySelector<HTMLButtonElement>('#play-npc-ai-toggle');
+const playNpcAiStatus = document.querySelector<HTMLElement>('#play-npc-ai-status');
 const playStoryEntry = document.querySelector<HTMLElement>('#play-story-entry');
 const playStoryOpen = document.querySelector<HTMLButtonElement>('#play-story-open');
 const playStoryPicker = document.querySelector<HTMLElement>('#play-story-picker');
@@ -151,6 +154,9 @@ function readNpcChatSave() {
 }
 
 let npcChatSave = readNpcChatSave();
+let npcLocalAiEnabled = false;
+let npcLocalAiLoading = false;
+let npcChatBusy = false;
 
 function persistNpcChatSave(next: typeof npcChatSave): boolean {
   try {
@@ -165,37 +171,124 @@ function persistNpcChatSave(next: typeof npcChatSave): boolean {
   }
 }
 
+function updateNpcLocalAiUi(language: 'en' | 'vi', statusOverride?: string, statusState?: 'loading' | 'ready' | 'error'): void {
+  if (!playNpcAiToggle || !playNpcAiStatus) return;
+  const vietnamese = language === 'vi';
+  if (npcLocalAiLoading) {
+    playNpcAiToggle.textContent = vietnamese ? 'Đang tải mô hình…' : 'Loading model…';
+  } else if (!isNpcLocalAiSupported() && !isNpcLocalAiReady()) {
+    playNpcAiToggle.textContent = vietnamese ? 'Thiết bị chưa hỗ trợ WebGPU' : 'WebGPU unavailable';
+  } else if (npcLocalAiEnabled) {
+    playNpcAiToggle.textContent = vietnamese ? 'AI cục bộ đang bật · Tạm dừng' : 'On-device AI on · Pause';
+  } else if (isNpcLocalAiReady()) {
+    playNpcAiToggle.textContent = vietnamese ? 'Dùng lại AI cục bộ' : 'Resume local AI';
+  } else {
+    playNpcAiToggle.textContent = vietnamese ? 'Tải AI về thiết bị' : 'Load on-device AI';
+  }
+  playNpcAiToggle.disabled = npcLocalAiLoading || npcChatBusy ||
+    (!isNpcLocalAiSupported() && !isNpcLocalAiReady());
+  const fallback = vietnamese
+    ? 'Chat offline luôn hoạt động. AI cục bộ cần WebGPU và tải mô hình ở lần đầu; tin nhắn được xử lý trong trình duyệt này.'
+    : 'Offline chat always works. Local AI needs WebGPU and downloads model files on first use; messages are processed in this browser.';
+  const defaultStatus = npcLocalAiLoading
+    ? (vietnamese ? 'Đang chuẩn bị mô hình trên thiết bị…' : 'Preparing the on-device model…')
+    : npcLocalAiEnabled
+      ? (vietnamese ? 'AI đang chạy ngay trên thiết bị. Không gửi nội dung chat đến máy chủ AI.' : 'AI is running on this device. Chat is not sent to an AI server.')
+      : isNpcLocalAiReady()
+        ? (vietnamese ? 'Mô hình đã tải và đang tạm dừng; có thể bật lại bất cứ lúc nào.' : 'The model is loaded and paused; you can resume it at any time.')
+        : !isNpcLocalAiSupported()
+          ? (vietnamese ? 'Trình duyệt/thiết bị chưa cung cấp WebGPU. Chế độ offline vẫn dùng bình thường.' : 'This browser/device does not expose WebGPU. Offline chat remains available.')
+          : fallback;
+  playNpcAiStatus.textContent = statusOverride ?? defaultStatus;
+  playNpcAiStatus.dataset.state = statusState ?? (npcLocalAiLoading ? 'loading' : npcLocalAiEnabled ? 'ready' : !isNpcLocalAiSupported() ? 'error' : 'idle');
+}
+
+function setNpcChatBusy(busy: boolean): void {
+  npcChatBusy = busy;
+  if (playNpcChatInput) playNpcChatInput.disabled = busy;
+  const send = playNpcChatForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (send) send.disabled = busy;
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]')) {
+    button.disabled = busy;
+  }
+  const language = currentFriendId
+    ? getNpcChatLanguageFromMemory(getNpcChatMemory(npcChatSave, currentFriendId))
+    : 'en';
+  updateNpcLocalAiUi(language);
+}
+
 function renderNpcChat(friendId: string): void {
   if (!playNpcChat || !playNpcChatTranscript) return;
   const memory = getNpcChatMemory(npcChatSave, friendId);
+  const language = getNpcChatLanguageFromMemory(memory);
+  const vietnamese = language === 'vi';
   playNpcChat.hidden = false;
+  const heading = playNpcChat.querySelector<HTMLElement>('.play-npc-chat-heading > strong');
+  if (heading) heading.textContent = vietnamese ? 'Trò chuyện tự do' : 'Chat freely';
+  if (playNpcChatClear) playNpcChatClear.textContent = vietnamese ? 'Xóa trò chuyện' : 'Clear chat';
+  playNpcChat.setAttribute('aria-label', vietnamese ? 'Trò chuyện tự do với nhân vật' : 'Free conversation');
   playNpcChatTranscript.replaceChildren();
   if (!memory.recentMessages.length) {
     const empty = document.createElement('p');
     empty.className = 'npc-chat-empty';
-    empty.textContent = 'Say hi, ask a question, or tell me something about yourself.';
+    empty.textContent = vietnamese
+      ? 'Chào hỏi, hỏi điều bạn tò mò hoặc kể cho mình nghe điều gì đó nhé.'
+      : 'Say hi, ask a question, or tell me something about yourself.';
     playNpcChatTranscript.append(empty);
   } else {
     for (const message of memory.recentMessages) {
       const bubble = document.createElement('div');
       bubble.className = 'npc-chat-message npc-chat-message-' + message.role;
       const speaker = document.createElement('strong');
-      speaker.textContent = message.role === 'player' ? 'You' : getWorldCharacterName(friendId);
+      speaker.textContent = message.role === 'player' ? (vietnamese ? 'Bạn' : 'You') : getWorldCharacterName(friendId);
       const body = document.createElement('p');
       body.textContent = message.text;
       bubble.append(speaker, body);
       playNpcChatTranscript.append(bubble);
     }
   }
-  if (playNpcChatRapport) {
-    playNpcChatRapport.textContent = memory.rapport >= 16 ? 'Close pals'
-      : memory.rapport >= 10 ? 'Good friends'
-      : memory.rapport >= 5 ? 'Getting comfy'
-      : memory.rapport >= 2 ? 'Familiar' : 'New hello';
+  if (playNpcChatRapport) playNpcChatRapport.textContent = getNpcRapportLabel(memory.rapport, language);
+
+  const prompts = vietnamese
+    ? [
+        { label: 'Bạn khỏe không?', prompt: 'Hôm nay bạn thế nào?' },
+        { label: 'Sở thích của bạn', prompt: 'Bạn thích làm gì?' },
+        { label: 'Kể chuyện đi', prompt: 'Kể mình nghe một câu chuyện nhé.' }
+      ]
+    : [
+        { label: 'How are you?', prompt: 'How are you today?' },
+        { label: 'Your hobbies', prompt: 'What do you like doing?' },
+        { label: 'A story', prompt: 'Tell me a story.' }
+      ];
+  document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]').forEach((button, index) => {
+    const prompt = prompts[index];
+    if (!prompt) return;
+    button.textContent = prompt.label;
+    button.dataset.npcChatPrompt = prompt.prompt;
+  });
+
+  const hangoutHeading = playNpcChat.querySelector<HTMLElement>('.play-npc-hangouts > small');
+  if (hangoutHeading) hangoutHeading.textContent = vietnamese ? 'Cùng dành thời gian' : 'Spend time together';
+  const hangoutLabels: Record<string, string> = vietnamese
+    ? { picnic: '◉ Đi picnic', stargazing: '✦ Ngắm sao', photo: '▣ Lưu ảnh' }
+    : { picnic: '◉ Picnic', stargazing: '✦ Stargaze', photo: '▣ Save photo' };
+  document.querySelectorAll<HTMLButtonElement>('[data-npc-hangout]').forEach((button) => {
+    const kind = button.dataset.npcHangout ?? '';
+    if (hangoutLabels[kind]) button.textContent = hangoutLabels[kind] ?? button.textContent;
+  });
+  if (playNpcChatInput) {
+    playNpcChatInput.placeholder = vietnamese ? 'Viết lời nhắn…' : 'Write a message…';
+    playNpcChatInput.setAttribute('aria-label', vietnamese ? 'Nhắn tin cho nhân vật' : 'Message this character');
   }
+  const send = playNpcChatForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (send) send.textContent = vietnamese ? 'Gửi' : 'Send';
+  const note = playNpcChat.querySelector<HTMLElement>('.play-npc-chat-note');
+  if (note) note.textContent = vietnamese
+    ? 'Chat offline luôn miễn phí. AI cục bộ là tùy chọn; hội thoại được xử lý trong trình duyệt của bạn.'
+    : 'Offline chat is always free. On-device AI is optional; conversations are processed in your browser.';
+  updateNpcLocalAiUi(language);
   playNpcChatTranscript.scrollTop = playNpcChatTranscript.scrollHeight;
 }
-
 function getWorldCharacterName(friendId: string): string {
   const match = getWorldCharacter(friendId);
   return match.name;
@@ -223,40 +316,120 @@ function downloadPlayPhoto(): boolean {
   }
 }
 
-function sendNpcChatMessage(value: string): void {
-  if (!currentFriendId || !playNpcChatInput) return;
+async function sendNpcChatMessage(value: string): Promise<void> {
+  if (!currentFriendId || !playNpcChatInput || npcChatBusy) return;
+  const friendId = currentFriendId;
+  const worldId = currentWorldId;
   const message = value.trim().slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
   if (!message) return;
+  const language = detectNpcChatLanguage(message);
+  setNpcChatBusy(true);
+  let replyOverride: string | undefined;
+  let localAiFailed = false;
   try {
-    const memory = getNpcChatMemory(npcChatSave, currentFriendId);
-    const turn = buildNpcChatTurn(currentFriendId, message, memory, currentWorldId);
-    const next = withNpcChatMemory(npcChatSave, currentFriendId, turn.memory);
+    const memoryAtSend = getNpcChatMemory(npcChatSave, friendId);
+    if (npcLocalAiEnabled && isNpcLocalAiReady()) {
+      if (playNpcAiStatus) {
+        playNpcAiStatus.textContent = language === 'vi'
+          ? 'Đang suy nghĩ bằng mô hình chạy trên thiết bị…'
+          : 'Thinking with the on-device model…';
+        playNpcAiStatus.dataset.state = 'loading';
+      }
+      try {
+        replyOverride = await generateNpcLocalAiReply(friendId, message, memoryAtSend, worldId, language);
+      } catch (error) {
+        localAiFailed = true;
+        npcLocalAiEnabled = false;
+        const reason = error instanceof Error ? error.message : 'The local model could not answer.';
+        updateNpcLocalAiUi(language, (language === 'vi' ? 'AI cục bộ gặp lỗi; đã chuyển về chat offline. ' : 'Local AI failed; switched to offline chat. ') + reason, 'error');
+      }
+    }
+    // Read again after generation: hangouts or other local actions may have updated this NPC's memory.
+    const latestMemory = getNpcChatMemory(npcChatSave, friendId);
+    const turn = buildNpcChatTurn(friendId, message, latestMemory, worldId, replyOverride);
+    const next = withNpcChatMemory(npcChatSave, friendId, turn.memory);
     persistNpcChatSave(next);
-    renderNpcChat(currentFriendId);
-    if (playStatus) playStatus.textContent = getWorldCharacterName(currentFriendId) + ': ' + turn.reply;
-    playNpcChatInput.value = '';
-    playNpcChatInput.focus();
+    dispatch('astrix:play-language', turn.language);
+    if (currentFriendId === friendId) {
+      renderNpcChat(friendId);
+      if (playStatus) {
+        playStatus.textContent = getWorldCharacterName(friendId) + ': ' + turn.reply +
+          (localAiFailed ? (turn.language === 'vi' ? ' (đã dùng chế độ offline).' : ' (offline reply used).') : '');
+      }
+      playNpcChatInput.value = '';
+      playNpcChatInput.focus();
+    }
   } catch (error) {
-    if (playStatus) playStatus.textContent = error instanceof Error ? error.message : 'The character could not reply right now.';
+    if (playStatus && currentFriendId === friendId) {
+      playStatus.textContent = error instanceof Error ? error.message : 'The character could not reply right now.';
+    }
+  } finally {
+    setNpcChatBusy(false);
+    if (currentFriendId === friendId) renderNpcChat(friendId);
   }
 }
 
 playNpcChatForm?.addEventListener('submit', (event) => {
   event.preventDefault();
-  sendNpcChatMessage(playNpcChatInput?.value ?? '');
+  void sendNpcChatMessage(playNpcChatInput?.value ?? '');
 });
 playNpcChatClear?.addEventListener('click', () => {
-  if (!currentFriendId) return;
-  npcChatSave = clearNpcChatConversation(npcChatSave, currentFriendId);
+  if (!currentFriendId || npcChatBusy) return;
+  const friendId = currentFriendId;
+  const language = getNpcChatLanguageFromMemory(getNpcChatMemory(npcChatSave, friendId));
+  npcChatSave = clearNpcChatConversation(npcChatSave, friendId);
   persistNpcChatSave(npcChatSave);
-  renderNpcChat(currentFriendId);
-  if (playStatus) playStatus.textContent = 'Conversation history cleared for ' + getWorldCharacterName(currentFriendId) + '. Your friendship and other friends are unchanged.';
+  renderNpcChat(friendId);
+  if (playStatus) playStatus.textContent = language === 'vi'
+    ? 'Đã xóa lịch sử trò chuyện với ' + getWorldCharacterName(friendId) + '. Tình bạn và những nhân vật khác không bị ảnh hưởng.'
+    : 'Conversation history cleared for ' + getWorldCharacterName(friendId) + '. Your friendship and other friends are unchanged.';
 });
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]')) {
   button.addEventListener('click', () => {
     const prompt = button.dataset.npcChatPrompt;
-    if (prompt) sendNpcChatMessage(prompt);
+    if (prompt) void sendNpcChatMessage(prompt);
   });
+}
+
+playNpcAiToggle?.addEventListener('click', () => {
+  void toggleNpcLocalAi();
+});
+
+async function toggleNpcLocalAi(): Promise<void> {
+  if (npcLocalAiLoading || npcChatBusy) return;
+  const language = currentFriendId
+    ? getNpcChatLanguageFromMemory(getNpcChatMemory(npcChatSave, currentFriendId))
+    : 'en';
+  if (isNpcLocalAiReady()) {
+    npcLocalAiEnabled = !npcLocalAiEnabled;
+    updateNpcLocalAiUi(language);
+    return;
+  }
+  if (!isNpcLocalAiSupported()) {
+    updateNpcLocalAiUi(language, language === 'vi'
+      ? 'Thiết bị không hỗ trợ WebGPU. Bạn vẫn có thể trò chuyện bằng chế độ offline.'
+      : 'This device does not support WebGPU. Offline conversation is still available.', 'error');
+    return;
+  }
+  npcLocalAiLoading = true;
+  updateNpcLocalAiUi(language, language === 'vi'
+    ? 'Đang tải runtime và mô hình AI. Lần đầu có thể cần tải nhiều dữ liệu…'
+    : 'Downloading the AI runtime and model. The first load may take a while…', 'loading');
+  try {
+    await loadNpcLocalAi((progress) => {
+      updateNpcLocalAiUi(language, progress.text, 'loading');
+    });
+    npcLocalAiEnabled = true;
+    updateNpcLocalAiUi(language, language === 'vi'
+      ? 'AI cục bộ đã sẵn sàng. Tin nhắn sẽ được xử lý ngay trên thiết bị.'
+      : 'On-device AI is ready. Messages will be processed locally.', 'ready');
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'The local model could not be loaded.';
+    updateNpcLocalAiUi(language, (language === 'vi' ? 'Không tải được AI cục bộ: ' : 'Could not load on-device AI: ') + reason, 'error');
+  } finally {
+    npcLocalAiLoading = false;
+    updateNpcLocalAiUi(language);
+  }
 }
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-hangout]')) {
