@@ -174,6 +174,41 @@ microphone if the account session expires; the player can mute or leave while
 reconnecting. Voice media remains peer-to-peer, with public STUN only; some
 restrictive NAT/firewall combinations will still need TURN.
 
+## Authenticated realtime load test
+
+The load-test runner follows the production WebSocket protocol: each client first
+sends `authenticate` with a Neon Managed Auth JWT, waits for the server's
+`authenticated` acknowledgement, and only then joins the shared lobby.
+
+Prepare a local JSON file containing one short-lived access token for each
+distinct test account. Never commit it or paste token values into CI logs:
+
+```json
+[
+  "eyJ...account-1...",
+  "eyJ...account-2...",
+  "eyJ...account-3...",
+  "eyJ...account-4..."
+]
+```
+
+Run against a deployed Worker:
+
+```sh
+npm run load-test -- --url wss://<worker-subdomain>.workers.dev/lobby \\
+  --origin https://<game-origin> --token-file .load-test-tokens.json \\
+  --clients 4 --seconds 30 --hz 1
+```
+
+The number of tokens must exactly match `--clients` (2–32), every token must
+be unexpired and have a distinct authenticated subject, and the server still
+verifies each signature. The distinct-subject rule is required because each
+account is capped at two connections per room/channel. The runner creates a
+unique `load-...` room by default, measures received movement broadcasts and
+p50/p95/max delivery latency, reports delivery percentage, and exits non-zero
+when broadcasts are missing or protocol errors occur. Increase client counts
+gradually; the 32-player room cap is not a Free-tier capacity guarantee.
+
 ## Not included
 
 - Neon account authentication and world-save API (handled by Neon Function).
