@@ -69,7 +69,7 @@ test("rejects unsigned users and unconfigured object storage without leaking cre
     { verifyToken, createSql: () => { throw new Error("Storage initialization should fail before DB"); } }
   );
   assert.equal(missingStorage.status, 503);
-  assert.equal((await missingStorage.json()).code, "ASSET_DATABASE_ERROR");
+  assert.equal((await missingStorage.json()).code, "ASSET_STORAGE_NOT_CONFIGURED");
 });
 
 test("rejects spoofed content types and malformed image headers before any database or storage write", async () => {
