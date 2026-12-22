@@ -87,17 +87,24 @@ allows only `http://localhost:5173`.
 
 ## Capacity and free-tier notes
 
-Cloudflare Durable Objects Free currently include 100,000 billed requests/day
-and 13,000 GB-s/day. Incoming WebSocket messages use a 20:1 request billing
-ratio; outgoing messages and protocol ping/pong frames are not billed. A
-continuously active 32-player room can exhaust the daily request allowance at
-high movement rates, so optimize batching, measure usage and load-test before
-advertising a population limit. Separate room objects scale by room, but free
-quotas still apply.
+Cloudflare Durable Objects Free currently include 100,000 billed
+requests/day and 13,000 GB-s/day. Incoming WebSocket messages use a 20:1
+request-billing ratio; outgoing messages and WebSocket protocol pings are not
+billed as requests. For scale context, 32 clients each sending just one inbound
+message every second for a full day produce about 138,240 billed request units
+before ordinary HTTP/API traffic. The current 32-player room cap is therefore
+not a promise that 32 players can all move continuously all day on the free
+tier. Batch/coalesce movement, monitor usage and load-test before advertising
+a population limit. Separate room objects scale horizontally by room, but
+account quotas still apply.
 
 Neon Free currently includes up to 60,000 monthly active auth users per project,
-1 GB Postgres storage/project and 100 CU-hours compute/project. Database
-storage remains while compute suspends; capacity is not unlimited.
+100 CU-hours of compute, 1 GB Postgres storage/project and 5 GB monthly public
+network transfer/project. Compute suspends after five minutes of inactivity
+and resumes on demand; the Free plan cannot disable scale-to-zero. Neon Object
+Storage has a separate 5 GB Free allowance per project, but is not wired into
+this project yet. These quotas are adequate for an early test, not an
+unbounded production population.
 
 
 ## Frontend cloud client
