@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_SEGMENTATION_MASK_PIXELS } from '../src/core/segmentation-mask';
-import { mapSegmentationMaskToSource } from '../src/core/segmentation-mask-mapping';
+import { contentRectFromProcessorMetadata, mapSegmentationMaskToSource } from '../src/core/segmentation-mask-mapping';
 
 describe('segmentation mask source mapping', () => {
   it('returns an exact copy for an identity mapping', () => {
@@ -87,5 +87,41 @@ describe('segmentation mask source mapping', () => {
     expect(() => mapSegmentationMaskToSource({
       ...valid, targetWidth: MAX_SEGMENTATION_MASK_PIXELS + 1, targetHeight: 1
     })).toThrow('invalid');
+  });
+});
+
+
+describe('processor-reported segmentation geometry', () => {
+  it('converts [height, width] metadata and explicit top-left padding', () => {
+    expect(contentRectFromProcessorMetadata(
+      { reshaped_input_sizes: [[768, 1024]] },
+      1024, 1024, { x: 0, y: 0 }
+    )).toEqual({ x: 0, y: 0, width: 1024, height: 768 });
+  });
+
+  it('supports an explicitly reported centered padding offset', () => {
+    expect(contentRectFromProcessorMetadata(
+      { reshaped_input_sizes: [[512, 1024]] },
+      1024, 1024, { x: 0, y: 256 }
+    )).toEqual({ x: 0, y: 256, width: 1024, height: 512 });
+  });
+
+  it('rejects batches, missing dimensions and offsets outside model output', () => {
+    expect(() => contentRectFromProcessorMetadata(
+      { reshaped_input_sizes: [[768, 1024], [768, 1024]] },
+      1024, 1024, { x: 0, y: 0 }
+    )).toThrow('invalid');
+    expect(() => contentRectFromProcessorMetadata(
+      { reshaped_input_sizes: [[768]] },
+      1024, 1024, { x: 0, y: 0 }
+    )).toThrow('invalid');
+    expect(() => contentRectFromProcessorMetadata(
+      { reshaped_input_sizes: [[1025, 1024]] },
+      1024, 1024, { x: 0, y: 0 }
+    )).toThrow('invalid');
+    expect(() => contentRectFromProcessorMetadata(
+      { reshaped_input_sizes: [[768, 1024]] },
+      1024, 1024, { x: 0, y: 300 }
+    )).toThrow('invalid');
   });
 });
