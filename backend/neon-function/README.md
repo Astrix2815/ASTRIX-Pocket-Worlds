@@ -29,7 +29,7 @@ The live function deployment:
 https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/
 ```
 
-Deployment #7 is active. GitHub Actions verified the live `/health` response,
+Deployment #10 is active. GitHub Actions verified the live `/health` response,
 then called `/health/ready`, which opened Postgres and ran `SELECT 1` inside
 a transaction using `pocket_worlds_api`. It also sent an intentionally
 invalid bearer token to `/api/worlds`; the Function returned
@@ -49,7 +49,9 @@ player identity and ignores client-supplied owner IDs.
 Neon injects `DATABASE_URL`, `NEON_AUTH_BASE_URL` and
 `NEON_AUTH_JWKS_URL`. `ALLOWED_ORIGINS` is a readable Function config value
 containing exact comma-separated browser origins (scheme + host + optional
-port, no path). It currently permits only `http://localhost:5173`.
+port, no path). The live config permits localhost for development plus the
+canonical production Worker origin and the previous Worker origin for
+backwards-compatible clients.
 
 The Neon Function runtime injects the branch database connection. The API does
 not ship a second database password. The official, zero-runtime-dependency
@@ -72,11 +74,15 @@ The database role was verified independently with Postgres:
 - Region: `aws-ap-southeast-1` (Singapore)
 - Postgres 18; database: `pocket_worlds`
 - Managed Better Auth app name: `ASTRIX Pocket Worlds`
-- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#7`
+- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#10`
 - Compute autoscaling: 0.25–2 CU; Free tier scale-to-zero remains enabled.
-- Private object storage bucket: `player-assets`. Signed asset routes and
-  Character Studio cloud controls are implemented on the PR branch; active
-  Neon Function deployment #7 does not yet include those routes.
+- Private object storage bucket: `player-assets`, with a branch-scoped
+  `storage:read` / `storage:write` credential injected only into Function
+  secrets as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`; endpoint and
+  region are readable Function config. That credential expires on
+  2027-12-22 and must be rotated before expiry.
+- The active Function deployment includes the signed asset routes. Real
+  signed-in upload/list/download/delete browser E2E remains a release gate.
 
 The existing schema in `backend/migrations/0001_cloud_worlds.sql` has been
 applied to this project's main branch:
@@ -104,10 +110,12 @@ not silently orphan an untracked object. Pending and deleting rows remain
 visible to the owner so incomplete operations can be cleaned up. The migration is
 `backend/migrations/0002_player_assets.sql`.
 
-This code is committed to the PR branch and passed CI, but it is not live yet:
-apply migration 0002 to the intended Neon branch, deploy the updated Function
-bundle, verify its injected `AWS_*` credentials, and run signed-in
-upload/list/download/delete tests before using it with real player accounts. Never put `AWS_ACCESS_KEY_ID`,
+Migration 0002 is applied to the live `pocket_worlds` database, the private
+bucket exists, and the Function's active deployment #10 has the restricted
+storage credential, endpoint and region configured server-side. Never put the
+storage credential into the frontend. The remaining verification is a real
+signed-in browser upload/list/download/delete round-trip before using this
+feature with player accounts. Never put `AWS_ACCESS_KEY_ID`,
 `AWS_SECRET_ACCESS_KEY` or `AWS_ENDPOINT_URL_S3` into Vite variables or the
 browser.
 
@@ -158,12 +166,14 @@ cause the Function to buffer an unbounded request in memory.
 - Neon Auth email/password signup is enabled; email verification is currently
   off for initial testing. Shared SMTP is development-only; configure custom
   SMTP and verify signup before public launch.
-- Only localhost is presently trusted/configured. Add the final frontend origin
-  to Neon Auth trusted domains and Function `ALLOWED_ORIGINS` before launch.
-- The frontend now includes email/password sign-up/sign-in, session restore,
+- Neon Auth trusted origins and Function `ALLOWED_ORIGINS` include
+  `https://astrix-pocket-worlds.chillchill1825.workers.dev`. The legacy
+  `astrix-pocket-worlds-realtime` origin is retained temporarily for
+  compatibility.
+- The frontend includes email/password and Discord sign-in, session restore,
   sign-out, a cloud-world list, explicit save and load controls, and a typed
-  `CloudWorldsClient`. These controls passed browser smoke tests; a live
-  signed-in account CRUD test is still outstanding.
+  `CloudWorldsClient`. Discord is configured in Neon Auth; a live signed-in
+  account CRUD test is still outstanding.
 - Configure production origin rate limits at the edge. The native Function URL
   remains public; JWT and resource authorization are enforced inside the
   Function.
