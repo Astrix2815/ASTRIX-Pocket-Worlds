@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { worldToCell, isInsideGrid } from '../core/grid';
+import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
 import {
   createWorld,
   parseWorldDocument,
@@ -518,18 +519,9 @@ export class WorldScene extends Phaser.Scene {
       graphics.fillStyle(0xe28b9a, 1);
       graphics.fillCircle(-5, -2, 3);
       graphics.fillCircle(5, -2, 3);
-    } else {
-      graphics.fillStyle(0x27324c, 1);
-      graphics.fillRoundedRect(-8, -1, 16, 15, 4);
-      graphics.fillStyle(0xe9bd9b, 1);
-      graphics.fillCircle(0, -9, 7);
-      graphics.fillStyle(0x765b9a, 1);
-      graphics.fillRoundedRect(-8, -17, 16, 6, 3);
-      graphics.fillStyle(0x30283b, 1);
-      graphics.fillCircle(-2, -9, 1);
-      graphics.fillCircle(2, -9, 1);
-      graphics.fillStyle(0xf2d7a0, 1);
-      graphics.fillCircle(11, -7, 3);
+    } else if (decoration.type === 'npc' || isWorldCharacterId(decoration.type)) {
+      drawPixelCharacter(graphics, 0, 0, decoration.type === 'npc' ? 'npc_mira' : decoration.type);
+
     }
 
     if (decoration.locked) {
