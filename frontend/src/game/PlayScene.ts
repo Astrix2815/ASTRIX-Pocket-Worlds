@@ -120,7 +120,7 @@ export class PlayScene extends Phaser.Scene {
 
   private updateWorldAtmosphere = (): void => {
     const atmosphere = getWorldAtmosphere(new Date(), this.world.id);
-    dispatchWindowEvent('astrix:play-atmosphere', atmosphere);
+    dispatchWindowEvent('astrix:play-atmosphere', { ...atmosphere, worldId: this.world.id });
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
