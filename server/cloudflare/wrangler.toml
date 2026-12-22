@@ -8,7 +8,7 @@ workers_dev = true
 [build]
 command = "npm run build:assets"
 
-# The Vite production build is staged here by CI/deploy workflows.
+# The Vite production build is staged here by build-assets.mjs before deploy.
 [assets]
 directory = "./public"
 binding = "ASSETS"
