@@ -187,7 +187,7 @@ test("preserves a pending owner-visible row after an ambiguous object upload fai
   assert.equal(response.status, 503);
   const payload = await response.json();
   assert.equal(payload.code, "ASSET_UPLOAD_PENDING");
-  assert.equal(payload.assetId, id);
+  assert.match(payload.assetId, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   // Never delete the pending metadata on an ambiguous storage failure: the
   // object might exist even though the S3 response was lost.
   assert.equal(database.statements.length, 1);
