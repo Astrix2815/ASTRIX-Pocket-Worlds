@@ -24,3 +24,23 @@ describe('world character conversations', () => {
     }
   });
 });
+
+  it('keeps every resident identity and pixel palette distinct', () => {
+    expect(WORLD_CHARACTERS).toHaveLength(64);
+    expect(new Set(WORLD_CHARACTERS.map((character) => character.id)).size).toBe(64);
+    expect(new Set(
+      WORLD_CHARACTERS.map((character) =>
+        Object.values(character.palette).map((color) => color.toString(16)).join('-')
+      )
+    ).size).toBe(64);
+  });
+
+  it('keeps every palette color inside the 24-bit RGB range', () => {
+    for (const character of WORLD_CHARACTERS) {
+      for (const color of Object.values(character.palette)) {
+        expect(Number.isInteger(color)).toBe(true);
+        expect(color).toBeGreaterThanOrEqual(0);
+        expect(color).toBeLessThanOrEqual(0xffffff);
+      }
+    }
+  });
