@@ -119,3 +119,23 @@ test("versioned public player identity requires verified authentication", async 
     assert.equal(response.headers.get("x-astrix-api-version"), "1");
   });
 });
+
+test("rewrites versioned POST routes without dropping a streamed JSON body", async () => {
+  await withApiEnvironment(async () => {
+    const response = await neonFunction.fetch(new Request("https://api.example/api/v1/moderation/reports", {
+      method: "POST",
+      headers: {
+        origin: "https://game.example",
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({
+        accountId: "pw_" + "a".repeat(32),
+        reason: "harassment",
+        details: "test"
+      })
+    }), {});
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).code, "AUTH_REQUIRED");
+    assert.equal(response.headers.get("x-astrix-api-version"), "1");
+  });
+});
