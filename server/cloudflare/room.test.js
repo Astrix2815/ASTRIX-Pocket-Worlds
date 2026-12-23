@@ -371,6 +371,12 @@ test("keeps raw JWT subjects private and enforces blocked-player filtering in lo
   const before = first.sent.filter((message) => message.type === "player-moved").length;
   await send(room, second, { type: "move", x: 25, y: 19 });
   assert.equal(first.sent.filter((message) => message.type === "player-moved").length, before);
+
+  await send(room, first, { type: "set-block-list", blockedAccountIds: [] });
+  assert.equal(lastMessage(first, "block-list-updated").peers[0].id, "p2");
+  assert.equal(lastMessage(second, "player-joined").player.id, "p1");
+  await send(room, second, { type: "move", x: 26, y: 19 });
+  assert.equal(first.sent.filter((message) => message.type === "player-moved").length, before + 1);
 });
 
 test("updates block lists while connected and rejects voice signaling between blocked accounts", async () => {
