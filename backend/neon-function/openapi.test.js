@@ -21,7 +21,9 @@ test("publishes an OpenAPI 3.1 contract for the supported v1 routes", () => {
     "/api/v1/player-save",
     "/api/v1/moderation/identity",
     "/api/v1/moderation/blocks",
-    "/api/v1/moderation/reports"
+    "/api/v1/moderation/reports",
+    "/api/v1/moderation/admin/reports",
+    "/api/v1/moderation/admin/reports/{id}"
   ]) {
     assert.ok(contract.paths[route], "missing OpenAPI path " + route);
   }
@@ -39,4 +41,26 @@ test("documents authentication on every cloud-data operation and unique operatio
     }
   }
   assert.equal(new Set(operationIds).size, operationIds.length, "operationId values must be unique");
+});
+
+test("documents opaque public account IDs for block and report requests", () => {
+  assert.deepEqual(contract.components.schemas.BlockPlayer.required, ["accountId"]);
+  assert.equal(contract.components.schemas.BlockPlayer.properties.accountId.pattern, "^pw_[0-9a-f]{32}$");
+  assert.deepEqual(contract.components.schemas.PlayerReport.required, ["accountId", "reason"]);
+  assert.equal(contract.components.schemas.PlayerReport.properties.accountId.pattern, "^pw_[0-9a-f]{32}$");
+});
+
+test("documents moderator-only report listing and audited status transitions", () => {
+  const queue = contract.paths["/api/v1/moderation/admin/reports"].get;
+  const review = contract.paths["/api/v1/moderation/admin/reports/{id}"].patch;
+  assert.deepEqual(queue.security, [{ BearerAuth: [] }]);
+  assert.ok(queue.responses["403"]);
+  assert.ok(queue.responses["503"]);
+  assert.deepEqual(review.security, [{ BearerAuth: [] }]);
+  assert.ok(review.responses["403"]);
+  assert.ok(review.responses["409"]);
+  assert.deepEqual(
+    contract.components.schemas.ModerationReviewWrite.properties.status.enum,
+    ["reviewing", "resolved", "dismissed"]
+  );
 });
