@@ -55,12 +55,14 @@ https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tec
 Deployment #14 is active (23 Dec 2026); it predates the API v1 and Player Safety source changes in PR #44. GitHub Actions verified the live `/health` response,
 then called `/health/ready`, which opened Postgres and ran `SELECT 1` inside
 a transaction using `pocket_worlds_api`. It also sent an intentionally
-invalid bearer token to `/api/v1/worlds`; the Function returned
-`401 INVALID_SESSION` as expected. This confirms the self-contained driver
-loads, the real database connection works, the restricted role can execute a
-read query, and the JWT guard rejects invalid tokens. A successful create/list/
-save using a real player account still needs a dedicated signed-in end-to-end
-account test before public launch.
+invalid bearer token to the deployed legacy-compatible `/api/worlds` route;
+the Function returned `401 INVALID_SESSION` as expected. This verifies the
+currently deployed route's JWT guard only; deployment #14 predates the v1
+prefix and Player Safety routes, so CI has not yet exercised those routes
+against Production. The smoke test confirms the real database connection
+works and the restricted role can execute a read query. A successful
+create/list/save using a real player account still needs a dedicated signed-in
+end-to-end account test before public launch.
 
 Every `/api` route requires a signed Neon Managed Better Auth EdDSA JWT. The
 function verifies the signature against Neon Auth JWKS, issuer, expiry, nbf,
