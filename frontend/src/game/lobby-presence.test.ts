@@ -59,6 +59,23 @@ class MockLobbyWebSocket {
         })
       }));
     }
+    if (message.type === 'create-invite') {
+      queueMicrotask(() => this.onmessage?.({
+        data: JSON.stringify({
+          type: 'invite-created',
+          code: 'a'.repeat(64),
+          expiresAt: Date.now() + 3600_000,
+          maxUses: message.maxUses ?? 5,
+          roomId: 'friends-room'
+        })
+      }));
+    }
+    if (message.type === 'revoke-invite') {
+      queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ type: 'invite-revoked' }) }));
+    }
+    if (message.type === 'make-room-public') {
+      queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ type: 'room-public', roomId: 'friends-room' }) }));
+    }
   }
 
   close(): void {
@@ -467,4 +484,60 @@ describe('public Central Lobby presence', () => {
     expect(client.roomId).toBeNull();
     expect(MockLobbyWebSocket.instances[0]?.readyState).toBe(3);
   });
+
+  it('joins a private lobby with an invitation code and preserves it across reconnects', async () => {
+    vi.useFakeTimers();
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const code = 'b'.repeat(64);
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
+    await client.join('Mira', 24, 18, 'friends-room', code);
+    expect(MockLobbyWebSocket.instances[0]?.sent.find(message => message.type === 'join'))
+      .toMatchObject({ roomId: 'friends-room', invitationCode: code });
+
+    MockLobbyWebSocket.instances[0]?.simulateUnexpectedClose();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(MockLobbyWebSocket.instances).toHaveLength(2);
+    expect(MockLobbyWebSocket.instances[1]?.sent.find(message => message.type === 'join'))
+      .toMatchObject({ roomId: 'friends-room', invitationCode: code });
+    client.leave();
+  });
+
+  it('validates invitation codes before opening a WebSocket', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
+    await expect(client.join('Mira', 24, 18, 'friends-room', 'not-a-code'))
+      .rejects.toThrow(/64 lowercase hexadecimal/);
+    expect(MockLobbyWebSocket.instances).toHaveLength(0);
+  });
+
+  it('creates, revokes and removes private lobby invitations through confirmed server actions', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
+    await client.join('Mira', 24, 18, 'friends-room');
+
+    const invite = await client.createInvite({ ttlSeconds: 3600, maxUses: 2 });
+    expect(invite.code).toBe('a'.repeat(64));
+    expect(invite.maxUses).toBe(2);
+    expect(MockLobbyWebSocket.instances[0]?.sent.at(-1))
+      .toMatchObject({ type: 'create-invite', ttlSeconds: 3600, maxUses: 2 });
+
+    await client.revokeInvite(invite.code);
+    expect(MockLobbyWebSocket.instances[0]?.sent.at(-1))
+      .toMatchObject({ type: 'revoke-invite', code: invite.code });
+
+    await client.makeRoomPublic();
+    expect(MockLobbyWebSocket.instances[0]?.sent.at(-1))
+      .toMatchObject({ type: 'make-room-public' });
+    client.leave();
+  });
+
 });
