@@ -730,16 +730,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BlockPlayer",
-                "properties": {
-                  "accountId": {
-                    "type": "string",
-                    "pattern": "^pw_[0-9a-f]{32}$"
-                  }
-                },
-                "required": [
-                  "accountId"
-                ]
+                "$ref": "#/components/schemas/BlockPlayer"
               }
             }
           }
@@ -818,32 +809,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlayerReport",
-                "properties": {
-                  "accountId": {
-                    "type": "string",
-                    "pattern": "^pw_[0-9a-f]{32}$"
-                  },
-                  "reason": {
-                    "type": "string",
-                    "enum": [
-                      "harassment",
-                      "spam",
-                      "inappropriate_content",
-                      "impersonation",
-                      "cheating",
-                      "other"
-                    ]
-                  },
-                  "details": {
-                    "type": "string",
-                    "maxLength": 1000
-                  }
-                },
-                "required": [
-                  "accountId",
-                  "reason"
-                ]
+                "$ref": "#/components/schemas/PlayerReport"
               }
             }
           }
@@ -906,6 +872,138 @@
           },
           "503": {
             "description": "Identity store unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/admin/reports": {
+      "get": {
+        "operationId": "listModerationReports",
+        "summary": "List player reports (moderators only)",
+        "description": "Requires a verified account subject listed in MODERATOR_USER_IDS. The endpoint fails closed when no moderator allowlist is configured. Results contain opaque public account IDs, never raw JWT subjects.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "reviewing",
+                "resolved",
+                "dismissed",
+                "all"
+              ],
+              "default": "pending"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of reports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationQueue"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter or pagination"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "403": {
+            "description": "Authenticated user is not an allowed moderator"
+          },
+          "503": {
+            "description": "Moderation queue is not configured or unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/admin/reports/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "reviewModerationReport",
+        "summary": "Review a player report (moderators only)",
+        "description": "Moves pending reports to reviewing, resolved or dismissed; reviewing reports may move to resolved or dismissed. Every successful transition writes an audit record atomically.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationReviewWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Report status changed and audit record created"
+          },
+          "400": {
+            "description": "Invalid status or note"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "403": {
+            "description": "Authenticated user is not an allowed moderator"
+          },
+          "404": {
+            "description": "Report not found"
+          },
+          "409": {
+            "description": "Invalid report status transition"
+          },
+          "503": {
+            "description": "Moderation queue is not configured or unavailable"
           }
         }
       }
@@ -1119,29 +1217,27 @@
       "BlockPlayer": {
         "type": "object",
         "required": [
-          "userId"
+          "accountId"
         ],
         "additionalProperties": false,
         "properties": {
-          "userId": {
+          "accountId": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+            "pattern": "^pw_[0-9a-f]{32}$"
           }
         }
       },
       "PlayerReport": {
         "type": "object",
         "required": [
-          "userId",
+          "accountId",
           "reason"
         ],
         "additionalProperties": false,
         "properties": {
-          "userId": {
+          "accountId": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+            "pattern": "^pw_[0-9a-f]{32}$"
           },
           "reason": {
             "type": "string",
@@ -1157,6 +1253,137 @@
           "details": {
             "type": "string",
             "maxLength": 1000
+          }
+        }
+      },
+      "ModerationReport": {
+        "type": "object",
+        "required": [
+          "id",
+          "reporterAccountId",
+          "reportedAccountId",
+          "reason",
+          "details",
+          "status",
+          "reportDay",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reporterAccountId": {
+            "type": "string",
+            "pattern": "^pw_[0-9a-f]{32}$"
+          },
+          "reportedAccountId": {
+            "type": "string",
+            "pattern": "^pw_[0-9a-f]{32}$"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "harassment",
+              "spam",
+              "inappropriate_content",
+              "impersonation",
+              "cheating",
+              "other"
+            ]
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "reviewing",
+              "resolved",
+              "dismissed"
+            ]
+          },
+          "reportDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "reviewedByAccountId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^pw_[0-9a-f]{32}$"
+          }
+        }
+      },
+      "ModerationQueue": {
+        "type": "object",
+        "required": [
+          "reports",
+          "status",
+          "limit",
+          "offset"
+        ],
+        "properties": {
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModerationReport"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "reviewing",
+              "resolved",
+              "dismissed",
+              "all"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
+      },
+      "ModerationReviewWrite": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "reviewing",
+              "resolved",
+              "dismissed"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
           }
         }
       }
