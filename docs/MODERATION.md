@@ -2,7 +2,7 @@
 
 ## Player-facing safety
 
-The active Neon Production Function is deployment #15. It supports opaque public account IDs, account-owned block/unblock, and report submission under the authenticated API:
+The active Neon Production Function is deployment #16 (Node.js 24, 2 GiB, concurrency 128). It supports opaque public account IDs, account-owned block/unblock, report submission, and the moderator review routes under the authenticated API:
 
 - `GET /api/v1/moderation/identity`
 - `GET|POST|DELETE /api/v1/moderation/blocks`
@@ -12,7 +12,7 @@ Public IDs have the form `pw_<32 lowercase hexadecimal characters>`. Raw Neon Au
 
 ## Moderator review queue
 
-Merged PR #45 (merge commit `495ea24eafcc24bbe557d6a3ac5f5c65971954e0`) adds these source routes. They are in `main`, but are not yet served by Production `worldapi` #15:
+Merged PR #45 (merge commit `495ea24eafcc24bbe557d6a3ac5f5c65971954e0`) adds these routes; they are now served by Production `worldapi` #16 after migration `0006_moderation_review.sql` was applied to Neon Production `main`:
 
 - `GET /api/v1/moderation/admin/reports?status=pending&limit=25&offset=0`
 - `PATCH /api/v1/moderation/admin/reports/{reportId}`
@@ -23,8 +23,8 @@ The queue uses the moderator's verified JWT subject and an explicit allowlist. I
 
 ## Release state
 
-- Migration `0005_player_safety.sql` and Neon Function deployment #15 are active in Production.
-- PR #45 is merged and adds moderator queue code, tests and `0006_moderation_review.sql`; migration 0006 has only been applied to a disposable branch for schema/privilege/transaction verification. Production inspection confirms the audit table and review columns are still absent, and `worldapi` remains deployment #15.
-- Before enabling review in Production: obtain explicit approval to apply migration 0006 to the exact Neon Production `main` branch; add the exact verified moderator subject(s) as a Neon Function secret; deploy the matching Function source; then verify a moderator can list/review while a non-moderator receives 403. Do not enable the admin UI or share report details before these checks pass.
+- Migration `0005_player_safety.sql`, migration `0006_moderation_review.sql` and Neon Function deployment #16 are active in Production.
+- Migration 0006 was applied after disposable-branch validation. Production inspection confirms the audit table, review columns and indexes. The API role can SELECT/INSERT audit rows but cannot UPDATE/DELETE/TRUNCATE them; report updates are limited to review columns.
+- `MODERATOR_USER_IDS` is not configured yet. Until the exact verified moderator subject(s) are added as a Neon Function secret and the Function is redeployed with that secret, the queue intentionally returns `503 MODERATION_ADMIN_NOT_CONFIGURED`. Then verify a moderator can list/review while a non-moderator receives 403. Do not enable the admin UI or share report details before these checks pass.
 - The append-only audit table stores internal moderator/account subjects for accountability. Restrict direct database access; do not expose audit rows to player APIs. Define an operational retention policy before public launch.
 - PR #46 has merged private Lobby invitation ACL source and six-language UI (commit `24179517c57a25ae0679105094dea6c63e5abd1a`); its Cloudflare Production deployment and live cross-account invite/revoke tests remain unverified. Real-account block/report E2E and a staffed moderation process remain separate release gates.
