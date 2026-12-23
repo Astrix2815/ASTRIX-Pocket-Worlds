@@ -100,6 +100,13 @@ export class LobbyPresenceClient {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private authRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   private authPromise: { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> } | null = null;
+  private inviteActionPromise: {
+    expected: "invite-created" | "invite-revoked" | "room-public";
+    resolve: (message: LobbyServerMessage) => void;
+    reject: (error: Error) => void;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
+  private invitationCode: string | null = null;
   private readonly getAccessToken: LobbyAccessTokenProvider;
   private readonly getBlockedAccountIds: () => Promise<string[]>;
 
@@ -139,7 +146,8 @@ export class LobbyPresenceClient {
     displayName: string,
     startX = 24,
     startY = 18,
-    roomId: string = DEFAULT_LOBBY_ROOM_ID
+    roomId: string = DEFAULT_LOBBY_ROOM_ID,
+    invitationCode?: string
   ): Promise<void> {
     if (this.socket) throw new Error('You are already connecting to the shared lobby.');
     if (!Number.isInteger(startX) || !Number.isInteger(startY) ||
@@ -156,6 +164,11 @@ export class LobbyPresenceClient {
     this.reconnectAttempt = 0;
     this.displayName = sanitizeLobbyDisplayName(displayName);
     this.lobbyRoomId = normalizedRoomId;
+    const normalizedInvite = invitationCode?.trim() ?? "";
+    if (normalizedInvite && !/^[0-9a-f]{64}$/.test(normalizedInvite)) {
+      throw new Error("Lobby invitation codes must contain 64 lowercase hexadecimal characters.");
+    }
+    this.invitationCode = normalizedInvite || null;
     this.cancelPendingMove();
     this.lastPosition = { x: startX, y: startY };
     this.lastMoveSentAt = 0;
@@ -289,7 +302,8 @@ export class LobbyPresenceClient {
       displayName: this.displayName,
       x: startX,
       y: startY,
-      blockedAccountIds
+      blockedAccountIds,
+      ...(this.invitationCode ? { invitationCode: this.invitationCode } : {})
     });
     await joined;
   }
@@ -366,6 +380,8 @@ export class LobbyPresenceClient {
   }
 
   leave(): void {
+    this.rejectInviteAction(new Error("Lobby connection was closed."));
+    this.invitationCode = null;
     this.shouldReconnect = false;
     this.reconnectAttempt = 0;
     this.cancelReconnect();
@@ -400,6 +416,13 @@ export class LobbyPresenceClient {
       this.callbacks.onError?.(reason);
       if (this.authPromise) this.rejectPendingAuthentication(new Error(reason));
       if (this.joinPromise) this.rejectPendingJoin(new Error(reason));
+      if (this.inviteActionPromise) this.rejectInviteAction(new Error(reason));
+      return;
+    }
+
+    if (["invite-created", "invite-revoked", "room-public"].includes(String(message.type)) &&
+        this.inviteActionPromise?.expected === message.type) {
+      this.resolveInviteAction(message);
       return;
     }
 
@@ -494,6 +517,64 @@ export class LobbyPresenceClient {
       this.callbacks.onPlayerLeft?.(message.playerId);
       this.callbacks.onPlayers?.(this.players);
     }
+  }
+
+  private resolveInviteAction(message: LobbyServerMessage): void {
+    const pending = this.inviteActionPromise;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    this.inviteActionPromise = null;
+    pending.resolve(message);
+  }
+
+  private rejectInviteAction(error: Error): void {
+    const pending = this.inviteActionPromise;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    this.inviteActionPromise = null;
+    pending.reject(error);
+  }
+
+  private requestInviteAction(
+    expected: "invite-created" | "invite-revoked" | "room-public",
+    payload: Record<string, unknown>
+  ): Promise<LobbyServerMessage> {
+    if (!this.isConnected) return Promise.reject(new Error("Join the lobby before changing invitation settings."));
+    if (this.inviteActionPromise) return Promise.reject(new Error("Another lobby invitation action is still running."));
+    const result = new Promise<LobbyServerMessage>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.rejectInviteAction(new Error("The lobby did not confirm the invitation action. Please retry."));
+      }, 10_000);
+      this.inviteActionPromise = { expected, resolve, reject, timer };
+    });
+    this.send(payload);
+    return result;
+  }
+
+  async createInvite(options: { ttlSeconds?: number; maxUses?: number } = {}): Promise<{
+    code: string; expiresAt: number; maxUses: number; roomId: string;
+  }> {
+    const message = await this.requestInviteAction("invite-created", {
+      type: "create-invite",
+      ...(options.ttlSeconds !== undefined ? { ttlSeconds: options.ttlSeconds } : {}),
+      ...(options.maxUses !== undefined ? { maxUses: options.maxUses } : {})
+    });
+    if (typeof message.code !== "string" || !/^[0-9a-f]{64}$/.test(message.code) ||
+        typeof message.expiresAt !== "number" || typeof message.maxUses !== "number" ||
+        typeof message.roomId !== "string") {
+      throw new Error("The lobby returned an invalid invitation.");
+    }
+    return { code: message.code, expiresAt: message.expiresAt, maxUses: message.maxUses, roomId: message.roomId };
+  }
+
+  async revokeInvite(code: string): Promise<void> {
+    const normalized = String(code ?? "").trim();
+    if (!/^[0-9a-f]{64}$/.test(normalized)) throw new Error("Enter a valid invitation code.");
+    await this.requestInviteAction("invite-revoked", { type: "revoke-invite", code: normalized });
+  }
+
+  async makeRoomPublic(): Promise<void> {
+    await this.requestInviteAction("room-public", { type: "make-room-public" });
   }
 
   updateBlockedAccountIds(accountIds: string[]): void {
