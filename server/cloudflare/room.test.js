@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PocketWorldRoom, normalizeRoomId, safeSignal } from "./src/room.js";
+import { createPublicPlayerAccountId } from "./src/public-player-id.js";
 
 class FakeSocket {
   constructor(id, channel, roomId) {
@@ -132,14 +133,21 @@ test("isolates lobby players by Durable Object room and synchronizes join, movem
     displayName: "Pip", x: 20, y: 18
   });
   assert.deepEqual(lastMessage(second, "lobby-joined").players, [
-    { id: "p1", displayName: "Mira", x: 24, y: 18 }
+    {
+      id: "p1",
+      accountId: await createPublicPlayerAccountId("user-1"),
+      displayName: "Mira",
+      x: 24,
+      y: 18
+    }
   ]);
   assert.equal(lastMessage(first, "player-joined").player.id, "p2");
   assert.equal(elsewhere.sent.filter((message) => message.type === "player-joined").length, 0);
 
   await send(room, first, { type: "move", x: 25, y: 19 });
   assert.deepEqual(lastMessage(second, "player-moved"), {
-    type: "player-moved", playerId: "p1", x: 25, y: 19
+    type: "player-moved", playerId: "p1",
+    accountId: await createPublicPlayerAccountId("user-1"), x: 25, y: 19
   });
   assert.equal(first.state.x, 25);
   await send(room, first, { type: "move", x: 25, y: 19 });
@@ -147,11 +155,14 @@ test("isolates lobby players by Durable Object room and synchronizes join, movem
 
   await send(room, first, { type: "emote", emote: "wave" });
   assert.deepEqual(lastMessage(second, "player-emote"), {
-    type: "player-emote", playerId: "p1", emote: "wave"
+    type: "player-emote", playerId: "p1",
+    accountId: await createPublicPlayerAccountId("user-1"), emote: "wave"
   });
 
   room.webSocketClose(first);
-  assert.deepEqual(lastMessage(second, "player-left"), { type: "player-left", playerId: "p1" });
+  assert.deepEqual(lastMessage(second, "player-left"), {
+    type: "player-left", playerId: "p1", accountId: await createPublicPlayerAccountId("user-1")
+  });
 });
 
 test("disconnects slow consumers before their outbound WebSocket queue grows without bound", async () => {
@@ -175,7 +186,8 @@ test("disconnects slow consumers before their outbound WebSocket queue grows wit
   await room.webSocketClose(slow);
   assert.deepEqual(lastMessage(fast, "player-left"), {
     type: "player-left",
-    playerId: "slow"
+    playerId: "slow",
+    accountId: await createPublicPlayerAccountId("user-slow")
   });
 });
 
@@ -222,8 +234,9 @@ test("voice signaling remains scoped to the same room and caps participants", as
     type: "signal", to: "v2", signalType: "offer", data: { type: "offer", sdp: "v=0" }
   });
   assert.deepEqual(lastMessage(second, "signal"), {
-    type: "signal", from: "v1", fromName: "Mira",
-    signalType: "offer", data: { type: "offer", sdp: "v=0" }
+    type: "signal", from: "v1",
+    fromAccountId: await createPublicPlayerAccountId("user-1"),
+    fromName: "Mira", signalType: "offer", data: { type: "offer", sdp: "v=0" }
   });
 
   await send(room, first, {
