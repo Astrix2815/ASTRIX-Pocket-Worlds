@@ -140,17 +140,20 @@ Never put the Cloudflare token in source code, workflow YAML or chat. Do not
 grant Zone/DNS access unless you later add a custom domain or Worker route; the
 default `workers.dev` hostname does not need one.
 
-The production Worker rollout on `main` has completed successfully through
-Cloudflare Workers Builds. The successful production build returned Worker
-Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810` for
-`https://astrix-pocket-worlds.chillchill1825.workers.dev`. The GitHub production
-CI also passed Neon Function readiness/JWT/CORS checks, Worker protocol and
-asset-build tests, and voice-signalling tests. A real Discord browser
-sign-in/session restore, signed-in cloud-world CRUD and player-asset
-upload/list/download/delete round-trip are still release gates. The Cloudflare
-Git integration's root directory, build command and deploy command are stored
-in Cloudflare, not in the repository; retain the configured production branch
-and deployment settings documented above.
+The last confirmed successful production Worker rollout returned
+Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810` for
+`https://astrix-pocket-worlds.chillchill1825.workers.dev`. The latest `main`
+merge commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761` passed all four
+GitHub CI jobs, including Worker protocol tests, asset-builder tests and
+Wrangler dry-runs; however, its separate Cloudflare Workers Build failed with
+build ID `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`. The build log must be inspected
+in Cloudflare Dashboard before claiming the latest frontend was deployed or
+re-running a production rollout. A real Discord browser sign-in/session
+restore, signed-in cloud-world CRUD and player-asset upload/list/download/delete
+round-trip are still release gates. The Cloudflare Git integration's root
+directory, build command and deploy command are stored in Cloudflare, not in
+the repository; retain the configured production branch and deployment
+settings documented above.
 
 ## Local checks
 
@@ -271,8 +274,10 @@ gradually; the 32-player room cap is not a Free-tier capacity guarantee.
 
 - Neon account authentication and world-save API (handled by Neon Function).
 - User-owned/private world synchronisation in realtime.
-- Character image storage/CDN (the separate private Neon Storage bucket is
-  provisioned, signed-upload endpoints still need to be wired).
+- Character image CDN is not served by the realtime Worker. Private
+  owner-scoped upload/list/download/delete endpoints are implemented in the
+  Neon Function and backed by the private Neon Storage bucket; real signed-in
+  browser round-trip verification remains a release gate.
 - Active TURN relay: one-hour credential issuance is implemented, but account
   secrets and cross-network relay verification are still required.
 - Moderation, block/report and anti-abuse workflows.
