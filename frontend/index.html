@@ -154,6 +154,21 @@
                 <strong>Explore mode</strong>
                 <span id="play-status" role="status" aria-live="polite">Explore your world.</span>
                 <small id="play-world-atmosphere" class="play-world-atmosphere">Daylight · Meadow breeze</small>
+                <section class="play-inventory-tools" aria-label="Player inventory">
+                  <button id="play-inventory-toggle" class="play-inventory-toggle" type="button" aria-expanded="false" aria-controls="play-inventory-panel">🎒 Pocket Inventory · 0/24</button>
+                  <section id="play-inventory-panel" class="play-inventory-panel" hidden aria-label="Pocket Inventory">
+                    <header class="play-inventory-heading">
+                      <div>
+                        <strong id="play-inventory-title">Pocket Inventory</strong>
+                        <small id="play-inventory-subtitle">Gather little things as you explore.</small>
+                      </div>
+                      <button id="play-inventory-close" class="play-inventory-close" type="button" aria-label="Close inventory">×</button>
+                    </header>
+                    <small id="play-inventory-count" class="play-inventory-count">0 / 24 slots used</small>
+                    <div id="play-inventory-items" class="play-inventory-items"></div>
+                    <p id="play-inventory-empty" class="play-inventory-empty">Your bag is empty. Explore trees, flowers and homes to find materials.</p>
+                  </section>
+                </section>
                 <section id="play-dialogue" class="play-dialogue" hidden aria-live="polite" aria-label="Character dialogue">
                   <div class="play-dialogue-heading"><strong id="play-dialogue-speaker"></strong><small id="play-dialogue-role"></small></div>
                   <p id="play-dialogue-line"></p>

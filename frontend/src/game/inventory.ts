@@ -1,0 +1,316 @@
+import type { AppLanguage } from './language';
+
+export const INVENTORY_SCHEMA_VERSION = 1 as const;
+export const INVENTORY_SLOT_CAPACITY = 24;
+export const INVENTORY_STACK_LIMIT = 99;
+export const MAX_TRACKED_HARVESTS = 512;
+
+export const INVENTORY_ITEMS = [
+  { id: 'wood', icon: '🪵', kind: 'material' },
+  { id: 'leaf', icon: '🍃', kind: 'material' },
+  { id: 'petal', icon: '🌸', kind: 'material' },
+  { id: 'seed', icon: '✦', kind: 'material' },
+  { id: 'thread', icon: '🧵', kind: 'material' },
+  { id: 'glass_bead', icon: '◈', kind: 'material' }
+] as const;
+
+export type InventoryItemId = (typeof INVENTORY_ITEMS)[number]['id'];
+export type GatherableDecorationType = 'tree' | 'flower' | 'house';
+
+export interface InventoryState {
+  schemaVersion: typeof INVENTORY_SCHEMA_VERSION;
+  items: Partial<Record<InventoryItemId, number>>;
+  harvestedNodes: string[];
+}
+
+export interface InventoryEntry {
+  id: InventoryItemId;
+  icon: string;
+  name: string;
+  description: string;
+  quantity: number;
+}
+
+export interface ResourceDrop {
+  itemId: InventoryItemId;
+  amount: number;
+}
+
+export type InventoryUiCopy = {
+  title: string;
+  subtitle: string;
+  empty: string;
+  slots: (used: number, capacity: number) => string;
+  collected: (items: string) => string;
+  alreadyCollected: string;
+  bagFull: string;
+  saved: string;
+  saveError: string;
+};
+
+const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; description: string }>> = {
+  en: {
+    wood: { name: 'Meadow wood', description: 'A sturdy piece gathered from a fallen branch.' },
+    leaf: { name: 'Soft leaf', description: 'A fresh leaf with a little meadow scent.' },
+    petal: { name: 'Bloom petal', description: 'A bright petal saved before the breeze carries it away.' },
+    seed: { name: 'Wild seed', description: 'A tiny promise of something that may grow.' },
+    thread: { name: 'Golden thread', description: 'A short spool of thread found near a cozy home.' },
+    glass_bead: { name: 'Glass bead', description: 'A smooth little bead that catches the light.' }
+  },
+  vi: {
+    wood: { name: 'Gỗ đồng cỏ', description: 'Một mẩu gỗ chắc chắn nhặt từ cành cây rơi.' },
+    leaf: { name: 'Lá non', description: 'Chiếc lá tươi mang theo hương đồng cỏ.' },
+    petal: { name: 'Cánh hoa', description: 'Cánh hoa rực rỡ được giữ lại trước khi gió cuốn đi.' },
+    seed: { name: 'Hạt giống dại', description: 'Mầm sống bé xíu có thể nảy nở một ngày nào đó.' },
+    thread: { name: 'Chỉ vàng', description: 'Cuộn chỉ nhỏ tìm thấy gần một mái nhà ấm cúng.' },
+    glass_bead: { name: 'Hạt thủy tinh', description: 'Viên hạt nhẵn bóng có thể bắt lấy ánh sáng.' }
+  },
+  ja: {
+    wood: { name: '草原の木材', description: '落ちた枝から集めた丈夫な木片。' },
+    leaf: { name: 'やわらかな葉', description: '草原の香りがする新鮮な葉っぱ。' },
+    petal: { name: '花びら', description: '風に飛ばされる前に集めた鮮やかな花びら。' },
+    seed: { name: '野の種', description: 'いつか芽吹くかもしれない小さな約束。' },
+    thread: { name: '金色の糸', description: '温かな家のそばで見つけた短い糸巻き。' },
+    glass_bead: { name: 'ガラス玉', description: '光を受けてきらめく滑らかな小さな玉。' }
+  },
+  'zh-CN': {
+    wood: { name: '草甸木材', description: '从掉落的树枝上收集到的结实木料。' },
+    leaf: { name: '柔软树叶', description: '带着一点草甸气息的新鲜叶片。' },
+    petal: { name: '花瓣', description: '趁微风带走它之前留下的一片鲜艳花瓣。' },
+    seed: { name: '野生种子', description: '一份小小的希望，也许有一天会发芽。' },
+    thread: { name: '金色丝线', description: '在温馨小屋附近发现的一小卷丝线。' },
+    glass_bead: { name: '玻璃珠', description: '一颗光滑的小珠子，在光下闪闪发亮。' }
+  },
+  hi: {
+    wood: { name: 'मैदानी लकड़ी', description: 'गिरी हुई शाखा से मिला एक मज़बूत लकड़ी का टुकड़ा।' },
+    leaf: { name: 'नरम पत्ती', description: 'मैदान की हल्की खुशबू वाली ताज़ी पत्ती।' },
+    petal: { name: 'फूल की पंखुड़ी', description: 'हवा के उड़ा ले जाने से पहले संभाली गई रंगीन पंखुड़ी।' },
+    seed: { name: 'जंगली बीज', description: 'एक छोटी-सी उम्मीद जो कभी अंकुर बन सकती है।' },
+    thread: { name: 'सुनहरा धागा', description: 'आरामदायक घर के पास मिली धागे की छोटी रील।' },
+    glass_bead: { name: 'काँच का मोती', description: 'चिकना छोटा मोती जो रोशनी पकड़ लेता है।' }
+  },
+  ko: {
+    wood: { name: '초원 나무 조각', description: '바닥에 떨어진 가지에서 모은 튼튼한 나무 조각.' },
+    leaf: { name: '부드러운 잎', description: '초원의 향기가 살짝 남아 있는 싱그러운 잎.' },
+    petal: { name: '꽃잎', description: '바람에 날아가기 전에 소중히 모아 둔 꽃잎.' },
+    seed: { name: '야생 씨앗', description: '언젠가 싹을 틔울지도 모르는 작은 가능성.' },
+    thread: { name: '황금 실', description: '아늑한 집 근처에서 발견한 작은 실타래.' },
+    glass_bead: { name: '유리 구슬', description: '빛을 받아 반짝이는 매끄러운 작은 구슬.' }
+  }
+};
+
+const UI_COPY: Record<AppLanguage, InventoryUiCopy> = {
+  en: {
+    title: 'Pocket Inventory', subtitle: 'Gather little things as you explore.',
+    empty: 'Your bag is empty. Explore trees, flowers and homes to find materials.',
+    slots: (used, capacity) => used + ' / ' + capacity + ' slots used',
+    collected: (items) => 'Collected · ' + items,
+    alreadyCollected: 'You have already gathered from this spot.',
+    bagFull: 'Your bag is full. Make room before gathering here.',
+    saved: 'Inventory saved on this device.',
+    saveError: 'Inventory could not be saved. Your previous save was kept.'
+  },
+  vi: {
+    title: 'Túi đồ', subtitle: 'Nhặt những món đồ nhỏ trên đường khám phá.',
+    empty: 'Túi đang trống. Hãy tương tác với cây, hoa và nhà để tìm nguyên liệu.',
+    slots: (used, capacity) => 'Đã dùng ' + used + ' / ' + capacity + ' ô',
+    collected: (items) => 'Đã nhặt · ' + items,
+    alreadyCollected: 'Bạn đã thu thập ở vị trí này rồi.',
+    bagFull: 'Túi đã đầy. Hãy dành chỗ trước khi thu thập tiếp.',
+    saved: 'Túi đồ đã được lưu trên thiết bị này.',
+    saveError: 'Không thể lưu túi đồ. Bản lưu trước đó vẫn được giữ nguyên.'
+  },
+  ja: {
+    title: 'ポケットバッグ', subtitle: '探索しながら小さな素材を集めよう。',
+    empty: 'バッグは空です。木、花、家を調べて素材を見つけましょう。',
+    slots: (used, capacity) => used + ' / ' + capacity + ' スロット使用中',
+    collected: (items) => '入手 · ' + items,
+    alreadyCollected: 'この場所からはすでに集めています。',
+    bagFull: 'バッグがいっぱいです。空きを作ってから集めてください。',
+    saved: 'バッグをこの端末に保存しました。',
+    saveError: 'バッグを保存できませんでした。以前のセーブは保護されています。'
+  },
+  'zh-CN': {
+    title: '随身背包', subtitle: '探索时收集一些小小的材料。',
+    empty: '背包还是空的。调查树木、花朵和房屋来寻找材料吧。',
+    slots: (used, capacity) => '已使用 ' + used + ' / ' + capacity + ' 格',
+    collected: (items) => '已收集 · ' + items,
+    alreadyCollected: '这个地点已经收集过了。',
+    bagFull: '背包已满，请先腾出空间再收集。',
+    saved: '背包已保存在这台设备上。',
+    saveError: '背包保存失败，之前的存档仍然保留。'
+  },
+  hi: {
+    title: 'जेब की इन्वेंटरी', subtitle: 'दुनिया घूमते हुए छोटी-छोटी चीज़ें जुटाएँ।',
+    empty: 'बैग खाली है। सामग्री पाने के लिए पेड़ों, फूलों और घरों को देखें।',
+    slots: (used, capacity) => used + ' / ' + capacity + ' स्लॉट इस्तेमाल हुए',
+    collected: (items) => 'मिला · ' + items,
+    alreadyCollected: 'इस जगह से आप पहले ही सामान जुटा चुके हैं।',
+    bagFull: 'बैग भर गया है। दोबारा जुटाने से पहले जगह बनाएँ।',
+    saved: 'इन्वेंटरी इस डिवाइस पर सेव है।',
+    saveError: 'इन्वेंटरी सेव नहीं हो सकी। पिछला सेव सुरक्षित रखा गया है।'
+  },
+  ko: {
+    title: '주머니 가방', subtitle: '세계를 탐험하며 작은 재료를 모아 보세요.',
+    empty: '가방이 비어 있어요. 나무, 꽃, 집을 살펴 재료를 찾아보세요.',
+    slots: (used, capacity) => used + ' / ' + capacity + '칸 사용 중',
+    collected: (items) => '획득 · ' + items,
+    alreadyCollected: '이 장소에서는 이미 재료를 모았어요.',
+    bagFull: '가방이 가득 찼어요. 공간을 만든 뒤 다시 모아 주세요.',
+    saved: '가방을 이 기기에 저장했어요.',
+    saveError: '가방을 저장하지 못했어요. 이전 저장 데이터는 보존했어요.'
+  }
+};
+
+const RESOURCE_DROPS: Record<GatherableDecorationType, readonly ResourceDrop[]> = {
+  tree: [{ itemId: 'wood', amount: 1 }, { itemId: 'leaf', amount: 1 }],
+  flower: [{ itemId: 'petal', amount: 2 }, { itemId: 'seed', amount: 1 }],
+  house: [{ itemId: 'thread', amount: 1 }, { itemId: 'glass_bead', amount: 1 }]
+};
+
+const ITEM_IDS = new Set<string>(INVENTORY_ITEMS.map((item) => item.id));
+
+export function createDefaultInventory(): InventoryState {
+  return { schemaVersion: INVENTORY_SCHEMA_VERSION, items: {}, harvestedNodes: [] };
+}
+
+export function isInventoryItemId(value: unknown): value is InventoryItemId {
+  return typeof value === 'string' && ITEM_IDS.has(value);
+}
+
+export function isValidInventoryState(value: unknown): value is InventoryState {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  if (candidate.schemaVersion !== INVENTORY_SCHEMA_VERSION ||
+      !candidate.items || typeof candidate.items !== 'object' || Array.isArray(candidate.items) ||
+      !Array.isArray(candidate.harvestedNodes) ||
+      candidate.harvestedNodes.length > MAX_TRACKED_HARVESTS) return false;
+
+  const entries = Object.entries(candidate.items as Record<string, unknown>);
+  if (entries.length > INVENTORY_SLOT_CAPACITY ||
+      !entries.every(([id, quantity]) => isInventoryItemId(id) &&
+        Number.isInteger(quantity) && (quantity as number) >= 1 && (quantity as number) <= INVENTORY_STACK_LIMIT)) {
+    return false;
+  }
+  const nodes = candidate.harvestedNodes;
+  return nodes.every((node) => typeof node === 'string' && node.length > 0 && node.length <= 180) &&
+    new Set(nodes).size === nodes.length;
+}
+
+export function serializeInventoryState(inventory: InventoryState): string {
+  if (!isValidInventoryState(inventory)) throw new Error('Cannot save an invalid inventory.');
+  return JSON.stringify({
+    schemaVersion: INVENTORY_SCHEMA_VERSION,
+    items: Object.fromEntries(Object.entries(inventory.items).sort(([left], [right]) => left.localeCompare(right))),
+    harvestedNodes: inventory.harvestedNodes.slice(-MAX_TRACKED_HARVESTS)
+  });
+}
+
+export function parseInventoryState(serialized: string): InventoryState {
+  if (serialized.length > 96 * 1024) throw new RangeError('Inventory data exceeds the 96 KB safety limit.');
+  let parsed: unknown;
+  try { parsed = JSON.parse(serialized); }
+  catch { throw new Error('Inventory contains invalid JSON.'); }
+  if (!isValidInventoryState(parsed)) throw new Error('Inventory data is invalid or unsupported.');
+  return {
+    schemaVersion: INVENTORY_SCHEMA_VERSION,
+    items: { ...parsed.items },
+    harvestedNodes: [...parsed.harvestedNodes]
+  };
+}
+
+export function getInventorySlotCount(inventory: InventoryState): number {
+  return Object.keys(inventory.items).length;
+}
+
+export function getInventoryEntries(inventory: InventoryState, language: AppLanguage): InventoryEntry[] {
+  return INVENTORY_ITEMS.flatMap((definition) => {
+    const quantity = inventory.items[definition.id] ?? 0;
+    if (quantity <= 0) return [];
+    const copy = ITEM_COPY[language][definition.id];
+    return [{ id: definition.id, icon: definition.icon, name: copy.name, description: copy.description, quantity }];
+  });
+}
+
+export function getInventoryItemCopy(itemId: InventoryItemId, language: AppLanguage): { name: string; description: string } {
+  return ITEM_COPY[language][itemId];
+}
+
+export function getInventoryUiCopy(language: AppLanguage): InventoryUiCopy {
+  return UI_COPY[language];
+}
+
+export function addInventoryItem(
+  inventory: InventoryState,
+  itemId: InventoryItemId,
+  amount: number
+): { inventory: InventoryState; added: number; remaining: number } {
+  if (!isInventoryItemId(itemId) || !Number.isInteger(amount) || amount < 1) {
+    return { inventory, added: 0, remaining: Math.max(0, Number.isFinite(amount) ? amount : 0) };
+  }
+  const current = inventory.items[itemId] ?? 0;
+  const hasSlot = current > 0 || getInventorySlotCount(inventory) < INVENTORY_SLOT_CAPACITY;
+  const room = hasSlot ? INVENTORY_STACK_LIMIT - current : 0;
+  const added = Math.min(amount, room);
+  if (added <= 0) return { inventory, added: 0, remaining: amount };
+  return {
+    inventory: {
+      ...inventory,
+      items: { ...inventory.items, [itemId]: current + added }
+    },
+    added,
+    remaining: amount - added
+  };
+}
+
+export function removeInventoryItem(
+  inventory: InventoryState,
+  itemId: InventoryItemId,
+  amount: number
+): { inventory: InventoryState; removed: number } {
+  const current = inventory.items[itemId] ?? 0;
+  if (!Number.isInteger(amount) || amount < 1 || current < amount) {
+    return { inventory, removed: 0 };
+  }
+  const items = { ...inventory.items };
+  const remaining = current - amount;
+  if (remaining === 0) delete items[itemId];
+  else items[itemId] = remaining;
+  return { inventory: { ...inventory, items }, removed: amount };
+}
+
+export function collectWorldObject(
+  inventory: InventoryState,
+  worldId: string,
+  objectId: string,
+  decorationType: string
+): { inventory: InventoryState; status: 'collected' | 'already-collected' | 'bag-full' | 'unsupported'; drops: readonly ResourceDrop[] } {
+  if (typeof worldId !== 'string' || !worldId.trim() ||
+      typeof objectId !== 'string' || !objectId.trim() ||
+      worldId.length + objectId.length + 1 > 180 ||
+      (decorationType !== 'tree' && decorationType !== 'flower' && decorationType !== 'house')) {
+    return { inventory, status: 'unsupported', drops: [] };
+  }
+
+  const nodeKey = worldId.trim() + '/' + objectId.trim();
+  if (inventory.harvestedNodes.includes(nodeKey)) {
+    return { inventory, status: 'already-collected', drops: [] };
+  }
+
+  const drops = RESOURCE_DROPS[decorationType];
+  let next = inventory;
+  for (const drop of drops) {
+    const result = addInventoryItem(next, drop.itemId, drop.amount);
+    if (result.remaining > 0) return { inventory, status: 'bag-full', drops: [] };
+    next = result.inventory;
+  }
+
+  return {
+    inventory: {
+      ...next,
+      harvestedNodes: [...next.harvestedNodes, nodeKey].slice(-MAX_TRACKED_HARVESTS)
+    },
+    status: 'collected',
+    drops
+  };
+}

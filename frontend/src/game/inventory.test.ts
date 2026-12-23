@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import {
+  INVENTORY_SLOT_CAPACITY,
+  INVENTORY_STACK_LIMIT,
+  addInventoryItem,
+  collectWorldObject,
+  createDefaultInventory,
+  getInventoryEntries,
+  getInventorySlotCount,
+  parseInventoryState,
+  removeInventoryItem,
+  serializeInventoryState
+} from './inventory';
+
+describe('player inventory', () => {
+  it('starts empty and round-trips a validated inventory document', () => {
+    const inventory = createDefaultInventory();
+    expect(getInventorySlotCount(inventory)).toBe(0);
+    const gathered = collectWorldObject(inventory, 'meadow', 'tree-1', 'tree');
+    const parsed = parseInventoryState(serializeInventoryState(gathered.inventory));
+    expect(parsed).toEqual(gathered.inventory);
+    expect(getInventoryEntries(parsed, 'en').map((item) => [item.id, item.quantity])).toEqual([
+      ['wood', 1], ['leaf', 1]
+    ]);
+  });
+
+  it('collects each world object once and keeps different worlds independent', () => {
+    const first = collectWorldObject(createDefaultInventory(), 'meadow', 'tree-1', 'tree');
+    expect(first.status).toBe('collected');
+    const duplicate = collectWorldObject(first.inventory, 'meadow', 'tree-1', 'tree');
+    expect(duplicate.status).toBe('already-collected');
+    expect(duplicate.inventory).toEqual(first.inventory);
+    const otherWorld = collectWorldObject(first.inventory, 'forest', 'tree-1', 'tree');
+    expect(otherWorld.status).toBe('collected');
+  });
+
+  it('returns the correct resources for flowers and homes', () => {
+    const flower = collectWorldObject(createDefaultInventory(), 'meadow', 'flower-1', 'flower');
+    expect(flower.inventory.items).toEqual({ petal: 2, seed: 1 });
+    const home = collectWorldObject(flower.inventory, 'meadow', 'house-1', 'house');
+    expect(home.inventory.items).toEqual({ petal: 2, seed: 1, thread: 1, glass_bead: 1 });
+  });
+
+  it('does not partially collect when the bag has no free slot for all drops', () => {
+    let inventory = createDefaultInventory();
+    for (const item of ['wood', 'leaf', 'petal', 'seed', 'thread', 'glass_bead'] as const) {
+      const added = addInventoryItem(inventory, item, INVENTORY_STACK_LIMIT);
+      inventory = added.inventory;
+    }
+    const full = collectWorldObject(inventory, 'meadow', 'flower-1', 'flower');
+    expect(full.status).toBe('bag-full');
+    expect(full.inventory).toEqual(inventory);
+    expect(full.inventory.harvestedNodes).toEqual([]);
+  });
+
+  it('enforces the single-stack limit and refuses unsafe or unknown item data', () => {
+    const inventory = createDefaultInventory();
+    const fullStack = addInventoryItem(inventory, 'wood', INVENTORY_STACK_LIMIT + 4);
+    expect(fullStack.added).toBe(INVENTORY_STACK_LIMIT);
+    expect(fullStack.remaining).toBe(4);
+    expect(() => parseInventoryState(JSON.stringify({
+      schemaVersion: 1,
+      items: { wood: INVENTORY_STACK_LIMIT + 1 },
+      harvestedNodes: []
+    }))).toThrow(/invalid or unsupported/);
+    expect(() => parseInventoryState(JSON.stringify({
+      schemaVersion: 1, items: { hacked_item: 1 }, harvestedNodes: []
+    }))).toThrow(/invalid or unsupported/);
+  });
+
+  it('removes quantities without allowing negative counts and reclaims empty slots', () => {
+    const added = addInventoryItem(createDefaultInventory(), 'wood', 3);
+    expect(removeInventoryItem(added.inventory, 'wood', 4).removed).toBe(0);
+    const removed = removeInventoryItem(added.inventory, 'wood', 3);
+    expect(removed.removed).toBe(3);
+    expect(removed.inventory.items.wood).toBeUndefined();
+    expect(getInventorySlotCount(removed.inventory)).toBe(0);
+  });
+
+  it('keeps each catalogued item within a dedicated inventory stack', () => {
+    let inventory = createDefaultInventory();
+    for (let i = 0; i < INVENTORY_SLOT_CAPACITY; i += 1) {
+      const id = (['wood', 'leaf', 'petal', 'seed', 'thread', 'glass_bead'] as const)[i % 6];
+      inventory = addInventoryItem(inventory, id, 1).inventory;
+    }
+    expect(getInventorySlotCount(inventory)).toBe(6);
+    expect(inventory.items.wood).toBe(4);
+  });
+
+  it('localizes item copy for all six supported languages', () => {
+    for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const inventory = collectWorldObject(createDefaultInventory(), 'meadow', 'flower-1', 'flower').inventory;
+      const entries = getInventoryEntries(inventory, language);
+      expect(entries).toHaveLength(2);
+      expect(entries.every((entry) => entry.name.length > 0 && entry.description.length > 0)).toBe(true);
+    }
+  });
+});
