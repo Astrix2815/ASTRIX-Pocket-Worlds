@@ -130,7 +130,8 @@ test("builds and stages the game shell into Wrangler's ignored Assets directory"
     });
 
     assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0].args, ["run", "build"]);
+    assert.equal(calls[0].args.at(-2), "run");
+    assert.equal(calls[0].args.at(-1), "build");
     assert.equal(calls[0].cwd, frontendRoot);
     assert.equal(calls[0].env.VITE_AUTH_SOCIAL_PROVIDERS, "discord");
     assert.equal(result.publicRoot, outputRoot);
@@ -170,7 +171,60 @@ test("installs frontend dependencies when the Vite toolchain is absent", () => {
       }
     });
 
-    assert.deepEqual(calls.map((call) => call.args[0]), ["ci", "run"]);
+    assert.equal(calls.some((call) => call.args.includes("ci")), true);
+    assert.equal(calls.some((call) => call.args.includes("build")), true);
+  } finally {
+    rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
+
+test("isolates npm lifecycle scripts from the deploy runner home and npm credentials", () => {
+  const temporaryRoot = mkdtempSync(path.join(os.tmpdir(), "pocket-worlds-isolated-home-"));
+  const workerRoot = path.join(temporaryRoot, "server", "cloudflare");
+  const frontendRoot = path.join(temporaryRoot, "frontend");
+  const viteBin = path.join(frontendRoot, "node_modules", ".bin", "vite");
+  const publicRoot = path.join(workerRoot, "public");
+  let isolatedHome = "";
+  const configContents = [];
+
+  try {
+    mkdirSync(path.dirname(viteBin), { recursive: true });
+    mkdirSync(publicRoot, { recursive: true });
+    writeFileSync(path.join(frontendRoot, "package.json"), "{}");
+    writeFileSync(path.join(frontendRoot, "package-lock.json"), "{}");
+    writeFileSync(viteBin, "");
+
+    buildFrontendAssets({
+      workerRoot,
+      sourceEnvironment: {
+        HOME: "/private/deploy-home",
+        USERPROFILE: "/private/deploy-profile",
+        NPM_CONFIG_USERCONFIG: "/private/deploy-home/.npmrc",
+        NPM_CONFIG_GLOBALCONFIG: "/private/global.npmrc",
+        CLOUDFLARE_API_TOKEN: "must-not-reach-npm",
+        NEON_API_KEY: "must-not-reach-npm"
+      },
+      runner(_command, args, options) {
+        isolatedHome = options.env.HOME;
+        assert.equal(options.env.HOME, options.env.USERPROFILE);
+        assert.notEqual(options.env.HOME, "/private/deploy-home");
+        assert.notEqual(options.env.NPM_CONFIG_USERCONFIG, "/private/deploy-home/.npmrc");
+        assert.notEqual(options.env.NPM_CONFIG_GLOBALCONFIG, "/private/global.npmrc");
+        assert.equal(options.env.CLOUDFLARE_API_TOKEN, undefined);
+        assert.equal(options.env.NEON_API_KEY, undefined);
+        configContents.push(readFileSync(options.env.NPM_CONFIG_USERCONFIG, "utf8"));
+        configContents.push(readFileSync(options.env.NPM_CONFIG_GLOBALCONFIG, "utf8"));
+        assert.ok(args.includes("--userconfig"));
+        assert.ok(args.includes("--globalconfig"));
+        mkdirSync(path.join(frontendRoot, "dist"), { recursive: true });
+        writeFileSync(path.join(frontendRoot, "dist", "index.html"), "<title>ASTRIX</title>");
+        return { status: 0 };
+      }
+    });
+
+    assert.ok(isolatedHome);
+    assert.deepEqual(configContents, ["", ""]);
+    assert.equal(existsSync(isolatedHome), false);
   } finally {
     rmSync(temporaryRoot, { recursive: true, force: true });
   }
