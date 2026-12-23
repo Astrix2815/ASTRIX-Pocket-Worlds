@@ -276,7 +276,21 @@ export class PocketWorldRoom {
           });
         }
       }
-      sendJson(socket, { type: "block-list-updated", count: blockedAccountIds.length });
+      const next = { ...meta, blockedAccountIds };
+      const visiblePeers = this.joinedPeers(meta.channel, socket)
+        .filter(({ meta: peer }) => !playersAreBlocked(next, peer));
+      const peers = meta.channel === "lobby"
+        ? visiblePeers.map(({ meta: peer }) => lobbyPlayer(peer))
+        : visiblePeers.map(({ meta: peer }) => ({
+            id: peer.id,
+            accountId: peer.publicAccountId ?? null,
+            displayName: peer.displayName
+          }));
+      sendJson(socket, {
+        type: "block-list-updated",
+        count: blockedAccountIds.length,
+        peers
+      });
       return;
     }
 
