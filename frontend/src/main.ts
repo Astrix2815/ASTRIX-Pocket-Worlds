@@ -2919,13 +2919,18 @@ let playerSafetyLoadError: string | null = null;
 async function refreshPlayerSafetyState(): Promise<void> {
   if (!signedInUser) {
     publicPlayerAccountId = null;
-    blockedPlayerAccountIds = new Set<string>();
     playerSafetyReady = false;
     playSafetyManageBlocks.disabled = true;
-    lobbyPresenceClient?.updateBlockedAccountIds([]);
-    voiceClient?.updateBlockedAccountIds([]);
-    renderLobbyPlayers(lobbyPresenceClient?.players ?? []);
-    renderVoiceParticipants(voiceClient?.participants ?? []);
+    // Never clear a server-side block list on sign-out. Disconnect the social
+    // sessions instead so an expired account cannot keep broadcasting presence.
+    lobbyPresenceClient?.leave();
+    lobbyPresenceClient = null;
+    voiceClient?.leave();
+    blockedPlayerAccountIds = new Set<string>();
+    renderLobbyPlayers([]);
+    renderVoiceParticipants([]);
+    refreshLobbyPresenceControls();
+    refreshVoiceControls();
     return;
   }
 
