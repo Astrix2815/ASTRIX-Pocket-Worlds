@@ -102,6 +102,78 @@ async function readSmallJson(request) {
   }
 }
 
+
+const REPORT_STATUSES = new Set(["pending", "reviewing", "resolved", "dismissed"]);
+const REPORT_REVIEW_TARGETS = new Set(["reviewing", "resolved", "dismissed"]);
+const REPORT_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function configuredModeratorIds(env) {
+  const raw = env.MODERATOR_USER_IDS;
+  if (typeof raw !== "string" || raw.length > 4096) return [];
+  return [...new Set(raw.split(",").map((value) => value.trim())
+    .filter((value) => value.length >= 1 && value.length <= 200))].slice(0, 20);
+}
+
+function normalizeReviewNote(value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string") return null;
+  return value.normalize("NFKC")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .trim()
+    .slice(0, 500);
+}
+
+async function readModerationQueue(sql, status, limit, offset, createPublicId) {
+  const statement = status === "all"
+    ? "SELECT id, reporter_user_id, reported_user_id, reason_code, details, status, " +
+      "report_day::text AS report_day, created_at, reviewed_at, reviewed_by_user_id " +
+      "FROM public.pocket_player_reports ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?"
+    : "SELECT id, reporter_user_id, reported_user_id, reason_code, details, status, " +
+      "report_day::text AS report_day, created_at, reviewed_at, reviewed_by_user_id " +
+      "FROM public.pocket_player_reports WHERE status = ? " +
+      "ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?";
+  const values = status === "all" ? [limit, offset] : [status, limit, offset];
+  const rows = await run(sql, statement, values);
+  return Promise.all(rows.map(async (row) => ({
+    id: String(row.id),
+    reporterAccountId: await createPublicId(row.reporter_user_id),
+    reportedAccountId: await createPublicId(row.reported_user_id),
+    reason: row.reason_code,
+    details: row.details,
+    status: row.status,
+    reportDay: row.report_day,
+    createdAt: row.created_at,
+    reviewedAt: row.reviewed_at ?? null,
+    reviewedByAccountId: row.reviewed_by_user_id
+      ? await createPublicId(row.reviewed_by_user_id)
+      : null
+  })));
+}
+
+async function reviewModerationReport(sql, reportId, nextStatus, moderatorId, note) {
+  const rows = await run(sql,
+    "WITH current_report AS MATERIALIZED (" +
+      "SELECT id, status FROM public.pocket_player_reports WHERE id = ?::uuid" +
+    "), updated AS (" +
+      "UPDATE public.pocket_player_reports AS reports SET " +
+        "status = ?, reviewed_by_user_id = ?, reviewed_at = now() " +
+      "WHERE reports.id = ?::uuid AND (" +
+        "(reports.status = 'pending' AND ? IN ('reviewing', 'resolved', 'dismissed')) OR " +
+        "(reports.status = 'reviewing' AND ? IN ('resolved', 'dismissed'))" +
+      ") RETURNING reports.id, reports.status" +
+    "), audit AS (" +
+      "INSERT INTO public.pocket_player_moderation_audit " +
+        "(report_id, moderator_user_id, previous_status, new_status, note) " +
+      "SELECT updated.id, ?, current_report.status, updated.status, ? " +
+      "FROM updated INNER JOIN current_report ON current_report.id = updated.id " +
+      "RETURNING id" +
+    ") SELECT current_report.status AS previous_status, updated.status AS new_status, " +
+      "(SELECT id FROM audit LIMIT 1) AS audit_id, (updated.id IS NOT NULL) AS updated " +
+    "FROM current_report LEFT JOIN updated ON updated.id = current_report.id",
+    [reportId, nextStatus, moderatorId, reportId, nextStatus, nextStatus, moderatorId, note]);
+  return rows[0] ?? null;
+}
+
 function resolveDatabase(env, dependencies) {
   const createSql = dependencies.createSql ?? neon;
   const rawSql = createSql(env.DATABASE_URL);
@@ -145,16 +217,92 @@ export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
 
+  const adminQueuePath = pathname === "/api/moderation/admin/reports";
+  const adminReportMatch = pathname.match(/^\/api\/moderation\/admin\/reports\/([0-9a-f-]{36})$/i);
   if (![
     "/api/moderation/identity",
     "/api/moderation/blocks",
     "/api/moderation/reports"
-  ].includes(pathname)) {
+  ].includes(pathname) && !adminQueuePath && !adminReportMatch) {
     return json({ error: "Not found.", code: "NOT_FOUND" }, 404);
+  }
+
+  if (adminQueuePath || adminReportMatch) {
+    const moderators = configuredModeratorIds(env);
+    if (moderators.length === 0) {
+      return json({ error: "The moderation review queue is not configured.", code: "MODERATION_ADMIN_NOT_CONFIGURED" }, 503);
+    }
+    if (!moderators.includes(ownerId)) {
+      return json({ error: "You do not have permission to review player reports.", code: "MODERATOR_FORBIDDEN" }, 403);
+    }
+  }
+
+  if (adminReportMatch && !REPORT_UUID_PATTERN.test(adminReportMatch[1])) {
+    return json({ error: "A valid report ID is required.", code: "INVALID_REPORT_ID" }, 400);
   }
 
   const sql = resolveDatabase(env, dependencies);
   try {
+    if (adminQueuePath) {
+      if (method !== "GET") {
+        return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+          status: 405,
+          headers: { "content-type": "application/json", "cache-control": "no-store", allow: "GET" }
+        });
+      }
+      const status = url.searchParams.get("status") ?? "pending";
+      if (!REPORT_STATUSES.has(status) && status !== "all") {
+        return json({ error: "Choose a valid report status.", code: "INVALID_REPORT_STATUS" }, 400);
+      }
+      const rawLimit = url.searchParams.get("limit");
+      const limit = rawLimit === null ? 25 : Number(rawLimit);
+      const rawOffset = url.searchParams.get("offset");
+      const offset = rawOffset === null ? 0 : Number(rawOffset);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
+          !Number.isInteger(offset) || offset < 0 || offset > 10000) {
+        return json({ error: "Queue pagination is invalid.", code: "INVALID_PAGINATION" }, 400);
+      }
+      const reports = await readModerationQueue(sql, status, limit, offset, createPublicId);
+      return json({ reports, status, limit, offset });
+    }
+
+    if (adminReportMatch) {
+      if (method !== "PATCH") {
+        return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+          status: 405,
+          headers: { "content-type": "application/json", "cache-control": "no-store", allow: "PATCH" }
+        });
+      }
+      const parsed = await readSmallJson(request);
+      if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+      const nextStatus = typeof parsed.body.status === "string" ? parsed.body.status : "";
+      const note = normalizeReviewNote(parsed.body.note);
+      if (!REPORT_REVIEW_TARGETS.has(nextStatus)) {
+        return json({ error: "Choose reviewing, resolved or dismissed.", code: "INVALID_REVIEW_STATUS" }, 400);
+      }
+      if (note === null) {
+        return json({ error: "The review note must be text.", code: "INVALID_REVIEW_NOTE" }, 400);
+      }
+      const reviewed = await reviewModerationReport(sql, adminReportMatch[1], nextStatus, ownerId, note);
+      if (!reviewed) {
+        return json({ error: "The report could not be found.", code: "REPORT_NOT_FOUND" }, 404);
+      }
+      if (!reviewed.updated) {
+        return json({
+          error: "This report can no longer transition to the requested status.",
+          code: "INVALID_REPORT_TRANSITION",
+          currentStatus: reviewed.previous_status
+        }, 409);
+      }
+      return json({
+        ok: true,
+        reportId: adminReportMatch[1].toLowerCase(),
+        previousStatus: reviewed.previous_status,
+        status: reviewed.new_status,
+        auditId: reviewed.audit_id
+      });
+    }
+
     if (pathname === "/api/moderation/identity") {
       if (method !== "GET") {
         return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {

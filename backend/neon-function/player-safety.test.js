@@ -344,3 +344,133 @@ test("rejects unsupported routes and methods", async () => {
   assert.equal(badMethod.headers.get("allow"), "POST");
   assert.equal(database.statements.length, 0);
 });
+
+
+test("moderation queue stays disabled until an explicit moderator allowlist is configured", async () => {
+  const database = fakeDatabase([]);
+  const response = await handlePlayerSafetyApi(request("/api/moderation/admin/reports"), env, {
+    createSql: database.createSql, verifyToken: signedIn
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "MODERATION_ADMIN_NOT_CONFIGURED");
+  assert.equal(database.statements.length, 0);
+});
+
+test("moderation queue rejects authenticated non-moderators before querying reports", async () => {
+  const database = fakeDatabase([]);
+  const response = await handlePlayerSafetyApi(request("/api/moderation/admin/reports"),
+    { ...env, MODERATOR_USER_IDS: "another-moderator" },
+    { createSql: database.createSql, verifyToken: signedIn });
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).code, "MODERATOR_FORBIDDEN");
+  assert.equal(database.statements.length, 0);
+});
+
+test("moderator queue returns only opaque account IDs and bounded report fields", async () => {
+  const database = fakeDatabase([[
+    {
+      id: "b7a3e09a-63d2-4f2b-95bd-68a6ad7b9c5d",
+      reporter_user_id: "reporter-raw-subject",
+      reported_user_id: "reported-raw-subject",
+      reason_code: "harassment", details: "Repeated harassment",
+      status: "pending", report_day: "2026-12-23",
+      created_at: "2026-12-23T10:00:00.000Z",
+      reviewed_at: null, reviewed_by_user_id: null
+    }
+  ]]);
+  const response = await handlePlayerSafetyApi(
+    request("/api/moderation/admin/reports?status=pending&limit=10"),
+    { ...env, MODERATOR_USER_IDS: "other-id, verified-owner-42" },
+    { createSql: database.createSql, verifyToken: signedIn }
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.reports.length, 1);
+  assert.equal(body.reports[0].reporterAccountId, await createPublicAccountId("reporter-raw-subject"));
+  assert.equal(body.reports[0].reportedAccountId, await createPublicAccountId("reported-raw-subject"));
+  assert.equal(JSON.stringify(body).includes("reporter-raw-subject"), false);
+  assert.deepEqual(database.statements[0].values, ["pending", 10, 0]);
+});
+
+test("moderator queue validates filters and pagination before database access", async () => {
+  const database = fakeDatabase([]);
+  const call = (query) => handlePlayerSafetyApi(
+    request("/api/moderation/admin/reports" + query),
+    { ...env, MODERATOR_USER_IDS: "verified-owner-42" },
+    { createSql: database.createSql, verifyToken: signedIn }
+  );
+  const badStatus = await call("?status=unknown");
+  const badLimit = await call("?limit=1000");
+  const badOffset = await call("?offset=-1");
+  assert.equal((await badStatus.json()).code, "INVALID_REPORT_STATUS");
+  assert.equal((await badLimit.json()).code, "INVALID_PAGINATION");
+  assert.equal((await badOffset.json()).code, "INVALID_PAGINATION");
+  assert.equal(database.statements.length, 0);
+});
+
+test("moderator review stores a status transition and append-only audit record in one statement", async () => {
+  const reportId = "b7a3e09a-63d2-4f2b-95bd-68a6ad7b9c5d";
+  const database = fakeDatabase([[
+    {
+      previous_status: "pending", new_status: "resolved",
+      audit_id: "2deaf57a-8d64-4e9a-a9a3-c7f853ca3351", updated: true
+    }
+  ]]);
+  const response = await handlePlayerSafetyApi(
+    request("/api/moderation/admin/reports/" + reportId, "PATCH", {
+      status: "resolved", note: "  Reviewed and actioned  "
+    }),
+    { ...env, MODERATOR_USER_IDS: "verified-owner-42" },
+    { createSql: database.createSql, verifyToken: signedIn }
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true, reportId, previousStatus: "pending", status: "resolved",
+    auditId: "2deaf57a-8d64-4e9a-a9a3-c7f853ca3351"
+  });
+  assert.deepEqual(database.statements[0].values, [
+    reportId, "resolved", "verified-owner-42", reportId,
+    "resolved", "resolved", "verified-owner-42", "Reviewed and actioned"
+  ]);
+  assert.match(database.statements[0].text, /INSERT INTO public\.pocket_player_moderation_audit/);
+  assert.match(database.statements[0].text, /reports\.status = 'pending'/);
+  assert.match(database.statements[0].text, /reports\.status = 'reviewing'/);
+});
+
+test("moderator review rejects invalid transitions and unknown reports", async () => {
+  const reportId = "b7a3e09a-63d2-4f2b-95bd-68a6ad7b9c5d";
+  const database = fakeDatabase([
+    [{ previous_status: "resolved", new_status: null, audit_id: null, updated: false }],
+    []
+  ]);
+  const review = (id, status) => handlePlayerSafetyApi(
+    request("/api/moderation/admin/reports/" + id, "PATCH", { status }),
+    { ...env, MODERATOR_USER_IDS: "verified-owner-42" },
+    { createSql: database.createSql, verifyToken: signedIn }
+  );
+  const invalidTransition = await review(reportId, "dismissed");
+  const missing = await review("c7a3e09a-63d2-4f2b-95bd-68a6ad7b9c5d", "resolved");
+  assert.equal(invalidTransition.status, 409);
+  assert.equal((await invalidTransition.json()).code, "INVALID_REPORT_TRANSITION");
+  assert.equal(missing.status, 404);
+  assert.equal((await missing.json()).code, "REPORT_NOT_FOUND");
+});
+
+test("moderator review rejects invalid IDs, methods, statuses and notes", async () => {
+  const database = fakeDatabase([]);
+  const call = (path, method, body) => handlePlayerSafetyApi(
+    request(path, method, body),
+    { ...env, MODERATOR_USER_IDS: "verified-owner-42" },
+    { createSql: database.createSql, verifyToken: signedIn }
+  );
+  const invalidId = await call("/api/moderation/admin/reports/not-a-uuid", "PATCH", { status: "resolved" });
+  const wrongMethod = await call("/api/moderation/admin/reports/b7a3e09a-63d2-4f2b-95bd-68a6ad7b9c5d", "POST", { status: "resolved" });
+  const invalidStatus = await call("/api/moderation/admin/reports/b7a3e09a-63d2-4f2b-95bd-68a6ad7b9c5d", "PATCH", { status: "pending" });
+  const invalidNote = await call("/api/moderation/admin/reports/b7a3e09a-63d2-4f2b-95bd-68a6ad7b9c5d", "PATCH", { status: "resolved", note: 42 });
+  assert.equal(invalidId.status, 404);
+  assert.equal(wrongMethod.status, 405);
+  assert.equal(invalidStatus.status, 400);
+  assert.equal((await invalidStatus.json()).code, "INVALID_REVIEW_STATUS");
+  assert.equal((await invalidNote.json()).code, "INVALID_REVIEW_NOTE");
+  assert.equal(database.statements.length, 0);
+});
