@@ -4,6 +4,9 @@ import {
   PlayerSafetyClient
 } from "./player-safety";
 
+const ownAccountId = "pw_" + "1".repeat(32);
+const blockedAccountId = "pw_" + "2".repeat(32);
+
 function response(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -21,41 +24,46 @@ describe("PlayerSafetyClient", () => {
       .not.toThrow();
   });
 
-  it("lists only validated blocked account IDs with the signed access token", async () => {
-    const fetcher = vi.fn().mockResolvedValue(response({
-      blockedUserIds: ["blocked-1", "blocked-2", "blocked-1"]
-    }));
+  it("gets the opaque public account ID without exposing the JWT subject", async () => {
+    const fetcher = vi.fn().mockResolvedValue(response({ accountId: ownAccountId }));
     const client = new PlayerSafetyClient("https://api.example/", async () => "fresh-neon-jwt", fetcher);
-    await expect(client.listBlockedUsers()).resolves.toEqual(["blocked-1", "blocked-2"]);
+    await expect(client.getPublicAccountId()).resolves.toBe(ownAccountId);
     expect(fetcher).toHaveBeenCalledWith(
-      "https://api.example/api/v1/moderation/blocks",
-      expect.objectContaining({
-        method: "GET",
-        cache: "no-store",
-        headers: expect.any(Headers)
-      })
+      "https://api.example/api/v1/moderation/identity",
+      expect.objectContaining({ method: "GET", cache: "no-store" })
     );
     const options = fetcher.mock.calls[0]?.[1] as RequestInit;
     expect(new Headers(options.headers).get("authorization")).toBe("Bearer fresh-neon-jwt");
   });
 
-  it("blocks and unblocks a selected account without sending owner IDs", async () => {
+  it("lists validated blocked public account IDs and removes duplicates", async () => {
+    const fetcher = vi.fn().mockResolvedValue(response({
+      blockedAccountIds: [blockedAccountId, ownAccountId, blockedAccountId]
+    }));
+    const client = new PlayerSafetyClient("https://api.example", async () => "jwt", fetcher);
+    await expect(client.listBlockedUsers()).resolves.toEqual([blockedAccountId, ownAccountId]);
+  });
+
+  it("blocks and unblocks an opaque account ID, never a raw owner subject", async () => {
     const fetcher = vi.fn()
       .mockResolvedValueOnce(response({ ok: true, blocked: true }))
       .mockResolvedValueOnce(response({ ok: true, unblocked: true }));
     const client = new PlayerSafetyClient("https://api.example", async () => "jwt", fetcher);
-    await expect(client.blockUser("remote-user")).resolves.toEqual({
+    await expect(client.blockUser(blockedAccountId)).resolves.toEqual({
       ok: true,
       blocked: true
     });
-    await expect(client.unblockUser("remote-user")).resolves.toBe(true);
-    const blockBody = JSON.parse((fetcher.mock.calls[0]?.[1] as RequestInit).body as string);
-    expect(blockBody).toEqual({ userId: "remote-user" });
-    expect(blockBody.ownerId).toBeUndefined();
-    expect(fetcher.mock.calls[1]?.[0]).toBe("https://api.example/api/v1/moderation/blocks?userId=remote-user");
+    await expect(client.unblockUser(blockedAccountId)).resolves.toBe(true);
+    const body = JSON.parse((fetcher.mock.calls[0]?.[1] as RequestInit).body as string);
+    expect(body).toEqual({ accountId: blockedAccountId });
+    expect(body.ownerId).toBeUndefined();
+    expect(body.userId).toBeUndefined();
+    expect(fetcher.mock.calls[1]?.[0]).toBe(
+      "https://api.example/api/v1/moderation/blocks?accountId=" + blockedAccountId
+    );
   });
 
-  it("submits a report using one of the supported reasons", async () => {
+  it("submits a report using a public account ID and supported reason", async () => {
     const fetcher = vi.fn().mockResolvedValue(response({
       ok: true,
       submitted: true,
@@ -63,11 +71,11 @@ describe("PlayerSafetyClient", () => {
       reportId: "report-123"
     }, 201));
     const client = new PlayerSafetyClient("https://api.example", async () => "jwt", fetcher);
-    await expect(client.reportUser("remote-user", "harassment", "Please review the chat."))
+    await expect(client.reportUser(blockedAccountId, "harassment", "Please review the chat."))
       .resolves.toEqual({ ok: true, duplicate: false, reportId: "report-123" });
     const body = JSON.parse((fetcher.mock.calls[0]?.[1] as RequestInit).body as string);
     expect(body).toEqual({
-      userId: "remote-user",
+      accountId: blockedAccountId,
       reason: "harassment",
       details: "Please review the chat."
     });
@@ -81,30 +89,31 @@ describe("PlayerSafetyClient", () => {
         code: "REPORT_RATE_LIMITED"
       }, 429));
     const client = new PlayerSafetyClient("https://api.example", async () => "jwt", fetcher);
-    await expect(client.reportUser("remote-user", "spam")).resolves.toEqual({
+    await expect(client.reportUser(blockedAccountId, "spam")).resolves.toEqual({
       ok: true,
       duplicate: true
     });
-    await expect(client.reportUser("remote-user", "spam")).rejects.toMatchObject({
+    await expect(client.reportUser(blockedAccountId, "spam")).rejects.toMatchObject({
       status: 429,
       code: "REPORT_RATE_LIMITED"
     });
   });
 
-  it("rejects invalid responses, IDs and reason codes", async () => {
+  it("rejects malformed public IDs, responses and reason codes", async () => {
     const invalidResponse = new PlayerSafetyClient(
       "https://api.example",
       async () => "jwt",
-      vi.fn().mockResolvedValue(response({ blockedUserIds: new Array(501).fill("u") }))
+      vi.fn().mockResolvedValue(response({ blockedAccountIds: new Array(501).fill(blockedAccountId) }))
     );
     await expect(invalidResponse.listBlockedUsers()).rejects.toMatchObject({
       status: 502,
       code: "INVALID_RESPONSE"
     });
     const client = new PlayerSafetyClient("https://api.example", async () => "jwt", vi.fn());
-    await expect(client.blockUser("")).rejects.toThrow(/account ID/);
-    await expect(client.reportUser("remote", "not-a-reason" as never)).rejects.toThrow(/report reason/);
-    await expect(client.reportUser("remote", "other", "x".repeat(1001))).rejects.toThrow(/1,000/);
+    await expect(client.blockUser("raw-account-subject")).rejects.toThrow(/public player account ID/);
+    await expect(client.reportUser("bad-id", "harassment")).rejects.toThrow(/public player account ID/);
+    await expect(client.reportUser(blockedAccountId, "not-a-reason" as never)).rejects.toThrow(/report reason/);
+    await expect(client.reportUser(blockedAccountId, "other", "x".repeat(1001))).rejects.toThrow(/1,000/);
   });
 
   it("requires a usable signed-in access token", async () => {
@@ -116,11 +125,17 @@ describe("PlayerSafetyClient", () => {
     const brokenSession = new PlayerSafetyClient("https://api.example", async () => {
       throw new Error("session unavailable");
     }, vi.fn());
-    await expect(brokenSession.blockUser("remote")).rejects.toBeInstanceOf(PlayerSafetyApiError);
+    await expect(brokenSession.blockUser(blockedAccountId)).rejects.toBeInstanceOf(PlayerSafetyApiError);
   });
 
-  it("reports network and timeout errors without hiding their status", async () => {
-    const networkError = new PlayerSafetyClient("https://api.example", async () => "jwt", vi.fn().mockRejectedValue(new Error("offline")));
-    await expect(networkError.listBlockedUsers()).rejects.toMatchObject({ status: 0, code: "NETWORK_ERROR" });
+  it("reports network errors without hiding their status", async () => {
+    const networkError = new PlayerSafetyClient(
+      "https://api.example", async () => "jwt",
+      vi.fn().mockRejectedValue(new Error("offline"))
+    );
+    await expect(networkError.listBlockedUsers()).rejects.toMatchObject({
+      status: 0,
+      code: "NETWORK_ERROR"
+    });
   });
 });
