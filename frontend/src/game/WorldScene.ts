@@ -500,7 +500,7 @@ export class WorldScene extends Phaser.Scene {
     container.setScale(decoration.scale);
 
     const graphics = this.add.graphics();
-    drawWorldDecoration(graphics, decoration.type);
+    drawWorldDecoration(graphics, decoration.type, 0, 0, decoration.id);
 
     if (decoration.locked) {
       graphics.fillStyle(0x1b2922, 0.95);
