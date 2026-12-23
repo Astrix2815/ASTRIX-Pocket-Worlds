@@ -1,0 +1,116 @@
+name: Inspect Cloudflare Worker build logs
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_uuid:
+        description: Exact Cloudflare Workers Build UUID from the failing GitHub check
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-build:
+    name: Read Cloudflare build logs (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - name: Verify the currently served production Worker
+        shell: bash
+        env:
+          WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 \
+            "${WORKER_URL%/}/health" --output /tmp/worker-health.json
+          node -e 'const v=JSON.parse(require("node:fs").readFileSync("/tmp/worker-health.json","utf8")); if(v.ok!==true || v.service!=="astrix-pocket-worlds") { console.error(v); process.exit(1); } console.log("Production Worker health is OK:", v.architecture || "architecture not reported");'
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 \
+            "${WORKER_URL%/}/" --output /tmp/worker-index.html
+          grep -qi "astrix" /tmp/worker-index.html
+          echo "Production game shell is being served."
+
+      - name: Validate diagnostic inputs
+        shell: bash
+        env:
+          BUILD_UUID: ${{ inputs.build_uuid }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$BUILD_UUID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            echo "::error::Provide the exact Cloudflare Build UUID shown in the failing Workers Builds check. No stale default is used."
+            exit 1
+          fi
+
+      - name: Fetch the exact build logs with the stored read token
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.POCKET_WORLDS_CF_BUILDS_READ_TOKEN || secrets.POCKET_WORLDS_CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT_ID: 41fa9709091fda2fc63510b57c23b818
+          BUILD_UUID: ${{ inputs.build_uuid }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::Add POCKET_WORLDS_CF_BUILDS_READ_TOKEN to the GitHub Actions production environment with account-level Workers Builds read permission."
+            exit 1
+          fi
+          echo "::add-mask::${CLOUDFLARE_API_TOKEN}"
+
+          base="https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/builds/builds/${BUILD_UUID}/logs"
+          response_file="$(mktemp)"
+          log_file="$(mktemp)"
+          cursor=""
+
+          for page in $(seq 1 10); do
+            if [ -n "$cursor" ]; then
+              status="$(curl --silent --show-error --get --output "$response_file" --write-out "%{http_code}" \
+                --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+                --data-urlencode "cursor=$cursor" "$base")"
+            else
+              status="$(curl --silent --show-error --output "$response_file" --write-out "%{http_code}" \
+                --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$base")"
+            fi
+
+            if [ "$status" != "200" ] || [ "$(jq -r '.success // false' "$response_file")" != "true" ]; then
+              echo "::error::Cloudflare build-log API request failed (HTTP $status). Check the account-level Workers Builds read permission and the exact Build UUID."
+              jq -r '([.errors[]?.message] + [.messages[]?]) | join("; ")' "$response_file" || true
+              exit 1
+            fi
+
+            jq -r '.result.lines[]? | map(tostring) | join(" ")' "$response_file" >> "$log_file"
+            cursor="$(jq -r '.result.cursor // empty' "$response_file")"
+            if [ -z "$cursor" ]; then
+              break
+            fi
+          done
+
+          if [ -n "$cursor" ]; then
+            echo "::error::Cloudflare build log exceeded the 10-page safety limit; narrow the diagnostic rather than silently truncating it."
+            exit 1
+          fi
+          if [ ! -s "$log_file" ]; then
+            echo "::error::Cloudflare returned no build log lines for $BUILD_UUID; refusing to report a successful diagnosis."
+            exit 1
+          fi
+
+          echo "Retrieved build logs for exact Build UUID $BUILD_UUID. Applying conservative credential redaction:"
+          python3 - "$log_file" <<'PY'
+          import os, re, sys
+
+          token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
+          patterns = [
+              (re.compile(r"(?i)(authorization:\\s*bearer\\s+)[^\\s]+"), r"\\1[REDACTED]"),
+              (re.compile(r"(?i)([\\w.-]*(?:api[_-]?key|secret|password|token)[\\w.-]*\\s*[:=]\\s*[\"']?)[^\\s,\"'&]+"), r"\\1[REDACTED]"),
+              (re.compile(r"(?i)(https?://)[^/@\\s:]+:[^/@\\s]+@"), r"\\1[REDACTED]@"),
+          ]
+          with open(sys.argv[1], encoding="utf-8", errors="replace") as stream:
+              lines = stream.readlines()
+
+          for line in lines[-400:]:
+              if token:
+                  line = line.replace(token, "[REDACTED]")
+              for pattern, replacement in patterns:
+                  line = pattern.sub(replacement, line)
+              print(line, end="")
+          PY
