@@ -10,7 +10,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
 - [x] Historical baseline `main` commit `bc270a068f6b7211b277b42f86aae05b85d02f08` passed CI run `51298540847` on 23 Dec 2026; all four jobs passed.
-- [x] Current `main` is merge commit `24179517c57a25ae0679105094dea6c63e5abd1a` (PR #46); the PR head passed all four jobs in run `51351061637`, and post-merge `main` run `51357615575` also passed all four jobs.
+- [x] PR #46 code merge commit `24179517c57a25ae0679105094dea6c63e5abd1a` passed all four PR checks in run `51351061637`; the post-merge `main` run `51357615575` also passed all four jobs.
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
 - [x] Desktop/mobile Playwright browser suite: 48 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
@@ -117,7 +117,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [x] PR #44 code head `c603ba286ae133ebf4f5297e66ebfd7f925bf397` passed CI run `51335630164` (4/4), and Cloudflare deployed isolated Preview `c43aa3ff-b8bf-4bef-b34f-6178418d55b8`; Preview is isolated from Production. CI run `51341191826` also passed 4/4 on the updated head and verified Neon Production deployment #15. Main has since advanced through PR #45 and PR #46 to `24179517c57a25ae0679105094dea6c63e5abd1a`; post-merge CI run `51357615575` passed 4/4. Cloudflare Production Worker deployment of these merged changes remains unverified.
+- [x] PR #44 code head `c603ba286ae133ebf4f5297e66ebfd7f925bf397` passed CI run `51335630164` (4/4), and Cloudflare deployed isolated Preview `c43aa3ff-b8bf-4bef-b34f-6178418d55b8`; Preview is isolated from Production. CI run `51341191826` also passed 4/4 on the updated head and verified Neon Production deployment #15. At the PR #46 code merge, `main` included PR #45 and PR #46 at `24179517c57a25ae0679105094dea6c63e5abd1a`; post-merge CI run `51357615575` passed 4/4. Cloudflare Production Worker deployment of these merged changes remains unverified.
 - [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
 - [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
