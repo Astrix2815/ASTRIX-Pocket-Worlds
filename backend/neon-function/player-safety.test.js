@@ -173,7 +173,7 @@ test("submits a report with the verified reporter ID and sanitizes user details"
     userId: "reported-user-8",
     reporterUserId: "spoofed-reporter",
     reason: "harassment",
-    details: "  Repeated harassment\\u0000 in chat  "
+    details: "  Repeated harassment" + String.fromCharCode(0) + " in chat  "
   }), env, {
     createSql: database.createSql,
     verifyToken: signedIn
