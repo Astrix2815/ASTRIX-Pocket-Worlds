@@ -658,6 +658,7 @@ export class LobbyPresenceClient {
     this.authRefreshTimer = null;
     this.rejectPendingAuthentication(new Error('The shared lobby connection was lost.'));
     this.rejectPendingJoin(new Error('The shared lobby connection was lost.'));
+    this.rejectInviteAction(new Error('The shared lobby connection was lost before the invitation action was confirmed.'));
     if (this.shouldReconnect) {
       this.clearDisconnectedPlayers();
       this.callbacks.onStatus?.('Shared lobby disconnected. Reconnecting…');
