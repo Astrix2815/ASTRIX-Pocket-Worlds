@@ -21,6 +21,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] A repository ruleset named `Protect main pocket` is active and targets only `refs/heads/main`. It blocks branch deletion and non-fast-forward updates, requires pull requests, and allows squash merges only.
 - [ ] Complete main governance: the active ruleset has an empty `required_status_checks` list, so CI is not currently required before merge. Its required approval count is 0 and it has an integration bypass actor configured as `always`; review that bypass actor and set all four CI jobs as required checks. The branch-protection endpoint itself returns HTTP 403 for this integration, but the ruleset endpoint is readable.
 - [ ] Keep production deployment restricted to an approved GitHub Environment with required reviewers and deployment-branch restrictions; the workflows use the `production` environment, but its protection rules have not been independently verified.
+- [ ] Add `POCKET_WORLDS_CF_BUILDS_READ_TOKEN` to the GitHub Actions `production` environment with account-level Workers Builds read access; the corrected diagnostic workflow requires manual dispatch with the exact failing Build UUID and fails closed when the token or log output is missing.
+- [ ] Add `POCKET_WORLDS_CF_API_TOKEN` with Workers Scripts edit access before running the manual `Deploy Pocket Worlds realtime` workflow; this is separate from the automatic Cloudflare Workers Builds integration.
 
 ## Player Save
 
