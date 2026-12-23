@@ -374,24 +374,47 @@ function refreshLobbyPresenceUi(): void {
 }
 
 function renderLobbyPlayers(players: LobbyPlayer[]): void {
+  const visiblePlayers = players.filter((player) =>
+    player.self || !player.accountId || !blockedPlayerAccountIds.has(player.accountId)
+  );
   if (playLobbyPlayers) {
     playLobbyPlayers.replaceChildren();
-    if (!players.length) {
+    if (!visiblePlayers.length) {
       const empty = document.createElement('span');
       empty.className = 'play-voice-network-note';
       empty.textContent = translate('You are alone in this lobby for now.', appLanguage);
       playLobbyPlayers.append(empty);
     } else {
-      for (const player of players) {
+      for (const player of visiblePlayers) {
+        const row = document.createElement('div');
+        row.className = 'play-voice-participant-row';
         const pill = document.createElement('span');
         pill.className = 'play-voice-participant';
         pill.textContent = player.displayName + (player.self ? ' · ' + translate('You', appLanguage) : '');
-        playLobbyPlayers.append(pill);
+        row.append(pill);
+        if (!player.self && player.accountId) {
+          const block = document.createElement('button');
+          block.type = 'button';
+          block.className = 'play-voice-peer-mute';
+          block.textContent = translate('Block', appLanguage);
+          block.addEventListener('click', () => {
+            void blockPlayerAccount(player.accountId!, player.displayName).catch((error) => {
+              setLobbyPresenceStatus(error instanceof Error ? error.message : translate('Could not block this player.', appLanguage), 'error');
+            });
+          });
+          const report = document.createElement('button');
+          report.type = 'button';
+          report.className = 'play-voice-peer-mute';
+          report.textContent = translate('Report', appLanguage);
+          report.addEventListener('click', () => openPlayerReport(player.accountId!, player.displayName));
+          row.append(block, report);
+        }
+        playLobbyPlayers.append(row);
       }
     }
   }
-  if (playLobbyCount) playLobbyCount.textContent = players.length + ' / 32';
-  dispatch('astrix:lobby-players', players);
+  if (playLobbyCount) playLobbyCount.textContent = visiblePlayers.length + ' / 32';
+  dispatch('astrix:lobby-players', visiblePlayers);
 }
 
 function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOBBY_ROOM_ID): void {
@@ -430,7 +453,7 @@ function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOB
         onPlayerLeft: (playerId) => dispatch('astrix:lobby-player-left', playerId),
         onPlayerEmote: (playerId, emote) => dispatch('astrix:lobby-player-emote', { playerId, emote }),
         onError: (message) => setLobbyPresenceStatus(translate(message, appLanguage), 'error')
-      }, getFreshAccessToken);
+      }, getFreshAccessToken, async () => ensurePlayerSafetyReady());
     }
   } catch (error) {
     setLobbyPresenceStatus(error instanceof Error ? error.message : 'Online lobby is unavailable.', 'error');
@@ -530,36 +553,55 @@ function setVoiceStatus(message: string, state: 'idle' | 'ready' | 'error' = 'id
 }
 
 function renderVoiceParticipants(participants: VoiceParticipant[]): void {
+  const visibleParticipants = participants.filter((participant) =>
+    participant.self || !participant.accountId || !blockedPlayerAccountIds.has(participant.accountId)
+  );
   if (playVoiceParticipants) {
     playVoiceParticipants.replaceChildren();
-    if (!participants.length) {
+    const others = visibleParticipants.filter((participant) => !participant.self);
+    if (!others.length) {
       const empty = document.createElement('span');
       empty.className = 'play-voice-network-note';
       empty.textContent = translate('No other players are in this voice room yet.', appLanguage);
       playVoiceParticipants.append(empty);
     } else {
-      for (const participant of participants) {
+      for (const participant of others) {
         const row = document.createElement('div');
         row.className = 'play-voice-participant-row';
         const pill = document.createElement('span');
         pill.className = 'play-voice-participant';
-        pill.textContent = (participant.self ? '★ ' : '') + participant.displayName;
+        pill.textContent = participant.displayName;
         row.append(pill);
-        if (!participant.self) {
-          const mute = document.createElement('button');
-          const muted = voiceClient?.isPeerMuted(participant.id) ?? false;
-          mute.type = 'button';
-          mute.className = 'play-voice-peer-mute';
-          mute.dataset.voicePeerId = participant.id;
-          mute.textContent = translate(muted ? 'Unmute this player' : 'Mute this player', appLanguage);
-          mute.setAttribute('aria-pressed', String(muted));
-          row.append(mute);
+        const mute = document.createElement('button');
+        const muted = voiceClient?.isPeerMuted(participant.id) ?? false;
+        mute.type = 'button';
+        mute.className = 'play-voice-peer-mute';
+        mute.dataset.voicePeerId = participant.id;
+        mute.textContent = translate(muted ? 'Unmute this player' : 'Mute this player', appLanguage);
+        mute.setAttribute('aria-pressed', String(muted));
+        row.append(mute);
+        if (participant.accountId) {
+          const block = document.createElement('button');
+          block.type = 'button';
+          block.className = 'play-voice-peer-mute';
+          block.textContent = translate('Block', appLanguage);
+          block.addEventListener('click', () => {
+            void blockPlayerAccount(participant.accountId!, participant.displayName).catch((error) => {
+              setVoiceStatus(error instanceof Error ? error.message : translate('Could not block this player.', appLanguage), 'error');
+            });
+          });
+          const report = document.createElement('button');
+          report.type = 'button';
+          report.className = 'play-voice-peer-mute';
+          report.textContent = translate('Report', appLanguage);
+          report.addEventListener('click', () => openPlayerReport(participant.accountId!, participant.displayName));
+          row.append(block, report);
         }
         playVoiceParticipants.append(row);
       }
     }
   }
-  if (playVoiceRoomCount) playVoiceRoomCount.textContent = participants.length + ' / 8';
+  if (playVoiceRoomCount) playVoiceRoomCount.textContent = visibleParticipants.length + ' / 8';
 }
 
 function refreshVoiceControls(): void {
@@ -596,7 +638,7 @@ if (voiceSignalingUrl.trim()) {
       onParticipants: renderVoiceParticipants,
       onMutedChange: refreshVoiceControls,
       onError: (message) => setVoiceStatus(message, 'error')
-    }, getFreshAccessToken, getVoiceIceServers);
+    }, getFreshAccessToken, getVoiceIceServers, async () => ensurePlayerSafetyReady());
   } catch (error) {
     voiceConfigurationError = error instanceof Error ? error.message : 'Voice signaling is unavailable.';
   }
