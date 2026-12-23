@@ -229,6 +229,7 @@ export class PlayScene extends Phaser.Scene {
       dispatchWindowEvent('astrix:play-interaction', {
         id: target.id,
         type: target.type,
+        worldId: this.world.id,
         position: { x: target.x, y: target.y },
         speaker: character.name,
         role: character.role,
@@ -324,6 +325,7 @@ export class PlayScene extends Phaser.Scene {
     dispatchWindowEvent('astrix:play-interaction', {
       id: target.id,
       type: target.type,
+      worldId: this.world.id,
       position: { x: target.x, y: target.y },
       message: INTERACTION_COPY[target.type]
     });
