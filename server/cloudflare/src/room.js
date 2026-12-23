@@ -264,7 +264,18 @@ export class PocketWorldRoom {
         sendJson(socket, { type: "error", code: "INVALID_BLOCK_LIST", message: "Your blocked-player list is invalid. Refresh your safety settings and reconnect." });
         return;
       }
+      const newlyBlocked = blockedAccountIds.filter((accountId) =>
+        !(meta.blockedAccountIds ?? []).includes(accountId)
+      );
       updateAttachment(socket, { ...meta, blockedAccountIds });
+      for (const peer of this.joinedPeers(meta.channel, socket)) {
+        if (peer.meta.publicAccountId && newlyBlocked.includes(peer.meta.publicAccountId)) {
+          sendJson(peer.socket, {
+            type: "blocked-by-player",
+            accountId: meta.publicAccountId ?? null
+          });
+        }
+      }
       sendJson(socket, { type: "block-list-updated", count: blockedAccountIds.length });
       return;
     }
