@@ -302,6 +302,21 @@
                     <button id="play-lobby-copy" type="button" disabled>Copy room code</button>
                     <button id="play-lobby-leave" type="button" disabled>Leave lobby</button>
                   </div>
+                  <div class="play-voice-room-label play-lobby-invite-entry">
+                    <label for="play-lobby-invitation-code">Private invitation code (only needed for private rooms)</label>
+                    <input id="play-lobby-invitation-code" type="text" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Paste private invitation code" />
+                  </div>
+                  <div class="play-voice-actions play-lobby-invite-actions">
+                    <button id="play-lobby-create-invite" type="button" disabled>Make private + create invite</button>
+                    <button id="play-lobby-make-public" type="button" disabled>Make room public</button>
+                  </div>
+                  <label class="play-voice-room-label" for="play-lobby-created-invite">Your active private invitation</label>
+                  <input id="play-lobby-created-invite" class="play-lobby-invite-output" type="text" readonly maxlength="64" autocomplete="off" spellcheck="false" placeholder="Create an invitation to generate a private code" />
+                  <div class="play-voice-actions play-lobby-invite-actions">
+                    <button id="play-lobby-copy-invite" type="button" disabled>Copy invite</button>
+                    <button id="play-lobby-revoke-invite" type="button" disabled>Revoke invite</button>
+                  </div>
+                  <small class="play-voice-network-note">Private invites expire after 24 hours, allow up to 5 joins, and can be revoked by the room owner. Creating your first invite makes the room private and removes existing guests. Keep the invitation code private.</small>
                   <small id="play-lobby-room-label" class="play-voice-network-note" aria-live="polite">Room: central-atrium</small>
                   <small class="play-voice-network-note">Each room supports up to 32 players. Use the same code to meet friends; a new code opens a separate room.</small>
                   <div id="play-lobby-players" class="play-voice-participants" aria-label="Players in this lobby"></div>
