@@ -98,3 +98,16 @@ test("untrusted origins cannot use either versioned or legacy API routes", async
     assert.equal((await legacy.json()).code, "ORIGIN_NOT_ALLOWED");
   });
 });
+
+test("versioned player safety routes keep the API version and require verified accounts", async () => {
+  await withApiEnvironment(async () => {
+    const blocks = await neonFunction.fetch(apiRequest("/api/v1/moderation/blocks"), {});
+    const reports = await neonFunction.fetch(apiRequest("/api/v1/moderation/reports", "POST"), {});
+    assert.equal(blocks.status, 401);
+    assert.equal(reports.status, 401);
+    assert.equal((await blocks.json()).code, "AUTH_REQUIRED");
+    assert.equal((await reports.json()).code, "AUTH_REQUIRED");
+    assert.equal(blocks.headers.get("x-astrix-api-version"), "1");
+    assert.equal(reports.headers.get("x-astrix-api-version"), "1");
+  });
+});
