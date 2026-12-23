@@ -75,7 +75,7 @@ test("validates v2 compatibility and complete v3 inventory documents", () => {
 });
 
 test("rejects unsupported authentication and missing configuration without accessing the database", async () => {
-  const noToken = await handlePlayerSaveApi(request("GET"), env);
+  const noToken = await handlePlayerSaveApi(request("GET", undefined, null), env);
   assert.equal(noToken.status, 401);
   assert.equal((await noToken.json()).code, "AUTH_REQUIRED");
 
