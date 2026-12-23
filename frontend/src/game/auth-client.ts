@@ -2,6 +2,7 @@ import { createAuthClient } from "@neon/auth";
 import { BetterAuthVanillaAdapter } from "@neon/auth/vanilla/adapters";
 import { CloudWorldsClient } from "./cloud-worlds";
 import { PlayerAssetsClient } from "./player-assets";
+import { PlayerSaveCloudClient } from "./player-save-cloud";
 import { parseSocialAuthProviders, type SocialAuthProvider } from "./auth-providers";
 
 // Online identity and cloud storage are opt-in deployment settings. Never let
@@ -24,6 +25,7 @@ type ManagedAuthClient = ReturnType<typeof createManagedAuthClient>;
 let authClient: ManagedAuthClient | null = null;
 let cloudClient: CloudWorldsClient | null = null;
 let playerAssetsClient: PlayerAssetsClient | null = null;
+let playerSaveCloudClient: PlayerSaveCloudClient | null = null;
 
 export function getAuthClient(): ManagedAuthClient {
   if (!authClient) authClient = createManagedAuthClient();
@@ -60,6 +62,16 @@ export function getCloudWorldsClient(): CloudWorldsClient {
   }
   if (!cloudClient) cloudClient = new CloudWorldsClient(cloudApiUrl, getFreshAccessToken);
   return cloudClient;
+}
+
+export function getPlayerSaveCloudClient(): PlayerSaveCloudClient {
+  if (!cloudApiUrl) {
+    throw new Error("Cloud Player Save is not configured for this build.");
+  }
+  if (!playerSaveCloudClient) {
+    playerSaveCloudClient = new PlayerSaveCloudClient(cloudApiUrl, getFreshAccessToken);
+  }
+  return playerSaveCloudClient;
 }
 
 export function getPlayerAssetsClient(): PlayerAssetsClient {
