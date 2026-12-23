@@ -29,6 +29,16 @@ import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAsse
 import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
 import type { PlayerCloudAsset } from './game/player-assets';
 import { CloudWorldApiError } from './game/cloud-worlds';
+import {
+  collectWorldObject,
+  createDefaultInventory,
+  getInventoryEntries,
+  getInventorySlotCount,
+  getInventoryItemCopy,
+  getInventoryUiCopy,
+  INVENTORY_SLOT_CAPACITY,
+  type InventoryState
+} from './game/inventory';
 
 function readPlayerProfile(): PlayerProfile {
   try {
@@ -136,6 +146,14 @@ const multiverseLobbyButton = document.querySelector<HTMLButtonElement>('#multiv
 const playHud = document.querySelector<HTMLElement>('#play-hud');
 const playStatus = document.querySelector<HTMLElement>('#play-status');
 const playWorldAtmosphere = document.querySelector<HTMLElement>('#play-world-atmosphere');
+const playInventoryToggle = document.querySelector<HTMLButtonElement>('#play-inventory-toggle');
+const playInventoryPanel = document.querySelector<HTMLElement>('#play-inventory-panel');
+const playInventoryTitle = document.querySelector<HTMLElement>('#play-inventory-title');
+const playInventorySubtitle = document.querySelector<HTMLElement>('#play-inventory-subtitle');
+const playInventoryCount = document.querySelector<HTMLElement>('#play-inventory-count');
+const playInventoryItems = document.querySelector<HTMLElement>('#play-inventory-items');
+const playInventoryEmpty = document.querySelector<HTMLElement>('#play-inventory-empty');
+const playInventoryClose = document.querySelector<HTMLButtonElement>('#play-inventory-close');
 let currentAtmosphere: { dayPart: string; weather: string; season: string; icon: string; dayLabel: string; weatherLabel: string; seasonLabel: string } | null = null;
 function refreshWorldAtmosphereLabel(): void {
   if (!playWorldAtmosphere || !currentAtmosphere) return;
@@ -614,6 +632,7 @@ appLanguageSelect?.addEventListener('change', () => {
   }
   refreshPlayerName();
   refreshWorldAtmosphereLabel();
+  renderInventory();
   setVoiceStatus(voiceStatusMessage, voiceStatusState);
   refreshStorybookUi();
   refreshLobbyPresenceUi();
@@ -981,6 +1000,81 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-han
 let currentFriendId: string | null = null;
 let currentWorldId = 'little-meadow';
 let lastPlayPosition: { x: number; y: number } | null = null;
+
+function readInventoryState(): InventoryState {
+  try {
+    return readPlayerSave(window.localStorage).inventory;
+  } catch {
+    return createDefaultInventory();
+  }
+}
+
+let inventoryState = readInventoryState();
+let inventoryPanelOpen = false;
+
+function renderInventory(): void {
+  const copy = getInventoryUiCopy(appLanguage);
+  const entries = getInventoryEntries(inventoryState, appLanguage);
+  const used = getInventorySlotCount(inventoryState);
+  if (playInventoryTitle) playInventoryTitle.textContent = copy.title;
+  if (playInventorySubtitle) playInventorySubtitle.textContent = copy.subtitle;
+  if (playInventoryCount) playInventoryCount.textContent = copy.slots(used, INVENTORY_SLOT_CAPACITY);
+  if (playInventoryToggle) {
+    playInventoryToggle.textContent = '🎒 ' + copy.title + ' · ' + used + '/' + INVENTORY_SLOT_CAPACITY;
+    playInventoryToggle.setAttribute('aria-expanded', String(inventoryPanelOpen));
+  }
+  if (playInventoryPanel) playInventoryPanel.hidden = !inventoryPanelOpen;
+  if (playInventoryItems) {
+    playInventoryItems.replaceChildren();
+    for (const entry of entries) {
+      const card = document.createElement('article');
+      card.className = 'play-inventory-item';
+      const icon = document.createElement('span');
+      icon.className = 'play-inventory-item-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = entry.icon;
+      const copyNode = document.createElement('div');
+      copyNode.className = 'play-inventory-item-copy';
+      const name = document.createElement('strong');
+      name.textContent = entry.name;
+      const description = document.createElement('small');
+      description.textContent = entry.description;
+      const quantity = document.createElement('b');
+      quantity.className = 'play-inventory-item-quantity';
+      quantity.textContent = '×' + entry.quantity;
+      copyNode.append(name, description);
+      card.append(icon, copyNode, quantity);
+      playInventoryItems.append(card);
+    }
+  }
+  if (playInventoryEmpty) {
+    playInventoryEmpty.textContent = copy.empty;
+    playInventoryEmpty.hidden = entries.length > 0;
+  }
+}
+
+function persistInventoryState(next: InventoryState): boolean {
+  try {
+    updatePlayerSave(window.localStorage, { inventory: next });
+    inventoryState = next;
+    renderInventory();
+    return true;
+  } catch {
+    const copy = getInventoryUiCopy(appLanguage);
+    if (playStatus) playStatus.textContent = copy.saveError;
+    return false;
+  }
+}
+
+playInventoryToggle?.addEventListener('click', () => {
+  inventoryPanelOpen = !inventoryPanelOpen;
+  renderInventory();
+});
+playInventoryClose?.addEventListener('click', () => {
+  inventoryPanelOpen = false;
+  renderInventory();
+});
+renderInventory();
 
 function readFriendAdventureState() {
   try {
@@ -1493,8 +1587,33 @@ window.addEventListener('astrix:play-position', (event) => {
   lastPlayPosition = { x: detail.x, y: detail.y };
 });
 window.addEventListener('astrix:play-interaction', (event) => {
-  const detail = (event as CustomEvent<{ message?: string; speaker?: string; role?: string; lineNumber?: number; lineCount?: number; type?: string }>).detail;
-  if (playStatus && detail?.message) playStatus.textContent = detail.speaker ? detail.speaker + ': ' + detail.message : detail.message;
+  const detail = (event as CustomEvent<{
+    message?: string;
+    speaker?: string;
+    role?: string;
+    lineNumber?: number;
+    lineCount?: number;
+    type?: string;
+    id?: string;
+    worldId?: string;
+  }>).detail;
+  if (detail?.id && detail.worldId &&
+      (detail.type === 'tree' || detail.type === 'flower' || detail.type === 'house')) {
+    const gathered = collectWorldObject(inventoryState, detail.worldId, detail.id, detail.type);
+    const copy = getInventoryUiCopy(appLanguage);
+    if (gathered.status === 'collected') {
+      if (persistInventoryState(gathered.inventory)) {
+        const summary = gathered.drops.map((drop) =>
+          getInventoryItemCopy(drop.itemId, appLanguage).name + ' ×' + drop.amount
+        ).join(' · ');
+        if (playStatus) playStatus.textContent = copy.collected(summary);
+      }
+    } else if (gathered.status === 'already-collected') {
+      if (playStatus) playStatus.textContent = copy.alreadyCollected;
+    } else if (gathered.status === 'bag-full') {
+      if (playStatus) playStatus.textContent = copy.bagFull;
+    }
+  }
   if (playDialogue) playDialogue.hidden = !detail?.speaker;
   if (detail?.speaker) {
     if (playDialogueSpeaker) playDialogueSpeaker.textContent = detail.speaker;
