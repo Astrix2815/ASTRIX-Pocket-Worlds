@@ -232,6 +232,57 @@ const playLobbyJoin = document.querySelector<HTMLButtonElement>('#play-lobby-joi
 const playLobbyCopy = document.querySelector<HTMLButtonElement>('#play-lobby-copy');
 const playLobbyLeave = document.querySelector<HTMLButtonElement>('#play-lobby-leave');
 const playLobbyRoomLabel = document.querySelector<HTMLElement>('#play-lobby-room-label');
+
+const playSafetyManageBlocks = document.createElement('button');
+playSafetyManageBlocks.type = 'button';
+playSafetyManageBlocks.className = 'play-safety-manage';
+playSafetyManageBlocks.textContent = translate('Manage blocked players', appLanguage);
+playSafetyManageBlocks.disabled = true;
+playLobbyPresence?.querySelector('.play-voice-actions')?.append(playSafetyManageBlocks);
+
+const blockedPlayersDialog = document.createElement('dialog');
+blockedPlayersDialog.className = 'play-safety-dialog';
+blockedPlayersDialog.setAttribute('aria-labelledby', 'play-safety-blocked-title');
+const blockedPlayersTitle = document.createElement('h3');
+blockedPlayersTitle.id = 'play-safety-blocked-title';
+const blockedPlayersList = document.createElement('div');
+blockedPlayersList.className = 'play-safety-blocked-list';
+const blockedPlayersClose = document.createElement('button');
+blockedPlayersClose.type = 'button';
+blockedPlayersClose.textContent = translate('Close', appLanguage);
+blockedPlayersDialog.append(blockedPlayersTitle, blockedPlayersList, blockedPlayersClose);
+document.body.append(blockedPlayersDialog);
+
+const playerReportDialog = document.createElement('dialog');
+playerReportDialog.className = 'play-safety-dialog';
+playerReportDialog.setAttribute('aria-labelledby', 'play-safety-report-title');
+const playerReportTitle = document.createElement('h3');
+playerReportTitle.id = 'play-safety-report-title';
+const playerReportReasonLabel = document.createElement('label');
+const playerReportReasonSelect = document.createElement('select');
+const playerReportDetailsLabel = document.createElement('label');
+const playerReportDetails = document.createElement('textarea');
+playerReportDetails.maxLength = 1000;
+playerReportDetails.rows = 4;
+const playerReportStatus = document.createElement('small');
+playerReportStatus.setAttribute('role', 'status');
+const playerReportActions = document.createElement('div');
+playerReportActions.className = 'play-safety-dialog-actions';
+const playerReportCancel = document.createElement('button');
+playerReportCancel.type = 'button';
+const playerReportSubmit = document.createElement('button');
+playerReportSubmit.type = 'button';
+playerReportActions.append(playerReportCancel, playerReportSubmit);
+playerReportDialog.append(
+  playerReportTitle,
+  playerReportReasonLabel,
+  playerReportDetailsLabel,
+  playerReportStatus,
+  playerReportActions
+);
+document.body.append(playerReportDialog);
+let activePlayerReportTarget: { accountId: string; displayName: string } | null = null;
+
 function readNpcChatSave() {
   try {
     return readPlayerSave(window.localStorage).npcChat;
