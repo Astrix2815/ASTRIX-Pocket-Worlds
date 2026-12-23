@@ -163,6 +163,35 @@ function readLegacyValue<T>(
   }
 }
 
+function parseLegacyPlayerSaveV1Profile(serialized: string): PlayerProfile {
+  const value: unknown = JSON.parse(serialized);
+  if (!value || typeof value !== 'object' || (value as Record<string, unknown>).schemaVersion !== 1) {
+    throw new Error('Unsupported legacy player save.');
+  }
+  return parsePlayerProfile(JSON.stringify((value as Record<string, unknown>).profile));
+}
+
+function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
+  const validators: Array<{ key: string; validate: (serialized: string) => unknown }> = [
+    { key: LEGACY_PLAYER_SAVE_V2_STORAGE_KEY, validate: parsePlayerSave },
+    { key: LEGACY_PLAYER_SAVE_V1_STORAGE_KEY, validate: parseLegacyPlayerSaveV1Profile },
+    { key: LEGACY_PLAYER_PROFILE_STORAGE_KEY, validate: parsePlayerProfile },
+    { key: LEGACY_FRIEND_ADVENTURE_STORAGE_KEY, validate: parseFriendAdventureState },
+    { key: LEGACY_STORYBOOK_STORAGE_KEY, validate: parseStorybookProgress },
+    { key: LEGACY_NPC_CHAT_STORAGE_KEY, validate: parseNpcChatSave }
+  ];
+  for (const entry of validators) {
+    const raw = storage.getItem(entry.key);
+    if (raw === null) continue;
+    try {
+      entry.validate(raw);
+      storage.removeItem(entry.key);
+    } catch {
+      // Never delete malformed or unsupported legacy bytes during cleanup.
+    }
+  }
+}
+
 /**
  * Load one player-owned save document. Migrate the former profile, NPC bonds,
  * Storybook progress, NPC conversations and inventory together. Legacy keys
@@ -191,15 +220,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV2));
       try { storage.removeItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY); } catch { /* The v3 save is already committed. */ }
-      for (const key of [
-        LEGACY_PLAYER_SAVE_V1_STORAGE_KEY,
-        LEGACY_PLAYER_PROFILE_STORAGE_KEY,
-        LEGACY_FRIEND_ADVENTURE_STORAGE_KEY,
-        LEGACY_STORYBOOK_STORAGE_KEY,
-        LEGACY_NPC_CHAT_STORAGE_KEY
-      ]) {
-        try { storage.removeItem(key); } catch { /* The v3 save is already committed. */ }
-      }
+      removeValidLegacyPlayerKeys(storage);
       return migratedV2;
     } catch {
       // Keep unsupported or malformed v2 bytes untouched; older valid keys may still recover data.
@@ -212,13 +233,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
   const legacyV1 = readLegacyValue(
     storage,
     LEGACY_PLAYER_SAVE_V1_STORAGE_KEY,
-    (raw) => {
-      const value: unknown = JSON.parse(raw);
-      if (!value || typeof value !== 'object' || (value as Record<string, unknown>).schemaVersion !== 1) {
-        throw new Error('Unsupported legacy player save.');
-      }
-      return parsePlayerProfile(JSON.stringify((value as Record<string, unknown>).profile));
-    },
+    parseLegacyPlayerSaveV1Profile,
     createDefaultPlayerProfile()
   );
   if (legacyV1.migrated) {
@@ -280,16 +295,7 @@ export function writePlayerSave(
   };
   preserveMalformedCurrentSave(storage);
   storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(next));
-  for (const key of [
-    LEGACY_PLAYER_SAVE_V2_STORAGE_KEY,
-    LEGACY_PLAYER_SAVE_V1_STORAGE_KEY,
-    LEGACY_PLAYER_PROFILE_STORAGE_KEY,
-    LEGACY_FRIEND_ADVENTURE_STORAGE_KEY,
-    LEGACY_STORYBOOK_STORAGE_KEY,
-    LEGACY_NPC_CHAT_STORAGE_KEY
-  ]) {
-    try { storage.removeItem(key); } catch { /* The unified save is already committed. */ }
-  }
+  removeValidLegacyPlayerKeys(storage);
   return next;
 }
 
