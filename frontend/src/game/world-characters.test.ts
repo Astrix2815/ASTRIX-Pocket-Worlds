@@ -25,6 +25,7 @@ describe('world character conversations', () => {
   });
 });
 
+describe('world character palette diversity', () => {
   it('keeps every resident identity and pixel palette distinct', () => {
     expect(WORLD_CHARACTERS).toHaveLength(64);
     expect(new Set(WORLD_CHARACTERS.map((character) => character.id)).size).toBe(64);
@@ -44,3 +45,4 @@ describe('world character conversations', () => {
       }
     }
   });
+});
