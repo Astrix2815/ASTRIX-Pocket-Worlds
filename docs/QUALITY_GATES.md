@@ -9,11 +9,11 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest `main` commit `f41558ac24c6ba0fced861afacf85d9e19faf2ce` passed CI run `51297208452` on 23 Dec 2026; all four jobs passed.
+- [x] Latest `main` commit `bc270a068f6b7211b277b42f86aae05b85d02f08` passed CI run `51298540847` on 23 Dec 2026; all four jobs passed.
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
-- [x] Desktop/mobile Playwright browser suite: 46 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
+- [x] Desktop/mobile Playwright browser suite: 48 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
-- [ ] The last independently confirmed successful Cloudflare Worker rollout is still build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). Current `main` is `f41558ac24c6ba0fced861afacf85d9e19faf2ce`; its CI run `51297208452` completed successfully with all four jobs green. PR #36's latest Cloudflare preview build `2ca711f3-11f5-4d99-a224-6ab5fbbadfdc` failed. Its diagnostic job passed only the production `/health` and `/` smoke checks; it skipped build-log retrieval because the GitHub Actions `production` environment supplied no Cloudflare token. The latest build logs therefore remain unavailable. Production deployment of current `main` remains unverified. Do not treat Wrangler dry-runs or GitHub CI as a Worker rollout.
+- [ ] The last independently confirmed successful Cloudflare Worker rollout is still build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). Current `main` is `bc270a068f6b7211b277b42f86aae05b85d02f08`; its CI run `51298540847` completed successfully with all four jobs green. PR #36's latest Cloudflare preview build `2ca711f3-11f5-4d99-a224-6ab5fbbadfdc` failed. Its diagnostic job passed only the production `/health` and `/` smoke checks; it skipped build-log retrieval because the GitHub Actions `production` environment supplied no Cloudflare token. The latest build logs therefore remain unavailable. Production deployment of current `main` remains unverified. Do not treat Wrangler dry-runs or GitHub CI as a Worker rollout.
 
 ## Repository governance
 
@@ -106,7 +106,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [ ] Current `main` commit `f41558ac24c6ba0fced861afacf85d9e19faf2ce` passed GitHub Actions run `51297208452` with all four jobs green. The last independently confirmed successful Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; production deployment of current `main` is unverified. PR #36 preview build `2ca711f3-11f5-4d99-a224-6ab5fbbadfdc` failed, and the build logs still need to be retrieved.
+- [ ] Current `main` commit `bc270a068f6b7211b277b42f86aae05b85d02f08` passed GitHub Actions run `51298540847` with all four jobs green. The last independently confirmed successful Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; production deployment of current `main` is unverified. PR #36 preview build `2ca711f3-11f5-4d99-a224-6ab5fbbadfdc` failed, and the build logs still need to be retrieved.
 - [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
 - [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
