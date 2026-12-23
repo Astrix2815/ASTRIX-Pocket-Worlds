@@ -15,7 +15,10 @@ OpenAPI 3.1 contract is maintained in
 The unversioned `/api/*` routes remain compatibility aliases for v1 so existing
 clients can continue working while older clients are upgraded. The production
 Neon Function is still deployment #14; it must be redeployed from a commit
-containing this routing change before the new `/api/v1/*` paths are live. Do not
+containing this routing change before the new `/api/v1/*` paths are live. PR #44
+also adds the Player Safety routes and migration `0005_player_safety.sql`; that
+migration is not applied to production and must be applied before those routes
+can work against the live database. Do not
 treat source tests or a successful build as proof that production has been updated.
 
 ## Routes
@@ -39,6 +42,9 @@ history.
 - `GET /api/v1/assets` and `POST /api/v1/assets` (raw PNG/JPEG/WebP bytes)
 - `GET /api/v1/assets/:id` and `DELETE /api/v1/assets/:id`
 - `GET /api/v1/player-save` and `PUT /api/v1/player-save`
+- `GET /api/v1/moderation/identity` (register/retrieve the authenticated player's opaque public ID)
+- `GET|POST|DELETE /api/v1/moderation/blocks`
+- `POST /api/v1/moderation/reports`
 
 The live function deployment:
 
@@ -46,7 +52,7 @@ The live function deployment:
 https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/
 ```
 
-Deployment #14 is active (23 Dec 2026). GitHub Actions verified the live `/health` response,
+Deployment #14 is active (23 Dec 2026); it predates the API v1 and Player Safety source changes in PR #44. GitHub Actions verified the live `/health` response,
 then called `/health/ready`, which opened Postgres and ran `SELECT 1` inside
 a transaction using `pocket_worlds_api`. It also sent an intentionally
 invalid bearer token to `/api/v1/worlds`; the Function returned
