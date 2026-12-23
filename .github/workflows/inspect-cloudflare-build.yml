@@ -1,0 +1,78 @@
+name: Inspect Cloudflare Worker build logs
+
+on:
+  push:
+    branches:
+      - fix/cloudflare-asdf-npm-shim-20261223
+    paths:
+      - .github/workflows/inspect-cloudflare-build.yml
+  workflow_dispatch:
+    inputs:
+      build_uuid:
+        description: Cloudflare Workers Build UUID
+        required: true
+        default: 95b8cabd-a3a4-4cf3-97e8-ed7ca786dc90
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-build:
+    name: Read Cloudflare build logs (read-only)
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Fetch build logs with the stored read token
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.POCKET_WORLDS_CF_API_TOKEN }}
+          ACCOUNT_ID: 41fa9709091fda2fc63510b57c23b818
+          BUILD_UUID: ${{ inputs.build_uuid || '95b8cabd-a3a4-4cf3-97e8-ed7ca786dc90' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::The production environment does not expose POCKET_WORLDS_CF_API_TOKEN."
+            exit 1
+          fi
+          echo "::add-mask::${CLOUDFLARE_API_TOKEN}"
+
+          base="https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/builds/builds/${BUILD_UUID}/logs"
+          response_file="$(mktemp)"
+          log_file="$(mktemp)"
+          cursor=""
+
+          for page in $(seq 1 10); do
+            if [ -n "$cursor" ]; then
+              status="$(curl --silent --show-error --get --output "$response_file" --write-out "%{http_code}" \
+                --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+                --data-urlencode "cursor=$cursor" "$base")"
+            else
+              status="$(curl --silent --show-error --output "$response_file" --write-out "%{http_code}" \
+                --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$base")"
+            fi
+
+            if [ "$status" != "200" ] || [ "$(jq -r '.success // false' "$response_file")" != "true" ]; then
+              echo "::error::Cloudflare build-log API request failed (HTTP $status)."
+              jq -r '([.errors[]?.message] + [.messages[]?]) | join("; ")' "$response_file" || true
+              exit 1
+            fi
+
+            jq -r '.result.lines[]? | map(tostring) | join(" ")' "$response_file" >> "$log_file"
+            cursor="$(jq -r '.result.cursor // empty' "$response_file")"
+            if [ -z "$cursor" ]; then
+              break
+            fi
+          done
+
+          echo "Retrieved Cloudflare build logs for $BUILD_UUID."
+          python3 - "$log_file" <<'PY'
+          import os, re, sys
+          token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
+          with open(sys.argv[1], encoding="utf-8", errors="replace") as stream:
+              lines = stream.readlines()
+          for line in lines[-400:]:
+              if token:
+                  line = line.replace(token, "[REDACTED]")
+              line = re.sub(r"(?i)(authorization:\\s*bearer\\s+)[^\\s]+", r"\\1[REDACTED]", line)
+              print(line, end="")
+          PY
