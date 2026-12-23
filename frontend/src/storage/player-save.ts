@@ -22,15 +22,22 @@ import {
   serializeNpcChatSave,
   type NpcChatSave
 } from '../game/npc-chat';
+import {
+  createDefaultInventory,
+  parseInventoryState,
+  serializeInventoryState,
+  type InventoryState
+} from '../game/inventory';
 
-export const PLAYER_SAVE_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v2';
+export const PLAYER_SAVE_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v3';
+export const LEGACY_PLAYER_SAVE_V2_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v2';
 export const CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY = 'astrix-pocket-worlds:player-save:recovery:v1';
 export const LEGACY_PLAYER_SAVE_V1_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v1';
 export const LEGACY_PLAYER_PROFILE_STORAGE_KEY = 'astrix-pocket-worlds:player-profile:v1';
 export const LEGACY_FRIEND_ADVENTURE_STORAGE_KEY = 'astrix-pocket-worlds:friend-adventures:v1';
 export const LEGACY_STORYBOOK_STORAGE_KEY = 'astrix-pocket-worlds:storybook:v1';
 export const LEGACY_NPC_CHAT_STORAGE_KEY = 'astrix-pocket-worlds:npc-chat:v1';
-export const PLAYER_SAVE_SCHEMA_VERSION = 2 as const;
+export const PLAYER_SAVE_SCHEMA_VERSION = 3 as const;
 export const MAX_PLAYER_SAVE_BYTES = 512 * 1024;
 
 export interface PlayerSaveDocument {
@@ -40,9 +47,10 @@ export interface PlayerSaveDocument {
   friendAdventure: FriendAdventureState;
   storybook: StorybookProgress;
   npcChat: NpcChatSave;
+  inventory: InventoryState;
 }
 
-type PlayerSavePatch = Partial<Pick<PlayerSaveDocument, 'profile' | 'friendAdventure' | 'storybook' | 'npcChat'>>;
+type PlayerSavePatch = Partial<Pick<PlayerSaveDocument, 'profile' | 'friendAdventure' | 'storybook' | 'npcChat' | 'inventory'>>;
 type PlayerSaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export function createDefaultPlayerSave(now = new Date()): PlayerSaveDocument {
@@ -52,7 +60,8 @@ export function createDefaultPlayerSave(now = new Date()): PlayerSaveDocument {
     profile: createDefaultPlayerProfile(),
     friendAdventure: createDefaultFriendAdventureState(),
     storybook: createDefaultStorybookProgress(),
-    npcChat: createDefaultNpcChatSave()
+    npcChat: createDefaultNpcChatSave(),
+    inventory: createDefaultInventory()
   };
 }
 
@@ -67,7 +76,8 @@ export function serializePlayerSave(save: PlayerSaveDocument): string {
     profile: parsePlayerProfile(serializePlayerProfile(save.profile)),
     friendAdventure: parseFriendAdventureState(serializeFriendAdventureState(save.friendAdventure)),
     storybook: parseStorybookProgress(serializeStorybookProgress(save.storybook)),
-    npcChat: parseNpcChatSave(serializeNpcChatSave(save.npcChat))
+    npcChat: parseNpcChatSave(serializeNpcChatSave(save.npcChat)),
+    inventory: parseInventoryState(serializeInventoryState(save.inventory))
   };
   const serialized = JSON.stringify(normalized);
   if (new TextEncoder().encode(serialized).byteLength > MAX_PLAYER_SAVE_BYTES) {
@@ -90,13 +100,15 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
     throw new Error('Player save document is invalid.');
   }
   const candidate = value as Record<string, unknown>;
-  if (candidate.schemaVersion !== PLAYER_SAVE_SCHEMA_VERSION ||
+  if ((candidate.schemaVersion !== 2 && candidate.schemaVersion !== PLAYER_SAVE_SCHEMA_VERSION) ||
       typeof candidate.updatedAt !== 'string' ||
       !Number.isFinite(Date.parse(candidate.updatedAt)) ||
       typeof candidate.profile !== 'object' || candidate.profile === null ||
       typeof candidate.friendAdventure !== 'object' || candidate.friendAdventure === null ||
       typeof candidate.storybook !== 'object' || candidate.storybook === null ||
-      typeof candidate.npcChat !== 'object' || candidate.npcChat === null) {
+      typeof candidate.npcChat !== 'object' || candidate.npcChat === null ||
+      (candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION &&
+        (typeof candidate.inventory !== 'object' || candidate.inventory === null))) {
     throw new Error('Player save document is invalid or unsupported.');
   }
   return {
@@ -105,7 +117,12 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
     profile: parsePlayerProfile(JSON.stringify(candidate.profile)),
     friendAdventure: parseFriendAdventureState(JSON.stringify(candidate.friendAdventure)),
     storybook: parseStorybookProgress(JSON.stringify(candidate.storybook)),
-    npcChat: parseNpcChatSave(JSON.stringify(candidate.npcChat))
+    npcChat: parseNpcChatSave(JSON.stringify(candidate.npcChat)),
+    // A v2 document predates inventory. Its data is preserved and receives an
+    // empty v1 inventory during the one-way migration to the v3 envelope.
+    inventory: candidate.schemaVersion === 2
+      ? createDefaultInventory()
+      : parseInventoryState(JSON.stringify(candidate.inventory))
   };
 }
 
@@ -148,15 +165,45 @@ function readLegacyValue<T>(
 
 /**
  * Load one player-owned save document. Migrate the former profile, NPC bonds,
- * Storybook progress and NPC conversations together. Legacy keys are removed
- * only after the complete v2 document has been written successfully.
+ * Storybook progress, NPC conversations and inventory together. Legacy keys
+ * are removed only after the complete v3 document has been written successfully.
  */
 export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
   try {
     const current = storage.getItem(PLAYER_SAVE_STORAGE_KEY);
     if (current !== null) return parsePlayerSave(current);
   } catch {
-    // Recover from legacy keys while leaving a malformed current save untouched.
+    // Preserve a malformed v3 save before any later write replaces it.
+  }
+
+  // Player save v2 is the latest complete legacy envelope. Migrate it before
+  // consulting older standalone keys so all player-owned progress survives.
+  const legacyV2Raw = storage.getItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY);
+  if (legacyV2Raw !== null) {
+    try {
+      const legacyV2 = parsePlayerSave(legacyV2Raw);
+      const migratedV2: PlayerSaveDocument = {
+        ...legacyV2,
+        schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
+        inventory: createDefaultInventory(),
+        updatedAt: new Date().toISOString()
+      };
+      preserveMalformedCurrentSave(storage);
+      storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV2));
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY); } catch { /* The v3 save is already committed. */ }
+      for (const key of [
+        LEGACY_PLAYER_SAVE_V1_STORAGE_KEY,
+        LEGACY_PLAYER_PROFILE_STORAGE_KEY,
+        LEGACY_FRIEND_ADVENTURE_STORAGE_KEY,
+        LEGACY_STORYBOOK_STORAGE_KEY,
+        LEGACY_NPC_CHAT_STORAGE_KEY
+      ]) {
+        try { storage.removeItem(key); } catch { /* The v3 save is already committed. */ }
+      }
+      return migratedV2;
+    } catch {
+      // Keep unsupported or malformed v2 bytes untouched; older valid keys may still recover data.
+    }
   }
 
   let profile = createDefaultPlayerProfile();
@@ -206,7 +253,8 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     profile,
     friendAdventure: friendAdventure.value,
     storybook: storybook.value,
-    npcChat: npcChat.value
+    npcChat: npcChat.value,
+    inventory: createDefaultInventory()
   };
   try {
     preserveMalformedCurrentSave(storage);
@@ -233,6 +281,7 @@ export function writePlayerSave(
   preserveMalformedCurrentSave(storage);
   storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(next));
   for (const key of [
+    LEGACY_PLAYER_SAVE_V2_STORAGE_KEY,
     LEGACY_PLAYER_SAVE_V1_STORAGE_KEY,
     LEGACY_PLAYER_PROFILE_STORAGE_KEY,
     LEGACY_FRIEND_ADVENTURE_STORAGE_KEY,
