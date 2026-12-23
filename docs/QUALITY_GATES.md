@@ -13,7 +13,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
 - [x] Desktop/mobile Playwright browser suite: 48 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
-- [x] PR #44 head `5df093631b9de573f4c1cb0fa199e404ed3f579a` passed GitHub Actions run `51334766963` with all four jobs green. Cloudflare Workers Builds successfully deployed isolated Preview `e435014d-80d5-4d48-977c-c70fd8d708c2` (build `01a72fef-1a48-48b3-8ab7-1a91795901ee`) at `https://e435014d-astrix-pocket-worlds.chillchill1825.workers.dev`. This proves the branch Preview builds, not that Production was updated. The last independently confirmed Production Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; deployment of current `main` remains unverified. Do not treat Wrangler dry-runs, Preview deployments or GitHub CI as Production rollout evidence.
+- [x] PR #44 code head `c603ba286ae133ebf4f5297e66ebfd7f925bf397` passed GitHub Actions run `51335630164` with all four jobs green, including desktop/mobile Playwright smoke tests and actual pinned MODNet CPU inference. Cloudflare Workers Builds deployed isolated Preview `c43aa3ff-b8bf-4bef-b34f-6178418d55b8` (build `3019b147-5672-4c7a-bca6-ce2c846f51e4`) at `https://c43aa3ff-astrix-pocket-worlds.chillchill1825.workers.dev`. This proves the branch Preview builds, not that Production was updated. The last independently confirmed Production Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; deployment of current `main` remains unverified. Do not treat Wrangler dry-runs, Preview deployments or GitHub CI as Production rollout evidence.
 
 ## Repository governance
 
@@ -31,7 +31,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Corrupt-save recovery snapshot, existing-backup collision protection, quota-failure preservation, 512 KB limit and schema-version validation tests.
 - [x] Player inventory v1 is stored inside the separate player-save v3 document: six localized materials, 24 stack slots, 99 items per stack, 512-entry harvest ledger, bounded quantities and duplicate-harvest protection. It is not stored in world documents.
 - [x] Cloud Player Save API and explicit account sync UI are implemented. Neon migration `0004_player_saves.sql` is applied to production `main`; `worldapi` deployment #14 is completed on Node.js 24 (23 Dec 2026). Server ownership is derived from the verified JWT subject; first insert is conflict-safe, updates require the current version, and stale saves return 409.
-- [ ] Verify the deployed `/api/player-save` endpoint over HTTP and complete a signed-in upload/download round-trip with two real browser sessions/devices. A CI-green build and completed Neon deployment do not replace this test; direct HTTP verification from the current tool environment was blocked by DNS resolution.
+- [ ] Complete an authenticated `/api/player-save` upload/download round-trip with two real browser sessions/devices, including version-conflict handling. GitHub CI currently verifies the deployed Function's `/health`, `/health/ready`, canonical-origin CORS preflight and invalid-token `401` guard, but does not exercise signed-in Player Save data operations.
 
 ## Gate 1 — Game Core
 
@@ -114,7 +114,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [x] PR #44 source CI (4/4) and Cloudflare Preview both succeeded on head `5df093631b9de573f4c1cb0fa199e404ed3f579a`; Preview deployment is isolated from Production. Current `main` remains `bc270a068f6b7211b277b42f86aae05b85d02f08`; Production Worker deployment of that commit is still unverified.
+- [x] PR #44 code head `c603ba286ae133ebf4f5297e66ebfd7f925bf397` passed CI run `51335630164` (4/4), and Cloudflare deployed isolated Preview `c43aa3ff-b8bf-4bef-b34f-6178418d55b8`; Preview is isolated from Production. Current `main` remains `bc270a068f6b7211b277b42f86aae05b85d02f08`; Production Worker deployment of that commit is still unverified.
 - [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
 - [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
