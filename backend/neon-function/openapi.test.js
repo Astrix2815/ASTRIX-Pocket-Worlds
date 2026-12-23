@@ -18,7 +18,9 @@ test("publishes an OpenAPI 3.1 contract for the supported v1 routes", () => {
     "/api/v1/worlds/{id}/restore",
     "/api/v1/assets",
     "/api/v1/assets/{id}",
-    "/api/v1/player-save"
+    "/api/v1/player-save",
+    "/api/v1/moderation/blocks",
+    "/api/v1/moderation/reports"
   ]) {
     assert.ok(contract.paths[route], "missing OpenAPI path " + route);
   }
