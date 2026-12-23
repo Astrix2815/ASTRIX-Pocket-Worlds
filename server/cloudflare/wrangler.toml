@@ -17,7 +17,6 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = true
 
-
 [[durable_objects.bindings]]
 name = "ROOMS"
 class_name = "PocketWorldRoom"
@@ -33,6 +32,18 @@ NEON_AUTH_BASE_URL = "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1
 NEON_AUTH_JWKS_URL = "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth/.well-known/jwks.json"
 # Set the matching Neon Auth base URL and JWKS endpoint at deploy time.
 # Local development can provide the same values in an untracked .dev.vars file.
+MAX_LOBBY_SIZE = "32"
+MAX_VOICE_SIZE = "8"
+MAX_LOBBY_CONNECTIONS = "64"
+MAX_VOICE_CONNECTIONS = "16"
+
+# Keep Preview configuration isolated from production origins and auth.
+# Cloudflare provisions a separate Durable Object namespace per Preview.
+[previews.vars]
+ENVIRONMENT = "preview"
+ALLOWED_ORIGINS = "https://preview.invalid"
+NEON_AUTH_BASE_URL = "https://preview-auth.invalid/pocket_worlds/auth"
+NEON_AUTH_JWKS_URL = "https://preview-auth.invalid/pocket_worlds/auth/.well-known/jwks.json"
 MAX_LOBBY_SIZE = "32"
 MAX_VOICE_SIZE = "8"
 MAX_LOBBY_CONNECTIONS = "64"
