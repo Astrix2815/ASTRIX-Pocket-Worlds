@@ -59,7 +59,8 @@ export class PlayerSaveCloudClient {
         !(payload.updatedAt === null || (typeof payload.updatedAt === "string" && Number.isFinite(Date.parse(payload.updatedAt))))) {
       throw new PlayerSaveCloudApiError("Cloud Player Save returned an invalid response.", 502, "INVALID_RESPONSE");
     }
-    if ((payload.version === 0) !== (payload.save === null)) {
+    if ((payload.version === 0) !== (payload.save === null) ||
+        (payload.version === 0) !== (payload.updatedAt === null)) {
       throw new PlayerSaveCloudApiError("Cloud Player Save returned an inconsistent version.", 502, "INVALID_RESPONSE");
     }
     return payload;
