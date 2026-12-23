@@ -198,3 +198,20 @@ node --check vendor/neon-serverless-1.2.2.mjs
 The Function is self-contained and does not run `npm install` at boot. CI runs
 JWT/API tests, checks every packaged module, and calls the live health and
 invalid-token endpoints through a GitHub-hosted runner.
+
+
+## Account-owned Player Save API
+
+`GET /api/player-save` returns the authenticated account's single private save,
+or `{ save: null, version: 0 }` when it has not been created yet.
+`PUT /api/player-save` requires `expectedVersion` (zero for the first save)
+and a validated player-save v2/v3 document. A successful first write returns
+201; updates return 200. A stale version returns 409 with the current version.
+The owner is always derived from the verified Neon Auth JWT subject; body
+fields such as `ownerId` are ignored.
+
+Migration `backend/migrations/0004_player_saves.sql` creates the isolated
+`pocket_player_saves` table and grants CRUD only to `pocket_worlds_api`.
+Apply it to the same Neon branch before deploying this Function version.
+The migration and endpoint are in source control; deployment and the signed-in
+browser sync round-trip remain release gates.
