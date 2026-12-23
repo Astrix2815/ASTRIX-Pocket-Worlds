@@ -89,17 +89,17 @@ export class CloudWorldsClient {
   }
 
   async list(): Promise<CloudWorldSummary[]> {
-    const result = await this.request<{ worlds: CloudWorldSummary[] }>("/api/worlds");
+    const result = await this.request<{ worlds: CloudWorldSummary[] }>("/api/v1/worlds");
     return result.worlds;
   }
 
   async listPublic(): Promise<Array<Pick<CloudWorldSummary, "id" | "name" | "description" | "updatedAt" | "version">>> {
-    const result = await this.request<{ worlds: Array<Pick<CloudWorldSummary, "id" | "name" | "description" | "updatedAt" | "version">> }>("/api/worlds/public");
+    const result = await this.request<{ worlds: Array<Pick<CloudWorldSummary, "id" | "name" | "description" | "updatedAt" | "version">> }>("/api/v1/worlds/public");
     return result.worlds;
   }
 
   async create<TDocument>(input: CreateCloudWorldInput<TDocument>): Promise<CloudWorld<TDocument>> {
-    const result = await this.request<{ world: CloudWorld<TDocument> }>("/api/worlds", {
+    const result = await this.request<{ world: CloudWorld<TDocument> }>("/api/v1/worlds", {
       method: "POST",
       body: input
     });
@@ -159,7 +159,7 @@ export class CloudWorldsClient {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(normalized)) {
       throw new Error("Cloud world ID is invalid.");
     }
-    return "/api/worlds/" + encodeURIComponent(normalized) + (action ? "/" + action : "");
+    return "/api/v1/worlds/" + encodeURIComponent(normalized) + (action ? "/" + action : "");
   }
 
   private async request<T = { ok: boolean }>(
