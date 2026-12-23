@@ -1,0 +1,325 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  handlePlayerSaveApi,
+  MAX_PLAYER_SAVE_BYTES,
+  validatePlayerSaveDocument
+} from "./src/player-save-api.js";
+
+const env = {
+  DATABASE_URL: "postgres://restricted-user@db.example/pocket_worlds",
+  NEON_AUTH_JWKS_URL: "https://auth.example/jwks",
+  NEON_AUTH_ISSUER: "https://auth.example"
+};
+const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
+
+function playerSave(schemaVersion = 3) {
+  return {
+    schemaVersion,
+    updatedAt: "2026-12-23T00:00:00.000Z",
+    profile: { displayName: "Mira" },
+    friendAdventure: { schemaVersion: 1, seeds: 8 },
+    storybook: { schemaVersion: 1, storiesHeard: 2 },
+    npcChat: { schemaVersion: 1, conversations: {} },
+    ...(schemaVersion === 3
+      ? { inventory: { schemaVersion: 1, items: { wood: 3, leaf: 2 }, harvestedNodes: ["meadow/tree-1"] } }
+      : {})
+  };
+}
+
+function fakeDatabase(responses) {
+  const statements = [];
+  const sql = (strings, ...values) => {
+    const text = Array.from(strings).join("?");
+    statements.push({ text, values });
+    return Promise.resolve(responses.shift() ?? []);
+  };
+  sql.transaction = async (queries) => Promise.all(queries);
+  return {
+    statements,
+    createSql: (url) => {
+      assert.equal(url, env.DATABASE_URL);
+      return sql;
+    }
+  };
+}
+
+function request(method, body, token = "signed-token") {
+  return new Request("https://worker.example/api/player-save", {
+    method,
+    headers: {
+      ...(token ? { authorization: "Bearer " + token } : {}),
+      ...(body !== undefined ? { "content-type": "application/json" } : {})
+    },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+}
+
+test("validates v2 compatibility and complete v3 inventory documents", () => {
+  assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
+  assert.equal(validatePlayerSaveDocument(playerSave(3)).ok, true);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(), schemaVersion: 4 }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(),
+    inventory: { schemaVersion: 1, items: { hacked_item: 1 }, harvestedNodes: [] }
+  }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(),
+    inventory: { schemaVersion: 1, items: { wood: 100 }, harvestedNodes: [] }
+  }).ok, true);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(),
+    inventory: { schemaVersion: 1, items: { wood: 2377 }, harvestedNodes: [] }
+  }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(),
+    inventory: { schemaVersion: 1, items: { wood: 2376, leaf: 1 }, harvestedNodes: [] }
+  }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(),
+    inventory: { schemaVersion: 1, items: {}, harvestedNodes: ["duplicate", "duplicate"] }
+  }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(), updatedAt: "not-a-date" }).ok, false);
+});
+
+test("rejects unsupported authentication and missing configuration without accessing the database", async () => {
+  const noToken = await handlePlayerSaveApi(request("GET", undefined, null), env);
+  assert.equal(noToken.status, 401);
+  assert.equal((await noToken.json()).code, "AUTH_REQUIRED");
+
+  const noConfig = await handlePlayerSaveApi(request("GET"), {});
+  assert.equal(noConfig.status, 503);
+  assert.equal((await noConfig.json()).code, "PLAYER_SAVE_NOT_CONFIGURED");
+
+  const invalidToken = await handlePlayerSaveApi(request("GET"), env, {
+    verifyToken: async () => null
+  });
+  assert.equal(invalidToken.status, 401);
+  assert.equal((await invalidToken.json()).code, "INVALID_SESSION");
+});
+
+test("returns no save for a new account and only queries with its verified subject", async () => {
+  const database = fakeDatabase([[]]);
+  const response = await handlePlayerSaveApi(request("GET"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { save: null, version: 0, updatedAt: null });
+  assert.equal(database.statements.length, 1);
+  assert.match(database.statements[0].text, /FROM pocket_player_saves WHERE owner_id = \?/);
+  assert.deepEqual(database.statements[0].values, ["verified-user-42"]);
+});
+
+test("reads an account's private player save without exposing other account rows", async () => {
+  const document = playerSave();
+  const database = fakeDatabase([[{
+    document,
+    version: 7,
+    updated_at: "2026-12-23T01:00:00.000Z"
+  }]]);
+  const response = await handlePlayerSaveApi(request("GET"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    save: document,
+    version: 7,
+    updatedAt: "2026-12-23T01:00:00.000Z"
+  });
+  assert.deepEqual(database.statements[0].values, ["verified-user-42"]);
+});
+
+test("creates the first save under the verified user and ignores a spoofed owner id", async () => {
+  const database = fakeDatabase([[{
+    version: 1,
+    updated_at: "2026-12-23T01:00:00.000Z"
+  }]]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    ownerId: "attacker-controlled-account",
+    expectedVersion: 0,
+    document: playerSave()
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    version: 1,
+    updatedAt: "2026-12-23T01:00:00.000Z"
+  });
+  assert.equal(database.statements.length, 1);
+  const write = database.statements[0];
+  assert.ok(write.text.includes("INSERT INTO pocket_player_saves"));
+  assert.ok(write.text.includes("ON CONFLICT (owner_id) DO NOTHING"));
+  assert.deepEqual(write.values, [
+    "verified-user-42",
+    JSON.stringify(playerSave())
+  ]);
+  assert.ok(!write.values.includes("attacker-controlled-account"));
+});
+
+test("updates with optimistic concurrency and reports stale-device conflicts", async () => {
+  const updatedDatabase = fakeDatabase([[{
+    version: 8,
+    updated_at: "2026-12-23T02:00:00.000Z"
+  }]]);
+  const updated = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 7,
+    document: playerSave()
+  }), env, {
+    verifyToken: signedIn,
+    createSql: updatedDatabase.createSql
+  });
+  assert.equal(updated.status, 200);
+  assert.equal((await updated.json()).version, 8);
+  assert.equal(updatedDatabase.statements[0].values[2], 7);
+  assert.ok(updatedDatabase.statements[0].text.includes('UPDATE pocket_player_saves SET document'));
+  assert.deepEqual(updatedDatabase.statements[0].values, [
+    JSON.stringify(playerSave()),
+    "verified-user-42",
+    7
+  ]);
+
+  const conflictDatabase = fakeDatabase([[], [{ version: 9, updated_at: "2026-12-23T03:00:00.000Z" }]]);
+  const conflict = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 7,
+    document: playerSave()
+  }), env, {
+    verifyToken: signedIn,
+    createSql: conflictDatabase.createSql
+  });
+  assert.equal(conflict.status, 409);
+  assert.deepEqual(await conflict.json(), {
+    error: "A newer player save already exists. Load it before saving again.",
+    code: "VERSION_CONFLICT",
+    currentVersion: 9
+  });
+  assert.equal(conflictDatabase.statements.length, 2);
+});
+
+test("does not overwrite an existing save when two devices race to create version zero", async () => {
+  const database = fakeDatabase([[], [{
+    version: 1,
+    updated_at: "2026-12-23T03:30:00.000Z"
+  }]]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 0,
+    document: playerSave()
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).currentVersion, 1);
+  assert.equal(database.statements.length, 2);
+  assert.ok(database.statements[0].text.includes("ON CONFLICT (owner_id) DO NOTHING"));
+  assert.deepEqual(database.statements[0].values, ["verified-user-42", JSON.stringify(playerSave())]);
+  assert.deepEqual(database.statements[1].values, ["verified-user-42"]);
+});
+
+test("does not recreate a cloud save deleted after the client last synchronized", async () => {
+  const database = fakeDatabase([[], []]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 12,
+    document: playerSave()
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), {
+    error: "A newer player save already exists. Load it before saving again.",
+    code: "VERSION_CONFLICT",
+    currentVersion: 0
+  });
+  assert.equal(database.statements.length, 2);
+  assert.ok(database.statements[0].text.startsWith("UPDATE pocket_player_saves SET document"));
+  assert.deepEqual(database.statements[0].values, [
+    JSON.stringify(playerSave()),
+    "verified-user-42",
+    12
+  ]);
+});
+
+test("rejects bad versions, malformed data and oversized save documents before SQL writes", async () => {
+  const database = fakeDatabase([]);
+  const invalidVersion = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: -1,
+    document: playerSave()
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(invalidVersion.status, 400);
+  assert.equal((await invalidVersion.json()).code, "INVALID_VERSION");
+
+  const invalidSave = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 0,
+    document: { ...playerSave(), inventory: { schemaVersion: 1, items: { wood: 0 }, harvestedNodes: [] } }
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(invalidSave.status, 400);
+  assert.equal((await invalidSave.json()).code, "INVALID_PLAYER_SAVE");
+
+  const tooBig = playerSave();
+  tooBig.profile = { displayName: "x".repeat(MAX_PLAYER_SAVE_BYTES) };
+  assert.equal(validatePlayerSaveDocument(tooBig).ok, false);
+  assert.equal(database.statements.length, 0);
+});
+
+test("cancels oversized streamed player-save bodies before SQL is reached", async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(MAX_PLAYER_SAVE_BYTES + 8192));
+    },
+    cancel() { cancelled = true; }
+  });
+  const oversized = new Request("https://worker.example/api/player-save", {
+    method: "PUT",
+    headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
+    body: stream,
+    duplex: "half"
+  });
+  const database = fakeDatabase([]);
+  const response = await handlePlayerSaveApi(oversized, env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).code, "SAVE_TOO_LARGE");
+  assert.equal(cancelled, true);
+  assert.equal(database.statements.length, 0);
+});
+
+test("limits methods and malformed HTTP request bodies", async () => {
+  const database = fakeDatabase([]);
+  const method = await handlePlayerSaveApi(request("POST", {}), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(method.status, 405);
+
+  const badJson = new Request("https://worker.example/api/player-save", {
+    method: "PUT",
+    headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
+    body: "{bad-json"
+  });
+  const malformed = await handlePlayerSaveApi(badJson, env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(malformed.status, 400);
+  assert.equal((await malformed.json()).code, "INVALID_JSON");
+  assert.equal(database.statements.length, 0);
+});

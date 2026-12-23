@@ -1,0 +1,142 @@
+export interface CloudPlayerSaveSnapshot<TSave = unknown> {
+  save: TSave | null;
+  version: number;
+  updatedAt: string | null;
+}
+
+export interface CloudPlayerSaveWriteResult {
+  ok: true;
+  version: number;
+  updatedAt: string;
+}
+
+export class PlayerSaveCloudApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly currentVersion?: number;
+
+  constructor(message: string, status: number, code?: string, currentVersion?: number) {
+    super(message);
+    this.name = "PlayerSaveCloudApiError";
+    this.status = status;
+    this.code = code;
+    this.currentVersion = currentVersion;
+  }
+}
+
+export type PlayerSaveCloudFetch = (
+  input: RequestInfo | URL,
+  init?: RequestInit
+) => Promise<Response>;
+
+export class PlayerSaveCloudClient {
+  private readonly baseUrl: string;
+  private readonly getAccessToken: () => Promise<string | null>;
+  private readonly fetcher: PlayerSaveCloudFetch;
+
+  constructor(
+    baseUrl: string,
+    getAccessToken: () => Promise<string | null>,
+    fetcher: PlayerSaveCloudFetch = fetch
+  ) {
+    const raw = String(baseUrl ?? "").trim();
+    if (!raw) throw new Error("Cloud Player Save is not configured.");
+    let parsed: URL;
+    try { parsed = new URL(raw); }
+    catch { throw new Error("Cloud Player Save URL is invalid."); }
+    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
+      throw new Error("Cloud Player Save API must use HTTPS outside localhost.");
+    }
+    this.baseUrl = parsed.toString().replace(/\/+$/, "");
+    this.getAccessToken = getAccessToken;
+    this.fetcher = fetcher;
+  }
+
+  async get<TSave = unknown>(): Promise<CloudPlayerSaveSnapshot<TSave>> {
+    const payload = await this.request<CloudPlayerSaveSnapshot<TSave>>("GET");
+    if (!payload || !Number.isSafeInteger(payload.version) || payload.version < 0 ||
+        !(payload.save === null || (typeof payload.save === "object" && !Array.isArray(payload.save))) ||
+        !(payload.updatedAt === null || (typeof payload.updatedAt === "string" && Number.isFinite(Date.parse(payload.updatedAt))))) {
+      throw new PlayerSaveCloudApiError("Cloud Player Save returned an invalid response.", 502, "INVALID_RESPONSE");
+    }
+    if ((payload.version === 0) !== (payload.save === null) ||
+        (payload.version === 0) !== (payload.updatedAt === null)) {
+      throw new PlayerSaveCloudApiError("Cloud Player Save returned an inconsistent version.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  }
+
+  async put<TSave>(expectedVersion: number, document: TSave): Promise<CloudPlayerSaveWriteResult> {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0 || expectedVersion > 2_147_483_646) {
+      throw new RangeError("Player save version is invalid.");
+    }
+    const payload = await this.request<CloudPlayerSaveWriteResult>("PUT", { expectedVersion, document });
+    if (!payload || payload.ok !== true || !Number.isSafeInteger(payload.version) ||
+        payload.version !== expectedVersion + 1 || typeof payload.updatedAt !== "string" ||
+        !Number.isFinite(Date.parse(payload.updatedAt))) {
+      throw new PlayerSaveCloudApiError("Cloud Player Save returned an invalid write confirmation.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  }
+
+  private async request<T>(
+    method: "GET" | "PUT",
+    body?: unknown
+  ): Promise<T> {
+    let token: string | null;
+    try { token = await this.getAccessToken(); }
+    catch {
+      throw new PlayerSaveCloudApiError("Could not verify your ASTRIX account session.", 401, "AUTH_REQUIRED");
+    }
+    if (!token || !token.trim()) {
+      throw new PlayerSaveCloudApiError("Sign in to your ASTRIX account before syncing your player save.", 401, "AUTH_REQUIRED");
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const headers = new Headers({
+        authorization: "Bearer " + token,
+        accept: "application/json"
+      });
+      if (body !== undefined) headers.set("content-type", "application/json");
+      const response = await this.fetcher(this.baseUrl + "/api/player-save", {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal,
+        cache: "no-store"
+      });
+
+      let payload: Record<string, unknown> = {};
+      try {
+        const value = await response.json();
+        if (value && typeof value === "object" && !Array.isArray(value)) payload = value as Record<string, unknown>;
+      } catch {
+        // Report the HTTP status even if an upstream proxy returns non-JSON.
+      }
+
+      if (!response.ok) {
+        throw new PlayerSaveCloudApiError(
+          typeof payload.error === "string" ? payload.error : "Cloud Player Save request failed.",
+          response.status,
+          typeof payload.code === "string" ? payload.code : undefined,
+          Number.isSafeInteger(payload.currentVersion) ? payload.currentVersion as number : undefined
+        );
+      }
+      return payload as T;
+    } catch (error) {
+      if (error instanceof PlayerSaveCloudApiError) throw error;
+      if (controller.signal.aborted) {
+        throw new PlayerSaveCloudApiError("Cloud Player Save request timed out. Your local save is still safe.", 408, "REQUEST_TIMEOUT");
+      }
+      throw new PlayerSaveCloudApiError(
+        "Could not reach cloud Player Save. Your local save is still safe.",
+        0,
+        "NETWORK_ERROR"
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+}

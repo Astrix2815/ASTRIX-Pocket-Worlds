@@ -1116,3 +1116,30 @@ html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none
   .play-inventory-items { grid-template-columns: minmax(0, 1fr); }
   .play-inventory-item { padding: 6px; }
 }
+
+
+/* Account-owned Player Save cloud sync */
+.cloud-player-save-panel {
+  display: grid;
+  gap: 7px;
+  margin: 8px 0 12px;
+  padding: 10px;
+  border: 1px solid rgba(148, 195, 157, .24);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(24, 40, 31, .96), rgba(15, 25, 24, .98));
+}
+.cloud-player-save-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cloud-player-save-heading strong { color: #d8eccf; font-size: 9px; letter-spacing: .09em; }
+.cloud-player-save-heading small { color: #91ad97; font-size: 8px; letter-spacing: .12em; }
+#player-save-cloud-description { margin: 0; color: #a8bda8; font-size: 10px; line-height: 1.45; }
+.cloud-player-save-status { margin: 0; color: #d4e6ce; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.cloud-player-save-status[data-state="error"] { color: #ffb5a6; }
+.cloud-player-save-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.cloud-player-save-actions button { min-width: 0; min-height: 34px; padding: 7px; font-size: 9px; }
+.cloud-player-save-actions button:last-child { grid-column: 1 / -1; }
+@media (max-width: 620px) {
+  .cloud-player-save-panel { padding: 8px; }
+  .cloud-player-save-actions { grid-template-columns: minmax(0, 1fr); }
+  .cloud-player-save-actions button:last-child { grid-column: auto; }
+  .cloud-player-save-actions button { min-height: 42px; font-size: 10px; }
+}

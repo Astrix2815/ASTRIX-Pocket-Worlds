@@ -1063,8 +1063,10 @@ test('switches the saved game language across all six ASTRIX locales', async ({ 
 
   await languagePicker.selectOption('hi');
   await expect(page.locator('#play-mode-button')).toHaveText('खेलें');
+  await expect(page.locator('#player-save-cloud-title')).toHaveText('प्लेयर सेव · क्लाउड सिंक');
   await languagePicker.selectOption('ko');
   await expect(page.locator('#play-mode-button')).toHaveText('플레이');
+  await expect(page.locator('#player-save-cloud-title')).toHaveText('플레이어 저장 · 클라우드 동기화');
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
@@ -1080,6 +1082,11 @@ test('keeps local play available when cloud account configuration is disabled in
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
 
   await expect(page.locator('#account-button')).toBeVisible();
+  await expect(page.locator('#player-save-cloud-title')).toHaveText('PLAYER SAVE · CLOUD SYNC');
+  await expect(page.locator('#player-save-cloud-status')).toContainText('Sign in');
+  await expect(page.locator('#player-save-cloud-refresh')).toBeDisabled();
+  await expect(page.locator('#player-save-cloud-upload')).toBeDisabled();
+  await expect(page.locator('#player-save-cloud-download')).toBeDisabled();
   await expect(page.locator('#cloud-save-button')).toBeDisabled();
   await expect(page.locator('#cloud-status')).toContainText('not configured');
 
