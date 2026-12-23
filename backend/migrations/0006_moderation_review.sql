@@ -21,6 +21,11 @@ CREATE INDEX IF NOT EXISTS pocket_player_moderation_audit_report_idx
 CREATE INDEX IF NOT EXISTS pocket_player_moderation_audit_moderator_idx
   ON public.pocket_player_moderation_audit (moderator_user_id, created_at DESC);
 
+REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON TABLE public.pocket_player_reports FROM pocket_worlds_api;
+REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON TABLE public.pocket_player_moderation_audit FROM pocket_worlds_api;
+
 GRANT SELECT ON public.pocket_player_reports TO pocket_worlds_api;
 GRANT UPDATE (status, reviewed_by_user_id, reviewed_at)
   ON public.pocket_player_reports TO pocket_worlds_api;
