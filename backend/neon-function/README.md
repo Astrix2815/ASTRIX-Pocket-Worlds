@@ -13,13 +13,13 @@ OpenAPI 3.1 contract is maintained in
 `404 UNSUPPORTED_API_VERSION`.
 
 The unversioned `/api/*` routes remain compatibility aliases for v1 so existing
-clients can continue working while older clients are upgraded. The production
-Neon Function is still deployment #14; it must be redeployed from a commit
-containing this routing change before the new `/api/v1/*` paths are live. PR #44
-also adds the Player Safety routes and migration `0005_player_safety.sql`; that
-migration is not applied to production and must be applied before those routes
-can work against the live database. Do not
-treat source tests or a successful build as proof that production has been updated.
+clients can continue working while older clients are upgraded. Neon Production
+`worldapi` deployment #15 is active and serves the API v1 routes. Migration
+`0005_player_safety.sql` is applied to Production `main`; Player Safety routes
+are live. GitHub Actions run `51341191826` verified health/readiness, v1 CORS
+preflight and version headers, invalid-session guards on worlds and Player
+Safety, and rejection of an untrusted origin. The matching frontend/Worker
+release is still tracked separately in PR #44.
 
 ## Routes
 
@@ -148,7 +148,7 @@ The schema is introduced by `backend/migrations/0002_player_assets.sql` and
 extended by `backend/migrations/0003_player_asset_upload_lease.sql`.
 
 Migration 0002 is applied to the live `pocket_worlds` database, the private
-bucket exists, and the Function's active deployment #14 has the restricted
+bucket exists, and the Function's active deployment #15 has the restricted
 storage credential, endpoint and region configured server-side. Never put the
 storage credential into the frontend. The remaining verification is a real
 signed-in browser upload/list/download/delete round-trip before using this
