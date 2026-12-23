@@ -5,7 +5,7 @@ describe('Pocket Worlds blockscape art direction', () => {
   it('keeps a single shared 32px visual grid and a chibi character scale', () => {
     expect(WORLD_ART_STYLE.tileSize).toBe(32);
     expect(WORLD_ART_STYLE.characterHeight).toBeGreaterThan(WORLD_ART_STYLE.tileSize);
-    expect(WORLD_ART_STYLE.id).toBe('pastel-toybox-blockscape');
+    expect(WORLD_ART_STYLE.id).toBe('silver-neon-chibi-pixel');
   });
 
   it('defines a readable color for every supported terrain tile', () => {
