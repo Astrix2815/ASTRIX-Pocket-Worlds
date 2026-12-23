@@ -2,7 +2,7 @@
 
 A 2D pixel-art creative sandbox built with Phaser 4 and TypeScript.
 
-The project is developed in small, verifiable increments. The local editor and first playable exploration slice are implemented; cloud-world REST APIs, Neon Auth and private player-asset endpoints are configured. The last confirmed successful Cloudflare Worker version is `38a25346-9b9b-4764-a50a-12ec6d3e0810`, but the Worker Build for the latest `main` merge failed (build `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`), so the latest frontend rollout is not confirmed. GitHub CI is green; a Wrangler dry-run does not prove Cloudflare production deployment. This is not yet a public launch: custom production SMTP, real signed-in account and asset round-trips, TURN relay verification, moderation/invite controls, cross-device player-save/inventory sync and Discord Activity remain outstanding. Multiplayer in this milestone is a social meeting lobby with voice; collaborative world editing is explicitly out of scope.
+The project is developed in small, verifiable increments. The local editor and first playable exploration slice are implemented; cloud-world REST APIs, Neon Auth and private player-asset endpoints are configured. The last independently confirmed Cloudflare production version is `38a25346-9b9b-4764-a50a-12ec6d3e0810`. The latest recorded application-code Workers Build for main commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761` failed (build `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`); the later main commit `3066328ccfcca547b7ecd67f1b3e84a18a86e34d` was documentation-only and its GitHub CI passed, but no newer production Worker version has been independently confirmed. A Wrangler dry-run does not prove Cloudflare production deployment. This is not yet a public launch: custom production SMTP, real signed-in account and asset round-trips, TURN relay verification, moderation/invite controls, cross-device player-save/inventory sync and Discord Activity remain outstanding. Multiplayer in this milestone is a social meeting lobby with voice; collaborative world editing is explicitly out of scope.
 
 ## Authentication
 
@@ -82,14 +82,14 @@ builder and verified production defaults; no test-project fallback is present.
 When the Neon variables are absent in a local development build, sign-in/cloud
 controls report **NOT CONFIGURED**. The canonical Worker origin
 `https://astrix-pocket-worlds.chillchill1825.workers.dev` is registered in Neon
-Auth and Neon Function CORS. The production Cloudflare Worker build completed
-successfully; CI also checks the production-origin CORS allowlist and rejects
-untrusted origins. A real Discord browser sign-in/session/API round-trip remains
-a release gate. See
+Auth and Neon Function CORS. CI checks the production-origin CORS allowlist and
+rejects untrusted origins. A Wrangler dry-run validates the Worker bundle but
+does not confirm the Cloudflare Git Build or a production rollout. A real
+Discord browser sign-in/session/API round-trip remains a release gate. See
 [server/cloudflare/README.md](server/cloudflare/README.md) and
 [backend/neon-function/README.md](backend/neon-function/README.md).
 
-The production real-time service is the Cloudflare Worker in `server/cloudflare/`, serving the game shell and routing authenticated Lobby/Voice sockets to Durable Objects. The last confirmed successful rollout returned Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810`; the latest `main` Worker Build failed (build ID `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`) and its Cloudflare log has not been accessible from this session. Do not claim the latest frontend was deployed until that build passes and `/health` plus `/` are verified. The older standalone Node service in `server/voice/` is an unauthenticated prototype kept for local protocol experiments only; **do not deploy it for public players**.
+The production real-time service is the Cloudflare Worker in `server/cloudflare/`, serving the game shell and routing authenticated Lobby/Voice sockets to Durable Objects. The last confirmed successful rollout returned Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810`; the latest recorded application-code Worker Build (main commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761`) failed (build ID `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`) and its Cloudflare log was not available for independent diagnosis. The subsequent main commit `3066328ccfcca547b7ecd67f1b3e84a18a86e34d` was documentation-only; no newer production Worker version has been independently confirmed. Do not claim the latest frontend is deployed until a successful build/version is confirmed and `/health` plus `/` are verified. The older standalone Node service in `server/voice/` is an unauthenticated prototype kept for local protocol experiments only; **do not deploy it for public players**.
 
 Lobby room codes are join labels, not private invitations. Account authentication is required by the current Cloudflare Worker, but invitation ACLs, block/report and moderation workflows are still outstanding. Lobby presence does not synchronize player-created world edits, inventory or custom character portraits. Voice is peer-to-peer and capped at eight participants; TURN code is integrated but needs Cloudflare TURN secrets and real cross-network relay verification before restrictive-network connectivity can be claimed.
 
