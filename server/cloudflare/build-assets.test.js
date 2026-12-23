@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -186,8 +186,9 @@ test("bypasses the asdf npm shim while isolating npm lifecycle scripts and crede
   const frontendRoot = path.join(temporaryRoot, "frontend");
   const viteBin = path.join(frontendRoot, "node_modules", ".bin", "vite");
   const publicRoot = path.join(workerRoot, "public");
-  const asdfShimPath = path.join(path.sep, "opt", "buildhome", ".asdf",
-    "plugins", "nodejs", "shims") +
+  const asdfRoot = path.join(temporaryRoot, "asdf");
+  const asdfShimDirectory = path.join(asdfRoot, "plugins", "nodejs", "shims");
+  const asdfShimPath = asdfShimDirectory +
     path.delimiter + path.join(path.sep, "usr", "bin");
   const nodeBinDirectory = path.dirname(process.execPath);
   const npmCliPath = [
@@ -201,6 +202,7 @@ test("bypasses the asdf npm shim while isolating npm lifecycle scripts and crede
 
   try {
     mkdirSync(path.dirname(viteBin), { recursive: true });
+    mkdirSync(asdfShimDirectory, { recursive: true });
     mkdirSync(publicRoot, { recursive: true });
     writeFileSync(path.join(frontendRoot, "package.json"), "{}");
     writeFileSync(path.join(frontendRoot, "package-lock.json"), "{}");
@@ -224,6 +226,7 @@ test("bypasses the asdf npm shim while isolating npm lifecycle scripts and crede
         isolatedHome = options.env.HOME;
         assert.equal(options.env.HOME, options.env.USERPROFILE);
         assert.notEqual(options.env.HOME, "/private/deploy-home");
+        assert.equal(realpathSync(path.join(options.env.HOME, ".asdf")), asdfRoot);
         assert.notEqual(options.env.NPM_CONFIG_USERCONFIG, "/private/deploy-home/.npmrc");
         assert.notEqual(options.env.NPM_CONFIG_GLOBALCONFIG, "/private/global.npmrc");
         assert.equal(options.env.CLOUDFLARE_API_TOKEN, undefined);
