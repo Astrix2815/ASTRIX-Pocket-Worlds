@@ -206,7 +206,7 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
         "SELECT pg_advisory_xact_lock(hashtextextended(?::text, 0))" +
       "), current_save AS MATERIALIZED (" +
         "SELECT saved.version FROM pocket_player_saves AS saved CROSS JOIN owner_lock " +
-        "WHERE saved.owner_id = ? FOR UPDATE" +
+        "WHERE saved.owner_id = ? FOR UPDATE OF saved" +
       "), updated AS (" +
         "UPDATE pocket_player_saves AS saved SET document = ?::jsonb, " +
         "version = saved.version + 1, " +
