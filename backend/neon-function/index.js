@@ -3,7 +3,6 @@ import { handlePlayerAssetsApi } from "./src/player-assets.js";
 import { handlePlayerSaveApi } from "./src/player-save-api.js";
 
 const API_VERSION = "1";
-const VERSIONED_API_PREFIX = "/api/v1";
 
 function allowedOrigin(origin) {
   if (!origin) return false;
@@ -34,12 +33,12 @@ function json(body, status = 200) {
 }
 
 function routeVersionedApiRequest(request, pathname) {
-  const match = pathname.match(/^\\/api\\/v(\\d+)(?=\\/|$)/);
+  const match = pathname.match(/^\/api\/v(\d+)(?=\/|$)/);
   if (!match) return { request, version: pathname.startsWith("/api/") ? API_VERSION : null };
   if (match[1] !== API_VERSION) return { unsupported: true, requestedVersion: match[1] };
 
   const rewrittenUrl = new URL(request.url);
-  rewrittenUrl.pathname = pathname.replace(/^\\/api\\/v1(?=\\/|$)/, "/api");
+  rewrittenUrl.pathname = pathname.replace(/^\/api\/v1(?=\/|$)/, "/api");
   return {
     request: new Request(rewrittenUrl, request),
     version: API_VERSION
