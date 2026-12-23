@@ -52,17 +52,24 @@ The live function deployment:
 https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/
 ```
 
-Deployment #14 is active (23 Dec 2026); it predates the API v1 and Player Safety source changes in PR #44. GitHub Actions verified the live `/health` response,
+Deployment #15 is active (23 Dec 2026) on Node.js 24. Production migration
+`0005_player_safety.sql` is applied on branch `main`, creating
+`pocket_player_public_ids`, `pocket_player_blocks` and
+`pocket_player_reports`. The restricted `pocket_worlds_api` role has the
+expected SELECT/INSERT/UPDATE/DELETE grants for these tables; the migration
+was first verified on an isolated branch, then applied to Production. The
+temporary verification branch was deleted.
+
+GitHub Actions run `51341191826` verified the live `/health` response,
 then called `/health/ready`, which opened Postgres and ran `SELECT 1` inside
-a transaction using `pocket_worlds_api`. It also sent an intentionally
-invalid bearer token to the deployed legacy-compatible `/api/worlds` route;
-the Function returned `401 INVALID_SESSION` as expected. This verifies the
-currently deployed route's JWT guard only; deployment #14 predates the v1
-prefix and Player Safety routes, so CI has not yet exercised those routes
-against Production. The smoke test confirms the real database connection
-works and the restricted role can execute a read query. A successful
-create/list/save using a real player account still needs a dedicated signed-in
-end-to-end account test before public launch.
+a transaction using `pocket_worlds_api`. It also verified legacy CORS/auth
+compatibility and the versioned API: `OPTIONS /api/v1/worlds` returned
+`204`, exposed `X-Astrix-API-Version: 1`, and rejected an untrusted origin;
+invalid bearer tokens to `/api/v1/worlds` and
+`/api/v1/moderation/identity` returned `401 INVALID_SESSION`. These
+checks do not write player data. A successful create/list/save using a real
+player account still needs a dedicated signed-in end-to-end account test
+before public launch.
 
 Every `/api` route requires a signed Neon Managed Better Auth EdDSA JWT. The
 function verifies the signature against Neon Auth JWKS, issuer, expiry, nbf,
@@ -99,7 +106,7 @@ The database role was verified independently with Postgres:
 - Region: `aws-ap-southeast-1` (Singapore)
 - Postgres 18; database: `pocket_worlds`
 - Managed Better Auth app name: `ASTRIX Pocket Worlds`
-- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#14`
+- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#15`
 - Compute autoscaling: 0.25–2 CU; Free tier scale-to-zero remains enabled.
 - Private object storage bucket: `player-assets`, with a branch-scoped
   `storage:read` / `storage:write` credential injected only into Function
