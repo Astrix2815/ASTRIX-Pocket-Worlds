@@ -23,11 +23,11 @@ import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
-import { drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
+import { drawCityFixture, drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
 import { getNpcWanderDestination } from './npc-routines';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getSavedAppLanguage, isAppLanguage } from './language';
-import { MULTIVERSE_GATEWAYS } from './multiverse-lobby';
+import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
@@ -87,6 +87,8 @@ export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
   private position!: AvatarPosition;
   private worldGraphics!: Phaser.GameObjects.Graphics;
+  private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
@@ -332,28 +334,38 @@ export class PlayScene extends Phaser.Scene {
 
   private drawWorld(): void {
     this.worldGraphics.clear();
+    for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
+    this.worldDecorationGraphics.clear();
+    for (const graphic of this.cityFixtureGraphics) graphic.destroy();
+    this.cityFixtureGraphics = [];
+
     for (let y = 0; y < this.world.height; y += 1) {
       for (let x = 0; x < this.world.width; x += 1) {
         drawWorldTile(this.worldGraphics, x * TILE_SIZE, y * TILE_SIZE, this.world.tiles[y][x], x, y);
       }
     }
 
+    // Each prop has its own ground-anchor depth so residents can pass in front
+    // of foreground trees/buildings and naturally tuck behind structures to the north.
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) continue;
-      drawWorldDecoration(
-        this.worldGraphics,
-        decoration.type,
-        (decoration.x + 0.5) * TILE_SIZE,
-        (decoration.y + 0.5) * TILE_SIZE
-      );
+      const centerX = (decoration.x + 0.5) * TILE_SIZE;
+      const centerY = (decoration.y + 0.5) * TILE_SIZE;
+      const graphic = this.add.graphics();
+      drawWorldDecoration(graphic, decoration.type, centerX, centerY, decoration.id);
+      graphic.setDepth(centerY + 2);
+      this.worldDecorationGraphics.set(decoration.id, graphic);
     }
 
-    this.worldGraphics.lineStyle(1, 0x71849a, 0.16);
-    for (let x = 0; x <= this.world.width; x += 1) {
-      this.worldGraphics.lineBetween(x * TILE_SIZE, 0, x * TILE_SIZE, this.world.height * TILE_SIZE);
-    }
-    for (let y = 0; y <= this.world.height; y += 1) {
-      this.worldGraphics.lineBetween(0, y * TILE_SIZE, this.world.width * TILE_SIZE, y * TILE_SIZE);
+    if (this.world.id === 'astrix-multiverse-lobby') {
+      for (const fixture of NEXUS_CITY_FIXTURES) {
+        const centerX = (fixture.x + 0.5) * TILE_SIZE;
+        const centerY = (fixture.y + 0.5) * TILE_SIZE;
+        const graphic = this.add.graphics();
+        drawCityFixture(graphic, fixture.type, centerX, centerY, fixture.id);
+        graphic.setDepth(centerY + 1.25);
+        this.cityFixtureGraphics.push(graphic);
+      }
     }
   }
 
@@ -499,7 +511,7 @@ export class PlayScene extends Phaser.Scene {
     const resident = WORLD_CHARACTERS[hash % WORLD_CHARACTERS.length] ?? WORLD_CHARACTERS[0];
     visual.graphic.clear();
     drawPixelCharacter(visual.graphic, 0, 0, resident.id);
-    visual.container.setDepth(centerY + 1);
+    visual.container.setDepth(centerY + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
         !visual.label.text.startsWith('♪') && !visual.label.text.startsWith('✦')) {
@@ -523,11 +535,11 @@ export class PlayScene extends Phaser.Scene {
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
     if (this.avatarImage) {
-      this.avatarImage.setPosition(centerX, centerY).setDepth(centerY + 2).setVisible(true);
+      this.avatarImage.setPosition(centerX, centerY).setDepth(centerY + 3).setVisible(true);
       this.avatarGraphics.setVisible(false);
       return;
     }
-    this.avatarGraphics.setDepth(centerY + 2).setVisible(true);
+    this.avatarGraphics.setDepth(centerY + 3).setVisible(true);
     this.avatarGraphics.clear();
     drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira');
   }
@@ -659,6 +671,10 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
     window.removeEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
     this.clearRemotePlayers();
+    for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
+    this.worldDecorationGraphics.clear();
+    for (const graphic of this.cityFixtureGraphics) graphic.destroy();
+    this.cityFixtureGraphics = [];
     if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {
       this.textures.remove(this.avatarTextureKey);
     }
