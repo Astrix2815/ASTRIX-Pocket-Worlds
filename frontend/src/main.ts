@@ -2979,7 +2979,6 @@ async function refreshPlayerSaveCloudStatus(): Promise<void> {
   }
   if (!isOnlineAccountConfigured()) {
     playerSaveCloudExists = false;
-    playerSaveCloudVersion = 0;
     setPlayerSaveCloudControlsEnabled(false);
     setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().notConfigured, true);
     return;
@@ -3041,7 +3040,6 @@ async function downloadPlayerSaveFromCloud(): Promise<void> {
   setPlayerSaveCloudControlsEnabled(true);
   try {
     const remote = await getPlayerSaveCloudClient().get();
-    playerSaveCloudVersion = remote.version;
     playerSaveCloudExists = remote.save !== null;
     if (!remote.save) {
       setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().empty);
