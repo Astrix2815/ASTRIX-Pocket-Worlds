@@ -1,4 +1,5 @@
 import { verifyManagedAuthToken } from "./auth.js";
+import { createPublicPlayerAccountId } from "./public-player-id.js";
 
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const MAX_BUFFERED_BYTES = 256 * 1024;
@@ -6,6 +7,23 @@ const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 150;
 const AUTHENTICATION_TIMEOUT_MS = 10_000;
 const OPEN = 1;
+const PUBLIC_ACCOUNT_ID_PATTERN = /^pw_[0-9a-f]{32}$/;
+const MAX_BLOCKED_ACCOUNT_IDS = 500;
+
+function normalizeBlockedAccountIds(value) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_BLOCKED_ACCOUNT_IDS ||
+      !value.every((item) => typeof item === "string" && PUBLIC_ACCOUNT_ID_PATTERN.test(item))) {
+    return null;
+  }
+  return [...new Set(value)];
+}
+
+function playersAreBlocked(left, right) {
+  if (!left?.publicAccountId || !right?.publicAccountId) return false;
+  return (Array.isArray(left.blockedAccountIds) && left.blockedAccountIds.includes(right.publicAccountId)) ||
+    (Array.isArray(right.blockedAccountIds) && right.blockedAccountIds.includes(left.publicAccountId));
+}
 
 export function normalizeRoomId(value) {
   if (typeof value !== "string") return null;
@@ -69,7 +87,7 @@ function updateAttachment(socket, value) {
 }
 
 function lobbyPlayer(meta) {
-  return { id: meta.id, displayName: meta.displayName, x: meta.x, y: meta.y };
+  return { id: meta.id, accountId: meta.publicAccountId ?? null, displayName: meta.displayName, x: meta.x, y: meta.y };
 }
 
 export class PocketWorldRoom {
@@ -205,10 +223,12 @@ export class PocketWorldRoom {
         socket.close(1008, "Account session limit");
         return;
       }
+      const publicAccountId = await createPublicPlayerAccountId(user.sub);
       updateAttachment(socket, {
         ...current,
         authenticated: true,
         userId: user.sub,
+        publicAccountId,
         authExpiresAt: user.exp * 1000
       });
       await this.scheduleAuthenticationDeadline();
@@ -235,6 +255,56 @@ export class PocketWorldRoom {
         message: "Your online session expired. Reconnect with a fresh account token."
       });
       socket.close(1008, "Authentication expired");
+      return;
+    }
+
+    if (message.type === "set-block-list") {
+      const blockedAccountIds = normalizeBlockedAccountIds(message.blockedAccountIds);
+      if (!blockedAccountIds) {
+        sendJson(socket, { type: "error", code: "INVALID_BLOCK_LIST", message: "Your blocked-player list is invalid. Refresh your safety settings and reconnect." });
+        return;
+      }
+      const previousBlockedAccountIds = meta.blockedAccountIds ?? [];
+      const newlyBlocked = blockedAccountIds.filter((accountId) =>
+        !previousBlockedAccountIds.includes(accountId)
+      );
+      const newlyUnblocked = previousBlockedAccountIds.filter((accountId) =>
+        !blockedAccountIds.includes(accountId)
+      );
+      const next = { ...meta, blockedAccountIds };
+      updateAttachment(socket, next);
+      for (const peer of this.joinedPeers(meta.channel, socket)) {
+        const peerAccountId = peer.meta.publicAccountId;
+        if (!peerAccountId) continue;
+        if (newlyBlocked.includes(peerAccountId)) {
+          sendJson(peer.socket, {
+            type: "blocked-by-player",
+            accountId: meta.publicAccountId ?? null
+          });
+        } else if (newlyUnblocked.includes(peerAccountId) && !playersAreBlocked(next, peer.meta)) {
+          sendJson(peer.socket, meta.channel === "lobby"
+            ? { type: "player-joined", player: lobbyPlayer(next) }
+            : { type: "peer-joined", peer: {
+                id: next.id,
+                accountId: next.publicAccountId ?? null,
+                displayName: next.displayName
+              } });
+        }
+      }
+      const visiblePeers = this.joinedPeers(meta.channel, socket)
+        .filter(({ meta: peer }) => !playersAreBlocked(next, peer));
+      const peers = meta.channel === "lobby"
+        ? visiblePeers.map(({ meta: peer }) => lobbyPlayer(peer))
+        : visiblePeers.map(({ meta: peer }) => ({
+            id: peer.id,
+            accountId: peer.publicAccountId ?? null,
+            displayName: peer.displayName
+          }));
+      sendJson(socket, {
+        type: "block-list-updated",
+        count: blockedAccountIds.length,
+        peers
+      });
       return;
     }
 
@@ -321,7 +391,20 @@ export class PocketWorldRoom {
   }
 
   broadcast(channel, message, exceptSocket = null) {
-    for (const { socket } of this.joinedPeers(channel, exceptSocket)) sendJson(socket, message);
+    const sourceAccountId = message.accountId ??
+      message.player?.accountId ??
+      message.peer?.accountId ??
+      message.fromAccountId ??
+      null;
+    const source = sourceAccountId
+      ? this.joinedPeers(channel).find(({ meta }) => meta.publicAccountId === sourceAccountId)?.meta
+      : null;
+    for (const { socket, meta } of this.joinedPeers(channel, exceptSocket)) {
+      if (source && playersAreBlocked(source, meta)) continue;
+      if (sourceAccountId && Array.isArray(meta.blockedAccountIds) &&
+          meta.blockedAccountIds.includes(sourceAccountId)) continue;
+      sendJson(socket, message);
+    }
   }
 
   handleLobbyMessage(socket, meta, message) {
@@ -339,6 +422,19 @@ export class PocketWorldRoom {
         sendJson(socket, { type: "error", code: "ROOM_MISMATCH", message: "The lobby room does not match this connection." });
         return;
       }
+      const blockedAccountIds = normalizeBlockedAccountIds(message.blockedAccountIds);
+      if (!blockedAccountIds) {
+        sendJson(socket, { type: "error", code: "INVALID_BLOCK_LIST", message: "Your blocked-player list is invalid. Refresh your safety settings and reconnect." });
+        return;
+      }
+      const next = {
+        ...meta,
+        joined: true,
+        displayName: sanitizeDisplayName(message.displayName),
+        x: Number.isInteger(message.x) && message.x >= 0 && message.x < 48 ? message.x : 24,
+        y: Number.isInteger(message.y) && message.y >= 0 && message.y < 36 ? message.y : 18,
+        blockedAccountIds
+      };
       const peers = this.joinedPeers("lobby", socket);
       const maxPlayers = boundedInteger(this.env.MAX_LOBBY_SIZE, 32, 2, 32);
       if (peers.length >= maxPlayers) {
@@ -347,22 +443,15 @@ export class PocketWorldRoom {
         return;
       }
 
-      const x = Number.isInteger(message.x) && message.x >= 0 && message.x < 48 ? message.x : 24;
-      const y = Number.isInteger(message.y) && message.y >= 0 && message.y < 36 ? message.y : 18;
-      const next = {
-        ...meta,
-        joined: true,
-        displayName: sanitizeDisplayName(message.displayName),
-        x,
-        y
-      };
       updateAttachment(socket, next);
       sendJson(socket, {
         type: "lobby-joined",
         worldId: "astrix-multiverse-lobby",
         roomId: meta.roomId,
         playerId: meta.id,
-        players: peers.map(({ meta: peer }) => lobbyPlayer(peer)),
+        accountId: next.publicAccountId ?? null,
+        players: peers.filter(({ meta: peer }) => !playersAreBlocked(next, peer))
+          .map(({ meta: peer }) => lobbyPlayer(peer)),
         maxPlayers
       });
       this.broadcast("lobby", { type: "player-joined", player: lobbyPlayer(next) }, socket);
@@ -383,14 +472,14 @@ export class PocketWorldRoom {
       if (meta.x === message.x && meta.y === message.y) return;
       const next = { ...meta, x: message.x, y: message.y };
       updateAttachment(socket, next);
-      this.broadcast("lobby", { type: "player-moved", playerId: meta.id, x: next.x, y: next.y }, socket);
+      this.broadcast("lobby", { type: "player-moved", playerId: meta.id, accountId: meta.publicAccountId ?? null, x: next.x, y: next.y }, socket);
       return;
     }
 
     if (message.type === "emote") {
       const allowed = ["wave", "heart", "dance", "cheer"];
       if (!allowed.includes(message.emote)) return;
-      this.broadcast("lobby", { type: "player-emote", playerId: meta.id, emote: message.emote }, socket);
+      this.broadcast("lobby", { type: "player-emote", playerId: meta.id, accountId: meta.publicAccountId ?? null, emote: message.emote }, socket);
       return;
     }
 
@@ -408,6 +497,12 @@ export class PocketWorldRoom {
         sendJson(socket, { type: "error", code: "ROOM_MISMATCH", message: "The voice room does not match this connection." });
         return;
       }
+      const blockedAccountIds = normalizeBlockedAccountIds(message.blockedAccountIds);
+      if (!blockedAccountIds) {
+        sendJson(socket, { type: "error", code: "INVALID_BLOCK_LIST", message: "Your blocked-player list is invalid. Refresh your safety settings and reconnect." });
+        return;
+      }
+      const next = { ...meta, joined: true, displayName: sanitizeDisplayName(message.displayName), blockedAccountIds };
       const peers = this.joinedPeers("voice", socket);
       const maxParticipants = boundedInteger(this.env.MAX_VOICE_SIZE, 8, 2, 8);
       if (peers.length >= maxParticipants) {
@@ -416,19 +511,20 @@ export class PocketWorldRoom {
         return;
       }
 
-      const next = { ...meta, joined: true, displayName: sanitizeDisplayName(message.displayName) };
       updateAttachment(socket, next);
       sendJson(socket, {
         type: "joined",
         selfId: meta.id,
+        selfAccountId: next.publicAccountId ?? null,
         roomId: meta.roomId,
         displayName: next.displayName,
         maxRoomSize: maxParticipants,
-        peers: peers.map(({ meta: peer }) => ({ id: peer.id, displayName: peer.displayName }))
+        peers: peers.filter(({ meta: peer }) => !playersAreBlocked(next, peer))
+          .map(({ meta: peer }) => ({ id: peer.id, accountId: peer.publicAccountId ?? null, displayName: peer.displayName }))
       });
       this.broadcast("voice", {
         type: "peer-joined",
-        peer: { id: next.id, displayName: next.displayName }
+        peer: { id: next.id, accountId: next.publicAccountId ?? null, displayName: next.displayName }
       }, socket);
       return;
     }
@@ -448,9 +544,14 @@ export class PocketWorldRoom {
         sendJson(socket, { type: "error", code: "PEER_NOT_FOUND", message: "The other player is no longer in this voice room." });
         return;
       }
+      if (playersAreBlocked(meta, target.meta)) {
+        sendJson(socket, { type: "error", code: "PLAYER_BLOCKED", message: "Voice signaling is disabled for a player in your block list." });
+        return;
+      }
       sendJson(target.socket, {
         type: "signal",
         from: meta.id,
+        fromAccountId: meta.publicAccountId ?? null,
         fromName: meta.displayName,
         signalType: message.signalType,
         data: message.data
@@ -464,9 +565,9 @@ export class PocketWorldRoom {
   removeConnection(socket, meta) {
     if (!meta?.joined) return;
     if (meta.channel === "lobby") {
-      this.broadcast("lobby", { type: "player-left", playerId: meta.id }, socket);
+      this.broadcast("lobby", { type: "player-left", playerId: meta.id, accountId: meta.publicAccountId ?? null }, socket);
     } else if (meta.channel === "voice") {
-      this.broadcast("voice", { type: "peer-left", peerId: meta.id }, socket);
+      this.broadcast("voice", { type: "peer-left", peerId: meta.id, accountId: meta.publicAccountId ?? null }, socket);
     }
     updateAttachment(socket, { ...meta, joined: false });
   }

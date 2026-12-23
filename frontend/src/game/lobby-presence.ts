@@ -4,6 +4,7 @@ export interface LobbyPlayer {
   x: number;
   y: number;
   self?: boolean;
+  accountId?: string;
 }
 
 export type LobbyAccessTokenProvider = () => Promise<string | null>;
@@ -63,7 +64,10 @@ export function normalizeLobbyPlayer(value: unknown): LobbyPlayer | null {
     id: player.id.slice(0, 64),
     displayName: sanitizeLobbyDisplayName(player.displayName),
     x,
-    y
+    y,
+    ...(typeof player.accountId === "string" && /^pw_[0-9a-f]{32}$/.test(player.accountId)
+      ? { accountId: player.accountId }
+      : {})
   };
 }
 
@@ -97,15 +101,18 @@ export class LobbyPresenceClient {
   private authRefreshTimer: ReturnType<typeof setTimeout> | null = null;
   private authPromise: { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> } | null = null;
   private readonly getAccessToken: LobbyAccessTokenProvider;
+  private readonly getBlockedAccountIds: () => Promise<string[]>;
 
   constructor(
     baseUrl: string,
     callbacks: LobbyPresenceCallbacks = {},
-    getAccessToken: LobbyAccessTokenProvider = async () => null
+    getAccessToken: LobbyAccessTokenProvider = async () => null,
+    getBlockedAccountIds: () => Promise<string[]> = async () => []
   ) {
     this.endpoint = resolveLobbyPresenceUrl(baseUrl);
     this.callbacks = callbacks;
     this.getAccessToken = getAccessToken;
+    this.getBlockedAccountIds = getBlockedAccountIds;
   }
 
   get isConnected(): boolean {
@@ -263,6 +270,11 @@ export class LobbyPresenceClient {
     });
 
     await this.authenticateSocket(accessToken);
+    const blockedAccountIds = await this.getBlockedAccountIds();
+    if (!Array.isArray(blockedAccountIds) || blockedAccountIds.length > 500 ||
+        !blockedAccountIds.every((id) => typeof id === "string" && /^pw_[0-9a-f]{32}$/.test(id))) {
+      throw new Error("Your player safety settings could not be loaded. Refresh them before joining.");
+    }
 
     const joined = new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -276,7 +288,8 @@ export class LobbyPresenceClient {
       roomId,
       displayName: this.displayName,
       x: startX,
-      y: startY
+      y: startY,
+      blockedAccountIds
     });
     await joined;
   }
@@ -400,6 +413,9 @@ export class LobbyPresenceClient {
       this.playersById.clear();
       this.playersById.set(this.playerId, {
         id: this.playerId,
+        accountId: typeof message.accountId === "string" && /^pw_[0-9a-f]{32}$/.test(message.accountId)
+          ? message.accountId
+          : undefined,
         displayName: this.displayName,
         x: this.lastPosition?.x ?? 24,
         y: this.lastPosition?.y ?? 18,
@@ -428,7 +444,7 @@ export class LobbyPresenceClient {
       const previous = this.playersById.get(message.playerId);
       if (!previous) return;
       const player = normalizeLobbyPlayer({
-        id: previous.id, displayName: previous.displayName, x: message.x, y: message.y
+        id: previous.id, accountId: previous.accountId, displayName: previous.displayName, x: message.x, y: message.y
       });
       if (!player) return;
       this.playersById.set(player.id, { ...player, self: previous.self });
@@ -444,11 +460,56 @@ export class LobbyPresenceClient {
       return;
     }
 
+    if (message.type === 'blocked-by-player' && typeof message.accountId === 'string') {
+      for (const [id, player] of this.playersById) {
+        if (!player.self && player.accountId === message.accountId) {
+          this.playersById.delete(id);
+          this.callbacks.onPlayerLeft?.(id);
+        }
+      }
+      this.callbacks.onPlayers?.(this.players);
+      return;
+    }
+
+    if (message.type === 'block-list-updated' && Array.isArray(message.peers)) {
+      const previous = new Map(this.playersById);
+      const self = this.playerId ? previous.get(this.playerId) : undefined;
+      this.playersById.clear();
+      if (self && this.playerId) this.playersById.set(this.playerId, self);
+      for (const rawPlayer of message.peers) {
+        const player = normalizeLobbyPlayer(rawPlayer);
+        if (!player || player.id === this.playerId) continue;
+        this.playersById.set(player.id, { ...player, self: false });
+        if (!previous.has(player.id)) this.callbacks.onPlayerJoined?.(player);
+      }
+      for (const [id, player] of previous) {
+        if (!player.self && !this.playersById.has(id)) this.callbacks.onPlayerLeft?.(id);
+      }
+      this.callbacks.onPlayers?.(this.players);
+      return;
+    }
+
     if (message.type === 'player-left' && typeof message.playerId === 'string') {
       this.playersById.delete(message.playerId);
       this.callbacks.onPlayerLeft?.(message.playerId);
       this.callbacks.onPlayers?.(this.players);
     }
+  }
+
+  updateBlockedAccountIds(accountIds: string[]): void {
+    const valid = Array.isArray(accountIds)
+      ? [...new Set(accountIds.filter((id) => typeof id === "string" && /^pw_[0-9a-f]{32}$/.test(id)))].slice(0, 500)
+      : [];
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.send({ type: "set-block-list", blockedAccountIds: valid });
+    }
+    for (const [id, player] of this.playersById) {
+      if (!player.self && player.accountId && valid.includes(player.accountId)) {
+        this.playersById.delete(id);
+        this.callbacks.onPlayerLeft?.(id);
+      }
+    }
+    this.callbacks.onPlayers?.(this.players);
   }
 
   private updateLocalPosition(x: number, y: number): void {

@@ -9,11 +9,11 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest `main` commit `f41558ac24c6ba0fced861afacf85d9e19faf2ce` passed CI run `51297208452` on 23 Dec 2026; all four jobs passed.
+- [x] Latest `main` commit `bc270a068f6b7211b277b42f86aae05b85d02f08` passed CI run `51298540847` on 23 Dec 2026; all four jobs passed.
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
-- [x] Desktop/mobile Playwright browser suite: 46 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
+- [x] Desktop/mobile Playwright browser suite: 48 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
-- [ ] The last independently confirmed successful Cloudflare Worker rollout is still build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). Current `main` is `f41558ac24c6ba0fced861afacf85d9e19faf2ce`; its CI run `51297208452` completed successfully with all four jobs green. PR #36's latest Cloudflare preview build `2ca711f3-11f5-4d99-a224-6ab5fbbadfdc` failed. Its diagnostic job passed only the production `/health` and `/` smoke checks; it skipped build-log retrieval because the GitHub Actions `production` environment supplied no Cloudflare token. The latest build logs therefore remain unavailable. Production deployment of current `main` remains unverified. Do not treat Wrangler dry-runs or GitHub CI as a Worker rollout.
+- [x] PR #44 code head `c603ba286ae133ebf4f5297e66ebfd7f925bf397` passed GitHub Actions run `51335630164` with all four jobs green, including desktop/mobile Playwright smoke tests and actual pinned MODNet CPU inference. Cloudflare Workers Builds deployed isolated Preview `c43aa3ff-b8bf-4bef-b34f-6178418d55b8` (build `3019b147-5672-4c7a-bca6-ce2c846f51e4`) at `https://c43aa3ff-astrix-pocket-worlds.chillchill1825.workers.dev`. The additional CI head `7bf15c0f1621016ba8e56fa6499ad9c640dbcd1d` passed run `51341191826` (4/4), including live Neon Production health/readiness, v1 API-version/CORS checks and Player Safety auth guards. Neon Production `worldapi` is now deployment #15 and migration `0005_player_safety.sql` is applied. This proves the backend rollout, not the Cloudflare frontend/Worker rollout. The last independently confirmed Production Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; deployment of current `main` remains unverified. Do not treat Wrangler dry-runs or Preview deployments as Production Worker evidence.
 
 ## Repository governance
 
@@ -30,8 +30,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Backward-compatible migration from player-save v1 and v2 and all former standalone player-data keys; v2 profile, bonds, Storybook and NPC chat history are retained.
 - [x] Corrupt-save recovery snapshot, existing-backup collision protection, quota-failure preservation, 512 KB limit and schema-version validation tests.
 - [x] Player inventory v1 is stored inside the separate player-save v3 document: six localized materials, 24 stack slots, 99 items per stack, 512-entry harvest ledger, bounded quantities and duplicate-harvest protection. It is not stored in world documents.
-- [x] Cloud Player Save API and explicit account sync UI are implemented. Neon migration `0004_player_saves.sql` is applied to production `main`; `worldapi` deployment #14 is completed on Node.js 24 (23 Dec 2026). Server ownership is derived from the verified JWT subject; first insert is conflict-safe, updates require the current version, and stale saves return 409.
-- [ ] Verify the deployed `/api/player-save` endpoint over HTTP and complete a signed-in upload/download round-trip with two real browser sessions/devices. A CI-green build and completed Neon deployment do not replace this test; direct HTTP verification from the current tool environment was blocked by DNS resolution.
+- [x] Cloud Player Save API and explicit account sync UI are implemented. Neon migration `0004_player_saves.sql` is applied to production `main`; `worldapi` deployment #15 is completed on Node.js 24 (23 Dec 2026) and retains Player Save alongside private assets, API v1 and Player Safety. Server ownership is derived from the verified JWT subject; first insert is conflict-safe, updates require the current version, and stale saves return 409.
+- [ ] Complete an authenticated `/api/player-save` upload/download round-trip with two real browser sessions/devices, including version-conflict handling. GitHub CI currently verifies the deployed Function's `/health`, `/health/ready`, canonical-origin CORS preflight and invalid-token `401` guard, but does not exercise signed-in Player Save data operations.
 
 ## Gate 1 — Game Core
 
@@ -79,6 +79,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Select an imported Character Studio image as the player avatar; image data remains in the local Character Library and only its record ID is stored in the player profile.
 - [x] Save a validated local player name and last safe position separately for each world; invalid or occupied saved positions fall back to a safe spawn.
 - [ ] Add richer object-specific interaction behaviors, avatar animation and NPC behavior.
+- [x] Add an optional local WebGPU NPC text-generation path using the pinned Qwen2.5 0.5B MLC model, six-language persona prompts, bounded context and offline fallback. Model files download on first use; the model is not an included small offline asset and actual WebGPU browser/device quality is not yet verified.
+- [ ] Add NPC text-to-speech playback and a safe way to broadcast generated NPC audio to opted-in nearby players. Current NPC AI produces text; WebRTC Voice carries player microphone audio only. Do not claim NPC voices are shared until generated audio tracks, permissions, mute controls and cross-device tests exist.
 
 ## Gate 5 — Persistence and identity
 
@@ -86,10 +88,16 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Cloud world Owner/Editor/Visitor authorization, owner-controlled sharing and permanent owner-only deletion; regression tests cover visitor denial and editor visibility restrictions. A richer co-owner/builder/interactor role matrix is not implemented.
 - [x] WorldDocument v1 and WorkspaceDocument v1 schema validation on the server, including bounds, tile/decorations, active world and size limits.
 - [x] Neon schema migration exists and was applied to the project branch; API saves and restores write immutable revisions atomically and retain the latest 50 snapshots per world.
-- [ ] Formal route-level API versioning/OpenAPI contract, automated migration pipeline and a real database backup/restore recovery drill.
+- [x] PR #44 adds the backward-compatible `/api/v1/*` route prefix, OpenAPI 3.1 contract, route/auth/CORS tests, and a read-only CI migration sequence/transaction verifier. Neon Production `worldapi` deployment #15 now serves v1; the old `/api/*` routes remain compatibility aliases. GitHub Actions run `51341191826` verified live v1 CORS preflight, version header and auth guard.
+- [x] Verified the PR #44 Neon Function source can be packaged and deployed as `worldapi` deployment #1 on an isolated Neon branch with migration 0005. The temporary branch was deleted afterward; no Production Function or database was changed. Direct HTTP `/health` and `/health/ready` smoke checks could not be completed because DNS resolution for the Neon endpoint is unavailable from this execution environment.
+- [x] PR #44 adds privacy-safe public player IDs, account-owned block/unblock, report submission with duplicate protection and a five-per-day limit, six-language Lobby/Voice controls, and Durable Object block-list enforcement. The database migration and Neon API are live on Production (`0005` applied, Function #15 active). User-facing realtime controls and block enforcement remain on the PR Cloudflare Worker until its Production deployment is confirmed. There is no admin report-review queue yet.
+- [x] Apply `0005_player_safety.sql` on a disposable Neon branch and verify all three tables, constraints/indexes and `pocket_worlds_api` grants. The temporary branch was discarded after the test.
+- [x] Apply `0005_player_safety.sql` to Neon Production `main` after the user's explicit approval. Verify all three tables and role grants; deploy `worldapi` #15 on Node.js 24; run live health/readiness, v1 version/CORS and Player Safety auth-guard checks in CI.
+- [ ] Add a permission-restricted moderation review queue, audit/retention policy, real-account block/report E2E and private invitation ACLs. The Neon API and schema are live; the matching Cloudflare frontend/realtime Worker still needs Production rollout.
+- [ ] Add a production migration apply/recovery pipeline and complete a real database backup/restore drill.
 - [x] Authenticated private player asset endpoints (`GET/POST /api/assets`, `GET/DELETE /api/assets/:id`), server-side PNG/JPEG/WebP validation, 8 MiB per-file and 20-image/64 MiB per-account quotas, owner-scoped access, private Neon S3 SigV4 access and Character Studio backup/list/download/delete UI are deployed. Upload lifecycle is `uploading` → `ready`, or recoverable `pending` after ambiguous failure, with `deleting` retry state and a 20-minute stale-upload lease.
 - [x] Apply `0002_player_assets.sql` to the production Neon branch: `public.pocket_player_assets` and the private `player-assets` bucket are present in Neon project `astrix-pocket-worlds` (main branch).
-- [x] Deploy updated Neon Function: live `worldapi` deployment #14 is completed and active on 23 Dec 2026; private asset endpoints and authenticated player-save endpoints are included. Existing object-storage secrets/config were preserved.
+- [x] Deploy updated Neon Function: live `worldapi` deployment #15 is completed and active on Node.js 24 (23 Dec 2026); Player Safety, API v1, private asset endpoints and authenticated Player Save endpoints are included. Existing object-storage secrets/config were preserved.
 - [ ] Complete signed-in upload/list/download/delete browser E2E against the production Worker and live Neon bucket.
 
 ## Gate 6 — Multiplayer social hub (Lobby + Voice; no shared-world editing in this milestone)
@@ -98,6 +106,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Per-socket payload/rate limits, room/channel connection caps, participant caps, input validation and slow-consumer backpressure (disconnect above 256 KiB buffered output), with protocol regression tests.
 - [x] Bounded authenticated load-test client exists and measures delivery/latency using distinct JWT subjects.
 - [ ] Verify Lobby presence reconnect/resynchronization and Voice recovery under live network faults; capped reconnect and ICE restart are implemented, but live network-fault recovery is not yet proven.
+- [ ] Add private invitation ACLs (host-issued, expiring/revocable invite capability) for room codes. Current room codes are join labels and anyone who knows a code can join; they are not private invitations.
 - [ ] Run deployed load tests with distinct signed-in accounts at 4/8/16/32 clients and record delivery/latency thresholds.
 
 ## Gate 7 — Distribution
@@ -106,7 +115,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [ ] Current `main` commit `f41558ac24c6ba0fced861afacf85d9e19faf2ce` passed GitHub Actions run `51297208452` with all four jobs green. The last independently confirmed successful Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; production deployment of current `main` is unverified. PR #36 preview build `2ca711f3-11f5-4d99-a224-6ab5fbbadfdc` failed, and the build logs still need to be retrieved.
+- [x] PR #44 code head `c603ba286ae133ebf4f5297e66ebfd7f925bf397` passed CI run `51335630164` (4/4), and Cloudflare deployed isolated Preview `c43aa3ff-b8bf-4bef-b34f-6178418d55b8`; Preview is isolated from Production. CI run `51341191826` also passed 4/4 on the updated head and verified Neon Production deployment #15. Current `main` remains `bc270a068f6b7211b277b42f86aae05b85d02f08`; Production Worker deployment of the PR changes remains unverified until merge.
 - [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
 - [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
@@ -124,7 +133,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Register the canonical Cloudflare Worker origin in Neon Auth and Neon Function CORS.
 - [ ] Configure custom production SMTP/email verification; run signed-in account CRUD/share/restore against the live API.
 - [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
-- [x] Apply migrations `0002_player_assets.sql` and `0003_player_asset_upload_lease.sql`; active `worldapi` deployment #14 supports the upload lease, safe delete transition and Player Save API.
+- [x] Apply migrations `0002_player_assets.sql` and `0003_player_asset_upload_lease.sql`; active `worldapi` deployment #15 supports the upload lease, safe delete transition, Player Save API, versioned API and Player Safety.
 - [ ] Verify real signed-in storage upload/list/download/delete operations against the production branch.
 - [x] Apply `0004_player_saves.sql` on production Neon `main`; verified the table, five required columns, API-role permissions and zero existing save rows.
 - [x] Add explicit Player Save cloud controls (refresh, upload this device, download cloud save), confirmation before replacement, strict response/version checks, 409 conflict handling and a local recovery snapshot before downloading.

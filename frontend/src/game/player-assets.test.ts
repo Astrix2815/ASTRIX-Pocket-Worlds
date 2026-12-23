@@ -33,7 +33,7 @@ describe('PlayerAssetsClient', () => {
       return Response.json({ assets: [asset] });
     });
     await expect(client.list()).resolves.toEqual([asset]);
-    expect(calls[0]?.url).toBe('https://cloud.example/api/assets');
+    expect(calls[0]?.url).toBe('https://cloud.example/api/v1/assets');
     expect(new Headers(calls[0]?.init.headers).get('authorization')).toBe('Bearer signed-jwt');
     expect(calls[0]?.init.cache).toBe('no-store');
   });
@@ -47,7 +47,7 @@ describe('PlayerAssetsClient', () => {
     });
     await expect(client.upload(blob)).resolves.toEqual(asset);
     const call = captured[0];
-    expect(call?.url).toBe('https://cloud.example/api/assets');
+    expect(call?.url).toBe('https://cloud.example/api/v1/assets');
     expect(call?.init.method).toBe('POST');
     expect(new Headers(call?.init.headers).get('content-type')).toBe('image/png');
     expect(call?.init.body).toBe(blob);
@@ -65,7 +65,7 @@ describe('PlayerAssetsClient', () => {
 
   it('downloads image bytes only from a valid supported media response', async () => {
     const fetcher = vi.fn(async (url: RequestInfo | URL) => {
-      expect(String(url)).toBe('https://cloud.example/api/assets/' + asset.id);
+      expect(String(url)).toBe('https://cloud.example/api/v1/assets/' + asset.id);
       return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/png' } });
     });
     const client = new PlayerAssetsClient('https://cloud.example', async () => 'jwt', fetcher);
@@ -106,7 +106,7 @@ describe('PlayerAssetsClient', () => {
 
   it('deletes only the selected cloud asset', async () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(String(input)).toBe('https://cloud.example/api/assets/' + asset.id);
+      expect(String(input)).toBe('https://cloud.example/api/v1/assets/' + asset.id);
       expect(init?.method).toBe('DELETE');
       return Response.json({ ok: true });
     });

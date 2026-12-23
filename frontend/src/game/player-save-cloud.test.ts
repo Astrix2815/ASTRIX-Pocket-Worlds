@@ -35,7 +35,7 @@ describe("PlayerSaveCloudClient", () => {
 
   it("reads an empty cloud account without inventing a local save", async () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(String(input)).toBe("https://cloud.example/api/player-save");
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save");
       expect(init?.method).toBe("GET");
       expect(new Headers(init?.headers).get("authorization")).toBe("Bearer signed-jwt");
       expect(init?.cache).toBe("no-store");

@@ -30,7 +30,7 @@ describe('CloudWorldsClient', () => {
 
     const { client, calls } = makeClient(() => Response.json({ worlds: [] }));
     await client.list();
-    expect(calls[0]?.url).toBe('https://cloud.example.test/api/worlds');
+    expect(calls[0]?.url).toBe('https://cloud.example.test/api/v1/worlds');
     expect(new Headers(calls[0]?.init.headers).get('authorization'))
       .toBe('Bearer short-lived-access-token');
     expect(calls[0]?.init.cache).toBe('no-store');
@@ -45,8 +45,8 @@ describe('CloudWorldsClient', () => {
     expect(owned[0]?.name).toBe('Private Meadow');
     expect(publicWorlds[0]?.name).toBe('Public Meadow');
     expect(calls.map((call) => call.url)).toEqual([
-      'https://cloud.example.test/api/worlds',
-      'https://cloud.example.test/api/worlds/public'
+      'https://cloud.example.test/api/v1/worlds',
+      'https://cloud.example.test/api/v1/worlds/public'
     ]);
   });
 
@@ -111,12 +111,12 @@ describe('CloudWorldsClient', () => {
     expect(revisions[0]?.version).toBe(1);
     expect(restored.version).toBe(3);
     expect(calls.map((call) => call.url.replace('https://cloud.example.test', ''))).toEqual([
-      `/api/worlds/${WORLD_ID}/members`,
-      `/api/worlds/${WORLD_ID}/members`,
-      `/api/worlds/${WORLD_ID}/members?userId=user-2`,
-      `/api/worlds/${WORLD_ID}/revisions`,
-      `/api/worlds/${WORLD_ID}/restore`,
-      `/api/worlds/${WORLD_ID}`
+      `/api/v1/worlds/${WORLD_ID}/members`,
+      `/api/v1/worlds/${WORLD_ID}/members`,
+      `/api/v1/worlds/${WORLD_ID}/members?userId=user-2`,
+      `/api/v1/worlds/${WORLD_ID}/revisions`,
+      `/api/v1/worlds/${WORLD_ID}/restore`,
+      `/api/v1/worlds/${WORLD_ID}`
     ]);
     expect(JSON.parse(String(calls[1]?.init.body))).toEqual({ userId: 'user-3', role: 'visitor' });
     expect(JSON.parse(String(calls[4]?.init.body))).toEqual({ baseVersion: 2, targetVersion: 1 });

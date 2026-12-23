@@ -100,7 +100,7 @@ export class PlayerSaveCloudClient {
         accept: "application/json"
       });
       if (body !== undefined) headers.set("content-type", "application/json");
-      const response = await this.fetcher(this.baseUrl + "/api/player-save", {
+      const response = await this.fetcher(this.baseUrl + "/api/v1/player-save", {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),

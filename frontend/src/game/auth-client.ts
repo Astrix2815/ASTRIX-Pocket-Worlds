@@ -3,6 +3,7 @@ import { BetterAuthVanillaAdapter } from "@neon/auth/vanilla/adapters";
 import { CloudWorldsClient } from "./cloud-worlds";
 import { PlayerAssetsClient } from "./player-assets";
 import { PlayerSaveCloudClient } from "./player-save-cloud";
+import { PlayerSafetyClient } from "./player-safety";
 import { parseSocialAuthProviders, type SocialAuthProvider } from "./auth-providers";
 
 // Online identity and cloud storage are opt-in deployment settings. Never let
@@ -26,6 +27,7 @@ let authClient: ManagedAuthClient | null = null;
 let cloudClient: CloudWorldsClient | null = null;
 let playerAssetsClient: PlayerAssetsClient | null = null;
 let playerSaveCloudClient: PlayerSaveCloudClient | null = null;
+let playerSafetyClient: PlayerSafetyClient | null = null;
 
 export function getAuthClient(): ManagedAuthClient {
   if (!authClient) authClient = createManagedAuthClient();
@@ -72,6 +74,16 @@ export function getPlayerSaveCloudClient(): PlayerSaveCloudClient {
     playerSaveCloudClient = new PlayerSaveCloudClient(cloudApiUrl, getFreshAccessToken);
   }
   return playerSaveCloudClient;
+}
+
+export function getPlayerSafetyClient(): PlayerSafetyClient {
+  if (!cloudApiUrl) {
+    throw new Error("Player safety services are not configured for this build.");
+  }
+  if (!playerSafetyClient) {
+    playerSafetyClient = new PlayerSafetyClient(cloudApiUrl, getFreshAccessToken);
+  }
+  return playerSafetyClient;
 }
 
 export function getPlayerAssetsClient(): PlayerAssetsClient {

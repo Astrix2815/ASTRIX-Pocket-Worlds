@@ -26,7 +26,8 @@ import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
-import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
+import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
+import type { PlayerReportReason } from './game/player-safety';
 import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
 import type { PlayerCloudAsset } from './game/player-assets';
 import { CloudWorldApiError } from './game/cloud-worlds';
@@ -231,6 +232,57 @@ const playLobbyJoin = document.querySelector<HTMLButtonElement>('#play-lobby-joi
 const playLobbyCopy = document.querySelector<HTMLButtonElement>('#play-lobby-copy');
 const playLobbyLeave = document.querySelector<HTMLButtonElement>('#play-lobby-leave');
 const playLobbyRoomLabel = document.querySelector<HTMLElement>('#play-lobby-room-label');
+
+const playSafetyManageBlocks = document.createElement('button');
+playSafetyManageBlocks.type = 'button';
+playSafetyManageBlocks.className = 'play-safety-manage';
+playSafetyManageBlocks.textContent = translate('Manage blocked players', appLanguage);
+playSafetyManageBlocks.disabled = true;
+playLobbyPresence?.querySelector('.play-voice-actions')?.append(playSafetyManageBlocks);
+
+const blockedPlayersDialog = document.createElement('dialog');
+blockedPlayersDialog.className = 'play-safety-dialog';
+blockedPlayersDialog.setAttribute('aria-labelledby', 'play-safety-blocked-title');
+const blockedPlayersTitle = document.createElement('h3');
+blockedPlayersTitle.id = 'play-safety-blocked-title';
+const blockedPlayersList = document.createElement('div');
+blockedPlayersList.className = 'play-safety-blocked-list';
+const blockedPlayersClose = document.createElement('button');
+blockedPlayersClose.type = 'button';
+blockedPlayersClose.textContent = translate('Close', appLanguage);
+blockedPlayersDialog.append(blockedPlayersTitle, blockedPlayersList, blockedPlayersClose);
+document.body.append(blockedPlayersDialog);
+
+const playerReportDialog = document.createElement('dialog');
+playerReportDialog.className = 'play-safety-dialog';
+playerReportDialog.setAttribute('aria-labelledby', 'play-safety-report-title');
+const playerReportTitle = document.createElement('h3');
+playerReportTitle.id = 'play-safety-report-title';
+const playerReportReasonLabel = document.createElement('label');
+const playerReportReasonSelect = document.createElement('select');
+const playerReportDetailsLabel = document.createElement('label');
+const playerReportDetails = document.createElement('textarea');
+playerReportDetails.maxLength = 1000;
+playerReportDetails.rows = 4;
+const playerReportStatus = document.createElement('small');
+playerReportStatus.setAttribute('role', 'status');
+const playerReportActions = document.createElement('div');
+playerReportActions.className = 'play-safety-dialog-actions';
+const playerReportCancel = document.createElement('button');
+playerReportCancel.type = 'button';
+const playerReportSubmit = document.createElement('button');
+playerReportSubmit.type = 'button';
+playerReportActions.append(playerReportCancel, playerReportSubmit);
+playerReportDialog.append(
+  playerReportTitle,
+  playerReportReasonLabel,
+  playerReportDetailsLabel,
+  playerReportStatus,
+  playerReportActions
+);
+document.body.append(playerReportDialog);
+let activePlayerReportTarget: { accountId: string; displayName: string } | null = null;
+
 function readNpcChatSave() {
   try {
     return readPlayerSave(window.localStorage).npcChat;
@@ -250,6 +302,9 @@ let npcChatLanguagePreference: AppLanguage = appLanguage;
 let voiceClient: VoiceChatClient | null = null;
 let voiceConnectBusy = false;
 let voiceConfigurationError: string | null = null;
+let publicPlayerAccountId: string | null = null;
+let blockedPlayerAccountIds = new Set<string>();
+let playerSafetyReady = false;
 const voiceSignalingUrl = import.meta.env.VITE_VOICE_SIGNALING_URL ?? '';
 
 async function getVoiceIceServers(accessToken: string): Promise<RTCIceServer[]> {
@@ -319,24 +374,50 @@ function refreshLobbyPresenceUi(): void {
 }
 
 function renderLobbyPlayers(players: LobbyPlayer[]): void {
+  const visiblePlayers = players.filter((player) =>
+    player.self || !player.accountId || !blockedPlayerAccountIds.has(player.accountId)
+  );
   if (playLobbyPlayers) {
     playLobbyPlayers.replaceChildren();
-    if (!players.length) {
+    if (!visiblePlayers.length) {
       const empty = document.createElement('span');
       empty.className = 'play-voice-network-note';
       empty.textContent = translate('You are alone in this lobby for now.', appLanguage);
       playLobbyPlayers.append(empty);
     } else {
-      for (const player of players) {
+      for (const player of visiblePlayers) {
+        const row = document.createElement('div');
+        row.className = 'play-voice-participant-row';
         const pill = document.createElement('span');
         pill.className = 'play-voice-participant';
         pill.textContent = player.displayName + (player.self ? ' · ' + translate('You', appLanguage) : '');
-        playLobbyPlayers.append(pill);
+        row.append(pill);
+        if (!player.self && player.accountId) {
+          const block = document.createElement('button');
+          block.type = 'button';
+          block.className = 'play-voice-peer-mute';
+          block.textContent = translate('Block', appLanguage);
+          block.addEventListener('click', () => {
+            void blockPlayerAccount(player.accountId!, player.displayName).catch((error) => {
+              setLobbyPresenceStatus(error instanceof Error ? error.message : translate('Could not block this player.', appLanguage), 'error');
+            });
+          });
+          const report = document.createElement('button');
+          report.type = 'button';
+          report.className = 'play-voice-peer-mute';
+          report.textContent = translate('Report', appLanguage);
+          report.addEventListener('click', () => openPlayerReport(player.accountId!, player.displayName));
+          row.append(block, report);
+        }
+        playLobbyPlayers.append(row);
       }
     }
   }
-  if (playLobbyCount) playLobbyCount.textContent = players.length + ' / 32';
-  dispatch('astrix:lobby-players', players);
+  // The lobby panel is also shown in offline preview mode. The local player
+  // still occupies one visible slot even when there is no remote presence socket.
+  const displayedPlayerCount = Math.max(1, visiblePlayers.length);
+  if (playLobbyCount) playLobbyCount.textContent = displayedPlayerCount + ' / 32';
+  dispatch('astrix:lobby-players', visiblePlayers);
 }
 
 function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOBBY_ROOM_ID): void {
@@ -375,7 +456,7 @@ function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOB
         onPlayerLeft: (playerId) => dispatch('astrix:lobby-player-left', playerId),
         onPlayerEmote: (playerId, emote) => dispatch('astrix:lobby-player-emote', { playerId, emote }),
         onError: (message) => setLobbyPresenceStatus(translate(message, appLanguage), 'error')
-      }, getFreshAccessToken);
+      }, getFreshAccessToken, async () => ensurePlayerSafetyReady());
     }
   } catch (error) {
     setLobbyPresenceStatus(error instanceof Error ? error.message : 'Online lobby is unavailable.', 'error');
@@ -475,36 +556,55 @@ function setVoiceStatus(message: string, state: 'idle' | 'ready' | 'error' = 'id
 }
 
 function renderVoiceParticipants(participants: VoiceParticipant[]): void {
+  const visibleParticipants = participants.filter((participant) =>
+    participant.self || !participant.accountId || !blockedPlayerAccountIds.has(participant.accountId)
+  );
   if (playVoiceParticipants) {
     playVoiceParticipants.replaceChildren();
-    if (!participants.length) {
+    const others = visibleParticipants.filter((participant) => !participant.self);
+    if (!others.length) {
       const empty = document.createElement('span');
       empty.className = 'play-voice-network-note';
       empty.textContent = translate('No other players are in this voice room yet.', appLanguage);
       playVoiceParticipants.append(empty);
     } else {
-      for (const participant of participants) {
+      for (const participant of others) {
         const row = document.createElement('div');
         row.className = 'play-voice-participant-row';
         const pill = document.createElement('span');
         pill.className = 'play-voice-participant';
-        pill.textContent = (participant.self ? '★ ' : '') + participant.displayName;
+        pill.textContent = participant.displayName;
         row.append(pill);
-        if (!participant.self) {
-          const mute = document.createElement('button');
-          const muted = voiceClient?.isPeerMuted(participant.id) ?? false;
-          mute.type = 'button';
-          mute.className = 'play-voice-peer-mute';
-          mute.dataset.voicePeerId = participant.id;
-          mute.textContent = translate(muted ? 'Unmute this player' : 'Mute this player', appLanguage);
-          mute.setAttribute('aria-pressed', String(muted));
-          row.append(mute);
+        const mute = document.createElement('button');
+        const muted = voiceClient?.isPeerMuted(participant.id) ?? false;
+        mute.type = 'button';
+        mute.className = 'play-voice-peer-mute';
+        mute.dataset.voicePeerId = participant.id;
+        mute.textContent = translate(muted ? 'Unmute this player' : 'Mute this player', appLanguage);
+        mute.setAttribute('aria-pressed', String(muted));
+        row.append(mute);
+        if (participant.accountId) {
+          const block = document.createElement('button');
+          block.type = 'button';
+          block.className = 'play-voice-peer-mute';
+          block.textContent = translate('Block', appLanguage);
+          block.addEventListener('click', () => {
+            void blockPlayerAccount(participant.accountId!, participant.displayName).catch((error) => {
+              setVoiceStatus(error instanceof Error ? error.message : translate('Could not block this player.', appLanguage), 'error');
+            });
+          });
+          const report = document.createElement('button');
+          report.type = 'button';
+          report.className = 'play-voice-peer-mute';
+          report.textContent = translate('Report', appLanguage);
+          report.addEventListener('click', () => openPlayerReport(participant.accountId!, participant.displayName));
+          row.append(block, report);
         }
         playVoiceParticipants.append(row);
       }
     }
   }
-  if (playVoiceRoomCount) playVoiceRoomCount.textContent = participants.length + ' / 8';
+  if (playVoiceRoomCount) playVoiceRoomCount.textContent = visibleParticipants.length + ' / 8';
 }
 
 function refreshVoiceControls(): void {
@@ -541,7 +641,7 @@ if (voiceSignalingUrl.trim()) {
       onParticipants: renderVoiceParticipants,
       onMutedChange: refreshVoiceControls,
       onError: (message) => setVoiceStatus(message, 'error')
-    }, getFreshAccessToken, getVoiceIceServers);
+    }, getFreshAccessToken, getVoiceIceServers, async () => ensurePlayerSafetyReady());
   } catch (error) {
     voiceConfigurationError = error instanceof Error ? error.message : 'Voice signaling is unavailable.';
   }
@@ -2817,6 +2917,187 @@ const cloudPublicSelect = document.querySelector<HTMLSelectElement>('#cloud-publ
 const cloudPublicLoadButton = document.querySelector<HTMLButtonElement>('#cloud-public-load-button');
 const CLOUD_SELECTED_WORLD_KEY = 'astrix-pocket-worlds:cloud-selected-world:v1';
 let signedInUser: { name?: string; email?: string } | null = null;
+let playerSafetyLoadError: string | null = null;
+
+async function refreshPlayerSafetyState(): Promise<void> {
+  if (!signedInUser) {
+    publicPlayerAccountId = null;
+    playerSafetyReady = false;
+    playSafetyManageBlocks.disabled = true;
+    // Never clear a server-side block list on sign-out. Disconnect the social
+    // sessions instead so an expired account cannot keep broadcasting presence.
+    lobbyPresenceClient?.leave();
+    lobbyPresenceClient = null;
+    voiceClient?.leave();
+    blockedPlayerAccountIds = new Set<string>();
+    renderLobbyPlayers([]);
+    renderVoiceParticipants([]);
+    refreshLobbyPresenceControls();
+    refreshVoiceControls();
+    return;
+  }
+
+  try {
+    const client = getPlayerSafetyClient();
+    const [accountId, blockedIds] = await Promise.all([
+      client.getPublicAccountId(),
+      client.listBlockedUsers()
+    ]);
+    publicPlayerAccountId = accountId;
+    blockedPlayerAccountIds = new Set(blockedIds);
+    playerSafetyLoadError = null;
+    playerSafetyReady = true;
+    playSafetyManageBlocks.disabled = false;
+    lobbyPresenceClient?.updateBlockedAccountIds(blockedIds);
+    voiceClient?.updateBlockedAccountIds(blockedIds);
+    renderLobbyPlayers(lobbyPresenceClient?.players ?? []);
+    renderVoiceParticipants(voiceClient?.participants ?? []);
+  } catch (error) {
+    publicPlayerAccountId = null;
+    playerSafetyReady = false;
+    playerSafetyLoadError = error instanceof Error ? error.message : 'Player safety settings are unavailable.';
+    playSafetyManageBlocks.disabled = true;
+  }
+}
+
+async function ensurePlayerSafetyReady(): Promise<string[]> {
+  if (!signedInUser) {
+    throw new Error(translate('Sign in to use player safety and online social features.', appLanguage));
+  }
+  if (!playerSafetyReady || !publicPlayerAccountId) await refreshPlayerSafetyState();
+  if (!playerSafetyReady || !publicPlayerAccountId) {
+    throw new Error(playerSafetyLoadError ??
+      translate('Player safety settings could not be loaded. Try again before joining.', appLanguage));
+  }
+  return [...blockedPlayerAccountIds];
+}
+
+async function blockPlayerAccount(accountId: string, displayName: string): Promise<void> {
+  if (!accountId || blockedPlayerAccountIds.has(accountId)) return;
+  const accepted = window.confirm(translate('Block {name}? They will be hidden and their voice will be muted for you.', appLanguage, {
+    name: displayName
+  }));
+  if (!accepted) return;
+  await ensurePlayerSafetyReady();
+  await getPlayerSafetyClient().blockUser(accountId);
+  blockedPlayerAccountIds.add(accountId);
+  const blocked = [...blockedPlayerAccountIds];
+  lobbyPresenceClient?.updateBlockedAccountIds(blocked);
+  voiceClient?.updateBlockedAccountIds(blocked);
+  renderLobbyPlayers(lobbyPresenceClient?.players ?? []);
+  renderVoiceParticipants(voiceClient?.participants ?? []);
+  setLobbyPresenceStatus(translate('Player blocked.', appLanguage), 'ready');
+}
+
+async function unblockPlayerAccount(accountId: string): Promise<void> {
+  if (!accountId || !blockedPlayerAccountIds.has(accountId)) return;
+  await ensurePlayerSafetyReady();
+  await getPlayerSafetyClient().unblockUser(accountId);
+  blockedPlayerAccountIds.delete(accountId);
+  const blocked = [...blockedPlayerAccountIds];
+  lobbyPresenceClient?.updateBlockedAccountIds(blocked);
+  voiceClient?.updateBlockedAccountIds(blocked);
+  renderLobbyPlayers(lobbyPresenceClient?.players ?? []);
+  renderVoiceParticipants(voiceClient?.participants ?? []);
+  renderBlockedPlayerList();
+}
+
+async function submitPlayerReport(): Promise<void> {
+  const target = activePlayerReportTarget;
+  if (!target) return;
+  const reason = playerReportReasonSelect.value as PlayerReportReason;
+  const details = playerReportDetails.value;
+  if (reason === 'other' && details.trim().length < 4) {
+    playerReportStatus.textContent = translate('Please describe what happened in at least four characters.', appLanguage);
+    return;
+  }
+  playerReportSubmit.disabled = true;
+  playerReportStatus.textContent = translate('Submitting report…', appLanguage);
+  try {
+    await ensurePlayerSafetyReady();
+    const result = await getPlayerSafetyClient().reportUser(target.accountId, reason, details);
+    playerReportStatus.textContent = translate(
+      result.duplicate ? 'You have already submitted this report today.' : 'Report submitted. Thank you for helping keep Pocket Worlds safe.',
+      appLanguage
+    );
+    if (!result.duplicate) playerReportDetails.value = '';
+    window.setTimeout(() => playerReportDialog.close(), 1100);
+  } catch (error) {
+    playerReportStatus.textContent = error instanceof Error ? error.message : translate('Could not submit this report.', appLanguage);
+  } finally {
+    playerReportSubmit.disabled = false;
+  }
+}
+
+function openPlayerReport(accountId: string, displayName: string): void {
+  activePlayerReportTarget = { accountId, displayName };
+  playerReportTitle.textContent = translate('Report {name}', appLanguage, { name: displayName });
+  playerReportReasonLabel.replaceChildren();
+  const reasonLabel = document.createElement('span');
+  reasonLabel.textContent = translate('Reason', appLanguage);
+  playerReportReasonSelect.replaceChildren();
+  const reasons: Array<[PlayerReportReason, string]> = [
+    ['harassment', 'Harassment or bullying'],
+    ['spam', 'Spam'],
+    ['inappropriate_content', 'Inappropriate content'],
+    ['impersonation', 'Impersonation'],
+    ['cheating', 'Cheating or exploits'],
+    ['other', 'Other']
+  ];
+  for (const [value, label] of reasons) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = translate(label, appLanguage);
+    playerReportReasonSelect.append(option);
+  }
+  playerReportReasonLabel.append(reasonLabel, playerReportReasonSelect);
+  playerReportDetailsLabel.replaceChildren();
+  const detailsLabel = document.createElement('span');
+  detailsLabel.textContent = translate('Details (optional, max 1,000 characters)', appLanguage);
+  playerReportDetailsLabel.append(detailsLabel, playerReportDetails);
+  playerReportCancel.textContent = translate('Cancel', appLanguage);
+  playerReportSubmit.textContent = translate('Submit report', appLanguage);
+  playerReportStatus.textContent = '';
+  playerReportDetails.value = '';
+  playerReportDialog.showModal();
+}
+
+function renderBlockedPlayerList(): void {
+  blockedPlayersTitle.textContent = translate('Manage blocked players', appLanguage);
+  blockedPlayersClose.textContent = translate('Close', appLanguage);
+  blockedPlayersList.replaceChildren();
+  if (!blockedPlayerAccountIds.size) {
+    const empty = document.createElement('p');
+    empty.textContent = translate('You have not blocked anyone.', appLanguage);
+    blockedPlayersList.append(empty);
+    return;
+  }
+  for (const accountId of [...blockedPlayerAccountIds].sort()) {
+    const row = document.createElement('div');
+    row.className = 'play-safety-blocked-row';
+    const label = document.createElement('span');
+    label.textContent = accountId;
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.textContent = translate('Unblock', appLanguage);
+    action.addEventListener('click', () => {
+      void unblockPlayerAccount(accountId).catch((error) => {
+        setLobbyPresenceStatus(error instanceof Error ? error.message : translate('Could not unblock this player.', appLanguage), 'error');
+      });
+    });
+    row.append(label, action);
+    blockedPlayersList.append(row);
+  }
+}
+
+playSafetyManageBlocks.addEventListener('click', () => {
+  renderBlockedPlayerList();
+  blockedPlayersDialog.showModal();
+});
+blockedPlayersClose.addEventListener('click', () => blockedPlayersDialog.close());
+playerReportCancel.addEventListener('click', () => playerReportDialog.close());
+playerReportSubmit.addEventListener('click', () => { void submitPlayerReport(); });
+
 
 type PlayerSaveCloudCopy = {
   title: string;
@@ -3245,14 +3526,14 @@ async function refreshAccountState(): Promise<void> {
       if (accountSignedIn) accountSignedIn.hidden = false;
       if (cloudAccountState) cloudAccountState.textContent = 'SIGNED IN';
       setCloudControlsEnabled(true);
-      await Promise.all([refreshCloudWorldList(), refreshPlayerSaveCloudStatus()]);
+      await Promise.all([refreshCloudWorldList(), refreshPlayerSaveCloudStatus(), refreshPlayerSafetyState()]);
     } else {
       if (accountButton) accountButton.textContent = translate('Sign in', appLanguage);
       if (accountForm) accountForm.hidden = false;
       if (accountSignedIn) accountSignedIn.hidden = true;
       if (cloudAccountState) cloudAccountState.textContent = 'OFFLINE';
       setCloudControlsEnabled(false);
-      await refreshPlayerSaveCloudStatus();
+      await Promise.all([refreshPlayerSaveCloudStatus(), refreshPlayerSafetyState()]);
       if (cloudSelect) cloudSelect.replaceChildren();
       if (cloudLoadButton) cloudLoadButton.disabled = true;
       setAccountStatus('Sign in to back up worlds and use them on other devices.');
@@ -3264,7 +3545,7 @@ async function refreshAccountState(): Promise<void> {
     if (accountSignedIn) accountSignedIn.hidden = true;
     if (cloudAccountState) cloudAccountState.textContent = 'NOT CONFIGURED';
     setCloudControlsEnabled(false);
-    await refreshPlayerSaveCloudStatus();
+    await Promise.all([refreshPlayerSaveCloudStatus(), refreshPlayerSafetyState()]);
     const message = error instanceof Error ? error.message : 'Neon Auth is not available.';
     setAccountStatus(message, true);
   }
