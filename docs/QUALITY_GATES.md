@@ -9,11 +9,12 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest confirmed `main` CI run 51291539347 completed successfully on commit `def12de6936bd0e601c7620c5fa73d5ddc2763e8` (23 Dec 2026); all four jobs passed.
+- [x] Latest completed all-four-job green `main` CI run 51291539347 passed on commit `def12de6936bd0e601c7620c5fa73d5ddc2763e8` (23 Dec 2026).
+- [ ] Current `main` commit `f41558ac24c6ba0fced861afacf85d9e19faf2ce` is being validated by CI run `51297208452`; do not mark this commit green until that run completes.
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
 - [x] Desktop/mobile Playwright browser suite: 46 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
-- [ ] The last independently confirmed successful Cloudflare Worker rollout is still build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). Current `main` is `def12de6936bd0e601c7620c5fa73d5ddc2763e8` and its main CI run `51291539347` passed all four jobs. PR #36's newer Cloudflare previews have failed; deployment of this main commit to the Worker remains unverified. A read-only smoke test on 23 Dec confirmed the pre-existing production Worker responds on `/health` and `/`, but it did not identify the running commit. A read-only production smoke test (run `51278242621`) confirms `GET /health` returns `ok: true` and `GET /` serves the game shell, but it does not identify the deployed Worker version or prove it contains current `main`. PR #36's newer Cloudflare preview builds have failed; do not treat its Wrangler dry-runs or GitHub CI as a production rollout.
+- [ ] The last independently confirmed successful Cloudflare Worker rollout is still build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). Current `main` is `f41558ac24c6ba0fced861afacf85d9e19faf2ce`; its CI run `51297208452` is in progress, and the last completed green CI run is `51291539347` on the preceding commit. PR #36's latest Cloudflare preview build `2ca711f3-11f5-4d99-a224-6ab5fbbadfdc` failed. Its diagnostic job passed only the production `/health` and `/` smoke checks; it skipped build-log retrieval because the GitHub Actions `production` environment supplied no Cloudflare token. The latest build logs therefore remain unavailable. Production deployment of current `main` remains unverified. Do not treat Wrangler dry-runs or GitHub CI as a Worker rollout.
 
 ## Repository governance
 
@@ -23,7 +24,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 ## Player Save
 
-- [x] Dedicated versioned `player-save:v2` document, separate from world/workspace documents.
+- [x] Dedicated versioned `player-save:v3` document, separate from world/workspace documents.
 - [x] Consolidated player profile, per-world positions, NPC bonds/quests, Storybook progress and NPC conversation memory.
 - [x] Backward-compatible migration from player-save v1 and v2 and all former standalone player-data keys; v2 profile, bonds, Storybook and NPC chat history are retained.
 - [x] Corrupt-save recovery snapshot, existing-backup collision protection, quota-failure preservation, 512 KB limit and schema-version validation tests.
@@ -104,7 +105,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [ ] Current `main` commit `def12de6936bd0e601c7620c5fa73d5ddc2763e8` passed all four GitHub CI jobs (run `51291539347`), but that run only proves build/test correctness. The last independently confirmed successful Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; production deployment of current `main` is unverified. PR #36 preview builds have failed and must be diagnosed before the next release.
+- [ ] Current `main` commit `f41558ac24c6ba0fced861afacf85d9e19faf2ce` is being validated by GitHub Actions run `51297208452`; the last completed green run `51291539347` passed on the preceding commit. The last independently confirmed successful Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; production deployment of current `main` is unverified. PR #36 preview build `2ca711f3-11f5-4d99-a224-6ab5fbbadfdc` failed, and the build logs still need to be retrieved.
 - [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
 - [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
@@ -122,7 +123,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Register the canonical Cloudflare Worker origin in Neon Auth and Neon Function CORS.
 - [ ] Configure custom production SMTP/email verification; run signed-in account CRUD/share/restore against the live API.
 - [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
-- [x] Apply migration `0002_player_assets.sql` and `0003_player_asset_upload_lease.sql`; active `worldapi` deployment #13 supports the upload lease and safe delete transition.
+- [x] Apply migrations `0002_player_assets.sql` and `0003_player_asset_upload_lease.sql`; active `worldapi` deployment #14 supports the upload lease, safe delete transition and Player Save API.
 - [ ] Verify real signed-in storage upload/list/download/delete operations against the production branch.
 - [x] Apply `0004_player_saves.sql` on production Neon `main`; verified the table, five required columns, API-role permissions and zero existing save rows.
 - [x] Add explicit Player Save cloud controls (refresh, upload this device, download cloud save), confirmation before replacement, strict response/version checks, 409 conflict handling and a local recovery snapshot before downloading.
