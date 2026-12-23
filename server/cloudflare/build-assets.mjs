@@ -17,6 +17,7 @@ export const DEFAULT_CLOUD_API_URL =
 // arbitrary VITE_/NPM_CONFIG_ variables must never reach npm lifecycle scripts.
 const SAFE_FRONTEND_ENV_KEYS = [
   "PATH",
+  "ASDF_DATA_DIR",
   "HOME",
   "USERPROFILE",
   "SystemRoot",
@@ -48,6 +49,45 @@ function requireHttpsUrl(value, label, { originOnly = false } = {}) {
     throw new Error(label + " must be an origin without a path, query or fragment.");
   }
   return parsed;
+}
+
+/**
+ * asdf-nodejs wraps npm with a shim that resolves its plugin/tool directory
+ * using ASDF_DATA_DIR (or, by default, $HOME/.asdf). Since frontend builds use
+ * a disposable HOME to isolate npm credentials, preserve an explicitly
+ * configured data directory or infer it from the asdf-nodejs shim in PATH.
+ */
+function resolveAsdfDataDirectory(source = process.env) {
+  if (typeof source.ASDF_DATA_DIR === "string" && source.ASDF_DATA_DIR.trim()) {
+    return source.ASDF_DATA_DIR;
+  }
+
+  if (typeof source.PATH !== "string" || !source.PATH) return undefined;
+
+  const pluginShimSuffix =
+    path.sep + "plugins" + path.sep + "nodejs" + path.sep + "shims";
+  const coreShimSuffix = path.sep + "shims";
+
+  for (const entry of source.PATH.split(path.delimiter)) {
+    if (!entry) continue;
+    const resolvedEntry = path.resolve(entry);
+
+    // Legacy asdf-nodejs installs put npm's wrapper in this plugin directory.
+    if (resolvedEntry.endsWith(pluginShimSuffix)) {
+      const dataDirectory = resolvedEntry.slice(0, -pluginShimSuffix.length);
+      if (dataDirectory) return dataDirectory;
+    }
+
+    // Current asdf installs place generated shims directly in DATA_DIR/shims.
+    if (resolvedEntry.endsWith(coreShimSuffix)) {
+      const dataDirectory = resolvedEntry.slice(0, -coreShimSuffix.length);
+      if (dataDirectory && existsSync(path.join(dataDirectory, "plugins", "nodejs"))) {
+        return dataDirectory;
+      }
+    }
+  }
+
+  return undefined;
 }
 
 export function createFrontendBuildEnvironment(source = process.env) {
@@ -136,6 +176,11 @@ export function buildFrontendAssets({
     NPM_CONFIG_USERCONFIG: userNpmConfig,
     NPM_CONFIG_GLOBALCONFIG: globalNpmConfig
   };
+
+  // Keep asdf's tool installation reachable without exposing the real HOME.
+  // The npm shim fails before starting npm when it cannot find DATA_DIR/plugins.
+  const asdfDataDirectory = resolveAsdfDataDirectory(sourceEnvironment);
+  if (asdfDataDirectory) buildEnvironment.ASDF_DATA_DIR = asdfDataDirectory;
 
   try {
     if (!existsSync(path.join(frontendRoot, "node_modules", ".bin", "vite"))) {
