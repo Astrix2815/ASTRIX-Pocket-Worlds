@@ -365,7 +365,7 @@ function refreshLobbyPresenceControls(): void {
   if (playLobbyLeave) playLobbyLeave.disabled = !hasRoomSession && !lobbyPresenceJoining;
   if (playLobbyCreateInvite) playLobbyCreateInvite.disabled = !connected || lobbyPresenceJoining;
   if (playLobbyCopyInvite) playLobbyCopyInvite.disabled = !activeLobbyInviteCode;
-  if (playLobbyRevokeInvite) playLobbyRevokeInvite.disabled = !connected || !activeLobbyInviteCode || lobbyPresenceJoining;
+  if (playLobbyRevokeInvite) playLobbyRevokeInvite.disabled = !connected || (!activeLobbyInviteCode && !/^[0-9a-f]{64}$/.test(playLobbyInvitationCode?.value.trim() ?? '')) || lobbyPresenceJoining;
   if (playLobbyMakePublic) playLobbyMakePublic.disabled = !connected || lobbyPresenceJoining;
 }
 
@@ -574,11 +574,13 @@ playLobbyCopyInvite?.addEventListener('click', async () => {
 
 playLobbyRevokeInvite?.addEventListener('click', () => {
   const client = lobbyPresenceClient;
-  if (!client?.isConnected || !activeLobbyInviteCode) return;
+  const code = activeLobbyInviteCode ?? playLobbyInvitationCode?.value.trim() ?? '';
+  if (!client?.isConnected || !code) return;
   playLobbyRevokeInvite.disabled = true;
-  void client.revokeInvite(activeLobbyInviteCode).then(() => {
-    activeLobbyInviteCode = null;
-    if (playLobbyCreatedInvite) playLobbyCreatedInvite.value = '';
+  void client.revokeInvite(code).then(() => {
+    if (activeLobbyInviteCode === code) activeLobbyInviteCode = null;
+    if (playLobbyCreatedInvite?.value === code) playLobbyCreatedInvite.value = '';
+    if (playLobbyInvitationCode?.value.trim() === code) playLobbyInvitationCode.value = '';
     setLobbyPresenceStatus('Private invitation revoked. Access granted by that code has been removed.', 'ready');
   }).catch((error: unknown) => {
     setLobbyPresenceStatus(error instanceof Error ? error.message : 'Could not revoke the invitation.', 'error');
