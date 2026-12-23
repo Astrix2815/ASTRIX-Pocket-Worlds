@@ -77,7 +77,7 @@ jobs:
       - name: Deploy Worker
         working-directory: server/cloudflare
         env:
-          POCKET_WORLDS_CF_API_TOKEN: ${{ secrets.POCKET_WORLDS_CF_API_TOKEN }}
+          POCKET_WORLDS_CF_API_TOKEN: ${{ secrets.POCKET_WORLDS_CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
           GAME_ORIGINS: ${{ vars.GAME_ORIGINS || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
           NEON_AUTH_URL: ${{ vars.NEON_AUTH_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth' }}
