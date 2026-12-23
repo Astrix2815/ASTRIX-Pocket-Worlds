@@ -232,6 +232,12 @@ const playLobbyJoin = document.querySelector<HTMLButtonElement>('#play-lobby-joi
 const playLobbyCopy = document.querySelector<HTMLButtonElement>('#play-lobby-copy');
 const playLobbyLeave = document.querySelector<HTMLButtonElement>('#play-lobby-leave');
 const playLobbyRoomLabel = document.querySelector<HTMLElement>('#play-lobby-room-label');
+const playLobbyInvitationCode = document.querySelector<HTMLInputElement>('#play-lobby-invitation-code');
+const playLobbyCreatedInvite = document.querySelector<HTMLInputElement>('#play-lobby-created-invite');
+const playLobbyCreateInvite = document.querySelector<HTMLButtonElement>('#play-lobby-create-invite');
+const playLobbyCopyInvite = document.querySelector<HTMLButtonElement>('#play-lobby-copy-invite');
+const playLobbyRevokeInvite = document.querySelector<HTMLButtonElement>('#play-lobby-revoke-invite');
+const playLobbyMakePublic = document.querySelector<HTMLButtonElement>('#play-lobby-make-public');
 
 const playSafetyManageBlocks = document.createElement('button');
 playSafetyManageBlocks.type = 'button';
@@ -326,6 +332,7 @@ async function getVoiceIceServers(accessToken: string): Promise<RTCIceServer[]> 
 const lobbyPresenceUrl = import.meta.env.VITE_MULTIPLAYER_URL ?? voiceSignalingUrl;
 let lobbyPresenceClient: LobbyPresenceClient | null = null;
 let lobbyPresenceJoining = false;
+let activeLobbyInviteCode: string | null = null;
 let lastLobbyPosition: { x: number; y: number } | null = null;
 let lobbyPresenceStatusMessage = 'Online lobby is not configured yet.';
 let lobbyPresenceStatusState: 'idle' | 'ready' | 'error' = 'idle';
@@ -356,6 +363,10 @@ function refreshLobbyPresenceControls(): void {
   if (playLobbyJoin) playLobbyJoin.disabled = lobbyPresenceJoining || (hasRoomSession && activeRoom === selectedRoom);
   if (playLobbyCopy) playLobbyCopy.disabled = !normalizeLobbyRoomId(playLobbyRoomCode?.value ?? '');
   if (playLobbyLeave) playLobbyLeave.disabled = !hasRoomSession && !lobbyPresenceJoining;
+  if (playLobbyCreateInvite) playLobbyCreateInvite.disabled = !connected || lobbyPresenceJoining;
+  if (playLobbyCopyInvite) playLobbyCopyInvite.disabled = !activeLobbyInviteCode;
+  if (playLobbyRevokeInvite) playLobbyRevokeInvite.disabled = !connected || (!activeLobbyInviteCode && !/^[0-9a-f]{64}$/.test(playLobbyInvitationCode?.value.trim() ?? '') && !/^[0-9a-f]{64}$/.test(playLobbyCreatedInvite?.value.trim() ?? '')) || lobbyPresenceJoining;
+  if (playLobbyMakePublic) playLobbyMakePublic.disabled = !connected || lobbyPresenceJoining;
 }
 
 function setLobbyPresenceStatus(message: string, state: 'idle' | 'ready' | 'error' = 'idle'): void {
@@ -420,7 +431,10 @@ function renderLobbyPlayers(players: LobbyPlayer[]): void {
   dispatch('astrix:lobby-players', visiblePlayers);
 }
 
-function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOBBY_ROOM_ID): void {
+function connectLobbyPresence(
+  roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOBBY_ROOM_ID,
+  invitationCode = playLobbyInvitationCode?.value ?? ''
+): void {
   const roomId = normalizeLobbyRoomId(roomCode);
   if (!roomId) {
     setLobbyPresenceStatus('Lobby room codes must be 3–32 letters, numbers, dashes or underscores.', 'error');
@@ -469,11 +483,12 @@ function connectLobbyPresence(roomCode = playLobbyRoomCode?.value ?? DEFAULT_LOB
   const startX = lastLobbyPosition?.x ?? 24;
   const startY = lastLobbyPosition?.y ?? 18;
   const client = lobbyPresenceClient;
-  void client.join(profile.displayName, startX, startY, roomId).then(() => {
+  void client.join(profile.displayName, startX, startY, roomId, invitationCode.trim() || undefined).then(() => {
     if (lobbyPresenceClient !== client) return;
     if (playLobbyRoomCode) playLobbyRoomCode.value = roomId;
     try { window.localStorage.setItem(LOBBY_ROOM_STORAGE_KEY, roomId); } catch { /* Session room selection still works. */ }
     setLobbyPresenceStatus('Shared lobby connected.', 'ready');
+    if (playLobbyInvitationCode) playLobbyInvitationCode.value = '';
     if (lastLobbyPosition) client.updatePosition(lastLobbyPosition.x, lastLobbyPosition.y);
   }).catch((error: unknown) => {
     if (lobbyPresenceClient !== client) return;
@@ -525,11 +540,74 @@ playLobbyCopy?.addEventListener('click', async () => {
 });
 
 playLobbyRoomCode?.addEventListener('change', refreshLobbyPresenceControls);
-playLobbyJoin?.addEventListener('click', () => connectLobbyPresence(playLobbyRoomCode?.value ?? DEFAULT_LOBBY_ROOM_ID));
+playLobbyInvitationCode?.addEventListener('input', refreshLobbyPresenceControls);
+playLobbyJoin?.addEventListener('click', () => connectLobbyPresence(
+  playLobbyRoomCode?.value ?? DEFAULT_LOBBY_ROOM_ID,
+  playLobbyInvitationCode?.value ?? ''
+));
+
+playLobbyCreateInvite?.addEventListener('click', () => {
+  const client = lobbyPresenceClient;
+  if (!client?.isConnected || lobbyPresenceJoining) return;
+  playLobbyCreateInvite.disabled = true;
+  void client.createInvite({ ttlSeconds: 24 * 60 * 60, maxUses: 5 }).then((invite) => {
+    activeLobbyInviteCode = invite.code;
+    if (playLobbyCreatedInvite) playLobbyCreatedInvite.value = invite.code;
+    setLobbyPresenceStatus('Private invitation created. Share this code only with people you want in the room.', 'ready');
+  }).catch((error: unknown) => {
+    setLobbyPresenceStatus(error instanceof Error ? error.message : 'Could not create a private invitation.', 'error');
+  }).finally(refreshLobbyPresenceControls);
+});
+
+playLobbyCopyInvite?.addEventListener('click', async () => {
+  const code = activeLobbyInviteCode ?? playLobbyCreatedInvite?.value.trim() ?? '';
+  if (!/^[0-9a-f]{64}$/.test(code)) return;
+  if (!navigator.clipboard?.writeText) {
+    setLobbyPresenceStatus('Copying requires a secure browser context.', 'error');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(code);
+    setLobbyPresenceStatus('Private invitation copied. Share it privately.', 'ready');
+  } catch {
+    setLobbyPresenceStatus('Could not copy the private invitation. Select the code to copy it.', 'error');
+  }
+});
+
+playLobbyRevokeInvite?.addEventListener('click', () => {
+  const client = lobbyPresenceClient;
+  const code = activeLobbyInviteCode ?? playLobbyCreatedInvite?.value.trim() ?? playLobbyInvitationCode?.value.trim() ?? '';
+  if (!client?.isConnected || !code) return;
+  playLobbyRevokeInvite.disabled = true;
+  void client.revokeInvite(code).then(() => {
+    if (activeLobbyInviteCode === code) activeLobbyInviteCode = null;
+    if (playLobbyCreatedInvite?.value === code) playLobbyCreatedInvite.value = '';
+    if (playLobbyInvitationCode?.value.trim() === code) playLobbyInvitationCode.value = '';
+    setLobbyPresenceStatus('Private invitation revoked. Access granted by that code has been removed.', 'ready');
+  }).catch((error: unknown) => {
+    setLobbyPresenceStatus(error instanceof Error ? error.message : 'Could not revoke the invitation.', 'error');
+  }).finally(refreshLobbyPresenceControls);
+});
+
+playLobbyMakePublic?.addEventListener('click', () => {
+  const client = lobbyPresenceClient;
+  if (!client?.isConnected || lobbyPresenceJoining) return;
+  playLobbyMakePublic.disabled = true;
+  void client.makeRoomPublic().then(() => {
+    activeLobbyInviteCode = null;
+    if (playLobbyCreatedInvite) playLobbyCreatedInvite.value = '';
+    setLobbyPresenceStatus('Lobby is public again. All private invitations were revoked.', 'ready');
+  }).catch((error: unknown) => {
+    setLobbyPresenceStatus(error instanceof Error ? error.message : 'Could not make the lobby public.', 'error');
+  }).finally(refreshLobbyPresenceControls);
+});
 playLobbyLeave?.addEventListener('click', () => {
   lobbyPresenceClient?.leave();
   lobbyPresenceClient = null;
   lobbyPresenceJoining = false;
+  activeLobbyInviteCode = null;
+  if (playLobbyCreatedInvite) playLobbyCreatedInvite.value = '';
+  if (playLobbyInvitationCode) playLobbyInvitationCode.value = '';
   renderLobbyPlayers([]);
   setLobbyPresenceStatus('Left the shared lobby.');
   refreshLobbyPresenceControls();

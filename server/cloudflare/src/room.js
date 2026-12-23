@@ -9,6 +9,15 @@ const AUTHENTICATION_TIMEOUT_MS = 10_000;
 const OPEN = 1;
 const PUBLIC_ACCOUNT_ID_PATTERN = /^pw_[0-9a-f]{32}$/;
 const MAX_BLOCKED_ACCOUNT_IDS = 500;
+const ROOM_OWNER_KEY = "lobby:owner";
+const ROOM_PRIVATE_KEY = "lobby:private";
+const ROOM_INVITE_PREFIX = "lobby:invite:";
+const ROOM_ACCESS_PREFIX = "lobby:access:";
+const INVITE_CODE_PATTERN = /^[0-9a-f]{64}$/;
+const MAX_ROOM_INVITES = 20;
+const DEFAULT_INVITE_TTL_SECONDS = 24 * 60 * 60;
+const DEFAULT_INVITE_USES = 5;
+const MAX_INVITE_USES = 32;
 
 function normalizeBlockedAccountIds(value) {
   if (value === undefined) return [];
@@ -56,6 +65,26 @@ export function safeSignal(signalType, data) {
 function boundedInteger(value, fallback, minimum, maximum) {
   const parsed = Number(value ?? fallback);
   return Number.isFinite(parsed) ? Math.max(minimum, Math.min(maximum, Math.trunc(parsed))) : fallback;
+}
+
+
+function bytesToHex(bytes) {
+  return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+function generateInviteCode() {
+  const random = new Uint8Array(32);
+  crypto.getRandomValues(random);
+  return bytesToHex(random);
+}
+
+async function hashInviteCode(code) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  return bytesToHex(new Uint8Array(digest));
+}
+
+function isValidInviteCode(value) {
+  return typeof value === "string" && INVITE_CODE_PATTERN.test(value);
 }
 
 function sendJson(socket, message) {
@@ -142,6 +171,217 @@ export class PocketWorldRoom {
     this.state.acceptWebSocket(server);
     await this.scheduleAuthenticationDeadline();
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async resolveLobbyOwnerAccountId(meta) {
+    const storage = this.state.storage;
+    const existing = await storage.get(ROOM_OWNER_KEY);
+    if (typeof existing === "string" && PUBLIC_ACCOUNT_ID_PATTERN.test(existing)) return existing;
+
+    const peers = this.joinedPeers("lobby")
+      .sort((left, right) =>
+        (left.meta.joinedAt ?? left.meta.connectedAt ?? 0) -
+        (right.meta.joinedAt ?? right.meta.connectedAt ?? 0)
+      );
+    const candidate = peers[0]?.meta.publicAccountId ?? meta.publicAccountId ?? null;
+    if (typeof candidate !== "string" || !PUBLIC_ACCOUNT_ID_PATTERN.test(candidate)) return null;
+
+    return storage.transaction(async (txn) => {
+      const current = await txn.get(ROOM_OWNER_KEY);
+      if (typeof current === "string" && PUBLIC_ACCOUNT_ID_PATTERN.test(current)) return current;
+      await txn.put(ROOM_OWNER_KEY, candidate);
+      return candidate;
+    });
+  }
+
+  async isLobbyPrivate() {
+    return (await this.state.storage.get(ROOM_PRIVATE_KEY)) === true;
+  }
+
+  async consumeLobbyInvite(meta, invitationCode, ownerAccountId) {
+    const validCode = isValidInviteCode(invitationCode);
+    const inviteHash = validCode ? await hashInviteCode(invitationCode) : null;
+    const inviteKey = inviteHash ? ROOM_INVITE_PREFIX + inviteHash : null;
+    const accessKey = ROOM_ACCESS_PREFIX + meta.publicAccountId;
+    const now = Date.now();
+
+    return this.state.storage.transaction(async (txn) => {
+      const isPrivate = (await txn.get(ROOM_PRIVATE_KEY)) === true;
+      if (!isPrivate) return true;
+      const storedOwner = await txn.get(ROOM_OWNER_KEY);
+      if (storedOwner !== ownerAccountId) return false;
+      if (meta.publicAccountId === storedOwner) return true;
+
+      const existingAccess = await txn.get(accessKey);
+      if (existingAccess && existingAccess.expiresAt > now) {
+        const existingInvite = await txn.get(ROOM_INVITE_PREFIX + existingAccess.inviteHash);
+        if (existingInvite && existingInvite.ownerAccountId === storedOwner &&
+            existingInvite.expiresAt > now) {
+          return true;
+        }
+        await txn.delete(accessKey);
+      } else if (existingAccess) {
+        await txn.delete(accessKey);
+      }
+
+      if (!inviteKey) return false;
+      const invite = await txn.get(inviteKey);
+      if (!invite || invite.ownerAccountId !== storedOwner ||
+          !Number.isFinite(invite.expiresAt) || invite.expiresAt <= now ||
+          !Number.isInteger(invite.remainingUses) || invite.remainingUses < 1) {
+        if (invite && invite.expiresAt <= now) await txn.delete(inviteKey);
+        return false;
+      }
+
+      await txn.put(ROOM_ACCESS_PREFIX + meta.publicAccountId, {
+        inviteHash,
+        expiresAt: invite.expiresAt
+      });
+      await txn.put(inviteKey, { ...invite, remainingUses: invite.remainingUses - 1 });
+      return true;
+    });
+  }
+
+  async createLobbyInvite(socket, meta, message) {
+    if (meta.channel !== "lobby" || !meta.joined) {
+      sendJson(socket, { type: "error", code: "NOT_IN_LOBBY", message: "Join your lobby before creating an invitation." });
+      return;
+    }
+    const ownerAccountId = await this.resolveLobbyOwnerAccountId(meta);
+    if (!ownerAccountId || ownerAccountId !== meta.publicAccountId) {
+      sendJson(socket, { type: "error", code: "ROOM_OWNER_REQUIRED", message: "Only the player who created this room can invite others." });
+      return;
+    }
+
+    const ttlSeconds = boundedInteger(message.ttlSeconds, DEFAULT_INVITE_TTL_SECONDS, 60, DEFAULT_INVITE_TTL_SECONDS);
+    const maxUses = boundedInteger(message.maxUses, DEFAULT_INVITE_USES, 1, MAX_INVITE_USES);
+    const code = generateInviteCode();
+    const inviteHash = await hashInviteCode(code);
+    const inviteKey = ROOM_INVITE_PREFIX + inviteHash;
+    const now = Date.now();
+    const expiresAt = now + ttlSeconds * 1000;
+
+    const outcome = await this.state.storage.transaction(async (txn) => {
+      if (await txn.get(ROOM_OWNER_KEY) !== ownerAccountId) return { status: "not-owner" };
+      const currentInvites = await txn.list({ prefix: ROOM_INVITE_PREFIX });
+      const currentAccess = await txn.list({ prefix: ROOM_ACCESS_PREFIX });
+      let activeCount = 0;
+      for (const [key, invite] of currentInvites) {
+        if (!invite || invite.expiresAt <= now) {
+          await txn.delete(key);
+          for (const [accessKey, access] of currentAccess) {
+            if (access?.inviteHash === key.slice(ROOM_INVITE_PREFIX.length)) await txn.delete(accessKey);
+          }
+        } else {
+          // Exhausted invitations still back valid, account-bound reconnect grants
+          // and must remain revocable until expiry, so count them toward storage limits.
+          activeCount += 1;
+        }
+      }
+      if (activeCount >= MAX_ROOM_INVITES) return { status: "limit" };
+      const wasPrivate = (await txn.get(ROOM_PRIVATE_KEY)) === true;
+      await txn.put(ROOM_PRIVATE_KEY, true);
+      await txn.put(inviteKey, {
+        ownerAccountId,
+        expiresAt,
+        remainingUses: maxUses,
+        maxUses,
+        createdAt: now
+      });
+      return { status: "created", newlyPrivate: !wasPrivate };
+    });
+
+    if (outcome.status === "not-owner") {
+      sendJson(socket, { type: "error", code: "ROOM_OWNER_REQUIRED", message: "Only the room owner can create invitations." });
+      return;
+    }
+    if (outcome.status === "limit") {
+      sendJson(socket, { type: "error", code: "INVITE_LIMIT_REACHED", message: "This room already has 20 active invitations. Revoke or wait for one to expire." });
+      return;
+    }
+
+    if (outcome.newlyPrivate) {
+      for (const peer of this.joinedPeers("lobby", socket)) {
+        if (peer.meta.publicAccountId === ownerAccountId) continue;
+        sendJson(peer.socket, { type: "error", code: "ROOM_BECAME_PRIVATE", message: "The room owner made this lobby private. Join again with a valid invitation." });
+        this.removeConnection(peer.socket, peer.meta);
+        peer.socket.close(1008, "Private lobby invitation required");
+      }
+    }
+
+    sendJson(socket, { type: "invite-created", code, expiresAt, maxUses, roomId: meta.roomId });
+  }
+
+  async revokeLobbyInvite(socket, meta, message) {
+    if (meta.channel !== "lobby" || !meta.joined) {
+      sendJson(socket, { type: "error", code: "NOT_IN_LOBBY", message: "Join your lobby before revoking an invitation." });
+      return;
+    }
+    const ownerAccountId = await this.resolveLobbyOwnerAccountId(meta);
+    if (!ownerAccountId || ownerAccountId !== meta.publicAccountId) {
+      sendJson(socket, { type: "error", code: "ROOM_OWNER_REQUIRED", message: "Only the room owner can revoke invitations." });
+      return;
+    }
+    const code = message.code;
+    if (!isValidInviteCode(code)) {
+      sendJson(socket, { type: "error", code: "INVALID_INVITE_CODE", message: "Enter the invitation code you want to revoke." });
+      return;
+    }
+    const inviteHash = await hashInviteCode(code);
+    const inviteKey = ROOM_INVITE_PREFIX + inviteHash;
+    const revoked = await this.state.storage.transaction(async (txn) => {
+      if (await txn.get(ROOM_OWNER_KEY) !== ownerAccountId) return null;
+      const invite = await txn.get(inviteKey);
+      if (!invite || invite.ownerAccountId !== ownerAccountId) return null;
+      await txn.delete(inviteKey);
+      const accounts = [];
+      const accesses = await txn.list({ prefix: ROOM_ACCESS_PREFIX });
+      for (const [key, access] of accesses) {
+        if (access?.inviteHash === inviteHash) {
+          accounts.push(key.slice(ROOM_ACCESS_PREFIX.length));
+          await txn.delete(key);
+        }
+      }
+      return accounts;
+    });
+    if (revoked === null) {
+      sendJson(socket, { type: "error", code: "INVITE_NOT_FOUND", message: "That invitation is already expired or revoked." });
+      return;
+    }
+    for (const peer of this.joinedPeers("lobby", socket)) {
+      if (revoked.includes(peer.meta.publicAccountId)) {
+        sendJson(peer.socket, { type: "error", code: "INVITE_REVOKED", message: "Your invitation to this private lobby was revoked." });
+        this.removeConnection(peer.socket, peer.meta);
+        peer.socket.close(1008, "Private lobby invitation revoked");
+      }
+    }
+    sendJson(socket, { type: "invite-revoked" });
+  }
+
+  async makeLobbyPublic(socket, meta) {
+    if (meta.channel !== "lobby" || !meta.joined) {
+      sendJson(socket, { type: "error", code: "NOT_IN_LOBBY", message: "Join your lobby before changing its privacy." });
+      return;
+    }
+    const ownerAccountId = await this.resolveLobbyOwnerAccountId(meta);
+    if (!ownerAccountId || ownerAccountId !== meta.publicAccountId) {
+      sendJson(socket, { type: "error", code: "ROOM_OWNER_REQUIRED", message: "Only the room owner can make this lobby public." });
+      return;
+    }
+    const changed = await this.state.storage.transaction(async (txn) => {
+      if (await txn.get(ROOM_OWNER_KEY) !== ownerAccountId) return false;
+      await txn.put(ROOM_PRIVATE_KEY, false);
+      const invites = await txn.list({ prefix: ROOM_INVITE_PREFIX });
+      for (const key of invites.keys()) await txn.delete(key);
+      const accesses = await txn.list({ prefix: ROOM_ACCESS_PREFIX });
+      for (const key of accesses.keys()) await txn.delete(key);
+      return true;
+    });
+    if (!changed) {
+      sendJson(socket, { type: "error", code: "ROOM_OWNER_REQUIRED", message: "Only the room owner can change this lobby's privacy." });
+      return;
+    }
+    sendJson(socket, { type: "room-public", roomId: meta.roomId });
   }
 
   async webSocketMessage(socket, rawMessage) {
@@ -308,13 +548,26 @@ export class PocketWorldRoom {
       return;
     }
 
+    if (message.type === "create-invite") {
+      await this.createLobbyInvite(socket, meta, message);
+      return;
+    }
+    if (message.type === "revoke-invite") {
+      await this.revokeLobbyInvite(socket, meta, message);
+      return;
+    }
+    if (message.type === "make-room-public") {
+      await this.makeLobbyPublic(socket, meta);
+      return;
+    }
+
     if (message.type === "leave") {
       this.removeConnection(socket, meta);
       sendJson(socket, { type: "left" });
       return;
     }
 
-    if (meta.channel === "lobby") this.handleLobbyMessage(socket, meta, message);
+    if (meta.channel === "lobby") await this.handleLobbyMessage(socket, meta, message);
     else this.handleVoiceMessage(socket, meta, message);
   }
 
@@ -407,7 +660,7 @@ export class PocketWorldRoom {
     }
   }
 
-  handleLobbyMessage(socket, meta, message) {
+  async handleLobbyMessage(socket, meta, message) {
     if (message.type === "join") {
       if (meta.joined) {
         sendJson(socket, { type: "error", code: "ALREADY_JOINED", message: "You are already in this shared lobby." });
@@ -443,6 +696,20 @@ export class PocketWorldRoom {
         return;
       }
 
+      const ownerAccountId = await this.resolveLobbyOwnerAccountId(meta);
+      if (await this.isLobbyPrivate() && meta.publicAccountId !== ownerAccountId) {
+        const allowed = await this.consumeLobbyInvite(meta, message.invitationCode, ownerAccountId);
+        if (!allowed) {
+          sendJson(socket, {
+            type: "error",
+            code: isValidInviteCode(message.invitationCode) ? "INVITE_INVALID" : "INVITE_REQUIRED",
+            message: "This lobby is private. Join with an active invitation code from the room owner."
+          });
+          return;
+        }
+      }
+
+      next.joinedAt = Date.now();
       updateAttachment(socket, next);
       sendJson(socket, {
         type: "lobby-joined",

@@ -38,16 +38,50 @@ function createRoom(env = {}, verifyToken = async (token) => {
   return { sub: userId, role: "authenticated", exp: Math.floor(Date.now() / 1000) + 900 };
 }) {
   const sockets = [];
-  const state = {
-    storage: {
-      alarmAt: null,
-      async setAlarm(timestamp) { this.alarmAt = timestamp; },
-      async deleteAlarm() { this.alarmAt = null; }
+  let storedValues = new Map();
+  const storage = {
+    alarmAt: null,
+    async get(key) { return structuredClone(storedValues.get(key)); },
+    async put(key, value) { storedValues.set(key, structuredClone(value)); },
+    async delete(key) { return storedValues.delete(key); },
+    async list(options = {}) {
+      const prefix = String(options.prefix ?? "");
+      return new Map([...storedValues.entries()]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, value]) => [key, structuredClone(value)]));
     },
+    async transaction(callback) {
+      const staged = new Map([...storedValues.entries()].map(([key, value]) => [key, structuredClone(value)]));
+      const txn = {
+        async get(key) { return structuredClone(staged.get(key)); },
+        async put(key, value) { staged.set(key, structuredClone(value)); },
+        async delete(key) { return staged.delete(key); },
+        async list(options = {}) {
+          const prefix = String(options.prefix ?? "");
+          return new Map([...staged.entries()]
+            .filter(([key]) => key.startsWith(prefix))
+            .map(([key, value]) => [key, structuredClone(value)]));
+        }
+      };
+      const result = await callback(txn);
+      storedValues = staged;
+      return result;
+    },
+    async setAlarm(timestamp) { this.alarmAt = timestamp; },
+    async deleteAlarm() { this.alarmAt = null; }
+  };
+  const state = {
+    storage,
     acceptWebSocket(socket) { sockets.push(socket); },
     getWebSockets() { return sockets.filter((socket) => socket.readyState === 1); }
   };
   return { room: new PocketWorldRoom(state, env, verifyToken), sockets, state };
+}
+
+
+async function hashInviteCodeForTest(code) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
 }
 
 function lastMessage(socket, type) {
@@ -431,3 +465,119 @@ test("rejects malformed block lists before joining a social room", async () => {
   assert.equal(socket.state.joined, false);
 });
 
+
+
+test("the first Lobby participant owns a room and can lock it with expiring, use-limited invitations", async () => {
+  const { room, state } = createRoom();
+  const owner = new FakeSocket("owner", "lobby", "private-room");
+  const guestBeforeLock = new FakeSocket("guest-before", "lobby", "private-room");
+  const invitee = new FakeSocket("invitee", "lobby", "private-room");
+  [owner, guestBeforeLock, invitee].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, owner, "owner-user");
+  await authenticate(room, guestBeforeLock, "guest-user");
+  await authenticate(room, invitee, "invitee-user");
+
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "private-room" });
+  await send(room, guestBeforeLock, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "private-room" });
+  await send(room, owner, { type: "create-invite", ttlSeconds: 3600, maxUses: 1 });
+
+  const invite = lastMessage(owner, "invite-created");
+  assert.match(invite.code, /^[0-9a-f]{64}$/);
+  assert.equal(invite.maxUses, 1);
+  assert.equal(await state.storage.get("lobby:private"), true);
+  assert.equal(guestBeforeLock.closed.code, 1008);
+  assert.equal(lastMessage(guestBeforeLock, "error").code, "ROOM_BECAME_PRIVATE");
+
+  await send(room, invitee, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "private-room" });
+  assert.equal(lastMessage(invitee, "error").code, "INVITE_REQUIRED");
+  assert.equal(invitee.state.joined, false);
+
+  await send(room, invitee, {
+    type: "join", worldId: "astrix-multiverse-lobby", roomId: "private-room",
+    invitationCode: invite.code
+  });
+  assert.equal(invitee.state.joined, true);
+  assert.equal(lastMessage(invitee, "lobby-joined").roomId, "private-room");
+  const inviteHash = await hashInviteCodeForTest(invite.code);
+  const storedInvite = await state.storage.get("lobby:invite:" + inviteHash);
+  assert.equal(storedInvite.remainingUses, 0);
+  assert.ok(await state.storage.get("lobby:access:" + await createPublicPlayerAccountId("invitee-user")));
+});
+
+test("only the room owner may create or revoke private lobby invitations", async () => {
+  const { room, state } = createRoom();
+  const owner = new FakeSocket("owner", "lobby", "owned-room");
+  const guest = new FakeSocket("guest", "lobby", "owned-room");
+  [owner, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, owner, "owner-user");
+  await authenticate(room, guest, "guest-user");
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "owned-room" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "owned-room" });
+
+  await send(room, guest, { type: "create-invite" });
+  assert.equal(lastMessage(guest, "error").code, "ROOM_OWNER_REQUIRED");
+  await send(room, guest, { type: "revoke-invite", code: "a".repeat(64) });
+  assert.equal(lastMessage(guest, "error").code, "ROOM_OWNER_REQUIRED");
+  assert.equal(await state.storage.get("lobby:private"), undefined);
+});
+
+test("private invitation codes can be revoked and remove access already granted by that code", async () => {
+  const { room, state } = createRoom();
+  const owner = new FakeSocket("owner", "lobby", "revoke-room");
+  const invitee = new FakeSocket("invitee", "lobby", "revoke-room");
+  [owner, invitee].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, owner, "owner-user");
+  await authenticate(room, invitee, "invitee-user");
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "revoke-room" });
+  await send(room, owner, { type: "create-invite", maxUses: 2 });
+  const inviteCode = lastMessage(owner, "invite-created").code;
+  await send(room, invitee, {
+    type: "join", worldId: "astrix-multiverse-lobby", roomId: "revoke-room",
+    invitationCode: inviteCode
+  });
+  assert.equal(invitee.state.joined, true);
+
+  await send(room, owner, { type: "revoke-invite", code: inviteCode });
+  assert.equal(lastMessage(owner, "invite-revoked").type, "invite-revoked");
+  assert.equal(invitee.closed.code, 1008);
+  assert.equal(await state.storage.get("lobby:access:" + await createPublicPlayerAccountId("invitee-user")), undefined);
+  assert.equal(await state.storage.get("lobby:private"), true);
+});
+
+test("room owner can make a private Lobby public again and revoke its invitation set", async () => {
+  const { room, state } = createRoom();
+  const owner = new FakeSocket("owner", "lobby", "public-again");
+  const stranger = new FakeSocket("stranger", "lobby", "public-again");
+  [owner, stranger].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, owner, "owner-user");
+  await authenticate(room, stranger, "stranger-user");
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "public-again" });
+  await send(room, owner, { type: "create-invite" });
+  await send(room, owner, { type: "make-room-public" });
+  assert.equal(lastMessage(owner, "room-public").type, "room-public");
+  assert.equal(await state.storage.get("lobby:private"), false);
+  assert.equal((await state.storage.list({ prefix: "lobby:invite:" })).size, 0);
+  await send(room, stranger, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "public-again" });
+  assert.equal(stranger.state.joined, true);
+  assert.equal(lastMessage(stranger, "lobby-joined").roomId, "public-again");
+});
+
+
+
+test("limits stored private invitation records to 20 until each expires or is revoked", async () => {
+  const { room, state } = createRoom();
+  const owner = new FakeSocket("owner", "lobby", "invite-limit");
+  state.acceptWebSocket(owner);
+  await authenticate(room, owner, "owner-user");
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "invite-limit" });
+
+  for (let index = 0; index < 20; index += 1) {
+    await send(room, owner, { type: "create-invite", ttlSeconds: 3600, maxUses: 1 });
+    assert.equal(lastMessage(owner, "invite-created")?.type, "invite-created");
+  }
+  assert.equal((await state.storage.list({ prefix: "lobby:invite:" })).size, 20);
+
+  await send(room, owner, { type: "create-invite", ttlSeconds: 3600, maxUses: 1 });
+  assert.equal(lastMessage(owner, "error")?.code, "INVITE_LIMIT_REACHED");
+  assert.equal((await state.storage.list({ prefix: "lobby:invite:" })).size, 20);
+});
