@@ -17,7 +17,7 @@ class MockWebSocket {
   static readonly OPEN = 1;
   static readonly CLOSING = 2;
   static instances: MockWebSocket[] = [];
-  static joinPeers: Array<{ id: string; displayName: string }> = [];
+  static joinPeers: Array<{ id: string; displayName: string; accountId?: string }> = [];
   sent: Array<{
     type: string;
     roomId?: string;
@@ -619,6 +619,63 @@ describe('voice room input safety', () => {
     await expect(joining).rejects.toThrow(/cancelled/);
     expect(track.stop).toHaveBeenCalledTimes(1);
     expect(MockWebSocket.instances).toHaveLength(0);
+  });
+
+
+  it('sends the account block list to voice and closes a blocked peer immediately', async () => {
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    installVoiceBrowserMocks(vi.fn(async () => stream));
+    const blockedAccountId = 'pw_' + 'b'.repeat(32);
+    MockWebSocket.joinPeers = [{
+      id: 'peer-2',
+      accountId: blockedAccountId,
+      displayName: 'Pip'
+    }];
+    const client = new VoiceChatClient(
+      'ws://localhost:8080/voice',
+      {},
+      testAccessToken,
+      null,
+      async () => [blockedAccountId]
+    );
+
+    await client.join('central-atrium', 'Mira');
+    const socket = MockWebSocket.instances[0]!;
+    expect(socket.sent.find((message) => message.type === 'join')).toMatchObject({
+      type: 'join',
+      blockedAccountIds: [blockedAccountId]
+    });
+    expect(client.participants.some((participant) => participant.accountId === blockedAccountId)).toBe(true);
+    const remotePeer = MockPeerConnection.instances[0];
+    expect(remotePeer).toBeDefined();
+
+    client.updateBlockedAccountIds([blockedAccountId]);
+    expect(socket.sent.find((message) => message.type === 'set-block-list')).toMatchObject({
+      type: 'set-block-list',
+      blockedAccountIds: [blockedAccountId]
+    });
+    expect(client.participants.some((participant) => participant.accountId === blockedAccountId)).toBe(false);
+    expect(remotePeer?.connectionState).toBe('closed');
+    client.leave();
+  });
+
+  it('fails closed and releases microphone tracks when player safety settings are invalid', async () => {
+    const track = { enabled: true, stop: vi.fn() };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] } as unknown as MediaStream;
+    installVoiceBrowserMocks(vi.fn(async () => stream));
+    const client = new VoiceChatClient(
+      'ws://localhost:8080/voice',
+      {},
+      testAccessToken,
+      null,
+      async () => ['raw-user-subject']
+    );
+
+    await expect(client.join('central-atrium', 'Mira')).rejects.toThrow(/safety settings/);
+    expect(client.isJoined).toBe(false);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(MockWebSocket.instances[0]?.readyState).toBe(3);
   });
 
 });
