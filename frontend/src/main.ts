@@ -3082,6 +3082,14 @@ function renderBlockedPlayerList(): void {
   }
 }
 
+playSafetyManageBlocks.addEventListener('click', () => {
+  renderBlockedPlayerList();
+  blockedPlayersDialog.showModal();
+});
+blockedPlayersClose.addEventListener('click', () => blockedPlayersDialog.close());
+playerReportCancel.addEventListener('click', () => playerReportDialog.close());
+playerReportSubmit.addEventListener('click', () => { void submitPlayerReport(); });
+
 
 type PlayerSaveCloudCopy = {
   title: string;
