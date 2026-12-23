@@ -18,8 +18,15 @@ clients can continue working while older clients are upgraded. Neon Production
 `0005_player_safety.sql` is applied to Production `main`; Player Safety routes
 are live. GitHub Actions run `51341191826` verified health/readiness, v1 CORS
 preflight and version headers, invalid-session guards on worlds and Player
-Safety, and rejection of an untrusted origin. The matching frontend/Worker
-release is still tracked separately in PR #44.
+Safety, and rejection of an untrusted origin. PR #44 is merged to `main`;
+the matching Cloudflare frontend/realtime Worker Production version remains
+unverified and is tracked as a release gate.
+
+PR #45 adds an audited moderator review queue to source. Those routes are not
+part of active Production deployment #15. The queue is fail-closed until
+`MODERATOR_USER_IDS` is explicitly configured as a Neon Function secret, and
+migration `0006_moderation_review.sql` is not applied to Production. See
+[Moderation and report review](../../docs/MODERATION.md) before enabling it.
 
 ## Routes
 

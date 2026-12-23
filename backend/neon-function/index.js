@@ -105,7 +105,7 @@ export default {
       ? await handlePlayerAssetsApi(apiRequest, process.env)
       : apiPath === "/api/player-save"
         ? await handlePlayerSaveApi(apiRequest, process.env)
-        : apiPath === "/api/moderation/identity" || apiPath === "/api/moderation/blocks" || apiPath === "/api/moderation/reports"
+        : apiPath === "/api/moderation/identity" || apiPath === "/api/moderation/blocks" || apiPath === "/api/moderation/reports" || apiPath === "/api/moderation/admin/reports" || apiPath.startsWith("/api/moderation/admin/reports/")
           ? await handlePlayerSafetyApi(apiRequest, process.env)
           : await handleWorldApi(apiRequest, process.env);
     return addCors(response, origin, apiVersion);
