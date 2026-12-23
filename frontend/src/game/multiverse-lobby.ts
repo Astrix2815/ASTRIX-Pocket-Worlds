@@ -1,4 +1,5 @@
 import { createWorld, type DecorationType, type PlacedDecoration, type WorldDocument } from '../core/world';
+import type { CityFixtureType } from './world-art';
 
 export interface LobbyGateway {
   id: string;
@@ -10,20 +11,65 @@ export interface LobbyGateway {
   y: number;
 }
 
+export interface LobbyCityFixture {
+  id: string;
+  type: CityFixtureType;
+  x: number;
+  y: number;
+}
+
 export const MULTIVERSE_GATEWAYS: readonly LobbyGateway[] = [
-  { id: 'genshin', title: 'Genshin Impact', subtitle: 'A world of wind, stars and wandering', zone: 'game', destinationReady: false, x: 8, y: 8 },
+  { id: 'genshin', title: 'Genshin Impact', subtitle: 'A world of wind, stars and wandering', zone: 'game', destinationReady: false, x: 8, y: 6 },
   { id: 'hsr', title: 'Honkai: Star Rail', subtitle: 'A railway between distant worlds', zone: 'game', destinationReady: false, x: 24, y: 5 },
-  { id: 'zzz', title: 'Zenless Zone Zero', subtitle: 'A city full of neon and hidden paths', zone: 'game', destinationReady: false, x: 40, y: 8 },
-  { id: 'wuwa', title: 'Wuthering Waves', subtitle: 'A quiet horizon after the echoes', zone: 'game', destinationReady: false, x: 8, y: 28 },
-  { id: 'endfield', title: 'Arknights: Endfield', subtitle: 'A frontier waiting to be explored', zone: 'game', destinationReady: false, x: 40, y: 28 },
-  { id: 'storybook', title: 'Multiverse Storybook', subtitle: 'Stories shared across the worlds', zone: 'social', destinationReady: true, x: 24, y: 32 },
-  { id: 'community', title: 'Community Commons', subtitle: 'Meet, wave and spend time together', zone: 'social', destinationReady: false, x: 14, y: 18 },
-  { id: 'voice', title: 'Voice Plaza', subtitle: 'A place for real-time conversations', zone: 'social', destinationReady: false, x: 34, y: 18 },
-  { id: 'creator', title: 'Creator Gallery', subtitle: 'Showcase worlds and character art', zone: 'creative', destinationReady: false, x: 24, y: 22 }
+  { id: 'zzz', title: 'Zenless Zone Zero', subtitle: 'A city full of neon and hidden paths', zone: 'game', destinationReady: false, x: 39, y: 6 },
+  { id: 'wuwa', title: 'Wuthering Waves', subtitle: 'A quiet horizon after the echoes', zone: 'game', destinationReady: false, x: 8, y: 30 },
+  { id: 'endfield', title: 'Arknights: Endfield', subtitle: 'A frontier waiting to be explored', zone: 'game', destinationReady: false, x: 39, y: 30 },
+  { id: 'storybook', title: 'Multiverse Storybook', subtitle: 'Stories shared across the worlds', zone: 'social', destinationReady: true, x: 24, y: 30 },
+  { id: 'community', title: 'Community Commons', subtitle: 'Meet, wave and spend time together', zone: 'social', destinationReady: false, x: 16, y: 18 },
+  { id: 'voice', title: 'Voice Plaza', subtitle: 'A place for real-time conversations', zone: 'social', destinationReady: false, x: 32, y: 18 },
+  { id: 'creator', title: 'Creator Gallery', subtitle: 'Showcase worlds and character art', zone: 'creative', destinationReady: false, x: 24, y: 11 }
+] as const;
+
+export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
+  { id: 'north-bridge', type: 'bridge', x: 24, y: 0 },
+  { id: 'south-bridge', type: 'bridge', x: 24, y: 35 },
+  { id: 'west-bridge', type: 'bridge', x: 0, y: 18 },
+  { id: 'east-bridge', type: 'bridge', x: 47, y: 18 },
+  { id: 'city-fountain', type: 'fountain', x: 24, y: 18 },
+  { id: 'lamp-nw', type: 'lamp', x: 18, y: 14 },
+  { id: 'lamp-ne', type: 'lamp', x: 30, y: 14 },
+  { id: 'lamp-sw', type: 'lamp', x: 18, y: 22 },
+  { id: 'lamp-se', type: 'lamp', x: 30, y: 22 },
+  { id: 'lamp-west', type: 'lamp', x: 13, y: 16 },
+  { id: 'lamp-east', type: 'lamp', x: 34, y: 16 },
+  { id: 'bench-west', type: 'bench', x: 10, y: 18 },
+  { id: 'bench-east', type: 'bench', x: 38, y: 18 },
+  { id: 'bench-southwest', type: 'bench', x: 17, y: 24 },
+  { id: 'bench-southeast', type: 'bench', x: 31, y: 24 },
+  { id: 'market-west-a', type: 'market-stall', x: 18, y: 6 },
+  { id: 'market-east-a', type: 'market-stall', x: 30, y: 6 },
+  { id: 'market-west-b', type: 'market-stall', x: 18, y: 12 },
+  { id: 'market-east-b', type: 'market-stall', x: 30, y: 12 },
+  { id: 'garden-planter-a', type: 'planter', x: 20, y: 14 },
+  { id: 'garden-planter-b', type: 'planter', x: 28, y: 14 },
+  { id: 'garden-planter-c', type: 'planter', x: 20, y: 22 },
+  { id: 'garden-planter-d', type: 'planter', x: 28, y: 22 },
+  { id: 'sign-north', type: 'sign', x: 24, y: 3 },
+  { id: 'sign-south', type: 'sign', x: 24, y: 33 },
+  { id: 'sign-west', type: 'sign', x: 3, y: 18 },
+  { id: 'sign-east', type: 'sign', x: 44, y: 18 }
 ] as const;
 
 function tileKey(x: number, y: number): string {
   return x + ',' + y;
+}
+
+function paintRect(world: WorldDocument, x: number, y: number, width: number, height: number, tile: 'grass' | 'water' | 'stone' | 'sand'): void {
+  for (let row = y; row < y + height; row += 1) {
+    for (let column = x; column < x + width; column += 1) {
+      if (world.tiles[row]?.[column] !== undefined) world.tiles[row]![column] = tile;
+    }
+  }
 }
 
 function addDecoration(
@@ -32,95 +78,114 @@ function addDecoration(
   type: DecorationType,
   x: number,
   y: number,
-  rotation: 0 | 90 | 180 | 270 = 0,
-  scale = 1
+  rotation: 0 | 90 | 180 | 270 = 0
 ): void {
-  world.decorations.push({ id, type, x, y, rotation, scale, locked: true } satisfies PlacedDecoration);
+  world.decorations.push({ id, type, x, y, rotation, scale: 1, locked: true } satisfies PlacedDecoration);
+}
+
+function blocksCell(decoration: PlacedDecoration, x: number, y: number): boolean {
+  if (decoration.type === 'house') return Math.abs(decoration.x - x) <= 1 && Math.abs(decoration.y - y) <= 1;
+  return decoration.x === x && decoration.y === y;
+}
+
+function isReserved(world: WorldDocument, x: number, y: number, fixtureCells: ReadonlySet<string>): boolean {
+  if (world.tiles[y]?.[x] === 'water' || fixtureCells.has(tileKey(x, y))) return true;
+  return world.decorations.some((item) => blocksCell(item, x, y));
 }
 
 export function createMultiverseLobbyWorld(): WorldDocument {
   const world = createWorld({
     id: 'astrix-multiverse-lobby',
-    name: 'Multiverse Central Lobby',
+    name: 'ASTRIX Nexus City',
     width: 48,
     height: 36
   });
 
-  // A broad, readable atrium with a stone perimeter, soft garden edges and a
-  // cross-shaped promenade leading to every themed gateway.
-  for (let y = 0; y < world.height; y += 1) {
-    for (let x = 0; x < world.width; x += 1) {
-      const edge = x === 0 || y === 0 || x === world.width - 1 || y === world.height - 1;
-      world.tiles[y]![x] = edge ? 'water' : 'stone';
-    }
-  }
+  paintRect(world, 0, 0, world.width, 2, 'water');
+  paintRect(world, 0, world.height - 2, world.width, 2, 'water');
+  paintRect(world, 0, 0, 2, world.height, 'water');
+  paintRect(world, world.width - 2, 0, 2, world.height, 'water');
 
-  for (let y = 15; y <= 20; y += 1) {
-    for (let x = 2; x < world.width - 2; x += 1) world.tiles[y]![x] = 'sand';
-  }
-  for (let x = 21; x <= 26; x += 1) {
-    for (let y = 2; y < world.height - 2; y += 1) world.tiles[y]![x] = 'sand';
-  }
+  // Four distinct neighbourhoods surround connected streets and a civic centre.
+  paintRect(world, 3, 3, 17, 11, 'grass');
+  paintRect(world, 28, 3, 17, 11, 'grass');
+  paintRect(world, 3, 22, 17, 11, 'grass');
+  paintRect(world, 28, 22, 17, 11, 'grass');
 
-  // Open plazas and gateway forecourts.
-  const plazas = [
-    { x: 3, y: 3, width: 11, height: 10 },
-    { x: 19, y: 2, width: 11, height: 8 },
-    { x: 35, y: 3, width: 11, height: 10 },
-    { x: 3, y: 24, width: 11, height: 9 },
-    { x: 35, y: 24, width: 11, height: 9 },
-    { x: 19, y: 28, width: 11, height: 6 }
-  ];
-  for (const plaza of plazas) {
-    for (let y = plaza.y; y < plaza.y + plaza.height; y += 1) {
-      for (let x = plaza.x; x < plaza.x + plaza.width; x += 1) {
-        world.tiles[y]![x] = 'sand';
-      }
-    }
-  }
+  paintRect(world, 2, 15, 44, 6, 'stone');
+  paintRect(world, 21, 2, 6, 32, 'stone');
+  paintRect(world, 13, 2, 3, 32, 'stone');
+  paintRect(world, 32, 2, 3, 32, 'stone');
+  paintRect(world, 2, 9, 44, 2, 'stone');
+  paintRect(world, 2, 26, 44, 2, 'stone');
 
-  // Fountain pool and a ring of soft green garden tiles at the heart of the hall.
-  for (let y = 14; y <= 21; y += 1) {
-    for (let x = 20; x <= 27; x += 1) {
-      const dx = x - 23.5;
-      const dy = y - 17.5;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      world.tiles[y]![x] = distance < 2.4 ? 'water' : distance < 3.7 ? 'grass' : 'stone';
-    }
-  }
+  // Market quarter and a broad central pedestrian plaza.
+  paintRect(world, 16, 3, 16, 10, 'sand');
+  paintRect(world, 16, 12, 16, 12, 'sand');
 
-  const occupied = new Set<string>();
+  // Garden pond with a stone edge in the south-west park.
+  paintRect(world, 4, 24, 6, 6, 'stone');
+  paintRect(world, 5, 25, 4, 4, 'water');
+
+  // The public fountain sits in the civic plaza.
+  paintRect(world, 22, 16, 5, 5, 'stone');
+  paintRect(world, 23, 17, 3, 3, 'water');
+
+  // The bridges replace canal water with walkable cobbles at each crossing.
+  paintRect(world, 22, 0, 4, 2, 'stone');
+  paintRect(world, 22, 34, 4, 2, 'stone');
+  paintRect(world, 0, 16, 2, 4, 'stone');
+  paintRect(world, 46, 16, 2, 4, 'stone');
+
+  const fixtureCells = new Set(NEXUS_CITY_FIXTURES.map((item) => tileKey(item.x, item.y)));
   for (const gateway of MULTIVERSE_GATEWAYS) {
-    addDecoration(world, 'lobby-portal-' + gateway.id, 'portal', gateway.x, gateway.y);
-    occupied.add(tileKey(gateway.x, gateway.y));
+    addDecoration(world, 'city-portal-' + gateway.id, 'portal', gateway.x, gateway.y);
   }
 
-  // Residents make the central plaza feel inhabited while keeping portal cells clear.
-  const residents = [
-    ['npc_mira', 18, 17], ['npc_pip', 16, 13], ['npc_mochi', 30, 13],
-    ['npc_lumi', 30, 23], ['npc_fable', 18, 24], ['npc_nori', 7, 20],
-    ['npc_kiko', 40, 20], ['npc_ember', 24, 12], ['npc_momo', 12, 13],
-    ['npc_mallow', 34, 23], ['npc_sprinkles', 14, 24], ['npc_socks', 32, 12]
-  ] as const;
-  for (const [id, x, y] of residents) {
-    if (occupied.has(tileKey(x, y))) continue;
-    addDecoration(world, 'lobby-resident-' + id, id, x, y);
-    occupied.add(tileKey(x, y));
-  }
-
-  // Garden corners and lamps around the atrium edge.
-  const nature: Array<[string, DecorationType, number, number]> = [
-    ['tree-nw', 'tree', 3, 3], ['tree-ne', 'tree', 44, 3],
-    ['tree-sw', 'tree', 3, 32], ['tree-se', 'tree', 44, 32],
-    ['tree-west', 'tree', 3, 17], ['tree-east', 'tree', 44, 17],
-    ['flower-west-a', 'flower', 16, 11], ['flower-west-b', 'flower', 16, 25],
-    ['flower-east-a', 'flower', 31, 11], ['flower-east-b', 'flower', 31, 25],
-    ['flower-south-a', 'flower', 20, 26], ['flower-south-b', 'flower', 27, 26]
+  const buildings: ReadonlyArray<readonly [number, number]> = [
+    [4, 5], [11, 5], [4, 11], [11, 11],
+    [36, 5], [43, 5], [36, 11], [43, 11],
+    [4, 23], [11, 23], [4, 30], [11, 30],
+    [36, 23], [43, 23], [36, 30], [43, 30]
   ];
-  for (const [id, type, x, y] of nature) {
-    if (occupied.has(tileKey(x, y))) continue;
-    addDecoration(world, 'lobby-' + id, type, x, y);
-    occupied.add(tileKey(x, y));
+  for (let index = 0; index < buildings.length; index += 1) {
+    const [x, y] = buildings[index]!;
+    addDecoration(world, 'city-building-' + String(index + 1).padStart(2, '0'), 'house', x, y);
+  }
+
+  const trees: ReadonlyArray<readonly [number, number]> = [
+    [3, 25], [13, 25], [3, 31], [15, 31],
+    [35, 25], [44, 25], [35, 31], [44, 31]
+  ];
+  for (let index = 0; index < trees.length; index += 1) {
+    const [x, y] = trees[index]!;
+    addDecoration(world, 'city-tree-' + index, 'tree', x, y);
+  }
+
+  const flowers: ReadonlyArray<readonly [number, number]> = [
+    [6, 22], [10, 22], [14, 29], [17, 28], [33, 22], [37, 22],
+    [42, 29], [30, 29], [19, 25], [28, 25], [17, 5], [30, 5]
+  ];
+  for (let index = 0; index < flowers.length; index += 1) {
+    const [x, y] = flowers[index]!;
+    addDecoration(world, 'city-flower-' + index, 'flower', x, y);
+  }
+
+  const residents: ReadonlyArray<readonly [string, number, number]> = [
+    ['npc_mira', 20, 21], ['npc_pip', 17, 15], ['npc_mochi', 18, 8],
+    ['npc_lumi', 26, 8], ['npc_fern', 15, 24], ['npc_bram', 18, 23],
+    ['npc_nori', 5, 17], ['npc_tofu', 24, 25], ['npc_kiko', 41, 17],
+    ['npc_puddle', 9, 22], ['npc_wisp', 35, 19], ['npc_sunny', 35, 14],
+    ['npc_biscuit', 20, 11], ['npc_pebble', 28, 11], ['npc_berry', 15, 29],
+    ['npc_clover', 31, 25], ['npc_miso', 37, 25], ['npc_button', 18, 21],
+    ['npc_sprout', 13, 27], ['npc_bubbles', 29, 7], ['npc_comet', 28, 23],
+    ['npc_maple', 7, 20], ['npc_cocoa', 41, 20], ['npc_daisy', 15, 23],
+    ['npc_socks', 28, 17], ['npc_marsh', 19, 25], ['npc_tinsel', 30, 24],
+    ['npc_ginger', 33, 25], ['npc_peko', 13, 18], ['npc_soda', 34, 18]
+  ];
+  for (const [id, x, y] of residents) {
+    if (isReserved(world, x, y, fixtureCells)) continue;
+    addDecoration(world, 'city-resident-' + id, id as DecorationType, x, y);
   }
 
   return world;
