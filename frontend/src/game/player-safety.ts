@@ -36,6 +36,7 @@ export class PlayerSafetyApiError extends Error {
 }
 
 const MAX_BLOCKED_USERS = 500;
+const PUBLIC_ACCOUNT_ID_PATTERN = /^pw_[0-9a-f]{32}$/;
 const ALLOWED_REPORT_REASONS = new Set<PlayerReportReason>([
   "harassment",
   "spam",
@@ -45,10 +46,10 @@ const ALLOWED_REPORT_REASONS = new Set<PlayerReportReason>([
   "other"
 ]);
 
-function normalizeUserId(value: string): string {
-  const normalized = String(value ?? "").trim();
-  if (!normalized || normalized.length > 200) {
-    throw new RangeError("A valid player account ID is required.");
+function normalizePublicAccountId(value: string): string {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  if (!PUBLIC_ACCOUNT_ID_PATTERN.test(normalized)) {
+    throw new RangeError("A valid public player account ID is required.");
   }
   return normalized;
 }
@@ -77,24 +78,37 @@ export class PlayerSafetyClient {
     this.fetcher = fetcher;
   }
 
+  async getPublicAccountId(): Promise<string> {
+    const payload = await this.request("GET", "/api/v1/moderation/identity");
+    if (typeof payload.accountId !== "string" ||
+        !PUBLIC_ACCOUNT_ID_PATTERN.test(payload.accountId)) {
+      throw new PlayerSafetyApiError(
+        "Player safety returned an invalid public account ID.",
+        502,
+        "INVALID_RESPONSE"
+      );
+    }
+    return payload.accountId;
+  }
+
   async listBlockedUsers(): Promise<string[]> {
     const payload = await this.request("GET", "/api/v1/moderation/blocks");
-    if (!Array.isArray(payload.blockedUserIds) ||
-        payload.blockedUserIds.length > MAX_BLOCKED_USERS ||
-        !payload.blockedUserIds.every((id) =>
-          typeof id === "string" && id.length >= 1 && id.length <= 200)) {
+    if (!Array.isArray(payload.blockedAccountIds) ||
+        payload.blockedAccountIds.length > MAX_BLOCKED_USERS ||
+        !payload.blockedAccountIds.every((id) =>
+          typeof id === "string" && PUBLIC_ACCOUNT_ID_PATTERN.test(id))) {
       throw new PlayerSafetyApiError(
         "Player safety returned an invalid block list.",
         502,
         "INVALID_RESPONSE"
       );
     }
-    return [...new Set(payload.blockedUserIds)];
+    return [...new Set(payload.blockedAccountIds)];
   }
 
-  async blockUser(userId: string): Promise<PlayerSafetyWriteResult> {
-    const target = normalizeUserId(userId);
-    const payload = await this.request("POST", "/api/v1/moderation/blocks", { userId: target });
+  async blockUser(accountId: string): Promise<PlayerSafetyWriteResult> {
+    const target = normalizePublicAccountId(accountId);
+    const payload = await this.request("POST", "/api/v1/moderation/blocks", { accountId: target });
     if (payload.ok !== true || payload.blocked !== true) {
       throw new PlayerSafetyApiError("Player safety returned an invalid block confirmation.", 502, "INVALID_RESPONSE");
     }
@@ -105,11 +119,11 @@ export class PlayerSafetyClient {
     };
   }
 
-  async unblockUser(userId: string): Promise<boolean> {
-    const target = normalizeUserId(userId);
+  async unblockUser(accountId: string): Promise<boolean> {
+    const target = normalizePublicAccountId(accountId);
     const payload = await this.request(
       "DELETE",
-      "/api/v1/moderation/blocks?userId=" + encodeURIComponent(target)
+      "/api/v1/moderation/blocks?accountId=" + encodeURIComponent(target)
     );
     if (payload.ok !== true || typeof payload.unblocked !== "boolean") {
       throw new PlayerSafetyApiError("Player safety returned an invalid unblock confirmation.", 502, "INVALID_RESPONSE");
@@ -118,17 +132,17 @@ export class PlayerSafetyClient {
   }
 
   async reportUser(
-    userId: string,
+    accountId: string,
     reason: PlayerReportReason,
     details = ""
   ): Promise<PlayerSafetyReportResult> {
-    const target = normalizeUserId(userId);
+    const target = normalizePublicAccountId(accountId);
     if (!ALLOWED_REPORT_REASONS.has(reason)) throw new RangeError("A valid report reason is required.");
     if (typeof details !== "string" || details.length > 1000) {
       throw new RangeError("Report details must be 1,000 characters or fewer.");
     }
     const payload = await this.request("POST", "/api/v1/moderation/reports", {
-      userId: target,
+      accountId: target,
       reason,
       details
     });
@@ -143,7 +157,11 @@ export class PlayerSafetyClient {
     };
   }
 
-  private async request(method: "GET" | "POST" | "DELETE", path: string, body?: unknown): Promise<Record<string, unknown>> {
+  private async request(
+    method: "GET" | "POST" | "DELETE",
+    path: string,
+    body?: unknown
+  ): Promise<Record<string, unknown>> {
     let token: string | null;
     try { token = await this.getAccessToken(); }
     catch {
