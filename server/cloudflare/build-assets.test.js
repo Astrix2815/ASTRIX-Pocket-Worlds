@@ -31,6 +31,7 @@ test("does not forward deployment or storage secrets to frontend npm processes",
   const env = createFrontendBuildEnvironment({
     PATH: "/usr/bin",
     HOME: "/tmp/build-user",
+    ASDF_DATA_DIR: "/opt/buildhome/.asdf",
     CI: "true",
     CLOUDFLARE_WORKER_URL: DEFAULT_CLOUDFLARE_WORKER_URL,
     NEON_AUTH_URL: DEFAULT_NEON_AUTH_URL,
@@ -47,6 +48,7 @@ test("does not forward deployment or storage secrets to frontend npm processes",
 
   assert.equal(env.PATH, "/usr/bin");
   assert.equal(env.HOME, "/tmp/build-user");
+  assert.equal(env.ASDF_DATA_DIR, "/opt/buildhome/.asdf");
   assert.equal(env.CI, "true");
   for (const key of [
     "CLOUDFLARE_API_TOKEN",
@@ -186,6 +188,9 @@ test("isolates npm lifecycle scripts from the deploy runner home and npm credent
   const frontendRoot = path.join(temporaryRoot, "frontend");
   const viteBin = path.join(frontendRoot, "node_modules", ".bin", "vite");
   const publicRoot = path.join(workerRoot, "public");
+  const asdfRoot = path.resolve(path.sep, "opt", "buildhome", ".asdf");
+  const asdfShimPath = path.join(asdfRoot, "plugins", "nodejs", "shims") +
+    path.delimiter + path.join(path.sep, "usr", "bin");
   let isolatedHome = "";
   const configContents = [];
 
@@ -199,6 +204,7 @@ test("isolates npm lifecycle scripts from the deploy runner home and npm credent
     buildFrontendAssets({
       workerRoot,
       sourceEnvironment: {
+        PATH: asdfShimPath,
         HOME: "/private/deploy-home",
         USERPROFILE: "/private/deploy-profile",
         NPM_CONFIG_USERCONFIG: "/private/deploy-home/.npmrc",
@@ -212,6 +218,7 @@ test("isolates npm lifecycle scripts from the deploy runner home and npm credent
         assert.notEqual(options.env.HOME, "/private/deploy-home");
         assert.notEqual(options.env.NPM_CONFIG_USERCONFIG, "/private/deploy-home/.npmrc");
         assert.notEqual(options.env.NPM_CONFIG_GLOBALCONFIG, "/private/global.npmrc");
+        assert.equal(options.env.ASDF_DATA_DIR, asdfRoot);
         assert.equal(options.env.CLOUDFLARE_API_TOKEN, undefined);
         assert.equal(options.env.NEON_API_KEY, undefined);
         configContents.push(readFileSync(options.env.NPM_CONFIG_USERCONFIG, "utf8"));
