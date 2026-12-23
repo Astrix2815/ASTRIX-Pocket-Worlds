@@ -170,23 +170,28 @@ test("stores a validated image under a server-generated key and commits the meta
   assert.equal(statements[0].values[4], generatedId);
 });
 
-test("does not leave a ready metadata row when the private object upload fails", async () => {
+test("preserves a pending owner-visible row after an ambiguous object upload failure", async () => {
   const id = "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa";
   const database = fakeDatabase([[
     { id, content_type: "image/png", byte_size: 24, width: 10, height: 20, created_at: "2026-12-22T00:00:00Z" }
-  ], []]);
+  ]]);
   const response = await handlePlayerAssetsApi(
     request("/api/assets", { method: "POST", body: png(), contentType: "image/png" }),
     env,
     {
       verifyToken,
       createSql: database.createSql,
-      storage: { put: async () => { throw new Error("S3 unavailable"); } }
+      storage: { put: async () => { throw new Error("S3 timed out after accepting the object"); } }
     }
   );
   assert.equal(response.status, 503);
-  assert.equal((await response.json()).code, "ASSET_UPLOAD_FAILED");
-  assert.match(database.statements[1].text, /DELETE FROM pocket_player_assets/);
+  const payload = await response.json();
+  assert.equal(payload.code, "ASSET_UPLOAD_PENDING");
+  assert.equal(payload.assetId, id);
+  // Never delete the pending metadata on an ambiguous storage failure: the
+  // object might exist even though the S3 response was lost.
+  assert.equal(database.statements.length, 1);
+  assert.match(database.statements[0].text, /INSERT INTO pocket_player_assets/);
 });
 
 test("enforces per-account image and storage quotas atomically", async () => {
