@@ -139,7 +139,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
 
   const fixtureCells = new Set(NEXUS_CITY_FIXTURES.map((item) => tileKey(item.x, item.y)));
   for (const gateway of MULTIVERSE_GATEWAYS) {
-    addDecoration(world, 'city-portal-' + gateway.id, 'portal', gateway.x, gateway.y);
+    addDecoration(world, 'lobby-portal-' + gateway.id, 'portal', gateway.x, gateway.y);
   }
 
   const buildings: ReadonlyArray<readonly [number, number]> = [
