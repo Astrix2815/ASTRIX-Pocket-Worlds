@@ -1,5 +1,6 @@
 import { checkDatabaseReady, handleWorldApi } from "./src/worlds-api.js";
 import { handlePlayerAssetsApi } from "./src/player-assets.js";
+import { handlePlayerSaveApi } from "./src/player-save-api.js";
 
 function allowedOrigin(origin) {
   if (!origin) return false;
@@ -70,7 +71,9 @@ export default {
 
     const response = url.pathname === "/api/assets" || url.pathname.startsWith("/api/assets/")
       ? await handlePlayerAssetsApi(request, process.env)
-      : await handleWorldApi(request, process.env);
+      : url.pathname === "/api/player-save"
+        ? await handlePlayerSaveApi(request, process.env)
+        : await handleWorldApi(request, process.env);
     return addCors(response, origin);
   }
 };
