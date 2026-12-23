@@ -220,7 +220,32 @@ test("rejects bad versions, malformed data and oversized save documents before S
   assert.equal(database.statements.length, 0);
 });
 
-test("limits methods and malformed or oversized HTTP request bodies", async () => {
+test("cancels oversized streamed player-save bodies before SQL is reached", async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(MAX_PLAYER_SAVE_BYTES + 8192));
+    },
+    cancel() { cancelled = true; }
+  });
+  const oversized = new Request("https://worker.example/api/player-save", {
+    method: "PUT",
+    headers: { authorization: "Bearer signed-token", "content-type": "application/json" },
+    body: stream,
+    duplex: "half"
+  });
+  const database = fakeDatabase([]);
+  const response = await handlePlayerSaveApi(oversized, env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).code, "SAVE_TOO_LARGE");
+  assert.equal(cancelled, true);
+  assert.equal(database.statements.length, 0);
+});
+
+test("limits methods and malformed HTTP request bodies", async () => {
   const database = fakeDatabase([]);
   const method = await handlePlayerSaveApi(request("POST", {}), env, {
     verifyToken: signedIn,
