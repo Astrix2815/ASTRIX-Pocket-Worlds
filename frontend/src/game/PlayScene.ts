@@ -467,7 +467,7 @@ export class PlayScene extends Phaser.Scene {
     let visual = this.remotePlayers.get(player.id);
     if (!visual) {
       const graphic = this.add.graphics();
-      const label = this.add.text(0, -17, player.displayName, {
+      const label = this.add.text(0, -28, player.displayName, {
         fontFamily: 'monospace',
         fontSize: '8px',
         color: '#f7f3ff',
