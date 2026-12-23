@@ -44,7 +44,7 @@ describe('player inventory', () => {
   it('does not partially collect when the bag has no free slot for all drops', () => {
     let inventory = createDefaultInventory();
     for (const item of ['wood', 'leaf', 'petal', 'seed', 'thread', 'glass_bead'] as const) {
-      const added = addInventoryItem(inventory, item, INVENTORY_STACK_LIMIT);
+      const added = addInventoryItem(inventory, item, INVENTORY_STACK_LIMIT * 4);
       inventory = added.inventory;
     }
     const full = collectWorldObject(inventory, 'meadow', 'flower-1', 'flower');
@@ -53,14 +53,27 @@ describe('player inventory', () => {
     expect(full.inventory.harvestedNodes).toEqual([]);
   });
 
-  it('enforces the single-stack limit and refuses unsafe or unknown item data', () => {
+  it('allows multiple 99-item stacks while enforcing the 24-slot and per-item limits', () => {
     const inventory = createDefaultInventory();
-    const fullStack = addInventoryItem(inventory, 'wood', INVENTORY_STACK_LIMIT + 4);
-    expect(fullStack.added).toBe(INVENTORY_STACK_LIMIT);
-    expect(fullStack.remaining).toBe(4);
+    const multipleStacks = addInventoryItem(inventory, 'wood', INVENTORY_STACK_LIMIT + 4);
+    expect(multipleStacks.added).toBe(INVENTORY_STACK_LIMIT + 4);
+    expect(multipleStacks.remaining).toBe(0);
+    expect(getInventorySlotCount(multipleStacks.inventory)).toBe(2);
+
+    const maximumCapacity = addInventoryItem(inventory, 'wood',
+      INVENTORY_SLOT_CAPACITY * INVENTORY_STACK_LIMIT);
+    expect(maximumCapacity.added).toBe(INVENTORY_SLOT_CAPACITY * INVENTORY_STACK_LIMIT);
+    expect(getInventorySlotCount(maximumCapacity.inventory)).toBe(INVENTORY_SLOT_CAPACITY);
+    expect(addInventoryItem(maximumCapacity.inventory, 'leaf', 1).remaining).toBe(1);
+
     expect(() => parseInventoryState(JSON.stringify({
       schemaVersion: 1,
-      items: { wood: INVENTORY_STACK_LIMIT + 1 },
+      items: { wood: INVENTORY_SLOT_CAPACITY * INVENTORY_STACK_LIMIT + 1 },
+      harvestedNodes: []
+    }))).toThrow(/invalid or unsupported/);
+    expect(() => parseInventoryState(JSON.stringify({
+      schemaVersion: 1,
+      items: { wood: INVENTORY_SLOT_CAPACITY * INVENTORY_STACK_LIMIT, leaf: 1 },
       harvestedNodes: []
     }))).toThrow(/invalid or unsupported/);
     expect(() => parseInventoryState(JSON.stringify({
@@ -77,14 +90,19 @@ describe('player inventory', () => {
     expect(getInventorySlotCount(removed.inventory)).toBe(0);
   });
 
-  it('keeps each catalogued item within a dedicated inventory stack', () => {
+  it('counts slots by stack count and reclaims a slot when a stack becomes empty', () => {
     let inventory = createDefaultInventory();
-    for (let i = 0; i < INVENTORY_SLOT_CAPACITY; i += 1) {
-      const id = (['wood', 'leaf', 'petal', 'seed', 'thread', 'glass_bead'] as const)[i % 6];
-      inventory = addInventoryItem(inventory, id, 1).inventory;
+    for (const id of ['wood', 'leaf', 'petal', 'seed', 'thread', 'glass_bead'] as const) {
+      inventory = addInventoryItem(inventory, id, INVENTORY_STACK_LIMIT * 4).inventory;
     }
-    expect(getInventorySlotCount(inventory)).toBe(6);
-    expect(inventory.items.wood).toBe(4);
+    expect(getInventorySlotCount(inventory)).toBe(INVENTORY_SLOT_CAPACITY);
+    expect(inventory.items.wood).toBe(INVENTORY_STACK_LIMIT * 4);
+
+    inventory = removeInventoryItem(inventory, 'wood', INVENTORY_STACK_LIMIT).inventory;
+    expect(getInventorySlotCount(inventory)).toBe(INVENTORY_SLOT_CAPACITY - 1);
+    inventory = addInventoryItem(inventory, 'leaf', 1).inventory;
+    expect(getInventorySlotCount(inventory)).toBe(INVENTORY_SLOT_CAPACITY);
+    expect(inventory.items.leaf).toBe(INVENTORY_STACK_LIMIT * 4 + 1);
   });
 
   it('localizes item copy for all six supported languages', () => {
