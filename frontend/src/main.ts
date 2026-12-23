@@ -14,7 +14,8 @@ import { removeBorderBackground } from './core/border-background';
 import { detectCharacterImageMime, readCharacterImageDimensions, validateCharacterImage, sanitizeCharacterImageName, formatImageBytes } from './core/character-image';
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 import { createDefaultPlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
-import { readPlayerSave, updatePlayerSave } from './storage/player-save';
+import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave } from './storage/player-save';
+import { backupPlayerSaveBeforeCloudReplace } from './storage/player-save-backup';
 import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, type CrossGameStory } from './game/storybook';
 import { getLocalizedStory } from './game/storybook-localization';
@@ -25,7 +26,7 @@ import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
-import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
+import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
 import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
 import type { PlayerCloudAsset } from './game/player-assets';
 import { CloudWorldApiError } from './game/cloud-worlds';
@@ -2787,6 +2788,13 @@ const accountSignUpButton = document.querySelector<HTMLButtonElement>('#account-
 const accountSignOutButton = document.querySelector<HTMLButtonElement>('#account-signout-button');
 const cloudStatus = document.querySelector<HTMLElement>('#cloud-status');
 const cloudAccountState = document.querySelector<HTMLElement>('#cloud-account-state');
+const playerSaveCloudStatus = document.querySelector<HTMLElement>('#player-save-cloud-status');
+const playerSaveCloudRefreshButton = document.querySelector<HTMLButtonElement>('#player-save-cloud-refresh');
+const playerSaveCloudUploadButton = document.querySelector<HTMLButtonElement>('#player-save-cloud-upload');
+const playerSaveCloudDownloadButton = document.querySelector<HTMLButtonElement>('#player-save-cloud-download');
+let playerSaveCloudBusy = false;
+let playerSaveCloudVersion = 0;
+let playerSaveCloudExists = false;
 const cloudSaveButton = document.querySelector<HTMLButtonElement>('#cloud-save-button');
 const cloudNewButton = document.querySelector<HTMLButtonElement>('#cloud-new-button');
 const cloudBackupAllButton = document.querySelector<HTMLButtonElement>('#cloud-backup-all-button');
@@ -2809,6 +2817,264 @@ const cloudPublicSelect = document.querySelector<HTMLSelectElement>('#cloud-publ
 const cloudPublicLoadButton = document.querySelector<HTMLButtonElement>('#cloud-public-load-button');
 const CLOUD_SELECTED_WORLD_KEY = 'astrix-pocket-worlds:cloud-selected-world:v1';
 let signedInUser: { name?: string; email?: string } | null = null;
+
+type PlayerSaveCloudCopy = {
+  title: string;
+  description: string;
+  refresh: string;
+  upload: string;
+  download: string;
+  signIn: string;
+  notConfigured: string;
+  empty: string;
+  version: (version: number, updated: string) => string;
+  uploaded: (version: number) => string;
+  downloaded: string;
+  alreadyCurrent: string;
+  confirmUpload: (version: number) => string;
+  confirmDownload: (version: number) => string;
+  conflict: string;
+  failed: string;
+};
+
+const PLAYER_SAVE_CLOUD_COPY: Record<AppLanguage, PlayerSaveCloudCopy> = {
+  en: {
+    title: 'PLAYER SAVE · CLOUD SYNC',
+    description: 'Your inventory, profile, bonds, stories and NPC memories. Separate from world files.',
+    refresh: 'Refresh status', upload: 'Upload this device', download: 'Download cloud save',
+    signIn: 'Sign in to sync player progress between devices.',
+    notConfigured: 'Cloud player saves are not configured for this build.',
+    empty: 'No cloud player save yet. Upload this device to create one.',
+    version: (version, updated) => 'Cloud save · v' + version + ' · Updated ' + updated,
+    uploaded: (version) => 'This device is backed up to cloud · v' + version + '.',
+    downloaded: 'Cloud save downloaded. Your previous local save was backed up.',
+    alreadyCurrent: 'This device already matches the cloud save.',
+    confirmUpload: (version) => 'Replace the cloud player save (v' + version + ') with this device\'s save? Other devices will need to download the new version.',
+    confirmDownload: (version) => 'Replace this device\'s player progress with cloud save v' + version + '? A local recovery copy will be created first.',
+    conflict: 'Another device changed the cloud save. Refresh and compare again before retrying.',
+    failed: 'Player save sync failed. Your local save has not been replaced.'
+  },
+  vi: {
+    title: 'TIẾN TRÌNH NGƯỜI CHƠI · ĐỒNG BỘ CLOUD',
+    description: 'Túi đồ, hồ sơ, bond, truyện và ký ức NPC. Được lưu riêng, không trộn vào world.',
+    refresh: 'Làm mới trạng thái', upload: 'Tải bản máy này lên', download: 'Tải bản cloud xuống',
+    signIn: 'Đăng nhập để đồng bộ tiến trình giữa các thiết bị.',
+    notConfigured: 'Bản build này chưa cấu hình cloud save cho người chơi.',
+    empty: 'Chưa có bản player save trên cloud. Hãy tải bản máy này lên để tạo.',
+    version: (version, updated) => 'Bản cloud · v' + version + ' · Cập nhật ' + updated,
+    uploaded: (version) => 'Đã sao lưu thiết bị này lên cloud · v' + version + '.',
+    downloaded: 'Đã tải save cloud. Bản lưu cũ trên máy đã được sao lưu.',
+    alreadyCurrent: 'Thiết bị này đã giống bản lưu cloud.',
+    confirmUpload: (version) => 'Thay bản player save cloud v' + version + ' bằng tiến trình trên máy này? Các thiết bị khác sẽ cần tải bản mới.',
+    confirmDownload: (version) => 'Thay tiến trình trên thiết bị này bằng cloud save v' + version + '? Trước tiên sẽ tạo bản sao lưu local.',
+    conflict: 'Thiết bị khác vừa thay đổi cloud save. Hãy làm mới và đối chiếu trước khi thử lại.',
+    failed: 'Đồng bộ player save thất bại. Bản lưu local chưa bị thay thế.'
+  },
+  ja: {
+    title: 'プレイヤーセーブ · クラウド同期',
+    description: 'バッグ、プロフィール、絆、物語、NPCの記憶。ワールドデータとは別に保存。',
+    refresh: '状態を更新', upload: 'この端末からアップロード', download: 'クラウドからダウンロード',
+    signIn: '端末間で進行状況を同期するにはログインしてください。',
+    notConfigured: 'このビルドではクラウドセーブが設定されていません。',
+    empty: 'クラウドセーブはまだありません。この端末からアップロードしてください。',
+    version: (version, updated) => 'クラウドセーブ · v' + version + ' · 更新 ' + updated,
+    uploaded: (version) => 'この端末をクラウドに保存しました · v' + version + '。',
+    downloaded: 'クラウドセーブをダウンロードしました。以前のローカルデータはバックアップ済みです。',
+    alreadyCurrent: 'この端末はクラウドセーブと同じです。',
+    confirmUpload: (version) => 'この端末のセーブでクラウド v' + version + ' を置き換えますか？他の端末では新しい版のダウンロードが必要です。',
+    confirmDownload: (version) => 'この端末の進行状況をクラウド v' + version + ' に置き換えますか？先にローカルバックアップを作成します。',
+    conflict: '別の端末でクラウドセーブが更新されました。更新して比較してから再試行してください。',
+    failed: '同期に失敗しました。ローカルセーブは置き換えられていません。'
+  },
+  'zh-CN': {
+    title: '玩家存档 · 云端同步',
+    description: '背包、个人资料、羁绊、故事与 NPC 记忆。与世界文件分开保存。',
+    refresh: '刷新状态', upload: '上传此设备存档', download: '下载云端存档',
+    signIn: '登录后即可在不同设备间同步玩家进度。',
+    notConfigured: '此版本尚未配置玩家云存档。',
+    empty: '云端还没有玩家存档。上传此设备的存档即可创建。',
+    version: (version, updated) => '云端存档 · v' + version + ' · 更新于 ' + updated,
+    uploaded: (version) => '此设备已备份到云端 · v' + version + '。',
+    downloaded: '云端存档已下载，原设备存档已备份。',
+    alreadyCurrent: '此设备与云端存档一致。',
+    confirmUpload: (version) => '用此设备的存档替换云端 v' + version + ' 吗？其他设备需要下载新版本。',
+    confirmDownload: (version) => '用云端 v' + version + ' 替换此设备的进度吗？将先创建本地备份。',
+    conflict: '另一台设备刚更新了云端存档。请刷新并比较后再试。',
+    failed: '玩家存档同步失败，本地存档没有被替换。'
+  },
+  hi: {
+    title: 'प्लेयर सेव · क्लाउड सिंक',
+    description: 'इन्वेंटरी, प्रोफ़ाइल, बॉन्ड, कहानियाँ और NPC यादें। वर्ल्ड फ़ाइलों से अलग।',
+    refresh: 'स्थिति रीफ़्रेश करें', upload: 'इस डिवाइस से अपलोड', download: 'क्लाउड सेव डाउनलोड',
+    signIn: 'डिवाइसों के बीच प्रगति सिंक करने के लिए साइन इन करें।',
+    notConfigured: 'इस बिल्ड में क्लाउड प्लेयर सेव कॉन्फ़िगर नहीं है।',
+    empty: 'अभी कोई क्लाउड प्लेयर सेव नहीं है। इसे बनाने के लिए इस डिवाइस से अपलोड करें।',
+    version: (version, updated) => 'क्लाउड सेव · v' + version + ' · अपडेट ' + updated,
+    uploaded: (version) => 'यह डिवाइस क्लाउड पर बैकअप हो गया · v' + version + '।',
+    downloaded: 'क्लाउड सेव डाउनलोड हो गई। पिछली लोकल सेव का बैकअप बना दिया गया।',
+    alreadyCurrent: 'यह डिवाइस पहले से क्लाउड सेव के समान है।',
+    confirmUpload: (version) => 'क्या इस डिवाइस की सेव से क्लाउड v' + version + ' बदलें? अन्य डिवाइसों को नया संस्करण डाउनलोड करना होगा।',
+    confirmDownload: (version) => 'क्या इस डिवाइस की प्रगति को क्लाउड v' + version + ' से बदलें? पहले लोकल बैकअप बनेगा।',
+    conflict: 'किसी अन्य डिवाइस ने क्लाउड सेव बदली है। फिर प्रयास करने से पहले रीफ़्रेश करें।',
+    failed: 'प्लेयर सेव सिंक विफल हुआ। आपकी लोकल सेव नहीं बदली गई।'
+  },
+  ko: {
+    title: '플레이어 저장 · 클라우드 동기화',
+    description: '인벤토리, 프로필, 유대, 이야기, NPC 기억을 월드 파일과 별도로 저장합니다.',
+    refresh: '상태 새로고침', upload: '이 기기에서 업로드', download: '클라우드 저장 다운로드',
+    signIn: '기기 간 진행 상황을 동기화하려면 로그인하세요.',
+    notConfigured: '이 빌드에는 클라우드 플레이어 저장이 설정되지 않았어요.',
+    empty: '클라우드 저장이 아직 없어요. 이 기기에서 업로드해 만들어 주세요.',
+    version: (version, updated) => '클라우드 저장 · v' + version + ' · 업데이트 ' + updated,
+    uploaded: (version) => '이 기기를 클라우드에 백업했어요 · v' + version + '.',
+    downloaded: '클라우드 저장을 받았어요. 기존 로컬 저장은 백업했어요.',
+    alreadyCurrent: '이 기기는 이미 클라우드 저장과 같아요.',
+    confirmUpload: (version) => '이 기기의 저장으로 클라우드 v' + version + '을(를) 바꿀까요? 다른 기기에서는 새 버전을 내려받아야 해요.',
+    confirmDownload: (version) => '이 기기의 진행 상황을 클라우드 v' + version + '으로 바꿀까요? 먼저 로컬 백업을 만들어요.',
+    conflict: '다른 기기에서 클라우드 저장을 변경했어요. 새로고침하고 비교한 뒤 다시 시도하세요.',
+    failed: '플레이어 저장 동기화에 실패했어요. 로컬 저장은 바뀌지 않았어요.'
+  }
+};
+
+
+function getPlayerSaveCloudCopy(): PlayerSaveCloudCopy {
+  return PLAYER_SAVE_CLOUD_COPY[appLanguage];
+}
+
+function setPlayerSaveCloudStatus(message: string, isError = false): void {
+  if (!playerSaveCloudStatus) return;
+  playerSaveCloudStatus.textContent = message;
+  playerSaveCloudStatus.dataset.state = isError ? 'error' : 'ready';
+}
+
+function renderPlayerSaveCloudLabels(): void {
+  const copy = getPlayerSaveCloudCopy();
+  const title = document.querySelector<HTMLElement>('#player-save-cloud-title');
+  const description = document.querySelector<HTMLElement>('#player-save-cloud-description');
+  if (title) title.textContent = copy.title;
+  if (description) description.textContent = copy.description;
+  if (playerSaveCloudRefreshButton) playerSaveCloudRefreshButton.textContent = copy.refresh;
+  if (playerSaveCloudUploadButton) playerSaveCloudUploadButton.textContent = copy.upload;
+  if (playerSaveCloudDownloadButton) playerSaveCloudDownloadButton.textContent = copy.download;
+}
+
+function setPlayerSaveCloudControlsEnabled(enabled: boolean): void {
+  const disabled = !enabled || playerSaveCloudBusy || !isOnlineAccountConfigured();
+  if (playerSaveCloudRefreshButton) playerSaveCloudRefreshButton.disabled = disabled;
+  if (playerSaveCloudUploadButton) playerSaveCloudUploadButton.disabled = disabled;
+  if (playerSaveCloudDownloadButton) playerSaveCloudDownloadButton.disabled = disabled || !playerSaveCloudExists;
+}
+
+function currentLocalPlayerSave() {
+  return readPlayerSave(window.localStorage);
+}
+
+async function refreshPlayerSaveCloudStatus(): Promise<void> {
+  renderPlayerSaveCloudLabels();
+  if (!signedInUser) {
+    playerSaveCloudExists = false;
+    playerSaveCloudVersion = 0;
+    setPlayerSaveCloudControlsEnabled(false);
+    setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().signIn);
+    return;
+  }
+  if (!isOnlineAccountConfigured()) {
+    playerSaveCloudExists = false;
+    playerSaveCloudVersion = 0;
+    setPlayerSaveCloudControlsEnabled(false);
+    setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().notConfigured, true);
+    return;
+  }
+
+  setPlayerSaveCloudControlsEnabled(true);
+  if (playerSaveCloudStatus) playerSaveCloudStatus.textContent = 'Checking cloud player save…';
+  try {
+    const remote = await getPlayerSaveCloudClient().get();
+    playerSaveCloudVersion = remote.version;
+    playerSaveCloudExists = remote.save !== null;
+    setPlayerSaveCloudControlsEnabled(true);
+    const copy = getPlayerSaveCloudCopy();
+    if (!remote.save || !remote.updatedAt) {
+      setPlayerSaveCloudStatus(copy.empty);
+      return;
+    }
+    const updated = new Date(remote.updatedAt).toLocaleString(appLanguage);
+    setPlayerSaveCloudStatus(copy.version(remote.version, updated));
+  } catch (error) {
+    setPlayerSaveCloudControlsEnabled(true);
+    const copy = getPlayerSaveCloudCopy();
+    const message = error instanceof Error ? error.message : copy.failed;
+    setPlayerSaveCloudStatus(message, true);
+  }
+}
+
+async function uploadLocalPlayerSaveToCloud(): Promise<void> {
+  if (!signedInUser || playerSaveCloudBusy || !isOnlineAccountConfigured()) return;
+  playerSaveCloudBusy = true;
+  setPlayerSaveCloudControlsEnabled(true);
+  try {
+    const client = getPlayerSaveCloudClient();
+    const remote = await client.get();
+    if (remote.save !== null) {
+      // Never replace a cloud document that this client cannot parse.
+      parsePlayerSave(JSON.stringify(remote.save));
+      if (!window.confirm(getPlayerSaveCloudCopy().confirmUpload(remote.version))) return;
+    }
+    const local = currentLocalPlayerSave();
+    const saved = await client.put(remote.version, local);
+    playerSaveCloudVersion = saved.version;
+    playerSaveCloudExists = true;
+    setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().uploaded(saved.version));
+  } catch (error) {
+    if (error && typeof error === 'object' && 'status' in error && (error as { status?: number }).status === 409) {
+      await refreshPlayerSaveCloudStatus();
+      setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().conflict, true);
+    } else {
+      setPlayerSaveCloudStatus(error instanceof Error ? error.message : getPlayerSaveCloudCopy().failed, true);
+    }
+  } finally {
+    playerSaveCloudBusy = false;
+    setPlayerSaveCloudControlsEnabled(Boolean(signedInUser));
+  }
+}
+
+async function downloadPlayerSaveFromCloud(): Promise<void> {
+  if (!signedInUser || playerSaveCloudBusy || !isOnlineAccountConfigured()) return;
+  playerSaveCloudBusy = true;
+  setPlayerSaveCloudControlsEnabled(true);
+  try {
+    const remote = await getPlayerSaveCloudClient().get();
+    playerSaveCloudVersion = remote.version;
+    playerSaveCloudExists = remote.save !== null;
+    if (!remote.save) {
+      setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().empty);
+      return;
+    }
+    const remoteSave = parsePlayerSave(JSON.stringify(remote.save));
+    const localSave = currentLocalPlayerSave();
+    const localSerialized = serializePlayerSave(localSave);
+    const remoteSerialized = serializePlayerSave(remoteSave);
+    if (localSerialized === remoteSerialized) {
+      setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().alreadyCurrent);
+      return;
+    }
+    if (!window.confirm(getPlayerSaveCloudCopy().confirmDownload(remote.version))) return;
+
+    // The local snapshot is committed before writePlayerSave replaces the live
+    // document. A quota error therefore leaves the original local save intact.
+    backupPlayerSaveBeforeCloudReplace(window.localStorage, localSerialized);
+    writePlayerSave(window.localStorage, remoteSave);
+    setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().downloaded);
+    window.location.reload();
+  } catch (error) {
+    setPlayerSaveCloudStatus(error instanceof Error ? error.message : getPlayerSaveCloudCopy().failed, true);
+  } finally {
+    playerSaveCloudBusy = false;
+    setPlayerSaveCloudControlsEnabled(Boolean(signedInUser));
+  }
+}
+
+
 
 function setAccountStatus(message: string, isError = false): void {
   if (accountStatus) {
@@ -2984,13 +3250,14 @@ async function refreshAccountState(): Promise<void> {
       if (accountSignedIn) accountSignedIn.hidden = false;
       if (cloudAccountState) cloudAccountState.textContent = 'SIGNED IN';
       setCloudControlsEnabled(true);
-      await refreshCloudWorldList();
+      await Promise.all([refreshCloudWorldList(), refreshPlayerSaveCloudStatus()]);
     } else {
       if (accountButton) accountButton.textContent = translate('Sign in', appLanguage);
       if (accountForm) accountForm.hidden = false;
       if (accountSignedIn) accountSignedIn.hidden = true;
       if (cloudAccountState) cloudAccountState.textContent = 'OFFLINE';
       setCloudControlsEnabled(false);
+      await refreshPlayerSaveCloudStatus();
       if (cloudSelect) cloudSelect.replaceChildren();
       if (cloudLoadButton) cloudLoadButton.disabled = true;
       setAccountStatus('Sign in to back up worlds and use them on other devices.');
@@ -3002,6 +3269,7 @@ async function refreshAccountState(): Promise<void> {
     if (accountSignedIn) accountSignedIn.hidden = true;
     if (cloudAccountState) cloudAccountState.textContent = 'NOT CONFIGURED';
     setCloudControlsEnabled(false);
+    await refreshPlayerSaveCloudStatus();
     const message = error instanceof Error ? error.message : 'Neon Auth is not available.';
     setAccountStatus(message, true);
   }
@@ -3465,6 +3733,9 @@ accountSignOutButton?.addEventListener('click', async () => {
     if (accountSignOutButton) accountSignOutButton.disabled = false;
   }
 });
+playerSaveCloudRefreshButton?.addEventListener('click', () => { void refreshPlayerSaveCloudStatus(); });
+playerSaveCloudUploadButton?.addEventListener('click', () => { void uploadLocalPlayerSaveToCloud(); });
+playerSaveCloudDownloadButton?.addEventListener('click', () => { void downloadPlayerSaveFromCloud(); });
 cloudSaveButton?.addEventListener('click', () => { void saveCurrentWorldToCloud(); });
 cloudNewButton?.addEventListener('click', () => { void createNewCloudWorld(); });
 cloudBackupAllButton?.addEventListener('click', () => { void backupAllLocalWorldsToCloud(); });
