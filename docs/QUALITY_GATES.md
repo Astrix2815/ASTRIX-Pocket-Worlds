@@ -136,6 +136,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [ ] Run authenticated Lobby presence load tests against a deployed Worker with distinct test accounts at 4/8/16/32 clients; this milestone tests meeting-room presence and voice, not collaborative editing.
 - [x] Register the canonical Cloudflare Worker origin in Neon Auth and Neon Function CORS.
 - [ ] Configure custom production SMTP/email verification; run signed-in account CRUD/share/restore against the live API.
+- [ ] Before inviting the general public, publish a reviewed Privacy Policy, Terms of Service and Community/Safety Guidelines covering account data, uploaded images, player reports, moderation, retention/deletion, third-party services and voice. No such legal-policy files/pages were found in the current repository tree. The GitHub repository is public but has no `LICENSE`; choose and add an explicit source-code license before inviting reuse or accepting outside contributions. Do not invent legal commitments; have the actual operator policy reviewed.
 - [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
 - [x] Apply migrations `0002_player_assets.sql` and `0003_player_asset_upload_lease.sql`; active `worldapi` deployment #16 supports the upload lease, safe delete transition, Player Save API, versioned API and Player Safety.
 - [ ] Verify real signed-in storage upload/list/download/delete operations against the production branch.
