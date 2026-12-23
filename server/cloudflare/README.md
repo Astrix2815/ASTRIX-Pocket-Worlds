@@ -150,17 +150,19 @@ and Cloudflare Workers Builds deployed isolated Preview
 `c43aa3ff-b8bf-4bef-b34f-6178418d55b8` (build
 `3019b147-5672-4c7a-bca6-ce2c846f51e4`) at
 `https://c43aa3ff-astrix-pocket-worlds.chillchill1825.workers.dev`.
-Subsequent documentation-only updates on PR #44 do not change the
-runtime code represented by this Preview. Check the pull request's current
-head and latest GitHub Actions run for documentation validation rather than
-reusing an earlier documentation run. The Preview is a branch Preview, not a
-Production rollout. PR #44 remains unmerged; API v1 and Player Safety source
-are not in the live Neon Function deployment #14, and migration
-`0005_player_safety.sql` has only been verified on disposable Neon branches,
-not applied to Production. A real Discord browser sign-in/session restore,
-signed-in cloud-world CRUD, Player Save two-device sync, private asset
-upload/list/download/delete, production TURN relay, and live reconnect/load
-tests remain release gates.
+Subsequent documentation and CI follow-ups on PR #44 do not change the
+runtime code represented by this Preview. The latest validation run
+`51341191826` passed all four jobs and checked the live Neon API v1 and
+Player Safety auth/CORS guards after Production deployment #15. Neon
+Production migration `0005_player_safety.sql` is applied, and Function
+`worldapi` deployment #15 is active. The Preview remains isolated from
+Production: PR #44 is still unmerged, and the last independently confirmed
+Production Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`.
+The matching frontend and realtime Worker need the PR merge and a confirmed
+Cloudflare Production build/version before they can be considered live. A
+real Discord browser sign-in/session restore, signed-in cloud-world CRUD,
+Player Save two-device sync, private asset upload/list/download/delete,
+production TURN relay, and live reconnect/load tests remain release gates.
 The Cloudflare Git integration's root directory, build command and deploy
 command are stored in Cloudflare, not in the repository; retain the configured
 production branch and deployment settings documented above.
