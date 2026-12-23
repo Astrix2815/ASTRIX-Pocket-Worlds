@@ -30,5 +30,17 @@ MAX_VOICE_SIZE = "8"
 MAX_LOBBY_CONNECTIONS = "64"
 MAX_VOICE_CONNECTIONS = "16"
 
+# Preview values are deliberately isolated from production auth and origins.
+# Worker Previews provision their own Durable Object namespace automatically.
+[previews.vars]
+ENVIRONMENT = "preview"
+ALLOWED_ORIGINS = "https://preview.invalid"
+NEON_AUTH_BASE_URL = "https://preview-auth.invalid/pocket_worlds/auth"
+NEON_AUTH_JWKS_URL = "https://preview-auth.invalid/pocket_worlds/auth/.well-known/jwks.json"
+MAX_LOBBY_SIZE = "32"
+MAX_VOICE_SIZE = "8"
+MAX_LOBBY_CONNECTIONS = "64"
+MAX_VOICE_CONNECTIONS = "16"
+
 [build]
 command = "npm --prefix server/cloudflare run build:assets"
