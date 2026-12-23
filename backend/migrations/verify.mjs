@@ -16,12 +16,12 @@ function hasTransactionEnvelope(source) {
 }
 
 function hasRestrictedModerationGrants(source) {
-  const normalized = source.replace(/\\s+/g, " ");
+  const normalized = source.replace(/\s+/g, " ");
   const required = [
-    /REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public\\.pocket_player_reports FROM pocket_worlds_api;/i,
-    /REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public\\.pocket_player_moderation_audit FROM pocket_worlds_api;/i,
-    /GRANT UPDATE \\(status, reviewed_by_user_id, reviewed_at\\) ON public\\.pocket_player_reports TO pocket_worlds_api;/i,
-    /GRANT SELECT, INSERT ON public\\.pocket_player_moderation_audit TO pocket_worlds_api;/i
+    /REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public\.pocket_player_reports FROM pocket_worlds_api;/i,
+    /REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public\.pocket_player_moderation_audit FROM pocket_worlds_api;/i,
+    /GRANT UPDATE \(status, reviewed_by_user_id, reviewed_at\) ON public\.pocket_player_reports TO pocket_worlds_api;/i,
+    /GRANT SELECT, INSERT ON public\.pocket_player_moderation_audit TO pocket_worlds_api;/i
   ];
   return required.every((pattern) => pattern.test(normalized));
 }
