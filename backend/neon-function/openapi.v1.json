@@ -20,6 +20,9 @@
     },
     {
       "name": "Player Save"
+    },
+    {
+      "name": "Player safety"
     }
   ],
   "paths": {
@@ -668,6 +671,151 @@
           }
         }
       }
+    },
+    "/api/v1/moderation/blocks": {
+      "get": {
+        "tags": [
+          "Player safety"
+        ],
+        "operationId": "listBlockedPlayers",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Blocked player IDs for the authenticated account"
+          },
+          "401": {
+            "description": "Missing or invalid account session"
+          },
+          "503": {
+            "description": "Safety storage unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Player safety"
+        ],
+        "operationId": "blockPlayer",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockPlayer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Player was already blocked"
+          },
+          "201": {
+            "description": "Player added to the block list"
+          },
+          "400": {
+            "description": "Invalid target or self-block"
+          },
+          "401": {
+            "description": "Missing or invalid account session"
+          },
+          "409": {
+            "description": "Block list reached its 500-account limit"
+          },
+          "503": {
+            "description": "Safety storage unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Player safety"
+        ],
+        "operationId": "unblockPlayer",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Block removed; operation is idempotent"
+          },
+          "400": {
+            "description": "Invalid target ID"
+          },
+          "401": {
+            "description": "Missing or invalid account session"
+          },
+          "503": {
+            "description": "Safety storage unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/reports": {
+      "post": {
+        "tags": [
+          "Player safety"
+        ],
+        "operationId": "reportPlayer",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Report submitted to the private moderation queue"
+          },
+          "202": {
+            "description": "An equivalent report was already submitted today"
+          },
+          "400": {
+            "description": "Invalid target, report reason or details"
+          },
+          "401": {
+            "description": "Missing or invalid account session"
+          },
+          "429": {
+            "description": "The account has reached the five-report daily limit"
+          },
+          "503": {
+            "description": "Safety storage unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -872,6 +1020,50 @@
           },
           "document": {
             "$ref": "#/components/schemas/PlayerSaveDocument"
+          }
+        }
+      },
+      "BlockPlayer": {
+        "type": "object",
+        "required": [
+          "userId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "PlayerReport": {
+        "type": "object",
+        "required": [
+          "userId",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "harassment",
+              "spam",
+              "inappropriate_content",
+              "impersonation",
+              "cheating",
+              "other"
+            ]
+          },
+          "details": {
+            "type": "string",
+            "maxLength": 1000
           }
         }
       }
