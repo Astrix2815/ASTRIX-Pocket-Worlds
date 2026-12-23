@@ -12,6 +12,7 @@ import {
   DECORATION_TYPES,
   type EditorAsset,
   type EditorTool,
+  type TileType,
   type DecorationType,
   type PlacedDecoration
 } from '../core/world';
