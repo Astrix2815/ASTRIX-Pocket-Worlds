@@ -386,7 +386,8 @@ test("updates block lists while connected and rejects voice signaling between bl
   await send(room, first, { type: "set-block-list", blockedAccountIds: [secondPublicId] });
   assert.deepEqual(lastMessage(first, "block-list-updated"), {
     type: "block-list-updated",
-    count: 1
+    count: 1,
+    peers: []
   });
   await send(room, second, {
     type: "signal",
@@ -396,6 +397,17 @@ test("updates block lists while connected and rejects voice signaling between bl
   });
   assert.equal(lastMessage(second, "error").code, "PLAYER_BLOCKED");
   assert.equal(lastMessage(first, "signal"), undefined);
+
+  await send(room, first, { type: "set-block-list", blockedAccountIds: [] });
+  assert.equal(lastMessage(first, "block-list-updated").peers[0].id, "v2");
+  assert.equal(lastMessage(second, "peer-joined").peer.id, "v1");
+  await send(room, second, {
+    type: "signal",
+    to: "v1",
+    signalType: "offer",
+    data: { type: "offer", sdp: "v=0\\r\\nrestored-offer" }
+  });
+  assert.equal(lastMessage(first, "signal").from, "v2");
 });
 
 test("rejects malformed block lists before joining a social room", async () => {
