@@ -43,8 +43,8 @@ describe('player inventory', () => {
 
   it('does not partially collect when the bag has no free slot for all drops', () => {
     let inventory = createDefaultInventory();
-    for (const item of ['wood', 'leaf', 'petal', 'seed', 'thread', 'glass_bead']) {
-      const added = addInventoryItem(inventory, item as 'wood', 1);
+    for (const item of ['wood', 'leaf', 'petal', 'seed', 'thread', 'glass_bead'] as const) {
+      const added = addInventoryItem(inventory, item, INVENTORY_STACK_LIMIT);
       inventory = added.inventory;
     }
     const full = collectWorldObject(inventory, 'meadow', 'flower-1', 'flower');
@@ -77,7 +77,7 @@ describe('player inventory', () => {
     expect(getInventorySlotCount(removed.inventory)).toBe(0);
   });
 
-  it('enforces the slot capacity', () => {
+  it('keeps each catalogued item within a dedicated inventory stack', () => {
     let inventory = createDefaultInventory();
     for (let i = 0; i < INVENTORY_SLOT_CAPACITY; i += 1) {
       const id = (['wood', 'leaf', 'petal', 'seed', 'thread', 'glass_bead'] as const)[i % 6];
