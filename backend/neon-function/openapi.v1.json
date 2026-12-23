@@ -685,7 +685,27 @@
         ],
         "responses": {
           "200": {
-            "description": "Blocked player IDs for the authenticated account"
+            "description": "Blocked player IDs for the authenticated account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "blockedAccountIds"
+                  ],
+                  "properties": {
+                    "blockedAccountIds": {
+                      "type": "array",
+                      "maxItems": 500,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^pw_[0-9a-f]{32}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "Missing or invalid account session"
@@ -710,7 +730,16 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BlockPlayer"
+                "$ref": "#/components/schemas/BlockPlayer",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "pattern": "^pw_[0-9a-f]{32}$"
+                  }
+                },
+                "required": [
+                  "accountId"
+                ]
               }
             }
           }
@@ -748,13 +777,12 @@
         ],
         "parameters": [
           {
-            "name": "userId",
+            "name": "accountId",
             "in": "query",
             "required": true,
             "schema": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 200
+              "pattern": "^pw_[0-9a-f]{32}$"
             }
           }
         ],
@@ -790,7 +818,32 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PlayerReport"
+                "$ref": "#/components/schemas/PlayerReport",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "pattern": "^pw_[0-9a-f]{32}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "harassment",
+                      "spam",
+                      "inappropriate_content",
+                      "impersonation",
+                      "cheating",
+                      "other"
+                    ]
+                  },
+                  "details": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "accountId",
+                  "reason"
+                ]
               }
             }
           }
@@ -813,6 +866,46 @@
           },
           "503": {
             "description": "Safety storage unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/identity": {
+      "get": {
+        "tags": [
+          "Player safety"
+        ],
+        "operationId": "getPublicPlayerIdentity",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opaque public player account ID for presence, block and report operations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "accountId"
+                  ],
+                  "properties": {
+                    "accountId": {
+                      "type": "string",
+                      "pattern": "^pw_[0-9a-f]{32}$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid account session"
+          },
+          "503": {
+            "description": "Identity store unavailable"
           }
         }
       }
