@@ -1,0 +1,33 @@
+# Cloudflare Preview testing
+
+Cloudflare Workers Builds supplies `WORKERS_CI_BRANCH` to build commands. The
+frontend build uses this value to keep every non-`main` branch Preview
+disconnected from production services.
+
+For a branch Preview, `server/cloudflare/build-assets.mjs` emits empty
+`VITE_NEON_AUTH_URL`, `VITE_CLOUD_API_URL`,
+`VITE_AUTH_SOCIAL_PROVIDERS`, `VITE_MULTIPLAYER_URL` and
+`VITE_VOICE_SIGNALING_URL`. The static frontend therefore cannot sign in,
+load or change cloud saves, join the production Lobby, or open production
+Voice signalling from a Preview. Local/offline editor and Play Mode visuals
+remain available.
+
+The Worker Preview itself uses the `[previews.vars]` values in
+`server/cloudflare/wrangler.toml` and Cloudflare's branch-isolated Durable
+Object namespace. These are runtime settings; they do not replace Vite build
+variables. The build-time guard is required because Wrangler runtime variables
+and Workers Builds build-time variables are separate configuration scopes.
+
+Production builds on `main` continue to use the verified production Auth,
+API and Worker endpoints. Do not use a branch Preview to verify account
+sign-in, Player Save sync, cloud assets, multiplayer or voice. Perform those
+checks only after a dedicated non-production backend is provisioned, or
+against Production using a separately approved test account and test data.
+
+Preview URLs are public by default. Do not put private player files, account
+details, access tokens or secrets into Preview builds. The deployment-specific
+Preview URL is recorded in the pull request's Cloudflare bot comment.
+
+References:
+- [Cloudflare Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+- [Cloudflare Worker Previews](https://developers.cloudflare.com/workers/previews/)
