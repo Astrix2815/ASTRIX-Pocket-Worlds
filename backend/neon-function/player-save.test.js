@@ -66,6 +66,14 @@ test("validates v2 compatibility and complete v3 inventory documents", () => {
   assert.equal(validatePlayerSaveDocument({
     ...playerSave(),
     inventory: { schemaVersion: 1, items: { wood: 100 }, harvestedNodes: [] }
+  }).ok, true);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(),
+    inventory: { schemaVersion: 1, items: { wood: 2377 }, harvestedNodes: [] }
+  }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(),
+    inventory: { schemaVersion: 1, items: { wood: 2376, leaf: 1 }, harvestedNodes: [] }
   }).ok, false);
   assert.equal(validatePlayerSaveDocument({
     ...playerSave(),
