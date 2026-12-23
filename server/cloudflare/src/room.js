@@ -1,4 +1,5 @@
 import { verifyManagedAuthToken } from "./auth.js";
+import { createPublicPlayerAccountId } from "./public-player-id.js";
 
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const MAX_BUFFERED_BYTES = 256 * 1024;
@@ -69,7 +70,7 @@ function updateAttachment(socket, value) {
 }
 
 function lobbyPlayer(meta) {
-  return { id: meta.id, displayName: meta.displayName, x: meta.x, y: meta.y };
+  return { id: meta.id, accountId: meta.publicAccountId ?? null, displayName: meta.displayName, x: meta.x, y: meta.y };
 }
 
 export class PocketWorldRoom {
@@ -205,10 +206,12 @@ export class PocketWorldRoom {
         socket.close(1008, "Account session limit");
         return;
       }
+      const publicAccountId = await createPublicPlayerAccountId(user.sub);
       updateAttachment(socket, {
         ...current,
         authenticated: true,
         userId: user.sub,
+        publicAccountId,
         authExpiresAt: user.exp * 1000
       });
       await this.scheduleAuthenticationDeadline();
@@ -424,11 +427,11 @@ export class PocketWorldRoom {
         roomId: meta.roomId,
         displayName: next.displayName,
         maxRoomSize: maxParticipants,
-        peers: peers.map(({ meta: peer }) => ({ id: peer.id, displayName: peer.displayName }))
+        peers: peers.map(({ meta: peer }) => ({ id: peer.id, accountId: peer.publicAccountId ?? null, displayName: peer.displayName }))
       });
       this.broadcast("voice", {
         type: "peer-joined",
-        peer: { id: next.id, displayName: next.displayName }
+        peer: { id: next.id, accountId: next.publicAccountId ?? null, displayName: next.displayName }
       }, socket);
       return;
     }
