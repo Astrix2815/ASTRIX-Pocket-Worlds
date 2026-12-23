@@ -55,7 +55,7 @@ describe("CloudWorldsClient", () => {
       document: { schemaVersion: 1, worlds: [] }
     });
     expect(created.id).toBe(world.id);
-    expect(fetcher.mock.calls[0]?.[0]).toBe("https://cloud.example/api/worlds");
+    expect(fetcher.mock.calls[0]?.[0]).toBe("https://cloud.example/api/v1/worlds");
     expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toMatchObject({
       name: "Little Meadow",
       visibility: "private"
@@ -92,7 +92,7 @@ describe("CloudWorldsClient", () => {
     const client = new CloudWorldsClient("https://cloud.example", async () => "test-jwt", fetcher);
     await client.removeMember(world.id, "user@example.com");
     expect(fetcher.mock.calls[0]?.[0]).toBe(
-      "https://cloud.example/api/worlds/" + world.id + "/members?userId=user%40example.com"
+      "https://cloud.example/api/v1/worlds/" + world.id + "/members?userId=user%40example.com"
     );
   });
 });
