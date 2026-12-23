@@ -166,6 +166,7 @@ test("stores a validated image under a server-generated key and commits the meta
   assert.match(statements[0].text, /pg_advisory_xact_lock/);
   assert.match(statements[0].text, /asset_count < \?/);
   assert.match(statements[0].text, /'uploading'/);
+  assert.match(statements[0].text, /'uploading'/);
   assert.match(statements[1].text, /SET status = 'ready'/);
   assert.equal(statements[0].values[1], "player-42");
   assert.equal(statements[0].values[4], generatedId);
@@ -288,6 +289,7 @@ test("deletes private objects and metadata with an atomic retry-safe state trans
   assert.match(database.statements[0].text, /WITH target AS MATERIALIZED/);
   assert.match(database.statements[0].text, /FOR UPDATE/);
   assert.match(database.statements[0].text, /status = 'deleting'/);
+  assert.match(database.statements[0].text, /created_at <= now\(\) - interval '20 minutes'/);
   assert.match(database.statements[1].text, /DELETE FROM pocket_player_assets/);
 });
 
@@ -332,6 +334,35 @@ test("keeps a deleting record when object storage is temporarily unavailable", a
   assert.equal(response.status, 503);
   assert.equal((await response.json()).code, "ASSET_DELETE_PENDING");
   assert.equal(database.statements.length, 1);
+});
+
+test("releases the upload lease when storage succeeds but ready-state finalization fails", async () => {
+  const statements = [];
+  const createSql = () => (strings, ...values) => {
+    const text = Array.from(strings).join("?");
+    statements.push({ text, values });
+    if (text.includes("INSERT INTO pocket_player_assets")) {
+      return Promise.resolve([{
+        id: values[2],
+        content_type: values[5],
+        byte_size: values[6],
+        width: values[7],
+        height: values[8],
+        created_at: "2026-12-22T00:00:00Z"
+      }]);
+    }
+    if (text.includes("SET status = 'ready'")) throw new Error("database connection lost");
+    return Promise.resolve([]);
+  };
+  const response = await handlePlayerAssetsApi(
+    request("/api/assets", { method: "POST", body: png(), contentType: "image/png" }),
+    env,
+    { verifyToken, createSql, storage: { put: async () => {} } }
+  );
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "ASSET_FINALIZE_PENDING");
+  assert.equal(statements.length, 3);
+  assert.match(statements[2].text, /SET status = 'pending'/);
 });
 
 test("rejects invalid asset ids without querying metadata", async () => {
