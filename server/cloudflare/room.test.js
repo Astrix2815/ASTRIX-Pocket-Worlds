@@ -562,3 +562,22 @@ test("room owner can make a private Lobby public again and revoke its invitation
   assert.equal(lastMessage(stranger, "lobby-joined").roomId, "public-again");
 });
 
+
+
+test("limits stored private invitation records to 20 until each expires or is revoked", async () => {
+  const { room, state } = createRoom();
+  const owner = new FakeSocket("owner", "lobby", "invite-limit");
+  state.acceptWebSocket(owner);
+  await authenticate(room, owner, "owner-user");
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "invite-limit" });
+
+  for (let index = 0; index < 20; index += 1) {
+    await send(room, owner, { type: "create-invite", ttlSeconds: 3600, maxUses: 1 });
+    assert.equal(lastMessage(owner, "invite-created")?.type, "invite-created");
+  }
+  assert.equal((await state.storage.list({ prefix: "lobby:invite:" })).size, 20);
+
+  await send(room, owner, { type: "create-invite", ttlSeconds: 3600, maxUses: 1 });
+  assert.equal(lastMessage(owner, "error")?.code, "INVITE_LIMIT_REACHED");
+  assert.equal((await state.storage.list({ prefix: "lobby:invite:" })).size, 20);
+});
