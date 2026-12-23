@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, renameSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -120,11 +121,32 @@ export function buildFrontendAssets({
     throw new Error("Resolved Workers Assets directory is outside the Worker project.");
   }
 
-  const buildEnvironment = createFrontendBuildEnvironment(sourceEnvironment);
-  if (!existsSync(path.join(frontendRoot, "node_modules", ".bin", "vite"))) {
-    runNpm(["ci", "--no-audit", "--no-fund"], frontendRoot, buildEnvironment, runner);
+  const isolatedNpmHome = mkdtempSync(path.join(tmpdir(), "astrix-frontend-build-home-"));
+  const userNpmConfig = path.join(isolatedNpmHome, ".npmrc");
+  const globalNpmConfig = path.join(isolatedNpmHome, "npmrc-global");
+  writeFileSync(userNpmConfig, "", { flag: "wx" });
+  writeFileSync(globalNpmConfig, "", { flag: "wx" });
+
+  const buildEnvironment = {
+    ...createFrontendBuildEnvironment(sourceEnvironment),
+    // npm lifecycle scripts run as arbitrary package code. Give them an empty
+    // home/config instead of the deploy runner's ~/.npmrc or global npm config.
+    HOME: isolatedNpmHome,
+    USERPROFILE: isolatedNpmHome,
+    NPM_CONFIG_USERCONFIG: userNpmConfig,
+    NPM_CONFIG_GLOBALCONFIG: globalNpmConfig
+  };
+
+  try {
+    if (!existsSync(path.join(frontendRoot, "node_modules", ".bin", "vite"))) {
+      runNpm(["--userconfig", userNpmConfig, "--globalconfig", globalNpmConfig,
+        "ci", "--no-audit", "--no-fund"], frontendRoot, buildEnvironment, runner);
+    }
+    runNpm(["--userconfig", userNpmConfig, "--globalconfig", globalNpmConfig,
+      "run", "build"], frontendRoot, buildEnvironment, runner);
+  } finally {
+    rmSync(isolatedNpmHome, { recursive: true, force: true });
   }
-  runNpm(["run", "build"], frontendRoot, buildEnvironment, runner);
 
   const indexHtml = path.join(distRoot, "index.html");
   if (!existsSync(indexHtml)) {
