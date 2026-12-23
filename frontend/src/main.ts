@@ -1815,7 +1815,7 @@ async function refreshCloudCharacterImages(): Promise<void> {
     }
     const selected = assets.find((asset) => asset.id === characterCloudSelect.value);
     if (characterCloudDownloadButton) characterCloudDownloadButton.disabled = !selected || selected.status !== 'ready';
-    if (characterCloudDeleteButton) characterCloudDeleteButton.disabled = !selected || selected.status === 'uploading';
+    if (characterCloudDeleteButton) characterCloudDeleteButton.disabled = !selected;
     setCharacterCloudStatus(assets.length + ' cloud images · private to your account');
   } catch (error) {
     setCharacterCloudStatus(error instanceof Error ? error.message : 'Could not load cloud images.', true);
@@ -1892,7 +1892,7 @@ async function deleteSelectedCloudCharacterImage(): Promise<void> {
     setCharacterCloudStatus(message, true);
   } finally {
     if (characterCloudDeleteButton) characterCloudDeleteButton.disabled =
-      !characterCloudAssets.some((asset) => asset.id === selectedCloudAssetId() && asset.status !== 'uploading');
+      !characterCloudAssets.some((asset) => asset.id === selectedCloudAssetId());
   }
 }
 
