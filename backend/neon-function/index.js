@@ -1,6 +1,7 @@
 import { checkDatabaseReady, handleWorldApi } from "./src/worlds-api.js";
 import { handlePlayerAssetsApi } from "./src/player-assets.js";
 import { handlePlayerSaveApi } from "./src/player-save-api.js";
+import { handlePlayerSafetyApi } from "./src/player-safety-api.js";
 
 const API_VERSION = "1";
 
@@ -104,7 +105,9 @@ export default {
       ? await handlePlayerAssetsApi(apiRequest, process.env)
       : apiPath === "/api/player-save"
         ? await handlePlayerSaveApi(apiRequest, process.env)
-        : await handleWorldApi(apiRequest, process.env);
+        : apiPath === "/api/moderation/blocks" || apiPath === "/api/moderation/reports"
+          ? await handlePlayerSafetyApi(apiRequest, process.env)
+          : await handleWorldApi(apiRequest, process.env);
     return addCors(response, origin, apiVersion);
   }
 };
