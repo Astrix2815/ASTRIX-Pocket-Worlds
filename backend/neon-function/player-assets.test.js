@@ -165,6 +165,7 @@ test("stores a validated image under a server-generated key and commits the meta
   assert.deepEqual(events, [["put", generatedId, 24, "image/png"]]);
   assert.match(statements[0].text, /pg_advisory_xact_lock/);
   assert.match(statements[0].text, /asset_count < \?/);
+  assert.match(statements[0].text, /'uploading'/);
   assert.match(statements[1].text, /SET status = 'ready'/);
   assert.equal(statements[0].values[1], "player-42");
   assert.equal(statements[0].values[4], generatedId);
@@ -188,10 +189,12 @@ test("preserves a pending owner-visible row after an ambiguous object upload fai
   const payload = await response.json();
   assert.equal(payload.code, "ASSET_UPLOAD_PENDING");
   assert.match(payload.assetId, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
-  // Never delete the pending metadata on an ambiguous storage failure: the
-  // object might exist even though the S3 response was lost.
-  assert.equal(database.statements.length, 1);
+  // The upload request has settled, so it releases the upload lease to
+  // the recoverable pending state without deleting potentially committed data.
+  assert.equal(database.statements.length, 2);
   assert.match(database.statements[0].text, /INSERT INTO pocket_player_assets/);
+  assert.match(database.statements[0].text, /'uploading'/);
+  assert.match(database.statements[1].text, /SET status = 'pending'/);
 });
 
 test("enforces per-account image and storage quotas atomically", async () => {
@@ -218,7 +221,7 @@ test("lists only the signed-in player's active and pending assets", async () => 
   assert.equal(response.status, 200);
   const result = await response.json();
   assert.equal(result.assets.length, 1);
-  assert.match(database.statements[0].text, /owner_id = \? AND status IN \('pending', 'ready', 'deleting'\)/);
+  assert.match(database.statements[0].text, /owner_id = \? AND status IN \('uploading', 'pending', 'ready', 'deleting'\)/);
   assert.equal(database.statements[0].values[0], "player-42");
 });
 
@@ -264,11 +267,10 @@ test("does not reveal or download another account's asset", async () => {
   assert.equal(downloaded, false);
 });
 
-test("deletes private objects and metadata with retry-safe deleting state", async () => {
+test("deletes private objects and metadata with an atomic retry-safe state transition", async () => {
   const id = "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa";
   const database = fakeDatabase([
-    [{ id, object_key: id }],
-    [],
+    [{ object_key: id, status: "deleting", deletion_started: true }],
     []
   ]);
   const events = [];
@@ -283,13 +285,41 @@ test("deletes private objects and metadata with retry-safe deleting state", asyn
   );
   assert.equal(response.status, 200);
   assert.deepEqual(events, [["delete", id]]);
-  assert.match(database.statements[1].text, /status = 'deleting'/);
-  assert.match(database.statements[2].text, /DELETE FROM pocket_player_assets/);
+  assert.match(database.statements[0].text, /WITH target AS MATERIALIZED/);
+  assert.match(database.statements[0].text, /FOR UPDATE/);
+  assert.match(database.statements[0].text, /status = 'deleting'/);
+  assert.match(database.statements[1].text, /DELETE FROM pocket_player_assets/);
+});
+
+test("blocks deleting an in-flight asset upload so a late PUT cannot recreate an orphan object", async () => {
+  const id = "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa";
+  const database = fakeDatabase([[
+    { object_key: id, status: "uploading", deletion_started: false }
+  ]]);
+  let deleted = false;
+  const response = await handlePlayerAssetsApi(
+    request("/api/assets/" + id, { method: "DELETE" }),
+    env,
+    {
+      verifyToken,
+      createSql: database.createSql,
+      storage: { delete: async () => { deleted = true; } }
+    }
+  );
+  assert.equal(response.status, 409);
+  const payload = await response.json();
+  assert.equal(payload.code, "ASSET_UPLOAD_IN_PROGRESS");
+  assert.equal(payload.retryAfterSeconds, 1200);
+  assert.equal(deleted, false);
+  assert.equal(database.statements.length, 1);
+  assert.match(database.statements[0].text, /created_at <= now\(\) - interval '20 minutes'/);
 });
 
 test("keeps a deleting record when object storage is temporarily unavailable", async () => {
   const id = "3c3d19d4-aab0-4b66-8ee8-10a4e1ed9aaa";
-  const database = fakeDatabase([[{ id, object_key: id }], []]);
+  const database = fakeDatabase([[
+    { object_key: id, status: "deleting", deletion_started: true }
+  ]]);
   const response = await handlePlayerAssetsApi(
     request("/api/assets/" + id, { method: "DELETE" }),
     env,
@@ -301,7 +331,7 @@ test("keeps a deleting record when object storage is temporarily unavailable", a
   );
   assert.equal(response.status, 503);
   assert.equal((await response.json()).code, "ASSET_DELETE_PENDING");
-  assert.equal(database.statements.length, 2);
+  assert.equal(database.statements.length, 1);
 });
 
 test("rejects invalid asset ids without querying metadata", async () => {
