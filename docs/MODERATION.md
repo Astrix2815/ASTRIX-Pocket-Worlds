@@ -12,7 +12,7 @@ Public IDs have the form `pw_<32 lowercase hexadecimal characters>`. Raw Neon Au
 
 ## Moderator review queue
 
-PR #45 adds these source routes:
+Merged PR #45 (merge commit `495ea24eafcc24bbe557d6a3ac5f5c65971954e0`) adds these source routes. They are in `main`, but are not yet served by Production `worldapi` #15:
 
 - `GET /api/v1/moderation/admin/reports?status=pending&limit=25&offset=0`
 - `PATCH /api/v1/moderation/admin/reports/{reportId}`
@@ -24,7 +24,7 @@ The queue uses the moderator's verified JWT subject and an explicit allowlist. I
 ## Release state
 
 - Migration `0005_player_safety.sql` and Neon Function deployment #15 are active in Production.
-- PR #45 adds moderator queue code, tests and `0006_moderation_review.sql`; it is not merged and its migration has only been applied to a disposable branch for schema/privilege/transaction verification.
-- Before enabling review in Production: merge after all CI checks pass; apply migration 0006 to Neon Production with explicit approval; add the exact moderator subject(s) as a Neon Function secret; deploy a matching Function version; then check a moderator account can list/review while a non-moderator receives 403. Do not enable the admin UI or share report details before these checks pass.
+- PR #45 is merged and adds moderator queue code, tests and `0006_moderation_review.sql`; migration 0006 has only been applied to a disposable branch for schema/privilege/transaction verification. Production inspection confirms the audit table and review columns are still absent, and `worldapi` remains deployment #15.
+- Before enabling review in Production: obtain explicit approval to apply migration 0006 to the exact Neon Production `main` branch; add the exact verified moderator subject(s) as a Neon Function secret; deploy the matching Function source; then verify a moderator can list/review while a non-moderator receives 403. Do not enable the admin UI or share report details before these checks pass.
 - The append-only audit table stores internal moderator/account subjects for accountability. Restrict direct database access; do not expose audit rows to player APIs. Define an operational retention policy before public launch.
-- Private Lobby invitation ACLs, real-account block/report E2E and a staffed moderation process remain separate release gates.
+- PR #46 has merged private Lobby invitation ACL source and six-language UI (commit `24179517c57a25ae0679105094dea6c63e5abd1a`); its Cloudflare Production deployment and live cross-account invite/revoke tests remain unverified. Real-account block/report E2E and a staffed moderation process remain separate release gates.
