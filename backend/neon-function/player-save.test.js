@@ -203,6 +203,52 @@ test("updates with optimistic concurrency and reports stale-device conflicts", a
   assert.equal(conflictDatabase.statements.length, 2);
 });
 
+test("does not overwrite an existing save when two devices race to create version zero", async () => {
+  const database = fakeDatabase([[], [{
+    version: 1,
+    updated_at: "2026-12-23T03:30:00.000Z"
+  }]]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 0,
+    document: playerSave()
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).currentVersion, 1);
+  assert.equal(database.statements.length, 2);
+  assert.ok(database.statements[0].text.includes("ON CONFLICT (owner_id) DO NOTHING"));
+  assert.deepEqual(database.statements[0].values, ["verified-user-42", JSON.stringify(playerSave())]);
+  assert.deepEqual(database.statements[1].values, ["verified-user-42"]);
+});
+
+test("does not recreate a cloud save deleted after the client last synchronized", async () => {
+  const database = fakeDatabase([[], []]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 12,
+    document: playerSave()
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), {
+    error: "A newer player save already exists. Load it before saving again.",
+    code: "VERSION_CONFLICT",
+    currentVersion: 0
+  });
+  assert.equal(database.statements.length, 2);
+  assert.ok(database.statements[0].text.startsWith("UPDATE pocket_player_saves SET document"));
+  assert.deepEqual(database.statements[0].values, [
+    JSON.stringify(playerSave()),
+    "verified-user-42",
+    12
+  ]);
+});
+
 test("rejects bad versions, malformed data and oversized save documents before SQL writes", async () => {
   const database = fakeDatabase([]);
   const invalidVersion = await handlePlayerSaveApi(request("PUT", {
