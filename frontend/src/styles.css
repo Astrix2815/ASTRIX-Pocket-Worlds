@@ -1387,3 +1387,64 @@ body {
     linear-gradient(#7d594f 0 0) 50% 79% / 7px 11px no-repeat,
     linear-gradient(#90c7d2 0 0) 34% 60% / 5px 6px no-repeat;
 }
+
+
+/* Nexus City pixel-art previews; keep the editor asset shelf consistent with Play Mode. */
+.asset-preview.preview-grass {
+  background-color:#78a856;
+  background-image:linear-gradient(90deg,rgba(65,112,61,.22) 2px,transparent 2px) 5px 9px/17px 15px repeat,
+    linear-gradient(#c9df91 2px,transparent 2px) 11px 6px/21px 19px repeat;
+}
+.asset-preview.preview-water {
+  background-color:#4d91a7;
+  background-image:linear-gradient(90deg,rgba(214,240,217,.55) 9px,transparent 9px) 5px 13px/25px 20px repeat,
+    linear-gradient(#34758b 1px,transparent 1px) 2px 26px/19px 12px repeat;
+}
+.asset-preview.preview-stone {
+  background-color:#65756e;
+  background-image:linear-gradient(#9aa697 12px,#7d8c80 12px 14px,transparent 14px) 2px 3px/20px 18px repeat,
+    linear-gradient(#c4c9ac 2px,transparent 2px) 4px 5px/18px 18px repeat;
+}
+.asset-preview.preview-sand {
+  background-color:#d6b16d;
+  background-image:linear-gradient(#f0d18d 2px,transparent 2px) 4px 8px/18px 17px repeat,
+    linear-gradient(#b9894d 2px,transparent 2px) 13px 20px/22px 14px repeat;
+}
+.asset-preview.preview-tree {
+  border-radius:0;
+  background-color:#78a856;
+  background-image:linear-gradient(#795239 0 0) 50% 73%/7px 20px no-repeat,
+    linear-gradient(#315b3e 0 0) 50% 35%/37px 27px no-repeat,
+    linear-gradient(#568649 0 0) 50% 28%/29px 22px no-repeat,
+    linear-gradient(#a8c96b 0 0) 38% 22%/9px 5px no-repeat;
+}
+.asset-preview.preview-flower {
+  border-radius:0;
+  background-color:#78a856;
+  background-image:linear-gradient(#477a45 0 0) 50% 63%/3px 22px no-repeat,
+    linear-gradient(#c76e82 0 0) 35% 35%/9px 8px no-repeat,
+    linear-gradient(#e4a45e 0 0) 50% 25%/9px 8px no-repeat,
+    linear-gradient(#8c6aa0 0 0) 65% 39%/9px 8px no-repeat,
+    linear-gradient(#f0d17b 0 0) 38% 38%/3px 3px no-repeat;
+}
+.asset-preview.preview-house {
+  border-radius:0;
+  background-color:#78a856;
+  background-image:linear-gradient(#6a4a3a 0 0) 50% 30%/45px 5px no-repeat,
+    linear-gradient(#965044 0 0) 50% 39%/41px 18px no-repeat,
+    linear-gradient(#c66c55 0 0) 39% 30%/18px 4px no-repeat,
+    linear-gradient(#e8d2a0 0 0) 50% 70%/32px 20px no-repeat,
+    linear-gradient(#523b34 0 0) 50% 78%/7px 13px no-repeat,
+    linear-gradient(#83b8bd 0 0) 32% 68%/7px 8px no-repeat;
+}
+.asset-preview.preview-portal {
+  border:2px solid #9b7bff;
+  border-radius:0;
+  background:linear-gradient(#b4a184 0 0) 50% 17%/27px 5px no-repeat,
+    linear-gradient(#b4a184 0 0) 25% 55%/5px 36px no-repeat,
+    linear-gradient(#b4a184 0 0) 75% 55%/5px 36px no-repeat,
+    linear-gradient(#493c7e 0 0) 50% 57%/23px 30px no-repeat,
+    linear-gradient(#6cbad2 0 0) 55% 57%/4px 21px no-repeat,
+    #17263d;
+  image-rendering:pixelated;
+}
