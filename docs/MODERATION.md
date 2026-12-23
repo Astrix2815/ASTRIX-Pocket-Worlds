@@ -24,6 +24,7 @@ The queue uses the moderator's verified JWT subject and an explicit allowlist. I
 ## Release state
 
 - Migration `0005_player_safety.sql`, migration `0006_moderation_review.sql` and Neon Function deployment #16 are active in Production.
+- Production Neon Auth was hardened on 23 Dec 2026: `allow_localhost=false`, and `http://localhost:5173` was removed from the Better Auth trusted-origin allowlist. Only the canonical game Worker and the compatibility realtime Worker HTTPS origins remain.
 - Migration 0006 was applied after disposable-branch validation. Production inspection confirms the audit table, review columns and indexes. The API role can SELECT/INSERT audit rows but cannot UPDATE/DELETE/TRUNCATE them; report updates are limited to review columns.
 - `MODERATOR_USER_IDS` is not configured yet. Until the exact verified moderator subject(s) are added as a Neon Function secret and the Function is redeployed with that secret, the queue intentionally returns `503 MODERATION_ADMIN_NOT_CONFIGURED`. Then verify a moderator can list/review while a non-moderator receives 403. Do not enable the admin UI or share report details before these checks pass.
 - The append-only audit table stores internal moderator/account subjects for accountability. Restrict direct database access; do not expose audit rows to player APIs. Define an operational retention policy before public launch.
