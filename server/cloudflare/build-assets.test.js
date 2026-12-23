@@ -26,6 +26,41 @@ test("creates matching production frontend endpoints from verified defaults", ()
   );
 });
 
+
+test("does not forward deployment or storage secrets to frontend npm processes", () => {
+  const env = createFrontendBuildEnvironment({
+    PATH: "/usr/bin",
+    HOME: "/tmp/build-user",
+    CI: "true",
+    CLOUDFLARE_WORKER_URL: DEFAULT_CLOUDFLARE_WORKER_URL,
+    NEON_AUTH_URL: DEFAULT_NEON_AUTH_URL,
+    CLOUD_API_URL: DEFAULT_CLOUD_API_URL,
+    AUTH_SOCIAL_PROVIDERS: "discord",
+    CLOUDFLARE_API_TOKEN: "cloudflare-secret",
+    POCKET_WORLDS_CF_API_TOKEN: "cloudflare-secret",
+    AWS_SECRET_ACCESS_KEY: "storage-secret",
+    AWS_ACCESS_KEY_ID: "storage-id",
+    NEON_API_KEY: "neon-secret",
+    VITE_PRIVATE_KEY: "must-not-be-forwarded",
+    NPM_CONFIG_USERCONFIG: "/tmp/private-npmrc"
+  });
+
+  assert.equal(env.PATH, "/usr/bin");
+  assert.equal(env.HOME, "/tmp/build-user");
+  assert.equal(env.CI, "true");
+  for (const key of [
+    "CLOUDFLARE_API_TOKEN",
+    "POCKET_WORLDS_CF_API_TOKEN",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_ACCESS_KEY_ID",
+    "NEON_API_KEY",
+    "VITE_PRIVATE_KEY",
+    "NPM_CONFIG_USERCONFIG"
+  ]) {
+    assert.equal(env[key], undefined, key + " must not reach frontend npm scripts");
+  }
+});
+
 test("uses explicit production overrides consistently", () => {
   const env = createFrontendBuildEnvironment({
     CLOUDFLARE_WORKER_URL: "https://astrix-pocket-worlds.chillchill1825.workers.dev",
