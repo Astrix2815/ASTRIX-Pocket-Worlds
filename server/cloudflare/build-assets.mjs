@@ -17,6 +17,8 @@ export const DEFAULT_CLOUD_API_URL =
 // arbitrary VITE_/NPM_CONFIG_ variables must never reach npm lifecycle scripts.
 const SAFE_FRONTEND_ENV_KEYS = [
   "PATH",
+  "ASDF_DIR",
+  "ASDF_DATA_DIR",
   "HOME",
   "USERPROFILE",
   "SystemRoot",
@@ -98,19 +100,28 @@ function resolveNpmCliPath(execPath = process.execPath) {
 }
 
 function resolveLegacyAsdfRoot(source = process.env) {
-  if (typeof source.ASDF_DIR === "string" && source.ASDF_DIR.trim()) {
-    return source.ASDF_DIR;
+  for (const key of ["ASDF_DIR", "ASDF_DATA_DIR"]) {
+    if (typeof source[key] === "string" && source[key].trim()) {
+      return source[key];
+    }
   }
 
   if (typeof source.PATH !== "string" || !source.PATH) return undefined;
   const pluginShimSuffix =
     path.sep + "plugins" + path.sep + "nodejs" + path.sep + "shims";
+  const coreShimSuffix = path.sep + "shims";
 
   for (const entry of source.PATH.split(path.delimiter)) {
     if (!entry) continue;
     const resolvedEntry = path.resolve(entry);
     if (resolvedEntry.endsWith(pluginShimSuffix)) {
       return resolvedEntry.slice(0, -pluginShimSuffix.length) || undefined;
+    }
+    if (resolvedEntry.endsWith(coreShimSuffix)) {
+      const dataDirectory = resolvedEntry.slice(0, -coreShimSuffix.length);
+      if (dataDirectory && existsSync(path.join(dataDirectory, "plugins", "nodejs"))) {
+        return dataDirectory;
+      }
     }
   }
   return undefined;
