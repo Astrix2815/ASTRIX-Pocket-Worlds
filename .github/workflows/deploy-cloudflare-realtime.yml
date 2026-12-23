@@ -47,6 +47,7 @@ jobs:
           GAME_ORIGINS: ${{ vars.GAME_ORIGINS || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
           CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
         run: |
+          set -euo pipefail
           if [ -z "$GAME_ORIGINS" ] || [ -z "$CLOUDFLARE_WORKER_URL" ]; then
             echo "::error::Set GAME_ORIGINS and CLOUDFLARE_WORKER_URL in GitHub Actions variables."
             exit 1
@@ -77,7 +78,7 @@ jobs:
       - name: Deploy Worker
         working-directory: server/cloudflare
         env:
-          POCKET_WORLDS_CF_API_TOKEN: ${{ secrets.POCKET_WORLDS_CF_API_TOKEN }}
+          POCKET_WORLDS_CF_API_TOKEN: ${{ secrets.POCKET_WORLDS_CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
           GAME_ORIGINS: ${{ vars.GAME_ORIGINS || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
           NEON_AUTH_URL: ${{ vars.NEON_AUTH_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth' }}
@@ -85,8 +86,9 @@ jobs:
           AUTH_SOCIAL_PROVIDERS: ${{ vars.AUTH_SOCIAL_PROVIDERS || 'discord' }}
           NEON_AUTH_JWKS_URL: ${{ vars.NEON_AUTH_JWKS_URL || 'https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth/.well-known/jwks.json' }}
         run: |
+          set -euo pipefail
           if [ -z "$POCKET_WORLDS_CF_API_TOKEN" ]; then
-            echo "::error::Add POCKET_WORLDS_CF_API_TOKEN as a GitHub Actions secret."
+            echo "::error::Add POCKET_WORLDS_CF_API_TOKEN (or CLOUDFLARE_API_TOKEN) as a GitHub Actions production secret with Workers Scripts Edit permission."
             exit 1
           fi
           if [ -z "$GAME_ORIGINS" ] || [ -z "$NEON_AUTH_URL" ]; then
@@ -114,6 +116,7 @@ jobs:
         env:
           WORKER_URL: ${{ vars.CLOUDFLARE_WORKER_URL || 'https://astrix-pocket-worlds.chillchill1825.workers.dev' }}
         run: |
+          set -euo pipefail
           WORKER_URL="${WORKER_URL%/}"
           curl --fail --retry 5 --retry-delay 2 "$WORKER_URL/health"
           curl --fail --retry 5 --retry-delay 2 "$WORKER_URL/" | grep -qi "astrix"
