@@ -15,6 +15,17 @@ function hasTransactionEnvelope(source) {
   return /COMMIT\s*;\s*(?:--[^\r\n]*(?:\r?\n|$)\s*)*$/i.test(body);
 }
 
+function hasRestrictedModerationGrants(source) {
+  const normalized = source.replace(/\s+/g, " ");
+  const required = [
+    /REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public\.pocket_player_reports FROM pocket_worlds_api;/i,
+    /REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE public\.pocket_player_moderation_audit FROM pocket_worlds_api;/i,
+    /GRANT UPDATE \(status, reviewed_by_user_id, reviewed_at\) ON public\.pocket_player_reports TO pocket_worlds_api;/i,
+    /GRANT SELECT, INSERT ON public\.pocket_player_moderation_audit TO pocket_worlds_api;/i
+  ];
+  return required.every((pattern) => pattern.test(normalized));
+}
+
 /** Static, read-only migration validation. It never connects to or modifies a database. */
 export function verifyMigrations(directory = MIGRATIONS_DIRECTORY) {
   const entries = readdirSync(directory, { withFileTypes: true });
@@ -43,6 +54,10 @@ export function verifyMigrations(directory = MIGRATIONS_DIRECTORY) {
     if (!source.trim()) throw new Error("Migration is empty: " + migrations[index].filename);
     if (!hasTransactionEnvelope(source)) {
       throw new Error(migrations[index].filename + " must begin with BEGIN; and end with COMMIT;.");
+    }
+    if (migrations[index].filename === "0006_moderation_review.sql" &&
+        !hasRestrictedModerationGrants(source)) {
+      throw new Error("0006_moderation_review.sql must revoke broad API-role privileges and limit report updates to review columns.");
     }
   }
 
