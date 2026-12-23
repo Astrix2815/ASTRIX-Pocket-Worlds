@@ -2,6 +2,7 @@ export interface VoiceParticipant {
   id: string;
   displayName: string;
   self: boolean;
+  accountId?: string;
 }
 
 export type VoiceAccessTokenProvider = () => Promise<string | null>;
@@ -17,6 +18,7 @@ export interface VoiceChatCallbacks {
 interface PeerConnectionEntry {
   id: string;
   displayName: string;
+  accountId?: string;
   connection: RTCPeerConnection;
   audio: HTMLAudioElement | null;
   muted: boolean;
@@ -136,6 +138,7 @@ export class VoiceChatClient {
   private joinGeneration = 0;
   private readonly getAccessToken: VoiceAccessTokenProvider;
   private readonly getIceServers: VoiceIceServersProvider | null;
+  private readonly getBlockedAccountIds: () => Promise<string[]>;
   private iceServers: RTCIceServer[] = PUBLIC_STUN_SERVERS;
   private resolveAuth: (() => void) | null = null;
   private rejectAuth: ((error: Error) => void) | null = null;
@@ -147,12 +150,14 @@ export class VoiceChatClient {
     signalingUrl: string,
     callbacks: VoiceChatCallbacks = {},
     getAccessToken: VoiceAccessTokenProvider = async () => null,
-    getIceServers: VoiceIceServersProvider | null = null
+    getIceServers: VoiceIceServersProvider | null = null,
+    getBlockedAccountIds: () => Promise<string[]> = async () => []
   ) {
     this.signalingUrl = resolveVoiceSignalingUrl(signalingUrl);
     this.callbacks = callbacks;
     this.getAccessToken = getAccessToken;
     this.getIceServers = getIceServers;
+    this.getBlockedAccountIds = getBlockedAccountIds;
   }
 
   get isJoined(): boolean {
@@ -262,6 +267,11 @@ export class VoiceChatClient {
       socket.addEventListener('close', () => { clearTimeout(timeout); reject(new Error('The voice service closed the connection.')); }, { once: true });
     });
     await this.authenticateSocket(token);
+    const blockedAccountIds = await this.getBlockedAccountIds();
+    if (!Array.isArray(blockedAccountIds) || blockedAccountIds.length > 500 ||
+        !blockedAccountIds.every((id) => typeof id === "string" && /^pw_[0-9a-f]{32}$/.test(id))) {
+      throw new Error("Your player safety settings could not be loaded. Refresh them before joining voice.");
+    }
 
     const joined = new Promise<void>((resolve, reject) => {
       this.resolveJoin = resolve;
@@ -273,7 +283,8 @@ export class VoiceChatClient {
     socket.send(JSON.stringify({
       type: 'join',
       roomId,
-      displayName
+      displayName,
+      blockedAccountIds
     }));
     await joined;
     this.scheduleIceServerRefresh(iceRefreshDelay);
@@ -339,6 +350,20 @@ export class VoiceChatClient {
         try { socket.close(1011, 'Temporary authentication refresh failure'); } catch { this.leave(); }
       } else {
         this.leave();
+      }
+    }
+  }
+
+  updateBlockedAccountIds(accountIds: string[]): void {
+    const valid = Array.isArray(accountIds)
+      ? [...new Set(accountIds.filter((id) => typeof id === "string" && /^pw_[0-9a-f]{32}$/.test(id)))].slice(0, 500)
+      : [];
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.socket.send(JSON.stringify({ type: "set-block-list", blockedAccountIds: valid }));
+    }
+    for (const participant of [...this.participantsById.values()]) {
+      if (!participant.self && participant.accountId && valid.includes(participant.accountId)) {
+        this.removePeer(participant.id);
       }
     }
   }
@@ -421,8 +446,11 @@ export class VoiceChatClient {
       });
       for (const item of message.peers) {
         if (!item || typeof item.id !== 'string' || typeof item.displayName !== 'string') continue;
-        this.participantsById.set(item.id, { id: item.id, displayName: item.displayName, self: false });
-        this.ensurePeer(item.id, item.displayName);
+        const accountId = typeof item.accountId === "string" && /^pw_[0-9a-f]{32}$/.test(item.accountId)
+          ? item.accountId
+          : undefined;
+        this.participantsById.set(item.id, { id: item.id, accountId, displayName: item.displayName, self: false });
+        this.ensurePeer(item.id, item.displayName, accountId);
       }
       this.emitParticipants();
       this.resolvePendingJoin();
@@ -446,21 +474,26 @@ export class VoiceChatClient {
 
     if (message.type === 'signal' && typeof message.from === 'string' && typeof message.signalType === 'string') {
       const fromName = typeof message.fromName === 'string' ? message.fromName : 'Player';
-      const entry = this.ensurePeer(message.from, fromName);
+      const fromAccountId = typeof message.fromAccountId === "string" && /^pw_[0-9a-f]{32}$/.test(message.fromAccountId)
+        ? message.fromAccountId
+        : undefined;
+      const entry = this.ensurePeer(message.from, fromName, fromAccountId);
       await this.handlePeerSignal(entry, message.signalType, message.data);
     }
   }
 
-  private ensurePeer(id: string, displayName: string): PeerConnectionEntry {
+  private ensurePeer(id: string, displayName: string, accountId?: string): PeerConnectionEntry {
     const existing = this.peers.get(id);
     if (existing) {
       existing.displayName = displayName;
+      if (accountId) existing.accountId = accountId;
       return existing;
     }
     const connection = new RTCPeerConnection({ iceServers: this.iceServers });
     const entry: PeerConnectionEntry = {
       id,
       displayName,
+      ...(accountId ? { accountId } : {}),
       connection,
       audio: null,
       muted: false,
