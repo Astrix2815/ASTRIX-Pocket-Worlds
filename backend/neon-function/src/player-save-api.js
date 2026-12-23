@@ -201,36 +201,19 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
     // Serialize writes per verified account and compare the caller's version
     // inside the same transaction. A stale device receives 409 instead of
     // replacing progress written by another device.
+    // INSERT .. ON CONFLICT is a single atomic compare-and-swap. It also
+    // serializes two first-time device saves on the primary key without relying
+    // on an advisory-lock CTE's statement snapshot.
     const rows = await run(sql,
-      "WITH owner_lock AS MATERIALIZED (" +
-        "SELECT pg_advisory_xact_lock(hashtextextended(?::text, 0))" +
-      "), current_save AS MATERIALIZED (" +
-        "SELECT saved.version FROM pocket_player_saves AS saved CROSS JOIN owner_lock " +
-        "WHERE saved.owner_id = ? FOR UPDATE OF saved" +
-      "), updated AS (" +
-        "UPDATE pocket_player_saves AS saved SET document = ?::jsonb, " +
-        "version = saved.version + 1, " +
-        "updated_at = GREATEST(clock_timestamp(), saved.updated_at + interval '1 microsecond') " +
-        "WHERE saved.owner_id = ? AND saved.version = ? " +
-        "AND EXISTS (SELECT 1 FROM current_save) " +
-        "RETURNING saved.version, saved.updated_at" +
-      "), inserted AS (" +
-        "INSERT INTO pocket_player_saves (owner_id, document, version) " +
-        "SELECT ?, ?::jsonb, 1 FROM owner_lock " +
-        "WHERE ? = 0 AND NOT EXISTS (SELECT 1 FROM current_save) " +
-        "RETURNING version, updated_at" +
-      ") SELECT version, updated_at FROM updated UNION ALL " +
-      "SELECT version, updated_at FROM inserted",
-      [
-        user.sub,
-        user.sub,
-        validated.serialized,
-        user.sub,
-        body.expectedVersion,
-        user.sub,
-        validated.serialized,
-        body.expectedVersion
-      ]);
+      "INSERT INTO pocket_player_saves (owner_id, document, version) " +
+      "VALUES (?, ?::jsonb, 1) " +
+      "ON CONFLICT (owner_id) DO UPDATE SET " +
+        "document = EXCLUDED.document, " +
+        "version = pocket_player_saves.version + 1, " +
+        "updated_at = GREATEST(clock_timestamp(), pocket_player_saves.updated_at + interval '1 microsecond') " +
+      "WHERE pocket_player_saves.version = ? " +
+      "RETURNING version, updated_at",
+      [user.sub, validated.serialized, body.expectedVersion]);
     if (rows[0]) {
       return json({
         ok: true,
