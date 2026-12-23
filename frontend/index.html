@@ -74,6 +74,19 @@
               <span class="tiny-count" id="cloud-account-state">OFFLINE</span>
             </div>
             <p id="cloud-status" class="cloud-status" role="status" aria-live="polite">Sign in to back up worlds and use them on other devices.</p>
+            <section class="cloud-player-save-panel" aria-label="Cloud player save">
+              <div class="cloud-player-save-heading">
+                <strong id="player-save-cloud-title">PLAYER SAVE · CLOUD SYNC</strong>
+                <small>PLAYER DATA</small>
+              </div>
+              <p id="player-save-cloud-description">Your inventory, profile, bonds, stories and NPC memories. Separate from world files.</p>
+              <p id="player-save-cloud-status" class="cloud-player-save-status" role="status" aria-live="polite">Sign in to sync player progress between devices.</p>
+              <div class="cloud-player-save-actions">
+                <button class="button button-quiet" id="player-save-cloud-refresh" type="button" disabled>Refresh status</button>
+                <button class="button button-primary" id="player-save-cloud-upload" type="button" disabled>Upload this device</button>
+                <button class="button button-quiet" id="player-save-cloud-download" type="button" disabled>Download cloud save</button>
+              </div>
+            </section>
             <div class="cloud-primary-actions">
               <button class="button button-primary cloud-save-button" id="cloud-save-button" type="button" disabled>☁ Save selected world</button>
               <button class="button button-quiet" id="cloud-new-button" type="button" disabled>＋ Create cloud copy</button>
