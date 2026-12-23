@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -97,6 +97,25 @@ function resolveNpmCliPath(execPath = process.execPath) {
   return candidates.find((candidate) => existsSync(candidate));
 }
 
+function resolveLegacyAsdfRoot(source = process.env) {
+  if (typeof source.ASDF_DIR === "string" && source.ASDF_DIR.trim()) {
+    return source.ASDF_DIR;
+  }
+
+  if (typeof source.PATH !== "string" || !source.PATH) return undefined;
+  const pluginShimSuffix =
+    path.sep + "plugins" + path.sep + "nodejs" + path.sep + "shims";
+
+  for (const entry of source.PATH.split(path.delimiter)) {
+    if (!entry) continue;
+    const resolvedEntry = path.resolve(entry);
+    if (resolvedEntry.endsWith(pluginShimSuffix)) {
+      return resolvedEntry.slice(0, -pluginShimSuffix.length) || undefined;
+    }
+  }
+  return undefined;
+}
+
 function runNpm(args, cwd, env, runner) {
   const npmCliPath = resolveNpmCliPath();
   const command = npmCliPath ? process.execPath :
@@ -139,6 +158,18 @@ export function buildFrontendAssets({
   const globalNpmConfig = path.join(isolatedNpmHome, "npmrc-global");
   writeFileSync(userNpmConfig, "", { flag: "wx" });
   writeFileSync(globalNpmConfig, "", { flag: "wx" });
+
+  // Some legacy asdf-nodejs shims still resolve the core installation through
+  // $HOME/.asdf even when ASDF_* variables are present. Link only the toolchain
+  // directory into the disposable HOME (never its npm config files/credentials).
+  const legacyAsdfRoot = resolveLegacyAsdfRoot(sourceEnvironment);
+  if (legacyAsdfRoot && existsSync(legacyAsdfRoot)) {
+    symlinkSync(
+      legacyAsdfRoot,
+      path.join(isolatedNpmHome, ".asdf"),
+      process.platform === "win32" ? "junction" : "dir"
+    );
+  }
 
   const buildEnvironment = {
     ...createFrontendBuildEnvironment(sourceEnvironment),
