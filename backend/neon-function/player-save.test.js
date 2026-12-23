@@ -155,15 +155,14 @@ test("creates the first save under the verified user and ignores a spoofed owner
   });
   assert.equal(database.statements.length, 1);
   const write = database.statements[0];
-  assert.match(write.text, /pg_advisory_xact_lock\(hashtextextended/);
   assert.match(write.text, /INSERT INTO pocket_player_saves/);
-  assert.match(write.text, /UPDATE pocket_player_saves/);
-  assert.equal(write.values[0], "verified-user-42");
-  assert.equal(write.values[1], "verified-user-42");
-  assert.equal(write.values[3], "verified-user-42");
-  assert.equal(write.values[4], 0);
-  assert.equal(write.values[5], "verified-user-42");
-  assert.equal(write.values[7], 0);
+  assert.match(write.text, /ON CONFLICT \\(owner_id\\) DO UPDATE/);
+  assert.match(write.text, /WHERE pocket_player_saves\\.version = \\?/);
+  assert.deepEqual(write.values, [
+    "verified-user-42",
+    JSON.stringify(playerSave()),
+    0
+  ]);
   assert.ok(!write.values.includes("attacker-controlled-account"));
 });
 
