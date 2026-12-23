@@ -1804,8 +1804,9 @@ async function refreshCloudCharacterImages(): Promise<void> {
       option.value = asset.id;
       option.textContent = asset.width + ' × ' + asset.height + ' · ' +
         formatImageBytes(asset.byteSize) + ' · ' + new Date(asset.createdAt).toLocaleDateString() +
-        (asset.status === 'deleting' ? ' · deletion pending' :
-          asset.status === 'pending' ? ' · upload pending (safe to retry delete)' : '');
+        (asset.status === 'uploading' ? ' · upload in progress' :
+          asset.status === 'deleting' ? ' · deletion pending' :
+            asset.status === 'pending' ? ' · incomplete upload (safe to delete)' : '');
       characterCloudSelect.append(option);
     }
     characterCloudSelect.disabled = assets.length === 0;
@@ -1886,8 +1887,9 @@ async function deleteSelectedCloudCharacterImage(): Promise<void> {
     await refreshCloudCharacterImages();
     setCharacterCloudStatus('Cloud image deleted. Local copies were not changed.');
   } catch (error) {
-    setCharacterCloudStatus(error instanceof Error ? error.message : 'Could not delete cloud image.', true);
+    const message = error instanceof Error ? error.message : 'Could not delete cloud image.';
     await refreshCloudCharacterImages();
+    setCharacterCloudStatus(message, true);
   } finally {
     if (characterCloudDeleteButton) characterCloudDeleteButton.disabled =
       !characterCloudAssets.some((asset) => asset.id === selectedCloudAssetId());
