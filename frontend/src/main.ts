@@ -3510,14 +3510,14 @@ async function refreshAccountState(): Promise<void> {
       if (accountSignedIn) accountSignedIn.hidden = false;
       if (cloudAccountState) cloudAccountState.textContent = 'SIGNED IN';
       setCloudControlsEnabled(true);
-      await Promise.all([refreshCloudWorldList(), refreshPlayerSaveCloudStatus()]);
+      await Promise.all([refreshCloudWorldList(), refreshPlayerSaveCloudStatus(), refreshPlayerSafetyState()]);
     } else {
       if (accountButton) accountButton.textContent = translate('Sign in', appLanguage);
       if (accountForm) accountForm.hidden = false;
       if (accountSignedIn) accountSignedIn.hidden = true;
       if (cloudAccountState) cloudAccountState.textContent = 'OFFLINE';
       setCloudControlsEnabled(false);
-      await refreshPlayerSaveCloudStatus();
+      await Promise.all([refreshPlayerSaveCloudStatus(), refreshPlayerSafetyState()]);
       if (cloudSelect) cloudSelect.replaceChildren();
       if (cloudLoadButton) cloudLoadButton.disabled = true;
       setAccountStatus('Sign in to back up worlds and use them on other devices.');
@@ -3529,7 +3529,7 @@ async function refreshAccountState(): Promise<void> {
     if (accountSignedIn) accountSignedIn.hidden = true;
     if (cloudAccountState) cloudAccountState.textContent = 'NOT CONFIGURED';
     setCloudControlsEnabled(false);
-    await refreshPlayerSaveCloudStatus();
+    await Promise.all([refreshPlayerSaveCloudStatus(), refreshPlayerSafetyState()]);
     const message = error instanceof Error ? error.message : 'Neon Auth is not available.';
     setAccountStatus(message, true);
   }
