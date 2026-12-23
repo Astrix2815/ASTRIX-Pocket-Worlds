@@ -6,27 +6,34 @@ export const MAX_PLAYER_BLOCKS = 500;
 export const MAX_PLAYER_REPORTS_PER_DAY = 5;
 export const MAX_SAFETY_REQUEST_BYTES = 8 * 1024;
 export const PLAYER_REPORT_REASONS = Object.freeze([
-  "harassment",
-  "spam",
-  "inappropriate_content",
-  "impersonation",
-  "cheating",
-  "other"
+  "harassment", "spam", "inappropriate_content", "impersonation", "cheating", "other"
 ]);
 
 const REPORT_REASON_SET = new Set(PLAYER_REPORT_REASONS);
+const PUBLIC_ACCOUNT_ID_PATTERN = /^pw_[0-9a-f]{32}$/;
 
 function json(data, status = 200) {
-  return Response.json(data, {
-    status,
-    headers: { "cache-control": "no-store" }
-  });
+  return Response.json(data, { status, headers: { "cache-control": "no-store" } });
 }
 
-function normalizeUserId(value) {
+export async function createPublicAccountId(userId) {
+  if (typeof userId !== "string" || userId.length < 1 || userId.length > 200) {
+    throw new TypeError("A verified account subject is required.");
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(userId)
+  ));
+  const opaque = [...digest.slice(0, 16)]
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("");
+  return "pw_" + opaque;
+}
+
+function normalizePublicAccountId(value) {
   if (typeof value !== "string") return null;
-  const normalized = value.trim();
-  return normalized.length >= 1 && normalized.length <= 200 ? normalized : null;
+  const normalized = value.trim().toLowerCase();
+  return PUBLIC_ACCOUNT_ID_PATTERN.test(normalized) ? normalized : null;
 }
 
 function normalizeReportDetails(value) {
@@ -43,7 +50,6 @@ async function readSmallJson(request) {
   if (contentType !== "application/json") {
     return { error: "Content-Type must be application/json.", status: 415, code: "UNSUPPORTED_MEDIA_TYPE" };
   }
-
   const declaredLength = request.headers.get("content-length");
   if (declaredLength !== null) {
     const length = Number(declaredLength);
@@ -54,7 +60,6 @@ async function readSmallJson(request) {
       return { error: "The safety request is too large.", status: 413, code: "REQUEST_TOO_LARGE" };
     }
   }
-
   if (!request.body) {
     return { error: "A JSON request body is required.", status: 400, code: "INVALID_JSON" };
   }
@@ -86,10 +91,8 @@ async function readSmallJson(request) {
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-
   try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    const body = JSON.parse(text);
+    const body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return { error: "The JSON body must be an object.", status: 400, code: "INVALID_BODY" };
     }
@@ -109,7 +112,6 @@ async function authenticate(request, env, dependencies) {
   const authorization = request.headers.get("authorization") ?? "";
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return { error: json({ error: "Sign in is required.", code: "AUTH_REQUIRED" }, 401) };
-
   try {
     const verifyToken = dependencies.verifyToken ?? verifyManagedAuthToken;
     const user = await verifyToken(match[1], env);
@@ -122,47 +124,83 @@ async function authenticate(request, env, dependencies) {
   }
 }
 
+async function resolveTargetUserId(sql, accountId) {
+  const rows = await run(sql,
+    "SELECT user_id FROM public.pocket_player_public_ids WHERE public_id = ? LIMIT 1",
+    [accountId]);
+  return typeof rows[0]?.user_id === "string" ? rows[0].user_id : null;
+}
+
 export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
   if (!env.DATABASE_URL || !env.NEON_AUTH_JWKS_URL ||
       !(env.NEON_AUTH_ISSUER || env.NEON_AUTH_BASE_URL)) {
     return json({ error: "Player safety services are not configured.", code: "SAFETY_NOT_CONFIGURED" }, 503);
   }
-
   const authenticated = await authenticate(request, env, dependencies);
   if (authenticated.error) return authenticated.error;
   const ownerId = authenticated.user.sub;
+  const createPublicId = dependencies.createPublicAccountId ?? createPublicAccountId;
+  const ownPublicId = await createPublicId(ownerId);
   const url = new URL(request.url);
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
 
-  if (pathname !== "/api/moderation/blocks" && pathname !== "/api/moderation/reports") {
+  if (![
+    "/api/moderation/identity",
+    "/api/moderation/blocks",
+    "/api/moderation/reports"
+  ].includes(pathname)) {
     return json({ error: "Not found.", code: "NOT_FOUND" }, 404);
   }
 
   const sql = resolveDatabase(env, dependencies);
   try {
+    if (pathname === "/api/moderation/identity") {
+      if (method !== "GET") {
+        return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+          status: 405,
+          headers: { "content-type": "application/json", "cache-control": "no-store", allow: "GET" }
+        });
+      }
+      const rows = await run(sql,
+        "INSERT INTO public.pocket_player_public_ids (user_id, public_id) VALUES (?, ?) " +
+        "ON CONFLICT (user_id) DO UPDATE SET public_id = EXCLUDED.public_id, " +
+        "updated_at = GREATEST(clock_timestamp(), public.pocket_player_public_ids.updated_at + interval '1 microsecond') " +
+        "RETURNING public_id",
+        [ownerId, ownPublicId]);
+      if (!rows[0] || rows[0].public_id !== ownPublicId) {
+        return json({ error: "Your public player identity could not be registered.", code: "IDENTITY_REGISTRATION_FAILED" }, 503);
+      }
+      return json({ accountId: ownPublicId });
+    }
+
     if (pathname === "/api/moderation/blocks") {
       if (method === "GET") {
         const rows = await run(sql,
-          "SELECT blocked_user_id FROM public.pocket_player_blocks " +
-          "WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?",
+          "SELECT ids.public_id FROM public.pocket_player_blocks AS blocks " +
+          "INNER JOIN public.pocket_player_public_ids AS ids ON ids.user_id = blocks.blocked_user_id " +
+          "WHERE blocks.owner_id = ? ORDER BY blocks.created_at DESC LIMIT ?",
           [ownerId, MAX_PLAYER_BLOCKS]);
         return json({
-          blockedUserIds: rows.map((row) => row.blocked_user_id).filter((value) => typeof value === "string")
+          blockedAccountIds: rows.map((row) => row.public_id)
+            .filter((value) => typeof value === "string" && PUBLIC_ACCOUNT_ID_PATTERN.test(value))
         });
       }
 
       if (method === "POST") {
         const parsed = await readSmallJson(request);
         if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
-        const targetUserId = normalizeUserId(parsed.body.userId);
-        if (!targetUserId) {
-          return json({ error: "A valid userId is required.", code: "INVALID_USER_ID" }, 400);
+        const targetAccountId = normalizePublicAccountId(parsed.body.accountId);
+        if (!targetAccountId) {
+          return json({ error: "A valid public accountId is required.", code: "INVALID_ACCOUNT_ID" }, 400);
         }
-        if (targetUserId === ownerId) {
+        if (targetAccountId === ownPublicId) {
           return json({ error: "You cannot block your own account.", code: "CANNOT_BLOCK_SELF" }, 400);
         }
-
+        const targetUserId = await resolveTargetUserId(sql, targetAccountId);
+        if (!targetUserId) {
+          return json({ error: "This player account could not be found.", code: "PLAYER_NOT_FOUND" }, 404);
+        }
         const rows = await run(sql,
           "WITH user_lock AS MATERIALIZED (" +
             "SELECT pg_advisory_xact_lock(hashtextextended(?::text, 0))" +
@@ -180,7 +218,6 @@ export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
           ") SELECT state.current_count, state.already_blocked, " +
             "EXISTS (SELECT 1 FROM inserted) AS inserted FROM state",
           [ownerId, ownerId, targetUserId, ownerId, ownerId, targetUserId, MAX_PLAYER_BLOCKS]);
-
         const state = rows[0];
         if (!state) return json({ error: "The block operation could not be completed.", code: "BLOCK_FAILED" }, 503);
         if (state.already_blocked) return json({ ok: true, blocked: true, alreadyBlocked: true });
@@ -195,13 +232,14 @@ export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
       }
 
       if (method === "DELETE") {
-        const targetUserId = normalizeUserId(url.searchParams.get("userId"));
-        if (!targetUserId) {
-          return json({ error: "A valid userId query parameter is required.", code: "INVALID_USER_ID" }, 400);
+        const targetAccountId = normalizePublicAccountId(url.searchParams.get("accountId"));
+        if (!targetAccountId) {
+          return json({ error: "A valid accountId query parameter is required.", code: "INVALID_ACCOUNT_ID" }, 400);
         }
+        const targetUserId = await resolveTargetUserId(sql, targetAccountId);
+        if (!targetUserId) return json({ ok: true, unblocked: false });
         const rows = await run(sql,
-          "DELETE FROM public.pocket_player_blocks " +
-          "WHERE owner_id = ? AND blocked_user_id = ? RETURNING blocked_user_id",
+          "DELETE FROM public.pocket_player_blocks WHERE owner_id = ? AND blocked_user_id = ? RETURNING blocked_user_id",
           [ownerId, targetUserId]);
         return json({ ok: true, unblocked: Boolean(rows[0]) });
       }
@@ -218,16 +256,15 @@ export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
         headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
       });
     }
-
     const parsed = await readSmallJson(request);
     if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
-    const targetUserId = normalizeUserId(parsed.body.userId);
+    const targetAccountId = normalizePublicAccountId(parsed.body.accountId);
     const reasonCode = typeof parsed.body.reason === "string" ? parsed.body.reason : "";
     const details = normalizeReportDetails(parsed.body.details);
-    if (!targetUserId) {
-      return json({ error: "A valid userId is required.", code: "INVALID_USER_ID" }, 400);
+    if (!targetAccountId) {
+      return json({ error: "A valid public accountId is required.", code: "INVALID_ACCOUNT_ID" }, 400);
     }
-    if (targetUserId === ownerId) {
+    if (targetAccountId === ownPublicId) {
       return json({ error: "You cannot report your own account.", code: "CANNOT_REPORT_SELF" }, 400);
     }
     if (!REPORT_REASON_SET.has(reasonCode)) {
@@ -236,7 +273,10 @@ export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
     if (details === null || (reasonCode === "other" && details.length < 4)) {
       return json({ error: "Add a short description for this report.", code: "INVALID_REPORT_DETAILS" }, 400);
     }
-
+    const targetUserId = await resolveTargetUserId(sql, targetAccountId);
+    if (!targetUserId) {
+      return json({ error: "This player account could not be found.", code: "PLAYER_NOT_FOUND" }, 404);
+    }
     const rows = await run(sql,
       "WITH reporter_lock AS MATERIALIZED (" +
         "SELECT pg_advisory_xact_lock(hashtextextended(?::text, 0))" +
@@ -253,7 +293,6 @@ export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
         "RETURNING id" +
       ") SELECT daily.report_count, (SELECT id FROM inserted LIMIT 1) AS report_id FROM daily",
       [ownerId, ownerId, ownerId, targetUserId, reasonCode, details, MAX_PLAYER_REPORTS_PER_DAY]);
-
     const result = rows[0];
     if (!result) return json({ error: "The report could not be saved.", code: "REPORT_FAILED" }, 503);
     if (Number(result.report_count) >= MAX_PLAYER_REPORTS_PER_DAY) {
@@ -266,7 +305,7 @@ export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
     if (!result.report_id) {
       return json({ ok: true, duplicate: true, code: "DUPLICATE_REPORT" }, 202);
     }
-    return json({ ok: true, submitted: true, reportId: result.report_id }, 201);
+    return json({ ok: true, submitted: true, duplicate: false, reportId: result.report_id }, 201);
   } catch {
     return json({ error: "The player safety service encountered a database error.", code: "SAFETY_DATABASE_ERROR" }, 503);
   }
