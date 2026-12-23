@@ -102,8 +102,8 @@ jobs:
               if token:
                   line = line.replace(token, "[REDACTED]")
               line = re.sub(
-                  r"(?i)(authorization:\\s*bearer\\s+)[^\\s]+",
-                  r"\\1[REDACTED]",
+                  r"(?i)(authorization:\s*bearer\s+)[^\s]+",
+                  r"\1[REDACTED]",
                   line,
               )
               print(line, end="")
