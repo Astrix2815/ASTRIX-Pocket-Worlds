@@ -53,3 +53,20 @@ progress sync, signed character-asset uploads/downloads, collaborative world
 editing and public visit analytics are not implemented. Production origins,
 SMTP/email verification and a real signed-in account round-trip must be verified
 before public launch. The local editor remains usable without network access.
+
+
+## Account-owned Player Save sync
+
+Migration `0004_player_saves.sql` adds `pocket_player_saves`, a separate
+one-row-per-account store. It does not place player-owned profile, quest,
+Storybook, NPC memory or inventory data inside a world document.
+
+The authenticated Neon Function exposes `GET /api/player-save` and
+`PUT /api/player-save`. The JWT subject is the only accepted owner identity.
+The save document is limited to 512 KiB and uses a monotonically increasing
+version with an account-scoped advisory lock; stale clients receive HTTP 409
+instead of silently replacing a newer save.
+
+Apply migration 0004 to the target Neon branch before deploying a Function
+build that exposes this endpoint. The migration is included in source control;
+it has not been applied to the production database by this code change.
