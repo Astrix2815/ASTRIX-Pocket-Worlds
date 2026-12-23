@@ -5,15 +5,15 @@ This project is intentionally developed as small vertical slices. A later phase 
 ## Gate 0 — Repository foundation
 
 - [x] Dedicated repository, separate from the Discord bot and player-data repository.
-- [x] Feature changes were developed on a dedicated branch and merged to `main` through PR #30.
+- [x] Feature changes are merged through reviewed feature branches; latest release-hardening changes merged through PR #32.
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest production `main` CI run 51134316445 completed successfully on merge commit `da860b44107f19c133ece5de0496127984fa8636`.
+- [x] Latest `main` CI run 51219204306 completed successfully on merge commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761` (23 Dec 2026).
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
 - [x] Desktop/mobile Playwright browser suite: 46 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
-- [x] Cloudflare Workers Builds completed the production `main` rollout; build `fd011508-ca61-4ee8-9583-72b399785372` returned Worker version `38a25346-9b9b-4764-a50a-12ec6d3e0810`.
+- [ ] The last confirmed successful Worker rollout is build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). The Worker Build for latest merge commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761` failed (build `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`); inspect its Cloudflare Build log before claiming the latest frontend is deployed.
 
 ## Repository governance
 
@@ -82,9 +82,9 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] WorldDocument v1 and WorkspaceDocument v1 schema validation on the server, including bounds, tile/decorations, active world and size limits.
 - [x] Neon schema migration exists and was applied to the project branch; API saves and restores write immutable revisions atomically and retain the latest 50 snapshots per world.
 - [ ] Formal route-level API versioning/OpenAPI contract, automated migration pipeline and a real database backup/restore recovery drill.
-- [x] PR source includes authenticated private player asset endpoints (`GET/POST /api/assets`, `GET/DELETE /api/assets/:id`), server-side PNG/JPEG/WebP validation, 8 MiB per-file and 20-image/64 MiB per-account quotas, owner-scoped access, pending/ready/deleting recovery states, private Neon S3 SigV4 access, and Character Studio backup/download/delete UI. Neon Function and frontend client tests are included.
+- [x] Authenticated private player asset endpoints (`GET/POST /api/assets`, `GET/DELETE /api/assets/:id`), server-side PNG/JPEG/WebP validation, 8 MiB per-file and 20-image/64 MiB per-account quotas, owner-scoped access, private Neon S3 SigV4 access and Character Studio backup/list/download/delete UI are deployed. Upload lifecycle is `uploading` → `ready`, or recoverable `pending` after ambiguous failure, with `deleting` retry state and a 20-minute stale-upload lease.
 - [x] Apply `0002_player_assets.sql` to the production Neon branch: `public.pocket_player_assets` and the private `player-assets` bucket are present in Neon project `astrix-pocket-worlds` (main branch).
-- [x] Deploy updated Neon Function: live `worldapi` deployment #10 is completed and active; the private asset endpoints and a narrowly scoped `storage:read`/`storage:write` credential are configured server-side.
+- [x] Deploy updated Neon Function: live `worldapi` deployment #13 is completed and active on 23 Dec 2026; the private asset endpoints and narrowly scoped `storage:read`/`storage:write` credential remain configured server-side.
 - [ ] Complete signed-in upload/list/download/delete browser E2E against the production Worker and live Neon bucket.
 
 ## Gate 6 — Multiplayer social hub (Lobby + Voice; no shared-world editing in this milestone)
@@ -101,7 +101,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [x] Cloudflare Workers Builds completed the production rollout on `main`; the successful check returned Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810`.
+- [ ] The latest Cloudflare Workers Build on `main` failed with build ID `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`. The last confirmed successful Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; GitHub CI's Wrangler dry-runs pass, but this does not prove a new Worker deployment.
 - [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
 - [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
@@ -119,7 +119,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Register the canonical Cloudflare Worker origin in Neon Auth and Neon Function CORS.
 - [ ] Configure custom production SMTP/email verification; run signed-in account CRUD/share/restore against the live API.
 - [x] Implement signed-in player asset upload/download/delete source code and UI, with owner checks and quota tests.
-- [x] Apply migration 0002 and deploy asset endpoints plus private S3 credentials to live Neon Function `worldapi` deployment #10.
+- [x] Apply migration `0002_player_assets.sql` and `0003_player_asset_upload_lease.sql`; active `worldapi` deployment #13 supports the upload lease and safe delete transition.
 - [ ] Verify real signed-in storage upload/list/download/delete operations against the production branch.
 - [ ] Configure Cloudflare TURN key secrets and complete real-device voice testing with `iceTransportPolicy: 'relay'`, ICE restart/recovery and cross-network connectivity.
 
