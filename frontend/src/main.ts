@@ -540,6 +540,7 @@ playLobbyCopy?.addEventListener('click', async () => {
 });
 
 playLobbyRoomCode?.addEventListener('change', refreshLobbyPresenceControls);
+playLobbyInvitationCode?.addEventListener('input', refreshLobbyPresenceControls);
 playLobbyJoin?.addEventListener('click', () => connectLobbyPresence(
   playLobbyRoomCode?.value ?? DEFAULT_LOBBY_ROOM_ID,
   playLobbyInvitationCode?.value ?? ''
