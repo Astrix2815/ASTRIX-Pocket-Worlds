@@ -272,7 +272,9 @@ export class PocketWorldRoom {
           for (const [accessKey, access] of currentAccess) {
             if (access?.inviteHash === key.slice(ROOM_INVITE_PREFIX.length)) await txn.delete(accessKey);
           }
-        } else if (invite.remainingUses > 0) {
+        } else {
+          // Exhausted invitations still back valid, account-bound reconnect grants
+          // and must remain revocable until expiry, so count them toward storage limits.
           activeCount += 1;
         }
       }
