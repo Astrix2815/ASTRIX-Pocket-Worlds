@@ -441,6 +441,9 @@ export class VoiceChatClient {
       this.participantsById.clear();
       this.participantsById.set(this.selfId, {
         id: this.selfId,
+        accountId: typeof message.selfAccountId === "string" && /^pw_[0-9a-f]{32}$/.test(message.selfAccountId)
+          ? message.selfAccountId
+          : undefined,
         displayName: typeof message.displayName === 'string' ? message.displayName : 'You',
         self: true
       });
@@ -458,12 +461,24 @@ export class VoiceChatClient {
     }
 
     if (message.type === 'peer-joined') {
-      const peer = message.peer as { id?: unknown; displayName?: unknown } | undefined;
+      const peer = message.peer as { id?: unknown; accountId?: unknown; displayName?: unknown } | undefined;
       if (!peer || typeof peer.id !== 'string' || typeof peer.displayName !== 'string') return;
-      this.participantsById.set(peer.id, { id: peer.id, displayName: peer.displayName, self: false });
+      const accountId = typeof peer.accountId === "string" && /^pw_[0-9a-f]{32}$/.test(peer.accountId)
+        ? peer.accountId
+        : undefined;
+      this.participantsById.set(peer.id, { id: peer.id, accountId, displayName: peer.displayName, self: false });
       this.emitParticipants();
-      const entry = this.ensurePeer(peer.id, peer.displayName);
+      const entry = this.ensurePeer(peer.id, peer.displayName, accountId);
       void this.createOffer(entry);
+      return;
+    }
+
+    if (message.type === 'blocked-by-player' && typeof message.accountId === 'string') {
+      for (const participant of this.participantsById.values()) {
+        if (!participant.self && participant.accountId === message.accountId) {
+          this.removePeer(participant.id);
+        }
+      }
       return;
     }
 
