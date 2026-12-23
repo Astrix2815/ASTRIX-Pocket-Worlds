@@ -19,6 +19,11 @@ application, exact Neon callback URL, trusted-origin requirements and adding
 more providers. Discord credentials are configured in Neon Auth; real browser
 sign-in and the protected API round-trip remain release checks.
 
+Player block/report controls and privacy-safe account IDs are implemented in
+source; the audited moderator report queue is being developed separately and
+is disabled until a verified moderator allowlist is configured. See
+[docs/MODERATION.md](docs/MODERATION.md) for its access model and release gates.
+
 ## Current milestone
 
 **Local sandbox foundation + first playable exploration slice (in progress)**
