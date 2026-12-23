@@ -13,12 +13,13 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
 - [x] Desktop/mobile Playwright browser suite: 46 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
-- [ ] The last independently confirmed successful Worker rollout is build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). Current `main` is `fd24e930310ef1d05c99485719e6f3ca3c6078d7` and all four GitHub CI jobs passed, but no successful Cloudflare production version has been independently tied to this commit. PR #36's newer Cloudflare preview builds have failed; do not treat its Wrangler dry-runs or GitHub CI as a production rollout.
+- [ ] The last independently confirmed successful Worker rollout is build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). Current `main` is `fd24e930310ef1d05c99485719e6f3ca3c6078d7` and all four GitHub CI jobs passed. A read-only production smoke test (run `51278242621`) confirms `GET /health` returns `ok: true` and `GET /` serves the game shell, but it does not identify the deployed Worker version or prove it contains current `main`. PR #36's newer Cloudflare preview builds have failed; do not treat its Wrangler dry-runs or GitHub CI as a production rollout.
 
 ## Repository governance
 
-- [ ] Verify repository governance: the repository owner reports that `main` protection has now been enabled (2026-12-22). The connected GitHub integration cannot read the branch-protection endpoint (HTTP 403), so the exact required-check, force-push, deletion and bypass settings could not be independently verified here. Confirm that all four CI jobs are required and that direct pushes/force-push/deletion are blocked.
-- [ ] Keep production deployment restricted to an approved GitHub Environment with required reviewers and deployment-branch restrictions.
+- [x] A repository ruleset named `Protect main pocket` is active and targets only `refs/heads/main`. It blocks branch deletion and non-fast-forward updates, requires pull requests, and allows squash merges only.
+- [ ] Complete main governance: the active ruleset has an empty `required_status_checks` list, so CI is not currently required before merge. Its required approval count is 0 and it has an integration bypass actor configured as `always`; review that bypass actor and set all four CI jobs as required checks. The branch-protection endpoint itself returns HTTP 403 for this integration, but the ruleset endpoint is readable.
+- [ ] Keep production deployment restricted to an approved GitHub Environment with required reviewers and deployment-branch restrictions; the workflows use the `production` environment, but its protection rules have not been independently verified.
 
 ## Player Save
 
