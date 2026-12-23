@@ -9,7 +9,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest `main` commit `bc270a068f6b7211b277b42f86aae05b85d02f08` passed CI run `51298540847` on 23 Dec 2026; all four jobs passed.
+- [x] Historical baseline `main` commit `bc270a068f6b7211b277b42f86aae05b85d02f08` passed CI run `51298540847` on 23 Dec 2026; all four jobs passed.
+- [ ] Current `main` is merge commit `24179517c57a25ae0679105094dea6c63e5abd1a` (PR #46). Its PR head passed all four jobs in run `51351061637`; post-merge `main` run `51357615575` is still running at the time of this audit.
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
 - [x] Desktop/mobile Playwright browser suite: 48 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
@@ -93,8 +94,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] PR #44 adds privacy-safe public player IDs, account-owned block/unblock, report submission with duplicate protection and a five-per-day limit, six-language Lobby/Voice controls, and Durable Object block-list enforcement. The database migration and Neon API are live on Production (`0005` applied, Function #15 active). User-facing realtime controls and block enforcement remain on the PR Cloudflare Worker until its Production deployment is confirmed. There is no admin report-review queue yet.
 - [x] Apply `0005_player_safety.sql` on a disposable Neon branch and verify all three tables, constraints/indexes and `pocket_worlds_api` grants. The temporary branch was discarded after the test.
 - [x] Apply `0005_player_safety.sql` to Neon Production `main` after the user's explicit approval. Verify all three tables and role grants; deploy `worldapi` #15 on Node.js 24; run live health/readiness, v1 version/CORS and Player Safety auth-guard checks in CI.
-- [ ] Permission-restricted moderator review queue and audit trail are under PR #45; its API is fail-closed behind `MODERATOR_USER_IDS`, and migration `0006_moderation_review.sql` has only been tested on a disposable Neon branch, not applied to Production. Still required: configure the verified moderator account ID as a Neon Function secret, apply migration 0006 after approval, deploy the matching Function, and run moderator/non-moderator live HTTP checks.
-- [ ] Complete real-account block/report E2E, audit/retention policy review and private invitation ACLs. Player Safety migration 0005 and API deployment #15 are live in Neon; Cloudflare client/realtime Production version is still unverified.
+- [x] PR #45 (merge commit `495ea24eafcc24bbe557d6a3ac5f5c65971954e0`) adds the permission-restricted moderator review queue, monotonic status transitions and atomic audit writes. This is source-only so far: Neon Production still runs `worldapi` #15, and the `0006_moderation_review.sql` schema has only been tested on a disposable branch. Production still needs explicit approval for migration 0006, a configured `MODERATOR_USER_IDS` Function secret, the matching Function deployment, and live moderator/non-moderator HTTP checks.
+- [ ] Complete real-account block/report E2E and audit/retention policy review. Player Safety migration 0005 and API deployment #15 are live in Neon; Cloudflare client/realtime Production version is still unverified.
 - [ ] Add a production migration apply/recovery pipeline and complete a real database backup/restore drill.
 - [x] Authenticated private player asset endpoints (`GET/POST /api/assets`, `GET/DELETE /api/assets/:id`), server-side PNG/JPEG/WebP validation, 8 MiB per-file and 20-image/64 MiB per-account quotas, owner-scoped access, private Neon S3 SigV4 access and Character Studio backup/list/download/delete UI are deployed. Upload lifecycle is `uploading` → `ready`, or recoverable `pending` after ambiguous failure, with `deleting` retry state and a 20-minute stale-upload lease.
 - [x] Apply `0002_player_assets.sql` to the production Neon branch: `public.pocket_player_assets` and the private `player-assets` bucket are present in Neon project `astrix-pocket-worlds` (main branch).
@@ -107,8 +108,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Per-socket payload/rate limits, room/channel connection caps, participant caps, input validation and slow-consumer backpressure (disconnect above 256 KiB buffered output), with protocol regression tests.
 - [x] Bounded authenticated load-test client exists and measures delivery/latency using distinct JWT subjects.
 - [ ] Verify Lobby presence reconnect/resynchronization and Voice recovery under live network faults; capped reconnect and ICE restart are implemented, but live network-fault recovery is not yet proven.
-- [ ] Add private invitation ACLs (host-issued, expiring/revocable invite capability) for room codes. Current room codes are join labels and anyone who knows a code can join; they are not private invitations.
-- [ ] Run deployed load tests with distinct signed-in accounts at 4/8/16/32 clients and record delivery/latency thresholds.
+- [x] PR #46 adds private Lobby invitation ACLs (merge commit `24179517c57a25ae0679105094dea6c63e5abd1a`): 256-bit invite codes, SHA-256-only persistence, 24-hour expiry, bounded use count/storage, server-derived account grants, owner-only create/revoke/public actions and six-language UI. PR CI run `51351061637` passed 4/4. This is merged source, not yet verified on Cloudflare Production; live 4/8/16/32-client tests and browser-to-browser invite/revoke smoke tests remain pending.
+- [ ] Run deployed load tests with distinct signed-in accounts at 4/8/16/32 clients and record delivery/latency thresholds; the current Worker Production version has not been verified to contain PR #46.
 
 ## Gate 7 — Distribution
 
