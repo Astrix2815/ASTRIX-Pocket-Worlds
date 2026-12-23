@@ -1804,9 +1804,9 @@ async function refreshCloudCharacterImages(): Promise<void> {
       option.value = asset.id;
       option.textContent = asset.width + ' × ' + asset.height + ' · ' +
         formatImageBytes(asset.byteSize) + ' · ' + new Date(asset.createdAt).toLocaleDateString() +
-        (asset.status === 'uploading' ? ' · upload in progress' :
-          asset.status === 'deleting' ? ' · deletion pending' :
-            asset.status === 'pending' ? ' · incomplete upload (safe to delete)' : '');
+        (asset.status === 'uploading' ? ' · ' + translate('Upload in progress', getSavedAppLanguage()) :
+          asset.status === 'deleting' ? ' · ' + translate('Deletion pending', getSavedAppLanguage()) :
+            asset.status === 'pending' ? ' · ' + translate('Upload pending · safe to delete', getSavedAppLanguage()) : '');
       characterCloudSelect.append(option);
     }
     characterCloudSelect.disabled = assets.length === 0;
