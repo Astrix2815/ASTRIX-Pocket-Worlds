@@ -134,7 +134,7 @@ function assetSummary(row) {
     byteSize: Number(row.byte_size),
     width: Number(row.width),
     height: Number(row.height),
-    status: ["pending", "ready", "deleting"].includes(row.status) ? row.status : "ready",
+    status: ["uploading", "pending", "ready", "deleting"].includes(row.status) ? row.status : "ready",
     createdAt: row.created_at
   };
 }
@@ -173,7 +173,7 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
     if (url.pathname === "/api/assets" && method === "GET") {
       const rows = await run(sql,
         "SELECT id, content_type, byte_size, width, height, created_at, status " +
-        "FROM pocket_player_assets WHERE owner_id = ? AND status IN ('pending', 'ready', 'deleting') " +
+        "FROM pocket_player_assets WHERE owner_id = ? AND status IN ('uploading', 'pending', 'ready', 'deleting') " +
         "ORDER BY created_at DESC LIMIT ?",
         [user.sub, MAX_PLAYER_ASSETS_PER_USER]);
       return json({ assets: rows.map(assetSummary) });
@@ -204,10 +204,10 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
         "WITH owner_lock AS MATERIALIZED (SELECT pg_advisory_xact_lock(hashtextextended(?::text, 0))), " +
         "usage AS MATERIALIZED (SELECT count(*)::int AS asset_count, " +
         "COALESCE(sum(byte_size), 0)::bigint AS total_bytes FROM pocket_player_assets, owner_lock " +
-        "WHERE owner_id = ? AND status IN ('pending', 'ready', 'deleting')), " +
+        "WHERE owner_id = ? AND status IN ('uploading', 'pending', 'ready', 'deleting')), " +
         "created AS (INSERT INTO pocket_player_assets " +
         "(id, owner_id, object_key, content_type, byte_size, width, height, status) " +
-        "SELECT ?::uuid, ?, ?, ?, ?, ?, ?, 'pending' FROM usage " +
+        "SELECT ?::uuid, ?, ?, ?, ?, ?, ?, 'uploading' FROM usage " +
         "WHERE asset_count < ? AND total_bytes + ? <= ? " +
         "RETURNING id, content_type, byte_size, width, height, created_at) " +
         "SELECT * FROM created",
@@ -224,20 +224,32 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
       try {
         await storage.put(objectKey, body.bytes, contentType);
       } catch {
+        // A storage timeout can happen after the object was actually committed.
+        // Move the finished request to a recoverable state only after PUT has
+        // settled. DELETE is blocked while status is still "uploading".
         try {
           await run(sql,
-            "DELETE FROM pocket_player_assets WHERE id = ?::uuid AND owner_id = ? AND status = 'pending'",
+            "UPDATE pocket_player_assets SET status = 'pending' WHERE id = ?::uuid AND owner_id = ? AND status = 'uploading'",
             [id, user.sub]);
-        } catch { /* A pending row remains recoverable by a future cleanup task. */ }
-        return json({ error: "Image storage is temporarily unavailable.", code: "ASSET_UPLOAD_FAILED" }, 503);
+        } catch { /* Keep the upload lease; DELETE has a bounded stale-lease fallback. */ }
+        return json({
+          error: "Image upload could not be confirmed. The pending item remains in your cloud library so you can retry cleanup.",
+          code: "ASSET_UPLOAD_PENDING",
+          assetId: id
+        }, 503);
       }
 
       try {
         const finalizedRows = await run(sql,
-          "UPDATE pocket_player_assets SET status = 'ready' WHERE id = ?::uuid AND owner_id = ? AND status = 'pending' " +
+          "UPDATE pocket_player_assets SET status = 'ready' WHERE id = ?::uuid AND owner_id = ? AND status = 'uploading' " +
           "RETURNING id, content_type, byte_size, width, height, created_at, status",
           [id, user.sub]);
         if (!finalizedRows[0]) {
+          try {
+            await run(sql,
+              "UPDATE pocket_player_assets SET status = 'pending' WHERE id = ?::uuid AND owner_id = ? AND status = 'uploading'",
+              [id, user.sub]);
+          } catch { /* Keep the upload lease; DELETE has a bounded stale-lease fallback. */ }
           return json({
             error: "Image upload succeeded but could not be finalized. Retry from your Character Library.",
             code: "ASSET_FINALIZE_PENDING",
@@ -246,7 +258,14 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
         }
         return json({ asset: assetSummary(finalizedRows[0]) }, 201);
       } catch {
-        // Keep the pending row so a retry/maintenance task can reconcile the object.
+        // Keep the object discoverable for cleanup, and release the upload lease
+        // when the database is available. If it is not, the stale-lease fallback
+        // below prevents a permanently stuck owner record.
+        try {
+          await run(sql,
+            "UPDATE pocket_player_assets SET status = 'pending' WHERE id = ?::uuid AND owner_id = ? AND status = 'uploading'",
+            [id, user.sub]);
+        } catch { /* Keep the upload lease; DELETE has a bounded stale-lease fallback. */ }
         return json({
           error: "Image upload succeeded but could not be finalized. Retry from your Character Library.",
           code: "ASSET_FINALIZE_PENDING",
@@ -282,14 +301,35 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
     }
 
     if (method === "DELETE") {
+      // Lock the row and transition atomically. An upload cannot be deleted while
+      // its object PUT is still in flight, otherwise a late PUT could recreate an
+      // object after the DELETE and leave it orphaned. A 20-minute lease exceeds
+      // the Function's 15-minute time-to-first-byte limit, so a crashed request
+      // can still be cleaned up by its owner.
       const rows = await run(sql,
-        "SELECT id, object_key FROM pocket_player_assets " +
-        "WHERE id = ?::uuid AND owner_id = ? AND status IN ('pending', 'ready', 'deleting') LIMIT 1",
+        "WITH target AS MATERIALIZED (" +
+        "SELECT id, object_key, status, created_at FROM pocket_player_assets " +
+        "WHERE id = ?::uuid AND owner_id = ? LIMIT 1 FOR UPDATE" +
+        "), marked AS (" +
+        "UPDATE pocket_player_assets AS asset SET status = 'deleting' FROM target " +
+        "WHERE asset.id = target.id AND (" +
+        "target.status IN ('pending', 'ready', 'deleting') OR " +
+        "(target.status = 'uploading' AND target.created_at <= now() - interval '20 minutes')" +
+        ") RETURNING asset.object_key" +
+        ") " +
+        "SELECT object_key, 'deleting'::text AS status, true AS deletion_started FROM marked " +
+        "UNION ALL " +
+        "SELECT object_key, status, false AS deletion_started FROM target " +
+        "WHERE NOT EXISTS (SELECT 1 FROM marked) LIMIT 1",
         [id, user.sub]);
-      if (!rows[0]) return json({ error: "Player image not found." }, 404);
-      await run(sql,
-        "UPDATE pocket_player_assets SET status = 'deleting' WHERE id = ?::uuid AND owner_id = ?",
-        [id, user.sub]);
+      if (!rows[0]) return json({ error: "Player image not found.", code: "ASSET_NOT_FOUND" }, 404);
+      if (!rows[0].deletion_started) {
+        return json({
+          error: "This image is still uploading. Refresh the cloud library and retry after the upload finishes.",
+          code: "ASSET_UPLOAD_IN_PROGRESS",
+          retryAfterSeconds: 1200
+        }, 409);
+      }
       try {
         await storage.delete(rows[0].object_key);
         await run(sql,

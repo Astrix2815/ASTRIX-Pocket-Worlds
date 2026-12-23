@@ -5,7 +5,7 @@ export interface PlayerCloudAsset {
   width: number;
   height: number;
   createdAt: string;
-  status: "pending" | "ready" | "deleting";
+  status: "uploading" | "pending" | "ready" | "deleting";
 }
 
 export class PlayerAssetsApiError extends Error {
@@ -76,16 +76,17 @@ export class PlayerAssetsClient {
   }
 
   async download(id: string): Promise<Blob> {
-    const response = await this.request(this.assetPath(id), { method: "GET" });
-    const contentType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-    if (!contentType || !ALLOWED_TYPES.has(contentType)) {
-      throw new PlayerAssetsApiError("Cloud image has an unsupported content type.", 502, "INVALID_ASSET_RESPONSE");
-    }
-    const blob = await response.blob();
-    if (blob.size < 1 || blob.size > MAX_UPLOAD_BYTES) {
-      throw new PlayerAssetsApiError("Cloud image size is invalid.", 502, "INVALID_ASSET_RESPONSE");
-    }
-    return blob.type === contentType ? blob : new Blob([blob], { type: contentType });
+    return this.request(this.assetPath(id), { method: "GET" }, async (response) => {
+      const contentType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+      if (!contentType || !ALLOWED_TYPES.has(contentType)) {
+        throw new PlayerAssetsApiError("Cloud image has an unsupported content type.", 502, "INVALID_ASSET_RESPONSE");
+      }
+      const blob = await response.blob();
+      if (blob.size < 1 || blob.size > MAX_UPLOAD_BYTES) {
+        throw new PlayerAssetsApiError("Cloud image size is invalid.", 502, "INVALID_ASSET_RESPONSE");
+      }
+      return blob.type === contentType ? blob : new Blob([blob], { type: contentType });
+    });
   }
 
   async delete(id: string): Promise<void> {
@@ -104,18 +105,21 @@ export class PlayerAssetsClient {
     path: string,
     options: { method?: string; headers?: HeadersInit; body?: BodyInit; timeoutMs?: number } = {}
   ): Promise<T> {
-    const response = await this.request(path, options);
-    try {
-      return await response.json() as T;
-    } catch {
-      throw new PlayerAssetsApiError("Cloud asset service returned an invalid response.", 502, "INVALID_RESPONSE");
-    }
+    return this.request(path, options, async (response, signal) => {
+      try {
+        return await response.json() as T;
+      } catch (error) {
+        if (signal.aborted) throw error;
+        throw new PlayerAssetsApiError("Cloud asset service returned an invalid response.", 502, "INVALID_RESPONSE");
+      }
+    });
   }
 
-  private async request(
+  private async request<T>(
     path: string,
-    options: { method?: string; headers?: HeadersInit; body?: BodyInit; timeoutMs?: number } = {}
-  ): Promise<Response> {
+    options: { method?: string; headers?: HeadersInit; body?: BodyInit; timeoutMs?: number } = {},
+    consume: (response: Response, signal: AbortSignal) => Promise<T>
+  ): Promise<T> {
     const token = await this.getAccessToken();
     if (!token || !token.trim()) {
       throw new PlayerAssetsApiError("Sign in before using cloud Character Library.", 401, "AUTH_REQUIRED");
@@ -142,11 +146,13 @@ export class PlayerAssetsClient {
           if (typeof payload.error === "string") message = payload.error;
           if (typeof payload.code === "string") code = payload.code;
         } catch {
+          if (controller.signal.aborted) throw new Error("Cloud image response timed out.");
           // Keep the HTTP status even if an upstream proxy returned plain text.
         }
+        if (controller.signal.aborted) throw new Error("Cloud image response timed out.");
         throw new PlayerAssetsApiError(message, response.status, code);
       }
-      return response;
+      return await consume(response, controller.signal);
     } catch (error) {
       if (error instanceof PlayerAssetsApiError) throw error;
       if (controller.signal.aborted) {

@@ -26,6 +26,41 @@ test("creates matching production frontend endpoints from verified defaults", ()
   );
 });
 
+
+test("does not forward deployment or storage secrets to frontend npm processes", () => {
+  const env = createFrontendBuildEnvironment({
+    PATH: "/usr/bin",
+    HOME: "/tmp/build-user",
+    CI: "true",
+    CLOUDFLARE_WORKER_URL: DEFAULT_CLOUDFLARE_WORKER_URL,
+    NEON_AUTH_URL: DEFAULT_NEON_AUTH_URL,
+    CLOUD_API_URL: DEFAULT_CLOUD_API_URL,
+    AUTH_SOCIAL_PROVIDERS: "discord",
+    CLOUDFLARE_API_TOKEN: "cloudflare-secret",
+    POCKET_WORLDS_CF_API_TOKEN: "cloudflare-secret",
+    AWS_SECRET_ACCESS_KEY: "storage-secret",
+    AWS_ACCESS_KEY_ID: "storage-id",
+    NEON_API_KEY: "neon-secret",
+    VITE_PRIVATE_KEY: "must-not-be-forwarded",
+    NPM_CONFIG_USERCONFIG: "/tmp/private-npmrc"
+  });
+
+  assert.equal(env.PATH, "/usr/bin");
+  assert.equal(env.HOME, "/tmp/build-user");
+  assert.equal(env.CI, "true");
+  for (const key of [
+    "CLOUDFLARE_API_TOKEN",
+    "POCKET_WORLDS_CF_API_TOKEN",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_ACCESS_KEY_ID",
+    "NEON_API_KEY",
+    "VITE_PRIVATE_KEY",
+    "NPM_CONFIG_USERCONFIG"
+  ]) {
+    assert.equal(env[key], undefined, key + " must not reach frontend npm scripts");
+  }
+});
+
 test("uses explicit production overrides consistently", () => {
   const env = createFrontendBuildEnvironment({
     CLOUDFLARE_WORKER_URL: "https://astrix-pocket-worlds.chillchill1825.workers.dev",
@@ -95,7 +130,8 @@ test("builds and stages the game shell into Wrangler's ignored Assets directory"
     });
 
     assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0].args, ["run", "build"]);
+    assert.equal(calls[0].args.at(-2), "run");
+    assert.equal(calls[0].args.at(-1), "build");
     assert.equal(calls[0].cwd, frontendRoot);
     assert.equal(calls[0].env.VITE_AUTH_SOCIAL_PROVIDERS, "discord");
     assert.equal(result.publicRoot, outputRoot);
@@ -135,7 +171,62 @@ test("installs frontend dependencies when the Vite toolchain is absent", () => {
       }
     });
 
-    assert.deepEqual(calls.map((call) => call.args[0]), ["ci", "run"]);
+    const installCall = calls.find((call) => call.args.includes("ci"));
+    assert.ok(installCall);
+    assert.ok(installCall.args.includes("--ignore-scripts"));
+    assert.equal(calls.some((call) => call.args.includes("build")), true);
+  } finally {
+    rmSync(temporaryRoot, { recursive: true, force: true });
+  }
+});
+
+test("isolates npm lifecycle scripts from the deploy runner home and npm credentials", () => {
+  const temporaryRoot = mkdtempSync(path.join(os.tmpdir(), "pocket-worlds-isolated-home-"));
+  const workerRoot = path.join(temporaryRoot, "server", "cloudflare");
+  const frontendRoot = path.join(temporaryRoot, "frontend");
+  const viteBin = path.join(frontendRoot, "node_modules", ".bin", "vite");
+  const publicRoot = path.join(workerRoot, "public");
+  let isolatedHome = "";
+  const configContents = [];
+
+  try {
+    mkdirSync(path.dirname(viteBin), { recursive: true });
+    mkdirSync(publicRoot, { recursive: true });
+    writeFileSync(path.join(frontendRoot, "package.json"), "{}");
+    writeFileSync(path.join(frontendRoot, "package-lock.json"), "{}");
+    writeFileSync(viteBin, "");
+
+    buildFrontendAssets({
+      workerRoot,
+      sourceEnvironment: {
+        HOME: "/private/deploy-home",
+        USERPROFILE: "/private/deploy-profile",
+        NPM_CONFIG_USERCONFIG: "/private/deploy-home/.npmrc",
+        NPM_CONFIG_GLOBALCONFIG: "/private/global.npmrc",
+        CLOUDFLARE_API_TOKEN: "must-not-reach-npm",
+        NEON_API_KEY: "must-not-reach-npm"
+      },
+      runner(_command, args, options) {
+        isolatedHome = options.env.HOME;
+        assert.equal(options.env.HOME, options.env.USERPROFILE);
+        assert.notEqual(options.env.HOME, "/private/deploy-home");
+        assert.notEqual(options.env.NPM_CONFIG_USERCONFIG, "/private/deploy-home/.npmrc");
+        assert.notEqual(options.env.NPM_CONFIG_GLOBALCONFIG, "/private/global.npmrc");
+        assert.equal(options.env.CLOUDFLARE_API_TOKEN, undefined);
+        assert.equal(options.env.NEON_API_KEY, undefined);
+        configContents.push(readFileSync(options.env.NPM_CONFIG_USERCONFIG, "utf8"));
+        configContents.push(readFileSync(options.env.NPM_CONFIG_GLOBALCONFIG, "utf8"));
+        assert.ok(args.includes("--userconfig"));
+        assert.ok(args.includes("--globalconfig"));
+        mkdirSync(path.join(frontendRoot, "dist"), { recursive: true });
+        writeFileSync(path.join(frontendRoot, "dist", "index.html"), "<title>ASTRIX</title>");
+        return { status: 0 };
+      }
+    });
+
+    assert.ok(isolatedHome);
+    assert.deepEqual(configContents, ["", ""]);
+    assert.equal(existsSync(isolatedHome), false);
   } finally {
     rmSync(temporaryRoot, { recursive: true, force: true });
   }

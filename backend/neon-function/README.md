@@ -95,7 +95,7 @@ The private `player-assets` bucket is served only through the authenticated
 Neon Function. Browser code never receives the branch's AWS/S3 credentials.
 The current source adds:
 
-- `GET /api/assets`: list the signed-in account's pending, ready and deleting image records, allowing cleanup retries.
+- `GET /api/assets`: list the signed-in account's uploading, pending, ready and deleting image records, allowing safe progress visibility and cleanup retries.
 - `POST /api/assets`: upload raw PNG/JPEG/WebP bytes; the Function enforces an
   8 MiB image limit, validates file signature and dimensions (4096 px per edge,
   16 MP total), and stores a server-generated UUID object key.
@@ -104,11 +104,16 @@ The current source adds:
   remove its metadata record; failed deletes remain retryable.
 
 Uploads are limited to 20 images and 64 MiB per account. Metadata is written as
-`pending` before object upload, then marked `ready` only after S3 returns
-success. Deleting uses a `deleting` status so a transient storage failure does
-not silently orphan an untracked object. Pending and deleting rows remain
-visible to the owner so incomplete operations can be cleaned up. The migration is
-`backend/migrations/0002_player_assets.sql`.
+`uploading` before object upload, then marked `ready` only after S3 returns
+success. If the PUT or finalization result is ambiguous, the operation moves to
+`pending` where possible so the owner can safely retry cleanup. An atomic row
+lock prevents deleting an `uploading` object while its PUT is still in flight;
+a 20-minute upload lease provides recovery if the Function cannot release the
+state after a database failure. Deleting uses a `deleting` status so a
+transient storage failure does not silently orphan an untracked object.
+Uploading, pending and deleting rows remain visible to the owner.
+The schema is introduced by `backend/migrations/0002_player_assets.sql` and
+extended by `backend/migrations/0003_player_asset_upload_lease.sql`.
 
 Migration 0002 is applied to the live `pocket_worlds` database, the private
 bucket exists, and the Function's active deployment #10 has the restricted

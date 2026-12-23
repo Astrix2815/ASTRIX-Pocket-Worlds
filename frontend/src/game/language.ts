@@ -228,6 +228,9 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Opening social sign-in…": "Đang mở trang đăng nhập tài khoản liên kết…",
     "Discord requires a verified email address.": "Discord yêu cầu tài khoản có địa chỉ email đã xác minh.",
     "This provider account could not be linked. Sign in with your existing method and verify the account email.": "Không thể liên kết tài khoản này. Hãy đăng nhập bằng phương thức hiện tại và xác minh email tài khoản.",
+    "Upload in progress": "Đang tải lên",
+    "Upload pending · safe to delete": "Tải lên dang dở · có thể xóa",
+    "Deletion pending": "Đang chờ xóa",
   },
   ja: {
     'MY WORLD': 'マイワールド', 'Switch world': 'ワールド切替', 'Autosaved locally': 'この端末に自動保存',
@@ -436,6 +439,9 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Opening social sign-in…": "外部アカウントのログイン画面を開いています…",
     "Discord requires a verified email address.": "Discordではメールアドレスの認証が必要です。",
     "This provider account could not be linked. Sign in with your existing method and verify the account email.": "このアカウントを連携できませんでした。既存の方法でログインし、メールアドレスを確認してください。",
+    "Upload in progress": "アップロード中",
+    "Upload pending · safe to delete": "アップロード未完了 · 削除できます",
+    "Deletion pending": "削除待ち",
   },
   'zh-CN': {
     'MY WORLD': '我的世界', 'Switch world': '切换世界', 'Autosaved locally': '已自动保存在本地',
@@ -644,6 +650,9 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Opening social sign-in…": "正在打开第三方账户登录…",
     "Discord requires a verified email address.": "Discord 账户必须具有已验证的电子邮件地址。",
     "This provider account could not be linked. Sign in with your existing method and verify the account email.": "无法关联此账户。请使用现有方式登录并验证账户电子邮件。",
+    "Upload in progress": "正在上传",
+    "Upload pending · safe to delete": "上传未完成 · 可删除",
+    "Deletion pending": "等待删除",
   },
   hi: {
     'MY WORLD': 'मेरी दुनिया', 'Switch world': 'दुनिया बदलें', 'Autosaved locally': 'डिवाइस पर अपने-आप सहेजा गया',
@@ -852,6 +861,9 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Opening social sign-in…": "सोशल साइन-इन खोला जा रहा है…",
     "Discord requires a verified email address.": "Discord खाते में सत्यापित ईमेल पता होना आवश्यक है।",
     "This provider account could not be linked. Sign in with your existing method and verify the account email.": "यह प्रदाता खाता लिंक नहीं हो सका। अपने मौजूदा तरीके से साइन इन करें और ईमेल सत्यापित करें।",
+    "Upload in progress": "अपलोड हो रहा है",
+    "Upload pending · safe to delete": "अधूरा अपलोड · हटाया जा सकता है",
+    "Deletion pending": "हटाने की प्रतीक्षा में",
   },
   ko: {
     'MY WORLD': '나의 월드', 'Switch world': '월드 전환', 'Autosaved locally': '기기에 자동 저장됨',
@@ -1060,6 +1072,9 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Opening social sign-in…": "소셜 로그인 페이지를 여는 중…",
     "Discord requires a verified email address.": "Discord 계정에는 인증된 이메일 주소가 필요합니다.",
     "This provider account could not be linked. Sign in with your existing method and verify the account email.": "이 제공업체 계정을 연결할 수 없습니다. 기존 로그인 방식으로 로그인한 뒤 이메일을 인증하세요.",
+    "Upload in progress": "업로드 중",
+    "Upload pending · safe to delete": "업로드 미완료 · 삭제 가능",
+    "Deletion pending": "삭제 대기 중",
   }
 };
 

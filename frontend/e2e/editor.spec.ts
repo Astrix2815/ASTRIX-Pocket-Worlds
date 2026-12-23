@@ -796,19 +796,25 @@ test('character dialogue advances through personal and ambient lines on desktop 
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('#play-mode-button').click();
-  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
-  else await page.keyboard.press('e');
+  await expect(page.locator('#play-hud')).toBeVisible();
+
+  const interact = async () => {
+    if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+    else await page.keyboard.press('e');
+  };
+
+  await interact();
   await expect(page.locator('#play-dialogue')).toBeVisible();
   await expect(page.locator('#play-dialogue-speaker')).toHaveText('Mira');
   await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 4');
-  await page.keyboard.press('e');
+  await interact();
   await expect(page.locator('#play-dialogue-progress')).toContainText('2 / 4');
   await expect(page.locator('#play-dialogue-line')).toContainText('little map');
-  await page.keyboard.press('e');
+  await interact();
   await expect(page.locator('#play-dialogue-progress')).toContainText('3 / 4');
-  await page.keyboard.press('e');
+  await interact();
   await expect(page.locator('#play-dialogue-progress')).toContainText('4 / 4');
-  await page.keyboard.press('e');
+  await interact();
   await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 4');
 });
 
@@ -865,7 +871,7 @@ test('storytellers can tell cross-game character stories without assigning a que
   });
 });
 
-test('friends offer persistent quests, favorite gifts and meaningful reply choices', async ({ page }) => {
+test('friends offer persistent quests, favorite gifts and meaningful reply choices', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="nature"]').click();
@@ -875,9 +881,15 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
   const bounds = await canvas.boundingBox();
   expect(bounds).not.toBeNull();
   if (!bounds) throw new Error('Editor canvas has no layout bounds.');
-  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  const centerX = bounds.x + bounds.width / 2;
+  const centerY = bounds.y + bounds.height / 2;
+  if (testInfo.project.name === 'mobile-chromium') await page.touchscreen.tap(centerX, centerY);
+  else await page.mouse.click(centerX, centerY);
+
   await page.locator('#play-mode-button').click();
-  await page.keyboard.press('e');
+  await expect(page.locator('#play-hud')).toBeVisible();
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
 
   await expect(page.locator('#play-dialogue')).toBeVisible();
   await expect(page.locator('#play-friend-tools')).toBeVisible();

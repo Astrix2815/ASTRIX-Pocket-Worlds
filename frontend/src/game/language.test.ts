@@ -80,6 +80,20 @@ describe('six-language Pocket Worlds localization', () => {
     }
   });
 
+  it('localizes cloud Character Library upload and cleanup states in all app languages', () => {
+    const labels = [
+      'Upload in progress',
+      'Upload pending · safe to delete',
+      'Deletion pending'
+    ];
+    for (const language of APP_LANGUAGES.filter((item) => item !== 'en')) {
+      for (const label of labels) {
+        expect(translate(label, language)).not.toBe(label);
+      }
+    }
+    expect(translate('Upload in progress', 'en')).toBe('Upload in progress');
+  });
+
   it('uses English as a safe fallback for canonical data and unknown text', () => {
     expect(translate('Genshin Impact', 'ja')).toBe('Genshin Impact');
     expect(translate('A newly added NPC sentence', 'ko')).toBe('A newly added NPC sentence');
