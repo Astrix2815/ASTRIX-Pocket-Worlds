@@ -88,8 +88,9 @@ describe('PlayerAssetsClient', () => {
       });
       const client = new PlayerAssetsClient('https://cloud.example', async () => 'jwt', fetcher);
       const pending = client.download(asset.id);
+      const rejection = expect(pending).rejects.toMatchObject({ status: 408, code: 'REQUEST_TIMEOUT' });
       await vi.advanceTimersByTimeAsync(15_000);
-      await expect(pending).rejects.toMatchObject({ status: 408, code: 'REQUEST_TIMEOUT' });
+      await rejection;
     } finally {
       vi.useRealTimers();
     }
