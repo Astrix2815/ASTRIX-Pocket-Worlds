@@ -1597,6 +1597,9 @@ window.addEventListener('astrix:play-interaction', (event) => {
     id?: string;
     worldId?: string;
   }>).detail;
+  if (playStatus && detail?.message) {
+    playStatus.textContent = detail.speaker ? detail.speaker + ': ' + detail.message : detail.message;
+  }
   if (detail?.id && detail.worldId &&
       (detail.type === 'tree' || detail.type === 'flower' || detail.type === 'house')) {
     const gathered = collectWorldObject(inventoryState, detail.worldId, detail.id, detail.type);
@@ -1606,12 +1609,12 @@ window.addEventListener('astrix:play-interaction', (event) => {
         const summary = gathered.drops.map((drop) =>
           getInventoryItemCopy(drop.itemId, appLanguage).name + ' ×' + drop.amount
         ).join(' · ');
-        if (playStatus) playStatus.textContent = copy.collected(summary);
+        if (playStatus) playStatus.textContent = copy.collected(summary) + (detail.message ? ' · ' + detail.message : '');
       }
     } else if (gathered.status === 'already-collected') {
-      if (playStatus) playStatus.textContent = copy.alreadyCollected;
+      if (playStatus) playStatus.textContent = copy.alreadyCollected + (detail.message ? ' · ' + detail.message : '');
     } else if (gathered.status === 'bag-full') {
-      if (playStatus) playStatus.textContent = copy.bagFull;
+      if (playStatus) playStatus.textContent = copy.bagFull + (detail.message ? ' · ' + detail.message : '');
     }
   }
   if (playDialogue) playDialogue.hidden = !detail?.speaker;
