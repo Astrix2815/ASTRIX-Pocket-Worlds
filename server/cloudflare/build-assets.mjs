@@ -17,8 +17,6 @@ export const DEFAULT_CLOUD_API_URL =
 // arbitrary VITE_/NPM_CONFIG_ variables must never reach npm lifecycle scripts.
 const SAFE_FRONTEND_ENV_KEYS = [
   "PATH",
-  "ASDF_DIR",
-  "ASDF_DATA_DIR",
   "HOME",
   "USERPROFILE",
   "SystemRoot",
@@ -50,58 +48,6 @@ function requireHttpsUrl(value, label, { originOnly = false } = {}) {
     throw new Error(label + " must be an origin without a path, query or fragment.");
   }
   return parsed;
-}
-
-/**
- * asdf-nodejs wraps npm with a shim that resolves its plugin/tool directory
- * using ASDF_DATA_DIR for plugin data and ASDF_DIR for the asdf installation.
- * Legacy asdf installs often keep both under the same directory and their
- * generated npm shim resolves ASDF_DIR relative to HOME. Since frontend builds
- * use a disposable HOME to isolate npm credentials, preserve the explicit
- * runtime paths or infer the legacy layout from the npm shim in PATH.
- */
-function resolveAsdfRuntimeDirectories(source = process.env) {
-  const runtimeDirectories = {};
-  if (typeof source.ASDF_DIR === "string" && source.ASDF_DIR.trim()) {
-    runtimeDirectories.ASDF_DIR = source.ASDF_DIR;
-  }
-  if (typeof source.ASDF_DATA_DIR === "string" && source.ASDF_DATA_DIR.trim()) {
-    runtimeDirectories.ASDF_DATA_DIR = source.ASDF_DATA_DIR;
-  }
-
-  if (typeof source.PATH !== "string" || !source.PATH) return runtimeDirectories;
-
-  const pluginShimSuffix =
-    path.sep + "plugins" + path.sep + "nodejs" + path.sep + "shims";
-  const coreShimSuffix = path.sep + "shims";
-
-  for (const entry of source.PATH.split(path.delimiter)) {
-    if (!entry) continue;
-    const resolvedEntry = path.resolve(entry);
-
-    // Legacy asdf-nodejs installs put npm's wrapper in this plugin directory.
-    if (resolvedEntry.endsWith(pluginShimSuffix)) {
-      const dataDirectory = resolvedEntry.slice(0, -pluginShimSuffix.length);
-      if (dataDirectory) {
-        runtimeDirectories.ASDF_DATA_DIR ||= dataDirectory;
-        // In the legacy Bash layout the installation and data directories
-        // share a root; setting ASDF_DIR keeps the shim independent of HOME.
-        runtimeDirectories.ASDF_DIR ||= dataDirectory;
-      }
-      break;
-    }
-
-    // Current asdf installs place generated shims directly in DATA_DIR/shims.
-    if (resolvedEntry.endsWith(coreShimSuffix)) {
-      const dataDirectory = resolvedEntry.slice(0, -coreShimSuffix.length);
-      if (dataDirectory && existsSync(path.join(dataDirectory, "plugins", "nodejs"))) {
-        runtimeDirectories.ASDF_DATA_DIR ||= dataDirectory;
-      }
-      break;
-    }
-  }
-
-  return runtimeDirectories;
 }
 
 export function createFrontendBuildEnvironment(source = process.env) {
@@ -141,9 +87,22 @@ export function createFrontendBuildEnvironment(source = process.env) {
   };
 }
 
+function resolveNpmCliPath(execPath = process.execPath) {
+  const nodeBinDirectory = path.dirname(execPath);
+  const candidates = [
+    path.resolve(nodeBinDirectory, "../lib/node_modules/npm/bin/npm-cli.js"),
+    path.resolve(nodeBinDirectory, "../node_modules/npm/bin/npm-cli.js"),
+    path.resolve(nodeBinDirectory, "../share/nodejs/npm/bin/npm-cli.js")
+  ];
+  return candidates.find((candidate) => existsSync(candidate));
+}
+
 function runNpm(args, cwd, env, runner) {
-  const command = process.platform === "win32" ? "npm.cmd" : "npm";
-  const result = runner(command, args, { cwd, env, stdio: "inherit" });
+  const npmCliPath = resolveNpmCliPath();
+  const command = npmCliPath ? process.execPath :
+    (process.platform === "win32" ? "npm.cmd" : "npm");
+  const commandArgs = npmCliPath ? [npmCliPath, ...args] : args;
+  const result = runner(command, commandArgs, { cwd, env, stdio: "inherit" });
   if (result.error) throw result.error;
   if (result.status !== 0) {
     throw new Error("Command failed: npm " + args.join(" ") +
@@ -191,9 +150,13 @@ export function buildFrontendAssets({
     NPM_CONFIG_GLOBALCONFIG: globalNpmConfig
   };
 
-  // Keep asdf's tool installation reachable without exposing the real HOME.
-  // The npm shim fails before starting npm when it cannot find DATA_DIR/plugins.
-  Object.assign(buildEnvironment, resolveAsdfRuntimeDirectories(sourceEnvironment));
+  // Put the active Node installation first so npm/node subprocesses bypass
+  // version-manager shims that may depend on the real HOME. Invoke npm-cli.js
+  // directly below; HOME and npm config files remain isolated from credentials.
+  const nodeBinDirectory = path.dirname(process.execPath);
+  const pathEntries = String(buildEnvironment.PATH || "").split(path.delimiter)
+    .filter((entry) => entry && path.resolve(entry) !== path.resolve(nodeBinDirectory));
+  buildEnvironment.PATH = [nodeBinDirectory, ...pathEntries].join(path.delimiter);
 
   try {
     if (!existsSync(path.join(frontendRoot, "node_modules", ".bin", "vite"))) {
