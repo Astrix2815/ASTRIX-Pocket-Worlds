@@ -146,12 +146,8 @@ jobs:
           node --check src/worlds-api.js
           node --check src/player-assets.js
           node --check src/neon-object-storage.js
+          node --check src/player-save-api.js
           node --check vendor/neon-serverless-1.2.2.mjs
-          node --check src/player-save-api.js
-          node --check ../migrations/verify.mjs
-          node ../migrations/verify.mjs
-          node --check src/player-save-api.js
-          node --check ../migrations/verify.mjs
       - name: Verify ordered transactional database migrations
         working-directory: backend/neon-function
         run: node ../migrations/verify.mjs
