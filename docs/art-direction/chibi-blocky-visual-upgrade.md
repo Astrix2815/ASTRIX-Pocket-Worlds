@@ -1,24 +1,36 @@
-# ASTRIX Pocket Worlds — Chibi Blockscape Art Direction
+# ASTRIX Pocket Worlds — Nexus City Art Direction
 
-## Direction
-A light-weight **anime chibi pixel art with voxel-toy environments** style: square silhouettes and stacked planes like a voxel game, but with a softer palette, oversized faces, tiny limbs and friendly highlights. The world remains a top-down 2D grid with faux depth. This is intentionally not a renderer or engine migration: Phaser 4, the 32px world grid, collision cells, multiplayer coordinates, world JSON and player-save schema remain unchanged.
+## Visual direction
+Keep the existing **28×44 anime-chibi character sprites exactly as they are**. Their hair silhouettes, faces, palettes, proportions and signature accessories are not part of this environment pass.
 
-## Visual rules
-- Terrain: one 32×32 logical tile; bevel/highlight at the upper edge, shaded lower/right edge, and deterministic surface motifs. Water gets short glints, stone gets broad facets, sand gets tiny pebble flecks, and grass gets sprigs.
-- Characters: 28×44 px logical sprite, with a 22px head, stepped hair silhouettes (six cut families), layered fringe, expressive multi-cluster anime eyes, tiny mouth, blush, compact jacket, sleeves, legs and shoes. Draw square clusters only; no rounded vector primitives in character sprites. Resident palettes and signature accessories remain per character.
-- Props: build readable block silhouettes from stacked rectangles/triangles, with one contact shadow and a consistent upper-left light source. The editor's asset-card previews use matching stepped clusters, so browsing assets previews the same visual language as the world renderer.
-- Palette: meadow #86BD72, water #69B8C5, stone #AEB8BD, sand #E8CB8B; interface uses deep indigo #10111B / #191B2B with astral violet #9B7BFF and cyan #55C8E8.
-- Avoid noisy texture, tiny text, high-frequency particles and heavy real-time lighting. Visual detail must stay readable at 1× on desktop and mobile.
+Upgrade the world around them into an original **ASTRIX Nexus City**: a lived-in multiverse town that mixes warm, hand-crafted pixel environments with ASTRIX's astral technology and portal fantasy. Classic top-down pixel-life/adventure games are a broad readability reference only. Do not copy another game's art, maps, building designs, character designs, UI or exact palette.
 
-## Implementation
-`frontend/src/game/world-art.ts` is the shared source for terrain and prop drawing. `WorldScene` and `PlayScene` both use it; NPC and remote-player figures share the same character renderer. Resident hair cuts are selected deterministically from each character ID, and tile variation is hash-based (not random), so maps and character looks remain stable across reloads and multiplayer clients.
+## City composition
+- Use a ring canal and four walkable bridges to give the city a memorable silhouette.
+- Connect districts with a broad main boulevard, secondary streets, cobbled cross-streets and a central pedestrian plaza.
+- Give the city recognisable neighbourhoods: residential blocks, a market quarter, garden/park paths, a public fountain and multiverse gateway forecourts.
+- Place gateways across the city rather than clustering all of them in one room.
+- Populate streets and public spaces with a varied resident cast. Keep NPCs on walkable land, reserve building footprints and let them wander locally without entering water or walking through house walls.
 
-## Asset and license policy
-This first pass uses procedural Phaser vector/pixel-block shapes and the existing resident palettes. It introduces no third-party art, font, texture or sound files and therefore adds no external asset license obligations. Future external content must be recorded per file with its exact license and attribution; reject CC-BY-NC for any commercial distribution.
+## Environment pixel language
+- Grass is continuous, softly varied and dotted with small tufts or occasional wildflower pixels. Do not outline every tile as a raised block.
+- Water uses layered blue-green tones, short ripple strokes and sparse bright glints. Tile patterns are deterministic across clients.
+- Stone paths use irregular cobbles with subtle grout; plaza paths use warm ochre and restrained grain clusters.
+- Trees have broad stepped canopies, multiple leaf tones, visible trunks and contact shadows.
+- Houses use individually varied roof/wall colors, readable frontages, doors, divided windows, awnings and shop signs.
+- Street furniture adds scale and life: lamps, benches, planters, market stalls, wayfinding signs, bridges and a central fountain.
+- Keep ASTRIX's identity in magical fixtures and UI accents: indigo #10111B / #191B2B, astral violet #9B7BFF and cyan #55C8E8.
 
-## Acceptance checks
-- Existing world schema and player-save tests remain unchanged.
-- Build and play render the same terrain and props.
-- Identical tile coordinates always get the same surface variation.
-- CI typecheck, unit tests and production Vite build pass.
-- Verify 60 FPS on desktop and at least 30 FPS on the lowest supported mobile device after a real-device pass; CI alone cannot certify device performance.\n\n## Character reference translation\nUse the Silver Wolf LV999 promotional chibi as a proportion and readability reference only: oversized head, small jacket/body, recognizable hair silhouette, strong eye expression, large accessory shapes and small gaming/tech details. Translate the principle into ASTRIX's own original resident identities and color palettes. Do not copy Silver Wolf's exact outfit or character assets. Pixel clusters should be crisp, stepped and readable at native size.\n
+## Depth and performance
+- Keep the world grid at 32px and all saved world/player data formats unchanged.
+- Sort buildings and street fixtures by their ground anchor so residents and players naturally pass in front of or behind them.
+- Use lightweight procedural pixel clusters and deterministic hashes. No per-frame texture generation, expensive post-processing or new third-party assets.
+- City-only fixtures are part of the shared starter-city renderer and are intentionally separate from player-owned world documents.
+
+## Compatibility and acceptance
+- Existing NPC character art and character ids remain unchanged.
+- Existing world JSON, workspace documents, multiplayer coordinates and player-save schema remain unchanged.
+- Player and NPC movement cannot cross water or the visible footprint of a house.
+- All gateway cells are walkable; bridges connect canal crossings.
+- Typecheck, unit tests, production build and desktop/mobile browser smoke tests pass.
+- A real-device mobile performance pass is still required before making a 60 FPS/30 FPS claim.
