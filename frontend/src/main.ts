@@ -626,6 +626,7 @@ appLanguageSelect?.addEventListener('change', () => {
   saveAppLanguage(selected);
   try { window.localStorage.setItem(NPC_CHAT_LANGUAGE_KEY, selected); } catch { /* Keep in-memory choice. */ }
   applyAppLanguage(selected);
+  renderPlayerSaveCloudLabels();
   dispatch('astrix:play-language', selected);
   if (currentFriendId) {
     renderNpcChat(currentFriendId);
@@ -2793,7 +2794,6 @@ const playerSaveCloudRefreshButton = document.querySelector<HTMLButtonElement>('
 const playerSaveCloudUploadButton = document.querySelector<HTMLButtonElement>('#player-save-cloud-upload');
 const playerSaveCloudDownloadButton = document.querySelector<HTMLButtonElement>('#player-save-cloud-download');
 let playerSaveCloudBusy = false;
-let playerSaveCloudVersion = 0;
 let playerSaveCloudExists = false;
 const cloudSaveButton = document.querySelector<HTMLButtonElement>('#cloud-save-button');
 const cloudNewButton = document.querySelector<HTMLButtonElement>('#cloud-new-button');
@@ -2973,7 +2973,6 @@ async function refreshPlayerSaveCloudStatus(): Promise<void> {
   renderPlayerSaveCloudLabels();
   if (!signedInUser) {
     playerSaveCloudExists = false;
-    playerSaveCloudVersion = 0;
     setPlayerSaveCloudControlsEnabled(false);
     setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().signIn);
     return;
@@ -2990,7 +2989,6 @@ async function refreshPlayerSaveCloudStatus(): Promise<void> {
   if (playerSaveCloudStatus) playerSaveCloudStatus.textContent = 'Checking cloud player save…';
   try {
     const remote = await getPlayerSaveCloudClient().get();
-    playerSaveCloudVersion = remote.version;
     playerSaveCloudExists = remote.save !== null;
     setPlayerSaveCloudControlsEnabled(true);
     const copy = getPlayerSaveCloudCopy();
@@ -3022,7 +3020,6 @@ async function uploadLocalPlayerSaveToCloud(): Promise<void> {
     }
     const local = currentLocalPlayerSave();
     const saved = await client.put(remote.version, local);
-    playerSaveCloudVersion = saved.version;
     playerSaveCloudExists = true;
     setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().uploaded(saved.version));
   } catch (error) {
