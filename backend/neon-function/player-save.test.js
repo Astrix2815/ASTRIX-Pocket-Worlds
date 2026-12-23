@@ -156,8 +156,8 @@ test("creates the first save under the verified user and ignores a spoofed owner
   assert.equal(database.statements.length, 1);
   const write = database.statements[0];
   assert.match(write.text, /INSERT INTO pocket_player_saves/);
-  assert.match(write.text, /ON CONFLICT \\(owner_id\\) DO UPDATE/);
-  assert.match(write.text, /WHERE pocket_player_saves\\.version = \\?/);
+  assert.match(write.text, /ON CONFLICT \(owner_id\) DO UPDATE/);
+  assert.match(write.text, /WHERE pocket_player_saves\.version = \?/);
   assert.deepEqual(write.values, [
     "verified-user-42",
     JSON.stringify(playerSave()),
@@ -181,7 +181,7 @@ test("updates with optimistic concurrency and reports stale-device conflicts", a
   assert.equal(updated.status, 200);
   assert.equal((await updated.json()).version, 8);
   assert.equal(updatedDatabase.statements[0].values[2], 7);
-  assert.match(updatedDatabase.statements[0].text, /ON CONFLICT \\(owner_id\\) DO UPDATE/);
+  assert.match(updatedDatabase.statements[0].text, /ON CONFLICT \(owner_id\) DO UPDATE/);
 
   const conflictDatabase = fakeDatabase([[], [{ version: 9, updated_at: "2026-12-23T03:00:00.000Z" }]]);
   const conflict = await handlePlayerSaveApi(request("PUT", {
