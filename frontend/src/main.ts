@@ -122,7 +122,7 @@ async function bootGame(): Promise<void> {
       parent: gameContainer,
       width: 1024,
       height: 768,
-      backgroundColor: '#192923',
+      backgroundColor: '#10111b',
       pixelArt: true,
       disableContextMenu: true,
       fps: { limit: 60 },

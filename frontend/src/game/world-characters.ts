@@ -209,7 +209,7 @@ export function getWorldCharacterDialogue(id: string): readonly string[] {
   return [character.greeting, ...CHARACTER_FOLLOW_UP[character.id]];
 }
 
-/** Draw a readable 32px-tile pixel character using hard-edged color blocks. */
+/** Draw a chibi block character with a large face, layered hair, tiny limbs and resident accents. */
 export function drawPixelCharacter(
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
@@ -218,34 +218,65 @@ export function drawPixelCharacter(
 ): void {
   const character = getWorldCharacter(characterId);
   const p = character.palette;
-  const left = Math.round(centerX - 8);
-  const top = Math.round(centerY - 17);
+  const left = Math.round(centerX - 10);
+  const top = Math.round(centerY - 19);
 
-  graphics.fillStyle(0x263a2d, 0.28);
-  graphics.fillRect(centerX - 10, centerY + 10, 20, 4);
-  graphics.fillStyle(p.outfit, 1);
-  graphics.fillRect(left + 2, top + 20, 12, 9);
-  graphics.fillRect(left, top + 23, 3, 5);
-  graphics.fillRect(left + 13, top + 23, 3, 5);
-  graphics.fillStyle(p.trim, 1);
-  graphics.fillRect(left + 6, top + 20, 4, 3);
-  graphics.fillStyle(0x493b42, 1);
-  graphics.fillRect(left + 3, top + 28, 4, 3);
-  graphics.fillRect(left + 10, top + 28, 4, 3);
+  graphics.fillStyle(0x24314a, 0.22);
+  graphics.fillEllipse(centerX, centerY + 13, 22, 5);
+
+  graphics.fillStyle(0x514653, 1);
+  graphics.fillRoundedRect(left + 4, top + 28, 5, 5, 2);
+  graphics.fillRoundedRect(left + 11, top + 28, 5, 5, 2);
+  graphics.fillStyle(0xf7e8d8, 0.72);
+  graphics.fillRect(left + 5, top + 29, 2, 1);
+  graphics.fillRect(left + 12, top + 29, 2, 1);
 
   graphics.fillStyle(p.skin, 1);
-  graphics.fillRect(left + 2, top + 8, 12, 11);
-  graphics.fillRect(left + 1, top + 11, 14, 5);
+  graphics.fillRoundedRect(left + 1, top + 21, 4, 9, 2);
+  graphics.fillRoundedRect(left + 15, top + 21, 4, 9, 2);
+  graphics.fillStyle(p.outfit, 1);
+  graphics.fillRoundedRect(left + 1, top + 21, 4, 6, 2);
+  graphics.fillRoundedRect(left + 15, top + 21, 4, 6, 2);
+
+  graphics.fillStyle(0x594b5b, 1);
+  graphics.fillRoundedRect(left + 3, top + 19, 14, 13, 4);
+  graphics.fillStyle(p.outfit, 1);
+  graphics.fillRoundedRect(left + 4, top + 20, 12, 11, 3);
+  graphics.fillStyle(p.trim, 1);
+  graphics.fillRoundedRect(left + 7, top + 20, 6, 3, 1);
+  graphics.fillRect(left + 9, top + 24, 2, 4);
+  graphics.fillStyle(p.accent, 0.95);
+  graphics.fillRect(left + 6, top + 26, 2, 2);
+  graphics.fillRect(left + 12, top + 26, 2, 2);
+
   graphics.fillStyle(p.hair, 1);
-  graphics.fillRect(left + 1, top + 5, 14, 6);
-  graphics.fillRect(left, top + 8, 3, 7);
-  graphics.fillRect(left + 13, top + 8, 3, 7);
-  graphics.fillStyle(0x3b3440, 1);
-  graphics.fillRect(left + 5, top + 13, 2, 2);
-  graphics.fillRect(left + 10, top + 13, 2, 2);
-  graphics.fillStyle(0xf19a9b, 1);
-  graphics.fillRect(left + 3, top + 15, 2, 1);
-  graphics.fillRect(left + 12, top + 15, 2, 1);
+  graphics.fillRoundedRect(left + 1, top + 1, 18, 20, 7);
+  graphics.fillStyle(p.skin, 1);
+  graphics.fillRoundedRect(left + 3, top + 5, 14, 14, 5);
+  graphics.fillRoundedRect(left + 1, top + 10, 3, 5, 1);
+  graphics.fillRoundedRect(left + 16, top + 10, 3, 5, 1);
+
+  graphics.fillStyle(p.hair, 1);
+  graphics.fillRoundedRect(left + 1, top + 1, 18, 8, 4);
+  graphics.fillRect(left + 1, top + 6, 4, 9);
+  graphics.fillRect(left + 15, top + 6, 4, 9);
+  graphics.fillRoundedRect(left + 4, top + 6, 6, 5, 2);
+  graphics.fillRoundedRect(left + 11, top + 5, 5, 5, 2);
+  graphics.fillStyle(0xffffff, 0.16);
+  graphics.fillRect(left + 5, top + 3, 5, 1);
+  graphics.fillRect(left + 13, top + 2, 3, 1);
+
+  graphics.fillStyle(0x42384a, 1);
+  graphics.fillRoundedRect(left + 6, top + 12, 2, 4, 1);
+  graphics.fillRoundedRect(left + 12, top + 12, 2, 4, 1);
+  graphics.fillStyle(0xffffff, 0.95);
+  graphics.fillRect(left + 6, top + 12, 1, 1);
+  graphics.fillRect(left + 12, top + 12, 1, 1);
+  graphics.fillStyle(0xe9959e, 0.75);
+  graphics.fillRect(left + 4, top + 16, 3, 1);
+  graphics.fillRect(left + 13, top + 16, 3, 1);
+  graphics.fillStyle(0x9c5c63, 0.9);
+  graphics.fillRect(left + 9, top + 17, 2, 1);
 
   graphics.fillStyle(p.accent, 1);
   switch (characterId) {

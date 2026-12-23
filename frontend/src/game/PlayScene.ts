@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import {
   isValidWorldDocument,
   type DecorationType,
-  type TileType,
   type WorldDocument
 } from '../core/world';
 import {
@@ -24,19 +23,15 @@ import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
+import { drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
 import { getNpcWanderDestination } from './npc-routines';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS } from './multiverse-lobby';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 
-const TILE_SIZE = 32;
-const TILE_COLORS: Record<TileType, number> = {
-  grass: 0x75a85b,
-  water: 0x4e9eaa,
-  stone: 0x929b91,
-  sand: 0xd9bd78
-};
+const TILE_SIZE = WORLD_ART_STYLE.tileSize;
+
 
 interface PlaySceneData {
   world?: unknown;
@@ -339,53 +334,21 @@ export class PlayScene extends Phaser.Scene {
     this.worldGraphics.clear();
     for (let y = 0; y < this.world.height; y += 1) {
       for (let x = 0; x < this.world.width; x += 1) {
-        const tile = this.world.tiles[y][x];
-        this.worldGraphics.fillStyle(TILE_COLORS[tile], 1);
-        this.worldGraphics.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+        drawWorldTile(this.worldGraphics, x * TILE_SIZE, y * TILE_SIZE, this.world.tiles[y][x], x, y);
       }
     }
 
     for (const decoration of this.world.decorations) {
-      const centerX = (decoration.x + 0.5) * TILE_SIZE;
-      const centerY = (decoration.y + 0.5) * TILE_SIZE;
-      if (decoration.type === 'tree') {
-        this.worldGraphics.fillStyle(0x79563b, 1);
-        this.worldGraphics.fillRect(centerX - 3, centerY + 1, 6, 13);
-        this.worldGraphics.fillStyle(0x32694b, 1);
-        this.worldGraphics.fillCircle(centerX, centerY - 5, 12);
-        this.worldGraphics.fillStyle(0x4d8a57, 1);
-        this.worldGraphics.fillCircle(centerX - 4, centerY - 8, 7);
-      } else if (decoration.type === 'portal') {
-        this.worldGraphics.fillStyle(0x17263d, 1);
-        this.worldGraphics.fillRoundedRect(centerX - 12, centerY - 13, 24, 27, 8);
-        this.worldGraphics.fillStyle(0x9b7bff, 0.24);
-        this.worldGraphics.fillRoundedRect(centerX - 8, centerY - 10, 16, 22, 6);
-        this.worldGraphics.lineStyle(3, 0x9b7bff, 0.95);
-        this.worldGraphics.strokeRoundedRect(centerX - 10, centerY - 12, 20, 25, 7);
-        this.worldGraphics.fillStyle(0x55c8e8, 0.9);
-        this.worldGraphics.fillCircle(centerX, centerY - 1, 3);
-        this.worldGraphics.fillStyle(0xf3f1ff, 0.95);
-        this.worldGraphics.fillCircle(centerX - 5, centerY - 15, 1.4);
-        this.worldGraphics.fillCircle(centerX + 6, centerY - 9, 1.2);
-      } else if (decoration.type === 'house') {
-        this.worldGraphics.fillStyle(0xe8d5a1, 1);
-        this.worldGraphics.fillRect(centerX - 10, centerY - 3, 20, 16);
-        this.worldGraphics.fillStyle(0x9c5f4d, 1);
-        this.worldGraphics.fillTriangle(centerX - 13, centerY - 13, centerX, centerY - 3, centerX + 13, centerY - 13);
-        this.worldGraphics.fillStyle(0x5d4839, 1);
-        this.worldGraphics.fillRect(centerX - 3, centerY + 4, 6, 9);
-      } else if (decoration.type === 'flower') {
-        this.worldGraphics.fillStyle(0x43834f, 1);
-        this.worldGraphics.fillRect(centerX - 1, centerY, 2, 10);
-        this.worldGraphics.fillStyle(0xf4d27b, 1);
-        this.worldGraphics.fillCircle(centerX, centerY - 2, 4);
-        this.worldGraphics.fillStyle(0xe28b9a, 1);
-        this.worldGraphics.fillCircle(centerX - 5, centerY - 2, 3);
-        this.worldGraphics.fillCircle(centerX + 5, centerY - 2, 3);
-      }
+      if (isNpcDecoration(decoration)) continue;
+      drawWorldDecoration(
+        this.worldGraphics,
+        decoration.type,
+        (decoration.x + 0.5) * TILE_SIZE,
+        (decoration.y + 0.5) * TILE_SIZE
+      );
     }
 
-    this.worldGraphics.lineStyle(1, 0x284638, 0.28);
+    this.worldGraphics.lineStyle(1, 0x71849a, 0.16);
     for (let x = 0; x <= this.world.width; x += 1) {
       this.worldGraphics.lineBetween(x * TILE_SIZE, 0, x * TILE_SIZE, this.world.height * TILE_SIZE);
     }
@@ -529,25 +492,13 @@ export class PlayScene extends Phaser.Scene {
 
     visual.x = player.x;
     visual.y = player.y;
-    const palette = [0x6f93d1, 0x9877c9, 0x4e9c9e, 0xc47f89, 0x8a9c63, 0xc08b55];
     let hash = 0;
     for (let index = 0; index < player.id.length; index += 1) {
       hash = (hash * 31 + player.id.charCodeAt(index)) >>> 0;
     }
-    const shirt = palette[hash % palette.length] ?? 0x6f93d1;
-
+    const resident = WORLD_CHARACTERS[hash % WORLD_CHARACTERS.length] ?? WORLD_CHARACTERS[0];
     visual.graphic.clear();
-    visual.graphic.fillStyle(0x101525, 0.4);
-    visual.graphic.fillEllipse(0, 9, 20, 8);
-    visual.graphic.fillStyle(shirt, 1);
-    visual.graphic.fillRoundedRect(-7, -2, 14, 16, 3);
-    visual.graphic.fillStyle(0xf0c8a7, 1);
-    visual.graphic.fillRoundedRect(-5, -13, 10, 10, 3);
-    visual.graphic.fillStyle(0x34344c, 1);
-    visual.graphic.fillRect(-6, -15, 12, 4);
-    visual.graphic.fillStyle(0xf8f2df, 1);
-    visual.graphic.fillRect(-2, -9, 1.5, 1.5);
-    visual.graphic.fillRect(2, -9, 1.5, 1.5);
+    drawPixelCharacter(visual.graphic, 0, 0, resident.id);
     visual.container.setDepth(centerY + 1);
     visual.label.name = player.displayName.slice(0, 16);
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
@@ -578,17 +529,7 @@ export class PlayScene extends Phaser.Scene {
     }
     this.avatarGraphics.setDepth(centerY + 2).setVisible(true);
     this.avatarGraphics.clear();
-    this.avatarGraphics.fillStyle(0x1a2a26, 0.35);
-    this.avatarGraphics.fillEllipse(centerX, centerY + 9, 20, 8);
-    this.avatarGraphics.fillStyle(0x5d74b7, 1);
-    this.avatarGraphics.fillRoundedRect(centerX - 7, centerY - 1, 14, 17, 4);
-    this.avatarGraphics.fillStyle(0xf1c7a5, 1);
-    this.avatarGraphics.fillCircle(centerX, centerY - 8, 7);
-    this.avatarGraphics.fillStyle(0x303044, 1);
-    this.avatarGraphics.fillRoundedRect(centerX - 7, centerY - 15, 14, 6, 3);
-    this.avatarGraphics.fillStyle(0xf4f0df, 1);
-    this.avatarGraphics.fillCircle(centerX - 2, centerY - 8, 1);
-    this.avatarGraphics.fillCircle(centerX + 2, centerY - 8, 1);
+    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira');
   }
 
   private centerCamera(): void {

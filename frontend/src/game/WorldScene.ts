@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { worldToCell, isInsideGrid } from '../core/grid';
-import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
+import { drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import {
@@ -12,7 +12,6 @@ import {
   DECORATION_TYPES,
   type EditorAsset,
   type EditorTool,
-  type TileType,
   type DecorationType,
   type PlacedDecoration
 } from '../core/world';
@@ -23,16 +22,11 @@ import {
   WorldCollectionStore
 } from '../core/workspace';
 
-const TILE_SIZE = 32;
+const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 const WORKSPACE_SAVE_KEY = 'astrix-pocket-worlds:workspace:v1';
 const LEGACY_WORLD_SAVE_KEY = 'astrix-pocket-worlds:local-world:v1';
 
-const TILE_COLORS: Record<TileType, number> = {
-  grass: 0x75a85b,
-  water: 0x4e9eaa,
-  stone: 0x929b91,
-  sand: 0xd9bd78
-};
+
 
 type ObjectAction =
   | 'duplicate'
@@ -478,8 +472,7 @@ export class WorldScene extends Phaser.Scene {
     for (let y = 0; y < world.height; y += 1) {
       for (let x = 0; x < world.width; x += 1) {
         const tile = world.tiles[y][x];
-        this.tileGraphics.fillStyle(TILE_COLORS[tile], 1);
-        this.tileGraphics.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+        drawWorldTile(this.tileGraphics, x * TILE_SIZE, y * TILE_SIZE, tile, x, y);
       }
     }
 
@@ -487,7 +480,7 @@ export class WorldScene extends Phaser.Scene {
       this.decorationLayer.add(this.drawDecoration(decoration));
     }
 
-    this.gridGraphics.lineStyle(1, 0x284638, 0.5);
+    this.gridGraphics.lineStyle(1, 0x71849a, 0.2);
     for (let x = 0; x <= world.width; x += 1) {
       this.gridGraphics.lineBetween(x * TILE_SIZE, 0, x * TILE_SIZE, world.height * TILE_SIZE);
     }
@@ -506,44 +499,7 @@ export class WorldScene extends Phaser.Scene {
     container.setScale(decoration.scale);
 
     const graphics = this.add.graphics();
-    if (decoration.type === 'tree') {
-      graphics.fillStyle(0x79563b, 1);
-      graphics.fillRect(-3, 1, 6, 13);
-      graphics.fillStyle(0x32694b, 1);
-      graphics.fillCircle(0, -5, 12);
-      graphics.fillStyle(0x4d8a57, 1);
-      graphics.fillCircle(-4, -8, 7);
-    } else if (decoration.type === 'portal') {
-      graphics.fillStyle(0x17263d, 1);
-      graphics.fillRoundedRect(-12, -13, 24, 27, 8);
-      graphics.fillStyle(0x9b7bff, 0.24);
-      graphics.fillRoundedRect(-8, -10, 16, 22, 6);
-      graphics.lineStyle(3, 0x9b7bff, 0.95);
-      graphics.strokeRoundedRect(-10, -12, 20, 25, 7);
-      graphics.fillStyle(0x55c8e8, 0.9);
-      graphics.fillCircle(0, -1, 3);
-      graphics.fillStyle(0xf3f1ff, 0.95);
-      graphics.fillCircle(-5, -15, 1.4);
-      graphics.fillCircle(6, -9, 1.2);
-    } else if (decoration.type === 'house') {
-      graphics.fillStyle(0xe8d5a1, 1);
-      graphics.fillRect(-10, -3, 20, 16);
-      graphics.fillStyle(0x9c5f4d, 1);
-      graphics.fillTriangle(-13, -13, 0, -3, 13, -13);
-      graphics.fillStyle(0x5d4839, 1);
-      graphics.fillRect(-3, 4, 6, 9);
-    } else if (decoration.type === 'flower') {
-      graphics.fillStyle(0x43834f, 1);
-      graphics.fillRect(-1, 0, 2, 10);
-      graphics.fillStyle(0xf4d27b, 1);
-      graphics.fillCircle(0, -2, 4);
-      graphics.fillStyle(0xe28b9a, 1);
-      graphics.fillCircle(-5, -2, 3);
-      graphics.fillCircle(5, -2, 3);
-    } else if (decoration.type === 'npc' || isWorldCharacterId(decoration.type)) {
-      drawPixelCharacter(graphics, 0, 0, decoration.type === 'npc' ? 'npc_mira' : decoration.type);
-
-    }
+    drawWorldDecoration(graphics, decoration.type);
 
     if (decoration.locked) {
       graphics.fillStyle(0x1b2922, 0.95);
