@@ -29,7 +29,7 @@ The live function deployment:
 https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/
 ```
 
-Deployment #10 is active. GitHub Actions verified the live `/health` response,
+Deployment #13 is active (23 Dec 2026). GitHub Actions verified the live `/health` response,
 then called `/health/ready`, which opened Postgres and ran `SELECT 1` inside
 a transaction using `pocket_worlds_api`. It also sent an intentionally
 invalid bearer token to `/api/worlds`; the Function returned
@@ -74,7 +74,7 @@ The database role was verified independently with Postgres:
 - Region: `aws-ap-southeast-1` (Singapore)
 - Postgres 18; database: `pocket_worlds`
 - Managed Better Auth app name: `ASTRIX Pocket Worlds`
-- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#10`
+- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#13`
 - Compute autoscaling: 0.25–2 CU; Free tier scale-to-zero remains enabled.
 - Private object storage bucket: `player-assets`, with a branch-scoped
   `storage:read` / `storage:write` credential injected only into Function
@@ -116,7 +116,7 @@ The schema is introduced by `backend/migrations/0002_player_assets.sql` and
 extended by `backend/migrations/0003_player_asset_upload_lease.sql`.
 
 Migration 0002 is applied to the live `pocket_worlds` database, the private
-bucket exists, and the Function's active deployment #10 has the restricted
+bucket exists, and the Function's active deployment #13 has the restricted
 storage credential, endpoint and region configured server-side. Never put the
 storage credential into the frontend. The remaining verification is a real
 signed-in browser upload/list/download/delete round-trip before using this
