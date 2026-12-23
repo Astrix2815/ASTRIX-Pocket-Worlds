@@ -413,7 +413,10 @@ function renderLobbyPlayers(players: LobbyPlayer[]): void {
       }
     }
   }
-  if (playLobbyCount) playLobbyCount.textContent = visiblePlayers.length + ' / 32';
+  // The lobby panel is also shown in offline preview mode. The local player
+  // still occupies one visible slot even when there is no remote presence socket.
+  const displayedPlayerCount = Math.max(1, visiblePlayers.length);
+  if (playLobbyCount) playLobbyCount.textContent = displayedPlayerCount + ' / 32';
   dispatch('astrix:lobby-players', visiblePlayers);
 }
 
