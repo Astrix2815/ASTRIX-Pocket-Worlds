@@ -224,12 +224,14 @@ export async function handlePlayerAssetsApi(request, env, dependencies = {}) {
       try {
         await storage.put(objectKey, body.bytes, contentType);
       } catch {
-        try {
-          await run(sql,
-            "DELETE FROM pocket_player_assets WHERE id = ?::uuid AND owner_id = ? AND status = 'pending'",
-            [id, user.sub]);
-        } catch { /* A pending row remains recoverable by a future cleanup task. */ }
-        return json({ error: "Image storage is temporarily unavailable.", code: "ASSET_UPLOAD_FAILED" }, 503);
+        // A storage timeout can happen after the object was actually committed.
+        // Keep the owner-scoped pending row so the player can see and delete it;
+        // removing metadata here could leave an untracked private object behind.
+        return json({
+          error: "Image upload could not be confirmed. The pending item remains in your cloud library so you can retry cleanup.",
+          code: "ASSET_UPLOAD_PENDING",
+          assetId: id
+        }, 503);
       }
 
       try {
