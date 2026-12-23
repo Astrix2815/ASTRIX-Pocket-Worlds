@@ -1,6 +1,15 @@
 -- Account-owned player blocks and privacy-scoped moderation reports.
--- Reports are private to the moderation backend; end users can only create them.
+-- The stable public account handle is a one-way digest; raw JWT subjects never
+-- need to be broadcast to other players or exposed by the browser API.
 BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.pocket_player_public_ids (
+  user_id text PRIMARY KEY CHECK (length(user_id) BETWEEN 1 AND 200),
+  public_id text NOT NULL UNIQUE
+    CHECK (public_id ~ '^pw_[0-9a-f]{32}$'),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 
 CREATE TABLE IF NOT EXISTS public.pocket_player_blocks (
   owner_id text NOT NULL CHECK (length(owner_id) BETWEEN 1 AND 200),
@@ -37,6 +46,7 @@ CREATE INDEX IF NOT EXISTS pocket_player_reports_pending_idx
 CREATE INDEX IF NOT EXISTS pocket_player_reports_reporter_day_idx
   ON public.pocket_player_reports (reporter_user_id, report_day);
 
+GRANT SELECT, INSERT, UPDATE ON public.pocket_player_public_ids TO pocket_worlds_api;
 GRANT SELECT, INSERT, DELETE ON public.pocket_player_blocks TO pocket_worlds_api;
 GRANT SELECT, INSERT ON public.pocket_player_reports TO pocket_worlds_api;
 
