@@ -17,15 +17,21 @@ function isOccupied(world: WorldDocument, cell: GridCell): boolean {
   return world.decorations.some((decoration) => blocksCell(decoration, cell));
 }
 
+export function isAvatarCellWalkable(world: WorldDocument, cell: GridCell): boolean {
+  return isInsideGrid(cell, world.width, world.height) &&
+    !isOccupied(world, cell) &&
+    world.tiles[cell.y]?.[cell.x] !== 'water';
+}
+
 export function findAvatarSpawn(world: WorldDocument): AvatarPosition {
   const center = { x: Math.floor(world.width / 2), y: Math.floor(world.height / 2) };
-  if (!isOccupied(world, center) && world.tiles[center.y]?.[center.x] !== 'water') return center;
+  if (isAvatarCellWalkable(world, center)) return center;
 
   const candidates: AvatarPosition[] = [];
   for (let y = 0; y < world.height; y += 1) {
     for (let x = 0; x < world.width; x += 1) {
       const cell = { x, y };
-      if (!isOccupied(world, cell) && world.tiles[y]?.[x] !== 'water') candidates.push(cell);
+      if (isAvatarCellWalkable(world, cell)) candidates.push(cell);
     }
   }
   candidates.sort((a, b) => {
@@ -50,8 +56,7 @@ export function moveAvatar(
   const step = delta[direction];
   const next = { x: current.x + step.x, y: current.y + step.y };
   if (!isInsideGrid(next, world.width, world.height)) return { ...current };
-  if (isOccupied(world, next)) return { ...current };
-  if (world.tiles[next.y]?.[next.x] === 'water') return { ...current };
+  if (!isAvatarCellWalkable(world, next)) return { ...current };
   return next;
 }
 
