@@ -1276,3 +1276,114 @@ body {
   .app-shell { padding: 7px; }
   .topbar { border-color: rgba(155, 123, 255, .25); }
 }
+
+
+/* Pixel chibi asset previews share the game's stepped hair, face and outfit language. */
+.preview-npc,
+.preview-mira, .preview-pip, .preview-mochi, .preview-lumi, .preview-fern, .preview-bram,
+.preview-nori, .preview-tofu, .preview-kiko, .preview-puddle, .preview-wisp, .preview-sunny,
+.preview-friend {
+  position: relative;
+  overflow: hidden;
+  image-rendering: pixelated;
+  background-color: #252c43;
+  background-image:
+    linear-gradient(rgba(155,123,255,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(85,200,232,.06) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+.preview-npc::before,
+.preview-mira::before, .preview-pip::before, .preview-mochi::before, .preview-lumi::before, .preview-fern::before, .preview-bram::before,
+.preview-nori::before, .preview-tofu::before, .preview-kiko::before, .preview-puddle::before, .preview-wisp::before, .preview-sunny::before,
+.preview-friend::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 16%;
+  width: 18px;
+  height: 18px;
+  transform: translateX(-50%);
+  background: var(--friend-skin, #f1c6a5);
+  box-shadow:
+    0 -5px 0 2px #343249,
+    -2px -5px 0 2px var(--friend-hair, #76508e),
+    3px -4px 0 2px var(--friend-hair, #76508e),
+    -7px -1px 0 0 var(--friend-hair, #76508e),
+    7px -2px 0 0 var(--friend-hair, #76508e),
+    -8px 7px 0 -1px var(--friend-hair, #76508e),
+    8px 6px 0 -1px var(--friend-hair, #76508e),
+    0 19px 0 4px var(--friend-outfit, #8b79c8),
+    -5px 18px 0 1px var(--friend-outfit, #8b79c8),
+    5px 18px 0 1px var(--friend-outfit, #8b79c8),
+    -4px 34px 0 -1px #40364d,
+    5px 34px 0 -1px #40364d;
+}
+.preview-npc::after,
+.preview-mira::after, .preview-pip::after, .preview-mochi::after, .preview-lumi::after, .preview-fern::after, .preview-bram::after,
+.preview-nori::after, .preview-tofu::after, .preview-kiko::after, .preview-puddle::after, .preview-wisp::after, .preview-sunny::after,
+.preview-friend::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - 6px);
+  top: 42%;
+  width: 3px;
+  height: 4px;
+  background: #44364b;
+  box-shadow:
+    9px 0 0 #44364b,
+    1px 1px 0 0 #fff7ed,
+    10px 1px 0 0 #fff7ed,
+    -2px 7px 0 -1px #e995a2,
+    11px 7px 0 -1px #e995a2,
+    5px 10px 0 -1px var(--friend-trim, #f3d18a);
+}
+.preview-grass {
+  background-color: #86bd72;
+  background-image: linear-gradient(#b7dc91 2px, transparent 2px) 5px 8px / 11px 11px repeat,
+    linear-gradient(#5f9b62 2px, transparent 2px) 18px 18px / 9px 9px repeat;
+}
+.preview-water {
+  background-color: #69b8c5;
+  background-image: linear-gradient(#d4f4e8 2px, transparent 2px) 4px 8px / 23px 14px repeat,
+    linear-gradient(#397f91 1px, transparent 1px) 0 22px / 19px 8px repeat;
+}
+.preview-stone {
+  background-color: #aeb8bd;
+  background-image: linear-gradient(#e7eee6 3px, transparent 3px) 4px 6px / 16px 15px repeat,
+    linear-gradient(#718591 2px, transparent 2px) 15px 19px / 13px 11px repeat;
+}
+.preview-sand {
+  background-color: #e8cb8b;
+  background-image: linear-gradient(#ffedbd 2px, transparent 2px) 5px 8px / 16px 14px repeat,
+    linear-gradient(#c69d67 2px, transparent 2px) 21px 18px / 9px 10px repeat;
+}
+.preview-tree {
+  background-color: #86bd72;
+  background-image:
+    linear-gradient(#684d3a 0 0) 50% 71% / 8px 20px no-repeat,
+    linear-gradient(#315c4d 0 0) 50% 37% / 34px 19px no-repeat,
+    linear-gradient(#4f8d61 0 0) 50% 29% / 25px 14px no-repeat,
+    linear-gradient(#75ae72 0 0) 43% 24% / 9px 5px no-repeat;
+}
+.preview-flower {
+  background-color: #86bd72;
+  background-image:
+    linear-gradient(#486f53 0 0) 50% 64% / 3px 20px no-repeat,
+    linear-gradient(#e88fa9 0 0) 39% 35% / 9px 9px no-repeat,
+    linear-gradient(#e88fa9 0 0) 59% 35% / 9px 9px no-repeat,
+    linear-gradient(#e88fa9 0 0) 39% 52% / 9px 9px no-repeat,
+    linear-gradient(#e88fa9 0 0) 59% 52% / 9px 9px no-repeat,
+    linear-gradient(#ffd979 0 0) 50% 46% / 6px 6px no-repeat;
+}
+.preview-house {
+  background-color: #86bd72;
+  background-image:
+    linear-gradient(#7d594f 0 0) 50% 26% / 13px 4px no-repeat,
+    linear-gradient(#b96f66 0 0) 50% 35% / 26px 6px no-repeat,
+    linear-gradient(#b96f66 0 0) 50% 25% / 17px 5px no-repeat,
+    linear-gradient(#f0d9aa 0 0) 50% 67% / 23px 20px no-repeat,
+    linear-gradient(#7d594f 0 0) 50% 79% / 7px 11px no-repeat,
+    linear-gradient(#90c7d2 0 0) 34% 60% / 5px 6px no-repeat;
+}

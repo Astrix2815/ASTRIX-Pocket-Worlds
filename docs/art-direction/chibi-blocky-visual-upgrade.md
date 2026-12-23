@@ -6,7 +6,7 @@ A light-weight **anime chibi pixel art with voxel-toy environments** style: squa
 ## Visual rules
 - Terrain: one 32×32 logical tile; bevel/highlight at the upper edge, shaded lower/right edge, and deterministic surface motifs. Water gets short glints, stone gets broad facets, sand gets tiny pebble flecks, and grass gets sprigs.
 - Characters: 28×44 px logical sprite, with a 22px head, stepped hair silhouettes (six cut families), layered fringe, expressive multi-cluster anime eyes, tiny mouth, blush, compact jacket, sleeves, legs and shoes. Draw square clusters only; no rounded vector primitives in character sprites. Resident palettes and signature accessories remain per character.
-- Props: build readable block silhouettes from stacked rectangles/triangles, with one contact shadow and a consistent upper-left light source.
+- Props: build readable block silhouettes from stacked rectangles/triangles, with one contact shadow and a consistent upper-left light source. The editor's asset-card previews use matching stepped clusters, so browsing assets previews the same visual language as the world renderer.
 - Palette: meadow #86BD72, water #69B8C5, stone #AEB8BD, sand #E8CB8B; interface uses deep indigo #10111B / #191B2B with astral violet #9B7BFF and cyan #55C8E8.
 - Avoid noisy texture, tiny text, high-frequency particles and heavy real-time lighting. Visual detail must stay readable at 1× on desktop and mobile.
 
