@@ -187,11 +187,15 @@ export function isValidInventoryState(value: unknown): value is InventoryState {
       candidate.harvestedNodes.length > MAX_TRACKED_HARVESTS) return false;
 
   const entries = Object.entries(candidate.items as Record<string, unknown>);
-  if (entries.length > INVENTORY_SLOT_CAPACITY ||
+  if (entries.length > INVENTORY_ITEMS.length ||
       !entries.every(([id, quantity]) => isInventoryItemId(id) &&
-        Number.isInteger(quantity) && (quantity as number) >= 1 && (quantity as number) <= INVENTORY_STACK_LIMIT)) {
+        Number.isInteger(quantity) && (quantity as number) >= 1 &&
+        (quantity as number) <= INVENTORY_SLOT_CAPACITY * INVENTORY_STACK_LIMIT)) {
     return false;
   }
+  const usedSlots = entries.reduce((total, [, quantity]) =>
+    total + Math.ceil((quantity as number) / INVENTORY_STACK_LIMIT), 0);
+  if (usedSlots > INVENTORY_SLOT_CAPACITY) return false;
   const nodes = candidate.harvestedNodes;
   return nodes.every((node) => typeof node === 'string' && node.length > 0 && node.length <= 180) &&
     new Set(nodes).size === nodes.length;
@@ -220,7 +224,10 @@ export function parseInventoryState(serialized: string): InventoryState {
 }
 
 export function getInventorySlotCount(inventory: InventoryState): number {
-  return Object.keys(inventory.items).length;
+  return Object.values(inventory.items).reduce(
+    (used, quantity) => used + Math.ceil(quantity / INVENTORY_STACK_LIMIT),
+    0
+  );
 }
 
 export function getInventoryEntries(inventory: InventoryState, language: AppLanguage): InventoryEntry[] {
@@ -249,8 +256,11 @@ export function addInventoryItem(
     return { inventory, added: 0, remaining: Math.max(0, Number.isFinite(amount) ? amount : 0) };
   }
   const current = inventory.items[itemId] ?? 0;
-  const hasSlot = current > 0 || getInventorySlotCount(inventory) < INVENTORY_SLOT_CAPACITY;
-  const room = hasSlot ? INVENTORY_STACK_LIMIT - current : 0;
+  const usedSlots = getInventorySlotCount(inventory);
+  const currentItemSlots = Math.ceil(current / INVENTORY_STACK_LIMIT);
+  const roomInExistingStack = currentItemSlots * INVENTORY_STACK_LIMIT - current;
+  const freeSlots = INVENTORY_SLOT_CAPACITY - usedSlots;
+  const room = roomInExistingStack + freeSlots * INVENTORY_STACK_LIMIT;
   const added = Math.min(amount, room);
   if (added <= 0) return { inventory, added: 0, remaining: amount };
   return {
