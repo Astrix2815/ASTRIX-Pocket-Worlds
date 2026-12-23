@@ -113,6 +113,22 @@ describe('versioned player save document', () => {
     expect(storage.getItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY)).toBeNull();
   });
 
+  it('keeps malformed legacy v2 bytes untouched while recovering from another valid legacy key', () => {
+    const malformedV2 = '{unsupported-or-damaged-v2-save';
+    const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'Recovered from profile');
+    const storage = memoryStorage({
+      [LEGACY_PLAYER_SAVE_V2_STORAGE_KEY]: malformedV2,
+      [LEGACY_PLAYER_PROFILE_STORAGE_KEY]: JSON.stringify(profile)
+    });
+
+    const migrated = readPlayerSave(storage);
+    expect(migrated.profile.displayName).toBe('Recovered from profile');
+    expect(storage.getItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY)).toBe(malformedV2);
+
+    updatePlayerSave(storage, { storybook: { ...migrated.storybook, storiesHeard: 1 } });
+    expect(storage.getItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY)).toBe(malformedV2);
+  });
+
   it('migrates a previous player-save v1 document while preserving its profile', () => {
     const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'V1 Mira');
     const storage = memoryStorage({
