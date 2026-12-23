@@ -5,15 +5,15 @@ This project is intentionally developed as small vertical slices. A later phase 
 ## Gate 0 — Repository foundation
 
 - [x] Dedicated repository, separate from the Discord bot and player-data repository.
-- [x] Feature changes are merged through reviewed feature branches; latest release-hardening changes merged through PR #32.
+- [x] Feature changes are merged through reviewed feature branches; latest release-hardening changes merged through PR #32; release-status documentation reconciled through PR #33.
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest `main` CI run 51219204306 completed successfully on merge commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761` (23 Dec 2026).
+- [x] Latest `main` CI run 51220868946 completed successfully on commit `3066328ccfcca547b7ecd67f1b3e84a18a86e34d` (23 Dec 2026).
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
 - [x] Desktop/mobile Playwright browser suite: 46 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
-- [ ] The last confirmed successful Worker rollout is build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). The Worker Build for latest merge commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761` failed (build `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`); inspect its Cloudflare Build log before claiming the latest frontend is deployed.
+- [ ] The last independently confirmed successful Worker rollout is build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). The latest recorded application-code Worker Build (main commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761`) failed (build `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`). The later main commit `3066328ccfcca547b7ecd67f1b3e84a18a86e34d` changed documentation only; no newer Worker version was independently confirmed.
 
 ## Repository governance
 
@@ -101,7 +101,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [ ] The latest Cloudflare Workers Build on `main` failed with build ID `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`. The last confirmed successful Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; GitHub CI's Wrangler dry-runs pass, but this does not prove a new Worker deployment.
+- [ ] The latest recorded application-code Cloudflare Workers Build on `main` (commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761`) failed with build ID `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`. The later documentation-only main commit `3066328ccfcca547b7ecd67f1b3e84a18a86e34d` passed CI, but it does not establish a new Worker deployment. The last independently confirmed successful Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`.
 - [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
 - [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
