@@ -147,6 +147,7 @@ jobs:
           node --check src/player-assets.js
           node --check src/neon-object-storage.js
           node --check src/player-save-api.js
+          node --check src/player-safety-api.js
           node --check vendor/neon-serverless-1.2.2.mjs
       - name: Verify ordered transactional database migrations
         working-directory: backend/neon-function
