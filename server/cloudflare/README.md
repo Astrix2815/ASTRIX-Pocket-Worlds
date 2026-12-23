@@ -140,22 +140,22 @@ Never put the Cloudflare token in source code, workflow YAML or chat. Do not
 grant Zone/DNS access unless you later add a custom domain or Worker route; the
 default `workers.dev` hostname does not need one.
 
-The last confirmed successful production Worker rollout returned
-Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810` for
-`https://astrix-pocket-worlds.chillchill1825.workers.dev`. Current `main` is
-commit `fd24e930310ef1d05c99485719e6f3ca3c6078d7`; GitHub Actions run
-`51224287157` passed all four jobs, including Worker protocol tests,
-asset-builder tests, Wrangler dry-runs, Neon live health/readiness/CORS checks,
-and Voice tests. This does not prove production rollout: no successful Worker
-version has been independently tied to the current `main` commit, and newer
-Cloudflare preview builds for PR #36 have failed. Inspect the matching
-Cloudflare build log before claiming the latest frontend was deployed or
-re-running a production rollout. A real Discord browser sign-in/session
-restore, signed-in cloud-world CRUD and player-asset upload/list/download/delete
-round-trip are still release gates. The Cloudflare Git integration's root
-directory, build command and deploy command are stored in Cloudflare, not in
-the repository; retain the configured production branch and deployment
-settings documented above.
+The last independently confirmed successful production Worker rollout returned
+Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810`. Current `main` is
+commit `bc270a068f6b7211b277b42f86aae05b85d02f08`; GitHub Actions run
+`51298540847` passed all four jobs. PR #44 head `e24d40461c974f1cd8be21b153cfe296ff699c26`
+also passed the Cloudflare Workers Builds Preview check and was deployed at
+`https://f86ac455-astrix-pocket-worlds.chillchill1825.workers.dev` (build
+`61e4c4a7-937c-4a58-9d4c-fc934b8251c5`). This is a branch Preview, not a
+Production rollout. PR #44 remains unmerged; API v1 and Player Safety source
+are not in the live Neon Function deployment #14, and migration
+`0005_player_safety.sql` has only been verified on a disposable Neon branch.
+A real Discord browser sign-in/session restore, signed-in cloud-world CRUD,
+Player Save two-device sync, private asset upload/list/download/delete,
+production TURN relay, and live reconnect/load tests remain release gates.
+The Cloudflare Git integration's root directory, build command and deploy
+command are stored in Cloudflare, not in the repository; retain the configured
+production branch and deployment settings documented above.
 
 ## Local checks
 
@@ -282,5 +282,7 @@ gradually; the 32-player room cap is not a Free-tier capacity guarantee.
   browser round-trip verification remains a release gate.
 - Active TURN relay: one-hour credential issuance is implemented, but account
   secrets and cross-network relay verification are still required.
-- Moderation, block/report and anti-abuse workflows.
+- NPC text-to-speech and shared NPC audio broadcast. NPC local AI currently
+  returns text only; WebRTC Voice currently carries player microphone audio.
+- A permission-restricted moderation review queue, audit/retention policy and private Lobby invitation ACLs. Player block/report source code and UI are in PR #44 but are not Production-live until migration 0005 and matching Function/Worker deployment.
 - Load-test results on a deployed public Worker.
