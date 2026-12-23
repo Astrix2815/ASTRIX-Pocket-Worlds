@@ -471,6 +471,24 @@ export class LobbyPresenceClient {
       return;
     }
 
+    if (message.type === 'block-list-updated' && Array.isArray(message.peers)) {
+      const previous = new Map(this.playersById);
+      const self = this.playerId ? previous.get(this.playerId) : undefined;
+      this.playersById.clear();
+      if (self && this.playerId) this.playersById.set(this.playerId, self);
+      for (const rawPlayer of message.peers) {
+        const player = normalizeLobbyPlayer(rawPlayer);
+        if (!player || player.id === this.playerId) continue;
+        this.playersById.set(player.id, { ...player, self: false });
+        if (!previous.has(player.id)) this.callbacks.onPlayerJoined?.(player);
+      }
+      for (const [id, player] of previous) {
+        if (!player.self && !this.playersById.has(id)) this.callbacks.onPlayerLeft?.(id);
+      }
+      this.callbacks.onPlayers?.(this.players);
+      return;
+    }
+
     if (message.type === 'player-left' && typeof message.playerId === 'string') {
       this.playersById.delete(message.playerId);
       this.callbacks.onPlayerLeft?.(message.playerId);
