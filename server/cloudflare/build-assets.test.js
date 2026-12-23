@@ -30,6 +30,8 @@ test("creates matching production frontend endpoints from verified defaults", ()
 test("does not forward deployment or storage secrets to frontend npm processes", () => {
   const env = createFrontendBuildEnvironment({
     PATH: "/usr/bin",
+    ASDF_DIR: "/opt/buildhome/.asdf",
+    ASDF_DATA_DIR: "/opt/buildhome/.asdf",
     HOME: "/tmp/build-user",
     CI: "true",
     CLOUDFLARE_WORKER_URL: DEFAULT_CLOUDFLARE_WORKER_URL,
@@ -46,6 +48,8 @@ test("does not forward deployment or storage secrets to frontend npm processes",
   });
 
   assert.equal(env.PATH, "/usr/bin");
+  assert.equal(env.ASDF_DIR, "/opt/buildhome/.asdf");
+  assert.equal(env.ASDF_DATA_DIR, "/opt/buildhome/.asdf");
   assert.equal(env.HOME, "/tmp/build-user");
   assert.equal(env.CI, "true");
   for (const key of [
