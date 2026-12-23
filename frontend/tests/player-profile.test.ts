@@ -39,6 +39,12 @@ describe('local player profile', () => {
     expect(getSavedPlayerPosition(profile, store.getSnapshot())).toEqual({ x: 2, y: 2 });
     store.placeDecoration({ id: 'tree-1', type: 'tree', x: 2, y: 2, rotation: 0, scale: 1 });
     expect(getSavedPlayerPosition(profile, store.getSnapshot())).toBeUndefined();
+
+    const houseStore = new WorldDocumentStore(createWorld({ id: 'house-world', width: 5, height: 5 }));
+    houseStore.placeDecoration({ id: 'house-1', type: 'house', x: 2, y: 2, rotation: 0, scale: 1 });
+    const houseProfile = withPlayerPosition(createDefaultPlayerProfile(), 'house-world', { x: 2, y: 1 });
+    expect(getSavedPlayerPosition(houseProfile, houseStore.getSnapshot())).toBeUndefined();
+
     profile = withPlayerPosition(profile, 'world-1', { x: 99, y: 99 });
     expect(getSavedPlayerPosition(profile, store.getSnapshot())).toBeUndefined();
   });
