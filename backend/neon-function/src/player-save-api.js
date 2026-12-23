@@ -206,19 +206,23 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
     // Serialize writes per verified account and compare the caller's version
     // inside the same transaction. A stale device receives 409 instead of
     // replacing progress written by another device.
-    // INSERT .. ON CONFLICT is a single atomic compare-and-swap. It also
-    // serializes two first-time device saves on the primary key without relying
-    // on an advisory-lock CTE's statement snapshot.
-    const rows = await run(sql,
-      "INSERT INTO pocket_player_saves (owner_id, document, version) " +
-      "VALUES (?, ?::jsonb, 1) " +
-      "ON CONFLICT (owner_id) DO UPDATE SET " +
-        "document = EXCLUDED.document, " +
-        "version = pocket_player_saves.version + 1, " +
-        "updated_at = GREATEST(clock_timestamp(), pocket_player_saves.updated_at + interval '1 microsecond') " +
-      "WHERE pocket_player_saves.version = ? " +
-      "RETURNING version, updated_at",
-      [user.sub, validated.serialized, body.expectedVersion]);
+    // A first save uses the unique owner key to serialize competing inserts.
+    // Later saves update only an existing matching version, so a deleted or
+    // stale remote save can never be silently recreated by an older device.
+    const rows = body.expectedVersion === 0
+      ? await run(sql,
+        "INSERT INTO pocket_player_saves (owner_id, document, version) " +
+        "VALUES (?, ?::jsonb, 1) " +
+        "ON CONFLICT (owner_id) DO NOTHING " +
+        "RETURNING version, updated_at",
+        [user.sub, validated.serialized])
+      : await run(sql,
+        "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+        "version = version + 1, " +
+        "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+        "WHERE owner_id = ? AND version = ? " +
+        "RETURNING version, updated_at",
+        [validated.serialized, user.sub, body.expectedVersion]);
     if (rows[0]) {
       return json({
         ok: true,
