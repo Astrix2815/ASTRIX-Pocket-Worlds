@@ -143,16 +143,23 @@ default `workers.dev` hostname does not need one.
 The last independently confirmed successful production Worker rollout returned
 Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810`. Current `main` is
 commit `bc270a068f6b7211b277b42f86aae05b85d02f08`; GitHub Actions run
-`51298540847` passed all four jobs. PR #44 head `e24d40461c974f1cd8be21b153cfe296ff699c26`
-also passed the Cloudflare Workers Builds Preview check and was deployed at
-`https://f86ac455-astrix-pocket-worlds.chillchill1825.workers.dev` (build
-`61e4c4a7-937c-4a58-9d4c-fc934b8251c5`). This is a branch Preview, not a
-Production rollout. PR #44 remains unmerged; API v1 and Player Safety source
-are not in the live Neon Function deployment #14, and migration
-`0005_player_safety.sql` has only been verified on a disposable Neon branch.
-A real Discord browser sign-in/session restore, signed-in cloud-world CRUD,
-Player Save two-device sync, private asset upload/list/download/delete,
-production TURN relay, and live reconnect/load tests remain release gates.
+`51298540847` passed all four jobs. PR #44 code head
+`c603ba286ae133ebf4f5297e66ebfd7f925bf397` passed all four GitHub Actions
+jobs in run `51335630164`, including desktop/mobile Playwright smoke tests,
+and Cloudflare Workers Builds deployed isolated Preview
+`c43aa3ff-b8bf-4bef-b34f-6178418d55b8` (build
+`3019b147-5672-4c7a-bca6-ce2c846f51e4`) at
+`https://c43aa3ff-astrix-pocket-worlds.chillchill1825.workers.dev`.
+Documentation follow-ups are now on PR head
+`b8c5711e8f8d32c49dc9f915f4c4908f746aede4`; their CI run `51338501750`
+was still executing desktop/mobile browser smoke tests at the latest check.
+The Preview is a branch Preview, not a Production rollout. PR #44 remains
+unmerged; API v1 and Player Safety source are not in the live Neon Function
+deployment #14, and migration `0005_player_safety.sql` has only been
+verified on disposable Neon branches, not applied to Production. A real
+Discord browser sign-in/session restore, signed-in cloud-world CRUD, Player
+Save two-device sync, private asset upload/list/download/delete, production
+TURN relay, and live reconnect/load tests remain release gates.
 The Cloudflare Git integration's root directory, build command and deploy
 command are stored in Cloudflare, not in the repository; retain the configured
 production branch and deployment settings documented above.
