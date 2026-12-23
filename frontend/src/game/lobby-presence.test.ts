@@ -434,6 +434,20 @@ describe('public Central Lobby presence', () => {
     });
     expect(client.players.some((player) => player.id === 'blocked-peer')).toBe(false);
     expect(onPlayerLeft).toHaveBeenCalledWith('blocked-peer');
+
+    client.updateBlockedAccountIds([]);
+    socket.onmessage?.({ data: JSON.stringify({
+      type: 'block-list-updated',
+      count: 0,
+      peers: [{
+        id: 'blocked-peer',
+        accountId: blockedAccountId,
+        displayName: 'Pip',
+        x: 20,
+        y: 18
+      }]
+    }) });
+    expect(client.players.some((player) => player.id === 'blocked-peer')).toBe(true);
     client.leave();
   });
 
