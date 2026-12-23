@@ -1,5 +1,5 @@
 -- Account-owned player blocks and privacy-scoped moderation reports.
--- The stable public account handle is a one-way digest; raw JWT subjects never
+-- The stable public account handle is a one-way digest, and raw JWT subjects never
 -- need to be broadcast to other players or exposed by the browser API.
 BEGIN;
 
