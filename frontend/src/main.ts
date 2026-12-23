@@ -26,7 +26,8 @@ import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
-import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
+import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
+import type { PlayerReportReason } from './game/player-safety';
 import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
 import type { PlayerCloudAsset } from './game/player-assets';
 import { CloudWorldApiError } from './game/cloud-worlds';
@@ -250,6 +251,9 @@ let npcChatLanguagePreference: AppLanguage = appLanguage;
 let voiceClient: VoiceChatClient | null = null;
 let voiceConnectBusy = false;
 let voiceConfigurationError: string | null = null;
+let publicPlayerAccountId: string | null = null;
+let blockedPlayerAccountIds = new Set<string>();
+let playerSafetyReady = false;
 const voiceSignalingUrl = import.meta.env.VITE_VOICE_SIGNALING_URL ?? '';
 
 async function getVoiceIceServers(accessToken: string): Promise<RTCIceServer[]> {
