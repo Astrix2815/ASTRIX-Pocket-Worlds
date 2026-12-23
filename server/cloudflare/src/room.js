@@ -258,6 +258,17 @@ export class PocketWorldRoom {
       return;
     }
 
+    if (message.type === "set-block-list") {
+      const blockedAccountIds = normalizeBlockedAccountIds(message.blockedAccountIds);
+      if (!blockedAccountIds) {
+        sendJson(socket, { type: "error", code: "INVALID_BLOCK_LIST", message: "Your blocked-player list is invalid. Refresh your safety settings and reconnect." });
+        return;
+      }
+      updateAttachment(socket, { ...meta, blockedAccountIds });
+      sendJson(socket, { type: "block-list-updated", count: blockedAccountIds.length });
+      return;
+    }
+
     if (message.type === "leave") {
       this.removeConnection(socket, meta);
       sendJson(socket, { type: "left" });
