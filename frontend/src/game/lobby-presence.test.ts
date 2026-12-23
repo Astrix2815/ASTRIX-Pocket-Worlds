@@ -83,63 +83,7 @@ afterEach(() => {
   MockLobbyWebSocket.instances = [];
   vi.useRealTimers();
   vi.restoreAllMocks();
-  it('sends the signed-in account block list and removes newly blocked lobby players', async () => {
-    Object.defineProperty(globalThis, 'WebSocket', {
-      configurable: true,
-      value: MockLobbyWebSocket
-    });
-    const blockedAccountId = 'pw_' + 'a'.repeat(32);
-    const onPlayerLeft = vi.fn();
-    const client = new LobbyPresenceClient(
-      'ws://localhost:8080/lobby',
-      { onPlayerLeft },
-      testAccessToken,
-      async () => [blockedAccountId]
-    );
 
-    await client.join('Mira', 24, 18, 'safe-room');
-    const socket = MockLobbyWebSocket.instances[0]!;
-    expect(socket.sent.find((message) => message.type === 'join')?.blockedAccountIds)
-      .toEqual([blockedAccountId]);
-
-    socket.onmessage?.({ data: JSON.stringify({
-      type: 'player-joined',
-      player: {
-        id: 'blocked-peer',
-        accountId: blockedAccountId,
-        displayName: 'Pip',
-        x: 20,
-        y: 18
-      }
-    }) });
-    expect(client.players.some((player) => player.id === 'blocked-peer')).toBe(true);
-
-    client.updateBlockedAccountIds([blockedAccountId]);
-    expect(socket.sent.at(-1)).toMatchObject({
-      type: 'set-block-list',
-      blockedAccountIds: [blockedAccountId]
-    });
-    expect(client.players.some((player) => player.id === 'blocked-peer')).toBe(false);
-    expect(onPlayerLeft).toHaveBeenCalledWith('blocked-peer');
-    client.leave();
-  });
-
-  it('fails closed and releases the lobby socket when block settings are invalid', async () => {
-    Object.defineProperty(globalThis, 'WebSocket', {
-      configurable: true,
-      value: MockLobbyWebSocket
-    });
-    const client = new LobbyPresenceClient(
-      'ws://localhost:8080/lobby',
-      {},
-      testAccessToken,
-      async () => ['raw-user-subject']
-    );
-    await expect(client.join('Mira')).rejects.toThrow(/safety settings/);
-    expect(client.isConnected).toBe(false);
-    expect(client.roomId).toBeNull();
-    expect(MockLobbyWebSocket.instances[0]?.readyState).toBe(3);
-  });
 
 });
 
@@ -451,4 +395,62 @@ describe('public Central Lobby presence', () => {
     client.leave();
   });
 
+
+  it('sends the signed-in account block list and removes newly blocked lobby players', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const blockedAccountId = 'pw_' + 'a'.repeat(32);
+    const onPlayerLeft = vi.fn();
+    const client = new LobbyPresenceClient(
+      'ws://localhost:8080/lobby',
+      { onPlayerLeft },
+      testAccessToken,
+      async () => [blockedAccountId]
+    );
+
+    await client.join('Mira', 24, 18, 'safe-room');
+    const socket = MockLobbyWebSocket.instances[0]!;
+    expect(socket.sent.find((message) => message.type === 'join')?.blockedAccountIds)
+      .toEqual([blockedAccountId]);
+
+    socket.onmessage?.({ data: JSON.stringify({
+      type: 'player-joined',
+      player: {
+        id: 'blocked-peer',
+        accountId: blockedAccountId,
+        displayName: 'Pip',
+        x: 20,
+        y: 18
+      }
+    }) });
+    expect(client.players.some((player) => player.id === 'blocked-peer')).toBe(true);
+
+    client.updateBlockedAccountIds([blockedAccountId]);
+    expect(socket.sent.at(-1)).toMatchObject({
+      type: 'set-block-list',
+      blockedAccountIds: [blockedAccountId]
+    });
+    expect(client.players.some((player) => player.id === 'blocked-peer')).toBe(false);
+    expect(onPlayerLeft).toHaveBeenCalledWith('blocked-peer');
+    client.leave();
+  });
+
+  it('fails closed and releases the lobby socket when block settings are invalid', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient(
+      'ws://localhost:8080/lobby',
+      {},
+      testAccessToken,
+      async () => ['raw-user-subject']
+    );
+    await expect(client.join('Mira')).rejects.toThrow(/safety settings/);
+    expect(client.isConnected).toBe(false);
+    expect(client.roomId).toBeNull();
+    expect(MockLobbyWebSocket.instances[0]?.readyState).toBe(3);
+  });
 });
