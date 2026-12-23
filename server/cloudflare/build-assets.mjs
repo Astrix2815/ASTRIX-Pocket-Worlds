@@ -17,6 +17,7 @@ export const DEFAULT_CLOUD_API_URL =
 // arbitrary VITE_/NPM_CONFIG_ variables must never reach npm lifecycle scripts.
 const SAFE_FRONTEND_ENV_KEYS = [
   "PATH",
+  "ASDF_DIR",
   "ASDF_DATA_DIR",
   "HOME",
   "USERPROFILE",
@@ -53,16 +54,22 @@ function requireHttpsUrl(value, label, { originOnly = false } = {}) {
 
 /**
  * asdf-nodejs wraps npm with a shim that resolves its plugin/tool directory
- * using ASDF_DATA_DIR (or, by default, $HOME/.asdf). Since frontend builds use
- * a disposable HOME to isolate npm credentials, preserve an explicitly
- * configured data directory or infer it from the asdf-nodejs shim in PATH.
+ * using ASDF_DATA_DIR for plugin data and ASDF_DIR for the asdf installation.
+ * Legacy asdf installs often keep both under the same directory and their
+ * generated npm shim resolves ASDF_DIR relative to HOME. Since frontend builds
+ * use a disposable HOME to isolate npm credentials, preserve the explicit
+ * runtime paths or infer the legacy layout from the npm shim in PATH.
  */
-function resolveAsdfDataDirectory(source = process.env) {
+function resolveAsdfRuntimeDirectories(source = process.env) {
+  const runtimeDirectories = {};
+  if (typeof source.ASDF_DIR === "string" && source.ASDF_DIR.trim()) {
+    runtimeDirectories.ASDF_DIR = source.ASDF_DIR;
+  }
   if (typeof source.ASDF_DATA_DIR === "string" && source.ASDF_DATA_DIR.trim()) {
-    return source.ASDF_DATA_DIR;
+    runtimeDirectories.ASDF_DATA_DIR = source.ASDF_DATA_DIR;
   }
 
-  if (typeof source.PATH !== "string" || !source.PATH) return undefined;
+  if (typeof source.PATH !== "string" || !source.PATH) return runtimeDirectories;
 
   const pluginShimSuffix =
     path.sep + "plugins" + path.sep + "nodejs" + path.sep + "shims";
@@ -75,19 +82,26 @@ function resolveAsdfDataDirectory(source = process.env) {
     // Legacy asdf-nodejs installs put npm's wrapper in this plugin directory.
     if (resolvedEntry.endsWith(pluginShimSuffix)) {
       const dataDirectory = resolvedEntry.slice(0, -pluginShimSuffix.length);
-      if (dataDirectory) return dataDirectory;
+      if (dataDirectory) {
+        runtimeDirectories.ASDF_DATA_DIR ||= dataDirectory;
+        // In the legacy Bash layout the installation and data directories
+        // share a root; setting ASDF_DIR keeps the shim independent of HOME.
+        runtimeDirectories.ASDF_DIR ||= dataDirectory;
+      }
+      break;
     }
 
     // Current asdf installs place generated shims directly in DATA_DIR/shims.
     if (resolvedEntry.endsWith(coreShimSuffix)) {
       const dataDirectory = resolvedEntry.slice(0, -coreShimSuffix.length);
       if (dataDirectory && existsSync(path.join(dataDirectory, "plugins", "nodejs"))) {
-        return dataDirectory;
+        runtimeDirectories.ASDF_DATA_DIR ||= dataDirectory;
       }
+      break;
     }
   }
 
-  return undefined;
+  return runtimeDirectories;
 }
 
 export function createFrontendBuildEnvironment(source = process.env) {
@@ -179,8 +193,7 @@ export function buildFrontendAssets({
 
   // Keep asdf's tool installation reachable without exposing the real HOME.
   // The npm shim fails before starting npm when it cannot find DATA_DIR/plugins.
-  const asdfDataDirectory = resolveAsdfDataDirectory(sourceEnvironment);
-  if (asdfDataDirectory) buildEnvironment.ASDF_DATA_DIR = asdfDataDirectory;
+  Object.assign(buildEnvironment, resolveAsdfRuntimeDirectories(sourceEnvironment));
 
   try {
     if (!existsSync(path.join(frontendRoot, "node_modules", ".bin", "vite"))) {
