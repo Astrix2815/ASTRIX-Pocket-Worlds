@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createPublicPlayerAccountId } from "../../server/cloudflare/src/public-player-id.js";
 import assert from "node:assert/strict";
 import {
   createPublicAccountId,
@@ -60,6 +61,12 @@ test("public account IDs are stable opaque digests and never contain the JWT sub
   assert.equal(await createPublicAccountId("verified-account-123"), id);
   assert.notEqual(await createPublicAccountId("another-account"), id);
   assert.equal(id.includes("verified-account-123"), false);
+});
+
+test("Neon API and Cloudflare realtime derive the exact same public account ID", async () => {
+  const apiId = await createPublicAccountId("shared-test-account-subject");
+  const workerId = await createPublicPlayerAccountId("shared-test-account-subject");
+  assert.equal(apiId, workerId);
 });
 
 test("requires a verified account before reading or mutating safety data", async () => {
