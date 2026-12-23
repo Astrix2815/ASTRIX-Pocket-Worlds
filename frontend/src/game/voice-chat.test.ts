@@ -657,6 +657,20 @@ describe('voice room input safety', () => {
     });
     expect(client.participants.some((participant) => participant.accountId === blockedAccountId)).toBe(false);
     expect(remotePeer?.connectionState).toBe('closed');
+
+    client.updateBlockedAccountIds([]);
+    socket.receive({
+      type: 'block-list-updated',
+      count: 0,
+      peers: [{
+        id: 'peer-2',
+        accountId: blockedAccountId,
+        displayName: 'Pip'
+      }]
+    });
+    expect(client.participants.some((participant) => participant.accountId === blockedAccountId)).toBe(true);
+    expect(MockPeerConnection.instances).toHaveLength(2);
+    expect(MockPeerConnection.instances[1]?.connectionState).not.toBe('closed');
     client.leave();
   });
 
