@@ -365,7 +365,7 @@ function refreshLobbyPresenceControls(): void {
   if (playLobbyLeave) playLobbyLeave.disabled = !hasRoomSession && !lobbyPresenceJoining;
   if (playLobbyCreateInvite) playLobbyCreateInvite.disabled = !connected || lobbyPresenceJoining;
   if (playLobbyCopyInvite) playLobbyCopyInvite.disabled = !activeLobbyInviteCode;
-  if (playLobbyRevokeInvite) playLobbyRevokeInvite.disabled = !connected || (!activeLobbyInviteCode && !/^[0-9a-f]{64}$/.test(playLobbyInvitationCode?.value.trim() ?? '')) || lobbyPresenceJoining;
+  if (playLobbyRevokeInvite) playLobbyRevokeInvite.disabled = !connected || (!activeLobbyInviteCode && !/^[0-9a-f]{64}$/.test(playLobbyInvitationCode?.value.trim() ?? '') && !/^[0-9a-f]{64}$/.test(playLobbyCreatedInvite?.value.trim() ?? '')) || lobbyPresenceJoining;
   if (playLobbyMakePublic) playLobbyMakePublic.disabled = !connected || lobbyPresenceJoining;
 }
 
@@ -560,13 +560,14 @@ playLobbyCreateInvite?.addEventListener('click', () => {
 });
 
 playLobbyCopyInvite?.addEventListener('click', async () => {
-  if (!activeLobbyInviteCode) return;
+  const code = activeLobbyInviteCode ?? playLobbyCreatedInvite?.value.trim() ?? '';
+  if (!/^[0-9a-f]{64}$/.test(code)) return;
   if (!navigator.clipboard?.writeText) {
     setLobbyPresenceStatus('Copying requires a secure browser context.', 'error');
     return;
   }
   try {
-    await navigator.clipboard.writeText(activeLobbyInviteCode);
+    await navigator.clipboard.writeText(code);
     setLobbyPresenceStatus('Private invitation copied. Share it privately.', 'ready');
   } catch {
     setLobbyPresenceStatus('Could not copy the private invitation. Select the code to copy it.', 'error');
@@ -575,7 +576,7 @@ playLobbyCopyInvite?.addEventListener('click', async () => {
 
 playLobbyRevokeInvite?.addEventListener('click', () => {
   const client = lobbyPresenceClient;
-  const code = activeLobbyInviteCode ?? playLobbyInvitationCode?.value.trim() ?? '';
+  const code = activeLobbyInviteCode ?? playLobbyCreatedInvite?.value.trim() ?? playLobbyInvitationCode?.value.trim() ?? '';
   if (!client?.isConnected || !code) return;
   playLobbyRevokeInvite.disabled = true;
   void client.revokeInvite(code).then(() => {
