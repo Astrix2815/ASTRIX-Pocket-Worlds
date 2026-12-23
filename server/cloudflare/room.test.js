@@ -263,7 +263,7 @@ test("a leave message removes only that connection and acknowledges departure", 
   await send(room, first, { type: "leave" });
   assert.equal(lastMessage(first, "left").type, "left");
   assert.equal(first.state.joined, false);
-  assert.deepEqual(lastMessage(second, "player-left"), { type: "player-left", playerId: "p1" });
+  assert.deepEqual(lastMessage(second, "player-left"), { type: "player-left", playerId: "p1", accountId: await createPublicPlayerAccountId("user-1") });
 });
 
 test("closes sockets that never authenticate and keeps an alarm for authenticated token expiry", async () => {
@@ -310,7 +310,8 @@ test("closes idle authenticated sockets when their JWT expires and broadcasts th
   assert.equal(expired.state.joined, false);
   assert.deepEqual(lastMessage(peer, "player-left"), {
     type: "player-left",
-    playerId: "expired"
+    playerId: "expired",
+    accountId: await createPublicPlayerAccountId("user-expired")
   });
   assert.equal(peer.readyState, 1);
   assert.ok(state.storage.alarmAt > Date.now());
@@ -343,3 +344,72 @@ test("rejects oversized messages and closes sockets that exceed the message rate
   assert.equal(lastMessage(spammer, "error").code, "RATE_LIMITED");
   assert.equal(spammer.closed.code, 1008);
 });
+
+test("keeps raw JWT subjects private and enforces blocked-player filtering in lobby rooms", async () => {
+  const { room, state } = createRoom();
+  const first = new FakeSocket("p1", "lobby", "safety-room");
+  const second = new FakeSocket("p2", "lobby", "safety-room");
+  [first, second].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, first, "raw-subject-one");
+  await authenticate(room, second, "raw-subject-two");
+  const secondPublicId = await createPublicPlayerAccountId("raw-subject-two");
+  await send(room, first, {
+    type: "join",
+    worldId: "astrix-multiverse-lobby",
+    roomId: "safety-room",
+    blockedAccountIds: [secondPublicId]
+  });
+  await send(room, second, {
+    type: "join",
+    worldId: "astrix-multiverse-lobby",
+    roomId: "safety-room"
+  });
+  assert.deepEqual(lastMessage(second, "lobby-joined").players, []);
+  assert.equal(first.sent.some((message) => JSON.stringify(message).includes("raw-subject-two")), false);
+  assert.equal(second.sent.some((message) => JSON.stringify(message).includes("raw-subject-one")), false);
+
+  const before = first.sent.filter((message) => message.type === "player-moved").length;
+  await send(room, second, { type: "move", x: 25, y: 19 });
+  assert.equal(first.sent.filter((message) => message.type === "player-moved").length, before);
+});
+
+test("updates block lists while connected and rejects voice signaling between blocked accounts", async () => {
+  const { room, state } = createRoom();
+  const first = new FakeSocket("v1", "voice", "safety-voice");
+  const second = new FakeSocket("v2", "voice", "safety-voice");
+  [first, second].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, first, "raw-voice-one");
+  await authenticate(room, second, "raw-voice-two");
+  await send(room, first, { type: "join", roomId: "safety-voice", displayName: "Mira" });
+  await send(room, second, { type: "join", roomId: "safety-voice", displayName: "Pip" });
+  const secondPublicId = await createPublicPlayerAccountId("raw-voice-two");
+  await send(room, first, { type: "set-block-list", blockedAccountIds: [secondPublicId] });
+  assert.deepEqual(lastMessage(first, "block-list-updated"), {
+    type: "block-list-updated",
+    count: 1
+  });
+  await send(room, second, {
+    type: "signal",
+    to: "v1",
+    signalType: "offer",
+    data: { type: "offer", sdp: "v=0" }
+  });
+  assert.equal(lastMessage(second, "error").code, "PLAYER_BLOCKED");
+  assert.equal(lastMessage(first, "signal"), undefined);
+});
+
+test("rejects malformed block lists before joining a social room", async () => {
+  const { room, state } = createRoom();
+  const socket = new FakeSocket("p1", "lobby", "safety-room");
+  state.acceptWebSocket(socket);
+  await authenticate(room, socket, "account-one");
+  await send(room, socket, {
+    type: "join",
+    worldId: "astrix-multiverse-lobby",
+    roomId: "safety-room",
+    blockedAccountIds: ["raw-user-subject"]
+  });
+  assert.equal(lastMessage(socket, "error").code, "INVALID_BLOCK_LIST");
+  assert.equal(socket.state.joined, false);
+});
+
