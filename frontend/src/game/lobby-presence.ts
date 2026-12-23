@@ -460,6 +460,17 @@ export class LobbyPresenceClient {
       return;
     }
 
+    if (message.type === 'blocked-by-player' && typeof message.accountId === 'string') {
+      for (const [id, player] of this.playersById) {
+        if (!player.self && player.accountId === message.accountId) {
+          this.playersById.delete(id);
+          this.callbacks.onPlayerLeft?.(id);
+        }
+      }
+      this.callbacks.onPlayers?.(this.players);
+      return;
+    }
+
     if (message.type === 'player-left' && typeof message.playerId === 'string') {
       this.playersById.delete(message.playerId);
       this.callbacks.onPlayerLeft?.(message.playerId);
