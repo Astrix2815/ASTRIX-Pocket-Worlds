@@ -74,6 +74,27 @@ describe('PlayerAssetsClient', () => {
     expect([...new Uint8Array(await blob.arrayBuffer())]).toEqual([1, 2, 3]);
   });
 
+  it('keeps the request timeout active until a streamed image body is fully read', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+        const signal = init?.signal;
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            signal?.addEventListener('abort', () => controller.error(new Error('aborted')), { once: true });
+          }
+        });
+        return new Response(body, { headers: { 'content-type': 'image/png' } });
+      });
+      const client = new PlayerAssetsClient('https://cloud.example', async () => 'jwt', fetcher);
+      const pending = client.download(asset.id);
+      await vi.advanceTimersByTimeAsync(15_000);
+      await expect(pending).rejects.toMatchObject({ status: 408, code: 'REQUEST_TIMEOUT' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('rejects malformed IDs before network access', async () => {
     const fetcher = vi.fn(async () => Response.json({}));
     const client = new PlayerAssetsClient('https://cloud.example', async () => 'jwt', fetcher);
