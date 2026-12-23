@@ -31,6 +31,7 @@ test("does not forward deployment or storage secrets to frontend npm processes",
   const env = createFrontendBuildEnvironment({
     PATH: "/usr/bin",
     HOME: "/tmp/build-user",
+    ASDF_DIR: "/opt/buildhome/.asdf",
     ASDF_DATA_DIR: "/opt/buildhome/.asdf",
     CI: "true",
     CLOUDFLARE_WORKER_URL: DEFAULT_CLOUDFLARE_WORKER_URL,
@@ -48,6 +49,7 @@ test("does not forward deployment or storage secrets to frontend npm processes",
 
   assert.equal(env.PATH, "/usr/bin");
   assert.equal(env.HOME, "/tmp/build-user");
+  assert.equal(env.ASDF_DIR, "/opt/buildhome/.asdf");
   assert.equal(env.ASDF_DATA_DIR, "/opt/buildhome/.asdf");
   assert.equal(env.CI, "true");
   for (const key of [
@@ -218,6 +220,7 @@ test("isolates npm lifecycle scripts from the deploy runner home and npm credent
         assert.notEqual(options.env.HOME, "/private/deploy-home");
         assert.notEqual(options.env.NPM_CONFIG_USERCONFIG, "/private/deploy-home/.npmrc");
         assert.notEqual(options.env.NPM_CONFIG_GLOBALCONFIG, "/private/global.npmrc");
+        assert.equal(options.env.ASDF_DIR, asdfRoot);
         assert.equal(options.env.ASDF_DATA_DIR, asdfRoot);
         assert.equal(options.env.CLOUDFLARE_API_TOKEN, undefined);
         assert.equal(options.env.NEON_API_KEY, undefined);
