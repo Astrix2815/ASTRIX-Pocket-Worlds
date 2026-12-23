@@ -140,32 +140,39 @@ Never put the Cloudflare token in source code, workflow YAML or chat. Do not
 grant Zone/DNS access unless you later add a custom domain or Worker route; the
 default `workers.dev` hostname does not need one.
 
-The last independently confirmed successful production Worker rollout returned
+The last independently confirmed successful Production Worker rollout returned
 Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810`. Current `main` is
-commit `bc270a068f6b7211b277b42f86aae05b85d02f08`; GitHub Actions run
-`51298540847` passed all four jobs. PR #44 code head
-`c603ba286ae133ebf4f5297e66ebfd7f925bf397` passed all four GitHub Actions
-jobs in run `51335630164`, including desktop/mobile Playwright smoke tests,
-and Cloudflare Workers Builds deployed isolated Preview
-`c43aa3ff-b8bf-4bef-b34f-6178418d55b8` (build
-`3019b147-5672-4c7a-bca6-ce2c846f51e4`) at
-`https://c43aa3ff-astrix-pocket-worlds.chillchill1825.workers.dev`.
-Subsequent documentation and CI follow-ups on PR #44 do not change the
-runtime code represented by this Preview. The latest validation run
-`51341191826` passed all four jobs and checked the live Neon API v1 and
-Player Safety auth/CORS guards after Production deployment #15. Neon
-Production migration `0005_player_safety.sql` is applied, and Function
-`worldapi` deployment #15 is active. The Preview remains isolated from
-Production: PR #44 is still unmerged, and the last independently confirmed
-Production Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`.
-The matching frontend and realtime Worker need the PR merge and a confirmed
-Cloudflare Production build/version before they can be considered live. A
-real Discord browser sign-in/session restore, signed-in cloud-world CRUD,
-Player Save two-device sync, private asset upload/list/download/delete,
-production TURN relay, and live reconnect/load tests remain release gates.
-The Cloudflare Git integration's root directory, build command and deploy
-command are stored in Cloudflare, not in the repository; retain the configured
-production branch and deployment settings documented above.
+`42ef2849a45cc3abc2c0eb70a7eb84d1bbd88fda` (documentation-only commit); its
+latest functional baseline `2f1300be53b70c79729626bda24046edc4be6336` passed
+all four GitHub Actions jobs in run `51364042050`. PRs #44 (API v1), #45
+(audited moderation review queue) and #46 (private Lobby invitations) are
+merged. Neon Production `worldapi` deployment #16 is active, and migrations
+`0005_player_safety.sql` and `0006_moderation_review.sql` are applied.
+
+PR #52 is still open and not merged. Cloudflare Workers Builds reports its
+commit `73216e27996a3940b04eb7bba4b7ea98a89983ed` deployed to isolated Preview
+`https://1b7fcfdf-astrix-pocket-worlds.chillchill1825.workers.dev` (deployment
+`1b7fcfdf-bca3-48dd-84b5-583ddb10cbbe`). This Preview does not update
+Production. The last independently confirmed Production Worker version
+remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; no newer Production frontend
+or realtime Worker version has been independently confirmed. Do not claim
+merged `main` code is live until a successful Production build/version is
+confirmed and `/health` plus `/` are verified.
+
+Before public launch, complete the real Discord browser sign-in/session test,
+signed-in cloud-world CRUD, Player Save two-device sync, private asset
+upload/list/download/delete round-trip, authenticated moderation and private
+invitation tests, deployed reconnect/load tests, and TURN relay verification.
+The moderator queue is included in Neon Function #16 but fails closed until
+`MODERATOR_USER_IDS` is configured. Cloudflare TURN key ID/secret are not
+configured and real cross-network relay remains unverified. The Cloudflare Git
+integration's root directory, build command and deploy command are stored in
+Cloudflare, not in the repository; retain the configured production branch
+and deployment settings documented above.
+
+The older standalone Node service in `server/voice/` is an unauthenticated
+prototype kept for local protocol experiments only; **do not deploy it for
+public players**.
 
 ## Local checks
 
@@ -234,10 +241,14 @@ connections for the same account, room and channel. Unauthenticated sockets
 are closed after 10 seconds and authenticated sockets at JWT expiry by Durable
 Object alarms, so abandoned connections do not occupy room capacity.
 
-Room codes are still public join labels, not secure private invitations. The
-current room layer does not provide invitation ACLs, block/report, moderation,
-or a complete abuse-review workflow. Authentication identifies the player;
-it does not by itself make a room private or authorize editing a cloud world.
+Public room codes remain join labels, not secure invitations. PR #46 adds
+account-bound private Lobby invitation ACLs in `main`, including owner-only
+creation/revocation and account-bound grants. The corresponding Worker
+Production version has not been verified to contain this code; live
+cross-account invite/revoke tests remain a release gate. Neon Function #16
+provides account-owned block/report APIs and the moderation queue; the queue
+is disabled until `MODERATOR_USER_IDS` is configured. Authentication identifies
+the player; it does not by itself authorize editing a cloud world.
 Cloud-world read/write permissions are enforced separately by the Neon API.
 
 The clients refresh tokens during long sessions and reconnect after transient
@@ -294,5 +305,5 @@ gradually; the 32-player room cap is not a Free-tier capacity guarantee.
   secrets and cross-network relay verification are still required.
 - NPC text-to-speech and shared NPC audio broadcast. NPC local AI currently
   returns text only; WebRTC Voice currently carries player microphone audio.
-- A permission-restricted moderation review queue, audit/retention policy and private Lobby invitation ACLs. Player block/report source code and UI are in PR #44 but are not Production-live until migration 0005 and matching Function/Worker deployment.
+- The moderation review API and private Lobby invitation ACLs are merged into `main`; Neon migrations 0005/0006 and Function deployment #16 are active. The moderator queue still fails closed until `MODERATOR_USER_IDS` is configured. Matching Cloudflare Worker Production rollout, real block/report and invitation/revocation tests, and an operational audit-retention policy remain outstanding.
 - Load-test results on a deployed public Worker.
