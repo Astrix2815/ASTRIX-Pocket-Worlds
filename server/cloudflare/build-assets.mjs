@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -9,6 +10,28 @@ export const DEFAULT_NEON_AUTH_URL =
   "https://ep-lucky-frog-bic4q1rn.neonauth.c-5.ap-southeast-1.aws.neon.tech/pocket_worlds/auth";
 export const DEFAULT_CLOUD_API_URL =
   "https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech";
+
+// Only pass ordinary platform/runtime settings to the frontend build process.
+// Wrangler deploy credentials, Neon storage credentials, GitHub tokens and
+// arbitrary VITE_/NPM_CONFIG_ variables must never reach npm lifecycle scripts.
+const SAFE_FRONTEND_ENV_KEYS = [
+  "PATH",
+  "HOME",
+  "USERPROFILE",
+  "SystemRoot",
+  "WINDIR",
+  "TEMP",
+  "TMP",
+  "TMPDIR",
+  "CI",
+  "NODE_ENV",
+  "LANG",
+  "LC_ALL",
+  "LC_CTYPE",
+  "TZ",
+  "ComSpec",
+  "PATHEXT"
+];
 
 function requireHttpsUrl(value, label, { originOnly = false } = {}) {
   let parsed;
@@ -27,6 +50,11 @@ function requireHttpsUrl(value, label, { originOnly = false } = {}) {
 }
 
 export function createFrontendBuildEnvironment(source = process.env) {
+  const safeEnvironment = {};
+  for (const key of SAFE_FRONTEND_ENV_KEYS) {
+    if (typeof source[key] === "string") safeEnvironment[key] = source[key];
+  }
+
   const workerUrl = String(
     source.CLOUDFLARE_WORKER_URL || DEFAULT_CLOUDFLARE_WORKER_URL
   ).trim();
@@ -49,7 +77,7 @@ export function createFrontendBuildEnvironment(source = process.env) {
   }
 
   return {
-    ...source,
+    ...safeEnvironment,
     VITE_NEON_AUTH_URL: auth.toString().replace(/\/$/, ""),
     VITE_CLOUD_API_URL: cloudApi.toString().replace(/\/$/, ""),
     VITE_AUTH_SOCIAL_PROVIDERS: providers,
@@ -103,11 +131,39 @@ export function buildFrontendAssets({
     throw new Error("The frontend build did not produce dist/index.html.");
   }
 
-  rmSync(publicRoot, { recursive: true, force: true });
-  mkdirSync(publicRoot, { recursive: true });
-  cpSync(distRoot, publicRoot, { recursive: true });
-  if (!existsSync(path.join(publicRoot, "index.html"))) {
-    throw new Error("Failed to stage the game shell for Cloudflare Workers Assets.");
+  // Stage on the same filesystem, then swap directories. If the final rename
+  // fails, restore the last known-good Assets directory before failing deploy.
+  const stagingRoot = mkdtempSync(path.join(path.dirname(publicRoot), ".public-staging-"));
+  let stagingInstalled = false;
+  let backupRoot = null;
+  try {
+    cpSync(distRoot, stagingRoot, { recursive: true });
+    if (!existsSync(path.join(stagingRoot, "index.html"))) {
+      throw new Error("Failed to stage the game shell for Cloudflare Workers Assets.");
+    }
+
+    if (existsSync(publicRoot)) {
+      backupRoot = publicRoot + ".backup-" + process.pid + "-" + randomUUID();
+      renameSync(publicRoot, backupRoot);
+    }
+
+    try {
+      renameSync(stagingRoot, publicRoot);
+      stagingInstalled = true;
+    } catch (error) {
+      if (backupRoot && existsSync(backupRoot) && !existsSync(publicRoot)) {
+        renameSync(backupRoot, publicRoot);
+        backupRoot = null;
+      }
+      throw error;
+    }
+
+    if (backupRoot) {
+      rmSync(backupRoot, { recursive: true, force: true });
+      backupRoot = null;
+    }
+  } finally {
+    if (!stagingInstalled) rmSync(stagingRoot, { recursive: true, force: true });
   }
 
   return { frontendRoot, distRoot, publicRoot };
