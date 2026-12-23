@@ -2872,6 +2872,174 @@ const cloudPublicSelect = document.querySelector<HTMLSelectElement>('#cloud-publ
 const cloudPublicLoadButton = document.querySelector<HTMLButtonElement>('#cloud-public-load-button');
 const CLOUD_SELECTED_WORLD_KEY = 'astrix-pocket-worlds:cloud-selected-world:v1';
 let signedInUser: { name?: string; email?: string } | null = null;
+let playerSafetyLoadError: string | null = null;
+
+async function refreshPlayerSafetyState(): Promise<void> {
+  if (!signedInUser) {
+    publicPlayerAccountId = null;
+    blockedPlayerAccountIds = new Set<string>();
+    playerSafetyReady = false;
+    playSafetyManageBlocks.disabled = true;
+    lobbyPresenceClient?.updateBlockedAccountIds([]);
+    voiceClient?.updateBlockedAccountIds([]);
+    renderLobbyPlayers(lobbyPresenceClient?.players ?? []);
+    renderVoiceParticipants(voiceClient?.participants ?? []);
+    return;
+  }
+
+  try {
+    const client = getPlayerSafetyClient();
+    const [accountId, blockedIds] = await Promise.all([
+      client.getPublicAccountId(),
+      client.listBlockedUsers()
+    ]);
+    publicPlayerAccountId = accountId;
+    blockedPlayerAccountIds = new Set(blockedIds);
+    playerSafetyLoadError = null;
+    playerSafetyReady = true;
+    playSafetyManageBlocks.disabled = false;
+    lobbyPresenceClient?.updateBlockedAccountIds(blockedIds);
+    voiceClient?.updateBlockedAccountIds(blockedIds);
+    renderLobbyPlayers(lobbyPresenceClient?.players ?? []);
+    renderVoiceParticipants(voiceClient?.participants ?? []);
+  } catch (error) {
+    publicPlayerAccountId = null;
+    playerSafetyReady = false;
+    playerSafetyLoadError = error instanceof Error ? error.message : 'Player safety settings are unavailable.';
+    playSafetyManageBlocks.disabled = true;
+  }
+}
+
+async function ensurePlayerSafetyReady(): Promise<string[]> {
+  if (!signedInUser) {
+    throw new Error(translate('Sign in to use player safety and online social features.', appLanguage));
+  }
+  if (!playerSafetyReady || !publicPlayerAccountId) await refreshPlayerSafetyState();
+  if (!playerSafetyReady || !publicPlayerAccountId) {
+    throw new Error(playerSafetyLoadError ??
+      translate('Player safety settings could not be loaded. Try again before joining.', appLanguage));
+  }
+  return [...blockedPlayerAccountIds];
+}
+
+async function blockPlayerAccount(accountId: string, displayName: string): Promise<void> {
+  if (!accountId || blockedPlayerAccountIds.has(accountId)) return;
+  const accepted = window.confirm(translate('Block {name}? They will be hidden and their voice will be muted for you.', appLanguage, {
+    name: displayName
+  }));
+  if (!accepted) return;
+  await ensurePlayerSafetyReady();
+  await getPlayerSafetyClient().blockUser(accountId);
+  blockedPlayerAccountIds.add(accountId);
+  const blocked = [...blockedPlayerAccountIds];
+  lobbyPresenceClient?.updateBlockedAccountIds(blocked);
+  voiceClient?.updateBlockedAccountIds(blocked);
+  renderLobbyPlayers(lobbyPresenceClient?.players ?? []);
+  renderVoiceParticipants(voiceClient?.participants ?? []);
+  setLobbyPresenceStatus(translate('Player blocked.', appLanguage), 'ready');
+}
+
+async function unblockPlayerAccount(accountId: string): Promise<void> {
+  if (!accountId || !blockedPlayerAccountIds.has(accountId)) return;
+  await ensurePlayerSafetyReady();
+  await getPlayerSafetyClient().unblockUser(accountId);
+  blockedPlayerAccountIds.delete(accountId);
+  const blocked = [...blockedPlayerAccountIds];
+  lobbyPresenceClient?.updateBlockedAccountIds(blocked);
+  voiceClient?.updateBlockedAccountIds(blocked);
+  renderLobbyPlayers(lobbyPresenceClient?.players ?? []);
+  renderVoiceParticipants(voiceClient?.participants ?? []);
+  renderBlockedPlayerList();
+}
+
+async function submitPlayerReport(): Promise<void> {
+  const target = activePlayerReportTarget;
+  if (!target) return;
+  const reason = playerReportReasonSelect.value as PlayerReportReason;
+  const details = playerReportDetails.value;
+  if (reason === 'other' && details.trim().length < 4) {
+    playerReportStatus.textContent = translate('Please describe what happened in at least four characters.', appLanguage);
+    return;
+  }
+  playerReportSubmit.disabled = true;
+  playerReportStatus.textContent = translate('Submitting report…', appLanguage);
+  try {
+    await ensurePlayerSafetyReady();
+    const result = await getPlayerSafetyClient().reportUser(target.accountId, reason, details);
+    playerReportStatus.textContent = translate(
+      result.duplicate ? 'You have already submitted this report today.' : 'Report submitted. Thank you for helping keep Pocket Worlds safe.',
+      appLanguage
+    );
+    if (!result.duplicate) playerReportDetails.value = '';
+    window.setTimeout(() => playerReportDialog.close(), 1100);
+  } catch (error) {
+    playerReportStatus.textContent = error instanceof Error ? error.message : translate('Could not submit this report.', appLanguage);
+  } finally {
+    playerReportSubmit.disabled = false;
+  }
+}
+
+function openPlayerReport(accountId: string, displayName: string): void {
+  activePlayerReportTarget = { accountId, displayName };
+  playerReportTitle.textContent = translate('Report {name}', appLanguage, { name: displayName });
+  playerReportReasonLabel.replaceChildren();
+  const reasonLabel = document.createElement('span');
+  reasonLabel.textContent = translate('Reason', appLanguage);
+  playerReportReasonSelect.replaceChildren();
+  const reasons: Array<[PlayerReportReason, string]> = [
+    ['harassment', 'Harassment or bullying'],
+    ['spam', 'Spam'],
+    ['inappropriate_content', 'Inappropriate content'],
+    ['impersonation', 'Impersonation'],
+    ['cheating', 'Cheating or exploits'],
+    ['other', 'Other']
+  ];
+  for (const [value, label] of reasons) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = translate(label, appLanguage);
+    playerReportReasonSelect.append(option);
+  }
+  playerReportReasonLabel.append(reasonLabel, playerReportReasonSelect);
+  playerReportDetailsLabel.replaceChildren();
+  const detailsLabel = document.createElement('span');
+  detailsLabel.textContent = translate('Details (optional, max 1,000 characters)', appLanguage);
+  playerReportDetailsLabel.append(detailsLabel, playerReportDetails);
+  playerReportCancel.textContent = translate('Cancel', appLanguage);
+  playerReportSubmit.textContent = translate('Submit report', appLanguage);
+  playerReportStatus.textContent = '';
+  playerReportDetails.value = '';
+  playerReportDialog.showModal();
+}
+
+function renderBlockedPlayerList(): void {
+  blockedPlayersTitle.textContent = translate('Manage blocked players', appLanguage);
+  blockedPlayersClose.textContent = translate('Close', appLanguage);
+  blockedPlayersList.replaceChildren();
+  if (!blockedPlayerAccountIds.size) {
+    const empty = document.createElement('p');
+    empty.textContent = translate('You have not blocked anyone.', appLanguage);
+    blockedPlayersList.append(empty);
+    return;
+  }
+  for (const accountId of [...blockedPlayerAccountIds].sort()) {
+    const row = document.createElement('div');
+    row.className = 'play-safety-blocked-row';
+    const label = document.createElement('span');
+    label.textContent = accountId;
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.textContent = translate('Unblock', appLanguage);
+    action.addEventListener('click', () => {
+      void unblockPlayerAccount(accountId).catch((error) => {
+        setLobbyPresenceStatus(error instanceof Error ? error.message : translate('Could not unblock this player.', appLanguage), 'error');
+      });
+    });
+    row.append(label, action);
+    blockedPlayersList.append(row);
+  }
+}
+
 
 type PlayerSaveCloudCopy = {
   title: string;
