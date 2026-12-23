@@ -140,7 +140,7 @@ export function buildFrontendAssets({
   try {
     if (!existsSync(path.join(frontendRoot, "node_modules", ".bin", "vite"))) {
       runNpm(["--userconfig", userNpmConfig, "--globalconfig", globalNpmConfig,
-        "ci", "--no-audit", "--no-fund"], frontendRoot, buildEnvironment, runner);
+        "ci", "--ignore-scripts", "--no-audit", "--no-fund"], frontendRoot, buildEnvironment, runner);
     }
     runNpm(["--userconfig", userNpmConfig, "--globalconfig", globalNpmConfig,
       "run", "build"], frontendRoot, buildEnvironment, runner);
