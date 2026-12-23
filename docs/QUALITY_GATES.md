@@ -13,7 +13,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
 - [x] Desktop/mobile Playwright browser suite: 48 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
-- [x] PR #44 head `95f58ad9059d2a8264d6a660984680e34321ffb0` passed GitHub Actions run `51328926732` with all four jobs green. Cloudflare Workers Builds also built and deployed Preview deployment `f2a23267-01b4-4a9a-9ad5-27976b66d79d` (build `97426374-da55-4644-adb9-6db9ad6e2989`) at `https://f2a23267-astrix-pocket-worlds.chillchill1825.workers.dev`. This proves the branch Preview builds, not that Production was updated. The last independently confirmed Production Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; deployment of current `main` remains unverified. Do not treat Wrangler dry-runs, Preview deployments or GitHub CI as Production rollout evidence.
+- [x] PR #44 head `95f58ad9059d2a8264d6a660984680e34321ffb0` passed GitHub Actions run `51328926732` (4/4). The latest PR #44 head `e24d40461c974f1cd8be21b153cfe296ff699c26` has three CI jobs passed; the frontend/browser job is still running Playwright. Cloudflare Workers Builds successfully deployed Preview `f86ac455-a234-4a09-b9a2-e505eb478614` (build `61e4c4a7-937c-4a58-9d4c-fc934b8251c5`) at `https://f86ac455-astrix-pocket-worlds.chillchill1825.workers.dev`. This proves the branch Preview builds, not that Production was updated. The last independently confirmed Production Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; deployment of current `main` remains unverified. Do not treat Wrangler dry-runs, Preview deployments or GitHub CI as Production rollout evidence.
 
 ## Repository governance
 
@@ -79,6 +79,8 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Select an imported Character Studio image as the player avatar; image data remains in the local Character Library and only its record ID is stored in the player profile.
 - [x] Save a validated local player name and last safe position separately for each world; invalid or occupied saved positions fall back to a safe spawn.
 - [ ] Add richer object-specific interaction behaviors, avatar animation and NPC behavior.
+- [x] Add an optional local WebGPU NPC text-generation path using the pinned Qwen2.5 0.5B MLC model, six-language persona prompts, bounded context and offline fallback. Model files download on first use; the model is not an included small offline asset and actual WebGPU browser/device quality is not yet verified.
+- [ ] Add NPC text-to-speech playback and a safe way to broadcast generated NPC audio to opted-in nearby players. Current NPC AI produces text; WebRTC Voice carries player microphone audio only. Do not claim NPC voices are shared until generated audio tracks, permissions, mute controls and cross-device tests exist.
 
 ## Gate 5 — Persistence and identity
 
@@ -102,6 +104,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Per-socket payload/rate limits, room/channel connection caps, participant caps, input validation and slow-consumer backpressure (disconnect above 256 KiB buffered output), with protocol regression tests.
 - [x] Bounded authenticated load-test client exists and measures delivery/latency using distinct JWT subjects.
 - [ ] Verify Lobby presence reconnect/resynchronization and Voice recovery under live network faults; capped reconnect and ICE restart are implemented, but live network-fault recovery is not yet proven.
+- [ ] Add private invitation ACLs (host-issued, expiring/revocable invite capability) for room codes. Current room codes are join labels and anyone who knows a code can join; they are not private invitations.
 - [ ] Run deployed load tests with distinct signed-in accounts at 4/8/16/32 clients and record delivery/latency thresholds.
 
 ## Gate 7 — Distribution
@@ -110,7 +113,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [x] PR #44 source CI and Cloudflare Preview are green on head `95f58ad9059d2a8264d6a660984680e34321ffb0`; Preview deployment is isolated from Production. Current `main` remains `bc270a068f6b7211b277b42f86aae05b85d02f08`; Production Worker deployment of that commit is still unverified.
+- [x] PR #44 source CI and Cloudflare Preview succeeded on head `e24d40461c974f1cd8be21b153cfe296ff699c26`; three of four GitHub CI jobs have passed and the frontend/browser job is still running. Preview deployment is isolated from Production. Current `main` remains `bc270a068f6b7211b277b42f86aae05b85d02f08`; Production Worker deployment of that commit is still unverified.
 - [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
 - [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.
