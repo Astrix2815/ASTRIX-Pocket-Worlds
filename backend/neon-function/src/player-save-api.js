@@ -45,11 +45,16 @@ export function validatePlayerSaveDocument(value) {
       return { ok: false, message: "Player inventory is invalid." };
     }
     const entries = Object.entries(inventory.items);
-    if (entries.length > MAX_PLAYER_SAVE_INVENTORY_SLOTS ||
+    if (entries.length > INVENTORY_ITEM_IDS.size ||
         !entries.every(([itemId, quantity]) =>
           INVENTORY_ITEM_IDS.has(itemId) && Number.isInteger(quantity) &&
-          quantity >= 1 && quantity <= MAX_PLAYER_SAVE_STACK)) {
+          quantity >= 1 && quantity <= MAX_PLAYER_SAVE_INVENTORY_SLOTS * MAX_PLAYER_SAVE_STACK)) {
       return { ok: false, message: "Player inventory items are invalid." };
+    }
+    const usedSlots = entries.reduce((total, [, quantity]) =>
+      total + Math.ceil(quantity / MAX_PLAYER_SAVE_STACK), 0);
+    if (usedSlots > MAX_PLAYER_SAVE_INVENTORY_SLOTS) {
+      return { ok: false, message: "Player inventory exceeds its 24 stack slots." };
     }
     const harvestedNodes = inventory.harvestedNodes;
     if (!harvestedNodes.every((node) =>
