@@ -100,9 +100,9 @@ jobs:
 
           token = os.environ.get("CLOUDFLARE_API_TOKEN", "")
           patterns = [
-              (re.compile(r"(?i)(authorization:\\s*bearer\\s+)[^\\s]+"), r"\\1[REDACTED]"),
-              (re.compile(r"(?i)([\\w.-]*(?:api[_-]?key|secret|password|token)[\\w.-]*\\s*[:=]\\s*[\"']?)[^\\s,\"'&]+"), r"\\1[REDACTED]"),
-              (re.compile(r"(?i)(https?://)[^/@\\s:]+:[^/@\\s]+@"), r"\\1[REDACTED]@"),
+              (re.compile(r"(?i)(authorization:\s*bearer\s+)[^\s]+"), r"\1[REDACTED]"),
+              (re.compile(r"(?i)([\w.-]*(?:api[_-]?key|secret|password|token)[\w.-]*\s*[:=]\s*[\"']?)[^\s,\"'&]+"), r"\1[REDACTED]"),
+              (re.compile(r"(?i)(https?://)[^/@\s:]+:[^/@\s]+@"), r"\1[REDACTED]@"),
           ]
           with open(sys.argv[1], encoding="utf-8", errors="replace") as stream:
               lines = stream.readlines()
