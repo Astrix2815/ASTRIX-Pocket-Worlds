@@ -1,0 +1,880 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ASTRIX Pocket Worlds API",
+    "version": "1.0.0",
+    "description": "Versioned cloud worlds, player assets and account-owned Player Save endpoints. All data routes require a Neon Managed Better Auth JWT. Unversioned /api/* routes remain compatibility aliases for v1."
+  },
+  "servers": [
+    {
+      "url": "https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech",
+      "description": "Neon Function production origin"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Cloud worlds"
+    },
+    {
+      "name": "Player assets"
+    },
+    {
+      "name": "Player Save"
+    }
+  ],
+  "paths": {
+    "/api/v1/worlds": {
+      "get": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "listCloudWorlds",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owned and shared worlds"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "503": {
+            "description": "Cloud database unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "createCloudWorld",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorld"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "World created"
+          },
+          "400": {
+            "description": "Invalid world document"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "409": {
+            "description": "Per-account world quota reached"
+          },
+          "503": {
+            "description": "Cloud database unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/worlds/public": {
+      "get": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "listPublicCloudWorlds",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public world discovery results"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "503": {
+            "description": "Cloud database unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/worlds/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "getCloudWorld",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cloud world and document"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "404": {
+            "description": "World not found"
+          },
+          "503": {
+            "description": "Cloud database unavailable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "saveCloudWorld",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWorld"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated world"
+          },
+          "400": {
+            "description": "Invalid world document"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "403": {
+            "description": "Read-only access"
+          },
+          "404": {
+            "description": "World not found"
+          },
+          "409": {
+            "description": "Optimistic concurrency conflict"
+          },
+          "503": {
+            "description": "Cloud database unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "deleteCloudWorld",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "World deleted"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "403": {
+            "description": "Only the owner may delete"
+          },
+          "404": {
+            "description": "World not found"
+          },
+          "503": {
+            "description": "Cloud database unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/worlds/{id}/members": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "listWorldMembers",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "World members"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "World not found"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "shareCloudWorld",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareWorld"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Member added or role updated"
+          },
+          "400": {
+            "description": "Invalid member or role"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "403": {
+            "description": "Only owner may share"
+          },
+          "404": {
+            "description": "World not found"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "removeWorldMember",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Member removed"
+          },
+          "400": {
+            "description": "Invalid member ID"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "403": {
+            "description": "Only owner may remove members"
+          },
+          "404": {
+            "description": "World not found"
+          }
+        }
+      }
+    },
+    "/api/v1/worlds/{id}/revisions": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "listWorldRevisions",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Up to 50 retained revisions"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "World not found"
+          }
+        }
+      }
+    },
+    "/api/v1/worlds/{id}/restore": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Cloud worlds"
+        ],
+        "operationId": "restoreCloudWorldRevision",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreWorld"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Restored revision saved as a new version"
+          },
+          "400": {
+            "description": "Invalid revision request"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "403": {
+            "description": "Insufficient permission"
+          },
+          "404": {
+            "description": "World or revision not found"
+          },
+          "409": {
+            "description": "Optimistic concurrency conflict"
+          }
+        }
+      }
+    },
+    "/api/v1/assets": {
+      "get": {
+        "tags": [
+          "Player assets"
+        ],
+        "operationId": "listPlayerAssets",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped asset records"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "503": {
+            "description": "Asset storage unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Player assets"
+        ],
+        "operationId": "uploadPlayerAsset",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Asset uploaded"
+          },
+          "400": {
+            "description": "Invalid image bytes or dimensions"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "409": {
+            "description": "Account asset quota reached"
+          },
+          "413": {
+            "description": "Image exceeds 8 MiB"
+          },
+          "415": {
+            "description": "Unsupported image type"
+          },
+          "503": {
+            "description": "Storage operation pending"
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Player assets"
+        ],
+        "operationId": "downloadPlayerAsset",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private image bytes",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "404": {
+            "description": "Asset not found"
+          },
+          "503": {
+            "description": "Storage unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Player assets"
+        ],
+        "operationId": "deletePlayerAsset",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asset deleted"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "404": {
+            "description": "Asset not found"
+          },
+          "409": {
+            "description": "Upload is still active"
+          },
+          "503": {
+            "description": "Deletion is pending"
+          }
+        }
+      }
+    },
+    "/api/v1/player-save": {
+      "get": {
+        "tags": [
+          "Player Save"
+        ],
+        "operationId": "getPlayerSave",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account-owned Player Save snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerSaveSnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "503": {
+            "description": "Cloud database unavailable"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Player Save"
+        ],
+        "operationId": "putPlayerSave",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerSaveWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Save updated"
+          },
+          "201": {
+            "description": "First save created"
+          },
+          "400": {
+            "description": "Invalid Player Save document"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "409": {
+            "description": "Version conflict; load the current cloud save"
+          },
+          "413": {
+            "description": "Payload exceeds 512 KiB"
+          },
+          "503": {
+            "description": "Cloud database unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "CreateWorld": {
+        "type": "object",
+        "required": [
+          "name",
+          "document"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "unlisted",
+              "public"
+            ]
+          },
+          "document": {
+            "$ref": "#/components/schemas/WorldDocument"
+          }
+        }
+      },
+      "SaveWorld": {
+        "type": "object",
+        "required": [
+          "baseVersion",
+          "document"
+        ],
+        "properties": {
+          "baseVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "unlisted",
+              "public"
+            ]
+          },
+          "document": {
+            "$ref": "#/components/schemas/WorldDocument"
+          }
+        }
+      },
+      "WorldDocument": {
+        "type": "object",
+        "description": "Schema-version 1 world or complete workspace JSON document.",
+        "additionalProperties": true
+      },
+      "ShareWorld": {
+        "type": "object",
+        "required": [
+          "userId",
+          "role"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "editor",
+              "visitor"
+            ]
+          }
+        }
+      },
+      "RestoreWorld": {
+        "type": "object",
+        "required": [
+          "baseVersion",
+          "targetVersion"
+        ],
+        "properties": {
+          "baseVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "targetVersion": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "PlayerSaveDocument": {
+        "type": "object",
+        "description": "Player Save v2 or v3; v3 includes inventory v1. Maximum serialized size 512 KiB.",
+        "required": [
+          "schemaVersion",
+          "updatedAt",
+          "profile",
+          "friendAdventure",
+          "storybook",
+          "npcChat"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "enum": [
+              2,
+              3
+            ]
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "profile": {
+            "type": "object"
+          },
+          "friendAdventure": {
+            "type": "object"
+          },
+          "storybook": {
+            "type": "object"
+          },
+          "npcChat": {
+            "type": "object"
+          },
+          "inventory": {
+            "type": "object"
+          }
+        }
+      },
+      "PlayerSaveSnapshot": {
+        "type": "object",
+        "required": [
+          "save",
+          "version",
+          "updatedAt"
+        ],
+        "properties": {
+          "save": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PlayerSaveDocument"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updatedAt": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "PlayerSaveWrite": {
+        "type": "object",
+        "required": [
+          "expectedVersion",
+          "document"
+        ],
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "document": {
+            "$ref": "#/components/schemas/PlayerSaveDocument"
+          }
+        }
+      }
+    }
+  }
+}
