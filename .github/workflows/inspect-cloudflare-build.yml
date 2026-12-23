@@ -31,8 +31,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
-            echo "::error::Set POCKET_WORLDS_CF_BUILDS_READ_TOKEN, POCKET_WORLDS_CF_API_TOKEN, or CLOUDFLARE_API_TOKEN as a GitHub Actions secret in the production environment or repository."
-            exit 1
+            echo "::warning::Set POCKET_WORLDS_CF_BUILDS_READ_TOKEN, POCKET_WORLDS_CF_API_TOKEN, or CLOUDFLARE_API_TOKEN as a GitHub Actions secret in the production environment or repository."
+            echo "Cloudflare build-log retrieval was skipped because no token was injected."
+            exit 0
           fi
           echo "::add-mask::${CLOUDFLARE_API_TOKEN}"
 
