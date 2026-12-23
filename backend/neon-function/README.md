@@ -62,7 +62,7 @@ The live function deployment:
 https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/
 ```
 
-Deployment #15 is active (23 Dec 2026) on Node.js 24. Production migration
+Deployment #16 is active (23 Dec 2026) on Node.js 24. Production migration
 `0005_player_safety.sql` is applied on branch `main`, creating
 `pocket_player_public_ids`, `pocket_player_blocks` and
 `pocket_player_reports`. The restricted `pocket_worlds_api` role has the
