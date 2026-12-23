@@ -19,6 +19,25 @@ async function seedWorldWithNpc(page: Page, npcId: string): Promise<void> {
   }, npcId);
 }
 
+async function seedWorldWithDecoration(page: Page, type: 'tree' | 'flower' | 'house'): Promise<void> {
+  await page.addInitScript((decorationType) => {
+    const now = new Date().toISOString();
+    const worldId = 'e2e-inventory-world';
+    const world = {
+      schemaVersion: 1,
+      id: worldId,
+      name: 'E2E Inventory Meadow',
+      width: 32,
+      height: 20,
+      tiles: Array.from({ length: 20 }, () => Array<string>(32).fill('grass')),
+      decorations: [{ id: 'e2e-resource-node', type: decorationType, x: 16, y: 10, rotation: 0, scale: 1, locked: false }],
+      updatedAt: now
+    };
+    const workspace = { schemaVersion: 1, activeWorldId: worldId, worlds: [world], updatedAt: now };
+    localStorage.setItem('astrix-pocket-worlds:workspace:v1', JSON.stringify(workspace));
+  }, type);
+}
+
 test('starts a usable editor at this viewport and keeps controls operable', async ({ page }, testInfo) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -669,7 +688,7 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
 
   await page.locator('#play-npc-chat-clear').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('Chào hỏi, hỏi điều bạn tò mò');
-  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v2'));
+  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v3'));
   expect(savedChat).not.toBeNull();
   expect(JSON.parse(savedChat ?? '{}').npcChat.conversations).not.toHaveProperty('npc_mira');
   await page.reload();
@@ -706,7 +725,7 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.getByRole('button', { name: 'Use as player avatar' }).click();
 
   const selectedAvatar = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
     return raw ? (JSON.parse(raw) as { profile: { avatarImageId: string | null; displayName: string } }).profile : null;
   });
   expect(selectedAvatar?.avatarImageId).toBeTruthy();
@@ -723,7 +742,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const beforeMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
@@ -741,7 +760,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const afterMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
@@ -790,6 +809,54 @@ test('filters the expanded 64-friend roster by name', async ({ page }) => {
   await expect(page.locator('[data-asset-id="npc_mira"]')).toBeHidden();
 });
 
+
+test('gathers world resources into the separate player save, keeps nodes one-time and localizes the bag', async ({ page }, testInfo) => {
+  await seedWorldWithDecoration(page, 'tree');
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#app-language-select').selectOption('vi');
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('#play-hud')).toBeVisible();
+
+  const inventoryToggle = page.locator('#play-inventory-toggle');
+  await expect(inventoryToggle).toContainText('Túi đồ');
+  await inventoryToggle.click();
+  await expect(page.locator('#play-inventory-panel')).toBeVisible();
+  await expect(page.locator('#play-inventory-title')).toHaveText('Túi đồ');
+
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('#play-status')).toContainText('Đã nhặt');
+  await expect(page.locator('#play-inventory-items')).toContainText('Gỗ đồng cỏ');
+  await expect(page.locator('#play-inventory-items')).toContainText('Lá non');
+
+  const persisted = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
+    const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!raw || !workspaceRaw) return null;
+    const save = JSON.parse(raw) as { schemaVersion: number; inventory: { items: Record<string, number>; harvestedNodes: string[] } };
+    const workspace = JSON.parse(workspaceRaw) as { worlds: Array<{ id: string; inventory?: unknown }> };
+    return {
+      save,
+      worldContainsPlayerInventory: workspace.worlds.some((world) => Object.prototype.hasOwnProperty.call(world, 'inventory'))
+    };
+  });
+  expect(persisted?.save.schemaVersion).toBe(3);
+  expect(persisted?.save.inventory.items).toMatchObject({ wood: 1, leaf: 1 });
+  expect(persisted?.save.inventory.harvestedNodes).toContain('e2e-inventory-world/e2e-resource-node');
+  expect(persisted?.worldContainsPlayerInventory).toBe(false);
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#app-language-select').selectOption('vi');
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('#play-hud')).toBeVisible();
+  await expect(page.locator('#play-inventory-toggle')).toContainText('2/24');
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('#play-status')).toContainText('đã thu thập');
+  await expect(page.locator('#play-inventory-toggle')).toContainText('2/24');
+});
 
 test('character dialogue advances through personal and ambient lines on desktop and mobile', async ({ page }, testInfo) => {
   await seedWorldWithNpc(page, 'npc_mira');
@@ -861,7 +928,7 @@ test('storytellers can tell cross-game character stories without assigning a que
   await expect(page.locator('#play-story-entry')).toBeVisible();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
     return raw ? (JSON.parse(raw) as { storybook: { schemaVersion: number; completedStoryIds: string[]; storiesHeard: number } }).storybook : null;
   });
   expect(saved).toMatchObject({
@@ -909,7 +976,7 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
   await expect(page.locator('[data-friend-reply="listen"]')).toBeDisabled();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v2');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
     return raw ? (JSON.parse(raw) as { friendAdventure: { activeQuest: { friendId: string; progress: number } | null; friendship: Record<string, number>; seeds: number } }).friendAdventure : null;
   });
   expect(saved).toMatchObject({
