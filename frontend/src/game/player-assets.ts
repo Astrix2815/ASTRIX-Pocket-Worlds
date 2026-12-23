@@ -54,7 +54,7 @@ export class PlayerAssetsClient {
   }
 
   async list(): Promise<PlayerCloudAsset[]> {
-    const result = await this.requestJson<{ assets: PlayerCloudAsset[] }>("/api/assets");
+    const result = await this.requestJson<{ assets: PlayerCloudAsset[] }>("/api/v1/assets");
     return result.assets;
   }
 
@@ -66,7 +66,7 @@ export class PlayerAssetsClient {
     if (!ALLOWED_TYPES.has(contentType)) {
       throw new PlayerAssetsApiError("Only PNG, JPEG and WebP images are supported.", 415, "UNSUPPORTED_MEDIA_TYPE");
     }
-    const result = await this.requestJson<{ asset: PlayerCloudAsset }>("/api/assets", {
+    const result = await this.requestJson<{ asset: PlayerCloudAsset }>("/api/v1/assets", {
       method: "POST",
       headers: { "content-type": contentType },
       body: blob,
@@ -98,7 +98,7 @@ export class PlayerAssetsClient {
     if (!ASSET_ID_PATTERN.test(normalized)) {
       throw new PlayerAssetsApiError("Cloud image ID is invalid.", 400, "INVALID_ASSET_ID");
     }
-    return "/api/assets/" + encodeURIComponent(normalized);
+    return "/api/v1/assets/" + encodeURIComponent(normalized);
   }
 
   private async requestJson<T>(
