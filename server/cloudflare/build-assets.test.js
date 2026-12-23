@@ -31,8 +31,6 @@ test("does not forward deployment or storage secrets to frontend npm processes",
   const env = createFrontendBuildEnvironment({
     PATH: "/usr/bin",
     HOME: "/tmp/build-user",
-    ASDF_DIR: "/opt/buildhome/.asdf",
-    ASDF_DATA_DIR: "/opt/buildhome/.asdf",
     CI: "true",
     CLOUDFLARE_WORKER_URL: DEFAULT_CLOUDFLARE_WORKER_URL,
     NEON_AUTH_URL: DEFAULT_NEON_AUTH_URL,
@@ -49,8 +47,6 @@ test("does not forward deployment or storage secrets to frontend npm processes",
 
   assert.equal(env.PATH, "/usr/bin");
   assert.equal(env.HOME, "/tmp/build-user");
-  assert.equal(env.ASDF_DIR, "/opt/buildhome/.asdf");
-  assert.equal(env.ASDF_DATA_DIR, "/opt/buildhome/.asdf");
   assert.equal(env.CI, "true");
   for (const key of [
     "CLOUDFLARE_API_TOKEN",
@@ -184,15 +180,22 @@ test("installs frontend dependencies when the Vite toolchain is absent", () => {
   }
 });
 
-test("isolates npm lifecycle scripts from the deploy runner home and npm credentials", () => {
+test("bypasses the asdf npm shim while isolating npm lifecycle scripts and credentials", () => {
   const temporaryRoot = mkdtempSync(path.join(os.tmpdir(), "pocket-worlds-isolated-home-"));
   const workerRoot = path.join(temporaryRoot, "server", "cloudflare");
   const frontendRoot = path.join(temporaryRoot, "frontend");
   const viteBin = path.join(frontendRoot, "node_modules", ".bin", "vite");
   const publicRoot = path.join(workerRoot, "public");
-  const asdfRoot = path.resolve(path.sep, "opt", "buildhome", ".asdf");
-  const asdfShimPath = path.join(asdfRoot, "plugins", "nodejs", "shims") +
+  const asdfShimPath = path.join(path.sep, "opt", "buildhome", ".asdf",
+    "plugins", "nodejs", "shims") +
     path.delimiter + path.join(path.sep, "usr", "bin");
+  const nodeBinDirectory = path.dirname(process.execPath);
+  const npmCliPath = [
+    path.resolve(nodeBinDirectory, "../lib/node_modules/npm/bin/npm-cli.js"),
+    path.resolve(nodeBinDirectory, "../node_modules/npm/bin/npm-cli.js"),
+    path.resolve(nodeBinDirectory, "../share/nodejs/npm/bin/npm-cli.js")
+  ].find(existsSync);
+  assert.ok(npmCliPath, "the active Node installation must contain npm-cli.js");
   let isolatedHome = "";
   const configContents = [];
 
@@ -214,14 +217,15 @@ test("isolates npm lifecycle scripts from the deploy runner home and npm credent
         CLOUDFLARE_API_TOKEN: "must-not-reach-npm",
         NEON_API_KEY: "must-not-reach-npm"
       },
-      runner(_command, args, options) {
+      runner(command, args, options) {
+        assert.equal(command, process.execPath);
+        assert.equal(args[0], npmCliPath);
+        assert.equal(options.env.PATH.split(path.delimiter)[0], nodeBinDirectory);
         isolatedHome = options.env.HOME;
         assert.equal(options.env.HOME, options.env.USERPROFILE);
         assert.notEqual(options.env.HOME, "/private/deploy-home");
         assert.notEqual(options.env.NPM_CONFIG_USERCONFIG, "/private/deploy-home/.npmrc");
         assert.notEqual(options.env.NPM_CONFIG_GLOBALCONFIG, "/private/global.npmrc");
-        assert.equal(options.env.ASDF_DIR, asdfRoot);
-        assert.equal(options.env.ASDF_DATA_DIR, asdfRoot);
         assert.equal(options.env.CLOUDFLARE_API_TOKEN, undefined);
         assert.equal(options.env.NEON_API_KEY, undefined);
         configContents.push(readFileSync(options.env.NPM_CONFIG_USERCONFIG, "utf8"));
