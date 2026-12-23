@@ -111,3 +111,11 @@ test("versioned player safety routes keep the API version and require verified a
     assert.equal(reports.headers.get("x-astrix-api-version"), "1");
   });
 });
+test("versioned public player identity requires verified authentication", async () => {
+  await withApiEnvironment(async () => {
+    const response = await neonFunction.fetch(apiRequest("/api/v1/moderation/identity"), {});
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).code, "AUTH_REQUIRED");
+    assert.equal(response.headers.get("x-astrix-api-version"), "1");
+  });
+});
