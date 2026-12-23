@@ -171,7 +171,9 @@ test("installs frontend dependencies when the Vite toolchain is absent", () => {
       }
     });
 
-    assert.equal(calls.some((call) => call.args.includes("ci")), true);
+    const installCall = calls.find((call) => call.args.includes("ci"));
+    assert.ok(installCall);
+    assert.ok(installCall.args.includes("--ignore-scripts"));
     assert.equal(calls.some((call) => call.args.includes("build")), true);
   } finally {
     rmSync(temporaryRoot, { recursive: true, force: true });
