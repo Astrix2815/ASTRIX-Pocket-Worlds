@@ -9,16 +9,17 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Frontend dependency tree pinned in `package-lock.json`.
 - [x] CI uses `npm ci` with read-only repository permissions.
 - [x] TypeScript strict check passes.
-- [x] Latest `main` CI run 51220868946 completed successfully on commit `3066328ccfcca547b7ecd67f1b3e84a18a86e34d` (23 Dec 2026).
+- [x] Latest confirmed `main` CI run 51224287157 completed successfully on commit `fd24e930310ef1d05c99485719e6f3ca3c6078d7` (23 Dec 2026); all four jobs passed.
 - [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
 - [x] Desktop/mobile Playwright browser suite: 46 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
 - [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
-- [ ] The last independently confirmed successful Worker rollout is build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). The latest recorded application-code Worker Build (main commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761`) failed (build `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`). The later main commit `3066328ccfcca547b7ecd67f1b3e84a18a86e34d` changed documentation only; no newer Worker version was independently confirmed.
+- [ ] The last independently confirmed successful Worker rollout is build `fd011508-ca61-4ee8-9583-72b399785372` (version `38a25346-9b9b-4764-a50a-12ec6d3e0810`). Current `main` is `fd24e930310ef1d05c99485719e6f3ca3c6078d7` and all four GitHub CI jobs passed. A read-only production smoke test (run `51278242621`) confirms `GET /health` returns `ok: true` and `GET /` serves the game shell, but it does not identify the deployed Worker version or prove it contains current `main`. PR #36's newer Cloudflare preview builds have failed; do not treat its Wrangler dry-runs or GitHub CI as a production rollout.
 
 ## Repository governance
 
-- [ ] Verify repository governance: the repository owner reports that `main` protection has now been enabled (2026-12-22). The connected GitHub integration cannot read the branch-protection endpoint (HTTP 403), so the exact required-check, force-push, deletion and bypass settings could not be independently verified here. Confirm that all four CI jobs are required and that direct pushes/force-push/deletion are blocked.
-- [ ] Keep production deployment restricted to an approved GitHub Environment with required reviewers and deployment-branch restrictions.
+- [x] A repository ruleset named `Protect main pocket` is active and targets only `refs/heads/main`. It blocks branch deletion and non-fast-forward updates, requires pull requests, and allows squash merges only.
+- [ ] Complete main governance: the active ruleset has an empty `required_status_checks` list, so CI is not currently required before merge. Its required approval count is 0 and it has an integration bypass actor configured as `always`; review that bypass actor and set all four CI jobs as required checks. The branch-protection endpoint itself returns HTTP 403 for this integration, but the ruleset endpoint is readable.
+- [ ] Keep production deployment restricted to an approved GitHub Environment with required reviewers and deployment-branch restrictions; the workflows use the `production` environment, but its protection rules have not been independently verified.
 
 ## Player Save
 
@@ -101,7 +102,7 @@ This project is intentionally developed as small vertical slices. A later phase 
 - [x] Configure Discord social OAuth in Neon Auth with the project's own Client ID/Secret; the production frontend build defaults to the `discord` provider allowlist.
 - [ ] Verify browser OAuth redirect, session restoration, sign-out and protected API call with a real Discord account.
 - [x] Neon Auth trusted origins and Neon Function `ALLOWED_ORIGINS` include the canonical Cloudflare Worker origin and the previous realtime origin for compatibility.
-- [ ] The latest recorded application-code Cloudflare Workers Build on `main` (commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761`) failed with build ID `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`. The later documentation-only main commit `3066328ccfcca547b7ecd67f1b3e84a18a86e34d` passed CI, but it does not establish a new Worker deployment. The last independently confirmed successful Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`.
+- [ ] Current `main` commit `fd24e930310ef1d05c99485719e6f3ca3c6078d7` passed all four GitHub CI jobs (run `51224287157`), but that run only proves build/test correctness. The last independently confirmed successful Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; production deployment of current `main` is unverified. PR #36 preview builds have failed and must be diagnosed before the next release.
 - [x] Production Neon Function CORS preflight allows the canonical Worker origin and rejects an untrusted origin in CI.
 - [ ] Verify real Discord browser OAuth, session restore and protected API access against the deployed Worker.
 - [ ] Add Discord Embedded App SDK initialization and Activity lifecycle.

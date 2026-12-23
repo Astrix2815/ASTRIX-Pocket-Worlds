@@ -50,8 +50,14 @@ provider name to the frontend.
    `GAME_ORIGINS`. The live Neon Auth configuration trusts localhost, the previous realtime Worker
    origin and the canonical Cloudflare Worker origin
    `https://astrix-pocket-worlds.chillchill1825.workers.dev`. The matching origin
-   is also allowed by the live Neon Function CORS configuration. The Cloudflare
-   production Worker build/deploy has completed on `main`; the real Discord browser redirect, session restoration and protected API call still need verification with an actual player account.
+   is also allowed by the live Neon Function CORS configuration. GitHub Actions
+   run `51224287157` passed all four checks for current `main` commit
+   `fd24e930310ef1d05c99485719e6f3ca3c6078d7`, but the last independently
+   confirmed production Worker version remains
+   `38a25346-9b9b-4764-a50a-12ec6d3e0810`; a newer Cloudflare production
+   deployment has not been verified. The real Discord browser redirect,
+   session restoration and protected API call still need verification with an
+   actual player account.
 
 ## Adding another provider
 Set the allowlist to a comma-separated list, for example:

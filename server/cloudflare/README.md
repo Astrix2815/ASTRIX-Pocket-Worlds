@@ -142,12 +142,14 @@ default `workers.dev` hostname does not need one.
 
 The last confirmed successful production Worker rollout returned
 Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810` for
-`https://astrix-pocket-worlds.chillchill1825.workers.dev`. The latest `main`
-merge commit `c2bb9a3cec70c6f45a8e05452c563df02caf1761` passed all four
-GitHub CI jobs, including Worker protocol tests, asset-builder tests and
-Wrangler dry-runs; however, its separate Cloudflare Workers Build failed with
-build ID `a7d3a3a7-1cfb-4708-947c-d7ff4aa3a567`. The build log must be inspected
-in Cloudflare Dashboard before claiming the latest frontend was deployed or
+`https://astrix-pocket-worlds.chillchill1825.workers.dev`. Current `main` is
+commit `fd24e930310ef1d05c99485719e6f3ca3c6078d7`; GitHub Actions run
+`51224287157` passed all four jobs, including Worker protocol tests,
+asset-builder tests, Wrangler dry-runs, Neon live health/readiness/CORS checks,
+and Voice tests. This does not prove production rollout: no successful Worker
+version has been independently tied to the current `main` commit, and newer
+Cloudflare preview builds for PR #36 have failed. Inspect the matching
+Cloudflare build log before claiming the latest frontend was deployed or
 re-running a production rollout. A real Discord browser sign-in/session
 restore, signed-in cloud-world CRUD and player-asset upload/list/download/delete
 round-trip are still release gates. The Cloudflare Git integration's root
