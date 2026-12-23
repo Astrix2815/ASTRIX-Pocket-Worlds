@@ -4,24 +4,41 @@ The world-save REST API runs in Neon Functions in the same Singapore region as
 the Pocket Worlds Postgres database. It is separate from the Cloudflare
 Durable Objects realtime plane.
 
+## API versioning
+
+The current source exposes the canonical REST API under `/api/v1`. Its complete
+OpenAPI 3.1 contract is maintained in
+[`openapi.v1.json`](./openapi.v1.json). Every data response exposes
+`X-Astrix-API-Version: 1` to browsers. Unsupported explicit versions return
+`404 UNSUPPORTED_API_VERSION`.
+
+The unversioned `/api/*` routes remain compatibility aliases for v1 so existing
+clients can continue working while older clients are upgraded. The production
+Neon Function is still deployment #14; it must be redeployed from a commit
+containing this routing change before the new `/api/v1/*` paths are live. Do not
+treat source tests or a successful build as proof that production has been updated.
+
 ## Routes
 
 - `GET /health` (Function process/runtime health)
 - `GET /health/ready` (restricted-role Postgres readiness probe)
-- `GET /api/worlds`
-- `GET /api/worlds/public`
-- `POST /api/worlds`
-- `GET /api/worlds/:id`
-- `PUT /api/worlds/:id`
-- `DELETE /api/worlds/:id`
-- `GET|POST|DELETE /api/worlds/:id/members`
-- `GET /api/worlds/:id/revisions`
+- `GET /api/v1/worlds`
+- `GET /api/v1/worlds/public`
+- `POST /api/v1/worlds`
+- `GET /api/v1/worlds/:id`
+- `PUT /api/v1/worlds/:id`
+- `DELETE /api/v1/worlds/:id`
+- `GET|POST|DELETE /api/v1/worlds/:id/members`
+- `GET /api/v1/worlds/:id/revisions`
 
 Each world retains its latest 50 immutable revisions. Save and restore add the
 new snapshot and prune older history in the same SQL statement, so revision
 storage stays bounded without creating a gap between the live world and its
 history.
-- `POST /api/worlds/:id/restore`
+- `POST /api/v1/worlds/:id/restore`
+- `GET /api/v1/assets` and `POST /api/v1/assets` (raw PNG/JPEG/WebP bytes)
+- `GET /api/v1/assets/:id` and `DELETE /api/v1/assets/:id`
+- `GET /api/v1/player-save` and `PUT /api/v1/player-save`
 
 The live function deployment:
 
@@ -29,10 +46,10 @@ The live function deployment:
 https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/
 ```
 
-Deployment #13 is active (23 Dec 2026). GitHub Actions verified the live `/health` response,
+Deployment #14 is active (23 Dec 2026). GitHub Actions verified the live `/health` response,
 then called `/health/ready`, which opened Postgres and ran `SELECT 1` inside
 a transaction using `pocket_worlds_api`. It also sent an intentionally
-invalid bearer token to `/api/worlds`; the Function returned
+invalid bearer token to `/api/v1/worlds`; the Function returned
 `401 INVALID_SESSION` as expected. This confirms the self-contained driver
 loads, the real database connection works, the restricted role can execute a
 read query, and the JWT guard rejects invalid tokens. A successful create/list/
@@ -74,7 +91,7 @@ The database role was verified independently with Postgres:
 - Region: `aws-ap-southeast-1` (Singapore)
 - Postgres 18; database: `pocket_worlds`
 - Managed Better Auth app name: `ASTRIX Pocket Worlds`
-- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#13`
+- Function slug: `worldapi`; runtime: `nodejs24`; active deployment: `#14`
 - Compute autoscaling: 0.25–2 CU; Free tier scale-to-zero remains enabled.
 - Private object storage bucket: `player-assets`, with a branch-scoped
   `storage:read` / `storage:write` credential injected only into Function
@@ -95,12 +112,12 @@ The private `player-assets` bucket is served only through the authenticated
 Neon Function. Browser code never receives the branch's AWS/S3 credentials.
 The current source adds:
 
-- `GET /api/assets`: list the signed-in account's uploading, pending, ready and deleting image records, allowing safe progress visibility and cleanup retries.
-- `POST /api/assets`: upload raw PNG/JPEG/WebP bytes; the Function enforces an
+- `GET /api/v1/assets`: list the signed-in account's uploading, pending, ready and deleting image records, allowing safe progress visibility and cleanup retries.
+- `POST /api/v1/assets`: upload raw PNG/JPEG/WebP bytes; the Function enforces an
   8 MiB image limit, validates file signature and dimensions (4096 px per edge,
   16 MP total), and stores a server-generated UUID object key.
-- `GET /api/assets/:id`: download only after an owner-scoped metadata lookup.
-- `DELETE /api/assets/:id`: mark deleting, remove the private object and then
+- `GET /api/v1/assets/:id`: download only after an owner-scoped metadata lookup.
+- `DELETE /api/v1/assets/:id`: mark deleting, remove the private object and then
   remove its metadata record; failed deletes remain retryable.
 
 Uploads are limited to 20 images and 64 MiB per account. Metadata is written as
@@ -116,7 +133,7 @@ The schema is introduced by `backend/migrations/0002_player_assets.sql` and
 extended by `backend/migrations/0003_player_asset_upload_lease.sql`.
 
 Migration 0002 is applied to the live `pocket_worlds` database, the private
-bucket exists, and the Function's active deployment #13 has the restricted
+bucket exists, and the Function's active deployment #14 has the restricted
 storage credential, endpoint and region configured server-side. Never put the
 storage credential into the frontend. The remaining verification is a real
 signed-in browser upload/list/download/delete round-trip before using this
@@ -189,6 +206,7 @@ cause the Function to buffer an unbounded request in memory.
 
 ```sh
 npm test
+npm run check:migrations
 node --check index.js
 node --check src/auth.js
 node --check src/worlds-api.js
