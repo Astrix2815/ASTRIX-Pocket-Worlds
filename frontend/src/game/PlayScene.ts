@@ -200,7 +200,7 @@ export class PlayScene extends Phaser.Scene {
 
 
   /** Smooth 126 px/s held-key movement; saved positions remain compatible grid cells. */
-  update(_time: number, delta: number): void {
+  override update(_time: number, delta: number): void {
     if (this.isShuttingDown) return;
     if (this.heldDirections.size === 0) {
       if (this.walkFrame !== 0) {
