@@ -627,7 +627,10 @@ test('Play Mode lets the player explore, interact and return to building on desk
   if (testInfo.project.name === 'mobile-chromium') {
     await page.locator('[data-play-move="right"]').click();
   } else {
-    await page.keyboard.press('ArrowRight');
+    // Play Mode uses held-key, smooth movement rather than a one-shot grid step.
+    await page.keyboard.down('ArrowRight');
+    await page.waitForTimeout(200);
+    await page.keyboard.up('ArrowRight');
   }
   await expect(page.locator('#play-position')).not.toHaveText(initialPosition ?? '');
 
@@ -688,7 +691,7 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
 
   await page.locator('#play-npc-chat-clear').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('Chào hỏi, hỏi điều bạn tò mò');
-  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v3'));
+  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v4'));
   expect(savedChat).not.toBeNull();
   expect(JSON.parse(savedChat ?? '{}').npcChat.conversations).not.toHaveProperty('npc_mira');
   await page.reload();
@@ -725,7 +728,7 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.getByRole('button', { name: 'Use as player avatar' }).click();
 
   const selectedAvatar = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
     return raw ? (JSON.parse(raw) as { profile: { avatarImageId: string | null; displayName: string } }).profile : null;
   });
   expect(selectedAvatar?.avatarImageId).toBeTruthy();
@@ -742,7 +745,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const beforeMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
@@ -754,13 +757,16 @@ test('Character Studio avatar and player name persist with the last safe positio
   if (testInfo.project.name === 'mobile-chromium') {
     await page.locator('[data-play-move="right"]').click();
   } else {
-    await page.keyboard.press('ArrowRight');
+    // Hold long enough to cross one tile boundary at the configured walk speed.
+    await page.keyboard.down('ArrowRight');
+    await page.waitForTimeout(190);
+    await page.keyboard.up('ArrowRight');
   }
   await expect(page.locator('#play-position')).not.toHaveText('Position ' + (beforeMove.x + 1) + ', ' + (beforeMove.y + 1));
 
   const afterMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
@@ -831,7 +837,7 @@ test('gathers world resources into the separate player save, keeps nodes one-tim
   await expect(page.locator('#play-inventory-items')).toContainText('Lá non');
 
   const persisted = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
     if (!raw || !workspaceRaw) return null;
     const save = JSON.parse(raw) as { schemaVersion: number; inventory: { items: Record<string, number>; harvestedNodes: string[] } };
@@ -841,7 +847,7 @@ test('gathers world resources into the separate player save, keeps nodes one-tim
       worldContainsPlayerInventory: workspace.worlds.some((world) => Object.prototype.hasOwnProperty.call(world, 'inventory'))
     };
   });
-  expect(persisted?.save.schemaVersion).toBe(3);
+  expect(persisted?.save.schemaVersion).toBe(4);
   expect(persisted?.save.inventory.items).toMatchObject({ wood: 1, leaf: 1 });
   expect(persisted?.save.inventory.harvestedNodes).toContain('e2e-inventory-world/e2e-resource-node');
   expect(persisted?.worldContainsPlayerInventory).toBe(false);
@@ -928,7 +934,7 @@ test('storytellers can tell cross-game character stories without assigning a que
   await expect(page.locator('#play-story-entry')).toBeVisible();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
     return raw ? (JSON.parse(raw) as { storybook: { schemaVersion: number; completedStoryIds: string[]; storiesHeard: number } }).storybook : null;
   });
   expect(saved).toMatchObject({
@@ -976,7 +982,7 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
   await expect(page.locator('[data-friend-reply="listen"]')).toBeDisabled();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v3');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
     return raw ? (JSON.parse(raw) as { friendAdventure: { activeQuest: { friendId: string; progress: number } | null; friendship: Record<string, number>; seeds: number } }).friendAdventure : null;
   });
   expect(saved).toMatchObject({
@@ -984,6 +990,88 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
     friendship: { npc_mira: 3 },
     seeds: 6
   });
+});
+
+
+test('mini-map opens and estate purchase, materials and house construction persist in Player Save v4', async ({ page }) => {
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('#play-hud')).toBeVisible();
+
+  const mapToggle = page.locator('#play-minimap-toggle');
+  const mapPanel = page.locator('#play-minimap-panel');
+  await expect(mapToggle).toBeVisible();
+  await expect(mapPanel).toBeHidden();
+  await mapToggle.click();
+  await expect(mapPanel).toBeVisible();
+  await expect(page.locator('#play-minimap-canvas')).toBeVisible();
+  await expect(mapToggle).toHaveAttribute('aria-expanded', 'true');
+  await mapToggle.click();
+  await expect(mapPanel).toBeHidden();
+  await expect(mapToggle).toHaveAttribute('aria-expanded', 'false');
+
+  // Open a known reserved lot through the same app event used by the nearby
+  // interaction prompt; all purchase/build actions still pass through PlayScene.
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('astrix:estate-open', {
+      detail: { plotId: 'lot-northwest' }
+    }));
+  });
+  await expect(page.locator('#play-estate-panel')).toBeVisible();
+  await expect(page.locator('#play-estate-coins')).toHaveText('2,400');
+
+  await page.locator('#play-estate-buy-plot-button').click();
+  await expect(page.locator('#play-estate-status')).toContainText('Land purchased');
+  await expect(page.locator('#play-estate-buy-plot-button')).toBeDisabled();
+
+  const orders = [
+    { material: 'wood', packs: '4' },
+    { material: 'leaf', packs: '1' },
+    { material: 'thread', packs: '1' },
+    { material: 'glass_bead', packs: '1' }
+  ];
+  for (const order of orders) {
+    await page.locator('#play-estate-material-select').selectOption(order.material);
+    await page.locator('#play-estate-pack-select').selectOption(order.packs);
+    await page.locator('#play-estate-buy-materials-button').click();
+    await expect(page.locator('#play-estate-status')).toContainText('Materials purchased');
+  }
+
+  await page.locator('#play-estate-style-select').selectOption('observatory');
+  await page.locator('#play-estate-build-button').click();
+  await expect(page.locator('#play-estate-status')).toContainText('Your house is built');
+  await expect(page.locator('#play-estate-build-button')).toBeDisabled();
+
+  const persisted = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
+    if (!raw || !workspaceRaw) return null;
+    const save = JSON.parse(raw) as {
+      schemaVersion: number;
+      estate: { coins: number; ownedPlots: string[]; buildings: Array<{ plotId: string; style: string }> };
+      inventory: { items: Record<string, number> };
+    };
+    const workspace = JSON.parse(workspaceRaw) as {
+      worlds: Array<{ id: string; decorations: Array<{ id: string }> }>;
+    };
+    return {
+      save,
+      sharedWorldContainsPrivateHouse: workspace.worlds.some((world) =>
+        world.decorations.some((item) => item.id.startsWith('estate-house-'))
+      )
+    };
+  });
+  expect(persisted?.save.schemaVersion).toBe(4);
+  expect(persisted?.save.estate.ownedPlots).toContain('lot-northwest');
+  expect(persisted?.save.estate.buildings).toContainEqual({
+    plotId: 'lot-northwest',
+    style: 'observatory',
+    builtAt: expect.any(String)
+  });
+  expect(persisted?.save.estate.coins).toBe(1_887);
+  expect(persisted?.save.inventory.items).toEqual({});
+  expect(persisted?.sharedWorldContainsPrivateHouse).toBe(false);
 });
 
 test('multiverse central lobby opens and returns safely on desktop and mobile', async ({ page }) => {
