@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
-import { isAvatarCellWalkable } from '../core/world-avatar';
+import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
@@ -89,6 +89,48 @@ describe('Nexus City world template', () => {
     expect(new Set(residents.map((item) => item.type)).size).toBe(80);
     expect(new Set(residents.map((item) => item.type))).toEqual(new Set(NEXUS_CITY_RESIDENT_IDS));
     expect(new Set(residents.map((item) => item.id)).size).toBe(80);
+  });
+
+  it('keeps all residents, gateways and estate plots reachable from the central spawn', () => {
+    const world = createMultiverseLobbyWorld();
+    const grid = createAvatarWalkabilityGrid(world);
+    const visited = new Uint8Array(world.width * world.height);
+    const queue: Array<{ x: number; y: number }> = [NEXUS_CITY_SPAWN];
+    const directions = [
+      { x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }
+    ] as const;
+    const indexOf = (x: number, y: number) => y * world.width + x;
+    expect(isAvatarCellWalkableInGrid(grid, NEXUS_CITY_SPAWN)).toBe(true);
+    visited[indexOf(NEXUS_CITY_SPAWN.x, NEXUS_CITY_SPAWN.y)] = 1;
+
+    for (let cursor = 0; cursor < queue.length; cursor += 1) {
+      const current = queue[cursor]!;
+      for (const direction of directions) {
+        const next = { x: current.x + direction.x, y: current.y + direction.y };
+        if (next.x < 0 || next.y < 0 || next.x >= world.width || next.y >= world.height) continue;
+        const index = indexOf(next.x, next.y);
+        if (visited[index] || !isAvatarCellWalkableInGrid(grid, next)) continue;
+        visited[index] = 1;
+        queue.push(next);
+      }
+    }
+
+    const canApproach = (target: { x: number; y: number }): boolean =>
+      directions.some((direction) => {
+        const x = target.x + direction.x;
+        const y = target.y + direction.y;
+        return x >= 0 && y >= 0 && x < world.width && y < world.height &&
+          visited[indexOf(x, y)] === 1;
+      });
+    const residents = world.decorations.filter((item) => item.id.startsWith('city-resident-'));
+    const portals = world.decorations.filter((item) => item.type === 'portal');
+    const plots = world.decorations.filter((item) => item.type === 'land-plot');
+    expect(residents).toHaveLength(80);
+    expect(portals).toHaveLength(9);
+    expect(plots).toHaveLength(4);
+    for (const target of [...residents, ...portals, ...plots]) {
+      expect(canApproach(target), 'no walkable path reaches ' + target.id).toBe(true);
+    }
   });
 
   it('keeps existing home plot ids and gives every resident a clear, walkable anchor', () => {
