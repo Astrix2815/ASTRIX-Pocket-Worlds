@@ -88,7 +88,8 @@ function paintPath(
   tile: 'stone' | 'sand'
 ): void {
   if (points.length < 2 || !Number.isInteger(width) || width < 1) return;
-  const radius = Math.floor(width / 2);
+  const minOffset = -Math.floor((width - 1) / 2);
+  const maxOffset = minOffset + width - 1;
   for (let index = 1; index < points.length; index += 1) {
     const [startX, startY] = points[index - 1]!;
     const [endX, endY] = points[index]!;
@@ -97,11 +98,12 @@ function paintPath(
       const progress = steps === 0 ? 0 : step / steps;
       const x = Math.round(startX + (endX - startX) * progress);
       const y = Math.round(startY + (endY - startY) * progress);
-      for (let offsetY = -radius; offsetY <= radius; offsetY += 1) {
-        for (let offsetX = -radius; offsetX <= radius; offsetX += 1) {
+      for (let offsetY = minOffset; offsetY <= maxOffset; offsetY += 1) {
+        for (let offsetX = minOffset; offsetX <= maxOffset; offsetX += 1) {
           const cellX = x + offsetX;
           const cellY = y + offsetY;
-          if (world.tiles[cellY]?.[cellX] === 'grass') world.tiles[cellY]![cellX] = tile;
+          const current = world.tiles[cellY]?.[cellX];
+          if (current === 'grass' || current === 'sand') world.tiles[cellY]![cellX] = tile;
         }
       }
     }
@@ -161,7 +163,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintPath(world, [[88, 32], [94, 28], [104, 28], [112, 32]], 2, 'stone');
   paintPath(world, [[8, 90], [14, 94], [22, 94], [30, 90], [34, 88]], 2, 'sand');
   paintPath(world, [[88, 90], [94, 94], [102, 96], [110, 94], [114, 90]], 2, 'sand');
-  paintPath(world, [[48, 48], [52, 44], [60, 42], [68, 44], [72, 48]], 2, 'sand');
+  paintPath(world, [[42, 50], [46, 44], [60, 42], [74, 44], [78, 50]], 2, 'sand');
 
   // Smaller paved squares provide recognizable entrances and work areas.
   paintRect(world, 46, 8, 28, 24, 'sand');
