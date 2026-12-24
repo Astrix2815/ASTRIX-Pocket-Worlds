@@ -161,20 +161,6 @@ function foundation(p: Painter, c: Palette, half: number, y = 27, courses = 2): 
   p.line(c.stoneLight, 1.4, -half - 4, y - 7, half + 4, y - 7, 0.9);
 }
 
-function facade(p: Painter, c: Palette, half: number, top: number, floor = 24, side = 14): void {
-  p.polygon(c.plasterShade, [[half - 5, top + 1], [half + side, top - 7], [half + side, floor + 4], [half - 5, floor + 9]], c.outline);
-  p.polygon(c.plaster, [[-half, top], [half - 5, top], [half - 5, floor], [-half, floor]], c.outline);
-  p.polygon(c.plasterLight, [[-half + 3, top + 3], [half - 9, top + 3], [half - 9, floor - 5], [-half + 3, floor - 5]], c.plasterLight, 0.26);
-  p.line(c.timber, 3.6, -half + 5, top + 2, -half + 5, floor - 1);
-  p.line(c.timber, 3.6, half - 11, top + 2, half - 11, floor - 1);
-  p.line(c.timberLight, 1.1, -half + 7, top + 4, -half + 7, floor - 5, 0.8);
-  p.line(c.timber, 4, -half + 4, floor - 4, half - 8, floor - 4);
-  for (let bay = -half + 20; bay < half - 15; bay += 36) {
-    p.line(c.timber, 2.6, bay, top + 5, bay, floor - 6, 0.88);
-  }
-  p.line(c.plasterShade, 1.1, half - 6, top + 4, half - 6, floor - 3, 0.72);
-}
-
 function windowArch(p: Painter, c: Palette, x: number, y: number, w = 19, h = 25, lit = true): void {
   p.oval(c.outline, x + w / 2, y + w * 0.3, w + 5, w + 4);
   p.round(c.outline, x - 2.4, y + w * 0.22, w + 4.8, h - w * 0.12 + 3, 3);
