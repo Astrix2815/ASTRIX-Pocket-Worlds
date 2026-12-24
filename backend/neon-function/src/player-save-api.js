@@ -25,7 +25,7 @@ function isPlainObject(value) {
 
 export function validatePlayerSaveDocument(value) {
   if (!isPlainObject(value)) return { ok: false, message: "Player save must be a JSON object." };
-  if (value.schemaVersion !== 2 && value.schemaVersion !== 3) {
+  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4) {
     return { ok: false, message: "Player save schema version is not supported." };
   }
   if (typeof value.updatedAt !== "string" || !Number.isFinite(Date.parse(value.updatedAt))) {
@@ -37,7 +37,7 @@ export function validatePlayerSaveDocument(value) {
     }
   }
 
-  if (value.schemaVersion === 3) {
+  if (value.schemaVersion >= 3) {
     const inventory = value.inventory;
     if (!isPlainObject(inventory) || inventory.schemaVersion !== 1 ||
         !isPlainObject(inventory.items) || !Array.isArray(inventory.harvestedNodes) ||
@@ -61,6 +61,30 @@ export function validatePlayerSaveDocument(value) {
       typeof node === "string" && node.length >= 1 && node.length <= 180) ||
       new Set(harvestedNodes).size !== harvestedNodes.length) {
       return { ok: false, message: "Player inventory harvest history is invalid." };
+    }
+  }
+
+  if (value.schemaVersion === 4) {
+    const estate = value.estate;
+    const validPlotIds = new Set(["lot-northwest", "lot-northeast", "lot-southwest", "lot-southeast"]);
+    const validHouseStyles = new Set(["cottage", "townhouse", "observatory", "forest-cabin", "garden-house"]);
+    if (!isPlainObject(estate) || estate.schemaVersion !== 1 ||
+        !Number.isSafeInteger(estate.coins) || estate.coins < 0 || estate.coins > 2_000_000_000 ||
+        !Array.isArray(estate.ownedPlots) || estate.ownedPlots.length > validPlotIds.size ||
+        !estate.ownedPlots.every((id) => typeof id === "string" && validPlotIds.has(id)) ||
+        new Set(estate.ownedPlots).size !== estate.ownedPlots.length ||
+        !Array.isArray(estate.buildings) || estate.buildings.length > validPlotIds.size) {
+      return { ok: false, message: "Player estate is invalid." };
+    }
+    const builtPlots = new Set();
+    for (const building of estate.buildings) {
+      if (!isPlainObject(building) || typeof building.plotId !== "string" ||
+          !estate.ownedPlots.includes(building.plotId) || builtPlots.has(building.plotId) ||
+          !validHouseStyles.has(building.style) ||
+          typeof building.builtAt !== "string" || !Number.isFinite(Date.parse(building.builtAt))) {
+        return { ok: false, message: "Player estate buildings are invalid." };
+      }
+      builtPlots.add(building.plotId);
     }
   }
 
