@@ -642,6 +642,7 @@ export class PlayScene extends Phaser.Scene {
   private move(direction: AvatarDirection): void {
     const next = moveAvatar(this.world, this.position, direction);
     if (next.x === this.position.x && next.y === this.position.y) return;
+    this.facing = resolveFacingDirection(next.x - this.position.x, next.y - this.position.y);
     this.position = next;
     this.runtimeX = (next.x + 0.5) * TILE_SIZE;
     this.runtimeY = (next.y + 0.5) * TILE_SIZE;
