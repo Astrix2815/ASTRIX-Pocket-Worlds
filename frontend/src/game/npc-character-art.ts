@@ -1,5 +1,4 @@
 import type Phaser from 'phaser';
-import { WORLD_CHARACTERS } from './world-characters';
 
 export type NpcCharacterBodyArchetype = 'standard' | 'petite' | 'tall';
 

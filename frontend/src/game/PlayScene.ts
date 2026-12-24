@@ -38,7 +38,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingGroundOffset, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -1249,6 +1249,15 @@ export class PlayScene extends Phaser.Scene {
     );
     this.updateNpcNameLabels();
   }
+  private updateNpcNameLabels(): void {
+    for (const [id, label] of this.npcNameLabels) {
+      const container = this.npcActorContainers.get(id);
+      if (!container || !container.scene || !label.scene) continue;
+      label.setPosition(0, -52);
+      container.setDepth(container.y + 2);
+    }
+  }
+
   private updateNpcIdleRoutines = (): void => {
     if (this.isShuttingDown) return;
     const residents = this.world.decorations.filter(isNpcDecoration);
