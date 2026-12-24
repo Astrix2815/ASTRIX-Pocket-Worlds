@@ -285,7 +285,8 @@ export function drawPixelCharacter(
   for (let index = 0; index < characterId.length; index += 1) {
     hash = (hash * 31 + characterId.charCodeAt(index)) >>> 0;
   }
-  const hairStyle = hash % 6;
+  const hairStyle = hash % 12;
+  const outfitStyle = (hash >>> 3) % 8;
 
   // Pixel shadow: stepped blocks, not a blurred ellipse.
   draw.fillStyle(0x34334e, 0.2);
@@ -354,7 +355,7 @@ export function drawPixelCharacter(
     draw.fillStyle(hairLight, 1);
     draw.fillRect(left + 3, top + 2, 2, 2);
     draw.fillRect(left + 22, top + 2, 2, 2);
-  } else {
+  } else if (hairStyle === 5) {
     // Long braid falling beside the shoulder.
     draw.fillStyle(hairShade, 1);
     draw.fillRect(left + 21, top + 13, 6, 17);
@@ -364,6 +365,88 @@ export function drawPixelCharacter(
     draw.fillRect(left + 24, top + 28, 3, 3);
     draw.fillStyle(hairLight, 1);
     draw.fillRect(left + 23, top + 17, 2, 3);
+  } else if (hairStyle === 6) {
+    // Soft shoulder-length waves with stepped curled tips on both sides.
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 1, top + 13, 5, 15);
+    draw.fillRect(left + 22, top + 12, 5, 16);
+    draw.fillRect(left + 2, top + 25, 7, 5);
+    draw.fillRect(left + 20, top + 25, 7, 5);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 2, top + 15, 3, 12);
+    draw.fillRect(left + 23, top + 14, 3, 12);
+    draw.fillRect(left + 4, top + 27, 5, 2);
+    draw.fillRect(left + 20, top + 27, 5, 2);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 3, top + 16, 1, 4);
+    draw.fillRect(left + 24, top + 15, 1, 4);
+  } else if (hairStyle === 7) {
+    // Long twin tails with separate ties and tapered ends.
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left - 1, top + 10, 6, 17);
+    draw.fillRect(left + 23, top + 10, 6, 17);
+    draw.fillRect(left + 1, top + 24, 4, 8);
+    draw.fillRect(left + 24, top + 24, 4, 8);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left, top + 12, 4, 13);
+    draw.fillRect(left + 24, top + 12, 4, 13);
+    draw.fillStyle(p.accent, 1);
+    draw.fillRect(left + 1, top + 11, 3, 2);
+    draw.fillRect(left + 24, top + 11, 3, 2);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 1, top + 14, 1, 5);
+    draw.fillRect(left + 25, top + 14, 1, 5);
+  } else if (hairStyle === 8) {
+    // Asymmetric swept undercut with one broad forward lock.
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 18, top + 4, 9, 19);
+    draw.fillRect(left + 21, top + 18, 6, 10);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 20, top + 6, 6, 14);
+    draw.fillRect(left + 22, top + 19, 4, 7);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 22, top + 8, 2, 5);
+    draw.fillRect(left + 3, top + 10, 5, 4);
+  } else if (hairStyle === 9) {
+    // Beret-like cap over a short cut; the cap has a distinct raised crown.
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 3, top + 1, 22, 7);
+    draw.fillRect(left + 1, top + 6, 26, 4);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 5, top + 1, 18, 5);
+    draw.fillRect(left + 2, top + 7, 24, 2);
+    draw.fillStyle(p.accent, 1);
+    draw.fillRect(left + 18, top + 2, 3, 3);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 7, top + 2, 5, 1);
+  } else if (hairStyle === 10) {
+    // Rounded curls framing both cheeks, with individually stepped ringlets.
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 1, top + 9, 7, 15);
+    draw.fillRect(left + 20, top + 9, 7, 15);
+    draw.fillRect(left + 3, top + 22, 6, 5);
+    draw.fillRect(left + 19, top + 22, 6, 5);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 2, top + 11, 4, 10);
+    draw.fillRect(left + 21, top + 11, 4, 10);
+    draw.fillRect(left + 4, top + 24, 3, 3);
+    draw.fillRect(left + 20, top + 24, 3, 3);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 3, top + 12, 2, 3);
+    draw.fillRect(left + 22, top + 12, 2, 3);
+  } else {
+    // Crown braid and a gathered side bun for a compact, high silhouette.
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 4, top - 1, 19, 6);
+    draw.fillRect(left + 20, top + 2, 8, 8);
+    draw.fillRect(left + 23, top + 8, 5, 14);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 6, top, 15, 3);
+    draw.fillRect(left + 21, top + 3, 6, 5);
+    draw.fillRect(left + 24, top + 9, 3, 11);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 8, top + 1, 4, 1);
+    draw.fillRect(left + 22, top + 4, 2, 2);
   }
 
   // Face outline and ears create the oversized anime head (about half the sprite height).
@@ -865,6 +948,83 @@ export function drawPixelCharacter(
       draw.fillRect(left + 16, top + 22, 3, 3);
       break;
   }
+  // Outfit silhouette pass: the 64 residents now use several garment structures,
+  // not only different colors painted onto one identical jacket.
+  switch (outfitStyle) {
+    case 0: // Long coat with split tails.
+      draw.fillStyle(outfitShade, 1);
+      draw.fillRect(left + 5, top + 31, 4, 10);
+      draw.fillRect(left + 19, top + 31, 4, 10);
+      draw.fillStyle(p.outfit, 1);
+      draw.fillRect(left + 7, top + 30, 14, 8);
+      draw.fillStyle(p.trim, 1);
+      draw.fillRect(left + 8, top + 39, 3, 2);
+      draw.fillRect(left + 17, top + 39, 3, 2);
+      break;
+    case 1: // Scarf and short mantle.
+      draw.fillStyle(p.accent, 1);
+      draw.fillRect(left + 7, top + 26, 14, 3);
+      draw.fillRect(left + 17, top + 27, 4, 8);
+      draw.fillStyle(p.trim, 1);
+      draw.fillRect(left + 9, top + 28, 10, 1);
+      break;
+    case 2: // Cape with broad shoulder silhouette.
+      draw.fillStyle(outline, 1);
+      draw.fillRect(left + 3, top + 28, 22, 5);
+      draw.fillStyle(p.outfit, 1);
+      draw.fillRect(left + 4, top + 29, 20, 8);
+      draw.fillStyle(outfitShade, 1);
+      draw.fillRect(left + 5, top + 36, 18, 3);
+      draw.fillStyle(p.trim, 1);
+      draw.fillRect(left + 12, top + 30, 4, 2);
+      break;
+    case 3: // Baker / craft apron.
+      draw.fillStyle(p.trim, 1);
+      draw.fillRect(left + 9, top + 29, 10, 10);
+      draw.fillStyle(p.outfit, 1);
+      draw.fillRect(left + 10, top + 31, 8, 6);
+      draw.fillStyle(outfitShade, 1);
+      draw.fillRect(left + 10, top + 37, 8, 1);
+      break;
+    case 4: // Flared dress with a pleated hem.
+      draw.fillStyle(outline, 1);
+      draw.fillRect(left + 6, top + 35, 16, 6);
+      draw.fillStyle(p.outfit, 1);
+      draw.fillRect(left + 5, top + 35, 18, 5);
+      draw.fillStyle(p.trim, 1);
+      draw.fillRect(left + 6, top + 39, 16, 1);
+      draw.fillRect(left + 9, top + 36, 1, 3);
+      draw.fillRect(left + 17, top + 36, 1, 3);
+      break;
+    case 5: // Hooded jacket with a visible hood rim.
+      draw.fillStyle(outline, 1);
+      draw.fillRect(left + 6, top + 25, 16, 5);
+      draw.fillStyle(p.outfit, 1);
+      draw.fillRect(left + 8, top + 26, 12, 4);
+      draw.fillStyle(p.trim, 1);
+      draw.fillRect(left + 10, top + 29, 8, 1);
+      break;
+    case 6: // Explorer harness and satchel.
+      draw.fillStyle(p.trim, 1);
+      draw.fillRect(left + 8, top + 28, 2, 9);
+      draw.fillRect(left + 10, top + 28, 2, 2);
+      draw.fillStyle(outfitShade, 1);
+      draw.fillRect(left + 19, top + 34, 5, 5);
+      draw.fillStyle(p.accent, 1);
+      draw.fillRect(left + 20, top + 35, 3, 2);
+      break;
+    default: // Tailored vest and raised collar.
+      draw.fillStyle(outline, 1);
+      draw.fillRect(left + 9, top + 27, 10, 3);
+      draw.fillStyle(p.trim, 1);
+      draw.fillRect(left + 10, top + 28, 2, 3);
+      draw.fillRect(left + 16, top + 28, 2, 3);
+      draw.fillStyle(outfitShade, 1);
+      draw.fillRect(left + 8, top + 31, 2, 7);
+      draw.fillRect(left + 18, top + 31, 2, 7);
+      break;
+  }
+
   // Fine-detail pass: one-pixel highlights remain crisp on the larger 56×88 sprite.
   // These are intentionally much smaller than the base silhouette clusters.
   fine.fillStyle(hairLight, 0.96);
