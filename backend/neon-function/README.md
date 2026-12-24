@@ -92,8 +92,8 @@ Neon injects `DATABASE_URL`, `NEON_AUTH_BASE_URL` and
 `NEON_AUTH_JWKS_URL`. `ALLOWED_ORIGINS` is a readable Function config value
 containing exact comma-separated browser origins (scheme + host + optional
 port, no path). The active Production config is deployment #17 and permits only these two
-HTTPS origins: `https://astrix-pocket-worlds.workers.dev` (canonical) and
-`https://astrix-pocket-worlds-realtime.workers.dev` (legacy compatibility).
+HTTPS origins: `https://astrix-pocket-worlds.chillchill1825.workers.dev` (canonical) and
+`https://astrix-pocket-worlds-realtime.chillchill1825.workers.dev` (legacy compatibility).
 `http://localhost:5173` was removed from Production CORS on 24 Dec 2026;
 local development must use its own local/preview backend configuration.
 
