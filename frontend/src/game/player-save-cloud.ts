@@ -10,6 +10,19 @@ export interface CloudPlayerSaveWriteResult {
   updatedAt: string;
 }
 
+export type PlayerEstateCloudAction =
+  | { action: "buy-plot"; plotId: string }
+  | { action: "buy-material"; materialId: "wood" | "leaf" | "petal" | "seed" | "thread" | "glass_bead"; packs?: number }
+  | { action: "build-house"; plotId: string; style: "cottage" | "townhouse" | "observatory" | "forest-cabin" | "garden-house" };
+
+export interface CloudPlayerEstateResult<TSave = unknown> {
+  ok: true;
+  save: TSave;
+  version: number;
+  updatedAt: string;
+  message: string;
+}
+
 export class PlayerSaveCloudApiError extends Error {
   readonly status: number;
   readonly code?: string;
@@ -79,9 +92,36 @@ export class PlayerSaveCloudClient {
     return payload;
   }
 
+  async performEstateAction<TSave = unknown>(
+    expectedVersion: number,
+    action: PlayerEstateCloudAction
+  ): Promise<CloudPlayerEstateResult<TSave>> {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
+      throw new RangeError("Player save version is invalid for an online estate action.");
+    }
+    if (!action || typeof action !== "object" ||
+        !["buy-plot", "buy-material", "build-house"].includes(action.action)) {
+      throw new RangeError("Online estate action is invalid.");
+    }
+    const payload = await this.request<CloudPlayerEstateResult<TSave>>(
+      "POST",
+      { expectedVersion, action },
+      "/api/v1/player-save/estate"
+    );
+    if (!payload || payload.ok !== true ||
+        !payload.save || typeof payload.save !== "object" || Array.isArray(payload.save) ||
+        !Number.isSafeInteger(payload.version) || payload.version !== expectedVersion + 1 ||
+        typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt)) ||
+        typeof payload.message !== "string" || payload.message.length > 500) {
+      throw new PlayerSaveCloudApiError("Online estate service returned an invalid transaction result.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  }
+
   private async request<T>(
-    method: "GET" | "PUT",
-    body?: unknown
+    method: "GET" | "PUT" | "POST",
+    body?: unknown,
+    path = "/api/v1/player-save"
   ): Promise<T> {
     let token: string | null;
     try { token = await this.getAccessToken(); }
@@ -100,7 +140,7 @@ export class PlayerSaveCloudClient {
         accept: "application/json"
       });
       if (body !== undefined) headers.set("content-type", "application/json");
-      const response = await this.fetcher(this.baseUrl + "/api/v1/player-save", {
+      const response = await this.fetcher(this.baseUrl + path, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
