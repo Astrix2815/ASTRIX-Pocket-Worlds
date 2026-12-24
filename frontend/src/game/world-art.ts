@@ -147,7 +147,8 @@ export function drawWorldDecoration(
     ? identity.includes('observatory') ? 7
       : identity.includes('townhouse') ? 4
         : identity.includes('garden-house') ? 6
-          : identity.includes('forest-cabin') ? 2 : seed % 8
+          : identity.includes('forest-cabin') ? 2
+            : identity.includes('cottage') ? 0 : seed % 8
     : seed % 4;
 
   if (type === 'tree') {
