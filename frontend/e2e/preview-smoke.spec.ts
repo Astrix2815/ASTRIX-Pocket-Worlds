@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('deployed Nexus City Preview starts, moves and returns to Build on desktop and mobile', async ({ page }, testInfo) => {
+test('opens the direct city Preview as a playable, immersive world on desktop and mobile', async ({ page }, testInfo) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
 
