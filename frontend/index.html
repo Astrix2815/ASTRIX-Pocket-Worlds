@@ -191,13 +191,13 @@
                   </div>
                   <button id="play-estate-close" class="play-estate-close" type="button" aria-label="Close homestead">×</button>
                 </header>
-                <div class="play-estate-wallet"><span>Coins</span><strong id="play-estate-coins">2,400</strong></div>
+                <div class="play-estate-wallet"><span id="play-estate-coins-label">Coins</span><strong id="play-estate-coins">2,400</strong></div>
                 <p id="play-estate-status" class="play-estate-status">Buy this plot, then purchase materials to build your home.</p>
                 <button id="play-estate-buy-plot-button" class="play-estate-primary" type="button">Buy land · 450</button>
                 <div class="play-estate-divider"></div>
-                <strong class="play-estate-section-title">Building materials</strong>
+                <strong id="play-estate-material-heading" class="play-estate-section-title">Building materials</strong>
                 <div class="play-estate-row">
-                  <label for="play-estate-material-select">Material</label>
+                  <label id="play-estate-material-label" for="play-estate-material-select">Material</label>
                   <select id="play-estate-material-select">
                     <option value="wood">Wood · 8 coins / 10</option>
                     <option value="leaf">Leaves · 3 coins / 10</option>
@@ -206,15 +206,15 @@
                     <option value="thread">Thread · 12 coins / 5</option>
                     <option value="glass_bead">Glass beads · 16 coins / 5</option>
                   </select>
-                  <label for="play-estate-pack-select">Packs</label>
+                  <label id="play-estate-pack-label" for="play-estate-pack-select">Packs</label>
                   <select id="play-estate-pack-select">
                     <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
                   </select>
                 </div>
                 <button id="play-estate-buy-materials-button" type="button">Buy materials</button>
                 <div class="play-estate-divider"></div>
-                <strong class="play-estate-section-title">Build your home</strong>
-                <label class="play-estate-style-label" for="play-estate-style-select">House design</label>
+                <strong id="play-estate-build-heading" class="play-estate-section-title">Build your home</strong>
+                <label id="play-estate-style-label" class="play-estate-style-label" for="play-estate-style-select">House design</label>
                 <select id="play-estate-style-select">
                   <option value="cottage">Cozy cottage</option>
                   <option value="townhouse">Townhouse</option>
@@ -222,7 +222,7 @@
                   <option value="forest-cabin">Forest cabin</option>
                   <option value="garden-house">Garden house</option>
                 </select>
-                <small class="play-estate-requirements">Needs 40 wood · 10 leaves · 5 thread · 5 glass beads</small>
+                <small id="play-estate-requirements" class="play-estate-requirements">Needs 40 wood · 10 leaves · 5 thread · 5 glass beads</small>
                 <button id="play-estate-build-button" class="play-estate-primary" type="button">Build house</button>
               </section>
               <div class="play-hud-copy">
