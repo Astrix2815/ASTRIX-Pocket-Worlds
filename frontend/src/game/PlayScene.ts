@@ -29,7 +29,7 @@ import { getWorldAtmosphere } from './world-atmosphere';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
 import { getNpcWanderDestination } from './npc-routines';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
-import { alignMotionPointToPixel, dampMotionPoint } from './actor-motion';
+import { alignMotionPointToPixel, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
@@ -59,6 +59,9 @@ interface RemotePlayerVisual {
   label: Phaser.GameObjects.Text;
   targetX: number;
   targetY: number;
+  facing: ActorFacingDirection;
+  walkFrame: number;
+  lastFrameAt: number;
   emoteVersion: number;
 }
 
@@ -109,6 +112,7 @@ export class PlayScene extends Phaser.Scene {
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcNameLabels = new Map<string, Phaser.GameObjects.Text>();
   private npcActorContainers = new Map<string, Phaser.GameObjects.Container>();
+  private npcFacings = new Map<string, ActorFacingDirection>();
   private nearbyPromptKey = '';
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
@@ -128,6 +132,7 @@ export class PlayScene extends Phaser.Scene {
   private heldDirections = new Set<AvatarDirection>();
   private walkFrame = 0;
   private lastWalkFrameAt = 0;
+  private facing: ActorFacingDirection = 'down';
 
   constructor() {
     super({ key: 'PlayScene' });
@@ -149,6 +154,7 @@ export class PlayScene extends Phaser.Scene {
     this.world = copyWorldForPlay(data.world);
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
+    this.npcFacings.clear();
     for (const container of this.npcActorContainers.values()) container.destroy(true);
     this.npcActorContainers.clear();
     this.npcGraphics.clear();
@@ -234,6 +240,7 @@ export class PlayScene extends Phaser.Scene {
     const length = Math.hypot(dx, dy);
     dx /= length;
     dy /= length;
+    this.facing = resolveFacingDirection(dx, dy);
     const step = 126 * Math.min(Math.max(delta, 0), 40) / 1000;
     let nextX = Math.max(TILE_SIZE * 0.5, Math.min(this.world.width * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeX + dx * step));
     let nextY = Math.max(TILE_SIZE * 0.5, Math.min(this.world.height * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeY + dy * step));
@@ -795,7 +802,7 @@ export class PlayScene extends Phaser.Scene {
         container.setPosition(centerX, centerY);
       }
       graphic.setPosition(0, 0).clear();
-      drawPixelCharacter(graphic, 0, 0, characterId);
+      drawPixelCharacter(graphic, 0, 0, characterId, 0, this.npcFacings.get(decoration.id) ?? 'down');
       label.setPosition(0, -58);
       container.setDepth(centerY + 2);
     }
@@ -863,6 +870,8 @@ export class PlayScene extends Phaser.Scene {
     }
     const targetX = (destination.x + 0.5) * TILE_SIZE;
     const targetY = (destination.y + 0.5) * TILE_SIZE;
+    const facing = resolveFacingDirection(destination.x - npc.x, destination.y - npc.y);
+    this.npcFacings.set(npc.id, facing);
     const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
     const character = getWorldCharacter(characterId);
     this.tweens.killTweensOf(container);
@@ -872,7 +881,7 @@ export class PlayScene extends Phaser.Scene {
       repeat: 5,
       callback: () => {
         graphic.clear();
-        drawPixelCharacter(graphic, 0, 0, characterId, frame++);
+        drawPixelCharacter(graphic, 0, 0, characterId, frame++, facing);
       }
     });
     this.tweens.add({
@@ -887,7 +896,7 @@ export class PlayScene extends Phaser.Scene {
         npc.x = destination.x;
         npc.y = destination.y;
         graphic.clear();
-        drawPixelCharacter(graphic, 0, 0, characterId);
+        drawPixelCharacter(graphic, 0, 0, characterId, 0, facing);
         label.setText(character.name).setPosition(0, -58);
         container.setPosition(targetX, targetY).setDepth(targetY + 2);
         this.updateNpcNameLabels();
@@ -963,11 +972,16 @@ export class PlayScene extends Phaser.Scene {
         align: 'center'
       }).setOrigin(0.5, 1);
       const container = this.add.container(centerX, centerY, [graphic, label]);
-      visual = { container, graphic, label, targetX: centerX, targetY: centerY, emoteVersion: 0 };
+      visual = { container, graphic, label, targetX: centerX, targetY: centerY, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
       this.remotePlayers.set(player.id, visual);
     } else {
       // WebSocket messages arrive in order. Retarget the render transform and
       // let the scene update loop ease toward it; never restart a tween per packet.
+      const deltaX = centerX - visual.targetX;
+      const deltaY = centerY - visual.targetY;
+      if (deltaX !== 0 || deltaY !== 0) {
+        visual.facing = resolveFacingDirection(deltaX, deltaY);
+      }
       visual.targetX = centerX;
       visual.targetY = centerY;
     }
@@ -977,7 +991,7 @@ export class PlayScene extends Phaser.Scene {
     }
     const resident = WORLD_CHARACTERS[hash % WORLD_CHARACTERS.length] ?? WORLD_CHARACTERS[0];
     visual.graphic.clear();
-    drawPixelCharacter(visual.graphic, 0, 0, resident.id);
+    drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
     visual.container.setDepth(centerY + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
@@ -988,13 +1002,27 @@ export class PlayScene extends Phaser.Scene {
 
   private updateRemotePlayerMotion(delta: number): void {
     for (const visual of this.remotePlayers.values()) {
-      const smoothed = dampMotionPoint(
-        { x: visual.container.x, y: visual.container.y },
-        { x: visual.targetX, y: visual.targetY },
-        delta
-      );
+      const current = { x: visual.container.x, y: visual.container.y };
+      const target = { x: visual.targetX, y: visual.targetY };
+      const moving = Math.hypot(target.x - current.x, target.y - current.y) > 0.5;
+      const smoothed = dampMotionPoint(current, target, delta);
       const aligned = alignMotionPointToPixel(smoothed);
       visual.container.setPosition(aligned.x, aligned.y).setDepth(aligned.y + 2.5);
+
+      if (moving && this.time.now - visual.lastFrameAt >= 125) {
+        visual.walkFrame = visual.walkFrame % 4 + 1;
+        visual.lastFrameAt = this.time.now;
+        visual.graphic.clear();
+        const resident = WORLD_CHARACTERS.find((item) => item.id === visual.label.name) ??
+          WORLD_CHARACTERS[0];
+        drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
+      } else if (!moving && visual.walkFrame !== 0) {
+        visual.walkFrame = 0;
+        visual.graphic.clear();
+        const resident = WORLD_CHARACTERS.find((item) => item.id === visual.label.name) ??
+          WORLD_CHARACTERS[0];
+        drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing);
+      }
     }
   }
 
@@ -1022,7 +1050,7 @@ export class PlayScene extends Phaser.Scene {
     }
     this.avatarGraphics.setDepth(renderPosition.y + 3).setVisible(true);
     this.avatarGraphics.clear();
-    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame);
+    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame, this.facing);
     this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY);
   }
 
@@ -1141,6 +1169,7 @@ export class PlayScene extends Phaser.Scene {
     this.npcIdleTimer = undefined;
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
+    this.npcFacings.clear();
     this.input.keyboard?.off('keydown', this.onKeyDown);
     this.input.keyboard?.off('keyup', this.onKeyUp);
     this.heldDirections.clear();
