@@ -513,3 +513,30 @@ The existing world uses a 120×120 tile Nexus City; world-art guideline is 64px 
 For the first 20 fixed Nexus City buildings, preserve the existing stable IDs and collision footprints. Do not change spawn (65,65), NPC IDs/anchors, gateway IDs, estate plot IDs, world schema, player saves or player-built estate renderer to accommodate art. New future buildings should receive new stable IDs and explicit footprint/collision definitions only when they are added to the world map.
 
 **Important:** the first 20 Nexus buildings are the initial city set, not the full asset library. This 100-concept catalog is a design pool for future districts and worlds. Do not add all 100 to the live map automatically; select, name and assign footprints when each district is actually designed.
+
+
+### K. Additional future civic, spiritual and dimensional structures
+
+**K01 — Monastery of the Four Winds**  
+Filename: `future-monastery-four-winds-01.png`  
+A peaceful monastery complex formed as one connected building with a central prayer hall, four low cloister wings, a small bell pavilion, repeated timber columns, layered tiled roofs and a central raised lantern. The courtyard is visible from the elevated camera; no monks or landscape.
+
+**K02 — Grand Bank and Treasury**  
+Filename: `future-grand-bank-02.png`  
+A secure merchant bank with a monumental arched stone entrance, heavy bronze double doors, a broad symmetrical facade, upper counting-room windows, a small domed roof pavilion and reinforced corner masonry. No readable signage or currency symbols.
+
+**K03 — Postal Exchange**  
+Filename: `future-postal-exchange-03.png`  
+A lively civic post house with a tall central clock gable, two attached sorting wings, repeated parcel-counter windows, a covered loading porch, rooftop signal mast and a distinctive pigeon-free courier emblem. No people, letters or text.
+
+**K04 — Court of Elements**  
+Filename: `future-court-of-elements-04.png`  
+A ceremonial elemental court with four connected pavilions arranged around a central circular hall, each pavilion having a different roof silhouette and material accent, unified by a continuous stone arcade and a central faceted roof lantern. One coherent building complex, no floating effects.
+
+**K05 — Grand Bridge Gatehouse**  
+Filename: `future-bridge-gatehouse-05.png`  
+A fortified bridge gatehouse designed as a standalone architectural asset, with two unequal stone towers connected by a broad arched passage, upper timber gallery, small roof turrets, heavy portcullis housing and decorative river-stone masonry. No bridge span or water scenery.
+
+**K06 — Memory Conservatory**  
+Filename: `future-memory-conservatory-06.png`  
+A quiet archive pavilion with a circular glass roof, four stone buttress piers, a ring of tall narrow windows, a recessed arched entrance and delicate brass frames holding abstract memory-crystal shapes inside the windows. No floating crystals or magical energy beams.
