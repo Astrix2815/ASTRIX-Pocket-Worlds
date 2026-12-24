@@ -243,9 +243,11 @@ export class PlayScene extends Phaser.Scene {
     this.profile = this.loadPlayerProfile();
     this.applySavedEstateBuildings();
     const savedPosition = getSavedPlayerPosition(this.profile, this.world);
-    const safeSpawn = this.world.id === 'astrix-multiverse-lobby' ? NEXUS_CITY_SPAWN : findAvatarSpawn(this.world);
+    const safeSpawn = this.world.id === 'astrix-multiverse-lobby' && hasAvatarExit(this.world, NEXUS_CITY_SPAWN)
+      ? NEXUS_CITY_SPAWN
+      : findAvatarSpawn(this.world);
     this.position = savedPosition && hasAvatarExit(this.world, savedPosition) ? savedPosition : safeSpawn;
-    if (!isAvatarCellWalkable(this.world, this.position)) this.position = findAvatarSpawn(this.world);
+    if (!hasAvatarExit(this.world, this.position)) this.position = findAvatarSpawn(this.world);
     this.lastPlayerMovedAt = this.time.now;
     this.playerNextBlinkAt = this.time.now + 3_000 + (this.hashNpcId(this.profile.displayName) % 2_001);
     this.runtimeX = (this.position.x + 0.5) * TILE_SIZE;
