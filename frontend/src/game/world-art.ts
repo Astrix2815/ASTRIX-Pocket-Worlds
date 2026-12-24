@@ -143,7 +143,12 @@ export function drawWorldDecoration(
   const cx = Math.round(centerX);
   const cy = Math.round(centerY);
   const seed = hashCell(Math.floor(cx / 32), Math.floor(cy / 32), hashText(identity));
-  const variant = type === 'house' ? seed % 8 : seed % 4;
+  const variant = type === 'house'
+    ? identity.includes('observatory') ? 7
+      : identity.includes('townhouse') ? 4
+        : identity.includes('garden-house') ? 6
+          : identity.includes('forest-cabin') ? 2 : seed % 8
+    : seed % 4;
 
   if (type === 'tree') {
     const foliage = [0x568649, 0x5c914d, 0x4e8249, 0x628f4c][variant] ?? 0x568649;
@@ -177,15 +182,21 @@ export function drawWorldDecoration(
   }
 
   if (type === 'land-plot') {
-    pixel(graphics, 0x344638, cx - 28, cy + 18, 56, 5, 0.18);
-    pixel(graphics, 0x8d744e, cx - 27, cy - 23, 3, 43);
-    pixel(graphics, 0x8d744e, cx + 24, cy - 23, 3, 43);
-    pixel(graphics, 0xc29b61, cx - 27, cy - 23, 54, 3);
-    pixel(graphics, 0xc29b61, cx - 27, cy + 17, 54, 3);
-    pixel(graphics, 0x9b7bff, cx - 2, cy - 5, 4, 9);
-    pixel(graphics, 0x55c8e8, cx - 5, cy - 9, 10, 4);
-    pixel(graphics, 0xf3f1ff, cx - 1, cy - 8, 2, 2);
-    pixel(graphics, 0xffe7a4, cx + 10, cy - 15, 2, 2);
+    // Six-by-six tile homestead boundary; the interior remains clear for construction.
+    pixel(graphics, 0x9eb86d, cx - 91, cy - 91, 182, 182, 0.12);
+    pixel(graphics, 0x795b3f, cx - 96, cy - 96, 4, 4);
+    pixel(graphics, 0x795b3f, cx + 92, cy - 96, 4, 4);
+    pixel(graphics, 0x795b3f, cx - 96, cy + 92, 4, 4);
+    pixel(graphics, 0x795b3f, cx + 92, cy + 92, 4, 4);
+    pixel(graphics, 0xb98c56, cx - 94, cy - 94, 188, 2, 0.72);
+    pixel(graphics, 0xb98c56, cx - 94, cy + 92, 188, 2, 0.72);
+    pixel(graphics, 0xb98c56, cx - 94, cy - 94, 2, 188, 0.72);
+    pixel(graphics, 0xb98c56, cx + 92, cy - 94, 2, 188, 0.72);
+    pixel(graphics, 0x6d4937, cx - 4, cy - 8, 8, 19);
+    pixel(graphics, 0x9b7bff, cx - 11, cy - 20, 22, 13);
+    pixel(graphics, 0x55c8e8, cx - 8, cy - 17, 16, 7);
+    pixel(graphics, 0xf3f1ff, cx - 2, cy - 16, 4, 4);
+    pixel(graphics, 0xffe7a4, cx + 5, cy - 24, 3, 3);
     return;
   }
 
