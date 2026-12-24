@@ -87,7 +87,7 @@ users to it. Do not finalize it over Production until every gate below passes.
 1. In Neon Console, open **Backup & Restore** for the correct project.
 2. Select the intended point-in-time or manual snapshot and restore it to a
    new branch.
-3. Run [`backend/migrations/recovery-check.sql`](../backend/migrations/recovery-check.sql)
+3. Run [`docs/RECOVERY_CHECK.sql`](../backend/migrations/recovery-check.sql)
    against that new branch as the database owner.
 4. Confirm required tables/columns exist; compare aggregate row counts with the
    source branch. Never validate by dumping player content into CI logs.
