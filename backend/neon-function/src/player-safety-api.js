@@ -224,6 +224,7 @@ export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
 
+  const ownerAdminPath = pathname === "/api/moderation/admin/owner";
   const adminQueuePath = pathname === "/api/moderation/admin/reports";
   const adminReportMatch = pathname.match(/^\/api\/moderation\/admin\/reports\/([0-9a-f-]{36})$/i);
   if (![
