@@ -3,7 +3,7 @@ import { getWorldCharacterDialogue, WORLD_CHARACTERS } from './world-characters'
 
 describe('world character conversations', () => {
   it('gives every friend a personal greeting and more than one follow-up', () => {
-    expect(WORLD_CHARACTERS).toHaveLength(64);
+    expect(WORLD_CHARACTERS).toHaveLength(80);
     for (const friend of WORLD_CHARACTERS) {
       const lines = getWorldCharacterDialogue(friend.id);
       expect(lines.length).toBeGreaterThanOrEqual(3);
@@ -35,7 +35,7 @@ describe('world character conversations', () => {
       drawPixelCharacter(graphics, 80, 80, friend.id);
       silhouettes.add(JSON.stringify(rectangles));
     }
-    expect(silhouettes.size).toBe(64);
+    expect(silhouettes.size).toBe(80);
   });
 
   it('renders distinct front, back and side facings for the same character', async () => {
