@@ -129,7 +129,7 @@ PY
 
 stage_bytes="$(du -sb "$stage_dir" | awk '{print $1}')"
 available_bytes="$(df -PB1 "$work_root" | awk 'NR == 2 {print $4}')"
-minimum_free_bytes="$((stage_bytes / 4 + 536870912))"
+minimum_free_bytes="$((stage_bytes + 536870912))"
 if (( available_bytes < minimum_free_bytes )); then
   echo "::error::Not enough temporary disk space to create the encrypted archive safely."
   exit 1
