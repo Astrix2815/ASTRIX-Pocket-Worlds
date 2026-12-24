@@ -372,6 +372,10 @@ export class PlayScene extends Phaser.Scene {
           const created = await cloudClient.put(0, localSave);
           expectedVersion = created.version;
         } else {
+          // parsePlayerSave migrates v2/v3 documents to the current in-memory v4
+          // shape. Read the raw server version first so a legacy cloud document
+          // is actually upgraded on the server before an online purchase.
+          const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
           const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
           // Compare schema-normalized JSON, not object insertion order: Neon
           // jsonb may return keys in a different order than browser localStorage.
@@ -386,10 +390,11 @@ export class PlayScene extends Phaser.Scene {
           if (localEconomy !== cloudEconomy) {
             throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
           }
-          if (serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
-            // Position, profile, story and chat progress are ordinary player data.
-            // Synchronize those with compare-and-swap while economy state stays
-            // byte-for-byte unchanged, then apply the estate action at the new version.
+          if (rawCloudVersion !== 4 || serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
+            // A v2/v3 cloud save needs a versioned schema upgrade even when its
+            // migrated in-memory contents already match localStorage. Ordinary
+            // profile/story/chat progress can also sync here, but the backend
+            // validates the v2/v3 -> v4 economy migration before committing it.
             const synchronized = await cloudClient.put(remote.version, localSave);
             expectedVersion = synchronized.version;
           }
