@@ -1,0 +1,261 @@
+import type Phaser from 'phaser';
+import { WORLD_CHARACTERS } from './world-characters';
+
+export type NpcCharacterBodyArchetype = 'standard' | 'petite' | 'tall';
+
+export interface NpcCharacterArtSheet {
+  id: string;
+  name: string;
+  file: string;
+  bodyArchetype: NpcCharacterBodyArchetype;
+  runtimePreviewEligible: boolean;
+  reviewNote?: string;
+}
+
+export interface NpcCharacterArtSource {
+  id: string;
+  key: string;
+  file: string;
+  bodyArchetype: NpcCharacterBodyArchetype;
+}
+
+export const NPC_CHARACTER_ART_RIG_SIZE = 128;
+export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
+export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.46;
+
+/**
+ * Identity is sourced from the named NPC preview-sheet manifest.
+ * Five flagged sheets stay reference-only until their art is corrected.
+ */
+export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
+  { id:'npc_mira',name:'Mira',file:'npc_mira-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_pip',name:'Pip',file:'npc_pip-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_mochi',name:'Mochi',file:'npc_mochi-character-sheet.jpg',bodyArchetype:'petite',runtimePreviewEligible:true },
+  { id:'npc_lumi',name:'Lumi',file:'npc_lumi-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_fern',name:'Fern',file:'npc_fern-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_bram',name:'Bram',file:'npc_bram-character-sheet.jpg',bodyArchetype:'tall',runtimePreviewEligible:false,reviewNote:'Tall body archetype needs owner verification.' },
+  { id:'npc_nori',name:'Nori',file:'npc_nori-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_tofu',name:'Tofu',file:'npc_tofu-character-sheet.jpg',bodyArchetype:'petite',runtimePreviewEligible:true },
+  { id:'npc_kiko',name:'Kiko',file:'npc_kiko-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_puddle',name:'Puddle',file:'npc_puddle-character-sheet.jpg',bodyArchetype:'petite',runtimePreviewEligible:false,reviewNote:'Species, turnaround and action-pose identity need correction.' },
+  { id:'npc_wisp',name:'Wisp',file:'npc_wisp-character-sheet.jpg',bodyArchetype:'petite',runtimePreviewEligible:false,reviewNote:'Expression identity drift needs review.' },
+  { id:'npc_sunny',name:'Sunny',file:'npc_sunny-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_biscuit',name:'Biscuit',file:'npc_biscuit-character-sheet.jpg',bodyArchetype:'tall',runtimePreviewEligible:true },
+  { id:'npc_pebble',name:'Pebble',file:'npc_pebble-character-sheet.jpg',bodyArchetype:'petite',runtimePreviewEligible:true },
+  { id:'npc_berry',name:'Berry',file:'npc_berry-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:false,reviewNote:'Face/costume uniqueness needs review.' },
+  { id:'npc_clover',name:'Clover',file:'npc_clover-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_miso',name:'Miso',file:'npc_miso-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_button',name:'Button',file:'npc_button-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_sprout',name:'Sprout',file:'npc_sprout-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:false,reviewNote:'An action panel appears to include an extra character.' },
+  { id:'npc_bubbles',name:'Bubbles',file:'npc_bubbles-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true }
+]);
+
+const sheetsById = new Map(NPC_CHARACTER_ART_SHEETS.map((sheet) => [sheet.id, sheet]));
+
+export function getNpcCharacterArtSheet(id: string): NpcCharacterArtSheet | undefined {
+  const sheet = sheetsById.get(id);
+  return sheet && sheet.runtimePreviewEligible ? sheet : undefined;
+}
+
+export function getNpcCharacterArtTextureKey(id: string): string | undefined {
+  return getNpcCharacterArtSheet(id) ? 'npc-art-' + id : undefined;
+}
+
+export function getNpcCharacterArtSources(ids: readonly string[]): readonly NpcCharacterArtSource[] {
+  const wanted = new Set(ids);
+  return NPC_CHARACTER_ART_SHEETS
+    .filter((sheet) => sheet.runtimePreviewEligible && wanted.has(sheet.id))
+    .map((sheet) => ({
+      id: sheet.id,
+      key: 'npc-art-source-' + sheet.id,
+      file: '/images/npc-character-sheets/' + sheet.file,
+      bodyArchetype: sheet.bodyArchetype
+    }));
+}
+
+function isLikelyPaperBackground(
+  data: Uint8ClampedArray,
+  offset: number,
+  background: readonly [number, number, number]
+): boolean {
+  const red = data[offset] ?? 0;
+  const green = data[offset + 1] ?? 0;
+  const blue = data[offset + 2] ?? 0;
+  if (Math.min(red, green, blue) < 218) return false;
+  const dr = red - background[0];
+  const dg = green - background[1];
+  const db = blue - background[2];
+  return dr * dr + dg * dg + db * db <= 58 * 58 &&
+    Math.max(red, green, blue) - Math.min(red, green, blue) <= 64;
+}
+
+function samplePaperColor(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number
+): readonly [number, number, number] {
+  const samplePoints = [
+    [3, 3], [width - 4, 3], [3, height - 4], [width - 4, height - 4],
+    [Math.floor(width / 2), 3]
+  ] as const;
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  for (const [x, y] of samplePoints) {
+    const offset = (y * width + x) * 4;
+    red += data[offset] ?? 0;
+    green += data[offset + 1] ?? 0;
+    blue += data[offset + 2] ?? 0;
+  }
+  return [
+    Math.round(red / samplePoints.length),
+    Math.round(green / samplePoints.length),
+    Math.round(blue / samplePoints.length)
+  ];
+}
+
+/** Remove only paper connected to the crop border; enclosed pale clothing stays intact. */
+function removeBorderPaper(context: CanvasRenderingContext2D, width: number, height: number): void {
+  const image = context.getImageData(0, 0, width, height);
+  const data = image.data;
+  const background = samplePaperColor(data, width, height);
+  const visited = new Uint8Array(width * height);
+  const stack = new Int32Array(width * height);
+  let top = 0;
+
+  const enqueue = (index: number): void => {
+    if (visited[index]) return;
+    if (!isLikelyPaperBackground(data, index * 4, background)) return;
+    visited[index] = 1;
+    stack[top++] = index;
+  };
+
+  for (let x = 0; x < width; x += 1) {
+    enqueue(x);
+    enqueue((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y += 1) {
+    enqueue(y * width);
+    enqueue(y * width + width - 1);
+  }
+
+  while (top > 0) {
+    const index = stack[--top]!;
+    const x = index % width;
+    const y = Math.floor(index / width);
+    data[index * 4 + 3] = 0;
+    if (x > 0) enqueue(index - 1);
+    if (x + 1 < width) enqueue(index + 1);
+    if (y > 0) enqueue(index - width);
+    if (y + 1 < height) enqueue(index + width);
+  }
+  context.putImageData(image, 0, 0);
+}
+
+function trimTransparentBounds(source: HTMLCanvasElement): HTMLCanvasElement | undefined {
+  const context = source.getContext('2d', { willReadFrequently: true });
+  if (!context) return undefined;
+  const data = context.getImageData(0, 0, source.width, source.height).data;
+  let minX = source.width;
+  let minY = source.height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < source.height; y += 1) {
+    for (let x = 0; x < source.width; x += 1) {
+      if ((data[(y * source.width + x) * 4 + 3] ?? 0) <= 8) continue;
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+  }
+  if (maxX < minX || maxY < minY) return undefined;
+
+  const padding = 3;
+  minX = Math.max(0, minX - padding);
+  minY = Math.max(0, minY - padding);
+  maxX = Math.min(source.width - 1, maxX + padding);
+  maxY = Math.min(source.height - 1, maxY + padding);
+  const trimmed = document.createElement('canvas');
+  trimmed.width = maxX - minX + 1;
+  trimmed.height = maxY - minY + 1;
+  const trimmedContext = trimmed.getContext('2d');
+  if (!trimmedContext) return undefined;
+  trimmedContext.drawImage(source, minX, minY, trimmed.width, trimmed.height, 0, 0, trimmed.width, trimmed.height);
+  return trimmed;
+}
+
+function buildRigCanvas(
+  source: HTMLImageElement,
+  bodyArchetype: NpcCharacterBodyArchetype
+): HTMLCanvasElement | undefined {
+  if (source.naturalWidth < 700 || source.naturalHeight < 450) return undefined;
+
+  // The named review sheets share the same two-row layout. The first top-left
+  // panel is the front-facing full-body design; crop well before the second view.
+  const cropWidth = Math.min(source.naturalWidth, Math.round(source.naturalWidth * 0.245));
+  const cropHeight = Math.min(source.naturalHeight, Math.round(source.naturalHeight * 0.59));
+  const crop = document.createElement('canvas');
+  crop.width = cropWidth;
+  crop.height = cropHeight;
+  const context = crop.getContext('2d', { willReadFrequently: true });
+  if (!context) return undefined;
+  context.drawImage(source, 0, 0, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+  removeBorderPaper(context, cropWidth, cropHeight);
+  const trimmed = trimTransparentBounds(crop);
+  if (!trimmed) return undefined;
+
+  const targetHeight = bodyArchetype === 'petite' ? 98 : bodyArchetype === 'tall' ? 112 : 104;
+  const scale = Math.min(targetHeight / trimmed.height, 84 / trimmed.width);
+  const drawWidth = trimmed.width * scale;
+  const drawHeight = trimmed.height * scale;
+  const rig = document.createElement('canvas');
+  rig.width = NPC_CHARACTER_ART_RIG_SIZE;
+  rig.height = NPC_CHARACTER_ART_RIG_SIZE;
+  const rigContext = rig.getContext('2d');
+  if (!rigContext) return undefined;
+  rigContext.imageSmoothingEnabled = true;
+  rigContext.imageSmoothingQuality = 'high';
+  rigContext.drawImage(
+    trimmed,
+    (NPC_CHARACTER_ART_RIG_SIZE - drawWidth) / 2,
+    NPC_CHARACTER_ART_FOOT_PIVOT.y - drawHeight,
+    drawWidth,
+    drawHeight
+  );
+  return rig;
+}
+
+export function registerNpcCharacterArtTextures(
+  scene: Phaser.Scene,
+  characterIds: readonly string[]
+): number {
+  let registered = 0;
+  for (const asset of getNpcCharacterArtSources(characterIds)) {
+    const textureKey = getNpcCharacterArtTextureKey(asset.id)!;
+    if (scene.textures.exists(textureKey) || !scene.textures.exists(asset.key)) continue;
+    const source = scene.textures.get(asset.key).getSourceImage() as HTMLImageElement;
+    const rig = buildRigCanvas(source, asset.bodyArchetype);
+    if (!rig) continue;
+    scene.textures.addCanvas(textureKey, rig);
+    registered += 1;
+  }
+  return registered;
+}
+
+export function npcCharacterArtFacesLeft(facing: string): boolean {
+  return facing === 'left' || facing === 'up-left' || facing === 'down-left';
+}
+
+export function getNpcCharacterArtCoverage(
+  renderedNpcIds: readonly string[],
+  totalNpcCount: number
+): string {
+  const covered = new Set(renderedNpcIds).size;
+  return covered + '/' + Math.max(0, totalNpcCount);
+}
+
+export function getNpcCharacterArtRenderScale(verticalScale = 1): number {
+  const safeScale = Number.isFinite(verticalScale) ? Math.max(0.85, Math.min(1.15, verticalScale)) : 1;
+  return NPC_CHARACTER_ART_DISPLAY_SCALE * safeScale;
+}

@@ -1332,10 +1332,15 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   test.setTimeout(90_000);
   const pageErrors: string[] = [];
   const atlasResponses: Array<{ url: string; status: number }> = [];
+  const npcArtResponses: Array<{ url: string; status: number }> = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('response', (response) => {
-    if (response.url().includes('/images/nexus-city/source-atlases/')) {
-      atlasResponses.push({ url: response.url(), status: response.status() });
+    const url = response.url();
+    if (url.includes('/images/nexus-city/source-atlases/')) {
+      atlasResponses.push({ url, status: response.status() });
+    }
+    if (url.includes('/images/npc-character-sheets/')) {
+      npcArtResponses.push({ url, status: response.status() });
     }
   });
 
@@ -1348,6 +1353,10 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(8);
   expect(atlasResponses.map((item) => item.status)).toEqual(Array(8).fill(200));
   expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(8);
+  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(15);
+  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(15).fill(200));
+  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(15);
+  await expect(page.locator('html')).toHaveAttribute('data-npc-art-state', '15/80');
   const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
   const canvasBounds = await page.locator('#game-canvas canvas').boundingBox();
   expect(mapWidgetBounds).not.toBeNull();
