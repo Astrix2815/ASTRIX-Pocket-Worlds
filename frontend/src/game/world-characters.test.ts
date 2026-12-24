@@ -35,7 +35,7 @@ describe('world character conversations', () => {
       drawPixelCharacter(graphics, 80, 80, friend.id);
       silhouettes.add(JSON.stringify(rectangles));
     }
-    expect(silhouettes.size).toBeGreaterThanOrEqual(32);
+    expect(silhouettes.size).toBeGreaterThanOrEqual(48);
   });
 
   it('renders distinct front, back and side facings for the same character', async () => {
