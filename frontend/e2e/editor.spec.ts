@@ -1041,10 +1041,23 @@ test('mini-map opens and estate purchase, materials and house construction persi
     await page.locator('#play-estate-pack-select').selectOption(order.packs);
     await page.locator('#play-estate-buy-materials-button').click();
     await expect(page.locator('#play-estate-status')).toContainText('Materials purchased');
+    await expect(page.locator('#play-estate-panel')).toBeVisible();
+    await expect(page.locator('#play-estate-material-select')).toBeVisible();
   }
 
   await page.locator('#play-estate-style-select').selectOption('observatory');
-  await page.locator('#play-estate-build-button').click();
+  const buildButton = page.locator('#play-estate-build-button');
+  await expect(page.locator('#play-estate-panel')).toBeVisible();
+  await expect(buildButton).toBeVisible();
+  await expect(buildButton).toBeEnabled();
+  await buildButton.scrollIntoViewIfNeeded();
+  const buildButtonReceivesPointer = await buildButton.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const target = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+    return target === element || (target !== null && element.contains(target));
+  });
+  expect(buildButtonReceivesPointer).toBe(true);
+  await buildButton.click();
   await expect(page.locator('#play-estate-status')).toContainText('Your house is built');
   await expect(page.locator('#play-estate-build-button')).toBeDisabled();
 
