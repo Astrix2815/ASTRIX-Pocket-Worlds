@@ -925,6 +925,7 @@ export class PlayScene extends Phaser.Scene {
     const start = this.npcWanderCursor % residents.length;
     let checked = 0;
     let moved = 0;
+    let emotesShown = 0;
     while (checked < residents.length && moved < 4) {
       const npc = residents[(start + checked) % residents.length];
       checked += 1;
@@ -934,9 +935,11 @@ export class PlayScene extends Phaser.Scene {
         const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
         const routine = getNexusNpcRoutine(characterId, now);
         if (!routine) continue;
-        if (routine.emote && clock - (this.npcRoutineLastEmoteAt.get(npc.id) ?? -10_000) >= 8_000) {
+        if (routine.emote && emotesShown < 4 &&
+            clock - (this.npcRoutineLastEmoteAt.get(npc.id) ?? -10_000) >= 8_000) {
           this.showNpcLifeBubble(npc.id, routine.emote, 1_650);
           this.npcRoutineLastEmoteAt.set(npc.id, clock);
+          emotesShown += 1;
         }
         const nextStep = (this.npcWanderSteps.get(npc.id) ?? 0) + 1;
         this.npcWanderSteps.set(npc.id, nextStep);

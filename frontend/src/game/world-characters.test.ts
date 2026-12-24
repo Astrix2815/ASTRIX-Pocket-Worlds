@@ -114,8 +114,9 @@ describe('anime chibi pixel sprite renderer', () => {
     expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 128, height: 128, headHeight: 64, pivotX: 64, pivotY: 116, displayScale: 0.25, displayWidth: 32, displayHeight: 46, grid: 1 });
     for (const friend of WORLD_CHARACTERS) {
       const rectangles: Array<[number, number, number, number]> = [];
+      const colors: number[] = [];
       const graphics = {
-        fillStyle: () => undefined,
+        fillStyle: (color: number) => colors.push(color),
         fillRect: (x: number, y: number, width: number, height: number) => {
           rectangles.push([x, y, width, height]);
         }
@@ -123,6 +124,15 @@ describe('anime chibi pixel sprite renderer', () => {
       drawPixelCharacter(graphics, 32, 32, friend.id);
       expect(rectangles.length).toBeGreaterThan(150);
       expect(rectangles.some(([, , width, height]) => width === 1 || height === 1)).toBe(true);
+      expect(colors).toContain(0x2a2233);
+      const minX = Math.min(...rectangles.map(([x]) => x));
+      const maxX = Math.max(...rectangles.map(([x, , width]) => x + width));
+      const minY = Math.min(...rectangles.map(([, y]) => y));
+      const maxY = Math.max(...rectangles.map(([, y, , height]) => y + height));
+      expect(maxX - minX).toBeLessThanOrEqual(32);
+      expect(maxY - minY).toBeLessThanOrEqual(47);
+      expect(maxX - minX).toBeGreaterThan(20);
+      expect(maxY - minY).toBeGreaterThan(38);
       for (const [x, y, width, height] of rectangles) {
         expect(Number.isInteger(x)).toBe(true);
         expect(Number.isInteger(y)).toBe(true);

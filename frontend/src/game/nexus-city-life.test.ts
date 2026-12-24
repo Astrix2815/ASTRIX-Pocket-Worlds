@@ -18,11 +18,11 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('changes routine targets and action tags according to the local world clock', () => {
-    const dawn = getNexusNpcRoutine('npc_fern', new Date(2026, 11, 24, 7, 0));
-    const work = getNexusNpcRoutine('npc_fern', new Date(2026, 11, 24, 10, 0));
-    const lunch = getNexusNpcRoutine('npc_fern', new Date(2026, 11, 24, 12, 30));
-    const evening = getNexusNpcRoutine('npc_fern', new Date(2026, 11, 24, 18, 0));
-    const night = getNexusNpcRoutine('npc_fern', new Date(2026, 11, 24, 22, 0));
+    const dawn = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 7, 0)));
+    const work = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 10, 0)));
+    const lunch = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 12, 30)));
+    const evening = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 18, 0)));
+    const night = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 22, 0)));
     expect(dawn?.action).toBe('water_plants');
     expect(dawn?.phase).toBe('home');
     expect(work?.action).toBe('tend_garden');
@@ -35,7 +35,7 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('provides a two-person ambient exchange in all six supported languages', () => {
-    const date = new Date(2026, 11, 24, 18, 0);
+    const date = new Date(Date.UTC(2026, 11, 24, 18, 0));
     for (const language of ['en','vi','ja','zh-CN','hi','ko'] as const) {
       const lines = getNexusAmbientExchange('npc_mira','npc_pip',date,'astrix-multiverse-lobby',language);
       expect(lines).toHaveLength(2);
@@ -46,7 +46,7 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('derives a deterministic ambient context from world date and season', () => {
-    const condition = getNexusBarkCondition(new Date(2026, 11, 24, 18, 0),'astrix-multiverse-lobby');
+    const condition = getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 18, 0)),'astrix-multiverse-lobby');
     expect(condition.season).toBe('winter');
     expect(condition.dayPart).toBe('evening');
   });

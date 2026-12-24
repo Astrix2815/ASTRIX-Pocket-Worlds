@@ -118,7 +118,7 @@ function roleAction(role: string, phase: NexusNpcRoutine['phase'], id: string): 
 export function getNexusNpcRoutine(npcId: string, date: Date): NexusNpcRoutine | null {
   const info = districtByNpc.get(npcId);
   if (!info) return null;
-  const hour = date.getHours() + date.getMinutes() / 60;
+  const hour = date.getUTCHours() + date.getUTCMinutes() / 60;
   let phase: NexusNpcRoutine['phase'];
   let target: NexusCityPoint;
   let emote: string | null;
@@ -138,11 +138,20 @@ export function getNexusNpcRoutine(npcId: string, date: Date): NexusNpcRoutine |
     phase = hour >= 20 || hour < 6 ? 'sleep' : 'home';
     target = info.home; emote = phase === 'sleep' ? '☾' : '♪';
   }
+  const action = roleAction(getWorldCharacter(npcId).role, phase, npcId);
+  const actionEmotes: Readonly<Record<string, string>> = {
+    water_plants: '🌱', tend_garden: '🌿', get_ready: '☀',
+    walk_to_work: '➜', eat_and_chat: '☕', sleep_inside: '☾',
+    sit_and_chat: '♡', stargaze: '✦', prepare_or_serve: '🍞',
+    use_telescope: '🔭', fish_or_deliver: '🐟', craft_or_repair: '⚒',
+    read_or_write: '📖', gather_and_explore: '🍃', help_neighbors: '♡',
+    work_on_hobby: '♪'
+  };
   return {
     district: info.district.id,
     phase,
-    action: roleAction(getWorldCharacter(npcId).role, phase, npcId),
-    emote,
+    action,
+    emote: actionEmotes[action] ?? emote,
     target: { ...target }
   };
 }
@@ -188,8 +197,17 @@ const BARKS: Record<AppLanguage, Record<BarkCondition, BarkPair>> = {
   }
 };
 
+function toSharedWorldClock(date: Date): Date {
+  // Build a local Date whose wall-clock fields match UTC so all browsers in a
+  // multiplayer room derive the same schedule, season and weather.
+  return new Date(
+    date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
+    date.getUTCHours(), date.getUTCMinutes(), 0, 0
+  );
+}
+
 function barkCondition(date: Date, worldId: string): BarkCondition {
-  const atmosphere = getWorldAtmosphere(date, worldId);
+  const atmosphere = getWorldAtmosphere(toSharedWorldClock(date), worldId);
   if (atmosphere.weather === 'drizzle') return 'rain';
   if (atmosphere.season === 'winter' && atmosphere.weather === 'cloudy') return 'winterCloud';
   if (atmosphere.dayPart === 'evening' || atmosphere.dayPart === 'night') return 'evening';
@@ -214,6 +232,6 @@ export function getNexusBarkCondition(
   date: Date,
   worldId: string
 ): { dayPart: WorldDayPart; weather: WorldWeather; season: WorldSeason } {
-  const atmosphere = getWorldAtmosphere(date, worldId);
+  const atmosphere = getWorldAtmosphere(toSharedWorldClock(date), worldId);
   return { dayPart: atmosphere.dayPart, weather: atmosphere.weather, season: atmosphere.season };
 }

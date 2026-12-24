@@ -51,6 +51,9 @@ describe('on-device NPC AI context', () => {
   it('uses the lightweight low-VRAM model record without a server API', () => {
     expect(NPC_LOCAL_AI_MODEL_ID).toBe('Qwen2.5-0.5B-Instruct-q4f16_1-MLC');
     expect(NPC_LOCAL_AI_RUNTIME_VERSION).toBe('0.2.89');
+    const messages = buildNpcLocalAiMessages('npc_mira', 'hello', createDefaultNpcChatMemory(), 'test-world', 'en');
+    expect(messages[0]?.content).toContain('1–2 short sentences');
+    expect(messages[0]?.content).toContain('maximum 260 characters');
   });
 
   it('keeps the same relationship labels in the chat response and the visible UI', () => {
