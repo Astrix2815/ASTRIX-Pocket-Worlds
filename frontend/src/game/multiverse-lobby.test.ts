@@ -54,4 +54,20 @@ describe('ASTRIX Nexus City', () => {
     const keys = NEXUS_CITY_FIXTURES.map((item) => item.id);
     expect(new Set(keys).size).toBe(keys.length);
   });
+  it('reserves four empty six-by-six home plots without removing the rest of the town', () => {
+    const world = createMultiverseLobbyWorld();
+    const plots = world.decorations.filter((item) => item.type === 'land-plot');
+    expect(plots).toHaveLength(4);
+    expect(plots.map(({ id, x, y }) => [id, x, y])).toEqual([
+      ['lot-northwest', 4, 11],
+      ['lot-northeast', 11, 11],
+      ['lot-southwest', 36, 11],
+      ['lot-southeast', 43, 11]
+    ]);
+    expect(world.decorations.filter((item) => item.id.startsWith('city-building-'))).toHaveLength(12);
+    for (const plot of plots) {
+      expect(world.tiles[plot.y]?.[plot.x]).toBe('grass');
+    }
+  });
+
 });
