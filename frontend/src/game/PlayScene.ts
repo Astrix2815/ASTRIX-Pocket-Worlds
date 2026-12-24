@@ -130,9 +130,14 @@ export class PlayScene extends Phaser.Scene {
   private npcLanguage: NpcChatLanguage = 'en';
   private runtimeX = 0;
   private runtimeY = 0;
+  private previousRuntimeX = 0;
+  private previousRuntimeY = 0;
+  private renderX = 0;
+  private renderY = 0;
+  private movementAccumulatorMs = 0;
+  private walkAnimationAccumulatorMs = 0;
   private heldDirections = new Set<AvatarDirection>();
   private walkFrame = 0;
-  private lastWalkFrameAt = 0;
   private facing: ActorFacingDirection = 'down';
 
   constructor() {
@@ -171,6 +176,12 @@ export class PlayScene extends Phaser.Scene {
     this.position = getSavedPlayerPosition(this.profile, this.world) ?? findAvatarSpawn(this.world);
     this.runtimeX = (this.position.x + 0.5) * TILE_SIZE;
     this.runtimeY = (this.position.y + 0.5) * TILE_SIZE;
+    this.previousRuntimeX = this.runtimeX;
+    this.previousRuntimeY = this.runtimeY;
+    this.renderX = this.runtimeX;
+    this.renderY = this.runtimeY;
+    this.movementAccumulatorMs = 0;
+    this.walkAnimationAccumulatorMs = 0;
     this.worldGraphics = this.add.graphics().setDepth(0);
     this.avatarGraphics = this.add.graphics().setDepth(2);
 
@@ -214,40 +225,62 @@ export class PlayScene extends Phaser.Scene {
   }
 
 
-  /** Smooth 126 px/s held-key movement; saved positions remain compatible grid cells. */
+  /** Fixed 60 Hz player simulation with interpolated, pixel-aligned presentation. */
   override update(_time: number, delta: number): void {
     if (this.isShuttingDown) return;
     this.updateRemotePlayerMotion(delta);
-    if (this.heldDirections.size === 0) {
-      if (this.walkFrame !== 0) {
-        this.walkFrame = 0;
-        this.drawAvatar();
-      }
-      return;
+
+    const clock = consumeFixedSteps(this.movementAccumulatorMs, delta);
+    this.movementAccumulatorMs = clock.accumulatorMs;
+    let appearanceChanged = false;
+
+    for (let step = 0; step < clock.steps; step += 1) {
+      this.previousRuntimeX = this.runtimeX;
+      this.previousRuntimeY = this.runtimeY;
+      const previousFacing = this.facing;
+      const previousWalkFrame = this.walkFrame;
+      this.simulatePlayerStep(1000 / 60);
+      appearanceChanged ||= previousFacing !== this.facing || previousWalkFrame !== this.walkFrame;
     }
+
+    this.renderX = this.previousRuntimeX +
+      (this.runtimeX - this.previousRuntimeX) * clock.alpha;
+    this.renderY = this.previousRuntimeY +
+      (this.runtimeY - this.previousRuntimeY) * clock.alpha;
+
+    if (appearanceChanged) this.drawAvatar();
+    else this.positionAvatarVisual();
+  }
+
+  /** One deterministic player/collision/animation step. */
+  private simulatePlayerStep(stepMs: number): void {
     let dx = 0;
     let dy = 0;
     if (this.heldDirections.has('left')) dx -= 1;
     if (this.heldDirections.has('right')) dx += 1;
     if (this.heldDirections.has('up')) dy -= 1;
     if (this.heldDirections.has('down')) dy += 1;
+
     if (dx === 0 && dy === 0) {
-      if (this.walkFrame !== 0) {
-        this.walkFrame = 0;
-        this.drawAvatar();
-      }
+      this.walkAnimationAccumulatorMs = 0;
+      this.walkFrame = 0;
       return;
     }
+
     const length = Math.hypot(dx, dy);
     dx /= length;
     dy /= length;
-    const nextFacing = resolveFacingDirection(dx, dy);
-    const facingChanged = nextFacing !== this.facing;
-    this.facing = nextFacing;
-    if (facingChanged) this.drawAvatar();
-    const step = 126 * Math.min(Math.max(delta, 0), 40) / 1000;
-    let nextX = Math.max(TILE_SIZE * 0.5, Math.min(this.world.width * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeX + dx * step));
-    let nextY = Math.max(TILE_SIZE * 0.5, Math.min(this.world.height * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeY + dy * step));
+    this.facing = resolveFacingDirection(dx, dy);
+
+    const step = 126 * stepMs / 1000;
+    let nextX = Math.max(
+      TILE_SIZE * 0.5,
+      Math.min(this.world.width * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeX + dx * step)
+    );
+    let nextY = Math.max(
+      TILE_SIZE * 0.5,
+      Math.min(this.world.height * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeY + dy * step)
+    );
 
     const currentCellX = Math.floor(this.runtimeX / TILE_SIZE);
     const currentCellY = Math.floor(this.runtimeY / TILE_SIZE);
@@ -265,12 +298,11 @@ export class PlayScene extends Phaser.Scene {
 
     const moving = nextX !== this.runtimeX || nextY !== this.runtimeY;
     if (!moving) {
-      if (this.walkFrame !== 0) {
-        this.walkFrame = 0;
-        this.drawAvatar();
-      }
+      this.walkAnimationAccumulatorMs = 0;
+      this.walkFrame = 0;
       return;
     }
+
     this.runtimeX = nextX;
     this.runtimeY = nextY;
     const nextCell = {
@@ -282,23 +314,12 @@ export class PlayScene extends Phaser.Scene {
       this.persistPlayerPosition();
       this.emitPosition();
     }
-    if (_time - this.lastWalkFrameAt >= 135) {
+
+    this.walkAnimationAccumulatorMs += stepMs;
+    if (this.walkAnimationAccumulatorMs >= 125) {
       this.walkFrame = this.walkFrame % 4 + 1;
-      this.lastWalkFrameAt = _time;
-      this.drawAvatar();
-    } else {
-      const renderPosition = alignMotionPointToPixel({ x: this.runtimeX, y: this.runtimeY });
-      if (this.avatarImage) {
-        this.avatarImage.setPosition(renderPosition.x, renderPosition.y).setDepth(renderPosition.y + 3);
-      } else {
-        this.avatarGraphics.setPosition(
-          renderPosition.x - (this.position.x + 0.5) * TILE_SIZE,
-          renderPosition.y - (this.position.y + 0.5) * TILE_SIZE
-        ).setDepth(renderPosition.y + 3);
-      }
+      this.walkAnimationAccumulatorMs %= 125;
     }
-    const cameraPosition = alignMotionPointToPixel({ x: this.runtimeX, y: this.runtimeY });
-    this.cameras.main.centerOn(cameraPosition.x, cameraPosition.y);
   }
 
   private emitMiniMap(): void {
@@ -1049,21 +1070,35 @@ export class PlayScene extends Phaser.Scene {
   private drawAvatar(): void {
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
-    const renderPosition = alignMotionPointToPixel({ x: this.runtimeX, y: this.runtimeY });
+    if (this.avatarImage) {
+      this.avatarGraphics.setVisible(false);
+      this.positionAvatarVisual();
+      return;
+    }
+    this.avatarGraphics.clear();
+    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame, this.facing);
+    this.avatarGraphics.setVisible(true);
+    this.positionAvatarVisual();
+  }
+
+  /** Move the existing art without rebuilding its pixel geometry every render frame. */
+  private positionAvatarVisual(): void {
+    const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     if (this.avatarImage) {
       this.avatarImage.setPosition(renderPosition.x, renderPosition.y)
         .setDepth(renderPosition.y + 3).setVisible(true);
-      this.avatarGraphics.setVisible(false);
-      return;
+    } else if (this.avatarGraphics) {
+      const centerX = (this.position.x + 0.5) * TILE_SIZE;
+      const centerY = (this.position.y + 0.5) * TILE_SIZE;
+      this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY)
+        .setDepth(renderPosition.y + 3).setVisible(true);
     }
-    this.avatarGraphics.setDepth(renderPosition.y + 3).setVisible(true);
-    this.avatarGraphics.clear();
-    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame, this.facing);
-    this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY);
+    this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
   }
 
   private centerCamera(): void {
-    this.cameras.main.centerOn(this.runtimeX, this.runtimeY);
+    const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
+    this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
   }
 
   private updateCameraBounds(): void {
