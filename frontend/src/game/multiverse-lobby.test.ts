@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, MULTIVERSE_GATEWAYS } from './multiverse-lobby';
+import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
 import { isAvatarCellWalkable } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
@@ -23,6 +23,20 @@ describe('Nexus City world template', () => {
       expect(buildings.some((id) => id.includes(style))).toBe(true);
     }
     expect(buildings).toHaveLength(20);
+  });
+
+  it('adds district footpaths and wayfinding without changing map scale or resident walkability', () => {
+    const world = createMultiverseLobbyWorld();
+    expect(world.width).toBe(120);
+    expect(world.height).toBe(120);
+    expect(world.tiles[28]?.[20]).toBe('sand');
+    expect(world.tiles[96]?.[102]).toBe('sand');
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.endsWith('district-sign'))).toHaveLength(4);
+    const residents = world.decorations.filter((item) => item.id.startsWith('city-resident-'));
+    const staticWorld = { ...world, decorations: world.decorations.filter((item) => !item.id.startsWith('city-resident-')) };
+    for (const resident of residents) {
+      expect(isAvatarCellWalkable(staticWorld, { x: resident.x, y: resident.y })).toBe(true);
+    }
   });
 
   it('keeps estate blueprint coordinates aligned with the four actual Nexus land plots', () => {
