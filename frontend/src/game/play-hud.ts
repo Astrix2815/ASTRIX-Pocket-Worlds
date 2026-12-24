@@ -50,6 +50,7 @@ export class PlayHud {
     this.drawTerrain();
     this.drawDecorations();
     this.createInventoryCorners();
+    this.scene.scale.on(Phaser.Scale.Events.RESIZE, this.layoutInventory, this);
   }
 
   updatePlayerPosition(worldX: number, worldY: number): void {
@@ -74,6 +75,7 @@ export class PlayHud {
   }
 
   destroy(): void {
+    this.scene.scale.off(Phaser.Scale.Events.RESIZE, this.layoutInventory, this);
     this.panel.destroy();
     this.map.destroy();
     this.markers.destroy();
@@ -112,23 +114,12 @@ export class PlayHud {
   }
 
   private createInventoryCorners(): void {
-    const height = this.scene.scale.height || 720;
-    const width = this.scene.scale.width || 1280;
-    const slot = 34;
-    const gap = 4;
-    const bottom = height - 12 - slot;
-    const leftStart = 12;
-    const rightStart = width - 12 - (slot * 3 + gap * 2);
     for (let index = 0; index < INVENTORY_ITEMS.length; index += 1) {
-      const sideIndex = index < 3 ? index : index - 3;
-      const x = index < 3 ? leftStart + sideIndex * (slot + gap) : rightStart + sideIndex * (slot + gap);
       const panel = this.scene.add.graphics().setScrollFactor(0).setDepth(10000);
-      panel.fillStyle(0x101322, 0.9).fillRect(x, bottom, slot, slot);
-      panel.lineStyle(1, 0x8f83c8, 0.85).strokeRect(x, bottom, slot, slot);
-      const icon = this.scene.add.text(x + slot / 2, bottom + 5, INVENTORY_ITEMS[index]!.icon, {
+      const icon = this.scene.add.text(0, 0, INVENTORY_ITEMS[index]!.icon, {
         fontFamily: 'sans-serif', fontSize: '15px', color: '#f5f1ff'
       }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(10001);
-      const count = this.scene.add.text(x + slot - 3, bottom + slot - 3, '', {
+      const count = this.scene.add.text(0, 0, '', {
         fontFamily: 'monospace', fontSize: '9px', color: '#ffe7a0',
         stroke: '#101322', strokeThickness: 2, fontStyle: 'bold'
       }).setOrigin(1, 1).setScrollFactor(0).setDepth(10002);
@@ -136,7 +127,27 @@ export class PlayHud {
       this.inventoryIcons.push(icon);
       this.inventoryCounts.push(count);
     }
+    this.layoutInventory();
   }
+
+  private layoutInventory = (): void => {
+    const height = this.scene.scale.height || 720;
+    const width = this.scene.scale.width || 1280;
+    const slot = 34;
+    const gap = 4;
+    const bottom = height - 12 - slot;
+    const leftStart = 12;
+    const rightStart = Math.max(12, width - 12 - (slot * 3 + gap * 2));
+    for (let index = 0; index < INVENTORY_ITEMS.length; index += 1) {
+      const sideIndex = index < 3 ? index : index - 3;
+      const x = index < 3 ? leftStart + sideIndex * (slot + gap) : rightStart + sideIndex * (slot + gap);
+      const panel = this.inventoryPanels[index];
+      panel?.clear().fillStyle(0x101322, 0.9).fillRect(x, bottom, slot, slot)
+        .lineStyle(1, 0x8f83c8, 0.85).strokeRect(x, bottom, slot, slot);
+      this.inventoryIcons[index]?.setPosition(x + slot / 2, bottom + 5);
+      this.inventoryCounts[index]?.setPosition(x + slot - 3, bottom + slot - 3);
+    }
+  };
 
   private getDistrictName(x: number, y: number): string {
     if (this.world.id !== 'astrix-multiverse-lobby') return this.world.name;
