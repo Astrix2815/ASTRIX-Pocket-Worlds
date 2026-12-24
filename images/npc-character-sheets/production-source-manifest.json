@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "collection": "ASTRIX Pocket Worlds NPC production-sheet sources",
+  "sourceDirectory": "images/",
+  "sourceCount": 72,
+  "filePattern": "npc_sheet_{01..72}_input_file_{0..71}.png",
+  "confirmedMappings": [
+    {
+      "file": "npc_sheet_01_input_file_0.png",
+      "id": "npc_mira",
+      "name": "Mira"
+    },
+    {
+      "file": "npc_sheet_02_input_file_1.png",
+      "id": "npc_pip",
+      "name": "Pip"
+    },
+    {
+      "file": "npc_sheet_03_input_file_2.png",
+      "id": "npc_mochi",
+      "name": "Mochi"
+    },
+    {
+      "file": "npc_sheet_04_input_file_3.png",
+      "id": "npc_lumi",
+      "name": "Lumi"
+    }
+  ],
+  "mappingPolicy": "Do not infer canonical NPC identity from upload filename sequence. Remaining sheets require visual match against the canonical roster and role descriptions.",
+  "runtimePolicy": "Only sheets with an explicitly confirmed canonical NPC ID may be copied into frontend/public and loaded by the game."
+}

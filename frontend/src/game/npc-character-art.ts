@@ -28,10 +28,10 @@ export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.46;
  * Five flagged sheets stay reference-only until their art is corrected.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
-  { id:'npc_mira',name:'Mira',file:'npc_mira-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_pip',name:'Pip',file:'npc_pip-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_mochi',name:'Mochi',file:'npc_mochi-character-sheet.jpg',bodyArchetype:'petite',runtimePreviewEligible:true },
-  { id:'npc_lumi',name:'Lumi',file:'npc_lumi-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_mira',name:'Mira',file:'npc_mira-production-sheet.png',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_pip',name:'Pip',file:'npc_pip-production-sheet.png',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_mochi',name:'Mochi',file:'npc_mochi-production-sheet.png',bodyArchetype:'petite',runtimePreviewEligible:true },
+  { id:'npc_lumi',name:'Lumi',file:'npc_lumi-production-sheet.png',bodyArchetype:'standard',runtimePreviewEligible:true },
   { id:'npc_fern',name:'Fern',file:'npc_fern-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
   { id:'npc_bram',name:'Bram',file:'npc_bram-character-sheet.jpg',bodyArchetype:'tall',runtimePreviewEligible:false,reviewNote:'Tall body archetype needs owner verification.' },
   { id:'npc_nori',name:'Nori',file:'npc_nori-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
@@ -191,16 +191,19 @@ function buildRigCanvas(
 ): HTMLCanvasElement | undefined {
   if (source.naturalWidth < 700 || source.naturalHeight < 450) return undefined;
 
-  // The named review sheets share the same two-row layout. The first top-left
-  // panel is the front-facing full-body design; crop well before the second view.
-  const cropWidth = Math.min(source.naturalWidth, Math.round(source.naturalWidth * 0.245));
-  const cropHeight = Math.min(source.naturalHeight, Math.round(source.naturalHeight * 0.59));
+  // Portrait production sheets have a title band and a large hero panel at top-left.
+  // Earlier named JPEG previews are landscape layouts whose hero starts at the origin.
+  const portraitSheet = source.naturalHeight > source.naturalWidth;
+  const cropX = 0;
+  const cropY = portraitSheet ? Math.round(source.naturalHeight * 0.105) : 0;
+  const cropWidth = Math.min(source.naturalWidth, Math.round(source.naturalWidth * (portraitSheet ? 0.36 : 0.245)));
+  const cropHeight = Math.min(source.naturalHeight - cropY, Math.round(source.naturalHeight * (portraitSheet ? 0.56 : 0.59)));
   const crop = document.createElement('canvas');
   crop.width = cropWidth;
   crop.height = cropHeight;
   const context = crop.getContext('2d', { willReadFrequently: true });
   if (!context) return undefined;
-  context.drawImage(source, 0, 0, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+  context.drawImage(source, cropX, cropY, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
   removeBorderPaper(context, cropWidth, cropHeight);
   const trimmed = trimTransparentBounds(crop);
   if (!trimmed) return undefined;

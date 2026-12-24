@@ -18,7 +18,7 @@ describe('NPC character-sheet runtime art', () => {
     expect(new Set(NPC_CHARACTER_ART_SHEETS.map((sheet) => sheet.id)).size).toBe(20);
     for (const sheet of NPC_CHARACTER_ART_SHEETS) {
       expect(WORLD_CHARACTERS.some((character) => character.id === sheet.id)).toBe(true);
-      expect(sheet.file).toMatch(/^npc_[a-z]+-character-sheet\.jpg$/);
+      expect(sheet.file).toMatch(/^npc_[a-z]+-(?:character-sheet\.jpg|production-sheet\.png)$/);
       expect(['standard', 'petite', 'tall']).toContain(sheet.bodyArchetype);
     }
   });
@@ -39,13 +39,13 @@ describe('NPC character-sheet runtime art', () => {
       {
         id: 'npc_mira',
         key: 'npc-art-source-npc_mira',
-        file: '/images/npc-character-sheets/npc_mira-character-sheet.jpg',
+        file: '/images/npc-character-sheets/npc_mira-production-sheet.png',
         bodyArchetype: 'standard'
       },
       {
         id: 'npc_pip',
         key: 'npc-art-source-npc_pip',
-        file: '/images/npc-character-sheets/npc_pip-character-sheet.jpg',
+        file: '/images/npc-character-sheets/npc_pip-production-sheet.png',
         bodyArchetype: 'standard'
       }
     ]);
