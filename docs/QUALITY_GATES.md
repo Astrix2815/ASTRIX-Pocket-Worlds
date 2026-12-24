@@ -5,17 +5,26 @@ This project is intentionally developed as small vertical slices. A later phase 
 ## Gate 0 — Repository foundation
 
 - [x] Dedicated repository, separate from the Discord bot and player-data repository.
-- [x] Feature changes are merged through reviewed feature branches; latest release-hardening changes merged through PR #32; release-status documentation reconciled through PR #33.
-- [x] Frontend dependency tree pinned in `package-lock.json`.
-- [x] CI uses `npm ci` with read-only repository permissions.
-- [x] TypeScript strict check passes.
-- [x] Historical baseline `main` commit `bc270a068f6b7211b277b42f86aae05b85d02f08` passed CI run `51298540847` on 23 Dec 2026; all four jobs passed.
-- [x] Latest reconciled `main` commit `2f1300be53b70c79729626bda24046edc4be6336` passed GitHub Actions run `51364042050` on 23 Dec 2026; all four jobs passed (Cloudflare Durable Objects, frontend/typecheck/browser smoke, Neon Function API and Voice). PR #49 hardened moderation DB grants; PR #50 reconciled production deployment and gate documentation.
-- [x] PR #46 code merge commit `24179517c57a25ae0679105094dea6c63e5abd1a` passed all four PR checks in run `51351061637`; the post-merge `main` run `51357615575` also passed all four jobs.
-- [x] Frontend typecheck, unit tests, production build and actual pinned MODNet Node CPU inference passed.
-- [x] Desktop/mobile Playwright browser suite: 48 passed, 2 intentionally skipped (mobile drag and mobile MODNet).
-- [x] Cloudflare Durable Objects tests, asset-builder tests, Wrangler dry-runs from both supported repository roots, Neon Function API health/readiness/JWT/CORS checks, and Voice Signalling tests all passed in the same production CI run.
-- [x] PR #44 code head `c603ba286ae133ebf4f5297e66ebfd7f925bf397` passed GitHub Actions run `51335630164` with all four jobs green, including desktop/mobile Playwright smoke tests and actual pinned MODNet CPU inference. Cloudflare Workers Builds deployed isolated Preview `c43aa3ff-b8bf-4bef-b34f-6178418d55b8` (build `3019b147-5672-4c7a-bca6-ce2c846f51e4`) at `https://c43aa3ff-astrix-pocket-worlds.chillchill1825.workers.dev`. The additional CI head `7bf15c0f1621016ba8e56fa6499ad9c640dbcd1d` passed run `51341191826` (4/4), including live Neon Production health/readiness, v1 API-version/CORS checks and Player Safety auth guards. Neon Production `worldapi` is now deployment #15 and migration `0005_player_safety.sql` is applied. This proves the backend rollout, not the Cloudflare frontend/Worker rollout. The last independently confirmed Production Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; deployment of current `main` remains unverified. Do not treat Wrangler dry-runs or Preview deployments as Production Worker evidence.
+- [x] Feature work is kept on dedicated branches and reviewed through pull requests; `main` remains protected from direct writes.
+- [x] Frontend dependencies are pinned, CI uses `npm ci`, and GitHub Actions runs TypeScript, unit/browser tests, Neon Function checks, Cloudflare Worker checks and Voice tests.
+- [x] Current `main` baseline: `b1ff172bf2db030d42ee69da37f87c31b6e948f1`; CI run #1559 passed all four jobs. Neon Production `worldapi` is deployment #17; Player Safety and moderation migrations 0005/0006 are applied.
+- [x] PR #52 Nexus City baseline `259674b2d79d7e764ad41cba5dd738cbdf49137e` passed all four CI jobs in run #1559. It remains open and is a prerequisite for #58.
+- [ ] PR #58 is still Draft and stacked on #52. Its new E2E, city-lot geometry, Player Save v4 migration and server-authoritative estate route must all pass one final full CI run before review or merge. CI run #1593 exposed two Neon test assertion failures; fixes were pushed afterward. Run #1594 was triggered for the preceding head and must not be treated as validating commits added after that head.
+- [x] PR #59 was closed as a duplicate of #58; it must not be merged.
+- [x] PR #57 encrypted off-site backup workflow source and its dedicated validation job pass, but the backup remains disabled until R2 configuration, a successful backup and an actual decrypt/restore drill are completed.
+- [ ] Main governance is not yet complete: verify that all four CI jobs are required status checks and review the integration bypass actor. Keep production deployment restricted to an approved GitHub Environment with required reviewers and branch restrictions.
+- [ ] Verify the current Cloudflare Production Worker build/version independently after an approved rollout. A branch Preview, a Wrangler dry-run, and a successful feature-branch CI job are not Production deployment evidence.
+
+## Player Save and online estate
+
+- [x] Player-owned data is kept in a dedicated versioned document, separate from shared world/workspace data. The feature branch adds Player Save v4 with backward-compatible v2/v3 migration, a separate 24-slot inventory, bounded harvest history and estate state.
+- [x] Local v4 validation, serialization, recovery and migration tests exist. The v3/v4 local save is preserved before a cloud download replaces it.
+- [x] Neon Production still serves Player Save v3 under deployment #17. The v4 code in PR #58 is not deployed to Production.
+- [x] Feature-branch source adds a server-side estate action route with verified Neon identity, server-priced land/materials, material checks, house requirements and version-guarded writes. Generic v4 uploads are blocked from changing estate/inventory once an account has a v4 cloud save.
+- [ ] Finish CI coverage for the latest estate handler/client/PlayScene commits; verify purchase, material, build, insufficient-funds, missing-material and two-device version-conflict cases on the current PR head.
+- [ ] Complete a production-safe v3→v4 database/API rollout plan, backup, canary migration, rollback path and explicit compatibility test before any production deployment.
+- [ ] Complete authenticated Player Save upload/download with two real browser sessions/devices, including concurrent edits, conflict recovery and preserving all local progress.
+- [ ] Online harvesting/inventory synchronization is not yet server-authoritative. Do not claim online inventory progression is safe to sync until a validated server action exists for gathering as well as purchases.
 
 ## Repository governance
 
@@ -27,13 +36,9 @@ This project is intentionally developed as small vertical slices. A later phase 
 
 ## Player Save
 
-- [x] Dedicated versioned `player-save:v3` document, separate from world/workspace documents.
 - [x] Consolidated player profile, per-world positions, NPC bonds/quests, Storybook progress and NPC conversation memory.
 - [x] Backward-compatible migration from player-save v1 and v2 and all former standalone player-data keys; v2 profile, bonds, Storybook and NPC chat history are retained.
 - [x] Corrupt-save recovery snapshot, existing-backup collision protection, quota-failure preservation, 512 KB limit and schema-version validation tests.
-- [x] Player inventory v1 is stored inside the separate player-save v3 document: six localized materials, 24 stack slots, 99 items per stack, 512-entry harvest ledger, bounded quantities and duplicate-harvest protection. It is not stored in world documents.
-- [x] Cloud Player Save API and explicit account sync UI are implemented. Neon migration `0004_player_saves.sql` is applied to production `main`; `worldapi` deployment #16 is completed on Node.js 24 (23 Dec 2026) and retains Player Save alongside private assets, API v1 and Player Safety. Server ownership is derived from the verified JWT subject; first insert is conflict-safe, updates require the current version, and stale saves return 409.
-- [ ] Complete an authenticated `/api/player-save` upload/download round-trip with two real browser sessions/devices, including version-conflict handling. GitHub CI currently verifies the deployed Function's `/health`, `/health/ready`, canonical-origin CORS preflight and invalid-token `401` guard, but does not exercise signed-in Player Save data operations.
 
 ## Gate 1 — Game Core
 
