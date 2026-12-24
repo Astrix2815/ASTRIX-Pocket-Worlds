@@ -265,7 +265,6 @@ export class PlayScene extends Phaser.Scene {
 
     if (appearanceChanged) this.drawAvatar();
     else this.positionAvatarVisual();
-    this.playHud?.updatePlayerPosition(this.renderX, this.renderY);
     this.hudInventoryRefreshMs += Math.max(0, delta);
     if (this.hudInventoryRefreshMs >= 750) {
       this.hudInventoryRefreshMs %= 750;
