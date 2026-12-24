@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { ActorFacingDirection } from './actor-motion';
-import { drawFineVoxelCharacter } from './fine-voxel-character';
+import { drawFineVoxelCharacter, type CharacterBodyBase, type FineVoxelCharacterPose } from './fine-voxel-character';
 
 export const WORLD_CHARACTERS = [
   { id: 'npc_mira', name: 'Mira', role: 'The little guide', greeting: 'Hi, traveler! Every tiny corner of this world can become a lovely adventure. Shall we explore together?', palette: { skin: 0xf1c6a5, hair: 0x76508e, outfit: 0x8b79c8, trim: 0xf3d18a, accent: 0xf4d66e } },
@@ -92,7 +92,14 @@ export function isWorldCharacterId(value: string): value is WorldCharacterId {
 }
 
 export function getWorldCharacter(id: string) {
-  return WORLD_CHARACTERS.find((character) => character.id === id) ?? WORLD_CHARACTERS[0];
+  const index = WORLD_CHARACTERS.findIndex((character) => character.id === id);
+  const character = WORLD_CHARACTERS[index >= 0 ? index : 0] ?? WORLD_CHARACTERS[0];
+  // A fixed 5-character production cadence yields 60% standard, 20% petite,
+  // and 20% tall rigs. The result is stable across builds and all six locales.
+  const bodyBase: CharacterBodyBase = index >= 0 && index % 5 === 0
+    ? 'petite'
+    : index >= 0 && index % 5 === 1 ? 'tall' : 'standard';
+  return { ...character, bodyBase };
 }
 
 const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly string[]> = {
@@ -267,7 +274,8 @@ export function drawPixelCharacter(
   centerY: number,
   characterId: string,
   walkFrame = 0,
-  facing: ActorFacingDirection = 'down'
+  facing: ActorFacingDirection = 'down',
+  pose: FineVoxelCharacterPose = {}
 ): void {
-  drawFineVoxelCharacter(graphics, centerX, centerY, getWorldCharacter(characterId), walkFrame, facing);
+  drawFineVoxelCharacter(graphics, centerX, centerY, getWorldCharacter(characterId), walkFrame, facing, pose);
 }

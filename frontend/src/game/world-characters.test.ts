@@ -109,6 +109,17 @@ describe('world character palette diversity', () => {
 
 
 describe('anime chibi pixel sprite renderer', () => {
+  it('assigns the 80-resident cast to 60% standard, 20% petite and 20% tall base rigs', async () => {
+    const { getWorldCharacter, WORLD_CHARACTERS } = await import('./world-characters');
+    const counts = WORLD_CHARACTERS.reduce((result, character) => {
+      const bodyBase = getWorldCharacter(character.id).bodyBase;
+      result[bodyBase] = (result[bodyBase] ?? 0) + 1;
+      return result;
+    }, {} as Record<string, number>);
+    expect(WORLD_CHARACTERS).toHaveLength(80);
+    expect(counts).toEqual({ standard: 48, petite: 16, tall: 16 });
+  });
+
   it('renders every resident with integer-aligned square pixel clusters only', async () => {
     const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
     expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 128, height: 128, headHeight: 64, pivotX: 64, pivotY: 116, displayScale: 0.235, displayWidth: 32, displayHeight: 46, grid: 1 });

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { WorldAtmosphere } from './world-atmosphere';
 
 type Painter = (color: number, x: number, y: number, width: number, height: number, alpha?: number) => void;
 
@@ -18,7 +19,8 @@ export function drawFineVoxelHouse(
   centerX: number,
   centerY: number,
   variant: number,
-  identity = ''
+  identity = '',
+  atmosphere?: Pick<WorldAtmosphere, 'dayPart' | 'weather' | 'season'>
 ): void {
   const x0 = Math.round(centerX);
   const y0 = Math.round(centerY);
@@ -31,23 +33,23 @@ export function drawFineVoxelHouse(
   };
   const seed = hashIdentity(identity);
   const roofSet = [
-    [0x85483e, 0xb95e4e, 0xd98468],
-    [0x5d4a45, 0x806252, 0xb08a68],
+    [0x85483e, 0x9c4e41, 0xd98468],
+    [0x3d5065, 0x4e6278, 0x91a9bc],
     [0x58486e, 0x8773a6, 0xb5a1d9],
-    [0x4f483f, 0x77664d, 0xaa966e],
-    [0x6d5147, 0x9e6951, 0xcb8b68],
-    [0x5e6f69, 0x7faaa0, 0xb5d5bf],
-    [0x7a5b8e, 0xa58bc4, 0xd2b9e5],
+    [0x44362f, 0x6e4b3a, 0x9b7862],
+    [0x486b60, 0x6b9488, 0xa8c8bd],
+    [0x405948, 0x506d58, 0x9ab58a],
+    [0x29324d, 0x3e4668, 0x8595b2],
     [0x79563c, 0xb27a4c, 0xd5a568]
   ] as const;
   const wallSet = [
-    [0xe4cda8, 0xf3e2c2, 0x9f7657],
-    [0xd5c4ae, 0xf0e2cd, 0x826a62],
-    [0x777d9a, 0xb4c5d7, 0x514b70],
-    [0x987353, 0xc29a6b, 0x594337],
-    [0xd7c4a3, 0xf2e6ca, 0x82634c],
-    [0xb6d6ca, 0xe3f4df, 0x4b736f],
-    [0xd7c9e5, 0xf2eaff, 0x635178],
+    [0xa8764c, 0xddd0bc, 0x76513a],
+    [0x46372f, 0x8d6b50, 0x3d2d27],
+    [0x8b8177, 0xb8b0a3, 0x554c46],
+    [0x7d6858, 0xddd0bc, 0x6e4b3a],
+    [0x486b60, 0xb7d6ca, 0x355448],
+    [0x77716a, 0xc0b6a7, 0x554e47],
+    [0x777b8a, 0xc3cad1, 0x4c5369],
     [0xd0b48d, 0xead4ad, 0x73513c]
   ] as const;
   const palette = variant % 8;
@@ -65,15 +67,22 @@ export function drawFineVoxelHouse(
   const glassLight = 0xd1f1e4;
   const brass = 0xe7c47a;
 
+  const coldAfternoon = atmosphere?.season === 'winter' &&
+    atmosphere.weather === 'cloudy' && atmosphere.dayPart === 'afternoon';
+  const windowGlow = coldAfternoon ? 0xf5d487 : 0xf8f3d7;
   const drawWindow = (x: number, y: number, w = 18, h = 19): void => {
     paint(outlineColor, x - 2, y - 2, w + 4, h + 4);
     paint(wood, x - 1, y - 1, w + 2, h + 2);
     paint(glassDark, x + 1, y + 1, w - 2, h - 2);
-    paint(glass, x + 2, y + 2, w - 5, h - 5);
+    paint(coldAfternoon ? 0x8d7053 : glass, x + 2, y + 2, w - 5, h - 5);
+    if (coldAfternoon) {
+      paint(0xf5d487, x + 3, y + 3, w - 6, h - 6, 0.85);
+      paint(0xffe7ad, x + 4, y + 4, Math.max(2, Math.floor(w / 3)), Math.max(2, h - 9), 0.34);
+    }
     paint(glassLight, x + 3, y + 3, Math.max(2, Math.floor(w / 3)), 2, 0.92);
     paint(wood, x + Math.floor(w / 2) - 1, y, 2, h);
     paint(wood, x, y + Math.floor(h / 2), w, 2);
-    paint(0xf8f3d7, x + 3, y + 3, 2, 2);
+    paint(coldAfternoon ? 0xffe3a2 : 0xf8f3d7, x + 3, y + 3, 2, 2, coldAfternoon ? 0.85 : 1);
   };
 
   const drawDoor = (x: number, y: number, width = 18, height = 30): void => {
@@ -164,7 +173,7 @@ export function drawFineVoxelHouse(
     paint(0xd68eae, x + 17, y - 5, 4, 4);
   };
 
-  const outlineColor = 0x443c42;
+  const outlineColor = palette === 2 || palette === 6 ? 0x2a2233 : 0x3a2921;
   const drawChimney = (x: number, y: number, height = 36): void => {
     paint(outlineColor, x - 3, y - 3, 18, height + 6);
     paint(0x9a7564, x, y, 12, height);
@@ -184,6 +193,31 @@ export function drawFineVoxelHouse(
     paint(0x83b35b, x + 11, y - 1, 4, 7);
     paint(color, x + 6, y - 6, 4, 4);
     paint(0xf6e2a9, x + 7, y - 5, 2, 2);
+  };
+
+  const drawBarrel = (x: number, y: number): void => {
+    paint(0x3f302a, x - 9, y - 2, 19, 18);
+    paint(0x9a6844, x - 7, y, 15, 14);
+    paint(0x70492f, x - 7, y + 4, 15, 2);
+    paint(0x70492f, x - 7, y + 10, 15, 2);
+    paint(0xc18a58, x - 4, y + 1, 2, 11);
+    paint(0xd0a06c, x - 6, y - 2, 13, 2);
+  };
+
+  const drawLantern = (x: number, y: number): void => {
+    paint(0x3a2921, x - 4, y - 3, 10, 17);
+    paint(0x8d704c, x - 2, y - 1, 6, 13);
+    paint(0xf5d487, x - 1, y + 1, 4, 8, coldAfternoon ? 0.85 : 0.72);
+    paint(0xffe8b5, x, y + 2, 2, 3, 0.9);
+  };
+
+  const drawSnowLip = (left: number, y: number, width: number, phase: number): void => {
+    paint(0xdce5ec, left, y, width, 4, 0.96);
+    for (let x = 0; x < width; x += 12) {
+      const drift = ((seed >>> ((x + phase) % 24)) & 3);
+      paint(0xeaf0f4, left + x + 2, y + 2 + drift, 6, Math.max(1, 4 - drift), 0.96);
+      paint(0xc8d4df, left + x + 8, y + 3, 3, 2, 0.9);
+    }
   };
 
   switch (variant) {
@@ -209,6 +243,8 @@ export function drawFineVoxelHouse(
       drawFlowerBox(-38, 4, 0xd87591); drawFlowerBox(17, 4, 0xe6b65e);
       paint(0x765642, -65, 24, 24, 3); paint(0x765642, 41, 24, 22, 3);
       plant(-65, 12, 0xd981a0); plant(50, 12, 0xe7b86e);
+      drawBarrel(58, 12);
+      paint(0x6c4534, -8, -100, 16, 5);
       paint(0xf2d99a, -5, -91, 10, 4);
       break;
     }
@@ -240,6 +276,11 @@ export function drawFineVoxelHouse(
         paint(0x715039, -50 + crate * 24, 14, 18, 11);
         paint(0xc08a55, -48 + crate * 24, 16, 14, 2);
       }
+      // A side-facing stock counter and a small anvil make the workshop read as a craft shop.
+      paint(0x40343a, 49, 8, 22, 15);
+      paint(0x8b989f, 52, 4, 14, 5);
+      paint(0xc9d5d8, 55, 1, 8, 3);
+      drawLantern(-57, -26);
       plant(57, 8, 0xd68eae);
       break;
     }
@@ -336,9 +377,13 @@ export function drawFineVoxelHouse(
         paint(glassLight, 45 + pane * 8, -20, 2, 8, 0.88);
         paint(wood, 43 + pane * 8, -24, 2, 39);
       }
-      paint(wood, 37, -33, 43, 5);
-      paint(roofBase, 39, -43, 39, 13);
-      paint(roofLight, 43, -42, 27, 3);
+      // Visible interior silhouettes and pots distinguish this as a greenhouse, not another house.
+      plant(44, -4, 0x94c36a); plant(58, -7, 0xd7a45e); plant(68, 0, 0xb7d87b);
+      paint(0x486b60, 37, -33, 43, 5);
+      paint(0xa8d0d8, 39, -43, 39, 13, 0.72);
+      paint(0xdaf0f0, 43, -42, 27, 3, 0.85);
+      paint(0x6d9a72, 68, 20, 10, 7);
+      paint(0x9b7653, 69, 13, 8, 8);
       paint(0x527c4d, -63, 1, 8, 37);
       paint(0x6b9a53, -67, 9, 5, 24);
       for (let vine = 0; vine < 5; vine += 1) {
@@ -362,6 +407,13 @@ export function drawFineVoxelHouse(
       drawWindow(-49, -27, 21, 24); drawWindow(28, -27, 21, 24);
       drawDoor(-11, -20, 22, 30);
       drawPorch(110, 16, 24);
+      // Riverside dock projects beyond the veranda; two tables and hanging lanterns animate the frontage.
+      paint(0x3f302a, 62, 18, 42, 5);
+      paint(0x9b7049, 64, 20, 39, 4);
+      for (let plank = 0; plank < 5; plank += 1) paint(0x694a36, 66 + plank * 7, 20, 2, 18);
+      paint(0x6a4b36, -56, 21, 18, 3); paint(0x9b7049, -55, 18, 16, 3);
+      paint(0x6a4b36, 34, 23, 18, 3); paint(0x9b7049, 35, 20, 16, 3);
+      drawLantern(-40, -43); drawLantern(38, -43);
       paint(0x513e34, -25, -70, 50, 17);
       paint(0xe5c47a, -22, -68, 44, 12);
       paint(0x563c36, -18, -65, 36, 7);
@@ -404,6 +456,11 @@ export function drawFineVoxelHouse(
       drawDoor(-10, -16, 20, 26);
       paint(brass, -3, -99, 6, 7); paint(0x9b7bff, -1, -103, 3, 4);
       paint(0x55c8e8, 3, -95, 2, 15);
+      // A telescope arm protrudes through the opening of the dome.
+      paint(0x6b594b, -5, -118, 13, 5);
+      paint(0xe6c47c, -2, -121, 10, 3);
+      paint(0x9eb8c2, 5, -124, 15, 4);
+      paint(0xd7eef0, 17, -125, 4, 2);
       for (let star = 0; star < 5; star += 1) paint(0xf3e6ff, -48 + star * 24, -91 + (star % 2) * 8, 2, 2);
       plant(-68, 14, 0x9b7bff); plant(52, 14, 0x55c8e8);
       break;
@@ -433,7 +490,13 @@ export function drawFineVoxelHouse(
     }
   }
 
-  // Shared finishing pass: material seams, gutter, doormat and path-to-door cue.
+  // Shared finishing pass: timber seams, eaves shade, gutter, doormat and path-to-door cue.
+  const wallTopByVariant = [-43, -49, -39, -100, -48, -54, -48, -48] as const;
+  const wallWidthByVariant = [104, 126, 96, 104, 104, 132, 122, 126] as const;
+  const wallTop = wallTopByVariant[palette] ?? -48;
+  const wallWidth = wallWidthByVariant[palette] ?? 120;
+  paint(0x140f19, -wallWidth / 2 - 4, wallTop, wallWidth + 8, 10, 0.25);
+  paint(0x6c4534, -wallWidth / 2, wallTop - 2, wallWidth, 3, 0.9);
   paint(wood, -7, 6, 3, 11);
   paint(shade(wood, -26), -8, 16, 19, 3);
   paint(0xf0d7a0, 0, -5, 2, 3);
@@ -448,6 +511,37 @@ export function drawFineVoxelHouse(
     const gy = -87 + ((seed >>> (glint * 2 + 1)) & 3) * 9;
     paint(glint % 2 ? roofLight : brass, gx, gy, 2, 1, 0.8);
   }
+
+  // Winter overlay is drawn only across roof ridges/eaves; the facade remains untouched.
+  if (coldAfternoon) {
+    if (palette === 0) {
+      drawSnowLip(-65, -98, 130, 0); drawSnowLip(-47, -44, 94, 5);
+      paint(0xdce5ec, 41, -104, 10, 4);
+    } else if (palette === 1) {
+      drawSnowLip(-74, -83, 148, 3); drawSnowLip(-67, -40, 134, 8);
+    } else if (palette === 2) {
+      drawSnowLip(-73, -116, 146, 4); drawSnowLip(-48, -33, 96, 9);
+    } else if (palette === 3) {
+      drawSnowLip(-58, -107, 116, 2); drawSnowLip(-31, -98, 62, 11);
+    } else if (palette === 4) {
+      drawSnowLip(-64, -91, 128, 1); drawSnowLip(37, -44, 42, 7);
+    } else if (palette === 5) {
+      drawSnowLip(-75, -88, 150, 6);
+    } else if (palette === 6) {
+      drawSnowLip(-52, -107, 104, 5); drawSnowLip(-56, -54, 112, 12);
+    } else {
+      drawSnowLip(-74, -85, 148, 4); drawSnowLip(32, -103, 30, 13);
+    }
+    // Snow caps the chimney and the window ledges as a thin independent layer.
+    paint(0xdce5ec, 37, -106, 17, 4);
+    paint(0xeaf0f4, 40, -107, 10, 2);
+    for (const windowX of [-47, 19]) {
+      paint(0xdce5ec, windowX - 2, -1, 25, 2, 0.94);
+    }
+  }
+
+  // Contact shadow follows the upper-left light source and trails six pixels right.
+  paint(0x140f19, -wallWidth / 2 + 6, 32, wallWidth, 8, 0.18);
 }
 
 function hashIdentity(value: string): number {
