@@ -28,6 +28,7 @@ import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type 
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
 import type { PlayerReportReason } from './game/player-safety';
+import { getEstateUiCopy } from './game/estate';
 import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
 import type { PlayerCloudAsset } from './game/player-assets';
 import { CloudWorldApiError } from './game/cloud-worlds';
@@ -161,6 +162,102 @@ const playInventoryCount = document.querySelector<HTMLElement>('#play-inventory-
 const playInventoryItems = document.querySelector<HTMLElement>('#play-inventory-items');
 const playInventoryEmpty = document.querySelector<HTMLElement>('#play-inventory-empty');
 const playInventoryClose = document.querySelector<HTMLButtonElement>('#play-inventory-close');
+const playMinimapToggle = document.querySelector<HTMLButtonElement>('#play-minimap-toggle');
+const playMinimapPanel = document.querySelector<HTMLElement>('#play-minimap-panel');
+const playMinimapCanvas = document.querySelector<HTMLCanvasElement>('#play-minimap-canvas');
+const playMinimapContext = playMinimapCanvas?.getContext('2d') ?? null;
+const playNearbyPrompt = document.querySelector<HTMLButtonElement>('#play-nearby-prompt');
+const playNearbyKey = document.querySelector<HTMLElement>('#play-nearby-key');
+const playNearbyAction = document.querySelector<HTMLElement>('#play-nearby-action');
+const playNearbyName = document.querySelector<HTMLElement>('#play-nearby-name');
+const playEstatePanel = document.querySelector<HTMLElement>('#play-estate-panel');
+const playEstateTitle = document.querySelector<HTMLElement>('#play-estate-title');
+const playEstatePlotCaption = document.querySelector<HTMLElement>('#play-estate-plot-caption');
+const playEstateCoins = document.querySelector<HTMLElement>('#play-estate-coins');
+const playEstateStatus = document.querySelector<HTMLElement>('#play-estate-status');
+const playEstateBuyPlot = document.querySelector<HTMLButtonElement>('#play-estate-buy-plot-button');
+const playEstateMaterial = document.querySelector<HTMLSelectElement>('#play-estate-material-select');
+const playEstatePacks = document.querySelector<HTMLSelectElement>('#play-estate-pack-select');
+const playEstateBuyMaterials = document.querySelector<HTMLButtonElement>('#play-estate-buy-materials-button');
+const playEstateStyle = document.querySelector<HTMLSelectElement>('#play-estate-style-select');
+const playEstateBuild = document.querySelector<HTMLButtonElement>('#play-estate-build-button');
+const playEstateClose = document.querySelector<HTMLButtonElement>('#play-estate-close');
+const playOwnerWidget = document.querySelector<HTMLElement>('#play-owner-admin-widget');
+const playOwnerToggle = document.querySelector<HTMLButtonElement>('#play-owner-admin-toggle');
+const playOwnerPanel = document.querySelector<HTMLElement>('#play-owner-admin-panel');
+const playOwnerCapabilities = document.querySelector<HTMLElement>('#play-owner-admin-capabilities');
+let currentEstatePlotId: string | null = null;
+let latestMiniMap: {
+  width: number;
+  height: number;
+  tiles: string[][];
+  decorations: Array<{ type: string; x: number; y: number }>;
+  player: { x: number; y: number };
+} | null = null;
+
+function renderMiniMap(): void {
+  if (!playMinimapContext || !playMinimapCanvas || !latestMiniMap) return;
+  const context = playMinimapContext;
+  const map = latestMiniMap;
+  const tileWidth = playMinimapCanvas.width / map.width;
+  const tileHeight = playMinimapCanvas.height / map.height;
+  context.clearRect(0, 0, playMinimapCanvas.width, playMinimapCanvas.height);
+  const colors: Record<string, string> = {
+    grass: '#77a85d', water: '#4e9eaa', stone: '#929b91', sand: '#d9bd78'
+  };
+  for (let y = 0; y < map.height; y += 1) {
+    for (let x = 0; x < map.width; x += 1) {
+      context.fillStyle = colors[map.tiles[y]?.[x] ?? 'grass'] ?? colors.grass;
+      context.fillRect(x * tileWidth, y * tileHeight, Math.ceil(tileWidth), Math.ceil(tileHeight));
+    }
+  }
+  for (const item of map.decorations) {
+    const x = (item.x + 0.5) * tileWidth;
+    const y = (item.y + 0.5) * tileHeight;
+    if (item.type === 'house') context.fillStyle = '#8f5148';
+    else if (item.type === 'land-plot') context.fillStyle = '#f0d17b';
+    else if (item.type === 'portal') context.fillStyle = '#9b7bff';
+    else if (item.type === 'tree') context.fillStyle = '#315b3e';
+    else if (item.type.startsWith('npc')) context.fillStyle = '#fff0cf';
+    else continue;
+    context.fillRect(x - 1.5, y - 1.5, Math.max(2, tileWidth * 0.5), Math.max(2, tileHeight * 0.5));
+  }
+  context.fillStyle = '#55c8e8';
+  context.beginPath();
+  context.arc((map.player.x + 0.5) * tileWidth, (map.player.y + 0.5) * tileHeight, Math.max(2.4, tileWidth * 0.62), 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = '#f3f1ff';
+  context.lineWidth = 1;
+  context.stroke();
+}
+
+function renderEstatePanel(message?: string): void {
+  if (!playEstatePanel || !currentEstatePlotId) return;
+  const copy = getEstateUiCopy(appLanguage);
+  const save = readPlayerSave(window.localStorage);
+  const plot = ESTATE_PLOTS.find((item) => item.id === currentEstatePlotId);
+  if (!plot) return;
+  const owned = save.estate.ownedPlots.includes(plot.id);
+  const building = save.estate.buildings.find((item) => item.plotId === plot.id);
+  if (playEstateTitle) playEstateTitle.textContent = copy.title;
+  if (playEstatePlotCaption) {
+    playEstatePlotCaption.textContent = copy.plot + ' · ' + plot.size + ' · ' +
+      (building ? copy.built : owned ? copy.owned : copy.available);
+  }
+  if (playEstateCoins) playEstateCoins.textContent = save.estate.coins.toLocaleString();
+  if (playEstateStatus && message) playEstateStatus.textContent = message;
+  else if (playEstateStatus) playEstateStatus.textContent = building
+    ? copy.built + ' · ' + (playEstateStyle?.selectedOptions[0]?.textContent ?? '')
+    : owned ? copy.owned + ' · ' + copy.buildHouse
+      : copy.available + ' · ' + copy.buyLand;
+  if (playEstateBuyPlot) {
+    playEstateBuyPlot.textContent = owned ? copy.owned : copy.buyLand;
+    playEstateBuyPlot.disabled = owned;
+  }
+  if (playEstateBuyMaterials) playEstateBuyMaterials.disabled = !owned || Boolean(building);
+  if (playEstateBuild) playEstateBuild.disabled = !owned || Boolean(building);
+}
+
 let currentAtmosphere: { dayPart: string; weather: string; season: string; icon: string; dayLabel: string; weatherLabel: string; seasonLabel: string } | null = null;
 function refreshWorldAtmosphereLabel(): void {
   if (!playWorldAtmosphere || !currentAtmosphere) return;
@@ -1259,6 +1356,45 @@ playInventoryClose?.addEventListener('click', () => {
   inventoryPanelOpen = false;
   renderInventory();
 });
+playMinimapToggle?.addEventListener('click', () => {
+  const opening = Boolean(playMinimapPanel?.hidden);
+  if (playMinimapPanel) playMinimapPanel.hidden = !opening;
+  playMinimapToggle?.setAttribute('aria-expanded', String(opening));
+  if (opening) renderMiniMap();
+});
+playOwnerToggle?.addEventListener('click', () => {
+  const opening = Boolean(playOwnerPanel?.hidden);
+  if (playOwnerPanel) playOwnerPanel.hidden = !opening;
+  playOwnerToggle?.setAttribute('aria-expanded', String(opening));
+});
+playEstateClose?.addEventListener('click', () => {
+  if (playEstatePanel) playEstatePanel.hidden = true;
+  currentEstatePlotId = null;
+});
+playEstateBuyPlot?.addEventListener('click', () => {
+  if (!currentEstatePlotId) return;
+  dispatch('astrix:estate-action', { action: 'buy-plot', plotId: currentEstatePlotId });
+});
+playEstateBuyMaterials?.addEventListener('click', () => {
+  if (!currentEstatePlotId || !playEstateMaterial) return;
+  const materialId = playEstateMaterial.value;
+  if (!['wood', 'leaf', 'petal', 'seed', 'thread', 'glass_bead'].includes(materialId)) return;
+  dispatch('astrix:estate-action', {
+    action: 'buy-material',
+    plotId: currentEstatePlotId,
+    materialId,
+    packs: Number(playEstatePacks?.value ?? 1)
+  });
+});
+playEstateBuild?.addEventListener('click', () => {
+  if (!currentEstatePlotId || !playEstateStyle) return;
+  const style = playEstateStyle.value;
+  if (!['cottage', 'townhouse', 'observatory', 'forest-cabin', 'garden-house'].includes(style)) return;
+  dispatch('astrix:estate-action', { action: 'build-house', plotId: currentEstatePlotId, style });
+});
+playNearbyPrompt?.addEventListener('click', () => {
+  dispatch('astrix:play-interact', true);
+});
 renderInventory();
 
 function readFriendAdventureState() {
@@ -1672,11 +1808,28 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-em
 }
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-move]')) {
-  button.addEventListener('click', () => {
-    const direction = button.dataset.playMove;
-    if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') {
-      dispatch('astrix:play-move', direction);
+  let suppressSyntheticClick = false;
+  const direction = button.dataset.playMove;
+  if (direction !== 'up' && direction !== 'down' && direction !== 'left' && direction !== 'right') continue;
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    suppressSyntheticClick = true;
+    try { button.setPointerCapture(event.pointerId); } catch { /* Pointer capture is optional. */ }
+    dispatch('astrix:play-move-start', direction);
+  });
+  const stop = (event: PointerEvent) => {
+    event.preventDefault();
+    dispatch('astrix:play-move-stop', direction);
+  };
+  button.addEventListener('pointerup', stop);
+  button.addEventListener('pointercancel', stop);
+  button.addEventListener('lostpointercapture', stop);
+  button.addEventListener('click', (event) => {
+    if (suppressSyntheticClick && event.detail > 0) {
+      suppressSyntheticClick = false;
+      return;
     }
+    dispatch('astrix:play-move', direction);
   });
 }
 document.querySelector<HTMLButtonElement>('#play-interact-button')?.addEventListener('click', () => {
@@ -1692,6 +1845,13 @@ window.addEventListener('astrix:play-state', (event) => {
   document.documentElement.dataset.playMode = String(active);
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
+  if (!active) {
+    if (playEstatePanel) playEstatePanel.hidden = true;
+    if (playNearbyPrompt) playNearbyPrompt.hidden = true;
+    if (playOwnerWidget) playOwnerWidget.hidden = true;
+    if (playOwnerPanel) playOwnerPanel.hidden = true;
+    currentEstatePlotId = null;
+  }
   if (active && playStatus) {
     playStatus.textContent = 'Explore your world · WASD / arrows to move · E to interact';
     lastPlayPosition = null;
@@ -1763,6 +1923,52 @@ window.addEventListener('astrix:play-avatar-state', (event) => {
   document.documentElement.dataset.avatarLoaded = String(Boolean(detail?.loaded));
   document.documentElement.dataset.avatarSelected = String(Boolean(detail?.selected));
 });
+window.addEventListener('astrix:play-map', (event) => {
+  const detail = (event as CustomEvent<{
+    width: number; height: number; tiles: string[][];
+    decorations: Array<{ type: string; x: number; y: number }>;
+    player: { x: number; y: number };
+  }>).detail;
+  if (!detail || !Number.isInteger(detail.width) || !Number.isInteger(detail.height) ||
+      detail.width < 1 || detail.height < 1 || !Array.isArray(detail.tiles) ||
+      !Array.isArray(detail.decorations) || !detail.player) return;
+  latestMiniMap = detail;
+  if (playMinimapPanel && !playMinimapPanel.hidden) renderMiniMap();
+});
+
+window.addEventListener('astrix:estate-open', (event) => {
+  const detail = (event as CustomEvent<{ plotId?: string; plot?: { size?: string } }>).detail;
+  if (!detail?.plotId || !ESTATE_PLOTS.some((plot) => plot.id === detail.plotId)) return;
+  currentEstatePlotId = detail.plotId;
+  if (playEstatePanel) playEstatePanel.hidden = false;
+  renderEstatePanel();
+});
+
+window.addEventListener('astrix:estate-result', (event) => {
+  const detail = (event as CustomEvent<{ ok: boolean; message: string }>).detail;
+  renderEstatePanel(detail?.message);
+});
+
+window.addEventListener('astrix:play-nearby', (event) => {
+  const detail = (event as CustomEvent<{ name: string; action: string; key?: string } | null>).detail;
+  if (!playNearbyPrompt) return;
+  playNearbyPrompt.hidden = !detail;
+  if (detail) {
+    if (playNearbyKey) playNearbyKey.textContent = detail.key ?? 'E';
+    if (playNearbyAction) playNearbyAction.textContent = detail.action;
+    if (playNearbyName) playNearbyName.textContent = detail.name;
+  }
+});
+
+window.addEventListener('astrix:play-owner-state', (event) => {
+  const detail = (event as CustomEvent<{ role?: string; isOwner?: boolean; capabilities?: string[] }>).detail;
+  if (!detail || detail.role !== 'owner' || detail.isOwner !== true) return;
+  if (playOwnerWidget) playOwnerWidget.hidden = false;
+  if (playOwnerCapabilities) playOwnerCapabilities.textContent = (detail.capabilities ?? []).map((capability) =>
+    capability.replaceAll('_', ' ')
+  ).join(' · ');
+});
+
 window.addEventListener('astrix:play-position', (event) => {
   const detail = (event as CustomEvent<{ x: number; y: number }>).detail;
   if (!detail || !Number.isInteger(detail.x) || !Number.isInteger(detail.y)) return;
