@@ -5,7 +5,7 @@ describe('ASTRIX Nexus City pixel art direction', () => {
   it('keeps the shared terrain grid while preserving the existing taller chibi character scale', () => {
     expect(WORLD_ART_STYLE.tileSize).toBe(32);
     expect(WORLD_ART_STYLE.characterHeight).toBeGreaterThan(WORLD_ART_STYLE.tileSize);
-    expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-city-pixel');
+    expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-fine-voxel');
     expect(WORLD_ART_STYLE.camera).toBe('top-down-with-depth-sorted-city');
   });
 
