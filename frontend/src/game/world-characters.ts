@@ -1127,18 +1127,40 @@ export function drawPixelCharacter(
     fine.fillStyle(p.trim, 0.9);
     fine.fillRect(left + 13, top + 29, 1, 8);
   } else if (sideFacing) {
-    const farSideX = flipX ? left + 4 : left + 14;
+    // Keep the back-side hair mass on the side opposite the viewing direction.
+    const farSideX = left + 3;
     draw.fillStyle(hairShade, 1);
-    draw.fillRect(farSideX, top + 12, 10, 10);
+    draw.fillRect(farSideX, top + 11, 8, 13);
     draw.fillStyle(p.hair, 1);
-    draw.fillRect(farSideX + 1, top + 13, 8, 8);
+    draw.fillRect(farSideX + 1, top + 13, 6, 9);
     draw.fillStyle(hairLight, 0.95);
     draw.fillRect(farSideX + 2, top + 14, 2, 3);
-    const profileNoseX = flipX ? left + 17 : left + 7;
-    fine.fillStyle(outline, 1);
-    fine.fillRect(profileNoseX, top + 19, 1, 2);
-    fine.fillStyle(0xe995a2, 0.82);
-    fine.fillRect(profileNoseX, top + 20, 2, 1);
+
+    if (facing === 'left' || facing === 'right') {
+      // A true profile keeps only the near eye; covering the far eye avoids
+      // the front-facing "two eyes + a nose" look during horizontal movement.
+      draw.fillStyle(skinShade, 1);
+      draw.fillRect(left + 5, top + 13, 8, 8);
+      draw.fillStyle(p.skin, 1);
+      draw.fillRect(left + 6, top + 14, 6, 5);
+      draw.fillStyle(p.skin, 1);
+      draw.fillRect(left + 19, top + 17, 5, 3);
+      const profileNoseX = left + 23;
+      fine.fillStyle(outline, 1);
+      fine.fillRect(profileNoseX, top + 18, 1, 2);
+      fine.fillStyle(0xe995a2, 0.82);
+      fine.fillRect(profileNoseX, top + 20, 2, 1);
+      fine.fillStyle(0x985b68, 1);
+      fine.fillRect(left + 17, top + 21, 2, 1);
+    } else {
+      // Diagonal front-quarter poses retain both eyes but add cheek-side depth.
+      fine.fillStyle(skinShade, 0.9);
+      fine.fillRect(left + 4, top + 18, 2, 3);
+      fine.fillStyle(p.skin, 1);
+      fine.fillRect(left + 21, top + 19, 2, 2);
+      fine.fillStyle(0xe995a2, 0.82);
+      fine.fillRect(left + 20, top + 20, 2, 1);
+    }
   }
 
   // Four distinct footfall poses keep the walk loop from alternating only
