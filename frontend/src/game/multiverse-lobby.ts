@@ -160,14 +160,14 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   // Four clearly marked, player-purchasable home lots sit in quiet grass pockets.
   const purchasablePlots: ReadonlyArray<readonly [string, number, number]> = [
     ['lot-northwest', 4, 11], ['lot-northeast', 43, 11],
-    ['lot-southwest', 17, 28], ['lot-southeast', 31, 28]
+    ['lot-southwest', 17, 31], ['lot-southeast', 31, 31]
   ];
   for (const [id, x, y] of purchasablePlots) {
     addDecoration(world, id, 'land-plot', x, y);
   }
 
   const trees: ReadonlyArray<readonly [number, number]> = [
-    [3, 25], [13, 25], [3, 31], [15, 31],
+    [3, 25], [11, 25], [3, 31], [12, 32],
     [35, 25], [44, 25], [35, 31], [44, 31]
   ];
   for (let index = 0; index < trees.length; index += 1) {
