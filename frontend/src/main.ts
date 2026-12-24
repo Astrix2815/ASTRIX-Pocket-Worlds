@@ -171,6 +171,11 @@ const playNearbyKey = document.querySelector<HTMLElement>('#play-nearby-key');
 const playNearbyAction = document.querySelector<HTMLElement>('#play-nearby-action');
 const playNearbyName = document.querySelector<HTMLElement>('#play-nearby-name');
 const playEstatePanel = document.querySelector<HTMLElement>('#play-estate-panel');
+// The homestead UI must not inherit canvas-wrap overflow, Phaser pointer layers,
+// or editor stacking contexts. Keep the interactive panel at the document root.
+if (playEstatePanel && playEstatePanel.parentElement !== document.body) {
+  document.body.appendChild(playEstatePanel);
+}
 const playEstateTitle = document.querySelector<HTMLElement>('#play-estate-title');
 const playEstateCoinsLabel = document.querySelector<HTMLElement>('#play-estate-coins-label');
 const playEstateMaterialHeading = document.querySelector<HTMLElement>('#play-estate-material-heading');
