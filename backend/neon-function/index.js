@@ -15,7 +15,7 @@ function allowedOrigin(origin) {
 function addCors(response, origin, apiVersion = null) {
   const headers = new Headers(response.headers);
   headers.set("access-control-allow-origin", origin);
-  headers.set("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS");
+  headers.set("access-control-allow-methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
   headers.set("access-control-allow-headers", "authorization, content-type");
   headers.set("access-control-max-age", "600");
   headers.set("vary", "Origin");
