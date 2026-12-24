@@ -47,8 +47,8 @@ function fakeDatabase(responses) {
   };
 }
 
-function request(method, body, token = "signed-token") {
-  return new Request("https://worker.example/api/player-save", {
+function request(method, body, token = "signed-token", path = "/api/player-save") {
+  return new Request("https://worker.example" + path, {
     method,
     headers: {
       ...(token ? { authorization: "Bearer " + token } : {}),
@@ -342,4 +342,163 @@ test("limits methods and malformed HTTP request bodies", async () => {
   assert.equal(malformed.status, 400);
   assert.equal((await malformed.json()).code, "INVALID_JSON");
   assert.equal(database.statements.length, 0);
+});
+
+
+test("authorizes online land purchases from the server-owned estate balance", async () => {
+  const before = playerSave();
+  const database = fakeDatabase([[
+    { document: before, version: 1 }
+  ], [{
+    version: 2,
+    updated_at: "2026-12-24T05:00:00.000Z"
+  }]]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { action: "buy-plot", plotId: "lot-northwest" },
+    coins: 999999999,
+    ownerId: "attacker-controlled-account"
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2026-12-24T05:00:00.000Z")
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.version, 2);
+  assert.equal(payload.save.estate.coins, 1950);
+  assert.deepEqual(payload.save.estate.ownedPlots, ["lot-northwest"]);
+  assert.equal(payload.save.estate.buildings.length, 0);
+  assert.equal(database.statements.length, 2);
+  assert.deepEqual(database.statements[0].values, ["verified-user-42"]);
+  assert.deepEqual(database.statements[1].values.slice(1), ["verified-user-42", 1]);
+  assert.ok(database.statements[1].text.includes("WHERE owner_id = ? AND version = ?"));
+});
+
+test("requires owned land and applies material prices and inventory limits on the server", async () => {
+  const before = playerSave();
+  before.estate.ownedPlots = ["lot-northwest"];
+  const database = fakeDatabase([[
+    { document: before, version: 4 }
+  ], [{
+    version: 5,
+    updated_at: "2026-12-24T05:01:00.000Z"
+  }]]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 4,
+    action: { action: "buy-material", plotId: "lot-northwest", materialId: "wood", packs: 2 }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2026-12-24T05:01:00.000Z")
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.save.estate.coins, 2384);
+  assert.equal(payload.save.inventory.items.wood, 23);
+  assert.equal(payload.save.inventory.items.leaf, 2);
+
+  const noLand = playerSave();
+  const noLandDatabase = fakeDatabase([[{ document: noLand, version: 1 }]]);
+  const denied = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { action: "buy-material", plotId: "lot-northwest", materialId: "wood", packs: 1 }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: noLandDatabase.createSql
+  });
+  assert.equal(denied.status, 409);
+  assert.equal((await denied.json()).code, "LAND_NOT_OWNED");
+  assert.equal(noLandDatabase.statements.length, 1);
+});
+
+test("builds a house by consuming server-held materials exactly once", async () => {
+  const before = playerSave();
+  before.estate.ownedPlots = ["lot-southwest"];
+  before.inventory.items = { wood: 40, leaf: 10, thread: 5, glass_bead: 5 };
+  const database = fakeDatabase([[
+    { document: before, version: 9 }
+  ], [{
+    version: 10,
+    updated_at: "2026-12-24T05:02:00.000Z"
+  }]]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 9,
+    action: { action: "build-house", plotId: "lot-southwest", style: "observatory" }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2026-12-24T05:02:00.000Z")
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.save.estate.buildings.length, 1);
+  assert.deepEqual(payload.save.estate.buildings[0], {
+    plotId: "lot-southwest",
+    style: "observatory",
+    builtAt: "2026-12-24T05:02:00.000Z"
+  });
+  assert.deepEqual(payload.save.inventory.items, {});
+});
+
+test("rejects v3, missing saves, and stale versions before applying an online estate action", async () => {
+  const missingDatabase = fakeDatabase([[]]);
+  const missing = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { action: "buy-plot", plotId: "lot-northwest" }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: missingDatabase.createSql
+  });
+  assert.equal(missing.status, 409);
+  assert.equal((await missing.json()).code, "PLAYER_SAVE_NOT_FOUND");
+
+  const legacyDatabase = fakeDatabase([[
+    { document: playerSave(3), version: 3 }
+  ]]);
+  const legacy = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 3,
+    action: { action: "buy-plot", plotId: "lot-northwest" }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: legacyDatabase.createSql
+  });
+  assert.equal(legacy.status, 409);
+  assert.equal((await legacy.json()).code, "PLAYER_SAVE_UPGRADE_REQUIRED");
+
+  const staleDatabase = fakeDatabase([[
+    { document: playerSave(), version: 8 }
+  ]]);
+  const stale = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 7,
+    action: { action: "buy-plot", plotId: "lot-northwest" }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: staleDatabase.createSql
+  });
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json()).currentVersion, 8);
+  assert.equal(staleDatabase.statements.length, 1);
+});
+
+test("uses a compare-and-swap version guard when two devices purchase at once", async () => {
+  const database = fakeDatabase([
+    [{ document: playerSave(), version: 1 }],
+    [],
+    [{ version: 2 }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { action: "buy-plot", plotId: "lot-northwest" }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "VERSION_CONFLICT");
+  assert.equal((await response.json().currentVersion), undefined);
+  assert.equal(database.statements.length, 3);
+  assert.deepEqual(database.statements[1].values.slice(1), ["verified-user-42", 1]);
+  assert.deepEqual(database.statements[2].values, ["verified-user-42"]);
 });
