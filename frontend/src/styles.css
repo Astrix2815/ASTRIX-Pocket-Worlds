@@ -1805,3 +1805,83 @@ html[data-preview-mode="city"] .play-touch-controls {
   .play-nearby-prompt { bottom: 13px; min-height: 36px; }
   .play-estate-panel { width: min(330px, calc(100vw - 20px)); padding: 12px; }
 }
+
+
+/* Verified Owner report queue. */
+.play-owner-report-tools {
+  display: grid;
+  gap: 7px;
+  margin-top: 5px;
+}
+.play-owner-report-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.play-owner-report-toolbar select,
+.play-owner-report-toolbar button {
+  min-width: 0;
+  min-height: 31px;
+  border: 1px solid rgba(85, 200, 232, .28);
+  border-radius: 7px;
+  padding: 5px 7px;
+  color: #eafaff;
+  background: #20263a;
+  font: inherit;
+  font-size: 9px;
+}
+.play-owner-report-toolbar button,
+.play-owner-report-actions button {
+  cursor: pointer;
+  font-weight: 800;
+}
+.play-owner-report-toolbar button:disabled,
+.play-owner-report-actions button:disabled { opacity: .5; cursor: wait; }
+.play-owner-report-list {
+  display: grid;
+  gap: 7px;
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.play-owner-report-empty {
+  margin: 0;
+  color: #a7c6d2;
+  font-size: 10px;
+}
+.play-owner-report-card {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid rgba(167, 169, 194, .2);
+  border-radius: 8px;
+  background: rgba(28, 33, 51, .88);
+}
+.play-owner-report-card strong { color: #f3f1ff; font-size: 10px; }
+.play-owner-report-card small { color: #a7c6d2; font-size: 8px; overflow-wrap: anywhere; }
+.play-owner-report-card p { margin: 0; color: #d7d9e9; font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; }
+.play-owner-report-card textarea {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid rgba(155, 123, 255, .26);
+  border-radius: 7px;
+  padding: 6px;
+  color: #f3f1ff;
+  background: #17192b;
+  font: inherit;
+  font-size: 9px;
+}
+.play-owner-report-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.play-owner-report-actions button {
+  min-height: 27px;
+  border: 1px solid rgba(85, 200, 232, .25);
+  border-radius: 7px;
+  padding: 4px 7px;
+  color: #eafaff;
+  background: #26344a;
+  font: inherit;
+  font-size: 8px;
+}
+.play-owner-report-actions button:hover { border-color: #55c8e8; }
