@@ -136,8 +136,8 @@ describe('Nexus City authored architecture', () => {
           ys.push(call.args[1]!);
         }
       }
-      expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(blueprint.footprint[0] * 32 + 42);
-      expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(blueprint.footprint[1] * 32 + 42);
+      expect(Math.max(...xs) - Math.min(...xs), blueprint.id + ' width envelope').toBeLessThanOrEqual(blueprint.footprint[0] * 32 + 42);
+      expect(Math.max(...ys) - Math.min(...ys), blueprint.id + ' height envelope').toBeLessThanOrEqual(blueprint.footprint[1] * 32 + 42);
     }
   });
 });
