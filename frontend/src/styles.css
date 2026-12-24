@@ -1578,3 +1578,230 @@ html[data-preview-mode="city"] .play-touch-controls {
     padding:8px 9px;
   }
 }
+
+
+/* Nexus City companion HUD: collapsible map, homestead desk and verified Owner badge. */
+.play-minimap-widget {
+  position: absolute;
+  z-index: 18;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 7px;
+  pointer-events: auto;
+}
+.play-minimap-toggle,
+.play-owner-admin-toggle {
+  min-height: 34px;
+  padding: 7px 11px;
+  border: 1px solid rgba(155, 123, 255, .55);
+  border-radius: 10px;
+  color: #f3f1ff;
+  background: rgba(20, 22, 38, .94);
+  box-shadow: 0 7px 20px rgba(6, 8, 20, .28);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+.play-minimap-toggle:hover,
+.play-owner-admin-toggle:hover { border-color: #55c8e8; }
+.play-minimap-panel {
+  display: grid;
+  gap: 5px;
+  padding: 7px;
+  border: 1px solid rgba(155, 123, 255, .48);
+  border-radius: 11px;
+  background: rgba(16, 17, 27, .94);
+  box-shadow: 0 12px 30px rgba(4, 6, 16, .35);
+}
+.play-minimap-panel[hidden] { display: none !important; }
+.play-minimap-panel canvas {
+  display: block;
+  width: 192px;
+  height: 144px;
+  border: 1px solid rgba(243, 241, 255, .16);
+  border-radius: 5px;
+  image-rendering: pixelated;
+}
+.play-minimap-panel small {
+  color: #a7a9c2;
+  font-size: 9px;
+}
+.play-hud-copy { margin-top: 43px; }
+.play-minimap-widget:has(.play-minimap-panel:not([hidden])) ~ .play-hud-copy { margin-top: 205px; }
+
+.play-nearby-prompt {
+  position: absolute;
+  z-index: 19;
+  left: 50%;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 39px;
+  padding: 5px 13px 5px 7px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(155, 123, 255, .56);
+  border-radius: 12px;
+  color: #f3f1ff;
+  background: rgba(16, 17, 27, .92);
+  box-shadow: 0 9px 26px rgba(4, 6, 16, .35);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(10px);
+}
+.play-nearby-prompt[hidden] { display: none !important; }
+.play-nearby-prompt kbd {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(85, 200, 232, .55);
+  border-radius: 7px;
+  color: #55c8e8;
+  background: rgba(85, 200, 232, .1);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+}
+.play-nearby-prompt span { color: #a7a9c2; }
+.play-nearby-prompt strong { color: #fff; }
+
+.play-owner-admin-widget {
+  position: absolute;
+  z-index: 18;
+  top: 0;
+  right: 0;
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+  pointer-events: auto;
+}
+.play-owner-admin-widget[hidden] { display: none !important; }
+.play-owner-admin-toggle {
+  border-color: rgba(85, 200, 232, .5);
+  color: #c8f6ff;
+  letter-spacing: .04em;
+}
+.play-owner-admin-panel {
+  display: grid;
+  gap: 6px;
+  width: min(250px, calc(100vw - 24px));
+  padding: 11px 12px;
+  border: 1px solid rgba(85, 200, 232, .36);
+  border-radius: 11px;
+  color: #eafaff;
+  background: rgba(16, 22, 36, .96);
+  box-shadow: 0 12px 30px rgba(4, 6, 16, .35);
+}
+.play-owner-admin-panel[hidden] { display: none !important; }
+.play-owner-admin-panel strong { font-size: 11px; }
+.play-owner-admin-panel small { color: #a7c6d2; font-size: 9px; line-height: 1.45; }
+
+.play-estate-panel {
+  position: absolute;
+  z-index: 24;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  gap: 9px;
+  width: min(340px, calc(100vw - 28px));
+  max-height: min(82dvh, 680px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translate(-50%, -50%);
+  padding: 15px;
+  border: 1px solid rgba(155, 123, 255, .48);
+  border-radius: 15px;
+  color: #f3f1ff;
+  background: linear-gradient(150deg, rgba(30, 29, 49, .98), rgba(17, 23, 34, .98));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .48);
+  pointer-events: auto;
+}
+.play-estate-panel[hidden] { display: none !important; }
+.play-estate-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.play-estate-heading > div { display: grid; gap: 4px; }
+.play-estate-heading strong { color: #f3f1ff; font-size: 15px; }
+.play-estate-heading small { color: #a7a9c2; font-size: 10px; }
+.play-estate-close {
+  flex: 0 0 29px;
+  width: 29px;
+  height: 29px;
+  border: 1px solid rgba(155, 123, 255, .28);
+  border-radius: 8px;
+  color: #f3f1ff;
+  background: #29263d;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.play-estate-wallet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid rgba(243, 209, 123, .22);
+  border-radius: 9px;
+  color: #c9c5db;
+  background: rgba(243, 209, 123, .07);
+  font-size: 10px;
+}
+.play-estate-wallet strong { color: #ffe6a3; font-size: 13px; }
+.play-estate-status {
+  margin: 0;
+  color: #b4b5cb;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.play-estate-primary,
+#play-estate-buy-materials-button {
+  min-height: 36px;
+  border: 1px solid rgba(155, 123, 255, .42);
+  border-radius: 9px;
+  padding: 7px 10px;
+  color: #f8f6ff;
+  background: linear-gradient(120deg, #59468d, #27566a);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.play-estate-panel button:disabled { opacity: .45; cursor: not-allowed; }
+.play-estate-divider {
+  height: 1px;
+  background: rgba(167, 169, 194, .18);
+}
+.play-estate-section-title { color: #d9d1ff; font-size: 11px; }
+.play-estate-row { display: grid; grid-template-columns: 1fr 74px; gap: 5px 8px; align-items: center; }
+.play-estate-row label,
+.play-estate-style-label { color: #a7a9c2; font-size: 9px; font-weight: 700; }
+.play-estate-panel select {
+  width: 100%;
+  min-width: 0;
+  min-height: 33px;
+  border: 1px solid rgba(155, 123, 255, .27);
+  border-radius: 8px;
+  padding: 5px 7px;
+  color: #f3f1ff;
+  background: #202238;
+  font: inherit;
+  font-size: 10px;
+}
+.play-estate-requirements { color: #a7a9c2; font-size: 9px; line-height: 1.45; }
+
+@media (max-width: 620px) {
+  .play-minimap-panel canvas { width: 154px; height: 116px; }
+  .play-minimap-widget:has(.play-minimap-panel:not([hidden])) ~ .play-hud-copy { margin-top: 175px; }
+  .play-owner-admin-toggle { max-width: 140px; font-size: 9px; }
+  .play-nearby-prompt { bottom: 13px; min-height: 36px; }
+  .play-estate-panel { width: min(330px, calc(100vw - 20px)); padding: 12px; }
+}
