@@ -981,21 +981,35 @@ export function drawPixelCharacter(
     fine.fillRect(profileNoseX, top + 20, 2, 1);
   }
 
-  // Alternate the left/right foot clusters while the character is moving.
+  // Four distinct footfall poses keep the walk loop from alternating only
+  // between two repeated silhouettes.
   if (walkFrame > 0) {
+    const phase = (walkFrame - 1) % 4;
     draw.fillStyle(outline, 1);
-    if (walkFrame % 2 === 1) {
+    if (phase === 0) {
       draw.fillRect(left + 6, top + 39, 7, 4);
       draw.fillRect(left + 17, top + 37, 5, 4);
       draw.fillStyle(0x4a4056, 1);
       draw.fillRect(left + 5, top + 42, 8, 2);
       draw.fillRect(left + 17, top + 40, 6, 2);
-    } else {
+    } else if (phase === 1) {
+      draw.fillRect(left + 7, top + 38, 6, 4);
+      draw.fillRect(left + 16, top + 38, 6, 3);
+      draw.fillStyle(0x4a4056, 1);
+      draw.fillRect(left + 6, top + 41, 7, 2);
+      draw.fillRect(left + 16, top + 40, 7, 2);
+    } else if (phase === 2) {
       draw.fillRect(left + 8, top + 37, 5, 4);
       draw.fillRect(left + 15, top + 39, 7, 4);
       draw.fillStyle(0x4a4056, 1);
       draw.fillRect(left + 7, top + 40, 6, 2);
       draw.fillRect(left + 15, top + 42, 8, 2);
+    } else {
+      draw.fillRect(left + 6, top + 38, 6, 3);
+      draw.fillRect(left + 16, top + 39, 7, 4);
+      draw.fillStyle(0x4a4056, 1);
+      draw.fillRect(left + 5, top + 40, 7, 2);
+      draw.fillRect(left + 16, top + 42, 8, 2);
     }
   }
 }
