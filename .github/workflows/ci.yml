@@ -246,3 +246,19 @@ jobs:
             grep -iF "access-control-allow-origin: $WORKER_ORIGIN" "/tmp/neon-guard-$safe_name.headers"
             node -e 'const v=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(v.code!=="INVALID_SESSION") process.exit(1)' "/tmp/neon-guard-$safe_name.json"
           done
+
+  validate-offsite-backup:
+    name: Validate encrypted backup workflow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+      - name: Validate backup workflow YAML and shell
+        run: |
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/offsite-backup.yml")'
+          bash -n scripts/offsite-backup.sh
+          shellcheck --severity=warning scripts/offsite-backup.sh
