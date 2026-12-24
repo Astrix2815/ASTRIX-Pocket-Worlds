@@ -392,6 +392,9 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
         const x = 44 + rib * 11; p.line(c.metal, 2, x, -34, 63 + rib * 8, -47); p.line(c.timber, 1.5, x + 2, -28, x + 2, 23);
       }
       p.line(c.metal, 2, 37, -32, 101, -26); p.line(c.metal, 2, 37, 24, 96, 24);
+      // Raised ridge ventilator makes the conservatory read as a working glasshouse.
+      p.round(c.outline, 62, -65, 23, 10, 3); p.round(c.glass, 65, -63, 17, 5, 2);
+      p.line(c.metal, 1.4, 64, -67, 83, -67); p.oval(c.metal, 62, -60, 3, 3); p.oval(c.metal, 85, -60, 3, 3);
       plant(p, c, 52, 8); plant(p, c, 78, 9); p.round(c.timber, 56, 24, 24, 7, 2);
       break;
     case 'meadow-rowhouse':
@@ -454,6 +457,10 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       p.polygon(c.outline, [[37, -40], [45, -105], [73, -123], [91, -107], [91, -18], [54, -18]], c.outline);
       p.polygon(c.plasterShade, [[43, -42], [51, -103], [73, -117], [84, -104], [84, -20], [55, -20]], c.plasterShade);
       roofHip(p, c, 22, -130, -108, 8); roundWindow(p, c, 69, -87, 23);
+      // Louvered belfry with a hanging bronze bell below the upper clock room.
+      p.round(c.outline, 62, -112, 21, 22, 4); p.round(c.glass, 66, -109, 13, 15, 3);
+      p.line(c.timber, 1.3, 68, -104, 77, -104); p.line(c.timber, 1.3, 68, -100, 77, -100);
+      p.oval(c.metal, 72, -96, 7, 9); p.line(c.metal, 1.2, 72, -92, 72, -89);
       windowArch(p, c, -43, -22, 22, 29); windowArch(p, c, 18, -22, 22, 29);
       doorArch(p, c, -10, -13, 22, 34); porch(p, c, 105, 22, 18); sign(p, c, -1, -61, 'gear');
       for (const x of [-37, 37]) { p.round(c.timber, x - 3, -25, 7, 49, 2); p.line(c.timberLight, 1, x - 1, -22, x - 1, 20); }
@@ -493,6 +500,13 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       windowArch(p, c, -43, -19, 20, 27); windowArch(p, c, 24, -19, 20, 27); doorArch(p, c, -11, -13, 22, 31);
       p.oval(c.outline, 0, -45, 41, 41); p.oval(c.metal, 0, -45, 34, 34); p.oval(c.glass, 0, -45, 27, 27); p.oval(c.glassLight, 6, -50, 9, 9, 0.55); p.oval(c.roofDark, 7, -42, 11, 11, 0.9);
       for (let i = 0; i < 7; i += 1) { const x = -49 + i * 16; p.oval(c.metal, x, -39, 3, 3); }
+      // Constellation frieze is separate from the circular moon window.
+      const starRoute: ReadonlyArray<readonly [number, number]> = [[-47, -32], [-31, -29], [-16, -34], [0, -30], [17, -34], [34, -29], [49, -32]];
+      for (let i = 0; i < starRoute.length; i += 1) {
+        const [sx, sy] = starRoute[i]!;
+        p.oval(c.metal, sx, sy, 3, 3);
+        if (i > 0) p.line(c.metal, 0.9, starRoute[i - 1]![0], starRoute[i - 1]![1], sx, sy, 0.48);
+      }
       for (const x of [-53, 48]) { p.polygon(c.stone, [[x - 6, 28], [x - 3, -3], [x + 4, -9], [x + 10, 28]], c.outline); p.line(c.stoneLight, 1.2, x, 23, x + 4, 0); }
       lantern(p, c, -52, -18);
       break;
@@ -531,7 +545,12 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       roofGable(p, c, 47, -113, -77, -26, 9); roofGable(p, c, 43, -96, -72, 34, 8);
       p.polygon(c.timber, [[-59, -29], [55, -29], [65, -20], [-49, -20]], c.outline); windowArch(p, c, -40, -67, 18, 22); windowArch(p, c, -8, -67, 18, 22); windowArch(p, c, 23, -67, 18, 22);
       p.line(c.timberLight, 2, -49, -43, 55, -43); for (let x = -42; x < 50; x += 13) p.line(c.timber, 1.8, x, -43, x + 3, -23);
-      awning(p, c, -49, -2, 98, 8); windowArch(p, c, -40, -19, 22, 29); doorArch(p, c, 17, -12, 20, 30); lantern(p, c, 51, -21);
+      awning(p, c, -49, -2, 98, 8); windowArch(p, c, -40, -19, 22, 29); doorArch(p, c, 17, -12, 20, 30);
+      // Projecting side bay gives the corner building a second street-facing facade.
+      p.polygon(c.outline, [[39, -19], [58, -25], [69, -16], [69, 12], [39, 18]], c.outline);
+      p.polygon(c.plasterLight, [[42, -16], [56, -21], [65, -14], [65, 10], [42, 14]], c.plasterLight, 0.96);
+      p.line(c.timber, 2.4, 42, -16, 42, 14); p.line(c.timber, 2.4, 65, -14, 65, 10);
+      windowArch(p, c, 43, -17, 17, 24); lantern(p, c, 51, -21);
       break;
     case 'pinecrest-aframe':
       shadow(p, 158); foundation(p, c, 53, 31, 3);
@@ -557,12 +576,24 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       p.polygon(c.glass, [[39, -28], [46, -54], [64, -71], [88, -69], [101, -48], [99, 23], [39, 23]], c.glassLight, 0.92);
       p.polygon(c.glassLight, [[45, -34], [51, -54], [66, -66], [73, -64], [54, 18], [44, 18]], c.glassLight, 0.4);
       for (let rib = 0; rib < 5; rib += 1) { const x = 45 + rib * 12; p.line(c.metal, 2.1, x, -31, 65 + rib * 7, -67); p.line(c.timber, 1.5, x + 2, -27, x + 1, 22); }
-      p.line(c.metal, 2, 42, -29, 103, -26); plant(p, c, 54, 9); plant(p, c, 81, 8); p.round(c.timber, 52, 25, 24, 7, 2); flowerBox(p, c, -33, 4); vine(p, c, -45, -29, 37);
+      p.line(c.metal, 2, 42, -29, 103, -26); plant(p, c, 54, 9); plant(p, c, 81, 8);
+      // Raised masonry planting bed sits in front of the conservatory glazing.
+      p.round(c.stoneDark, 45, 18, 47, 13, 3); p.round(c.stoneLight, 47, 16, 43, 8, 2);
+      p.line(c.stone, 1, 50, 20, 86, 20, 0.75);
+      plant(p, c, 58, 11); plant(p, c, 79, 11); p.round(c.timber, 52, 25, 24, 7, 2);
+      flowerBox(p, c, -33, 4); vine(p, c, -45, -29, 37);
       break;
     case 'whisperwood-cottage':
       shadow(p, 148); mainFacade(p, c, 53, -34, 27, 15); roofHip(p, c, 75, -83, -31, 23);
       p.oval(c.moss, -35, -62, 49, 13, 0.28); p.oval(c.moss, 25, -49, 61, 12, 0.3);
-      roundWindow(p, c, -1, -61, 20); doorArch(p, c, -12, -12, 24, 32); porch(p, c, 62, 17, 17);
+      roundWindow(p, c, -1, -61, 20);
+      // Deep circular entry door and thick timber ring make the woodland cottage distinctive.
+      p.oval(c.outline, -12, 3, 36, 39); p.oval(c.timberLight, -12, 3, 31, 34);
+      p.oval(c.timberDark, -12, 3, 25, 28); p.oval(c.timber, -12, 3, 20, 23);
+      p.line(c.timberLight, 1.2, -12, -7, -12, 12, 0.82);
+      p.line(c.timberLight, 1, -20, 3, -4, 3, 0.7);
+      p.oval(c.metal, -3, 6, 3.5, 3.5); p.line(c.metal, 1, -15, 11, -7, 11);
+      porch(p, c, 62, 17, 17);
       vine(p, c, -49, -22, 43); vine(p, c, 50, -20, 37, 2); lantern(p, c, 48, -17);
       break;
   }
