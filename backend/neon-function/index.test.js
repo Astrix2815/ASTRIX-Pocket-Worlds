@@ -46,6 +46,17 @@ test("versioned Player Save routes preserve auth and expose the API version", as
   });
 });
 
+
+test("versioned estate transactions preserve API versioning and require a verified account", async () => {
+  await withApiEnvironment(async () => {
+    const response = await neonFunction.fetch(apiRequest("/api/v1/player-save/estate", "POST"), {});
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).code, "AUTH_REQUIRED");
+    assert.equal(response.headers.get("x-astrix-api-version"), "1");
+    assert.equal(response.headers.get("access-control-allow-origin"), "https://game.example");
+  });
+});
+
 test("versioned world routes retain the legacy authorization guard", async () => {
   await withApiEnvironment(async () => {
     const versioned = await neonFunction.fetch(apiRequest("/api/v1/worlds"), {});
@@ -66,6 +77,21 @@ test("versioned CORS preflight returns the API version", async () => {
     assert.equal(response.headers.get("access-control-allow-origin"), "https://game.example");
     assert.equal(response.headers.get("x-astrix-api-version"), "1");
     assert.equal(response.headers.get("access-control-expose-headers"), "x-astrix-api-version");
+  });
+});
+
+test("CORS explicitly permits authenticated Owner report review PATCH requests", async () => {
+  await withApiEnvironment(async () => {
+    const response = await neonFunction.fetch(new Request("https://api.example/api/v1/moderation/admin/reports/00000000-0000-4000-8000-000000000001", {
+      method: "OPTIONS",
+      headers: {
+        origin: "https://game.example",
+        "access-control-request-method": "PATCH",
+        "access-control-request-headers": "authorization,content-type"
+      }
+    }), {});
+    assert.equal(response.status, 204);
+    assert.match(response.headers.get("access-control-allow-methods") ?? "", /PATCH/);
   });
 });
 

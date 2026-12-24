@@ -18,6 +18,23 @@ export interface PlayerSafetyReportResult {
   reportId?: string;
 }
 
+export interface PlayerModerationReport {
+  id: string;
+  reporterAccountId: string;
+  reportedAccountId: string;
+  reason: PlayerReportReason;
+  details: string;
+  status: "pending" | "reviewing" | "resolved" | "dismissed";
+  reportDay: string;
+  createdAt: string;
+  reviewedAt: string | null;
+  reviewedByAccountId: string | null;
+}
+
+export type PlayerModerationStatus = PlayerModerationReport["status"] | "all";
+export type PlayerModerationReviewStatus = "reviewing" | "resolved" | "dismissed";
+
+
 export type PlayerSafetyFetch = (
   input: RequestInfo | URL,
   init?: RequestInit
@@ -76,6 +93,82 @@ export class PlayerSafetyClient {
     this.baseUrl = parsed.toString().replace(/\/+$/, "");
     this.getAccessToken = getAccessToken;
     this.fetcher = fetcher;
+  }
+
+  async getOwnerAdminRole(): Promise<{ role: "owner"; capabilities: string[] }> {
+    const payload = await this.request("GET", "/api/v1/moderation/admin/owner");
+    if (payload.role !== "owner" || payload.isOwner !== true ||
+        !Array.isArray(payload.capabilities) ||
+        !payload.capabilities.every((item) => typeof item === "string")) {
+      throw new PlayerSafetyApiError("The server returned an invalid Owner role.", 502, "INVALID_RESPONSE");
+    }
+    return { role: "owner", capabilities: [...payload.capabilities] as string[] };
+  }
+
+  async listModerationReports(
+    status: PlayerModerationStatus = "pending",
+    limit = 25,
+    offset = 0
+  ): Promise<PlayerModerationReport[]> {
+    if (!["pending", "reviewing", "resolved", "dismissed", "all"].includes(status) ||
+        !Number.isInteger(limit) || limit < 1 || limit > 100 ||
+        !Number.isInteger(offset) || offset < 0 || offset > 10000) {
+      throw new RangeError("Moderation queue filters are invalid.");
+    }
+    const query = "?status=" + encodeURIComponent(status) +
+      "&limit=" + limit + "&offset=" + offset;
+    const payload = await this.request("GET", "/api/v1/moderation/admin/reports" + query);
+    if (!Array.isArray(payload.reports) || payload.reports.length > limit) {
+      throw new PlayerSafetyApiError("The moderation queue response is invalid.", 502, "INVALID_RESPONSE");
+    }
+    return payload.reports.map((raw) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        throw new PlayerSafetyApiError("The moderation report is invalid.", 502, "INVALID_RESPONSE");
+      }
+      const report = raw as Record<string, unknown>;
+      const validStatuses = ["pending", "reviewing", "resolved", "dismissed"];
+      if (typeof report.id !== "string" ||
+          typeof report.reporterAccountId !== "string" ||
+          typeof report.reportedAccountId !== "string" ||
+          typeof report.reason !== "string" || !ALLOWED_REPORT_REASONS.has(report.reason as PlayerReportReason) ||
+          typeof report.details !== "string" ||
+          typeof report.status !== "string" || !validStatuses.includes(report.status) ||
+          typeof report.reportDay !== "string" ||
+          typeof report.createdAt !== "string" ||
+          !(report.reviewedAt === null || typeof report.reviewedAt === "string") ||
+          !(report.reviewedByAccountId === null || typeof report.reviewedByAccountId === "string")) {
+        throw new PlayerSafetyApiError("The moderation report fields are invalid.", 502, "INVALID_RESPONSE");
+      }
+      return {
+        id: report.id,
+        reporterAccountId: report.reporterAccountId,
+        reportedAccountId: report.reportedAccountId,
+        reason: report.reason as PlayerReportReason,
+        details: report.details,
+        status: report.status as PlayerModerationReport["status"],
+        reportDay: report.reportDay,
+        createdAt: report.createdAt,
+        reviewedAt: report.reviewedAt as string | null,
+        reviewedByAccountId: report.reviewedByAccountId as string | null
+      };
+    });
+  }
+
+  async reviewModerationReport(
+    reportId: string,
+    status: PlayerModerationReviewStatus,
+    note = ""
+  ): Promise<{ previousStatus: string; status: string }> {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(reportId) ||
+        !["reviewing", "resolved", "dismissed"].includes(status) ||
+        typeof note !== "string" || note.length > 500) {
+      throw new RangeError("Moderation review fields are invalid.");
+    }
+    const payload = await this.request("PATCH", "/api/v1/moderation/admin/reports/" + reportId, { status, note });
+    if (payload.ok !== true || typeof payload.previousStatus !== "string" || typeof payload.status !== "string") {
+      throw new PlayerSafetyApiError("The moderation review result is invalid.", 502, "INVALID_RESPONSE");
+    }
+    return { previousStatus: payload.previousStatus, status: payload.status };
   }
 
   async getPublicAccountId(): Promise<string> {
@@ -158,7 +251,7 @@ export class PlayerSafetyClient {
   }
 
   private async request(
-    method: "GET" | "POST" | "DELETE",
+    method: "GET" | "POST" | "DELETE" | "PATCH",
     path: string,
     body?: unknown
   ): Promise<Record<string, unknown>> {

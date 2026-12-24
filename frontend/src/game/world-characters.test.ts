@@ -23,6 +23,21 @@ describe('world character conversations', () => {
       expect(getWorldCharacterDialogue(id).length).toBeGreaterThanOrEqual(7);
     }
   });
+  it('alternates both foot clusters across walk animation frames', async () => {
+    const { drawPixelCharacter } = await import('./world-characters');
+    const render = (frame: number) => {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawPixelCharacter(graphics, 80, 80, 'npc_mira', frame);
+      return rectangles;
+    };
+    expect(render(1)).not.toEqual(render(2));
+    expect(render(0)).not.toEqual(render(1));
+  });
+
 });
 
 describe('world character palette diversity', () => {
@@ -51,7 +66,7 @@ describe('world character palette diversity', () => {
 describe('anime chibi pixel sprite renderer', () => {
   it('renders every resident with integer-aligned square pixel clusters only', async () => {
     const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
-    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 28, height: 44, headHeight: 22, grid: 1 });
+    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 42, height: 66, headHeight: 33, grid: 1 });
     for (const friend of WORLD_CHARACTERS) {
       const rectangles: Array<[number, number, number, number]> = [];
       const graphics = {

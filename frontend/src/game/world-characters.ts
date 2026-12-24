@@ -211,9 +211,9 @@ export function getWorldCharacterDialogue(id: string): readonly string[] {
 
 /** Logical dimensions for the high-detail, hand-clustered chibi pixel sprites. */
 export const WORLD_CHARACTER_PIXEL_SIZE = Object.freeze({
-  width: 28,
-  height: 44,
-  headHeight: 22,
+  width: 42,
+  height: 66,
+  headHeight: 33,
   grid: 1
 } as const);
 
@@ -233,13 +233,25 @@ export function drawPixelCharacter(
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
   centerY: number,
-  characterId: string
+  characterId: string,
+  walkFrame = 0
 ): void {
   const character = getWorldCharacter(characterId);
   const p = character.palette;
-  const left = Math.round(centerX - WORLD_CHARACTER_PIXEL_SIZE.width / 2);
+  const left = Math.round(centerX - 14); // 28px source artwork, scaled 1.5x below.
   const top = Math.round(centerY - 25);
   const hairShade = shadePixelColor(p.hair, -42);
+  const pixelScale = 1.5;
+  const draw = {
+    fillStyle: (color: number, alpha = 1) => graphics.fillStyle(color, alpha),
+    fillRect: (x: number, y: number, width: number, height: number) => graphics.fillRect(
+      Math.round(centerX + (x - centerX) * pixelScale),
+      Math.round(centerY + (y - centerY) * pixelScale),
+      Math.max(1, Math.round(width * pixelScale)),
+      Math.max(1, Math.round(height * pixelScale))
+    )
+  };
+
   const hairLight = shadePixelColor(p.hair, 32);
   const outfitShade = shadePixelColor(p.outfit, -34);
   const skinShade = shadePixelColor(p.skin, -24);
@@ -251,581 +263,598 @@ export function drawPixelCharacter(
   const hairStyle = hash % 6;
 
   // Pixel shadow: stepped blocks, not a blurred ellipse.
-  graphics.fillStyle(0x34334e, 0.2);
-  graphics.fillRect(left + 3, top + 42, 22, 2);
-  graphics.fillRect(left + 7, top + 41, 14, 1);
+  draw.fillStyle(0x34334e, 0.2);
+  draw.fillRect(left + 3, top + 42, 22, 2);
+  draw.fillRect(left + 7, top + 41, 14, 1);
 
   // Hair behind the face. Each cut gets its own large silhouette cluster.
-  graphics.fillStyle(hairShade, 1);
-  graphics.fillRect(left + 5, top + 1, 18, 3);
-  graphics.fillRect(left + 3, top + 4, 22, 12);
-  graphics.fillRect(left + 2, top + 9, 24, 10);
-  graphics.fillRect(left + 4, top + 16, 20, 7);
-  graphics.fillStyle(p.hair, 1);
-  graphics.fillRect(left + 6, top + 2, 16, 4);
-  graphics.fillRect(left + 4, top + 6, 20, 9);
-  graphics.fillRect(left + 3, top + 11, 22, 7);
-  graphics.fillRect(left + 5, top + 17, 18, 4);
+  draw.fillStyle(hairShade, 1);
+  draw.fillRect(left + 5, top + 1, 18, 3);
+  draw.fillRect(left + 3, top + 4, 22, 12);
+  draw.fillRect(left + 2, top + 9, 24, 10);
+  draw.fillRect(left + 4, top + 16, 20, 7);
+  draw.fillStyle(p.hair, 1);
+  draw.fillRect(left + 6, top + 2, 16, 4);
+  draw.fillRect(left + 4, top + 6, 20, 9);
+  draw.fillRect(left + 3, top + 11, 22, 7);
+  draw.fillRect(left + 5, top + 17, 18, 4);
 
   if (hairStyle === 0) {
     // Twin side locks.
-    graphics.fillStyle(hairShade, 1);
-    graphics.fillRect(left, top + 11, 6, 14);
-    graphics.fillRect(left + 22, top + 10, 6, 15);
-    graphics.fillStyle(p.hair, 1);
-    graphics.fillRect(left + 1, top + 13, 4, 10);
-    graphics.fillRect(left + 23, top + 12, 4, 11);
-    graphics.fillStyle(hairLight, 1);
-    graphics.fillRect(left + 2, top + 14, 2, 4);
-    graphics.fillRect(left + 24, top + 13, 2, 4);
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left, top + 11, 6, 14);
+    draw.fillRect(left + 22, top + 10, 6, 15);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 1, top + 13, 4, 10);
+    draw.fillRect(left + 23, top + 12, 4, 11);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 2, top + 14, 2, 4);
+    draw.fillRect(left + 24, top + 13, 2, 4);
   } else if (hairStyle === 1) {
     // Long swept lock over one side.
-    graphics.fillStyle(hairShade, 1);
-    graphics.fillRect(left + 20, top + 7, 7, 19);
-    graphics.fillRect(left + 22, top + 19, 5, 7);
-    graphics.fillStyle(p.hair, 1);
-    graphics.fillRect(left + 22, top + 9, 4, 14);
-    graphics.fillRect(left + 23, top + 22, 3, 4);
-    graphics.fillStyle(hairLight, 1);
-    graphics.fillRect(left + 23, top + 11, 2, 5);
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 20, top + 7, 7, 19);
+    draw.fillRect(left + 22, top + 19, 5, 7);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 22, top + 9, 4, 14);
+    draw.fillRect(left + 23, top + 22, 3, 4);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 23, top + 11, 2, 5);
   } else if (hairStyle === 2) {
     // Soft bob with a short stepped nape.
-    graphics.fillStyle(hairShade, 1);
-    graphics.fillRect(left + 2, top + 13, 5, 10);
-    graphics.fillRect(left + 21, top + 13, 5, 10);
-    graphics.fillStyle(p.hair, 1);
-    graphics.fillRect(left + 3, top + 14, 3, 8);
-    graphics.fillRect(left + 22, top + 14, 3, 8);
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 2, top + 13, 5, 10);
+    draw.fillRect(left + 21, top + 13, 5, 10);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 3, top + 14, 3, 8);
+    draw.fillRect(left + 22, top + 14, 3, 8);
   } else if (hairStyle === 3) {
     // High ponytail.
-    graphics.fillStyle(hairShade, 1);
-    graphics.fillRect(left + 20, top + 1, 7, 7);
-    graphics.fillRect(left + 22, top + 7, 5, 13);
-    graphics.fillStyle(p.hair, 1);
-    graphics.fillRect(left + 21, top + 2, 5, 5);
-    graphics.fillRect(left + 23, top + 8, 3, 10);
-    graphics.fillStyle(hairLight, 1);
-    graphics.fillRect(left + 22, top + 3, 2, 2);
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 20, top + 1, 7, 7);
+    draw.fillRect(left + 22, top + 7, 5, 13);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 21, top + 2, 5, 5);
+    draw.fillRect(left + 23, top + 8, 3, 10);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 22, top + 3, 2, 2);
   } else if (hairStyle === 4) {
     // Twin buns and small side tails.
-    graphics.fillStyle(hairShade, 1);
-    graphics.fillRect(left + 1, top, 7, 7);
-    graphics.fillRect(left + 20, top, 7, 7);
-    graphics.fillStyle(p.hair, 1);
-    graphics.fillRect(left + 2, top + 1, 5, 5);
-    graphics.fillRect(left + 21, top + 1, 5, 5);
-    graphics.fillStyle(hairLight, 1);
-    graphics.fillRect(left + 3, top + 2, 2, 2);
-    graphics.fillRect(left + 22, top + 2, 2, 2);
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 1, top, 7, 7);
+    draw.fillRect(left + 20, top, 7, 7);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 2, top + 1, 5, 5);
+    draw.fillRect(left + 21, top + 1, 5, 5);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 3, top + 2, 2, 2);
+    draw.fillRect(left + 22, top + 2, 2, 2);
   } else {
     // Long braid falling beside the shoulder.
-    graphics.fillStyle(hairShade, 1);
-    graphics.fillRect(left + 21, top + 13, 6, 17);
-    graphics.fillRect(left + 23, top + 27, 5, 5);
-    graphics.fillStyle(p.hair, 1);
-    graphics.fillRect(left + 22, top + 15, 4, 12);
-    graphics.fillRect(left + 24, top + 28, 3, 3);
-    graphics.fillStyle(hairLight, 1);
-    graphics.fillRect(left + 23, top + 17, 2, 3);
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 21, top + 13, 6, 17);
+    draw.fillRect(left + 23, top + 27, 5, 5);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 22, top + 15, 4, 12);
+    draw.fillRect(left + 24, top + 28, 3, 3);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 23, top + 17, 2, 3);
   }
 
   // Face outline and ears create the oversized anime head (about half the sprite height).
-  graphics.fillStyle(outline, 1);
-  graphics.fillRect(left + 5, top + 5, 18, 20);
-  graphics.fillRect(left + 3, top + 10, 22, 11);
-  graphics.fillStyle(skinShade, 1);
-  graphics.fillRect(left + 6, top + 7, 16, 17);
-  graphics.fillRect(left + 4, top + 11, 20, 8);
-  graphics.fillStyle(p.skin, 1);
-  graphics.fillRect(left + 7, top + 8, 14, 14);
-  graphics.fillRect(left + 5, top + 12, 18, 6);
-  graphics.fillRect(left + 4, top + 12, 2, 4);
-  graphics.fillRect(left + 22, top + 12, 2, 4);
-  graphics.fillStyle(0xffdfc8, 0.6);
-  graphics.fillRect(left + 7, top + 9, 3, 1);
-  graphics.fillRect(left + 19, top + 9, 2, 1);
+  draw.fillStyle(outline, 1);
+  draw.fillRect(left + 5, top + 5, 18, 20);
+  draw.fillRect(left + 3, top + 10, 22, 11);
+  draw.fillStyle(skinShade, 1);
+  draw.fillRect(left + 6, top + 7, 16, 17);
+  draw.fillRect(left + 4, top + 11, 20, 8);
+  draw.fillStyle(p.skin, 1);
+  draw.fillRect(left + 7, top + 8, 14, 14);
+  draw.fillRect(left + 5, top + 12, 18, 6);
+  draw.fillRect(left + 4, top + 12, 2, 4);
+  draw.fillRect(left + 22, top + 12, 2, 4);
+  draw.fillStyle(0xffdfc8, 0.6);
+  draw.fillRect(left + 7, top + 9, 3, 1);
+  draw.fillRect(left + 19, top + 9, 2, 1);
 
   // Front hair and individually stepped bangs.
-  graphics.fillStyle(hairShade, 1);
-  graphics.fillRect(left + 4, top + 4, 20, 5);
-  graphics.fillRect(left + 3, top + 7, 6, 7);
-  graphics.fillRect(left + 19, top + 7, 6, 6);
-  graphics.fillStyle(p.hair, 1);
-  graphics.fillRect(left + 5, top + 4, 18, 4);
-  graphics.fillRect(left + 4, top + 7, 5, 5);
-  graphics.fillRect(left + 19, top + 7, 5, 4);
+  draw.fillStyle(hairShade, 1);
+  draw.fillRect(left + 4, top + 4, 20, 5);
+  draw.fillRect(left + 3, top + 7, 6, 7);
+  draw.fillRect(left + 19, top + 7, 6, 6);
+  draw.fillStyle(p.hair, 1);
+  draw.fillRect(left + 5, top + 4, 18, 4);
+  draw.fillRect(left + 4, top + 7, 5, 5);
+  draw.fillRect(left + 19, top + 7, 5, 4);
   if (hairStyle === 1 || hairStyle === 5) {
-    graphics.fillRect(left + 9, top + 8, 5, 7);
-    graphics.fillRect(left + 13, top + 9, 4, 4);
-    graphics.fillRect(left + 8, top + 13, 3, 3);
+    draw.fillRect(left + 9, top + 8, 5, 7);
+    draw.fillRect(left + 13, top + 9, 4, 4);
+    draw.fillRect(left + 8, top + 13, 3, 3);
   } else if (hairStyle === 2 || hairStyle === 4) {
-    graphics.fillRect(left + 9, top + 8, 4, 4);
-    graphics.fillRect(left + 14, top + 8, 5, 3);
-    graphics.fillRect(left + 12, top + 11, 3, 2);
+    draw.fillRect(left + 9, top + 8, 4, 4);
+    draw.fillRect(left + 14, top + 8, 5, 3);
+    draw.fillRect(left + 12, top + 11, 3, 2);
   } else {
-    graphics.fillRect(left + 8, top + 8, 5, 4);
-    graphics.fillRect(left + 13, top + 8, 6, 3);
-    graphics.fillRect(left + 11, top + 11, 4, 2);
+    draw.fillRect(left + 8, top + 8, 5, 4);
+    draw.fillRect(left + 13, top + 8, 6, 3);
+    draw.fillRect(left + 11, top + 11, 4, 2);
   }
-  graphics.fillStyle(hairLight, 1);
-  graphics.fillRect(left + 7, top + 5, 5, 1);
-  graphics.fillRect(left + 16, top + 5, 3, 1);
-  graphics.fillRect(left + 5, top + 9, 2, 2);
+  draw.fillStyle(hairLight, 1);
+  draw.fillRect(left + 7, top + 5, 5, 1);
+  draw.fillRect(left + 16, top + 5, 3, 1);
+  draw.fillRect(left + 5, top + 9, 2, 2);
 
   // Oversized expressive eyes with lashes, iris colour and crisp catchlights.
-  graphics.fillStyle(outline, 1);
-  graphics.fillRect(left + 7, top + 14, 5, 6);
-  graphics.fillRect(left + 16, top + 14, 5, 6);
-  graphics.fillRect(left + 7, top + 13, 5, 1);
-  graphics.fillRect(left + 16, top + 13, 5, 1);
-  graphics.fillStyle(0xfff5eb, 1);
-  graphics.fillRect(left + 8, top + 15, 3, 4);
-  graphics.fillRect(left + 17, top + 15, 3, 4);
-  graphics.fillStyle(p.accent, 1);
-  graphics.fillRect(left + 9, top + 16, 2, 3);
-  graphics.fillRect(left + 18, top + 16, 2, 3);
-  graphics.fillStyle(0x3a3045, 1);
-  graphics.fillRect(left + 10, top + 16, 1, 3);
-  graphics.fillRect(left + 19, top + 16, 1, 3);
-  graphics.fillStyle(0xffffff, 1);
-  graphics.fillRect(left + 8, top + 15, 1, 2);
-  graphics.fillRect(left + 17, top + 15, 1, 2);
-  graphics.fillStyle(0xe995a2, 0.82);
-  graphics.fillRect(left + 6, top + 20, 4, 1);
-  graphics.fillRect(left + 18, top + 20, 4, 1);
-  graphics.fillStyle(0x985b68, 1);
-  graphics.fillRect(left + 13, top + 21, 2, 1);
+  draw.fillStyle(outline, 1);
+  draw.fillRect(left + 7, top + 14, 5, 6);
+  draw.fillRect(left + 16, top + 14, 5, 6);
+  draw.fillRect(left + 7, top + 13, 5, 1);
+  draw.fillRect(left + 16, top + 13, 5, 1);
+  draw.fillStyle(0xfff5eb, 1);
+  draw.fillRect(left + 8, top + 15, 3, 4);
+  draw.fillRect(left + 17, top + 15, 3, 4);
+  draw.fillStyle(p.accent, 1);
+  draw.fillRect(left + 9, top + 16, 2, 3);
+  draw.fillRect(left + 18, top + 16, 2, 3);
+  draw.fillStyle(0x3a3045, 1);
+  draw.fillRect(left + 10, top + 16, 1, 3);
+  draw.fillRect(left + 19, top + 16, 1, 3);
+  draw.fillStyle(0xffffff, 1);
+  draw.fillRect(left + 8, top + 15, 1, 2);
+  draw.fillRect(left + 17, top + 15, 1, 2);
+  draw.fillStyle(0xe995a2, 0.82);
+  draw.fillRect(left + 6, top + 20, 4, 1);
+  draw.fillRect(left + 18, top + 20, 4, 1);
+  draw.fillStyle(0x985b68, 1);
+  draw.fillRect(left + 13, top + 21, 2, 1);
 
   // Small neck, sleeves and tailored jacket.
-  graphics.fillStyle(outline, 1);
-  graphics.fillRect(left + 10, top + 24, 8, 5);
-  graphics.fillStyle(p.skin, 1);
-  graphics.fillRect(left + 11, top + 24, 6, 4);
-  graphics.fillStyle(outline, 1);
-  graphics.fillRect(left + 6, top + 27, 16, 13);
-  graphics.fillRect(left + 3, top + 29, 5, 9);
-  graphics.fillRect(left + 20, top + 29, 5, 9);
-  graphics.fillStyle(p.skin, 1);
-  graphics.fillRect(left + 4, top + 34, 3, 5);
-  graphics.fillRect(left + 21, top + 34, 3, 5);
-  graphics.fillStyle(p.outfit, 1);
-  graphics.fillRect(left + 7, top + 28, 14, 10);
-  graphics.fillRect(left + 4, top + 30, 4, 5);
-  graphics.fillRect(left + 20, top + 30, 4, 5);
-  graphics.fillStyle(outfitShade, 1);
-  graphics.fillRect(left + 7, top + 36, 14, 2);
-  graphics.fillRect(left + 7, top + 30, 2, 7);
-  graphics.fillRect(left + 19, top + 30, 2, 7);
-  graphics.fillStyle(p.trim, 1);
-  graphics.fillRect(left + 10, top + 28, 8, 2);
-  graphics.fillRect(left + 13, top + 30, 2, 6);
-  graphics.fillRect(left + 9, top + 35, 2, 2);
-  graphics.fillRect(left + 17, top + 35, 2, 2);
-  graphics.fillStyle(p.accent, 1);
-  graphics.fillRect(left + 11, top + 32, 2, 2);
-  graphics.fillRect(left + 16, top + 32, 2, 2);
+  draw.fillStyle(outline, 1);
+  draw.fillRect(left + 10, top + 24, 8, 5);
+  draw.fillStyle(p.skin, 1);
+  draw.fillRect(left + 11, top + 24, 6, 4);
+  draw.fillStyle(outline, 1);
+  draw.fillRect(left + 6, top + 27, 16, 13);
+  draw.fillRect(left + 3, top + 29, 5, 9);
+  draw.fillRect(left + 20, top + 29, 5, 9);
+  draw.fillStyle(p.skin, 1);
+  draw.fillRect(left + 4, top + 34, 3, 5);
+  draw.fillRect(left + 21, top + 34, 3, 5);
+  draw.fillStyle(p.outfit, 1);
+  draw.fillRect(left + 7, top + 28, 14, 10);
+  draw.fillRect(left + 4, top + 30, 4, 5);
+  draw.fillRect(left + 20, top + 30, 4, 5);
+  draw.fillStyle(outfitShade, 1);
+  draw.fillRect(left + 7, top + 36, 14, 2);
+  draw.fillRect(left + 7, top + 30, 2, 7);
+  draw.fillRect(left + 19, top + 30, 2, 7);
+  draw.fillStyle(p.trim, 1);
+  draw.fillRect(left + 10, top + 28, 8, 2);
+  draw.fillRect(left + 13, top + 30, 2, 6);
+  draw.fillRect(left + 9, top + 35, 2, 2);
+  draw.fillRect(left + 17, top + 35, 2, 2);
+  draw.fillStyle(p.accent, 1);
+  draw.fillRect(left + 11, top + 32, 2, 2);
+  draw.fillRect(left + 16, top + 32, 2, 2);
 
   // Short legs and high-contrast shoes.
-  graphics.fillStyle(outline, 1);
-  graphics.fillRect(left + 9, top + 38, 4, 5);
-  graphics.fillRect(left + 16, top + 38, 4, 5);
-  graphics.fillStyle(0x4a4056, 1);
-  graphics.fillRect(left + 8, top + 41, 6, 3);
-  graphics.fillRect(left + 15, top + 41, 6, 3);
-  graphics.fillStyle(p.trim, 1);
-  graphics.fillRect(left + 9, top + 41, 3, 1);
-  graphics.fillRect(left + 16, top + 41, 3, 1);
+  draw.fillStyle(outline, 1);
+  draw.fillRect(left + 9, top + 38, 4, 5);
+  draw.fillRect(left + 16, top + 38, 4, 5);
+  draw.fillStyle(0x4a4056, 1);
+  draw.fillRect(left + 8, top + 41, 6, 3);
+  draw.fillRect(left + 15, top + 41, 6, 3);
+  draw.fillStyle(p.trim, 1);
+  draw.fillRect(left + 9, top + 41, 3, 1);
+  draw.fillRect(left + 16, top + 41, 3, 1);
 
-  graphics.fillStyle(p.accent, 1);
+  draw.fillStyle(p.accent, 1);
   switch (characterId) {
     case 'npc_mira':
-      graphics.fillRect(left + 1, top + 3, 14, 4);
-      graphics.fillRect(left + 10, top + 1, 5, 3);
-      graphics.fillRect(left + 12, top + 18, 3, 4);
+      draw.fillRect(left + 1, top + 3, 14, 4);
+      draw.fillRect(left + 10, top + 1, 5, 3);
+      draw.fillRect(left + 12, top + 18, 3, 4);
       break;
     case 'npc_pip':
-      graphics.fillRect(left, top + 2, 4, 5);
-      graphics.fillRect(left + 12, top + 2, 4, 5);
-      graphics.fillRect(left + 5, top + 1, 6, 3);
-      graphics.fillRect(left + 12, top + 21, 4, 3);
+      draw.fillRect(left, top + 2, 4, 5);
+      draw.fillRect(left + 12, top + 2, 4, 5);
+      draw.fillRect(left + 5, top + 1, 6, 3);
+      draw.fillRect(left + 12, top + 21, 4, 3);
       break;
     case 'npc_mochi':
-      graphics.fillRect(left + 4, top + 1, 8, 4);
-      graphics.fillRect(left + 6, top - 1, 4, 3);
-      graphics.fillRect(left + 1, top + 18, 14, 3);
+      draw.fillRect(left + 4, top + 1, 8, 4);
+      draw.fillRect(left + 6, top - 1, 4, 3);
+      draw.fillRect(left + 1, top + 18, 14, 3);
       break;
     case 'npc_lumi':
-      graphics.fillRect(left + 5, top, 6, 3);
-      graphics.fillRect(left + 7, top - 2, 2, 2);
-      graphics.fillRect(left + 1, top + 5, 3, 5);
-      graphics.fillRect(left + 12, top + 5, 3, 5);
+      draw.fillRect(left + 5, top, 6, 3);
+      draw.fillRect(left + 7, top - 2, 2, 2);
+      draw.fillRect(left + 1, top + 5, 3, 5);
+      draw.fillRect(left + 12, top + 5, 3, 5);
       break;
     case 'npc_fern':
-      graphics.fillRect(left + 1, top + 3, 4, 4);
-      graphics.fillRect(left + 5, top + 1, 5, 4);
-      graphics.fillRect(left + 10, top + 3, 5, 4);
-      graphics.fillRect(left + 11, top - 1, 3, 4);
+      draw.fillRect(left + 1, top + 3, 4, 4);
+      draw.fillRect(left + 5, top + 1, 5, 4);
+      draw.fillRect(left + 10, top + 3, 5, 4);
+      draw.fillRect(left + 11, top - 1, 3, 4);
       break;
     case 'npc_bram':
-      graphics.fillRect(left + 1, top + 4, 14, 4);
-      graphics.fillRect(left + 2, top + 2, 12, 3);
-      graphics.fillRect(left + 11, top + 18, 4, 4);
+      draw.fillRect(left + 1, top + 4, 14, 4);
+      draw.fillRect(left + 2, top + 2, 12, 3);
+      draw.fillRect(left + 11, top + 18, 4, 4);
       break;
     case 'npc_nori':
-      graphics.fillRect(left + 1, top + 2, 4, 6);
-      graphics.fillRect(left + 11, top + 2, 4, 6);
-      graphics.fillRect(left + 5, top + 1, 6, 3);
-      graphics.fillRect(left + 12, top + 20, 4, 4);
+      draw.fillRect(left + 1, top + 2, 4, 6);
+      draw.fillRect(left + 11, top + 2, 4, 6);
+      draw.fillRect(left + 5, top + 1, 6, 3);
+      draw.fillRect(left + 12, top + 20, 4, 4);
       break;
     case 'npc_tofu':
-      graphics.fillRect(left + 1, top + 4, 14, 4);
-      graphics.fillRect(left + 4, top + 1, 8, 4);
-      graphics.fillRect(left + 6, top - 1, 4, 3);
-      graphics.fillRect(left + 2, top + 18, 12, 2);
+      draw.fillRect(left + 1, top + 4, 14, 4);
+      draw.fillRect(left + 4, top + 1, 8, 4);
+      draw.fillRect(left + 6, top - 1, 4, 3);
+      draw.fillRect(left + 2, top + 18, 12, 2);
       break;
     case 'npc_kiko':
-      graphics.fillRect(left + 1, top + 1, 5, 8);
-      graphics.fillRect(left + 10, top + 1, 5, 8);
-      graphics.fillRect(left + 2, top + 2, 2, 3);
-      graphics.fillRect(left + 12, top + 2, 2, 3);
-      graphics.fillRect(left + 11, top + 20, 4, 4);
+      draw.fillRect(left + 1, top + 1, 5, 8);
+      draw.fillRect(left + 10, top + 1, 5, 8);
+      draw.fillRect(left + 2, top + 2, 2, 3);
+      draw.fillRect(left + 12, top + 2, 2, 3);
+      draw.fillRect(left + 11, top + 20, 4, 4);
       break;
     case 'npc_puddle':
-      graphics.fillRect(left + 1, top + 3, 5, 5);
-      graphics.fillRect(left + 10, top + 3, 5, 5);
-      graphics.fillRect(left + 4, top + 1, 8, 3);
-      graphics.fillRect(left + 1, top + 18, 14, 3);
+      draw.fillRect(left + 1, top + 3, 5, 5);
+      draw.fillRect(left + 10, top + 3, 5, 5);
+      draw.fillRect(left + 4, top + 1, 8, 3);
+      draw.fillRect(left + 1, top + 18, 14, 3);
       break;
     case 'npc_wisp':
-      graphics.fillRect(left + 4, top + 1, 8, 4);
-      graphics.fillRect(left + 1, top + 5, 3, 8);
-      graphics.fillRect(left + 12, top + 5, 3, 8);
-      graphics.fillRect(left + 5, top + 20, 2, 4);
-      graphics.fillRect(left + 9, top + 20, 2, 4);
+      draw.fillRect(left + 4, top + 1, 8, 4);
+      draw.fillRect(left + 1, top + 5, 3, 8);
+      draw.fillRect(left + 12, top + 5, 3, 8);
+      draw.fillRect(left + 5, top + 20, 2, 4);
+      draw.fillRect(left + 9, top + 20, 2, 4);
       break;
     case 'npc_sunny':
-      graphics.fillRect(left + 5, top - 1, 6, 4);
-      graphics.fillRect(left + 1, top + 2, 3, 3);
-      graphics.fillRect(left + 12, top + 2, 3, 3);
-      graphics.fillRect(left + 2, top + 18, 12, 3);
+      draw.fillRect(left + 5, top - 1, 6, 4);
+      draw.fillRect(left + 1, top + 2, 3, 3);
+      draw.fillRect(left + 12, top + 2, 3, 3);
+      draw.fillRect(left + 2, top + 18, 12, 3);
       break;
     case 'npc_biscuit':
-      graphics.fillRect(left + 1, top + 1, 5, 7);
-      graphics.fillRect(left + 10, top + 1, 5, 7);
-      graphics.fillRect(left + 4, top + 2, 8, 3);
-      graphics.fillRect(left + 2, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 1, 5, 7);
+      draw.fillRect(left + 10, top + 1, 5, 7);
+      draw.fillRect(left + 4, top + 2, 8, 3);
+      draw.fillRect(left + 2, top + 18, 3, 3);
       break;
     case 'npc_pebble':
-      graphics.fillRect(left + 4, top - 1, 8, 4);
-      graphics.fillRect(left + 1, top + 3, 14, 3);
-      graphics.fillRect(left + 11, top + 18, 4, 4);
-      graphics.fillRect(left + 6, top + 19, 3, 3);
+      draw.fillRect(left + 4, top - 1, 8, 4);
+      draw.fillRect(left + 1, top + 3, 14, 3);
+      draw.fillRect(left + 11, top + 18, 4, 4);
+      draw.fillRect(left + 6, top + 19, 3, 3);
       break;
     case 'npc_berry':
-      graphics.fillRect(left + 2, top + 1, 4, 5);
-      graphics.fillRect(left + 10, top + 1, 4, 5);
-      graphics.fillRect(left + 5, top + 19, 6, 4);
-      graphics.fillRect(left + 10, top + 18, 3, 3);
+      draw.fillRect(left + 2, top + 1, 4, 5);
+      draw.fillRect(left + 10, top + 1, 4, 5);
+      draw.fillRect(left + 5, top + 19, 6, 4);
+      draw.fillRect(left + 10, top + 18, 3, 3);
       break;
     case 'npc_clover':
-      graphics.fillRect(left + 1, top + 4, 14, 3);
-      graphics.fillRect(left + 6, top - 2, 4, 4);
-      graphics.fillRect(left + 12, top + 19, 4, 4);
-      graphics.fillRect(left + 2, top + 19, 3, 3);
+      draw.fillRect(left + 1, top + 4, 14, 3);
+      draw.fillRect(left + 6, top - 2, 4, 4);
+      draw.fillRect(left + 12, top + 19, 4, 4);
+      draw.fillRect(left + 2, top + 19, 3, 3);
       break;
     case 'npc_miso':
-      graphics.fillRect(left + 1, top + 2, 4, 4);
-      graphics.fillRect(left + 11, top + 2, 4, 4);
-      graphics.fillRect(left + 2, top + 18, 12, 3);
-      graphics.fillRect(left + 6, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 2, 4, 4);
+      draw.fillRect(left + 11, top + 2, 4, 4);
+      draw.fillRect(left + 2, top + 18, 12, 3);
+      draw.fillRect(left + 6, top + 18, 3, 3);
       break;
     case 'npc_button':
-      graphics.fillRect(left + 4, top, 8, 4);
-      graphics.fillRect(left, top + 7, 3, 6);
-      graphics.fillRect(left + 13, top + 7, 3, 6);
-      graphics.fillRect(left + 10, top + 19, 3, 3);
+      draw.fillRect(left + 4, top, 8, 4);
+      draw.fillRect(left, top + 7, 3, 6);
+      draw.fillRect(left + 13, top + 7, 3, 6);
+      draw.fillRect(left + 10, top + 19, 3, 3);
       break;
     case 'npc_sprout':
-      graphics.fillRect(left + 1, top + 1, 5, 7);
-      graphics.fillRect(left + 10, top + 1, 5, 7);
-      graphics.fillRect(left + 4, top + 2, 8, 3);
-      graphics.fillRect(left + 2, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 1, 5, 7);
+      draw.fillRect(left + 10, top + 1, 5, 7);
+      draw.fillRect(left + 4, top + 2, 8, 3);
+      draw.fillRect(left + 2, top + 18, 3, 3);
       break;
     case 'npc_bubbles':
-      graphics.fillRect(left + 4, top - 1, 8, 4);
-      graphics.fillRect(left + 1, top + 3, 14, 3);
-      graphics.fillRect(left + 11, top + 18, 4, 4);
-      graphics.fillRect(left + 6, top + 19, 3, 3);
+      draw.fillRect(left + 4, top - 1, 8, 4);
+      draw.fillRect(left + 1, top + 3, 14, 3);
+      draw.fillRect(left + 11, top + 18, 4, 4);
+      draw.fillRect(left + 6, top + 19, 3, 3);
       break;
     case 'npc_comet':
-      graphics.fillRect(left + 2, top + 1, 4, 5);
-      graphics.fillRect(left + 10, top + 1, 4, 5);
-      graphics.fillRect(left + 5, top + 19, 6, 4);
-      graphics.fillRect(left + 10, top + 18, 3, 3);
+      draw.fillRect(left + 2, top + 1, 4, 5);
+      draw.fillRect(left + 10, top + 1, 4, 5);
+      draw.fillRect(left + 5, top + 19, 6, 4);
+      draw.fillRect(left + 10, top + 18, 3, 3);
       break;
     case 'npc_maple':
-      graphics.fillRect(left + 1, top + 4, 14, 3);
-      graphics.fillRect(left + 6, top - 2, 4, 4);
-      graphics.fillRect(left + 12, top + 19, 4, 4);
-      graphics.fillRect(left + 2, top + 19, 3, 3);
+      draw.fillRect(left + 1, top + 4, 14, 3);
+      draw.fillRect(left + 6, top - 2, 4, 4);
+      draw.fillRect(left + 12, top + 19, 4, 4);
+      draw.fillRect(left + 2, top + 19, 3, 3);
       break;
     case 'npc_cocoa':
-      graphics.fillRect(left + 1, top + 2, 4, 4);
-      graphics.fillRect(left + 11, top + 2, 4, 4);
-      graphics.fillRect(left + 2, top + 18, 12, 3);
-      graphics.fillRect(left + 6, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 2, 4, 4);
+      draw.fillRect(left + 11, top + 2, 4, 4);
+      draw.fillRect(left + 2, top + 18, 12, 3);
+      draw.fillRect(left + 6, top + 18, 3, 3);
       break;
     case 'npc_daisy':
-      graphics.fillRect(left + 4, top, 8, 4);
-      graphics.fillRect(left, top + 7, 3, 6);
-      graphics.fillRect(left + 13, top + 7, 3, 6);
-      graphics.fillRect(left + 10, top + 19, 3, 3);
+      draw.fillRect(left + 4, top, 8, 4);
+      draw.fillRect(left, top + 7, 3, 6);
+      draw.fillRect(left + 13, top + 7, 3, 6);
+      draw.fillRect(left + 10, top + 19, 3, 3);
       break;
     case 'npc_socks':
-      graphics.fillRect(left + 1, top + 1, 5, 7);
-      graphics.fillRect(left + 10, top + 1, 5, 7);
-      graphics.fillRect(left + 4, top + 2, 8, 3);
-      graphics.fillRect(left + 2, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 1, 5, 7);
+      draw.fillRect(left + 10, top + 1, 5, 7);
+      draw.fillRect(left + 4, top + 2, 8, 3);
+      draw.fillRect(left + 2, top + 18, 3, 3);
       break;
     case 'npc_marsh':
-      graphics.fillRect(left + 4, top - 1, 8, 4);
-      graphics.fillRect(left + 1, top + 3, 14, 3);
-      graphics.fillRect(left + 11, top + 18, 4, 4);
-      graphics.fillRect(left + 6, top + 19, 3, 3);
+      draw.fillRect(left + 4, top - 1, 8, 4);
+      draw.fillRect(left + 1, top + 3, 14, 3);
+      draw.fillRect(left + 11, top + 18, 4, 4);
+      draw.fillRect(left + 6, top + 19, 3, 3);
       break;
     case 'npc_tinsel':
-      graphics.fillRect(left + 2, top + 1, 4, 5);
-      graphics.fillRect(left + 10, top + 1, 4, 5);
-      graphics.fillRect(left + 5, top + 19, 6, 4);
-      graphics.fillRect(left + 10, top + 18, 3, 3);
+      draw.fillRect(left + 2, top + 1, 4, 5);
+      draw.fillRect(left + 10, top + 1, 4, 5);
+      draw.fillRect(left + 5, top + 19, 6, 4);
+      draw.fillRect(left + 10, top + 18, 3, 3);
       break;
     case 'npc_ginger':
-      graphics.fillRect(left + 1, top + 4, 14, 3);
-      graphics.fillRect(left + 6, top - 2, 4, 4);
-      graphics.fillRect(left + 12, top + 19, 4, 4);
-      graphics.fillRect(left + 2, top + 19, 3, 3);
+      draw.fillRect(left + 1, top + 4, 14, 3);
+      draw.fillRect(left + 6, top - 2, 4, 4);
+      draw.fillRect(left + 12, top + 19, 4, 4);
+      draw.fillRect(left + 2, top + 19, 3, 3);
       break;
     case 'npc_peko':
-      graphics.fillRect(left + 1, top + 2, 4, 4);
-      graphics.fillRect(left + 11, top + 2, 4, 4);
-      graphics.fillRect(left + 2, top + 18, 12, 3);
-      graphics.fillRect(left + 6, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 2, 4, 4);
+      draw.fillRect(left + 11, top + 2, 4, 4);
+      draw.fillRect(left + 2, top + 18, 12, 3);
+      draw.fillRect(left + 6, top + 18, 3, 3);
       break;
     case 'npc_soda':
-      graphics.fillRect(left + 4, top, 8, 4);
-      graphics.fillRect(left, top + 7, 3, 6);
-      graphics.fillRect(left + 13, top + 7, 3, 6);
-      graphics.fillRect(left + 10, top + 19, 3, 3);
+      draw.fillRect(left + 4, top, 8, 4);
+      draw.fillRect(left, top + 7, 3, 6);
+      draw.fillRect(left + 13, top + 7, 3, 6);
+      draw.fillRect(left + 10, top + 19, 3, 3);
       break;
     case 'npc_lilac':
-      graphics.fillRect(left + 1, top + 1, 5, 7);
-      graphics.fillRect(left + 10, top + 1, 5, 7);
-      graphics.fillRect(left + 4, top + 2, 8, 3);
-      graphics.fillRect(left + 2, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 1, 5, 7);
+      draw.fillRect(left + 10, top + 1, 5, 7);
+      draw.fillRect(left + 4, top + 2, 8, 3);
+      draw.fillRect(left + 2, top + 18, 3, 3);
       break;
     case 'npc_oreo':
-      graphics.fillRect(left + 4, top - 1, 8, 4);
-      graphics.fillRect(left + 1, top + 3, 14, 3);
-      graphics.fillRect(left + 11, top + 18, 4, 4);
-      graphics.fillRect(left + 6, top + 19, 3, 3);
+      draw.fillRect(left + 4, top - 1, 8, 4);
+      draw.fillRect(left + 1, top + 3, 14, 3);
+      draw.fillRect(left + 11, top + 18, 4, 4);
+      draw.fillRect(left + 6, top + 19, 3, 3);
       break;
     case 'npc_moonie':
-      graphics.fillRect(left + 2, top + 1, 4, 5);
-      graphics.fillRect(left + 10, top + 1, 4, 5);
-      graphics.fillRect(left + 5, top + 19, 6, 4);
-      graphics.fillRect(left + 10, top + 18, 3, 3);
+      draw.fillRect(left + 2, top + 1, 4, 5);
+      draw.fillRect(left + 10, top + 1, 4, 5);
+      draw.fillRect(left + 5, top + 19, 6, 4);
+      draw.fillRect(left + 10, top + 18, 3, 3);
       break;
     case 'npc_rusty':
-      graphics.fillRect(left + 1, top + 4, 14, 3);
-      graphics.fillRect(left + 6, top - 2, 4, 4);
-      graphics.fillRect(left + 12, top + 19, 4, 4);
-      graphics.fillRect(left + 2, top + 19, 3, 3);
+      draw.fillRect(left + 1, top + 4, 14, 3);
+      draw.fillRect(left + 6, top - 2, 4, 4);
+      draw.fillRect(left + 12, top + 19, 4, 4);
+      draw.fillRect(left + 2, top + 19, 3, 3);
       break;
     case 'npc_poppy':
-      graphics.fillRect(left + 1, top + 2, 4, 4);
-      graphics.fillRect(left + 11, top + 2, 4, 4);
-      graphics.fillRect(left + 2, top + 18, 12, 3);
-      graphics.fillRect(left + 6, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 2, 4, 4);
+      draw.fillRect(left + 11, top + 2, 4, 4);
+      draw.fillRect(left + 2, top + 18, 12, 3);
+      draw.fillRect(left + 6, top + 18, 3, 3);
       break;
     case 'npc_sprinkles':
-      graphics.fillRect(left + 4, top, 8, 4);
-      graphics.fillRect(left, top + 7, 3, 6);
-      graphics.fillRect(left + 13, top + 7, 3, 6);
-      graphics.fillRect(left + 10, top + 19, 3, 3);
+      draw.fillRect(left + 4, top, 8, 4);
+      draw.fillRect(left, top + 7, 3, 6);
+      draw.fillRect(left + 13, top + 7, 3, 6);
+      draw.fillRect(left + 10, top + 19, 3, 3);
       break;
     case 'npc_kiwi':
-      graphics.fillRect(left + 1, top + 1, 5, 7);
-      graphics.fillRect(left + 10, top + 1, 5, 7);
-      graphics.fillRect(left + 4, top + 2, 8, 3);
-      graphics.fillRect(left + 2, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 1, 5, 7);
+      draw.fillRect(left + 10, top + 1, 5, 7);
+      draw.fillRect(left + 4, top + 2, 8, 3);
+      draw.fillRect(left + 2, top + 18, 3, 3);
       break;
     case 'npc_snowdrop':
-      graphics.fillRect(left + 4, top - 1, 8, 4);
-      graphics.fillRect(left + 1, top + 3, 14, 3);
-      graphics.fillRect(left + 11, top + 18, 4, 4);
-      graphics.fillRect(left + 6, top + 19, 3, 3);
+      draw.fillRect(left + 4, top - 1, 8, 4);
+      draw.fillRect(left + 1, top + 3, 14, 3);
+      draw.fillRect(left + 11, top + 18, 4, 4);
+      draw.fillRect(left + 6, top + 19, 3, 3);
       break;
     case 'npc_taffy':
-      graphics.fillRect(left + 2, top + 1, 4, 5);
-      graphics.fillRect(left + 10, top + 1, 4, 5);
-      graphics.fillRect(left + 5, top + 19, 6, 4);
-      graphics.fillRect(left + 10, top + 18, 3, 3);
+      draw.fillRect(left + 2, top + 1, 4, 5);
+      draw.fillRect(left + 10, top + 1, 4, 5);
+      draw.fillRect(left + 5, top + 19, 6, 4);
+      draw.fillRect(left + 10, top + 18, 3, 3);
       break;
     case 'npc_rocket':
-      graphics.fillRect(left + 1, top + 4, 14, 3);
-      graphics.fillRect(left + 6, top - 2, 4, 4);
-      graphics.fillRect(left + 12, top + 19, 4, 4);
-      graphics.fillRect(left + 2, top + 19, 3, 3);
+      draw.fillRect(left + 1, top + 4, 14, 3);
+      draw.fillRect(left + 6, top - 2, 4, 4);
+      draw.fillRect(left + 12, top + 19, 4, 4);
+      draw.fillRect(left + 2, top + 19, 3, 3);
       break;
     case 'npc_mint':
-      graphics.fillRect(left + 1, top + 2, 4, 4);
-      graphics.fillRect(left + 11, top + 2, 4, 4);
-      graphics.fillRect(left + 2, top + 18, 12, 3);
-      graphics.fillRect(left + 6, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 2, 4, 4);
+      draw.fillRect(left + 11, top + 2, 4, 4);
+      draw.fillRect(left + 2, top + 18, 12, 3);
+      draw.fillRect(left + 6, top + 18, 3, 3);
       break;
     case 'npc_doodle':
-      graphics.fillRect(left + 4, top, 8, 4);
-      graphics.fillRect(left, top + 7, 3, 6);
-      graphics.fillRect(left + 13, top + 7, 3, 6);
-      graphics.fillRect(left + 10, top + 19, 3, 3);
+      draw.fillRect(left + 4, top, 8, 4);
+      draw.fillRect(left, top + 7, 3, 6);
+      draw.fillRect(left + 13, top + 7, 3, 6);
+      draw.fillRect(left + 10, top + 19, 3, 3);
       break;
     case 'npc_pancake':
-      graphics.fillRect(left + 1, top + 1, 5, 7);
-      graphics.fillRect(left + 10, top + 1, 5, 7);
-      graphics.fillRect(left + 4, top + 2, 8, 3);
-      graphics.fillRect(left + 2, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 1, 5, 7);
+      draw.fillRect(left + 10, top + 1, 5, 7);
+      draw.fillRect(left + 4, top + 2, 8, 3);
+      draw.fillRect(left + 2, top + 18, 3, 3);
       break;
     case 'npc_ripple':
-      graphics.fillRect(left + 4, top - 1, 8, 4);
-      graphics.fillRect(left + 1, top + 3, 14, 3);
-      graphics.fillRect(left + 11, top + 18, 4, 4);
-      graphics.fillRect(left + 6, top + 19, 3, 3);
+      draw.fillRect(left + 4, top - 1, 8, 4);
+      draw.fillRect(left + 1, top + 3, 14, 3);
+      draw.fillRect(left + 11, top + 18, 4, 4);
+      draw.fillRect(left + 6, top + 19, 3, 3);
       break;
     case 'npc_fable':
-      graphics.fillRect(left + 2, top + 1, 4, 5);
-      graphics.fillRect(left + 10, top + 1, 4, 5);
-      graphics.fillRect(left + 5, top + 19, 6, 4);
-      graphics.fillRect(left + 10, top + 18, 3, 3);
+      draw.fillRect(left + 2, top + 1, 4, 5);
+      draw.fillRect(left + 10, top + 1, 4, 5);
+      draw.fillRect(left + 5, top + 19, 6, 4);
+      draw.fillRect(left + 10, top + 18, 3, 3);
       break;
     case 'npc_coral':
-      graphics.fillRect(left + 1, top + 4, 14, 3);
-      graphics.fillRect(left + 6, top - 2, 4, 4);
-      graphics.fillRect(left + 12, top + 19, 4, 4);
-      graphics.fillRect(left + 2, top + 19, 3, 3);
+      draw.fillRect(left + 1, top + 4, 14, 3);
+      draw.fillRect(left + 6, top - 2, 4, 4);
+      draw.fillRect(left + 12, top + 19, 4, 4);
+      draw.fillRect(left + 2, top + 19, 3, 3);
       break;
     case 'npc_waffle':
-      graphics.fillRect(left + 1, top + 2, 4, 4);
-      graphics.fillRect(left + 11, top + 2, 4, 4);
-      graphics.fillRect(left + 2, top + 18, 12, 3);
-      graphics.fillRect(left + 6, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 2, 4, 4);
+      draw.fillRect(left + 11, top + 2, 4, 4);
+      draw.fillRect(left + 2, top + 18, 12, 3);
+      draw.fillRect(left + 6, top + 18, 3, 3);
       break;
     case 'npc_finch':
-      graphics.fillRect(left + 4, top, 8, 4);
-      graphics.fillRect(left, top + 7, 3, 6);
-      graphics.fillRect(left + 13, top + 7, 3, 6);
-      graphics.fillRect(left + 10, top + 19, 3, 3);
+      draw.fillRect(left + 4, top, 8, 4);
+      draw.fillRect(left, top + 7, 3, 6);
+      draw.fillRect(left + 13, top + 7, 3, 6);
+      draw.fillRect(left + 10, top + 19, 3, 3);
       break;
     case 'npc_ember':
-      graphics.fillRect(left + 1, top + 1, 5, 7);
-      graphics.fillRect(left + 10, top + 1, 5, 7);
-      graphics.fillRect(left + 4, top + 2, 8, 3);
-      graphics.fillRect(left + 2, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 1, 5, 7);
+      draw.fillRect(left + 10, top + 1, 5, 7);
+      draw.fillRect(left + 4, top + 2, 8, 3);
+      draw.fillRect(left + 2, top + 18, 3, 3);
       break;
     case 'npc_mallow':
-      graphics.fillRect(left + 4, top - 1, 8, 4);
-      graphics.fillRect(left + 1, top + 3, 14, 3);
-      graphics.fillRect(left + 11, top + 18, 4, 4);
-      graphics.fillRect(left + 6, top + 19, 3, 3);
+      draw.fillRect(left + 4, top - 1, 8, 4);
+      draw.fillRect(left + 1, top + 3, 14, 3);
+      draw.fillRect(left + 11, top + 18, 4, 4);
+      draw.fillRect(left + 6, top + 19, 3, 3);
       break;
     case 'npc_sushi':
-      graphics.fillRect(left + 2, top + 1, 4, 5);
-      graphics.fillRect(left + 10, top + 1, 4, 5);
-      graphics.fillRect(left + 5, top + 19, 6, 4);
-      graphics.fillRect(left + 10, top + 18, 3, 3);
+      draw.fillRect(left + 2, top + 1, 4, 5);
+      draw.fillRect(left + 10, top + 1, 4, 5);
+      draw.fillRect(left + 5, top + 19, 6, 4);
+      draw.fillRect(left + 10, top + 18, 3, 3);
       break;
     case 'npc_tulip':
-      graphics.fillRect(left + 1, top + 4, 14, 3);
-      graphics.fillRect(left + 6, top - 2, 4, 4);
-      graphics.fillRect(left + 12, top + 19, 4, 4);
-      graphics.fillRect(left + 2, top + 19, 3, 3);
+      draw.fillRect(left + 1, top + 4, 14, 3);
+      draw.fillRect(left + 6, top - 2, 4, 4);
+      draw.fillRect(left + 12, top + 19, 4, 4);
+      draw.fillRect(left + 2, top + 19, 3, 3);
       break;
     case 'npc_zuzu':
-      graphics.fillRect(left + 1, top + 2, 4, 4);
-      graphics.fillRect(left + 11, top + 2, 4, 4);
-      graphics.fillRect(left + 2, top + 18, 12, 3);
-      graphics.fillRect(left + 6, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 2, 4, 4);
+      draw.fillRect(left + 11, top + 2, 4, 4);
+      draw.fillRect(left + 2, top + 18, 12, 3);
+      draw.fillRect(left + 6, top + 18, 3, 3);
       break;
     case 'npc_bean':
-      graphics.fillRect(left + 4, top, 8, 4);
-      graphics.fillRect(left, top + 7, 3, 6);
-      graphics.fillRect(left + 13, top + 7, 3, 6);
-      graphics.fillRect(left + 10, top + 19, 3, 3);
+      draw.fillRect(left + 4, top, 8, 4);
+      draw.fillRect(left, top + 7, 3, 6);
+      draw.fillRect(left + 13, top + 7, 3, 6);
+      draw.fillRect(left + 10, top + 19, 3, 3);
       break;
     case 'npc_captain':
-      graphics.fillRect(left + 1, top + 1, 5, 7);
-      graphics.fillRect(left + 10, top + 1, 5, 7);
-      graphics.fillRect(left + 4, top + 2, 8, 3);
-      graphics.fillRect(left + 2, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 1, 5, 7);
+      draw.fillRect(left + 10, top + 1, 5, 7);
+      draw.fillRect(left + 4, top + 2, 8, 3);
+      draw.fillRect(left + 2, top + 18, 3, 3);
       break;
     case 'npc_locket':
-      graphics.fillRect(left + 4, top - 1, 8, 4);
-      graphics.fillRect(left + 1, top + 3, 14, 3);
-      graphics.fillRect(left + 11, top + 18, 4, 4);
-      graphics.fillRect(left + 6, top + 19, 3, 3);
+      draw.fillRect(left + 4, top - 1, 8, 4);
+      draw.fillRect(left + 1, top + 3, 14, 3);
+      draw.fillRect(left + 11, top + 18, 4, 4);
+      draw.fillRect(left + 6, top + 19, 3, 3);
       break;
     case 'npc_fizz':
-      graphics.fillRect(left + 2, top + 1, 4, 5);
-      graphics.fillRect(left + 10, top + 1, 4, 5);
-      graphics.fillRect(left + 5, top + 19, 6, 4);
-      graphics.fillRect(left + 10, top + 18, 3, 3);
+      draw.fillRect(left + 2, top + 1, 4, 5);
+      draw.fillRect(left + 10, top + 1, 4, 5);
+      draw.fillRect(left + 5, top + 19, 6, 4);
+      draw.fillRect(left + 10, top + 18, 3, 3);
       break;
     case 'npc_sable':
-      graphics.fillRect(left + 1, top + 4, 14, 3);
-      graphics.fillRect(left + 6, top - 2, 4, 4);
-      graphics.fillRect(left + 12, top + 19, 4, 4);
-      graphics.fillRect(left + 2, top + 19, 3, 3);
+      draw.fillRect(left + 1, top + 4, 14, 3);
+      draw.fillRect(left + 6, top - 2, 4, 4);
+      draw.fillRect(left + 12, top + 19, 4, 4);
+      draw.fillRect(left + 2, top + 19, 3, 3);
       break;
     case 'npc_momo':
-      graphics.fillRect(left + 1, top + 1, 4, 7);
-      graphics.fillRect(left + 11, top + 1, 4, 7);
-      graphics.fillRect(left + 14, top + 20, 5, 4);
-      graphics.fillRect(left + 16, top + 18, 3, 3);
-      graphics.fillRect(left + 2, top + 18, 3, 3);
+      draw.fillRect(left + 1, top + 1, 4, 7);
+      draw.fillRect(left + 11, top + 1, 4, 7);
+      draw.fillRect(left + 14, top + 20, 5, 4);
+      draw.fillRect(left + 16, top + 18, 3, 3);
+      draw.fillRect(left + 2, top + 18, 3, 3);
       break;
     case 'npc_peep':
-      graphics.fillRect(left + 6, top - 3, 4, 4);
-      graphics.fillRect(left + 13, top + 12, 4, 3);
-      graphics.fillRect(left + 1, top + 14, 4, 4);
-      graphics.fillRect(left + 5, top + 19, 7, 3);
+      draw.fillRect(left + 6, top - 3, 4, 4);
+      draw.fillRect(left + 13, top + 12, 4, 3);
+      draw.fillRect(left + 1, top + 14, 4, 4);
+      draw.fillRect(left + 5, top + 19, 7, 3);
       break;
     case 'npc_acorn':
-      graphics.fillRect(left + 1, top + 3, 3, 4);
-      graphics.fillRect(left + 4, top, 3, 4);
-      graphics.fillRect(left + 8, top - 1, 3, 4);
-      graphics.fillRect(left + 12, top + 2, 3, 4);
-      graphics.fillRect(left + 1, top + 18, 4, 4);
+      draw.fillRect(left + 1, top + 3, 3, 4);
+      draw.fillRect(left + 4, top, 3, 4);
+      draw.fillRect(left + 8, top - 1, 3, 4);
+      draw.fillRect(left + 12, top + 2, 3, 4);
+      draw.fillRect(left + 1, top + 18, 4, 4);
       break;
     case 'npc_moth':
-      graphics.fillRect(left - 5, top + 8, 6, 9);
-      graphics.fillRect(left + 15, top + 8, 6, 9);
-      graphics.fillRect(left - 3, top + 5, 4, 5);
-      graphics.fillRect(left + 15, top + 5, 4, 5);
-      graphics.fillRect(left + 4, top - 2, 2, 5);
-      graphics.fillRect(left + 10, top - 2, 2, 5);
+      draw.fillRect(left - 5, top + 8, 6, 9);
+      draw.fillRect(left + 15, top + 8, 6, 9);
+      draw.fillRect(left - 3, top + 5, 4, 5);
+      draw.fillRect(left + 15, top + 5, 4, 5);
+      draw.fillRect(left + 4, top - 2, 2, 5);
+      draw.fillRect(left + 10, top - 2, 2, 5);
       break;
     case 'npc_bloop':
-      graphics.fillRect(left - 3, top + 8, 4, 3);
-      graphics.fillRect(left - 4, top + 12, 4, 3);
-      graphics.fillRect(left + 15, top + 8, 4, 3);
-      graphics.fillRect(left + 16, top + 12, 4, 3);
-      graphics.fillRect(left + 7, top + 17, 3, 2);
+      draw.fillRect(left - 3, top + 8, 4, 3);
+      draw.fillRect(left - 4, top + 12, 4, 3);
+      draw.fillRect(left + 15, top + 8, 4, 3);
+      draw.fillRect(left + 16, top + 12, 4, 3);
+      draw.fillRect(left + 7, top + 17, 3, 2);
       break;
     case 'npc_kumo':
-      graphics.fillRect(left + 1, top + 1, 4, 7);
-      graphics.fillRect(left + 11, top + 1, 4, 7);
-      graphics.fillRect(left + 3, top + 12, 10, 3);
-      graphics.fillRect(left + 14, top + 20, 5, 4);
-      graphics.fillRect(left + 16, top + 22, 3, 3);
+      draw.fillRect(left + 1, top + 1, 4, 7);
+      draw.fillRect(left + 11, top + 1, 4, 7);
+      draw.fillRect(left + 3, top + 12, 10, 3);
+      draw.fillRect(left + 14, top + 20, 5, 4);
+      draw.fillRect(left + 16, top + 22, 3, 3);
       break;
+  }
+  // Alternate the left/right foot clusters while the character is moving.
+  if (walkFrame > 0) {
+    draw.fillStyle(outline, 1);
+    if (walkFrame % 2 === 1) {
+      draw.fillRect(left + 6, top + 39, 7, 4);
+      draw.fillRect(left + 17, top + 37, 5, 4);
+      draw.fillStyle(0x4a4056, 1);
+      draw.fillRect(left + 5, top + 42, 8, 2);
+      draw.fillRect(left + 17, top + 40, 6, 2);
+    } else {
+      draw.fillRect(left + 8, top + 37, 5, 4);
+      draw.fillRect(left + 15, top + 39, 7, 4);
+      draw.fillStyle(0x4a4056, 1);
+      draw.fillRect(left + 7, top + 40, 6, 2);
+      draw.fillRect(left + 15, top + 42, 8, 2);
+    }
   }
 }

@@ -85,6 +85,11 @@ function addDecoration(
 
 function blocksCell(decoration: PlacedDecoration, x: number, y: number): boolean {
   if (decoration.type === 'house') return Math.abs(decoration.x - x) <= 1 && Math.abs(decoration.y - y) <= 1;
+  if (decoration.type === 'land-plot') {
+    // Reserve the six-by-six lot interior so residents and props do not occupy a home site.
+    return x >= decoration.x - 3 && x <= decoration.x + 2 &&
+      y >= decoration.y - 3 && y <= decoration.y + 2;
+  }
   return decoration.x === x && decoration.y === y;
 }
 
@@ -143,8 +148,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   }
 
   const buildings: ReadonlyArray<readonly [number, number]> = [
-    [4, 5], [11, 5], [4, 11], [11, 11],
-    [36, 5], [43, 5], [36, 11], [43, 11],
+    [4, 5], [11, 5], [36, 5], [43, 5],
     [4, 23], [11, 23], [4, 30], [11, 30],
     [36, 23], [43, 23], [36, 30], [43, 30]
   ];
@@ -153,8 +157,20 @@ export function createMultiverseLobbyWorld(): WorldDocument {
     addDecoration(world, 'city-building-' + String(index + 1).padStart(2, '0'), 'house', x, y);
   }
 
+  // Four clearly marked, player-purchasable home lots sit in quiet grass pockets.
+  const purchasablePlots: ReadonlyArray<readonly [string, number, number]> = [
+    ['lot-northwest', 5, 11], ['lot-northeast', 43, 11],
+    ['lot-southwest', 17, 31], ['lot-southeast', 31, 31]
+  ];
+  for (const [id, x, y] of purchasablePlots) {
+    // Turn every owned-home footprint into a clear 6×6 grass parcel. This also
+    // prevents the avenue tile pattern from running through a buildable lot.
+    paintRect(world, x - 3, y - 3, 6, 6, 'grass');
+    addDecoration(world, id, 'land-plot', x, y);
+  }
+
   const trees: ReadonlyArray<readonly [number, number]> = [
-    [3, 25], [13, 25], [3, 31], [15, 31],
+    [3, 25], [11, 25], [3, 31], [12, 32],
     [35, 25], [44, 25], [35, 31], [44, 31]
   ];
   for (let index = 0; index < trees.length; index += 1) {
@@ -168,6 +184,8 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   ];
   for (let index = 0; index < flowers.length; index += 1) {
     const [x, y] = flowers[index]!;
+    // Keep decorative props out of player-owned 6×6 construction footprints.
+    if (isReserved(world, x, y, fixtureCells)) continue;
     addDecoration(world, 'city-flower-' + index, 'flower', x, y);
   }
 

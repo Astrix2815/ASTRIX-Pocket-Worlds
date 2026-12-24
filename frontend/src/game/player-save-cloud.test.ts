@@ -86,4 +86,50 @@ describe("PlayerSaveCloudClient", () => {
     await expect(invalid.get()).rejects.toBeInstanceOf(PlayerSaveCloudApiError);
     await expect(invalid.put(-1, save)).rejects.toThrow(/version/);
   });
+
+  it("executes an online estate transaction with the authenticated version and action only", async () => {
+    const nextSave = {
+      ...save,
+      schemaVersion: 4,
+      estate: { schemaVersion: 1, coins: 1950, ownedPlots: ["lot-northwest"], buildings: [] }
+    };
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save/estate");
+      expect(init?.method).toBe("POST");
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer signed-jwt");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion: 6,
+        action: { action: "buy-plot", plotId: "lot-northwest" }
+      });
+      return response({
+        ok: true,
+        save: nextSave,
+        version: 7,
+        updatedAt: "2026-12-24T05:00:00.000Z",
+        message: "Land purchased. This plot is now yours."
+      });
+    });
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "signed-jwt", fetcher);
+    const result = await client.performEstateAction<typeof nextSave>(6, {
+      action: "buy-plot",
+      plotId: "lot-northwest"
+    });
+    expect(result.version).toBe(7);
+    expect(result.save.estate.coins).toBe(1950);
+  });
+
+  it("surfaces stale online estate versions without retrying or changing the save", async () => {
+    const fetcher = vi.fn(async () => response({
+      error: "A newer Player Save already exists.",
+      code: "VERSION_CONFLICT",
+      currentVersion: 8
+    }, 409));
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "token", fetcher);
+    await expect(client.performEstateAction(7, {
+      action: "buy-plot",
+      plotId: "lot-northwest"
+    })).rejects.toMatchObject({ status: 409, code: "VERSION_CONFLICT", currentVersion: 8 });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
 });

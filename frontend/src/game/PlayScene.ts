@@ -7,6 +7,7 @@ import {
 import {
   findAvatarSpawn,
   findNearbyDecoration,
+  isAvatarCellWalkable,
   moveAvatar,
   type AvatarDirection,
   type AvatarPosition
@@ -18,7 +19,9 @@ import {
   withPlayerPosition,
   type PlayerProfile
 } from '../core/player-profile';
-import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
+import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
+import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
+import { serializeInventoryState } from './inventory';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
@@ -29,6 +32,18 @@ import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
+import {
+  buyEstateMaterial,
+  buyEstatePlot,
+  buildEstateHouse,
+  getEstatePlot,
+  serializeEstateState,
+  type EstateActionResult,
+  type EstateMaterialId,
+  type HouseStyle
+} from './estate';
+import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigured } from './auth-client';
+import type { PlayerEstateCloudAction } from './player-save-cloud';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 
@@ -52,7 +67,8 @@ function dispatchWindowEvent<T>(name: string, detail: T): void {
 
 const INTERACTION_COPY: Record<DecorationType, string> = {
   tree: 'A quiet tree. Its leaves move gently in the breeze.',
-  house: 'A small home. It is not open yet, but it feels welcoming.',
+  house: 'A little home. Its roof and windows look warm in the afternoon light.',
+  'land-plot': 'An empty homestead lot. Buy this land, gather materials and build your own home here.',
   flower: 'A little flower. Someone must have planted it here.',
   portal: 'A multiverse gateway. Stand close and interact to inspect its destination.',
   npc: 'Mira: Hi, traveler! Every tiny corner of this world can become a lovely adventure. Shall we explore together?',
@@ -90,6 +106,8 @@ export class PlayScene extends Phaser.Scene {
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private npcNameLabels = new Map<string, Phaser.GameObjects.Text>();
+  private nearbyPromptKey = '';
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
   private avatarImage?: Phaser.GameObjects.Image;
@@ -103,6 +121,11 @@ export class PlayScene extends Phaser.Scene {
   private npcWanderCursor = 0;
   private isShuttingDown = false;
   private npcLanguage: NpcChatLanguage = 'en';
+  private runtimeX = 0;
+  private runtimeY = 0;
+  private heldDirections = new Set<AvatarDirection>();
+  private walkFrame = 0;
+  private lastWalkFrameAt = 0;
 
   constructor() {
     super({ key: 'PlayScene' });
@@ -126,6 +149,8 @@ export class PlayScene extends Phaser.Scene {
     this.npcWanderSteps.clear();
     for (const graphic of this.npcGraphics.values()) graphic.destroy();
     this.npcGraphics.clear();
+    for (const label of this.npcNameLabels.values()) label.destroy();
+    this.npcNameLabels.clear();
     this.npcWanderCursor = 0;
     for (const decoration of this.world.decorations) {
       if (!isNpcDecoration(decoration)) continue;
@@ -133,7 +158,10 @@ export class PlayScene extends Phaser.Scene {
       this.npcWanderSteps.set(decoration.id, 0);
     }
     this.profile = this.loadPlayerProfile();
+    this.applySavedEstateBuildings();
     this.position = getSavedPlayerPosition(this.profile, this.world) ?? findAvatarSpawn(this.world);
+    this.runtimeX = (this.position.x + 0.5) * TILE_SIZE;
+    this.runtimeY = (this.position.y + 0.5) * TILE_SIZE;
     this.worldGraphics = this.add.graphics().setDepth(0);
     this.avatarGraphics = this.add.graphics().setDepth(2);
 
@@ -149,7 +177,11 @@ export class PlayScene extends Phaser.Scene {
     this.npcIdleTimer = this.time.addEvent({ delay: 6_000, loop: true, callback: this.updateNpcIdleRoutines });
 
     this.input.keyboard?.on('keydown', this.onKeyDown);
+    this.input.keyboard?.on('keyup', this.onKeyUp);
     window.addEventListener('astrix:play-move', this.onPlayMove);
+    window.addEventListener('astrix:play-move-start', this.onPlayMoveStart);
+    window.addEventListener('astrix:play-move-stop', this.onPlayMoveStop);
+    window.addEventListener('astrix:estate-action', this.onEstateAction);
     window.addEventListener('astrix:play-interact', this.onPlayInteract);
     window.addEventListener('astrix:play-emote', this.onPlayEmote);
     window.addEventListener('astrix:play-language', this.onPlayLanguage);
@@ -164,8 +196,305 @@ export class PlayScene extends Phaser.Scene {
     dispatchWindowEvent('astrix:play-lobby-state', { active: this.world.id === 'astrix-multiverse-lobby' });
     dispatchWindowEvent('astrix:play-state', { active: true });
     this.emitPosition();
+    this.checkOwnerAccess();
     dispatchWindowEvent('astrix:play-interaction', {
       message: 'Explore your world. Use WASD or arrow keys to move; press E near an object to interact.'
+    });
+  }
+
+
+  /** Smooth 126 px/s held-key movement; saved positions remain compatible grid cells. */
+  override update(_time: number, delta: number): void {
+    if (this.isShuttingDown) return;
+    if (this.heldDirections.size === 0) {
+      if (this.walkFrame !== 0) {
+        this.walkFrame = 0;
+        this.drawAvatar();
+      }
+      return;
+    }
+    let dx = 0;
+    let dy = 0;
+    if (this.heldDirections.has('left')) dx -= 1;
+    if (this.heldDirections.has('right')) dx += 1;
+    if (this.heldDirections.has('up')) dy -= 1;
+    if (this.heldDirections.has('down')) dy += 1;
+    if (dx === 0 && dy === 0) return;
+    const length = Math.hypot(dx, dy);
+    dx /= length;
+    dy /= length;
+    const step = 126 * Math.min(Math.max(delta, 0), 40) / 1000;
+    let nextX = Math.max(TILE_SIZE * 0.5, Math.min(this.world.width * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeX + dx * step));
+    let nextY = Math.max(TILE_SIZE * 0.5, Math.min(this.world.height * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeY + dy * step));
+
+    const currentCellX = Math.floor(this.runtimeX / TILE_SIZE);
+    const currentCellY = Math.floor(this.runtimeY / TILE_SIZE);
+    const candidateCellX = Math.floor(nextX / TILE_SIZE);
+    const candidateCellY = Math.floor(nextY / TILE_SIZE);
+    if (candidateCellX !== currentCellX &&
+        !isAvatarCellWalkable(this.world, { x: candidateCellX, y: currentCellY })) {
+      nextX = this.runtimeX;
+    }
+    const resolvedCellX = Math.floor(nextX / TILE_SIZE);
+    if (candidateCellY !== currentCellY &&
+        !isAvatarCellWalkable(this.world, { x: resolvedCellX, y: candidateCellY })) {
+      nextY = this.runtimeY;
+    }
+
+    const moving = nextX !== this.runtimeX || nextY !== this.runtimeY;
+    if (!moving) {
+      if (this.walkFrame !== 0) {
+        this.walkFrame = 0;
+        this.drawAvatar();
+      }
+      return;
+    }
+    this.runtimeX = nextX;
+    this.runtimeY = nextY;
+    const nextCell = {
+      x: Math.floor(this.runtimeX / TILE_SIZE),
+      y: Math.floor(this.runtimeY / TILE_SIZE)
+    };
+    if (nextCell.x !== this.position.x || nextCell.y !== this.position.y) {
+      this.position = nextCell;
+      this.persistPlayerPosition();
+      this.emitPosition();
+    }
+    if (_time - this.lastWalkFrameAt >= 135) {
+      this.walkFrame = this.walkFrame % 4 + 1;
+      this.lastWalkFrameAt = _time;
+      this.drawAvatar();
+    } else if (this.avatarImage) {
+      this.avatarImage.setPosition(this.runtimeX, this.runtimeY).setDepth(this.runtimeY + 3);
+    } else {
+      this.avatarGraphics.setPosition(
+        this.runtimeX - (this.position.x + 0.5) * TILE_SIZE,
+        this.runtimeY - (this.position.y + 0.5) * TILE_SIZE
+      ).setDepth(this.runtimeY + 3);
+    }
+    this.cameras.main.centerOn(this.runtimeX, this.runtimeY);
+  }
+
+  private emitMiniMap(): void {
+    dispatchWindowEvent('astrix:play-map', {
+      width: this.world.width,
+      height: this.world.height,
+      tiles: this.world.tiles,
+      decorations: this.world.decorations.map((item) => ({ type: item.type, x: item.x, y: item.y })),
+      player: { x: this.position.x, y: this.position.y }
+    });
+  }
+
+  private emitNearbyPrompt(): void {
+    const target = findNearbyDecoration(this.world, this.position, 2);
+    if (!target) {
+      if (this.nearbyPromptKey) {
+        this.nearbyPromptKey = '';
+        dispatchWindowEvent('astrix:play-nearby', null);
+      }
+      return;
+    }
+    const isNpc = target.type === 'npc' || isWorldCharacterId(target.type);
+    const name = isNpc
+      ? getWorldCharacter(target.type === 'npc' ? 'npc_mira' : target.type).name
+      : target.type === 'land-plot' ? 'Empty homestead'
+        : target.type === 'portal' ? MULTIVERSE_GATEWAYS.find((item) => target.id.endsWith(item.id))?.title ?? 'Gateway'
+          : target.type === 'house' ? 'Home'
+            : target.type === 'tree' ? 'Tree' : 'Flower';
+    const action = isNpc ? 'Talk'
+      : target.type === 'land-plot' ? 'Buy land'
+        : target.type === 'portal' ? 'Explore'
+          : target.type === 'tree' || target.type === 'flower' ? 'Gather' : 'Inspect';
+    const key = target.id + ':' + action;
+    if (key === this.nearbyPromptKey) return;
+    this.nearbyPromptKey = key;
+    dispatchWindowEvent('astrix:play-nearby', { id: target.id, name, action, key: 'E' });
+  }
+
+  private applySavedEstateBuildings(): void {
+    if (this.world.id !== 'astrix-multiverse-lobby') return;
+    try {
+      const save = readPlayerSave(window.localStorage);
+      for (const building of save.estate.buildings) {
+        const plot = getEstatePlot(building.plotId);
+        if (!plot) continue;
+        this.world.decorations = this.world.decorations.filter((item) => item.id !== building.plotId);
+        this.world.decorations.push({
+          id: 'estate-house-' + building.style + '-' + building.plotId,
+          type: 'house',
+          x: plot.x,
+          y: plot.y,
+          rotation: 0,
+          scale: 1,
+          locked: true
+        });
+      }
+    } catch {
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: 'Your estate could not be loaded; the original world and Player Save were left unchanged.'
+      });
+    }
+  }
+
+  private onEstateAction = (event: Event): void => {
+    const detail = (event as CustomEvent<{
+      action: 'buy-plot' | 'buy-material' | 'build-house';
+      plotId?: string;
+      materialId?: EstateMaterialId;
+      packs?: number;
+      style?: HouseStyle;
+    }>).detail;
+    if (!detail) return;
+    void this.performEstateAction(detail);
+  };
+
+  private async performEstateAction(detail: {
+    action: 'buy-plot' | 'buy-material' | 'build-house';
+    plotId?: string;
+    materialId?: EstateMaterialId;
+    packs?: number;
+    style?: HouseStyle;
+  }): Promise<void> {
+    let onlineTransactionCommitted = false;
+    try {
+      const localSave = readPlayerSave(window.localStorage);
+      let result: EstateActionResult;
+
+      if (isOnlineAccountConfigured()) {
+        // Online purchases must be decided by Neon, never by browser-held coins.
+        const cloudClient = getPlayerSaveCloudClient();
+        const remote = await cloudClient.get<PlayerSaveDocument>();
+        let expectedVersion = remote.version;
+
+        if (remote.save === null) {
+          // The first upload establishes an account-owned baseline. The server
+          // derives the account from the verified JWT, not a client owner ID.
+          const created = await cloudClient.put(0, localSave);
+          expectedVersion = created.version;
+        } else {
+          // parsePlayerSave migrates v2/v3 documents to the current in-memory v4
+          // shape. Read the raw server version first so a legacy cloud document
+          // is actually upgraded on the server before an online purchase.
+          const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
+          const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
+          // Compare schema-normalized JSON, not object insertion order: Neon
+          // jsonb may return keys in a different order than browser localStorage.
+          const localEconomy = JSON.stringify({
+            estate: serializeEstateState(localSave.estate),
+            inventory: serializeInventoryState(localSave.inventory)
+          });
+          const cloudEconomy = JSON.stringify({
+            estate: serializeEstateState(cloudSave.estate),
+            inventory: serializeInventoryState(cloudSave.inventory)
+          });
+          if (localEconomy !== cloudEconomy) {
+            throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
+          }
+          if (rawCloudVersion !== 4 || serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
+            // A v2/v3 cloud save needs a versioned schema upgrade even when its
+            // migrated in-memory contents already match localStorage. Ordinary
+            // profile/story/chat progress can also sync here, but the backend
+            // validates the v2/v3 -> v4 economy migration before committing it.
+            const synchronized = await cloudClient.put(remote.version, localSave);
+            expectedVersion = synchronized.version;
+          }
+        }
+
+        let action: PlayerEstateCloudAction;
+        if (detail.action === 'buy-plot' && detail.plotId) {
+          action = { action: 'buy-plot', plotId: detail.plotId };
+        } else if (detail.action === 'buy-material' && detail.plotId && detail.materialId) {
+          action = {
+            action: 'buy-material',
+            plotId: detail.plotId,
+            materialId: detail.materialId,
+            packs: detail.packs ?? 1
+          };
+        } else if (detail.action === 'build-house' && detail.plotId && detail.style) {
+          action = { action: 'build-house', plotId: detail.plotId, style: detail.style };
+        } else {
+          throw new Error('Choose a valid estate action.');
+        }
+
+        // Commit the recovery snapshot before the irreversible server transaction.
+        backupPlayerSaveBeforeCloudReplace(window.localStorage, serializePlayerSave(localSave));
+        const committed = await cloudClient.performEstateAction<PlayerSaveDocument>(expectedVersion, action);
+        onlineTransactionCommitted = true;
+        const nextSave = parsePlayerSave(JSON.stringify(committed.save));
+        writePlayerSave(window.localStorage, nextSave);
+        this.profile = nextSave.profile;
+        result = {
+          ok: true,
+          state: nextSave.estate,
+          inventory: nextSave.inventory,
+          message: committed.message
+        };
+      } else {
+        // Offline Preview/Play remains playable, but never claims to be cloud-secure.
+        let actionResult: EstateActionResult;
+        if (detail.action === 'buy-plot' && detail.plotId) {
+          actionResult = buyEstatePlot(localSave.estate, localSave.inventory, detail.plotId);
+        } else if (detail.action === 'buy-material' && detail.materialId && detail.plotId) {
+          actionResult = buyEstateMaterial(localSave.estate, localSave.inventory, detail.materialId, detail.packs ?? 1);
+        } else if (detail.action === 'build-house' && detail.plotId && detail.style) {
+          actionResult = buildEstateHouse(localSave.estate, localSave.inventory, detail.plotId, detail.style);
+        } else {
+          throw new Error('Choose a valid estate action.');
+        }
+        if (actionResult.ok) {
+          updatePlayerSave(window.localStorage, { estate: actionResult.state, inventory: actionResult.inventory });
+        }
+        result = actionResult;
+      }
+
+      if (result.ok && detail.action === 'build-house' && detail.plotId) {
+        const plot = getEstatePlot(detail.plotId);
+        const building = result.state.buildings.find((item) => item.plotId === detail.plotId);
+        if (plot && building && !this.world.decorations.some((item) => item.id === 'estate-house-' + building.style + '-' + detail.plotId)) {
+          this.world.decorations = this.world.decorations.filter((item) => item.id !== detail.plotId);
+          this.world.decorations.push({
+            id: 'estate-house-' + building.style + '-' + detail.plotId,
+            type: 'house',
+            x: plot.x,
+            y: plot.y,
+            rotation: 0,
+            scale: 1,
+            locked: true
+          });
+          this.drawWorld();
+          this.drawAvatar();
+          this.emitMiniMap();
+        }
+      }
+
+      dispatchWindowEvent('astrix:play-interaction', { message: result.message });
+      dispatchWindowEvent('astrix:estate-result', {
+        ok: result.ok,
+        message: result.message,
+        ...(!result.ok ? { code: result.code } : {}),
+        estate: result.state,
+        inventory: result.inventory
+      });
+    } catch (error) {
+      const message = onlineTransactionCommitted
+        ? 'The online purchase already completed on the server, but this browser could not refresh its local copy. Do not repeat the purchase; use Download cloud Player Save to reconcile.'
+        : error instanceof Error
+          ? error.message
+          : 'The estate update could not be saved. Your previous Player Save was preserved.';
+      dispatchWindowEvent('astrix:play-interaction', { message });
+      dispatchWindowEvent('astrix:estate-result', {
+        ok: false,
+        message
+      });
+    }
+  }
+
+  private checkOwnerAccess(): void {
+    if (!isOnlineAccountConfigured()) return;
+    void getPlayerSafetyClient().getOwnerAdminRole().then((role) => {
+      if (!this.isShuttingDown) dispatchWindowEvent('astrix:play-owner-state', role);
+    }).catch(() => {
+      // Non-owners and previews stay in normal Player Mode without an admin UI.
     });
   }
 
@@ -174,34 +503,55 @@ export class PlayScene extends Phaser.Scene {
     dispatchWindowEvent('astrix:play-atmosphere', { ...atmosphere, worldId: this.world.id });
   };
 
+  private directionForKey(key: string): AvatarDirection | null {
+    const directions: Record<string, AvatarDirection> = {
+      arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
+      arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right'
+    };
+    return directions[key.toLowerCase()] ?? null;
+  }
+
   private onKeyDown = (event: KeyboardEvent): void => {
     const target = event.target;
     if (target instanceof HTMLElement && (
       target.isContentEditable ||
       ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
     )) return;
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     const key = event.key.toLowerCase();
-    const direction: Record<string, AvatarDirection> = {
-      arrowup: 'up',
-      w: 'up',
-      arrowdown: 'down',
-      s: 'down',
-      arrowleft: 'left',
-      a: 'left',
-      arrowright: 'right',
-      d: 'right'
-    };
-    if (direction[key]) {
+    const direction = this.directionForKey(key);
+    if (direction) {
       event.preventDefault();
-      this.move(direction[key]);
-    } else if (key === 'e' || key === 'enter') {
+      this.heldDirections.add(direction);
+      return;
+    }
+    if (event.repeat) return;
+    if (key === 'e' || key === 'enter') {
       event.preventDefault();
       this.interact();
     } else if (key === 'escape') {
       event.preventDefault();
       this.exitToBuild();
+    }
+  };
+
+  private onKeyUp = (event: KeyboardEvent): void => {
+    const direction = this.directionForKey(event.key);
+    if (direction) this.heldDirections.delete(direction);
+  };
+
+  private onPlayMoveStart = (event: Event): void => {
+    const direction = (event as CustomEvent<AvatarDirection>).detail;
+    if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') {
+      this.heldDirections.add(direction);
+    }
+  };
+
+  private onPlayMoveStop = (event: Event): void => {
+    const direction = (event as CustomEvent<AvatarDirection>).detail;
+    if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') {
+      this.heldDirections.delete(direction);
     }
   };
 
@@ -258,6 +608,8 @@ export class PlayScene extends Phaser.Scene {
     const next = moveAvatar(this.world, this.position, direction);
     if (next.x === this.position.x && next.y === this.position.y) return;
     this.position = next;
+    this.runtimeX = (next.x + 0.5) * TILE_SIZE;
+    this.runtimeY = (next.y + 0.5) * TILE_SIZE;
     this.drawAvatar();
     this.centerCamera();
     this.persistPlayerPosition();
@@ -271,6 +623,16 @@ export class PlayScene extends Phaser.Scene {
     if (!target) {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'There is nothing close enough to interact with.'
+      });
+      return;
+    }
+    if (target.type === 'land-plot') {
+      const save = readPlayerSave(window.localStorage);
+      dispatchWindowEvent('astrix:estate-open', {
+        plotId: target.id,
+        plot: getEstatePlot(target.id),
+        estate: save.estate,
+        inventory: save.inventory
       });
       return;
     }
@@ -381,15 +743,48 @@ export class PlayScene extends Phaser.Scene {
       }
       const centerX = (decoration.x + 0.5) * TILE_SIZE;
       const centerY = (decoration.y + 0.5) * TILE_SIZE;
+      graphic.setPosition(0, 0);
       graphic.clear();
-      drawPixelCharacter(graphic, centerX, centerY, decoration.type === 'npc' ? 'npc_mira' : decoration.type);
-      // Per-resident depth lets the player naturally walk in front of or behind each NPC.
+      const characterId = decoration.type === 'npc' ? 'npc_mira' : decoration.type;
+      drawPixelCharacter(graphic, centerX, centerY, characterId);
       graphic.setDepth(centerY + 1);
+
+      const character = getWorldCharacter(characterId);
+      let label = this.npcNameLabels.get(decoration.id);
+      if (!label || !label.scene) {
+        label = this.add.text(centerX, centerY - 45, character.name, {
+          fontFamily: 'monospace',
+          fontSize: '9px',
+          color: '#f7f3ff',
+          backgroundColor: '#17192b',
+          padding: { x: 4, y: 2 },
+          align: 'center'
+        }).setOrigin(0.5, 1).setDepth(centerY + 5);
+        this.npcNameLabels.set(decoration.id, label);
+      } else {
+        label.setText(character.name).setPosition(centerX, centerY - 45).setDepth(centerY + 5);
+      }
     }
     for (const [id, graphic] of this.npcGraphics) {
       if (activeIds.has(id)) continue;
       graphic.destroy();
       this.npcGraphics.delete(id);
+    }
+    for (const [id, label] of this.npcNameLabels) {
+      if (activeIds.has(id)) continue;
+      label.destroy();
+      this.npcNameLabels.delete(id);
+    }
+    this.updateNpcNameLabels();
+  }
+
+  private updateNpcNameLabels(): void {
+    for (const decoration of this.world.decorations) {
+      if (!isNpcDecoration(decoration)) continue;
+      const label = this.npcNameLabels.get(decoration.id);
+      if (!label) continue;
+      const distance = Math.abs(decoration.x - this.position.x) + Math.abs(decoration.y - this.position.y);
+      label.setVisible(distance <= 7);
     }
   }
 
@@ -413,14 +808,77 @@ export class PlayScene extends Phaser.Scene {
       this.npcWanderSteps.set(npc.id, nextStep);
       const destination = getNpcWanderDestination(this.world, npc, home, this.position, nextStep);
       if (destination.x === npc.x && destination.y === npc.y) continue;
-      npc.x = destination.x;
-      npc.y = destination.y;
+      this.animateNpcWalk(npc, destination);
       moved += 1;
     }
     this.npcWanderCursor = (start + Math.max(1, checked)) % residents.length;
-    if (moved > 0) this.drawNpcCharacters();
+    if (moved > 0) this.updateNpcNameLabels();
   };
 
+
+  private animateNpcWalk(
+    npc: WorldDocument['decorations'][number],
+    destination: AvatarPosition
+  ): void {
+    const graphic = this.npcGraphics.get(npc.id);
+    const label = this.npcNameLabels.get(npc.id);
+    if (!graphic || !label) {
+      npc.x = destination.x;
+      npc.y = destination.y;
+      this.drawNpcCharacters();
+      return;
+    }
+    const fromX = npc.x;
+    const fromY = npc.y;
+    const deltaX = (destination.x - fromX) * TILE_SIZE;
+    const deltaY = (destination.y - fromY) * TILE_SIZE;
+    const centerX = (fromX + 0.5) * TILE_SIZE;
+    const centerY = (fromY + 0.5) * TILE_SIZE;
+    const targetX = (destination.x + 0.5) * TILE_SIZE;
+    const targetY = (destination.y + 0.5) * TILE_SIZE;
+    const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
+    const character = getWorldCharacter(characterId);
+    this.tweens.killTweensOf(graphic);
+    this.tweens.killTweensOf(label);
+    graphic.setPosition(0, 0);
+    let frame = 1;
+    const walkTimer = this.time.addEvent({
+      delay: 135,
+      repeat: 3,
+      callback: () => {
+        graphic.clear();
+        drawPixelCharacter(graphic, centerX, centerY, characterId, frame++);
+      }
+    });
+    this.tweens.add({
+      targets: graphic,
+      x: deltaX,
+      y: deltaY,
+      duration: 600,
+      ease: 'Sine.easeInOut',
+      onComplete: () => {
+        walkTimer.remove(false);
+        npc.x = destination.x;
+        npc.y = destination.y;
+        graphic.setPosition(0, 0);
+        graphic.clear();
+        drawPixelCharacter(graphic, targetX, targetY, characterId);
+        graphic.setDepth(targetY + 1);
+        label.setText(character.name).setPosition(targetX, targetY - 45).setDepth(targetY + 5);
+        this.updateNpcNameLabels();
+        this.emitMiniMap();
+        this.emitNearbyPrompt();
+      }
+    });
+    this.tweens.add({
+      targets: label,
+      x: targetX,
+      y: targetY - 45,
+      duration: 600,
+      ease: 'Sine.easeInOut'
+    });
+    graphic.setDepth(targetY + 1);
+  }
 
   private onLobbyPlayers = (event: Event): void => {
     if (this.world.id !== 'astrix-multiverse-lobby') return;
@@ -535,20 +993,18 @@ export class PlayScene extends Phaser.Scene {
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
     if (this.avatarImage) {
-      this.avatarImage.setPosition(centerX, centerY).setDepth(centerY + 3).setVisible(true);
+      this.avatarImage.setPosition(this.runtimeX, this.runtimeY).setDepth(this.runtimeY + 3).setVisible(true);
       this.avatarGraphics.setVisible(false);
       return;
     }
     this.avatarGraphics.setDepth(centerY + 3).setVisible(true);
     this.avatarGraphics.clear();
-    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira');
+    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame);
+    this.avatarGraphics.setPosition(this.runtimeX - centerX, this.runtimeY - centerY);
   }
 
   private centerCamera(): void {
-    this.cameras.main.centerOn(
-      (this.position.x + 0.5) * TILE_SIZE,
-      (this.position.y + 0.5) * TILE_SIZE
-    );
+    this.cameras.main.centerOn(this.runtimeX, this.runtimeY);
   }
 
   private updateCameraBounds(): void {
@@ -649,6 +1105,9 @@ export class PlayScene extends Phaser.Scene {
       x: this.position.x,
       y: this.position.y
     });
+    this.emitMiniMap();
+    this.updateNpcNameLabels();
+    this.emitNearbyPrompt();
   }
 
   private removeWindowListeners = (): void => {
@@ -660,7 +1119,12 @@ export class PlayScene extends Phaser.Scene {
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
     this.input.keyboard?.off('keydown', this.onKeyDown);
+    this.input.keyboard?.off('keyup', this.onKeyUp);
+    this.heldDirections.clear();
     window.removeEventListener('astrix:play-move', this.onPlayMove);
+    window.removeEventListener('astrix:play-move-start', this.onPlayMoveStart);
+    window.removeEventListener('astrix:play-move-stop', this.onPlayMoveStop);
+    window.removeEventListener('astrix:estate-action', this.onEstateAction);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
     window.removeEventListener('astrix:play-emote', this.onPlayEmote);
     window.removeEventListener('astrix:play-language', this.onPlayLanguage);
@@ -671,6 +1135,8 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
     window.removeEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
     this.clearRemotePlayers();
+    for (const label of this.npcNameLabels.values()) label.destroy();
+    this.npcNameLabels.clear();
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();

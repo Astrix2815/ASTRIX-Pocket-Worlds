@@ -107,6 +107,13 @@ const REPORT_STATUSES = new Set(["pending", "reviewing", "resolved", "dismissed"
 const REPORT_REVIEW_TARGETS = new Set(["reviewing", "resolved", "dismissed"]);
 const REPORT_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function configuredOwnerIds(env) {
+  const raw = env.OWNER_USER_IDS;
+  if (typeof raw !== "string" || raw.length > 4096) return [];
+  return [...new Set(raw.split(",").map((value) => value.trim())
+    .filter((value) => value.length >= 1 && value.length <= 200))].slice(0, 10);
+}
+
 function configuredModeratorIds(env) {
   const raw = env.MODERATOR_USER_IDS;
   if (typeof raw !== "string" || raw.length > 4096) return [];
@@ -217,22 +224,47 @@ export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
 
+  const ownerAdminPath = pathname === "/api/moderation/admin/owner";
   const adminQueuePath = pathname === "/api/moderation/admin/reports";
   const adminReportMatch = pathname.match(/^\/api\/moderation\/admin\/reports\/([0-9a-f-]{36})$/i);
   if (![
     "/api/moderation/identity",
     "/api/moderation/blocks",
     "/api/moderation/reports"
-  ].includes(pathname) && !adminQueuePath && !adminReportMatch) {
+  ].includes(pathname) && !ownerAdminPath && !adminQueuePath && !adminReportMatch) {
     return json({ error: "Not found.", code: "NOT_FOUND" }, 404);
+  }
+
+  const ownerIds = configuredOwnerIds(env);
+  const isOwner = ownerIds.includes(ownerId);
+
+  if (ownerAdminPath) {
+    if (method !== "GET") {
+      return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+        status: 405,
+        headers: { "content-type": "application/json", "cache-control": "no-store", allow: "GET" }
+      });
+    }
+    if (ownerIds.length === 0) {
+      return json({ error: "Owner access is not configured. Set OWNER_USER_IDS to the verified Neon Auth subject.", code: "OWNER_NOT_CONFIGURED" }, 503);
+    }
+    if (!isOwner) {
+      return json({ error: "This account is not the Pocket Worlds owner.", code: "OWNER_FORBIDDEN" }, 403);
+    }
+    return json({
+      role: "owner",
+      isOwner: true,
+      capabilities: ["moderation", "player_report_review"]
+    });
   }
 
   if (adminQueuePath || adminReportMatch) {
     const moderators = configuredModeratorIds(env);
-    if (moderators.length === 0) {
+    const hasReviewAccess = isOwner || moderators.includes(ownerId);
+    if (moderators.length === 0 && ownerIds.length === 0) {
       return json({ error: "The moderation review queue is not configured.", code: "MODERATION_ADMIN_NOT_CONFIGURED" }, 503);
     }
-    if (!moderators.includes(ownerId)) {
+    if (!hasReviewAccess) {
       return json({ error: "You do not have permission to review player reports.", code: "MODERATOR_FORBIDDEN" }, 403);
     }
   }

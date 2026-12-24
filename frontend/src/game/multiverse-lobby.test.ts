@@ -54,4 +54,39 @@ describe('ASTRIX Nexus City', () => {
     const keys = NEXUS_CITY_FIXTURES.map((item) => item.id);
     expect(new Set(keys).size).toBe(keys.length);
   });
+  it('reserves four empty six-by-six home plots without removing the rest of the town', () => {
+    const world = createMultiverseLobbyWorld();
+    const plots = world.decorations.filter((item) => item.type === 'land-plot');
+    expect(plots).toHaveLength(4);
+    expect(plots.map(({ id, x, y }) => [id, x, y])).toEqual([
+      ['lot-northwest', 5, 11],
+      ['lot-northeast', 43, 11],
+      ['lot-southwest', 17, 31],
+      ['lot-southeast', 31, 31]
+    ]);
+    expect(plots.filter((plot) => plot.y < 18)).toHaveLength(2);
+    expect(plots.filter((plot) => plot.y >= 18)).toHaveLength(2);
+    expect(world.decorations.filter((item) => item.id.startsWith('city-building-'))).toHaveLength(12);
+    for (const plot of plots) {
+      const left = plot.x - 3;
+      const right = plot.x + 2;
+      const top = plot.y - 3;
+      const bottom = plot.y + 2;
+      for (let y = top; y <= bottom; y += 1) {
+        for (let x = left; x <= right; x += 1) {
+          expect(world.tiles[y]?.[x], `plot ${plot.id} cell ${x},${y}`).toBe('grass');
+        }
+      }
+      const intrudingDecorations = world.decorations.filter((item) =>
+        item.id !== plot.id && item.type !== 'land-plot' &&
+        item.x >= left && item.x <= right && item.y >= top && item.y <= bottom
+      );
+      const intrudingFixtures = NEXUS_CITY_FIXTURES.filter((item) =>
+        item.x >= left && item.x <= right && item.y >= top && item.y <= bottom
+      );
+      expect(intrudingDecorations.map((item) => item.id)).toEqual([]);
+      expect(intrudingFixtures.map((item) => item.id)).toEqual([]);
+    }
+  });
+
 });
