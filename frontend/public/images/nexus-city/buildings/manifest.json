@@ -67,7 +67,7 @@
       },
       "status": "runtime-atlas",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png",
+        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png",
         "quadrant": 0,
         "layout": "2x2"
       },
@@ -83,8 +83,8 @@
       },
       "status": "runtime-atlas",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-1.png",
-        "quadrant": 1,
+        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png",
+        "quadrant": 2,
         "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-market-workshop-05"
@@ -131,8 +131,8 @@
       },
       "status": "runtime-atlas",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
-        "quadrant": 1,
+        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png",
+        "quadrant": 3,
         "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-artisan-guild-08"
@@ -211,8 +211,8 @@
       },
       "status": "runtime-atlas",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png",
-        "quadrant": 0,
+        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
+        "quadrant": 1,
         "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-riverside-inn-13"
@@ -255,8 +255,8 @@
       },
       "status": "runtime-atlas",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png",
-        "quadrant": 2,
+        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png",
+        "quadrant": 0,
         "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-townhouse-16"
@@ -295,7 +295,7 @@
       },
       "status": "runtime-atlas",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png",
+        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-1.png",
         "quadrant": 1,
         "layout": "2x2"
       },
@@ -312,7 +312,7 @@
       "status": "runtime-atlas",
       "source": {
         "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png",
-        "quadrant": 3,
+        "quadrant": 1,
         "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-cottage-20"

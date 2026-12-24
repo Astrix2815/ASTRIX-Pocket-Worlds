@@ -17,21 +17,21 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
 /** Each finished sheet is a 2×2 contact sheet; component sheets remain reusable transparent atlases. */
 export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssignment[] = Object.freeze([
   { id: 'city-building-cottage-01', atlasKey: 'nexus-city-full-buildings-0', quadrant: 0 },
-  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-full-buildings-0', quadrant: 1 },
+  { id: 'city-building-riverside-inn-13', atlasKey: 'nexus-city-full-buildings-0', quadrant: 1 },
   { id: 'city-building-market-workshop-06', atlasKey: 'nexus-city-full-buildings-0', quadrant: 2 },
   { id: 'city-building-observatory-11', atlasKey: 'nexus-city-full-buildings-0', quadrant: 3 },
   { id: 'city-building-townhouse-03', atlasKey: 'nexus-city-full-buildings-1', quadrant: 0 },
-  { id: 'city-building-market-workshop-05', atlasKey: 'nexus-city-full-buildings-1', quadrant: 1 },
+  { id: 'city-building-garden-house-19', atlasKey: 'nexus-city-full-buildings-1', quadrant: 1 },
   { id: 'city-building-market-workshop-07', atlasKey: 'nexus-city-full-buildings-1', quadrant: 2 },
   { id: 'city-building-observatory-09', atlasKey: 'nexus-city-full-buildings-1', quadrant: 3 },
-  { id: 'city-building-riverside-inn-13', atlasKey: 'nexus-city-full-buildings-2', quadrant: 0 },
+  { id: 'city-building-cottage-04', atlasKey: 'nexus-city-full-buildings-2', quadrant: 0 },
   { id: 'city-building-artisan-guild-12', atlasKey: 'nexus-city-full-buildings-2', quadrant: 1 },
-  { id: 'city-building-townhouse-16', atlasKey: 'nexus-city-full-buildings-2', quadrant: 2 },
+  { id: 'city-building-market-workshop-05', atlasKey: 'nexus-city-full-buildings-2', quadrant: 2 },
   { id: 'city-building-observatory-10', atlasKey: 'nexus-city-full-buildings-2', quadrant: 3 },
-  { id: 'city-building-cottage-04', atlasKey: 'nexus-city-full-buildings-3', quadrant: 0 },
-  { id: 'city-building-garden-house-19', atlasKey: 'nexus-city-full-buildings-3', quadrant: 1 },
+  { id: 'city-building-townhouse-16', atlasKey: 'nexus-city-full-buildings-3', quadrant: 0 },
+  { id: 'city-building-cottage-20', atlasKey: 'nexus-city-full-buildings-3', quadrant: 1 },
   { id: 'city-building-riverside-inn-15', atlasKey: 'nexus-city-full-buildings-3', quadrant: 2 },
-  { id: 'city-building-cottage-20', atlasKey: 'nexus-city-full-buildings-3', quadrant: 3 }
+  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-full-buildings-3', quadrant: 3 }
 ]);
 
 export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([
