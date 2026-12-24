@@ -63,6 +63,7 @@ describe('world character conversations', () => {
     };
     expect(render(1)).not.toEqual(render(2));
     expect(render(0)).not.toEqual(render(1));
+    expect(new Set([1, 2, 3, 4].map((frame) => JSON.stringify(render(frame)))).size).toBe(4);
   });
 
 });
