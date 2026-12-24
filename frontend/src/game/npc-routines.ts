@@ -28,13 +28,15 @@ export function getNpcWanderDestination(
   npc: PlacedDecoration,
   home: AvatarPosition,
   player: AvatarPosition,
-  step = 0
+  step = 0,
+  previousPosition?: AvatarPosition
 ): AvatarPosition {
   const current = { x: npc.x, y: npc.y };
   if (manhattan(current, player) <= NPC_PLAYER_COMFORT_DISTANCE) return current;
   if (manhattan(current, home) > NPC_WANDER_RADIUS) return current;
 
   const offset = (stableHash(npc.id) + Math.max(0, Math.floor(step))) % DIRECTIONS.length;
+  let reverseFallback: AvatarPosition | undefined;
   for (let attempt = 0; attempt < DIRECTIONS.length; attempt += 1) {
     const direction = DIRECTIONS[(offset + attempt) % DIRECTIONS.length];
     if (!direction) continue;
@@ -43,7 +45,11 @@ export function getNpcWanderDestination(
     if (candidate.x === player.x && candidate.y === player.y) continue;
     if (manhattan(candidate, home) > NPC_WANDER_RADIUS) continue;
     if (world.tiles[candidate.y]?.[candidate.x] === 'water') continue;
+    if (previousPosition && candidate.x === previousPosition.x && candidate.y === previousPosition.y) {
+      reverseFallback = candidate;
+      continue;
+    }
     return candidate;
   }
-  return current;
+  return reverseFallback ?? current;
 }
