@@ -143,8 +143,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   }
 
   const buildings: ReadonlyArray<readonly [number, number]> = [
-    [4, 5], [11, 5], [4, 11], [11, 11],
-    [36, 5], [43, 5], [36, 11], [43, 11],
+    [4, 5], [11, 5], [36, 5], [43, 5],
     [4, 23], [11, 23], [4, 30], [11, 30],
     [36, 23], [43, 23], [36, 30], [43, 30]
   ];
@@ -155,8 +154,8 @@ export function createMultiverseLobbyWorld(): WorldDocument {
 
   // Four clearly marked, player-purchasable home lots sit in quiet grass pockets.
   const purchasablePlots: ReadonlyArray<readonly [string, number, number]> = [
-    ['lot-northwest', 17, 5], ['lot-northeast', 29, 5],
-    ['lot-southwest', 17, 29], ['lot-southeast', 29, 29]
+    ['lot-northwest', 4, 11], ['lot-northeast', 11, 11],
+    ['lot-southwest', 36, 11], ['lot-southeast', 43, 11]
   ];
   for (const [id, x, y] of purchasablePlots) {
     addDecoration(world, id, 'land-plot', x, y);
