@@ -28,7 +28,7 @@ import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type 
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
 import type { PlayerReportReason } from './game/player-safety';
-import { getEstateUiCopy } from './game/estate';
+import { ESTATE_PLOTS, getEstateUiCopy } from './game/estate';
 import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
 import type { PlayerCloudAsset } from './game/player-assets';
 import { CloudWorldApiError } from './game/cloud-worlds';
