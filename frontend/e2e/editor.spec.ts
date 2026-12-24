@@ -1050,10 +1050,14 @@ test('mini-map opens and estate purchase, materials and house construction persi
 
   const clickEstateButtonAtActualHitTarget = async (selector: string) => {
     const button = page.locator(selector);
+    // The dialog is an independent scroll container. Move it to the bottom
+    // before checking visibility; at desktop height the final action button
+    // may otherwise be clipped below the modal viewport after several orders.
+    await page.locator('#play-estate-panel').evaluate((panel) => {
+      panel.scrollTop = panel.scrollHeight;
+    });
     await expect(button).toBeVisible();
     const point = await button.evaluate((element) => {
-      const panel = element.closest<HTMLElement>('#play-estate-panel');
-      if (panel) panel.scrollTop = panel.scrollHeight;
       const bounds = element.getBoundingClientRect();
       const x = bounds.left + bounds.width / 2;
       const y = bounds.top + bounds.height / 2;
