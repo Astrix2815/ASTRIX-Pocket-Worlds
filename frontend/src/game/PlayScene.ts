@@ -679,7 +679,7 @@ export class PlayScene extends Phaser.Scene {
       if (decoration.type !== 'house') continue;
       const sprite = this.worldDecorationImages.get(decoration.id);
       if (sprite) {
-        if (next.weather === 'drizzle' || next.weather === 'rain') sprite.setTint(0xd3dce5);
+        if (next.weather === 'drizzle') sprite.setTint(0xd3dce5);
         else if (next.dayPart === 'night') sprite.setTint(0xc9c7e4);
         else sprite.setTint(0xffffff);
         continue;
