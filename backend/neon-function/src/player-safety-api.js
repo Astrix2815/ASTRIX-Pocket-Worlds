@@ -254,7 +254,7 @@ export async function handlePlayerSafetyApi(request, env, dependencies = {}) {
     return json({
       role: "owner",
       isOwner: true,
-      capabilities: ["moderation", "player_support", "economy_management", "world_management", "release_controls"]
+      capabilities: ["moderation", "player_report_review"]
     });
   }
 
