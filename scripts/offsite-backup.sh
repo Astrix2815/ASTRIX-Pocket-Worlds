@@ -164,12 +164,12 @@ r2() {
 }
 
 echo "Checking that the destination is a dedicated, non-versioned R2 bucket..."
-versioning_status="$(r2 aws s3api get-bucket-versioning \
+versioning_json="$(r2 aws s3api get-bucket-versioning \
   --bucket "$R2_BUCKET" \
   --endpoint-url "$R2_ENDPOINT" \
   --region auto \
-  --query Status \
-  --output text 2>/dev/null || true)"
+  --output json)"
+versioning_status="$(printf '%s' "$versioning_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("Status", ""))')"
 if [[ "$versioning_status" == "Enabled" || "$versioning_status" == "Suspended" ]]; then
   echo "::error::Disable R2 bucket versioning. This workflow keeps one rolling backup object to stay within the free storage allowance."
   exit 1
