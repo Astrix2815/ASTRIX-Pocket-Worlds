@@ -1,6 +1,16 @@
 import Phaser from 'phaser';
 import type { WorldDocument } from '../core/world';
 import { INVENTORY_ITEMS, type InventoryState } from './inventory';
+import { getSavedAppLanguage, type AppLanguage } from './language';
+
+const DISTRICT_COPY: Record<AppLanguage, Record<'canopy' | 'lakeside' | 'garden' | 'market' | 'plaza' | 'old', string>> = {
+  en: { canopy: 'Whispering Canopy', lakeside: 'Moonlit Lakeside', garden: 'Garden Quarter', market: 'Starlight Market', plaza: 'Central Plaza', old: 'Old Town' },
+  vi: { canopy: 'Tán Rừng Thì Thầm', lakeside: 'Bờ Hồ Ánh Trăng', garden: 'Khu Vườn', market: 'Chợ Ánh Sao', plaza: 'Quảng Trường Trung Tâm', old: 'Phố Cổ' },
+  ja: { canopy: 'ささやきの樹冠', lakeside: '月明かりの湖畔', garden: '庭園区', market: '星明かり市場', plaza: '中央広場', old: '旧市街' },
+  'zh-CN': { canopy: '低语树冠', lakeside: '月光湖畔', garden: '花园区', market: '星光集市', plaza: '中央广场', old: '老城区' },
+  hi: { canopy: 'फुसफुसाता वन-छत्र', lakeside: 'चाँदनी झील किनारा', garden: 'उद्यान क्षेत्र', market: 'तारों का बाज़ार', plaza: 'केंद्रीय चौक', old: 'पुराना शहर' },
+  ko: { canopy: '속삭이는 숲관', lakeside: '달빛 호숫가', garden: '정원 구역', market: '별빛 시장', plaza: '중앙 광장', old: '구시가지' }
+};
 
 const TILE_COLORS: Record<string, number> = {
   grass: 0x5d8765,
@@ -151,11 +161,10 @@ export class PlayHud {
 
   private getDistrictName(x: number, y: number): string {
     if (this.world.id !== 'astrix-multiverse-lobby') return this.world.name;
-    if (x >= 47 && y < 20) return 'Whispering Canopy';
-    if (x >= 47 && y >= 20) return 'Moonlit Lakeside';
-    if (x < 16 && y >= 22) return 'Garden Quarter';
-    if (x >= 16 && x < 33 && y >= 3 && y < 14) return 'Starlight Market';
-    if (y >= 15 && y <= 21) return 'Central Plaza';
-    return 'Old Town';
+    const key = x >= 47 ? (y < 20 ? 'canopy' : 'lakeside')
+      : x < 16 && y >= 22 ? 'garden'
+        : x >= 16 && x < 33 && y >= 3 && y < 14 ? 'market'
+          : y >= 15 && y <= 21 ? 'plaza' : 'old';
+    return DISTRICT_COPY[getSavedAppLanguage()][key];
   }
 }
