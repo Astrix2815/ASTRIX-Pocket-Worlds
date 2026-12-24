@@ -21,6 +21,7 @@ import {
 } from '../core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
+import { serializeInventoryState } from './inventory';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
@@ -36,6 +37,7 @@ import {
   buyEstatePlot,
   buildEstateHouse,
   getEstatePlot,
+  serializeEstateState,
   type EstateActionResult,
   type EstateMaterialId,
   type HouseStyle
@@ -371,13 +373,15 @@ export class PlayScene extends Phaser.Scene {
           expectedVersion = created.version;
         } else {
           const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
+          // Compare schema-normalized JSON, not object insertion order: Neon
+          // jsonb may return keys in a different order than browser localStorage.
           const localEconomy = JSON.stringify({
-            estate: localSave.estate,
-            inventory: localSave.inventory
+            estate: serializeEstateState(localSave.estate),
+            inventory: serializeInventoryState(localSave.inventory)
           });
           const cloudEconomy = JSON.stringify({
-            estate: cloudSave.estate,
-            inventory: cloudSave.inventory
+            estate: serializeEstateState(cloudSave.estate),
+            inventory: serializeInventoryState(cloudSave.inventory)
           });
           if (localEconomy !== cloudEconomy) {
             throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
