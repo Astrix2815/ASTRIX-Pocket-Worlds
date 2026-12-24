@@ -670,6 +670,13 @@ export class PlayScene extends Phaser.Scene {
     this.position = next;
     this.runtimeX = (next.x + 0.5) * TILE_SIZE;
     this.runtimeY = (next.y + 0.5) * TILE_SIZE;
+    this.previousRuntimeX = this.runtimeX;
+    this.previousRuntimeY = this.runtimeY;
+    this.renderX = this.runtimeX;
+    this.renderY = this.runtimeY;
+    this.movementAccumulatorMs = 0;
+    this.walkAnimationAccumulatorMs = 0;
+    this.walkFrame = 0;
     this.drawAvatar();
     this.centerCamera();
     this.persistPlayerPosition();
