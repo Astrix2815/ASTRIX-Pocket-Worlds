@@ -36,9 +36,12 @@ export class PlayHud {
   private readonly mapScale: number;
   private readonly mapWidth: number;
   private readonly mapHeight: number;
+  private readonly language: AppLanguage;
+  private lastDistrict = '';
 
   constructor(private readonly scene: Phaser.Scene, world: WorldDocument) {
     this.world = world;
+    this.language = getSavedAppLanguage();
     this.mapScale = Math.min(1.8, 120 / world.width, 88 / world.height);
     this.mapWidth = world.width * this.mapScale;
     this.mapHeight = world.height * this.mapScale;
@@ -69,7 +72,11 @@ export class PlayHud {
     this.playerMarker.clear();
     this.playerMarker.fillStyle(0xffe17d, 1).fillCircle(x, y, 3.5);
     this.playerMarker.lineStyle(1, 0x241f38, 1).strokeCircle(x, y, 4.5);
-    this.district.setText(this.getDistrictName(worldX / 32, worldY / 32));
+    const district = this.getDistrictName(worldX / 32, worldY / 32);
+    if (district !== this.lastDistrict) {
+      this.lastDistrict = district;
+      this.district.setText(district);
+    }
   }
 
   refreshWorldActors(): void {
@@ -165,6 +172,6 @@ export class PlayHud {
       : x < 16 && y >= 22 ? 'garden'
         : x >= 16 && x < 33 && y >= 3 && y < 14 ? 'market'
           : y >= 15 && y <= 21 ? 'plaza' : 'old';
-    return DISTRICT_COPY[getSavedAppLanguage()][key];
+    return DISTRICT_COPY[this.language][key];
   }
 }
