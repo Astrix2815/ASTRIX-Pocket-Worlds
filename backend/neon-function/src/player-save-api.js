@@ -220,12 +220,18 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     estate.ownedPlots.push(action.plotId);
     estate.ownedPlots.sort();
   } else if (action.action === "buy-material") {
-    const material = typeof action.materialId === "string"
+    const material = typeof action.materialId === "string" &&
+      Object.prototype.hasOwnProperty.call(ESTATE_MATERIALS, action.materialId)
       ? ESTATE_MATERIALS[action.materialId]
       : undefined;
     const packs = action.packs ?? 1;
     if (!material || !Number.isInteger(packs) || packs < 1 || packs > 20) {
       return estateFailure("INVALID_MATERIAL_ORDER", "Choose a valid material and pack quantity.", 400);
+    }
+    if (typeof action.plotId !== "string" ||
+        !Object.prototype.hasOwnProperty.call(ESTATE_PLOT_PRICES, action.plotId) ||
+        !estate.ownedPlots.includes(action.plotId)) {
+      return estateFailure("LAND_NOT_OWNED", "Buy this land before purchasing building materials.");
     }
     const cost = material.price * packs;
     if (estate.coins < cost) {
