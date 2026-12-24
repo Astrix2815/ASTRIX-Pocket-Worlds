@@ -65,7 +65,23 @@ export const WORLD_CHARACTERS = [
   { id: 'npc_acorn', name: 'Acorn', role: 'The shy hedgehog', greeting: 'I brought a pocketful of leaves. Would you like the prettiest one?', palette: { skin: 0xe9bd91, hair: 0x79543b, outfit: 0x8b6b4b, trim: 0xe7c38e, accent: 0x5a4638 } },
   { id: 'npc_moth', name: 'Moth', role: 'The lantern-wing artist', greeting: 'I paint with moonlight. The colors are softer when everyone else is asleep.', palette: { skin: 0xe7d6ed, hair: 0x79639d, outfit: 0x9b83c3, trim: 0xe9d9ff, accent: 0xf6e7a4 } },
   { id: 'npc_bloop', name: 'Bloop', role: 'The pond’s axolotl pal', greeting: 'Blub! I found a bubble that looks exactly like your smile.', palette: { skin: 0xf3b5b8, hair: 0xd87e9e, outfit: 0x65b8c8, trim: 0xd8fbf3, accent: 0xffd98a } },
-  { id: 'npc_kumo', name: 'Kumo', role: 'The cloud-forest tanuki', greeting: 'I can nap anywhere, but the clouds make the fluffiest pillows.', palette: { skin: 0xe8c3a0, hair: 0x625047, outfit: 0x8495a8, trim: 0xf0dfc9, accent: 0x9ed6c2 } }
+  { id: 'npc_kumo', name: 'Kumo', role: 'The cloud-forest tanuki', greeting: 'I can nap anywhere, but the clouds make the fluffiest pillows.', palette: { skin: 0xe8c3a0, hair: 0x625047, outfit: 0x8495a8, trim: 0xf0dfc9, accent: 0x9ed6c2 } },
+  { id: 'npc_aster', name: 'Aster', role: 'The rooftop astronomer', greeting: 'I mark the constellations from the tallest roof. Every star has a path worth following.', palette: { skin: 0xe7c7ad, hair: 0x433e70, outfit: 0x6476b9, trim: 0xf4dca0, accent: 0x9dd9ed } },
+  { id: 'npc_velvet', name: 'Velvet', role: 'The velvet-cloak tailor', greeting: 'A good coat should feel like a hug and look like a little adventure.', palette: { skin: 0xf0c9b8, hair: 0x563c63, outfit: 0x9a587c, trim: 0xf3d8e8, accent: 0xe6a5c0 } },
+  { id: 'npc_saffron', name: 'Saffron', role: 'The spice-garden keeper', greeting: 'The orange flowers love the morning sun. Their scent makes the whole path brighter.', palette: { skin: 0xe9bb94, hair: 0x7d4c31, outfit: 0xc17b3e, trim: 0xf4d99c, accent: 0x91c27d } },
+  { id: 'npc_quill', name: 'Quill', role: 'The wandering cartographer', greeting: 'A map is a promise that somewhere beyond the edge, another story is waiting.', palette: { skin: 0xe9d2b7, hair: 0x4b526d, outfit: 0x557b89, trim: 0xe6d9b8, accent: 0xf0b86b } },
+  { id: 'npc_iris', name: 'Iris', role: 'The glasshouse botanist', greeting: 'I keep the rarest seedlings under glass until they are brave enough for the open air.', palette: { skin: 0xf1c9b7, hair: 0x76518c, outfit: 0x638e83, trim: 0xe2f0cb, accent: 0xc6a7e8 } },
+  { id: 'npc_orbit', name: 'Orbit', role: 'The tiny observatory mechanic', greeting: 'The telescope is fixed! It only points at the moon when the moon is feeling shy.', palette: { skin: 0xd8c8f0, hair: 0x4e527f, outfit: 0x5a7caa, trim: 0xd8e8ff, accent: 0xf5d88c } },
+  { id: 'npc_marina', name: 'Marina', role: 'The lakeside boat keeper', greeting: 'The water is calm today. I can take you to the little island when the breeze is right.', palette: { skin: 0xe7c2ae, hair: 0x356d85, outfit: 0x4b9eaa, trim: 0xc8f0ed, accent: 0xf1d28b } },
+  { id: 'npc_thistle', name: 'Thistle', role: 'The forest herbalist', greeting: 'Some plants are shy. Give them quiet company and they will show you their colors.', palette: { skin: 0xe8c5ad, hair: 0x5a6040, outfit: 0x728d5a, trim: 0xd7e7b8, accent: 0xf1c8a0 } },
+  { id: 'npc_cinder', name: 'Cinder', role: 'The kiln and pottery artist', greeting: 'Clay remembers every hand that shapes it. That is why every bowl tells a different story.', palette: { skin: 0xe3b69d, hair: 0x58434a, outfit: 0x9c5f53, trim: 0xe8c6a8, accent: 0xe9a66d } },
+  { id: 'npc_postmark', name: 'Postmark', role: 'The keeper of lost letters', greeting: 'I keep letters that were never sent. Sometimes finding them is enough to make someone smile.', palette: { skin: 0xf1d0b5, hair: 0x71516d, outfit: 0x7d6b9f, trim: 0xf3dfc8, accent: 0xd9b6e8 } },
+  { id: 'npc_echo', name: 'Echo', role: 'The plaza sound collector', greeting: 'The fountain has a different song at dawn. I record it so the city can remember.', palette: { skin: 0xd5c5ee, hair: 0x4a4b78, outfit: 0x568c9c, trim: 0xd2f2f2, accent: 0xa6d7f2 } },
+  { id: 'npc_fennel', name: 'Fennel', role: 'The little bakery gardener', greeting: 'I grow herbs behind the bakery. Fresh bread and fresh leaves make a perfect morning.', palette: { skin: 0xf0c8a8, hair: 0x98613e, outfit: 0xb78a55, trim: 0xf5e0b6, accent: 0x9ecb9a } },
+  { id: 'npc_sol', name: 'Sol', role: 'The lantern festival guide', greeting: 'When the lanterns rise, make a wish for someone you have not met yet.', palette: { skin: 0xf1c39e, hair: 0x9b633f, outfit: 0xd18b4c, trim: 0xffe2a6, accent: 0xf4c96e } },
+  { id: 'npc_mistral', name: 'Mistral', role: 'The bridge and wind watcher', greeting: 'I can tell which way the wind is going by watching the ribbons on the bridge.', palette: { skin: 0xe6c5b5, hair: 0x536f8d, outfit: 0x5e8b9f, trim: 0xd7eaf0, accent: 0xa5d7d0 } },
+  { id: 'npc_peri', name: 'Peri', role: 'The mushroom grove caretaker', greeting: 'The little mushrooms glow after rain. They are tiny lamps for anyone walking home.', palette: { skin: 0xf0c6d2, hair: 0x765078, outfit: 0x8a669c, trim: 0xf4e0f0, accent: 0xc3e5b2 } },
+  { id: 'npc_emberly', name: 'Emberly', role: 'The travelling storyteller', greeting: 'I collect small brave moments. They make the best stories, even when nobody claps.', palette: { skin: 0xe7b79f, hair: 0x804a48, outfit: 0xb96b58, trim: 0xf2d4bb, accent: 0xf1b66e } }
 ] as const;
 
 export type WorldCharacterId = (typeof WORLD_CHARACTERS)[number]['id'];
@@ -202,7 +218,23 @@ const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly string[]> = {
   npc_acorn: ["I hide snacks in my prickles. It is a very practical backpack.","When I feel shy, I count leaves until I remember I am brave."],
   npc_moth: ["My wings catch the colors of lanterns. Every evening they look a little different.","I can show you a quiet path lit by fireflies. Walk softly with me."],
   npc_bloop: ["My gills wiggle when I am excited. They are doing it right now!","If you make a wish into a bubble, I will try to keep it afloat."],
-  npc_kumo: ["I know a cloud that looks like a giant rice ball. It is my favorite nap spot.","A good nap is an adventure with your eyes closed. Want to try one?"]
+  npc_kumo: ["I know a cloud that looks like a giant rice ball. It is my favorite nap spot.","A good nap is an adventure with your eyes closed. Want to try one?"],
+  npc_aster: ["The brightest stars are easier to find when you know where to stand.", "I have another little tale about Aster. Come back when the lanterns are glowing."],
+  npc_velvet: ["I keep spare buttons in every pocket, because adventures rarely go as planned.", "I have another little tale about Velvet. Come back when the lanterns are glowing."],
+  npc_saffron: ["A pinch of dried petals can make even a quiet room feel like spring.", "I have another little tale about Saffron. Come back when the lanterns are glowing."],
+  npc_quill: ["I leave a little blank space at the edge of every map for the next discovery.", "I have another little tale about Quill. Come back when the lanterns are glowing."],
+  npc_iris: ["The glasshouse is warmest just after sunrise, when every leaf is still sparkling.", "I have another little tale about Iris. Come back when the lanterns are glowing."],
+  npc_orbit: ["The smallest gear is often the one that keeps the whole telescope turning.", "I have another little tale about Orbit. Come back when the lanterns are glowing."],
+  npc_marina: ["There is a sheltered cove where the water glows softly after sunset.", "I have another little tale about Marina. Come back when the lanterns are glowing."],
+  npc_thistle: ["I can show you which herbs are safe to gather and which should be left to bloom.", "I have another little tale about Thistle. Come back when the lanterns are glowing."],
+  npc_cinder: ["Every pot comes out a little different, and that is the part I like best.", "I have another little tale about Cinder. Come back when the lanterns are glowing."],
+  npc_postmark: ["Some letters only need a safe place to rest until the right day arrives.", "I have another little tale about Postmark. Come back when the lanterns are glowing."],
+  npc_echo: ["If you listen beside the fountain, you can hear the city breathing between footsteps.", "I have another little tale about Echo. Come back when the lanterns are glowing."],
+  npc_fennel: ["I save the freshest herbs for the first loaf that comes out of the oven.", "I have another little tale about Fennel. Come back when the lanterns are glowing."],
+  npc_sol: ["I keep a lantern ready for anyone who needs help finding the way home.", "I have another little tale about Sol. Come back when the lanterns are glowing."],
+  npc_mistral: ["The bridge ribbons tell me when the weather is about to turn.", "I have another little tale about Mistral. Come back when the lanterns are glowing."],
+  npc_peri: ["After rain, follow the tiny lights and you will find the mushroom circle.", "I have another little tale about Peri. Come back when the lanterns are glowing."],
+  npc_emberly: ["My favorite stories begin with something small that someone almost overlooked.", "I have another little tale about Emberly. Come back when the lanterns are glowing."]
 };
 
 export function getWorldCharacterDialogue(id: string): readonly string[] {

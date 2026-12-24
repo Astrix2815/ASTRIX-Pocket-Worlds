@@ -30,7 +30,7 @@ describe('multiverse storybook', () => {
     const questGivers = new Set<string>(QUEST_GIVER_IDS);
     expect([...STORYTELLER_IDS].every((id) => !questGivers.has(id))).toBe(true);
     const conversationOnly = FRIEND_PROFILES.filter((friend) => !friend.offersQuest && !STORYTELLER_IDS.has(friend.id));
-    expect(conversationOnly).toHaveLength(36);
+    expect(conversationOnly).toHaveLength(52);
   });
 
   it('lets designated storytellers access the shared multiverse archive', () => {

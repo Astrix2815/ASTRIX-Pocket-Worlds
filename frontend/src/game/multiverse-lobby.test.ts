@@ -6,16 +6,17 @@ describe('ASTRIX Nexus City', () => {
   it('creates a connected city map with canals, streets, plazas and a fountain', () => {
     const world = createMultiverseLobbyWorld();
     expect(isValidWorldDocument(world)).toBe(true);
-    expect(world.width).toBe(48);
-    expect(world.height).toBe(36);
+    expect(world.width).toBe(64);
+    expect(world.height).toBe(48);
     expect(world.name).toBe('ASTRIX Nexus City');
     expect(world.tiles[18]?.[24]).toBe('water');
     expect(world.tiles[21]?.[24]).toBe('sand');
     expect(world.tiles[5]?.[0]).toBe('water');
     expect(world.tiles[18]?.[0]).toBe('stone');
-    expect(world.tiles[18]?.[47]).toBe('stone');
+    expect(world.tiles[18]?.[63]).toBe('stone');
     expect(world.tiles[0]?.[24]).toBe('stone');
-    expect(world.tiles[35]?.[24]).toBe('stone');
+    expect(world.tiles[47]?.[24]).toBe('stone');
+    expect(world.tiles[33]?.[56]).toBe('water');
   });
 
   it('keeps every multiverse gateway on a walkable tile and gives it a unique portal', () => {
@@ -36,9 +37,9 @@ describe('ASTRIX Nexus City', () => {
     const residents = world.decorations.filter((item) => item.id.startsWith('city-resident-'));
     const buildings = world.decorations.filter((item) => item.id.startsWith('city-building-'));
     const trees = world.decorations.filter((item) => item.type === 'tree');
-    expect(residents.length).toBeGreaterThanOrEqual(20);
-    expect(buildings.length).toBeGreaterThanOrEqual(12);
-    expect(trees.length).toBeGreaterThanOrEqual(6);
+    expect(residents.length).toBeGreaterThanOrEqual(44);
+    expect(buildings.length).toBeGreaterThanOrEqual(18);
+    expect(trees.length).toBeGreaterThanOrEqual(14);
     expect(new Set(residents.map((item) => item.id)).size).toBe(residents.length);
     for (const resident of residents) {
       expect(world.tiles[resident.y]?.[resident.x]).not.toBe('water');
@@ -47,7 +48,7 @@ describe('ASTRIX Nexus City', () => {
   });
 
   it('provides layered city fixtures without mixing them into player world saves', () => {
-    expect(NEXUS_CITY_FIXTURES.length).toBeGreaterThanOrEqual(20);
+    expect(NEXUS_CITY_FIXTURES.length).toBeGreaterThanOrEqual(30);
     expect(NEXUS_CITY_FIXTURES.some((item) => item.type === 'fountain')).toBe(true);
     expect(NEXUS_CITY_FIXTURES.some((item) => item.type === 'market-stall')).toBe(true);
     expect(NEXUS_CITY_FIXTURES.some((item) => item.type === 'bridge')).toBe(true);
@@ -66,7 +67,7 @@ describe('ASTRIX Nexus City', () => {
     ]);
     expect(plots.filter((plot) => plot.y < 18)).toHaveLength(2);
     expect(plots.filter((plot) => plot.y >= 18)).toHaveLength(2);
-    expect(world.decorations.filter((item) => item.id.startsWith('city-building-'))).toHaveLength(12);
+    expect(world.decorations.filter((item) => item.id.startsWith('city-building-'))).toHaveLength(18);
     for (const plot of plots) {
       const left = plot.x - 3;
       const right = plot.x + 2;

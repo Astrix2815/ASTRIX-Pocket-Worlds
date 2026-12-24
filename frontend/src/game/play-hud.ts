@@ -1,0 +1,187 @@
+import Phaser from 'phaser';
+import type { WorldDocument } from '../core/world';
+import { INVENTORY_ITEMS, type InventoryState } from './inventory';
+import { getSavedAppLanguage, type AppLanguage } from './language';
+
+const DISTRICT_COPY: Record<AppLanguage, Record<'canopy' | 'lakeside' | 'garden' | 'market' | 'plaza' | 'old', string>> = {
+  en: { canopy: 'Whispering Canopy', lakeside: 'Moonlit Lakeside', garden: 'Garden Quarter', market: 'Starlight Market', plaza: 'Central Plaza', old: 'Old Town' },
+  vi: { canopy: 'Tán Rừng Thì Thầm', lakeside: 'Bờ Hồ Ánh Trăng', garden: 'Khu Vườn', market: 'Chợ Ánh Sao', plaza: 'Quảng Trường Trung Tâm', old: 'Phố Cổ' },
+  ja: { canopy: 'ささやきの樹冠', lakeside: '月明かりの湖畔', garden: '庭園区', market: '星明かり市場', plaza: '中央広場', old: '旧市街' },
+  'zh-CN': { canopy: '低语树冠', lakeside: '月光湖畔', garden: '花园区', market: '星光集市', plaza: '中央广场', old: '老城区' },
+  hi: { canopy: 'फुसफुसाता वन-छत्र', lakeside: 'चाँदनी झील किनारा', garden: 'उद्यान क्षेत्र', market: 'तारों का बाज़ार', plaza: 'केंद्रीय चौक', old: 'पुराना शहर' },
+  ko: { canopy: '속삭이는 숲관', lakeside: '달빛 호숫가', garden: '정원 구역', market: '별빛 시장', plaza: '중앙 광장', old: '구시가지' }
+};
+
+const TILE_COLORS: Record<string, number> = {
+  grass: 0x5d8765,
+  water: 0x397b9a,
+  stone: 0x9a9aa8,
+  sand: 0xc4a978
+};
+
+/** Screen-space minimap and corner inventory HUD for Play Mode. */
+export class PlayHud {
+  private readonly panel: Phaser.GameObjects.Graphics;
+  private readonly map: Phaser.GameObjects.Graphics;
+  private readonly markers: Phaser.GameObjects.Graphics;
+  private readonly playerMarker: Phaser.GameObjects.Graphics;
+  private readonly title: Phaser.GameObjects.Text;
+  private readonly district: Phaser.GameObjects.Text;
+  private readonly inventoryPanels: Phaser.GameObjects.Graphics[] = [];
+  private readonly inventoryIcons: Phaser.GameObjects.Text[] = [];
+  private readonly inventoryCounts: Phaser.GameObjects.Text[] = [];
+  private readonly world: WorldDocument;
+  private readonly mapX = 22;
+  private readonly mapY = 43;
+  private readonly mapScale: number;
+  private readonly mapWidth: number;
+  private readonly mapHeight: number;
+  private language: AppLanguage;
+  private lastDistrict = '';
+  private lastWorldX = 0;
+  private lastWorldY = 0;
+
+  constructor(private readonly scene: Phaser.Scene, world: WorldDocument) {
+    this.world = world;
+    this.language = getSavedAppLanguage();
+    this.mapScale = Math.min(1.8, 120 / world.width, 88 / world.height);
+    this.mapWidth = world.width * this.mapScale;
+    this.mapHeight = world.height * this.mapScale;
+    this.panel = scene.add.graphics().setScrollFactor(0).setDepth(10000);
+    this.map = scene.add.graphics().setScrollFactor(0).setDepth(10001);
+    this.markers = scene.add.graphics().setScrollFactor(0).setDepth(10002);
+    this.playerMarker = scene.add.graphics().setScrollFactor(0).setDepth(10004);
+    this.title = scene.add.text(20, 15, world.name, {
+      fontFamily: 'monospace', fontSize: '11px', color: '#f5f1ff',
+      fontStyle: 'bold', stroke: '#17182a', strokeThickness: 2
+    }).setScrollFactor(0).setDepth(10003);
+    this.district = scene.add.text(20, 28, 'Central Plaza', {
+      fontFamily: 'monospace', fontSize: '8px', color: '#b9c8e9'
+    }).setScrollFactor(0).setDepth(10003);
+
+    this.panel.fillStyle(0x101322, 0.9).fillRect(10, 10, 144, 130);
+    this.panel.lineStyle(1, 0x8f83c8, 0.8).strokeRect(10, 10, 144, 130);
+    this.map.fillStyle(0x1a2430, 1).fillRect(this.mapX - 2, this.mapY - 2, this.mapWidth + 4, this.mapHeight + 4);
+    this.drawTerrain();
+    this.drawDecorations();
+    this.createInventoryCorners();
+    this.scene.scale.on(Phaser.Scale.Events.RESIZE, this.layoutInventory, this);
+  }
+
+  updatePlayerPosition(worldX: number, worldY: number): void {
+    this.lastWorldX = worldX / 32;
+    this.lastWorldY = worldY / 32;
+    const x = this.mapX + Math.max(0, Math.min(this.world.width - 1, this.lastWorldX)) * this.mapScale;
+    const y = this.mapY + Math.max(0, Math.min(this.world.height - 1, this.lastWorldY)) * this.mapScale;
+    this.playerMarker.clear();
+    this.playerMarker.fillStyle(0xffe17d, 1).fillCircle(x, y, 3.5);
+    this.playerMarker.lineStyle(1, 0x241f38, 1).strokeCircle(x, y, 4.5);
+    const district = this.getDistrictName(worldX / 32, worldY / 32);
+    if (district !== this.lastDistrict) {
+      this.lastDistrict = district;
+      this.district.setText(district);
+    }
+  }
+
+  setLanguage(language: AppLanguage): void {
+    this.language = language;
+    this.lastDistrict = this.getDistrictName(this.lastWorldX, this.lastWorldY);
+    this.district.setText(this.lastDistrict);
+  }
+
+  refreshWorldActors(): void {
+    this.drawDecorations();
+  }
+
+  updateInventory(inventory: InventoryState): void {
+    INVENTORY_ITEMS.forEach((item, index) => {
+      const quantity = inventory.items[item.id] ?? 0;
+      this.inventoryIcons[index]?.setText(item.icon);
+      this.inventoryCounts[index]?.setText(quantity > 0 ? String(quantity) : '');
+    });
+  }
+
+  destroy(): void {
+    this.scene.scale.off(Phaser.Scale.Events.RESIZE, this.layoutInventory, this);
+    this.panel.destroy();
+    this.map.destroy();
+    this.markers.destroy();
+    this.playerMarker.destroy();
+    this.title.destroy();
+    this.district.destroy();
+    for (const item of [...this.inventoryPanels, ...this.inventoryIcons, ...this.inventoryCounts]) item.destroy();
+    this.inventoryPanels.length = 0;
+    this.inventoryIcons.length = 0;
+    this.inventoryCounts.length = 0;
+  }
+
+  private drawTerrain(): void {
+    for (let y = 0; y < this.world.height; y += 1) {
+      for (let x = 0; x < this.world.width; x += 1) {
+        const tile = this.world.tiles[y]?.[x] ?? 'grass';
+        this.map.fillStyle(TILE_COLORS[tile] ?? TILE_COLORS.grass, 1);
+        this.map.fillRect(this.mapX + x * this.mapScale, this.mapY + y * this.mapScale,
+          Math.ceil(this.mapScale), Math.ceil(this.mapScale));
+      }
+    }
+  }
+
+  private drawDecorations(): void {
+    this.markers.clear();
+    for (const item of this.world.decorations) {
+      const x = this.mapX + (item.x + 0.5) * this.mapScale;
+      const y = this.mapY + (item.y + 0.5) * this.mapScale;
+      const color = item.type === 'portal' ? 0xc8a5ff
+        : item.type === 'house' ? 0xe5b77e
+          : item.type.startsWith('npc_') || item.type === 'npc' ? 0xffe17d
+            : item.type === 'tree' ? 0x2e624b
+              : item.type === 'land-plot' ? 0x8fd3c4 : 0xf2d8a7;
+      this.markers.fillStyle(color, 1).fillRect(x - 1, y - 1, 2, 2);
+    }
+  }
+
+  private createInventoryCorners(): void {
+    for (let index = 0; index < INVENTORY_ITEMS.length; index += 1) {
+      const panel = this.scene.add.graphics().setScrollFactor(0).setDepth(10000);
+      const icon = this.scene.add.text(0, 0, INVENTORY_ITEMS[index]!.icon, {
+        fontFamily: 'sans-serif', fontSize: '15px', color: '#f5f1ff'
+      }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(10001);
+      const count = this.scene.add.text(0, 0, '', {
+        fontFamily: 'monospace', fontSize: '9px', color: '#ffe7a0',
+        stroke: '#101322', strokeThickness: 2, fontStyle: 'bold'
+      }).setOrigin(1, 1).setScrollFactor(0).setDepth(10002);
+      this.inventoryPanels.push(panel);
+      this.inventoryIcons.push(icon);
+      this.inventoryCounts.push(count);
+    }
+    this.layoutInventory();
+  }
+
+  private layoutInventory = (): void => {
+    const height = this.scene.scale.height || 720;
+    const width = this.scene.scale.width || 1280;
+    const slot = 34;
+    const gap = 4;
+    const bottom = height - 12 - slot;
+    const leftStart = 12;
+    const rightStart = Math.max(12, width - 12 - (slot * 3 + gap * 2));
+    for (let index = 0; index < INVENTORY_ITEMS.length; index += 1) {
+      const sideIndex = index < 3 ? index : index - 3;
+      const x = index < 3 ? leftStart + sideIndex * (slot + gap) : rightStart + sideIndex * (slot + gap);
+      const panel = this.inventoryPanels[index];
+      panel?.clear().fillStyle(0x101322, 0.9).fillRect(x, bottom, slot, slot)
+        .lineStyle(1, 0x8f83c8, 0.85).strokeRect(x, bottom, slot, slot);
+      this.inventoryIcons[index]?.setPosition(x + slot / 2, bottom + 5);
+      this.inventoryCounts[index]?.setPosition(x + slot - 3, bottom + slot - 3);
+    }
+  };
+
+  private getDistrictName(x: number, y: number): string {
+    if (this.world.id !== 'astrix-multiverse-lobby') return this.world.name;
+    const key = x >= 47 ? (y < 20 ? 'canopy' : 'lakeside')
+      : x < 16 && y >= 22 ? 'garden'
+        : x >= 16 && x < 33 && y >= 3 && y < 14 ? 'market'
+          : y >= 15 && y <= 21 ? 'plaza' : 'old';
+    return DISTRICT_COPY[this.language][key];
+  }
+}

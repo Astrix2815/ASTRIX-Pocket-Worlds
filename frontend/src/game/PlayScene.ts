@@ -22,6 +22,7 @@ import {
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
 import { serializeInventoryState } from './inventory';
+import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
@@ -117,6 +118,9 @@ export class PlayScene extends Phaser.Scene {
   private nearbyPromptKey = '';
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
+  private avatarNameLabel?: Phaser.GameObjects.Text;
+  private playHud?: PlayHud;
+  private hudInventoryRefreshMs = 0;
   private avatarImage?: Phaser.GameObjects.Image;
   private avatarTextureKey?: string;
   private profile: PlayerProfile = createDefaultPlayerProfile();
@@ -187,6 +191,14 @@ export class PlayScene extends Phaser.Scene {
     this.walkAnimationAccumulatorMs = 0;
     this.worldGraphics = this.add.graphics().setDepth(0);
     this.avatarGraphics = this.add.graphics().setDepth(2);
+    this.avatarNameLabel = this.add.text(0, 0, this.profile.displayName, {
+      fontFamily: 'monospace', fontSize: '10px', color: '#fff4cf',
+      backgroundColor: '#24213b', padding: { x: 5, y: 3 },
+      stroke: '#171322', strokeThickness: 2, fontStyle: 'bold'
+    }).setOrigin(0.5, 1).setDepth(10);
+    this.playHud = new PlayHud(this, this.world);
+    this.hudInventoryRefreshMs = 0;
+    try { this.playHud.updateInventory(readPlayerSave(window.localStorage).inventory); } catch { /* Preserve a readable empty HUD if a save is unavailable. */ }
 
     this.drawWorld();
     this.drawNpcCharacters();
@@ -253,6 +265,11 @@ export class PlayScene extends Phaser.Scene {
 
     if (appearanceChanged) this.drawAvatar();
     else this.positionAvatarVisual();
+    this.hudInventoryRefreshMs += Math.max(0, delta);
+    if (this.hudInventoryRefreshMs >= 750) {
+      this.hudInventoryRefreshMs %= 750;
+      try { this.playHud?.updateInventory(readPlayerSave(window.localStorage).inventory); } catch { /* Keep the last known inventory display. */ }
+    }
   }
 
   /** One deterministic player/collision/animation step. */
@@ -659,7 +676,10 @@ export class PlayScene extends Phaser.Scene {
 
   private onPlayLanguage = (event: Event): void => {
     const language = (event as CustomEvent<NpcChatLanguage>).detail;
-    if (isAppLanguage(language)) this.npcLanguage = language;
+    if (isAppLanguage(language)) {
+      this.npcLanguage = language;
+      this.playHud?.setLanguage(language);
+    }
   };
 
   private onPlayExit = (): void => {
@@ -889,7 +909,10 @@ export class PlayScene extends Phaser.Scene {
       moved += 1;
     }
     this.npcWanderCursor = (start + Math.max(1, checked)) % residents.length;
-    if (moved > 0) this.updateNpcNameLabels();
+    if (moved > 0) {
+      this.updateNpcNameLabels();
+      this.playHud?.refreshWorldActors();
+    }
   };
 
 
@@ -1108,6 +1131,9 @@ export class PlayScene extends Phaser.Scene {
       this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY)
         .setDepth(renderPosition.y + 3).setVisible(true);
     }
+    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(renderPosition.x, renderPosition.y - 52)
+      .setDepth(renderPosition.y + 4).setVisible(true);
+    this.playHud?.updatePlayerPosition(renderPosition.x, renderPosition.y);
     this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
   }
 
@@ -1247,6 +1273,10 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
     window.removeEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
     this.clearRemotePlayers();
+    this.playHud?.destroy();
+    this.playHud = undefined;
+    this.avatarNameLabel?.destroy();
+    this.avatarNameLabel = undefined;
     for (const container of this.npcActorContainers.values()) container.destroy(true);
     this.npcActorContainers.clear();
     this.npcGraphics.clear();

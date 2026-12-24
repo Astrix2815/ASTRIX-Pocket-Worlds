@@ -1582,17 +1582,19 @@ html[data-preview-mode="city"] .play-touch-controls {
 
 
 /* Nexus City companion HUD: collapsible map, homestead desk and verified Owner badge. */
+/* The always-visible Phaser map owns the top-left corner; keep the detailed-map
+   toggle just below it so the two map layers never obscure each other. */
 .play-minimap-widget {
   position: absolute;
   z-index: 18;
-  top: 0;
+  top: 148px;
   left: 0;
   display: grid;
   gap: 7px;
   pointer-events: auto;
 }
-/* The direct-city top bar overlays the HUD; keep the map control below it. */
-html[data-preview-mode="city"] .play-minimap-widget { top: 74px; }
+/* Keep the detailed map control below the fixed corner minimap in city Preview too. */
+html[data-preview-mode="city"] .play-minimap-widget { top: 148px; }
 html[data-preview-mode="city"] .play-minimap-widget:has(.play-minimap-panel:not([hidden])) ~ .play-hud-copy { margin-top: 285px; }
 .play-minimap-toggle,
 .play-owner-admin-toggle {

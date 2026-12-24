@@ -21,7 +21,7 @@ describe('friend adventures', () => {
   it('creates one distinct quest per quest-giving friend', () => {
     expect(FRIEND_QUESTS).toHaveLength(20);
     expect(QUEST_GIVER_IDS).toHaveLength(20);
-    expect(FRIEND_PROFILES).toHaveLength(64);
+    expect(FRIEND_PROFILES).toHaveLength(80);
     expect(new Set(FRIEND_QUESTS.map((quest) => quest.id)).size).toBe(20);
     expect(new Set(FRIEND_QUESTS.map((quest) => quest.friendId)).size).toBe(20);
     expect(new Set(FRIEND_QUESTS.map((quest) => quest.request)).size).toBe(20);
