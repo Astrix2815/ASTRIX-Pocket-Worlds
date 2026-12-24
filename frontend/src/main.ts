@@ -24,7 +24,7 @@ import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, load
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
-import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
+import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
 import type { PlayerModerationReport, PlayerModerationReviewStatus, PlayerModerationStatus, PlayerReportReason } from './game/player-safety';
@@ -171,6 +171,11 @@ const playNearbyKey = document.querySelector<HTMLElement>('#play-nearby-key');
 const playNearbyAction = document.querySelector<HTMLElement>('#play-nearby-action');
 const playNearbyName = document.querySelector<HTMLElement>('#play-nearby-name');
 const playEstatePanel = document.querySelector<HTMLElement>('#play-estate-panel');
+// The homestead UI must not inherit canvas-wrap overflow, Phaser pointer layers,
+// or editor stacking contexts. Keep the interactive panel at the document root.
+if (playEstatePanel && playEstatePanel.parentElement !== document.body) {
+  document.body.appendChild(playEstatePanel);
+}
 const playEstateTitle = document.querySelector<HTMLElement>('#play-estate-title');
 const playEstateCoinsLabel = document.querySelector<HTMLElement>('#play-estate-coins-label');
 const playEstateMaterialHeading = document.querySelector<HTMLElement>('#play-estate-material-heading');
@@ -325,6 +330,9 @@ function renderMiniMap(): void {
 
 function renderEstatePanel(message?: string): void {
   if (!playEstatePanel || !currentEstatePlotId) return;
+  // A successful local/online purchase must keep the same panel open so the
+  // player can continue buying materials and building without reopening land.
+  playEstatePanel.hidden = false;
   const copy = getEstateUiCopy(appLanguage);
   const save = readPlayerSave(window.localStorage);
   const plot = ESTATE_PLOTS.find((item) => item.id === currentEstatePlotId);
@@ -700,8 +708,8 @@ function connectLobbyPresence(
   lobbyPresenceJoining = true;
   setLobbyPresenceStatus('Connecting to the shared lobby…', 'idle');
   const profile = readPlayerProfile();
-  const startX = lastLobbyPosition?.x ?? 24;
-  const startY = lastLobbyPosition?.y ?? 18;
+  const startX = lastLobbyPosition?.x ?? CENTRAL_LOBBY_SPAWN.x;
+  const startY = lastLobbyPosition?.y ?? CENTRAL_LOBBY_SPAWN.y;
   const client = lobbyPresenceClient;
   void client.join(profile.displayName, startX, startY, roomId, invitationCode.trim() || undefined).then(() => {
     if (lobbyPresenceClient !== client) return;
@@ -1006,10 +1014,10 @@ window.addEventListener('astrix:play-lobby-state', (event) => {
     refreshVoiceControls();
     return;
   }
-  // A previous private world may have a position outside the shared 48 × 36
-  // lobby. Start from its safe center; PlayScene immediately emits the lobby's
-  // own saved position, which is sent after the presence socket joins.
-  lastLobbyPosition = { x: 24, y: 18 };
+  // A previous private world may have a position outside the expanded 120 × 120
+  // Nexus City. Start from the central atrium; PlayScene emits the actual saved
+  // lobby position after the presence socket joins.
+  lastLobbyPosition = { ...CENTRAL_LOBBY_SPAWN };
   refreshVoiceControls();
   connectLobbyPresence();
   if (!voiceClient) setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');
@@ -1479,6 +1487,7 @@ playMinimapToggle?.addEventListener('click', () => {
   const opening = Boolean(playMinimapPanel?.hidden);
   if (playMinimapPanel) playMinimapPanel.hidden = !opening;
   playMinimapToggle?.setAttribute('aria-expanded', String(opening));
+  dispatch('astrix:play-map-request', { open: opening });
   if (opening) renderMiniMap();
 });
 playOwnerToggle?.addEventListener('click', () => {
@@ -1971,6 +1980,9 @@ window.addEventListener('astrix:play-state', (event) => {
   document.documentElement.dataset.playMode = String(active);
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
+  dispatch('astrix:play-map-request', {
+    open: active && Boolean(playMinimapPanel && !playMinimapPanel.hidden)
+  });
   if (!active) {
     if (playEstatePanel) playEstatePanel.hidden = true;
     if (playNearbyPrompt) playNearbyPrompt.hidden = true;
@@ -2071,7 +2083,11 @@ window.addEventListener('astrix:estate-open', (event) => {
 });
 
 window.addEventListener('astrix:estate-result', (event) => {
-  const detail = (event as CustomEvent<{ ok: boolean; message: string }>).detail;
+  const detail = (event as CustomEvent<{ ok: boolean; message: string; plotId?: string }>).detail;
+  if (detail?.plotId && ESTATE_PLOTS.some((plot) => plot.id === detail.plotId)) {
+    currentEstatePlotId = detail.plotId;
+  }
+  if (currentEstatePlotId && playEstatePanel) playEstatePanel.hidden = false;
   renderEstatePanel(detail?.message);
 });
 

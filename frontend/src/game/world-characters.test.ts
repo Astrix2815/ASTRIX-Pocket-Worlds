@@ -109,13 +109,84 @@ describe('world character palette diversity', () => {
 
 
 describe('anime chibi pixel sprite renderer', () => {
-  it('renders every resident with integer-aligned square pixel clusters only', async () => {
-    const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
-    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 64, height: 100, headHeight: 40, grid: 1 });
-    for (const friend of WORLD_CHARACTERS) {
+  it('assigns the 80-resident cast to 60% standard, 20% petite and 20% tall base rigs', async () => {
+    const { getWorldCharacter, WORLD_CHARACTERS } = await import('./world-characters');
+    const counts = WORLD_CHARACTERS.reduce((result, character) => {
+      const bodyBase = getWorldCharacter(character.id).bodyBase;
+      result[bodyBase] = (result[bodyBase] ?? 0) + 1;
+      return result;
+    }, {} as Record<string, number>);
+    expect(WORLD_CHARACTERS).toHaveLength(80);
+    expect(counts).toEqual({ standard: 48, petite: 16, tall: 16 });
+  });
+
+  it('renders all eight procedural actions and the cold-weather accessory overlay on the shared rig', async () => {
+    const { drawPixelCharacter } = await import('./world-characters');
+    const render = (action: import('./fine-voxel-character').CharacterActionState, winter = false) => {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const colors: number[] = [];
+      const graphics = {
+        fillStyle: (color: number) => colors.push(color),
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawPixelCharacter(graphics, 32, 48, 'npc_mira', action === 'walk' ? 1 : 0, 'down', {
+        action, frame: 1, blink: action === 'blink', winter
+      });
+      return { rectangles, colors };
+    };
+    const actions = ['idle','blink','walk','wave','sit','work_craft','chat_npc','emote'] as const;
+    const results = actions.map((action) => render(action));
+    for (const result of results) expect(result.rectangles.length).toBeGreaterThanOrEqual(150);
+    expect(JSON.stringify(results[0]?.rectangles)).not.toBe(JSON.stringify(results[3]?.rectangles));
+    expect(JSON.stringify(results[0]?.rectangles)).not.toBe(JSON.stringify(results[4]?.rectangles));
+    expect(JSON.stringify(results[0]?.rectangles)).not.toBe(JSON.stringify(results[5]?.rectangles));
+    const winter = render('idle', true);
+    expect(winter.colors).toContain(0xdce5ec);
+  });
+
+  it('uses all sixteen authored outfit, hair and accessory variants across the 80-resident roster', async () => {
+    const { FINE_VOXEL_STYLE_VARIANT_COUNT, getFineVoxelCharacterStyleIndices } = await import('./fine-voxel-character');
+    const styles = WORLD_CHARACTERS.map((character) => getFineVoxelCharacterStyleIndices(character.id));
+    expect(FINE_VOXEL_STYLE_VARIANT_COUNT).toBe(16);
+    expect(new Set(styles.map((style) => style.outfit)).size).toBe(16);
+    expect(new Set(styles.map((style) => style.hair)).size).toBe(16);
+    expect(new Set(styles.map((style) => style.accessory)).size).toBe(16);
+    expect(new Set(styles.map((style) => style.head)).size).toBe(8);
+    expect(new Set(styles.map((style) => style.eye)).size).toBe(4);
+  });
+
+  it('gives Petite, Standard and Tall residents different stature while keeping the same foot anchor', async () => {
+    const { getWorldCharacter } = await import('./world-characters');
+    const { drawFineVoxelCharacter } = await import('./fine-voxel-character');
+    const template = getWorldCharacter('npc_mira');
+    const renderBounds = (bodyBase: 'petite' | 'standard' | 'tall') => {
       const rectangles: Array<[number, number, number, number]> = [];
       const graphics = {
         fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawFineVoxelCharacter(graphics, 64, 96, { ...template, bodyBase }, 0, 'down', { action: 'idle' });
+      const minY = Math.min(...rectangles.map((rect) => rect[1]));
+      const maxY = Math.max(...rectangles.map((rect) => rect[1] + rect[3]));
+      return { height: maxY - minY, foot: maxY };
+    };
+    const petite = renderBounds('petite');
+    const standard = renderBounds('standard');
+    const tall = renderBounds('tall');
+    expect(petite.height).toBeLessThan(standard.height);
+    expect(tall.height).toBeGreaterThan(standard.height);
+    expect(Math.abs(petite.foot - standard.foot)).toBeLessThanOrEqual(1);
+    expect(Math.abs(tall.foot - standard.foot)).toBeLessThanOrEqual(1);
+  });
+
+  it('renders every resident with integer-aligned square pixel clusters only', async () => {
+    const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
+    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 128, height: 128, headHeight: 56, pivotX: 64, pivotY: 116, displayScale: 0.25, displayWidth: 32, displayHeight: 46, grid: 1 });
+    for (const friend of WORLD_CHARACTERS) {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const colors: number[] = [];
+      const graphics = {
+        fillStyle: (color: number) => colors.push(color),
         fillRect: (x: number, y: number, width: number, height: number) => {
           rectangles.push([x, y, width, height]);
         }
@@ -123,6 +194,17 @@ describe('anime chibi pixel sprite renderer', () => {
       drawPixelCharacter(graphics, 32, 32, friend.id);
       expect(rectangles.length).toBeGreaterThan(150);
       expect(rectangles.some(([, , width, height]) => width === 1 || height === 1)).toBe(true);
+      expect(colors.some((color) => color === 0x2a2233 || color === 0x3a2921)).toBe(true);
+      const minX = Math.min(...rectangles.map(([x]) => x));
+      const maxX = Math.max(...rectangles.map(([x, , width]) => x + width));
+      const minY = Math.min(...rectangles.map(([, y]) => y));
+      const maxY = Math.max(...rectangles.map(([, y, , height]) => y + height));
+      expect(maxX - minX).toBeLessThanOrEqual(32);
+      expect(maxY - minY).toBeLessThanOrEqual(47);
+      expect(maxX - minX).toBeGreaterThanOrEqual(18);
+      // Petite is intentionally shorter; keep a visible body while the dedicated
+      // archetype test verifies its height stays below Standard and Tall.
+      expect(maxY - minY).toBeGreaterThanOrEqual(34);
       for (const [x, y, width, height] of rectangles) {
         expect(Number.isInteger(x)).toBe(true);
         expect(Number.isInteger(y)).toBe(true);

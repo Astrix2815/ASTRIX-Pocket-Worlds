@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { ActorFacingDirection } from './actor-motion';
-import { drawFineVoxelCharacter } from './fine-voxel-character';
+import { drawFineVoxelCharacter, type CharacterBodyBase, type FineVoxelCharacterPose } from './fine-voxel-character';
 
 export const WORLD_CHARACTERS = [
   { id: 'npc_mira', name: 'Mira', role: 'The little guide', greeting: 'Hi, traveler! Every tiny corner of this world can become a lovely adventure. Shall we explore together?', palette: { skin: 0xf1c6a5, hair: 0x76508e, outfit: 0x8b79c8, trim: 0xf3d18a, accent: 0xf4d66e } },
@@ -91,8 +91,23 @@ export function isWorldCharacterId(value: string): value is WorldCharacterId {
   return WORLD_CHARACTERS.some((character) => character.id === value);
 }
 
+const PETITE_CHARACTER_IDS = new Set([
+  'npc_mochi','npc_tofu','npc_puddle','npc_pebble','npc_kiwi','npc_peep',
+  'npc_socks','npc_sprinkles','npc_momo','npc_bean','npc_aster','npc_moonie',
+  'npc_lilac','npc_tulip','npc_wisp','npc_snowdrop'
+]);
+const TALL_CHARACTER_IDS = new Set([
+  'npc_bram','npc_captain','npc_rusty','npc_cinder','npc_ember','npc_saffron',
+  'npc_fennel','npc_sol','npc_mistral','npc_biscuit','npc_marina','npc_thistle',
+  'npc_tinsel','npc_sable','npc_orbit','npc_fizz'
+]);
+
 export function getWorldCharacter(id: string) {
-  return WORLD_CHARACTERS.find((character) => character.id === id) ?? WORLD_CHARACTERS[0];
+  const character = WORLD_CHARACTERS.find((item) => item.id === id) ?? WORLD_CHARACTERS[0]!;
+  const bodyBase: CharacterBodyBase = PETITE_CHARACTER_IDS.has(character.id)
+    ? 'petite'
+    : TALL_CHARACTER_IDS.has(character.id) ? 'tall' : 'standard';
+  return { ...character, bodyBase };
 }
 
 const CHARACTER_FOLLOW_UP: Record<WorldCharacterId, readonly string[]> = {
@@ -243,12 +258,17 @@ export function getWorldCharacterDialogue(id: string): readonly string[] {
   return [character.greeting, ...CHARACTER_FOLLOW_UP[character.id]];
 }
 
-/** Logical dimensions for the high-detail, hand-clustered chibi pixel sprites. */
+/** 128px character source canvas with a foot pivot; runtime display is about 32×46px. */
 export const WORLD_CHARACTER_PIXEL_SIZE = Object.freeze({
-  width: 64,
-  height: 100,
-  headHeight: 40,
-  grid: 1
+  width: 128,
+  height: 128,
+  headHeight: 56,
+  pivotX: 64,
+  pivotY: 116,
+  grid: 1,
+  displayScale: 0.25,
+  displayWidth: 32,
+  displayHeight: 46
 } as const);
 
 /**
@@ -262,7 +282,8 @@ export function drawPixelCharacter(
   centerY: number,
   characterId: string,
   walkFrame = 0,
-  facing: ActorFacingDirection = 'down'
+  facing: ActorFacingDirection = 'down',
+  pose: FineVoxelCharacterPose = {}
 ): void {
-  drawFineVoxelCharacter(graphics, centerX, centerY, getWorldCharacter(characterId), walkFrame, facing);
+  drawFineVoxelCharacter(graphics, centerX, centerY, getWorldCharacter(characterId), walkFrame, facing, pose);
 }

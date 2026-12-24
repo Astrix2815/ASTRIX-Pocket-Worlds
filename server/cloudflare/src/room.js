@@ -5,6 +5,9 @@ const MAX_PAYLOAD_BYTES = 16 * 1024;
 const MAX_BUFFERED_BYTES = 256 * 1024;
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 150;
+const CENTRAL_LOBBY_WIDTH = 120;
+const CENTRAL_LOBBY_HEIGHT = 120;
+const CENTRAL_LOBBY_SPAWN = Object.freeze({ x: 65, y: 65 });
 const AUTHENTICATION_TIMEOUT_MS = 10_000;
 const OPEN = 1;
 const PUBLIC_ACCOUNT_ID_PATTERN = /^pw_[0-9a-f]{32}$/;
@@ -163,8 +166,8 @@ export class PocketWorldRoom {
       authExpiresAt: 0,
       joined: false,
       displayName: "Wanderer",
-      x: 24,
-      y: 18,
+      x: channel === "lobby" ? CENTRAL_LOBBY_SPAWN.x : 0,
+      y: channel === "lobby" ? CENTRAL_LOBBY_SPAWN.y : 0,
       messageWindowStarted: Date.now(),
       messageCount: 0
     });
@@ -684,8 +687,8 @@ export class PocketWorldRoom {
         ...meta,
         joined: true,
         displayName: sanitizeDisplayName(message.displayName),
-        x: Number.isInteger(message.x) && message.x >= 0 && message.x < 48 ? message.x : 24,
-        y: Number.isInteger(message.y) && message.y >= 0 && message.y < 36 ? message.y : 18,
+        x: Number.isInteger(message.x) && message.x >= 0 && message.x < CENTRAL_LOBBY_WIDTH ? message.x : CENTRAL_LOBBY_SPAWN.x,
+        y: Number.isInteger(message.y) && message.y >= 0 && message.y < CENTRAL_LOBBY_HEIGHT ? message.y : CENTRAL_LOBBY_SPAWN.y,
         blockedAccountIds
       };
       const peers = this.joinedPeers("lobby", socket);
@@ -732,7 +735,7 @@ export class PocketWorldRoom {
 
     if (message.type === "move") {
       if (!Number.isInteger(message.x) || !Number.isInteger(message.y) ||
-          message.x < 0 || message.x >= 48 || message.y < 0 || message.y >= 36) {
+          message.x < 0 || message.x >= CENTRAL_LOBBY_WIDTH || message.y < 0 || message.y >= CENTRAL_LOBBY_HEIGHT) {
         sendJson(socket, { type: "error", code: "INVALID_POSITION", message: "Lobby position is outside the shared map." });
         return;
       }

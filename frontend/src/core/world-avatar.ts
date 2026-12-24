@@ -5,15 +5,46 @@ export type AvatarDirection = 'up' | 'down' | 'left' | 'right';
 
 export interface AvatarPosition extends GridCell {}
 
+export interface AvatarWalkabilityGrid {
+  readonly width: number;
+  readonly height: number;
+  readonly blocked: Uint8Array;
+}
+
+const NEXUS_FIXED_FIXTURES = new Set([
+  '60,60',
+  '44,60','76,60','60,42','60,78',
+  '46,46','74,46','46,74','74,74',
+  '48,8','72,8','48,34','72,34',
+  '8,34','32,34',
+  '8,112','32,112',
+  '100,8','88,32','112,32',
+  '100,112','88,86','112,86'
+]);
+
+function houseFootprint(id: string): { width: number; height: number } {
+  if (id.includes('observatory')) return { width: 7, height: 7 };
+  if (id.includes('riverside-inn')) return { width: 6, height: 5 };
+  if (id.includes('townhouse')) return { width: 5, height: 6 };
+  if (id.includes('greenhouse') || id.includes('garden-house') || id.includes('artisan-guild')) return { width: 5, height: 5 };
+  if (id.includes('market-workshop')) return { width: 5, height: 4 };
+  if (id.includes('cottage') || id.includes('forest-cabin')) return { width: 4, height: 4 };
+  return { width: 3, height: 3 };
+}
+
 function blocksCell(decoration: PlacedDecoration, cell: GridCell): boolean {
-  // The rendered house is wider than its one-cell save anchor.
   if (decoration.type === 'house') {
-    return Math.abs(decoration.x - cell.x) <= 1 && Math.abs(decoration.y - cell.y) <= 1;
+    const footprint = houseFootprint(decoration.id);
+    const left = decoration.x - Math.floor(footprint.width / 2);
+    const top = decoration.y - Math.floor(footprint.height / 2);
+    return cell.x >= left && cell.x < left + footprint.width &&
+      cell.y >= top && cell.y < top + footprint.height;
   }
   return decoration.x === cell.x && decoration.y === cell.y;
 }
 
 function isOccupied(world: WorldDocument, cell: GridCell): boolean {
+  if (world.id === 'astrix-multiverse-lobby' && NEXUS_FIXED_FIXTURES.has(cell.x + ',' + cell.y)) return true;
   return world.decorations.some((decoration) => blocksCell(decoration, cell));
 }
 
@@ -21,6 +52,53 @@ export function isAvatarCellWalkable(world: WorldDocument, cell: GridCell): bool
   return isInsideGrid(cell, world.width, world.height) &&
     !isOccupied(world, cell) &&
     world.tiles[cell.y]?.[cell.x] !== 'water';
+}
+
+/**
+ * Capture terrain, fixed city fixtures and decoration footprints once.
+ * Pathfinding can then test a neighbor in O(1) instead of scanning the full
+ * decoration roster for every BFS edge.
+ */
+export function createAvatarWalkabilityGrid(world: WorldDocument): AvatarWalkabilityGrid {
+  const width = world.width;
+  const height = world.height;
+  const blocked = new Uint8Array(width * height);
+  const markBlocked = (x: number, y: number): void => {
+    if (isInsideGrid({ x, y }, width, height)) blocked[y * width + x] = 1;
+  };
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (world.tiles[y]?.[x] === 'water') markBlocked(x, y);
+    }
+  }
+
+  if (world.id === 'astrix-multiverse-lobby') {
+    for (const fixture of NEXUS_FIXED_FIXTURES) {
+      const separator = fixture.indexOf(',');
+      markBlocked(Number(fixture.slice(0, separator)), Number(fixture.slice(separator + 1)));
+    }
+  }
+
+  for (const decoration of world.decorations) {
+    if (decoration.type !== 'house') {
+      markBlocked(decoration.x, decoration.y);
+      continue;
+    }
+    const footprint = houseFootprint(decoration.id);
+    const left = decoration.x - Math.floor(footprint.width / 2);
+    const top = decoration.y - Math.floor(footprint.height / 2);
+    for (let y = top; y < top + footprint.height; y += 1) {
+      for (let x = left; x < left + footprint.width; x += 1) markBlocked(x, y);
+    }
+  }
+
+  return { width, height, blocked };
+}
+
+export function isAvatarCellWalkableInGrid(grid: AvatarWalkabilityGrid, cell: GridCell): boolean {
+  return isInsideGrid(cell, grid.width, grid.height) &&
+    grid.blocked[cell.y * grid.width + cell.x] === 0;
 }
 
 export function findAvatarSpawn(world: WorldDocument): AvatarPosition {

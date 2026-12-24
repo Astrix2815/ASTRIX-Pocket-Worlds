@@ -112,7 +112,7 @@ export function buildNpcLocalAiMessages(
     'Current topic frame: ' + currentTopic + '. Recent topics: ' + recentTopics + '.',
     'Relationship rapport: ' + memory.rapport + ' / 20. Let closeness subtly affect warmth, never gate normal conversation.',
     'Current private world atmosphere: ' + worldDescription + '. This is simulated in-game atmosphere, not real-world weather.',
-    'Be warm, concise, expressive, and varied. Usually answer in 1–4 sentences, ask at most one natural follow-up, and avoid repeating the same opening.',
+    'Be warm, concise, expressive, and varied. Answer in 1–2 short sentences (maximum 260 characters), ask at most one natural follow-up, and avoid repeating the same opening. Never use lists.',
     'Be empathetic when the player is sad or tired. Do not diagnose, pressure them to disclose, or pretend to replace real people.',
     'You may suggest building, exploring, chatting, gifts, stories, and hangouts. Never claim that you actually moved objects, changed the world, sent messages, or performed an action unless the game reports that action.',
     'Do not invent factual lore about commercial games or characters. For uncertain facts, say you are not sure and keep the reply in character.',
@@ -156,7 +156,7 @@ function extractReply(result: WebLlmCompletion): string {
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-  return cleaned.slice(0, 700);
+  return cleaned.slice(0, 320);
 }
 
 export async function loadNpcLocalAi(
@@ -223,7 +223,7 @@ export async function generateNpcLocalAiReply(
       messages,
       temperature: 0.82,
       top_p: 0.9,
-      max_tokens: 144,
+      max_tokens: 80,
       repetition_penalty: 1.08
     });
     const reply = extractReply(result);

@@ -2,13 +2,53 @@ import type Phaser from 'phaser';
 import type { DecorationType, TileType } from '../core/world';
 import { WORLD_CHARACTER_PIXEL_SIZE, drawPixelCharacter, isWorldCharacterId } from './world-characters';
 import { drawFineVoxelHouse } from './fine-voxel-house';
+import type { WorldAtmosphere } from './world-atmosphere';
+
+export const WORLD_TERRAIN_CHUNK_SIZE = 16;
+
+export interface WorldTerrainChunkBounds {
+  startX: number;
+  startY: number;
+  width: number;
+  height: number;
+}
+
+/** Partition a terrain grid into small, camera-cullable rendering regions. */
+export function getWorldTerrainChunkBounds(
+  width: number,
+  height: number,
+  chunkSize = WORLD_TERRAIN_CHUNK_SIZE
+): WorldTerrainChunkBounds[] {
+  if (!Number.isInteger(width) || width <= 0 ||
+      !Number.isInteger(height) || height <= 0 ||
+      !Number.isInteger(chunkSize) || chunkSize <= 0) {
+    throw new RangeError('Terrain dimensions and chunk size must be positive integers.');
+  }
+  const chunks: WorldTerrainChunkBounds[] = [];
+  for (let startY = 0; startY < height; startY += chunkSize) {
+    for (let startX = 0; startX < width; startX += chunkSize) {
+      chunks.push({
+        startX,
+        startY,
+        width: Math.min(chunkSize, width - startX),
+        height: Math.min(chunkSize, height - startY)
+      });
+    }
+  }
+  return chunks;
+}
 
 export const WORLD_ART_STYLE = Object.freeze({
   id: 'astrix-nexus-sculpted-fine-voxel',
   tileSize: 32,
+  sourceTileSize: 64,
+  renderScale: 0.5,
   characterWidth: WORLD_CHARACTER_PIXEL_SIZE.width,
   characterHeight: WORLD_CHARACTER_PIXEL_SIZE.height,
-  camera: 'top-down-with-depth-sorted-city'
+  characterPivotX: WORLD_CHARACTER_PIXEL_SIZE.pivotX,
+  characterPivotY: WORLD_CHARACTER_PIXEL_SIZE.pivotY,
+  camera: 'top-down-with-depth-sorted-city',
+  buildingProjection: 'three-quarter-oblique'
 } as const);
 
 export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze({
@@ -45,6 +85,39 @@ export function getTileVariationIndex(x: number, y: number): number {
   return hashCell(x, y) % 4;
 }
 
+export interface TileNeighbourMask {
+  north?: TileType;
+  east?: TileType;
+  south?: TileType;
+  west?: TileType;
+}
+
+export function getAutoTileEdgeMask(tile: TileType, neighbours: TileNeighbourMask): number {
+  return (neighbours.north !== undefined && neighbours.north !== tile ? 1 : 0) |
+    (neighbours.east !== undefined && neighbours.east !== tile ? 2 : 0) |
+    (neighbours.south !== undefined && neighbours.south !== tile ? 4 : 0) |
+    (neighbours.west !== undefined && neighbours.west !== tile ? 8 : 0);
+}
+
+function drawAutoTileEdges(
+  graphics: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  tile: TileType,
+  neighbours?: TileNeighbourMask
+): void {
+  if (!neighbours) return;
+  const edgeColor = tile === 'grass' ? 0x567d4b
+    : tile === 'water' ? 0x2c6d84
+      : tile === 'stone' ? 0x68746d : 0xb78f59;
+  const highlight = tile === 'water' ? 0x77b7c3 : tile === 'grass' ? 0xa2c773 : 0xe5c88e;
+  const mask = getAutoTileEdgeMask(tile, neighbours);
+  if (mask & 1) { pixel(graphics, edgeColor, x, y, 32, 2, 0.72); pixel(graphics, highlight, x + 2, y + 2, 28, 1, 0.36); }
+  if (mask & 2) { pixel(graphics, edgeColor, x + 30, y, 2, 32, 0.72); pixel(graphics, highlight, x + 29, y + 2, 1, 28, 0.36); }
+  if (mask & 4) { pixel(graphics, edgeColor, x, y + 30, 32, 2, 0.72); pixel(graphics, highlight, x + 2, y + 29, 28, 1, 0.36); }
+  if (mask & 8) { pixel(graphics, edgeColor, x, y, 2, 32, 0.72); pixel(graphics, highlight, x + 2, y + 2, 1, 28, 0.36); }
+}
+
 function tint(color: number, amount: number): number {
   const r = Math.max(0, Math.min(255, ((color >>> 16) & 0xff) + amount));
   const g = Math.max(0, Math.min(255, ((color >>> 8) & 0xff) + amount));
@@ -64,7 +137,8 @@ export function drawWorldTile(
   y: number,
   tile: TileType,
   cellX = Math.floor(x / WORLD_ART_STYLE.tileSize),
-  cellY = Math.floor(y / WORLD_ART_STYLE.tileSize)
+  cellY = Math.floor(y / WORLD_ART_STYLE.tileSize),
+  neighbours?: TileNeighbourMask
 ): void {
   const seed = hashCell(cellX, cellY);
   const tintAmount = [-3, -1, 1, 3][seed % 4] ?? 0;
@@ -88,6 +162,7 @@ export function drawWorldTile(
       pixel(graphics, GRASS.dark, x + 19, y + 24, 5, 2, 0.3);
       pixel(graphics, GRASS.mid, x + 21, y + 22, 2, 2, 0.55);
     }
+    drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
 
@@ -101,6 +176,7 @@ export function drawWorldTile(
       pixel(graphics, WATER.deep, x + 18, y + 25, 8, 1, 0.32);
       pixel(graphics, WATER.light, x + 12, y + 14, 9, 1, 0.6);
     }
+    drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
 
@@ -120,6 +196,7 @@ export function drawWorldTile(
       pixel(graphics, STONE.light, x + sx + 1, y + sy + 2, 1, Math.max(2, sh - 4), 0.32);
       pixel(graphics, STONE.grout, x + sx + sw - 2, y + sy + 2, 1, Math.max(2, sh - 3), 0.48);
     }
+    drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
 
@@ -131,6 +208,7 @@ export function drawWorldTile(
     pixel(graphics, 0xc69658, x + 12, y + 15, 4, 2, 0.24);
     pixel(graphics, SAND.light, x + 13, y + 14, 2, 1, 0.58);
   }
+  drawAutoTileEdges(graphics, x, y, tile, neighbours);
 }
 
 /** Draw a resident structure or nature prop using stepped, identity-stable pixels. */
@@ -139,17 +217,21 @@ export function drawWorldDecoration(
   type: DecorationType,
   centerX = 0,
   centerY = 0,
-  identity = ''
+  identity = '',
+  atmosphere?: Pick<WorldAtmosphere, 'dayPart' | 'weather' | 'season'>
 ): void {
   const cx = Math.round(centerX);
   const cy = Math.round(centerY);
   const seed = hashCell(Math.floor(cx / 32), Math.floor(cy / 32), hashText(identity));
   const variant = type === 'house'
     ? identity.includes('observatory') ? 6
-      : identity.includes('townhouse') ? 3
-        : identity.includes('garden-house') ? 4
-          : identity.includes('forest-cabin') ? 2
-            : identity.includes('cottage') ? 0 : seed % 8
+      : identity.includes('riverside-inn') || identity.includes('city-building-inn') ? 5
+        : identity.includes('artisan-guild') ? 7
+          : identity.includes('workshop') || identity.includes('market') ? 1
+          : identity.includes('townhouse') ? 3
+            : identity.includes('greenhouse') || identity.includes('garden-house') ? 4
+              : identity.includes('forest-cabin') ? 2
+                : identity.includes('cottage') ? 0 : seed % 8
     : seed % 4;
 
   if (type === 'tree') {
@@ -203,7 +285,7 @@ export function drawWorldDecoration(
   }
 
   if (type === 'house') {
-    drawFineVoxelHouse(graphics, cx, cy, variant, identity);
+    drawFineVoxelHouse(graphics, cx, cy, variant, identity, atmosphere);
     return;
   }
   if (type === 'flower') {

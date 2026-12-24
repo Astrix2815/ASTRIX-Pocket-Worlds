@@ -1,0 +1,289 @@
+import { getWorldAtmosphere, type WorldDayPart, type WorldSeason, type WorldWeather } from './world-atmosphere';
+import { getWorldCharacter } from './world-characters';
+import type { AppLanguage } from './language';
+
+export type NexusDistrictId =
+  | 'central-atrium'
+  | 'market-street'
+  | 'riverside-district'
+  | 'meadow-homes'
+  | 'observatory-hill'
+  | 'whispering-woods';
+
+export interface NexusCityPoint { x: number; y: number; }
+export interface NexusCityDistrict {
+  id: NexusDistrictId;
+  title: string;
+  residentIds: readonly string[];
+  spawnPoints: readonly NexusCityPoint[];
+  workPoint: NexusCityPoint;
+  socialPoint: NexusCityPoint;
+  warmPoint: NexusCityPoint;
+}
+
+export interface NexusNpcRoutine {
+  district: NexusDistrictId;
+  phase: 'home' | 'commute' | 'work' | 'lunch' | 'community' | 'sleep';
+  action: string;
+  emote: string | null;
+  target: NexusCityPoint;
+}
+
+const grid = (xs: readonly number[], ys: readonly number[]): NexusCityPoint[] =>
+  ys.flatMap((y) => xs.map((x) => ({ x, y })));
+
+export const NEXUS_CITY_DISTRICTS: readonly NexusCityDistrict[] = [
+  {
+    id: 'central-atrium', title: 'Central Atrium / Plaza',
+    residentIds: ['npc_mira','npc_clover','npc_daisy','npc_socks','npc_tinsel','npc_sprinkles','npc_fable','npc_locket','npc_echo','npc_postmark','npc_sol','npc_emberly','npc_poppy','npc_momo','npc_rocket'],
+    spawnPoints: grid([44,50,70,76,60],[44,52,68]),
+    workPoint: {x:60,y:50}, socialPoint: {x:60,y:66}, warmPoint: {x:60,y:66}
+  },
+  {
+    id: 'market-street', title: 'Market Street',
+    residentIds: ['npc_pip','npc_mochi','npc_miso','npc_button','npc_bubbles','npc_marsh','npc_ginger','npc_soda','npc_oreo','npc_rusty','npc_taffy','npc_mint','npc_doodle','npc_pancake','npc_waffle','npc_sushi','npc_fizz','npc_cinder','npc_fennel','npc_velvet'],
+    spawnPoints: grid([44,52,60,68,76],[8,16,24,30]),
+    workPoint: {x:60,y:20}, socialPoint: {x:60,y:46}, warmPoint: {x:60,y:20}
+  },
+  {
+    id: 'riverside-district', title: 'Riverside District',
+    residentIds: ['npc_nori','npc_puddle','npc_biscuit','npc_berry','npc_peko','npc_ripple','npc_coral','npc_captain','npc_marina','npc_bloop','npc_mistral','npc_cocoa'],
+    spawnPoints: grid([14,20,26,32],[88,98,108]),
+    workPoint: {x:23,y:100}, socialPoint: {x:44,y:60}, warmPoint: {x:23,y:100}
+  },
+  {
+    id: 'meadow-homes', title: 'Meadow Homes',
+    residentIds: ['npc_fern','npc_bram','npc_sunny','npc_pebble','npc_sprout','npc_maple','npc_lilac','npc_snowdrop','npc_bean','npc_sable','npc_thistle','npc_iris','npc_peri','npc_acorn','npc_tulip'],
+    spawnPoints: grid([8,16,24,32,12],[12,18,28]),
+    workPoint: {x:24,y:22}, socialPoint: {x:44,y:46}, warmPoint: {x:24,y:22}
+  },
+  {
+    id: 'observatory-hill', title: 'Observatory Hill',
+    residentIds: ['npc_lumi','npc_tofu','npc_wisp','npc_comet','npc_moonie','npc_aster','npc_orbit','npc_quill'],
+    spawnPoints: grid([88,98,108,112],[10,28]),
+    workPoint: {x:102,y:19}, socialPoint: {x:76,y:46}, warmPoint: {x:102,y:19}
+  },
+  {
+    id: 'whispering-woods', title: 'Whispering Woods',
+    residentIds: ['npc_kiko','npc_finch','npc_ember','npc_mallow','npc_zuzu','npc_peep','npc_moth','npc_kumo','npc_kiwi','npc_saffron'],
+    spawnPoints: grid([96,104,112,116,100],[94,108]),
+    workPoint: {x:102,y:100}, socialPoint: {x:76,y:76}, warmPoint: {x:102,y:100}
+  }
+] as const;
+
+export const NEXUS_CITY_RESIDENT_COUNT = NEXUS_CITY_DISTRICTS.reduce((sum, district) => sum + district.residentIds.length, 0);
+export const NEXUS_CITY_RESIDENT_IDS = NEXUS_CITY_DISTRICTS.flatMap((district) => district.residentIds);
+
+export type NexusNpcRelationship = 'friend' | 'coworker' | 'rival';
+const RELATIONSHIPS: readonly (readonly [string, string, NexusNpcRelationship])[] = [
+  ['npc_mira','npc_pip','friend'],
+  ['npc_mochi','npc_miso','coworker'],
+  ['npc_fern','npc_sunny','friend'],
+  ['npc_bram','npc_rusty','coworker'],
+  ['npc_lumi','npc_aster','coworker'],
+  ['npc_aster','npc_orbit','coworker'],
+  ['npc_nori','npc_captain','friend'],
+  ['npc_marina','npc_mistral','coworker'],
+  ['npc_kiko','npc_finch','friend'],
+  ['npc_kumo','npc_zuzu','rival'],
+  ['npc_taffy','npc_sprinkles','friend'],
+  ['npc_doodle','npc_fable','coworker'],
+  ['npc_berry','npc_coral','friend'],
+  ['npc_pebble','npc_cinder','coworker'],
+  ['npc_moonie','npc_wisp','friend'],
+  ['npc_sable','npc_thistle','coworker'],
+  ['npc_ginger','npc_cinder','rival'],
+  ['npc_quill','npc_postmark','coworker']
+] as const;
+
+const relationshipByPair = new Map<string, NexusNpcRelationship>();
+for (const [left, right, relationship] of RELATIONSHIPS) {
+  relationshipByPair.set([left, right].sort().join('|'), relationship);
+}
+
+export function getNexusNpcRelationship(
+  firstNpcId: string,
+  secondNpcId: string
+): NexusNpcRelationship | null {
+  if (firstNpcId === secondNpcId) return null;
+  return relationshipByPair.get([firstNpcId, secondNpcId].sort().join('|')) ?? null;
+}
+
+const districtByNpc = new Map<string, { district: NexusCityDistrict; home: NexusCityPoint }>();
+for (const district of NEXUS_CITY_DISTRICTS) {
+  district.residentIds.forEach((id, index) => {
+    const home = district.spawnPoints[index];
+    if (home) districtByNpc.set(id, { district, home });
+  });
+}
+
+export function getNexusCityResidentPositions(): readonly { id: string; district: NexusDistrictId; x: number; y: number }[] {
+  return NEXUS_CITY_DISTRICTS.flatMap((district) =>
+    district.residentIds.flatMap((id, index) => {
+      const point = district.spawnPoints[index];
+      return point ? [{ id, district: district.id, x: point.x, y: point.y }] : [];
+    })
+  );
+}
+
+function stableHash(value: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function roleAction(role: string, phase: NexusNpcRoutine['phase'], id: string): string {
+  if (phase === 'sleep') return 'sleep_inside';
+  if (phase === 'home') return /garden|seed|flower|herb/i.test(role) ? 'water_plants' : 'get_ready';
+  if (phase === 'commute') return 'walk_to_work';
+  if (phase === 'lunch') return 'eat_and_chat';
+  if (phase === 'community') return /star|sky|moon|astronom/i.test(role) ? 'stargaze' : 'sit_and_chat';
+  if (/garden|seed|flower|herb/i.test(role)) return 'tend_garden';
+  if (/baker|chef|cafe|food|tea|maker/i.test(role)) return 'prepare_or_serve';
+  if (/star|sky|moon|astronom/i.test(role)) return 'use_telescope';
+  if (/river|boat|pond|reef|water|courier|sailor/i.test(role)) return 'fish_or_deliver';
+  if (/tinker|mechanic|scient|invent|artist|tailor|geolog|pottery/i.test(role)) return 'craft_or_repair';
+  if (/story|memory|librar|poet|cartographer|letter/i.test(role)) return 'read_or_write';
+  if (/scout|explorer|forest|herbalist|wander/i.test(role)) return 'gather_and_explore';
+  return (stableHash(id) & 1) === 0 ? 'help_neighbors' : 'work_on_hobby';
+}
+
+export function getNexusNpcRoutine(npcId: string, date: Date): NexusNpcRoutine | null {
+  const info = districtByNpc.get(npcId);
+  if (!info) return null;
+  const hour = date.getUTCHours() + date.getUTCMinutes() / 60;
+  let phase: NexusNpcRoutine['phase'];
+  let target: NexusCityPoint;
+  let emote: string | null;
+  if (hour >= 6 && hour < 8) {
+    phase = 'home'; target = info.home; emote = '♪';
+  } else if (hour >= 8 && hour < 8.5) {
+    phase = 'commute'; target = info.district.workPoint; emote = null;
+  } else if (hour >= 8.5 && hour < 12) {
+    phase = 'work'; target = info.district.workPoint; emote = '✦';
+  } else if (hour >= 12 && hour < 13) {
+    phase = 'lunch'; target = info.district.socialPoint; emote = '☕';
+  } else if (hour >= 13 && hour < 17) {
+    phase = 'work'; target = info.district.workPoint; emote = '♪';
+  } else if (hour >= 17 && hour < 20) {
+    phase = 'community'; target = info.district.socialPoint; emote = '♡';
+  } else {
+    phase = hour >= 20 || hour < 6 ? 'sleep' : 'home';
+    target = info.home; emote = phase === 'sleep' ? '☾' : '♪';
+  }
+  const sharedAtmosphere = getNexusBarkCondition(date, 'astrix-multiverse-lobby');
+  let action = roleAction(getWorldCharacter(npcId).role, phase, npcId);
+  if (sharedAtmosphere.dayPart === 'afternoon' &&
+      sharedAtmosphere.weather === 'cloudy' && sharedAtmosphere.season === 'winter' &&
+      phase === 'work') {
+    action = 'seek_warmth';
+    target = info.district.warmPoint;
+    emote = '☕';
+  }
+  const actionEmotes: Readonly<Record<string, string>> = {
+    water_plants: '🌱', tend_garden: '🌿', get_ready: '☀',
+    walk_to_work: '➜', eat_and_chat: '☕', sleep_inside: '☾',
+    sit_and_chat: '♡', stargaze: '✦', prepare_or_serve: '🍞',
+    use_telescope: '🔭', fish_or_deliver: '🐟', craft_or_repair: '⚒',
+    read_or_write: '📖', gather_and_explore: '🍃', help_neighbors: '♡',
+    work_on_hobby: '♪', seek_warmth: '☕'
+  };
+  return {
+    district: info.district.id,
+    phase,
+    action,
+    emote: actionEmotes[action] ?? emote,
+    target: { ...target }
+  };
+}
+
+type BarkPair = readonly [string, string];
+type BarkCondition = 'rain' | 'winterCloud' | 'evening' | 'day';
+const BARKS: Record<AppLanguage, Record<BarkCondition, BarkPair>> = {
+  en: {
+    rain: ['The rain is getting heavier. Shall we find somewhere warm?', 'Good idea. I know a cozy place just around the corner.'],
+    winterCloud: ['A cloudy winter sky makes the stars hard to see tonight.', 'Then let us save our wishes for a clearer night.'],
+    evening: ['The lanterns make the whole street feel softer.', 'I could stay here and enjoy this view for a little longer.'],
+    day: ['It is lovely seeing everyone out and about today.', 'A small hello can make an ordinary day brighter.']
+  },
+  vi: {
+    rain: ['Mưa có vẻ nặng hạt hơn rồi. Mình tìm chỗ ấm áp nhé?', 'Được đấy. Mình biết một nơi dễ chịu ngay gần đây.'],
+    winterCloud: ['Trời mùa đông nhiều mây thế này, tối nay khó ngắm sao rồi.', 'Vậy để dành điều ước cho một đêm trời quang nhé.'],
+    evening: ['Đèn lồng khiến cả con phố trông thật dịu dàng.', 'Mình muốn đứng đây ngắm cảnh thêm một lúc nữa.'],
+    day: ['Hôm nay nhìn mọi người đi lại vui thật đấy.', 'Một lời chào nhỏ cũng đủ làm ngày thường tươi hơn.']
+  },
+  ja: {
+    rain: ['雨が強くなってきたね。暖かい場所を探そうか？', 'いいね。すぐ近くに落ち着ける場所を知っているよ。'],
+    winterCloud: ['冬の曇り空だと、今夜は星が見えにくそうだね。', 'それなら、晴れた夜まで願いごとは取っておこう。'],
+    evening: ['ランタンの光で通り全体が優しく見えるね。', 'もう少しここで景色を眺めていたいな。'],
+    day: ['今日はみんなが出歩いていて楽しそうだね。', '小さな挨拶でも、いつもの日を明るくできるよ。']
+  },
+  'zh-CN': {
+    rain: ['雨好像越来越大了。我们去找个暖和的地方吧？', '好主意。我知道附近有个很舒服的地方。'],
+    winterCloud: ['冬天的云层这么厚，今晚恐怕很难看到星星。', '那就把愿望留到晴朗的夜晚吧。'],
+    evening: ['灯笼的光让整条街都变得温柔了。', '我想再留一会儿，好好看看这里的风景。'],
+    day: ['今天大家都出来走动，真热闹。', '一句简单的问候，也能让平凡的一天更明亮。']
+  },
+  hi: {
+    rain: ['बारिश तेज़ हो रही है। क्या हम किसी गर्म जगह चलें?', 'अच्छा विचार है। मुझे पास में एक आरामदायक जगह पता है।'],
+    winterCloud: ['सर्दियों के बादलों से आज रात तारे देखना मुश्किल होगा।', 'तो अपनी इच्छाएँ किसी साफ़ रात के लिए बचाकर रखते हैं।'],
+    evening: ['लालटेन की रोशनी से पूरी सड़क कितनी शांत लगती है।', 'मैं थोड़ी देर और यहाँ का नज़ारा देखना चाहूँगा।'],
+    day: ['आज सबको बाहर घूमते देखकर अच्छा लग रहा है।', 'एक छोटा सा नमस्ते भी साधारण दिन को बेहतर बना सकता है।']
+  },
+  ko: {
+    rain: ['비가 점점 더 세지는 것 같아. 따뜻한 곳으로 갈까?', '좋은 생각이야. 바로 근처에 아늑한 곳을 알아.'],
+    winterCloud: ['겨울 구름이 짙어서 오늘 밤은 별을 보기 어렵겠어.', '그럼 맑은 밤을 위해 소원을 아껴 두자.'],
+    evening: ['등불 덕분에 거리 전체가 한결 부드러워 보여.', '조금만 더 여기서 풍경을 보고 싶어.'],
+    day: ['오늘은 다들 밖에 나와 있어서 보기 좋네.', '작은 인사 하나도 평범한 하루를 밝게 만들 수 있어.']
+  }
+};
+
+function toSharedWorldClock(date: Date): Date {
+  // Build a local Date whose wall-clock fields match UTC so all browsers in a
+  // multiplayer room derive the same schedule, season and weather.
+  return new Date(
+    date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
+    date.getUTCHours(), date.getUTCMinutes(), 0, 0
+  );
+}
+
+export function getNexusWorldAtmosphere(date: Date, worldId: string) {
+  return getWorldAtmosphere(toSharedWorldClock(date), worldId);
+}
+
+function barkCondition(date: Date, worldId: string): BarkCondition {
+  const atmosphere = getNexusWorldAtmosphere(date, worldId);
+  if (atmosphere.weather === 'drizzle') return 'rain';
+  if (atmosphere.season === 'winter' && atmosphere.weather === 'cloudy') return 'winterCloud';
+  if (atmosphere.dayPart === 'evening' || atmosphere.dayPart === 'night') return 'evening';
+  return 'day';
+}
+
+export function stripNexusAmbientSpeaker(line: string): string {
+  return line.replace(/^[^:]+:\s*/, '');
+}
+
+export function getNexusAmbientExchange(
+  firstNpcId: string,
+  secondNpcId: string,
+  date: Date,
+  worldId: string,
+  language: AppLanguage
+): BarkPair {
+  const [first, second] = BARKS[language][barkCondition(date, worldId)];
+  return [
+    getWorldCharacter(firstNpcId).name + ': ' + first,
+    getWorldCharacter(secondNpcId).name + ': ' + second
+  ];
+}
+
+export function getNexusBarkCondition(
+  date: Date,
+  worldId: string
+): { dayPart: WorldDayPart; weather: WorldWeather; season: WorldSeason } {
+  const atmosphere = getNexusWorldAtmosphere(date, worldId);
+  return { dayPart: atmosphere.dayPart, weather: atmosphere.weather, season: atmosphere.season };
+}

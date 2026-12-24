@@ -4,12 +4,12 @@ import { INVENTORY_ITEMS, type InventoryState } from './inventory';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 
 const DISTRICT_COPY: Record<AppLanguage, Record<'canopy' | 'lakeside' | 'garden' | 'market' | 'plaza' | 'old', string>> = {
-  en: { canopy: 'Whispering Canopy', lakeside: 'Moonlit Lakeside', garden: 'Garden Quarter', market: 'Starlight Market', plaza: 'Central Plaza', old: 'Old Town' },
-  vi: { canopy: 'Tán Rừng Thì Thầm', lakeside: 'Bờ Hồ Ánh Trăng', garden: 'Khu Vườn', market: 'Chợ Ánh Sao', plaza: 'Quảng Trường Trung Tâm', old: 'Phố Cổ' },
-  ja: { canopy: 'ささやきの樹冠', lakeside: '月明かりの湖畔', garden: '庭園区', market: '星明かり市場', plaza: '中央広場', old: '旧市街' },
-  'zh-CN': { canopy: '低语树冠', lakeside: '月光湖畔', garden: '花园区', market: '星光集市', plaza: '中央广场', old: '老城区' },
-  hi: { canopy: 'फुसफुसाता वन-छत्र', lakeside: 'चाँदनी झील किनारा', garden: 'उद्यान क्षेत्र', market: 'तारों का बाज़ार', plaza: 'केंद्रीय चौक', old: 'पुराना शहर' },
-  ko: { canopy: '속삭이는 숲관', lakeside: '달빛 호숫가', garden: '정원 구역', market: '별빛 시장', plaza: '중앙 광장', old: '구시가지' }
+  en: { canopy: 'Whispering Woods', lakeside: 'Riverside District', garden: 'Meadow Homes', market: 'Market Street', plaza: 'Central Atrium', old: 'Observatory Hill' },
+  vi: { canopy: 'Rừng Thì Thầm', lakeside: 'Khu Ven Sông', garden: 'Khu Nhà Đồng Cỏ', market: 'Phố Thương Mại', plaza: 'Quảng Trường Trung Tâm', old: 'Đồi Đài Quan Sát' },
+  ja: { canopy: 'ささやきの森', lakeside: '川辺地区', garden: '草原の住居区', market: 'マーケット通り', plaza: '中央アトリウム', old: '天文台の丘' },
+  'zh-CN': { canopy: '低语森林', lakeside: '河畔区', garden: '草甸住宅区', market: '商业街', plaza: '中央中庭', old: '天文台山丘' },
+  hi: { canopy: 'फुसफुसाता वन', lakeside: 'नदी तट क्षेत्र', garden: 'घासभूमि आवास', market: 'बाज़ार सड़क', plaza: 'केंद्रीय प्रांगण', old: 'वेधशाला पहाड़ी' },
+  ko: { canopy: '속삭이는 숲', lakeside: '강변 지구', garden: '초원 주거 지구', market: '시장 거리', plaza: '중앙 아트리움', old: '천문대 언덕' }
 };
 
 const TILE_COLORS: Record<string, number> = {
@@ -38,6 +38,7 @@ export class PlayHud {
   private readonly mapHeight: number;
   private language: AppLanguage;
   private lastDistrict = '';
+  private lastWorldActorsRefreshAt = Number.NEGATIVE_INFINITY;
   private lastWorldX = 0;
   private lastWorldY = 0;
 
@@ -90,6 +91,9 @@ export class PlayHud {
   }
 
   refreshWorldActors(): void {
+    const now = this.scene.time.now;
+    if (now - this.lastWorldActorsRefreshAt < 3_000) return;
+    this.lastWorldActorsRefreshAt = now;
     this.drawDecorations();
   }
 
@@ -178,10 +182,14 @@ export class PlayHud {
 
   private getDistrictName(x: number, y: number): string {
     if (this.world.id !== 'astrix-multiverse-lobby') return this.world.name;
-    const key = x >= 47 ? (y < 20 ? 'canopy' : 'lakeside')
-      : x < 16 && y >= 22 ? 'garden'
-        : x >= 16 && x < 33 && y >= 3 && y < 14 ? 'market'
-          : y >= 15 && y <= 21 ? 'plaza' : 'old';
+    const key = x >= 84 && y >= 84 ? 'canopy'
+      : x < 40 && y >= 84 ? 'lakeside'
+        : x < 40 && y < 40 ? 'garden'
+          : x >= 84 && y < 40 ? 'old'
+            : x >= 40 && x < 80 && y >= 40 && y < 80 ? 'plaza'
+              : x >= 40 && x < 80 && y < 40 ? 'market'
+                : x >= 80 && y < 80 ? 'old'
+                  : y >= 80 ? 'lakeside' : 'plaza';
     return DISTRICT_COPY[this.language][key];
   }
 }

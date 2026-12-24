@@ -997,6 +997,25 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
 
 
 test('mini-map opens and estate purchase, materials and house construction persist in Player Save v4', async ({ page }) => {
+  // This integration test drives a fresh 80-resident city, four real material
+  // transactions, construction, and a persisted-save read on both viewports.
+  // Keep the desktop runner's slower full-window renderer from cutting it off.
+  test.setTimeout(60_000);
+  await page.addInitScript(() => {
+    const trace: Array<{ type: string; detail: unknown; timestamp: number }> = [];
+    const originalDispatch = EventTarget.prototype.dispatchEvent;
+    EventTarget.prototype.dispatchEvent = function (event: Event): boolean {
+      if (['astrix:play-state', 'astrix:estate-action', 'astrix:estate-result', 'astrix:play-exit', 'astrix:play-start', 'astrix:lobby-start', 'astrix:play-map-request'].includes(event.type)) {
+        trace.push({
+          type: event.type,
+          detail: event instanceof CustomEvent ? event.detail : null,
+          timestamp: Math.round(performance.now())
+        });
+      }
+      return originalDispatch.call(this, event);
+    };
+    Object.defineProperty(window, '__astrixEstateTrace', { value: trace, configurable: true });
+  });
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
@@ -1010,9 +1029,21 @@ test('mini-map opens and estate purchase, materials and house construction persi
   await expect(mapPanel).toBeVisible();
   await expect(page.locator('#play-minimap-canvas')).toBeVisible();
   await expect(mapToggle).toHaveAttribute('aria-expanded', 'true');
+  const mapOpenReachedScene = await page.evaluate(() => {
+    const entries = (window as unknown as { __astrixEstateTrace?: Array<{ type: string; detail: unknown }> }).__astrixEstateTrace ?? [];
+    return entries.filter((item) => item.type === 'astrix:play-map-request').slice(-1)[0]
+      ?.detail as { open?: boolean } | undefined;
+  });
+  expect(mapOpenReachedScene?.open).toBe(true);
   await mapToggle.click();
   await expect(mapPanel).toBeHidden();
   await expect(mapToggle).toHaveAttribute('aria-expanded', 'false');
+  const mapCloseReachedScene = await page.evaluate(() => {
+    const entries = (window as unknown as { __astrixEstateTrace?: Array<{ type: string; detail: unknown }> }).__astrixEstateTrace ?? [];
+    return entries.filter((item) => item.type === 'astrix:play-map-request').slice(-1)[0]
+      ?.detail as { open?: boolean } | undefined;
+  });
+  expect(mapCloseReachedScene?.open).toBe(false);
 
   // Open a known reserved lot through the same app event used by the nearby
   // interaction prompt; all purchase/build actions still pass through PlayScene.
@@ -1022,11 +1053,42 @@ test('mini-map opens and estate purchase, materials and house construction persi
     }));
   });
   await expect(page.locator('#play-estate-panel')).toBeVisible();
+  const estatePanelIsAtDocumentRoot = await page.locator('#play-estate-panel')
+    .evaluate((element) => element.parentElement === document.body);
+  expect(estatePanelIsAtDocumentRoot).toBe(true);
   await expect(page.locator('#play-estate-coins')).toHaveText('2,400');
 
   await page.locator('#play-estate-buy-plot-button').click();
   await expect(page.locator('#play-estate-status')).toContainText('Land purchased');
   await expect(page.locator('#play-estate-buy-plot-button')).toBeDisabled();
+  await expect(page.locator('#play-estate-panel')).toBeVisible();
+  await expect(page.locator('#play-estate-material-select')).toBeVisible();
+
+  const clickEstateButtonAtActualHitTarget = async (selector: string) => {
+    const button = page.locator(selector);
+    // The dialog is an independent scroll container. Move it to the bottom
+    // before checking visibility; at desktop height the final action button
+    // may otherwise be clipped below the modal viewport after several orders.
+    await page.locator('#play-estate-panel').evaluate((panel) => {
+      panel.scrollTop = panel.scrollHeight;
+    });
+    await expect(button).toBeVisible();
+    const point = await button.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const x = bounds.left + bounds.width / 2;
+      const y = bounds.top + bounds.height / 2;
+      const hitTarget = document.elementFromPoint(x, y);
+      return {
+        x,
+        y,
+        receivesPointer: hitTarget === element || (hitTarget !== null && element.contains(hitTarget))
+      };
+    });
+    expect(point.receivesPointer).toBe(true);
+    // Use a real browser mouse input at the current hit-tested button center.
+    // Avoid Playwright's repeated scroll/stability wait for this nested scroller.
+    await page.mouse.click(point.x, point.y);
+  };
 
   const orders = [
     { material: 'wood', packs: '4' },
@@ -1036,13 +1098,55 @@ test('mini-map opens and estate purchase, materials and house construction persi
   ];
   for (const order of orders) {
     await page.locator('#play-estate-material-select').selectOption(order.material);
+    const beforePackState = await page.evaluate(() => ({
+      playMode: document.documentElement.dataset.playMode,
+      panelHidden: document.querySelector<HTMLElement>('#play-estate-panel')?.hidden,
+      panelConnected: document.querySelector<HTMLElement>('#play-estate-panel')?.isConnected,
+      packDisabled: document.querySelector<HTMLSelectElement>('#play-estate-pack-select')?.disabled,
+      trace: (window as unknown as { __astrixEstateTrace?: Array<{ type: string; detail: unknown; timestamp: number }> }).__astrixEstateTrace?.slice(-12) ?? []
+    }));
+    console.log('ASTRIX_ESTATE_BEFORE_PACK', JSON.stringify(beforePackState));
     await page.locator('#play-estate-pack-select').selectOption(order.packs);
-    await page.locator('#play-estate-buy-materials-button').click();
+    const estateDomState = await page.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>('#play-estate-panel');
+      const buyButton = document.querySelector<HTMLButtonElement>('#play-estate-buy-materials-button');
+      return {
+        panelFound: Boolean(panel),
+        panelConnected: Boolean(panel?.isConnected),
+        panelHidden: Boolean(panel?.hidden),
+        parentIsBody: panel?.parentElement === document.body,
+        buyButtonFound: Boolean(buyButton),
+        buyButtonConnected: Boolean(buyButton?.isConnected),
+        appConnected: Boolean(document.querySelector('#app')?.isConnected)
+      };
+    });
+    expect(estateDomState, 'estate panel should remain mounted after selecting a material and pack').toMatchObject({
+      panelFound: true,
+      panelConnected: true,
+      panelHidden: false,
+      parentIsBody: true,
+      buyButtonFound: true,
+      buyButtonConnected: true
+    });
+    await clickEstateButtonAtActualHitTarget('#play-estate-buy-materials-button');
     await expect(page.locator('#play-estate-status')).toContainText('Materials purchased');
+    const afterPurchaseState = await page.evaluate(() => ({
+      playMode: document.documentElement.dataset.playMode,
+      panelHidden: document.querySelector<HTMLElement>('#play-estate-panel')?.hidden,
+      panelConnected: document.querySelector<HTMLElement>('#play-estate-panel')?.isConnected,
+      currentPanelParent: document.querySelector<HTMLElement>('#play-estate-panel')?.parentElement?.tagName,
+      trace: (window as unknown as { __astrixEstateTrace?: Array<{ type: string; detail: unknown; timestamp: number }> }).__astrixEstateTrace?.slice(-18) ?? []
+    }));
+    console.log('ASTRIX_ESTATE_AFTER_PURCHASE', JSON.stringify(afterPurchaseState));
+    await expect(page.locator('#play-estate-panel')).toBeVisible();
+    await expect(page.locator('#play-estate-material-select')).toBeVisible();
   }
 
   await page.locator('#play-estate-style-select').selectOption('observatory');
-  await page.locator('#play-estate-build-button').click();
+  const buildButton = page.locator('#play-estate-build-button');
+  await expect(page.locator('#play-estate-panel')).toBeVisible();
+  await expect(buildButton).toBeEnabled();
+  await clickEstateButtonAtActualHitTarget('#play-estate-build-button');
   await expect(page.locator('#play-estate-status')).toContainText('Your house is built');
   await expect(page.locator('#play-estate-build-button')).toBeDisabled();
 

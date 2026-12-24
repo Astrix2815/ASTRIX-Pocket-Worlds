@@ -1,8 +1,21 @@
 import type Phaser from 'phaser';
 import type { ActorFacingDirection } from './actor-motion';
 
+export type CharacterBodyBase = 'standard' | 'petite' | 'tall';
+export type CharacterActionState =
+  | 'idle' | 'blink' | 'walk' | 'wave' | 'sit'
+  | 'work_craft' | 'chat_npc' | 'emote' | 'sleep';
+
+export interface FineVoxelCharacterPose {
+  action?: CharacterActionState;
+  blink?: boolean;
+  frame?: number;
+  winter?: boolean;
+}
+
 export interface FineVoxelCharacter {
   id: string;
+  bodyBase?: CharacterBodyBase;
   palette: {
     skin: number;
     hair: number;
@@ -71,7 +84,15 @@ const OUTFIT_PROFILES: readonly (readonly PixelBlock[])[] = [
   [[9, 44, 46, 28], [5, 62, 54, 21], [11, 80, 42, 10]],
   [[13, 46, 38, 24], [10, 62, 44, 18], [15, 78, 34, 12]],
   [[11, 45, 42, 25], [7, 62, 50, 23], [13, 81, 38, 9]],
-  [[14, 46, 36, 22], [10, 62, 44, 18], [15, 78, 34, 12]]
+  [[14, 46, 36, 22], [10, 62, 44, 18], [15, 78, 34, 12]],
+  [[10, 44, 44, 21], [7, 59, 14, 18], [43, 59, 14, 18], [15, 79, 34, 10]],
+  [[14, 43, 36, 21], [10, 58, 44, 22], [17, 79, 30, 11]],
+  [[8, 46, 48, 17], [3, 59, 13, 20], [48, 59, 13, 20], [17, 79, 30, 10]],
+  [[12, 43, 40, 24], [7, 61, 50, 19], [13, 79, 38, 11]],
+  [[15, 45, 34, 19], [8, 60, 48, 20], [18, 78, 28, 12]],
+  [[9, 46, 46, 20], [5, 61, 54, 17], [13, 78, 38, 12]],
+  [[12, 44, 40, 23], [4, 61, 56, 21], [16, 80, 32, 10]],
+  [[17, 44, 30, 18], [10, 59, 44, 22], [15, 79, 34, 11]]
 ];
 
 function shade(color: number, amount: number): number {
@@ -90,11 +111,32 @@ function hashIdentity(value: string): number {
   return hash >>> 0;
 }
 
+export const FINE_VOXEL_STYLE_VARIANT_COUNT = 16;
+
+export interface FineVoxelCharacterStyleIndices {
+  hair: number;
+  outfit: number;
+  accessory: number;
+  eye: number;
+  head: number;
+}
+
+export function getFineVoxelCharacterStyleIndices(id: string): FineVoxelCharacterStyleIndices {
+  const hash = hashIdentity(id);
+  return {
+    hair: hash & (FINE_VOXEL_STYLE_VARIANT_COUNT - 1),
+    outfit: (hash >>> 4) & (FINE_VOXEL_STYLE_VARIANT_COUNT - 1),
+    accessory: (hash >>> 7) & (FINE_VOXEL_STYLE_VARIANT_COUNT - 1),
+    eye: (hash >>> 11) & 3,
+    head: (hash >>> 13) & 7
+  };
+}
+
 /**
  * Procedural fine-voxel 2.5D character model.
- * The 64×100 source silhouette is built from separate material planes rather
- * than upscaling the old 28×44 body. Each resident receives a hair profile,
- * garment construction and signature accessory derived from a stable identity.
+ * Native art uses a full 128×128 rig: compact profile geometry is promoted to
+ * 128-unit coordinates before projection to the compact 32×46 world footprint.
+ * Each resident receives independent hair, face, garment and accessory planes.
  */
 export function drawFineVoxelCharacter(
   graphics: Phaser.GameObjects.Graphics,
@@ -102,38 +144,80 @@ export function drawFineVoxelCharacter(
   centerY: number,
   character: FineVoxelCharacter,
   walkFrame = 0,
-  facing: ActorFacingDirection = 'down'
+  facing: ActorFacingDirection = 'down',
+  pose: FineVoxelCharacterPose = {}
 ): void {
   const p = character.palette;
   const idHash = hashIdentity(character.id);
-  const hairStyle = idHash & 15;
-  const outfitStyle = (idHash >>> 4) & 7;
-  const accessoryStyle = (idHash >>> 7) & 15;
-  const eyeStyle = (idHash >>> 11) & 3;
-  const headStyle = (idHash >>> 13) & 7;
+  const styleIndices = getFineVoxelCharacterStyleIndices(character.id);
+  const bodyBase = character.bodyBase ?? 'standard';
+  const bodyScaleY = bodyBase === 'petite' ? 0.84 : bodyBase === 'tall' ? 1.14 : 1;
+  const headScale = bodyBase === 'petite' ? 0.76 : bodyBase === 'tall' ? 0.68 : 0.72;
+  const shoulderScale = bodyBase === 'petite' ? 0.32 : bodyBase === 'tall' ? 0.42 : 0.36;
+  const armScale = bodyBase === 'petite' ? 0.68 : bodyBase === 'tall' ? 0.78 : 0.74;
+  const legScale = bodyBase === 'petite' ? 0.64 : bodyBase === 'tall' ? 1 : 0.82;
+  const hairStyle = styleIndices.hair;
+  const outfitStyle = styleIndices.outfit;
+  const accessoryStyle = styleIndices.accessory;
+  const eyeStyle = styleIndices.eye;
+  const headStyle = styleIndices.head;
   const hairShade = shade(p.hair, -46);
   const hairLight = shade(p.hair, 34);
   const skinShade = shade(p.skin, -28);
   const skinLight = shade(p.skin, 22);
   const outfitShade = shade(p.outfit, -42);
   const outfitLight = shade(p.outfit, 28);
-  const outline = 0x302d43;
+  const outfitRed = (p.outfit >>> 16) & 0xff;
+  const outfitGreen = (p.outfit >>> 8) & 0xff;
+  const outfitBlue = p.outfit & 0xff;
+  const warmMaterial = outfitRed > outfitGreen * 1.22 && outfitRed > outfitBlue * 1.18;
+  const outline = warmMaterial ? 0x3a2921 : 0x2a2233;
+  const innerLine = warmMaterial ? 0x826052 : 0x756d88;
   const backFacing = facing === 'up' || facing === 'up-left' || facing === 'up-right';
   const sideFacing = facing === 'left' || facing === 'right';
   const mirror = facing.endsWith('left');
   const phase = walkFrame > 0 ? (walkFrame - 1) & 3 : -1;
   const bob = phase === 0 || phase === 2 ? -1 : phase === 1 ? 1 : 0;
-  const x0 = Math.round(centerX - 32);
-  const y0 = Math.round(centerY - 54);
+  // Native 128×128 rig: hair starts at y=14, the facial plane is about 20–74,
+  // torso/legs continue to y=116, and the foot pivot is fixed at (64,116).
+  // Profile tables are promoted from compact authoring units before projection.
+  const x0 = Math.round(centerX - 16);
+  // Body height changes below the face plane while the source foot pivot
+  // remains at y=116, so every body type stands on the same ground line.
+  const footPivotY = 74 + (116 - 74) * bodyScaleY;
+  const y0 = Math.round(centerY - footPivotY * 0.4);
+  const mapSourceY = (y: number): number => y <= 80
+    ? Math.round(14 + y * 60 / 80)
+    : Math.round(74 + (y - 80) * 42 / 120);
+  const projectRigY = (y: number): number => y <= 74 ? y : 74 + (y - 74) * bodyScaleY;
 
   const draw = (color: number, x: number, y: number, width: number, height: number, alpha = 1): void => {
-    const mirroredX = mirror ? 64 - x - width : x;
+    const sourceX = x * 2;
+    const sourceY = y * 2;
+    const sourceWidth = width * 2;
+    const sourceHeight = height * 2;
+    const mirroredX = mirror ? 128 - sourceX - sourceWidth : sourceX;
+    const sourceTop = sourceY + bob * 2;
+    const sourceBottom = sourceTop + sourceHeight;
+    const top = projectRigY(mapSourceY(sourceTop));
+    const bottom = projectRigY(mapSourceY(sourceBottom));
+    const horizontalScale = sourceTop < 80
+      ? headScale
+      : sourceTop < 150
+        ? (sourceX <= 34 || sourceX + sourceWidth >= 94 ? armScale : shoulderScale)
+        : legScale;
+    const actionLean = pose.action === 'work_craft' && sourceTop >= 80 && sourceTop < 160
+      ? ((pose.frame ?? 0) % 2 === 0 ? 2 : -2)
+      : 0;
+    const scaledX = 64 + (mirroredX - 64) * horizontalScale + actionLean;
+    const scaledWidth = sourceWidth * horizontalScale;
+    const sittingOffset = pose.action === 'sit' && sourceTop >= 148 ? 6 * bodyScaleY : 0;
     graphics.fillStyle(color, alpha);
     graphics.fillRect(
-      x0 + Math.round(mirroredX),
-      y0 + Math.round(y + bob),
-      Math.max(1, Math.round(width)),
-      Math.max(1, Math.round(height))
+      x0 + Math.round(scaledX * 0.25),
+      y0 + Math.round((top + sittingOffset) * 0.4),
+      Math.max(1, Math.round(scaledWidth * 0.25)),
+      Math.max(1, Math.round((bottom - top) * 0.4))
     );
   };
 
@@ -153,34 +237,38 @@ export function drawFineVoxelCharacter(
   draw(hairShade, 12, 22, 5, 18, 0.95);
   draw(hairLight, 49, 20, 3, 15, 0.84);
 
-  // Legs are independent shapes, with articulated knees, socks and boot layers.
+  // Three authored body bases: their shoulder and leg widths are structural, not palette swaps.
   const leftStep = phase === 0 ? -3 : phase === 2 ? 3 : phase === 1 ? -1 : 1;
   const rightStep = -leftStep;
+  const legWidth = bodyBase === 'petite' ? 7 : bodyBase === 'tall' ? 11 : 9;
+  const leftLegX = 26 - Math.floor(legWidth / 2);
+  const rightLegX = 38 - Math.floor(legWidth / 2);
   const leftLegY = 78 + Math.max(0, leftStep);
   const rightLegY = 78 + Math.max(0, rightStep);
-  draw(outline, 19, 75, 11, 19);
-  draw(outline, 35, 75, 11, 19);
-  draw(skinShade, 21, 78, 7, 12);
-  draw(skinShade, 37, 78, 7, 12);
-  draw(p.skin, 22, 77, 6, 12);
-  draw(p.skin, 38, 77, 6, 12);
-  draw(p.trim, 20, 78, 9, 3);
-  draw(p.trim, 36, 78, 9, 3);
-  draw(outline, 16 + leftStep, leftLegY + 10, 16, 8);
-  draw(outline, 33 + rightStep, rightLegY + 10, 16, 8);
-  draw(0x252a3c, 17 + leftStep, leftLegY + 11, 14, 5);
-  draw(0x252a3c, 34 + rightStep, rightLegY + 11, 14, 5);
-  draw(p.accent, 19 + leftStep, leftLegY + 11, 5, 2);
-  draw(p.trim, 37 + rightStep, rightLegY + 11, 5, 2);
-  draw(0xe8d7c8, 19 + leftStep, leftLegY + 15, 8, 1, 0.92);
-  draw(0xe8d7c8, 36 + rightStep, rightLegY + 15, 8, 1, 0.92);
+  draw(outline, leftLegX - 1, 75, legWidth + 2, 19);
+  draw(outline, rightLegX - 1, 75, legWidth + 2, 19);
+  draw(skinShade, leftLegX + 1, 78, Math.max(3, legWidth - 3), 12);
+  draw(skinShade, rightLegX + 1, 78, Math.max(3, legWidth - 3), 12);
+  draw(p.skin, leftLegX + 1, 77, Math.max(3, legWidth - 3), 12);
+  draw(p.skin, rightLegX + 1, 77, Math.max(3, legWidth - 3), 12);
+  draw(p.trim, leftLegX, 78, legWidth, 3);
+  draw(p.trim, rightLegX, 78, legWidth, 3);
+  const shoeWidth = bodyBase === 'petite' ? 11 : bodyBase === 'tall' ? 16 : 14;
+  draw(outline, leftLegX - 3 + leftStep, leftLegY + 10, shoeWidth + 2, 8);
+  draw(outline, rightLegX - 3 + rightStep, rightLegY + 10, shoeWidth + 2, 8);
+  draw(0x252a3c, leftLegX - 2 + leftStep, leftLegY + 11, shoeWidth, 5);
+  draw(0x252a3c, rightLegX - 2 + rightStep, rightLegY + 11, shoeWidth, 5);
+  draw(p.accent, leftLegX + leftStep, leftLegY + 11, 5, 2);
+  draw(p.trim, rightLegX + 5 + rightStep, rightLegY + 11, 5, 2);
+  draw(0xe8d7c8, leftLegX + leftStep, leftLegY + 15, 8, 1, 0.92);
+  draw(0xe8d7c8, rightLegX + 4 + rightStep, rightLegY + 15, 8, 1, 0.92);
 
   // Torso and garment panels use layered shoulders, waist, hems and material shading.
   const body = OUTFIT_PROFILES[outfitStyle] ?? OUTFIT_PROFILES[0]!;
   for (const [x, y, width, height] of body) {
-    draw(outline, x - 2, y - 1, width + 4, height + 3);
+    draw(outline, x - 1, y - 1, width + 2, height + 2);
     draw(outfitShade, x, y, width, height);
-    draw(p.outfit, x + 2, y + 1, Math.max(1, width - 4), Math.max(1, height - 3));
+    draw(p.outfit, x + 1, y + 1, Math.max(1, width - 2), Math.max(1, height - 2));
   }
   draw(outfitLight, 18, 49, 10, 3, 0.86);
   draw(outfitLight, 34, 49, 10, 3, 0.78);
@@ -196,7 +284,11 @@ export function drawFineVoxelCharacter(
   draw(p.trim, 37, 47, 12, 4);
 
   // Counter-swing arms: separate sleeves, cuffs, hands and small glove seams.
-  const armSwing = phase < 0 ? 0 : [2, -2, 1, -1][phase] ?? 0;
+  const armSwing = pose.action === 'wave'
+    ? (pose.frame ?? 0) % 2 === 0 ? -5 : -9
+    : pose.action === 'work_craft'
+      ? (pose.frame ?? 0) % 2 === 0 ? -1 : 3
+      : phase < 0 ? 0 : [2, -2, 1, -1][phase] ?? 0;
   draw(outline, 7, 47 + armSwing, 12, 29);
   draw(outfitShade, 8, 49 + armSwing, 9, 22);
   draw(p.outfit, 9, 49 + armSwing, 7, 19);
@@ -244,10 +336,59 @@ export function drawFineVoxelCharacter(
     draw(outline, 20, 47, 25, 36); draw(p.trim, 21, 49, 23, 31);
     draw(p.outfit, 23, 54, 19, 23); draw(outfitLight, 24, 56, 5, 9);
     draw(p.accent, 29, 62, 8, 7); draw(0xf3d38b, 31, 64, 4, 3);
-  } else {
+  } else if (outfitStyle === 7) {
     draw(outline, 13, 40, 38, 12); draw(p.trim, 15, 42, 34, 8);
     draw(p.outfit, 19, 50, 26, 25); draw(outfitShade, 20, 58, 4, 15);
     draw(p.accent, 28, 55, 8, 8); draw(0xf4d9a4, 30, 57, 4, 3);
+  } else if (outfitStyle === 8) {
+    // Short mantle with a high collar and two offset shoulder tails.
+    draw(outline, 7, 45, 50, 18); draw(outfitShade, 9, 47, 46, 14);
+    draw(p.outfit, 12, 49, 40, 9); draw(p.trim, 17, 48, 30, 3);
+    draw(outline, 8, 59, 13, 23); draw(outline, 43, 57, 13, 25);
+    draw(p.outfit, 10, 61, 9, 18); draw(p.outfit, 45, 59, 9, 20);
+    draw(p.accent, 28, 48, 8, 7); draw(0xffe7ad, 31, 50, 2, 2);
+  } else if (outfitStyle === 9) {
+    // Split long coat with a visible inner panel and weighted hem.
+    draw(outline, 11, 47, 42, 37); draw(outfitShade, 13, 49, 38, 33);
+    draw(p.outfit, 15, 50, 34, 27); draw(outline, 29, 52, 6, 31);
+    draw(p.trim, 31, 54, 2, 24); draw(p.accent, 19, 58, 7, 5);
+    draw(p.trim, 16, 82, 13, 2); draw(p.trim, 35, 82, 13, 2);
+  } else if (outfitStyle === 10) {
+    // Cropped jacket, reinforced elbows, belt and a side utility pouch.
+    draw(outline, 9, 46, 46, 25); draw(p.outfit, 11, 48, 42, 19);
+    draw(outfitLight, 13, 49, 11, 3); draw(p.trim, 13, 68, 38, 3);
+    draw(outline, 44, 59, 13, 18); draw(p.outfit, 46, 61, 9, 14);
+    draw(p.accent, 47, 64, 6, 5); draw(0xf4d9a4, 49, 65, 2, 2);
+  } else if (outfitStyle === 11) {
+    // Wide-sleeve robe with layered cuffs and a narrow waist cord.
+    draw(outline, 3, 48, 58, 27); draw(outfitShade, 5, 50, 54, 22);
+    draw(p.outfit, 8, 51, 48, 17); draw(p.trim, 8, 69, 48, 4);
+    draw(outline, 26, 50, 12, 31); draw(p.trim, 29, 53, 6, 26);
+    draw(p.accent, 30, 62, 4, 5);
+  } else if (outfitStyle === 12) {
+    // Artisan apron, double pocket and stitched shoulder straps.
+    draw(outline, 15, 47, 34, 36); draw(p.trim, 18, 49, 28, 4);
+    draw(outline, 20, 56, 24, 24); draw(p.outfit, 22, 58, 20, 20);
+    draw(outfitLight, 24, 60, 6, 5); draw(p.accent, 31, 66, 8, 6);
+    draw(0xffe3a2, 33, 68, 3, 2); draw(p.trim, 23, 78, 18, 2);
+  } else if (outfitStyle === 13) {
+    // Layered skirt with five hem pleats and a separate sash.
+    draw(outline, 7, 63, 50, 22); draw(outfitShade, 9, 65, 46, 17);
+    draw(p.outfit, 11, 65, 42, 13); draw(p.trim, 11, 80, 42, 3);
+    for (let pleat = 0; pleat < 5; pleat += 1) draw(outfitLight, 14 + pleat * 8, 70, 2, 8);
+    draw(p.accent, 29, 62, 7, 5);
+  } else if (outfitStyle === 14) {
+    // Scout cloak with diagonal clasp, split cape tips and a reinforced belt.
+    draw(outline, 5, 47, 54, 34); draw(outfitShade, 8, 49, 48, 28);
+    draw(p.outfit, 10, 50, 44, 22); draw(p.trim, 14, 72, 36, 3);
+    draw(outline, 9, 77, 15, 9); draw(outline, 40, 75, 15, 11);
+    draw(p.accent, 45, 53, 7, 7); draw(0xffe8ae, 47, 55, 3, 3);
+  } else {
+    // Padded travel jacket with a high scarf and layered chest panels.
+    draw(outline, 10, 44, 44, 37); draw(outfitShade, 12, 46, 40, 32);
+    draw(p.outfit, 15, 49, 34, 27); draw(outfitLight, 17, 51, 8, 5);
+    draw(p.trim, 14, 45, 36, 4); draw(outline, 28, 56, 8, 19);
+    draw(p.accent, 30, 60, 4, 6); draw(0xffedb7, 31, 62, 2, 2);
   }
 
   // Neck and face are a separate sculpted volume with tonal cheek and chin planes.
@@ -291,25 +432,34 @@ export function drawFineVoxelCharacter(
       draw(outline, 43, 34, 2, 2);
       draw(0x9a5968, 39, 38, 5, 2);
     } else {
-      const eyeHeight = eyeStyle === 0 ? 9 : eyeStyle === 1 ? 7 : eyeStyle === 2 ? 10 : 8;
-      const eyeWidth = eyeStyle === 2 ? 8 : eyeStyle === 3 ? 6 : 7;
-      const eyeY = eyeStyle === 1 ? 25 : eyeStyle === 2 ? 23 : 24;
-      const eyePositions = eyeStyle === 3 ? [21, 37] : eyeStyle === 2 ? [19, 39] : [20, 38];
-      for (const eyeX of eyePositions) {
-        draw(outline, eyeX - 1, eyeY - 2, eyeWidth + 2, eyeHeight + 4);
-        draw(0xffffff, eyeX, eyeY, eyeWidth, eyeHeight);
-        draw(p.accent, eyeX + 2, eyeY + 1, eyeWidth - 3, eyeHeight - 2);
-        draw(0x25243a, eyeX + 3, eyeY + 2, Math.max(2, eyeWidth - 4), eyeHeight - 3);
-        draw(0xffffff, eyeX + 2, eyeY + 1, 2, 2);
-        draw(0x2c2639, eyeX - 1, eyeY - 3, eyeWidth + 2, 2);
-        draw(0x2c2639, eyeX + 1, eyeY + eyeHeight + 2, eyeWidth - 2, 1);
+      if (pose.blink || pose.action === 'blink' || pose.action === 'sleep') {
+        draw(innerLine, 23, 27, 8, 2);
+        draw(innerLine, 35, 27, 8, 2);
+        draw(0xe58e9c, 19, 33, 5, 2, 0.82);
+        draw(0xe58e9c, 42, 33, 5, 2, 0.82);
+      } else {
+        const eyeHeight = eyeStyle === 0 ? 8 : eyeStyle === 1 ? 7 : eyeStyle === 2 ? 9 : 7;
+        const eyeWidth = eyeStyle === 2 ? 7 : eyeStyle === 3 ? 5 : 6;
+        const eyeY = eyeStyle === 1 ? 23 : eyeStyle === 2 ? 22 : 23;
+        const eyePositions = eyeStyle === 3 ? [25, 34] : eyeStyle === 2 ? [23, 36] : [24, 35];
+        for (const eyeX of eyePositions) {
+          draw(outline, eyeX - 1, eyeY - 2, eyeWidth + 2, eyeHeight + 3);
+          draw(0xf7f5f2, eyeX, eyeY, eyeWidth, eyeHeight);
+          draw(shade(p.accent, -24), eyeX + 1, eyeY + 1, Math.max(2, eyeWidth - 2), Math.max(2, Math.floor(eyeHeight / 2)));
+          draw(shade(p.accent, 24), eyeX + 1, eyeY + Math.floor(eyeHeight / 2), Math.max(2, eyeWidth - 2), Math.max(2, Math.floor(eyeHeight / 2)));
+          draw(0x25243a, eyeX + 2, eyeY + 2, Math.max(2, eyeWidth - 3), eyeHeight - 3);
+          draw(0xf7f5f2, eyeX + 1, eyeY + 1, 2, 2);
+          draw(0xf7f5f2, eyeX + eyeWidth - 2, eyeY + eyeHeight - 2, 1, 1);
+          draw(outline, eyeX - 1, eyeY - 3, eyeWidth + 2, 2);
+          draw(innerLine, eyeX, eyeY + eyeHeight + 1, eyeWidth, 1);
+        }
+        draw(outline, 24, 19, 6, 2); draw(outline, 35, 19, 6, 2);
+        draw(0xe58e9c, 19, 33, 5, 2, 0.35); draw(0xe58e9c, 42, 33, 5, 2, 0.35);
+        draw(skinShade, 30, 31, 3, 2, 0.62);
+        draw(innerLine, 32, 34, 2, 1);
+        draw(pose.action === 'chat_npc' ? 0xa44e68 : outline, 30, 35, 4, pose.action === 'chat_npc' ? 3 : 1);
+        draw(0xffd9d0, 31, 35, 2, 1, 0.9);
       }
-      draw(outline, 21, 19, 8, 2); draw(outline, 38, 19, 8, 2);
-      draw(0xe58e9c, 16, 33, 5, 2, 0.82); draw(0xe58e9c, 43, 33, 5, 2, 0.82);
-      draw(skinShade, 30, 31, 3, 2, 0.62);
-      draw(outline, 31, 34, 2, 2);
-      draw(0xa44e68, 29, 39, 6, 2);
-      draw(0xffd9d0, 30, 39, 4, 1);
     }
   }
 
@@ -370,6 +520,33 @@ export function drawFineVoxelCharacter(
     draw(p.hair, 13, 14, 38, 29);
     draw(hairShade, 17, 34, 30, 8);
     draw(hairLight, 19, 17, 12, 3);
+  }
+
+  // Procedural actions share this base rig; only the active pose planes are redrawn.
+  if (pose.action === 'wave') {
+    draw(outline, 44, 25, 13, 25);
+    draw(outfitShade, 47, 27, 8, 18);
+    draw(p.outfit, 48, 27, 6, 16);
+    draw(outline, 46, 20, 9, 10);
+    draw(p.skin, 48, 21, 6, 8);
+    for (let finger = 0; finger < 3; finger += 1) draw(p.skin, 48 + finger * 2, 16 + (finger % 2), 2, 6);
+  } else if (pose.action === 'work_craft') {
+    draw(0x704f39, 49, 43, 3, 29);
+    draw(0x8d99a4, 45, 40, 11, 7);
+    draw(0xd4e1e8, 47, 41, 7, 2);
+    draw(shade(p.accent, 38), 46, 39, 9, 2, 0.9);
+    const particleFrame = pose.frame ?? 0;
+    draw(0xf5d487, 55 + (particleFrame % 2) * 2, 36 - (particleFrame % 3), 2, 2, 0.9);
+    draw(0xffe8b5, 58 - (particleFrame % 2) * 2, 32 + (particleFrame % 3), 1, 2, 0.82);
+    draw(p.accent, 52 + (particleFrame % 3), 29 - (particleFrame % 2), 2, 1, 0.82);
+  }
+  if (pose.winter) {
+    draw(outline, 16, 4, 32, 10);
+    draw(0xdce5ec, 18, 3, 28, 7);
+    draw(0xf7f5f2, 23, 4, 17, 2, 0.9);
+    draw(outline, 16, 43, 32, 8);
+    draw(0x8fa8b8, 18, 44, 28, 5);
+    draw(0xdce5ec, 19, 44, 26, 2);
   }
 
   // Stable shoe highlights and four readable footfall silhouettes.

@@ -1,8 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld } from './world';
-import { findAvatarSpawn, moveAvatar } from './world-avatar';
+import { createAvatarWalkabilityGrid, findAvatarSpawn, isAvatarCellWalkable, isAvatarCellWalkableInGrid, moveAvatar } from './world-avatar';
+import { createMultiverseLobbyWorld, NEXUS_CITY_SPAWN } from '../game/multiverse-lobby';
 
 describe('avatar navigation', () => {
+  it('builds a cached walkability grid equivalent to live collision checks', () => {
+    const world = createWorld({ id: 'astrix-multiverse-lobby', width: 12, height: 12 });
+    world.tiles[2]![3] = 'water';
+    world.decorations.push(
+      { id: 'blocking-tree', type: 'tree', x: 1, y: 1, rotation: 0, scale: 1 },
+      { id: 'estate-house-observatory-lot', type: 'house', x: 7, y: 7, rotation: 0, scale: 1 }
+    );
+    const grid = createAvatarWalkabilityGrid(world);
+    for (let y = 0; y < world.height; y += 1) {
+      for (let x = 0; x < world.width; x += 1) {
+        const cell = { x, y };
+        expect(isAvatarCellWalkableInGrid(grid, cell)).toBe(isAvatarCellWalkable(world, cell));
+      }
+    }
+    expect(isAvatarCellWalkableInGrid(grid, { x: -1, y: 0 })).toBe(false);
+    expect(isAvatarCellWalkableInGrid(grid, { x: 0, y: 12 })).toBe(false);
+  });
+
+  it('preserves the Nexus fixed-fixture blockers in a cached navigation grid', () => {
+    const world = createMultiverseLobbyWorld();
+    const grid = createAvatarWalkabilityGrid(world);
+    for (const cell of [{ x: 60, y: 60 }, { x: 44, y: 60 }, { x: 76, y: 60 }, { x: 65, y: 65 }]) {
+      expect(isAvatarCellWalkableInGrid(grid, cell)).toBe(isAvatarCellWalkable(world, cell));
+    }
+  });
+
   it('finds a non-water spawn when the world centre is a lake', () => {
     const world = createWorld({ id: 'lake-world', width: 5, height: 5 });
     world.tiles[2]![2] = 'water';
@@ -20,6 +47,32 @@ describe('avatar navigation', () => {
     expect(moveAvatar(world, start, 'right')).toEqual(start);
     expect(moveAvatar(world, start, 'down')).toEqual(start);
     expect(moveAvatar(world, start, 'left')).toEqual({ x: 0, y: 1 });
+  });
+
+  it('keeps the Nexus spawn clear of street furniture and allows an immediate first step', () => {
+    const world = createMultiverseLobbyWorld();
+    expect(isAvatarCellWalkable(world, NEXUS_CITY_SPAWN)).toBe(true);
+    expect(moveAvatar(world, NEXUS_CITY_SPAWN, 'right')).toEqual({ x: 66, y: 65 });
+    expect(isAvatarCellWalkable(world, { x: 60, y: 60 })).toBe(false);
+    expect(isAvatarCellWalkable(world, { x: 44, y: 60 })).toBe(false);
+  });
+
+  it('uses full authored building footprints for the six Nexus house families', () => {
+    const world = createWorld({ id: 'astrix-multiverse-lobby', width: 120, height: 120 });
+    world.decorations.push(
+      { id: 'city-building-observatory-01', type: 'house', x: 60, y: 60, rotation: 0, scale: 1 },
+      { id: 'estate-house-riverside-inn-lot', type: 'house', x: 80, y: 80, rotation: 0, scale: 1 },
+      { id: 'estate-house-townhouse-lot', type: 'house', x: 30, y: 30, rotation: 0, scale: 1 },
+      { id: 'estate-house-greenhouse-lot', type: 'house', x: 15, y: 15, rotation: 0, scale: 1 },
+      { id: 'estate-house-market-workshop-lot', type: 'house', x: 95, y: 95, rotation: 0, scale: 1 },
+      { id: 'city-building-cottage-01', type: 'house', x: 8, y: 8, rotation: 0, scale: 1 }
+    );
+    expect(isAvatarCellWalkable(world, { x: 57, y: 57 })).toBe(false);
+    expect(isAvatarCellWalkable(world, { x: 77, y: 78 })).toBe(false);
+    expect(isAvatarCellWalkable(world, { x: 28, y: 28 })).toBe(false);
+    expect(isAvatarCellWalkable(world, { x: 13, y: 13 })).toBe(false);
+    expect(isAvatarCellWalkable(world, { x: 93, y: 94 })).toBe(false);
+    expect(isAvatarCellWalkable(world, { x: 6, y: 6 })).toBe(false);
   });
 
   it('treats a house as a small footprint instead of a single occupied point', () => {
