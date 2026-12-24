@@ -30,7 +30,7 @@ import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, ty
 import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
 import type { CharacterActionState, FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
-import { getNpcStepTowardTarget, getNpcWanderDestination } from './npc-routines';
+import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
@@ -1170,9 +1170,19 @@ export class PlayScene extends Phaser.Scene {
     const now = this.time.now;
     const coldAfternoon = this.currentAtmosphere?.dayPart === 'afternoon' &&
       this.currentAtmosphere.weather === 'cloudy' && this.currentAtmosphere.season === 'winter';
+    const view = this.cameras.main.worldView;
+    const cullMargin = TILE_SIZE * 3;
+    const viewLeft = view.x - cullMargin;
+    const viewTop = view.y - cullMargin;
+    const viewRight = view.right + cullMargin;
+    const viewBottom = view.bottom + cullMargin;
     for (const [npcId, graphic] of this.npcGraphics) {
       const container = this.npcActorContainers.get(npcId);
       if (!container || !container.scene || !graphic.scene) continue;
+      // Daily routines and movement continue for all residents. Only skip
+      // cosmetic breathing/blink/frame drawing outside the camera viewport.
+      if (container.x < viewLeft || container.x > viewRight ||
+          container.y < viewTop || container.y > viewBottom) continue;
       const override = this.npcActionOverrides.get(npcId);
       if (override && override.expiresAt <= now) {
         this.npcActionOverrides.delete(npcId);
@@ -1189,10 +1199,7 @@ export class PlayScene extends Phaser.Scene {
       }
       const blinking = (this.npcBlinkUntil.get(npcId) ?? 0) > now;
       const isTweening = this.tweens.isTweening(container);
-      const frame = action === 'walk' || isTweening
-        ? (Math.floor(now / 125) % 4) + 1
-        : action === 'wave' || action === 'work_craft' || action === 'chat_npc' || action === 'emote'
-          ? Math.floor(now / 220) % 4 : 0;
+      const frame = getNpcVisualAnimationFrame(npcId, now, action, isTweening);
       const pose: FineVoxelCharacterPose = { action, frame, blink: blinking, winter: coldAfternoon };
       const signature = [action, frame, blinking ? 'blink' : 'open', coldAfternoon ? 'winter' : 'clear'].join('|');
       if (this.npcPoseSignatures.get(npcId) !== signature && !isTweening) {

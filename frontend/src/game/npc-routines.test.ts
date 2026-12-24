@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createWorld } from '../core/world';
-import { getNpcStepTowardTarget, getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
+import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
 
 function createNpcWorld() {
   const world = createWorld({ id: 'npc-routine-test', width: 12, height: 12 });
@@ -18,6 +18,15 @@ function createNpcWorld() {
 }
 
 describe('NPC resident routines', () => {
+  it('distributes ambient work and conversation animation frames across four stable phases', () => {
+    const residentIds = Array.from({ length: 80 }, (_, index) => 'npc_resident_' + index);
+    const frames = residentIds.map((id) => getNpcVisualAnimationFrame(id, 0, 'work_craft'));
+    expect(new Set(frames)).toEqual(new Set([0, 1, 2, 3]));
+    expect(frames).toEqual(residentIds.map((id) => getNpcVisualAnimationFrame(id, 0, 'work_craft')));
+    expect(getNpcVisualAnimationFrame('npc_resident_1', 0, 'sleep')).toBe(0);
+    expect(getNpcVisualAnimationFrame('npc_resident_1', 0, 'walk')).toBe(1);
+  });
+
   it('lets a resident take one step while staying within its home area', () => {
     const world = createNpcWorld();
     const npc = world.decorations[0];

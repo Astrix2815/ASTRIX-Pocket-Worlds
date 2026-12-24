@@ -31,6 +31,19 @@ function stableHash(value: string): number {
   return hash >>> 0;
 }
 
+export function getNpcVisualAnimationFrame(
+  npcId: string,
+  clockMs: number,
+  action: string,
+  isTweening = false
+): number {
+  if (action === 'walk' || isTweening) return (Math.floor(clockMs / 125) % 4) + 1;
+  if (action !== 'wave' && action !== 'work_craft' &&
+      action !== 'chat_npc' && action !== 'emote') return 0;
+  const phaseOffset = (stableHash(npcId) % 4) * 220;
+  return Math.floor((clockMs + phaseOffset) / 220) % 4;
+}
+
 /**
  * Pick one safe, one-tile resident movement. NPCs stay close to their home,
  * avoid occupied cells and water, and pause when the player is nearby.
