@@ -23,6 +23,33 @@ describe('world character conversations', () => {
       expect(getWorldCharacterDialogue(id).length).toBeGreaterThanOrEqual(7);
     }
   });
+  it('renders distinct front, back and side facings for the same character', async () => {
+    const { drawPixelCharacter } = await import('./world-characters');
+    const render = (facing: import('./actor-motion').ActorFacingDirection) => {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawPixelCharacter(graphics, 80, 80, 'npc_mira', 0, facing);
+      return rectangles;
+    };
+    const down = render('down');
+    const up = render('up');
+    const left = render('left');
+    const right = render('right');
+    const upLeft = render('up-left');
+    const upRight = render('up-right');
+    expect(down).not.toEqual(up);
+    expect(left).not.toEqual(right);
+    expect(upLeft).not.toEqual(upRight);
+    for (const facing of ['down', 'down-left', 'left', 'up-left', 'up', 'up-right', 'right', 'down-right'] as const) {
+      for (const rectangle of render(facing)) {
+        expect(rectangle.every(Number.isInteger)).toBe(true);
+      }
+    }
+  });
+
   it('alternates both foot clusters across walk animation frames', async () => {
     const { drawPixelCharacter } = await import('./world-characters');
     const render = (frame: number) => {
