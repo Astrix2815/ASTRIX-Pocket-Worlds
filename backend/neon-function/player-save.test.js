@@ -496,8 +496,9 @@ test("uses a compare-and-swap version guard when two devices purchase at once", 
     createSql: database.createSql
   });
   assert.equal(response.status, 409);
-  assert.equal((await response.json()).code, "VERSION_CONFLICT");
-  assert.equal((await response.json().currentVersion), undefined);
+  const conflictPayload = await response.json();
+  assert.equal(conflictPayload.code, "VERSION_CONFLICT");
+  assert.equal(conflictPayload.currentVersion, 2);
   assert.equal(database.statements.length, 3);
   assert.deepEqual(database.statements[1].values.slice(1), ["verified-user-42", 1]);
   assert.deepEqual(database.statements[2].values, ["verified-user-42"]);
