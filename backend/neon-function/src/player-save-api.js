@@ -23,6 +23,18 @@ function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+function canonicalJsonValue(value) {
+  if (Array.isArray(value)) return value.map(canonicalJsonValue);
+  if (isPlainObject(value)) {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalJsonValue(value[key])]));
+  }
+  return value;
+}
+
+function sameJsonValue(left, right) {
+  return JSON.stringify(canonicalJsonValue(left)) === JSON.stringify(canonicalJsonValue(right));
+}
+
 export function validatePlayerSaveDocument(value) {
   if (!isPlainObject(value)) return { ok: false, message: "Player save must be a JSON object." };
   if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4) {
@@ -450,6 +462,34 @@ async function handlePlayerSaveApi(request, env, dependencies = {}) {
       error: validated.message,
       code: "INVALID_PLAYER_SAVE"
     }, 400);
+
+    if (body.expectedVersion > 0) {
+      const currentRows = await run(sql,
+        "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+        [user.sub]);
+      const current = currentRows[0];
+      const currentVersion = current ? Number(current.version) : 0;
+      if (!current || currentVersion !== body.expectedVersion) {
+        return json({
+          error: "A newer player save already exists. Load it before saving again.",
+          code: "VERSION_CONFLICT",
+          currentVersion
+        }, 409);
+      }
+
+      // Coins, inventory, land and buildings are game-economy state. Once the
+      // account has an online v4 save, generic uploads cannot mint or remove
+      // them; they must use the server-authoritative action routes.
+      if (current.document?.schemaVersion === 4 && body.document.schemaVersion === 4 &&
+          (!sameJsonValue(current.document.estate, body.document.estate) ||
+           !sameJsonValue(current.document.inventory, body.document.inventory))) {
+        return json({
+          error: "Online estate and inventory changes must use the game transaction endpoints. The server copy was not changed.",
+          code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
+          currentVersion
+        }, 409);
+      }
+    }
 
     // Serialize writes per verified account and compare the caller's version
     // inside the same transaction. A stale device receives 409 instead of
