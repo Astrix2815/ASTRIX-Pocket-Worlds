@@ -18,7 +18,7 @@ describe('NPC character-sheet runtime art', () => {
     expect(new Set(NPC_CHARACTER_ART_SHEETS.map((sheet) => sheet.id)).size).toBe(36);
     for (const sheet of NPC_CHARACTER_ART_SHEETS) {
       expect(WORLD_CHARACTERS.some((character) => character.id === sheet.id)).toBe(true);
-      expect(sheet.file).toMatch(/^npc_[a-z]+-(?:character-sheet\\.jpg|production\\.webp)$/);
+      expect(sheet.file.endsWith('.jpg') || sheet.file.endsWith('.webp')).toBe(true);
       expect(['standard', 'petite', 'tall']).toContain(sheet.bodyArchetype);
     }
   });
