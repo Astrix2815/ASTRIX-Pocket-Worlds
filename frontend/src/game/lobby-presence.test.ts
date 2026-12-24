@@ -132,7 +132,9 @@ describe('public Central Lobby presence', () => {
       value: MockLobbyWebSocket
     });
     const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
-    await client.join('Mira', 24, 18, 'friends-room');
+    await client.join('Mira', 119, 119, 'friends-room');
+    expect(MockLobbyWebSocket.instances[0]?.sent.find((message) => message.type === 'join'))
+      .toMatchObject({ x: 119, y: 119 });
     expect(client.roomId).toBe('friends-room');
     expect(new URL(MockLobbyWebSocket.instances[0]!.url).searchParams.get('roomId')).toBe('friends-room');
     expect(MockLobbyWebSocket.instances[0]?.sent.find((message) => message.type === 'join')).toMatchObject({
@@ -335,7 +337,7 @@ describe('public Central Lobby presence', () => {
     client.leave();
   });
 
-  it('coalesces rapid movement and flushes the final position after the 250ms network throttle', async () => {
+  it('coalesces rapid movement and flushes the final position after the 100ms network throttle', async () => {
     expect(LOBBY_POSITION_UPDATE_INTERVAL_MS).toBe(100);
     vi.useFakeTimers();
     vi.setSystemTime(new Date(1_000));

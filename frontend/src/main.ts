@@ -700,8 +700,8 @@ function connectLobbyPresence(
   lobbyPresenceJoining = true;
   setLobbyPresenceStatus('Connecting to the shared lobby…', 'idle');
   const profile = readPlayerProfile();
-  const startX = lastLobbyPosition?.x ?? 24;
-  const startY = lastLobbyPosition?.y ?? 18;
+  const startX = lastLobbyPosition?.x ?? 60;
+  const startY = lastLobbyPosition?.y ?? 60;
   const client = lobbyPresenceClient;
   void client.join(profile.displayName, startX, startY, roomId, invitationCode.trim() || undefined).then(() => {
     if (lobbyPresenceClient !== client) return;

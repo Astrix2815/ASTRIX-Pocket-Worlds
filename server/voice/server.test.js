@@ -132,17 +132,13 @@ test('syncs shared central-lobby presence and movement without joining voice', a
 
   const firstJoinedPromise = nextMessage(first, (message) => message.type === 'lobby-joined');
   first.send(JSON.stringify({
-    type: 'join', worldId: 'astrix-multiverse-lobby', displayName: 'Mira', x: 24, y: 18
+    type: 'join', worldId: 'astrix-multiverse-lobby', displayName: 'Mira', x: 119, y: 119
   }));
   const firstJoined = await firstJoinedPromise;
   assert.equal(firstJoined.worldId, 'astrix-multiverse-lobby');
-  assert.deepEqual(
-    [...services[services.length - 1].lobbyRooms.values()][0] && 
-      [...[...services[services.length - 1].lobbyRooms.values()][0].values()][0] && 
-      { x: [...[...services[services.length - 1].lobbyRooms.values()][0].values()][0].x,
-        y: [...[...services[services.length - 1].lobbyRooms.values()][0].values()][0].y },
-    { x: 119, y: 119 }
-  );
+  const joinedRoom = services[services.length - 1]?.lobbyRooms.get('central-atrium');
+  const firstPlayer = joinedRoom ? [...joinedRoom.values()][0] : undefined;
+  assert.deepEqual({ x: firstPlayer?.x, y: firstPlayer?.y }, { x: 119, y: 119 });
   assert.equal(firstJoined.players.length, 0);
 
   const joinedNotice = nextMessage(first, (message) => message.type === 'player-joined');
