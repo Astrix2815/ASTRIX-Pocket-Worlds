@@ -524,3 +524,84 @@ test("generic v4 uploads cannot change server-managed estate or inventory", asyn
   assert.equal((await response.json()).code, "PLAYER_SAVE_ECONOMY_SERVER_MANAGED");
   assert.equal(database.statements.length, 1);
 });
+
+
+test("allows a v3-to-v4 cloud migration only when inventory is preserved and estate starts at defaults", async () => {
+  const legacy = playerSave(3);
+  const migrated = playerSave(4);
+  const database = fakeDatabase([
+    [{ document: legacy, version: 5 }],
+    [{ version: 6, updated_at: "2026-12-24T06:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 5,
+    document: migrated
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, 6);
+  assert.equal(database.statements.length, 2);
+  assert.deepEqual(database.statements[1].values.slice(1), ["verified-user-42", 5]);
+});
+
+test("rejects economy changes during a v3-to-v4 migration", async () => {
+  const legacy = playerSave(3);
+  const forged = playerSave(4);
+  forged.estate.coins = 2_000_000_000;
+  forged.inventory.items.wood = 99;
+  const database = fakeDatabase([[
+    { document: legacy, version: 5 }
+  ]]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 5,
+    document: forged
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH");
+  assert.equal(database.statements.length, 1);
+});
+
+test("rejects schema downgrade from a v4 cloud save", async () => {
+  const database = fakeDatabase([[
+    { document: playerSave(4), version: 10 }
+  ]]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 10,
+    document: playerSave(3)
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "PLAYER_SAVE_SCHEMA_DOWNGRADE_FORBIDDEN");
+  assert.equal(database.statements.length, 1);
+});
+
+test("allows a v2-to-v4 migration only with server-defined default inventory and estate", async () => {
+  const legacy = playerSave(2);
+  const migrated = {
+    ...legacy,
+    schemaVersion: 4,
+    inventory: { schemaVersion: 1, items: {}, harvestedNodes: [] },
+    estate: { schemaVersion: 1, coins: 2400, ownedPlots: [], buildings: [] }
+  };
+  const database = fakeDatabase([
+    [{ document: legacy, version: 2 }],
+    [{ version: 3, updated_at: "2026-12-24T06:01:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 2,
+    document: migrated
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, 3);
+  assert.equal(database.statements.length, 2);
+});
