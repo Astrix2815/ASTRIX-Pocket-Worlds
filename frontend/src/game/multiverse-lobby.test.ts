@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, MULTIVERSE_GATEWAYS } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
 import { isAvatarCellWalkable } from '../core/world-avatar';
+import { ESTATE_PLOTS } from './estate';
 
 describe('Nexus City world template', () => {
   it('builds a 120×120 schema-v1 city and keeps all nine gateway IDs', () => {
@@ -22,6 +23,18 @@ describe('Nexus City world template', () => {
       expect(buildings.some((id) => id.includes(style))).toBe(true);
     }
     expect(buildings).toHaveLength(20);
+  });
+
+  it('keeps estate blueprint coordinates aligned with the four actual Nexus land plots', () => {
+    const world = createMultiverseLobbyWorld();
+    const worldPlots = world.decorations
+      .filter((item) => item.type === 'land-plot')
+      .map(({ id, x, y }) => ({ id, x, y }))
+      .sort((left, right) => left.id.localeCompare(right.id));
+    const estatePlots = ESTATE_PLOTS
+      .map(({ id, x, y }) => ({ id, x, y }))
+      .sort((left, right) => left.id.localeCompare(right.id));
+    expect(estatePlots).toEqual(worldPlots);
   });
 
   it('places all 80 unique residents in the generated city with stable identifiers', () => {
