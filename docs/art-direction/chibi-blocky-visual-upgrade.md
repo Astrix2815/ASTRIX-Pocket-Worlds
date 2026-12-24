@@ -1,36 +1,48 @@
-# ASTRIX Pocket Worlds — Nexus City Art Direction
+# ASTRIX Pocket Worlds — Nexus City & Homestead Art Direction
 
-## Visual direction
-Keep the existing **28×44 anime-chibi character sprites exactly as they are**. Their hair silhouettes, faces, palettes, proportions and signature accessories are not part of this environment pass.
+## Visual identity
 
-Upgrade the world around them into an original **ASTRIX Nexus City**: a lived-in multiverse town that mixes warm, hand-crafted pixel environments with ASTRIX's astral technology and portal fantasy. Classic top-down pixel-life/adventure games are a broad readability reference only. Do not copy another game's art, maps, building designs, character designs, UI or exact palette.
+ASTRIX Nexus City is an original cozy multiverse neighbourhood: warm residential streets, friendly readable residents, pocket gardens, a lively market and astral gateways. Cozy pixel-life games are a broad mood reference only. Do not copy another game's character designs, maps, house silhouettes, interface, or exact palette.
 
-## City composition
-- Use a ring canal and four walkable bridges to give the city a memorable silhouette.
-- Connect districts with a broad main boulevard, secondary streets, cobbled cross-streets and a central pedestrian plaza.
-- Give the city recognisable neighbourhoods: residential blocks, a market quarter, garden/park paths, a public fountain and multiverse gateway forecourts.
-- Place gateways across the city rather than clustering all of them in one room.
-- Populate streets and public spaces with a varied resident cast. Keep NPCs on walkable land, reserve building footprints and let them wander locally without entering water or walking through house walls.
+Keep the 32px world grid and ASTRIX's indigo / violet / cyan identity (#10111B, #191B2B, #9B7BFF, #55C8E8). Use chunky, legible pixel clusters, clear contact shadows, layered roof and foliage silhouettes, and restrained highlights.
 
-## Environment pixel language
-- Grass is continuous, softly varied and dotted with small tufts or occasional wildflower pixels. Do not outline every tile as a raised block.
-- Water uses layered blue-green tones, short ripple strokes and sparse bright glints. Tile patterns are deterministic across clients.
-- Stone paths use irregular cobbles with subtle grout; plaza paths use warm ochre and restrained grain clusters.
-- Trees have broad stepped canopies, multiple leaf tones, visible trunks and contact shadows.
-- Houses use individually varied roof/wall colors, readable frontages, doors, divided windows, awnings and shop signs.
-- Street furniture adds scale and life: lamps, benches, planters, market stalls, wayfinding signs, bridges and a central fountain.
-- Keep ASTRIX's identity in magical fixtures and UI accents: indigo #10111B / #191B2B, astral violet #9B7BFF and cyan #55C8E8.
+## Character scale and animation
 
-## Depth and performance
-- Keep the world grid at 32px and all saved world/player data formats unchanged.
-- Sort buildings and street fixtures by their ground anchor so residents and players naturally pass in front of or behind them.
-- Use lightweight procedural pixel clusters and deterministic hashes. No per-frame texture generation, expensive post-processing or new third-party assets.
-- City-only fixtures are part of the shared starter-city renderer and are intentionally separate from player-owned world documents.
+- The standard world character is now **42×66 logical pixels**, derived by scaling the original 28×44 hand-clustered artwork by 1.5× around its ground centre.
+- Apply the same world scale to the player, NPCs and remote players. UI avatars remain separate from world sprites.
+- Keep faces, hair silhouettes, outfits and signature accents readable at normal camera zoom. Do not claim to have extracted native source dimensions from the Silver Wolf Lv.999 video; it is a screen-scale reference.
+- A walk cycle alternates left and right feet while the held-direction simulation moves continuously. Idle uses frame 0. NPCs use interpolated walks rather than instant grid jumps.
+- Keep overhead names close to residents and show the contextual interaction prompt only when the player is within reach.
 
-## Compatibility and acceptance
-- Existing NPC character art and character ids remain unchanged.
-- Existing world JSON, workspace documents, multiplayer coordinates and player-save schema remain unchanged.
-- Player and NPC movement cannot cross water or the visible footprint of a house.
-- All gateway cells are walkable; bridges connect canal crossings.
-- Typecheck, unit tests, production build and desktop/mobile browser smoke tests pass.
-- A real-device mobile performance pass is still required before making a 60 FPS/30 FPS claim.
+## Houses and districts
+
+- Increase house art to approximately 1.45× the existing house drawing scale, with layered roof tiles, wall trim, windows, doors, chimneys, signs, porches and visible shadows.
+- Use multiple original silhouettes: cozy cottage, taller townhouse, astral observatory, forest cabin and garden house. Vary roof, wall and trim color in addition to silhouette and frontage details.
+- A house occupies its visual ground footprint for collision and NPC pathing. Keep enough walking space around homes so paths do not feel cramped.
+- Preserve the ring canal, walkable bridges, main boulevard, central plaza, fountain, market stalls, gardens and multiverse gateways.
+
+## Player-owned homesteads
+
+- Nexus City reserves four empty six-by-six residential plots. Empty land is visible before purchase and remains walkable.
+- The loop is: buy an empty plot with coins, buy material packs, then build one selected house style once the recipe is satisfied.
+- Built houses are rendered from the individual player's Estate section in Player Save. Never write an individual's land ownership or house into the shared city/world document.
+- Inventory, plot purchases, coins and building recipes remain in the player-owned save. Existing Player Save v3 migrates to v4 by retaining all existing sections and adding an empty Estate section.
+
+## Interface
+
+- Collapsible mini-map at the top-left shows terrain, houses, portals, residents and the current player marker.
+- Keep the current Pocket Inventory / chest interaction intact.
+- Use contextual, touch-accessible interaction prompts and a focused estate panel. Keep desktop and mobile controls usable without covering the central character.
+
+## Owner access and safety
+
+- Owner status is resolved only by the authenticated backend using the `OWNER_USER_IDS` allowlist of verified Neon Auth subject IDs.
+- The Owner badge and admin controls are hidden unless the server verifies the current account. Never grant Owner by display name, email typed into the browser, client storage, or a client-supplied role flag.
+- Do not configure the production Owner subject ID from a guess. Set it only after confirming the exact Neon Auth user ID in the Neon Auth users screen.
+
+## Performance and acceptance
+
+- Keep rendering deterministic and use integer-aligned pixel rectangles.
+- Do not add paid runtime dependencies or move player-specific data into shared world JSON.
+- Validate typecheck, unit tests, production build, API tests and desktop/mobile preview flows before promoting the branch.
+- No production deployment or merge is part of this feature branch.
