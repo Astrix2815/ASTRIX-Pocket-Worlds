@@ -15,7 +15,7 @@ import {
 describe('NPC character-sheet runtime art', () => {
   it('maps all twenty named review sheets to canonical roster IDs', () => {
     expect(NPC_CHARACTER_ART_SHEETS).toHaveLength(36);
-    expect(new Set(NPC_CHARACTER_ART_SHEETS.map((sheet) => sheet.id)).size).toBe(20);
+    expect(new Set(NPC_CHARACTER_ART_SHEETS.map((sheet) => sheet.id)).size).toBe(36);
     for (const sheet of NPC_CHARACTER_ART_SHEETS) {
       expect(WORLD_CHARACTERS.some((character) => character.id === sheet.id)).toBe(true);
       expect(sheet.file).toMatch(/^npc_[a-z]+-(?:character-sheet\.jpg|production-sheet\.png)$/);
@@ -30,7 +30,7 @@ describe('NPC character-sheet runtime art', () => {
     expect(flagged.map((sheet) => sheet.id).sort()).toEqual([
       'npc_berry', 'npc_bram', 'npc_puddle', 'npc_sprout', 'npc_wisp'
     ]);
-    expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(15);
+    expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(31);
   });
 
   it('loads only the requested, mapped NPC files and exposes stable texture keys', () => {
@@ -55,6 +55,14 @@ describe('NPC character-sheet runtime art', () => {
     expect(getNpcCharacterArtTextureKey('npc_comet')).toBe('npc-art-npc_comet');
     expect(getNpcCharacterArtTextureKey('npc_berry')).toBeUndefined();
     expect(getNpcCharacterArtSheet('npc_unknown')).toBeUndefined();
+  });
+
+  it('maps the sixteen additional production sheets to their canonical NPC identities', () => {
+    const ids = ['npc_comet','npc_maple','npc_cocoa','npc_daisy','npc_socks','npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_soda','npc_lilac','npc_oreo','npc_moonie','npc_rusty','npc_poppy','npc_sprinkles'];
+    for (const id of ids) {
+      expect(getNpcCharacterArtSheet(id)?.prebuiltRig).toBe(true);
+      expect(getNpcCharacterArtSources([id])).toHaveLength(1);
+    }
   });
 
   it('keeps the shared 128×128 rig and foot pivot stable', () => {
