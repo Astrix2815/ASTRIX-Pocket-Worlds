@@ -30,7 +30,7 @@ import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
 import type { CharacterActionState, FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
 import { getNpcStepTowardTarget, getNpcWanderDestination } from './npc-routines';
-import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
@@ -1334,8 +1334,8 @@ export class PlayScene extends Phaser.Scene {
         this.setNpcAction(first.id, 'chat_npc', 4_000);
         this.setNpcAction(second.id, 'chat_npc', 4_000);
         const exchange = getNexusAmbientExchange(firstId, secondId, date, this.world.id, this.npcLanguage);
-        const firstLine = exchange[0].replace(/^[^:]+:\s*/, '');
-        const secondLine = exchange[1].replace(/^[^:]+:\\s*/, '');
+        const firstLine = stripNexusAmbientSpeaker(exchange[0]);
+        const secondLine = stripNexusAmbientSpeaker(exchange[1]);
         this.showNpcLifeBubble(first.id, firstLine, 2_000);
         this.time.delayedCall(2_000, () => {
           if (!this.isShuttingDown) this.showNpcLifeBubble(second.id, secondLine, 2_000);
