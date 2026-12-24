@@ -1081,12 +1081,13 @@ test('mini-map opens and estate purchase, materials and house construction persi
 
   const clickEstateButtonAtActualHitTarget = async (selector: string) => {
     const button = page.locator(selector);
-    // The dialog is an independent scroll container. Move it to the bottom
-    // before checking visibility; at desktop height the final action button
-    // may otherwise be clipped below the modal viewport after several orders.
-    await page.locator('#play-estate-panel').evaluate((panel) => {
-      panel.scrollTop = panel.scrollHeight;
-    });
+    // Scroll the selected control itself into the modal viewport. Scrolling
+    // the whole panel to its bottom can hide an earlier control such as Buy
+    // Materials above the separate Build section.
+    await button.evaluate((element) => element.scrollIntoView({
+      block: 'center',
+      inline: 'nearest'
+    }));
     await expect(button).toBeVisible();
     const point = await button.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
