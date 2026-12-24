@@ -149,8 +149,8 @@ export class LobbyPresenceClient {
 
   async join(
     displayName: string,
-    startX = CENTRAL_LOBBY_SPAWN.x,
-    startY = CENTRAL_LOBBY_SPAWN.y,
+    startX: number = CENTRAL_LOBBY_SPAWN.x,
+    startY: number = CENTRAL_LOBBY_SPAWN.y,
     roomId: string = DEFAULT_LOBBY_ROOM_ID,
     invitationCode?: string
   ): Promise<void> {
