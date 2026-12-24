@@ -143,7 +143,7 @@ export function drawWorldDecoration(
   const cx = Math.round(centerX);
   const cy = Math.round(centerY);
   const seed = hashCell(Math.floor(cx / 32), Math.floor(cy / 32), hashText(identity));
-  const variant = seed % 4;
+  const variant = type === 'house' ? seed % 8 : seed % 4;
 
   if (type === 'tree') {
     const foliage = [0x568649, 0x5c914d, 0x4e8249, 0x628f4c][variant] ?? 0x568649;
@@ -177,62 +177,99 @@ export function drawWorldDecoration(
   }
 
   if (type === 'house') {
-    const roofColors = [0x965044, 0x835047, 0x9b5c48, 0x6e5362] as const;
-    const roofLightColors = [0xc66c55, 0xb66d55, 0xd27b5e, 0x92708b] as const;
-    const wallColors = [0xe8d2a0, 0xdcc69f, 0xe6d8b6, 0xcbd6c2] as const;
-    const trimColors = [0x6a4a3a, 0x77513c, 0x5c514b, 0x465e64] as const;
+    const housePixel = (color: number, x: number, y: number, width: number, height: number, alpha = 1) => housePixel( color, cx + (x - cx) * 1.45, cy + (y - cy) * 1.45, width * 1.45, height * 1.45, alpha);
+    const roofColors = [0x965044, 0x835047, 0x9b5c48, 0x6e5362, 0x6e5362, 0x9c6847, 0x516d75, 0x765c93] as const;
+    const roofLightColors = [0xc66c55, 0xb66d55, 0xd27b5e, 0x92708b, 0x9d88ab, 0xd59c69, 0x7cabb1, 0xb39adb] as const;
+    const wallColors = [0xe8d2a0, 0xdcc69f, 0xe6d8b6, 0xcbd6c2, 0xd9c8b8, 0xf0d9aa, 0xc0d8d0, 0xd6c9e8] as const;
+    const trimColors = [0x6a4a3a, 0x77513c, 0x5c514b, 0x465e64, 0x51445c, 0x694b39, 0x35565f, 0x51406c] as const;
     const roof = roofColors[variant] ?? roofColors[0];
     const roofLight = roofLightColors[variant] ?? roofLightColors[0];
     const wall = wallColors[variant] ?? wallColors[0];
     const trim = trimColors[variant] ?? trimColors[0];
-    const shopStyle = variant === 1 || variant === 3;
+    const shopStyle = variant === 1 || variant === 3 || variant === 5;
 
-    pixel(graphics, 0x344638, cx - 24, cy + 14, 48, 5, 0.22);
-    pixel(graphics, 0x765044, cx + 11, cy - 30, 7, 16);
-    pixel(graphics, 0xb47761, cx + 10, cy - 31, 9, 3);
-    pixel(graphics, trim, cx - 25, cy - 23, 50, 4);
-    pixel(graphics, 0x493d3c, cx - 24, cy - 21, 48, 19);
-    pixel(graphics, roof, cx - 22, cy - 22, 44, 17);
-    pixel(graphics, roofLight, cx - 19, cy - 21, 18, 4);
-    pixel(graphics, tint(roof, -18), cx + 1, cy - 8, 19, 2, 0.9);
-    pixel(graphics, tint(roofLight, 8), cx - 16, cy - 15, 8, 2, 0.86);
-    pixel(graphics, tint(roof, -10), cx - 17, cy - 8, 13, 2);
-    pixel(graphics, tint(roof, -10), cx + 4, cy - 15, 12, 2);
-    pixel(graphics, trim, cx - 22, cy - 5, 44, 3);
-    pixel(graphics, trim, cx - 20, cy - 5, 3, 21);
-    pixel(graphics, trim, cx + 17, cy - 5, 3, 21);
-    pixel(graphics, wall, cx - 17, cy - 4, 34, 19);
-    pixel(graphics, tint(wall, -16), cx - 17, cy + 6, 34, 9);
-    pixel(graphics, 0x9c714d, cx - 18, cy - 4, 3, 20);
-    pixel(graphics, 0x9c714d, cx + 15, cy - 4, 3, 20);
+    housePixel( 0x344638, cx - 24, cy + 14, 48, 5, 0.22);
+    housePixel( 0x765044, cx + 11, cy - 30, 7, 16);
+    housePixel( 0xb47761, cx + 10, cy - 31, 9, 3);
+    housePixel( trim, cx - 25, cy - 23, 50, 4);
+    housePixel( 0x493d3c, cx - 24, cy - 21, 48, 19);
+    housePixel( roof, cx - 22, cy - 22, 44, 17);
+    housePixel( roofLight, cx - 19, cy - 21, 18, 4);
+    housePixel( tint(roof, -18), cx + 1, cy - 8, 19, 2, 0.9);
+    housePixel( tint(roofLight, 8), cx - 16, cy - 15, 8, 2, 0.86);
+    housePixel( tint(roof, -10), cx - 17, cy - 8, 13, 2);
+    housePixel( tint(roof, -10), cx + 4, cy - 15, 12, 2);
+    housePixel( trim, cx - 22, cy - 5, 44, 3);
+    housePixel( trim, cx - 20, cy - 5, 3, 21);
+    housePixel( trim, cx + 17, cy - 5, 3, 21);
+    housePixel( wall, cx - 17, cy - 4, 34, 19);
+    housePixel( tint(wall, -16), cx - 17, cy + 6, 34, 9);
+    housePixel( 0x9c714d, cx - 18, cy - 4, 3, 20);
+    housePixel( 0x9c714d, cx + 15, cy - 4, 3, 20);
 
     if (shopStyle) {
-      pixel(graphics, 0x734b3e, cx - 15, cy - 2, 30, 4);
-      pixel(graphics, variant === 1 ? 0xd18a63 : 0x75a9b1, cx - 14, cy + 2, 28, 6);
-      pixel(graphics, 0xf0d7a0, cx - 13, cy + 3, 26, 1, 0.9);
-      pixel(graphics, trim, cx - 4, cy + 8, 8, 8);
-      pixel(graphics, 0x523b34, cx - 3, cy + 8, 6, 8);
-      pixel(graphics, 0xe3c27a, cx + 1, cy + 11, 1, 2);
-      pixel(graphics, 0xf4d17c, cx - 11, cy - 10, 22, 3);
-      pixel(graphics, 0xffe4a1, cx - 5, cy - 9, 2, 2);
-      pixel(graphics, 0x6a4939, cx - 13, cy - 12, 26, 2);
+      housePixel( 0x734b3e, cx - 15, cy - 2, 30, 4);
+      housePixel( variant === 1 ? 0xd18a63 : 0x75a9b1, cx - 14, cy + 2, 28, 6);
+      housePixel( 0xf0d7a0, cx - 13, cy + 3, 26, 1, 0.9);
+      housePixel( trim, cx - 4, cy + 8, 8, 8);
+      housePixel( 0x523b34, cx - 3, cy + 8, 6, 8);
+      housePixel( 0xe3c27a, cx + 1, cy + 11, 1, 2);
+      housePixel( 0xf4d17c, cx - 11, cy - 10, 22, 3);
+      housePixel( 0xffe4a1, cx - 5, cy - 9, 2, 2);
+      housePixel( 0x6a4939, cx - 13, cy - 12, 26, 2);
     } else {
-      pixel(graphics, 0x684a3e, cx - 13, cy - 1, 9, 9);
-      pixel(graphics, 0x83b8bd, cx - 12, cy, 7, 7);
-      pixel(graphics, 0xe4e8c1, cx - 12, cy + 3, 7, 1, 0.88);
-      pixel(graphics, 0x684a3e, cx - 9, cy, 1, 7);
-      pixel(graphics, 0x684a3e, cx - 12, cy + 3, 7, 1);
-      pixel(graphics, 0x6d4937, cx - 14, cy + 8, 11, 2);
-      pixel(graphics, 0x5c8c4d, cx - 12, cy + 6, 2, 2);
-      pixel(graphics, 0xd78f9c, cx - 9, cy + 6, 2, 2);
-      pixel(graphics, 0x5c8c4d, cx - 5, cy + 6, 2, 2);
-      pixel(graphics, 0x684a3e, cx + 5, cy - 1, 9, 9);
-      pixel(graphics, 0x83b8bd, cx + 6, cy, 7, 7);
-      pixel(graphics, 0xe4e8c1, cx + 6, cy + 3, 7, 1, 0.88);
+      housePixel( 0x684a3e, cx - 13, cy - 1, 9, 9);
+      housePixel( 0x83b8bd, cx - 12, cy, 7, 7);
+      housePixel( 0xe4e8c1, cx - 12, cy + 3, 7, 1, 0.88);
+      housePixel( 0x684a3e, cx - 9, cy, 1, 7);
+      housePixel( 0x684a3e, cx - 12, cy + 3, 7, 1);
+      housePixel( 0x6d4937, cx - 14, cy + 8, 11, 2);
+      housePixel( 0x5c8c4d, cx - 12, cy + 6, 2, 2);
+      housePixel( 0xd78f9c, cx - 9, cy + 6, 2, 2);
+      housePixel( 0x5c8c4d, cx - 5, cy + 6, 2, 2);
+      housePixel( 0x684a3e, cx + 5, cy - 1, 9, 9);
+      housePixel( 0x83b8bd, cx + 6, cy, 7, 7);
+      housePixel( 0xe4e8c1, cx + 6, cy + 3, 7, 1, 0.88);
     }
-    pixel(graphics, trim, cx - 3, cy + 2, 7, 3);
-    pixel(graphics, 0x523b34, cx - 2, cy + 4, 5, 11);
-    pixel(graphics, 0xe5c47b, cx + 1, cy + 9, 1, 2);
+    housePixel( trim, cx - 3, cy + 2, 7, 3);
+    housePixel( 0x523b34, cx - 2, cy + 4, 5, 11);
+    housePixel( 0xe5c47b, cx + 1, cy + 9, 1, 2);
+    if (variant === 4) {
+      // Tall townhouse with a second-floor bay window and paired dormers.
+      housePixel(trim, cx - 10, cy - 18, 20, 3);
+      housePixel(0x83b8bd, cx - 8, cy - 29, 6, 8);
+      housePixel(0xe5e8cf, cx - 7, cy - 28, 4, 5);
+      housePixel(0x83b8bd, cx + 3, cy - 29, 6, 8);
+      housePixel(0xe5e8cf, cx + 4, cy - 28, 4, 5);
+      housePixel(0x6b526b, cx - 2, cy - 34, 4, 8);
+    } else if (variant === 5) {
+      // Market-front house with a deeper striped awning and hanging sign.
+      housePixel(0xe8d6b4, cx - 21, cy - 10, 42, 5);
+      housePixel(0xb76f59, cx - 19, cy - 9, 7, 10);
+      housePixel(0xf1d6a6, cx - 12, cy - 9, 7, 10);
+      housePixel(0xb76f59, cx - 5, cy - 9, 7, 10);
+      housePixel(0xf1d6a6, cx + 2, cy - 9, 7, 10);
+      housePixel(0x6b4939, cx + 22, cy - 15, 2, 11);
+      housePixel(0xf5d994, cx + 19, cy - 20, 9, 7);
+    } else if (variant === 6) {
+      // Garden house with a flower window box, vine and greenhouse pane.
+      housePixel(0x4f8250, cx - 22, cy - 8, 3, 19);
+      housePixel(0x6c9a58, cx - 24, cy - 3, 2, 10);
+      housePixel(0x83b8bd, cx + 8, cy - 1, 9, 9);
+      housePixel(0xe4e8c1, cx + 9, cy + 1, 7, 1);
+      housePixel(0x6d4937, cx + 6, cy + 8, 13, 2);
+      housePixel(0xd78f9c, cx + 8, cy + 6, 3, 3);
+      housePixel(0xe5b55e, cx + 13, cy + 5, 3, 3);
+      housePixel(0x6b9e50, cx + 17, cy + 6, 3, 3);
+    } else if (variant === 7) {
+      // Astral observatory with a star-glass skylight.
+      housePixel(0x473c69, cx - 10, cy - 35, 20, 13);
+      housePixel(0x9b7bff, cx - 7, cy - 33, 14, 9);
+      housePixel(0x55c8e8, cx - 4, cy - 31, 8, 5);
+      housePixel(0xf3f1ff, cx - 1, cy - 30, 3, 3);
+      housePixel(0xffe7a4, cx + 18, cy - 29, 3, 3);
+      housePixel(0x6b526b, cx + 15, cy - 36, 4, 10);
+    }
     return;
   }
 
