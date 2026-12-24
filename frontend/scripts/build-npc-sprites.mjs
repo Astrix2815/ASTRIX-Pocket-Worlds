@@ -1,10 +1,20 @@
 import sharp from 'sharp';
-import { mkdir } from 'node:fs/promises';
+import { copyFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve(process.cwd(), '..');
 const sourceDir = path.join(root, 'images');
 const outputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sprites');
+const legacySourceDir = path.join(root, 'images', 'npc-character-sheets');
+const legacyOutputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sheets');
+const legacySheets = [
+  'npc_fern-character-sheet.jpg','npc_bram-character-sheet.jpg','npc_nori-character-sheet.jpg',
+  'npc_tofu-character-sheet.jpg','npc_kiko-character-sheet.jpg','npc_puddle-character-sheet.jpg',
+  'npc_wisp-character-sheet.jpg','npc_sunny-character-sheet.jpg','npc_biscuit-character-sheet.jpg',
+  'npc_pebble-character-sheet.jpg','npc_berry-character-sheet.jpg','npc_clover-character-sheet.jpg',
+  'npc_miso-character-sheet.jpg','npc_button-character-sheet.jpg','npc_sprout-character-sheet.jpg',
+  'npc_bubbles-character-sheet.jpg'
+];
 const sources = [
   ['npc_mira','npc_sheet_01_input_file_0.png','standard'],
   ['npc_pip','npc_sheet_02_input_file_1.png','standard'],
@@ -173,5 +183,7 @@ async function buildOne(id,file,archetype){
 }
 
 await mkdir(outputDir,{recursive:true});
+await mkdir(legacyOutputDir,{recursive:true});
 for(const source of sources)await buildOne(...source);
-console.log('Built '+sources.length+' transparent 128×128 NPC production sprites.');
+for(const file of legacySheets)await copyFile(path.join(legacySourceDir,file),path.join(legacyOutputDir,file));
+console.log('Built '+sources.length+' transparent 128×128 NPC production sprites and copied '+legacySheets.length+' named JPEG references.');
