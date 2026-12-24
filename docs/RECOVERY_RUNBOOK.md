@@ -7,7 +7,7 @@ Cloudflare Worker code, TURN or Durable Object state has also been restored.
 ## Current verified baseline (24 Dec 2026)
 
 - Neon organization plan: **Free**.
-- Production branch: `main`, branch ID `br-rough-cloud-biqpzwcx`, default/root branch.
+- Production branch: `main`, branch ID `br-rough-cloud-biqpzwcx`, default/root branch; Neon reports `protected=false` on the Free plan.
 - One manual snapshot exists: `pre-public-readiness-2026-12-23`
   (`snap-quiet-rice-bi734bay`), created 23 Dec 2026 at 16:50:05 UTC.
 - Automatic snapshot schedule: none.
@@ -44,7 +44,7 @@ On 24 Dec 2026, the existing manual snapshot was restored with
 `finalize=false` into a separate Neon branch:
 
 - Branch: `restore-drill-2026-12-24`
-- Branch ID: `br-orange-cake-bi5ty83y`
+- Branch ID: `br-orange-cake-bi5ty83y` (retained temporarily; it is not serving traffic)
 - Source snapshot: `snap-quiet-rice-bi734bay`
 - Restored data point: 23 Dec 2026 16:49:56 UTC
 - Neon reported `restore_status=restored`, and the branch reached `ready`.
