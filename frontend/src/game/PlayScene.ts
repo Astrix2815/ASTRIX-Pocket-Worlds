@@ -370,11 +370,23 @@ export class PlayScene extends Phaser.Scene {
           expectedVersion = created.version;
         } else {
           const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
-          if (cloudSave.schemaVersion !== 4) {
-            throw new Error('Your cloud Player Save must be upgraded to v4 before online estate actions are available.');
+          const localEconomy = JSON.stringify({
+            estate: localSave.estate,
+            inventory: localSave.inventory
+          });
+          const cloudEconomy = JSON.stringify({
+            estate: cloudSave.estate,
+            inventory: cloudSave.inventory
+          });
+          if (localEconomy !== cloudEconomy) {
+            throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
           }
           if (serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
-            throw new Error('Your local and cloud Player Saves differ. Synchronize your save before making an online purchase; neither copy was replaced.');
+            // Position, profile, story and chat progress are ordinary player data.
+            // Synchronize those with compare-and-swap while economy state stays
+            // byte-for-byte unchanged, then apply the estate action at the new version.
+            const synchronized = await cloudClient.put(remote.version, localSave);
+            expectedVersion = synchronized.version;
           }
         }
 
