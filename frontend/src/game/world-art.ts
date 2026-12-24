@@ -394,89 +394,89 @@ export function drawCityFixture(
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
 
   if (type === 'lamp') {
-    pixel(graphics, 0x344638, x - 8, y + 10, 17, 3, 0.22);
-    pixel(graphics, 0x53665b, x - 2, y - 8, 4, 19);
-    pixel(graphics, 0x9ba994, x - 1, y - 7, 2, 17);
-    pixel(graphics, 0x53665b, x - 6, y - 10, 12, 3);
-    pixel(graphics, 0x3c4552, x - 7, y - 17, 14, 9);
-    pixel(graphics, 0xb6a06c, x - 5, y - 16, 10, 7);
-    pixel(graphics, 0xffe3a0, x - 3, y - 14, 6, 4, 0.96);
-    pixel(graphics, 0xffefbd, x - 2, y - 13, 3, 2);
-    pixel(graphics, 0x9b7bff, x - 9, y - 19, 2, 2, 0.64);
+    oval(graphics, 0x344638, x + 1, y + 11, 25, 8, 0.2);
+    oval(graphics, 0xffd98f, x, y - 16, 28, 26, 0.1);
+    rounded(graphics, 0x3e4d4d, x - 2, y - 8, 4, 24, 2);
+    rounded(graphics, 0x8b9a87, x - 1, y - 7, 2, 19, 1);
+    rounded(graphics, 0x4b4a4b, x - 8, y - 19, 16, 12, 4);
+    rounded(graphics, 0xb49b69, x - 6, y - 17, 12, 8, 3);
+    oval(graphics, 0xffe6a8, x - 3, y - 15, 7, 6, 0.96);
+    oval(graphics, 0xfff4d3, x - 1, y - 15, 3, 3, 0.96);
+    rounded(graphics, 0x6b624f, x - 6, y - 21, 12, 3, 2);
+    stroke(graphics, 0xd6c18e, 1, x - 7, y - 8, x + 7, y - 8, 0.8);
     return;
   }
 
   if (type === 'bench') {
-    pixel(graphics, 0x344638, x - 14, y + 7, 29, 3, 0.2);
-    pixel(graphics, 0x654536, x - 11, y - 3, 22, 4);
-    pixel(graphics, 0xa46f46, x - 12, y - 7, 24, 4);
-    pixel(graphics, 0xc08a55, x - 11, y - 7, 22, 2);
-    pixel(graphics, 0x765039, x - 9, y - 3, 3, 12);
-    pixel(graphics, 0x765039, x + 6, y - 3, 3, 12);
-    pixel(graphics, 0xd6ae72, x - 10, y - 6, 20, 1, 0.84);
+    oval(graphics, 0x344638, x + 1, y + 9, 36, 9, 0.2);
+    rounded(graphics, 0x654536, x - 15, y - 8, 30, 7, 3);
+    rounded(graphics, 0xb07a4c, x - 14, y - 10, 28, 6, 3);
+    rounded(graphics, 0x875b3e, x - 12, y - 2, 24, 7, 2);
+    for (const legX of [-11, 8]) rounded(graphics, 0x684b39, x + legX, y + 2, 4, 10, 2);
+    stroke(graphics, 0xd7aa72, 1.3, x - 11, y - 9, x + 10, y - 9, 0.8);
+    stroke(graphics, 0x6f4b35, 1, x - 8, y - 5, x + 8, y - 5, 0.7);
     return;
   }
 
   if (type === 'fountain') {
-    pixel(graphics, 0x344638, x - 22, y + 13, 45, 5, 0.22);
-    pixel(graphics, 0x5d6970, x - 20, y - 12, 40, 30);
-    pixel(graphics, 0xb4bba3, x - 18, y - 14, 36, 4);
-    pixel(graphics, 0x88988a, x - 18, y - 10, 36, 23);
-    pixel(graphics, 0x3e8196, x - 15, y - 7, 30, 17);
-    pixel(graphics, 0x6ab0b8, x - 12, y - 5, 24, 12);
-    pixel(graphics, 0xb5ded0, x - 9, y - 3, 8, 2, 0.9);
-    pixel(graphics, 0xe3f2d7, x - 7, y - 4, 3, 1);
-    pixel(graphics, 0x6d8fbd, x + 3, y + 2, 9, 2, 0.62);
-    pixel(graphics, 0xb5ded0, x + 5, y - 6, 2, 2, 0.9);
-    pixel(graphics, 0x9b7bff, x - 2, y - 17, 4, 5, 0.9);
-    pixel(graphics, 0x55c8e8, x - 1, y - 21, 2, 4, 0.86);
-    pixel(graphics, 0xf3f1ff, x - 1, y - 18, 1, 2);
-    pixel(graphics, 0xffe7a4, x + 10, y - 10, 2, 2);
+    oval(graphics, 0x344638, x + 2, y + 16, 56, 16, 0.24);
+    oval(graphics, 0x65726e, x, y + 3, 50, 31);
+    oval(graphics, 0xb9c0a8, x, y, 47, 27);
+    oval(graphics, 0x4e8292, x, y + 1, 38, 19);
+    oval(graphics, 0x76b7b9, x - 2, y - 1, 28, 12, 0.92);
+    oval(graphics, 0xd3eee0, x - 9, y - 3, 11, 3, 0.88);
+    rounded(graphics, 0x86928a, x - 4, y - 17, 8, 17, 3);
+    oval(graphics, 0xb5c2ac, x, y - 17, 12, 6);
+    oval(graphics, 0x78c5cb, x + 1, y - 22, 5, 12, 0.8);
+    oval(graphics, 0xe4f4df, x + 1, y - 25, 3, 4, 0.92);
+    oval(graphics, 0xf3dfa0, x + 14, y - 5, 4, 4, 0.95);
     return;
   }
 
   if (type === 'market-stall') {
-    const awning = (seed & 1) === 0 ? 0xc76e66 : 0x6b8f9c;
-    pixel(graphics, 0x344638, x - 19, y + 10, 38, 4, 0.2);
-    pixel(graphics, 0x654738, x - 17, y - 2, 34, 13);
-    pixel(graphics, 0x9b6d48, x - 16, y - 1, 32, 10);
-    pixel(graphics, 0x604439, x - 18, y - 14, 36, 4);
-    pixel(graphics, awning, x - 16, y - 13, 32, 8);
+    const awning = (seed & 1) === 0 ? 0xc77b72 : 0x6b9299;
+    oval(graphics, 0x344638, x + 1, y + 11, 46, 10, 0.2);
+    rounded(graphics, 0x5d4335, x - 18, y - 6, 36, 18, 3);
+    rounded(graphics, 0x9a714e, x - 16, y - 5, 32, 13, 3);
+    rounded(graphics, 0x4d3d36, x - 20, y - 16, 40, 8, 3);
+    rounded(graphics, awning, x - 18, y - 15, 36, 9, 3);
     for (let stripe = 0; stripe < 4; stripe += 1) {
-      if (stripe % 2 === 0) pixel(graphics, 0xf0d6aa, x - 14 + stripe * 8, y - 12, 6, 6);
+      const sx = x - 15 + stripe * 10;
+      rounded(graphics, stripe % 2 ? 0xe9d6b7 : 0xf3e2c1, sx, y - 13, 7, 7, 2, 0.92);
     }
-    pixel(graphics, 0xf4dba6, x - 15, y - 5, 30, 2);
-    pixel(graphics, 0xb66f48, x - 12, y + 1, 7, 5);
-    pixel(graphics, 0x83a85b, x - 2, y, 7, 6);
-    pixel(graphics, 0xd6a75e, x + 7, y - 1, 5, 6);
+    for (const postX of [-17, 14]) rounded(graphics, 0x6a4c38, x + postX, y - 8, 3, 20, 1);
+    oval(graphics, 0xd88f68, x - 9, y - 1, 7, 6, 0.96);
+    oval(graphics, 0x84a95b, x + 1, y - 2, 7, 6, 0.96);
+    oval(graphics, 0xe7c56f, x + 9, y - 1, 6, 5, 0.96);
+    stroke(graphics, 0xf6e4bd, 1, x - 14, y - 4, x + 13, y - 4, 0.85);
     return;
   }
 
   if (type === 'planter') {
-    pixel(graphics, 0x344638, x - 11, y + 7, 23, 3, 0.2);
-    pixel(graphics, 0x875340, x - 10, y - 1, 20, 10);
-    pixel(graphics, 0xc07b57, x - 11, y - 3, 22, 4);
-    pixel(graphics, 0x4e8249, x - 8, y - 11, 5, 11);
-    pixel(graphics, 0x70a653, x - 3, y - 14, 6, 14);
-    pixel(graphics, 0x568b4b, x + 3, y - 11, 7, 11);
-    pixel(graphics, 0xd88eaa, x - 7, y - 14, 3, 3);
-    pixel(graphics, 0xf0d17b, x + 4, y - 12, 3, 3);
-    pixel(graphics, 0x9b7bff, x + 1, y - 17, 2, 2, 0.8);
+    oval(graphics, 0x344638, x + 1, y + 9, 27, 7, 0.18);
+    rounded(graphics, 0x875340, x - 11, y - 2, 22, 13, 4);
+    rounded(graphics, 0xc07b57, x - 12, y - 5, 24, 5, 2);
+    oval(graphics, 0x4e8249, x - 8, y - 12, 12, 11, 0.96);
+    oval(graphics, 0x70a653, x + 1, y - 14, 13, 13, 0.98);
+    oval(graphics, 0x568b4b, x + 8, y - 9, 9, 10, 0.98);
+    oval(graphics, 0xd88eaa, x - 6, y - 13, 4, 4, 0.98);
+    oval(graphics, 0xf0d17b, x + 4, y - 16, 4, 4, 0.98);
+    oval(graphics, 0x9b7bff, x + 9, y - 10, 3, 3, 0.94);
     return;
   }
 
   if (type === 'shrub') {
-    oval(graphics, 0x334f3c, x, y + 8, 34, 11, 0.22);
-    oval(graphics, 0x477848, x - 8, y - 1, 19, 20);
-    oval(graphics, 0x5c9254, x + 4, y - 4, 21, 22);
-    oval(graphics, 0x75a65f, x - 1, y - 8, 18, 15, 0.96);
-    oval(graphics, 0xa9c779, x - 4, y - 8, 8, 5, 0.82);
+    oval(graphics, 0x334f3c, x, y + 8, 35, 12, 0.22);
+    oval(graphics, 0x477848, x - 8, y - 1, 20, 20);
+    oval(graphics, 0x5c9254, x + 5, y - 5, 22, 23);
+    oval(graphics, 0x75a65f, x - 1, y - 9, 18, 16, 0.98);
+    oval(graphics, 0xa9c779, x - 5, y - 8, 9, 6, 0.82);
     if ((seed & 3) === 0) oval(graphics, 0xe7c78d, x + 9, y - 4, 4, 4, 0.9);
     return;
   }
 
   if (type === 'flower-bed') {
-    oval(graphics, 0x314b3b, x, y + 8, 45, 11, 0.22);
+    oval(graphics, 0x314b3b, x, y + 8, 45, 12, 0.22);
     rounded(graphics, 0x79543c, x - 20, y - 1, 40, 14, 5);
     rounded(graphics, 0xa7774d, x - 18, y - 3, 36, 9, 4);
     oval(graphics, 0x477b49, x - 11, y - 10, 19, 14, 0.96);
@@ -523,18 +523,19 @@ export function drawCityFixture(
   }
 
   if (type === 'bridge') {
-    pixel(graphics, 0x233e52, x - 19, y + 8, 38, 4, 0.2);
-    pixel(graphics, 0x654633, x - 18, y - 8, 36, 18);
-    pixel(graphics, 0xa5794b, x - 16, y - 7, 32, 14);
-    for (let plank = 0; plank < 5; plank += 1) pixel(graphics, 0x6d4c38, x - 14 + plank * 7, y - 6, 2, 12, 0.68);
-    pixel(graphics, 0xc69a62, x - 19, y - 10, 38, 3);
-    pixel(graphics, 0xc69a62, x - 19, y + 5, 38, 3);
-    pixel(graphics, 0x684c38, x - 18, y - 12, 3, 19);
-    pixel(graphics, 0x684c38, x + 15, y - 12, 3, 19);
+    oval(graphics, 0x233e52, x, y + 9, 42, 10, 0.2);
+    rounded(graphics, 0x654633, x - 19, y - 8, 38, 18, 4);
+    rounded(graphics, 0xa5794b, x - 17, y - 7, 34, 14, 3);
+    for (let plank = 0; plank < 5; plank += 1) {
+      stroke(graphics, 0x6d4c38, 1.4, x - 14 + plank * 7, y - 5, x - 14 + plank * 7, y + 5, 0.72);
+    }
+    rounded(graphics, 0xc69a62, x - 20, y - 12, 40, 4, 2);
+    rounded(graphics, 0xc69a62, x - 20, y + 5, 40, 4, 2);
+    for (const postX of [-17, 14]) rounded(graphics, 0x684c38, x + postX, y - 14, 4, 20, 2);
     return;
   }
 
-  // Hand-carved wooden district sign with a small enamel wayfinding medallion.
+  // Hand-carved wooden district sign with an enamel wayfinding medallion.
   oval(graphics, 0x344638, x + 1, y + 10, 18, 6, 0.2);
   rounded(graphics, 0x684936, x - 2, y - 7, 4, 20, 2);
   rounded(graphics, 0x9b7049, x - 14, y - 22, 28, 17, 4);
