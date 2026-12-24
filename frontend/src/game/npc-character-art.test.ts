@@ -14,8 +14,8 @@ import {
 
 describe('NPC character-sheet runtime art', () => {
   it('maps all eighty canonical NPC sheets to canonical roster IDs', () => {
-    expect(NPC_CHARACTER_ART_SHEETS).toHaveLength(36);
-    expect(new Set(NPC_CHARACTER_ART_SHEETS.map((sheet) => sheet.id)).size).toBe(36);
+    expect(NPC_CHARACTER_ART_SHEETS).toHaveLength(80);
+    expect(new Set(NPC_CHARACTER_ART_SHEETS.map((sheet) => sheet.id)).size).toBe(80);
     for (const sheet of NPC_CHARACTER_ART_SHEETS) {
       expect(WORLD_CHARACTERS.some((character) => character.id === sheet.id)).toBe(true);
       expect(sheet.file.endsWith('.jpg') || sheet.file.endsWith('.webp')).toBe(true);
@@ -23,14 +23,14 @@ describe('NPC character-sheet runtime art', () => {
     }
   });
 
-  it('only loads the fifteen unflagged review previews as in-game art', () => {
+  it('loads the seventy-five eligible production sprites and keeps five flagged previews out', () => {
     const eligible = NPC_CHARACTER_ART_SHEETS.filter((sheet) => sheet.runtimePreviewEligible);
     const flagged = NPC_CHARACTER_ART_SHEETS.filter((sheet) => !sheet.runtimePreviewEligible);
-    expect(eligible).toHaveLength(31);
+    expect(eligible).toHaveLength(75);
     expect(flagged.map((sheet) => sheet.id).sort()).toEqual([
       'npc_berry', 'npc_bram', 'npc_puddle', 'npc_sprout', 'npc_wisp'
     ]);
-    expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(31);
+    expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(75);
   });
 
   it('loads only the requested, mapped NPC files and exposes stable texture keys', () => {
