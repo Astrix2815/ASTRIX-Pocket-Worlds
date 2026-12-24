@@ -202,7 +202,9 @@ describe('anime chibi pixel sprite renderer', () => {
       expect(maxX - minX).toBeLessThanOrEqual(32);
       expect(maxY - minY).toBeLessThanOrEqual(47);
       expect(maxX - minX).toBeGreaterThanOrEqual(18);
-      expect(maxY - minY).toBeGreaterThanOrEqual(38);
+      // Petite is intentionally shorter; keep a visible body while the dedicated
+      // archetype test verifies its height stays below Standard and Tall.
+      expect(maxY - minY).toBeGreaterThanOrEqual(34);
       for (const [x, y, width, height] of rectangles) {
         expect(Number.isInteger(x)).toBe(true);
         expect(Number.isInteger(y)).toBe(true);
