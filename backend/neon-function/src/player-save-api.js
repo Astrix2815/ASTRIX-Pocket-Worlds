@@ -159,7 +159,214 @@ function saveVersion(row) {
   };
 }
 
-export async function handlePlayerSaveApi(request, env, dependencies = {}) {
+export const ESTATE_PLOT_PRICES = Object.freeze({
+  "lot-northwest": 450,
+  "lot-northeast": 450,
+  "lot-southwest": 450,
+  "lot-southeast": 450
+});
+const ESTATE_MATERIALS = Object.freeze({
+  wood: { price: 8, pack: 10 },
+  leaf: { price: 3, pack: 10 },
+  petal: { price: 4, pack: 10 },
+  seed: { price: 2, pack: 10 },
+  thread: { price: 12, pack: 5 },
+  glass_bead: { price: 16, pack: 5 }
+});
+const ESTATE_HOUSE_STYLES = new Set([
+  "cottage", "townhouse", "observatory", "forest-cabin", "garden-house"
+]);
+const ESTATE_BUILD_REQUIREMENTS = Object.freeze({
+  wood: 40,
+  leaf: 10,
+  thread: 5,
+  glass_bead: 5
+});
+
+function estateFailure(code, message, status = 409) {
+  return { ok: false, code, message, status };
+}
+
+/**
+ * Apply a player-owned estate transaction to a server-loaded Player Save.
+ * The browser never supplies balances, owned plots, or resulting inventory.
+ */
+export function applyPlayerEstateAction(document, action, now = new Date()) {
+  const validated = validatePlayerSaveDocument(document);
+  if (!validated.ok || document.schemaVersion !== 4) {
+    return estateFailure("PLAYER_SAVE_UPGRADE_REQUIRED", "Upgrade your Player Save to v4 before using online estate purchases.", 409);
+  }
+  if (!isPlainObject(action) || typeof action.action !== "string") {
+    return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
+  }
+
+  const next = JSON.parse(validated.serialized);
+  const estate = next.estate;
+  const items = next.inventory.items;
+
+  if (action.action === "buy-plot") {
+    if (typeof action.plotId !== "string" ||
+        !Object.prototype.hasOwnProperty.call(ESTATE_PLOT_PRICES, action.plotId)) {
+      return estateFailure("PLOT_NOT_FOUND", "This land plot is not available.", 400);
+    }
+    if (estate.ownedPlots.includes(action.plotId)) {
+      return estateFailure("PLOT_ALREADY_OWNED", "You already own this plot.");
+    }
+    const price = ESTATE_PLOT_PRICES[action.plotId];
+    if (estate.coins < price) {
+      return estateFailure("NOT_ENOUGH_COINS", "You need more coins to buy this land.");
+    }
+    estate.coins -= price;
+    estate.ownedPlots.push(action.plotId);
+    estate.ownedPlots.sort();
+  } else if (action.action === "buy-material") {
+    const material = typeof action.materialId === "string"
+      ? ESTATE_MATERIALS[action.materialId]
+      : undefined;
+    const packs = action.packs ?? 1;
+    if (!material || !Number.isInteger(packs) || packs < 1 || packs > 20) {
+      return estateFailure("INVALID_MATERIAL_ORDER", "Choose a valid material and pack quantity.", 400);
+    }
+    const cost = material.price * packs;
+    if (estate.coins < cost) {
+      return estateFailure("NOT_ENOUGH_COINS", "You need more coins for these materials.");
+    }
+    const quantity = (items[action.materialId] ?? 0) + material.pack * packs;
+    if (!Number.isInteger(quantity) || quantity > MAX_PLAYER_SAVE_INVENTORY_SLOTS * MAX_PLAYER_SAVE_STACK) {
+      return estateFailure("INVENTORY_FULL", "Make room in your bag before buying more materials.");
+    }
+    const usedSlots = Object.entries({ ...items, [action.materialId]: quantity })
+      .reduce((total, [, amount]) => total + Math.ceil(amount / MAX_PLAYER_SAVE_STACK), 0);
+    if (usedSlots > MAX_PLAYER_SAVE_INVENTORY_SLOTS) {
+      return estateFailure("INVENTORY_FULL", "Make room in your bag before buying more materials.");
+    }
+    estate.coins -= cost;
+    items[action.materialId] = quantity;
+  } else if (action.action === "build-house") {
+    const { plotId, style } = action;
+    if (typeof plotId !== "string" || !Object.prototype.hasOwnProperty.call(ESTATE_PLOT_PRICES, plotId)) {
+      return estateFailure("PLOT_NOT_FOUND", "This land plot is not available.", 400);
+    }
+    if (!ESTATE_HOUSE_STYLES.has(style)) {
+      return estateFailure("INVALID_HOUSE_STYLE", "Choose a valid house design.", 400);
+    }
+    if (!estate.ownedPlots.includes(plotId)) {
+      return estateFailure("LAND_NOT_OWNED", "Buy this land before building on it.");
+    }
+    if (estate.buildings.some((building) => building.plotId === plotId)) {
+      return estateFailure("PLOT_ALREADY_BUILT", "This plot already has a house.");
+    }
+    for (const [itemId, amount] of Object.entries(ESTATE_BUILD_REQUIREMENTS)) {
+      if ((items[itemId] ?? 0) < amount) {
+        return estateFailure("MISSING_BUILDING_MATERIALS", "Buy 40 wood, 10 leaves, 5 thread and 5 glass beads before building.");
+      }
+    }
+    for (const [itemId, amount] of Object.entries(ESTATE_BUILD_REQUIREMENTS)) {
+      const remaining = items[itemId] - amount;
+      if (remaining === 0) delete items[itemId];
+      else items[itemId] = remaining;
+    }
+    estate.buildings.push({
+      plotId,
+      style,
+      builtAt: now.toISOString()
+    });
+  } else {
+    return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
+  }
+
+  next.updatedAt = now.toISOString();
+  const nextValidation = validatePlayerSaveDocument(next);
+  if (!nextValidation.ok) {
+    return estateFailure("INVALID_PLAYER_SAVE", "The estate transaction produced an invalid Player Save.", 500);
+  }
+  return {
+    ok: true,
+    document: JSON.parse(nextValidation.serialized),
+    message: action.action === "buy-plot"
+      ? "Land purchased. This plot is now yours."
+      : action.action === "buy-material"
+        ? "Materials purchased and added to your bag."
+        : "Your house is built. Welcome home!"
+  };
+}
+
+async function handlePlayerEstateAction(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  if (!isPlainObject(body) || !Number.isSafeInteger(body.expectedVersion) ||
+      body.expectedVersion < 1 || body.expectedVersion > 2_147_483_646 ||
+      !isPlainObject(body.action)) {
+    return json({ error: "A valid expectedVersion and estate action are required.", code: "INVALID_ESTATE_REQUEST" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) {
+    return json({
+      error: "Create or upload your Player Save before making online estate changes.",
+      code: "PLAYER_SAVE_NOT_FOUND",
+      currentVersion: 0
+    }, 409);
+  }
+
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) {
+    return json({
+      error: "A newer Player Save already exists. Sync it before making another estate change.",
+      code: "VERSION_CONFLICT",
+      currentVersion
+    }, 409);
+  }
+
+  const applied = applyPlayerEstateAction(rows[0].document, body.action, dependencies.now?.() ?? new Date());
+  if (!applied.ok) {
+    return json({ error: applied.message, code: applied.code }, applied.status);
+  }
+  const validated = validatePlayerSaveDocument(applied.document);
+  if (!validated.ok) {
+    return json({ error: validated.message, code: "INVALID_PLAYER_SAVE" }, 500);
+  }
+
+  // The version predicate is a compare-and-swap guard. Concurrent devices can
+  // both read the same version, but only one transaction can commit it.
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [validated.serialized, ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({
+      error: "Another device changed your Player Save. Sync it before trying again.",
+      code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0
+    }, 409);
+  }
+
+  return json({
+    ok: true,
+    save: applied.document,
+    version: Number(updated[0].version),
+    updatedAt: updated[0].updated_at,
+    message: applied.message
+  });
+}
+
+async function handlePlayerSaveApi(request, env, dependencies = {}) {
   if (!env.DATABASE_URL || !env.NEON_AUTH_JWKS_URL ||
       !(env.NEON_AUTH_ISSUER || env.NEON_AUTH_BASE_URL)) {
     return json({ error: "Cloud player saves are not configured.", code: "PLAYER_SAVE_NOT_CONFIGURED" }, 503);
@@ -181,10 +388,21 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
   }
 
   const url = new URL(request.url);
-  if (url.pathname !== "/api/player-save") {
+  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate") {
     return json({ error: "Not found." }, 404);
   }
   const method = request.method.toUpperCase();
+  if (url.pathname === "/api/player-save/estate") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerEstateAction(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not update the online estate. Your previous Player Save was preserved.", code: "ESTATE_API_UNAVAILABLE" }, 503);
+    }
+  }
+
   if (method !== "GET" && method !== "PUT") {
     return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
       status: 405,
