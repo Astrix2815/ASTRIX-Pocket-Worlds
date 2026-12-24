@@ -57,7 +57,18 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'sign-north', type: 'sign', x: 24, y: 3 },
   { id: 'sign-south', type: 'sign', x: 24, y: 33 },
   { id: 'sign-west', type: 'sign', x: 3, y: 18 },
-  { id: 'sign-east', type: 'sign', x: 44, y: 18 }
+  { id: 'sign-east', type: 'sign', x: 44, y: 18 },
+  { id: 'east-bridgehead', type: 'bridge', x: 62, y: 18 },
+  { id: 'forest-lamp-a', type: 'lamp', x: 49, y: 6 },
+  { id: 'forest-lamp-b', type: 'lamp', x: 60, y: 6 },
+  { id: 'forest-planter-a', type: 'planter', x: 49, y: 12 },
+  { id: 'forest-planter-b', type: 'planter', x: 60, y: 12 },
+  { id: 'lake-bench-a', type: 'bench', x: 49, y: 34 },
+  { id: 'lake-bench-b', type: 'bench', x: 60, y: 34 },
+  { id: 'lake-lamp-a', type: 'lamp', x: 50, y: 42 },
+  { id: 'lake-lamp-b', type: 'lamp', x: 60, y: 42 },
+  { id: 'forest-sign', type: 'sign', x: 55, y: 4 },
+  { id: 'lake-sign', type: 'sign', x: 55, y: 43 }
 ] as const;
 
 function tileKey(x: number, y: number): string {
@@ -102,8 +113,8 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   const world = createWorld({
     id: 'astrix-multiverse-lobby',
     name: 'ASTRIX Nexus City',
-    width: 48,
-    height: 36
+    width: 64,
+    height: 48
   });
 
   paintRect(world, 0, 0, world.width, 2, 'water');
@@ -142,12 +153,33 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintRect(world, 0, 16, 2, 4, 'stone');
   paintRect(world, 46, 16, 2, 4, 'stone');
 
+  // New eastern districts connect to the original city through a broad avenue.
+  // The forest canopy and lakeside gardens are distinct walkable neighbourhoods.
+  paintRect(world, 46, 15, 17, 6, 'stone');
+  paintRect(world, 51, 2, 5, 44, 'stone');
+  paintRect(world, 48, 3, 14, 11, 'grass');
+  paintRect(world, 48, 23, 14, 21, 'grass');
+  paintRect(world, 52, 29, 8, 8, 'sand');
+  paintRect(world, 54, 31, 4, 4, 'water');
+  paintRect(world, 51, 39, 10, 2, 'stone');
+  paintRect(world, 57, 3, 2, 10, 'sand');
+  paintRect(world, 47, 9, 16, 2, 'stone');
+  paintRect(world, 47, 26, 16, 2, 'stone');
+  paintRect(world, 47, 40, 16, 2, 'stone');
+  // A stone causeway links the old plaza to the forest and lakeside districts.
+  paintRect(world, 46, 17, 18, 4, 'stone');
+  // Re-open a walkable east gate after laying the expanded water boundary.
+  paintRect(world, 62, 17, 2, 4, 'stone');
+  paintRect(world, 51, 0, 5, 2, 'stone');
+  paintRect(world, 51, 46, 5, 2, 'stone');
+
   const fixtureCells = new Set(NEXUS_CITY_FIXTURES.map((item) => tileKey(item.x, item.y)));
   for (const gateway of MULTIVERSE_GATEWAYS) {
     addDecoration(world, 'lobby-portal-' + gateway.id, 'portal', gateway.x, gateway.y);
   }
 
   const buildings: ReadonlyArray<readonly [number, number]> = [
+    [49, 5], [59, 5], [49, 24], [59, 24], [49, 41], [59, 41],
     [4, 5], [11, 5], [36, 5], [43, 5],
     [4, 23], [11, 23], [4, 30], [11, 30],
     [36, 23], [43, 23], [36, 30], [43, 30]
@@ -170,6 +202,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   }
 
   const trees: ReadonlyArray<readonly [number, number]> = [
+    [48, 4], [61, 4], [48, 13], [61, 13], [48, 24], [61, 24], [48, 42], [61, 42],
     [3, 25], [11, 25], [3, 31], [12, 32],
     [35, 25], [44, 25], [35, 31], [44, 31]
   ];
@@ -201,6 +234,12 @@ export function createMultiverseLobbyWorld(): WorldDocument {
     ['npc_socks', 28, 17], ['npc_marsh', 19, 25], ['npc_tinsel', 30, 24],
     ['npc_ginger', 33, 25], ['npc_peko', 13, 18], ['npc_soda', 34, 18]
   ];
+  residents.push(
+['npc_aster', 54, 6], ['npc_velvet', 58, 10], ['npc_saffron', 50, 8], ['npc_quill', 60, 11],
+    ['npc_iris', 53, 13], ['npc_orbit', 57, 7], ['npc_marina', 50, 31], ['npc_thistle', 60, 30],
+    ['npc_cinder', 49, 37], ['npc_locket', 61, 37], ['npc_echo', 56, 26], ['npc_fennel', 53, 40],
+    ['npc_sol', 58, 43], ['npc_mistral', 50, 43], ['npc_peri', 60, 27], ['npc_emberly', 56, 40]
+  );
   for (const [id, x, y] of residents) {
     if (isReserved(world, x, y, fixtureCells)) continue;
     addDecoration(world, 'city-resident-' + id, id as DecorationType, x, y);
