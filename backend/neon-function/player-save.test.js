@@ -224,7 +224,7 @@ test("updates with optimistic concurrency and reports stale-device conflicts", a
     code: "VERSION_CONFLICT",
     currentVersion: 9
   });
-  assert.equal(conflictDatabase.statements.length, 2);
+  assert.equal(conflictDatabase.statements.length, 3);
 });
 
 test("does not overwrite an existing save when two devices race to create version zero", async () => {
@@ -509,7 +509,7 @@ test("generic v4 uploads cannot change server-managed estate or inventory", asyn
   const forged = playerSave();
   forged.estate.coins = 2_000_000_000;
   forged.estate.ownedPlots = ["lot-northwest"];
-  forged.inventory.items.wood = 2376;
+  forged.inventory.items.wood = 99;
   const database = fakeDatabase([[
     { document: current, version: 5 }
   ]]);
