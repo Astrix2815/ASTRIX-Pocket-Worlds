@@ -14,7 +14,7 @@ OpenAPI 3.1 contract is maintained in
 
 The unversioned `/api/*` routes remain compatibility aliases for v1 so existing
 clients can continue working while older clients are upgraded. Neon Production
-`worldapi` deployment #16 is active on Node.js 24 (2 GiB memory, concurrency
+`worldapi` deployment #17 is active on Node.js 24 (2 GiB memory, concurrency
 128) and serves API v1, Player Safety, private asset, Player Save and moderation
 review routes. Migrations `0005_player_safety.sql` and
 `0006_moderation_review.sql` are applied to Production `main`. GitHub Actions
@@ -24,7 +24,7 @@ are merged. The matching Cloudflare frontend/realtime Worker Production
 version remains unverified and is a separate release gate.
 
 PR #45's audited moderator review queue is included in active Production
-Function deployment #16, and migration `0006_moderation_review.sql` is applied.
+Function deployment #17 (same application source as #16 with a CORS-only config update), and migration `0006_moderation_review.sql` is applied.
 The queue intentionally fails closed until `MODERATOR_USER_IDS` is explicitly
 configured as a Neon Function secret. Configure only verified moderator
 subjects, then verify that an allowed moderator can list/review reports while
@@ -91,9 +91,11 @@ player identity and ignores client-supplied owner IDs.
 Neon injects `DATABASE_URL`, `NEON_AUTH_BASE_URL` and
 `NEON_AUTH_JWKS_URL`. `ALLOWED_ORIGINS` is a readable Function config value
 containing exact comma-separated browser origins (scheme + host + optional
-port, no path). The live config permits localhost for development plus the
-canonical production Worker origin and the previous Worker origin for
-backwards-compatible clients.
+port, no path). The active Production config is deployment #17 and permits only these two
+HTTPS origins: `https://astrix-pocket-worlds.workers.dev` (canonical) and
+`https://astrix-pocket-worlds-realtime.workers.dev` (legacy compatibility).
+`http://localhost:5173` was removed from Production CORS on 24 Dec 2026;
+local development must use its own local/preview backend configuration.
 
 The Neon Function runtime injects the branch database connection. The API does
 not ship a second database password. The official, zero-runtime-dependency
@@ -158,7 +160,7 @@ The schema is introduced by `backend/migrations/0002_player_assets.sql` and
 extended by `backend/migrations/0003_player_asset_upload_lease.sql`.
 
 Migration 0002 is applied to the live `pocket_worlds` database, the private
-bucket exists, and the Function's active deployment #16 has the restricted
+bucket exists, and the Function's active deployment #17 has the restricted
 storage credential, endpoint and region configured server-side. Never put the
 storage credential into the frontend. The remaining verification is a real
 signed-in browser upload/list/download/delete round-trip before using this
