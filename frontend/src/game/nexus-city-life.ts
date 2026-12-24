@@ -262,6 +262,10 @@ function barkCondition(date: Date, worldId: string): BarkCondition {
   return 'day';
 }
 
+export function stripNexusAmbientSpeaker(line: string): string {
+  return line.replace(/^[^:]+:\s*/, '');
+}
+
 export function getNexusAmbientExchange(
   firstNpcId: string,
   secondNpcId: string,
