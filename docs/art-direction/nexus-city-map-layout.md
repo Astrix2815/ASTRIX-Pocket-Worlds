@@ -23,11 +23,11 @@ The older **48 × 36** Nexus City preview composition is a framing/mockup refere
 
 The approved illustration's central plaza, ASTRIX gate, houses, gardens, lake and functional zones remain the composition reference. Districts should read clearly from the minimap without filling every tile with props.
 
-The expanded layout uses curved two-cell approach trails to branch off the broad stone avenues and reach the Meadow, Market, Observatory, Riverside and Woods edges. Add benches and warm lanterns at buffer-garden rest points so the districts feel connected and spacious, while keeping resident anchors and building footprints unobstructed. The 120 × 120 canvas is the complete city footprint for this pass; do not scale down actors or buildings to make it feel larger.
+The expanded layout uses gently winding avenues, organic district clearings and planted buffer gardens rather than rigid rectangular color blocks. Each district has a distinct ground treatment and signature props, with a visual hierarchy from the central atrium out to the homes, market, observatory, river promenade and woods. Add benches and warm lanterns at buffer-garden rest points so the districts feel connected and spacious, while keeping resident anchors and building footprints unobstructed. The 120 × 120 canvas is the complete city footprint for this pass; do not scale down actors or buildings to make it feel larger.
 
 ## Visual direction
 
-Use a polished cozy storybook environment with fine-voxel / layered 2.5D architecture, readable roof planes, foundations, porches, windows, material variation, contact shadows, natural path edges, water highlights and small environmental storytelling. ASTRIX indigo/violet/cyan are accents rather than a global tint. Use external games and art references only for general composition, readability, lighting and material craft; all map art and architecture must remain original.
+Use a polished cozy storybook 2.5D environment, not a pixel-art or block-sprite presentation. Ground must have layered meadow washes, organic shore/clearing edges, readable cobblestone paving, soft water reflections and restrained natural texture. Trees and shrubs use overlapping rounded foliage masses, varied silhouettes and contact shadows; flower beds, reeds, rocks, benches and lanterns add environmental storytelling. Buildings must have distinct silhouettes, deep roof eaves, varied roof planes, visible foundations, porches, glass, trim and warm windows; do not improve them by scale alone. ASTRIX indigo/violet/cyan are accents rather than a global tint. Use external games and art references only for general composition, readability, lighting and material craft; all map art and architecture must remain original.
 
 ## Safety and acceptance requirements
 
