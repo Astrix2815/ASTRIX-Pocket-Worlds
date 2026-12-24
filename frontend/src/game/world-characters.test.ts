@@ -57,6 +57,8 @@ describe('world character conversations', () => {
     const upRight = render('up-right');
     expect(down).not.toEqual(up);
     expect(left).not.toEqual(right);
+    expect(left).not.toEqual(down);
+    expect(right).not.toEqual(down);
     expect(upLeft).not.toEqual(upRight);
     for (const facing of ['down', 'down-left', 'left', 'up-left', 'up', 'up-right', 'right', 'down-right'] as const) {
       for (const rectangle of render(facing)) {
