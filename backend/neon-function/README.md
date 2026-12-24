@@ -14,18 +14,21 @@ OpenAPI 3.1 contract is maintained in
 
 The unversioned `/api/*` routes remain compatibility aliases for v1 so existing
 clients can continue working while older clients are upgraded. Neon Production
-`worldapi` deployment #15 is active and serves the API v1 routes. Migration
-`0005_player_safety.sql` is applied to Production `main`; Player Safety routes
-are live. GitHub Actions run `51341191826` verified health/readiness, v1 CORS
-preflight and version headers, invalid-session guards on worlds and Player
-Safety, and rejection of an untrusted origin. PR #44 is merged to `main`;
-the matching Cloudflare frontend/realtime Worker Production version remains
-unverified and is tracked as a release gate.
+`worldapi` deployment #16 is active on Node.js 24 (2 GiB memory, concurrency
+128) and serves API v1, Player Safety, private asset, Player Save and moderation
+review routes. Migrations `0005_player_safety.sql` and
+`0006_moderation_review.sql` are applied to Production `main`. GitHub Actions
+has verified Function health/readiness, v1 CORS preflight and version headers,
+invalid-session guards and rejection of an untrusted origin. PRs #44 and #45
+are merged. The matching Cloudflare frontend/realtime Worker Production
+version remains unverified and is a separate release gate.
 
-PR #45 adds an audited moderator review queue to source. Those routes are not
-part of active Production deployment #15. The queue is fail-closed until
-`MODERATOR_USER_IDS` is explicitly configured as a Neon Function secret, and
-migration `0006_moderation_review.sql` is not applied to Production. See
+PR #45's audited moderator review queue is included in active Production
+Function deployment #16, and migration `0006_moderation_review.sql` is applied.
+The queue intentionally fails closed until `MODERATOR_USER_IDS` is explicitly
+configured as a Neon Function secret. Configure only verified moderator
+subjects, then verify that an allowed moderator can list/review reports while
+an authenticated non-moderator receives 403. See
 [Moderation and report review](../../docs/MODERATION.md) before enabling it.
 
 ## Routes
@@ -59,7 +62,7 @@ The live function deployment:
 https://br-rough-cloud-biqpzwcx-worldapi.compute.c-5.ap-southeast-1.aws.neon.tech/
 ```
 
-Deployment #15 is active (23 Dec 2026) on Node.js 24. Production migration
+Deployment #16 is active (23 Dec 2026) on Node.js 24. Production migration
 `0005_player_safety.sql` is applied on branch `main`, creating
 `pocket_player_public_ids`, `pocket_player_blocks` and
 `pocket_player_reports`. The restricted `pocket_worlds_api` role has the
@@ -155,7 +158,7 @@ The schema is introduced by `backend/migrations/0002_player_assets.sql` and
 extended by `backend/migrations/0003_player_asset_upload_lease.sql`.
 
 Migration 0002 is applied to the live `pocket_worlds` database, the private
-bucket exists, and the Function's active deployment #15 has the restricted
+bucket exists, and the Function's active deployment #16 has the restricted
 storage credential, endpoint and region configured server-side. Never put the
 storage credential into the frontend. The remaining verification is a real
 signed-in browser upload/list/download/delete round-trip before using this
