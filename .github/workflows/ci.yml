@@ -66,6 +66,11 @@ jobs:
       - name: Desktop and mobile browser smoke tests
         working-directory: frontend
         run: npm run e2e
+      - name: Smoke-test the deployed Nexus City Preview (read-only)
+        working-directory: frontend
+        env:
+          PREVIEW_BASE_URL: https://d7dbcc5a-astrix-pocket-worlds.chillchill1825.workers.dev
+        run: npx playwright test --config playwright.preview.config.ts
 
   voice-signaling:
     name: Voice signaling tests
