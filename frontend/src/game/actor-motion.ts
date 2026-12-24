@@ -1,3 +1,5 @@
+export type ActorFacingDirection = 'down' | 'down-left' | 'left' | 'up-left' | 'up' | 'up-right' | 'right' | 'down-right';
+
 export interface MotionPoint {
   x: number;
   y: number;
@@ -37,4 +39,19 @@ export function dampMotionPoint(
 /** Apply the same pixel grid to a sprite and its camera-follow target. */
 export function alignMotionPointToPixel(point: MotionPoint): MotionPoint {
   return { x: Math.round(point.x), y: Math.round(point.y) };
+}
+
+
+/** Resolve an eight-way facing from the same normalized vector used by movement. */
+export function resolveFacingDirection(dx: number, dy: number): ActorFacingDirection {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) return 'down';
+  const horizontal = dx < 0 ? 'left' : 'right';
+  const vertical = dy < 0 ? 'up' : 'down';
+  const absX = Math.abs(dx);
+  const absY = Math.abs(dy);
+  if (absX < 0.0001) return vertical;
+  if (absY < 0.0001) return horizontal;
+  if (absX > absY * 2) return horizontal;
+  if (absY > absX * 2) return vertical;
+  return `${vertical}-${horizontal}` as ActorFacingDirection;
 }
