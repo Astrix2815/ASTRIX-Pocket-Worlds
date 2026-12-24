@@ -1328,7 +1328,13 @@ test('account dialog exposes Discord-first login and keeps email as a fallback',
 
 test('opens the direct city Preview as a playable, immersive world on desktop and mobile', async ({ page }, testInfo) => {
   const pageErrors: string[] = [];
+  const atlasResponses: Array<{ url: string; status: number }> = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('response', (response) => {
+    if (response.url().includes('/images/nexus-city/source-atlases/')) {
+      atlasResponses.push({ url: response.url(), status: response.status() });
+    }
+  });
 
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
@@ -1336,6 +1342,9 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
   await expect(page.locator('#play-hud')).toBeVisible();
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
+  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(8);
+  expect(atlasResponses.map((item) => item.status)).toEqual(Array(8).fill(200));
+  expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(8);
   const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
   const canvasBounds = await page.locator('#game-canvas canvas').boundingBox();
   expect(mapWidgetBounds).not.toBeNull();
