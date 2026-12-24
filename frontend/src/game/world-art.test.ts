@@ -4,6 +4,8 @@ import { TERRAIN_COLORS, WORLD_ART_STYLE, drawWorldDecoration, getTileVariationI
 describe('ASTRIX Nexus City pixel art direction', () => {
   it('keeps the shared terrain grid while preserving the existing taller chibi character scale', () => {
     expect(WORLD_ART_STYLE.tileSize).toBe(32);
+    expect(WORLD_ART_STYLE.characterWidth).toBe(56);
+    expect(WORLD_ART_STYLE.characterHeight).toBe(88);
     expect(WORLD_ART_STYLE.characterHeight).toBeGreaterThan(WORLD_ART_STYLE.tileSize);
     expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-fine-voxel');
     expect(WORLD_ART_STYLE.camera).toBe('top-down-with-depth-sorted-city');
@@ -44,13 +46,13 @@ describe('ASTRIX Nexus City pixel art direction', () => {
     const styles = ['cottage', 'townhouse', 'observatory', 'forest-cabin', 'garden-house'];
     const styleDraws = styles.map((style) => render('house', 'estate-house-' + style));
     for (const rectangles of styleDraws) {
-      expect(rectangles.length).toBeGreaterThan(30);
+      expect(rectangles.length).toBeGreaterThan(60);
       const minX = Math.min(...rectangles.map((rect) => rect[0]));
       const maxX = Math.max(...rectangles.map((rect) => rect[0] + rect[2]));
       const minY = Math.min(...rectangles.map((rect) => rect[1]));
       const maxY = Math.max(...rectangles.map((rect) => rect[1] + rect[3]));
-      expect(maxX - minX).toBeGreaterThan(60);
-      expect(maxY - minY).toBeGreaterThan(55);
+      expect(maxX - minX).toBeGreaterThan(90);
+      expect(maxY - minY).toBeGreaterThan(100);
       for (const rect of rectangles) expect(rect.every(Number.isInteger)).toBe(true);
     }
     expect(new Set(styleDraws.map((rectangles) => JSON.stringify(rectangles))).size).toBeGreaterThanOrEqual(4);
