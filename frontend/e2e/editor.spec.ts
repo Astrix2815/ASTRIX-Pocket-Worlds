@@ -1352,15 +1352,11 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     await expect(page.locator('#play-mode-button')).toHaveText('Back to Build');
   }
 
-  // Save real renderer output for human visual review of the 120×120 Nexus City.
-  // One capture is the game canvas only; the second includes the matching play HUD.
-  await page.waitForTimeout(350);
+  // Save the renderer output for human review. Canvas-only capture avoids a
+  // second full-page/font screenshot that can stall Chromium on constrained CI.
   await page.locator('#game-canvas canvas').screenshot({
-    path: testInfo.outputPath('nexus-city-canvas.png')
-  });
-  await page.screenshot({
-    path: testInfo.outputPath('nexus-city-full-preview.png'),
-    fullPage: true
+    path: testInfo.outputPath('nexus-city-canvas.png'),
+    timeout: 15_000
   });
 
   await page.locator('#play-mode-button').click();
