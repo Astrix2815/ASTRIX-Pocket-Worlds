@@ -124,6 +124,7 @@ export class PlayScene extends Phaser.Scene {
   private atmosphereTimer?: Phaser.Time.TimerEvent;
   private npcIdleTimer?: Phaser.Time.TimerEvent;
   private npcHomePositions = new Map<string, AvatarPosition>();
+  private npcPreviousPositions = new Map<string, AvatarPosition>();
   private npcWanderSteps = new Map<string, number>();
   private npcWanderCursor = 0;
   private isShuttingDown = false;
@@ -159,6 +160,7 @@ export class PlayScene extends Phaser.Scene {
     // mutating the saved editor document or creating accidental save changes.
     this.world = copyWorldForPlay(data.world);
     this.npcHomePositions.clear();
+    this.npcPreviousPositions.clear();
     this.npcWanderSteps.clear();
     this.npcFacings.clear();
     for (const container of this.npcActorContainers.values()) container.destroy(true);
@@ -169,6 +171,7 @@ export class PlayScene extends Phaser.Scene {
     for (const decoration of this.world.decorations) {
       if (!isNpcDecoration(decoration)) continue;
       this.npcHomePositions.set(decoration.id, { x: decoration.x, y: decoration.y });
+      this.npcPreviousPositions.set(decoration.id, { x: decoration.x, y: decoration.y });
       this.npcWanderSteps.set(decoration.id, 0);
     }
     this.profile = this.loadPlayerProfile();
@@ -878,7 +881,9 @@ export class PlayScene extends Phaser.Scene {
       if (!home) continue;
       const nextStep = (this.npcWanderSteps.get(npc.id) ?? 0) + 1;
       this.npcWanderSteps.set(npc.id, nextStep);
-      const destination = getNpcWanderDestination(this.world, npc, home, this.position, nextStep);
+      const destination = getNpcWanderDestination(
+        this.world, npc, home, this.position, nextStep, this.npcPreviousPositions.get(npc.id)
+      );
       if (destination.x === npc.x && destination.y === npc.y) continue;
       this.animateNpcWalk(npc, destination);
       moved += 1;
@@ -896,11 +901,13 @@ export class PlayScene extends Phaser.Scene {
     const label = this.npcNameLabels.get(npc.id);
     const container = this.npcActorContainers.get(npc.id);
     if (!graphic || !label || !container) {
+      this.npcPreviousPositions.set(npc.id, { x: npc.x, y: npc.y });
       npc.x = destination.x;
       npc.y = destination.y;
       this.drawNpcCharacters();
       return;
     }
+    const previousPosition = { x: npc.x, y: npc.y };
     const targetX = (destination.x + 0.5) * TILE_SIZE;
     const targetY = (destination.y + 0.5) * TILE_SIZE;
     const facing = resolveFacingDirection(destination.x - npc.x, destination.y - npc.y);
@@ -928,6 +935,7 @@ export class PlayScene extends Phaser.Scene {
       onUpdate: () => container.setDepth(container.y + 2),
       onComplete: () => {
         walkTimer.remove(false);
+        this.npcPreviousPositions.set(npc.id, previousPosition);
         npc.x = destination.x;
         npc.y = destination.y;
         graphic.clear();
