@@ -111,7 +111,7 @@ describe('world character palette diversity', () => {
 describe('anime chibi pixel sprite renderer', () => {
   it('renders every resident with integer-aligned square pixel clusters only', async () => {
     const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
-    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 56, height: 88, headHeight: 44, grid: 1 });
+    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 64, height: 100, headHeight: 40, grid: 1 });
     for (const friend of WORLD_CHARACTERS) {
       const rectangles: Array<[number, number, number, number]> = [];
       const graphics = {
@@ -121,7 +121,7 @@ describe('anime chibi pixel sprite renderer', () => {
         }
       } as unknown as import('phaser').GameObjects.Graphics;
       drawPixelCharacter(graphics, 32, 32, friend.id);
-      expect(rectangles.length).toBeGreaterThan(65);
+      expect(rectangles.length).toBeGreaterThan(150);
       expect(rectangles.some(([, , width, height]) => width === 1 || height === 1)).toBe(true);
       for (const [x, y, width, height] of rectangles) {
         expect(Number.isInteger(x)).toBe(true);
