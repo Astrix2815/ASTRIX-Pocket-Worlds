@@ -119,7 +119,7 @@ export function drawFineVoxelHouse(
     }
   };
 
-  const drawGableRoof = (top: number, halfWidth: number, rows: number, leftColor = roofBase, rightColor = roofDark): void => {
+  const drawGableRoof = (top: number, halfWidth: number, rows: number, leftColor: number = roofBase, rightColor: number = roofDark): void => {
     for (let row = 0; row < rows; row += 1) {
       const half = Math.max(5, Math.round(halfWidth * ((row + 1) / rows)));
       const y = top + row * 6;
