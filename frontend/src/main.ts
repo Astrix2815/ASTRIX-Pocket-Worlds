@@ -27,7 +27,7 @@ import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from '
 import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
-import type { PlayerReportReason } from './game/player-safety';
+import type { PlayerModerationReport, PlayerModerationReviewStatus, PlayerModerationStatus, PlayerReportReason } from './game/player-safety';
 import { ESTATE_MATERIALS, ESTATE_PLOTS, getEstateUiCopy } from './game/estate';
 import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
 import type { PlayerCloudAsset } from './game/player-assets';
@@ -193,6 +193,10 @@ const playOwnerWidget = document.querySelector<HTMLElement>('#play-owner-admin-w
 const playOwnerToggle = document.querySelector<HTMLButtonElement>('#play-owner-admin-toggle');
 const playOwnerPanel = document.querySelector<HTMLElement>('#play-owner-admin-panel');
 const playOwnerCapabilities = document.querySelector<HTMLElement>('#play-owner-admin-capabilities');
+const playOwnerReportFilter = document.querySelector<HTMLSelectElement>('#play-owner-report-filter');
+const playOwnerLoadReports = document.querySelector<HTMLButtonElement>('#play-owner-load-reports');
+const playOwnerReportStatus = document.querySelector<HTMLElement>('#play-owner-report-status');
+const playOwnerReportList = document.querySelector<HTMLElement>('#play-owner-report-list');
 let currentEstatePlotId: string | null = null;
 let latestMiniMap: {
   width: number;
@@ -201,6 +205,87 @@ let latestMiniMap: {
   decorations: Array<{ type: string; x: number; y: number }>;
   player: { x: number; y: number };
 } | null = null;
+
+function renderOwnerReportList(reports: PlayerModerationReport[]): void {
+  if (!playOwnerReportList) return;
+  playOwnerReportList.replaceChildren();
+  if (reports.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'play-owner-report-empty';
+    empty.textContent = 'No reports in this queue.';
+    playOwnerReportList.append(empty);
+    return;
+  }
+  for (const report of reports) {
+    const card = document.createElement('article');
+    card.className = 'play-owner-report-card';
+    const heading = document.createElement('strong');
+    heading.textContent = report.reason.replaceAll('_', ' ') + ' · ' + report.status;
+    const meta = document.createElement('small');
+    meta.textContent = 'Reported account ' + report.reportedAccountId +
+      ' · Reporter ' + report.reporterAccountId + ' · ' + report.createdAt;
+    const details = document.createElement('p');
+    details.textContent = report.details || 'No additional details.';
+    card.append(heading, meta, details);
+
+    if (report.status === 'pending' || report.status === 'reviewing') {
+      const note = document.createElement('textarea');
+      note.maxLength = 500;
+      note.rows = 2;
+      note.placeholder = 'Optional private review note…';
+      note.setAttribute('aria-label', 'Review note');
+      const actions = document.createElement('div');
+      actions.className = 'play-owner-report-actions';
+      const addAction = (label: string, status: PlayerModerationReviewStatus) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.addEventListener('click', () => {
+          void reviewOwnerReport(report.id, status, note.value);
+        });
+        actions.append(button);
+      };
+      if (report.status === 'pending') addAction('Start review', 'reviewing');
+      addAction('Resolve', 'resolved');
+      addAction('Dismiss', 'dismissed');
+      card.append(note, actions);
+    }
+    playOwnerReportList.append(card);
+  }
+}
+
+async function loadOwnerReportQueue(): Promise<void> {
+  if (!playOwnerReportFilter || !playOwnerReportStatus || !playOwnerLoadReports) return;
+  const status = playOwnerReportFilter.value as PlayerModerationStatus;
+  playOwnerLoadReports.disabled = true;
+  playOwnerReportStatus.textContent = 'Loading report queue…';
+  try {
+    const reports = await getPlayerSafetyClient().listModerationReports(status, 50, 0);
+    renderOwnerReportList(reports);
+    playOwnerReportStatus.textContent = reports.length + ' report(s) loaded · ' + status;
+  } catch (error) {
+    playOwnerReportList?.replaceChildren();
+    playOwnerReportStatus.textContent = error instanceof Error ? error.message : 'Could not load reports.';
+  } finally {
+    playOwnerLoadReports.disabled = false;
+  }
+}
+
+async function reviewOwnerReport(
+  reportId: string,
+  status: PlayerModerationReviewStatus,
+  note: string
+): Promise<void> {
+  if (!playOwnerReportStatus) return;
+  playOwnerReportStatus.textContent = 'Saving moderation decision…';
+  try {
+    await getPlayerSafetyClient().reviewModerationReport(reportId, status, note);
+    playOwnerReportStatus.textContent = 'Report updated: ' + status + '.';
+    await loadOwnerReportQueue();
+  } catch (error) {
+    playOwnerReportStatus.textContent = error instanceof Error ? error.message : 'Could not update this report.';
+  }
+}
 
 function renderMiniMap(): void {
   if (!playMinimapContext || !playMinimapCanvas || !latestMiniMap) return;
@@ -1400,6 +1485,12 @@ playOwnerToggle?.addEventListener('click', () => {
   const opening = Boolean(playOwnerPanel?.hidden);
   if (playOwnerPanel) playOwnerPanel.hidden = !opening;
   playOwnerToggle?.setAttribute('aria-expanded', String(opening));
+});
+playOwnerLoadReports?.addEventListener('click', () => {
+  void loadOwnerReportQueue();
+});
+playOwnerReportFilter?.addEventListener('change', () => {
+  if (playOwnerReportList && playOwnerReportList.childElementCount > 0) void loadOwnerReportQueue();
 });
 playEstateClose?.addEventListener('click', () => {
   if (playEstatePanel) playEstatePanel.hidden = true;
