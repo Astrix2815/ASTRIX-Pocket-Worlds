@@ -85,6 +85,11 @@ function addDecoration(
 
 function blocksCell(decoration: PlacedDecoration, x: number, y: number): boolean {
   if (decoration.type === 'house') return Math.abs(decoration.x - x) <= 1 && Math.abs(decoration.y - y) <= 1;
+  if (decoration.type === 'land-plot') {
+    // Reserve the six-by-six lot interior so residents and props do not occupy a home site.
+    return x >= decoration.x - 3 && x <= decoration.x + 2 &&
+      y >= decoration.y - 3 && y <= decoration.y + 2;
+  }
   return decoration.x === x && decoration.y === y;
 }
 
