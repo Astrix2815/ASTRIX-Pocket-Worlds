@@ -59,7 +59,11 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'observatory-lamp-b', type: 'lamp', x: 112, y: 32 },
   { id: 'woods-sign', type: 'sign', x: 100, y: 112 },
   { id: 'woods-planter-a', type: 'planter', x: 88, y: 86 },
-  { id: 'woods-planter-b', type: 'planter', x: 112, y: 86 }
+  { id: 'woods-planter-b', type: 'planter', x: 112, y: 86 },
+  { id: 'meadow-district-sign', type: 'sign', x: 20, y: 40 },
+  { id: 'market-district-sign', type: 'sign', x: 60, y: 40 },
+  { id: 'riverside-district-sign', type: 'sign', x: 20, y: 80 },
+  { id: 'central-district-sign', type: 'sign', x: 60, y: 82 }
 ] as const;
 
 function paintRect(
@@ -73,6 +77,33 @@ function paintRect(
   for (let row = y; row < y + height; row += 1) {
     for (let column = x; column < x + width; column += 1) {
       if (world.tiles[row]?.[column] !== undefined) world.tiles[row]![column] = tile;
+    }
+  }
+}
+
+function paintPath(
+  world: WorldDocument,
+  points: readonly (readonly [number, number])[],
+  width: number,
+  tile: 'stone' | 'sand'
+): void {
+  if (points.length < 2 || !Number.isInteger(width) || width < 1) return;
+  const radius = Math.floor(width / 2);
+  for (let index = 1; index < points.length; index += 1) {
+    const [startX, startY] = points[index - 1]!;
+    const [endX, endY] = points[index]!;
+    const steps = Math.max(Math.abs(endX - startX), Math.abs(endY - startY));
+    for (let step = 0; step <= steps; step += 1) {
+      const progress = steps === 0 ? 0 : step / steps;
+      const x = Math.round(startX + (endX - startX) * progress);
+      const y = Math.round(startY + (endY - startY) * progress);
+      for (let offsetY = -radius; offsetY <= radius; offsetY += 1) {
+        for (let offsetX = -radius; offsetX <= radius; offsetX += 1) {
+          const cellX = x + offsetX;
+          const cellY = y + offsetY;
+          if (world.tiles[cellY]?.[cellX] === 'grass') world.tiles[cellY]![cellX] = tile;
+        }
+      }
     }
   }
 }
@@ -121,6 +152,16 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintRect(world, 28, 96, 64, 4, 'stone');
   paintRect(world, 20, 28, 4, 64, 'stone');
   paintRect(world, 96, 28, 4, 64, 'stone');
+
+  // District footpaths add a hand-authored, gently winding feel while
+  // preserving the 120×120 map and the existing 32px walk/collision grid.
+  // Paths only replace grass cells, so authored water, spawn anchors and roads remain intact.
+  paintPath(world, [[8, 32], [12, 28], [20, 28], [28, 32], [32, 34]], 2, 'sand');
+  paintPath(world, [[44, 18], [50, 16], [58, 18], [66, 16], [76, 18]], 2, 'stone');
+  paintPath(world, [[88, 32], [94, 28], [104, 28], [112, 32]], 2, 'stone');
+  paintPath(world, [[8, 90], [14, 94], [22, 94], [30, 90], [34, 88]], 2, 'sand');
+  paintPath(world, [[88, 90], [94, 94], [102, 96], [110, 94], [114, 90]], 2, 'sand');
+  paintPath(world, [[48, 48], [52, 44], [60, 42], [68, 44], [72, 48]], 2, 'sand');
 
   // Smaller paved squares provide recognizable entrances and work areas.
   paintRect(world, 46, 8, 28, 24, 'sand');
