@@ -3728,7 +3728,10 @@ async function uploadLocalPlayerSaveToCloud(): Promise<void> {
     playerSaveCloudExists = true;
     setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().uploaded(saved.version));
   } catch (error) {
-    if (error && typeof error === 'object' && 'status' in error && (error as { status?: number }).status === 409) {
+    const code = error && typeof error === 'object' && 'code' in error
+      ? (error as { code?: string }).code
+      : undefined;
+    if (code === 'VERSION_CONFLICT') {
       await refreshPlayerSaveCloudStatus();
       setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().conflict, true);
     } else {
