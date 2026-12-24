@@ -1114,3 +1114,34 @@ test('account dialog exposes Discord-first login and keeps email as a fallback',
   await expect(page.locator('#account-signin-button')).toBeVisible();
   await expect(page.locator('#account-social-note')).toContainText('Online sign-in is not configured for this build');
 });
+
+
+test('opens the direct city Preview as a playable, immersive world on desktop and mobile', async ({ page }, testInfo) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
+  await expect(page.locator('#play-hud')).toBeVisible();
+  await expect(page.locator('#play-lobby-presence')).toBeVisible();
+  await expect(page.locator('#play-position')).not.toBeEmpty();
+  await expect(page.locator('.world-sidebar')).toBeHidden();
+  await expect(page.locator('.asset-sidebar')).toBeHidden();
+  await expect(page.locator('.editor-toolbar')).toBeHidden();
+
+  if (testInfo.project.name === 'mobile-chromium') {
+    await expect(page.locator('.play-touch-controls')).toBeVisible();
+    await expect(page.locator('[data-play-move="up"]')).toBeVisible();
+    await expect(page.locator('#play-interact-button')).toBeVisible();
+  } else {
+    await expect(page.locator('#play-mode-button')).toHaveText('Back to Build');
+  }
+
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
+  await expect(page.locator('html')).not.toHaveAttribute('data-preview-mode', 'city');
+  await expect(page.locator('.editor-toolbar')).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
