@@ -63,7 +63,17 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'meadow-district-sign', type: 'sign', x: 20, y: 40 },
   { id: 'market-district-sign', type: 'sign', x: 60, y: 40 },
   { id: 'riverside-district-sign', type: 'sign', x: 20, y: 80 },
-  { id: 'central-district-sign', type: 'sign', x: 60, y: 82 }
+  { id: 'central-district-sign', type: 'sign', x: 60, y: 82 },
+  // Small rest and lighting landmarks make the inter-district greenways feel lived in.
+  { id: 'meadow-garden-bench', type: 'bench', x: 36, y: 72 },
+  { id: 'meadow-east-lamp', type: 'lamp', x: 38, y: 44 },
+  { id: 'market-west-lamp', type: 'lamp', x: 40, y: 40 },
+  { id: 'market-east-lamp', type: 'lamp', x: 80, y: 40 },
+  { id: 'observatory-overlook-bench', type: 'bench', x: 114, y: 48 },
+  { id: 'riverside-garden-lamp', type: 'lamp', x: 36, y: 80 },
+  { id: 'riverside-walkway-bench', type: 'bench', x: 40, y: 82 },
+  { id: 'woods-entry-lamp', type: 'lamp', x: 84, y: 80 },
+  { id: 'woods-clearing-bench', type: 'bench', x: 80, y: 82 }
 ] as const;
 
 function paintRect(
@@ -164,6 +174,15 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintPath(world, [[8, 90], [14, 94], [22, 94], [30, 90], [34, 88]], 2, 'sand');
   paintPath(world, [[88, 90], [94, 94], [102, 96], [110, 94], [114, 90]], 2, 'sand');
   paintPath(world, [[42, 50], [46, 44], [60, 42], [74, 44], [78, 50]], 2, 'sand');
+
+  // Wider, curved approaches open the districts into one walkable city instead
+  // of leaving the central cross-road as the only meaningful connection.
+  // The paths stay in the landscaped buffers and never alter water, portals,
+  // estate plots or the 80 resident home/work anchors.
+  paintPath(world, [[32, 40], [36, 44], [38, 50], [40, 56]], 2, 'sand');
+  paintPath(world, [[80, 40], [84, 44], [86, 50], [88, 56]], 2, 'sand');
+  paintPath(world, [[40, 64], [38, 70], [36, 76], [34, 82]], 2, 'sand');
+  paintPath(world, [[80, 64], [82, 70], [84, 76], [86, 82]], 2, 'sand');
 
   // Smaller paved squares provide recognizable entrances and work areas.
   paintRect(world, 46, 8, 28, 24, 'sand');
