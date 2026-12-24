@@ -176,8 +176,21 @@ export function drawWorldDecoration(
     return;
   }
 
+  if (type === 'land-plot') {
+    pixel(graphics, 0x344638, cx - 28, cy + 18, 56, 5, 0.18);
+    pixel(graphics, 0x8d744e, cx - 27, cy - 23, 3, 43);
+    pixel(graphics, 0x8d744e, cx + 24, cy - 23, 3, 43);
+    pixel(graphics, 0xc29b61, cx - 27, cy - 23, 54, 3);
+    pixel(graphics, 0xc29b61, cx - 27, cy + 17, 54, 3);
+    pixel(graphics, 0x9b7bff, cx - 2, cy - 5, 4, 9);
+    pixel(graphics, 0x55c8e8, cx - 5, cy - 9, 10, 4);
+    pixel(graphics, 0xf3f1ff, cx - 1, cy - 8, 2, 2);
+    pixel(graphics, 0xffe7a4, cx + 10, cy - 15, 2, 2);
+    return;
+  }
+
   if (type === 'house') {
-    const housePixel = (color: number, x: number, y: number, width: number, height: number, alpha = 1) => housePixel( color, cx + (x - cx) * 1.45, cy + (y - cy) * 1.45, width * 1.45, height * 1.45, alpha);
+    const housePixel = (color: number, x: number, y: number, width: number, height: number, alpha = 1) => pixel(graphics, color, cx + (x - cx) * 1.45, cy + (y - cy) * 1.45, width * 1.45, height * 1.45, alpha);
     const roofColors = [0x965044, 0x835047, 0x9b5c48, 0x6e5362, 0x6e5362, 0x9c6847, 0x516d75, 0x765c93] as const;
     const roofLightColors = [0xc66c55, 0xb66d55, 0xd27b5e, 0x92708b, 0x9d88ab, 0xd59c69, 0x7cabb1, 0xb39adb] as const;
     const wallColors = [0xe8d2a0, 0xdcc69f, 0xe6d8b6, 0xcbd6c2, 0xd9c8b8, 0xf0d9aa, 0xc0d8d0, 0xd6c9e8] as const;
