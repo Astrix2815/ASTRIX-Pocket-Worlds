@@ -567,8 +567,7 @@ export class PlayScene extends Phaser.Scene {
         const plot = getEstatePlot(detail.plotId);
         const building = result.state.buildings.find((item) => item.plotId === detail.plotId);
         if (plot && building && !this.world.decorations.some((item) => item.id === 'estate-house-' + building.style + '-' + detail.plotId)) {
-          this.world.decorations = this.world.decorations.filter((item) => item.id !== detail.plotId);
-          this.world.decorations.push({
+          const houseDecoration: WorldDocument['decorations'][number] = {
             id: 'estate-house-' + building.style + '-' + detail.plotId,
             type: 'house',
             x: plot.x,
@@ -576,9 +575,15 @@ export class PlayScene extends Phaser.Scene {
             rotation: 0,
             scale: 1,
             locked: true
-          });
-          this.drawWorld();
-          this.drawAvatar();
+          };
+          const previousPlotGraphic = this.worldDecorationGraphics.get(detail.plotId);
+          previousPlotGraphic?.destroy();
+          this.worldDecorationGraphics.delete(detail.plotId);
+          this.world.decorations = this.world.decorations.filter((item) => item.id !== detail.plotId);
+          this.world.decorations.push(houseDecoration);
+          // Only replace the one estate prop. Repainting 14,400 terrain tiles,
+          // all NPCs and every city fixture here can block the Play Mode UI.
+          this.drawWorldDecorationGraphic(houseDecoration);
           this.emitMiniMap();
         }
       }
@@ -880,6 +885,19 @@ export class PlayScene extends Phaser.Scene {
 
   private exitToBuild(): void {
     this.scene.start('WorldScene');
+  }
+
+  private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
+    const previous = this.worldDecorationGraphics.get(decoration.id);
+    previous?.destroy();
+    const centerX = (decoration.x + 0.5) * TILE_SIZE;
+    const centerY = (decoration.y + 0.5) * TILE_SIZE;
+    const graphic = this.add.graphics();
+    drawWorldDecoration(
+      graphic, decoration.type, centerX, centerY, decoration.id, this.currentAtmosphere
+    );
+    graphic.setDepth(centerY + 2);
+    this.worldDecorationGraphics.set(decoration.id, graphic);
   }
 
   private drawWorld(): void {
