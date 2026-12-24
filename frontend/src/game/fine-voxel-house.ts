@@ -31,6 +31,18 @@ export function drawFineVoxelHouse(
       Math.max(1, Math.round(width)), Math.max(1, Math.round(height))
     );
   };
+  const oval = (color: number, x: number, y: number, width: number, height: number, alpha = 1): void => {
+    graphics.fillStyle(color, alpha);
+    graphics.fillEllipse(x0 + x, y0 + y, width, height);
+  };
+  const rounded = (color: number, x: number, y: number, width: number, height: number, radius = 4, alpha = 1): void => {
+    graphics.fillStyle(color, alpha);
+    graphics.fillRoundedRect(x0 + x, y0 + y, width, height, radius);
+  };
+  const line = (color: number, thickness: number, x1: number, y1: number, x2: number, y2: number, alpha = 1): void => {
+    graphics.lineStyle(thickness, color, alpha);
+    graphics.lineBetween(x0 + x1, y0 + y1, x0 + x2, y0 + y2);
+  };
   const seed = hashIdentity(identity);
   const roofSet = [
     [0x85483e, 0x9c4e41, 0xd98468],
@@ -70,44 +82,45 @@ export function drawFineVoxelHouse(
   const coldAfternoon = atmosphere?.season === 'winter' &&
     atmosphere.weather === 'cloudy' && atmosphere.dayPart === 'afternoon';
   const drawWindow = (x: number, y: number, w = 18, h = 19): void => {
-    paint(outlineColor, x - 2, y - 2, w + 4, h + 4);
-    paint(wood, x - 1, y - 1, w + 2, h + 2);
-    paint(glassDark, x + 1, y + 1, w - 2, h - 2);
-    paint(coldAfternoon ? 0x8d7053 : glass, x + 2, y + 2, w - 5, h - 5);
+    rounded(outlineColor, x - 2, y - 2, w + 4, h + 4, 5);
+    rounded(wood, x - 1, y - 1, w + 2, h + 2, 4);
+    rounded(glassDark, x + 1, y + 1, w - 2, h - 2, 3);
+    rounded(coldAfternoon ? 0x8d7053 : glass, x + 2, y + 2, w - 5, h - 5, 2, 0.98);
     if (coldAfternoon) {
-      paint(0xf5d487, x + 3, y + 3, w - 6, h - 6, 0.85);
-      paint(0xffe7ad, x + 4, y + 4, Math.max(2, Math.floor(w / 3)), Math.max(2, h - 9), 0.34);
+      rounded(0xf5d487, x + 3, y + 3, w - 6, h - 6, 2, 0.82);
+      rounded(0xffe7ad, x + 4, y + 4, Math.max(2, Math.floor(w / 3)), Math.max(2, h - 9), 2, 0.34);
     }
-    paint(glassLight, x + 3, y + 3, Math.max(2, Math.floor(w / 3)), 2, 0.92);
-    paint(wood, x + Math.floor(w / 2) - 1, y, 2, h);
-    paint(wood, x, y + Math.floor(h / 2), w, 2);
-    paint(coldAfternoon ? 0xffe3a2 : 0xf8f3d7, x + 3, y + 3, 2, 2, coldAfternoon ? 0.85 : 1);
+    line(glassLight, 1.4, x + 3, y + 3, x + Math.floor(w / 2) - 2, y + 3, 0.92);
+    line(wood, 1.6, x + Math.floor(w / 2), y + 1, x + Math.floor(w / 2), y + h - 1, 0.9);
+    line(wood, 1.4, x + 1, y + Math.floor(h / 2), x + w - 1, y + Math.floor(h / 2), 0.9);
+    oval(coldAfternoon ? 0xffe3a2 : 0xf8f3d7, x + 4, y + 4, 3, 3, coldAfternoon ? 0.85 : 1);
   };
 
   const drawDoor = (x: number, y: number, width = 18, height = 30): void => {
-    paint(outlineColor, x - 3, y - 3, width + 6, height + 7);
-    paint(wood, x - 1, y - 1, width + 2, height + 3);
-    paint(0x62483b, x + 1, y + 1, width - 2, height);
-    paint(0x986547, x + 3, y + 3, width - 6, height - 5);
-    paint(shade(wood, 28), x + 4, y + 4, 2, height - 8);
-    paint(0x49362e, x + Math.floor(width / 2) - 2, y + 8, 4, height - 12);
-    paint(brass, x + width - 5, y + Math.floor(height * 0.55), 2, 3);
-    paint(0x4f3f38, x - 5, y + height + 3, width + 10, 4);
-    paint(0xe0c99d, x - 4, y + height + 4, width + 8, 2);
+    oval(graphics, 0x271f25, x + width / 2, y + height + 8, width + 18, 11, 0.2);
+    rounded(outlineColor, x - 3, y - 3, width + 6, height + 7, 7);
+    rounded(wood, x - 1, y - 1, width + 2, height + 3, 6);
+    rounded(0x62483b, x + 1, y + 1, width - 2, height, 5);
+    rounded(0x986547, x + 3, y + 3, width - 6, height - 5, 4);
+    line(shade(wood, 28), 1.4, x + 5, y + 5, x + 5, y + height - 4, 0.8);
+    line(0x49362e, 1, x + Math.floor(width / 2), y + 8, x + Math.floor(width / 2), y + height - 3, 0.5);
+    oval(brass, x + width - 5, y + Math.floor(height * 0.55), 3.5, 3.5, 1);
+    rounded(0x4f3f38, x - 5, y + height + 3, width + 10, 4, 2, 0.92);
+    line(0xe0c99d, 1.3, x - 4, y + height + 4, x + width + 4, y + height + 4, 0.9);
   };
 
   const drawFoundation = (left: number, y: number, width: number, height = 13): void => {
-    paint(0x2d3440, left - 4, y + height - 1, width + 8, 7, 0.22);
-    paint(stoneDark, left, y, width, height);
+    oval(graphics, 0x2d3440, left + width / 2, y + height + 4, width + 18, 15, 0.2);
+    rounded(stoneDark, left, y, width, height, 4);
     for (let row = 0; row < 2; row += 1) {
       for (let col = 0; col < Math.ceil(width / 15); col += 1) {
         const bx = left + col * 15 + (row % 2 ? 5 : 0);
-        paint(stone, bx, y + 2 + row * 5, 12, 4);
-        paint(stoneLight, bx + 2, y + 2 + row * 5, 5, 1, 0.9);
-        paint(stoneDark, bx + 10, y + 3 + row * 5, 2, 3, 0.9);
+        rounded(stone, bx, y + 2 + row * 5, 12, 4, 2);
+        line(stoneLight, 1, bx + 2, y + 3 + row * 5, bx + 7, y + 3 + row * 5, 0.9);
+        line(stoneDark, 1, bx + 10, y + 3 + row * 5, bx + 10, y + 5 + row * 5, 0.8);
       }
     }
-    paint(stoneLight, left, y, width, 2);
+    line(stoneLight, 1.5, left + 3, y + 1, left + width - 3, y + 1, 0.82);
   };
 
   const drawShinglePlane = (left: number, top: number, width: number, rows: number, color: number, highlight: number): void => {
@@ -145,19 +158,20 @@ export function drawFineVoxelHouse(
   };
 
   const drawPorch = (width: number, y: number, depth = 20): void => {
-    paint(0x303440, -width / 2 - 6, y + depth, width + 12, 6, 0.2);
-    paint(wood, -width / 2, y, width, depth);
-    paint(shade(wood, -20), -width / 2, y + depth - 3, width, 4);
-    paint(shade(wood, 28), -width / 2, y, width, 2);
-    for (const x of [-width / 2 + 3, width / 2 - 7]) {
-      paint(wood, x, y - 21, 5, 22);
-      paint(shade(wood, 26), x + 1, y - 20, 2, 18);
-      paint(wood, x - 2, y - 24, 9, 4);
+    oval(graphics, 0x303440, 0, y + depth + 6, width + 24, 17, 0.2);
+    rounded(shade(wood, -20), -width / 2, y, width, depth, 5);
+    rounded(wood, -width / 2, y - 2, width, depth - 4, 5);
+    line(shade(wood, 28), -1.2, -width / 2 + 6, y + 1, width / 2 - 6, y + 1, 0.82);
+    line(shade(wood, -28), 1.4, -width / 2 + 5, y + depth - 3, width / 2 - 5, y + depth - 3, 0.8);
+    for (const postX of [-width / 2 + 4, width / 2 - 9]) {
+      rounded(shade(wood, -14), postX, y - 21, 6, 22, 2);
+      rounded(shade(wood, 24), postX + 1, y - 20, 2, 18, 1, 0.84);
+      rounded(wood, postX - 2, y - 24, 10, 4, 2);
     }
-    paint(wood, -width / 2, y - 22, width, 3);
-    paint(shade(wood, 23), -width / 2 + 2, y - 21, width - 4, 1);
-    for (let rail = -width / 2 + 12; rail < width / 2 - 6; rail += 14) {
-      paint(wood, rail, y - 15, 2, 13);
+    rounded(wood, -width / 2 - 1, y - 22, width + 2, 4, 2);
+    line(shade(wood, 23), 1.2, -width / 2 + 4, y - 20, width / 2 - 4, y - 20, 0.84);
+    for (let rail = -width / 2 + 14; rail < width / 2 - 6; rail += 14) {
+      rounded(shade(wood, 5), rail, y - 15, 2.5, 13, 1);
     }
   };
 
