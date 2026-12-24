@@ -222,7 +222,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
     addDecoration(world, 'city-flower-' + index, 'flower', x, y);
   }
 
-  const residents: ReadonlyArray<readonly [string, number, number]> = [
+  const residents: Array<readonly [string, number, number]> = [
     ['npc_mira', 20, 21], ['npc_pip', 17, 15], ['npc_mochi', 18, 8],
     ['npc_lumi', 26, 8], ['npc_fern', 15, 24], ['npc_bram', 18, 23],
     ['npc_nori', 5, 17], ['npc_tofu', 24, 25], ['npc_kiko', 41, 17],
