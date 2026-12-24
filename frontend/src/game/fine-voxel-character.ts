@@ -117,23 +117,32 @@ export function drawFineVoxelCharacter(
   const skinLight = shade(p.skin, 22);
   const outfitShade = shade(p.outfit, -42);
   const outfitLight = shade(p.outfit, 28);
-  const outline = 0x302d43;
+  const outline = 0x2a2233;
   const backFacing = facing === 'up' || facing === 'up-left' || facing === 'up-right';
   const sideFacing = facing === 'left' || facing === 'right';
   const mirror = facing.endsWith('left');
   const phase = walkFrame > 0 ? (walkFrame - 1) & 3 : -1;
   const bob = phase === 0 || phase === 2 ? -1 : phase === 1 ? 1 : 0;
-  const x0 = Math.round(centerX - 32);
-  const y0 = Math.round(centerY - 54);
+  // The sculpting grid is 64×100, mapped to a 128×128 source canvas.
+  // The head plane is 64 source pixels tall; the body ends at a (64,116) foot pivot.
+  const x0 = Math.round(centerX - 16);
+  const y0 = Math.round(centerY - 46);
+  const mapSourceY = (y: number): number => y <= 45
+    ? Math.round(y * 64 / 45)
+    : 64 + Math.round((y - 45) * 52 / 55);
 
   const draw = (color: number, x: number, y: number, width: number, height: number, alpha = 1): void => {
     const mirroredX = mirror ? 64 - x - width : x;
+    const sourceTop = y + bob;
+    const sourceBottom = sourceTop + height;
+    const top = mapSourceY(sourceTop);
+    const bottom = mapSourceY(sourceBottom);
     graphics.fillStyle(color, alpha);
     graphics.fillRect(
-      x0 + Math.round(mirroredX),
-      y0 + Math.round(y + bob),
-      Math.max(1, Math.round(width)),
-      Math.max(1, Math.round(height))
+      x0 + Math.round(mirroredX * 0.5),
+      y0 + Math.round(top * 0.4),
+      Math.max(1, Math.round(width * 0.5)),
+      Math.max(1, Math.round((bottom - top) * 0.4))
     );
   };
 

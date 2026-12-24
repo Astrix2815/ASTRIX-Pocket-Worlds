@@ -243,12 +243,17 @@ export function getWorldCharacterDialogue(id: string): readonly string[] {
   return [character.greeting, ...CHARACTER_FOLLOW_UP[character.id]];
 }
 
-/** Logical dimensions for the high-detail, hand-clustered chibi pixel sprites. */
+/** 128px character source canvas with a foot pivot; runtime display is about 32×46px. */
 export const WORLD_CHARACTER_PIXEL_SIZE = Object.freeze({
-  width: 64,
-  height: 100,
-  headHeight: 40,
-  grid: 1
+  width: 128,
+  height: 128,
+  headHeight: 64,
+  pivotX: 64,
+  pivotY: 116,
+  grid: 1,
+  displayScale: 0.25,
+  displayWidth: 32,
+  displayHeight: 46
 } as const);
 
 /**

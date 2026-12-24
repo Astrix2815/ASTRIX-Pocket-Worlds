@@ -53,3 +53,43 @@ export function getNpcWanderDestination(
   }
   return reverseFallback ?? current;
 }
+
+/**
+ * Return one collision-safe tile toward a deterministic daily routine target.
+ * NPC decorations, buildings, water and the local player are treated as
+ * occupied; the function never mutates the shared WorldDocument.
+ */
+export function getNpcStepTowardTarget(
+  world: WorldDocument,
+  npc: PlacedDecoration,
+  target: AvatarPosition,
+  player: AvatarPosition,
+  step = 0,
+  previousPosition?: AvatarPosition
+): AvatarPosition {
+  const current = { x: npc.x, y: npc.y };
+  if (manhattan(current, target) === 0) return current;
+  if (manhattan(current, player) <= NPC_PLAYER_COMFORT_DISTANCE) return current;
+
+  const offset = (stableHash(npc.id) + Math.max(0, Math.floor(step))) % DIRECTIONS.length;
+  let best: AvatarPosition | undefined;
+  let bestDistance = manhattan(current, target);
+  let reverseFallback: AvatarPosition | undefined;
+  for (let attempt = 0; attempt < DIRECTIONS.length; attempt += 1) {
+    const direction = DIRECTIONS[(offset + attempt) % DIRECTIONS.length];
+    if (!direction) continue;
+    const candidate = moveAvatar(world, current, direction);
+    if (candidate.x === current.x && candidate.y === current.y) continue;
+    if (candidate.x === player.x && candidate.y === player.y) continue;
+    if (world.tiles[candidate.y]?.[candidate.x] === 'water') continue;
+    const distance = manhattan(candidate, target);
+    if (distance >= bestDistance) continue;
+    if (previousPosition && candidate.x === previousPosition.x && candidate.y === previousPosition.y) {
+      reverseFallback = candidate;
+      continue;
+    }
+    best = candidate;
+    bestDistance = distance;
+  }
+  return best ?? reverseFallback ?? current;
+}

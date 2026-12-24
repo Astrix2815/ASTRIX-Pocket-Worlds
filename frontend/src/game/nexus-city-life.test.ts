@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRoutine, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS } from './nexus-city-life';
+
+describe('Nexus City resident template and free daily routines', () => {
+  it('assigns all 80 distinct residents exactly once across the six districts', () => {
+    expect(NEXUS_CITY_DISTRICTS.map((district) => district.residentIds.length)).toEqual([15,20,12,15,8,10]);
+    expect(NEXUS_CITY_RESIDENT_COUNT).toBe(80);
+    expect(NEXUS_CITY_RESIDENT_IDS).toHaveLength(80);
+    expect(new Set(NEXUS_CITY_RESIDENT_IDS).size).toBe(80);
+    expect(getNexusCityResidentPositions()).toHaveLength(80);
+    expect(new Set(getNexusCityResidentPositions().map((resident) => resident.x + ',' + resident.y)).size).toBe(80);
+    for (const resident of getNexusCityResidentPositions()) {
+      expect(resident.x).toBeGreaterThanOrEqual(0);
+      expect(resident.x).toBeLessThan(120);
+      expect(resident.y).toBeGreaterThanOrEqual(0);
+      expect(resident.y).toBeLessThan(120);
+    }
+  });
+
+  it('changes routine targets and action tags according to the local world clock', () => {
+    const dawn = getNexusNpcRoutine('npc_fern', new Date(2026, 11, 24, 7, 0));
+    const work = getNexusNpcRoutine('npc_fern', new Date(2026, 11, 24, 10, 0));
+    const lunch = getNexusNpcRoutine('npc_fern', new Date(2026, 11, 24, 12, 30));
+    const evening = getNexusNpcRoutine('npc_fern', new Date(2026, 11, 24, 18, 0));
+    const night = getNexusNpcRoutine('npc_fern', new Date(2026, 11, 24, 22, 0));
+    expect(dawn?.action).toBe('water_plants');
+    expect(dawn?.phase).toBe('home');
+    expect(work?.action).toBe('tend_garden');
+    expect(work?.phase).toBe('work');
+    expect(lunch?.phase).toBe('lunch');
+    expect(evening?.phase).toBe('community');
+    expect(night?.action).toBe('sleep_inside');
+    expect(night?.phase).toBe('sleep');
+    expect(getNexusNpcRoutine('npc_unknown', new Date())).toBeNull();
+  });
+
+  it('provides a two-person ambient exchange in all six supported languages', () => {
+    const date = new Date(2026, 11, 24, 18, 0);
+    for (const language of ['en','vi','ja','zh-CN','hi','ko'] as const) {
+      const lines = getNexusAmbientExchange('npc_mira','npc_pip',date,'astrix-multiverse-lobby',language);
+      expect(lines).toHaveLength(2);
+      expect(lines[0]).toContain('Mira:');
+      expect(lines[1]).toContain('Pip:');
+      expect(lines.every((line) => line.length > 20)).toBe(true);
+    }
+  });
+
+  it('derives a deterministic ambient context from world date and season', () => {
+    const condition = getNexusBarkCondition(new Date(2026, 11, 24, 18, 0),'astrix-multiverse-lobby');
+    expect(condition.season).toBe('winter');
+    expect(condition.dayPart).toBe('evening');
+  });
+});

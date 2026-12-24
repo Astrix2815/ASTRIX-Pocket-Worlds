@@ -28,7 +28,8 @@ import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWor
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere } from './world-atmosphere';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
-import { getNpcWanderDestination } from './npc-routines';
+import { getNpcStepTowardTarget, getNpcWanderDestination } from './npc-routines';
+import { getNexusAmbientExchange, getNexusNpcRoutine } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
@@ -113,6 +114,11 @@ export class PlayScene extends Phaser.Scene {
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcNameLabels = new Map<string, Phaser.GameObjects.Text>();
+  private npcLifeBubbleLabels = new Map<string, Phaser.GameObjects.Text>();
+  private npcLifeBubbleTimers = new Map<string, Phaser.Time.TimerEvent>();
+  private npcRoutineLastEmoteAt = new Map<string, number>();
+  private npcBarkCooldowns = new Map<string, number>();
+  private npcSocialPauseUntil = new Map<string, number>();
   private npcActorContainers = new Map<string, Phaser.GameObjects.Container>();
   private npcFacings = new Map<string, ActorFacingDirection>();
   private nearbyPromptKey = '';
@@ -167,6 +173,12 @@ export class PlayScene extends Phaser.Scene {
     this.npcPreviousPositions.clear();
     this.npcWanderSteps.clear();
     this.npcFacings.clear();
+    this.npcRoutineLastEmoteAt.clear();
+    this.npcBarkCooldowns.clear();
+    this.npcSocialPauseUntil.clear();
+    for (const timer of this.npcLifeBubbleTimers.values()) timer.remove(false);
+    this.npcLifeBubbleTimers.clear();
+    this.npcLifeBubbleLabels.clear();
     for (const container of this.npcActorContainers.values()) container.destroy(true);
     this.npcActorContainers.clear();
     this.npcGraphics.clear();
@@ -847,19 +859,35 @@ export class PlayScene extends Phaser.Scene {
         }).setOrigin(0.5, 1);
         this.npcNameLabels.set(decoration.id, label);
       } else {
-        label.setText(character.name).setPosition(0, -58);
+        label.setText(character.name).setPosition(0, -52);
       }
 
+      let bubble = this.npcLifeBubbleLabels.get(decoration.id);
+      if (!bubble || !bubble.scene) {
+        bubble = this.add.text(0, -70, '', {
+          fontFamily: 'sans-serif',
+          fontSize: '9px',
+          color: '#2a2233',
+          backgroundColor: '#fff4d8',
+          padding: { x: 5, y: 3 },
+          align: 'center',
+          wordWrap: { width: 190 },
+          stroke: '#fff4d8',
+          strokeThickness: 1
+        }).setOrigin(0.5, 1).setVisible(false);
+        this.npcLifeBubbleLabels.set(decoration.id, bubble);
+      }
       let container = this.npcActorContainers.get(decoration.id);
       if (!container || !container.scene) {
-        container = this.add.container(centerX, centerY, [graphic, label]);
+        container = this.add.container(centerX, centerY, [graphic, label, bubble]);
         this.npcActorContainers.set(decoration.id, container);
       } else {
         container.setPosition(centerX, centerY);
       }
       graphic.setPosition(0, 0).clear();
       drawPixelCharacter(graphic, 0, 0, characterId, 0, this.npcFacings.get(decoration.id) ?? 'down');
-      label.setPosition(0, -66);
+      label.setPosition(0, -52);
+      bubble.setPosition(0, -70);
       container.setDepth(centerY + 2);
     }
 
@@ -869,6 +897,9 @@ export class PlayScene extends Phaser.Scene {
       this.npcActorContainers.delete(id);
       this.npcGraphics.delete(id);
       this.npcNameLabels.delete(id);
+      this.npcLifeBubbleLabels.delete(id);
+      this.npcLifeBubbleTimers.get(id)?.remove(false);
+      this.npcLifeBubbleTimers.delete(id);
     }
     this.updateNpcNameLabels();
   }
@@ -888,15 +919,37 @@ export class PlayScene extends Phaser.Scene {
     const residents = this.world.decorations.filter(isNpcDecoration);
     if (!residents.length) return;
 
+    const isNexusCity = this.world.id === 'astrix-multiverse-lobby' && this.world.width >= 120 && this.world.height >= 120;
+    const now = new Date();
+    const clock = this.time.now;
     const start = this.npcWanderCursor % residents.length;
     let checked = 0;
     let moved = 0;
-    // Rotate a small group of residents frequently: the town should feel alive
-    // without starting a full-cast animation burst on every timer tick.
     while (checked < residents.length && moved < 4) {
       const npc = residents[(start + checked) % residents.length];
       checked += 1;
       if (!npc) continue;
+      if (isNexusCity) {
+        if ((this.npcSocialPauseUntil.get(npc.id) ?? 0) > clock) continue;
+        const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
+        const routine = getNexusNpcRoutine(characterId, now);
+        if (!routine) continue;
+        if (routine.emote && clock - (this.npcRoutineLastEmoteAt.get(npc.id) ?? -10_000) >= 8_000) {
+          this.showNpcLifeBubble(npc.id, routine.emote, 1_650);
+          this.npcRoutineLastEmoteAt.set(npc.id, clock);
+        }
+        const nextStep = (this.npcWanderSteps.get(npc.id) ?? 0) + 1;
+        this.npcWanderSteps.set(npc.id, nextStep);
+        const destination = getNpcStepTowardTarget(
+          this.world, npc, routine.target, this.position, nextStep, this.npcPreviousPositions.get(npc.id)
+        );
+        if (destination.x === npc.x && destination.y === npc.y) continue;
+        this.animateNpcWalk(npc, destination);
+        moved += 1;
+        continue;
+      }
+
+      // User-created worlds retain their small, bounded local wandering behavior.
       const home = this.npcHomePositions.get(npc.id);
       if (!home) continue;
       const nextStep = (this.npcWanderSteps.get(npc.id) ?? 0) + 1;
@@ -909,9 +962,74 @@ export class PlayScene extends Phaser.Scene {
       moved += 1;
     }
     this.npcWanderCursor = (start + Math.max(1, checked)) % residents.length;
+    if (isNexusCity) this.tryAmbientNpcConversation(residents, now, clock);
     if (moved > 0) {
       this.updateNpcNameLabels();
       this.playHud?.refreshWorldActors();
+    }
+  };
+
+  private showNpcLifeBubble(npcId: string, message: string, duration = 2_400): void {
+    const bubble = this.npcLifeBubbleLabels.get(npcId);
+    if (!bubble || this.isShuttingDown) return;
+    this.npcLifeBubbleTimers.get(npcId)?.remove(false);
+    bubble.setText(message).setVisible(true);
+    const timer = this.time.delayedCall(duration, () => {
+      bubble.setVisible(false).setText('');
+      this.npcLifeBubbleTimers.delete(npcId);
+    });
+    this.npcLifeBubbleTimers.set(npcId, timer);
+  }
+
+  private faceNpcToward(npc: WorldDocument['decorations'][number], target: WorldDocument['decorations'][number]): void {
+    const facing = resolveFacingDirection(target.x - npc.x, target.y - npc.y);
+    this.npcFacings.set(npc.id, facing);
+    const graphic = this.npcGraphics.get(npc.id);
+    if (!graphic) return;
+    const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
+    graphic.clear();
+    drawPixelCharacter(graphic, 0, 0, characterId, 0, facing);
+  }
+
+  private tryAmbientNpcConversation(
+    residents: WorldDocument['decorations'],
+    date: Date,
+    clock: number
+  ): void {
+    if (clock < 1_000) return;
+    for (let left = 0; left < residents.length; left += 1) {
+      const first = residents[left];
+      if (!first) continue;
+      for (let right = left + 1; right < residents.length; right += 1) {
+        const second = residents[right];
+        if (!second) continue;
+        const distance = Math.abs(first.x - second.x) + Math.abs(first.y - second.y);
+        if (distance > 2) continue;
+        if ((this.npcSocialPauseUntil.get(first.id) ?? 0) > clock ||
+            (this.npcSocialPauseUntil.get(second.id) ?? 0) > clock) continue;
+        const firstId = first.type === 'npc' ? 'npc_mira' : first.type;
+        const secondId = second.type === 'npc' ? 'npc_mira' : second.type;
+        const pairKey = [firstId, secondId].sort().join('|');
+        if ((this.npcBarkCooldowns.get(pairKey) ?? 0) > clock) continue;
+
+        this.npcBarkCooldowns.set(pairKey, clock + 28_000);
+        this.npcSocialPauseUntil.set(first.id, clock + 3_500);
+        this.npcSocialPauseUntil.set(second.id, clock + 3_500);
+        this.faceNpcToward(first, second);
+        this.faceNpcToward(second, first);
+        const exchange = getNexusAmbientExchange(firstId, secondId, date, this.world.id, this.npcLanguage);
+        const firstLine = exchange[0].replace(/^[^:]+:\\s*/, '');
+        const secondLine = exchange[1].replace(/^[^:]+:\\s*/, '');
+        this.showNpcLifeBubble(first.id, firstLine, 2_100);
+        this.time.delayedCall(1_500, () => {
+          if (!this.isShuttingDown) this.showNpcLifeBubble(second.id, secondLine, 2_100);
+        });
+        if (this.npcBarkCooldowns.size > 256) {
+          const oldest = this.npcBarkCooldowns.keys().next().value;
+          if (oldest) this.npcBarkCooldowns.delete(oldest);
+        }
+        return;
+      }
     }
   };
 
@@ -963,7 +1081,7 @@ export class PlayScene extends Phaser.Scene {
         npc.y = destination.y;
         graphic.clear();
         drawPixelCharacter(graphic, 0, 0, characterId, 0, facing);
-        label.setText(character.name).setPosition(0, -58);
+        label.setText(character.name).setPosition(0, -52);
         container.setPosition(targetX, targetY).setDepth(targetY + 2);
         this.updateNpcNameLabels();
         this.emitMiniMap();
@@ -1131,7 +1249,7 @@ export class PlayScene extends Phaser.Scene {
       this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY)
         .setDepth(renderPosition.y + 3).setVisible(true);
     }
-    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(renderPosition.x, renderPosition.y - 66)
+    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(renderPosition.x, renderPosition.y - 52)
       .setDepth(renderPosition.y + 4).setVisible(true);
     this.playHud?.updatePlayerPosition(renderPosition.x, renderPosition.y);
     this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
@@ -1253,6 +1371,11 @@ export class PlayScene extends Phaser.Scene {
     this.npcIdleTimer = undefined;
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
+    this.npcRoutineLastEmoteAt.clear();
+    this.npcBarkCooldowns.clear();
+    this.npcSocialPauseUntil.clear();
+    for (const timer of this.npcLifeBubbleTimers.values()) timer.remove(false);
+    this.npcLifeBubbleTimers.clear();
     this.npcFacings.clear();
     this.input.keyboard?.off('keydown', this.onKeyDown);
     this.input.keyboard?.off('keyup', this.onKeyUp);
@@ -1281,6 +1404,7 @@ export class PlayScene extends Phaser.Scene {
     this.npcActorContainers.clear();
     this.npcGraphics.clear();
     this.npcNameLabels.clear();
+    this.npcLifeBubbleLabels.clear();
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();

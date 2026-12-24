@@ -6,8 +6,12 @@ import { drawFineVoxelHouse } from './fine-voxel-house';
 export const WORLD_ART_STYLE = Object.freeze({
   id: 'astrix-nexus-sculpted-fine-voxel',
   tileSize: 32,
+  sourceTileSize: 64,
+  renderScale: 0.5,
   characterWidth: WORLD_CHARACTER_PIXEL_SIZE.width,
   characterHeight: WORLD_CHARACTER_PIXEL_SIZE.height,
+  characterPivotX: WORLD_CHARACTER_PIXEL_SIZE.pivotX,
+  characterPivotY: WORLD_CHARACTER_PIXEL_SIZE.pivotY,
   camera: 'top-down-with-depth-sorted-city'
 } as const);
 

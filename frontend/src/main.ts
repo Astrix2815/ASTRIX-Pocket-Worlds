@@ -1006,10 +1006,10 @@ window.addEventListener('astrix:play-lobby-state', (event) => {
     refreshVoiceControls();
     return;
   }
-  // A previous private world may have a position outside the shared 48 × 36
-  // lobby. Start from its safe center; PlayScene immediately emits the lobby's
-  // own saved position, which is sent after the presence socket joins.
-  lastLobbyPosition = { x: 24, y: 18 };
+  // A previous private world may have a position outside the expanded 120 × 120
+  // Nexus City. Start from the central atrium; PlayScene emits the actual saved
+  // lobby position after the presence socket joins.
+  lastLobbyPosition = { x: 60, y: 60 };
   refreshVoiceControls();
   connectLobbyPresence();
   if (!voiceClient) setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');

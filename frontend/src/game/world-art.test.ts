@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { TERRAIN_COLORS, WORLD_ART_STYLE, drawWorldDecoration, getTileVariationIndex } from './world-art';
 
 describe('ASTRIX Nexus City pixel art direction', () => {
-  it('keeps the shared terrain grid while preserving the existing taller chibi character scale', () => {
+  it('keeps the shared terrain grid while preserving the 128px source chibi scale and compact 32px runtime width', () => {
     expect(WORLD_ART_STYLE.tileSize).toBe(32);
-    expect(WORLD_ART_STYLE.characterWidth).toBe(64);
-    expect(WORLD_ART_STYLE.characterHeight).toBe(100);
+    expect(WORLD_ART_STYLE.characterWidth).toBe(128);
+    expect(WORLD_ART_STYLE.characterHeight).toBe(128);
     expect(WORLD_ART_STYLE.characterHeight).toBeGreaterThan(WORLD_ART_STYLE.tileSize);
     expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-sculpted-fine-voxel');
     expect(WORLD_ART_STYLE.camera).toBe('top-down-with-depth-sorted-city');
+    expect(WORLD_ART_STYLE.sourceTileSize).toBe(64);
+    expect(WORLD_ART_STYLE.renderScale).toBe(0.5);
+    expect(WORLD_ART_STYLE.characterPivotX).toBe(64);
+    expect(WORLD_ART_STYLE.characterPivotY).toBe(116);
   });
 
   it('defines a readable natural palette for every supported terrain tile', () => {

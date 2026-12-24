@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld } from '../core/world';
-import { getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
+import { getNpcStepTowardTarget, getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
 
 function createNpcWorld() {
   const world = createWorld({ id: 'npc-routine-test', width: 12, height: 12 });
@@ -89,5 +89,34 @@ describe('NPC resident routines', () => {
       npc.y = next.y;
       expect(Math.abs(npc.x - home.x) + Math.abs(npc.y - home.y)).toBeLessThanOrEqual(NPC_WANDER_RADIUS);
     }
+  });
+
+  it('chooses a legal one-tile step that reduces distance to a daily target', () => {
+    const world = createNpcWorld();
+    const npc = world.decorations[0];
+    if (!npc) throw new Error('Test NPC was not created.');
+    const destination = getNpcStepTowardTarget(world, npc, {x:9,y:6}, {x:0,y:0}, 0);
+    expect(Math.abs(destination.x - npc.x) + Math.abs(destination.y - npc.y)).toBe(1);
+    expect(Math.abs(destination.x - 9) + Math.abs(destination.y - 6)).toBeLessThan(3);
+  });
+
+  it('pauses routine movement when a player is within the comfort distance', () => {
+    const world = createNpcWorld();
+    const npc = world.decorations[0];
+    if (!npc) throw new Error('Test NPC was not created.');
+    expect(getNpcStepTowardTarget(world, npc, {x:9,y:6}, {x:7,y:6}))
+      .toEqual({x:6,y:6});
+  });
+
+  it('does not step into water, a prop, or the player even when that is the shortest route', () => {
+    const world = createNpcWorld();
+    const npc = world.decorations[0];
+    if (!npc) throw new Error('Test NPC was not created.');
+    world.tiles[6]![7] = 'water';
+    world.decorations.push({id:'player-blocker',type:'tree',x:6,y:5,rotation:0,scale:1,locked:false});
+    const next = getNpcStepTowardTarget(world,npc,{x:8,y:6},{x:0,y:0});
+    expect(next).not.toEqual({x:7,y:6});
+    expect(next).not.toEqual({x:6,y:5});
+    expect(next).not.toEqual({x:6,y:6});
   });
 });
