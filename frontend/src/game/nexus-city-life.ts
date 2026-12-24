@@ -42,19 +42,19 @@ export const NEXUS_CITY_DISTRICTS: readonly NexusCityDistrict[] = [
   {
     id: 'market-street', title: 'Market Street',
     residentIds: ['npc_pip','npc_mochi','npc_miso','npc_button','npc_bubbles','npc_marsh','npc_ginger','npc_soda','npc_oreo','npc_rusty','npc_taffy','npc_mint','npc_doodle','npc_pancake','npc_waffle','npc_sushi','npc_fizz','npc_cinder','npc_fennel','npc_velvet'],
-    spawnPoints: grid([44,52,60,68,76],[8,16,24,32]),
+    spawnPoints: grid([44,52,60,68,76],[8,16,24,30]),
     workPoint: {x:60,y:20}, socialPoint: {x:60,y:46}, warmPoint: {x:60,y:20}
   },
   {
     id: 'riverside-district', title: 'Riverside District',
     residentIds: ['npc_nori','npc_puddle','npc_biscuit','npc_berry','npc_peko','npc_ripple','npc_coral','npc_captain','npc_marina','npc_bloop','npc_mistral','npc_cocoa'],
-    spawnPoints: grid([8,16,24,32],[88,98,108]),
+    spawnPoints: grid([14,20,26,32],[88,98,108]),
     workPoint: {x:23,y:100}, socialPoint: {x:44,y:60}, warmPoint: {x:23,y:100}
   },
   {
     id: 'meadow-homes', title: 'Meadow Homes',
     residentIds: ['npc_fern','npc_bram','npc_sunny','npc_pebble','npc_sprout','npc_maple','npc_lilac','npc_snowdrop','npc_bean','npc_sable','npc_thistle','npc_iris','npc_peri','npc_acorn','npc_tulip'],
-    spawnPoints: grid([8,16,24,32,12],[8,18,28]),
+    spawnPoints: grid([8,16,24,32,12],[12,18,28]),
     workPoint: {x:24,y:22}, socialPoint: {x:44,y:46}, warmPoint: {x:24,y:22}
   },
   {
@@ -66,7 +66,7 @@ export const NEXUS_CITY_DISTRICTS: readonly NexusCityDistrict[] = [
   {
     id: 'whispering-woods', title: 'Whispering Woods',
     residentIds: ['npc_kiko','npc_finch','npc_ember','npc_mallow','npc_zuzu','npc_peep','npc_moth','npc_kumo','npc_kiwi','npc_saffron'],
-    spawnPoints: grid([88,96,104,112,116],[90,108]),
+    spawnPoints: grid([96,104,112,116,100],[94,108]),
     workPoint: {x:102,y:100}, socialPoint: {x:76,y:76}, warmPoint: {x:102,y:100}
   }
 ] as const;
