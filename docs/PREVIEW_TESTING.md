@@ -42,3 +42,18 @@ Append `?preview=city` to the deployment-specific Preview URL. For example:
 This starts directly in **ASTRIX Nexus City** (48×36) in Play Mode. The Preview hides editor panels so the world fills the viewport. On desktop use **WASD** or the arrow keys to move, **E** to interact and **Esc** or **Back to Build** to return to the editor. On touch devices use the on-screen directional pad and Interact button.
 
 This is a playable local simulation: movement, NPC conversations, local inventory interactions and local player progress work in the browser. It is still isolated from production services, so account sign-in, cross-device cloud sync, shared multiplayer presence and voice are intentionally unavailable. Do not describe this Preview as an online multiplayer test.
+
+
+## Automated Preview regression coverage
+
+The direct-city startup and movement path is covered by the Playwright test
+`opens the direct city Preview as a playable, immersive world on desktop and mobile`.
+It checks `/?preview=city`, Play Mode state, the HUD and city, keyboard and
+touch movement, Back to Build, and the absence of uncaught page errors.
+
+The feature head `e803759f183b42d93ef74c5589fb46d4229a907e` passed all four
+GitHub Actions jobs in run [51488404313](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/actions/runs/51488404313),
+including the desktop/mobile browser suite. That CI result validates the code
+in its CI browser build; it does not prove that Cloudflare has deployed that
+exact branch head. Always compare the commit SHA in the Cloudflare bot comment
+with the current pull-request head before treating a Preview URL as current.
