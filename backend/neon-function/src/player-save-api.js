@@ -47,6 +47,24 @@ const DEFAULT_PLAYER_ESTATE = Object.freeze({
   buildings: Object.freeze([])
 });
 
+function validateInitialPlayerSaveEconomy(document) {
+  if (document.schemaVersion === 2) return { ok: true };
+  if (document.schemaVersion === 3 &&
+      sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY)) {
+    return { ok: true };
+  }
+  if (document.schemaVersion === 4 &&
+      sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY) &&
+      sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE)) {
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    code: "PLAYER_SAVE_INITIAL_ECONOMY_MISMATCH",
+    message: "A new cloud save must start with server-defined inventory and estate defaults. Existing offline resources cannot be minted into a new online account."
+  };
+}
+
 function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
   const currentVersion = currentDocument?.schemaVersion;
   const nextVersion = nextDocument?.schemaVersion;
@@ -530,6 +548,16 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
       error: validated.message,
       code: "INVALID_PLAYER_SAVE"
     }, 400);
+
+    if (body.expectedVersion === 0) {
+      const initialEconomy = validateInitialPlayerSaveEconomy(body.document);
+      if (!initialEconomy.ok) {
+        return json({
+          error: initialEconomy.message,
+          code: initialEconomy.code
+        }, 409);
+      }
+    }
 
     if (body.expectedVersion > 0) {
       const currentRows = await run(sql,
