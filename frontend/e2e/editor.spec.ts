@@ -1127,6 +1127,13 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('#play-hud')).toBeVisible();
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('#play-position')).not.toBeEmpty();
+  const initialPosition = await page.locator('#play-position').textContent();
+  if (testInfo.project.name === 'mobile-chromium') {
+    await page.locator('[data-play-move="up"]').click();
+  } else {
+    await page.keyboard.press('ArrowUp');
+  }
+  await expect(page.locator('#play-position')).not.toHaveText(initialPosition ?? 'Position —');
   await expect(page.locator('.world-sidebar')).toBeHidden();
   await expect(page.locator('.asset-sidebar')).toBeHidden();
   await expect(page.locator('.editor-toolbar')).toBeHidden();
