@@ -1853,6 +1853,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-mo
   });
   const stop = (event: PointerEvent) => {
     event.preventDefault();
+    if (event.type !== 'pointerup') suppressSyntheticClick = false;
     dispatch('astrix:play-move-stop', direction);
   };
   button.addEventListener('pointerup', stop);
