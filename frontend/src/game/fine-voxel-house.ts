@@ -69,7 +69,6 @@ export function drawFineVoxelHouse(
 
   const coldAfternoon = atmosphere?.season === 'winter' &&
     atmosphere.weather === 'cloudy' && atmosphere.dayPart === 'afternoon';
-  const windowGlow = coldAfternoon ? 0xf5d487 : 0xf8f3d7;
   const drawWindow = (x: number, y: number, w = 18, h = 19): void => {
     paint(outlineColor, x - 2, y - 2, w + 4, h + 4);
     paint(wood, x - 1, y - 1, w + 2, h + 2);
