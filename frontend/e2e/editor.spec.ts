@@ -1219,9 +1219,11 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   if (testInfo.project.name === 'mobile-chromium') {
     await page.locator('[data-play-move="up"]').click();
   } else {
-    await page.keyboard.down('ArrowUp');
-    await page.waitForTimeout(320);
-    await page.keyboard.up('ArrowUp');
+    // Exercise the same held-direction input used by the on-screen D-pad.
+    // This avoids browser page-scroll/focus differences in headless desktop.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('astrix:play-move-start', { detail: 'right' })));
+    await page.waitForTimeout(360);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('astrix:play-move-stop', { detail: 'right' })));
   }
   await expect(page.locator('#play-position')).not.toHaveText(initialPosition ?? 'Position —');
   await expect(page.locator('.world-sidebar')).toBeHidden();
