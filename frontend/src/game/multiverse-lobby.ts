@@ -20,6 +20,7 @@ export interface LobbyCityFixture {
 }
 
 export const NEXUS_CITY_SIZE = Object.freeze({ width: 120, height: 120, tileSize: 32 });
+export const NEXUS_CITY_SPAWN = Object.freeze({ x: 65, y: 65 });
 
 export const MULTIVERSE_GATEWAYS: readonly LobbyGateway[] = [
   { id: 'genshin', title: 'Genshin Impact', subtitle: 'A world of wind, stars and wandering', zone: 'game', destinationReady: false, x: 52, y: 48 },
@@ -144,15 +145,15 @@ export function createMultiverseLobbyWorld(): WorldDocument {
 
   // Permanent landmarks. These occupy only the outer edges of each district;
   // NPC home/work anchors stay on clear walkable cells.
-  const buildings: ReadonlyArray<readonly [number, number]> = [
-    [6, 6], [26, 6], [6, 34], [26, 34],
-    [44, 6], [74, 6], [44, 34], [74, 34],
-    [86, 6], [110, 6], [86, 34], [110, 34],
-    [6, 86], [26, 86], [6, 112], [26, 112],
-    [86, 86], [110, 86], [86, 112], [110, 112]
+  const buildings: ReadonlyArray<readonly [string, number, number]> = [
+    ['cottage', 6, 6], ['greenhouse', 26, 6], ['townhouse', 6, 34], ['cottage', 26, 34],
+    ['market-workshop', 44, 6], ['market-workshop', 74, 6], ['market-workshop', 44, 34], ['artisan-guild', 74, 34],
+    ['observatory', 86, 6], ['observatory', 110, 6], ['observatory', 86, 34], ['artisan-guild', 110, 34],
+    ['riverside-inn', 6, 86], ['cottage', 34, 86], ['riverside-inn', 6, 112], ['townhouse', 34, 112],
+    ['forest-cabin', 86, 86], ['forest-cabin', 112, 86], ['garden-house', 86, 112], ['cottage', 112, 112]
   ];
-  buildings.forEach(([x, y], index) =>
-    addDecoration(world, 'city-building-' + String(index + 1).padStart(2, '0'), 'house', x, y)
+  buildings.forEach(([style, x, y], index) =>
+    addDecoration(world, 'city-building-' + style + '-' + String(index + 1).padStart(2, '0'), 'house', x, y)
   );
 
   // Retain four 6×6 player-owned homestead lots in the Meadow Homes area.
