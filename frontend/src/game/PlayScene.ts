@@ -29,7 +29,7 @@ import { getWorldAtmosphere } from './world-atmosphere';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
 import { getNpcWanderDestination } from './npc-routines';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
-import { alignMotionPointToPixel, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
+import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
