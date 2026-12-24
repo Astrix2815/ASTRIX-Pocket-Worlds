@@ -84,7 +84,15 @@ const OUTFIT_PROFILES: readonly (readonly PixelBlock[])[] = [
   [[9, 44, 46, 28], [5, 62, 54, 21], [11, 80, 42, 10]],
   [[13, 46, 38, 24], [10, 62, 44, 18], [15, 78, 34, 12]],
   [[11, 45, 42, 25], [7, 62, 50, 23], [13, 81, 38, 9]],
-  [[14, 46, 36, 22], [10, 62, 44, 18], [15, 78, 34, 12]]
+  [[14, 46, 36, 22], [10, 62, 44, 18], [15, 78, 34, 12]],
+  [[10, 44, 44, 21], [7, 59, 14, 18], [43, 59, 14, 18], [15, 79, 34, 10]],
+  [[14, 43, 36, 21], [10, 58, 44, 22], [17, 79, 30, 11]],
+  [[8, 46, 48, 17], [3, 59, 13, 20], [48, 59, 13, 20], [17, 79, 30, 10]],
+  [[12, 43, 40, 24], [7, 61, 50, 19], [13, 79, 38, 11]],
+  [[15, 45, 34, 19], [8, 60, 48, 20], [18, 78, 28, 12]],
+  [[9, 46, 46, 20], [5, 61, 54, 17], [13, 78, 38, 12]],
+  [[12, 44, 40, 23], [4, 61, 56, 21], [16, 80, 32, 10]],
+  [[17, 44, 30, 18], [10, 59, 44, 22], [15, 79, 34, 11]]
 ];
 
 function shade(color: number, amount: number): number {
@@ -101,6 +109,27 @@ function hashIdentity(value: string): number {
     hash = Math.imul(hash, 16777619);
   }
   return hash >>> 0;
+}
+
+export const FINE_VOXEL_STYLE_VARIANT_COUNT = 16;
+
+export interface FineVoxelCharacterStyleIndices {
+  hair: number;
+  outfit: number;
+  accessory: number;
+  eye: number;
+  head: number;
+}
+
+export function getFineVoxelCharacterStyleIndices(id: string): FineVoxelCharacterStyleIndices {
+  const hash = hashIdentity(id);
+  return {
+    hair: hash & (FINE_VOXEL_STYLE_VARIANT_COUNT - 1),
+    outfit: (hash >>> 4) & (FINE_VOXEL_STYLE_VARIANT_COUNT - 1),
+    accessory: (hash >>> 7) & (FINE_VOXEL_STYLE_VARIANT_COUNT - 1),
+    eye: (hash >>> 11) & 3,
+    head: (hash >>> 13) & 7
+  };
 }
 
 /**
@@ -120,16 +149,18 @@ export function drawFineVoxelCharacter(
 ): void {
   const p = character.palette;
   const idHash = hashIdentity(character.id);
+  const styleIndices = getFineVoxelCharacterStyleIndices(character.id);
   const bodyBase = character.bodyBase ?? 'standard';
+  const bodyScaleY = bodyBase === 'petite' ? 0.84 : bodyBase === 'tall' ? 1.14 : 1;
   const headScale = bodyBase === 'petite' ? 0.76 : bodyBase === 'tall' ? 0.68 : 0.72;
   const shoulderScale = bodyBase === 'petite' ? 0.32 : bodyBase === 'tall' ? 0.42 : 0.36;
   const armScale = bodyBase === 'petite' ? 0.68 : bodyBase === 'tall' ? 0.78 : 0.74;
   const legScale = bodyBase === 'petite' ? 0.64 : bodyBase === 'tall' ? 1 : 0.82;
-  const hairStyle = idHash & 15;
-  const outfitStyle = (idHash >>> 4) & 7;
-  const accessoryStyle = (idHash >>> 7) & 15;
-  const eyeStyle = (idHash >>> 11) & 3;
-  const headStyle = (idHash >>> 13) & 7;
+  const hairStyle = styleIndices.hair;
+  const outfitStyle = styleIndices.outfit;
+  const accessoryStyle = styleIndices.accessory;
+  const eyeStyle = styleIndices.eye;
+  const headStyle = styleIndices.head;
   const hairShade = shade(p.hair, -46);
   const hairLight = shade(p.hair, 34);
   const skinShade = shade(p.skin, -28);
@@ -151,10 +182,14 @@ export function drawFineVoxelCharacter(
   // torso/legs continue to y=116, and the foot pivot is fixed at (64,116).
   // Profile tables are promoted from compact authoring units before projection.
   const x0 = Math.round(centerX - 16);
-  const y0 = Math.round(centerY - 46);
+  // Body height changes below the face plane while the source foot pivot
+  // remains at y=116, so every body type stands on the same ground line.
+  const footPivotY = 74 + (116 - 74) * bodyScaleY;
+  const y0 = Math.round(centerY - footPivotY * 0.4);
   const mapSourceY = (y: number): number => y <= 80
     ? Math.round(14 + y * 60 / 80)
     : Math.round(74 + (y - 80) * 42 / 120);
+  const projectRigY = (y: number): number => y <= 74 ? y : 74 + (y - 74) * bodyScaleY;
 
   const draw = (color: number, x: number, y: number, width: number, height: number, alpha = 1): void => {
     const sourceX = x * 2;
@@ -164,8 +199,8 @@ export function drawFineVoxelCharacter(
     const mirroredX = mirror ? 128 - sourceX - sourceWidth : sourceX;
     const sourceTop = sourceY + bob * 2;
     const sourceBottom = sourceTop + sourceHeight;
-    const top = mapSourceY(sourceTop);
-    const bottom = mapSourceY(sourceBottom);
+    const top = projectRigY(mapSourceY(sourceTop));
+    const bottom = projectRigY(mapSourceY(sourceBottom));
     const horizontalScale = sourceTop < 80
       ? headScale
       : sourceTop < 150
@@ -176,7 +211,7 @@ export function drawFineVoxelCharacter(
       : 0;
     const scaledX = 64 + (mirroredX - 64) * horizontalScale + actionLean;
     const scaledWidth = sourceWidth * horizontalScale;
-    const sittingOffset = pose.action === 'sit' && sourceTop >= 148 ? 6 : 0;
+    const sittingOffset = pose.action === 'sit' && sourceTop >= 148 ? 6 * bodyScaleY : 0;
     graphics.fillStyle(color, alpha);
     graphics.fillRect(
       x0 + Math.round(scaledX * 0.25),
@@ -301,10 +336,59 @@ export function drawFineVoxelCharacter(
     draw(outline, 20, 47, 25, 36); draw(p.trim, 21, 49, 23, 31);
     draw(p.outfit, 23, 54, 19, 23); draw(outfitLight, 24, 56, 5, 9);
     draw(p.accent, 29, 62, 8, 7); draw(0xf3d38b, 31, 64, 4, 3);
-  } else {
+  } else if (outfitStyle === 7) {
     draw(outline, 13, 40, 38, 12); draw(p.trim, 15, 42, 34, 8);
     draw(p.outfit, 19, 50, 26, 25); draw(outfitShade, 20, 58, 4, 15);
     draw(p.accent, 28, 55, 8, 8); draw(0xf4d9a4, 30, 57, 4, 3);
+  } else if (outfitStyle === 8) {
+    // Short mantle with a high collar and two offset shoulder tails.
+    draw(outline, 7, 45, 50, 18); draw(outfitShade, 9, 47, 46, 14);
+    draw(p.outfit, 12, 49, 40, 9); draw(p.trim, 17, 48, 30, 3);
+    draw(outline, 8, 59, 13, 23); draw(outline, 43, 57, 13, 25);
+    draw(p.outfit, 10, 61, 9, 18); draw(p.outfit, 45, 59, 9, 20);
+    draw(p.accent, 28, 48, 8, 7); draw(0xffe7ad, 31, 50, 2, 2);
+  } else if (outfitStyle === 9) {
+    // Split long coat with a visible inner panel and weighted hem.
+    draw(outline, 11, 47, 42, 37); draw(outfitShade, 13, 49, 38, 33);
+    draw(p.outfit, 15, 50, 34, 27); draw(outline, 29, 52, 6, 31);
+    draw(p.trim, 31, 54, 2, 24); draw(p.accent, 19, 58, 7, 5);
+    draw(p.trim, 16, 82, 13, 2); draw(p.trim, 35, 82, 13, 2);
+  } else if (outfitStyle === 10) {
+    // Cropped jacket, reinforced elbows, belt and a side utility pouch.
+    draw(outline, 9, 46, 46, 25); draw(p.outfit, 11, 48, 42, 19);
+    draw(outfitLight, 13, 49, 11, 3); draw(p.trim, 13, 68, 38, 3);
+    draw(outline, 44, 59, 13, 18); draw(p.outfit, 46, 61, 9, 14);
+    draw(p.accent, 47, 64, 6, 5); draw(0xf4d9a4, 49, 65, 2, 2);
+  } else if (outfitStyle === 11) {
+    // Wide-sleeve robe with layered cuffs and a narrow waist cord.
+    draw(outline, 3, 48, 58, 27); draw(outfitShade, 5, 50, 54, 22);
+    draw(p.outfit, 8, 51, 48, 17); draw(p.trim, 8, 69, 48, 4);
+    draw(outline, 26, 50, 12, 31); draw(p.trim, 29, 53, 6, 26);
+    draw(p.accent, 30, 62, 4, 5);
+  } else if (outfitStyle === 12) {
+    // Artisan apron, double pocket and stitched shoulder straps.
+    draw(outline, 15, 47, 34, 36); draw(p.trim, 18, 49, 28, 4);
+    draw(outline, 20, 56, 24, 24); draw(p.outfit, 22, 58, 20, 20);
+    draw(outfitLight, 24, 60, 6, 5); draw(p.accent, 31, 66, 8, 6);
+    draw(0xffe3a2, 33, 68, 3, 2); draw(p.trim, 23, 78, 18, 2);
+  } else if (outfitStyle === 13) {
+    // Layered skirt with five hem pleats and a separate sash.
+    draw(outline, 7, 63, 50, 22); draw(outfitShade, 9, 65, 46, 17);
+    draw(p.outfit, 11, 65, 42, 13); draw(p.trim, 11, 80, 42, 3);
+    for (let pleat = 0; pleat < 5; pleat += 1) draw(outfitLight, 14 + pleat * 8, 70, 2, 8);
+    draw(p.accent, 29, 62, 7, 5);
+  } else if (outfitStyle === 14) {
+    // Scout cloak with diagonal clasp, split cape tips and a reinforced belt.
+    draw(outline, 5, 47, 54, 34); draw(outfitShade, 8, 49, 48, 28);
+    draw(p.outfit, 10, 50, 44, 22); draw(p.trim, 14, 72, 36, 3);
+    draw(outline, 9, 77, 15, 9); draw(outline, 40, 75, 15, 11);
+    draw(p.accent, 45, 53, 7, 7); draw(0xffe8ae, 47, 55, 3, 3);
+  } else {
+    // Padded travel jacket with a high scarf and layered chest panels.
+    draw(outline, 10, 44, 44, 37); draw(outfitShade, 12, 46, 40, 32);
+    draw(p.outfit, 15, 49, 34, 27); draw(outfitLight, 17, 51, 8, 5);
+    draw(p.trim, 14, 45, 36, 4); draw(outline, 28, 56, 8, 19);
+    draw(p.accent, 30, 60, 4, 6); draw(0xffedb7, 31, 62, 2, 2);
   }
 
   // Neck and face are a separate sculpted volume with tonal cheek and chin planes.

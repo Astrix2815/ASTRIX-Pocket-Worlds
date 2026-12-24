@@ -144,9 +144,44 @@ describe('anime chibi pixel sprite renderer', () => {
     expect(winter.colors).toContain(0xdce5ec);
   });
 
+  it('uses all sixteen authored outfit, hair and accessory variants across the 80-resident roster', async () => {
+    const { FINE_VOXEL_STYLE_VARIANT_COUNT, getFineVoxelCharacterStyleIndices } = await import('./fine-voxel-character');
+    const styles = WORLD_CHARACTERS.map((character) => getFineVoxelCharacterStyleIndices(character.id));
+    expect(FINE_VOXEL_STYLE_VARIANT_COUNT).toBe(16);
+    expect(new Set(styles.map((style) => style.outfit)).size).toBe(16);
+    expect(new Set(styles.map((style) => style.hair)).size).toBe(16);
+    expect(new Set(styles.map((style) => style.accessory)).size).toBe(16);
+    expect(new Set(styles.map((style) => style.head)).size).toBe(8);
+    expect(new Set(styles.map((style) => style.eye)).size).toBe(4);
+  });
+
+  it('gives Petite, Standard and Tall residents different stature while keeping the same foot anchor', async () => {
+    const { getWorldCharacter } = await import('./world-characters');
+    const { drawFineVoxelCharacter } = await import('./fine-voxel-character');
+    const template = getWorldCharacter('npc_mira');
+    const renderBounds = (bodyBase: 'petite' | 'standard' | 'tall') => {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawFineVoxelCharacter(graphics, 64, 96, { ...template, bodyBase }, 0, 'down', { action: 'idle' });
+      const minY = Math.min(...rectangles.map((rect) => rect[1]));
+      const maxY = Math.max(...rectangles.map((rect) => rect[1] + rect[3]));
+      return { height: maxY - minY, foot: maxY };
+    };
+    const petite = renderBounds('petite');
+    const standard = renderBounds('standard');
+    const tall = renderBounds('tall');
+    expect(petite.height).toBeLessThan(standard.height);
+    expect(tall.height).toBeGreaterThan(standard.height);
+    expect(Math.abs(petite.foot - standard.foot)).toBeLessThanOrEqual(1);
+    expect(Math.abs(tall.foot - standard.foot)).toBeLessThanOrEqual(1);
+  });
+
   it('renders every resident with integer-aligned square pixel clusters only', async () => {
     const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
-    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 128, height: 128, headHeight: 56, pivotX: 64, pivotY: 116, displayScale: 0.235, displayWidth: 32, displayHeight: 46, grid: 1 });
+    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 128, height: 128, headHeight: 56, pivotX: 64, pivotY: 116, displayScale: 0.25, displayWidth: 32, displayHeight: 46, grid: 1 });
     for (const friend of WORLD_CHARACTERS) {
       const rectangles: Array<[number, number, number, number]> = [];
       const colors: number[] = [];

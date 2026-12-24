@@ -59,7 +59,8 @@ This is a higher-resolution **procedural** renderer, not an authored 128×128 ha
 ## Production rig and three body archetypes (2026-12-24 spec refinement)
 
 - Source canvas: 128×128; face/cheek plane spans the source region near y=20–74; torso and legs terminate at the (64,116) foot pivot.
-- The three stable modular body bases are assigned by an explicit character-ID list, not by random palette or roster order: 48 Standard, 16 Petite, 16 Tall/Broad. Player placeholder Mira is Standard.
+- The three stable modular body bases are assigned by an explicit character-ID list, not by random palette or roster order: 48 Standard, 16 Petite, 16 Tall/Broad. Petite and Tall alter the lower-body vertical proportion while the transformed foot pivot stays on y=116, so every resident stands on the same ground line. Player placeholder Mira is Standard.
+- All 80 resident IDs cover 16 structural outfit families, 16 hairstyle profiles, 16 accessory families, 8 face silhouettes and 4 eye styles; garment families add distinct capes, coats, robes, aprons, skirts, scout cloaks and travel jackets instead of relying on recoloring.
 - The head renderer uses an off-white sclera (#F7F5F2), a two-tone vertical iris, dark pupil, upper lash, two catchlights and translucent blush. Cool outlines use #2A2233; warm wood/leather outfits use #3A2921.
 - The rig accepts idle, blink, walk, wave, sit, work_craft, chat_npc and emote pose states. Idle breathing, 120ms blinking, foot-anchored walk steps, sit compression, wave arm motion and work particles are code-driven. Emote labels use a short overshoot and fade.
 - Cold Afternoon/Cloudy/Winter applies a procedural hat/scarf overlay to the character renderer.
