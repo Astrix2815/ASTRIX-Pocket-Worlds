@@ -36,8 +36,10 @@ export class PlayHud {
   private readonly mapScale: number;
   private readonly mapWidth: number;
   private readonly mapHeight: number;
-  private readonly language: AppLanguage;
+  private language: AppLanguage;
   private lastDistrict = '';
+  private lastWorldX = 0;
+  private lastWorldY = 0;
 
   constructor(private readonly scene: Phaser.Scene, world: WorldDocument) {
     this.world = world;
@@ -67,8 +69,10 @@ export class PlayHud {
   }
 
   updatePlayerPosition(worldX: number, worldY: number): void {
-    const x = this.mapX + Math.max(0, Math.min(this.world.width - 1, worldX / 32)) * this.mapScale;
-    const y = this.mapY + Math.max(0, Math.min(this.world.height - 1, worldY / 32)) * this.mapScale;
+    this.lastWorldX = worldX / 32;
+    this.lastWorldY = worldY / 32;
+    const x = this.mapX + Math.max(0, Math.min(this.world.width - 1, this.lastWorldX)) * this.mapScale;
+    const y = this.mapY + Math.max(0, Math.min(this.world.height - 1, this.lastWorldY)) * this.mapScale;
     this.playerMarker.clear();
     this.playerMarker.fillStyle(0xffe17d, 1).fillCircle(x, y, 3.5);
     this.playerMarker.lineStyle(1, 0x241f38, 1).strokeCircle(x, y, 4.5);
@@ -77,6 +81,12 @@ export class PlayHud {
       this.lastDistrict = district;
       this.district.setText(district);
     }
+  }
+
+  setLanguage(language: AppLanguage): void {
+    this.language = language;
+    this.lastDistrict = this.getDistrictName(this.lastWorldX, this.lastWorldY);
+    this.district.setText(this.lastDistrict);
   }
 
   refreshWorldActors(): void {
