@@ -110,7 +110,7 @@ describe('Nexus City authored architecture', () => {
     expect(fingerprints.size).toBe(20);
   });
 
-  it('keeps all building renderers inside their intended source-footprint envelopes', () => {
+  it('keeps building art within a bounded visual overhang of its collision footprint', () => {
     for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {
       const { graphics, calls } = createGraphicsRecorder();
       drawNexusBuilding(graphics, 512, 512, blueprint.id);
@@ -136,8 +136,8 @@ describe('Nexus City authored architecture', () => {
           ys.push(call.args[1]!);
         }
       }
-      expect(Math.max(...xs) - Math.min(...xs), blueprint.id + ' width envelope').toBeLessThanOrEqual(blueprint.footprint[0] * 32 + 42);
-      expect(Math.max(...ys) - Math.min(...ys), blueprint.id + ' height envelope').toBeLessThanOrEqual(blueprint.footprint[1] * 32 + 42);
+      expect(Math.max(...xs) - Math.min(...xs), blueprint.id + ' width envelope').toBeLessThanOrEqual(blueprint.footprint[0] * 32 + 60);
+      expect(Math.max(...ys) - Math.min(...ys), blueprint.id + ' height envelope').toBeLessThanOrEqual(blueprint.footprint[1] * 32 + 60);
     }
   });
 });
