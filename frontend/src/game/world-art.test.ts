@@ -98,31 +98,33 @@ describe('ASTRIX Nexus City cozy storybook 2.5D art direction', () => {
   it('renders warm-lit windows and a separate winter snow pass from world atmosphere', async () => {
     const { getWorldAtmosphere } = await import('./world-atmosphere');
     const render = (atmosphere: ReturnType<typeof getWorldAtmosphere>) => {
-      const fills: Array<{ color: number; alpha: number; rect: [number,number,number,number] }> = [];
+      const fills: Array<{ color: number; alpha: number; kind: string }> = [];
+      const strokes: Array<{ color: number; alpha: number }> = [];
       let activeColor = 0;
       let activeAlpha = 1;
+      const record = (kind: string) => fills.push({ color: activeColor, alpha: activeAlpha, kind });
       const graphics = {
         fillStyle: (color: number, alpha = 1) => { activeColor = color; activeAlpha = alpha; },
-        fillRect: (x: number, y: number, width: number, height: number) => {
-          fills.push({ color: activeColor, alpha: activeAlpha, rect: [x,y,width,height] });
-        },
-        fillEllipse: () => undefined,
-        fillRoundedRect: (x: number, y: number, width: number, height: number) => {
-          fills.push({ color: activeColor, alpha: activeAlpha, rect: [x,y,width,height] });
-        },
-        lineStyle: () => undefined,
-        lineBetween: () => undefined
+        fillRect: () => record('rect'),
+        fillEllipse: () => record('ellipse'),
+        fillRoundedRect: () => record('rounded'),
+        lineStyle: (_width: number, color: number, alpha = 1) => { strokes.push({ color, alpha }); },
+        lineBetween: () => undefined,
+        beginPath: () => undefined,
+        moveTo: () => undefined,
+        lineTo: () => undefined,
+        closePath: () => undefined,
+        fillPath: () => record('polygon'),
+        strokePath: () => undefined
       } as unknown as import('phaser').GameObjects.Graphics;
       drawWorldDecoration(graphics, 'house', 160, 160, 'city-building-cottage-01', atmosphere);
-      return fills;
+      return { fills, strokes };
     };
     const cold = render(getWorldAtmosphere(new Date(2026, 11, 24, 14, 0), 'astrix-multiverse-lobby'));
     const warm = render(getWorldAtmosphere(new Date(2026, 3, 24, 14, 0), 'astrix-multiverse-lobby'));
-    const hasSnow = cold.some((fill) => fill.color === 0xdce5ec);
-    const hasWarmWindow = cold.some((fill) => fill.color === 0xf5d487 && fill.alpha === 0.85);
-    expect(hasSnow).toBe(true);
-    expect(hasWarmWindow).toBe(true);
-    expect(cold.length).toBeGreaterThan(warm.length);
+    expect(cold.strokes.some((stroke) => stroke.color === 0xe8eff0)).toBe(true);
+    expect(cold.fills.some((fill) => fill.color === 0xffd58e && fill.alpha === 0.9)).toBe(true);
+    expect(cold.fills.length + cold.strokes.length).toBeGreaterThan(warm.fills.length + warm.strokes.length);
   });
 
   it('renders large, detailed houses and full-size residential plot boundaries', () => {
