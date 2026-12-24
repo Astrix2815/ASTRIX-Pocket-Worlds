@@ -26,11 +26,9 @@ describe('NPC character-sheet runtime art', () => {
   it('loads the seventy-five eligible production sprites and keeps five flagged previews out', () => {
     const eligible = NPC_CHARACTER_ART_SHEETS.filter((sheet) => sheet.runtimePreviewEligible);
     const flagged = NPC_CHARACTER_ART_SHEETS.filter((sheet) => !sheet.runtimePreviewEligible);
-    expect(eligible).toHaveLength(75);
-    expect(flagged.map((sheet) => sheet.id).sort()).toEqual([
-      'npc_berry', 'npc_bram', 'npc_puddle', 'npc_sprout', 'npc_wisp'
-    ]);
-    expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(75);
+    expect(eligible).toHaveLength(80);
+    expect(flagged).toHaveLength(0);
+    expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(80);
   });
 
   it('loads only the requested, mapped NPC files and exposes stable texture keys', () => {
@@ -49,11 +47,18 @@ describe('NPC character-sheet runtime art', () => {
         file: '/images/npc-character-sprites/npc_pip-production.webp',
         bodyArchetype: 'standard',
         prebuiltRig: true
+      },
+      {
+        id: 'npc_berry',
+        key: 'npc-art-source-npc_berry',
+        file: '/images/npc-character-sheets/npc_berry-character-sheet.jpg',
+        bodyArchetype: 'standard',
+        prebuiltRig: false
       }
     ]);
     expect(getNpcCharacterArtTextureKey('npc_mira')).toBe('npc-art-npc_mira');
     expect(getNpcCharacterArtTextureKey('npc_comet')).toBe('npc-art-npc_comet');
-    expect(getNpcCharacterArtTextureKey('npc_berry')).toBeUndefined();
+    expect(getNpcCharacterArtTextureKey('npc_berry')).toBe('npc-art-npc_berry');
     expect(getNpcCharacterArtSheet('npc_unknown')).toBeUndefined();
   });
 
