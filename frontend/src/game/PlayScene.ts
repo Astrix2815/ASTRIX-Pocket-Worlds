@@ -19,7 +19,8 @@ import {
   withPlayerPosition,
   type PlayerProfile
 } from '../core/player-profile';
-import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
+import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
+import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
@@ -39,7 +40,8 @@ import {
   type EstateMaterialId,
   type HouseStyle
 } from './estate';
-import { getPlayerSafetyClient, isOnlineAccountConfigured } from './auth-client';
+import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigured } from './auth-client';
+import type { PlayerEstateCloudAction } from './player-save-cloud';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 
@@ -341,59 +343,126 @@ export class PlayScene extends Phaser.Scene {
       style?: HouseStyle;
     }>).detail;
     if (!detail) return;
-    try {
-      const save = readPlayerSave(window.localStorage);
-      let result: EstateActionResult;
-      if (detail.action === 'buy-plot' && detail.plotId) {
-        result = buyEstatePlot(save.estate, save.inventory, detail.plotId);
-      } else if (detail.action === 'buy-material' && detail.materialId) {
-        result = buyEstateMaterial(save.estate, save.inventory, detail.materialId, detail.packs ?? 1);
-      } else if (detail.action === 'build-house' && detail.plotId && detail.style) {
-        result = buildEstateHouse(save.estate, save.inventory, detail.plotId, detail.style);
-      } else {
-        dispatchWindowEvent('astrix:estate-result', { ok: false, message: 'Choose a valid estate action.', estate: save.estate, inventory: save.inventory });
-        return;
-      }
+    void this.performEstateAction(detail);
+  };
 
-      if (result.ok) {
-        updatePlayerSave(window.localStorage, { estate: result.state, inventory: result.inventory });
-        if (detail.action === 'build-house' && detail.plotId && result.ok) {
-          const plot = getEstatePlot(detail.plotId);
-          const building = result.state.buildings.find((item) => item.plotId === detail.plotId);
-          if (plot && building && !this.world.decorations.some((item) => item.id === 'estate-house-' + building.style + '-' + detail.plotId)) {
-            this.world.decorations = this.world.decorations.filter((item) => item.id !== detail.plotId);
-            this.world.decorations.push({
-              id: 'estate-house-' + building.style + '-' + detail.plotId,
-              type: 'house',
-              x: plot.x,
-              y: plot.y,
-              rotation: 0,
-              scale: 1,
-              locked: true
-            });
-            this.drawWorld();
-            this.drawAvatar();
-            this.emitMiniMap();
+  private async performEstateAction(detail: {
+    action: 'buy-plot' | 'buy-material' | 'build-house';
+    plotId?: string;
+    materialId?: EstateMaterialId;
+    packs?: number;
+    style?: HouseStyle;
+  }): Promise<void> {
+    try {
+      const localSave = readPlayerSave(window.localStorage);
+      let result: EstateActionResult;
+
+      if (isOnlineAccountConfigured()) {
+        // Online purchases must be decided by Neon, never by browser-held coins.
+        const cloudClient = getPlayerSaveCloudClient();
+        const remote = await cloudClient.get<PlayerSaveDocument>();
+        let expectedVersion = remote.version;
+
+        if (remote.save === null) {
+          // The first upload establishes an account-owned baseline. The server
+          // derives the account from the verified JWT, not a client owner ID.
+          const created = await cloudClient.put(0, localSave);
+          expectedVersion = created.version;
+        } else {
+          const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
+          if (cloudSave.schemaVersion !== 4) {
+            throw new Error('Your cloud Player Save must be upgraded to v4 before online estate actions are available.');
+          }
+          if (serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
+            throw new Error('Your local and cloud Player Saves differ. Synchronize your save before making an online purchase; neither copy was replaced.');
           }
         }
-        dispatchWindowEvent('astrix:play-interaction', { message: result.message });
+
+        let action: PlayerEstateCloudAction;
+        if (detail.action === 'buy-plot' && detail.plotId) {
+          action = { action: 'buy-plot', plotId: detail.plotId };
+        } else if (detail.action === 'buy-material' && detail.plotId && detail.materialId) {
+          action = {
+            action: 'buy-material',
+            plotId: detail.plotId,
+            materialId: detail.materialId,
+            packs: detail.packs ?? 1
+          };
+        } else if (detail.action === 'build-house' && detail.plotId && detail.style) {
+          action = { action: 'build-house', plotId: detail.plotId, style: detail.style };
+        } else {
+          throw new Error('Choose a valid estate action.');
+        }
+
+        const committed = await cloudClient.performEstateAction<PlayerSaveDocument>(expectedVersion, action);
+        const nextSave = parsePlayerSave(JSON.stringify(committed.save));
+        // Preserve a recovery snapshot before any server copy replaces local data.
+        backupPlayerSaveBeforeCloudReplace(window.localStorage, serializePlayerSave(localSave));
+        writePlayerSave(window.localStorage, nextSave);
+        this.profile = nextSave.profile;
+        result = {
+          ok: true,
+          state: nextSave.estate,
+          inventory: nextSave.inventory,
+          message: committed.message
+        };
       } else {
-        dispatchWindowEvent('astrix:play-interaction', { message: result.message });
+        // Offline Preview/Play remains playable, but never claims to be cloud-secure.
+        let actionResult: EstateActionResult;
+        if (detail.action === 'buy-plot' && detail.plotId) {
+          actionResult = buyEstatePlot(localSave.estate, localSave.inventory, detail.plotId);
+        } else if (detail.action === 'buy-material' && detail.materialId && detail.plotId) {
+          actionResult = buyEstateMaterial(localSave.estate, localSave.inventory, detail.materialId, detail.packs ?? 1);
+        } else if (detail.action === 'build-house' && detail.plotId && detail.style) {
+          actionResult = buildEstateHouse(localSave.estate, localSave.inventory, detail.plotId, detail.style);
+        } else {
+          throw new Error('Choose a valid estate action.');
+        }
+        if (actionResult.ok) {
+          updatePlayerSave(window.localStorage, { estate: actionResult.state, inventory: actionResult.inventory });
+        }
+        result = actionResult;
       }
+
+      if (result.ok && detail.action === 'build-house' && detail.plotId) {
+        const plot = getEstatePlot(detail.plotId);
+        const building = result.state.buildings.find((item) => item.plotId === detail.plotId);
+        if (plot && building && !this.world.decorations.some((item) => item.id === 'estate-house-' + building.style + '-' + detail.plotId)) {
+          this.world.decorations = this.world.decorations.filter((item) => item.id !== detail.plotId);
+          this.world.decorations.push({
+            id: 'estate-house-' + building.style + '-' + detail.plotId,
+            type: 'house',
+            x: plot.x,
+            y: plot.y,
+            rotation: 0,
+            scale: 1,
+            locked: true
+          });
+          this.drawWorld();
+          this.drawAvatar();
+          this.emitMiniMap();
+        }
+      }
+
+      dispatchWindowEvent('astrix:play-interaction', { message: result.message });
       dispatchWindowEvent('astrix:estate-result', {
         ok: result.ok,
         message: result.message,
-        ...(result.ok ? {} : { code: result.code }),
+        ...(!result.ok ? { code: result.code } : {}),
         estate: result.state,
         inventory: result.inventory
       });
-    } catch {
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : 'The estate update could not be saved. Your previous Player Save was preserved.';
+      dispatchWindowEvent('astrix:play-interaction', { message });
       dispatchWindowEvent('astrix:estate-result', {
         ok: false,
-        message: 'The estate update could not be saved. Your previous Player Save was preserved.'
+        message
       });
     }
-  };
+  }
 
   private checkOwnerAccess(): void {
     if (!isOnlineAccountConfigured()) return;
