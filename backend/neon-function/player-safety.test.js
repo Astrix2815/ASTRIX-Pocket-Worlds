@@ -346,6 +346,40 @@ test("rejects unsupported routes and methods", async () => {
 });
 
 
+test("Owner role is granted only to the verified Neon Auth subject allowlist", async () => {
+  const database = fakeDatabase([]);
+  const unconfigured = await handlePlayerSafetyApi(request("/api/moderation/admin/owner"), env, {
+    createSql: database.createSql, verifyToken: signedIn
+  });
+  assert.equal(unconfigured.status, 503);
+  assert.equal((await unconfigured.json()).code, "OWNER_NOT_CONFIGURED");
+
+  const denied = await handlePlayerSafetyApi(request("/api/moderation/admin/owner"),
+    { ...env, OWNER_USER_IDS: "some-other-subject" },
+    { createSql: database.createSql, verifyToken: signedIn });
+  assert.equal(denied.status, 403);
+  assert.equal((await denied.json()).code, "OWNER_FORBIDDEN");
+
+  const allowed = await handlePlayerSafetyApi(request("/api/moderation/admin/owner"),
+    { ...env, OWNER_USER_IDS: "other, verified-owner-42" },
+    { createSql: database.createSql, verifyToken: signedIn });
+  assert.equal(allowed.status, 200);
+  const role = await allowed.json();
+  assert.equal(role.role, "owner");
+  assert.equal(role.isOwner, true);
+  assert.ok(role.capabilities.includes("economy_management"));
+  assert.equal(database.statements.length, 0, "role verification must not query player data");
+});
+
+test("Owner receives moderation review authority without a separate moderator entry", async () => {
+  const database = fakeDatabase([[]]);
+  const response = await handlePlayerSafetyApi(request("/api/moderation/admin/reports"), {
+    ...env, OWNER_USER_IDS: "verified-owner-42"
+  }, { createSql: database.createSql, verifyToken: signedIn });
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).reports, []);
+});
+
 test("moderation queue stays disabled until an explicit moderator allowlist is configured", async () => {
   const database = fakeDatabase([]);
   const response = await handlePlayerSafetyApi(request("/api/moderation/admin/reports"), env, {
