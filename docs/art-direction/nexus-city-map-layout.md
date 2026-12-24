@@ -23,6 +23,8 @@ The older **48 × 36** Nexus City preview composition is a framing/mockup refere
 
 The approved illustration's central plaza, ASTRIX gate, houses, gardens, lake and functional zones remain the composition reference. Districts should read clearly from the minimap without filling every tile with props.
 
+The expanded layout uses curved two-cell approach trails to branch off the broad stone avenues and reach the Meadow, Market, Observatory, Riverside and Woods edges. Add benches and warm lanterns at buffer-garden rest points so the districts feel connected and spacious, while keeping resident anchors and building footprints unobstructed. The 120 × 120 canvas is the complete city footprint for this pass; do not scale down actors or buildings to make it feel larger.
+
 ## Visual direction
 
 Use a polished cozy storybook environment with fine-voxel / layered 2.5D architecture, readable roof planes, foundations, porches, windows, material variation, contact shadows, natural path edges, water highlights and small environmental storytelling. ASTRIX indigo/violet/cyan are accents rather than a global tint. Use external games and art references only for general composition, readability, lighting and material craft; all map art and architecture must remain original.
