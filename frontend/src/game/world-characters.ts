@@ -233,11 +233,12 @@ export function drawPixelCharacter(
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
   centerY: number,
-  characterId: string
+  characterId: string,
+  walkFrame = 0
 ): void {
   const character = getWorldCharacter(characterId);
   const p = character.palette;
-  const left = Math.round(centerX - WORLD_CHARACTER_PIXEL_SIZE.width / 2);
+  const left = Math.round(centerX - 14); // 28px source artwork, scaled 1.5x below.
   const top = Math.round(centerY - 25);
   const hairShade = shadePixelColor(p.hair, -42);
   const pixelScale = 1.5;
@@ -838,5 +839,22 @@ export function drawPixelCharacter(
       draw.fillRect(left + 14, top + 20, 5, 4);
       draw.fillRect(left + 16, top + 22, 3, 3);
       break;
+  }
+  // Alternate the left/right foot clusters while the character is moving.
+  if (walkFrame > 0) {
+    draw.fillStyle(outline, 1);
+    if (walkFrame % 2 === 1) {
+      draw.fillRect(left + 6, top + 39, 7, 4);
+      draw.fillRect(left + 17, top + 37, 5, 4);
+      draw.fillStyle(0x4a4056, 1);
+      draw.fillRect(left + 5, top + 42, 8, 2);
+      draw.fillRect(left + 17, top + 40, 6, 2);
+    } else {
+      draw.fillRect(left + 8, top + 37, 5, 4);
+      draw.fillRect(left + 15, top + 39, 7, 4);
+      draw.fillStyle(0x4a4056, 1);
+      draw.fillRect(left + 7, top + 40, 6, 2);
+      draw.fillRect(left + 15, top + 42, 8, 2);
+    }
   }
 }
