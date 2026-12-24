@@ -101,6 +101,8 @@ export class PlayScene extends Phaser.Scene {
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private npcNameLabels = new Map<string, Phaser.GameObjects.Text>();
+  private nearbyPromptKey = '';
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
   private avatarImage?: Phaser.GameObjects.Image;
@@ -142,6 +144,8 @@ export class PlayScene extends Phaser.Scene {
     this.npcWanderSteps.clear();
     for (const graphic of this.npcGraphics.values()) graphic.destroy();
     this.npcGraphics.clear();
+    for (const label of this.npcNameLabels.values()) label.destroy();
+    this.npcNameLabels.clear();
     this.npcWanderCursor = 0;
     for (const decoration of this.world.decorations) {
       if (!isNpcDecoration(decoration)) continue;
@@ -197,7 +201,14 @@ export class PlayScene extends Phaser.Scene {
 
   /** Smooth 126 px/s held-key movement; saved positions remain compatible grid cells. */
   update(_time: number, delta: number): void {
-    if (this.isShuttingDown || this.heldDirections.size === 0) return;
+    if (this.isShuttingDown) return;
+    if (this.heldDirections.size === 0) {
+      if (this.walkFrame !== 0) {
+        this.walkFrame = 0;
+        this.drawAvatar();
+      }
+      return;
+    }
     let dx = 0;
     let dy = 0;
     if (this.heldDirections.has('left')) dx -= 1;
@@ -227,7 +238,13 @@ export class PlayScene extends Phaser.Scene {
     }
 
     const moving = nextX !== this.runtimeX || nextY !== this.runtimeY;
-    if (!moving) return;
+    if (!moving) {
+      if (this.walkFrame !== 0) {
+        this.walkFrame = 0;
+        this.drawAvatar();
+      }
+      return;
+    }
     this.runtimeX = nextX;
     this.runtimeY = nextY;
     const nextCell = {
@@ -271,6 +288,7 @@ export class PlayScene extends Phaser.Scene {
       for (const building of save.estate.buildings) {
         const plot = getEstatePlot(building.plotId);
         if (!plot) continue;
+        this.world.decorations = this.world.decorations.filter((item) => item.id !== building.plotId);
         this.world.decorations.push({
           id: 'estate-house-' + building.style + '-' + building.plotId,
           type: 'house',
@@ -317,6 +335,7 @@ export class PlayScene extends Phaser.Scene {
           const plot = getEstatePlot(detail.plotId);
           const building = result.state.buildings.find((item) => item.plotId === detail.plotId);
           if (plot && building && !this.world.decorations.some((item) => item.id === 'estate-house-' + building.style + '-' + detail.plotId)) {
+            this.world.decorations = this.world.decorations.filter((item) => item.id !== detail.plotId);
             this.world.decorations.push({
               id: 'estate-house-' + building.style + '-' + detail.plotId,
               type: 'house',
@@ -603,15 +622,48 @@ export class PlayScene extends Phaser.Scene {
       }
       const centerX = (decoration.x + 0.5) * TILE_SIZE;
       const centerY = (decoration.y + 0.5) * TILE_SIZE;
+      graphic.setPosition(0, 0);
       graphic.clear();
-      drawPixelCharacter(graphic, centerX, centerY, decoration.type === 'npc' ? 'npc_mira' : decoration.type);
-      // Per-resident depth lets the player naturally walk in front of or behind each NPC.
+      const characterId = decoration.type === 'npc' ? 'npc_mira' : decoration.type;
+      drawPixelCharacter(graphic, centerX, centerY, characterId);
       graphic.setDepth(centerY + 1);
+
+      const character = getWorldCharacter(characterId);
+      let label = this.npcNameLabels.get(decoration.id);
+      if (!label || !label.scene) {
+        label = this.add.text(centerX, centerY - 45, character.name, {
+          fontFamily: 'monospace',
+          fontSize: '9px',
+          color: '#f7f3ff',
+          backgroundColor: '#17192b',
+          padding: { x: 4, y: 2 },
+          align: 'center'
+        }).setOrigin(0.5, 1).setDepth(centerY + 5);
+        this.npcNameLabels.set(decoration.id, label);
+      } else {
+        label.setText(character.name).setPosition(centerX, centerY - 45).setDepth(centerY + 5);
+      }
     }
     for (const [id, graphic] of this.npcGraphics) {
       if (activeIds.has(id)) continue;
       graphic.destroy();
       this.npcGraphics.delete(id);
+    }
+    for (const [id, label] of this.npcNameLabels) {
+      if (activeIds.has(id)) continue;
+      label.destroy();
+      this.npcNameLabels.delete(id);
+    }
+    this.updateNpcNameLabels();
+  }
+
+  private updateNpcNameLabels(): void {
+    for (const decoration of this.world.decorations) {
+      if (!isNpcDecoration(decoration)) continue;
+      const label = this.npcNameLabels.get(decoration.id);
+      if (!label) continue;
+      const distance = Math.abs(decoration.x - this.position.x) + Math.abs(decoration.y - this.position.y);
+      label.setVisible(distance <= 7);
     }
   }
 
@@ -635,14 +687,77 @@ export class PlayScene extends Phaser.Scene {
       this.npcWanderSteps.set(npc.id, nextStep);
       const destination = getNpcWanderDestination(this.world, npc, home, this.position, nextStep);
       if (destination.x === npc.x && destination.y === npc.y) continue;
-      npc.x = destination.x;
-      npc.y = destination.y;
+      this.animateNpcWalk(npc, destination);
       moved += 1;
     }
     this.npcWanderCursor = (start + Math.max(1, checked)) % residents.length;
-    if (moved > 0) this.drawNpcCharacters();
+    if (moved > 0) this.updateNpcNameLabels();
   };
 
+
+  private animateNpcWalk(
+    npc: WorldDocument['decorations'][number],
+    destination: AvatarPosition
+  ): void {
+    const graphic = this.npcGraphics.get(npc.id);
+    const label = this.npcNameLabels.get(npc.id);
+    if (!graphic || !label) {
+      npc.x = destination.x;
+      npc.y = destination.y;
+      this.drawNpcCharacters();
+      return;
+    }
+    const fromX = npc.x;
+    const fromY = npc.y;
+    const deltaX = (destination.x - fromX) * TILE_SIZE;
+    const deltaY = (destination.y - fromY) * TILE_SIZE;
+    const centerX = (fromX + 0.5) * TILE_SIZE;
+    const centerY = (fromY + 0.5) * TILE_SIZE;
+    const targetX = (destination.x + 0.5) * TILE_SIZE;
+    const targetY = (destination.y + 0.5) * TILE_SIZE;
+    const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
+    const character = getWorldCharacter(characterId);
+    this.tweens.killTweensOf(graphic);
+    this.tweens.killTweensOf(label);
+    graphic.setPosition(0, 0);
+    let frame = 1;
+    const walkTimer = this.time.addEvent({
+      delay: 135,
+      repeat: 3,
+      callback: () => {
+        graphic.clear();
+        drawPixelCharacter(graphic, centerX, centerY, characterId, frame++);
+      }
+    });
+    this.tweens.add({
+      targets: graphic,
+      x: deltaX,
+      y: deltaY,
+      duration: 600,
+      ease: 'Sine.easeInOut',
+      onComplete: () => {
+        walkTimer.remove(false);
+        npc.x = destination.x;
+        npc.y = destination.y;
+        graphic.setPosition(0, 0);
+        graphic.clear();
+        drawPixelCharacter(graphic, targetX, targetY, characterId);
+        graphic.setDepth(targetY + 1);
+        label.setText(character.name).setPosition(targetX, targetY - 45).setDepth(targetY + 5);
+        this.updateNpcNameLabels();
+        this.emitMiniMap();
+        this.emitNearbyPrompt();
+      }
+    });
+    this.tweens.add({
+      targets: label,
+      x: targetX,
+      y: targetY - 45,
+      duration: 600,
+      ease: 'Sine.easeInOut'
+    });
+    graphic.setDepth(targetY + 1);
+  }
 
   private onLobbyPlayers = (event: Event): void => {
     if (this.world.id !== 'astrix-multiverse-lobby') return;
@@ -870,6 +985,8 @@ export class PlayScene extends Phaser.Scene {
       y: this.position.y
     });
     this.emitMiniMap();
+    this.updateNpcNameLabels();
+    this.emitNearbyPrompt();
   }
 
   private removeWindowListeners = (): void => {
@@ -897,6 +1014,8 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
     window.removeEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
     this.clearRemotePlayers();
+    for (const label of this.npcNameLabels.values()) label.destroy();
+    this.npcNameLabels.clear();
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();
