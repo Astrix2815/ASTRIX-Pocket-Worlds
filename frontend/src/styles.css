@@ -1709,7 +1709,8 @@ html[data-preview-mode="city"] .play-minimap-widget:has(.play-minimap-panel:not(
 .play-owner-admin-panel small { color: #a7c6d2; font-size: 9px; line-height: 1.45; }
 
 .play-estate-panel {
-  position: absolute;
+  /* Viewport-fixed positioning avoids layout drift while the canvas and mobile HUD resize. */
+  position: fixed;
   z-index: 60;
   top: 50%;
   left: 50%;
@@ -1719,7 +1720,8 @@ html[data-preview-mode="city"] .play-minimap-widget:has(.play-minimap-panel:not(
   max-height: min(82dvh, 680px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
+  contain: layout paint;
   padding: 15px;
   border: 1px solid rgba(155, 123, 255, .48);
   border-radius: 15px;
