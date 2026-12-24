@@ -18,12 +18,12 @@ SELECT
 
 SELECT
   has_schema_privilege('pocket_worlds_api', 'public', 'USAGE') AS api_can_use_public,
-  has_schema_privilege('pocket_worlds_api', 'neon_auth', 'USAGE') AS api_cannot_use_neon_auth,
+  NOT has_schema_privilege('pocket_worlds_api', 'neon_auth', 'USAGE') AS api_cannot_use_neon_auth,
   has_table_privilege('pocket_worlds_api', 'public.pocket_player_saves', 'SELECT') AS api_can_read_player_saves,
   has_table_privilege('pocket_worlds_api', 'public.pocket_player_saves', 'INSERT') AS api_can_insert_player_saves,
   has_table_privilege('pocket_worlds_api', 'public.pocket_player_saves', 'UPDATE') AS api_can_update_player_saves,
-  has_table_privilege('pocket_worlds_api', 'public.pocket_player_moderation_audit', 'UPDATE') AS api_cannot_update_audit,
-  has_table_privilege('pocket_worlds_api', 'public.pocket_player_moderation_audit', 'DELETE') AS api_cannot_delete_audit,
+  NOT has_table_privilege('pocket_worlds_api', 'public.pocket_player_moderation_audit', 'UPDATE') AS api_cannot_update_audit,
+  NOT has_table_privilege('pocket_worlds_api', 'public.pocket_player_moderation_audit', 'DELETE') AS api_cannot_delete_audit,
   has_column_privilege('pocket_worlds_api', 'public.pocket_player_reports', 'status', 'UPDATE') AS api_can_update_report_status,
   has_column_privilege('pocket_worlds_api', 'public.pocket_player_reports', 'reviewed_by_user_id', 'UPDATE') AS api_can_update_report_reviewer,
   has_column_privilege('pocket_worlds_api', 'public.pocket_player_reports', 'reviewed_at', 'UPDATE') AS api_can_update_report_timestamp,
