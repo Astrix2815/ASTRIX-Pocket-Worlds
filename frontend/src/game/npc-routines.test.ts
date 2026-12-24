@@ -64,6 +64,20 @@ describe('NPC resident routines', () => {
     }
   });
 
+  it('does not immediately reverse the previous tile when another safe route exists', () => {
+    const world = createNpcWorld();
+    const npc = world.decorations[0];
+    if (!npc) throw new Error('Test NPC was not created.');
+    const home = { x: npc.x, y: npc.y };
+    const previous = { x: npc.x, y: npc.y };
+    const first = getNpcWanderDestination(world, npc, home, { x: 0, y: 0 }, 0);
+    npc.x = first.x;
+    npc.y = first.y;
+    const next = getNpcWanderDestination(world, npc, home, { x: 0, y: 0 }, 1, previous);
+    expect(next).not.toEqual(previous);
+    expect(Math.abs(next.x - npc.x) + Math.abs(next.y - npc.y)).toBeLessThanOrEqual(1);
+  });
+
   it('returns to a bounded home radius instead of wandering across the map', () => {
     const world = createNpcWorld();
     const npc = world.decorations[0];

@@ -23,6 +23,50 @@ describe('world character conversations', () => {
       expect(getWorldCharacterDialogue(id).length).toBeGreaterThanOrEqual(7);
     }
   });
+  it('gives the resident cast a broad set of actual silhouette variants beyond palette swaps', async () => {
+    const { drawPixelCharacter } = await import('./world-characters');
+    const silhouettes = new Set<string>();
+    for (const friend of WORLD_CHARACTERS) {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawPixelCharacter(graphics, 80, 80, friend.id);
+      silhouettes.add(JSON.stringify(rectangles));
+    }
+    expect(silhouettes.size).toBe(64);
+  });
+
+  it('renders distinct front, back and side facings for the same character', async () => {
+    const { drawPixelCharacter } = await import('./world-characters');
+    const render = (facing: import('./actor-motion').ActorFacingDirection) => {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawPixelCharacter(graphics, 80, 80, 'npc_mira', 0, facing);
+      return rectangles;
+    };
+    const down = render('down');
+    const up = render('up');
+    const left = render('left');
+    const right = render('right');
+    const upLeft = render('up-left');
+    const upRight = render('up-right');
+    expect(down).not.toEqual(up);
+    expect(left).not.toEqual(right);
+    expect(left).not.toEqual(down);
+    expect(right).not.toEqual(down);
+    expect(upLeft).not.toEqual(upRight);
+    for (const facing of ['down', 'down-left', 'left', 'up-left', 'up', 'up-right', 'right', 'down-right'] as const) {
+      for (const rectangle of render(facing)) {
+        expect(rectangle.every(Number.isInteger)).toBe(true);
+      }
+    }
+  });
+
   it('alternates both foot clusters across walk animation frames', async () => {
     const { drawPixelCharacter } = await import('./world-characters');
     const render = (frame: number) => {
@@ -36,6 +80,7 @@ describe('world character conversations', () => {
     };
     expect(render(1)).not.toEqual(render(2));
     expect(render(0)).not.toEqual(render(1));
+    expect(new Set([1, 2, 3, 4].map((frame) => JSON.stringify(render(frame)))).size).toBe(4);
   });
 
 });
@@ -66,7 +111,7 @@ describe('world character palette diversity', () => {
 describe('anime chibi pixel sprite renderer', () => {
   it('renders every resident with integer-aligned square pixel clusters only', async () => {
     const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
-    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 42, height: 66, headHeight: 33, grid: 1 });
+    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 56, height: 88, headHeight: 44, grid: 1 });
     for (const friend of WORLD_CHARACTERS) {
       const rectangles: Array<[number, number, number, number]> = [];
       const graphics = {
@@ -77,6 +122,7 @@ describe('anime chibi pixel sprite renderer', () => {
       } as unknown as import('phaser').GameObjects.Graphics;
       drawPixelCharacter(graphics, 32, 32, friend.id);
       expect(rectangles.length).toBeGreaterThan(65);
+      expect(rectangles.some(([, , width, height]) => width === 1 || height === 1)).toBe(true);
       for (const [x, y, width, height] of rectangles) {
         expect(Number.isInteger(x)).toBe(true);
         expect(Number.isInteger(y)).toBe(true);

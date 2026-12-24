@@ -3,7 +3,7 @@ import type { DecorationType, TileType } from '../core/world';
 import { WORLD_CHARACTER_PIXEL_SIZE, drawPixelCharacter, isWorldCharacterId } from './world-characters';
 
 export const WORLD_ART_STYLE = Object.freeze({
-  id: 'astrix-nexus-city-pixel',
+  id: 'astrix-nexus-fine-voxel',
   tileSize: 32,
   characterWidth: WORLD_CHARACTER_PIXEL_SIZE.width,
   characterHeight: WORLD_CHARACTER_PIXEL_SIZE.height,
@@ -202,7 +202,9 @@ export function drawWorldDecoration(
   }
 
   if (type === 'house') {
-    const housePixel = (color: number, x: number, y: number, width: number, height: number, alpha = 1) => pixel(graphics, color, cx + (x - cx) * 1.45, cy + (y - cy) * 1.45, width * 1.45, height * 1.45, alpha);
+    const houseScale = 2;
+    const housePixel = (color: number, x: number, y: number, width: number, height: number, alpha = 1) => pixel(graphics, color, cx + (x - cx) * houseScale, cy + (y - cy) * houseScale, width * houseScale, height * houseScale, alpha);
+    const fineHousePixel = (color: number, x: number, y: number, width = 1, height = 1, alpha = 1) => pixel(graphics, color, cx + (x - cx) * houseScale, cy + (y - cy) * houseScale, width, height, alpha);
     const roofColors = [0x965044, 0x835047, 0x9b5c48, 0x6e5362, 0x6e5362, 0x9c6847, 0x516d75, 0x765c93] as const;
     const roofLightColors = [0xc66c55, 0xb66d55, 0xd27b5e, 0x92708b, 0x9d88ab, 0xd59c69, 0x7cabb1, 0xb39adb] as const;
     const wallColors = [0xe8d2a0, 0xdcc69f, 0xe6d8b6, 0xcbd6c2, 0xd9c8b8, 0xf0d9aa, 0xc0d8d0, 0xd6c9e8] as const;
@@ -259,14 +261,43 @@ export function drawWorldDecoration(
     housePixel( trim, cx - 3, cy + 2, 7, 3);
     housePixel( 0x523b34, cx - 2, cy + 4, 5, 11);
     housePixel( 0xe5c47b, cx + 1, cy + 9, 1, 2);
-    if (variant === 4) {
-      // Tall townhouse with a second-floor bay window and paired dormers.
+    if (variant === 0) {
+      // Meadow cottage: a raised timber gable and a broad, stepped roof peak.
+      housePixel(tint(roof, -20), cx - 3, cy - 38, 6, 4);
+      housePixel(roof, cx - 8, cy - 34, 16, 4);
+      housePixel(roofLight, cx - 5, cy - 33, 5, 2);
+      housePixel(roof, cx - 14, cy - 30, 28, 4);
+      housePixel(roof, cx - 20, cy - 26, 40, 4);
+      housePixel(trim, cx - 11, cy - 22, 22, 2);
+      housePixel(0x8a6747, cx - 2, cy - 20, 4, 15);
+      housePixel(0xd0ad74, cx - 1, cy - 19, 2, 12);
+    } else if (variant === 2) {
+      // Forest cabin: tall A-frame roof with exposed ridge and log-end eaves.
+      housePixel(tint(roof, -28), cx - 3, cy - 46, 6, 4);
+      housePixel(roof, cx - 7, cy - 42, 14, 4);
+      housePixel(roofLight, cx - 5, cy - 41, 4, 2);
+      housePixel(roof, cx - 12, cy - 38, 24, 4);
+      housePixel(roof, cx - 17, cy - 34, 34, 4);
+      housePixel(roof, cx - 22, cy - 30, 44, 4);
+      housePixel(0x6c4938, cx - 25, cy - 26, 50, 3);
+      housePixel(0xc18a58, cx - 22, cy - 25, 3, 2);
+      housePixel(0xc18a58, cx + 19, cy - 25, 3, 2);
+      housePixel(0x4f3e36, cx - 3, cy - 43, 6, 3);
+    } else if (variant === 4) {
+      // Townhouse: a genuine upper storey above the original ground-floor facade.
+      housePixel(0x493d3c, cx - 15, cy - 43, 30, 20);
+      housePixel(wall, cx - 13, cy - 41, 26, 17);
+      housePixel(trim, cx - 15, cy - 43, 30, 3);
+      housePixel(trim, cx - 14, cy - 25, 28, 2);
+      housePixel(0x684a3e, cx - 10, cy - 38, 8, 9);
+      housePixel(0x83b8bd, cx - 9, cy - 37, 6, 7);
+      housePixel(0xe5e8cf, cx - 8, cy - 36, 3, 5);
+      housePixel(0x684a3e, cx + 2, cy - 38, 8, 9);
+      housePixel(0x83b8bd, cx + 3, cy - 37, 6, 7);
+      housePixel(0xe5e8cf, cx + 4, cy - 36, 3, 5);
+      housePixel(roof, cx - 17, cy - 47, 34, 4);
+      housePixel(roofLight, cx - 13, cy - 46, 10, 2);
       housePixel(trim, cx - 10, cy - 18, 20, 3);
-      housePixel(0x83b8bd, cx - 8, cy - 29, 6, 8);
-      housePixel(0xe5e8cf, cx - 7, cy - 28, 4, 5);
-      housePixel(0x83b8bd, cx + 3, cy - 29, 6, 8);
-      housePixel(0xe5e8cf, cx + 4, cy - 28, 4, 5);
-      housePixel(0x6b526b, cx - 2, cy - 34, 4, 8);
     } else if (variant === 5) {
       // Market-front house with a deeper striped awning and hanging sign.
       housePixel(0xe8d6b4, cx - 21, cy - 10, 42, 5);
@@ -277,7 +308,7 @@ export function drawWorldDecoration(
       housePixel(0x6b4939, cx + 22, cy - 15, 2, 11);
       housePixel(0xf5d994, cx + 19, cy - 20, 9, 7);
     } else if (variant === 6) {
-      // Garden house with a flower window box, vine and greenhouse pane.
+      // Garden house: a projecting glass conservatory creates a second roofline.
       housePixel(0x4f8250, cx - 22, cy - 8, 3, 19);
       housePixel(0x6c9a58, cx - 24, cy - 3, 2, 10);
       housePixel(0x83b8bd, cx + 8, cy - 1, 9, 9);
@@ -286,15 +317,119 @@ export function drawWorldDecoration(
       housePixel(0xd78f9c, cx + 8, cy + 6, 3, 3);
       housePixel(0xe5b55e, cx + 13, cy + 5, 3, 3);
       housePixel(0x6b9e50, cx + 17, cy + 6, 3, 3);
+      housePixel(0x493d3c, cx + 18, cy - 17, 19, 22);
+      housePixel(0x83b8bd, cx + 20, cy - 15, 15, 17);
+      housePixel(0xd6eee0, cx + 22, cy - 13, 5, 6);
+      housePixel(0x6b9e50, cx + 19, cy - 20, 17, 3);
+      housePixel(0x8dc7b0, cx + 21, cy - 18, 12, 1);
+      housePixel(0x6b9e50, cx + 18, cy + 7, 20, 2);
     } else if (variant === 7) {
-      // Astral observatory with a star-glass skylight.
-      housePixel(0x473c69, cx - 10, cy - 35, 20, 13);
-      housePixel(0x9b7bff, cx - 7, cy - 33, 14, 9);
-      housePixel(0x55c8e8, cx - 4, cy - 31, 8, 5);
-      housePixel(0xf3f1ff, cx - 1, cy - 30, 3, 3);
+      // Astral observatory: a stepped dome and a star-glass lens above the facade.
+      housePixel(0x473c69, cx - 5, cy - 49, 10, 4);
+      housePixel(0x59477d, cx - 11, cy - 45, 22, 4);
+      housePixel(0x6a5594, cx - 16, cy - 41, 32, 4);
+      housePixel(0x473c69, cx - 20, cy - 37, 40, 4);
+      housePixel(0x9b7bff, cx - 7, cy - 44, 14, 8);
+      housePixel(0x55c8e8, cx - 4, cy - 42, 8, 5);
+      housePixel(0xf3f1ff, cx - 1, cy - 40, 3, 3);
       housePixel(0xffe7a4, cx + 18, cy - 29, 3, 3);
-      housePixel(0x6b526b, cx + 15, cy - 36, 4, 10);
+      housePixel(0x6b526b, cx + 15, cy - 43, 4, 12);
     }
+
+    // Fine architectural pass: one-pixel material marks sit over the larger
+    // structural planes, so a roof reads as individual shingles and the facade
+    // reads as timber/plaster instead of a few scaled rectangles.
+    for (let row = 0; row < 4; row += 1) {
+      const roofY = cy - 18 + row * 4;
+      for (let col = 0; col < 8; col += 1) {
+        const roofX = cx - 19 + col * 5 + (row % 2 ? 2 : 0);
+        fineHousePixel(tint(roof, -24), roofX, roofY, 3, 1, 0.92);
+        fineHousePixel(roofLight, roofX + 1, roofY + 1, 1, 1, 0.86);
+      }
+    }
+
+    // Roof edge, fascia, and small exposed rafter ends.
+    fineHousePixel(tint(roof, -38), cx - 21, cy - 4, 42, 2, 0.96);
+    for (let beam = -18; beam <= 18; beam += 6) {
+      fineHousePixel(trim, cx + beam, cy - 2, 1, 3, 0.85);
+    }
+
+    // Plaster variation, timber posts and a readable stone foundation.
+    for (let post = -15; post <= 15; post += 10) {
+      fineHousePixel(trim, cx + post, cy + 2, 1, 12, 0.76);
+      fineHousePixel(tint(wall, 18), cx + post + 2, cy + 5, 2, 1, 0.78);
+    }
+    for (let stone = -14; stone <= 14; stone += 7) {
+      fineHousePixel(0x92745f, cx + stone, cy + 16, 4, 2, 0.95);
+      fineHousePixel(0xc5a982, cx + stone + 1, cy + 16, 2, 1, 0.88);
+    }
+
+    // Window mullions and glass glints, kept on top of the existing frames.
+    fineHousePixel(0xe8f2d5, cx - 10, cy + 1, 1, 6, 0.92);
+    fineHousePixel(0x684a3e, cx - 7, cy, 1, 8, 0.9);
+    fineHousePixel(0x684a3e, cx - 12, cy + 3, 7, 1, 0.9);
+    fineHousePixel(0xe8f2d5, cx + 8, cy + 1, 1, 6, 0.92);
+    fineHousePixel(0x684a3e, cx + 11, cy, 1, 8, 0.9);
+    fineHousePixel(0x684a3e, cx + 6, cy + 3, 7, 1, 0.9);
+    fineHousePixel(0xffffff, cx - 10, cy + 1, 2, 1, 0.82);
+    fineHousePixel(0xffffff, cx + 8, cy + 1, 2, 1, 0.82);
+
+    // Door panels, brass handle, threshold and porch support details.
+    fineHousePixel(0x9b6a49, cx - 1, cy + 6, 1, 9, 0.9);
+    fineHousePixel(0x9b6a49, cx + 3, cy + 6, 1, 9, 0.9);
+    fineHousePixel(0xf3d38b, cx + 2, cy + 9, 1, 2, 1);
+    fineHousePixel(0x5a453b, cx - 4, cy + 16, 10, 2, 0.95);
+    fineHousePixel(0xf0d7a0, cx - 4, cy + 17, 10, 1, 0.92);
+    fineHousePixel(trim, cx - 16, cy + 12, 1, 8, 0.88);
+    fineHousePixel(trim, cx + 15, cy + 12, 1, 8, 0.88);
+
+    // Small lived-in props: hanging lamp, planter leaves, mailbox and paving.
+    fineHousePixel(0xf5d994, cx - 18, cy + 1, 2, 3, 0.96);
+    fineHousePixel(0xffefbd, cx - 18, cy + 1, 1, 1, 1);
+    fineHousePixel(0x477a45, cx - 13, cy + 11, 2, 3, 0.94);
+    fineHousePixel(0x6b9e50, cx - 11, cy + 10, 2, 2, 0.94);
+    fineHousePixel(0xd78f9c, cx - 12, cy + 9, 2, 2, 1);
+    fineHousePixel(0x6d4937, cx + 19, cy + 11, 3, 5, 0.96);
+    fineHousePixel(0xe5c47b, cx + 20, cy + 12, 1, 1, 1);
+    fineHousePixel(0xb18c66, cx - 22, cy + 19, 8, 2, 0.68);
+    fineHousePixel(0xb18c66, cx + 14, cy + 19, 8, 2, 0.68);
+
+    // Distinct construction marks for the five architectural families.
+    if (variant === 0) {
+      // Cottage: timber gable braces and a flower-box rim.
+      fineHousePixel(trim, cx - 10, cy - 19, 1, 8, 0.96);
+      fineHousePixel(trim, cx + 8, cy - 19, 1, 8, 0.96);
+      fineHousePixel(0x6d4937, cx - 14, cy + 7, 10, 1, 1);
+    } else if (variant === 2) {
+      // Forest cabin: visible log ends and a darker stone chimney cap.
+      for (let log = 0; log < 5; log += 1) {
+        fineHousePixel(0x8b6547, cx - 18, cy - 2 + log * 3, 3, 1, 0.96);
+        fineHousePixel(0x8b6547, cx + 15, cy - 2 + log * 3, 3, 1, 0.96);
+      }
+      fineHousePixel(0x433f4a, cx + 21, cy - 23, 8, 2, 0.96);
+    } else if (variant === 4) {
+      // Townhouse: balcony rail, floor divider and bay-window highlights.
+      fineHousePixel(trim, cx - 12, cy - 17, 24, 1, 0.96);
+      fineHousePixel(trim, cx - 11, cy - 22, 1, 5, 0.96);
+      fineHousePixel(trim, cx + 10, cy - 22, 1, 5, 0.96);
+      for (let rail = -8; rail <= 8; rail += 4) {
+        fineHousePixel(0xe8d2a0, cx + rail, cy - 21, 1, 4, 0.9);
+      }
+    } else if (variant === 6) {
+      // Garden home: greenhouse glazing and vine tendrils.
+      for (let pane = 0; pane < 4; pane += 1) {
+        fineHousePixel(0xe8f2d5, cx + 8 + pane * 2, cy - 1, 1, 7, 0.92);
+      }
+      fineHousePixel(0x477a45, cx - 23, cy + 4, 1, 8, 0.9);
+      fineHousePixel(0x6b9e50, cx - 22, cy + 8, 3, 1, 0.96);
+    } else if (variant === 7) {
+      // Observatory: segmented brass ring and starlight glints.
+      fineHousePixel(0xe5c47b, cx - 8, cy - 29, 16, 1, 0.98);
+      fineHousePixel(0x55c8e8, cx - 3, cy - 31, 1, 5, 0.98);
+      fineHousePixel(0xffffff, cx + 2, cy - 29, 1, 1, 1);
+      fineHousePixel(0xffe7a4, cx + 6, cy - 34, 2, 2, 1);
+    }
+
     return;
   }
 
