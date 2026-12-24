@@ -23,6 +23,21 @@ describe('world character conversations', () => {
       expect(getWorldCharacterDialogue(id).length).toBeGreaterThanOrEqual(7);
     }
   });
+  it('gives the resident cast a broad set of actual silhouette variants beyond palette swaps', async () => {
+    const { drawPixelCharacter } = await import('./world-characters');
+    const silhouettes = new Set<string>();
+    for (const friend of WORLD_CHARACTERS) {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawPixelCharacter(graphics, 80, 80, friend.id);
+      silhouettes.add(JSON.stringify(rectangles));
+    }
+    expect(silhouettes.size).toBeGreaterThanOrEqual(32);
+  });
+
   it('renders distinct front, back and side facings for the same character', async () => {
     const { drawPixelCharacter } = await import('./world-characters');
     const render = (facing: import('./actor-motion').ActorFacingDirection) => {
