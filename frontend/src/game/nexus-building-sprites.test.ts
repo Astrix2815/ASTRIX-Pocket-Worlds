@@ -1,0 +1,34 @@
+import {describe,expect,it} from 'vitest';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey} from './nexus-building-sprites';
+import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
+
+describe('Nexus City source-art integration',()=>{
+  it('keeps the exact eight original PixAI sheets in the public runtime',()=>{
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(8);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='complete')).toHaveLength(4);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='modules')).toHaveLength(4);
+    expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(8);
+    expect(NEXUS_CITY_ATLAS_SOURCES.every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
+  });
+  it('maps sixteen unique completed-image quadrants to stable building IDs',()=>{
+    expect(NEXUS_CITY_BUILDING_SPRITES).toHaveLength(16);
+    expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.id)).size).toBe(16);
+    expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.atlasKey+':'+x.quadrant)).size).toBe(16);
+    for(const item of NEXUS_CITY_BUILDING_SPRITES){
+      expect(NEXUS_BUILDING_BLUEPRINTS.some(x=>x.id===item.id)).toBe(true);
+      expect(item.atlasKey).toMatch(/^nexus-city-full-buildings-[0-3]$/);
+      expect([0,1,2,3]).toContain(item.quadrant);
+      expect(getNexusCityBuildingSpriteAssignment(item.id)).toEqual(item);
+      expect(getNexusCityBuildingTextureKey(item.id)).toBe('nexus-city-sprite-'+item.id);
+    }
+  });
+  it('retains four unmatched specialist silhouettes instead of using an incorrect substitute',()=>{
+    expect(NEXUS_CITY_PROCEDURAL_SPECIALTIES).toHaveLength(4);
+    expect(new Set(NEXUS_CITY_PROCEDURAL_SPECIALTIES).size).toBe(4);
+    for(const id of NEXUS_CITY_PROCEDURAL_SPECIALTIES){
+      expect(NEXUS_BUILDING_BLUEPRINTS.some(x=>x.id===id)).toBe(true);
+      expect(getNexusCityBuildingSpriteAssignment(id)).toBeUndefined();
+    }
+    expect(NEXUS_CITY_BUILDING_SPRITES.length+NEXUS_CITY_PROCEDURAL_SPECIALTIES.length).toBe(20);
+  });
+});

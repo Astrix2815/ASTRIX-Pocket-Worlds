@@ -1,0 +1,121 @@
+import type Phaser from 'phaser';
+
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules'; }
+export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; }
+
+export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
+  { key: 'nexus-city-full-buildings-0', file: '/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png', kind: 'complete' },
+  { key: 'nexus-city-full-buildings-1', file: '/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-1.png', kind: 'complete' },
+  { key: 'nexus-city-full-buildings-2', file: '/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png', kind: 'complete' },
+  { key: 'nexus-city-full-buildings-3', file: '/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png', kind: 'complete' },
+  { key: 'nexus-city-modular-buildings-0', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-0.png', kind: 'modules' },
+  { key: 'nexus-city-modular-buildings-1', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-1.png', kind: 'modules' },
+  { key: 'nexus-city-modular-buildings-2', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-2.png', kind: 'modules' },
+  { key: 'nexus-city-modular-buildings-3', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-3.png', kind: 'modules' }
+]);
+
+/** Each finished sheet is a 2×2 contact sheet; component sheets remain reusable transparent atlases. */
+export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssignment[] = Object.freeze([
+  { id: 'city-building-cottage-01', atlasKey: 'nexus-city-full-buildings-0', quadrant: 0 },
+  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-full-buildings-0', quadrant: 1 },
+  { id: 'city-building-market-workshop-06', atlasKey: 'nexus-city-full-buildings-0', quadrant: 2 },
+  { id: 'city-building-observatory-11', atlasKey: 'nexus-city-full-buildings-0', quadrant: 3 },
+  { id: 'city-building-townhouse-03', atlasKey: 'nexus-city-full-buildings-1', quadrant: 0 },
+  { id: 'city-building-market-workshop-05', atlasKey: 'nexus-city-full-buildings-1', quadrant: 1 },
+  { id: 'city-building-market-workshop-07', atlasKey: 'nexus-city-full-buildings-1', quadrant: 2 },
+  { id: 'city-building-observatory-09', atlasKey: 'nexus-city-full-buildings-1', quadrant: 3 },
+  { id: 'city-building-riverside-inn-13', atlasKey: 'nexus-city-full-buildings-2', quadrant: 0 },
+  { id: 'city-building-artisan-guild-12', atlasKey: 'nexus-city-full-buildings-2', quadrant: 1 },
+  { id: 'city-building-townhouse-16', atlasKey: 'nexus-city-full-buildings-2', quadrant: 2 },
+  { id: 'city-building-observatory-10', atlasKey: 'nexus-city-full-buildings-2', quadrant: 3 },
+  { id: 'city-building-cottage-04', atlasKey: 'nexus-city-full-buildings-3', quadrant: 0 },
+  { id: 'city-building-garden-house-19', atlasKey: 'nexus-city-full-buildings-3', quadrant: 1 },
+  { id: 'city-building-riverside-inn-15', atlasKey: 'nexus-city-full-buildings-3', quadrant: 2 },
+  { id: 'city-building-cottage-20', atlasKey: 'nexus-city-full-buildings-3', quadrant: 3 }
+]);
+
+export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([
+  'city-building-greenhouse-02',
+  'city-building-cottage-14',
+  'city-building-forest-cabin-17',
+  'city-building-forest-cabin-18'
+] as const);
+
+export function getNexusCityBuildingSpriteAssignment(id: string): NexusCityBuildingSpriteAssignment | undefined {
+  return NEXUS_CITY_BUILDING_SPRITES.find((item) => item.id === id);
+}
+export function getNexusCityBuildingTextureKey(id: string): string | undefined {
+  return getNexusCityBuildingSpriteAssignment(id) ? 'nexus-city-sprite-' + id : undefined;
+}
+
+function isBackgroundPixel(data: Uint8ClampedArray, offset: number): boolean {
+  const r=data[offset]??0, g=data[offset+1]??0, b=data[offset+2]??0;
+  return r>=236 && g>=236 && b>=236 && Math.max(r,g,b)-Math.min(r,g,b)<=20;
+}
+
+/** Border-connected flood fill preserves enclosed white plaster/stone and removes only the sheet background. */
+function removeWhiteBorder(context: CanvasRenderingContext2D, width: number, height: number): void {
+  const image=context.getImageData(0,0,width,height), data=image.data;
+  const visited=new Uint8Array(width*height), stack=new Int32Array(width*height);
+  let top=0;
+  const push=(index:number):void=>{
+    if(visited[index] || !isBackgroundPixel(data,index*4)) return;
+    visited[index]=1; stack[top++]=index;
+  };
+  for(let x=0;x<width;x++){push(x);push((height-1)*width+x);}
+  for(let y=0;y<height;y++){push(y*width);push(y*width+width-1);}
+  while(top){
+    const i=stack[--top]!, x=i%width, y=Math.floor(i/width);
+    data[i*4+3]=0;
+    if(x>0)push(i-1); if(x+1<width)push(i+1);
+    if(y>0)push(i-width); if(y+1<height)push(i+width);
+  }
+  context.putImageData(image,0,0);
+}
+function trimAlpha(source:HTMLCanvasElement):HTMLCanvasElement|undefined {
+  const context=source.getContext('2d',{willReadFrequently:true}); if(!context)return;
+  const data=context.getImageData(0,0,source.width,source.height).data;
+  let minX=source.width,minY=source.height,maxX=-1,maxY=-1;
+  for(let y=0;y<source.height;y++)for(let x=0;x<source.width;x++){
+    if((data[(y*source.width+x)*4+3]??0)<=8)continue;
+    minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+  }
+  if(maxX<minX||maxY<minY)return;
+  minX=Math.max(0,minX-8);minY=Math.max(0,minY-8);
+  maxX=Math.min(source.width-1,maxX+8);maxY=Math.min(source.height-1,maxY+8);
+  const out=document.createElement('canvas');out.width=maxX-minX+1;out.height=maxY-minY+1;
+  const ctx=out.getContext('2d');if(!ctx)return;
+  ctx.drawImage(source,minX,minY,out.width,out.height,0,0,out.width,out.height);
+  return out;
+}
+function makeCrop(source:CanvasImageSource&{width:number;height:number},quadrant:0|1|2|3):HTMLCanvasElement|undefined{
+  const width=Math.floor(source.width/2),height=Math.floor(source.height/2);
+  const x=(quadrant%2)*width,y=Math.floor(quadrant/2)*height;
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
+  context.drawImage(source,x,y,width,height,0,0,width,height);
+  removeWhiteBorder(context,width,height);
+  return trimAlpha(canvas);
+}
+
+/** Called only in Nexus Play Mode after its eight source atlases have loaded. */
+export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
+  let count=0;
+  for(const item of NEXUS_CITY_BUILDING_SPRITES){
+    const key=getNexusCityBuildingTextureKey(item.id)!;
+    if(scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
+    const source=scene.textures.get(item.atlasKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
+    const canvas=makeCrop(source,item.quadrant);if(!canvas)continue;
+    scene.textures.addCanvas(key,canvas);count++;
+  }
+  for(let i=0;i<4;i++){
+    const sourceKey='nexus-city-modular-buildings-'+i, targetKey='nexus-city-modular-transparent-'+i;
+    if(scene.textures.exists(targetKey)||!scene.textures.exists(sourceKey))continue;
+    const source=scene.textures.get(sourceKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
+    const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
+    const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)continue;
+    context.drawImage(source,0,0);removeWhiteBorder(context,canvas.width,canvas.height);
+    scene.textures.addCanvas(targetKey,canvas);count++;
+  }
+  return count;
+}

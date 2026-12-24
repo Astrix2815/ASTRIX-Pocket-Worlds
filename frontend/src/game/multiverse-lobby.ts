@@ -158,6 +158,26 @@ function paintPath(
   }
 }
 
+function paintSplinePath(
+  world: WorldDocument,
+  points: readonly (readonly [number, number])[],
+  width: number,
+  tile: 'stone' | 'sand'
+): void {
+  if (points.length < 3) { paintPath(world, points, width, tile); return; }
+  const samples: (readonly [number, number])[] = [];
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const p0=points[Math.max(0,index-1)]!,p1=points[index]!,p2=points[index+1]!,p3=points[Math.min(points.length-1,index+2)]!;
+    for (let step=0;step<=12;step++) {
+      if(index>0&&step===0)continue;
+      const t=step/12,t2=t*t,t3=t2*t;
+      const catmull=(a:number,b:number,c:number,d:number)=>0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
+      samples.push([Math.round(catmull(p0[0],p1[0],p2[0],p3[0])),Math.round(catmull(p0[1],p1[1],p2[1],p3[1]))]);
+    }
+  }
+  paintPath(world,samples,width,tile);
+}
+
 function addDecoration(
   world: WorldDocument,
   id: string,
@@ -214,22 +234,29 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintPath(world, [[80, 64], [82, 70], [84, 76], [86, 82]], 2, 'sand');
   paintPath(world, [[42, 84], [48, 88], [56, 90], [64, 90], [72, 88], [78, 84]], 2, 'sand');
 
-  // Smaller paved squares provide recognizable entrances and work areas.
-  paintRect(world, 46, 8, 28, 24, 'sand');
-  paintRect(world, 46, 46, 28, 28, 'stone');
-  paintRect(world, 8, 88, 24, 24, 'sand');
-  paintRect(world, 88, 8, 24, 24, 'stone');
+  // Organic district forecourts replace broad rectangular paving patches.
+  paintEllipse(world, 60, 20, 16, 12, 'sand');
+  paintEllipse(world, 60, 60, 15, 14, 'stone');
+  paintEllipse(world, 20, 100, 16, 13, 'sand');
+  paintEllipse(world, 100, 20, 14, 15, 'stone');
+  paintEllipse(world, 100, 100, 15, 15, 'grass');
 
-  // A calm reflecting pool sits beside the riverside footpath, not under NPC spawn points.
-  paintRect(world, 6, 102, 7, 7, 'stone');
-  paintRect(world, 7, 103, 5, 5, 'water');
-  paintRect(world, 13, 105, 5, 2, 'stone');
+  // Smooth garden bends connect each outer district into the central walk network.
+  paintSplinePath(world, [[32,40],[37,43],[40,49],[41,56],[45,60]], 2, 'sand');
+  paintSplinePath(world, [[88,40],[83,44],[80,50],[79,56],[75,60]], 2, 'sand');
+  paintSplinePath(world, [[34,82],[39,87],[41,94],[39,101],[34,106]], 2, 'sand');
+  paintSplinePath(world, [[86,82],[81,87],[79,94],[81,101],[86,106]], 2, 'sand');
 
-  // A small wooded clearing and a winding approach distinguish Whispering Woods.
-  paintRect(world, 88, 88, 24, 2, 'sand');
-  paintRect(world, 88, 110, 24, 2, 'sand');
-  paintRect(world, 88, 90, 2, 20, 'sand');
-  paintRect(world, 110, 90, 2, 20, 'sand');
+  // Layered organic pond: shoreline, pale stone lip and clear water.
+  // The edge stops before x=14, protecting the Riverside NPC anchors on that side.
+  paintEllipse(world, 8.5, 102, 5.2, 8.4, 'sand');
+  paintEllipse(world, 8.5, 102, 4.4, 7.4, 'stone');
+  paintEllipse(world, 8.5, 102, 3.6, 6.3, 'water');
+  paintRect(world, 12, 101, 3, 2, 'stone');
+
+  // A softly curved garden threshold frames Whispering Woods.
+  paintSplinePath(world, [[88,88],[94,86],[102,86],[110,88]], 2, 'sand');
+  paintSplinePath(world, [[88,110],[94,112],[102,112],[110,110]], 2, 'sand');
 
   for (const gateway of MULTIVERSE_GATEWAYS) {
     addDecoration(world, 'lobby-portal-' + gateway.id, 'portal', gateway.x, gateway.y);

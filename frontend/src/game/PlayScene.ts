@@ -36,6 +36,8 @@ import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
   buyEstateMaterial,
@@ -121,6 +123,8 @@ export class PlayScene extends Phaser.Scene {
   private position!: AvatarPosition;
   private worldTerrainChunks: TerrainRenderChunk[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
+  private pendingNexusCityAssets = false;
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcNameLabels = new Map<string, Phaser.GameObjects.Text>();
@@ -177,6 +181,19 @@ export class PlayScene extends Phaser.Scene {
 
   constructor() {
     super({ key: 'PlayScene' });
+  }
+
+  init(data: PlaySceneData = {}): void {
+    const candidate = data.world;
+    this.pendingNexusCityAssets = typeof candidate === 'object' && candidate !== null &&
+      'id' in candidate && candidate.id === 'astrix-multiverse-lobby';
+  }
+
+  preload(): void {
+    if (!this.pendingNexusCityAssets) return;
+    for (const source of NEXUS_CITY_ATLAS_SOURCES) {
+      if (!this.textures.exists(source.key)) this.load.image(source.key, source.file);
+    }
   }
 
   create(data: PlaySceneData = {}): void {
@@ -256,6 +273,7 @@ export class PlayScene extends Phaser.Scene {
     this.currentAtmosphere = this.world.id === 'astrix-multiverse-lobby'
       ? getNexusWorldAtmosphere(new Date(), this.world.id)
       : getWorldAtmosphere(new Date(), this.world.id);
+    if (this.world.id === 'astrix-multiverse-lobby') registerNexusCityArtTextures(this);
     this.drawWorld();
     this.drawNpcCharacters();
     this.drawAvatar();
@@ -659,6 +677,13 @@ export class PlayScene extends Phaser.Scene {
     // Repaint only roof/window graphics; the 120×120 terrain remains untouched.
     for (const decoration of this.world.decorations) {
       if (decoration.type !== 'house') continue;
+      const sprite = this.worldDecorationImages.get(decoration.id);
+      if (sprite) {
+        if (next.weather === 'drizzle' || next.weather === 'rain') sprite.setTint(0xd3dce5);
+        else if (next.dayPart === 'night') sprite.setTint(0xc9c7e4);
+        else sprite.setTint(0xffffff);
+        continue;
+      }
       const graphic = this.worldDecorationGraphics.get(decoration.id);
       if (!graphic) continue;
       graphic.clear();
@@ -910,6 +935,24 @@ export class PlayScene extends Phaser.Scene {
     this.scene.start('WorldScene');
   }
 
+  private drawNexusBuildingSprite(decoration: WorldDocument['decorations'][number]): boolean {
+    const textureKey = getNexusCityBuildingTextureKey(decoration.id);
+    const footprint = getNexusBuildingFootprint(decoration.id);
+    if (decoration.type !== 'house' || !textureKey || !footprint || !this.textures.exists(textureKey)) return false;
+    const source = this.textures.get(textureKey).getSourceImage() as { width: number; height: number };
+    if (source.width <= 0 || source.height <= 0) return false;
+    const scale = Math.min(
+      (footprint[0] * TILE_SIZE + 48) / source.width,
+      (footprint[1] * TILE_SIZE + 82) / source.height
+    );
+    const groundX = (decoration.x + 0.5) * TILE_SIZE;
+    const groundY = (decoration.y + Math.ceil(footprint[1] / 2)) * TILE_SIZE;
+    const sprite = this.add.image(groundX, groundY, textureKey)
+      .setOrigin(0.5, 1).setScale(scale).setDepth(groundY + 2);
+    this.worldDecorationImages.set(decoration.id, sprite);
+    return true;
+  }
+
   private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
     const previous = this.worldDecorationGraphics.get(decoration.id);
     previous?.destroy();
@@ -928,6 +971,8 @@ export class PlayScene extends Phaser.Scene {
     this.worldTerrainChunks = [];
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
+    for (const image of this.worldDecorationImages.values()) image.destroy();
+    this.worldDecorationImages.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();
     this.cityFixtureGraphics = [];
 
@@ -965,6 +1010,7 @@ export class PlayScene extends Phaser.Scene {
       if (isNpcDecoration(decoration)) continue;
       const centerX = (decoration.x + 0.5) * TILE_SIZE;
       const centerY = (decoration.y + 0.5) * TILE_SIZE;
+      if (this.world.id === 'astrix-multiverse-lobby' && this.drawNexusBuildingSprite(decoration)) continue;
       const graphic = this.add.graphics();
       drawWorldDecoration(graphic, decoration.type, centerX, centerY, decoration.id, this.currentAtmosphere);
       graphic.setDepth(centerY + 2);
@@ -1019,6 +1065,14 @@ export class PlayScene extends Phaser.Scene {
         const centerY = (decoration.y + 0.5) * TILE_SIZE;
         const visible = intersects(centerX, centerY, centerX, centerY, TILE_SIZE * 4);
         if (container.visible !== visible) container.setVisible(visible);
+        continue;
+      }
+      const image = this.worldDecorationImages.get(decoration.id);
+      if (image) {
+        const centerX = (decoration.x + 0.5) * TILE_SIZE;
+        const centerY = (decoration.y + 0.5) * TILE_SIZE;
+        const visible = intersects(centerX, centerY, centerX, centerY, TILE_SIZE * 9);
+        if (image.visible !== visible) image.setVisible(visible);
         continue;
       }
       const graphic = this.worldDecorationGraphics.get(decoration.id);
@@ -1888,6 +1942,8 @@ export class PlayScene extends Phaser.Scene {
     this.worldTerrainChunks = [];
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
+    for (const image of this.worldDecorationImages.values()) image.destroy();
+    this.worldDecorationImages.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();
     this.cityFixtureGraphics = [];
     if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {

@@ -48,6 +48,10 @@ describe('Nexus City world template', () => {
     expect(world.tiles[28]?.[20]).not.toBe('stone');
     expect(world.tiles[20]?.[70]).toBe('sand');
     expect(world.tiles[103]?.[11]).toBe('water');
+    expect(world.tiles[102]?.[8]).toBe('water');
+    expect(world.tiles[98]?.[14]).not.toBe('water');
+    expect(world.tiles[108]?.[14]).not.toBe('water');
+    expect(world.tiles[101]?.[13]).toBe('stone');
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.endsWith('district-sign'))).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'flower-bed')).toBe(true);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'shrub')).toBe(true);
