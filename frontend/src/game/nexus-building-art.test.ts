@@ -67,6 +67,21 @@ describe('Nexus City authored architecture', () => {
     expect(getNexusBuildingBlueprint('estate-house-cottage-lot-northwest')).toBeUndefined();
   });
 
+  it('matches the established world-avatar collision footprint for every static building ID', () => {
+    const collisionFootprint = (id: string): readonly [number, number] => {
+      if (id.includes('observatory')) return [7, 7];
+      if (id.includes('riverside-inn')) return [6, 5];
+      if (id.includes('townhouse')) return [5, 6];
+      if (id.includes('greenhouse') || id.includes('garden-house') || id.includes('artisan-guild')) return [5, 5];
+      if (id.includes('market-workshop')) return [5, 4];
+      if (id.includes('cottage') || id.includes('forest-cabin')) return [4, 4];
+      return [3, 3];
+    };
+    for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {
+      expect(blueprint.footprint).toEqual(collisionFootprint(blueprint.id));
+    }
+  });
+
   it('renders every building with layered geometry, fine material lines and architectural openings', () => {
     const fingerprints = new Set<string>();
     for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {
