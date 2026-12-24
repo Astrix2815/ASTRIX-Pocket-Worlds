@@ -1,19 +1,21 @@
-# NPC Character Sheets — Review Previews
+# NPC Character Sheets — Production Source Library
 
-This directory contains the first 20 generated ASTRIX Pocket Worlds NPC character-sheet previews.
+This library contains 72 original PNG character sheets. The runtime art pipeline prepares 64 as individual transparent 128×128 WebP sprites.
 
-## Contents
+## Mapping
 
-- 20 individual JPEG character sheets, named by canonical NPC ID.
-- `manifest.json` with the authoritative roster identity, palette, archetype, file path and review status.
-- The four original PixAI reference images remain in the parent `images/` directory and are not modified.
+- Sheets 01–20: existing mapped character set (Mira, Pip, Mochi, Lumi, Comet through Sprinkles).
+- Sheets 21–64: provisionally paired in roster order with Kiwi through Emberly (NPCs 37–80), using canonical names, role descriptions and petite/standard/tall body archetypes.
+- Sheets 65–72: retained as unassigned alternate/reference material until their printed identity labels are reviewed.
+- Five older named JPEG previews (Berry, Bram, Puddle, Sprout and Wisp) remain reference-only because their earlier review flags have not been cleared.
 
-## Important quality and integration notes
+The 21–64 pairing is a practical near-match, not a claim of exact visual identity. Compare each rendered NPC against the role and palette in `frontend/src/game/world-characters.ts` during Preview and refine any mismatch.
 
-- These JPEGs are **1024px-wide preview exports** from Magnific, not the original native-resolution master files.
-- They are design/reference sheets, not game-ready sprite atlases or transparent runtime sprites.
-- The game runtime's logical rig remains 128×128 with foot pivot (64,116). Do not resize these sheets to 128×128.
-- Review/repair flagged designs before treating them as approved production art.
-- The remaining 60 NPCs are not included yet.
+## Runtime art contract
 
-See `manifest.json` for IDs, palette values, body archetypes and review notes.
+- The in-game actor rig remains 128×128.
+- Transparent WebP sprites share the bottom foot pivot at (64,116).
+- The sprite builder crops the hero panel, removes only border-connected paper, trims transparent bounds and preserves the full character silhouette.
+- NPC IDs, positions, dialogue, schedules, player saves and collision remain unchanged.
+
+See `production-source-manifest.json` for exact source-to-NPC mapping and review status.
