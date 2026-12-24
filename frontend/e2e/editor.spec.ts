@@ -1042,6 +1042,27 @@ test('mini-map opens and estate purchase, materials and house construction persi
   for (const order of orders) {
     await page.locator('#play-estate-material-select').selectOption(order.material);
     await page.locator('#play-estate-pack-select').selectOption(order.packs);
+    const estateDomState = await page.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>('#play-estate-panel');
+      const buyButton = document.querySelector<HTMLButtonElement>('#play-estate-buy-materials-button');
+      return {
+        panelFound: Boolean(panel),
+        panelConnected: Boolean(panel?.isConnected),
+        panelHidden: Boolean(panel?.hidden),
+        parentIsBody: panel?.parentElement === document.body,
+        buyButtonFound: Boolean(buyButton),
+        buyButtonConnected: Boolean(buyButton?.isConnected),
+        appConnected: Boolean(document.querySelector('#app')?.isConnected)
+      };
+    });
+    expect(estateDomState, 'estate panel should remain mounted after selecting a material and pack').toMatchObject({
+      panelFound: true,
+      panelConnected: true,
+      panelHidden: false,
+      parentIsBody: true,
+      buyButtonFound: true,
+      buyButtonConnected: true
+    });
     const buyMaterialsButton = page.locator('#play-estate-buy-materials-button');
     await buyMaterialsButton.scrollIntoViewIfNeeded();
     const buyMaterialsReceivesPointer = await buyMaterialsButton.evaluate((element) => {
