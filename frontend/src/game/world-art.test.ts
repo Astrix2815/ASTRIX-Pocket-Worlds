@@ -107,7 +107,9 @@ describe('ASTRIX Nexus City cozy storybook 2.5D art direction', () => {
           fills.push({ color: activeColor, alpha: activeAlpha, rect: [x,y,width,height] });
         },
         fillEllipse: () => undefined,
-        fillRoundedRect: () => undefined,
+        fillRoundedRect: (x: number, y: number, width: number, height: number) => {
+          fills.push({ color: activeColor, alpha: activeAlpha, rect: [x,y,width,height] });
+        },
         lineStyle: () => undefined,
         lineBetween: () => undefined
       } as unknown as import('phaser').GameObjects.Graphics;
