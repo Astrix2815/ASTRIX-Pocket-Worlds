@@ -35,6 +35,74 @@ function sameJsonValue(left, right) {
   return JSON.stringify(canonicalJsonValue(left)) === JSON.stringify(canonicalJsonValue(right));
 }
 
+const DEFAULT_PLAYER_INVENTORY = Object.freeze({
+  schemaVersion: 1,
+  items: Object.freeze({}),
+  harvestedNodes: Object.freeze([])
+});
+const DEFAULT_PLAYER_ESTATE = Object.freeze({
+  schemaVersion: 1,
+  coins: 2400,
+  ownedPlots: Object.freeze([]),
+  buildings: Object.freeze([])
+});
+
+function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
+  const currentVersion = currentDocument?.schemaVersion;
+  const nextVersion = nextDocument?.schemaVersion;
+  if (!Number.isInteger(currentVersion) || !Number.isInteger(nextVersion)) {
+    return { ok: false, code: "INVALID_PLAYER_SAVE_VERSION" };
+  }
+  if (nextVersion < currentVersion) {
+    return {
+      ok: false,
+      code: "PLAYER_SAVE_SCHEMA_DOWNGRADE_FORBIDDEN",
+      message: "A cloud Player Save cannot be downgraded because it would discard newer player progress."
+    };
+  }
+
+  if (currentVersion === 4) {
+    if (nextVersion !== 4 ||
+        !sameJsonValue(currentDocument.estate, nextDocument.estate) ||
+        !sameJsonValue(currentDocument.inventory, nextDocument.inventory)) {
+      return {
+        ok: false,
+        code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
+        message: "Online estate and inventory changes must use the game transaction endpoints. The server copy was not changed."
+      };
+    }
+    return { ok: true };
+  }
+
+  if (currentVersion === 3) {
+    // v3 already has inventory. A v4 migration may add only the default estate
+    // and must retain the existing inventory byte-for-byte after JSONB ordering.
+    if (!sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
+        (nextVersion === 4 && !sameJsonValue(nextDocument.estate, DEFAULT_PLAYER_ESTATE))) {
+      return {
+        ok: false,
+        code: "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH",
+        message: "The v3 to v4 cloud migration may preserve existing inventory and add only the default estate. Economy changes require a verified game transaction."
+      };
+    }
+    return { ok: true };
+  }
+
+  if (currentVersion === 2) {
+    // v2 has no inventory. Upgrade it only with the server-defined empty
+    // inventory and, for v4, the default starting estate.
+    if ((nextVersion >= 3 && !sameJsonValue(nextDocument.inventory, DEFAULT_PLAYER_INVENTORY)) ||
+        (nextVersion === 4 && !sameJsonValue(nextDocument.estate, DEFAULT_PLAYER_ESTATE))) {
+      return {
+        ok: false,
+        code: "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH",
+        message: "A v2 cloud migration may add only the default inventory and estate. Existing online economy values cannot be imported from a client."
+      };
+    }
+  }
+  return { ok: true };
+}
+
 export function validatePlayerSaveDocument(value) {
   if (!isPlainObject(value)) return { ok: false, message: "Player save must be a JSON object." };
   if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4) {
@@ -477,15 +545,13 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
         }, 409);
       }
 
-      // Coins, inventory, land and buildings are game-economy state. Once the
-      // account has an online v4 save, generic uploads cannot mint or remove
-      // them; they must use the server-authoritative action routes.
-      if (current.document?.schemaVersion === 4 && body.document.schemaVersion === 4 &&
-          (!sameJsonValue(current.document.estate, body.document.estate) ||
-           !sameJsonValue(current.document.inventory, body.document.inventory))) {
+      // Every generic cloud write is versioned and schema-aware. Economy
+      // fields remain server-managed across v2/v3 migration and after v4 exists.
+      const transition = validatePlayerSaveEconomyTransition(current.document, body.document);
+      if (!transition.ok) {
         return json({
-          error: "Online estate and inventory changes must use the game transaction endpoints. The server copy was not changed.",
-          code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
+          error: transition.message ?? "This Player Save schema transition is not allowed.",
+          code: transition.code,
           currentVersion
         }, 409);
       }
