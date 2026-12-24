@@ -911,7 +911,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private drawWorld(): void {
-    for (const graphic of this.worldTerrainChunks) graphic.destroy();
+    for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
     this.worldTerrainChunks = [];
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
