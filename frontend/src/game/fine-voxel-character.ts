@@ -121,7 +121,7 @@ export function drawFineVoxelCharacter(
   const p = character.palette;
   const idHash = hashIdentity(character.id);
   const bodyBase = character.bodyBase ?? 'standard';
-  const headScale = bodyBase === 'petite' ? 0.70 : bodyBase === 'tall' ? 0.62 : 0.64;
+  const headScale = bodyBase === 'petite' ? 0.76 : bodyBase === 'tall' ? 0.68 : 0.72;
   const shoulderScale = bodyBase === 'petite' ? 0.32 : bodyBase === 'tall' ? 0.42 : 0.36;
   const armScale = bodyBase === 'petite' ? 0.68 : bodyBase === 'tall' ? 0.78 : 0.74;
   const legScale = bodyBase === 'petite' ? 0.64 : bodyBase === 'tall' ? 1 : 0.82;
@@ -166,9 +166,12 @@ export function drawFineVoxelCharacter(
       : sourceTop < 75
         ? (x <= 17 || x + width >= 47 ? armScale : shoulderScale)
         : legScale;
-    const scaledX = 32 + (mirroredX - 32) * horizontalScale;
+    const actionLean = pose.action === 'work_craft' && sourceTop >= 40 && sourceTop < 80
+      ? ((pose.frame ?? 0) % 2 === 0 ? 1 : -1)
+      : 0;
+    const scaledX = 32 + (mirroredX - 32) * horizontalScale + actionLean;
     const scaledWidth = width * horizontalScale;
-    const sittingOffset = pose.action === 'sit' && sourceTop >= 74 ? 4 : 0;
+    const sittingOffset = pose.action === 'sit' && sourceTop >= 74 ? 6 : 0;
     graphics.fillStyle(color, alpha);
     graphics.fillRect(
       x0 + Math.round(scaledX * 0.5),
@@ -443,6 +446,10 @@ export function drawFineVoxelCharacter(
     draw(0x8d99a4, 45, 40, 11, 7);
     draw(0xd4e1e8, 47, 41, 7, 2);
     draw(shade(p.accent, 38), 46, 39, 9, 2, 0.9);
+    const particleFrame = pose.frame ?? 0;
+    draw(0xf5d487, 55 + (particleFrame % 2) * 2, 36 - (particleFrame % 3), 2, 2, 0.9);
+    draw(0xffe8b5, 58 - (particleFrame % 2) * 2, 32 + (particleFrame % 3), 1, 2, 0.82);
+    draw(p.accent, 52 + (particleFrame % 3), 29 - (particleFrame % 2), 2, 1, 0.82);
   }
   if (pose.winter) {
     draw(outline, 16, 4, 32, 10);

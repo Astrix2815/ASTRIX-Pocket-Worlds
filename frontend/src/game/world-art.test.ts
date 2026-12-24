@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, drawWorldDecoration, getTileVariationIndex } from './world-art';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, drawWorldDecoration, getAutoTileEdgeMask, getTileVariationIndex } from './world-art';
 
 describe('ASTRIX Nexus City pixel art direction', () => {
   it('keeps the shared terrain grid while preserving the 128px source chibi scale and compact 32px runtime width', () => {
@@ -9,6 +9,7 @@ describe('ASTRIX Nexus City pixel art direction', () => {
     expect(WORLD_ART_STYLE.characterHeight).toBeGreaterThan(WORLD_ART_STYLE.tileSize);
     expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-sculpted-fine-voxel');
     expect(WORLD_ART_STYLE.camera).toBe('top-down-with-depth-sorted-city');
+    expect(WORLD_ART_STYLE.buildingProjection).toBe('three-quarter-oblique');
     expect(WORLD_ART_STYLE.sourceTileSize).toBe(64);
     expect(WORLD_ART_STYLE.renderScale).toBe(0.5);
     expect(WORLD_ART_STYLE.characterPivotX).toBe(64);
@@ -24,6 +25,12 @@ describe('ASTRIX Nexus City pixel art direction', () => {
     }
   });
 
+  it('builds deterministic four-direction auto-tile edge masks', () => {
+    expect(getAutoTileEdgeMask('grass', { north: 'water', east: 'grass', south: 'stone', west: 'sand' })).toBe(13);
+    expect(getAutoTileEdgeMask('water', { north: 'water', east: 'grass', south: 'water', west: 'water' })).toBe(2);
+    expect(getAutoTileEdgeMask('stone', {})).toBe(0);
+  });
+
   it('uses all four stable texture variants without depending on random state', () => {
     const values = new Set<number>();
     for (let y = 0; y < 24; y += 1) {
@@ -37,6 +44,30 @@ describe('ASTRIX Nexus City pixel art direction', () => {
     }
     expect(values.size).toBe(4);
   });
+  it('renders warm-lit windows and a separate winter snow pass from world atmosphere', async () => {
+    const { getWorldAtmosphere } = await import('./world-atmosphere');
+    const render = (atmosphere: ReturnType<typeof getWorldAtmosphere>) => {
+      const fills: Array<{ color: number; alpha: number; rect: [number,number,number,number] }> = [];
+      let activeColor = 0;
+      let activeAlpha = 1;
+      const graphics = {
+        fillStyle: (color: number, alpha = 1) => { activeColor = color; activeAlpha = alpha; },
+        fillRect: (x: number, y: number, width: number, height: number) => {
+          fills.push({ color: activeColor, alpha: activeAlpha, rect: [x,y,width,height] });
+        }
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldDecoration(graphics, 'house', 160, 160, 'city-building-cottage-01', atmosphere);
+      return fills;
+    };
+    const cold = render(getWorldAtmosphere(new Date(2026, 11, 24, 14, 0), 'astrix-multiverse-lobby'));
+    const warm = render(getWorldAtmosphere(new Date(2026, 3, 24, 14, 0), 'astrix-multiverse-lobby'));
+    const hasSnow = cold.some((fill) => fill.color === 0xdce5ec);
+    const hasWarmWindow = cold.some((fill) => fill.color === 0xf5d487 && fill.alpha === 0.85);
+    expect(hasSnow).toBe(true);
+    expect(hasWarmWindow).toBe(true);
+    expect(cold.length).toBeGreaterThan(warm.length);
+  });
+
   it('renders large, detailed houses and full-size residential plot boundaries', () => {
     const render = (type: 'house' | 'land-plot', identity: string) => {
       const rectangles: Array<[number, number, number, number]> = [];

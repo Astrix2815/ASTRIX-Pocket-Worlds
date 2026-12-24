@@ -5,15 +5,40 @@ export type AvatarDirection = 'up' | 'down' | 'left' | 'right';
 
 export interface AvatarPosition extends GridCell {}
 
+const NEXUS_FIXED_FIXTURES = new Set([
+  '60,60',
+  '44,60','76,60','60,42','60,78',
+  '46,46','74,46','46,74','74,74',
+  '48,8','72,8','48,34','72,34',
+  '8,34','32,34',
+  '8,112','32,112',
+  '100,8','88,32','112,32',
+  '100,112','88,86','112,86'
+]);
+
+function houseFootprint(id: string): { width: number; height: number } {
+  if (id.includes('observatory')) return { width: 7, height: 7 };
+  if (id.includes('riverside-inn')) return { width: 6, height: 5 };
+  if (id.includes('townhouse')) return { width: 5, height: 6 };
+  if (id.includes('greenhouse') || id.includes('garden-house') || id.includes('artisan-guild')) return { width: 5, height: 5 };
+  if (id.includes('market-workshop')) return { width: 5, height: 4 };
+  if (id.includes('cottage') || id.includes('forest-cabin')) return { width: 4, height: 4 };
+  return { width: 3, height: 3 };
+}
+
 function blocksCell(decoration: PlacedDecoration, cell: GridCell): boolean {
-  // The rendered house is wider than its one-cell save anchor.
   if (decoration.type === 'house') {
-    return Math.abs(decoration.x - cell.x) <= 1 && Math.abs(decoration.y - cell.y) <= 1;
+    const footprint = houseFootprint(decoration.id);
+    const left = decoration.x - Math.floor(footprint.width / 2);
+    const top = decoration.y - Math.floor(footprint.height / 2);
+    return cell.x >= left && cell.x < left + footprint.width &&
+      cell.y >= top && cell.y < top + footprint.height;
   }
   return decoration.x === cell.x && decoration.y === cell.y;
 }
 
 function isOccupied(world: WorldDocument, cell: GridCell): boolean {
+  if (world.id === 'astrix-multiverse-lobby' && NEXUS_FIXED_FIXTURES.has(cell.x + ',' + cell.y)) return true;
   return world.decorations.some((decoration) => blocksCell(decoration, cell));
 }
 

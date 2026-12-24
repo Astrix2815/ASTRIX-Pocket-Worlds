@@ -18,6 +18,7 @@ export interface NexusCityDistrict {
   spawnPoints: readonly NexusCityPoint[];
   workPoint: NexusCityPoint;
   socialPoint: NexusCityPoint;
+  warmPoint: NexusCityPoint;
 }
 
 export interface NexusNpcRoutine {
@@ -36,42 +37,77 @@ export const NEXUS_CITY_DISTRICTS: readonly NexusCityDistrict[] = [
     id: 'central-atrium', title: 'Central Atrium / Plaza',
     residentIds: ['npc_mira','npc_clover','npc_daisy','npc_socks','npc_tinsel','npc_sprinkles','npc_fable','npc_locket','npc_echo','npc_postmark','npc_sol','npc_emberly','npc_poppy','npc_momo','npc_rocket'],
     spawnPoints: grid([44,50,70,76,60],[44,52,68]),
-    workPoint: {x:60,y:50}, socialPoint: {x:60,y:66}
+    workPoint: {x:60,y:50}, socialPoint: {x:60,y:66}, warmPoint: {x:60,y:66}
   },
   {
     id: 'market-street', title: 'Market Street',
     residentIds: ['npc_pip','npc_mochi','npc_miso','npc_button','npc_bubbles','npc_marsh','npc_ginger','npc_soda','npc_oreo','npc_rusty','npc_taffy','npc_mint','npc_doodle','npc_pancake','npc_waffle','npc_sushi','npc_fizz','npc_cinder','npc_fennel','npc_velvet'],
     spawnPoints: grid([44,52,60,68,76],[8,16,24,32]),
-    workPoint: {x:60,y:20}, socialPoint: {x:60,y:46}
+    workPoint: {x:60,y:20}, socialPoint: {x:60,y:46}, warmPoint: {x:60,y:20}
   },
   {
     id: 'riverside-district', title: 'Riverside District',
     residentIds: ['npc_nori','npc_puddle','npc_biscuit','npc_berry','npc_peko','npc_ripple','npc_coral','npc_captain','npc_marina','npc_bloop','npc_mistral','npc_cocoa'],
     spawnPoints: grid([8,16,24,32],[88,98,108]),
-    workPoint: {x:23,y:100}, socialPoint: {x:44,y:60}
+    workPoint: {x:23,y:100}, socialPoint: {x:44,y:60}, warmPoint: {x:23,y:100}
   },
   {
     id: 'meadow-homes', title: 'Meadow Homes',
     residentIds: ['npc_fern','npc_bram','npc_sunny','npc_pebble','npc_sprout','npc_maple','npc_lilac','npc_snowdrop','npc_bean','npc_sable','npc_thistle','npc_iris','npc_peri','npc_acorn','npc_tulip'],
     spawnPoints: grid([8,16,24,32,12],[8,18,28]),
-    workPoint: {x:24,y:22}, socialPoint: {x:44,y:46}
+    workPoint: {x:24,y:22}, socialPoint: {x:44,y:46}, warmPoint: {x:24,y:22}
   },
   {
     id: 'observatory-hill', title: 'Observatory Hill',
     residentIds: ['npc_lumi','npc_tofu','npc_wisp','npc_comet','npc_moonie','npc_aster','npc_orbit','npc_quill'],
     spawnPoints: grid([88,98,108,112],[10,28]),
-    workPoint: {x:102,y:19}, socialPoint: {x:76,y:46}
+    workPoint: {x:102,y:19}, socialPoint: {x:76,y:46}, warmPoint: {x:102,y:19}
   },
   {
     id: 'whispering-woods', title: 'Whispering Woods',
     residentIds: ['npc_kiko','npc_finch','npc_ember','npc_mallow','npc_zuzu','npc_peep','npc_moth','npc_kumo','npc_kiwi','npc_saffron'],
     spawnPoints: grid([88,96,104,112,116],[90,108]),
-    workPoint: {x:102,y:100}, socialPoint: {x:76,y:76}
+    workPoint: {x:102,y:100}, socialPoint: {x:76,y:76}, warmPoint: {x:102,y:100}
   }
 ] as const;
 
 export const NEXUS_CITY_RESIDENT_COUNT = NEXUS_CITY_DISTRICTS.reduce((sum, district) => sum + district.residentIds.length, 0);
 export const NEXUS_CITY_RESIDENT_IDS = NEXUS_CITY_DISTRICTS.flatMap((district) => district.residentIds);
+
+export type NexusNpcRelationship = 'friend' | 'coworker' | 'rival';
+const RELATIONSHIPS: readonly (readonly [string, string, NexusNpcRelationship])[] = [
+  ['npc_mira','npc_pip','friend'],
+  ['npc_mochi','npc_miso','coworker'],
+  ['npc_fern','npc_sunny','friend'],
+  ['npc_bram','npc_rusty','coworker'],
+  ['npc_lumi','npc_aster','coworker'],
+  ['npc_aster','npc_orbit','coworker'],
+  ['npc_nori','npc_captain','friend'],
+  ['npc_marina','npc_mistral','coworker'],
+  ['npc_kiko','npc_finch','friend'],
+  ['npc_kumo','npc_zuzu','rival'],
+  ['npc_taffy','npc_sprinkles','friend'],
+  ['npc_doodle','npc_fable','coworker'],
+  ['npc_berry','npc_coral','friend'],
+  ['npc_pebble','npc_cinder','coworker'],
+  ['npc_moonie','npc_wisp','friend'],
+  ['npc_sable','npc_thistle','coworker'],
+  ['npc_ginger','npc_cinder','rival'],
+  ['npc_quill','npc_postmark','coworker']
+] as const;
+
+const relationshipByPair = new Map<string, NexusNpcRelationship>();
+for (const [left, right, relationship] of RELATIONSHIPS) {
+  relationshipByPair.set([left, right].sort().join('|'), relationship);
+}
+
+export function getNexusNpcRelationship(
+  firstNpcId: string,
+  secondNpcId: string
+): NexusNpcRelationship | null {
+  if (firstNpcId === secondNpcId) return null;
+  return relationshipByPair.get([firstNpcId, secondNpcId].sort().join('|')) ?? null;
+}
 
 const districtByNpc = new Map<string, { district: NexusCityDistrict; home: NexusCityPoint }>();
 for (const district of NEXUS_CITY_DISTRICTS) {
@@ -138,14 +174,22 @@ export function getNexusNpcRoutine(npcId: string, date: Date): NexusNpcRoutine |
     phase = hour >= 20 || hour < 6 ? 'sleep' : 'home';
     target = info.home; emote = phase === 'sleep' ? '☾' : '♪';
   }
-  const action = roleAction(getWorldCharacter(npcId).role, phase, npcId);
+  const sharedAtmosphere = getNexusBarkCondition(date, 'astrix-multiverse-lobby');
+  let action = roleAction(getWorldCharacter(npcId).role, phase, npcId);
+  if (sharedAtmosphere.dayPart === 'afternoon' &&
+      sharedAtmosphere.weather === 'cloudy' && sharedAtmosphere.season === 'winter' &&
+      phase === 'work') {
+    action = 'seek_warmth';
+    target = info.district.warmPoint;
+    emote = '☕';
+  }
   const actionEmotes: Readonly<Record<string, string>> = {
     water_plants: '🌱', tend_garden: '🌿', get_ready: '☀',
     walk_to_work: '➜', eat_and_chat: '☕', sleep_inside: '☾',
     sit_and_chat: '♡', stargaze: '✦', prepare_or_serve: '🍞',
     use_telescope: '🔭', fish_or_deliver: '🐟', craft_or_repair: '⚒',
     read_or_write: '📖', gather_and_explore: '🍃', help_neighbors: '♡',
-    work_on_hobby: '♪'
+    work_on_hobby: '♪', seek_warmth: '☕'
   };
   return {
     district: info.district.id,
@@ -206,8 +250,12 @@ function toSharedWorldClock(date: Date): Date {
   );
 }
 
+export function getNexusWorldAtmosphere(date: Date, worldId: string) {
+  return getWorldAtmosphere(toSharedWorldClock(date), worldId);
+}
+
 function barkCondition(date: Date, worldId: string): BarkCondition {
-  const atmosphere = getWorldAtmosphere(toSharedWorldClock(date), worldId);
+  const atmosphere = getNexusWorldAtmosphere(date, worldId);
   if (atmosphere.weather === 'drizzle') return 'rain';
   if (atmosphere.season === 'winter' && atmosphere.weather === 'cloudy') return 'winterCloud';
   if (atmosphere.dayPart === 'evening' || atmosphere.dayPart === 'night') return 'evening';
@@ -232,6 +280,6 @@ export function getNexusBarkCondition(
   date: Date,
   worldId: string
 ): { dayPart: WorldDayPart; weather: WorldWeather; season: WorldSeason } {
-  const atmosphere = getWorldAtmosphere(toSharedWorldClock(date), worldId);
+  const atmosphere = getNexusWorldAtmosphere(date, worldId);
   return { dayPart: atmosphere.dayPart, weather: atmosphere.weather, season: atmosphere.season };
 }

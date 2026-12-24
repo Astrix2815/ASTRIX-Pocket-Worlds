@@ -13,7 +13,8 @@ export const WORLD_ART_STYLE = Object.freeze({
   characterHeight: WORLD_CHARACTER_PIXEL_SIZE.height,
   characterPivotX: WORLD_CHARACTER_PIXEL_SIZE.pivotX,
   characterPivotY: WORLD_CHARACTER_PIXEL_SIZE.pivotY,
-  camera: 'top-down-with-depth-sorted-city'
+  camera: 'top-down-with-depth-sorted-city',
+  buildingProjection: 'three-quarter-oblique'
 } as const);
 
 export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze({
@@ -191,7 +192,8 @@ export function drawWorldDecoration(
   const variant = type === 'house'
     ? identity.includes('observatory') ? 6
       : identity.includes('riverside-inn') || identity.includes('city-building-inn') ? 5
-        : identity.includes('workshop') || identity.includes('market') ? 1
+        : identity.includes('artisan-guild') ? 7
+          : identity.includes('workshop') || identity.includes('market') ? 1
           : identity.includes('townhouse') ? 3
             : identity.includes('greenhouse') || identity.includes('garden-house') ? 4
               : identity.includes('forest-cabin') ? 2

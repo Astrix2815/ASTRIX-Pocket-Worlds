@@ -91,14 +91,22 @@ export function isWorldCharacterId(value: string): value is WorldCharacterId {
   return WORLD_CHARACTERS.some((character) => character.id === value);
 }
 
+const PETITE_CHARACTER_IDS = new Set([
+  'npc_mochi','npc_tofu','npc_puddle','npc_pebble','npc_kiwi','npc_peep',
+  'npc_socks','npc_sprinkles','npc_momo','npc_bean','npc_aster','npc_moonie',
+  'npc_lilac','npc_tulip','npc_wisp','npc_snowdrop'
+]);
+const TALL_CHARACTER_IDS = new Set([
+  'npc_bram','npc_captain','npc_rusty','npc_cinder','npc_ember','npc_saffron',
+  'npc_fennel','npc_sol','npc_mistral','npc_biscuit','npc_marina','npc_thistle',
+  'npc_tinsel','npc_sable','npc_orbit','npc_fizz'
+]);
+
 export function getWorldCharacter(id: string) {
-  const index = WORLD_CHARACTERS.findIndex((character) => character.id === id);
-  const character = WORLD_CHARACTERS[index >= 0 ? index : 0] ?? WORLD_CHARACTERS[0];
-  // A fixed 5-character production cadence yields 60% standard, 20% petite,
-  // and 20% tall rigs. The result is stable across builds and all six locales.
-  const bodyBase: CharacterBodyBase = index >= 0 && index % 5 === 0
+  const character = WORLD_CHARACTERS.find((item) => item.id === id) ?? WORLD_CHARACTERS[0]!;
+  const bodyBase: CharacterBodyBase = PETITE_CHARACTER_IDS.has(character.id)
     ? 'petite'
-    : index >= 0 && index % 5 === 1 ? 'tall' : 'standard';
+    : TALL_CHARACTER_IDS.has(character.id) ? 'tall' : 'standard';
   return { ...character, bodyBase };
 }
 

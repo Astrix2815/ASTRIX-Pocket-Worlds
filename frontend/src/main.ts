@@ -24,7 +24,7 @@ import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, load
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
-import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
+import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
 import type { PlayerModerationReport, PlayerModerationReviewStatus, PlayerModerationStatus, PlayerReportReason } from './game/player-safety';
@@ -700,8 +700,8 @@ function connectLobbyPresence(
   lobbyPresenceJoining = true;
   setLobbyPresenceStatus('Connecting to the shared lobby…', 'idle');
   const profile = readPlayerProfile();
-  const startX = lastLobbyPosition?.x ?? 60;
-  const startY = lastLobbyPosition?.y ?? 60;
+  const startX = lastLobbyPosition?.x ?? CENTRAL_LOBBY_SPAWN.x;
+  const startY = lastLobbyPosition?.y ?? CENTRAL_LOBBY_SPAWN.y;
   const client = lobbyPresenceClient;
   void client.join(profile.displayName, startX, startY, roomId, invitationCode.trim() || undefined).then(() => {
     if (lobbyPresenceClient !== client) return;
@@ -1009,7 +1009,7 @@ window.addEventListener('astrix:play-lobby-state', (event) => {
   // A previous private world may have a position outside the expanded 120 × 120
   // Nexus City. Start from the central atrium; PlayScene emits the actual saved
   // lobby position after the presence socket joins.
-  lastLobbyPosition = { x: 60, y: 60 };
+  lastLobbyPosition = { ...CENTRAL_LOBBY_SPAWN };
   refreshVoiceControls();
   connectLobbyPresence();
   if (!voiceClient) setVoiceStatus(voiceConfigurationError ?? translate('Voice is not configured yet.', appLanguage), 'error');

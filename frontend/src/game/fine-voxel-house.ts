@@ -69,6 +69,7 @@ export function drawFineVoxelHouse(
 
   const coldAfternoon = atmosphere?.season === 'winter' &&
     atmosphere.weather === 'cloudy' && atmosphere.dayPart === 'afternoon';
+  const windowGlow = coldAfternoon ? 0xf5d487 : 0xf8f3d7;
   const drawWindow = (x: number, y: number, w = 18, h = 19): void => {
     paint(outlineColor, x - 2, y - 2, w + 4, h + 4);
     paint(wood, x - 1, y - 1, w + 2, h + 2);
@@ -172,7 +173,7 @@ export function drawFineVoxelHouse(
     paint(0xd68eae, x + 17, y - 5, 4, 4);
   };
 
-  const outlineColor = palette === 2 || palette === 6 ? 0x2a2233 : 0x3a2921;
+  const outlineColor = [1,2,4,5,6].includes(palette) ? 0x2a2233 : 0x3a2921;
   const drawChimney = (x: number, y: number, height = 36): void => {
     paint(outlineColor, x - 3, y - 3, 18, height + 6);
     paint(0x9a7564, x, y, 12, height);

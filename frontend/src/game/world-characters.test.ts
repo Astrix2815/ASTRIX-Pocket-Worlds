@@ -120,6 +120,30 @@ describe('anime chibi pixel sprite renderer', () => {
     expect(counts).toEqual({ standard: 48, petite: 16, tall: 16 });
   });
 
+  it('renders all eight procedural actions and the cold-weather accessory overlay on the shared rig', async () => {
+    const { drawPixelCharacter } = await import('./world-characters');
+    const render = (action: import('./fine-voxel-character').CharacterActionState, winter = false) => {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const colors: number[] = [];
+      const graphics = {
+        fillStyle: (color: number) => colors.push(color),
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawPixelCharacter(graphics, 32, 48, 'npc_mira', action === 'walk' ? 1 : 0, 'down', {
+        action, frame: 1, blink: action === 'blink', winter
+      });
+      return { rectangles, colors };
+    };
+    const actions = ['idle','blink','walk','wave','sit','work_craft','chat_npc','emote'] as const;
+    const results = actions.map((action) => render(action));
+    for (const result of results) expect(result.rectangles.length).toBeGreaterThan(150);
+    expect(JSON.stringify(results[0]?.rectangles)).not.toBe(JSON.stringify(results[3]?.rectangles));
+    expect(JSON.stringify(results[0]?.rectangles)).not.toBe(JSON.stringify(results[4]?.rectangles));
+    expect(JSON.stringify(results[0]?.rectangles)).not.toBe(JSON.stringify(results[5]?.rectangles));
+    const winter = render('idle', true);
+    expect(winter.colors).toContain(0xdce5ec);
+  });
+
   it('renders every resident with integer-aligned square pixel clusters only', async () => {
     const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
     expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 128, height: 128, headHeight: 64, pivotX: 64, pivotY: 116, displayScale: 0.235, displayWidth: 32, displayHeight: 46, grid: 1 });

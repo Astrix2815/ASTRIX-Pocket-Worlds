@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRoutine, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS } from './nexus-city-life';
 
 describe('Nexus City resident template and free daily routines', () => {
   it('assigns all 80 distinct residents exactly once across the six districts', () => {
@@ -32,6 +32,30 @@ describe('Nexus City resident template and free daily routines', () => {
     expect(night?.action).toBe('sleep_inside');
     expect(night?.phase).toBe('sleep');
     expect(getNexusNpcRoutine('npc_unknown', new Date())).toBeNull();
+  });
+
+  it('only allows authored friend, coworker and rival pairs to start ambient social chats', () => {
+    expect(getNexusNpcRelationship('npc_mira','npc_pip')).toBe('friend');
+    expect(getNexusNpcRelationship('npc_mochi','npc_miso')).toBe('coworker');
+    expect(getNexusNpcRelationship('npc_ginger','npc_cinder')).toBe('rival');
+    expect(getNexusNpcRelationship('npc_mira','npc_wisp')).toBeNull();
+    expect(getNexusNpcRelationship('npc_mira','npc_mira')).toBeNull();
+  });
+
+  it('sends winter cloudy afternoon workers toward a warm local gathering point', () => {
+    const routine = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 14, 0)));
+    expect(routine?.action).toBe('seek_warmth');
+    expect(routine?.emote).toBe('☕');
+    expect(routine?.target).toEqual({ x: 24, y: 22 });
+  });
+
+  it('uses a shared UTC weather and day-part context across clients', () => {
+    const atmosphere = getNexusWorldAtmosphere(new Date(Date.UTC(2026, 11, 24, 14, 0)), 'astrix-multiverse-lobby');
+    expect(atmosphere.dayPart).toBe('afternoon');
+    expect(atmosphere.weather).toBe('cloudy');
+    expect(atmosphere.season).toBe('winter');
+    expect(getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 14, 0)), 'astrix-multiverse-lobby'))
+      .toMatchObject({ dayPart: 'afternoon', weather: 'cloudy', season: 'winter' });
   });
 
   it('provides a two-person ambient exchange in all six supported languages', () => {

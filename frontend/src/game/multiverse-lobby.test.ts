@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, MULTIVERSE_GATEWAYS } from './multiverse-lobby';
-import { NEXUS_CITY_RESIDENT_IDS } from './nexus-city-life';
+import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, MULTIVERSE_GATEWAYS } from './multiverse-lobby';
+import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
+import { isAvatarCellWalkable } from '../core/world-avatar';
 
 describe('Nexus City world template', () => {
   it('builds a 120×120 schema-v1 city and keeps all nine gateway IDs', () => {
@@ -9,8 +10,18 @@ describe('Nexus City world template', () => {
     expect(world.width).toBe(NEXUS_CITY_SIZE.width);
     expect(world.height).toBe(NEXUS_CITY_SIZE.height);
     expect(world.schemaVersion).toBe(1);
+    expect(NEXUS_CITY_SPAWN).toEqual({ x: 65, y: 65 });
     expect(MULTIVERSE_GATEWAYS).toHaveLength(9);
     expect(world.decorations.filter((item) => item.type === 'portal')).toHaveLength(9);
+  });
+
+  it('includes all six authored architectural families in the shared static city template', () => {
+    const world = createMultiverseLobbyWorld();
+    const buildings = world.decorations.filter((item) => item.id.startsWith('city-building-')).map((item) => item.id);
+    for (const style of ['cottage','greenhouse','townhouse','market-workshop','artisan-guild','observatory','riverside-inn','forest-cabin','garden-house']) {
+      expect(buildings.some((id) => id.includes(style))).toBe(true);
+    }
+    expect(buildings).toHaveLength(20);
   });
 
   it('places all 80 unique residents in the generated city with stable identifiers', () => {
@@ -22,12 +33,21 @@ describe('Nexus City world template', () => {
     expect(new Set(residents.map((item) => item.id)).size).toBe(80);
   });
 
-  it('keeps existing home plot ids and does not put residents on water', () => {
+  it('keeps existing home plot ids and gives every resident a clear, walkable anchor', () => {
     const world = createMultiverseLobbyWorld();
     const plots = world.decorations.filter((item) => item.type === 'land-plot');
     expect(plots.map((item) => item.id).sort()).toEqual(['lot-northeast','lot-northwest','lot-southeast','lot-southwest']);
-    for (const resident of world.decorations.filter((item) => item.id.startsWith('city-resident-'))) {
+    const residents = world.decorations.filter((item) => item.id.startsWith('city-resident-'));
+    const staticWorld = {
+      ...world,
+      decorations: world.decorations.filter((item) => !item.id.startsWith('city-resident-'))
+    };
+    for (const resident of residents) {
       expect(world.tiles[resident.y]?.[resident.x]).not.toBe('water');
+      expect(isAvatarCellWalkable(staticWorld, { x: resident.x, y: resident.y })).toBe(true);
     }
+    expect(residents.map((resident) => resident.id).sort()).toEqual(
+      getNexusCityResidentPositions().map((resident) => 'city-resident-' + resident.id).sort()
+    );
   });
 });

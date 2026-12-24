@@ -118,7 +118,7 @@ describe('public Central Lobby presence', () => {
     expect(CENTRAL_LOBBY_WORLD_ID).toBe('astrix-multiverse-lobby');
     expect(DEFAULT_LOBBY_ROOM_ID).toBe('central-atrium');
     expect([CENTRAL_LOBBY_WIDTH, CENTRAL_LOBBY_HEIGHT]).toEqual([120, 120]);
-    expect(CENTRAL_LOBBY_SPAWN).toEqual({ x: 60, y: 60 });
+    expect(CENTRAL_LOBBY_SPAWN).toEqual({ x: 65, y: 65 });
     expect(CENTRAL_LOBBY_MAX_PLAYERS).toBe(32);
     expect(CENTRAL_LOBBY_MAX_VOICE_PARTICIPANTS).toBe(8);
     expect(normalizeLobbyRoomId('  Friends_01  ')).toBe('friends_01');
