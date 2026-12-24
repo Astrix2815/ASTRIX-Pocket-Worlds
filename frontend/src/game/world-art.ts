@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { DecorationType, TileType } from '../core/world';
 import { WORLD_CHARACTER_PIXEL_SIZE, drawPixelCharacter, isWorldCharacterId } from './world-characters';
 import { drawFineVoxelHouse } from './fine-voxel-house';
+import { drawNexusBuilding, getNexusBuildingBlueprint } from './nexus-building-art';
 import type { WorldAtmosphere } from './world-atmosphere';
 
 export const WORLD_TERRAIN_CHUNK_SIZE = 16;
@@ -335,7 +336,10 @@ export function drawWorldDecoration(
   }
 
   if (type === 'house') {
-    drawFineVoxelHouse(graphics, cx, cy, variant, identity, atmosphere);
+    // Every authored Nexus landmark resolves to its own building blueprint.
+    // Player-built estate houses keep the flexible homestead renderer.
+    if (getNexusBuildingBlueprint(identity)) drawNexusBuilding(graphics, cx, cy, identity, atmosphere);
+    else drawFineVoxelHouse(graphics, cx, cy, variant, identity, atmosphere);
     return;
   }
   if (type === 'flower') {
