@@ -78,6 +78,16 @@ export class PlayerSafetyClient {
     this.fetcher = fetcher;
   }
 
+  async getOwnerAdminRole(): Promise<{ role: "owner"; capabilities: string[] }> {
+    const payload = await this.request("GET", "/api/v1/moderation/admin/owner");
+    if (payload.role !== "owner" || payload.isOwner !== true ||
+        !Array.isArray(payload.capabilities) ||
+        !payload.capabilities.every((item) => typeof item === "string")) {
+      throw new PlayerSafetyApiError("The server returned an invalid Owner role.", 502, "INVALID_RESPONSE");
+    }
+    return { role: "owner", capabilities: [...payload.capabilities] as string[] };
+  }
+
   async getPublicAccountId(): Promise<string> {
     const payload = await this.request("GET", "/api/v1/moderation/identity");
     if (typeof payload.accountId !== "string" ||
