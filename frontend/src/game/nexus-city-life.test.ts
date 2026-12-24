@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
 
 describe('Nexus City resident template and free daily routines', () => {
   it('assigns all 80 distinct residents exactly once across the six districts', () => {
@@ -56,6 +56,11 @@ describe('Nexus City resident template and free daily routines', () => {
     expect(atmosphere.season).toBe('winter');
     expect(getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 14, 0)), 'astrix-multiverse-lobby'))
       .toMatchObject({ dayPart: 'afternoon', weather: 'cloudy', season: 'winter' });
+  });
+
+  it('removes the speaker prefix from both localized NPC ambient lines', () => {
+    expect(stripNexusAmbientSpeaker('Mira: The sky looks clear tonight.')).toBe('The sky looks clear tonight.');
+    expect(stripNexusAmbientSpeaker('Pip: Let us visit the plaza.')).toBe('Let us visit the plaza.');
   });
 
   it('provides a two-person ambient exchange in all six supported languages', () => {
