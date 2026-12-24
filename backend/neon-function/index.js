@@ -103,7 +103,7 @@ export default {
     const apiPath = new URL(apiRequest.url).pathname;
     const response = apiPath === "/api/assets" || apiPath.startsWith("/api/assets/")
       ? await handlePlayerAssetsApi(apiRequest, process.env)
-      : apiPath === "/api/player-save"
+      : apiPath === "/api/player-save" || apiPath === "/api/player-save/estate"
         ? await handlePlayerSaveApi(apiRequest, process.env)
         : apiPath === "/api/moderation/identity" || apiPath === "/api/moderation/blocks" || apiPath === "/api/moderation/reports" || apiPath === "/api/moderation/admin/owner" || apiPath === "/api/moderation/admin/reports" || apiPath.startsWith("/api/moderation/admin/reports/")
           ? await handlePlayerSafetyApi(apiRequest, process.env)
