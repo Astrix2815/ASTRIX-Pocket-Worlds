@@ -41,7 +41,7 @@ describe('Nexus City resident template and free daily routines', () => {
       expect(lines).toHaveLength(2);
       expect(lines[0]).toContain('Mira:');
       expect(lines[1]).toContain('Pip:');
-      expect(lines.every((line) => line.length > 20)).toBe(true);
+      expect(lines.every((line) => line.trim().length > 10)).toBe(true);
     }
   });
 

@@ -926,7 +926,8 @@ export class PlayScene extends Phaser.Scene {
     let checked = 0;
     let moved = 0;
     let emotesShown = 0;
-    while (checked < residents.length && moved < 4) {
+    const maxChecks = isNexusCity ? Math.min(residents.length, 12) : residents.length;
+    while (checked < maxChecks && moved < 4) {
       const npc = residents[(start + checked) % residents.length];
       checked += 1;
       if (!npc) continue;

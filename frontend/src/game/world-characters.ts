@@ -251,7 +251,7 @@ export const WORLD_CHARACTER_PIXEL_SIZE = Object.freeze({
   pivotX: 64,
   pivotY: 116,
   grid: 1,
-  displayScale: 0.25,
+  displayScale: 0.235,
   displayWidth: 32,
   displayHeight: 46
 } as const);

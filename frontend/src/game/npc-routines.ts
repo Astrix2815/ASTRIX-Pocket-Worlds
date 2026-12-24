@@ -68,28 +68,42 @@ export function getNpcStepTowardTarget(
   previousPosition?: AvatarPosition
 ): AvatarPosition {
   const current = { x: npc.x, y: npc.y };
-  if (manhattan(current, target) === 0) return current;
+  if (manhattan(current, target) <= 1) return current;
   if (manhattan(current, player) <= NPC_PLAYER_COMFORT_DISTANCE) return current;
 
   const offset = (stableHash(npc.id) + Math.max(0, Math.floor(step))) % DIRECTIONS.length;
-  let best: AvatarPosition | undefined;
-  let bestDistance = manhattan(current, target);
-  let reverseFallback: AvatarPosition | undefined;
-  for (let attempt = 0; attempt < DIRECTIONS.length; attempt += 1) {
-    const direction = DIRECTIONS[(offset + attempt) % DIRECTIONS.length];
-    if (!direction) continue;
-    const candidate = moveAvatar(world, current, direction);
-    if (candidate.x === current.x && candidate.y === current.y) continue;
-    if (candidate.x === player.x && candidate.y === player.y) continue;
-    if (world.tiles[candidate.y]?.[candidate.x] === 'water') continue;
-    const distance = manhattan(candidate, target);
-    if (distance >= bestDistance) continue;
-    if (previousPosition && candidate.x === previousPosition.x && candidate.y === previousPosition.y) {
-      reverseFallback = candidate;
-      continue;
+  const maxVisited = Math.min(world.width * world.height, 4_096);
+
+  const findFirstStep = (avoidReverse: boolean): AvatarPosition | undefined => {
+    const queue: Array<{ position: AvatarPosition; firstStep: AvatarPosition }> = [];
+    const visited = new Set<string>([current.x + ',' + current.y]);
+    let cursor = 0;
+    while (cursor < queue.length && visited.size <= maxVisited) {
+      const node = queue[cursor++];
+      if (!node) continue;
+      for (let attempt = 0; attempt < DIRECTIONS.length; attempt += 1) {
+        const direction = DIRECTIONS[(offset + attempt) % DIRECTIONS.length];
+        if (!direction) continue;
+        const candidate = moveAvatar(world, node.position, direction);
+        if (candidate.x === node.position.x && candidate.y === node.position.y) continue;
+        if (candidate.x === player.x && candidate.y === player.y) continue;
+        if (avoidReverse && node.position.x === current.x && node.position.y === current.y &&
+            previousPosition && candidate.x === previousPosition.x && candidate.y === previousPosition.y) continue;
+        const key = candidate.x + ',' + candidate.y;
+        if (visited.has(key)) continue;
+        visited.add(key);
+        const firstStep = node.position.x === current.x && node.position.y === current.y
+          ? candidate
+          : node.firstStep;
+        if (manhattan(candidate, target) <= 1) return firstStep;
+        queue.push({ position: candidate, firstStep });
+        if (visited.size >= maxVisited) break;
+      }
     }
-    best = candidate;
-    bestDistance = distance;
-  }
-  return best ?? reverseFallback ?? current;
+    return undefined;
+  };
+
+  // Prefer a route that does not immediately reverse; retry without that
+  // preference only when every usable route would otherwise be blocked.
+  return findFirstStep(true) ?? findFirstStep(false) ?? current;
 }

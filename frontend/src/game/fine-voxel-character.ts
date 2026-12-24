@@ -139,9 +139,9 @@ export function drawFineVoxelCharacter(
     const bottom = mapSourceY(sourceBottom);
     graphics.fillStyle(color, alpha);
     graphics.fillRect(
-      x0 + Math.round(mirroredX * 0.5),
+      x0 + Math.round(mirroredX * 0.47),
       y0 + Math.round(top * 0.4),
-      Math.max(1, Math.round(width * 0.5)),
+      Math.max(1, Math.max(1, Math.round(width * 0.47))),
       Math.max(1, Math.round((bottom - top) * 0.4))
     );
   };
