@@ -194,7 +194,7 @@ export class PlayScene extends Phaser.Scene {
     this.centerCamera();
     this.updateWorldAtmosphere();
     this.atmosphereTimer = this.time.addEvent({ delay: 30_000, loop: true, callback: this.updateWorldAtmosphere });
-    this.npcIdleTimer = this.time.addEvent({ delay: 6_000, loop: true, callback: this.updateNpcIdleRoutines });
+    this.npcIdleTimer = this.time.addEvent({ delay: 1_800, loop: true, callback: this.updateNpcIdleRoutines });
 
     this.input.keyboard?.on('keydown', this.onKeyDown);
     this.input.keyboard?.on('keyup', this.onKeyUp);
@@ -868,9 +868,9 @@ export class PlayScene extends Phaser.Scene {
     const start = this.npcWanderCursor % residents.length;
     let checked = 0;
     let moved = 0;
-    // A small number of residents move per tick. This avoids a large burst of
-    // redraw work in worlds containing dozens of characters.
-    while (checked < residents.length && moved < 2) {
+    // Rotate a small group of residents frequently: the town should feel alive
+    // without starting a full-cast animation burst on every timer tick.
+    while (checked < residents.length && moved < 4) {
       const npc = residents[(start + checked) % residents.length];
       checked += 1;
       if (!npc) continue;
@@ -912,7 +912,7 @@ export class PlayScene extends Phaser.Scene {
     drawPixelCharacter(graphic, 0, 0, characterId, 1, facing);
     let frame = 2;
     const walkTimer = this.time.addEvent({
-      delay: 110,
+      delay: 100,
       repeat: 5,
       callback: () => {
         graphic.clear();
