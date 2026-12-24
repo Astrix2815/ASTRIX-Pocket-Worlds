@@ -5,6 +5,7 @@ import {
   LEGACY_PLAYER_PROFILE_STORAGE_KEY,
   LEGACY_PLAYER_SAVE_V1_STORAGE_KEY,
   LEGACY_PLAYER_SAVE_V2_STORAGE_KEY,
+  LEGACY_PLAYER_SAVE_V3_STORAGE_KEY,
   LEGACY_STORYBOOK_STORAGE_KEY,
   CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY,
   PLAYER_SAVE_STORAGE_KEY,
@@ -23,6 +24,7 @@ import { createDefaultFriendAdventureState } from '../src/game/friend-adventures
 import { createDefaultStorybookProgress } from '../src/game/storybook';
 import { createDefaultNpcChatSave } from '../src/game/npc-chat';
 import { addInventoryItem, createDefaultInventory } from '../src/game/inventory';
+import { createDefaultEstateState } from '../src/game/estate';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -46,13 +48,14 @@ describe('versioned player save document', () => {
     const npcChat = createDefaultNpcChatSave();
     const inventory = addInventoryItem(createDefaultInventory(), 'wood', 7).inventory;
     const serialized = serializePlayerSave({
-      schemaVersion: 3,
+      schemaVersion: 4,
       updatedAt: '2026-12-22T00:00:00.000Z',
       profile,
       friendAdventure,
       storybook,
       npcChat,
-      inventory
+      inventory,
+      estate: createDefaultEstateState()
     });
     const parsed = parsePlayerSave(serialized);
     expect(parsed.profile).toEqual(profile);
@@ -85,7 +88,31 @@ describe('versioned player save document', () => {
     expect(storage.getItem(LEGACY_NPC_CHAT_STORAGE_KEY)).toBeNull();
   });
 
-  it('migrates the complete v2 player save into v3 without losing progress', () => {
+  it('migrates v3 inventory and progress into v4 without resetting existing items', () => {
+    const inventory = addInventoryItem(createDefaultInventory(), 'wood', 27).inventory;
+    const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'V3 Builder');
+    const v3 = {
+      schemaVersion: 3,
+      updatedAt: '2026-12-23T00:00:00.000Z',
+      profile,
+      friendAdventure: { ...createDefaultFriendAdventureState(), seeds: 31 },
+      storybook: { ...createDefaultStorybookProgress(), storiesHeard: 7 },
+      npcChat: createDefaultNpcChatSave(),
+      inventory
+    };
+    const storage = memoryStorage({ [LEGACY_PLAYER_SAVE_V3_STORAGE_KEY]: JSON.stringify(v3) });
+    const migrated = readPlayerSave(storage);
+    expect(migrated.schemaVersion).toBe(4);
+    expect(migrated.profile.displayName).toBe('V3 Builder');
+    expect(migrated.friendAdventure.seeds).toBe(31);
+    expect(migrated.storybook.storiesHeard).toBe(7);
+    expect(migrated.inventory).toEqual(inventory);
+    expect(migrated.estate.ownedPlots).toEqual([]);
+    expect(storage.getItem(PLAYER_SAVE_STORAGE_KEY)).not.toBeNull();
+    expect(storage.getItem(LEGACY_PLAYER_SAVE_V3_STORAGE_KEY)).toBeNull();
+  });
+
+  it('migrates the complete v2 player save into v4 without losing progress', () => {
     const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'V2 Mira');
     const friendAdventure = { ...createDefaultFriendAdventureState(), seeds: 23 };
     const storybook = { ...createDefaultStorybookProgress(), storiesHeard: 4 };
@@ -103,7 +130,7 @@ describe('versioned player save document', () => {
 
     const migrated = readPlayerSave(storage);
 
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.profile.displayName).toBe('V2 Mira');
     expect(migrated.friendAdventure.seeds).toBe(23);
     expect(migrated.storybook.storiesHeard).toBe(4);
@@ -156,7 +183,7 @@ describe('versioned player save document', () => {
 
     const save = readPlayerSave(storage);
 
-    expect(save.schemaVersion).toBe(3);
+    expect(save.schemaVersion).toBe(4);
     expect(storage.getItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY)).toBe(malformed);
     expect(() => parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '')).not.toThrow();
   });
@@ -219,7 +246,7 @@ describe('versioned player save document', () => {
 
   it('rejects unsupported versions, invalid nested data and oversized documents', () => {
     const valid = readPlayerSave(memoryStorage());
-    expect(() => parsePlayerSave(JSON.stringify({ ...valid, schemaVersion: 4 }))).toThrow(/invalid or unsupported/);
+    expect(() => parsePlayerSave(JSON.stringify({ ...valid, schemaVersion: 5 }))).toThrow(/invalid or unsupported/);
     expect(() => parsePlayerSave(JSON.stringify({ ...valid, friendAdventure: { schemaVersion: 2, seeds: -1 } }))).toThrow();
     expect(() => parsePlayerSave('x'.repeat(512 * 1024 + 1))).toThrow(/512 KB/);
   });
