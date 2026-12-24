@@ -97,7 +97,7 @@ export function drawFineVoxelHouse(
   };
 
   const drawDoor = (x: number, y: number, width = 18, height = 30): void => {
-    oval(graphics, 0x271f25, x + width / 2, y + height + 8, width + 18, 11, 0.2);
+    oval(0x271f25, x + width / 2, y + height + 8, width + 18, 11, 0.2);
     rounded(outlineColor, x - 3, y - 3, width + 6, height + 7, 7);
     rounded(wood, x - 1, y - 1, width + 2, height + 3, 6);
     rounded(0x62483b, x + 1, y + 1, width - 2, height, 5);
@@ -110,7 +110,7 @@ export function drawFineVoxelHouse(
   };
 
   const drawFoundation = (left: number, y: number, width: number, height = 13): void => {
-    oval(graphics, 0x2d3440, left + width / 2, y + height + 4, width + 18, 15, 0.2);
+    oval(0x2d3440, left + width / 2, y + height + 4, width + 18, 15, 0.2);
     rounded(stoneDark, left, y, width, height, 4);
     for (let row = 0; row < 2; row += 1) {
       for (let col = 0; col < Math.ceil(width / 15); col += 1) {
@@ -158,7 +158,7 @@ export function drawFineVoxelHouse(
   };
 
   const drawPorch = (width: number, y: number, depth = 20): void => {
-    oval(graphics, 0x303440, 0, y + depth + 6, width + 24, 17, 0.2);
+    oval(0x303440, 0, y + depth + 6, width + 24, 17, 0.2);
     rounded(shade(wood, -20), -width / 2, y, width, depth, 5);
     rounded(wood, -width / 2, y - 2, width, depth - 4, 5);
     line(shade(wood, 28), -1.2, -width / 2 + 6, y + 1, width / 2 - 6, y + 1, 0.82);
