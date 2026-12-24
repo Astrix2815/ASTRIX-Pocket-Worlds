@@ -77,6 +77,7 @@ describe('anime chibi pixel sprite renderer', () => {
       } as unknown as import('phaser').GameObjects.Graphics;
       drawPixelCharacter(graphics, 32, 32, friend.id);
       expect(rectangles.length).toBeGreaterThan(65);
+      expect(rectangles.some(([, , width, height]) => width === 1 || height === 1)).toBe(true);
       for (const [x, y, width, height] of rectangles) {
         expect(Number.isInteger(x)).toBe(true);
         expect(Number.isInteger(y)).toBe(true);
