@@ -262,7 +262,7 @@ export function getWorldCharacterDialogue(id: string): readonly string[] {
 export const WORLD_CHARACTER_PIXEL_SIZE = Object.freeze({
   width: 128,
   height: 128,
-  headHeight: 64,
+  headHeight: 56,
   pivotX: 64,
   pivotY: 116,
   grid: 1,
