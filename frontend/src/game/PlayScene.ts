@@ -241,7 +241,10 @@ export class PlayScene extends Phaser.Scene {
     const length = Math.hypot(dx, dy);
     dx /= length;
     dy /= length;
-    this.facing = resolveFacingDirection(dx, dy);
+    const nextFacing = resolveFacingDirection(dx, dy);
+    const facingChanged = nextFacing !== this.facing;
+    this.facing = nextFacing;
+    if (facingChanged) this.drawAvatar();
     const step = 126 * Math.min(Math.max(delta, 0), 40) / 1000;
     let nextX = Math.max(TILE_SIZE * 0.5, Math.min(this.world.width * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeX + dx * step));
     let nextY = Math.max(TILE_SIZE * 0.5, Math.min(this.world.height * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeY + dy * step));
@@ -877,7 +880,9 @@ export class PlayScene extends Phaser.Scene {
     const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
     const character = getWorldCharacter(characterId);
     this.tweens.killTweensOf(container);
-    let frame = 1;
+    graphic.clear();
+    drawPixelCharacter(graphic, 0, 0, characterId, 1, facing);
+    let frame = 2;
     const walkTimer = this.time.addEvent({
       delay: 110,
       repeat: 5,
