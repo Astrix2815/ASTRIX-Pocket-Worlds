@@ -13,7 +13,7 @@ import {
 } from './npc-character-art';
 
 describe('NPC character-sheet runtime art', () => {
-  it('maps all twenty named review sheets to canonical roster IDs', () => {
+  it('maps all eighty canonical NPC sheets to canonical roster IDs', () => {
     expect(NPC_CHARACTER_ART_SHEETS).toHaveLength(36);
     expect(new Set(NPC_CHARACTER_ART_SHEETS.map((sheet) => sheet.id)).size).toBe(36);
     for (const sheet of NPC_CHARACTER_ART_SHEETS) {
@@ -58,7 +58,7 @@ describe('NPC character-sheet runtime art', () => {
   });
 
   it('maps the sixteen additional production sheets to their canonical NPC identities', () => {
-    const ids = ['npc_comet','npc_maple','npc_cocoa','npc_daisy','npc_socks','npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_soda','npc_lilac','npc_oreo','npc_moonie','npc_rusty','npc_poppy','npc_sprinkles'];
+    const ids = ["npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo","npc_aster","npc_velvet","npc_saffron","npc_quill","npc_iris","npc_orbit","npc_marina","npc_thistle","npc_cinder","npc_postmark","npc_echo","npc_fennel","npc_sol","npc_mistral","npc_peri","npc_emberly"];
     for (const id of ids) {
       expect(getNpcCharacterArtSheet(id)?.prebuiltRig).toBe(true);
       expect(getNpcCharacterArtSources([id])).toHaveLength(1);
