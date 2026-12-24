@@ -39,7 +39,7 @@ export function getWorldTerrainChunkBounds(
 }
 
 export const WORLD_ART_STYLE = Object.freeze({
-  id: 'astrix-nexus-sculpted-fine-voxel',
+  id: 'astrix-nexus-cozy-storybook-2.5d',
   tileSize: 32,
   sourceTileSize: 64,
   renderScale: 0.5,
@@ -58,12 +58,12 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner';
 
-const GRASS = Object.freeze({ dark: 0x4d783f, base: 0x78a856, mid: 0x8dbb60, light: 0xaed078, pale: 0xc9df91 });
-const WATER = Object.freeze({ deep: 0x34758b, base: 0x4d91a7, mid: 0x68aeb5, light: 0x93cfca, glint: 0xd6f0d9 });
-const STONE = Object.freeze({ grout: 0x65756e, shade: 0x7d8c80, base: 0x9aa697, light: 0xc4c9ac });
-const SAND = Object.freeze({ shade: 0xb9894d, base: 0xd6b16d, light: 0xf0d18d, pale: 0xf8e4ae });
+const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
+const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
+const STONE = Object.freeze({ grout: 0x6e796f, shade: 0x899486, base: 0xa9ad9a, light: 0xd6cfb2 });
+const SAND = Object.freeze({ shade: 0xb58d5c, base: 0xd9bd87, light: 0xefd9ac, pale: 0xf8edcf });
 
 function hashCell(x: number, y: number, salt = 0): number {
   let value = Math.imul((x | 0) + 37 + salt, 73856093);
@@ -130,6 +130,47 @@ function pixel(graphics: Phaser.GameObjects.Graphics, color: number, x: number, 
   graphics.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
 }
 
+function oval(
+  graphics: Phaser.GameObjects.Graphics,
+  color: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  alpha = 1
+): void {
+  graphics.fillStyle(color, alpha);
+  graphics.fillEllipse(x, y, width, height);
+}
+
+function rounded(
+  graphics: Phaser.GameObjects.Graphics,
+  color: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius = 4,
+  alpha = 1
+): void {
+  graphics.fillStyle(color, alpha);
+  graphics.fillRoundedRect(x, y, width, height, radius);
+}
+
+function stroke(
+  graphics: Phaser.GameObjects.Graphics,
+  color: number,
+  width: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  alpha = 1
+): void {
+  graphics.lineStyle(width, color, alpha);
+  graphics.lineBetween(x1, y1, x2, y2);
+}
+
 /** Paint seamless, softly textured ground instead of individually bevelled toy blocks. */
 export function drawWorldTile(
   graphics: Phaser.GameObjects.Graphics,
@@ -141,72 +182,84 @@ export function drawWorldTile(
   neighbours?: TileNeighbourMask
 ): void {
   const seed = hashCell(cellX, cellY);
-  const tintAmount = [-3, -1, 1, 3][seed % 4] ?? 0;
+  const n = (shift: number, mod: number): number => (seed >>> shift) % mod;
 
   if (tile === 'grass') {
-    pixel(graphics, tint(GRASS.base, tintAmount), x, y, 32, 32);
-    pixel(graphics, GRASS.mid, x + 3 + ((seed >>> 3) % 22), y + 5 + ((seed >>> 8) % 22), 3, 2, 0.38);
-    pixel(graphics, GRASS.light, x + 8 + ((seed >>> 12) % 17), y + 4 + ((seed >>> 16) % 21), 2, 1, 0.72);
-    const tuftX = x + 3 + ((seed >>> 5) % 25);
-    const tuftY = y + 5 + ((seed >>> 11) % 23);
-    pixel(graphics, GRASS.dark, tuftX, tuftY + 2, 1, 3, 0.72);
-    pixel(graphics, GRASS.light, tuftX + 2, tuftY, 2, 4, 0.94);
-    pixel(graphics, GRASS.pale, tuftX + 3, tuftY + 1, 1, 2, 0.8);
+    // Broad, low-contrast meadow washes replace the old scattered pixel specks.
+    pixel(graphics, tint(GRASS.base, [-3, -1, 1, 3][seed % 4] ?? 0), x, y, 32, 32);
+    oval(graphics, GRASS.mid, x + 7 + n(3, 9), y + 7 + n(7, 8), 18, 9, 0.17);
+    oval(graphics, GRASS.light, x + 18 + n(11, 6), y + 21 + n(15, 6), 12, 6, 0.2);
+    oval(graphics, GRASS.dark, x + 27, y + 27, 8, 4, 0.12);
+
+    // Fine grass blades and clover groups are sparse and deterministic.
+    const tuftX = x + 5 + n(5, 22);
+    const tuftY = y + 7 + n(10, 19);
+    stroke(graphics, GRASS.dark, 1.2, tuftX, tuftY + 5, tuftX - 2, tuftY, 0.5);
+    stroke(graphics, GRASS.mid, 1.4, tuftX + 1, tuftY + 5, tuftX + 1, tuftY - 2, 0.72);
+    stroke(graphics, GRASS.light, 1.1, tuftX + 2, tuftY + 5, tuftX + 5, tuftY + 1, 0.72);
     if ((seed & 7) === 2) {
-      const flowerX = x + 7 + ((seed >>> 19) % 19);
-      const flowerY = y + 8 + ((seed >>> 23) % 17);
-      pixel(graphics, 0xf1d58b, flowerX, flowerY, 2, 2, 0.92);
-      pixel(graphics, 0xffefc0, flowerX, flowerY, 1, 1);
+      const cloverX = x + 7 + n(19, 18);
+      const cloverY = y + 8 + n(23, 16);
+      oval(graphics, 0x5f9255, cloverX - 3, cloverY, 5, 3, 0.78);
+      oval(graphics, 0x6fa15a, cloverX + 2, cloverY - 1, 5, 3, 0.84);
+      oval(graphics, 0x477c4c, cloverX, cloverY + 2, 4, 3, 0.84);
     }
-    if ((seed & 7) === 5) {
-      pixel(graphics, GRASS.dark, x + 19, y + 24, 5, 2, 0.3);
-      pixel(graphics, GRASS.mid, x + 21, y + 22, 2, 2, 0.55);
+    if ((seed & 15) === 9) {
+      const flowerX = x + 7 + n(27, 18);
+      const flowerY = y + 7 + n(9, 18);
+      oval(graphics, 0xd88fa2, flowerX - 3, flowerY - 1, 4, 4, 0.95);
+      oval(graphics, 0xf0d39a, flowerX, flowerY - 3, 4, 4, 0.95);
+      oval(graphics, 0xe8b3bc, flowerX + 2, flowerY, 4, 4, 0.95);
+      oval(graphics, 0xf6e5b8, flowerX - 1, flowerY + 2, 4, 4, 0.95);
+      oval(graphics, 0xf8df8c, flowerX, flowerY, 3, 3);
     }
     drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
 
   if (tile === 'water') {
-    pixel(graphics, tint(WATER.base, tintAmount), x, y, 32, 32);
-    pixel(graphics, WATER.deep, x + 2 + ((seed >>> 3) % 9), y + 23, 7, 1, 0.34);
-    pixel(graphics, WATER.mid, x + 5 + ((seed >>> 7) % 18), y + 6 + ((seed >>> 12) % 18), 8, 2, 0.55);
-    pixel(graphics, WATER.light, x + 7 + ((seed >>> 16) % 17), y + 5 + ((seed >>> 20) % 20), 5, 1, 0.75);
-    pixel(graphics, WATER.glint, x + 8 + ((seed >>> 9) % 18), y + 6 + ((seed >>> 14) % 19), 2, 1, 0.9);
+    pixel(graphics, tint(WATER.base, [-3, -1, 1, 3][seed % 4] ?? 0), x, y, 32, 32);
+    oval(graphics, WATER.deep, x + 12 + n(3, 11), y + 22 + n(7, 6), 18, 6, 0.2);
+    oval(graphics, WATER.mid, x + 8 + n(11, 8), y + 8 + n(15, 13), 17, 7, 0.34);
+    stroke(graphics, WATER.light, 1.6, x + 4 + n(17, 8), y + 7 + n(21, 12), x + 14 + n(23, 10), y + 6 + n(27, 13), 0.78);
+    stroke(graphics, WATER.glint, 1.2, x + 8 + n(9, 8), y + 17 + n(13, 7), x + 16 + n(15, 9), y + 16 + n(19, 8), 0.88);
     if ((seed & 3) === 1) {
-      pixel(graphics, WATER.deep, x + 18, y + 25, 8, 1, 0.32);
-      pixel(graphics, WATER.light, x + 12, y + 14, 9, 1, 0.6);
+      oval(graphics, WATER.light, x + 22, y + 10, 9, 3, 0.45);
+      oval(graphics, WATER.glint, x + 23, y + 10, 4, 1.5, 0.9);
     }
     drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
 
   if (tile === 'stone') {
-    pixel(graphics, tint(STONE.grout, tintAmount), x, y, 32, 32);
-    const shift = seed & 1;
-    const cobbles = [
-      [2 + shift, 2, 13, 9], [17 - shift, 2, 13, 8],
-      [1, 13, 14, 8], [17, 12 + shift, 14, 9],
-      [3 + shift, 23, 12, 7], [17, 23, 12, 7]
+    pixel(graphics, tint(STONE.grout, [-2, 0, 2, 4][seed % 4] ?? 0), x, y, 32, 32);
+    const offset = seed & 1;
+    const pavers = [
+      [2 + offset, 2, 13, 11], [17 - offset, 3, 13, 10],
+      [1, 16, 14, 13], [17, 16 + offset, 14, 12]
     ] as const;
-    for (let index = 0; index < cobbles.length; index += 1) {
-      const [sx, sy, sw, sh] = cobbles[index]!;
-      const lighter = ((seed >>> (index * 3)) & 1) === 0;
-      pixel(graphics, lighter ? STONE.base : STONE.shade, x + sx, y + sy, sw, sh);
-      pixel(graphics, STONE.light, x + sx + 1, y + sy + 1, Math.max(2, sw - 4), 1, 0.68);
-      pixel(graphics, STONE.light, x + sx + 1, y + sy + 2, 1, Math.max(2, sh - 4), 0.32);
-      pixel(graphics, STONE.grout, x + sx + sw - 2, y + sy + 2, 1, Math.max(2, sh - 3), 0.48);
-    }
+    pavers.forEach(([px, py, width, height], index) => {
+      const face = (seed >>> (index * 3)) & 1 ? STONE.base : STONE.shade;
+      rounded(graphics, face, x + px, y + py, width, height, 3, 0.94);
+      stroke(graphics, STONE.light, 1, x + px + 2, y + py + 2, x + px + width - 4, y + py + 2, 0.5);
+      stroke(graphics, STONE.grout, 1, x + px + width - 2, y + py + 3, x + px + width - 2, y + py + height - 3, 0.42);
+    });
     drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
 
-  pixel(graphics, tint(SAND.base, tintAmount), x, y, 32, 32);
-  pixel(graphics, SAND.light, x + 3 + ((seed >>> 4) % 22), y + 4 + ((seed >>> 9) % 21), 3, 1, 0.55);
-  pixel(graphics, SAND.pale, x + 6 + ((seed >>> 13) % 20), y + 7 + ((seed >>> 18) % 17), 1, 1, 0.82);
-  pixel(graphics, SAND.shade, x + 4 + ((seed >>> 7) % 22), y + 24 - ((seed >>> 16) % 7), 2, 1, 0.35);
-  if ((seed & 3) === 2) {
-    pixel(graphics, 0xc69658, x + 12, y + 15, 4, 2, 0.24);
-    pixel(graphics, SAND.light, x + 13, y + 14, 2, 1, 0.58);
+  // Warm packed-earth lanes with soft gravel and occasional pressed-in tracks.
+  pixel(graphics, tint(SAND.base, [-2, 0, 2, 4][seed % 4] ?? 0), x, y, 32, 32);
+  oval(graphics, SAND.light, x + 7 + n(4, 18), y + 8 + n(8, 15), 12, 5, 0.34);
+  oval(graphics, SAND.shade, x + 22 + n(12, 8), y + 25 + n(16, 5), 7, 3, 0.2);
+  for (let pebble = 0; pebble < 3; pebble += 1) {
+    const pebbleX = x + 4 + n(5 + pebble * 3, 23);
+    const pebbleY = y + 4 + n(14 + pebble * 3, 23);
+    oval(graphics, pebble % 2 ? SAND.pale : SAND.shade, pebbleX, pebbleY, 2.4, 1.5, 0.52);
+  }
+  if ((seed & 7) === 3) {
+    stroke(graphics, SAND.shade, 1, x + 6, y + 24, x + 12, y + 25, 0.24);
+    stroke(graphics, SAND.shade, 1, x + 20, y + 6, x + 25, y + 7, 0.22);
   }
   drawAutoTileEdges(graphics, x, y, tile, neighbours);
 }
@@ -235,33 +288,30 @@ export function drawWorldDecoration(
     : seed % 4;
 
   if (type === 'tree') {
-    const foliage = [0x568649, 0x5c914d, 0x4e8249, 0x628f4c][variant] ?? 0x568649;
-    pixel(graphics, 0x344638, cx - 17, cy + 13, 34, 4, 0.23);
-    pixel(graphics, 0x795239, cx - 4, cy + 1, 8, 17);
-    pixel(graphics, 0xa7794b, cx - 3, cy + 2, 2, 12);
-    pixel(graphics, 0x553c32, cx + 2, cy + 5, 2, 11, 0.56);
-    pixel(graphics, 0x315b3e, cx - 5, cy - 25, 10, 6);
-    pixel(graphics, 0x315b3e, cx - 13, cy - 20, 26, 7);
-    pixel(graphics, 0x315b3e, cx - 19, cy - 13, 38, 19);
-    pixel(graphics, 0x315b3e, cx - 16, cy + 4, 32, 9);
-    pixel(graphics, foliage, cx - 5, cy - 23, 10, 5);
-    pixel(graphics, foliage, cx - 12, cy - 18, 24, 8);
-    pixel(graphics, foliage, cx - 17, cy - 11, 34, 16);
-    pixel(graphics, foliage, cx - 14, cy + 4, 28, 8);
-    pixel(graphics, 0x79ad59, cx - 10, cy - 17, 11, 6);
-    pixel(graphics, 0x79ad59, cx + 3, cy - 9, 10, 6);
-    pixel(graphics, 0x79ad59, cx - 13, cy + 1, 9, 5);
-    pixel(graphics, 0xa8c96b, cx - 8, cy - 16, 5, 3, 0.94);
-    pixel(graphics, 0xa8c96b, cx + 5, cy - 8, 4, 3, 0.86);
-    pixel(graphics, 0x3e7542, cx - 15, cy - 4, 7, 6, 0.9);
-    pixel(graphics, 0x3e7542, cx + 8, cy + 1, 6, 5, 0.92);
+    const foliage = [0x5c8b50, 0x659456, 0x4e824b, 0x719b58][variant] ?? 0x5c8b50;
+    const canopyLight = [0xa8c879, 0xb4ce83, 0x9fbe72, 0xc2d38b][variant] ?? 0xa8c879;
+    oval(graphics, 0x304b3a, cx + 2, cy + 15, 48, 15, 0.22);
+    rounded(graphics, 0x684a36, cx - 5, cy - 1, 10, 24, 4);
+    rounded(graphics, 0x9b7049, cx - 3, cy + 1, 4, 16, 2, 0.9);
+    // Several overlapping leaf masses create a soft, sculpted canopy instead of a square sprite.
+    oval(graphics, 0x315b3e, cx - 2, cy - 18, 43, 43, 0.98);
+    oval(graphics, foliage, cx - 9, cy - 25, 34, 34, 1);
+    oval(graphics, foliage, cx + 10, cy - 18, 30, 32, 0.98);
+    oval(graphics, foliage, cx - 18, cy - 12, 27, 29, 0.98);
+    oval(graphics, canopyLight, cx - 12, cy - 24, 17, 13, 0.8);
+    oval(graphics, canopyLight, cx + 3, cy - 12, 13, 10, 0.74);
+    oval(graphics, 0x3f7044, cx + 10, cy + 1, 15, 10, 0.72);
+    oval(graphics, 0x477b49, cx - 19, cy - 2, 13, 11, 0.8);
     if ((seed & 3) === 0) {
-      pixel(graphics, 0xd5a65a, cx + 7, cy - 13, 3, 3);
-      pixel(graphics, 0xf0d18a, cx + 8, cy - 14, 1, 1);
+      oval(graphics, 0xd98b91, cx + 8, cy - 12, 5, 5, 0.95);
+      oval(graphics, 0xf3dca0, cx + 10, cy - 14, 3, 3, 0.95);
+      oval(graphics, 0xe1a0a7, cx - 12, cy + 1, 4, 4, 0.92);
     } else if ((seed & 3) === 2) {
-      pixel(graphics, 0xb85e55, cx - 11, cy - 4, 3, 3);
-      pixel(graphics, 0xe69b72, cx - 10, cy - 5, 1, 1);
+      oval(graphics, 0xe3bd73, cx - 14, cy - 6, 4, 4, 0.95);
+      oval(graphics, 0xf4e0a6, cx - 13, cy - 7, 2, 2, 0.9);
     }
+    stroke(graphics, 0x315b3e, 1.2, cx - 8, cy - 17, cx - 2, cy - 11, 0.5);
+    stroke(graphics, 0xc6d78f, 1.2, cx - 7, cy - 18, cx - 1, cy - 21, 0.8);
     return;
   }
 
@@ -289,22 +339,20 @@ export function drawWorldDecoration(
     return;
   }
   if (type === 'flower') {
-    pixel(graphics, 0x405f3c, cx - 13, cy + 9, 26, 4, 0.18);
-    pixel(graphics, 0x477a45, cx - 8, cy - 1, 2, 11);
-    pixel(graphics, 0x477a45, cx + 1, cy - 3, 2, 13);
-    pixel(graphics, 0x477a45, cx + 8, cy + 1, 2, 9);
-    pixel(graphics, 0x6b9e50, cx - 12, cy + 3, 6, 3);
-    pixel(graphics, 0x6b9e50, cx - 4, cy + 5, 6, 3);
-    pixel(graphics, 0x6b9e50, cx + 4, cy + 3, 7, 3);
-    const petals = [
-      { x: cx - 12, y: cy - 8, color: variant & 1 ? 0xd88eaa : 0xc76e82 },
-      { x: cx - 3, y: cy - 12, color: variant & 1 ? 0xe9b45f : 0xe4a45e },
-      { x: cx + 6, y: cy - 6, color: variant & 2 ? 0x9f85c0 : 0x8c6aa0 }
+    oval(graphics, 0x3e5e3f, cx + 1, cy + 10, 31, 8, 0.18);
+    const blooms = [
+      { x: cx - 10, y: cy + 1, color: variant & 1 ? 0xd88eaa : 0xc76e82 },
+      { x: cx + 1, y: cy - 5, color: variant & 1 ? 0xe9b45f : 0xe4a45e },
+      { x: cx + 11, y: cy + 2, color: variant & 2 ? 0x9f85c0 : 0x8c6aa0 }
     ];
-    for (const petal of petals) {
-      pixel(graphics, petal.color, petal.x, petal.y, 7, 6);
-      pixel(graphics, 0xffd98e, petal.x + 2, petal.y + 2, 3, 3, 0.88);
-      pixel(graphics, 0xf0d17b, petal.x + 3, petal.y + 2, 2, 2);
+    for (const bloom of blooms) {
+      stroke(graphics, 0x477a45, 1.5, bloom.x, bloom.y + 5, bloom.x - 1, cy + 10, 0.9);
+      oval(graphics, 0x6b9e50, bloom.x - 7, cy + 5, 9, 4, 0.9);
+      oval(graphics, 0x7eaa58, bloom.x + 1, cy + 6, 8, 4, 0.9);
+      oval(graphics, bloom.color, bloom.x - 4, bloom.y - 1, 7, 7, 0.96);
+      oval(graphics, bloom.color, bloom.x + 1, bloom.y - 4, 7, 7, 0.96);
+      oval(graphics, bloom.color, bloom.x + 4, bloom.y + 1, 7, 7, 0.96);
+      oval(graphics, 0xf3d894, bloom.x, bloom.y, 5, 5, 1);
     }
     return;
   }
@@ -417,6 +465,63 @@ export function drawCityFixture(
     return;
   }
 
+  if (type === 'shrub') {
+    oval(graphics, 0x334f3c, x, y + 8, 34, 11, 0.22);
+    oval(graphics, 0x477848, x - 8, y - 1, 19, 20);
+    oval(graphics, 0x5c9254, x + 4, y - 4, 21, 22);
+    oval(graphics, 0x75a65f, x - 1, y - 8, 18, 15, 0.96);
+    oval(graphics, 0xa9c779, x - 4, y - 8, 8, 5, 0.82);
+    if ((seed & 3) === 0) oval(graphics, 0xe7c78d, x + 9, y - 4, 4, 4, 0.9);
+    return;
+  }
+
+  if (type === 'flower-bed') {
+    oval(graphics, 0x314b3b, x, y + 8, 45, 11, 0.22);
+    rounded(graphics, 0x79543c, x - 20, y - 1, 40, 14, 5);
+    rounded(graphics, 0xa7774d, x - 18, y - 3, 36, 9, 4);
+    oval(graphics, 0x477b49, x - 11, y - 10, 19, 14, 0.96);
+    const colors = [0xd88eaa, 0xe9b45f, 0x9f85c0, 0xe9d6a3];
+    for (let bloom = 0; bloom < 5; bloom += 1) {
+      const bx = x - 14 + bloom * 7;
+      const by = y - 8 - ((seed >>> (bloom * 3)) & 3);
+      oval(graphics, colors[(seed + bloom) % colors.length]!, bx, by, 6, 6, 0.98);
+      oval(graphics, 0xffe6ac, bx + 2, by + 2, 2, 2, 1);
+    }
+    return;
+  }
+
+  if (type === 'rock') {
+    oval(graphics, 0x334b47, x + 2, y + 9, 32, 10, 0.22);
+    oval(graphics, 0x6e817c, x, y, 27, 20, 1);
+    oval(graphics, 0xa7b2a5, x - 3, y - 4, 17, 11, 0.98);
+    oval(graphics, 0xd6d8c1, x - 7, y - 5, 8, 4, 0.8);
+    stroke(graphics, 0x53645f, 1, x - 2, y + 1, x + 6, y + 5, 0.55);
+    return;
+  }
+
+  if (type === 'reeds') {
+    oval(graphics, 0x344c45, x, y + 9, 30, 8, 0.18);
+    for (let reed = 0; reed < 5; reed += 1) {
+      const rx = x - 10 + reed * 5;
+      const bend = ((seed >>> (reed * 3)) & 3) - 1;
+      stroke(graphics, reed % 2 ? 0x527d4d : 0x6b9955, 1.8, rx, y + 9, rx + bend, y - 13 - (reed % 2) * 5, 0.96);
+      stroke(graphics, 0x81ad65, 1.2, rx + bend, y - 1, rx - 5 + bend, y - 8, 0.9);
+      stroke(graphics, 0x81ad65, 1.2, rx + bend, y + 1, rx + 5 + bend, y - 7, 0.9);
+      oval(graphics, 0x8d7551, rx + bend, y - 15 - (reed % 2) * 5, 3, 6, 0.95);
+    }
+    return;
+  }
+
+  if (type === 'banner') {
+    oval(graphics, 0x344638, x + 1, y + 10, 25, 7, 0.2);
+    rounded(graphics, 0x76533d, x - 2, y - 20, 4, 32, 2);
+    rounded(graphics, 0xb88a55, x - 12, y - 21, 25, 4, 2);
+    rounded(graphics, (seed & 1) ? 0x9b7bff : 0x5c9eaf, x - 10, y - 17, 20, 19, 3);
+    oval(graphics, 0xf3e5bd, x, y - 11, 6, 6, 0.9);
+    stroke(graphics, 0xe6c889, 1, x - 8, y + 1, x + 8, y + 1, 0.88);
+    return;
+  }
+
   if (type === 'bridge') {
     pixel(graphics, 0x233e52, x - 19, y + 8, 38, 4, 0.2);
     pixel(graphics, 0x654633, x - 18, y - 8, 36, 18);
@@ -429,11 +534,13 @@ export function drawCityFixture(
     return;
   }
 
-  pixel(graphics, 0x344638, x - 7, y + 9, 15, 3, 0.2);
-  pixel(graphics, 0x76533d, x - 2, y - 6, 4, 17);
-  pixel(graphics, 0x493e56, x - 13, y - 17, 26, 12);
-  pixel(graphics, 0x9b7bff, x - 11, y - 15, 22, 8);
-  pixel(graphics, 0x55c8e8, x - 8, y - 13, 5, 2);
-  pixel(graphics, 0xf3f1ff, x + 1, y - 12, 6, 2);
-  pixel(graphics, 0xffe7a4, x + 7, y - 18, 2, 2);
+  // Hand-carved wooden district sign with a small enamel wayfinding medallion.
+  oval(graphics, 0x344638, x + 1, y + 10, 18, 6, 0.2);
+  rounded(graphics, 0x684936, x - 2, y - 7, 4, 20, 2);
+  rounded(graphics, 0x9b7049, x - 14, y - 22, 28, 17, 4);
+  rounded(graphics, 0xe1c18c, x - 12, y - 20, 24, 13, 3);
+  rounded(graphics, 0x5b5548, x - 9, y - 17, 18, 7, 2);
+  oval(graphics, (seed & 1) ? 0x9b7bff : 0x55a7b7, x - 3, y - 16, 6, 6, 0.96);
+  oval(graphics, 0xffe6ac, x + 5, y - 15, 3, 3, 0.95);
+  rounded(graphics, 0x79553c, x - 5, y + 10, 10, 3, 1);
 }
