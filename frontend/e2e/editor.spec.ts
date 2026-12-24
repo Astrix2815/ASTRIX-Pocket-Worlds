@@ -1022,6 +1022,9 @@ test('mini-map opens and estate purchase, materials and house construction persi
     }));
   });
   await expect(page.locator('#play-estate-panel')).toBeVisible();
+  const estatePanelIsAtDocumentRoot = await page.locator('#play-estate-panel')
+    .evaluate((element) => element.parentElement === document.body);
+  expect(estatePanelIsAtDocumentRoot).toBe(true);
   await expect(page.locator('#play-estate-coins')).toHaveText('2,400');
 
   await page.locator('#play-estate-buy-plot-button').click();
