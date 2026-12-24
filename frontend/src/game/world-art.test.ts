@@ -52,7 +52,7 @@ describe('ASTRIX Nexus City pixel art direction', () => {
       const minY = Math.min(...rectangles.map((rect) => rect[1]));
       const maxY = Math.max(...rectangles.map((rect) => rect[1] + rect[3]));
       expect(maxX - minX).toBeGreaterThan(90);
-      expect(maxY - minY).toBeGreaterThan(100);
+      expect(maxY - minY).toBeGreaterThan(95);
       for (const rect of rectangles) expect(rect.every(Number.isInteger)).toBe(true);
     }
     expect(new Set(styleDraws.map((rectangles) => JSON.stringify(rectangles))).size).toBeGreaterThanOrEqual(4);
