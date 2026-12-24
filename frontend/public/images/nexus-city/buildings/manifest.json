@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "status": "awaiting-ai-generated-pngs",
+  "sourceFormat": "png",
+  "recommendedMinimum": {
+    "width": 1024,
+    "height": 1024
+  },
+  "camera": "three-quarter elevated orthographic; front and right side visible",
+  "anchor": {
+    "x": 0.5,
+    "y": 0.9,
+    "description": "bottom-center ground contact"
+  },
+  "assets": [
+    {
+      "id": "city-building-cottage-01",
+      "name": "Meadow Cottage",
+      "file": "/images/nexus-city/buildings/city-building-cottage-01.png",
+      "footprint": {
+        "width": 4,
+        "height": 4
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-greenhouse-02",
+      "name": "Glasshouse Conservatory",
+      "file": "/images/nexus-city/buildings/city-building-greenhouse-02.png",
+      "footprint": {
+        "width": 5,
+        "height": 5
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-townhouse-03",
+      "name": "Meadow Rowhouse",
+      "file": "/images/nexus-city/buildings/city-building-townhouse-03.png",
+      "footprint": {
+        "width": 5,
+        "height": 6
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-cottage-04",
+      "name": "Riverside Cottage",
+      "file": "/images/nexus-city/buildings/city-building-cottage-04.png",
+      "footprint": {
+        "width": 4,
+        "height": 4
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-market-workshop-05",
+      "name": "Market Hall",
+      "file": "/images/nexus-city/buildings/city-building-market-workshop-05.png",
+      "footprint": {
+        "width": 5,
+        "height": 4
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-market-workshop-06",
+      "name": "Clockwork Workshop",
+      "file": "/images/nexus-city/buildings/city-building-market-workshop-06.png",
+      "footprint": {
+        "width": 5,
+        "height": 4
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-market-workshop-07",
+      "name": "Village Bakery",
+      "file": "/images/nexus-city/buildings/city-building-market-workshop-07.png",
+      "footprint": {
+        "width": 5,
+        "height": 4
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-artisan-guild-08",
+      "name": "Artisan Guildhall",
+      "file": "/images/nexus-city/buildings/city-building-artisan-guild-08.png",
+      "footprint": {
+        "width": 5,
+        "height": 5
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-observatory-09",
+      "name": "Astral Dome Observatory",
+      "file": "/images/nexus-city/buildings/city-building-observatory-09.png",
+      "footprint": {
+        "width": 7,
+        "height": 7
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-observatory-10",
+      "name": "Meridian Clocktower",
+      "file": "/images/nexus-city/buildings/city-building-observatory-10.png",
+      "footprint": {
+        "width": 7,
+        "height": 7
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-observatory-11",
+      "name": "Moon Archive",
+      "file": "/images/nexus-city/buildings/city-building-observatory-11.png",
+      "footprint": {
+        "width": 7,
+        "height": 7
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-artisan-guild-12",
+      "name": "Creator Gallery",
+      "file": "/images/nexus-city/buildings/city-building-artisan-guild-12.png",
+      "footprint": {
+        "width": 5,
+        "height": 5
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-riverside-inn-13",
+      "name": "Willowbank Inn",
+      "file": "/images/nexus-city/buildings/city-building-riverside-inn-13.png",
+      "footprint": {
+        "width": 6,
+        "height": 5
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-cottage-14",
+      "name": "Willow Cottage",
+      "file": "/images/nexus-city/buildings/city-building-cottage-14.png",
+      "footprint": {
+        "width": 4,
+        "height": 4
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-riverside-inn-15",
+      "name": "Harbour Boathouse",
+      "file": "/images/nexus-city/buildings/city-building-riverside-inn-15.png",
+      "footprint": {
+        "width": 6,
+        "height": 5
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-townhouse-16",
+      "name": "Canal Corner House",
+      "file": "/images/nexus-city/buildings/city-building-townhouse-16.png",
+      "footprint": {
+        "width": 5,
+        "height": 6
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-forest-cabin-17",
+      "name": "Pinecrest A-Frame",
+      "file": "/images/nexus-city/buildings/city-building-forest-cabin-17.png",
+      "footprint": {
+        "width": 4,
+        "height": 4
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-forest-cabin-18",
+      "name": "Herbalist Cabin",
+      "file": "/images/nexus-city/buildings/city-building-forest-cabin-18.png",
+      "footprint": {
+        "width": 4,
+        "height": 4
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-garden-house-19",
+      "name": "Sunroom Garden House",
+      "file": "/images/nexus-city/buildings/city-building-garden-house-19.png",
+      "footprint": {
+        "width": 5,
+        "height": 5
+      },
+      "status": "pending"
+    },
+    {
+      "id": "city-building-cottage-20",
+      "name": "Whisperwood Cottage",
+      "file": "/images/nexus-city/buildings/city-building-cottage-20.png",
+      "footprint": {
+        "width": 4,
+        "height": 4
+      },
+      "status": "pending"
+    }
+  ]
+}
