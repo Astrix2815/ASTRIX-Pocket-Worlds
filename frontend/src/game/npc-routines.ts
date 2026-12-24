@@ -75,7 +75,9 @@ export function getNpcStepTowardTarget(
   const maxVisited = Math.min(world.width * world.height, 4_096);
 
   const findFirstStep = (avoidReverse: boolean): AvatarPosition | undefined => {
-    const queue: Array<{ position: AvatarPosition; firstStep: AvatarPosition }> = [];
+    const queue: Array<{ position: AvatarPosition; firstStep: AvatarPosition }> = [
+      { position: current, firstStep: current }
+    ];
     const visited = new Set<string>([current.x + ',' + current.y]);
     let cursor = 0;
     while (cursor < queue.length && visited.size <= maxVisited) {

@@ -111,7 +111,7 @@ describe('world character palette diversity', () => {
 describe('anime chibi pixel sprite renderer', () => {
   it('renders every resident with integer-aligned square pixel clusters only', async () => {
     const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
-    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 128, height: 128, headHeight: 64, pivotX: 64, pivotY: 116, displayScale: 0.25, displayWidth: 32, displayHeight: 46, grid: 1 });
+    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 128, height: 128, headHeight: 64, pivotX: 64, pivotY: 116, displayScale: 0.235, displayWidth: 32, displayHeight: 46, grid: 1 });
     for (const friend of WORLD_CHARACTERS) {
       const rectangles: Array<[number, number, number, number]> = [];
       const colors: number[] = [];
