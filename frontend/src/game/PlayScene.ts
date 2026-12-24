@@ -35,6 +35,7 @@ import {
   buyEstatePlot,
   buildEstateHouse,
   getEstatePlot,
+  type EstateActionResult,
   type EstateMaterialId,
   type HouseStyle
 } from './estate';
@@ -153,10 +154,10 @@ export class PlayScene extends Phaser.Scene {
       this.npcWanderSteps.set(decoration.id, 0);
     }
     this.profile = this.loadPlayerProfile();
+    this.applySavedEstateBuildings();
     this.position = getSavedPlayerPosition(this.profile, this.world) ?? findAvatarSpawn(this.world);
     this.runtimeX = (this.position.x + 0.5) * TILE_SIZE;
     this.runtimeY = (this.position.y + 0.5) * TILE_SIZE;
-    this.applySavedEstateBuildings();
     this.worldGraphics = this.add.graphics().setDepth(0);
     this.avatarGraphics = this.add.graphics().setDepth(2);
 
@@ -342,7 +343,7 @@ export class PlayScene extends Phaser.Scene {
     if (!detail) return;
     try {
       const save = readPlayerSave(window.localStorage);
-      let result;
+      let result: EstateActionResult;
       if (detail.action === 'buy-plot' && detail.plotId) {
         result = buyEstatePlot(save.estate, save.inventory, detail.plotId);
       } else if (detail.action === 'buy-material' && detail.materialId) {
