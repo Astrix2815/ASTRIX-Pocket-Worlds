@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignMotionPointToPixel, dampMotionPoint, resolveFacingDirection } from './actor-motion';
+import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection } from './actor-motion';
 
 describe('remote actor motion presentation', () => {
   it('moves toward a target without overshooting or reversing', () => {
@@ -66,5 +66,38 @@ describe('eight-way character facing', () => {
     expect(resolveFacingDirection(1, 0.1)).toBe('right');
     expect(resolveFacingDirection(-0.1, -1)).toBe('up');
     expect(resolveFacingDirection(0, 0)).toBe('down');
+  });
+});
+
+
+describe('fixed-step simulation clock', () => {
+  it('runs the same number of simulation steps at 30, 60 and 120 render FPS', () => {
+    const stepMs = 1000 / 60;
+    const counts = [30, 60, 120].map((fps) => {
+      let accumulator = 0;
+      let steps = 0;
+      for (let frame = 0; frame < fps; frame += 1) {
+        const result = consumeFixedSteps(accumulator, 1000 / fps, stepMs, 6);
+        accumulator = result.accumulatorMs;
+        steps += result.steps;
+      }
+      return { steps, accumulator };
+    });
+    expect(counts[0]?.steps).toBe(60);
+    expect(counts[1]?.steps).toBe(60);
+    expect(counts[2]?.steps).toBe(60);
+    for (const result of counts) expect(result.accumulator).toBeLessThan(0.001);
+  });
+
+  it('bounds catch-up work after a long frame stall', () => {
+    expect(consumeFixedSteps(0, 2_000, 1000 / 60, 6).steps).toBe(6);
+  });
+
+  it('keeps the interpolation alpha between zero and one', () => {
+    for (const delta of [0, 4, 8, 16, 33, 50, 100, 2_000]) {
+      const result = consumeFixedSteps(3, delta);
+      expect(result.alpha).toBeGreaterThanOrEqual(0);
+      expect(result.alpha).toBeLessThanOrEqual(1);
+    }
   });
 });
