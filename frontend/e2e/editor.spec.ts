@@ -1217,6 +1217,13 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
   await expect(page.locator('#play-hud')).toBeVisible();
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
+  const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
+  const canvasBounds = await page.locator('#game-canvas canvas').boundingBox();
+  expect(mapWidgetBounds).not.toBeNull();
+  expect(canvasBounds).not.toBeNull();
+  if (!mapWidgetBounds || !canvasBounds) throw new Error('Play HUD map or game canvas has no layout bounds.');
+  // The detailed-map toggle must sit below the always-visible canvas minimap.
+  expect(mapWidgetBounds.y - canvasBounds.y).toBeGreaterThan(140);
   await expect(page.locator('#play-position')).not.toBeEmpty();
   const initialPosition = await page.locator('#play-position').textContent();
   if (testInfo.project.name === 'mobile-chromium') {
