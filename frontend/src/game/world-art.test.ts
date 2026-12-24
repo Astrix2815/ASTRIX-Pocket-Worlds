@@ -45,6 +45,14 @@ describe('ASTRIX Nexus City pixel art direction', () => {
     };
     const styles = ['cottage', 'townhouse', 'observatory', 'forest-cabin', 'garden-house'];
     const styleDraws = styles.map((style) => render('house', 'estate-house-' + style));
+    const silhouetteBounds = styleDraws.map((rectangles) => {
+      const minX = Math.min(...rectangles.map((rect) => rect[0]));
+      const maxX = Math.max(...rectangles.map((rect) => rect[0] + rect[2]));
+      const minY = Math.min(...rectangles.map((rect) => rect[1]));
+      const maxY = Math.max(...rectangles.map((rect) => rect[1] + rect[3]));
+      return [maxX - minX, maxY - minY].join('x');
+    });
+    expect(new Set(silhouetteBounds).size).toBeGreaterThanOrEqual(4);
     for (const rectangles of styleDraws) {
       expect(rectangles.length).toBeGreaterThan(60);
       const minX = Math.min(...rectangles.map((rect) => rect[0]));
@@ -55,7 +63,7 @@ describe('ASTRIX Nexus City pixel art direction', () => {
       expect(maxY - minY).toBeGreaterThan(95);
       for (const rect of rectangles) expect(rect.every(Number.isInteger)).toBe(true);
     }
-    expect(new Set(styleDraws.map((rectangles) => JSON.stringify(rectangles))).size).toBeGreaterThanOrEqual(4);
+    expect(new Set(styleDraws.map((rectangles) => JSON.stringify(rectangles))).size).toBe(5);
 
     const plot = render('land-plot', 'lot-northwest');
     const plotWidth = Math.max(...plot.map((rect) => rect[0] + rect[2])) - Math.min(...plot.map((rect) => rect[0]));
