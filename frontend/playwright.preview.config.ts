@@ -7,7 +7,7 @@ if (!baseURL || !baseURL.startsWith('https://')) {
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: 'editor.spec.ts',
+  testMatch: 'preview-smoke.spec.ts',
   grep: /opens the direct city Preview as a playable, immersive world on desktop and mobile/,
   fullyParallel: false,
   forbidOnly: true,
