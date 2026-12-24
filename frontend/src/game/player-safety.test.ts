@@ -116,6 +116,48 @@ describe("PlayerSafetyClient", () => {
     await expect(client.reportUser(blockedAccountId, "other", "x".repeat(1001))).rejects.toThrow(/1,000/);
   });
 
+  it("loads authenticated moderation reports and sends review transitions with PATCH", async () => {
+    const reportId = "b7a3e09a-63d2-4f2b-95bd-68a6ad7b9c5d";
+    const report = {
+      id: reportId,
+      reporterAccountId: ownAccountId,
+      reportedAccountId: blockedAccountId,
+      reason: "harassment",
+      details: "Repeated harassment",
+      status: "pending",
+      reportDay: "2026-12-24",
+      createdAt: "2026-12-24T02:00:00.000Z",
+      reviewedAt: null,
+      reviewedByAccountId: null
+    };
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(response({ reports: [report], status: "pending", limit: 25, offset: 0 }))
+      .mockResolvedValueOnce(response({
+        ok: true, reportId, previousStatus: "pending", status: "resolved", auditId: "audit-1"
+      }));
+    const client = new PlayerSafetyClient("https://api.example", async () => "jwt", fetcher);
+    await expect(client.listModerationReports("pending", 25, 0)).resolves.toEqual([report]);
+    await expect(client.reviewModerationReport(reportId, "resolved", "Reviewed")).resolves.toEqual({
+      previousStatus: "pending", status: "resolved"
+    });
+    expect(fetcher.mock.calls[0]?.[0]).toBe(
+      "https://api.example/api/v1/moderation/admin/reports?status=pending&limit=25&offset=0"
+    );
+    const options = fetcher.mock.calls[1]?.[1] as RequestInit;
+    expect(options.method).toBe("PATCH");
+    expect(JSON.parse(options.body as string)).toEqual({ status: "resolved", note: "Reviewed" });
+  });
+
+  it("rejects malformed moderation queue responses before rendering data", async () => {
+    const client = new PlayerSafetyClient(
+      "https://api.example", async () => "jwt",
+      vi.fn().mockResolvedValue(response({ reports: [{ id: "not-a-report" }] }))
+    );
+    await expect(client.listModerationReports()).rejects.toMatchObject({
+      status: 502, code: "INVALID_RESPONSE"
+    });
+  });
+
   it("requires a usable signed-in access token", async () => {
     const noToken = new PlayerSafetyClient("https://api.example", async () => null, vi.fn());
     await expect(noToken.listBlockedUsers()).rejects.toMatchObject({
