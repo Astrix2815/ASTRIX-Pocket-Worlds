@@ -57,6 +57,7 @@ interface RemotePlayerVisual {
   container: Phaser.GameObjects.Container;
   graphic: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
+  characterId: string;
   targetX: number;
   targetY: number;
   facing: ActorFacingDirection;
@@ -972,7 +973,7 @@ export class PlayScene extends Phaser.Scene {
         align: 'center'
       }).setOrigin(0.5, 1);
       const container = this.add.container(centerX, centerY, [graphic, label]);
-      visual = { container, graphic, label, targetX: centerX, targetY: centerY, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
+      visual = { container, graphic, label, characterId: 'npc_mira', targetX: centerX, targetY: centerY, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
       this.remotePlayers.set(player.id, visual);
     } else {
       // WebSocket messages arrive in order. Retarget the render transform and
@@ -990,6 +991,7 @@ export class PlayScene extends Phaser.Scene {
       hash = (hash * 31 + player.id.charCodeAt(index)) >>> 0;
     }
     const resident = WORLD_CHARACTERS[hash % WORLD_CHARACTERS.length] ?? WORLD_CHARACTERS[0];
+    visual.characterId = resident.id;
     visual.graphic.clear();
     drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
     visual.container.setDepth(centerY + 2.5);
@@ -1013,13 +1015,13 @@ export class PlayScene extends Phaser.Scene {
         visual.walkFrame = visual.walkFrame % 4 + 1;
         visual.lastFrameAt = this.time.now;
         visual.graphic.clear();
-        const resident = WORLD_CHARACTERS.find((item) => item.id === visual.label.name) ??
+        const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
         drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
       } else if (!moving && visual.walkFrame !== 0) {
         visual.walkFrame = 0;
         visual.graphic.clear();
-        const resident = WORLD_CHARACTERS.find((item) => item.id === visual.label.name) ??
+        const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
         drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing);
       }
