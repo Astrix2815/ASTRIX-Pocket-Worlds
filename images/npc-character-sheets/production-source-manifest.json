@@ -3,29 +3,148 @@
   "collection": "ASTRIX Pocket Worlds NPC production-sheet sources",
   "sourceDirectory": "images/",
   "sourceCount": 72,
-  "filePattern": "npc_sheet_{01..72}_input_file_{0..71}.png",
   "confirmedMappings": [
     {
-      "file": "npc_sheet_01_input_file_0.png",
       "id": "npc_mira",
-      "name": "Mira"
+      "name": "Mira",
+      "sourceFile": "npc_sheet_01_input_file_0.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
     },
     {
-      "file": "npc_sheet_02_input_file_1.png",
       "id": "npc_pip",
-      "name": "Pip"
+      "name": "Pip",
+      "sourceFile": "npc_sheet_02_input_file_1.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
     },
     {
-      "file": "npc_sheet_03_input_file_2.png",
       "id": "npc_mochi",
-      "name": "Mochi"
+      "name": "Mochi",
+      "sourceFile": "npc_sheet_03_input_file_2.png",
+      "bodyArchetype": "petite",
+      "status": "runtime-mapped"
     },
     {
-      "file": "npc_sheet_04_input_file_3.png",
       "id": "npc_lumi",
-      "name": "Lumi"
+      "name": "Lumi",
+      "sourceFile": "npc_sheet_04_input_file_3.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_comet",
+      "name": "Comet",
+      "sourceFile": "npc_sheet_05_input_file_4.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_maple",
+      "name": "Maple",
+      "sourceFile": "npc_sheet_06_input_file_5.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_cocoa",
+      "name": "Cocoa",
+      "sourceFile": "npc_sheet_07_input_file_6.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_daisy",
+      "name": "Daisy",
+      "sourceFile": "npc_sheet_08_input_file_7.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_socks",
+      "name": "Socks",
+      "sourceFile": "npc_sheet_09_input_file_8.png",
+      "bodyArchetype": "petite",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_marsh",
+      "name": "Marsh",
+      "sourceFile": "npc_sheet_10_input_file_9.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_tinsel",
+      "name": "Tinsel",
+      "sourceFile": "npc_sheet_11_input_file_10.png",
+      "bodyArchetype": "tall",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_ginger",
+      "name": "Ginger",
+      "sourceFile": "npc_sheet_12_input_file_11.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_peko",
+      "name": "Peko",
+      "sourceFile": "npc_sheet_13_input_file_12.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_soda",
+      "name": "Soda",
+      "sourceFile": "npc_sheet_14_input_file_13.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_lilac",
+      "name": "Lilac",
+      "sourceFile": "npc_sheet_15_input_file_14.png",
+      "bodyArchetype": "petite",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_oreo",
+      "name": "Oreo",
+      "sourceFile": "npc_sheet_16_input_file_15.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_moonie",
+      "name": "Moonie",
+      "sourceFile": "npc_sheet_17_input_file_16.png",
+      "bodyArchetype": "petite",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_rusty",
+      "name": "Rusty",
+      "sourceFile": "npc_sheet_18_input_file_17.png",
+      "bodyArchetype": "tall",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_poppy",
+      "name": "Poppy",
+      "sourceFile": "npc_sheet_19_input_file_18.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_sprinkles",
+      "name": "Sprinkles",
+      "sourceFile": "npc_sheet_20_input_file_19.png",
+      "bodyArchetype": "petite",
+      "status": "runtime-mapped"
     }
   ],
-  "mappingPolicy": "Do not infer canonical NPC identity from upload filename sequence. Remaining sheets require visual match against the canonical roster and role descriptions.",
-  "runtimePolicy": "Only sheets with an explicitly confirmed canonical NPC ID may be copied into frontend/public and loaded by the game."
+  "unmappedCount": 52,
+  "mappingPolicy": "Only visually matched source sheets are assigned to canonical NPC IDs. The remaining sheets are kept as source material until reviewed."
 }

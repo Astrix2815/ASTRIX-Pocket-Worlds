@@ -1,0 +1,133 @@
+import sharp from 'sharp';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+
+const root = path.resolve(process.cwd(), '..');
+const sourceDir = path.join(root, 'images');
+const outputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sprites');
+const sources = [
+  ['npc_mira','npc_sheet_01_input_file_0.png','standard'],
+  ['npc_pip','npc_sheet_02_input_file_1.png','standard'],
+  ['npc_mochi','npc_sheet_03_input_file_2.png','petite'],
+  ['npc_lumi','npc_sheet_04_input_file_3.png','standard'],
+  ['npc_comet','npc_sheet_05_input_file_4.png','standard'],
+  ['npc_maple','npc_sheet_06_input_file_5.png','standard'],
+  ['npc_cocoa','npc_sheet_07_input_file_6.png','standard'],
+  ['npc_daisy','npc_sheet_08_input_file_7.png','standard'],
+  ['npc_socks','npc_sheet_09_input_file_8.png','petite'],
+  ['npc_marsh','npc_sheet_10_input_file_9.png','standard'],
+  ['npc_tinsel','npc_sheet_11_input_file_10.png','tall'],
+  ['npc_ginger','npc_sheet_12_input_file_11.png','standard'],
+  ['npc_peko','npc_sheet_13_input_file_12.png','standard'],
+  ['npc_soda','npc_sheet_14_input_file_13.png','standard'],
+  ['npc_lilac','npc_sheet_15_input_file_14.png','petite'],
+  ['npc_oreo','npc_sheet_16_input_file_15.png','standard'],
+  ['npc_moonie','npc_sheet_17_input_file_16.png','petite'],
+  ['npc_rusty','npc_sheet_18_input_file_17.png','tall'],
+  ['npc_poppy','npc_sheet_19_input_file_18.png','standard'],
+  ['npc_sprinkles','npc_sheet_20_input_file_19.png','petite']
+];
+
+function detectTitleBand(data, width, height, channels) {
+  const scanHeight = Math.floor(height * 0.095);
+  for (let y = 0; y < scanHeight; y += 2) {
+    let minX = width;
+    let maxX = -1;
+    let count = 0;
+    for (let x = 0; x < width; x += 2) {
+      const offset = (y * width + x) * channels;
+      if (data[offset] < 105 && data[offset + 1] < 105 && data[offset + 2] < 105 && data[offset + 3] > 180) {
+        minX = Math.min(minX, x);
+        maxX = Math.max(maxX, x);
+        count += 1;
+      }
+    }
+    if (count > 18 && maxX - minX > width * 0.52) return true;
+  }
+  return false;
+}
+
+function sampleBackground(data, width, height, channels) {
+  const points = [[2,2],[width-3,2],[2,height-3],[width-3,height-3],[Math.floor(width/2),2]];
+  const color = [0,0,0];
+  for (const [x,y] of points) {
+    const offset = (y * width + x) * channels;
+    color[0] += data[offset];
+    color[1] += data[offset+1];
+    color[2] += data[offset+2];
+  }
+  return color.map(value => Math.round(value / points.length));
+}
+
+function isPaper(data, offset, bg) {
+  const r=data[offset], g=data[offset+1], b=data[offset+2];
+  if (Math.min(r,g,b) < 218) return false;
+  const dr=r-bg[0], dg=g-bg[1], db=b-bg[2];
+  return dr*dr+dg*dg+db*db <= 58*58 && Math.max(r,g,b)-Math.min(r,g,b) <= 64;
+}
+
+function removeBorderPaper(data, width, height, channels) {
+  const bg = sampleBackground(data,width,height,channels);
+  const visited = new Uint8Array(width*height);
+  const queue = new Int32Array(width*height);
+  let tail=0, head=0;
+  const enqueue = index => {
+    if (visited[index]) return;
+    const offset=index*channels;
+    if (!isPaper(data,offset,bg)) return;
+    visited[index]=1;
+    queue[tail++]=index;
+  };
+  for(let x=0;x<width;x++){enqueue(x);enqueue((height-1)*width+x);}
+  for(let y=0;y<height;y++){enqueue(y*width);enqueue(y*width+width-1);}
+  while(head<tail){
+    const index=queue[head++];
+    const x=index%width, y=Math.floor(index/width);
+    data[index*channels+3]=0;
+    if(x>0)enqueue(index-1);
+    if(x+1<width)enqueue(index+1);
+    if(y>0)enqueue(index-width);
+    if(y+1<height)enqueue(index+width);
+  }
+}
+
+function alphaBounds(data,width,height,channels){
+  let minX=width,minY=height,maxX=-1,maxY=-1;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    if(data[(y*width+x)*channels+3] <= 8)continue;
+    minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+  }
+  return maxX<minX?null:{left:Math.max(0,minX-3),top:Math.max(0,minY-3),width:Math.min(width-1,maxX+3)-Math.max(0,minX-3)+1,height:Math.min(height-1,maxY+3)-Math.max(0,minY-3)+1};
+}
+
+async function buildOne(id,file,archetype){
+  const input=path.join(sourceDir,file);
+  const meta=await sharp(input).metadata();
+  if(!meta.width||!meta.height)throw new Error('Invalid NPC sheet: '+file);
+  const header=detectTitleBand((await sharp(input).resize({width:Math.min(meta.width,360)}).ensureAlpha().raw().toBuffer()),Math.min(meta.width,360),Math.round(meta.height*Math.min(meta.width,360)/meta.width),4);
+  const cropTop=header?Math.round(meta.height*0.105):0;
+  const cropWidth=Math.min(meta.width,Math.round(meta.width*0.35));
+  const cropHeight=Math.min(meta.height-cropTop,Math.round(meta.height*(header?0.56:0.65)));
+  const extracted=await sharp(input).extract({left:0,top:cropTop,width:cropWidth,height:cropHeight}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const pixels=extracted.data,channels=extracted.info.channels;
+  removeBorderPaper(pixels,cropWidth,cropHeight,channels);
+  const bounds=alphaBounds(pixels,cropWidth,cropHeight,channels);
+  if(!bounds)throw new Error('No character foreground found in '+file);
+  const trimmed=await sharp(pixels,{raw:{width:cropWidth,height:cropHeight,channels}}).extract(bounds).raw().toBuffer({resolveWithObject:true});
+  const targetHeight=archetype==='petite'?98:archetype==='tall'?112:104;
+  const scale=Math.min(targetHeight/trimmed.info.height,84/trimmed.info.width);
+  const drawWidth=Math.max(1,Math.round(trimmed.info.width*scale));
+  const drawHeight=Math.max(1,Math.round(trimmed.info.height*scale));
+  const resized=await sharp(trimmed.data,{raw:{width:trimmed.info.width,height:trimmed.info.height,channels:4}}).resize(drawWidth,drawHeight,{fit:'fill',kernel:'lanczos3'}).raw().toBuffer();
+  const rig=Buffer.alloc(128*128*4);
+  const left=Math.round((128-drawWidth)/2),top=116-drawHeight;
+  for(let y=0;y<drawHeight;y++){
+    const from=y*drawWidth*4,to=((top+y)*128+left)*4;
+    resized.copy(rig,to,from,from+drawWidth*4);
+  }
+  await sharp(rig,{raw:{width:128,height:128,channels:4}}).webp({quality:90,alphaQuality:100,effort:4}).toFile(path.join(outputDir,id+'-production.webp'));
+}
+
+await mkdir(outputDir,{recursive:true});
+for(const source of sources)await buildOne(...source);
+console.log('Built '+sources.length+' transparent 128×128 NPC production sprites.');

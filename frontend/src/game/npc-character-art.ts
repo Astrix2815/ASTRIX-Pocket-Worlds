@@ -8,6 +8,7 @@ export interface NpcCharacterArtSheet {
   file: string;
   bodyArchetype: NpcCharacterBodyArchetype;
   runtimePreviewEligible: boolean;
+  prebuiltRig?: boolean;
   reviewNote?: string;
 }
 
@@ -16,6 +17,7 @@ export interface NpcCharacterArtSource {
   key: string;
   file: string;
   bodyArchetype: NpcCharacterBodyArchetype;
+  prebuiltRig: boolean;
 }
 
 export const NPC_CHARACTER_ART_RIG_SIZE = 128;
@@ -27,10 +29,26 @@ export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.46;
  * Five flagged sheets stay reference-only until their art is corrected.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
-  { id:'npc_mira',name:'Mira',file:'npc_mira-production-sheet.png',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_pip',name:'Pip',file:'npc_pip-production-sheet.png',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_mochi',name:'Mochi',file:'npc_mochi-production-sheet.png',bodyArchetype:'petite',runtimePreviewEligible:true },
-  { id:'npc_lumi',name:'Lumi',file:'npc_lumi-production-sheet.png',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_mira',name:'Mira',file:'npc_mira-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_pip',name:'Pip',file:'npc_pip-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_mochi',name:'Mochi',file:'npc_mochi-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_lumi',name:'Lumi',file:'npc_lumi-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_comet',name:'Comet',file:'npc_comet-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_maple',name:'Maple',file:'npc_maple-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_cocoa',name:'Cocoa',file:'npc_cocoa-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_daisy',name:'Daisy',file:'npc_daisy-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_socks',name:'Socks',file:'npc_socks-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_marsh',name:'Marsh',file:'npc_marsh-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_tinsel',name:'Tinsel',file:'npc_tinsel-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_ginger',name:'Ginger',file:'npc_ginger-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_peko',name:'Peko',file:'npc_peko-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_soda',name:'Soda',file:'npc_soda-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_lilac',name:'Lilac',file:'npc_lilac-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_oreo',name:'Oreo',file:'npc_oreo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_moonie',name:'Moonie',file:'npc_moonie-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_rusty',name:'Rusty',file:'npc_rusty-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_poppy',name:'Poppy',file:'npc_poppy-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_sprinkles',name:'Sprinkles',file:'npc_sprinkles-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_fern',name:'Fern',file:'npc_fern-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
   { id:'npc_bram',name:'Bram',file:'npc_bram-character-sheet.jpg',bodyArchetype:'tall',runtimePreviewEligible:false,reviewNote:'Tall body archetype needs owner verification.' },
   { id:'npc_nori',name:'Nori',file:'npc_nori-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
@@ -67,8 +85,9 @@ export function getNpcCharacterArtSources(ids: readonly string[]): readonly NpcC
     .map((sheet) => ({
       id: sheet.id,
       key: 'npc-art-source-' + sheet.id,
-      file: '/images/npc-character-sheets/' + sheet.file,
-      bodyArchetype: sheet.bodyArchetype
+      file: sheet.prebuiltRig ? '/images/npc-character-sprites/' + sheet.file : '/images/npc-character-sheets/' + sheet.file,
+      bodyArchetype: sheet.bodyArchetype,
+      prebuiltRig: Boolean(sheet.prebuiltRig)
     }));
 }
 
@@ -237,6 +256,11 @@ export function registerNpcCharacterArtTextures(
     const textureKey = getNpcCharacterArtTextureKey(asset.id)!;
     if (scene.textures.exists(textureKey) || !scene.textures.exists(asset.key)) continue;
     const source = scene.textures.get(asset.key).getSourceImage() as HTMLImageElement;
+    if (asset.prebuiltRig) {
+      scene.textures.addImage(textureKey, source);
+      registered += 1;
+      continue;
+    }
     const rig = buildRigCanvas(source, asset.bodyArchetype);
     if (!rig) continue;
     scene.textures.addCanvas(textureKey, rig);
