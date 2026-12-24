@@ -150,6 +150,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   // The bridges replace canal water with walkable cobbles at each crossing.
   paintRect(world, 22, 0, 4, 2, 'stone');
   paintRect(world, 22, 34, 4, 2, 'stone');
+  paintRect(world, 22, 46, 4, 2, 'stone');
   paintRect(world, 0, 16, 2, 4, 'stone');
   paintRect(world, 46, 16, 2, 4, 'stone');
 
