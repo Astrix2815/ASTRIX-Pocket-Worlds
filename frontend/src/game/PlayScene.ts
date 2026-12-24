@@ -587,6 +587,7 @@ export class PlayScene extends Phaser.Scene {
       dispatchWindowEvent('astrix:estate-result', {
         ok: result.ok,
         message: result.message,
+        ...(detail.plotId ? { plotId: detail.plotId } : {}),
         ...(!result.ok ? { code: result.code } : {}),
         estate: result.state,
         inventory: result.inventory
@@ -600,7 +601,8 @@ export class PlayScene extends Phaser.Scene {
       dispatchWindowEvent('astrix:play-interaction', { message });
       dispatchWindowEvent('astrix:estate-result', {
         ok: false,
-        message
+        message,
+        ...(detail.plotId ? { plotId: detail.plotId } : {})
       });
     }
   }
@@ -695,9 +697,11 @@ export class PlayScene extends Phaser.Scene {
 
   private onPlayMoveStart = (event: Event): void => {
     const direction = (event as CustomEvent<AvatarDirection>).detail;
-    if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') {
-      this.heldDirections.add(direction);
-    }
+    if (direction !== 'up' && direction !== 'down' && direction !== 'left' && direction !== 'right') return;
+    // Start with an immediate grid step so pointer/touch holds respond without
+    // waiting for the next RAF simulation tick. Continue smoothly while held.
+    if (!this.heldDirections.has(direction)) this.move(direction);
+    this.heldDirections.add(direction);
   };
 
   private onPlayMoveStop = (event: Event): void => {

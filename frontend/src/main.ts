@@ -325,6 +325,9 @@ function renderMiniMap(): void {
 
 function renderEstatePanel(message?: string): void {
   if (!playEstatePanel || !currentEstatePlotId) return;
+  // A successful local/online purchase must keep the same panel open so the
+  // player can continue buying materials and building without reopening land.
+  playEstatePanel.hidden = false;
   const copy = getEstateUiCopy(appLanguage);
   const save = readPlayerSave(window.localStorage);
   const plot = ESTATE_PLOTS.find((item) => item.id === currentEstatePlotId);
@@ -2071,7 +2074,11 @@ window.addEventListener('astrix:estate-open', (event) => {
 });
 
 window.addEventListener('astrix:estate-result', (event) => {
-  const detail = (event as CustomEvent<{ ok: boolean; message: string }>).detail;
+  const detail = (event as CustomEvent<{ ok: boolean; message: string; plotId?: string }>).detail;
+  if (detail?.plotId && ESTATE_PLOTS.some((plot) => plot.id === detail.plotId)) {
+    currentEstatePlotId = detail.plotId;
+  }
+  if (currentEstatePlotId && playEstatePanel) playEstatePanel.hidden = false;
   renderEstatePanel(detail?.message);
 });
 

@@ -1027,6 +1027,8 @@ test('mini-map opens and estate purchase, materials and house construction persi
   await page.locator('#play-estate-buy-plot-button').click();
   await expect(page.locator('#play-estate-status')).toContainText('Land purchased');
   await expect(page.locator('#play-estate-buy-plot-button')).toBeDisabled();
+  await expect(page.locator('#play-estate-panel')).toBeVisible();
+  await expect(page.locator('#play-estate-material-select')).toBeVisible();
 
   const orders = [
     { material: 'wood', packs: '4' },
