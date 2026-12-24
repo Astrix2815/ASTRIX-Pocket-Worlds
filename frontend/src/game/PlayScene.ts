@@ -7,6 +7,7 @@ import {
 import {
   findAvatarSpawn,
   findNearbyDecoration,
+  isAvatarCellWalkable,
   moveAvatar,
   type AvatarDirection,
   type AvatarPosition
@@ -29,6 +30,15 @@ import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
+import {
+  buyEstateMaterial,
+  buyEstatePlot,
+  buildEstateHouse,
+  getEstatePlot,
+  type EstateMaterialId,
+  type HouseStyle
+} from './estate';
+import { getPlayerSafetyClient, isOnlineAccountConfigured } from './auth-client';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 
@@ -52,7 +62,8 @@ function dispatchWindowEvent<T>(name: string, detail: T): void {
 
 const INTERACTION_COPY: Record<DecorationType, string> = {
   tree: 'A quiet tree. Its leaves move gently in the breeze.',
-  house: 'A small home. It is not open yet, but it feels welcoming.',
+  house: 'A little home. Its roof and windows look warm in the afternoon light.',
+  'land-plot': 'An empty homestead lot. Buy this land, gather materials and build your own home here.',
   flower: 'A little flower. Someone must have planted it here.',
   portal: 'A multiverse gateway. Stand close and interact to inspect its destination.',
   npc: 'Mira: Hi, traveler! Every tiny corner of this world can become a lovely adventure. Shall we explore together?',
@@ -103,6 +114,11 @@ export class PlayScene extends Phaser.Scene {
   private npcWanderCursor = 0;
   private isShuttingDown = false;
   private npcLanguage: NpcChatLanguage = 'en';
+  private runtimeX = 0;
+  private runtimeY = 0;
+  private heldDirections = new Set<AvatarDirection>();
+  private walkFrame = 0;
+  private lastWalkFrameAt = 0;
 
   constructor() {
     super({ key: 'PlayScene' });
@@ -134,6 +150,9 @@ export class PlayScene extends Phaser.Scene {
     }
     this.profile = this.loadPlayerProfile();
     this.position = getSavedPlayerPosition(this.profile, this.world) ?? findAvatarSpawn(this.world);
+    this.runtimeX = (this.position.x + 0.5) * TILE_SIZE;
+    this.runtimeY = (this.position.y + 0.5) * TILE_SIZE;
+    this.applySavedEstateBuildings();
     this.worldGraphics = this.add.graphics().setDepth(0);
     this.avatarGraphics = this.add.graphics().setDepth(2);
 
@@ -149,7 +168,11 @@ export class PlayScene extends Phaser.Scene {
     this.npcIdleTimer = this.time.addEvent({ delay: 6_000, loop: true, callback: this.updateNpcIdleRoutines });
 
     this.input.keyboard?.on('keydown', this.onKeyDown);
+    this.input.keyboard?.on('keyup', this.onKeyUp);
     window.addEventListener('astrix:play-move', this.onPlayMove);
+    window.addEventListener('astrix:play-move-start', this.onPlayMoveStart);
+    window.addEventListener('astrix:play-move-stop', this.onPlayMoveStop);
+    window.addEventListener('astrix:estate-action', this.onEstateAction);
     window.addEventListener('astrix:play-interact', this.onPlayInteract);
     window.addEventListener('astrix:play-emote', this.onPlayEmote);
     window.addEventListener('astrix:play-language', this.onPlayLanguage);
@@ -164,8 +187,174 @@ export class PlayScene extends Phaser.Scene {
     dispatchWindowEvent('astrix:play-lobby-state', { active: this.world.id === 'astrix-multiverse-lobby' });
     dispatchWindowEvent('astrix:play-state', { active: true });
     this.emitPosition();
+    this.emitMiniMap();
+    this.checkOwnerAccess();
     dispatchWindowEvent('astrix:play-interaction', {
       message: 'Explore your world. Use WASD or arrow keys to move; press E near an object to interact.'
+    });
+  }
+
+
+  /** Smooth 126 px/s held-key movement; saved positions remain compatible grid cells. */
+  update(_time: number, delta: number): void {
+    if (this.isShuttingDown || this.heldDirections.size === 0) return;
+    let dx = 0;
+    let dy = 0;
+    if (this.heldDirections.has('left')) dx -= 1;
+    if (this.heldDirections.has('right')) dx += 1;
+    if (this.heldDirections.has('up')) dy -= 1;
+    if (this.heldDirections.has('down')) dy += 1;
+    if (dx === 0 && dy === 0) return;
+    const length = Math.hypot(dx, dy);
+    dx /= length;
+    dy /= length;
+    const step = 126 * Math.min(Math.max(delta, 0), 40) / 1000;
+    let nextX = Math.max(TILE_SIZE * 0.5, Math.min(this.world.width * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeX + dx * step));
+    let nextY = Math.max(TILE_SIZE * 0.5, Math.min(this.world.height * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeY + dy * step));
+
+    const currentCellX = Math.floor(this.runtimeX / TILE_SIZE);
+    const currentCellY = Math.floor(this.runtimeY / TILE_SIZE);
+    const candidateCellX = Math.floor(nextX / TILE_SIZE);
+    const candidateCellY = Math.floor(nextY / TILE_SIZE);
+    if (candidateCellX !== currentCellX &&
+        !isAvatarCellWalkable(this.world, { x: candidateCellX, y: currentCellY })) {
+      nextX = this.runtimeX;
+    }
+    const resolvedCellX = Math.floor(nextX / TILE_SIZE);
+    if (candidateCellY !== currentCellY &&
+        !isAvatarCellWalkable(this.world, { x: resolvedCellX, y: candidateCellY })) {
+      nextY = this.runtimeY;
+    }
+
+    const moving = nextX !== this.runtimeX || nextY !== this.runtimeY;
+    if (!moving) return;
+    this.runtimeX = nextX;
+    this.runtimeY = nextY;
+    const nextCell = {
+      x: Math.floor(this.runtimeX / TILE_SIZE),
+      y: Math.floor(this.runtimeY / TILE_SIZE)
+    };
+    if (nextCell.x !== this.position.x || nextCell.y !== this.position.y) {
+      this.position = nextCell;
+      this.persistPlayerPosition();
+      this.emitPosition();
+    }
+    if (_time - this.lastWalkFrameAt >= 135) {
+      this.walkFrame = this.walkFrame % 4 + 1;
+      this.lastWalkFrameAt = _time;
+      this.drawAvatar();
+    } else if (this.avatarImage) {
+      this.avatarImage.setPosition(this.runtimeX, this.runtimeY).setDepth(this.runtimeY + 3);
+    } else {
+      this.avatarGraphics.setPosition(
+        this.runtimeX - (this.position.x + 0.5) * TILE_SIZE,
+        this.runtimeY - (this.position.y + 0.5) * TILE_SIZE
+      ).setDepth(this.runtimeY + 3);
+    }
+    this.cameras.main.centerOn(this.runtimeX, this.runtimeY);
+  }
+
+  private emitMiniMap(): void {
+    dispatchWindowEvent('astrix:play-map', {
+      width: this.world.width,
+      height: this.world.height,
+      tiles: this.world.tiles,
+      decorations: this.world.decorations.map((item) => ({ type: item.type, x: item.x, y: item.y })),
+      player: { x: this.position.x, y: this.position.y }
+    });
+  }
+
+  private applySavedEstateBuildings(): void {
+    if (this.world.id !== 'astrix-multiverse-lobby') return;
+    try {
+      const save = readPlayerSave(window.localStorage);
+      for (const building of save.estate.buildings) {
+        const plot = getEstatePlot(building.plotId);
+        if (!plot) continue;
+        this.world.decorations.push({
+          id: 'estate-house-' + building.style + '-' + building.plotId,
+          type: 'house',
+          x: plot.x,
+          y: plot.y,
+          rotation: 0,
+          scale: 1,
+          locked: true
+        });
+      }
+    } catch {
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: 'Your estate could not be loaded; the original world and Player Save were left unchanged.'
+      });
+    }
+  }
+
+  private onEstateAction = (event: Event): void => {
+    const detail = (event as CustomEvent<{
+      action: 'buy-plot' | 'buy-material' | 'build-house';
+      plotId?: string;
+      materialId?: EstateMaterialId;
+      packs?: number;
+      style?: HouseStyle;
+    }>).detail;
+    if (!detail) return;
+    try {
+      const save = readPlayerSave(window.localStorage);
+      let result;
+      if (detail.action === 'buy-plot' && detail.plotId) {
+        result = buyEstatePlot(save.estate, save.inventory, detail.plotId);
+      } else if (detail.action === 'buy-material' && detail.materialId) {
+        result = buyEstateMaterial(save.estate, save.inventory, detail.materialId, detail.packs ?? 1);
+      } else if (detail.action === 'build-house' && detail.plotId && detail.style) {
+        result = buildEstateHouse(save.estate, save.inventory, detail.plotId, detail.style);
+      } else {
+        dispatchWindowEvent('astrix:estate-result', { ok: false, message: 'Choose a valid estate action.', estate: save.estate, inventory: save.inventory });
+        return;
+      }
+
+      if (result.ok) {
+        updatePlayerSave(window.localStorage, { estate: result.state, inventory: result.inventory });
+        if (detail.action === 'build-house' && detail.plotId && result.ok) {
+          const plot = getEstatePlot(detail.plotId);
+          const building = result.state.buildings.find((item) => item.plotId === detail.plotId);
+          if (plot && building && !this.world.decorations.some((item) => item.id === 'estate-house-' + building.style + '-' + detail.plotId)) {
+            this.world.decorations.push({
+              id: 'estate-house-' + building.style + '-' + detail.plotId,
+              type: 'house',
+              x: plot.x,
+              y: plot.y,
+              rotation: 0,
+              scale: 1,
+              locked: true
+            });
+            this.drawWorld();
+            this.drawAvatar();
+          }
+        }
+        dispatchWindowEvent('astrix:play-interaction', { message: result.message });
+      } else {
+        dispatchWindowEvent('astrix:play-interaction', { message: result.message });
+      }
+      dispatchWindowEvent('astrix:estate-result', {
+        ok: result.ok,
+        message: result.message,
+        ...(result.ok ? {} : { code: result.code }),
+        estate: result.state,
+        inventory: result.inventory
+      });
+    } catch {
+      dispatchWindowEvent('astrix:estate-result', {
+        ok: false,
+        message: 'The estate update could not be saved. Your previous Player Save was preserved.'
+      });
+    }
+  };
+
+  private checkOwnerAccess(): void {
+    if (!isOnlineAccountConfigured()) return;
+    void getPlayerSafetyClient().getOwnerAdminRole().then((role) => {
+      if (!this.isShuttingDown) dispatchWindowEvent('astrix:play-owner-state', role);
+    }).catch(() => {
+      // Non-owners and previews stay in normal Player Mode without an admin UI.
     });
   }
 
@@ -174,34 +363,55 @@ export class PlayScene extends Phaser.Scene {
     dispatchWindowEvent('astrix:play-atmosphere', { ...atmosphere, worldId: this.world.id });
   };
 
+  private directionForKey(key: string): AvatarDirection | null {
+    const directions: Record<string, AvatarDirection> = {
+      arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
+      arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right'
+    };
+    return directions[key.toLowerCase()] ?? null;
+  }
+
   private onKeyDown = (event: KeyboardEvent): void => {
     const target = event.target;
     if (target instanceof HTMLElement && (
       target.isContentEditable ||
       ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
     )) return;
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     const key = event.key.toLowerCase();
-    const direction: Record<string, AvatarDirection> = {
-      arrowup: 'up',
-      w: 'up',
-      arrowdown: 'down',
-      s: 'down',
-      arrowleft: 'left',
-      a: 'left',
-      arrowright: 'right',
-      d: 'right'
-    };
-    if (direction[key]) {
+    const direction = this.directionForKey(key);
+    if (direction) {
       event.preventDefault();
-      this.move(direction[key]);
-    } else if (key === 'e' || key === 'enter') {
+      this.heldDirections.add(direction);
+      return;
+    }
+    if (event.repeat) return;
+    if (key === 'e' || key === 'enter') {
       event.preventDefault();
       this.interact();
     } else if (key === 'escape') {
       event.preventDefault();
       this.exitToBuild();
+    }
+  };
+
+  private onKeyUp = (event: KeyboardEvent): void => {
+    const direction = this.directionForKey(event.key);
+    if (direction) this.heldDirections.delete(direction);
+  };
+
+  private onPlayMoveStart = (event: Event): void => {
+    const direction = (event as CustomEvent<AvatarDirection>).detail;
+    if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') {
+      this.heldDirections.add(direction);
+    }
+  };
+
+  private onPlayMoveStop = (event: Event): void => {
+    const direction = (event as CustomEvent<AvatarDirection>).detail;
+    if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') {
+      this.heldDirections.delete(direction);
     }
   };
 
@@ -258,6 +468,8 @@ export class PlayScene extends Phaser.Scene {
     const next = moveAvatar(this.world, this.position, direction);
     if (next.x === this.position.x && next.y === this.position.y) return;
     this.position = next;
+    this.runtimeX = (next.x + 0.5) * TILE_SIZE;
+    this.runtimeY = (next.y + 0.5) * TILE_SIZE;
     this.drawAvatar();
     this.centerCamera();
     this.persistPlayerPosition();
@@ -271,6 +483,16 @@ export class PlayScene extends Phaser.Scene {
     if (!target) {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'There is nothing close enough to interact with.'
+      });
+      return;
+    }
+    if (target.type === 'land-plot') {
+      const save = readPlayerSave(window.localStorage);
+      dispatchWindowEvent('astrix:estate-open', {
+        plotId: target.id,
+        plot: getEstatePlot(target.id),
+        estate: save.estate,
+        inventory: save.inventory
       });
       return;
     }
@@ -535,20 +757,18 @@ export class PlayScene extends Phaser.Scene {
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
     if (this.avatarImage) {
-      this.avatarImage.setPosition(centerX, centerY).setDepth(centerY + 3).setVisible(true);
+      this.avatarImage.setPosition(this.runtimeX, this.runtimeY).setDepth(this.runtimeY + 3).setVisible(true);
       this.avatarGraphics.setVisible(false);
       return;
     }
     this.avatarGraphics.setDepth(centerY + 3).setVisible(true);
     this.avatarGraphics.clear();
-    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira');
+    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame);
+    this.avatarGraphics.setPosition(this.runtimeX - centerX, this.runtimeY - centerY);
   }
 
   private centerCamera(): void {
-    this.cameras.main.centerOn(
-      (this.position.x + 0.5) * TILE_SIZE,
-      (this.position.y + 0.5) * TILE_SIZE
-    );
+    this.cameras.main.centerOn(this.runtimeX, this.runtimeY);
   }
 
   private updateCameraBounds(): void {
@@ -649,6 +869,7 @@ export class PlayScene extends Phaser.Scene {
       x: this.position.x,
       y: this.position.y
     });
+    this.emitMiniMap();
   }
 
   private removeWindowListeners = (): void => {
@@ -660,7 +881,12 @@ export class PlayScene extends Phaser.Scene {
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
     this.input.keyboard?.off('keydown', this.onKeyDown);
+    this.input.keyboard?.off('keyup', this.onKeyUp);
+    this.heldDirections.clear();
     window.removeEventListener('astrix:play-move', this.onPlayMove);
+    window.removeEventListener('astrix:play-move-start', this.onPlayMoveStart);
+    window.removeEventListener('astrix:play-move-stop', this.onPlayMoveStop);
+    window.removeEventListener('astrix:estate-action', this.onEstateAction);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
     window.removeEventListener('astrix:play-emote', this.onPlayEmote);
     window.removeEventListener('astrix:play-language', this.onPlayLanguage);
