@@ -1163,6 +1163,91 @@ export function drawPixelCharacter(
     }
   }
 
+  // Astral Bloom identity pass: a second layer of small, readable model parts.
+  // Each resident gets a deterministic accessory silhouette and a separate outfit
+  // signature, so the 64-person cast is not reduced to palette swaps.
+  const modelVariant = (hash >>> 8) % 16;
+  const trimVariant = (hash >>> 16) % 8;
+  draw.fillStyle(outline, 1);
+  switch (modelVariant) {
+    case 0: // Star-shaped hair pin.
+      draw.fillRect(left + 2, top + 5, 5, 2); draw.fillRect(left + 4, top + 3, 2, 6);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left + 3, top + 4, 3, 3); break;
+    case 1: // Double ribbon tails.
+      draw.fillRect(left + 1, top + 7, 3, 5); draw.fillRect(left + 23, top + 7, 3, 5);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left, top + 11, 4, 2); draw.fillRect(left + 23, top + 11, 4, 2); break;
+    case 2: // Round spectacles with a tiny bridge.
+      draw.fillRect(left + 6, top + 14, 7, 5); draw.fillRect(left + 15, top + 14, 7, 5);
+      draw.fillStyle(p.trim, 1); draw.fillRect(left + 7, top + 15, 5, 3); draw.fillRect(left + 16, top + 15, 5, 3);
+      draw.fillStyle(outline, 1); draw.fillRect(left + 13, top + 16, 2, 1); break;
+    case 3: // Soft headphones.
+      draw.fillRect(left + 3, top + 8, 3, 10); draw.fillRect(left + 22, top + 8, 3, 10);
+      draw.fillRect(left + 6, top + 4, 16, 2); draw.fillStyle(p.accent, 1);
+      draw.fillRect(left + 3, top + 13, 3, 3); draw.fillRect(left + 22, top + 13, 3, 3); break;
+    case 4: // Tall fox-like ear silhouette.
+      draw.fillRect(left + 3, top - 3, 5, 10); draw.fillRect(left + 19, top - 3, 5, 10);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left + 5, top, 1, 4); draw.fillRect(left + 21, top, 1, 4); break;
+    case 5: // Rounded animal ears.
+      draw.fillRect(left + 1, top + 3, 7, 6); draw.fillRect(left + 19, top + 3, 7, 6);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left + 3, top + 5, 3, 2); draw.fillRect(left + 21, top + 5, 3, 2); break;
+    case 6: // Flower crown.
+      draw.fillRect(left + 5, top + 1, 18, 2); draw.fillStyle(p.accent, 1);
+      draw.fillRect(left + 6, top, 3, 3); draw.fillRect(left + 13, top - 1, 3, 3); draw.fillRect(left + 20, top, 3, 3); break;
+    case 7: // Tiny antenna and crystal.
+      draw.fillRect(left + 13, top - 4, 2, 6); draw.fillStyle(p.accent, 1);
+      draw.fillRect(left + 11, top - 6, 6, 3); draw.fillRect(left + 13, top - 8, 2, 2); break;
+    case 8: // Side cap / beret badge.
+      draw.fillRect(left + 2, top + 1, 10, 4); draw.fillRect(left + 1, top + 4, 12, 2);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left + 8, top + 1, 3, 3); break;
+    case 9: // Small halo-like astral ring.
+      draw.fillRect(left + 8, top - 4, 12, 1); draw.fillRect(left + 6, top - 3, 2, 1); draw.fillRect(left + 20, top - 3, 2, 1);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left + 13, top - 5, 2, 2); break;
+    case 10: // Curved horn pair.
+      draw.fillRect(left + 4, top - 2, 3, 6); draw.fillRect(left + 19, top - 2, 3, 6);
+      draw.fillStyle(p.trim, 1); draw.fillRect(left + 5, top - 3, 2, 2); draw.fillRect(left + 20, top - 3, 2, 2); break;
+    case 11: // Side braid beads.
+      draw.fillRect(left + 23, top + 15, 3, 13); draw.fillStyle(p.accent, 1);
+      draw.fillRect(left + 24, top + 17, 2, 2); draw.fillRect(left + 24, top + 22, 2, 2); draw.fillRect(left + 24, top + 27, 2, 2); break;
+    case 12: // Feather ornament.
+      draw.fillRect(left + 19, top - 3, 3, 9); draw.fillRect(left + 21, top - 1, 3, 5);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left + 20, top - 2, 2, 5); break;
+    case 13: // Goggles resting above the fringe.
+      draw.fillRect(left + 5, top + 4, 7, 4); draw.fillRect(left + 16, top + 4, 7, 4);
+      draw.fillStyle(p.trim, 1); draw.fillRect(left + 7, top + 5, 3, 2); draw.fillRect(left + 18, top + 5, 3, 2); break;
+    case 14: // Double hair clips.
+      draw.fillRect(left + 3, top + 8, 5, 1); draw.fillRect(left + 4, top + 10, 5, 1);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left + 4, top + 7, 2, 1); draw.fillRect(left + 5, top + 9, 2, 1); break;
+    default: // Small crown comb.
+      draw.fillRect(left + 8, top - 1, 12, 2); draw.fillRect(left + 9, top - 3, 2, 3);
+      draw.fillRect(left + 13, top - 4, 2, 4); draw.fillRect(left + 17, top - 3, 2, 3);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left + 13, top - 2, 2, 2); break;
+  }
+
+  // A separate costume signature adds a visible focal point to every model.
+  draw.fillStyle(p.trim, 1);
+  switch (trimVariant) {
+    case 0: // Gem brooch and split sash.
+      draw.fillRect(left + 12, top + 29, 4, 4); draw.fillStyle(p.accent, 1);
+      draw.fillRect(left + 13, top + 30, 2, 2); draw.fillStyle(p.trim, 1); draw.fillRect(left + 17, top + 32, 2, 6); break;
+    case 1: // Cross-body messenger strap.
+      draw.fillRect(left + 8, top + 28, 2, 10); draw.fillRect(left + 8, top + 36, 12, 2); break;
+    case 2: // Shoulder mantle clasp.
+      draw.fillRect(left + 5, top + 28, 7, 2); draw.fillRect(left + 18, top + 28, 7, 2);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left + 13, top + 28, 2, 3); break;
+    case 3: // Utility belt and side pouch.
+      draw.fillRect(left + 7, top + 36, 15, 2); draw.fillRect(left + 20, top + 34, 4, 5);
+      draw.fillStyle(p.accent, 1); draw.fillRect(left + 21, top + 35, 2, 2); break;
+    case 4: // Double boot cuffs.
+      draw.fillRect(left + 6, top + 40, 7, 1); draw.fillRect(left + 17, top + 40, 7, 1); break;
+    case 5: // Decorative sleeve piping.
+      draw.fillRect(left + 4, top + 31, 2, 5); draw.fillRect(left + 22, top + 31, 2, 5); break;
+    case 6: // Layered waist sash.
+      draw.fillRect(left + 7, top + 35, 15, 2); draw.fillStyle(p.accent, 1); draw.fillRect(left + 17, top + 35, 3, 3); break;
+    default: // Back-mounted rolled blanket / travel pack.
+      draw.fillRect(left + 20, top + 29, 5, 8); draw.fillStyle(p.accent, 1);
+      draw.fillRect(left + 21, top + 31, 3, 2); draw.fillStyle(p.trim, 1); draw.fillRect(left + 22, top + 28, 2, 2); break;
+  }
+
   // Four distinct footfall poses keep the walk loop from alternating only
   // between two repeated silhouettes.
   if (walkFrame > 0) {
