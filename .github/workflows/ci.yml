@@ -126,6 +126,17 @@ jobs:
           npm install --no-package-lock --no-audit --no-fund
           npm run build
           npx wrangler deploy --dry-run
+      - name: Smoke-test deployed Cloudflare Production Worker (read-only)
+        env:
+          WORKER_URL: https://astrix-pocket-worlds.chillchill1825.workers.dev
+        run: |
+          curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors \
+            "$WORKER_URL/health" | tee /tmp/pocket-worlds-worker-health.json
+          node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/pocket-worlds-worker-health.json","utf8")); if(v.ok!==true || v.service!=="astrix-pocket-worlds") process.exit(1)'
+          root_status=$(curl --silent --show-error --location --retry 8 --retry-delay 2 --retry-all-errors \
+            --output /tmp/pocket-worlds-worker-root.html --write-out "%{http_code}" "$WORKER_URL/")
+          test "$root_status" = "200"
+          grep -qi '<title>ASTRIX Pocket Worlds</title>' /tmp/pocket-worlds-worker-root.html
 
   neon-function:
     name: Neon Function API tests and bundle
@@ -215,3 +226,23 @@ jobs:
             exit 1
           fi
           node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-rejected-origin.json","utf8")); if(v.code!=="ORIGIN_NOT_ALLOWED") process.exit(1)'
+          localhost_status=$(curl --silent --output /tmp/neon-localhost-origin.json --dump-header /tmp/neon-localhost-origin.headers --write-out "%{http_code}" \
+            -X OPTIONS "$FUNCTION_URL/api/v1/worlds" \
+            -H "Origin: http://localhost:5173" \
+            -H "Access-Control-Request-Method: GET")
+          test "$localhost_status" = "403"
+          if grep -qi "access-control-allow-origin:" /tmp/neon-localhost-origin.headers; then
+            echo "::error::Production Neon Function still grants CORS to localhost."
+            exit 1
+          fi
+          node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-localhost-origin.json","utf8")); if(v.code!=="ORIGIN_NOT_ALLOWED") process.exit(1)'
+          for protected_path in /api/v1/player-save /api/v1/assets /api/v1/moderation/blocks /api/v1/moderation/admin/reports; do
+            safe_name=$(printf '%s' "$protected_path" | tr '/-' '__')
+            response_status=$(curl --silent --output "/tmp/neon-guard-$safe_name.json" --dump-header "/tmp/neon-guard-$safe_name.headers" --write-out "%{http_code}" \
+              "$FUNCTION_URL$protected_path" \
+              -H "Origin: $WORKER_ORIGIN" \
+              -H "Authorization: Bearer invalid-test-token")
+            test "$response_status" = "401"
+            grep -iF "access-control-allow-origin: $WORKER_ORIGIN" "/tmp/neon-guard-$safe_name.headers"
+            node -e 'const v=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(v.code!=="INVALID_SESSION") process.exit(1)' "/tmp/neon-guard-$safe_name.json"
+          done
