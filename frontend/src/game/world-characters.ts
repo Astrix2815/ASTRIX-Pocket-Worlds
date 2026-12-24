@@ -240,7 +240,7 @@ export function drawPixelCharacter(
 ): void {
   const character = getWorldCharacter(characterId);
   const p = character.palette;
-  const left = Math.round(centerX - 14); // 28px source artwork, scaled 1.5x below.
+  const left = Math.round(centerX - 14); // 28px construction grid, rendered at 2×.
   const top = Math.round(centerY - 25);
   const hairShade = shadePixelColor(p.hair, -42);
   const pixelScale = 2;
