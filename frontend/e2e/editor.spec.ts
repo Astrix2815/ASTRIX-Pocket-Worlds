@@ -1367,12 +1367,23 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     await expect(page.locator('#play-mode-button')).toHaveText('Back to Build');
   }
 
-  // Save the renderer output for human review. Canvas-only capture avoids a
-  // second full-page/font screenshot that can stall Chromium on constrained CI.
+  // Capture both the live camera and the full 120×120 overview. The minimap
+  // is rendered on demand so this also verifies its terrain/decoration data path.
   await page.locator('#game-canvas canvas').screenshot({
     path: testInfo.outputPath('nexus-city-canvas.png'),
     timeout: 15_000
   });
+  const overviewToggle = page.locator('#play-minimap-toggle');
+  await overviewToggle.click();
+  await expect(page.locator('#play-minimap-panel')).toBeVisible();
+  const overviewCanvas = page.locator('#play-minimap-canvas');
+  await expect(overviewCanvas).toBeVisible();
+  await overviewCanvas.screenshot({
+    path: testInfo.outputPath('nexus-city-minimap.png'),
+    timeout: 15_000
+  });
+  await overviewToggle.click();
+  await expect(page.locator('#play-minimap-panel')).toBeHidden();
 
   await page.locator('#play-mode-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
