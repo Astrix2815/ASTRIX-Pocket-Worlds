@@ -4,6 +4,40 @@ import { WORLD_CHARACTER_PIXEL_SIZE, drawPixelCharacter, isWorldCharacterId } fr
 import { drawFineVoxelHouse } from './fine-voxel-house';
 import type { WorldAtmosphere } from './world-atmosphere';
 
+export const WORLD_TERRAIN_CHUNK_SIZE = 16;
+
+export interface WorldTerrainChunkBounds {
+  startX: number;
+  startY: number;
+  width: number;
+  height: number;
+}
+
+/** Partition a terrain grid into small, camera-cullable rendering regions. */
+export function getWorldTerrainChunkBounds(
+  width: number,
+  height: number,
+  chunkSize = WORLD_TERRAIN_CHUNK_SIZE
+): WorldTerrainChunkBounds[] {
+  if (!Number.isInteger(width) || width <= 0 ||
+      !Number.isInteger(height) || height <= 0 ||
+      !Number.isInteger(chunkSize) || chunkSize <= 0) {
+    throw new RangeError('Terrain dimensions and chunk size must be positive integers.');
+  }
+  const chunks: WorldTerrainChunkBounds[] = [];
+  for (let startY = 0; startY < height; startY += chunkSize) {
+    for (let startX = 0; startX < width; startX += chunkSize) {
+      chunks.push({
+        startX,
+        startY,
+        width: Math.min(chunkSize, width - startX),
+        height: Math.min(chunkSize, height - startY)
+      });
+    }
+  }
+  return chunks;
+}
+
 export const WORLD_ART_STYLE = Object.freeze({
   id: 'astrix-nexus-sculpted-fine-voxel',
   tileSize: 32,

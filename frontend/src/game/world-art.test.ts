@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, drawWorldDecoration, getAutoTileEdgeMask, getTileVariationIndex } from './world-art';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TERRAIN_CHUNK_SIZE, drawWorldDecoration, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds } from './world-art';
 
 describe('ASTRIX Nexus City pixel art direction', () => {
   it('keeps the shared terrain grid while preserving the 128px source chibi scale and compact 32px runtime width', () => {
@@ -14,6 +14,35 @@ describe('ASTRIX Nexus City pixel art direction', () => {
     expect(WORLD_ART_STYLE.renderScale).toBe(0.5);
     expect(WORLD_ART_STYLE.characterPivotX).toBe(64);
     expect(WORLD_ART_STYLE.characterPivotY).toBe(116);
+  });
+
+  it('partitions the 120x120 Nexus terrain into camera-cullable 16x16 chunks without gaps', () => {
+    const chunks = getWorldTerrainChunkBounds(120, 120);
+    expect(WORLD_TERRAIN_CHUNK_SIZE).toBe(16);
+    expect(chunks).toHaveLength(64);
+    const coverage = new Uint8Array(120 * 120);
+    for (const chunk of chunks) {
+      expect(chunk.width).toBeLessThanOrEqual(16);
+      expect(chunk.height).toBeLessThanOrEqual(16);
+      for (let y = chunk.startY; y < chunk.startY + chunk.height; y += 1) {
+        for (let x = chunk.startX; x < chunk.startX + chunk.width; x += 1) {
+          const index = y * 120 + x;
+          coverage[index] = (coverage[index] ?? 0) + 1;
+        }
+      }
+    }
+    expect(coverage.every((count) => count === 1)).toBe(true);
+  });
+
+  it('keeps partial edge chunks inside the original terrain dimensions', () => {
+    expect(getWorldTerrainChunkBounds(19, 17)).toEqual([
+      { startX: 0, startY: 0, width: 16, height: 16 },
+      { startX: 16, startY: 0, width: 3, height: 16 },
+      { startX: 0, startY: 16, width: 16, height: 1 },
+      { startX: 16, startY: 16, width: 3, height: 1 }
+    ]);
+    expect(() => getWorldTerrainChunkBounds(0, 8)).toThrow(RangeError);
+    expect(() => getWorldTerrainChunkBounds(8, 8, 0)).toThrow(RangeError);
   });
 
   it('defines a readable natural palette for every supported terrain tile', () => {

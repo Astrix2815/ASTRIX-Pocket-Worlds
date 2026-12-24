@@ -29,7 +29,7 @@ import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWor
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
 import type { CharacterActionState, FineVoxelCharacterPose } from './fine-voxel-character';
-import { drawCityFixture, drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
+import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
 import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
@@ -111,7 +111,7 @@ function copyWorldForPlay(world: WorldDocument): WorldDocument {
 export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
   private position!: AvatarPosition;
-  private worldGraphics!: Phaser.GameObjects.Graphics;
+  private worldTerrainChunks: Phaser.GameObjects.Graphics[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
@@ -228,7 +228,6 @@ export class PlayScene extends Phaser.Scene {
     this.renderY = this.runtimeY;
     this.movementAccumulatorMs = 0;
     this.walkAnimationAccumulatorMs = 0;
-    this.worldGraphics = this.add.graphics().setDepth(0);
     this.avatarGraphics = this.add.graphics().setDepth(2);
     this.avatarNameLabel = this.add.text(0, 0, this.profile.displayName, {
       fontFamily: 'monospace', fontSize: '10px', color: '#fff4cf',
@@ -902,22 +901,40 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private drawWorld(): void {
-    this.worldGraphics.clear();
+    for (const graphic of this.worldTerrainChunks) graphic.destroy();
+    this.worldTerrainChunks = [];
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();
     this.cityFixtureGraphics = [];
 
-    for (let y = 0; y < this.world.height; y += 1) {
-      for (let x = 0; x < this.world.width; x += 1) {
-        const neighbours = {
-          north: y > 0 ? this.world.tiles[y - 1]?.[x] : undefined,
-          east: x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined,
-          south: y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined,
-          west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
-        };
-        drawWorldTile(this.worldGraphics, x * TILE_SIZE, y * TILE_SIZE, this.world.tiles[y][x], x, y, neighbours);
+    for (const bounds of getWorldTerrainChunkBounds(this.world.width, this.world.height)) {
+      const graphic = this.add.graphics()
+        .setPosition(bounds.startX * TILE_SIZE, bounds.startY * TILE_SIZE)
+        .setSize(bounds.width * TILE_SIZE, bounds.height * TILE_SIZE)
+        .setDepth(0);
+      for (let localY = 0; localY < bounds.height; localY += 1) {
+        const y = bounds.startY + localY;
+        for (let localX = 0; localX < bounds.width; localX += 1) {
+          const x = bounds.startX + localX;
+          const neighbours = {
+            north: y > 0 ? this.world.tiles[y - 1]?.[x] : undefined,
+            east: x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined,
+            south: y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined,
+            west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
+          };
+          drawWorldTile(
+            graphic,
+            localX * TILE_SIZE,
+            localY * TILE_SIZE,
+            this.world.tiles[y][x],
+            x,
+            y,
+            neighbours
+          );
+        }
       }
+      this.worldTerrainChunks.push(graphic);
     }
 
     // Each prop has its own ground-anchor depth so residents can pass in front
@@ -1783,6 +1800,8 @@ export class PlayScene extends Phaser.Scene {
     this.npcGraphics.clear();
     this.npcNameLabels.clear();
     this.npcLifeBubbleLabels.clear();
+    for (const graphic of this.worldTerrainChunks) graphic.destroy();
+    this.worldTerrainChunks = [];
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();
