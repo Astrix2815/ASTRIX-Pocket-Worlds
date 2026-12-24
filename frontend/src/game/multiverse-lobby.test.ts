@@ -59,7 +59,7 @@ describe('ASTRIX Nexus City', () => {
     const plots = world.decorations.filter((item) => item.type === 'land-plot');
     expect(plots).toHaveLength(4);
     expect(plots.map(({ id, x, y }) => [id, x, y])).toEqual([
-      ['lot-northwest', 4, 11],
+      ['lot-northwest', 5, 11],
       ['lot-northeast', 43, 11],
       ['lot-southwest', 17, 31],
       ['lot-southeast', 31, 31]
