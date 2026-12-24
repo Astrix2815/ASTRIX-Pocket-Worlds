@@ -117,7 +117,7 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
       typeof candidate.friendAdventure !== 'object' || candidate.friendAdventure === null ||
       typeof candidate.storybook !== 'object' || candidate.storybook === null ||
       typeof candidate.npcChat !== 'object' || candidate.npcChat === null ||
-      (candidate.schemaVersion >= 3 &&
+      ((candidate.schemaVersion === 3 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION) &&
         (typeof candidate.inventory !== 'object' || candidate.inventory === null)) ||
       (candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION &&
         (typeof candidate.estate !== 'object' || candidate.estate === null))) {
