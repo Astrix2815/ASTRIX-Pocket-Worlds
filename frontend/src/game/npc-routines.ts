@@ -1,7 +1,20 @@
-import { moveAvatar, type AvatarPosition, type AvatarDirection } from '../core/world-avatar';
+import {
+  createAvatarWalkabilityGrid,
+  isAvatarCellWalkableInGrid,
+  moveAvatar,
+  type AvatarWalkabilityGrid,
+  type AvatarPosition,
+  type AvatarDirection
+} from '../core/world-avatar';
 import type { PlacedDecoration, WorldDocument } from '../core/world';
 
 const DIRECTIONS: readonly AvatarDirection[] = ['up', 'right', 'down', 'left'];
+const DIRECTION_DELTAS: Readonly<Record<AvatarDirection, AvatarPosition>> = {
+  up: { x: 0, y: -1 },
+  right: { x: 1, y: 0 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 }
+};
 export const NPC_WANDER_RADIUS = 3;
 export const NPC_PLAYER_COMFORT_DISTANCE = 4;
 
@@ -65,12 +78,14 @@ export function getNpcStepTowardTarget(
   target: AvatarPosition,
   player: AvatarPosition,
   step = 0,
-  previousPosition?: AvatarPosition
+  previousPosition?: AvatarPosition,
+  sharedWalkability?: AvatarWalkabilityGrid
 ): AvatarPosition {
   const current = { x: npc.x, y: npc.y };
   if (manhattan(current, target) <= 1) return current;
   if (manhattan(current, player) <= NPC_PLAYER_COMFORT_DISTANCE) return current;
 
+  const walkability = sharedWalkability ?? createAvatarWalkabilityGrid(world);
   const offset = (stableHash(npc.id) + Math.max(0, Math.floor(step))) % DIRECTIONS.length;
   const maxVisited = Math.min(world.width * world.height, 4_096);
 
@@ -78,7 +93,7 @@ export function getNpcStepTowardTarget(
     const queue: Array<{ position: AvatarPosition; firstStep: AvatarPosition }> = [
       { position: current, firstStep: current }
     ];
-    const visited = new Set<string>([current.x + ',' + current.y]);
+    const visited = new Set<number>([current.y * world.width + current.x]);
     let cursor = 0;
     while (cursor < queue.length && visited.size <= maxVisited) {
       const node = queue[cursor++];
@@ -86,12 +101,16 @@ export function getNpcStepTowardTarget(
       for (let attempt = 0; attempt < DIRECTIONS.length; attempt += 1) {
         const direction = DIRECTIONS[(offset + attempt) % DIRECTIONS.length];
         if (!direction) continue;
-        const candidate = moveAvatar(world, node.position, direction);
-        if (candidate.x === node.position.x && candidate.y === node.position.y) continue;
+        const delta = DIRECTION_DELTAS[direction];
+        const candidate = {
+          x: node.position.x + delta.x,
+          y: node.position.y + delta.y
+        };
+        if (!isAvatarCellWalkableInGrid(walkability, candidate)) continue;
         if (candidate.x === player.x && candidate.y === player.y) continue;
         if (avoidReverse && node.position.x === current.x && node.position.y === current.y &&
             previousPosition && candidate.x === previousPosition.x && candidate.y === previousPosition.y) continue;
-        const key = candidate.x + ',' + candidate.y;
+        const key = candidate.y * world.width + candidate.x;
         if (visited.has(key)) continue;
         visited.add(key);
         const firstStep = node.position.x === current.x && node.position.y === current.y

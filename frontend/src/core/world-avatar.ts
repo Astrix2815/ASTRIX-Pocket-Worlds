@@ -5,6 +5,12 @@ export type AvatarDirection = 'up' | 'down' | 'left' | 'right';
 
 export interface AvatarPosition extends GridCell {}
 
+export interface AvatarWalkabilityGrid {
+  readonly width: number;
+  readonly height: number;
+  readonly blocked: Uint8Array;
+}
+
 const NEXUS_FIXED_FIXTURES = new Set([
   '60,60',
   '44,60','76,60','60,42','60,78',
@@ -46,6 +52,53 @@ export function isAvatarCellWalkable(world: WorldDocument, cell: GridCell): bool
   return isInsideGrid(cell, world.width, world.height) &&
     !isOccupied(world, cell) &&
     world.tiles[cell.y]?.[cell.x] !== 'water';
+}
+
+/**
+ * Capture terrain, fixed city fixtures and decoration footprints once.
+ * Pathfinding can then test a neighbor in O(1) instead of scanning the full
+ * decoration roster for every BFS edge.
+ */
+export function createAvatarWalkabilityGrid(world: WorldDocument): AvatarWalkabilityGrid {
+  const width = world.width;
+  const height = world.height;
+  const blocked = new Uint8Array(width * height);
+  const markBlocked = (x: number, y: number): void => {
+    if (isInsideGrid({ x, y }, width, height)) blocked[y * width + x] = 1;
+  };
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (world.tiles[y]?.[x] === 'water') markBlocked(x, y);
+    }
+  }
+
+  if (world.id === 'astrix-multiverse-lobby') {
+    for (const fixture of NEXUS_FIXED_FIXTURES) {
+      const separator = fixture.indexOf(',');
+      markBlocked(Number(fixture.slice(0, separator)), Number(fixture.slice(separator + 1)));
+    }
+  }
+
+  for (const decoration of world.decorations) {
+    if (decoration.type !== 'house') {
+      markBlocked(decoration.x, decoration.y);
+      continue;
+    }
+    const footprint = houseFootprint(decoration.id);
+    const left = decoration.x - Math.floor(footprint.width / 2);
+    const top = decoration.y - Math.floor(footprint.height / 2);
+    for (let y = top; y < top + footprint.height; y += 1) {
+      for (let x = left; x < left + footprint.width; x += 1) markBlocked(x, y);
+    }
+  }
+
+  return { width, height, blocked };
+}
+
+export function isAvatarCellWalkableInGrid(grid: AvatarWalkabilityGrid, cell: GridCell): boolean {
+  return isInsideGrid(cell, grid.width, grid.height) &&
+    grid.blocked[cell.y * grid.width + cell.x] === 0;
 }
 
 export function findAvatarSpawn(world: WorldDocument): AvatarPosition {

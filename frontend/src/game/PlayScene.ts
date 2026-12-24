@@ -5,6 +5,7 @@ import {
   type WorldDocument
 } from '../core/world';
 import {
+  createAvatarWalkabilityGrid,
   findAvatarSpawn,
   findNearbyDecoration,
   isAvatarCellWalkable,
@@ -1050,6 +1051,7 @@ export class PlayScene extends Phaser.Scene {
     let moved = 0;
     let emotesShown = 0;
     const maxChecks = isNexusCity ? Math.min(residents.length, 12) : residents.length;
+    let npcNavigationGrid: ReturnType<typeof createAvatarWalkabilityGrid> | undefined;
     while (checked < maxChecks && moved < 4) {
       const npc = residents[(start + checked) % residents.length];
       checked += 1;
@@ -1068,8 +1070,15 @@ export class PlayScene extends Phaser.Scene {
         }
         const nextStep = (this.npcWanderSteps.get(npc.id) ?? 0) + 1;
         this.npcWanderSteps.set(npc.id, nextStep);
+        npcNavigationGrid ??= createAvatarWalkabilityGrid(this.world);
         const destination = getNpcStepTowardTarget(
-          this.world, npc, routine.target, this.position, nextStep, this.npcPreviousPositions.get(npc.id)
+          this.world,
+          npc,
+          routine.target,
+          this.position,
+          nextStep,
+          this.npcPreviousPositions.get(npc.id),
+          npcNavigationGrid
         );
         if (destination.x === npc.x && destination.y === npc.y) continue;
         this.animateNpcWalk(npc, destination);

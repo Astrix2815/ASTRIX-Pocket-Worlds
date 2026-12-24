@@ -1,9 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld } from './world';
-import { findAvatarSpawn, isAvatarCellWalkable, moveAvatar } from './world-avatar';
+import { createAvatarWalkabilityGrid, findAvatarSpawn, isAvatarCellWalkable, isAvatarCellWalkableInGrid, moveAvatar } from './world-avatar';
 import { createMultiverseLobbyWorld, NEXUS_CITY_SPAWN } from '../game/multiverse-lobby';
 
 describe('avatar navigation', () => {
+  it('builds a cached walkability grid equivalent to live collision checks', () => {
+    const world = createWorld({ id: 'astrix-multiverse-lobby', width: 12, height: 12 });
+    world.tiles[2]![3] = 'water';
+    world.decorations.push(
+      { id: 'blocking-tree', type: 'tree', x: 1, y: 1, rotation: 0, scale: 1 },
+      { id: 'estate-house-observatory-lot', type: 'house', x: 7, y: 7, rotation: 0, scale: 1 }
+    );
+    const grid = createAvatarWalkabilityGrid(world);
+    for (let y = 0; y < world.height; y += 1) {
+      for (let x = 0; x < world.width; x += 1) {
+        const cell = { x, y };
+        expect(isAvatarCellWalkableInGrid(grid, cell)).toBe(isAvatarCellWalkable(world, cell));
+      }
+    }
+    expect(isAvatarCellWalkableInGrid(grid, { x: -1, y: 0 })).toBe(false);
+    expect(isAvatarCellWalkableInGrid(grid, { x: 0, y: 12 })).toBe(false);
+  });
+
+  it('preserves the Nexus fixed-fixture blockers in a cached navigation grid', () => {
+    const world = createMultiverseLobbyWorld();
+    const grid = createAvatarWalkabilityGrid(world);
+    for (const cell of [{ x: 60, y: 60 }, { x: 44, y: 60 }, { x: 76, y: 60 }, { x: 65, y: 65 }]) {
+      expect(isAvatarCellWalkableInGrid(grid, cell)).toBe(isAvatarCellWalkable(world, cell));
+    }
+  });
+
   it('finds a non-water spawn when the world centre is a lake', () => {
     const world = createWorld({ id: 'lake-world', width: 5, height: 5 });
     world.tiles[2]![2] = 'water';

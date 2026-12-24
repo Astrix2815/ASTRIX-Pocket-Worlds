@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createWorld } from '../core/world';
 import { getNpcStepTowardTarget, getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
 
@@ -98,6 +99,30 @@ describe('NPC resident routines', () => {
     const destination = getNpcStepTowardTarget(world, npc, {x:9,y:6}, {x:0,y:0}, 0);
     expect(Math.abs(destination.x - npc.x) + Math.abs(destination.y - npc.y)).toBe(1);
     expect(Math.abs(destination.x - 9) + Math.abs(destination.y - 6)).toBeLessThan(3);
+  });
+
+  it('reuses one occupancy snapshot without changing deterministic route choices', () => {
+    const world = createNpcWorld();
+    const npc = world.decorations[0];
+    if (!npc) throw new Error('Test NPC was not created.');
+    world.tiles[6]![7] = 'water';
+    world.decorations.push({
+      id: 'blocking-house',
+      type: 'house',
+      x: 9,
+      y: 6,
+      rotation: 0,
+      scale: 1,
+      locked: true
+    });
+    const target = { x: 10, y: 6 };
+    const player = { x: 0, y: 0 };
+    const grid = createAvatarWalkabilityGrid(world);
+    const shared = getNpcStepTowardTarget(world, npc, target, player, 3, undefined, grid);
+    const fallback = getNpcStepTowardTarget(world, npc, target, player, 3);
+    expect(shared).toEqual(fallback);
+    expect(isAvatarCellWalkableInGrid(grid, shared)).toBe(true);
+    expect(shared).not.toEqual(player);
   });
 
   it('pauses routine movement when a player is within the comfort distance', () => {
