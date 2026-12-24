@@ -25,8 +25,8 @@ export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.46;
 
 /**
- * Identity is sourced from the named NPC preview-sheet manifest.
- * Five flagged sheets stay reference-only until their art is corrected.
+ * Identity is sourced from the canonical roster and production source manifest.
+ * All 80 roster entries are runtime-eligible; five legacy previews are accepted near-matches.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
   { id:'npc_mira',name:'Mira',file:'npc_mira-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
