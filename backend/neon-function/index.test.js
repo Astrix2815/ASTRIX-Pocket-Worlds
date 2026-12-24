@@ -46,6 +46,17 @@ test("versioned Player Save routes preserve auth and expose the API version", as
   });
 });
 
+
+test("versioned estate transactions preserve API versioning and require a verified account", async () => {
+  await withApiEnvironment(async () => {
+    const response = await neonFunction.fetch(apiRequest("/api/v1/player-save/estate", "POST"), {});
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).code, "AUTH_REQUIRED");
+    assert.equal(response.headers.get("x-astrix-api-version"), "1");
+    assert.equal(response.headers.get("access-control-allow-origin"), "https://game.example");
+  });
+});
+
 test("versioned world routes retain the legacy authorization guard", async () => {
   await withApiEnvironment(async () => {
     const versioned = await neonFunction.fetch(apiRequest("/api/v1/worlds"), {});
