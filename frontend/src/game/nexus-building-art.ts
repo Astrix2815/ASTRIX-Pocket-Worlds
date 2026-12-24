@@ -484,7 +484,7 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       p.line(c.timber, 2, -2, -83, -2, -95); p.line(c.timber, 2, -2, -83, 9, -77);
       for (let i = 0; i < 12; i += 1) { const a = Math.PI * i / 6; p.oval(c.metal, -2 + Math.cos(a) * 10, -83 + Math.sin(a) * 10, 2, 2); }
       p.oval(c.outline, 0, -108, 78, 40); p.oval(c.roof, 0, -111, 70, 36); p.oval(c.roofLight, -14, -122, 25, 12, 0.64);
-      p.round(c.metal, -5, -134, 10, 17, 4); p.oval(c.accent, 0, -141, 8, 8); p.line(c.metal, 2, 4, -137, 28, -151);
+      p.round(c.metal, -5, -132, 10, 15, 4); p.oval(c.accent, 0, -137, 8, 8); p.line(c.metal, 2, 4, -131, 28, -143);
       lantern(p, c, 46, -18);
       break;
     case 'moon-archive':
