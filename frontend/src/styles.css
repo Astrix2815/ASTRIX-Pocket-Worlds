@@ -1590,6 +1590,9 @@ html[data-preview-mode="city"] .play-touch-controls {
   gap: 7px;
   pointer-events: auto;
 }
+/* The direct-city top bar overlays the HUD; keep the map control below it. */
+html[data-preview-mode="city"] .play-minimap-widget { top: 66px; }
+html[data-preview-mode="city"] .play-minimap-widget:has(.play-minimap-panel:not([hidden])) ~ .play-hud-copy { margin-top: 285px; }
 .play-minimap-toggle,
 .play-owner-admin-toggle {
   min-height: 34px;
@@ -1800,7 +1803,8 @@ html[data-preview-mode="city"] .play-touch-controls {
 
 @media (max-width: 620px) {
   .play-minimap-panel canvas { width: 154px; height: 116px; }
-  .play-minimap-widget:has(.play-minimap-panel:not([hidden])) ~ .play-hud-copy { margin-top: 175px; }
+  .play-minimap-widget:has(.play-minimap-panel:not([hidden])) ~ .play-hud-copy { margin-top: 255px; }
+  html[data-preview-mode="city"] .play-minimap-widget:has(.play-minimap-panel:not([hidden])) ~ .play-hud-copy { margin-top: 255px; }
   .play-owner-admin-toggle { max-width: 140px; font-size: 9px; }
   .play-nearby-prompt { bottom: 13px; min-height: 36px; }
   .play-estate-panel { width: min(330px, calc(100vw - 20px)); padding: 12px; }
