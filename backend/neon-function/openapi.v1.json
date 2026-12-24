@@ -1064,6 +1064,56 @@
           }
         }
       }
+    },
+    "/api/v1/player-save/estate": {
+      "post": {
+        "tags": [
+          "Player Save"
+        ],
+        "operationId": "performPlayerEstateAction",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerEstateWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Server-authoritative estate transaction committed with a new Player Save version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerEstateResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid estate action or request"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "409": {
+            "description": "Insufficient balance/materials, unowned land, unsupported save version or concurrent save conflict"
+          },
+          "413": {
+            "description": "Payload exceeds the request limit"
+          },
+          "503": {
+            "description": "Cloud database unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1182,7 +1232,7 @@
       },
       "PlayerSaveDocument": {
         "type": "object",
-        "description": "Player Save v2 or v3; v3 includes inventory v1. Maximum serialized size 512 KiB.",
+        "description": "Player Save v2, v3 or v4. v3 adds inventory v1; v4 adds estate v1. Maximum serialized size 512 KiB.",
         "required": [
           "schemaVersion",
           "updatedAt",
@@ -1196,7 +1246,8 @@
             "type": "integer",
             "enum": [
               2,
-              3
+              3,
+              4
             ]
           },
           "updatedAt": {
@@ -1216,7 +1267,12 @@
             "type": "object"
           },
           "inventory": {
-            "type": "object"
+            "type": "object",
+            "description": "Required for schemaVersion 3 and 4; server-managed for online accounts."
+          },
+          "estate": {
+            "type": "object",
+            "description": "Required for schemaVersion 4; server-managed for online accounts."
           }
         }
       },
@@ -1439,6 +1495,152 @@
             ]
           },
           "note": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "PlayerEstateAction": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "plotId"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "buy-plot"
+              },
+              "plotId": {
+                "type": "string",
+                "enum": [
+                  "lot-northwest",
+                  "lot-northeast",
+                  "lot-southwest",
+                  "lot-southeast"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "plotId",
+              "materialId"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "buy-material"
+              },
+              "plotId": {
+                "type": "string",
+                "enum": [
+                  "lot-northwest",
+                  "lot-northeast",
+                  "lot-southwest",
+                  "lot-southeast"
+                ]
+              },
+              "materialId": {
+                "type": "string",
+                "enum": [
+                  "wood",
+                  "leaf",
+                  "petal",
+                  "seed",
+                  "thread",
+                  "glass_bead"
+                ]
+              },
+              "packs": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "default": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "plotId",
+              "style"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "build-house"
+              },
+              "plotId": {
+                "type": "string",
+                "enum": [
+                  "lot-northwest",
+                  "lot-northeast",
+                  "lot-southwest",
+                  "lot-southeast"
+                ]
+              },
+              "style": {
+                "type": "string",
+                "enum": [
+                  "cottage",
+                  "townhouse",
+                  "observatory",
+                  "forest-cabin",
+                  "garden-house"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "PlayerEstateWrite": {
+        "type": "object",
+        "required": [
+          "expectedVersion",
+          "action"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "action": {
+            "$ref": "#/components/schemas/PlayerEstateAction"
+          }
+        }
+      },
+      "PlayerEstateResult": {
+        "type": "object",
+        "required": [
+          "ok",
+          "save",
+          "version",
+          "updatedAt",
+          "message"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "save": {
+            "$ref": "#/components/schemas/PlayerSaveDocument"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "message": {
             "type": "string",
             "maxLength": 500
           }
