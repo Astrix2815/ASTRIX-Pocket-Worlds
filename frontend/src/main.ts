@@ -28,7 +28,7 @@ import { DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type 
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
 import type { PlayerReportReason } from './game/player-safety';
-import { ESTATE_PLOTS, getEstateUiCopy } from './game/estate';
+import { ESTATE_MATERIALS, ESTATE_PLOTS, getEstateUiCopy } from './game/estate';
 import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
 import type { PlayerCloudAsset } from './game/player-assets';
 import { CloudWorldApiError } from './game/cloud-worlds';
@@ -172,6 +172,13 @@ const playNearbyAction = document.querySelector<HTMLElement>('#play-nearby-actio
 const playNearbyName = document.querySelector<HTMLElement>('#play-nearby-name');
 const playEstatePanel = document.querySelector<HTMLElement>('#play-estate-panel');
 const playEstateTitle = document.querySelector<HTMLElement>('#play-estate-title');
+const playEstateCoinsLabel = document.querySelector<HTMLElement>('#play-estate-coins-label');
+const playEstateMaterialHeading = document.querySelector<HTMLElement>('#play-estate-material-heading');
+const playEstateMaterialLabel = document.querySelector<HTMLElement>('#play-estate-material-label');
+const playEstatePackLabel = document.querySelector<HTMLElement>('#play-estate-pack-label');
+const playEstateBuildHeading = document.querySelector<HTMLElement>('#play-estate-build-heading');
+const playEstateStyleLabel = document.querySelector<HTMLElement>('#play-estate-style-label');
+const playEstateRequirements = document.querySelector<HTMLElement>('#play-estate-requirements');
 const playEstatePlotCaption = document.querySelector<HTMLElement>('#play-estate-plot-caption');
 const playEstateCoins = document.querySelector<HTMLElement>('#play-estate-coins');
 const playEstateStatus = document.querySelector<HTMLElement>('#play-estate-status');
@@ -244,10 +251,33 @@ function renderEstatePanel(message?: string): void {
     playEstatePlotCaption.textContent = copy.plot + ' · ' + plot.size + ' · ' +
       (building ? copy.built : owned ? copy.owned : copy.available);
   }
+  if (playEstateCoinsLabel) playEstateCoinsLabel.textContent = copy.coins;
   if (playEstateCoins) playEstateCoins.textContent = save.estate.coins.toLocaleString();
+  if (playEstateMaterialHeading) playEstateMaterialHeading.textContent = copy.materials;
+  if (playEstateMaterialLabel) playEstateMaterialLabel.textContent = copy.materialLabel;
+  if (playEstatePackLabel) playEstatePackLabel.textContent = copy.pack;
+  if (playEstateBuyMaterials) playEstateBuyMaterials.textContent = copy.buyMaterials;
+  if (playEstateBuildHeading) playEstateBuildHeading.textContent = copy.buildSection;
+  if (playEstateStyleLabel) playEstateStyleLabel.textContent = copy.houseStyle;
+  if (playEstateRequirements) playEstateRequirements.textContent = copy.requirements;
+  if (playEstateClose) playEstateClose.setAttribute('aria-label', copy.close);
+  if (playEstateMaterial) {
+    for (const option of Array.from(playEstateMaterial.options)) {
+      const material = ESTATE_MATERIALS.find((item) => item.id === option.value);
+      if (material) option.textContent = copy.materialNames[material.id] + ' · ' +
+        material.price + ' ' + copy.coins.toLowerCase() + ' / ' + material.pack;
+    }
+  }
+  if (playEstateStyle) {
+    for (const option of Array.from(playEstateStyle.options)) {
+      const style = option.value as keyof typeof copy.houseStyles;
+      const label = copy.houseStyles[style];
+      if (label) option.textContent = label;
+    }
+  }
   if (playEstateStatus && message) playEstateStatus.textContent = message;
   else if (playEstateStatus) playEstateStatus.textContent = building
-    ? copy.built + ' · ' + (playEstateStyle?.selectedOptions[0]?.textContent ?? '')
+    ? copy.built + ' · ' + copy.houseStyles[building.style]
     : owned ? copy.owned + ' · ' + copy.buildHouse
       : copy.available + ' · ' + copy.buyLand;
   if (playEstateBuyPlot) {
@@ -255,7 +285,10 @@ function renderEstatePanel(message?: string): void {
     playEstateBuyPlot.disabled = owned;
   }
   if (playEstateBuyMaterials) playEstateBuyMaterials.disabled = !owned || Boolean(building);
-  if (playEstateBuild) playEstateBuild.disabled = !owned || Boolean(building);
+  if (playEstateBuild) {
+    playEstateBuild.textContent = copy.buildHouse;
+    playEstateBuild.disabled = !owned || Boolean(building);
+  }
 }
 
 let currentAtmosphere: { dayPart: string; weather: string; season: string; icon: string; dayLabel: string; weatherLabel: string; seasonLabel: string } | null = null;
@@ -915,6 +948,7 @@ appLanguageSelect?.addEventListener('change', () => {
   refreshPlayerName();
   refreshWorldAtmosphereLabel();
   renderInventory();
+  if (currentEstatePlotId) renderEstatePanel();
   setVoiceStatus(voiceStatusMessage, voiceStatusState);
   refreshStorybookUi();
   refreshLobbyPresenceUi();
