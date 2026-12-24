@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignMotionPointToPixel, dampMotionPoint } from './actor-motion';
+import { alignMotionPointToPixel, dampMotionPoint, resolveFacingDirection } from './actor-motion';
 
 describe('remote actor motion presentation', () => {
   it('moves toward a target without overshooting or reversing', () => {
@@ -44,5 +44,27 @@ describe('remote actor motion presentation', () => {
   it('does not move for a non-positive delta and handles invalid response values', () => {
     expect(dampMotionPoint({ x: 1, y: 2 }, { x: 10, y: 20 }, 0)).toEqual({ x: 1, y: 2 });
     expect(dampMotionPoint({ x: 1, y: 2 }, { x: 10, y: 20 }, 1, 0)).toEqual({ x: 10, y: 20 });
+  });
+});
+
+
+describe('eight-way character facing', () => {
+  it.each([
+    [0, 1, 'down'],
+    [0, -1, 'up'],
+    [-1, 0, 'left'],
+    [1, 0, 'right'],
+    [-1, -1, 'up-left'],
+    [1, -1, 'up-right'],
+    [-1, 1, 'down-left'],
+    [1, 1, 'down-right']
+  ] as const)('resolves vector (%s, %s) to %s', (dx, dy, expected) => {
+    expect(resolveFacingDirection(dx, dy)).toBe(expected);
+  });
+
+  it('avoids unstable diagonal facings for strongly dominant axes', () => {
+    expect(resolveFacingDirection(1, 0.1)).toBe('right');
+    expect(resolveFacingDirection(-0.1, -1)).toBe('up');
+    expect(resolveFacingDirection(0, 0)).toBe('down');
   });
 });
