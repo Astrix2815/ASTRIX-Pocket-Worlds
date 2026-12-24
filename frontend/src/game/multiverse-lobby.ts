@@ -159,10 +159,13 @@ export function createMultiverseLobbyWorld(): WorldDocument {
 
   // Four clearly marked, player-purchasable home lots sit in quiet grass pockets.
   const purchasablePlots: ReadonlyArray<readonly [string, number, number]> = [
-    ['lot-northwest', 4, 11], ['lot-northeast', 43, 11],
+    ['lot-northwest', 5, 11], ['lot-northeast', 43, 11],
     ['lot-southwest', 17, 31], ['lot-southeast', 31, 31]
   ];
   for (const [id, x, y] of purchasablePlots) {
+    // Turn every owned-home footprint into a clear 6×6 grass parcel. This also
+    // prevents the avenue tile pattern from running through a buildable lot.
+    paintRect(world, x - 3, y - 3, 6, 6, 'grass');
     addDecoration(world, id, 'land-plot', x, y);
   }
 
