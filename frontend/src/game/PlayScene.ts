@@ -676,7 +676,10 @@ export class PlayScene extends Phaser.Scene {
 
   private onPlayLanguage = (event: Event): void => {
     const language = (event as CustomEvent<NpcChatLanguage>).detail;
-    if (isAppLanguage(language)) this.npcLanguage = language;
+    if (isAppLanguage(language)) {
+      this.npcLanguage = language;
+      this.playHud?.setLanguage(language);
+    }
   };
 
   private onPlayExit = (): void => {
