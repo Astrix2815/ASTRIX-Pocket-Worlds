@@ -185,7 +185,9 @@ test("creates the first save under the verified user and ignores a spoofed owner
 });
 
 test("updates with optimistic concurrency and reports stale-device conflicts", async () => {
-  const updatedDatabase = fakeDatabase([[{
+  const updatedDatabase = fakeDatabase([[
+    { document: playerSave(), version: 7 }
+  ], [{
     version: 8,
     updated_at: "2026-12-23T02:00:00.000Z"
   }]]);
@@ -198,15 +200,17 @@ test("updates with optimistic concurrency and reports stale-device conflicts", a
   });
   assert.equal(updated.status, 200);
   assert.equal((await updated.json()).version, 8);
-  assert.equal(updatedDatabase.statements[0].values[2], 7);
-  assert.ok(updatedDatabase.statements[0].text.includes('UPDATE pocket_player_saves SET document'));
-  assert.deepEqual(updatedDatabase.statements[0].values, [
+  assert.equal(updatedDatabase.statements.length, 2);
+  assert.ok(updatedDatabase.statements[1].text.includes('UPDATE pocket_player_saves SET document'));
+  assert.deepEqual(updatedDatabase.statements[1].values, [
     JSON.stringify(playerSave()),
     "verified-user-42",
     7
   ]);
 
-  const conflictDatabase = fakeDatabase([[], [{ version: 9, updated_at: "2026-12-23T03:00:00.000Z" }]]);
+  const conflictDatabase = fakeDatabase([[
+    { document: playerSave(), version: 7 }
+  ], [], [{ version: 9, updated_at: "2026-12-23T03:00:00.000Z" }]]);
   const conflict = await handlePlayerSaveApi(request("PUT", {
     expectedVersion: 7,
     document: playerSave()
@@ -245,7 +249,7 @@ test("does not overwrite an existing save when two devices race to create versio
 });
 
 test("does not recreate a cloud save deleted after the client last synchronized", async () => {
-  const database = fakeDatabase([[], []]);
+  const database = fakeDatabase([[]]);
   const response = await handlePlayerSaveApi(request("PUT", {
     expectedVersion: 12,
     document: playerSave()
@@ -260,13 +264,8 @@ test("does not recreate a cloud save deleted after the client last synchronized"
     code: "VERSION_CONFLICT",
     currentVersion: 0
   });
-  assert.equal(database.statements.length, 2);
-  assert.ok(database.statements[0].text.startsWith("UPDATE pocket_player_saves SET document"));
-  assert.deepEqual(database.statements[0].values, [
-    JSON.stringify(playerSave()),
-    "verified-user-42",
-    12
-  ]);
+  assert.equal(database.statements.length, 1);
+  assert.ok(database.statements[0].text.includes("SELECT document, version FROM pocket_player_saves"));
 });
 
 test("rejects bad versions, malformed data and oversized save documents before SQL writes", async () => {
@@ -502,4 +501,26 @@ test("uses a compare-and-swap version guard when two devices purchase at once", 
   assert.equal(database.statements.length, 3);
   assert.deepEqual(database.statements[1].values.slice(1), ["verified-user-42", 1]);
   assert.deepEqual(database.statements[2].values, ["verified-user-42"]);
+});
+
+
+test("generic v4 uploads cannot change server-managed estate or inventory", async () => {
+  const current = playerSave();
+  const forged = playerSave();
+  forged.estate.coins = 2_000_000_000;
+  forged.estate.ownedPlots = ["lot-northwest"];
+  forged.inventory.items.wood = 2376;
+  const database = fakeDatabase([[
+    { document: current, version: 5 }
+  ]]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 5,
+    document: forged
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "PLAYER_SAVE_ECONOMY_SERVER_MANAGED");
+  assert.equal(database.statements.length, 1);
 });
