@@ -52,6 +52,17 @@ const FRINGE_PROFILES: readonly (readonly PixelBlock[])[] = [
   [[11, 8, 15, 12], [27, 7, 14, 13], [41, 10, 9, 10], [17, 17, 8, 7]]
 ];
 
+const HEAD_PROFILES: readonly (readonly PixelBlock[])[] = [
+  [[16, 10, 32, 7], [13, 16, 38, 18], [17, 31, 30, 10]],
+  [[19, 7, 26, 8], [17, 14, 30, 21], [20, 34, 24, 8]],
+  [[13, 13, 38, 7], [10, 19, 44, 18], [16, 35, 32, 7]],
+  [[18, 7, 28, 8], [13, 15, 38, 19], [18, 31, 28, 11]],
+  [[14, 9, 36, 8], [12, 17, 40, 19], [14, 33, 36, 9]],
+  [[20, 12, 24, 8], [17, 19, 30, 17], [21, 34, 22, 7]],
+  [[16, 8, 32, 9], [11, 17, 42, 18], [17, 33, 30, 9]],
+  [[18, 8, 28, 8], [15, 15, 34, 20], [19, 33, 26, 9]]
+];
+
 const OUTFIT_PROFILES: readonly (readonly PixelBlock[])[] = [
   [[12, 45, 40, 24], [8, 62, 14, 22], [42, 62, 14, 22], [5, 78, 24, 14], [35, 78, 24, 14]],
   [[13, 46, 38, 23], [9, 63, 13, 14], [42, 63, 13, 14], [10, 77, 44, 8]],
@@ -99,6 +110,7 @@ export function drawFineVoxelCharacter(
   const outfitStyle = (idHash >>> 4) & 7;
   const accessoryStyle = (idHash >>> 7) & 15;
   const eyeStyle = (idHash >>> 11) & 3;
+  const headStyle = (idHash >>> 13) & 7;
   const hairShade = shade(p.hair, -46);
   const hairLight = shade(p.hair, 34);
   const skinShade = shade(p.skin, -28);
@@ -244,12 +256,18 @@ export function drawFineVoxelCharacter(
   draw(p.skin, 23, 33, 18, 13);
   draw(skinLight, 25, 34, 9, 5, 0.92);
   draw(skinShade, 36, 41, 5, 4, 0.78);
-  draw(outline, 14, 11, 36, 32);
-  draw(skinShade, 16, 13, 32, 28);
-  draw(p.skin, 17, 12, 30, 28);
-  draw(skinLight, 21, 14, 21, 6, 0.84);
+  // Eight actual face silhouettes: jaw width, cheek volume, forehead and chin
+  // change independently of skin tone so each resident reads as a different model.
+  const headProfile = HEAD_PROFILES[headStyle] ?? HEAD_PROFILES[0]!;
+  for (const [x, y, width, height] of headProfile) {
+    draw(outline, x - 2, y - 1, width + 4, height + 3);
+    draw(skinShade, x, y + 1, width, Math.max(1, height - 1));
+    draw(p.skin, x + 1, y, Math.max(1, width - 2), Math.max(1, height - 2));
+    draw(skinLight, x + 3, y + 2, Math.max(2, Math.floor(width / 3)), 3, 0.82);
+  }
   draw(skinShade, 19, 35, 25, 4, 0.76);
   draw(p.skin, 23, 36, 18, 4, 0.96);
+  draw(skinLight, 22, 16, 8, 4, 0.42);
 
   if (backFacing) {
     draw(outline, 11, 10, 42, 32);
@@ -274,9 +292,10 @@ export function drawFineVoxelCharacter(
       draw(0x9a5968, 39, 38, 5, 2);
     } else {
       const eyeHeight = eyeStyle === 0 ? 9 : eyeStyle === 1 ? 7 : eyeStyle === 2 ? 10 : 8;
-      const eyeWidth = eyeStyle === 2 ? 8 : 7;
-      const eyeY = eyeStyle === 1 ? 25 : 24;
-      for (const eyeX of [20, 38]) {
+      const eyeWidth = eyeStyle === 2 ? 8 : eyeStyle === 3 ? 6 : 7;
+      const eyeY = eyeStyle === 1 ? 25 : eyeStyle === 2 ? 23 : 24;
+      const eyePositions = eyeStyle === 3 ? [21, 37] : eyeStyle === 2 ? [19, 39] : [20, 38];
+      for (const eyeX of eyePositions) {
         draw(outline, eyeX - 1, eyeY - 2, eyeWidth + 2, eyeHeight + 4);
         draw(0xffffff, eyeX, eyeY, eyeWidth, eyeHeight);
         draw(p.accent, eyeX + 2, eyeY + 1, eyeWidth - 3, eyeHeight - 2);
