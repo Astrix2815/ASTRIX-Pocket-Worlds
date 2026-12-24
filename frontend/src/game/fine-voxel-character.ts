@@ -105,9 +105,9 @@ function hashIdentity(value: string): number {
 
 /**
  * Procedural fine-voxel 2.5D character model.
- * The 64×100 source silhouette is built from separate material planes rather
- * than upscaling the old 28×44 body. Each resident receives a hair profile,
- * garment construction and signature accessory derived from a stable identity.
+ * Native art uses a full 128×128 rig: compact profile geometry is promoted to
+ * 128-unit coordinates before projection to the compact 32×46 world footprint.
+ * Each resident receives independent hair, face, garment and accessory planes.
  */
 export function drawFineVoxelCharacter(
   graphics: Phaser.GameObjects.Graphics,
@@ -147,36 +147,41 @@ export function drawFineVoxelCharacter(
   const mirror = facing.endsWith('left');
   const phase = walkFrame > 0 ? (walkFrame - 1) & 3 : -1;
   const bob = phase === 0 || phase === 2 ? -1 : phase === 1 ? 1 : 0;
-  // 128×128 source rig: head y=14..74, torso/legs y=74..116, feet pivot (64,116).
-  // The visible chibi occupies ~64 source pixels across and 102 source pixels tall.
+  // Native 128×128 rig: hair starts at y=14, the facial plane is about 20–74,
+  // torso/legs continue to y=116, and the foot pivot is fixed at (64,116).
+  // Profile tables are promoted from compact authoring units before projection.
   const x0 = Math.round(centerX - 16);
   const y0 = Math.round(centerY - 46);
-  const mapSourceY = (y: number): number => y <= 40
-    ? Math.round(14 + y * 60 / 40)
-    : Math.round(74 + (y - 40) * 42 / 60);
+  const mapSourceY = (y: number): number => y <= 80
+    ? Math.round(14 + y * 60 / 80)
+    : Math.round(74 + (y - 80) * 42 / 120);
 
   const draw = (color: number, x: number, y: number, width: number, height: number, alpha = 1): void => {
-    const mirroredX = mirror ? 64 - x - width : x;
-    const sourceTop = y + bob;
-    const sourceBottom = sourceTop + height;
+    const sourceX = x * 2;
+    const sourceY = y * 2;
+    const sourceWidth = width * 2;
+    const sourceHeight = height * 2;
+    const mirroredX = mirror ? 128 - sourceX - sourceWidth : sourceX;
+    const sourceTop = sourceY + bob * 2;
+    const sourceBottom = sourceTop + sourceHeight;
     const top = mapSourceY(sourceTop);
     const bottom = mapSourceY(sourceBottom);
-    const horizontalScale = sourceTop < 40
+    const horizontalScale = sourceTop < 80
       ? headScale
-      : sourceTop < 75
-        ? (x <= 17 || x + width >= 47 ? armScale : shoulderScale)
+      : sourceTop < 150
+        ? (sourceX <= 34 || sourceX + sourceWidth >= 94 ? armScale : shoulderScale)
         : legScale;
-    const actionLean = pose.action === 'work_craft' && sourceTop >= 40 && sourceTop < 80
-      ? ((pose.frame ?? 0) % 2 === 0 ? 1 : -1)
+    const actionLean = pose.action === 'work_craft' && sourceTop >= 80 && sourceTop < 160
+      ? ((pose.frame ?? 0) % 2 === 0 ? 2 : -2)
       : 0;
-    const scaledX = 32 + (mirroredX - 32) * horizontalScale + actionLean;
-    const scaledWidth = width * horizontalScale;
-    const sittingOffset = pose.action === 'sit' && sourceTop >= 74 ? 6 : 0;
+    const scaledX = 64 + (mirroredX - 64) * horizontalScale + actionLean;
+    const scaledWidth = sourceWidth * horizontalScale;
+    const sittingOffset = pose.action === 'sit' && sourceTop >= 148 ? 6 : 0;
     graphics.fillStyle(color, alpha);
     graphics.fillRect(
-      x0 + Math.round(scaledX * 0.5),
+      x0 + Math.round(scaledX * 0.25),
       y0 + Math.round((top + sittingOffset) * 0.4),
-      Math.max(1, Math.round(scaledWidth * 0.5)),
+      Math.max(1, Math.round(scaledWidth * 0.25)),
       Math.max(1, Math.round((bottom - top) * 0.4))
     );
   };
