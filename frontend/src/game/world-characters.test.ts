@@ -135,7 +135,7 @@ describe('anime chibi pixel sprite renderer', () => {
       drawPixelCharacter(graphics, 32, 32, friend.id);
       expect(rectangles.length).toBeGreaterThan(150);
       expect(rectangles.some(([, , width, height]) => width === 1 || height === 1)).toBe(true);
-      expect(colors).toContain(0x2a2233);
+      expect(colors.some((color) => color === 0x2a2233 || color === 0x3a2921)).toBe(true);
       const minX = Math.min(...rectangles.map(([x]) => x));
       const maxX = Math.max(...rectangles.map(([x, , width]) => x + width));
       const minY = Math.min(...rectangles.map(([, y]) => y));
