@@ -239,7 +239,6 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintEllipse(world, 60, 60, 15, 14, 'stone');
   paintEllipse(world, 20, 100, 16, 13, 'sand');
   paintEllipse(world, 100, 20, 14, 15, 'stone');
-  paintEllipse(world, 100, 100, 15, 15, 'grass');
 
   // Smooth garden bends connect each outer district into the central walk network.
   paintSplinePath(world, [[32,40],[37,43],[40,49],[41,56],[45,60]], 2, 'sand');
