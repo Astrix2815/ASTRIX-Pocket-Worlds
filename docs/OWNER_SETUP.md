@@ -15,7 +15,7 @@ For more than one trusted owner, use comma-separated Neon Auth user IDs. Keep th
 
 ## What the role grants
 
-The backend returns the Owner role and its capability list only to a verified allowlisted subject. Owner also inherits the existing player-report review permission. The role check is read-only and does not grant access based on account display names.
+The backend returns the Owner role only to a verified allowlisted subject. Owner inherits the existing player-report review permission and can load the report queue and record review transitions with an audit record. Additional economy/world/release administration APIs are not claimed by this first Owner panel. The role check does not grant access based on account display names.
 
 ## Safety boundary
 
