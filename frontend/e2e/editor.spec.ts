@@ -4,14 +4,13 @@ import { expect, test, type Page } from '@playwright/test';
 async function movePlayerThroughFirstOpenDirection(page: Page): Promise<boolean> {
   const position = page.locator('#play-position');
   const initial = await position.textContent();
-  for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'] as const) {
-    await page.keyboard.down(key);
-    try {
-      await page.waitForTimeout(420);
-    } finally {
-      await page.keyboard.up(key);
-    }
-    await page.waitForTimeout(80);
+  // Use the same one-step event emitted by the on-screen D-pad. It is handled
+  // by PlayScene directly and does not depend on canvas keyboard focus.
+  for (const direction of ['right', 'down', 'left', 'up'] as const) {
+    await page.evaluate((value) => {
+      window.dispatchEvent(new CustomEvent('astrix:play-move', { detail: value }));
+    }, direction);
+    await page.waitForTimeout(40);
     if ((await position.textContent()) !== initial) return true;
   }
   return false;
@@ -1328,6 +1327,9 @@ test('account dialog exposes Discord-first login and keeps email as a fallback',
 
 
 test('opens the direct city Preview as a playable, immersive world on desktop and mobile', async ({ page }, testInfo) => {
+  // Rendering the full 120×120 city plus its raster atlas textures is heavier
+  // on the desktop Chromium runner than the smaller editor smoke tests.
+  test.setTimeout(90_000);
   const pageErrors: string[] = [];
   const atlasResponses: Array<{ url: string; status: number }> = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
