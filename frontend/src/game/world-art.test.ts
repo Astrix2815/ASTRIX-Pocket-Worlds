@@ -105,7 +105,11 @@ describe('ASTRIX Nexus City cozy storybook 2.5D art direction', () => {
         fillStyle: (color: number, alpha = 1) => { activeColor = color; activeAlpha = alpha; },
         fillRect: (x: number, y: number, width: number, height: number) => {
           fills.push({ color: activeColor, alpha: activeAlpha, rect: [x,y,width,height] });
-        }
+        },
+        fillEllipse: () => undefined,
+        fillRoundedRect: () => undefined,
+        lineStyle: () => undefined,
+        lineBetween: () => undefined
       } as unknown as import('phaser').GameObjects.Graphics;
       drawWorldDecoration(graphics, 'house', 160, 160, 'city-building-cottage-01', atmosphere);
       return fills;
@@ -124,7 +128,11 @@ describe('ASTRIX Nexus City cozy storybook 2.5D art direction', () => {
       const rectangles: Array<[number, number, number, number]> = [];
       const graphics = {
         fillStyle: () => undefined,
-        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height]),
+        fillEllipse: () => undefined,
+        fillRoundedRect: () => undefined,
+        lineStyle: () => undefined,
+        lineBetween: () => undefined
       } as unknown as import('phaser').GameObjects.Graphics;
       drawWorldDecoration(graphics, type as never, 160, 160, identity);
       return rectangles;
