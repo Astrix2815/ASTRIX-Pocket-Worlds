@@ -175,9 +175,11 @@ directory, build command and deploy command are stored in Cloudflare, not in
 the repository; retain the configured production branch and deployment
 settings documented above.
 
-Database snapshot restoration is tested separately; the full recovery path
-must also re-provision Neon Auth, the private `player-assets` bucket and the
-`worldapi` Function, then redeploy Cloudflare. See
+A non-finalizing Neon snapshot restore has been rehearsed on isolated branch
+`restore-drill-2026-12-24`. Better Auth metadata and the private `player-assets`
+bucket have been re-provisioned on that branch; the `worldapi` Function is
+still absent there, and OAuth plus signed storage CRUD are not verified. A
+Neon restore does not restore Cloudflare Durable Object state. See
 [`docs/RECOVERY_RUNBOOK.md`](../../docs/RECOVERY_RUNBOOK.md).
 The older standalone Node service in `server/voice/` is an unauthenticated
 prototype kept for local protocol experiments only; **do not deploy it for
