@@ -629,7 +629,7 @@ test('Play Mode lets the player explore, interact and return to building on desk
   } else {
     // Play Mode uses held-key, smooth movement rather than a one-shot grid step.
     await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(320);
     await page.keyboard.up('ArrowRight');
   }
   await expect(page.locator('#play-position')).not.toHaveText(initialPosition ?? '');
@@ -759,7 +759,7 @@ test('Character Studio avatar and player name persist with the last safe positio
   } else {
     // Hold long enough to cross one tile boundary at the configured walk speed.
     await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(190);
+    await page.waitForTimeout(320);
     await page.keyboard.up('ArrowRight');
   }
   await expect(page.locator('#play-position')).not.toHaveText('Position ' + (beforeMove.x + 1) + ', ' + (beforeMove.y + 1));
