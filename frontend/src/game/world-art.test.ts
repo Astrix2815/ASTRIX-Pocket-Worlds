@@ -1,19 +1,41 @@
 import { describe, expect, it } from 'vitest';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TERRAIN_CHUNK_SIZE, drawWorldDecoration, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds } from './world-art';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds } from './world-art';
 
-describe('ASTRIX Nexus City pixel art direction', () => {
+describe('ASTRIX Nexus City cozy storybook 2.5D art direction', () => {
   it('keeps the shared terrain grid while preserving the 128px source chibi scale and compact 32px runtime width', () => {
     expect(WORLD_ART_STYLE.tileSize).toBe(32);
     expect(WORLD_ART_STYLE.characterWidth).toBe(128);
     expect(WORLD_ART_STYLE.characterHeight).toBe(128);
     expect(WORLD_ART_STYLE.characterHeight).toBeGreaterThan(WORLD_ART_STYLE.tileSize);
-    expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-sculpted-fine-voxel');
+    expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-cozy-storybook-2.5d');
     expect(WORLD_ART_STYLE.camera).toBe('top-down-with-depth-sorted-city');
     expect(WORLD_ART_STYLE.buildingProjection).toBe('three-quarter-oblique');
     expect(WORLD_ART_STYLE.sourceTileSize).toBe(64);
     expect(WORLD_ART_STYLE.renderScale).toBe(0.5);
     expect(WORLD_ART_STYLE.characterPivotX).toBe(64);
     expect(WORLD_ART_STYLE.characterPivotY).toBe(116);
+  });
+
+  it('uses layered organic shapes for meadows, trees and district dressing instead of flat pixel-block props', () => {
+    const calls = { ellipses: 0, rounded: 0, lines: 0 };
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: () => undefined,
+      fillEllipse: () => { calls.ellipses += 1; },
+      fillRoundedRect: () => { calls.rounded += 1; },
+      lineStyle: () => undefined,
+      lineBetween: () => { calls.lines += 1; }
+    } as unknown as import('phaser').GameObjects.Graphics;
+
+    drawWorldTile(graphics, 0, 0, 'grass', 2, 3);
+    drawWorldDecoration(graphics, 'tree', 96, 96, 'city-tree-storybook-test');
+    drawWorldDecoration(graphics, 'flower', 128, 96, 'city-flower-storybook-test');
+    drawCityFixture(graphics, 'shrub', 160, 96, 'storybook-shrub');
+    drawCityFixture(graphics, 'flower-bed', 192, 96, 'storybook-flower-bed');
+
+    expect(calls.ellipses).toBeGreaterThan(15);
+    expect(calls.rounded).toBeGreaterThan(2);
+    expect(calls.lines).toBeGreaterThan(5);
   });
 
   it('partitions the 120x120 Nexus terrain into camera-cullable 16x16 chunks without gaps', () => {
