@@ -23,6 +23,21 @@ describe('world character conversations', () => {
       expect(getWorldCharacterDialogue(id).length).toBeGreaterThanOrEqual(7);
     }
   });
+  it('alternates both foot clusters across walk animation frames', async () => {
+    const { drawPixelCharacter } = await import('./world-characters');
+    const render = (frame: number) => {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawPixelCharacter(graphics, 80, 80, 'npc_mira', frame);
+      return rectangles;
+    };
+    expect(render(1)).not.toEqual(render(2));
+    expect(render(0)).not.toEqual(render(1));
+  });
+
 });
 
 describe('world character palette diversity', () => {
