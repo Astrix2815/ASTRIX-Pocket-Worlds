@@ -140,36 +140,47 @@ Never put the Cloudflare token in source code, workflow YAML or chat. Do not
 grant Zone/DNS access unless you later add a custom domain or Worker route; the
 default `workers.dev` hostname does not need one.
 
-The last independently confirmed successful Production Worker rollout returned
-Worker Version ID `38a25346-9b9b-4764-a50a-12ec6d3e0810`. Current `main` is
-`42ef2849a45cc3abc2c0eb70a7eb84d1bbd88fda` (documentation-only commit); its
-latest functional baseline `2f1300be53b70c79729626bda24046edc4be6336` passed
-all four GitHub Actions jobs in run `51364042050`. PRs #44 (API v1), #45
-(audited moderation review queue) and #46 (private Lobby invitations) are
-merged. Neon Production `worldapi` deployment #16 is active, and migrations
-`0005_player_safety.sql` and `0006_moderation_review.sql` are applied.
+The last independently identified Production Worker Version ID is
+`38a25346-9b9b-4764-a50a-12ec6d3e0810`. The current GitHub `main` commit is
+`1bf60913810d610ecbe5054d648a9fb309d7b3bd`; PR #55 added read-only
+Production smoke checks and was merged on 24 Dec 2026. Post-merge CI run
+`51493329288` passed all four jobs. The same CI confirmed the Production
+Worker `/health` endpoint and root game shell return successfully, but it did
+not inspect the active Worker Version ID or prove that current `main` runtime
+code has been deployed. Neon Production `worldapi` deployment #17 is active
+on Node.js 24; the relevant schema migrations through `0006` are applied.
 
-PR #52 is still open and not merged. Cloudflare Workers Builds reports its
-commit `73216e27996a3940b04eb7bba4b7ea98a89983ed` deployed to isolated Preview
-`https://1b7fcfdf-astrix-pocket-worlds.chillchill1825.workers.dev` (deployment
-`1b7fcfdf-bca3-48dd-84b5-583ddb10cbbe`). This Preview does not update
-Production. The last independently confirmed Production Worker version
-remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; no newer Production frontend
-or realtime Worker version has been independently confirmed. Do not claim
-merged `main` code is live until a successful Production build/version is
-confirmed and `/health` plus `/` are verified.
+PR #52 is still open and not merged. Its current head is
+`259674b2d79d7e764ad41cba5dd738cbdf49137e`. Cloudflare's latest Preview status
+shows `https://b301c60c-astrix-pocket-worlds.chillchill1825.workers.dev`
+at commit `16ba51c`; the direct Nexus City Preview at
+`https://d7dbcc5a-astrix-pocket-worlds.chillchill1825.workers.dev/?preview=city`
+was tested with Playwright in CI run #1552 (desktop and mobile passed 2/2).
+The commits after the tested deployment changed only Preview test/docs files,
+not the game runtime. This Preview is intentionally offline-only and does not
+provide Auth, cloud saves, shared Multiplayer or Voice. It does not update
+Production.
 
 Before public launch, complete the real Discord browser sign-in/session test,
 signed-in cloud-world CRUD, Player Save two-device sync, private asset
 upload/list/download/delete round-trip, authenticated moderation and private
 invitation tests, deployed reconnect/load tests, and TURN relay verification.
-The moderator queue is included in Neon Function #16 but fails closed until
-`MODERATOR_USER_IDS` is configured. Cloudflare TURN key ID/secret are not
-configured and real cross-network relay remains unverified. The Cloudflare Git
-integration's root directory, build command and deploy command are stored in
-Cloudflare, not in the repository; retain the configured production branch
-and deployment settings documented above.
+The moderator queue fails closed until the Function secret
+`MODERATOR_USER_IDS` is configured with verified moderator account IDs.
+Cloudflare TURN key ID/secret are not confirmed configured; real cross-network
+relay remains unverified. The manual deploy workflow requires
+`POCKET_WORLDS_CF_API_TOKEN` (or the documented legacy token) in the GitHub
+Actions `production` environment. The Cloudflare Git integration's root
+directory, build command and deploy command are stored in Cloudflare, not in
+the repository; retain the configured production branch and deployment
+settings documented above.
 
+A non-finalizing Neon snapshot restore has been rehearsed on isolated branch
+`restore-drill-2026-12-24`. Better Auth metadata and the private `player-assets`
+bucket have been re-provisioned on that branch; the `worldapi` Function is
+still absent there, and OAuth plus signed storage CRUD are not verified. A
+Neon restore does not restore Cloudflare Durable Object state. See
+[`docs/RECOVERY_RUNBOOK.md`](../../docs/RECOVERY_RUNBOOK.md).
 The older standalone Node service in `server/voice/` is an unauthenticated
 prototype kept for local protocol experiments only; **do not deploy it for
 public players**.
