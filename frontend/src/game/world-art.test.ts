@@ -4,10 +4,10 @@ import { TERRAIN_COLORS, WORLD_ART_STYLE, drawWorldDecoration, getTileVariationI
 describe('ASTRIX Nexus City pixel art direction', () => {
   it('keeps the shared terrain grid while preserving the existing taller chibi character scale', () => {
     expect(WORLD_ART_STYLE.tileSize).toBe(32);
-    expect(WORLD_ART_STYLE.characterWidth).toBe(56);
-    expect(WORLD_ART_STYLE.characterHeight).toBe(88);
+    expect(WORLD_ART_STYLE.characterWidth).toBe(64);
+    expect(WORLD_ART_STYLE.characterHeight).toBe(100);
     expect(WORLD_ART_STYLE.characterHeight).toBeGreaterThan(WORLD_ART_STYLE.tileSize);
-    expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-fine-voxel');
+    expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-sculpted-fine-voxel');
     expect(WORLD_ART_STYLE.camera).toBe('top-down-with-depth-sorted-city');
   });
 
@@ -54,7 +54,7 @@ describe('ASTRIX Nexus City pixel art direction', () => {
     });
     expect(new Set(silhouetteBounds).size).toBeGreaterThanOrEqual(4);
     for (const rectangles of styleDraws) {
-      expect(rectangles.length).toBeGreaterThan(60);
+      expect(rectangles.length).toBeGreaterThan(160);
       const minX = Math.min(...rectangles.map((rect) => rect[0]));
       const maxX = Math.max(...rectangles.map((rect) => rect[0] + rect[2]));
       const minY = Math.min(...rectangles.map((rect) => rect[1]));

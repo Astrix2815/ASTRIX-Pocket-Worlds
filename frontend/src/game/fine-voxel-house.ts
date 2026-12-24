@@ -1,0 +1,460 @@
+import type Phaser from 'phaser';
+
+type Painter = (color: number, x: number, y: number, width: number, height: number, alpha?: number) => void;
+
+function shade(color: number, amount: number): number {
+  const r = Math.max(0, Math.min(255, ((color >>> 16) & 0xff) + amount));
+  const g = Math.max(0, Math.min(255, ((color >>> 8) & 0xff) + amount));
+  const b = Math.max(0, Math.min(255, (color & 0xff) + amount));
+  return (r << 16) | (g << 8) | b;
+}
+
+/**
+ * Build a structure from independent architectural planes. Unlike the old shared
+ * facade, every family owns its roofline, wall mass, openings and porch geometry.
+ */
+export function drawFineVoxelHouse(
+  graphics: Phaser.GameObjects.Graphics,
+  centerX: number,
+  centerY: number,
+  variant: number,
+  identity = ''
+): void {
+  const x0 = Math.round(centerX);
+  const y0 = Math.round(centerY);
+  const paint: Painter = (color, x, y, width, height, alpha = 1) => {
+    graphics.fillStyle(color, alpha);
+    graphics.fillRect(
+      x0 + Math.round(x), y0 + Math.round(y),
+      Math.max(1, Math.round(width)), Math.max(1, Math.round(height))
+    );
+  };
+  const seed = hashIdentity(identity);
+  const roofSet = [
+    [0x85483e, 0xb95e4e, 0xd98468],
+    [0x5d4a45, 0x806252, 0xb08a68],
+    [0x58486e, 0x8773a6, 0xb5a1d9],
+    [0x4f483f, 0x77664d, 0xaa966e],
+    [0x6d5147, 0x9e6951, 0xcb8b68],
+    [0x5e6f69, 0x7faaa0, 0xb5d5bf],
+    [0x7a5b8e, 0xa58bc4, 0xd2b9e5],
+    [0x79563c, 0xb27a4c, 0xd5a568]
+  ] as const;
+  const wallSet = [
+    [0xe4cda8, 0xf3e2c2, 0x9f7657],
+    [0xd5c4ae, 0xf0e2cd, 0x826a62],
+    [0x777d9a, 0xb4c5d7, 0x514b70],
+    [0x987353, 0xc29a6b, 0x594337],
+    [0xd7c4a3, 0xf2e6ca, 0x82634c],
+    [0xb6d6ca, 0xe3f4df, 0x4b736f],
+    [0xd7c9e5, 0xf2eaff, 0x635178],
+    [0xd0b48d, 0xead4ad, 0x73513c]
+  ] as const;
+  const palette = variant % 8;
+  const roofDark = roofSet[palette]![0];
+  const roofBase = roofSet[palette]![1];
+  const roofLight = roofSet[palette]![2];
+  const wallDark = wallSet[palette]![0];
+  const wallBase = wallSet[palette]![1];
+  const wood = wallSet[palette]![2];
+  const stoneDark = 0x625a55;
+  const stone = 0x938477;
+  const stoneLight = 0xc4b29a;
+  const glassDark = 0x315a6d;
+  const glass = 0x74b6c3;
+  const glassLight = 0xd1f1e4;
+  const brass = 0xe7c47a;
+
+  const drawWindow = (x: number, y: number, w = 18, h = 19): void => {
+    paint(outlineColor, x - 2, y - 2, w + 4, h + 4);
+    paint(wood, x - 1, y - 1, w + 2, h + 2);
+    paint(glassDark, x + 1, y + 1, w - 2, h - 2);
+    paint(glass, x + 2, y + 2, w - 5, h - 5);
+    paint(glassLight, x + 3, y + 3, Math.max(2, Math.floor(w / 3)), 2, 0.92);
+    paint(wood, x + Math.floor(w / 2) - 1, y, 2, h);
+    paint(wood, x, y + Math.floor(h / 2), w, 2);
+    paint(0xf8f3d7, x + 3, y + 3, 2, 2);
+  };
+
+  const drawDoor = (x: number, y: number, width = 18, height = 30): void => {
+    paint(outlineColor, x - 3, y - 3, width + 6, height + 7);
+    paint(wood, x - 1, y - 1, width + 2, height + 3);
+    paint(0x62483b, x + 1, y + 1, width - 2, height);
+    paint(0x986547, x + 3, y + 3, width - 6, height - 5);
+    paint(shade(wood, 28), x + 4, y + 4, 2, height - 8);
+    paint(0x49362e, x + Math.floor(width / 2) - 2, y + 8, 4, height - 12);
+    paint(brass, x + width - 5, y + Math.floor(height * 0.55), 2, 3);
+    paint(0x4f3f38, x - 5, y + height + 3, width + 10, 4);
+    paint(0xe0c99d, x - 4, y + height + 4, width + 8, 2);
+  };
+
+  const drawFoundation = (left: number, y: number, width: number, height = 13): void => {
+    paint(0x2d3440, left - 4, y + height - 1, width + 8, 7, 0.22);
+    paint(stoneDark, left, y, width, height);
+    for (let row = 0; row < 2; row += 1) {
+      for (let col = 0; col < Math.ceil(width / 15); col += 1) {
+        const bx = left + col * 15 + (row % 2 ? 5 : 0);
+        paint(stone, bx, y + 2 + row * 5, 12, 4);
+        paint(stoneLight, bx + 2, y + 2 + row * 5, 5, 1, 0.9);
+        paint(stoneDark, bx + 10, y + 3 + row * 5, 2, 3, 0.9);
+      }
+    }
+    paint(stoneLight, left, y, width, 2);
+  };
+
+  const drawShinglePlane = (left: number, top: number, width: number, rows: number, color: number, highlight: number): void => {
+    for (let row = 0; row < rows; row += 1) {
+      const y = top + row * 6;
+      paint(roofDark, left - 3, y - 1, width + 6, 8);
+      paint(color, left, y, width, 5);
+      const tileCount = Math.max(1, Math.floor(width / 11));
+      for (let tile = 0; tile < tileCount; tile += 1) {
+        const tx = left + tile * 11 + (row % 2 ? 5 : 0);
+        if (tx + 5 <= left + width) {
+          paint(shade(color, -20), tx, y + 3, 5, 1, 0.9);
+          paint(highlight, tx + 1, y + 1, 3, 1, 0.86);
+        }
+      }
+      paint(shade(color, -30), left, y + 4, width, 1, 0.75);
+    }
+  };
+
+  const drawGableRoof = (top: number, halfWidth: number, rows: number, leftColor: number = roofBase, rightColor: number = roofDark): void => {
+    for (let row = 0; row < rows; row += 1) {
+      const half = Math.max(5, Math.round(halfWidth * ((row + 1) / rows)));
+      const y = top + row * 6;
+      paint(roofDark, -half - 4, y - 2, half * 2 + 8, 9);
+      paint(leftColor, -half, y, half, 6);
+      paint(rightColor, 0, y, half, 6);
+      paint(roofLight, -half + 4, y + 1, Math.max(2, half - 9), 2, 0.72);
+      paint(shade(rightColor, 20), 4, y + 1, Math.max(2, half - 10), 1, 0.76);
+      for (let tile = -half + 5; tile < half - 3; tile += 9) {
+        paint(shade(tile < 0 ? leftColor : rightColor, -18), tile, y + 4, 5, 1);
+      }
+    }
+    paint(0x4a3839, -halfWidth - 6, top + rows * 6 - 1, halfWidth * 2 + 12, 5);
+    paint(brass, -2, top + 1, 4, 2, 0.78);
+  };
+
+  const drawPorch = (width: number, y: number, depth = 20): void => {
+    paint(0x303440, -width / 2 - 6, y + depth, width + 12, 6, 0.2);
+    paint(wood, -width / 2, y, width, depth);
+    paint(shade(wood, -20), -width / 2, y + depth - 3, width, 4);
+    paint(shade(wood, 28), -width / 2, y, width, 2);
+    for (const x of [-width / 2 + 3, width / 2 - 7]) {
+      paint(wood, x, y - 21, 5, 22);
+      paint(shade(wood, 26), x + 1, y - 20, 2, 18);
+      paint(wood, x - 2, y - 24, 9, 4);
+    }
+    paint(wood, -width / 2, y - 22, width, 3);
+    paint(shade(wood, 23), -width / 2 + 2, y - 21, width - 4, 1);
+    for (let rail = -width / 2 + 12; rail < width / 2 - 6; rail += 14) {
+      paint(wood, rail, y - 15, 2, 13);
+    }
+  };
+
+  const drawFlowerBox = (x: number, y: number, accent: number): void => {
+    paint(0x5c4037, x, y + 7, 23, 4);
+    paint(0x986247, x + 1, y + 2, 21, 6);
+    paint(0x47794c, x + 2, y - 2, 5, 6);
+    paint(0x5f9852, x + 8, y - 5, 5, 8);
+    paint(0x4c8248, x + 15, y - 3, 5, 7);
+    paint(accent, x + 3, y - 4, 4, 4);
+    paint(0xf1cf87, x + 10, y - 7, 3, 3);
+    paint(0xd68eae, x + 17, y - 5, 4, 4);
+  };
+
+  const outlineColor = 0x443c42;
+  const drawChimney = (x: number, y: number, height = 36): void => {
+    paint(outlineColor, x - 3, y - 3, 18, height + 6);
+    paint(0x9a7564, x, y, 12, height);
+    for (let row = 0; row < Math.floor(height / 8); row += 1) {
+      paint(0x74534b, x, y + row * 8 + 5, 12, 2);
+      paint(0xd2a78b, x + 2 + (row % 2) * 4, y + row * 8, 3, 3);
+    }
+    paint(0x4c4345, x - 4, y - 3, 20, 5);
+    paint(0xd8c2a0, x - 2, y - 2, 16, 2);
+  };
+
+  const plant = (x: number, y: number, color: number): void => {
+    paint(0x4a443e, x - 3, y + 8, 22, 3, 0.18);
+    paint(0x6d4937, x, y + 3, 16, 6);
+    paint(0x477b49, x + 3, y - 2, 3, 7);
+    paint(0x649b50, x + 6, y - 4, 5, 8);
+    paint(0x83b35b, x + 11, y - 1, 4, 7);
+    paint(color, x + 6, y - 6, 4, 4);
+    paint(0xf6e2a9, x + 7, y - 5, 2, 2);
+  };
+
+  switch (variant) {
+    case 0: { // Meadow cottage: off-centre gable, stone footings and a covered porch.
+      paint(0x303440, -68, 25, 136, 13, 0.24);
+      drawFoundation(-58, 7, 116, 15);
+      paint(wood, 47, -31, 13, 42);
+      paint(shade(wallBase, -38), 39, -39, 20, 49);
+      paint(wallDark, -56, -43, 99, 52);
+      paint(wallBase, -52, -41, 91, 48);
+      paint(wallBase, -45, -34, 79, 38, 0.98);
+      for (let post = -45; post <= 38; post += 21) {
+        paint(wood, post, -38, 5, 45);
+        paint(shade(wood, 30), post + 1, -36, 2, 40);
+      }
+      drawGableRoof(-97, 67, 9, roofBase, shade(roofDark, 15));
+      drawChimney(39, -102, 38);
+      paint(wood, -54, -38, 110, 5);
+      paint(shade(wood, 27), -52, -37, 106, 2);
+      drawWindow(-39, -21, 21, 22); drawWindow(16, -21, 21, 22);
+      drawDoor(-9, -15, 19, 29);
+      drawPorch(68, 17, 18);
+      drawFlowerBox(-38, 4, 0xd87591); drawFlowerBox(17, 4, 0xe6b65e);
+      paint(0x765642, -65, 24, 24, 3); paint(0x765642, 41, 24, 22, 3);
+      plant(-65, 12, 0xd981a0); plant(50, 12, 0xe7b86e);
+      paint(0xf2d99a, -5, -91, 10, 4);
+      break;
+    }
+    case 1: { // Workshop / market-front: broad awning, side counter and hanging sign.
+      paint(0x303440, -74, 25, 148, 14, 0.24);
+      drawFoundation(-64, 9, 128, 15);
+      paint(wallDark, -63, -49, 126, 61);
+      paint(wallBase, -59, -46, 117, 55);
+      paint(shade(wallBase, -35), 43, -46, 17, 55);
+      for (let beam = -56; beam <= 48; beam += 26) paint(wood, beam, -47, 5, 57);
+      drawGableRoof(-82, 76, 7, roofBase, shade(roofDark, 16));
+      paint(wood, -72, -33, 143, 5);
+      for (let stripe = 0; stripe < 8; stripe += 1) {
+        paint(stripe % 2 ? 0xe8c88e : 0xa95e54, -61 + stripe * 16, -24, 16, 19);
+      }
+      paint(0x4e3d38, -64, -28, 132, 4);
+      paint(0xf4e1bd, -62, -27, 128, 2);
+      paint(0x63493b, -58, -5, 116, 15);
+      paint(0x9f7653, -55, -3, 110, 10);
+      paint(0x4b3934, -12, 1, 22, 35);
+      paint(0x7c5742, -9, 4, 16, 29);
+      paint(brass, 3, 16, 3, 4);
+      drawWindow(-48, -43, 20, 25);
+      paint(0x473b38, 49, -55, 4, 30);
+      paint(0xe7c47a, 40, -59, 24, 17);
+      paint(0x76513d, 43, -56, 18, 11);
+      paint(0xffe0a0, 47, -53, 10, 5);
+      for (let crate = 0; crate < 3; crate += 1) {
+        paint(0x715039, -50 + crate * 24, 14, 18, 11);
+        paint(0xc08a55, -48 + crate * 24, 16, 14, 2);
+      }
+      plant(57, 8, 0xd68eae);
+      break;
+    }
+    case 2: { // Forest cabin: steep A-frame, exposed log ends and stone chimney.
+      paint(0x303440, -68, 25, 136, 13, 0.25);
+      drawFoundation(-55, 9, 110, 17);
+      paint(0x4e4037, -48, -39, 96, 51);
+      paint(0x956f4d, -45, -35, 89, 45);
+      paint(0x614635, -48, -32, 7, 42);
+      for (let row = 0; row < 7; row += 1) {
+        paint(row % 2 ? 0xb07b50 : 0x986945, -42, -31 + row * 6, 84, 3);
+        paint(0xd4a06a, -39, -30 + row * 6, 26, 1, 0.8);
+        paint(0x664a38, 37, -31 + row * 6, 5, 4);
+      }
+      drawChimney(41, -110, 58);
+      // A-frame roof planes taper to the ridge, not a shared cottage roof.
+      for (let row = 0; row < 15; row += 1) {
+        const half = 7 + row * 5;
+        const y = -115 + row * 6;
+        paint(0x413744, -half - 5, y - 1, half * 2 + 10, 8);
+        paint(roofBase, -half, y, half, 6);
+        paint(roofDark, 0, y, half, 6);
+        paint(roofLight, -half + 3, y + 1, Math.max(2, half - 12), 2, 0.84);
+        paint(shade(roofDark, 22), 7, y + 1, Math.max(2, half - 15), 1, 0.75);
+        for (let tile = -half + 3; tile < half - 3; tile += 11) paint(shade(tile < 0 ? roofBase : roofDark, -15), tile, y + 4, 5, 1);
+      }
+      paint(0x332f39, -82, -29, 164, 5);
+      drawWindow(-35, -22, 20, 19);
+      drawDoor(11, -12, 18, 25);
+      drawPorch(50, 18, 17);
+      for (let log = 0; log < 6; log += 1) {
+        paint(0x5d4031, -50, -28 + log * 6, 6, 3);
+        paint(0x5d4031, 44, -28 + log * 6, 6, 3);
+        paint(0xd2a06c, -49, -27 + log * 6, 2, 1);
+        paint(0xd2a06c, 45, -27 + log * 6, 2, 1);
+      }
+      plant(-65, 12, 0xd18d80); plant(55, 10, 0xd3ab73);
+      break;
+    }
+    case 3: { // Townhouse: real second floor, balcony, bay window and dormers.
+      paint(0x303440, -61, 26, 122, 13, 0.25);
+      drawFoundation(-52, 9, 104, 15);
+      paint(wallDark, -52, -100, 104, 112);
+      paint(wallBase, -47, -96, 94, 104);
+      paint(shade(wallBase, -34), 32, -95, 14, 103);
+      paint(wood, -52, -48, 104, 6);
+      paint(shade(wood, 22), -48, -46, 96, 2);
+      for (const x of [-38, -7, 25]) drawWindow(x, -82, 18, 21);
+      for (const x of [-40, 24]) {
+        paint(wood, x, -40, 5, 26);
+        paint(shade(wood, 28), x + 1, -39, 2, 22);
+      }
+      drawWindow(-40, -25, 22, 22);
+      drawWindow(18, -25, 22, 22);
+      drawDoor(-10, -17, 20, 27);
+      // Narrow mansard roof with a separate dormer silhouette.
+      paint(0x443b41, -60, -107, 120, 14);
+      paint(roofDark, -57, -105, 114, 9);
+      paint(roofBase, -53, -103, 104, 4);
+      for (let tile = -52; tile < 50; tile += 12) {
+        paint(roofLight, tile, -102, 6, 2);
+        paint(shade(roofDark, -15), tile + 5, -98, 5, 2);
+      }
+      paint(0x453a43, -10, -122, 40, 21);
+      paint(roofBase, -7, -120, 34, 16);
+      drawWindow(-1, -115, 21, 14);
+      // Balcony sits in front of the upper wall and has real balusters.
+      paint(0x4b3a35, -47, -45, 96, 5);
+      paint(wood, -44, -43, 90, 3);
+      paint(wood, -45, -65, 3, 23); paint(wood, 42, -65, 3, 23);
+      for (let rail = -34; rail <= 34; rail += 13) paint(wood, rail, -59, 2, 15);
+      paint(brass, -4, -43, 8, 3);
+      paint(wood, -52, 13, 104, 5);
+      paint(0xe4cda8, -49, 15, 98, 2);
+      plant(-66, 11, 0xd58ea7); plant(48, 13, 0xe3b46c);
+      break;
+    }
+    case 4: { // Garden house: asymmetric cottage plus a separate glass conservatory wing.
+      paint(0x303440, -78, 27, 156, 14, 0.24);
+      drawFoundation(-60, 8, 119, 14);
+      paint(wallDark, -58, -48, 104, 58);
+      paint(wallBase, -54, -45, 96, 52);
+      paint(shade(wallBase, -30), 23, -43, 19, 48);
+      drawGableRoof(-90, 63, 8, roofBase, shade(roofDark, 17));
+      drawChimney(-47, -95, 35);
+      drawWindow(-42, -23, 20, 22); drawWindow(7, -23, 20, 22);
+      drawDoor(-15, -15, 18, 26);
+      // Conservatory projects to the right with its own glazing and roof.
+      paint(0x394b50, 36, -30, 43, 51);
+      paint(0x6b9a91, 40, -26, 36, 43);
+      paint(glassDark, 42, -23, 32, 36);
+      for (let pane = 0; pane < 4; pane += 1) {
+        paint(glass, 44 + pane * 8, -21, 5, 31);
+        paint(glassLight, 45 + pane * 8, -20, 2, 8, 0.88);
+        paint(wood, 43 + pane * 8, -24, 2, 39);
+      }
+      paint(wood, 37, -33, 43, 5);
+      paint(roofBase, 39, -43, 39, 13);
+      paint(roofLight, 43, -42, 27, 3);
+      paint(0x527c4d, -63, 1, 8, 37);
+      paint(0x6b9a53, -67, 9, 5, 24);
+      for (let vine = 0; vine < 5; vine += 1) {
+        paint(0x47764a, -61 + vine * 6, -10 + (vine % 2) * 8, 3, 23);
+        paint(0x84b35c, -60 + vine * 6, -6 + (vine % 2) * 8, 2, 5);
+      }
+      drawPorch(47, 17, 17);
+      plant(-72, 17, 0xd58cac); plant(67, 23, 0xe9bd70);
+      drawFlowerBox(-38, 2, 0xd58cac);
+      break;
+    }
+    case 5: { // Riverside inn: broad double roof, framed sign and deep veranda.
+      paint(0x303440, -80, 28, 160, 15, 0.25);
+      drawFoundation(-68, 10, 136, 17);
+      paint(wallDark, -66, -54, 132, 67);
+      paint(wallBase, -61, -50, 122, 60);
+      paint(shade(wallBase, -35), 41, -49, 18, 59);
+      drawShinglePlane(-70, -87, 140, 5, roofBase, roofLight);
+      paint(roofDark, -75, -62, 150, 6);
+      paint(wood, -66, -43, 132, 7);
+      drawWindow(-49, -27, 21, 24); drawWindow(28, -27, 21, 24);
+      drawDoor(-11, -20, 22, 30);
+      drawPorch(110, 16, 24);
+      paint(0x513e34, -25, -70, 50, 17);
+      paint(0xe5c47a, -22, -68, 44, 12);
+      paint(0x563c36, -18, -65, 36, 7);
+      paint(0xffe5a1, -13, -64, 26, 3);
+      for (let post = -52; post <= 52; post += 26) paint(wood, post, -10, 4, 28);
+      plant(-73, 14, 0xd48ba0); plant(53, 14, 0xe5b85c);
+      break;
+    }
+    case 6: { // Astral observatory: octagonal base, stepped dome, lens and brass rings.
+      paint(0x303440, -76, 27, 152, 15, 0.25);
+      drawFoundation(-64, 10, 128, 17);
+      paint(0x49435c, -61, -48, 122, 61);
+      paint(0x77718a, -56, -45, 112, 56);
+      paint(0x5b5874, -53, -42, 18, 51);
+      paint(0xa4a0b5, 35, -40, 18, 48, 0.8);
+      // Dome narrows at the crown and exposes a shaded far plane.
+      const domeRows = [
+        [-105, 22], [-99, 42], [-93, 58], [-87, 72], [-81, 83],
+        [-75, 91], [-69, 98], [-63, 104], [-57, 110]
+      ] as const;
+      for (let row = 0; row < domeRows.length; row += 1) {
+        const [y, width] = domeRows[row]!;
+        paint(0x453b62, -width / 2 - 4, y - 1, width + 8, 8);
+        paint(0x6a5a8e, -width / 2, y, Math.floor(width / 2), 6);
+        paint(0x4a426e, 0, y, Math.ceil(width / 2), 6);
+        paint(0xb5a2d9, -width / 2 + 5, y + 1, Math.floor(width / 3), 2, 0.82);
+        paint(0x302d4c, 4, y + 4, Math.floor(width / 3), 1, 0.8);
+      }
+      paint(brass, -58, -53, 116, 5);
+      paint(0x6c5288, -48, -47, 96, 4);
+      paint(0x402f5c, -42, -43, 84, 3);
+      // Central star-glass lens and side observatory windows.
+      paint(0x3b345d, -24, -76, 48, 31);
+      paint(brass, -20, -72, 40, 25);
+      paint(glassDark, -16, -68, 32, 19);
+      paint(0x5ab4c6, -12, -64, 24, 11);
+      paint(glassLight, -9, -62, 8, 4);
+      paint(0xffffff, -2, -61, 4, 4);
+      drawWindow(-47, -20, 18, 22); drawWindow(29, -20, 18, 22);
+      drawDoor(-10, -16, 20, 26);
+      paint(brass, -3, -99, 6, 7); paint(0x9b7bff, -1, -103, 3, 4);
+      paint(0x55c8e8, 3, -95, 2, 15);
+      for (let star = 0; star < 5; star += 1) paint(0xf3e6ff, -48 + star * 24, -91 + (star % 2) * 8, 2, 2);
+      plant(-68, 14, 0x9b7bff); plant(52, 14, 0x55c8e8);
+      break;
+    }
+    default: { // Artisan guild: offset roof sections, side tower and covered gallery.
+      paint(0x303440, -78, 27, 156, 15, 0.25);
+      drawFoundation(-66, 10, 132, 17);
+      paint(wallDark, -63, -48, 126, 61);
+      paint(wallBase, -59, -44, 118, 55);
+      paint(shade(wallBase, -33), 39, -43, 18, 54);
+      paint(wood, -62, -46, 124, 5);
+      drawShinglePlane(-69, -84, 138, 6, roofBase, roofLight);
+      paint(roofDark, -74, -50, 148, 6);
+      paint(0x574b43, 32, -103, 30, 57);
+      paint(wood, 35, -98, 24, 49);
+      for (let row = 0; row < 5; row += 1) paint(0x59473e, 39, -90 + row * 9, 17, 4);
+      drawWindow(-46, -21, 21, 24); drawWindow(18, -21, 21, 24);
+      drawDoor(-10, -15, 20, 26);
+      drawPorch(94, 16, 22);
+      paint(brass, 46, -109, 10, 10);
+      paint(0x55c8e8, 49, -106, 4, 4);
+      paint(0x6a4c3c, -17, -65, 34, 13);
+      paint(0xe5c47a, -14, -63, 28, 9);
+      paint(0x53413a, -10, -61, 20, 5);
+      plant(-72, 13, 0xd78fa7); plant(58, 14, 0xe6b46e);
+      break;
+    }
+  }
+
+  // Shared finishing pass: material seams, gutter, doormat and path-to-door cue.
+  paint(wood, -7, 6, 3, 11);
+  paint(shade(wood, -26), -8, 16, 19, 3);
+  paint(0xf0d7a0, 0, -5, 2, 3);
+  paint(0x4f4c4d, -21, 29, 42, 5, 0.22);
+  paint(0xb9a68b, -20, 28, 40, 2);
+  for (let stone = 0; stone < 5; stone += 1) {
+    paint(stone % 2 ? 0xa89b87 : 0xc9baa0, -14 + stone * 6, 34 + (stone % 2), 5, 3);
+  }
+  // A few roof glints and warm-lit windows create depth without making every pixel noisy.
+  for (let glint = 0; glint < 7; glint += 1) {
+    const gx = -46 + ((seed >>> (glint * 3)) & 7) * 13;
+    const gy = -87 + ((seed >>> (glint * 2 + 1)) & 3) * 9;
+    paint(glint % 2 ? roofLight : brass, gx, gy, 2, 1, 0.8);
+  }
+}
+
+function hashIdentity(value: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
