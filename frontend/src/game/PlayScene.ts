@@ -281,6 +281,32 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  private emitNearbyPrompt(): void {
+    const target = findNearbyDecoration(this.world, this.position, 2);
+    if (!target) {
+      if (this.nearbyPromptKey) {
+        this.nearbyPromptKey = '';
+        dispatchWindowEvent('astrix:play-nearby', null);
+      }
+      return;
+    }
+    const isNpc = target.type === 'npc' || isWorldCharacterId(target.type);
+    const name = isNpc
+      ? getWorldCharacter(target.type === 'npc' ? 'npc_mira' : target.type).name
+      : target.type === 'land-plot' ? 'Empty homestead'
+        : target.type === 'portal' ? MULTIVERSE_GATEWAYS.find((item) => target.id.endsWith(item.id))?.title ?? 'Gateway'
+          : target.type === 'house' ? 'Home'
+            : target.type === 'tree' ? 'Tree' : 'Flower';
+    const action = isNpc ? 'Talk'
+      : target.type === 'land-plot' ? 'Buy land'
+        : target.type === 'portal' ? 'Explore'
+          : target.type === 'tree' || target.type === 'flower' ? 'Gather' : 'Inspect';
+    const key = target.id + ':' + action;
+    if (key === this.nearbyPromptKey) return;
+    this.nearbyPromptKey = key;
+    dispatchWindowEvent('astrix:play-nearby', { id: target.id, name, action, key: 'E' });
+  }
+
   private applySavedEstateBuildings(): void {
     if (this.world.id !== 'astrix-multiverse-lobby') return;
     try {
