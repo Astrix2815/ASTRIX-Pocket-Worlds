@@ -1540,6 +1540,7 @@ html[data-preview-mode="city"] .canvas-wrap {
 }
 html[data-preview-mode="city"] .play-hud {
   inset:0;
+  z-index:30;
   padding:76px 16px 16px;
 }
 html[data-preview-mode="city"] .play-hud-copy {
@@ -1591,7 +1592,7 @@ html[data-preview-mode="city"] .play-touch-controls {
   pointer-events: auto;
 }
 /* The direct-city top bar overlays the HUD; keep the map control below it. */
-html[data-preview-mode="city"] .play-minimap-widget { top: 66px; }
+html[data-preview-mode="city"] .play-minimap-widget { top: 74px; }
 html[data-preview-mode="city"] .play-minimap-widget:has(.play-minimap-panel:not([hidden])) ~ .play-hud-copy { margin-top: 285px; }
 .play-minimap-toggle,
 .play-owner-admin-toggle {
