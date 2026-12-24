@@ -4,6 +4,7 @@ import {
   drawNexusBuilding,
   getNexusBuildingBlueprint
 } from './nexus-building-art';
+import { drawWorldDecoration } from './world-art';
 
 const EXPECTED_IDS = [
   'city-building-cottage-01',
@@ -78,6 +79,17 @@ describe('Nexus City authored architecture', () => {
       for (const call of calls) {
         for (const value of call.args) expect(Number.isFinite(value)).toBe(true);
       }
+      fingerprints.add(calls.map((call) => call.kind + ':' + call.args.join(',')).join('|'));
+    }
+    expect(fingerprints.size).toBe(20);
+  });
+
+  it('routes each static city-building identity through its dedicated architecture renderer', () => {
+    const fingerprints = new Set<string>();
+    for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {
+      const { graphics, calls } = createGraphicsRecorder();
+      drawWorldDecoration(graphics, 'house', 320, 320, blueprint.id);
+      expect(calls.filter((call) => call.kind === 'fill-path').length).toBeGreaterThan(3);
       fingerprints.add(calls.map((call) => call.kind + ':' + call.args.join(',')).join('|'));
     }
     expect(fingerprints.size).toBe(20);
