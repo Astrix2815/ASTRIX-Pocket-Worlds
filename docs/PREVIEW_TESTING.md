@@ -31,3 +31,14 @@ Preview URL is recorded in the pull request's Cloudflare bot comment.
 References:
 - [Cloudflare Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 - [Cloudflare Worker Previews](https://developers.cloudflare.com/workers/previews/)
+
+
+## Open the Preview as a game
+
+Append `?preview=city` to the deployment-specific Preview URL. For example:
+
+`https://<deployment-id>-astrix-pocket-worlds.chillchill1825.workers.dev/?preview=city`
+
+This starts directly in **ASTRIX Nexus City** (48×36) in Play Mode. The Preview hides editor panels so the world fills the viewport. On desktop use **WASD** or the arrow keys to move, **E** to interact and **Esc** or **Back to Build** to return to the editor. On touch devices use the on-screen directional pad and Interact button.
+
+This is a playable local simulation: movement, NPC conversations, local inventory interactions and local player progress work in the browser. It is still isolated from production services, so account sign-in, cross-device cloud sync, shared multiplayer presence and voice are intentionally unavailable. Do not describe this Preview as an online multiplayer test.
