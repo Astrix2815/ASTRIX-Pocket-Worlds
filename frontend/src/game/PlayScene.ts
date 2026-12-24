@@ -353,6 +353,7 @@ export class PlayScene extends Phaser.Scene {
     packs?: number;
     style?: HouseStyle;
   }): Promise<void> {
+    let onlineTransactionCommitted = false;
     try {
       const localSave = readPlayerSave(window.localStorage);
       let result: EstateActionResult;
@@ -406,10 +407,11 @@ export class PlayScene extends Phaser.Scene {
           throw new Error('Choose a valid estate action.');
         }
 
-        const committed = await cloudClient.performEstateAction<PlayerSaveDocument>(expectedVersion, action);
-        const nextSave = parsePlayerSave(JSON.stringify(committed.save));
-        // Preserve a recovery snapshot before any server copy replaces local data.
+        // Commit the recovery snapshot before the irreversible server transaction.
         backupPlayerSaveBeforeCloudReplace(window.localStorage, serializePlayerSave(localSave));
+        const committed = await cloudClient.performEstateAction<PlayerSaveDocument>(expectedVersion, action);
+        onlineTransactionCommitted = true;
+        const nextSave = parsePlayerSave(JSON.stringify(committed.save));
         writePlayerSave(window.localStorage, nextSave);
         this.profile = nextSave.profile;
         result = {
@@ -465,9 +467,11 @@ export class PlayScene extends Phaser.Scene {
         inventory: result.inventory
       });
     } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : 'The estate update could not be saved. Your previous Player Save was preserved.';
+      const message = onlineTransactionCommitted
+        ? 'The online purchase already completed on the server, but this browser could not refresh its local copy. Do not repeat the purchase; use Download cloud Player Save to reconcile.'
+        : error instanceof Error
+          ? error.message
+          : 'The estate update could not be saved. Your previous Player Save was preserved.';
       dispatchWindowEvent('astrix:play-interaction', { message });
       dispatchWindowEvent('astrix:estate-result', {
         ok: false,
