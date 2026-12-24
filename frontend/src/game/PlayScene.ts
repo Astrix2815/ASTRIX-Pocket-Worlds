@@ -191,7 +191,6 @@ export class PlayScene extends Phaser.Scene {
     dispatchWindowEvent('astrix:play-lobby-state', { active: this.world.id === 'astrix-multiverse-lobby' });
     dispatchWindowEvent('astrix:play-state', { active: true });
     this.emitPosition();
-    this.emitMiniMap();
     this.checkOwnerAccess();
     dispatchWindowEvent('astrix:play-interaction', {
       message: 'Explore your world. Use WASD or arrow keys to move; press E near an object to interact.'
@@ -373,6 +372,7 @@ export class PlayScene extends Phaser.Scene {
             });
             this.drawWorld();
             this.drawAvatar();
+            this.emitMiniMap();
           }
         }
         dispatchWindowEvent('astrix:play-interaction', { message: result.message });
