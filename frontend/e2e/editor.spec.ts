@@ -997,6 +997,21 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
 
 
 test('mini-map opens and estate purchase, materials and house construction persist in Player Save v4', async ({ page }) => {
+  await page.addInitScript(() => {
+    const trace: Array<{ type: string; detail: unknown; timestamp: number }> = [];
+    const originalDispatch = EventTarget.prototype.dispatchEvent;
+    EventTarget.prototype.dispatchEvent = function (event: Event): boolean {
+      if (['astrix:play-state', 'astrix:estate-action', 'astrix:estate-result', 'astrix:play-exit', 'astrix:play-start', 'astrix:lobby-start'].includes(event.type)) {
+        trace.push({
+          type: event.type,
+          detail: event instanceof CustomEvent ? event.detail : null,
+          timestamp: Math.round(performance.now())
+        });
+      }
+      return originalDispatch.call(this, event);
+    };
+    Object.defineProperty(window, '__astrixEstateTrace', { value: trace, configurable: true });
+  });
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
@@ -1063,6 +1078,14 @@ test('mini-map opens and estate purchase, materials and house construction persi
   ];
   for (const order of orders) {
     await page.locator('#play-estate-material-select').selectOption(order.material);
+    const beforePackState = await page.evaluate(() => ({
+      playMode: document.documentElement.dataset.playMode,
+      panelHidden: document.querySelector<HTMLElement>('#play-estate-panel')?.hidden,
+      panelConnected: document.querySelector<HTMLElement>('#play-estate-panel')?.isConnected,
+      packDisabled: document.querySelector<HTMLSelectElement>('#play-estate-pack-select')?.disabled,
+      trace: (window as unknown as { __astrixEstateTrace?: Array<{ type: string; detail: unknown; timestamp: number }> }).__astrixEstateTrace?.slice(-12) ?? []
+    }));
+    console.log('ASTRIX_ESTATE_BEFORE_PACK', JSON.stringify(beforePackState));
     await page.locator('#play-estate-pack-select').selectOption(order.packs);
     const estateDomState = await page.evaluate(() => {
       const panel = document.querySelector<HTMLElement>('#play-estate-panel');
@@ -1087,6 +1110,14 @@ test('mini-map opens and estate purchase, materials and house construction persi
     });
     await clickEstateButtonAtActualHitTarget('#play-estate-buy-materials-button');
     await expect(page.locator('#play-estate-status')).toContainText('Materials purchased');
+    const afterPurchaseState = await page.evaluate(() => ({
+      playMode: document.documentElement.dataset.playMode,
+      panelHidden: document.querySelector<HTMLElement>('#play-estate-panel')?.hidden,
+      panelConnected: document.querySelector<HTMLElement>('#play-estate-panel')?.isConnected,
+      currentPanelParent: document.querySelector<HTMLElement>('#play-estate-panel')?.parentElement?.tagName,
+      trace: (window as unknown as { __astrixEstateTrace?: Array<{ type: string; detail: unknown; timestamp: number }> }).__astrixEstateTrace?.slice(-18) ?? []
+    }));
+    console.log('ASTRIX_ESTATE_AFTER_PURCHASE', JSON.stringify(afterPurchaseState));
     await expect(page.locator('#play-estate-panel')).toBeVisible();
     await expect(page.locator('#play-estate-material-select')).toBeVisible();
   }
