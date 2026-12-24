@@ -23,6 +23,9 @@
     },
     {
       "name": "Player safety"
+    },
+    {
+      "name": "Owner administration"
     }
   ],
   "paths": {
@@ -1004,6 +1007,60 @@
           },
           "503": {
             "description": "Moderation queue is not configured or unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/admin/owner": {
+      "get": {
+        "tags": [
+          "Owner administration"
+        ],
+        "operationId": "getVerifiedOwnerRole",
+        "summary": "Return Owner capabilities for an allowlisted Neon Auth subject",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The authenticated subject has the Owner role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "role",
+                    "isOwner",
+                    "capabilities"
+                  ],
+                  "properties": {
+                    "role": {
+                      "const": "owner"
+                    },
+                    "isOwner": {
+                      "const": true
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Neon Auth session"
+          },
+          "403": {
+            "description": "Authenticated user is not on OWNER_USER_IDS"
+          },
+          "503": {
+            "description": "Owner allowlist or player safety service is not configured"
           }
         }
       }
