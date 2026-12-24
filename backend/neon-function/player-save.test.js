@@ -13,7 +13,7 @@ const env = {
 };
 const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
 
-function playerSave(schemaVersion = 3) {
+function playerSave(schemaVersion = 4) {
   return {
     schemaVersion,
     updatedAt: "2026-12-23T00:00:00.000Z",
@@ -21,8 +21,11 @@ function playerSave(schemaVersion = 3) {
     friendAdventure: { schemaVersion: 1, seeds: 8 },
     storybook: { schemaVersion: 1, storiesHeard: 2 },
     npcChat: { schemaVersion: 1, conversations: {} },
-    ...(schemaVersion === 3
+    ...(schemaVersion >= 3
       ? { inventory: { schemaVersion: 1, items: { wood: 3, leaf: 2 }, harvestedNodes: ["meadow/tree-1"] } }
+      : {}),
+    ...(schemaVersion === 4
+      ? { estate: { schemaVersion: 1, coins: 2400, ownedPlots: [], buildings: [] } }
       : {})
   };
 }
@@ -55,10 +58,27 @@ function request(method, body, token = "signed-token") {
   });
 }
 
-test("validates v2 compatibility and complete v3 inventory documents", () => {
+test("validates legacy v2/v3 and complete v4 estate documents", () => {
   assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(3)).ok, true);
-  assert.equal(validatePlayerSaveDocument({ ...playerSave(), schemaVersion: 4 }).ok, false);
+  assert.equal(validatePlayerSaveDocument(playerSave(4)).ok, true);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(), estate: undefined }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(),
+    estate: { schemaVersion: 1, coins: -1, ownedPlots: [], buildings: [] }
+  }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(),
+    estate: { schemaVersion: 1, coins: 100, ownedPlots: ["lot-northwest"], buildings: [
+      { plotId: "lot-northwest", style: "observatory", builtAt: "2026-12-23T00:00:00.000Z" }
+    ] }
+  }).ok, true);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(),
+    estate: { schemaVersion: 1, coins: 100, ownedPlots: [], buildings: [
+      { plotId: "lot-northwest", style: "observatory", builtAt: "2026-12-23T00:00:00.000Z" }
+    ] }
+  }).ok, false);
   assert.equal(validatePlayerSaveDocument({
     ...playerSave(),
     inventory: { schemaVersion: 1, items: { hacked_item: 1 }, harvestedNodes: [] }
