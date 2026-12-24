@@ -12,7 +12,7 @@ export interface CloudPlayerSaveWriteResult {
 
 export type PlayerEstateCloudAction =
   | { action: "buy-plot"; plotId: string }
-  | { action: "buy-material"; materialId: "wood" | "leaf" | "petal" | "seed" | "thread" | "glass_bead"; packs?: number }
+  | { action: "buy-material"; plotId: string; materialId: "wood" | "leaf" | "petal" | "seed" | "thread" | "glass_bead"; packs?: number }
   | { action: "build-house"; plotId: string; style: "cottage" | "townhouse" | "observatory" | "forest-cabin" | "garden-house" };
 
 export interface CloudPlayerEstateResult<TSave = unknown> {
