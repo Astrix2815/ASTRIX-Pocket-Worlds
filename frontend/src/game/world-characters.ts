@@ -211,9 +211,9 @@ export function getWorldCharacterDialogue(id: string): readonly string[] {
 
 /** Logical dimensions for the high-detail, hand-clustered chibi pixel sprites. */
 export const WORLD_CHARACTER_PIXEL_SIZE = Object.freeze({
-  width: 42,
-  height: 66,
-  headHeight: 33,
+  width: 56,
+  height: 88,
+  headHeight: 44,
   grid: 1
 } as const);
 
@@ -226,8 +226,10 @@ function shadePixelColor(color: number, amount: number): number {
 
 /**
  * Draw an anime-inspired chibi pixel sprite.
- * The character is deliberately built only from integer-aligned square pixel clusters:
- * bold stepped silhouette, layered fringe, expressive eyes, small body and a signature accent.
+ * The base silhouette is drawn on a 28×44 construction grid and rendered at 2×.
+ * Fine one-pixel passes are then painted over the enlarged silhouette for hair strands,
+ * eye highlights, seams and small accessories. This adds actual detail rather than
+ * merely enlarging the old clusters.
  */
 export function drawPixelCharacter(
   graphics: Phaser.GameObjects.Graphics,
@@ -241,7 +243,7 @@ export function drawPixelCharacter(
   const left = Math.round(centerX - 14); // 28px source artwork, scaled 1.5x below.
   const top = Math.round(centerY - 25);
   const hairShade = shadePixelColor(p.hair, -42);
-  const pixelScale = 1.5;
+  const pixelScale = 2;
   const draw = {
     fillStyle: (color: number, alpha = 1) => graphics.fillStyle(color, alpha),
     fillRect: (x: number, y: number, width: number, height: number) => graphics.fillRect(
@@ -252,6 +254,15 @@ export function drawPixelCharacter(
     )
   };
 
+  const fine = {
+    fillStyle: (color: number, alpha = 1) => graphics.fillStyle(color, alpha),
+    fillRect: (x: number, y: number, width: number, height: number) => graphics.fillRect(
+      Math.round(centerX + (x - centerX) * pixelScale),
+      Math.round(centerY + (y - centerY) * pixelScale),
+      Math.max(1, Math.round(width)),
+      Math.max(1, Math.round(height))
+    )
+  };
   const hairLight = shadePixelColor(p.hair, 32);
   const outfitShade = shadePixelColor(p.outfit, -34);
   const skinShade = shadePixelColor(p.skin, -24);
@@ -840,6 +851,86 @@ export function drawPixelCharacter(
       draw.fillRect(left + 16, top + 22, 3, 3);
       break;
   }
+  // Fine-detail pass: one-pixel highlights remain crisp on the larger 56×88 sprite.
+  // These are intentionally much smaller than the base silhouette clusters.
+  fine.fillStyle(hairLight, 0.96);
+  fine.fillRect(left + 7, top + 6, 1, 4);
+  fine.fillRect(left + 11, top + 7, 1, 3);
+  fine.fillRect(left + 16, top + 6, 1, 2);
+  fine.fillRect(left + 20, top + 8, 1, 3);
+  fine.fillStyle(hairShade, 0.9);
+  fine.fillRect(left + 4, top + 12, 1, 6);
+  fine.fillRect(left + 23, top + 11, 1, 7);
+
+  // Eye glints, lash edges and blush accents keep the face readable at game zoom.
+  fine.fillStyle(0xffffff, 1);
+  fine.fillRect(left + 8, top + 15, 1, 2);
+  fine.fillRect(left + 17, top + 15, 1, 2);
+  fine.fillStyle(p.accent, 1);
+  fine.fillRect(left + 10, top + 17, 1, 1);
+  fine.fillRect(left + 19, top + 17, 1, 1);
+  fine.fillStyle(0xe995a2, 0.88);
+  fine.fillRect(left + 5, top + 20, 2, 1);
+  fine.fillRect(left + 21, top + 20, 2, 1);
+
+  // Tailored details: collar, jacket seams, fasteners, cuffs and shoe highlights.
+  fine.fillStyle(p.trim, 0.98);
+  fine.fillRect(left + 10, top + 28, 1, 3);
+  fine.fillRect(left + 17, top + 28, 1, 3);
+  fine.fillRect(left + 13, top + 30, 2, 1);
+  fine.fillRect(left + 13, top + 33, 1, 1);
+  fine.fillRect(left + 13, top + 36, 1, 1);
+  fine.fillRect(left + 5, top + 31, 2, 1);
+  fine.fillRect(left + 21, top + 31, 2, 1);
+  fine.fillStyle(outfitShade, 0.95);
+  fine.fillRect(left + 8, top + 32, 1, 4);
+  fine.fillRect(left + 19, top + 32, 1, 4);
+  fine.fillRect(left + 9, top + 38, 3, 1);
+  fine.fillRect(left + 16, top + 38, 3, 1);
+  fine.fillStyle(0xf3e4c6, 0.9);
+  fine.fillRect(left + 7, top + 40, 2, 1);
+  fine.fillRect(left + 19, top + 40, 2, 1);
+
+  // Eight small accessory motifs provide extra silhouette cues beyond palette swaps.
+  fine.fillStyle(p.accent, 1);
+  switch (hash % 8) {
+    case 0:
+      fine.fillRect(left + 3, top + 7, 4, 1);
+      fine.fillRect(left + 5, top + 5, 1, 4);
+      break;
+    case 1:
+      fine.fillRect(left + 20, top + 5, 3, 1);
+      fine.fillRect(left + 21, top + 4, 1, 3);
+      fine.fillRect(left + 22, top + 6, 2, 1);
+      break;
+    case 2:
+      fine.fillRect(left + 2, top + 9, 2, 3);
+      fine.fillRect(left + 1, top + 10, 4, 1);
+      break;
+    case 3:
+      fine.fillRect(left + 6, top + 3, 1, 3);
+      fine.fillRect(left + 8, top + 3, 1, 3);
+      fine.fillRect(left + 6, top + 2, 3, 1);
+      break;
+    case 4:
+      fine.fillRect(left + 19, top + 8, 3, 1);
+      fine.fillRect(left + 20, top + 7, 1, 3);
+      break;
+    case 5:
+      fine.fillRect(left + 8, top + 2, 1, 2);
+      fine.fillRect(left + 11, top + 2, 1, 2);
+      fine.fillRect(left + 8, top + 1, 4, 1);
+      break;
+    case 6:
+      fine.fillRect(left + 12, top + 27, 3, 2);
+      fine.fillRect(left + 13, top + 26, 1, 4);
+      break;
+    default:
+      fine.fillRect(left + 20, top + 29, 3, 2);
+      fine.fillRect(left + 21, top + 28, 1, 4);
+      break;
+  }
+
   // Alternate the left/right foot clusters while the character is moving.
   if (walkFrame > 0) {
     draw.fillStyle(outline, 1);
