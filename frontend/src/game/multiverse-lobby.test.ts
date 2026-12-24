@@ -3,6 +3,7 @@ import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, MULTIVER
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
 import { isAvatarCellWalkable } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
+import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
 describe('Nexus City world template', () => {
   it('builds a 120×120 schema-v1 city and keeps all nine gateway IDs', () => {
@@ -14,6 +15,17 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_SPAWN).toEqual({ x: 65, y: 65 });
     expect(MULTIVERSE_GATEWAYS).toHaveLength(9);
     expect(world.decorations.filter((item) => item.type === 'portal')).toHaveLength(9);
+  });
+
+  it('places exactly the twenty individually authored architecture IDs in Nexus City', () => {
+    const world = createMultiverseLobbyWorld();
+    const buildings = world.decorations
+      .filter((item) => item.id.startsWith('city-building-'))
+      .map((item) => item.id)
+      .sort();
+    const blueprints = NEXUS_BUILDING_BLUEPRINTS.map((item) => item.id).sort();
+    expect(buildings).toHaveLength(20);
+    expect(buildings).toEqual(blueprints);
   });
 
   it('includes all six authored architectural families in the shared static city template', () => {
