@@ -384,7 +384,7 @@ async function handlePlayerEstateAction(request, sql, ownerId, dependencies = {}
   });
 }
 
-async function handlePlayerSaveApi(request, env, dependencies = {}) {
+export async function handlePlayerSaveApi(request, env, dependencies = {}) {
   if (!env.DATABASE_URL || !env.NEON_AUTH_JWKS_URL ||
       !(env.NEON_AUTH_ISSUER || env.NEON_AUTH_BASE_URL)) {
     return json({ error: "Cloud player saves are not configured.", code: "PLAYER_SAVE_NOT_CONFIGURED" }, 503);
