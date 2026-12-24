@@ -29,9 +29,19 @@ describe('Nexus City world template', () => {
     const world = createMultiverseLobbyWorld();
     expect(world.width).toBe(120);
     expect(world.height).toBe(120);
-    expect(world.tiles[28]?.[20]).toBe('sand');
+    // A curved side trail is paved, while the original stone avenue stays intact.
+    expect(world.tiles[48]?.[38]).toBe('sand');
+    expect(world.tiles[28]?.[20]).toBe('stone');
     expect(world.tiles[96]?.[102]).toBe('sand');
+    expect(world.tiles[103]?.[11]).toBe('water');
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.endsWith('district-sign'))).toHaveLength(4);
+    expect(new Set(NEXUS_CITY_FIXTURES.map((fixture) => fixture.id)).size).toBe(NEXUS_CITY_FIXTURES.length);
+    for (const fixture of NEXUS_CITY_FIXTURES) {
+      expect(fixture.x).toBeGreaterThanOrEqual(0);
+      expect(fixture.x).toBeLessThan(120);
+      expect(fixture.y).toBeGreaterThanOrEqual(0);
+      expect(fixture.y).toBeLessThan(120);
+    }
     const residents = world.decorations.filter((item) => item.id.startsWith('city-resident-'));
     const staticWorld = { ...world, decorations: world.decorations.filter((item) => !item.id.startsWith('city-resident-')) };
     for (const resident of residents) {
