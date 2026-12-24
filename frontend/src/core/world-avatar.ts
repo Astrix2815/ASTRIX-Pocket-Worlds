@@ -3,6 +3,13 @@ import type { PlacedDecoration, WorldDocument } from './world';
 
 export type AvatarDirection = 'up' | 'down' | 'left' | 'right';
 
+const CARDINAL_NEIGHBORS = [
+  { x: 0, y: -1 },
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 }
+] as const;
+
 export interface AvatarPosition extends GridCell {}
 
 export interface AvatarWalkabilityGrid {
@@ -101,23 +108,33 @@ export function isAvatarCellWalkableInGrid(grid: AvatarWalkabilityGrid, cell: Gr
     grid.blocked[cell.y * grid.width + cell.x] === 0;
 }
 
+export function hasAvatarExit(world: WorldDocument, cell: GridCell): boolean {
+  return isAvatarCellWalkable(world, cell) && CARDINAL_NEIGHBORS.some((delta) =>
+    isAvatarCellWalkable(world, { x: cell.x + delta.x, y: cell.y + delta.y })
+  );
+}
+
 export function findAvatarSpawn(world: WorldDocument): AvatarPosition {
   const center = { x: Math.floor(world.width / 2), y: Math.floor(world.height / 2) };
-  if (isAvatarCellWalkable(world, center)) return center;
+  if (hasAvatarExit(world, center)) return center;
 
-  const candidates: AvatarPosition[] = [];
+  const reachableCandidates: AvatarPosition[] = [];
+  const isolatedFallbacks: AvatarPosition[] = [];
   for (let y = 0; y < world.height; y += 1) {
     for (let x = 0; x < world.width; x += 1) {
       const cell = { x, y };
-      if (isAvatarCellWalkable(world, cell)) candidates.push(cell);
+      if (!isAvatarCellWalkable(world, cell)) continue;
+      (hasAvatarExit(world, cell) ? reachableCandidates : isolatedFallbacks).push(cell);
     }
   }
-  candidates.sort((a, b) => {
+  const sortByDistance = (a: AvatarPosition, b: AvatarPosition): number => {
     const distanceA = Math.abs(a.x - center.x) + Math.abs(a.y - center.y);
     const distanceB = Math.abs(b.x - center.x) + Math.abs(b.y - center.y);
     return distanceA - distanceB || a.y - b.y || a.x - b.x;
-  });
-  return candidates[0] ?? center;
+  };
+  reachableCandidates.sort(sortByDistance);
+  isolatedFallbacks.sort(sortByDistance);
+  return reachableCandidates[0] ?? isolatedFallbacks[0] ?? center;
 }
 
 export function moveAvatar(

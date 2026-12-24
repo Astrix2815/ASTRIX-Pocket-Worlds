@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld } from './world';
-import { createAvatarWalkabilityGrid, findAvatarSpawn, isAvatarCellWalkable, isAvatarCellWalkableInGrid, moveAvatar } from './world-avatar';
+import { createAvatarWalkabilityGrid, findAvatarSpawn, hasAvatarExit, isAvatarCellWalkable, isAvatarCellWalkableInGrid, moveAvatar } from './world-avatar';
 import { createMultiverseLobbyWorld, NEXUS_CITY_SPAWN } from '../game/multiverse-lobby';
 
 describe('avatar navigation', () => {
@@ -35,6 +35,23 @@ describe('avatar navigation', () => {
     world.tiles[2]![2] = 'water';
     const spawn = findAvatarSpawn(world);
     expect(world.tiles[spawn.y]?.[spawn.x]).not.toBe('water');
+  });
+
+  it('chooses a spawn with at least one free cardinal exit instead of trapping the player', () => {
+    const world = createWorld({ id: 'boxed-spawn-world', width: 5, height: 5 });
+    world.decorations.push(
+      { id: 'north-wall', type: 'tree', x: 2, y: 1, rotation: 0, scale: 1 },
+      { id: 'east-wall', type: 'tree', x: 3, y: 2, rotation: 0, scale: 1 },
+      { id: 'south-wall', type: 'tree', x: 2, y: 3, rotation: 0, scale: 1 },
+      { id: 'west-wall', type: 'tree', x: 1, y: 2, rotation: 0, scale: 1 }
+    );
+    const boxedCenter = { x: 2, y: 2 };
+    expect(isAvatarCellWalkable(world, boxedCenter)).toBe(true);
+    expect(hasAvatarExit(world, boxedCenter)).toBe(false);
+
+    const spawn = findAvatarSpawn(world);
+    expect(spawn).not.toEqual(boxedCenter);
+    expect(hasAvatarExit(world, spawn)).toBe(true);
   });
 
   it('does not allow the player to step onto water or occupied decorations', () => {

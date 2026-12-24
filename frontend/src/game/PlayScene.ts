@@ -7,6 +7,7 @@ import {
 import {
   createAvatarWalkabilityGrid,
   findAvatarSpawn,
+  hasAvatarExit,
   findNearbyDecoration,
   isAvatarCellWalkable,
   moveAvatar,
@@ -243,7 +244,7 @@ export class PlayScene extends Phaser.Scene {
     this.applySavedEstateBuildings();
     const savedPosition = getSavedPlayerPosition(this.profile, this.world);
     const safeSpawn = this.world.id === 'astrix-multiverse-lobby' ? NEXUS_CITY_SPAWN : findAvatarSpawn(this.world);
-    this.position = savedPosition && isAvatarCellWalkable(this.world, savedPosition) ? savedPosition : safeSpawn;
+    this.position = savedPosition && hasAvatarExit(this.world, savedPosition) ? savedPosition : safeSpawn;
     if (!isAvatarCellWalkable(this.world, this.position)) this.position = findAvatarSpawn(this.world);
     this.lastPlayerMovedAt = this.time.now;
     this.playerNextBlinkAt = this.time.now + 3_000 + (this.hashNpcId(this.profile.displayName) % 2_001);
