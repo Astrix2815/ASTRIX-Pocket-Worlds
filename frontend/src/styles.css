@@ -1710,7 +1710,7 @@ html[data-preview-mode="city"] .play-minimap-widget:has(.play-minimap-panel:not(
 
 .play-estate-panel {
   position: absolute;
-  z-index: 24;
+  z-index: 60;
   top: 50%;
   left: 50%;
   display: grid;
