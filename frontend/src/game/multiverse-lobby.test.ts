@@ -60,13 +60,28 @@ describe('ASTRIX Nexus City', () => {
     expect(plots).toHaveLength(4);
     expect(plots.map(({ id, x, y }) => [id, x, y])).toEqual([
       ['lot-northwest', 4, 11],
-      ['lot-northeast', 11, 11],
-      ['lot-southwest', 36, 11],
-      ['lot-southeast', 43, 11]
+      ['lot-northeast', 43, 11],
+      ['lot-southwest', 17, 28],
+      ['lot-southeast', 31, 28]
     ]);
+    expect(plots.filter((plot) => plot.y < 18)).toHaveLength(2);
+    expect(plots.filter((plot) => plot.y >= 18)).toHaveLength(2);
     expect(world.decorations.filter((item) => item.id.startsWith('city-building-'))).toHaveLength(12);
     for (const plot of plots) {
       expect(world.tiles[plot.y]?.[plot.x]).toBe('grass');
+      const left = plot.x - 3;
+      const right = plot.x + 2;
+      const top = plot.y - 3;
+      const bottom = plot.y + 2;
+      const intrudingDecorations = world.decorations.filter((item) =>
+        item.id !== plot.id && item.type !== 'land-plot' &&
+        item.x >= left && item.x <= right && item.y >= top && item.y <= bottom
+      );
+      const intrudingFixtures = NEXUS_CITY_FIXTURES.filter((item) =>
+        item.x >= left && item.x <= right && item.y >= top && item.y <= bottom
+      );
+      expect(intrudingDecorations.map((item) => item.id)).toEqual([]);
+      expect(intrudingFixtures.map((item) => item.id)).toEqual([]);
     }
   });
 
