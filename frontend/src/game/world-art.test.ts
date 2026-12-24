@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, getTileVariationIndex } from './world-art';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, drawWorldDecoration, getTileVariationIndex } from './world-art';
 
 describe('ASTRIX Nexus City pixel art direction', () => {
   it('keeps the shared terrain grid while preserving the existing taller chibi character scale', () => {
@@ -31,4 +31,33 @@ describe('ASTRIX Nexus City pixel art direction', () => {
     }
     expect(values.size).toBe(4);
   });
+  it('renders large, detailed houses and full-size residential plot boundaries', () => {
+    const render = (type: 'house' | 'land-plot', identity: string) => {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldDecoration(graphics, type as never, 160, 160, identity);
+      return rectangles;
+    };
+    const styles = ['cottage', 'townhouse', 'observatory', 'forest-cabin', 'garden-house'];
+    const styleDraws = styles.map((style) => render('house', 'estate-house-' + style));
+    for (const rectangles of styleDraws) {
+      expect(rectangles.length).toBeGreaterThan(35);
+      const minX = Math.min(...rectangles.map((rect) => rect[0]));
+      const maxX = Math.max(...rectangles.map((rect) => rect[0] + rect[2]));
+      const minY = Math.min(...rectangles.map((rect) => rect[1]));
+      const maxY = Math.max(...rectangles.map((rect) => rect[1] + rect[3]));
+      expect(maxX - minX).toBeGreaterThan(60);
+      expect(maxY - minY).toBeGreaterThan(55);
+      for (const rect of rectangles) expect(rect.every(Number.isInteger)).toBe(true);
+    }
+    expect(new Set(styleDraws.map((rectangles) => JSON.stringify(rectangles))).size).toBeGreaterThanOrEqual(4);
+
+    const plot = render('land-plot', 'lot-northwest');
+    const plotWidth = Math.max(...plot.map((rect) => rect[0] + rect[2])) - Math.min(...plot.map((rect) => rect[0]));
+    expect(plotWidth).toBeGreaterThanOrEqual(180);
+  });
+
 });
