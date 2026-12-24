@@ -22,14 +22,14 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'preview-desktop-chromium',
+      name: 'desktop-chromium',
       use: {
         browserName: 'chromium',
         viewport: { width: 1440, height: 960 }
       }
     },
     {
-      name: 'preview-mobile-chromium',
+      name: 'mobile-chromium',
       use: {
         browserName: 'chromium',
         viewport: { width: 390, height: 844 },
