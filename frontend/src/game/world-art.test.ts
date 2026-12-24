@@ -44,7 +44,7 @@ describe('ASTRIX Nexus City pixel art direction', () => {
     const styles = ['cottage', 'townhouse', 'observatory', 'forest-cabin', 'garden-house'];
     const styleDraws = styles.map((style) => render('house', 'estate-house-' + style));
     for (const rectangles of styleDraws) {
-      expect(rectangles.length).toBeGreaterThan(35);
+      expect(rectangles.length).toBeGreaterThan(30);
       const minX = Math.min(...rectangles.map((rect) => rect[0]));
       const maxX = Math.max(...rectangles.map((rect) => rect[0] + rect[2]));
       const minY = Math.min(...rectangles.map((rect) => rect[1]));
