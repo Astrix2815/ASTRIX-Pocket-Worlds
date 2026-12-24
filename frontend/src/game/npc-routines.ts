@@ -40,8 +40,9 @@ export function getNpcVisualAnimationFrame(
   if (action === 'walk' || isTweening) return (Math.floor(clockMs / 125) % 4) + 1;
   if (action !== 'wave' && action !== 'work_craft' &&
       action !== 'chat_npc' && action !== 'emote') return 0;
-  const phaseOffset = (stableHash(npcId) % 4) * 220;
-  return Math.floor((clockMs + phaseOffset) / 220) % 4;
+  const intervalMs = action === 'work_craft' || action === 'chat_npc' ? 440 : 220;
+  const phaseOffset = (stableHash(npcId) % 4) * intervalMs;
+  return Math.floor((clockMs + phaseOffset) / intervalMs) % 4;
 }
 
 /**

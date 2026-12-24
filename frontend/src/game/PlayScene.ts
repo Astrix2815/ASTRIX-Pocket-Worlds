@@ -1165,13 +1165,19 @@ export class PlayScene extends Phaser.Scene {
     this.renderNpcCharacter(npcId);
   }
 
+  private npcVisualLastUpdatedAt = Number.NEGATIVE_INFINITY;
+
   private updateNpcVisualAnimations(): void {
     if (this.isShuttingDown) return;
     const now = this.time.now;
+    // Player movement remains fixed at 60Hz. Cosmetic NPC breathing/blinks
+    // need only 30Hz and should not compete with camera, input or estate UI.
+    if (now - this.npcVisualLastUpdatedAt < 1000 / 30) return;
+    this.npcVisualLastUpdatedAt = now;
     const coldAfternoon = this.currentAtmosphere?.dayPart === 'afternoon' &&
       this.currentAtmosphere.weather === 'cloudy' && this.currentAtmosphere.season === 'winter';
     const view = this.cameras.main.worldView;
-    const cullMargin = TILE_SIZE * 3;
+    const cullMargin = TILE_SIZE;
     const viewLeft = view.x - cullMargin;
     const viewTop = view.y - cullMargin;
     const viewRight = view.right + cullMargin;

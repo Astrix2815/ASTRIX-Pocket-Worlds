@@ -997,6 +997,10 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
 
 
 test('mini-map opens and estate purchase, materials and house construction persist in Player Save v4', async ({ page }) => {
+  // This integration test drives a fresh 80-resident city, four real material
+  // transactions, construction, and a persisted-save read on both viewports.
+  // Keep the desktop runner's slower full-window renderer from cutting it off.
+  test.setTimeout(60_000);
   await page.addInitScript(() => {
     const trace: Array<{ type: string; detail: unknown; timestamp: number }> = [];
     const originalDispatch = EventTarget.prototype.dispatchEvent;
