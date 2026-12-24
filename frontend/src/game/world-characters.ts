@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { ActorFacingDirection } from './actor-motion';
 
 export const WORLD_CHARACTERS = [
   { id: 'npc_mira', name: 'Mira', role: 'The little guide', greeting: 'Hi, traveler! Every tiny corner of this world can become a lovely adventure. Shall we explore together?', palette: { skin: 0xf1c6a5, hair: 0x76508e, outfit: 0x8b79c8, trim: 0xf3d18a, accent: 0xf4d66e } },
@@ -236,7 +237,8 @@ export function drawPixelCharacter(
   centerX: number,
   centerY: number,
   characterId: string,
-  walkFrame = 0
+  walkFrame = 0,
+  facing: ActorFacingDirection = 'down'
 ): void {
   const character = getWorldCharacter(characterId);
   const p = character.palette;
@@ -244,24 +246,36 @@ export function drawPixelCharacter(
   const top = Math.round(centerY - 25);
   const hairShade = shadePixelColor(p.hair, -42);
   const pixelScale = 2;
+  const flipX = facing.endsWith('left');
   const draw = {
     fillStyle: (color: number, alpha = 1) => graphics.fillStyle(color, alpha),
-    fillRect: (x: number, y: number, width: number, height: number) => graphics.fillRect(
-      Math.round(centerX + (x - centerX) * pixelScale),
-      Math.round(centerY + (y - centerY) * pixelScale),
-      Math.max(1, Math.round(width * pixelScale)),
-      Math.max(1, Math.round(height * pixelScale))
-    )
+    fillRect: (x: number, y: number, width: number, height: number) => {
+      const scaledWidth = Math.max(1, Math.round(width * pixelScale));
+      const drawX = flipX
+        ? Math.round(centerX - (x - centerX) * pixelScale - scaledWidth)
+        : Math.round(centerX + (x - centerX) * pixelScale);
+      graphics.fillRect(
+        drawX,
+        Math.round(centerY + (y - centerY) * pixelScale),
+        scaledWidth,
+        Math.max(1, Math.round(height * pixelScale))
+      );
+    }
   };
 
   const fine = {
     fillStyle: (color: number, alpha = 1) => graphics.fillStyle(color, alpha),
-    fillRect: (x: number, y: number, width: number, height: number) => graphics.fillRect(
-      Math.round(centerX + (x - centerX) * pixelScale),
-      Math.round(centerY + (y - centerY) * pixelScale),
-      Math.max(1, Math.round(width)),
-      Math.max(1, Math.round(height))
-    )
+    fillRect: (x: number, y: number, width: number, height: number) => {
+      const drawX = flipX
+        ? Math.round(centerX - (x - centerX) * pixelScale - width)
+        : Math.round(centerX + (x - centerX) * pixelScale);
+      graphics.fillRect(
+        drawX,
+        Math.round(centerY + (y - centerY) * pixelScale),
+        Math.max(1, Math.round(width)),
+        Math.max(1, Math.round(height))
+      );
+    }
   };
   const hairLight = shadePixelColor(p.hair, 32);
   const outfitShade = shadePixelColor(p.outfit, -34);
@@ -929,6 +943,42 @@ export function drawPixelCharacter(
       fine.fillRect(left + 20, top + 29, 3, 2);
       fine.fillRect(left + 21, top + 28, 1, 4);
       break;
+  }
+
+  // Rear and profile facings use the same authored character identity, but
+  // change the visible planes so the player is not always looking at the camera.
+  const backFacing = facing === 'up' || facing === 'up-left' || facing === 'up-right';
+  const sideFacing = facing === 'left' || facing === 'right' ||
+    facing === 'down-left' || facing === 'down-right';
+  if (backFacing) {
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(left + 3, top + 7, 22, 16);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(left + 5, top + 8, 18, 13);
+    draw.fillRect(left + 4, top + 14, 20, 7);
+    draw.fillStyle(hairLight, 1);
+    draw.fillRect(left + 7, top + 9, 4, 2);
+    draw.fillRect(left + 14, top + 11, 5, 2);
+    draw.fillRect(left + 10, top + 16, 3, 2);
+    draw.fillStyle(p.outfit, 1);
+    draw.fillRect(left + 7, top + 28, 14, 9);
+    draw.fillStyle(outfitShade, 1);
+    draw.fillRect(left + 8, top + 35, 12, 2);
+    fine.fillStyle(p.trim, 0.9);
+    fine.fillRect(left + 13, top + 29, 1, 8);
+  } else if (sideFacing) {
+    const farSideX = flipX ? left + 4 : left + 14;
+    draw.fillStyle(hairShade, 1);
+    draw.fillRect(farSideX, top + 12, 10, 10);
+    draw.fillStyle(p.hair, 1);
+    draw.fillRect(farSideX + 1, top + 13, 8, 8);
+    draw.fillStyle(hairLight, 0.95);
+    draw.fillRect(farSideX + 2, top + 14, 2, 3);
+    const profileNoseX = flipX ? left + 17 : left + 7;
+    fine.fillStyle(outline, 1);
+    fine.fillRect(profileNoseX, top + 19, 1, 2);
+    fine.fillStyle(0xe995a2, 0.82);
+    fine.fillRect(profileNoseX, top + 20, 2, 1);
   }
 
   // Alternate the left/right foot clusters while the character is moving.
