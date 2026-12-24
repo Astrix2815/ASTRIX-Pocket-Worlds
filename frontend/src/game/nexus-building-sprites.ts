@@ -48,6 +48,15 @@ export function getNexusCityBuildingTextureKey(id: string): string | undefined {
   return getNexusCityBuildingSpriteAssignment(id) ? 'nexus-city-sprite-' + id : undefined;
 }
 
+/**
+ * Match the raster bottom anchor to the existing vector renderer's ground shadow.
+ * The shared building painter's shadow extends from local y=37 by 10px.
+ */
+export function getNexusCityBuildingGroundOffset(footprintHeight: number, tileSize = 32): number {
+  if (!Number.isFinite(footprintHeight) || footprintHeight <= 0 || !Number.isFinite(tileSize) || tileSize <= 0) return 0;
+  return footprintHeight * tileSize * (47 / 160);
+}
+
 function isBackgroundPixel(data: Uint8ClampedArray, offset: number): boolean {
   const r=data[offset]??0, g=data[offset+1]??0, b=data[offset+2]??0;
   return r>=236 && g>=236 && b>=236 && Math.max(r,g,b)-Math.min(r,g,b)<=20;

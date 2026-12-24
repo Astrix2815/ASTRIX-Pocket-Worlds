@@ -36,7 +36,7 @@ import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingGroundOffset, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -946,7 +946,8 @@ export class PlayScene extends Phaser.Scene {
       (footprint[1] * TILE_SIZE + 82) / source.height
     );
     const groundX = (decoration.x + 0.5) * TILE_SIZE;
-    const groundY = (decoration.y + Math.ceil(footprint[1] / 2)) * TILE_SIZE;
+    const groundY = (decoration.y + 0.5) * TILE_SIZE +
+      getNexusCityBuildingGroundOffset(footprint[1], TILE_SIZE);
     const sprite = this.add.image(groundX, groundY, textureKey)
       .setOrigin(0.5, 1).setScale(scale).setDepth(groundY + 2);
     this.worldDecorationImages.set(decoration.id, sprite);

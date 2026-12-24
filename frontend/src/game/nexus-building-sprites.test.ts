@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingGroundOffset} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 
 describe('Nexus City source-art integration',()=>{
@@ -9,6 +9,12 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='modules')).toHaveLength(4);
     expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(8);
     expect(NEXUS_CITY_ATLAS_SOURCES.every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
+  });
+  it('aligns raster ground anchors to the vector building shadow scale', () => {
+    expect(getNexusCityBuildingGroundOffset(4)).toBeCloseTo(37.6, 5);
+    expect(getNexusCityBuildingGroundOffset(7)).toBeCloseTo(65.8, 5);
+    expect(getNexusCityBuildingGroundOffset(0)).toBe(0);
+    expect(getNexusCityBuildingGroundOffset(-1)).toBe(0);
   });
   it('maps sixteen unique completed-image quadrants to stable building IDs',()=>{
     expect(NEXUS_CITY_BUILDING_SPRITES).toHaveLength(16);
