@@ -57,6 +57,14 @@ interface PlaySceneData {
   world?: unknown;
 }
 
+interface TerrainRenderChunk {
+  graphic: Phaser.GameObjects.Graphics;
+  startX: number;
+  startY: number;
+  width: number;
+  height: number;
+}
+
 interface RemotePlayerVisual {
   container: Phaser.GameObjects.Container;
   graphic: Phaser.GameObjects.Graphics;
@@ -111,7 +119,7 @@ function copyWorldForPlay(world: WorldDocument): WorldDocument {
 export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
   private position!: AvatarPosition;
-  private worldTerrainChunks: Phaser.GameObjects.Graphics[] = [];
+  private worldTerrainChunks: TerrainRenderChunk[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
@@ -253,6 +261,7 @@ export class PlayScene extends Phaser.Scene {
     void this.loadPlayerAvatar();
     this.updateCameraBounds();
     this.centerCamera();
+    this.updateWorldRenderVisibility();
     this.updateWorldAtmosphere();
     this.atmosphereTimer = this.time.addEvent({ delay: 30_000, loop: true, callback: this.updateWorldAtmosphere });
     this.npcIdleTimer = this.time.addEvent({ delay: 1_800, loop: true, callback: this.updateNpcIdleRoutines });
@@ -313,6 +322,7 @@ export class PlayScene extends Phaser.Scene {
     else this.positionAvatarVisual();
     this.updatePlayerVisualAnimation();
     this.updateNpcVisualAnimations();
+    this.updateWorldRenderVisibility();
     this.hudInventoryRefreshMs += Math.max(0, delta);
     if (this.hudInventoryRefreshMs >= 750) {
       this.hudInventoryRefreshMs %= 750;
@@ -911,7 +921,6 @@ export class PlayScene extends Phaser.Scene {
     for (const bounds of getWorldTerrainChunkBounds(this.world.width, this.world.height)) {
       const graphic = this.add.graphics()
         .setPosition(bounds.startX * TILE_SIZE, bounds.startY * TILE_SIZE)
-        .setSize(bounds.width * TILE_SIZE, bounds.height * TILE_SIZE)
         .setDepth(0);
       for (let localY = 0; localY < bounds.height; localY += 1) {
         const y = bounds.startY + localY;
@@ -934,7 +943,7 @@ export class PlayScene extends Phaser.Scene {
           );
         }
       }
-      this.worldTerrainChunks.push(graphic);
+      this.worldTerrainChunks.push({ graphic, ...bounds });
     }
 
     // Each prop has its own ground-anchor depth so residents can pass in front
@@ -958,6 +967,65 @@ export class PlayScene extends Phaser.Scene {
         graphic.setDepth(centerY + 1.25);
         this.cityFixtureGraphics.push(graphic);
       }
+    }
+  }
+
+  /**
+   * Phaser 4 Graphics has no Size component, so its command buffer is not
+   * camera-culled automatically. Apply explicit camera visibility to static
+   * terrain chunks, props, street fixtures and resident containers.
+   */
+  private updateWorldRenderVisibility(): void {
+    if (this.isShuttingDown) return;
+    const view = this.cameras.main.worldView;
+    const intersects = (
+      left: number,
+      top: number,
+      right: number,
+      bottom: number,
+      padding = 0
+    ): boolean => right >= view.x - padding &&
+      left <= view.right + padding &&
+      bottom >= view.y - padding &&
+      top <= view.bottom + padding;
+
+    for (const chunk of this.worldTerrainChunks) {
+      const left = chunk.startX * TILE_SIZE;
+      const top = chunk.startY * TILE_SIZE;
+      const right = left + chunk.width * TILE_SIZE;
+      const bottom = top + chunk.height * TILE_SIZE;
+      const visible = intersects(left, top, right, bottom, TILE_SIZE);
+      if (chunk.graphic.visible !== visible) chunk.graphic.setVisible(visible);
+    }
+
+    for (const decoration of this.world.decorations) {
+      if (isNpcDecoration(decoration)) {
+        const container = this.npcActorContainers.get(decoration.id);
+        if (!container) continue;
+        const centerX = (decoration.x + 0.5) * TILE_SIZE;
+        const centerY = (decoration.y + 0.5) * TILE_SIZE;
+        const visible = intersects(centerX, centerY, centerX, centerY, TILE_SIZE * 4);
+        if (container.visible !== visible) container.setVisible(visible);
+        continue;
+      }
+      const graphic = this.worldDecorationGraphics.get(decoration.id);
+      if (!graphic) continue;
+      const centerX = (decoration.x + 0.5) * TILE_SIZE;
+      const centerY = (decoration.y + 0.5) * TILE_SIZE;
+      const padding = decoration.type === 'house' || decoration.type === 'land-plot'
+        ? TILE_SIZE * 7 : TILE_SIZE * 3;
+      const visible = intersects(centerX, centerY, centerX, centerY, padding);
+      if (graphic.visible !== visible) graphic.setVisible(visible);
+    }
+
+    for (let index = 0; index < this.cityFixtureGraphics.length; index += 1) {
+      const fixture = NEXUS_CITY_FIXTURES[index];
+      const graphic = this.cityFixtureGraphics[index];
+      if (!fixture || !graphic) continue;
+      const centerX = (fixture.x + 0.5) * TILE_SIZE;
+      const centerY = (fixture.y + 0.5) * TILE_SIZE;
+      const visible = intersects(centerX, centerY, centerX, centerY, TILE_SIZE * 6);
+      if (graphic.visible !== visible) graphic.setVisible(visible);
     }
   }
 
@@ -1800,7 +1868,7 @@ export class PlayScene extends Phaser.Scene {
     this.npcGraphics.clear();
     this.npcNameLabels.clear();
     this.npcLifeBubbleLabels.clear();
-    for (const graphic of this.worldTerrainChunks) graphic.destroy();
+    for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
     this.worldTerrainChunks = [];
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
