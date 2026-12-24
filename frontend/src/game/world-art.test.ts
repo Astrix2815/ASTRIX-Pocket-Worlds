@@ -129,7 +129,7 @@ describe('ASTRIX Nexus City cozy storybook 2.5D art direction', () => {
     const render = (type: 'house' | 'land-plot', identity: string) => {
       const rectangles: Array<[number, number, number, number]> = [];
       const addBounds = (x: number, y: number, width: number, height: number): void => {
-        rectangles.push([x, y, width, height]);
+        rectangles.push([Math.round(x), Math.round(y), Math.round(width), Math.round(height)]);
       };
       const graphics = {
         fillStyle: () => undefined,
