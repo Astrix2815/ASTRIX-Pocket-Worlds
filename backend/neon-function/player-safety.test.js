@@ -367,7 +367,7 @@ test("Owner role is granted only to the verified Neon Auth subject allowlist", a
   const role = await allowed.json();
   assert.equal(role.role, "owner");
   assert.equal(role.isOwner, true);
-  assert.ok(role.capabilities.includes("economy_management"));
+  assert.ok(role.capabilities.includes("player_report_review"));
   assert.equal(database.statements.length, 0, "role verification must not query player data");
 });
 
