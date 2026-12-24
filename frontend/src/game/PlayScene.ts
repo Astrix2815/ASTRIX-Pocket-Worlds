@@ -29,6 +29,7 @@ import { getWorldAtmosphere } from './world-atmosphere';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
 import { getNpcWanderDestination } from './npc-routines';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
+import { alignMotionPointToPixel, dampMotionPoint } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
@@ -56,8 +57,8 @@ interface RemotePlayerVisual {
   container: Phaser.GameObjects.Container;
   graphic: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
-  x: number;
-  y: number;
+  targetX: number;
+  targetY: number;
   emoteVersion: number;
 }
 
@@ -107,6 +108,7 @@ export class PlayScene extends Phaser.Scene {
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcNameLabels = new Map<string, Phaser.GameObjects.Text>();
+  private npcActorContainers = new Map<string, Phaser.GameObjects.Container>();
   private nearbyPromptKey = '';
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
@@ -147,9 +149,9 @@ export class PlayScene extends Phaser.Scene {
     this.world = copyWorldForPlay(data.world);
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
-    for (const graphic of this.npcGraphics.values()) graphic.destroy();
+    for (const container of this.npcActorContainers.values()) container.destroy(true);
+    this.npcActorContainers.clear();
     this.npcGraphics.clear();
-    for (const label of this.npcNameLabels.values()) label.destroy();
     this.npcNameLabels.clear();
     this.npcWanderCursor = 0;
     for (const decoration of this.world.decorations) {
@@ -181,6 +183,8 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-move', this.onPlayMove);
     window.addEventListener('astrix:play-move-start', this.onPlayMoveStart);
     window.addEventListener('astrix:play-move-stop', this.onPlayMoveStop);
+    window.addEventListener('blur', this.clearHeldDirections);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('astrix:estate-action', this.onEstateAction);
     window.addEventListener('astrix:play-interact', this.onPlayInteract);
     window.addEventListener('astrix:play-emote', this.onPlayEmote);
@@ -206,6 +210,7 @@ export class PlayScene extends Phaser.Scene {
   /** Smooth 126 px/s held-key movement; saved positions remain compatible grid cells. */
   override update(_time: number, delta: number): void {
     if (this.isShuttingDown) return;
+    this.updateRemotePlayerMotion(delta);
     if (this.heldDirections.size === 0) {
       if (this.walkFrame !== 0) {
         this.walkFrame = 0;
@@ -219,7 +224,13 @@ export class PlayScene extends Phaser.Scene {
     if (this.heldDirections.has('right')) dx += 1;
     if (this.heldDirections.has('up')) dy -= 1;
     if (this.heldDirections.has('down')) dy += 1;
-    if (dx === 0 && dy === 0) return;
+    if (dx === 0 && dy === 0) {
+      if (this.walkFrame !== 0) {
+        this.walkFrame = 0;
+        this.drawAvatar();
+      }
+      return;
+    }
     const length = Math.hypot(dx, dy);
     dx /= length;
     dy /= length;
@@ -264,15 +275,19 @@ export class PlayScene extends Phaser.Scene {
       this.walkFrame = this.walkFrame % 4 + 1;
       this.lastWalkFrameAt = _time;
       this.drawAvatar();
-    } else if (this.avatarImage) {
-      this.avatarImage.setPosition(this.runtimeX, this.runtimeY).setDepth(this.runtimeY + 3);
     } else {
-      this.avatarGraphics.setPosition(
-        this.runtimeX - (this.position.x + 0.5) * TILE_SIZE,
-        this.runtimeY - (this.position.y + 0.5) * TILE_SIZE
-      ).setDepth(this.runtimeY + 3);
+      const renderPosition = alignMotionPointToPixel({ x: this.runtimeX, y: this.runtimeY });
+      if (this.avatarImage) {
+        this.avatarImage.setPosition(renderPosition.x, renderPosition.y).setDepth(renderPosition.y + 3);
+      } else {
+        this.avatarGraphics.setPosition(
+          renderPosition.x - (this.position.x + 0.5) * TILE_SIZE,
+          renderPosition.y - (this.position.y + 0.5) * TILE_SIZE
+        ).setDepth(renderPosition.y + 3);
+      }
     }
-    this.cameras.main.centerOn(this.runtimeX, this.runtimeY);
+    const cameraPosition = alignMotionPointToPixel({ x: this.runtimeX, y: this.runtimeY });
+    this.cameras.main.centerOn(cameraPosition.x, cameraPosition.y);
   }
 
   private emitMiniMap(): void {
@@ -541,6 +556,18 @@ export class PlayScene extends Phaser.Scene {
     if (direction) this.heldDirections.delete(direction);
   };
 
+  private clearHeldDirections = (): void => {
+    this.heldDirections.clear();
+    if (this.walkFrame !== 0) {
+      this.walkFrame = 0;
+      if (!this.isShuttingDown) this.drawAvatar();
+    }
+  };
+
+  private onVisibilityChange = (): void => {
+    if (document.hidden) this.clearHeldDirections();
+  };
+
   private onPlayMoveStart = (event: Event): void => {
     const direction = (event as CustomEvent<AvatarDirection>).detail;
     if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') {
@@ -743,36 +770,41 @@ export class PlayScene extends Phaser.Scene {
       }
       const centerX = (decoration.x + 0.5) * TILE_SIZE;
       const centerY = (decoration.y + 0.5) * TILE_SIZE;
-      graphic.setPosition(0, 0);
-      graphic.clear();
       const characterId = decoration.type === 'npc' ? 'npc_mira' : decoration.type;
-      drawPixelCharacter(graphic, centerX, centerY, characterId);
-      graphic.setDepth(centerY + 1);
-
       const character = getWorldCharacter(characterId);
       let label = this.npcNameLabels.get(decoration.id);
       if (!label || !label.scene) {
-        label = this.add.text(centerX, centerY - 45, character.name, {
+        label = this.add.text(0, -58, character.name, {
           fontFamily: 'monospace',
           fontSize: '9px',
           color: '#f7f3ff',
           backgroundColor: '#17192b',
           padding: { x: 4, y: 2 },
           align: 'center'
-        }).setOrigin(0.5, 1).setDepth(centerY + 5);
+        }).setOrigin(0.5, 1);
         this.npcNameLabels.set(decoration.id, label);
       } else {
-        label.setText(character.name).setPosition(centerX, centerY - 45).setDepth(centerY + 5);
+        label.setText(character.name).setPosition(0, -58);
       }
+
+      let container = this.npcActorContainers.get(decoration.id);
+      if (!container || !container.scene) {
+        container = this.add.container(centerX, centerY, [graphic, label]);
+        this.npcActorContainers.set(decoration.id, container);
+      } else {
+        container.setPosition(centerX, centerY);
+      }
+      graphic.setPosition(0, 0).clear();
+      drawPixelCharacter(graphic, 0, 0, characterId);
+      label.setPosition(0, -58);
+      container.setDepth(centerY + 2);
     }
-    for (const [id, graphic] of this.npcGraphics) {
+
+    for (const [id, container] of this.npcActorContainers) {
       if (activeIds.has(id)) continue;
-      graphic.destroy();
+      container.destroy(true);
+      this.npcActorContainers.delete(id);
       this.npcGraphics.delete(id);
-    }
-    for (const [id, label] of this.npcNameLabels) {
-      if (activeIds.has(id)) continue;
-      label.destroy();
       this.npcNameLabels.delete(id);
     }
     this.updateNpcNameLabels();
@@ -822,62 +854,47 @@ export class PlayScene extends Phaser.Scene {
   ): void {
     const graphic = this.npcGraphics.get(npc.id);
     const label = this.npcNameLabels.get(npc.id);
-    if (!graphic || !label) {
+    const container = this.npcActorContainers.get(npc.id);
+    if (!graphic || !label || !container) {
       npc.x = destination.x;
       npc.y = destination.y;
       this.drawNpcCharacters();
       return;
     }
-    const fromX = npc.x;
-    const fromY = npc.y;
-    const deltaX = (destination.x - fromX) * TILE_SIZE;
-    const deltaY = (destination.y - fromY) * TILE_SIZE;
-    const centerX = (fromX + 0.5) * TILE_SIZE;
-    const centerY = (fromY + 0.5) * TILE_SIZE;
     const targetX = (destination.x + 0.5) * TILE_SIZE;
     const targetY = (destination.y + 0.5) * TILE_SIZE;
     const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
     const character = getWorldCharacter(characterId);
-    this.tweens.killTweensOf(graphic);
-    this.tweens.killTweensOf(label);
-    graphic.setPosition(0, 0);
+    this.tweens.killTweensOf(container);
     let frame = 1;
     const walkTimer = this.time.addEvent({
-      delay: 135,
-      repeat: 3,
+      delay: 110,
+      repeat: 5,
       callback: () => {
         graphic.clear();
-        drawPixelCharacter(graphic, centerX, centerY, characterId, frame++);
+        drawPixelCharacter(graphic, 0, 0, characterId, frame++);
       }
     });
     this.tweens.add({
-      targets: graphic,
-      x: deltaX,
-      y: deltaY,
+      targets: container,
+      x: targetX,
+      y: targetY,
       duration: 600,
-      ease: 'Sine.easeInOut',
+      ease: 'Linear',
+      onUpdate: () => container.setDepth(container.y + 2),
       onComplete: () => {
         walkTimer.remove(false);
         npc.x = destination.x;
         npc.y = destination.y;
-        graphic.setPosition(0, 0);
         graphic.clear();
-        drawPixelCharacter(graphic, targetX, targetY, characterId);
-        graphic.setDepth(targetY + 1);
-        label.setText(character.name).setPosition(targetX, targetY - 45).setDepth(targetY + 5);
+        drawPixelCharacter(graphic, 0, 0, characterId);
+        label.setText(character.name).setPosition(0, -58);
+        container.setPosition(targetX, targetY).setDepth(targetY + 2);
         this.updateNpcNameLabels();
         this.emitMiniMap();
         this.emitNearbyPrompt();
       }
     });
-    this.tweens.add({
-      targets: label,
-      x: targetX,
-      y: targetY - 45,
-      duration: 600,
-      ease: 'Sine.easeInOut'
-    });
-    graphic.setDepth(targetY + 1);
   }
 
   private onLobbyPlayers = (event: Event): void => {
@@ -946,22 +963,14 @@ export class PlayScene extends Phaser.Scene {
         align: 'center'
       }).setOrigin(0.5, 1);
       const container = this.add.container(centerX, centerY, [graphic, label]);
-      visual = { container, graphic, label, x: player.x, y: player.y, emoteVersion: 0 };
+      visual = { container, graphic, label, targetX: centerX, targetY: centerY, emoteVersion: 0 };
       this.remotePlayers.set(player.id, visual);
     } else {
-      // Interpolate tile changes instead of teleporting remote residents.
-      this.tweens.killTweensOf(visual.container);
-      this.tweens.add({
-        targets: visual.container,
-        x: centerX,
-        y: centerY,
-        duration: 110,
-        ease: 'Linear'
-      });
+      // WebSocket messages arrive in order. Retarget the render transform and
+      // let the scene update loop ease toward it; never restart a tween per packet.
+      visual.targetX = centerX;
+      visual.targetY = centerY;
     }
-
-    visual.x = player.x;
-    visual.y = player.y;
     let hash = 0;
     for (let index = 0; index < player.id.length; index += 1) {
       hash = (hash * 31 + player.id.charCodeAt(index)) >>> 0;
@@ -974,6 +983,18 @@ export class PlayScene extends Phaser.Scene {
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
         !visual.label.text.startsWith('♪') && !visual.label.text.startsWith('✦')) {
       visual.label.setText(visual.label.name);
+    }
+  }
+
+  private updateRemotePlayerMotion(delta: number): void {
+    for (const visual of this.remotePlayers.values()) {
+      const smoothed = dampMotionPoint(
+        { x: visual.container.x, y: visual.container.y },
+        { x: visual.targetX, y: visual.targetY },
+        delta
+      );
+      const aligned = alignMotionPointToPixel(smoothed);
+      visual.container.setPosition(aligned.x, aligned.y).setDepth(aligned.y + 2.5);
     }
   }
 
@@ -992,15 +1013,17 @@ export class PlayScene extends Phaser.Scene {
   private drawAvatar(): void {
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
+    const renderPosition = alignMotionPointToPixel({ x: this.runtimeX, y: this.runtimeY });
     if (this.avatarImage) {
-      this.avatarImage.setPosition(this.runtimeX, this.runtimeY).setDepth(this.runtimeY + 3).setVisible(true);
+      this.avatarImage.setPosition(renderPosition.x, renderPosition.y)
+        .setDepth(renderPosition.y + 3).setVisible(true);
       this.avatarGraphics.setVisible(false);
       return;
     }
-    this.avatarGraphics.setDepth(centerY + 3).setVisible(true);
+    this.avatarGraphics.setDepth(renderPosition.y + 3).setVisible(true);
     this.avatarGraphics.clear();
     drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame);
-    this.avatarGraphics.setPosition(this.runtimeX - centerX, this.runtimeY - centerY);
+    this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY);
   }
 
   private centerCamera(): void {
@@ -1124,6 +1147,8 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-move-start', this.onPlayMoveStart);
     window.removeEventListener('astrix:play-move-stop', this.onPlayMoveStop);
+    window.removeEventListener('blur', this.clearHeldDirections);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     window.removeEventListener('astrix:estate-action', this.onEstateAction);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
     window.removeEventListener('astrix:play-emote', this.onPlayEmote);
@@ -1135,7 +1160,9 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
     window.removeEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
     this.clearRemotePlayers();
-    for (const label of this.npcNameLabels.values()) label.destroy();
+    for (const container of this.npcActorContainers.values()) container.destroy(true);
+    this.npcActorContainers.clear();
+    this.npcGraphics.clear();
     this.npcNameLabels.clear();
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
