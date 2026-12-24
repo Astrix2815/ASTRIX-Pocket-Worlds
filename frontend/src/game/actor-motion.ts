@@ -55,3 +55,42 @@ export function resolveFacingDirection(dx: number, dy: number): ActorFacingDirec
   if (absY > absX * 2) return vertical;
   return `${vertical}-${horizontal}` as ActorFacingDirection;
 }
+
+
+export interface FixedStepFrame {
+  accumulatorMs: number;
+  steps: number;
+  alpha: number;
+}
+
+/**
+ * Consume a bounded fixed-step simulation clock.
+ * Large frame stalls are capped so a suspended tab cannot trigger an unbounded
+ * catch-up spiral. Rendering uses alpha between the last two simulation states.
+ */
+export function consumeFixedSteps(
+  accumulatorMs: number,
+  deltaMs: number,
+  stepMs = 1000 / 60,
+  maxSteps = 6
+): FixedStepFrame {
+  if (!Number.isFinite(stepMs) || stepMs <= 0 ||
+      !Number.isInteger(maxSteps) || maxSteps < 1) {
+    throw new RangeError('Fixed-step clock requires a positive step and maxSteps.');
+  }
+  const safeAccumulator = Number.isFinite(accumulatorMs)
+    ? Math.max(0, accumulatorMs)
+    : 0;
+  const safeDelta = Number.isFinite(deltaMs)
+    ? Math.max(0, deltaMs)
+    : 0;
+  const maximumFrameMs = stepMs * maxSteps;
+  const accumulated = Math.min(safeAccumulator + safeDelta, maximumFrameMs);
+  const steps = Math.min(maxSteps, Math.floor((accumulated + 1e-7) / stepMs));
+  const remainder = Math.max(0, accumulated - steps * stepMs);
+  return {
+    accumulatorMs: remainder,
+    steps,
+    alpha: Math.min(1, remainder / stepMs)
+  };
+}
