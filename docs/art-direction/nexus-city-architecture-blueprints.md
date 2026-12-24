@@ -16,6 +16,10 @@ chimneys and lanterns) keep the neighbourhood coherent without repeating full si
   pathing grid, player save, estate ownership, NPC anchors or schema-v1 map.
 - The ground contact edge stays consistent so depth sorting can place a resident in front of
   foreground eaves and behind north-side structures.
+- The declared visual footprint must match the existing collision footprint policy in
+  frontend/src/core/world-avatar.ts: observatory 7×7, riverside-inn 6×5, townhouse 5×6,
+  greenhouse/garden-house/artisan-guild 5×5, market-workshop 5×4, cottage/forest-cabin 4×4.
+  Do not enlarge or relocate collision cells as part of this visual pass.
 
 ## Design principles taken from environment-art references
 
@@ -60,17 +64,17 @@ Reference reading:
 | 05 | Market Hall / market-workshop-05 | 5×4 | Twin gables | Three arched sales bays, striped awning, goods display and hanging sign |
 | 06 | Clockwork Workshop / market-workshop-06 | 5×4 | Sawtooth industrial roof | Three glazed roof monitors, tall hot flue, heavy double doors and gear sign |
 | 07 | Village Bakery / market-workshop-07 | 5×4 | Rounded oven roof | Curved roof mass, oven chimney, bakery display windows and warm awning |
-| 08 | Artisan Guildhall / artisan-guild-08 | 6×5 | High gable with offset bell tower | Clock/bell tower, arched entrance, buttress-like supports and guild emblem |
+| 08 | Artisan Guildhall / artisan-guild-08 | 5×5 | High gable with offset bell tower | Clock/bell tower, arched entrance, buttress-like supports and guild emblem |
 | 09 | Astral Dome Observatory / observatory-09 | 7×7 | Octagonal stone drum and dome | Faceted walls, dome ribs, brass orbit ring and projecting telescope |
-| 10 | Meridian Clocktower / observatory-10 | 6×7 | Slender clock tower and onion cap | Tall shaft, detailed star dial, upper window gallery and copper dome |
-| 11 | Moon Archive / observatory-11 | 6×5 | Stepped hip roof | Moon rose window, raised clerestory, stone buttresses and star-map frieze |
-| 12 | Creator Gallery / artisan-guild-12 | 6×5 | Long glazed gallery | Two roof lanterns, large mullioned display front and pennants |
+| 10 | Meridian Clocktower / observatory-10 | 7×7 | Slender clock tower and onion cap | Tall shaft, detailed star dial, upper window gallery and copper dome |
+| 11 | Moon Archive / observatory-11 | 7×7 | Stepped hip roof | Moon rose window, raised clerestory, stone buttresses and star-map frieze |
+| 12 | Creator Gallery / artisan-guild-12 | 5×5 | Long glazed gallery | Two roof lanterns, large mullioned display front and pennants |
 | 13 | Willowbank Inn / riverside-inn-13 | 6×5 | Broad hip roof with three dormers | Guest-floor dormers, large veranda, inn sign, paired lanterns |
 | 14 | Willow Cottage / cottage-14 | 4×4 | Bell-curved roof and upturned eaves | Round attic light, curved shingle rows, hanging willow vines and small porch |
 | 15 | Harbour Boathouse / riverside-inn-15 | 6×5 | Boat-arch opening and upper rooms | Oversized waterside arch, two upper windows, projecting dock and mooring posts |
 | 16 | Canal Corner House / townhouse-16 | 5×6 | Two offset gables | Wraparound balcony, projecting windows, corner shop awning and lantern |
-| 17 | Pinecrest A-Frame / forest-cabin-17 | 5×4 | Full-height steep A-frame | Roof planes descend near the ground, exposed logs, hearth chimney and porch |
-| 18 | Herbalist Cabin / forest-cabin-18 | 5×4 | Cottage plus drying lean-to | Attached herb shed, drying rail, hanging herb bundles, round apothecary window |
+| 17 | Pinecrest A-Frame / forest-cabin-17 | 4×4 | Full-height steep A-frame | Roof planes descend near the ground, exposed logs, hearth chimney and porch |
+| 18 | Herbalist Cabin / forest-cabin-18 | 4×4 | Cottage plus drying lean-to | Attached herb shed, drying rail, hanging herb bundles, round apothecary window |
 | 19 | Sunroom Garden House / garden-house-19 | 5×5 | Stone cottage plus curved conservatory | Tall glazed side wing, roof ribs, interior plants, raised bed and flower box |
 | 20 | Whisperwood Cottage / cottage-20 | 4×4 | Low broad hip roof | Mossed roof planes, deep-set round door, ivy, woodland lantern and soft garden edge |
 
