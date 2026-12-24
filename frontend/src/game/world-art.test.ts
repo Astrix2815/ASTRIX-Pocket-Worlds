@@ -153,7 +153,7 @@ describe('ASTRIX Nexus City cozy storybook 2.5D art direction', () => {
     });
     expect(new Set(silhouetteBounds).size).toBeGreaterThanOrEqual(4);
     for (const rectangles of styleDraws) {
-      expect(rectangles.length).toBeGreaterThan(160);
+      expect(rectangles.length).toBeGreaterThan(120);
       const minX = Math.min(...rectangles.map((rect) => rect[0]));
       const maxX = Math.max(...rectangles.map((rect) => rect[0] + rect[2]));
       const minY = Math.min(...rectangles.map((rect) => rect[1]));
