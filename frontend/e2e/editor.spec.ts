@@ -1039,7 +1039,15 @@ test('mini-map opens and estate purchase, materials and house construction persi
   for (const order of orders) {
     await page.locator('#play-estate-material-select').selectOption(order.material);
     await page.locator('#play-estate-pack-select').selectOption(order.packs);
-    await page.locator('#play-estate-buy-materials-button').click();
+    const buyMaterialsButton = page.locator('#play-estate-buy-materials-button');
+    await buyMaterialsButton.scrollIntoViewIfNeeded();
+    const buyMaterialsReceivesPointer = await buyMaterialsButton.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const target = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+      return target === element || (target !== null && element.contains(target));
+    });
+    expect(buyMaterialsReceivesPointer).toBe(true);
+    await buyMaterialsButton.click();
     await expect(page.locator('#play-estate-status')).toContainText('Materials purchased');
     await expect(page.locator('#play-estate-panel')).toBeVisible();
     await expect(page.locator('#play-estate-material-select')).toBeVisible();
