@@ -69,6 +69,21 @@ test("versioned CORS preflight returns the API version", async () => {
   });
 });
 
+test("CORS explicitly permits authenticated Owner report review PATCH requests", async () => {
+  await withApiEnvironment(async () => {
+    const response = await neonFunction.fetch(new Request("https://api.example/api/v1/moderation/admin/reports/00000000-0000-4000-8000-000000000001", {
+      method: "OPTIONS",
+      headers: {
+        origin: "https://game.example",
+        "access-control-request-method": "PATCH",
+        "access-control-request-headers": "authorization,content-type"
+      }
+    }), {});
+    assert.equal(response.status, 204);
+    assert.match(response.headers.get("access-control-allow-methods") ?? "", /PATCH/);
+  });
+});
+
 test("unsupported API versions fail explicitly and do not fall through to v1", async () => {
   await withApiEnvironment(async () => {
     const response = await neonFunction.fetch(apiRequest("/api/v2/worlds"), {});
