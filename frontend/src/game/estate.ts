@@ -13,8 +13,8 @@ export const ESTATE_STARTING_COINS = 2400;
 export const ESTATE_PLOTS = Object.freeze([
   { id: "lot-northwest", x: 4, y: 11, price: 450, size: "6×6" },
   { id: "lot-northeast", x: 43, y: 11, price: 450, size: "6×6" },
-  { id: "lot-southwest", x: 17, y: 28, price: 450, size: "6×6" },
-  { id: "lot-southeast", x: 31, y: 28, price: 450, size: "6×6" }
+  { id: "lot-southwest", x: 17, y: 31, price: 450, size: "6×6" },
+  { id: "lot-southeast", x: 31, y: 31, price: 450, size: "6×6" }
 ] as const);
 
 export const ESTATE_MATERIALS = Object.freeze([
