@@ -859,7 +859,7 @@ export class PlayScene extends Phaser.Scene {
       }
       graphic.setPosition(0, 0).clear();
       drawPixelCharacter(graphic, 0, 0, characterId, 0, this.npcFacings.get(decoration.id) ?? 'down');
-      label.setPosition(0, -58);
+      label.setPosition(0, -66);
       container.setDepth(centerY + 2);
     }
 
@@ -1131,7 +1131,7 @@ export class PlayScene extends Phaser.Scene {
       this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY)
         .setDepth(renderPosition.y + 3).setVisible(true);
     }
-    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(renderPosition.x, renderPosition.y - 52)
+    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(renderPosition.x, renderPosition.y - 66)
       .setDepth(renderPosition.y + 4).setVisible(true);
     this.playHud?.updatePlayerPosition(renderPosition.x, renderPosition.y);
     this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
