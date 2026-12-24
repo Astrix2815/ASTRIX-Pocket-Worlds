@@ -159,8 +159,8 @@ export function createMultiverseLobbyWorld(): WorldDocument {
 
   // Four clearly marked, player-purchasable home lots sit in quiet grass pockets.
   const purchasablePlots: ReadonlyArray<readonly [string, number, number]> = [
-    ['lot-northwest', 4, 11], ['lot-northeast', 11, 11],
-    ['lot-southwest', 36, 11], ['lot-southeast', 43, 11]
+    ['lot-northwest', 4, 11], ['lot-northeast', 43, 11],
+    ['lot-southwest', 17, 28], ['lot-southeast', 31, 28]
   ];
   for (const [id, x, y] of purchasablePlots) {
     addDecoration(world, id, 'land-plot', x, y);
@@ -181,6 +181,8 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   ];
   for (let index = 0; index < flowers.length; index += 1) {
     const [x, y] = flowers[index]!;
+    // Keep decorative props out of player-owned 6×6 construction footprints.
+    if (isReserved(world, x, y, fixtureCells)) continue;
     addDecoration(world, 'city-flower-' + index, 'flower', x, y);
   }
 
