@@ -1005,7 +1005,7 @@ test('mini-map opens and estate purchase, materials and house construction persi
     const trace: Array<{ type: string; detail: unknown; timestamp: number }> = [];
     const originalDispatch = EventTarget.prototype.dispatchEvent;
     EventTarget.prototype.dispatchEvent = function (event: Event): boolean {
-      if (['astrix:play-state', 'astrix:estate-action', 'astrix:estate-result', 'astrix:play-exit', 'astrix:play-start', 'astrix:lobby-start'].includes(event.type)) {
+      if (['astrix:play-state', 'astrix:estate-action', 'astrix:estate-result', 'astrix:play-exit', 'astrix:play-start', 'astrix:lobby-start', 'astrix:play-map-request'].includes(event.type)) {
         trace.push({
           type: event.type,
           detail: event instanceof CustomEvent ? event.detail : null,
@@ -1029,9 +1029,21 @@ test('mini-map opens and estate purchase, materials and house construction persi
   await expect(mapPanel).toBeVisible();
   await expect(page.locator('#play-minimap-canvas')).toBeVisible();
   await expect(mapToggle).toHaveAttribute('aria-expanded', 'true');
+  const mapOpenReachedScene = await page.evaluate(() => {
+    const entries = (window as unknown as { __astrixEstateTrace?: Array<{ type: string; detail: unknown }> }).__astrixEstateTrace ?? [];
+    return entries.filter((item) => item.type === 'astrix:play-map-request').slice(-1)[0]
+      ?.detail as { open?: boolean } | undefined;
+  });
+  expect(mapOpenReachedScene?.open).toBe(true);
   await mapToggle.click();
   await expect(mapPanel).toBeHidden();
   await expect(mapToggle).toHaveAttribute('aria-expanded', 'false');
+  const mapCloseReachedScene = await page.evaluate(() => {
+    const entries = (window as unknown as { __astrixEstateTrace?: Array<{ type: string; detail: unknown }> }).__astrixEstateTrace ?? [];
+    return entries.filter((item) => item.type === 'astrix:play-map-request').slice(-1)[0]
+      ?.detail as { open?: boolean } | undefined;
+  });
+  expect(mapCloseReachedScene?.open).toBe(false);
 
   // Open a known reserved lot through the same app event used by the nearby
   // interaction prompt; all purchase/build actions still pass through PlayScene.

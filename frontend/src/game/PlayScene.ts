@@ -214,6 +214,8 @@ export class PlayScene extends Phaser.Scene {
     this.npcGraphics.clear();
     this.npcNameLabels.clear();
     this.npcWanderCursor = 0;
+    this.miniMapIsOpen = false;
+    this.lastMiniMapEmitAt = Number.NEGATIVE_INFINITY;
     for (const decoration of this.world.decorations) {
       if (!isNpcDecoration(decoration)) continue;
       this.npcHomePositions.set(decoration.id, { x: decoration.x, y: decoration.y });
@@ -271,6 +273,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-move', this.onPlayMove);
     window.addEventListener('astrix:play-move-start', this.onPlayMoveStart);
     window.addEventListener('astrix:play-move-stop', this.onPlayMoveStop);
+    window.addEventListener('astrix:play-map-request', this.onPlayMapRequest);
     window.addEventListener('blur', this.clearHeldDirections);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('astrix:estate-action', this.onEstateAction);
@@ -401,7 +404,17 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  private emitMiniMap(): void {
+  private onPlayMapRequest = (event: Event): void => {
+    const detail = (event as CustomEvent<{ open?: boolean }>).detail;
+    this.miniMapIsOpen = detail?.open === true;
+    if (this.miniMapIsOpen) this.emitMiniMap(true);
+  };
+
+  private emitMiniMap(force = false): void {
+    if (!this.miniMapIsOpen) return;
+    const now = this.time.now;
+    if (!force && now - this.lastMiniMapEmitAt < 750) return;
+    this.lastMiniMapEmitAt = now;
     dispatchWindowEvent('astrix:play-map', {
       width: this.world.width,
       height: this.world.height,
@@ -1251,6 +1264,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private npcVisualLastUpdatedAt = Number.NEGATIVE_INFINITY;
+  private miniMapIsOpen = false;
+  private lastMiniMapEmitAt = Number.NEGATIVE_INFINITY;
 
   private updateNpcVisualAnimations(): void {
     if (this.isShuttingDown) return;
@@ -1813,7 +1828,7 @@ export class PlayScene extends Phaser.Scene {
       x: this.position.x,
       y: this.position.y
     });
-    this.emitMiniMap();
+    this.emitMiniMap(true);
     this.updateNpcNameLabels();
     this.emitNearbyPrompt();
   }
@@ -1844,6 +1859,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-move-start', this.onPlayMoveStart);
     window.removeEventListener('astrix:play-move-stop', this.onPlayMoveStop);
+    window.removeEventListener('astrix:play-map-request', this.onPlayMapRequest);
     window.removeEventListener('blur', this.clearHeldDirections);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     window.removeEventListener('astrix:estate-action', this.onEstateAction);

@@ -1487,6 +1487,7 @@ playMinimapToggle?.addEventListener('click', () => {
   const opening = Boolean(playMinimapPanel?.hidden);
   if (playMinimapPanel) playMinimapPanel.hidden = !opening;
   playMinimapToggle?.setAttribute('aria-expanded', String(opening));
+  dispatch('astrix:play-map-request', { open: opening });
   if (opening) renderMiniMap();
 });
 playOwnerToggle?.addEventListener('click', () => {
@@ -1979,6 +1980,9 @@ window.addEventListener('astrix:play-state', (event) => {
   document.documentElement.dataset.playMode = String(active);
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
+  dispatch('astrix:play-map-request', {
+    open: active && Boolean(playMinimapPanel && !playMinimapPanel.hidden)
+  });
   if (!active) {
     if (playEstatePanel) playEstatePanel.hidden = true;
     if (playNearbyPrompt) playNearbyPrompt.hidden = true;

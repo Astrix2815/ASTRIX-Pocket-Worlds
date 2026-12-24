@@ -38,6 +38,7 @@ export class PlayHud {
   private readonly mapHeight: number;
   private language: AppLanguage;
   private lastDistrict = '';
+  private lastWorldActorsRefreshAt = Number.NEGATIVE_INFINITY;
   private lastWorldX = 0;
   private lastWorldY = 0;
 
@@ -90,6 +91,9 @@ export class PlayHud {
   }
 
   refreshWorldActors(): void {
+    const now = this.scene.time.now;
+    if (now - this.lastWorldActorsRefreshAt < 3_000) return;
+    this.lastWorldActorsRefreshAt = now;
     this.drawDecorations();
   }
 
