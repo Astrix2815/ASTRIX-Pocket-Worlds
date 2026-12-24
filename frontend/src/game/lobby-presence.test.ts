@@ -4,6 +4,11 @@ import {
   CENTRAL_LOBBY_WORLD_ID,
   DEFAULT_LOBBY_ROOM_ID,
   LOBBY_POSITION_UPDATE_INTERVAL_MS,
+  CENTRAL_LOBBY_WIDTH,
+  CENTRAL_LOBBY_HEIGHT,
+  CENTRAL_LOBBY_SPAWN,
+  CENTRAL_LOBBY_MAX_PLAYERS,
+  CENTRAL_LOBBY_MAX_VOICE_PARTICIPANTS,
   normalizeLobbyRoomId,
   normalizeLobbyPlayer,
   resolveLobbyPresenceUrl,
@@ -112,6 +117,10 @@ describe('public Central Lobby presence', () => {
       .toBe('ws://localhost:8080/lobby');
     expect(CENTRAL_LOBBY_WORLD_ID).toBe('astrix-multiverse-lobby');
     expect(DEFAULT_LOBBY_ROOM_ID).toBe('central-atrium');
+    expect([CENTRAL_LOBBY_WIDTH, CENTRAL_LOBBY_HEIGHT]).toEqual([120, 120]);
+    expect(CENTRAL_LOBBY_SPAWN).toEqual({ x: 60, y: 60 });
+    expect(CENTRAL_LOBBY_MAX_PLAYERS).toBe(32);
+    expect(CENTRAL_LOBBY_MAX_VOICE_PARTICIPANTS).toBe(8);
     expect(normalizeLobbyRoomId('  Friends_01  ')).toBe('friends_01');
     expect(normalizeLobbyRoomId('not a room')).toBeNull();
     expect(normalizeLobbyRoomId('ab')).toBeNull();
@@ -159,8 +168,10 @@ describe('public Central Lobby presence', () => {
     expect(sanitizeLobbyDisplayName('A'.repeat(40))).toHaveLength(24);
     expect(normalizeLobbyPlayer({ id: 'p1', displayName: 'Mira', x: 4, y: 9 }))
       .toEqual({ id: 'p1', displayName: 'Mira', x: 4, y: 9 });
-    expect(normalizeLobbyPlayer({ id: 'p2', displayName: 'Guest', x: 48, y: 9 })).toBeNull();
-    expect(normalizeLobbyPlayer({ id: 'p3', displayName: 'Guest', x: 3, y: 36 })).toBeNull();
+    expect(normalizeLobbyPlayer({ id: 'p2', displayName: 'Guest', x: 119, y: 119 }))
+      .toMatchObject({ x: 119, y: 119 });
+    expect(normalizeLobbyPlayer({ id: 'p3', displayName: 'Guest', x: 120, y: 9 })).toBeNull();
+    expect(normalizeLobbyPlayer({ id: 'p6', displayName: 'Guest', x: 3, y: 120 })).toBeNull();
     expect(normalizeLobbyPlayer({ id: 'p4', displayName: 'Guest', x: 1.5, y: 2 })).toBeNull();
     expect(normalizeLobbyPlayer({ id: 'p5', displayName: 'Guest', x: 1, y: 2 })).not.toBeNull();
   });
@@ -325,7 +336,7 @@ describe('public Central Lobby presence', () => {
   });
 
   it('coalesces rapid movement and flushes the final position after the 250ms network throttle', async () => {
-    expect(LOBBY_POSITION_UPDATE_INTERVAL_MS).toBe(250);
+    expect(LOBBY_POSITION_UPDATE_INTERVAL_MS).toBe(100);
     vi.useFakeTimers();
     vi.setSystemTime(new Date(1_000));
     Object.defineProperty(globalThis, 'WebSocket', {
@@ -333,7 +344,7 @@ describe('public Central Lobby presence', () => {
       value: MockLobbyWebSocket
     });
     const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
-    await client.join('Wanderer');
+    await client.join('Wanderer', 119, 119);
     const socket = MockLobbyWebSocket.instances[0];
 
     client.updatePosition(25, 18);
@@ -344,7 +355,7 @@ describe('public Central Lobby presence', () => {
     expect(socket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
     expect(client.players.find((player) => player.self)).toMatchObject({ x: 27, y: 18 });
 
-    vi.advanceTimersByTime(230);
+    vi.advanceTimersByTime(80);
     const moves = socket?.sent.filter((message) => message.type === 'move') ?? [];
     expect(moves).toHaveLength(2);
     expect(moves[1]).toMatchObject({ x: 27, y: 18 });

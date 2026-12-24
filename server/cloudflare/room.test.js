@@ -11,7 +11,7 @@ class FakeSocket {
     this.closed = null;
     this.serializeAttachment({
       id, channel, roomId, connectedAt: Date.now(), authenticated: false, userId: null, authExpiresAt: 0,
-      joined: false, displayName: "Wanderer", x: 24, y: 18,
+      joined: false, displayName: "Wanderer", x: 60, y: 60,
       messageWindowStarted: Date.now(), messageCount: 0
     });
   }
@@ -157,7 +157,7 @@ test("isolates lobby players by Durable Object room and synchronizes join, movem
 
   await send(room, first, {
     type: "join", worldId: "astrix-multiverse-lobby", roomId: "friends-room",
-    displayName: " Mira ", x: 24, y: 18
+    displayName: " Mira ", x: 60, y: 60
   });
   assert.deepEqual(lastMessage(first, "lobby-joined").players, []);
   assert.equal(first.state.joined, true);
@@ -171,20 +171,20 @@ test("isolates lobby players by Durable Object room and synchronizes join, movem
       id: "p1",
       accountId: await createPublicPlayerAccountId("user-1"),
       displayName: "Mira",
-      x: 24,
-      y: 18
+      x: 60,
+      y: 60
     }
   ]);
   assert.equal(lastMessage(first, "player-joined").player.id, "p2");
   assert.equal(elsewhere.sent.filter((message) => message.type === "player-joined").length, 0);
 
-  await send(room, first, { type: "move", x: 25, y: 19 });
+  await send(room, first, { type: "move", x: 119, y: 119 });
   assert.deepEqual(lastMessage(second, "player-moved"), {
     type: "player-moved", playerId: "p1",
-    accountId: await createPublicPlayerAccountId("user-1"), x: 25, y: 19
+    accountId: await createPublicPlayerAccountId("user-1"), x: 119, y: 119
   });
-  assert.equal(first.state.x, 25);
-  await send(room, first, { type: "move", x: 25, y: 19 });
+  assert.equal(first.state.x, 119);
+  await send(room, first, { type: "move", x: 119, y: 119 });
   assert.equal(second.sent.filter((message) => message.type === "player-moved").length, 1);
 
   await send(room, first, { type: "emote", emote: "wave" });
@@ -247,7 +247,7 @@ test("rejects invalid lobby actions and enforces the per-room participant cap", 
   assert.equal(lastMessage(third, "error").code, "LOBBY_FULL");
   assert.equal(third.closed.code, 1008);
 
-  await send(room, first, { type: "move", x: 48, y: 10 });
+  await send(room, first, { type: "move", x: 120, y: 10 });
   assert.equal(lastMessage(first, "error").code, "INVALID_POSITION");
 });
 

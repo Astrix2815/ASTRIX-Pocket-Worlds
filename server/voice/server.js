@@ -8,6 +8,9 @@ export const DEFAULT_MAX_ROOM_SIZE = 8;
 export const DEFAULT_MAX_LOBBY_SIZE = 32;
 export const LOBBY_WORLD_ID = 'astrix-multiverse-lobby';
 export const DEFAULT_LOBBY_ROOM_ID = 'central-atrium';
+export const CENTRAL_LOBBY_WIDTH = 120;
+export const CENTRAL_LOBBY_HEIGHT = 120;
+export const CENTRAL_LOBBY_SPAWN = Object.freeze({ x: 60, y: 60 });
 const MAX_PAYLOAD_BYTES = 16 * 1024;
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 150;
@@ -128,8 +131,8 @@ export function createVoiceServer(options = {}) {
       displayName: 'Wanderer',
       roomId: null,
       lobbyRoomId: null,
-      x: 24,
-      y: 18,
+      x: CENTRAL_LOBBY_SPAWN.x,
+      y: CENTRAL_LOBBY_SPAWN.y,
       messageWindowStarted: Date.now(),
       messageCount: 0,
       socket
@@ -179,8 +182,8 @@ export function createVoiceServer(options = {}) {
           }
           client.lobbyRoomId = lobbyRoomId;
           client.displayName = sanitizeDisplayName(message.displayName);
-          client.x = Number.isInteger(message.x) && message.x >= 0 && message.x < 48 ? message.x : 24;
-          client.y = Number.isInteger(message.y) && message.y >= 0 && message.y < 36 ? message.y : 18;
+          client.x = Number.isInteger(message.x) && message.x >= 0 && message.x < CENTRAL_LOBBY_WIDTH ? message.x : CENTRAL_LOBBY_SPAWN.x;
+          client.y = Number.isInteger(message.y) && message.y >= 0 && message.y < CENTRAL_LOBBY_HEIGHT ? message.y : CENTRAL_LOBBY_SPAWN.y;
           const existingPlayers = [...room.values()].map((player) => ({
             id: player.id, displayName: player.displayName, x: player.x, y: player.y
           }));
@@ -200,7 +203,7 @@ export function createVoiceServer(options = {}) {
         }
         if (message.type === 'move') {
           if (!client.lobbyRoomId || !Number.isInteger(message.x) || !Number.isInteger(message.y) ||
-              message.x < 0 || message.x >= 48 || message.y < 0 || message.y >= 36) {
+              message.x < 0 || message.x >= CENTRAL_LOBBY_WIDTH || message.y < 0 || message.y >= CENTRAL_LOBBY_HEIGHT) {
             sendJson(socket, { type: 'error', code: 'INVALID_POSITION', message: 'Lobby position is outside the shared map.' });
             return;
           }

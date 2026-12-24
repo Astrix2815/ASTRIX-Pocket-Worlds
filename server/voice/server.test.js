@@ -136,6 +136,13 @@ test('syncs shared central-lobby presence and movement without joining voice', a
   }));
   const firstJoined = await firstJoinedPromise;
   assert.equal(firstJoined.worldId, 'astrix-multiverse-lobby');
+  assert.deepEqual(
+    [...services[services.length - 1].lobbyRooms.values()][0] && 
+      [...[...services[services.length - 1].lobbyRooms.values()][0].values()][0] && 
+      { x: [...[...services[services.length - 1].lobbyRooms.values()][0].values()][0].x,
+        y: [...[...services[services.length - 1].lobbyRooms.values()][0].values()][0].y },
+    { x: 119, y: 119 }
+  );
   assert.equal(firstJoined.players.length, 0);
 
   const joinedNotice = nextMessage(first, (message) => message.type === 'player-joined');
@@ -218,11 +225,11 @@ test('rejects unknown shared worlds and out-of-bounds lobby movement', async () 
   assert.equal((await unknown).code, 'UNKNOWN_WORLD');
 
   const joined = nextMessage(socket, (message) => message.type === 'lobby-joined');
-  socket.send(JSON.stringify({ type: 'join', worldId: 'astrix-multiverse-lobby', displayName: 'Guest' }));
+  socket.send(JSON.stringify({ type: 'join', worldId: 'astrix-multiverse-lobby', displayName: 'Guest', x: 119, y: 119 }));
   const response = await joined;
 
   const invalid = nextMessage(socket, (message) => message.type === 'error');
-  socket.send(JSON.stringify({ type: 'move', x: 48, y: 20 }));
+  socket.send(JSON.stringify({ type: 'move', x: 120, y: 20 }));
   assert.equal((await invalid).code, 'INVALID_POSITION');
   assert.ok(response.playerId);
   socket.close();

@@ -28,7 +28,12 @@ interface LobbyServerMessage {
 
 export const CENTRAL_LOBBY_WORLD_ID = 'astrix-multiverse-lobby' as const;
 export const DEFAULT_LOBBY_ROOM_ID = 'central-atrium' as const;
-export const LOBBY_POSITION_UPDATE_INTERVAL_MS = 250;
+export const CENTRAL_LOBBY_WIDTH = 120;
+export const CENTRAL_LOBBY_HEIGHT = 120;
+export const CENTRAL_LOBBY_SPAWN = Object.freeze({ x: 60, y: 60 });
+export const CENTRAL_LOBBY_MAX_PLAYERS = 32;
+export const CENTRAL_LOBBY_MAX_VOICE_PARTICIPANTS = 8;
+export const LOBBY_POSITION_UPDATE_INTERVAL_MS = 100;
 
 export function normalizeLobbyRoomId(value: string): string | null {
   const normalized = String(value ?? '').trim().toLowerCase();
@@ -59,7 +64,7 @@ export function normalizeLobbyPlayer(value: unknown): LobbyPlayer | null {
       !Number.isInteger(player.x) || !Number.isInteger(player.y)) return null;
   const x = player.x as number;
   const y = player.y as number;
-  if (x < 0 || x >= 48 || y < 0 || y >= 36) return null;
+  if (x < 0 || x >= CENTRAL_LOBBY_WIDTH || y < 0 || y >= CENTRAL_LOBBY_HEIGHT) return null;
   return {
     id: player.id.slice(0, 64),
     displayName: sanitizeLobbyDisplayName(player.displayName),
@@ -144,14 +149,14 @@ export class LobbyPresenceClient {
 
   async join(
     displayName: string,
-    startX = 24,
-    startY = 18,
+    startX = CENTRAL_LOBBY_SPAWN.x,
+    startY = CENTRAL_LOBBY_SPAWN.y,
     roomId: string = DEFAULT_LOBBY_ROOM_ID,
     invitationCode?: string
   ): Promise<void> {
     if (this.socket) throw new Error('You are already connecting to the shared lobby.');
     if (!Number.isInteger(startX) || !Number.isInteger(startY) ||
-        startX < 0 || startX >= 48 || startY < 0 || startY >= 36) {
+        startX < 0 || startX >= CENTRAL_LOBBY_WIDTH || startY < 0 || startY >= CENTRAL_LOBBY_HEIGHT) {
       throw new Error('The starting lobby position is invalid.');
     }
     const normalizedRoomId = normalizeLobbyRoomId(roomId);
@@ -354,7 +359,7 @@ export class LobbyPresenceClient {
 
   updatePosition(x: number, y: number): void {
     if (!this.isConnected || !Number.isInteger(x) || !Number.isInteger(y) ||
-        x < 0 || x >= 48 || y < 0 || y >= 36) return;
+        x < 0 || x >= CENTRAL_LOBBY_WIDTH || y < 0 || y >= CENTRAL_LOBBY_HEIGHT) return;
     if (this.pendingPosition?.x === x && this.pendingPosition.y === y) return;
     if (!this.pendingPosition && this.lastPosition?.x === x && this.lastPosition.y === y) return;
 
