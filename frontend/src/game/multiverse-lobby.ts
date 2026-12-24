@@ -64,6 +64,21 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'market-district-sign', type: 'sign', x: 60, y: 40 },
   { id: 'riverside-district-sign', type: 'sign', x: 20, y: 80 },
   { id: 'central-district-sign', type: 'sign', x: 60, y: 82 },
+  // New scenic dressing gives each district its own garden, foliage and landmark rhythm.
+  { id: 'meadow-flower-border-a', type: 'flower-bed', x: 10, y: 40 },
+  { id: 'meadow-shrub-corner', type: 'shrub', x: 36, y: 42 },
+  { id: 'market-entry-banner-west', type: 'banner', x: 40, y: 36 },
+  { id: 'market-entry-banner-east', type: 'banner', x: 80, y: 36 },
+  { id: 'market-courtyard-flowers', type: 'flower-bed', x: 58, y: 38 },
+  { id: 'observatory-forecourt-rock', type: 'rock', x: 84, y: 44 },
+  { id: 'observatory-garden-shrub', type: 'shrub', x: 114, y: 42 },
+  { id: 'riverside-reeds-west', type: 'reeds', x: 4, y: 100 },
+  { id: 'riverside-reeds-east', type: 'reeds', x: 18, y: 114 },
+  { id: 'riverside-flower-terrace', type: 'flower-bed', x: 34, y: 82 },
+  { id: 'woods-edge-shrub-west', type: 'shrub', x: 84, y: 84 },
+  { id: 'woods-edge-shrub-east', type: 'shrub', x: 114, y: 82 },
+  { id: 'woods-clearing-rock', type: 'rock', x: 106, y: 114 },
+  { id: 'woods-moonflower-bed', type: 'flower-bed', x: 98, y: 82 },
   // Small rest and lighting landmarks make the inter-district greenways feel lived in.
   { id: 'meadow-garden-bench', type: 'bench', x: 36, y: 72 },
   { id: 'meadow-east-lamp', type: 'lamp', x: 38, y: 44 },
@@ -87,6 +102,29 @@ function paintRect(
   for (let row = y; row < y + height; row += 1) {
     for (let column = x; column < x + width; column += 1) {
       if (world.tiles[row]?.[column] !== undefined) world.tiles[row]![column] = tile;
+    }
+  }
+}
+
+function paintEllipse(
+  world: WorldDocument,
+  centerX: number,
+  centerY: number,
+  radiusX: number,
+  radiusY: number,
+  tile: 'grass' | 'water' | 'stone' | 'sand'
+): void {
+  const left = Math.max(0, Math.floor(centerX - radiusX));
+  const right = Math.min(world.width - 1, Math.ceil(centerX + radiusX));
+  const top = Math.max(0, Math.floor(centerY - radiusY));
+  const bottom = Math.min(world.height - 1, Math.ceil(centerY + radiusY));
+  for (let y = top; y <= bottom; y += 1) {
+    for (let x = left; x <= right; x += 1) {
+      const dx = (x - centerX) / radiusX;
+      const dy = (y - centerY) / radiusY;
+      if (dx * dx + dy * dy <= 1 && world.tiles[y]?.[x] !== 'water') {
+        world.tiles[y]![x] = tile;
+      }
     }
   }
 }
@@ -149,40 +187,32 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintRect(world, 0, 0, 2, 120, 'water');
   paintRect(world, 118, 0, 2, 120, 'water');
 
-  // Six clearly bounded districts with natural buffer gardens between them.
-  paintRect(world, 4, 4, 32, 34, 'grass');       // Meadow Homes
-  paintRect(world, 42, 4, 36, 34, 'sand');       // Market Street
-  paintRect(world, 84, 4, 32, 34, 'stone');      // Observatory Hill
-  paintRect(world, 42, 42, 36, 36, 'sand');      // Central Atrium
-  paintRect(world, 4, 84, 32, 32, 'sand');       // Riverside District
-  paintRect(world, 84, 84, 32, 32, 'grass');     // Whispering Woods
+  // Six scenic districts are painted as overlapping organic clearings, not hard rectangles.
+  // Buildings and resident anchors remain on the same 120×120 world coordinates.
+  paintEllipse(world, 20, 20, 18, 17, 'grass');        // Meadow Homes
+  paintEllipse(world, 60, 20, 19, 16, 'sand');         // Market Street
+  paintEllipse(world, 100, 20, 17, 17, 'stone');       // Observatory Hill
+  paintEllipse(world, 60, 60, 21, 20, 'sand');         // Central Atrium garden apron
+  paintEllipse(world, 60, 60, 14, 14, 'stone');        // Central paved plaza
+  paintEllipse(world, 20, 100, 18, 16, 'sand');        // Riverside promenade
+  paintEllipse(world, 100, 100, 18, 17, 'grass');      // Whispering Woods glade
 
-  // A connected cross-road keeps all six regions reachable without teleporting.
-  paintRect(world, 0, 56, 120, 8, 'stone');
-  paintRect(world, 56, 0, 8, 120, 'stone');
-  paintRect(world, 28, 20, 64, 4, 'stone');
-  paintRect(world, 28, 96, 64, 4, 'stone');
-  paintRect(world, 20, 28, 4, 64, 'stone');
-  paintRect(world, 96, 28, 4, 64, 'stone');
+  // A broad, gently wandering avenue replaces the oversized rigid cross.
+  paintPath(world, [[60, 2], [58, 15], [61, 28], [59, 40], [60, 52], [60, 60], [62, 74], [59, 88], [61, 103], [60, 118]], 3, 'stone');
+  paintPath(world, [[2, 60], [16, 58], [30, 61], [43, 59], [60, 60], [76, 61], [90, 58], [104, 61], [118, 60]], 3, 'stone');
 
-  // District footpaths add a hand-authored, gently winding feel while
-  // preserving the 120×120 map and the existing 32px walk/collision grid.
-  // Paths only replace grass cells, so authored water, spawn anchors and roads remain intact.
+  // Local routes curve through planted buffers and form loops around the districts.
   paintPath(world, [[8, 32], [12, 28], [20, 28], [28, 32], [32, 34]], 2, 'sand');
-  paintPath(world, [[44, 18], [50, 16], [58, 18], [66, 16], [76, 18]], 2, 'stone');
-  paintPath(world, [[88, 32], [94, 28], [104, 28], [112, 32]], 2, 'stone');
+  paintPath(world, [[42, 18], [48, 14], [58, 16], [68, 14], [78, 18]], 2, 'sand');
+  paintPath(world, [[88, 32], [94, 28], [104, 28], [112, 32]], 2, 'sand');
   paintPath(world, [[8, 90], [14, 94], [22, 94], [30, 90], [34, 88]], 2, 'sand');
   paintPath(world, [[88, 90], [94, 94], [102, 96], [110, 94], [114, 90]], 2, 'sand');
   paintPath(world, [[42, 50], [46, 44], [60, 42], [74, 44], [78, 50]], 2, 'sand');
-
-  // Wider, curved approaches open the districts into one walkable city instead
-  // of leaving the central cross-road as the only meaningful connection.
-  // The paths stay in the landscaped buffers and never alter water, portals,
-  // estate plots or the 80 resident home/work anchors.
   paintPath(world, [[32, 40], [36, 44], [38, 50], [40, 56]], 2, 'sand');
   paintPath(world, [[80, 40], [84, 44], [86, 50], [88, 56]], 2, 'sand');
   paintPath(world, [[40, 64], [38, 70], [36, 76], [34, 82]], 2, 'sand');
   paintPath(world, [[80, 64], [82, 70], [84, 76], [86, 82]], 2, 'sand');
+  paintPath(world, [[42, 84], [48, 88], [56, 90], [64, 90], [72, 88], [78, 84]], 2, 'sand');
 
   // Smaller paved squares provide recognizable entrances and work areas.
   paintRect(world, 46, 8, 28, 24, 'sand');
