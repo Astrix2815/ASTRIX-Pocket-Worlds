@@ -5,7 +5,7 @@
 
 ## 0. Important: how to batch this correctly in PixAI
 
-PixAI's current UI supports a batch of **4 images for one prompt** on supported models. Those four images are variations of the same building brief; they are not four different buildings. HiRes may force single-image generation in some workflows, so leave it off during bulk exploration. See PixAI's official generation guide and model parameters:
+PixAI's generation settings include a batch of **4 images for one prompt**. Those four images are variations of the same building brief; they are not four different buildings. Leave HiRes / expensive quality enhancement off during bulk exploration, because some workflows limit HiRes to one image at a time. See PixAI's official generation guide and model parameters:
 - https://support.pixai.art/en/articles/11822691-generation
 - https://docs.pixai.art/docs/models/model-params
 - https://docs.pixai.art/docs/tools/panel-tools
@@ -22,13 +22,13 @@ For the first test, generate only 4 different building briefs (one batch each) a
 
 ## 1. PixAI setup
 
-- **Model starting point:** try Tsubaki.2 / another current DiT model for natural-language prompts. PixAI describes DiT as suitable for natural language and complex scenes. If you prefer tag-based prompting and broad LoRA choice, compare Haruka v2 (SDXL). The same prompt can behave differently across models, so do a small 4-image test first.
+- **Model starting point:** use **Tsubaki 3.5, Model Focus = Default** as the first test for architecture. PixAI currently identifies it as its newest flagship, with sharper details, stronger lighting/contrast, longer prompt comprehension and style-reference support. Use **Tsubaki 3.5 Flash** for fast rough exploration if available, then Tsubaki 3.5 for selected finals. If you prefer tag-based prompting and a broad LoRA ecosystem, compare Haruka v2 (SDXL). The same prompt can behave differently across models, so test one 4-image batch before committing to a large run.
 - **Prompt language:** use the English prompts below. PixAI supports natural-language prompts on DiT and comma-separated tags on SDXL.
 - **Batch:** Multiple / ×4.
 - **HiRes:** OFF during batch exploration; use it only for a chosen single image if needed.
 - **Priority:** OFF if you want to conserve credits and can wait.
-- **Resolution:** square, 1k for initial batch; use a higher tier only for approved landmark art if the credit preview is acceptable.
-- **Reference images:** use up to three relevant references if available: (1) approved game screenshot for camera/projection, (2) approved building sprite for material/edge quality, (3) map screenshot for scale and palette. Tell PixAI exactly what each reference controls. Never ask it to copy a reference building.
+- **Resolution:** square, medium/1k-equivalent for initial batch; use a higher tier only for approved landmark art if the credit preview is acceptable. Tsubaki 3.5 offers quality tiers; use the higher tier only on selected single-image finals because it costs more.
+- **Reference images:** for Tsubaki 3.5 style reference, start with one approved building image and explicitly request its rendering style, color blocking and texture only. If the current model UI supports multiple references, use up to three: (1) approved game screenshot for camera/projection, (2) approved building sprite for material/edge quality, (3) map screenshot for scale and palette. Tell PixAI exactly what each reference controls. Never ask it to copy a reference building.
 - **Seed:** record the seed for selected results; a fixed seed can help reproduce a visual direction, but does not guarantee identical geometry across different prompts.
 - **Style/LoRA:** avoid stacking random LoRAs. First establish a consistent baseline with one model and one art direction. Add a style LoRA only if it improves the approved look without turning buildings into character illustrations.
 
