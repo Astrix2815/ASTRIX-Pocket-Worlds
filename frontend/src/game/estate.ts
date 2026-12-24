@@ -9,10 +9,10 @@ export const ESTATE_SCHEMA_VERSION = 1 as const;
 export const ESTATE_STARTING_COINS = 2400;
 
 export const ESTATE_PLOTS = Object.freeze([
-  { id: "lot-northwest", x: 17, y: 5, price: 450, size: "6×6" },
-  { id: "lot-northeast", x: 29, y: 5, price: 450, size: "6×6" },
-  { id: "lot-southwest", x: 17, y: 29, price: 450, size: "6×6" },
-  { id: "lot-southeast", x: 29, y: 29, price: 450, size: "6×6" }
+  { id: "lot-northwest", x: 4, y: 11, price: 450, size: "6×6" },
+  { id: "lot-northeast", x: 11, y: 11, price: 450, size: "6×6" },
+  { id: "lot-southwest", x: 36, y: 11, price: 450, size: "6×6" },
+  { id: "lot-southeast", x: 43, y: 11, price: 450, size: "6×6" }
 ] as const);
 
 export const ESTATE_MATERIALS = Object.freeze([
