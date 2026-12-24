@@ -1,3 +1,5 @@
+import type { AppLanguage } from './language';
+
 import {
   addInventoryItem,
   removeInventoryItem,
@@ -164,6 +166,37 @@ export function buildEstateHouse(
     inventory: nextInventory,
     message: "Your house is built. Welcome home!"
   };
+}
+
+export interface EstateUiCopy {
+  title: string;
+  plot: string;
+  available: string;
+  owned: string;
+  built: string;
+  coins: string;
+  buyLand: string;
+  materials: string;
+  pack: string;
+  buyMaterials: string;
+  houseStyle: string;
+  buildHouse: string;
+  close: string;
+  choosePlot: string;
+  purchaseSuccess: string;
+}
+
+const ESTATE_UI_COPY: Record<AppLanguage, EstateUiCopy> = {
+  en: { title: "My Homestead", plot: "Land plot", available: "Available", owned: "Owned", built: "House built", coins: "Coins", buyLand: "Buy land · 450", materials: "Building materials", pack: "Packs", buyMaterials: "Buy materials", houseStyle: "House design", buildHouse: "Build house", close: "Close", choosePlot: "Choose a plot to begin.", purchaseSuccess: "Your land is ready." },
+  vi: { title: "Mảnh đất của tôi", plot: "Lô đất", available: "Đang trống", owned: "Đã sở hữu", built: "Đã xây nhà", coins: "Xu", buyLand: "Mua đất · 450", materials: "Vật liệu xây dựng", pack: "Gói", buyMaterials: "Mua vật liệu", houseStyle: "Kiểu nhà", buildHouse: "Xây nhà", close: "Đóng", choosePlot: "Chọn một lô đất để bắt đầu.", purchaseSuccess: "Mảnh đất đã thuộc về bạn." },
+  ja: { title: "わたしの土地", plot: "土地", available: "空き地", owned: "所有済み", built: "建築済み", coins: "コイン", buyLand: "土地を購入 · 450", materials: "建築素材", pack: "セット", buyMaterials: "素材を購入", houseStyle: "家のデザイン", buildHouse: "家を建てる", close: "閉じる", choosePlot: "土地を選んで始めましょう。", purchaseSuccess: "土地を購入しました。" },
+  "zh-CN": { title: "我的家园", plot: "地块", available: "待购买", owned: "已拥有", built: "已建造", coins: "金币", buyLand: "购买土地 · 450", materials: "建筑材料", pack: "组", buyMaterials: "购买材料", houseStyle: "房屋样式", buildHouse: "建造房屋", close: "关闭", choosePlot: "选择一块土地开始建设。", purchaseSuccess: "这块土地现在属于你了。" },
+  hi: { title: "मेरा घर", plot: "ज़मीन", available: "उपलब्ध", owned: "आपकी ज़मीन", built: "घर बन गया", coins: "सिक्के", buyLand: "ज़मीन खरीदें · 450", materials: "निर्माण सामग्री", pack: "पैक", buyMaterials: "सामग्री खरीदें", houseStyle: "घर का डिज़ाइन", buildHouse: "घर बनाएँ", close: "बंद करें", choosePlot: "शुरू करने के लिए एक प्लॉट चुनें।", purchaseSuccess: "यह ज़मीन अब आपकी है।" },
+  ko: { title: "나의 보금자리", plot: "대지", available: "분양 중", owned: "소유 중", built: "건축 완료", coins: "코인", buyLand: "땅 구매 · 450", materials: "건축 자재", pack: "묶음", buyMaterials: "자재 구매", houseStyle: "집 디자인", buildHouse: "집 짓기", close: "닫기", choosePlot: "땅을 골라 시작하세요.", purchaseSuccess: "이 땅은 이제 당신의 소유입니다." }
+};
+
+export function getEstateUiCopy(language: AppLanguage): EstateUiCopy {
+  return ESTATE_UI_COPY[language];
 }
 
 export function getEstatePlot(plotId: string) {
