@@ -30,6 +30,12 @@ function playerSave(schemaVersion = 4) {
   };
 }
 
+function starterPlayerSave() {
+  const save = playerSave(4);
+  save.inventory = { schemaVersion: 1, items: {}, harvestedNodes: [] };
+  return save;
+}
+
 function fakeDatabase(responses) {
   const statements = [];
   const sql = (strings, ...values) => {
@@ -153,7 +159,8 @@ test("reads an account's private player save without exposing other account rows
   assert.deepEqual(database.statements[0].values, ["verified-user-42"]);
 });
 
-test("creates the first save under the verified user and ignores a spoofed owner id", async () => {
+test("creates only a server-default first save under the verified user and ignores a spoofed owner id", async () => {
+  const initialSave = starterPlayerSave();
   const database = fakeDatabase([[{
     version: 1,
     updated_at: "2026-12-23T01:00:00.000Z"
@@ -161,7 +168,7 @@ test("creates the first save under the verified user and ignores a spoofed owner
   const response = await handlePlayerSaveApi(request("PUT", {
     ownerId: "attacker-controlled-account",
     expectedVersion: 0,
-    document: playerSave()
+    document: initialSave
   }), env, {
     verifyToken: signedIn,
     createSql: database.createSql
@@ -179,9 +186,26 @@ test("creates the first save under the verified user and ignores a spoofed owner
   assert.ok(write.text.includes("ON CONFLICT (owner_id) DO NOTHING"));
   assert.deepEqual(write.values, [
     "verified-user-42",
-    JSON.stringify(playerSave())
+    JSON.stringify(initialSave)
   ]);
   assert.ok(!write.values.includes("attacker-controlled-account"));
+});
+
+test("rejects a first cloud save that tries to mint offline coins, land or inventory", async () => {
+  const forged = playerSave();
+  forged.estate.coins = 2_000_000_000;
+  forged.estate.ownedPlots = ["lot-northwest"];
+  const database = fakeDatabase([]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 0,
+    document: forged
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "PLAYER_SAVE_INITIAL_ECONOMY_MISMATCH");
+  assert.equal(database.statements.length, 0);
 });
 
 test("updates with optimistic concurrency and reports stale-device conflicts", async () => {
@@ -228,13 +252,14 @@ test("updates with optimistic concurrency and reports stale-device conflicts", a
 });
 
 test("does not overwrite an existing save when two devices race to create version zero", async () => {
+  const initialSave = starterPlayerSave();
   const database = fakeDatabase([[], [{
     version: 1,
     updated_at: "2026-12-23T03:30:00.000Z"
   }]]);
   const response = await handlePlayerSaveApi(request("PUT", {
     expectedVersion: 0,
-    document: playerSave()
+    document: initialSave
   }), env, {
     verifyToken: signedIn,
     createSql: database.createSql
@@ -244,7 +269,7 @@ test("does not overwrite an existing save when two devices race to create versio
   assert.equal((await response.json()).currentVersion, 1);
   assert.equal(database.statements.length, 2);
   assert.ok(database.statements[0].text.includes("ON CONFLICT (owner_id) DO NOTHING"));
-  assert.deepEqual(database.statements[0].values, ["verified-user-42", JSON.stringify(playerSave())]);
+  assert.deepEqual(database.statements[0].values, ["verified-user-42", JSON.stringify(initialSave)]);
   assert.deepEqual(database.statements[1].values, ["verified-user-42"]);
 });
 
