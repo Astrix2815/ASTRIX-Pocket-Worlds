@@ -32,9 +32,9 @@ export const MULTIVERSE_GATEWAYS: readonly LobbyGateway[] = [
 
 export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'north-bridge', type: 'bridge', x: 24, y: 0 },
-  { id: 'south-bridge', type: 'bridge', x: 24, y: 35 },
+  { id: 'south-bridge', type: 'bridge', x: 24, y: 47 },
   { id: 'west-bridge', type: 'bridge', x: 0, y: 18 },
-  { id: 'east-bridge', type: 'bridge', x: 47, y: 18 },
+  { id: 'east-bridge', type: 'bridge', x: 63, y: 18 },
   { id: 'city-fountain', type: 'fountain', x: 24, y: 18 },
   { id: 'lamp-nw', type: 'lamp', x: 18, y: 14 },
   { id: 'lamp-ne', type: 'lamp', x: 30, y: 14 },
@@ -237,7 +237,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   residents.push(
 ['npc_aster', 54, 6], ['npc_velvet', 58, 10], ['npc_saffron', 50, 8], ['npc_quill', 60, 11],
     ['npc_iris', 53, 13], ['npc_orbit', 57, 7], ['npc_marina', 50, 31], ['npc_thistle', 60, 30],
-    ['npc_cinder', 49, 37], ['npc_locket', 61, 37], ['npc_echo', 56, 26], ['npc_fennel', 53, 40],
+    ['npc_cinder', 49, 37], ['npc_postmark', 61, 37], ['npc_echo', 56, 26], ['npc_fennel', 53, 40],
     ['npc_sol', 58, 43], ['npc_mistral', 50, 43], ['npc_peri', 60, 27], ['npc_emberly', 56, 40]
   );
   for (const [id, x, y] of residents) {
