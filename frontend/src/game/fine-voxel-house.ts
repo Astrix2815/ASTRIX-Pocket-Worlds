@@ -87,7 +87,7 @@ export function drawFineVoxelHouse(
     rounded(glassDark, x + 1, y + 1, w - 2, h - 2, 3);
     rounded(coldAfternoon ? 0x8d7053 : glass, x + 2, y + 2, w - 5, h - 5, 2, 0.98);
     if (coldAfternoon) {
-      rounded(0xf5d487, x + 3, y + 3, w - 6, h - 6, 2, 0.82);
+      rounded(0xf5d487, x + 3, y + 3, w - 6, h - 6, 2, 0.85);
       rounded(0xffe7ad, x + 4, y + 4, Math.max(2, Math.floor(w / 3)), Math.max(2, h - 9), 2, 0.34);
     }
     line(glassLight, 1.4, x + 3, y + 3, x + Math.floor(w / 2) - 2, y + 3, 0.92);
