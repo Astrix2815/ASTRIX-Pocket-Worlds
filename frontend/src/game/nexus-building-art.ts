@@ -388,7 +388,7 @@ function dormerSet(p: Painter, c: Palette, points: readonly [number, number, num
   for (const [x, y, width] of points) dormer(p, c, x, y, width);
 }
 
-function drawFamily(p: Painter, c: Palette, family: string): void {
+function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<WorldAtmosphere, 'dayPart' | 'weather' | 'season'>): void {
   switch (family) {
     case 'meadow-cottage':
       shadow(p); gableHouse(p, c, 55, -3); chimney(p, c, 39, -39, 47); dormer(p, c, -29, -81, 26);
@@ -587,6 +587,42 @@ function drawFamily(p: Painter, c: Palette, family: string): void {
     p.oval(snow, 45, 18, 27, 5, 0.66);
     p.oval(snow, -48, 18, 22, 4, 0.6);
   }
+}
+
+export function drawNexusBuilding(
+  graphics: Phaser.GameObjects.Graphics,
+  centerX: number,
+  centerY: number,
+  identity: string,
+  atmosphere?: Pick<WorldAtmosphere, 'dayPart' | 'weather' | 'season'>
+): void {
+  const blueprint = getNexusBuildingBlueprint(identity);
+  if (!blueprint) return;
+  const paletteByFamily: Readonly<Record<string, keyof typeof PALETTES>> = {
+    'meadow-cottage': 'cottage',
+    glasshouse: 'glass',
+    'meadow-rowhouse': 'townhouse',
+    'riverside-cottage': 'river',
+    'market-hall': 'market',
+    'clockwork-workshop': 'forge',
+    'village-bakery': 'bakery',
+    guildhall: 'guild',
+    'astral-dome': 'astral',
+    'meridian-clocktower': 'astral',
+    'moon-archive': 'astral',
+    'creator-gallery': 'gallery',
+    'willowbank-inn': 'river',
+    'willow-cottage': 'cottage',
+    'harbour-boathouse': 'river',
+    'canal-corner-house': 'townhouse',
+    'pinecrest-aframe': 'pine',
+    'herbalist-cabin': 'herbal',
+    'sunroom-garden-house': 'glass',
+    'whisperwood-cottage': 'herbal'
+  };
+  const palette = PALETTES[paletteByFamily[blueprint.family] ?? 'cottage']!;
+  const painter = createPainter(graphics, Math.round(centerX), Math.round(centerY), blueprint.footprint);
+  drawFamily(painter, palette, blueprint.family, atmosphere);
 }
 
 export function getNexusBuildingFootprint(identity: string): readonly [number, number] | undefined {
