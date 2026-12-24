@@ -60,12 +60,23 @@ Read-only checks passed on the restored branch:
 - Aggregate row counts matched the source Production branch (all were zero at
   the time of this drill).
 
-**Important recovery gap found:** the restored branch did not have a Neon Auth
-integration, the `player-assets` bucket, or the `worldapi` Function attached.
-The Auth schema tables existed in Postgres, but the Neon Auth service itself
-returned “not enabled for this branch.” The restored branch's Storage API showed
-no buckets, and its Functions list was empty. Therefore, snapshot restore alone
-recovers the Postgres schema/data, not the complete application backend.
+**Important recovery gap found and partially remediated:** immediately after
+the database restore, the branch had no Neon Auth integration, no
+`player-assets` bucket and no `worldapi` Function. On 24 Dec 2026, Neon Auth
+Better Auth was provisioned on the restore branch and the private
+`player-assets` bucket was recreated. The restore branch now reports the same
+Discord provider ID/client ID, trusted Worker origins and
+`allow_localhost=false` as Production. OAuth was not exercised end-to-end;
+provider secrets remain redacted, so matching provider metadata is not proof
+that Discord callback/login works. The bucket is empty and signed upload/list/
+download/delete has not yet been tested on this branch. The `worldapi` Function
+is still absent from the restored branch. An attempt to deploy it with an
+explicit 128-concurrency setting was rejected because concurrency is not
+available on the Free project; a subsequent source-package deploy did not
+create a Function either. Therefore database, Auth metadata and private-bucket
+re-provisioning have been rehearsed, but full API deployment and live OAuth/
+asset recovery remain open gates. Snapshot restore alone does not recover all
+application services.
 
 The restore drill branch is being kept temporarily for inspection. Do not route
 users to it. Do not finalize it over Production until every gate below passes.
