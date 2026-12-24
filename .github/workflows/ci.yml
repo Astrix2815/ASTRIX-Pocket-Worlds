@@ -66,6 +66,14 @@ jobs:
       - name: Desktop and mobile browser smoke tests
         working-directory: frontend
         run: npm run e2e
+      - name: Upload Nexus City visual review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-city-visual-preview-${{ github.run_number }}
+          path: frontend/test-results/**/nexus-city-*.png
+          if-no-files-found: warn
+          retention-days: 7
 
   voice-signaling:
     name: Voice signaling tests
