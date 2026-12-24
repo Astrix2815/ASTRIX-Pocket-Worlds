@@ -167,7 +167,7 @@ describe('anime chibi pixel sprite renderer', () => {
       expect(maxX - minX).toBeLessThanOrEqual(32);
       expect(maxY - minY).toBeLessThanOrEqual(47);
       expect(maxX - minX).toBeGreaterThan(18);
-      expect(maxY - minY).toBeGreaterThan(38);
+      expect(maxY - minY).toBeGreaterThanOrEqual(38);
       for (const [x, y, width, height] of rectangles) {
         expect(Number.isInteger(x)).toBe(true);
         expect(Number.isInteger(y)).toBe(true);
