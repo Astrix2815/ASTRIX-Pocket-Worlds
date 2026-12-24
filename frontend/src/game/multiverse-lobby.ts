@@ -218,21 +218,21 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintEllipse(world, 100, 100, 18, 17, 'grass');      // Whispering Woods glade
 
   // A broad, gently wandering avenue replaces the oversized rigid cross.
-  paintPath(world, [[60, 2], [58, 15], [61, 28], [59, 40], [60, 52], [60, 60], [62, 74], [59, 88], [61, 103], [60, 118]], 3, 'stone');
-  paintPath(world, [[2, 60], [16, 58], [30, 61], [43, 59], [60, 60], [76, 61], [90, 58], [104, 61], [118, 60]], 3, 'stone');
+  paintSplinePath(world, [[60, 2], [58, 15], [61, 28], [59, 40], [60, 52], [60, 60], [62, 74], [59, 88], [61, 103], [60, 118]], 3, 'stone');
+  paintSplinePath(world, [[2, 60], [16, 58], [30, 61], [43, 59], [60, 60], [76, 61], [90, 58], [104, 61], [118, 60]], 3, 'stone');
 
   // Local routes curve through planted buffers and form loops around the districts.
-  paintPath(world, [[8, 32], [12, 28], [20, 28], [28, 32], [32, 34]], 2, 'sand');
-  paintPath(world, [[42, 18], [48, 14], [58, 16], [68, 14], [78, 18]], 2, 'sand');
-  paintPath(world, [[88, 32], [94, 28], [104, 28], [112, 32]], 2, 'sand');
-  paintPath(world, [[8, 90], [14, 94], [22, 94], [30, 90], [34, 88]], 2, 'sand');
-  paintPath(world, [[88, 90], [94, 94], [102, 96], [110, 94], [114, 90]], 2, 'sand');
-  paintPath(world, [[42, 50], [46, 44], [60, 42], [74, 44], [78, 50]], 2, 'sand');
-  paintPath(world, [[32, 40], [36, 44], [38, 50], [40, 56]], 2, 'sand');
-  paintPath(world, [[80, 40], [84, 44], [86, 50], [88, 56]], 2, 'sand');
-  paintPath(world, [[40, 64], [38, 70], [36, 76], [34, 82]], 2, 'sand');
-  paintPath(world, [[80, 64], [82, 70], [84, 76], [86, 82]], 2, 'sand');
-  paintPath(world, [[42, 84], [48, 88], [56, 90], [64, 90], [72, 88], [78, 84]], 2, 'sand');
+  paintSplinePath(world, [[8, 32], [12, 28], [20, 28], [28, 32], [32, 34]], 2, 'sand');
+  paintSplinePath(world, [[42, 18], [48, 14], [58, 16], [68, 14], [78, 18]], 2, 'sand');
+  paintSplinePath(world, [[88, 32], [94, 28], [104, 28], [112, 32]], 2, 'sand');
+  paintSplinePath(world, [[8, 90], [14, 94], [22, 94], [30, 90], [34, 88]], 2, 'sand');
+  paintSplinePath(world, [[88, 90], [94, 94], [102, 96], [110, 94], [114, 90]], 2, 'sand');
+  paintSplinePath(world, [[42, 50], [46, 44], [60, 42], [74, 44], [78, 50]], 2, 'sand');
+  paintSplinePath(world, [[32, 40], [36, 44], [38, 50], [40, 56]], 2, 'sand');
+  paintSplinePath(world, [[80, 40], [84, 44], [86, 50], [88, 56]], 2, 'sand');
+  paintSplinePath(world, [[40, 64], [38, 70], [36, 76], [34, 82]], 2, 'sand');
+  paintSplinePath(world, [[80, 64], [82, 70], [84, 76], [86, 82]], 2, 'sand');
+  paintSplinePath(world, [[42, 84], [48, 88], [56, 90], [64, 90], [72, 88], [78, 84]], 2, 'sand');
 
   // Organic district forecourts replace broad rectangular paving patches.
   paintEllipse(world, 60, 20, 16, 12, 'sand');
