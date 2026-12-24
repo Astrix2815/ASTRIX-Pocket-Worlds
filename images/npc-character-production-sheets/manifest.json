@@ -1,0 +1,779 @@
+{
+  "schemaVersion": 1,
+  "collection": "ASTRIX Pocket Worlds — NPC Production Sheets",
+  "rosterSource": {
+    "repository": "Astrix2815/ASTRIX-Pocket-Worlds",
+    "branch": "feat/nexus-living-city-free-first-20261224",
+    "path": "frontend/src/game/world-characters.ts"
+  },
+  "rosterCount": 80,
+  "sourceSheetCount": 72,
+  "potentialCoverageRatio": 0.9,
+  "coverageNote": "72 source sheets are present for an 80-NPC roster. This is a count comparison only; do not assume all 72 represent unique roster IDs until identity review is completed.",
+  "runtimeContract": {
+    "logicalRig": "128x128",
+    "footPivot": {
+      "x": 64,
+      "y": 116
+    },
+    "runtimeReady": false,
+    "requiredProcessing": [
+      "verify canonical NPC identity",
+      "crop consistent idle/front/side/back/action poses",
+      "remove paper/grid background while preserving hair/accessories",
+      "align feet to shared pivot",
+      "export optimized transparent PNG/WebP animation frames"
+    ]
+  },
+  "confirmedIdentityMappings": [
+    {
+      "sheetNumber": 1,
+      "canonicalNpcId": "npc_mira",
+      "printedHeading": "NPC_001: MIRA",
+      "verification": "confirmed-from-visible-sheet-heading"
+    },
+    {
+      "sheetNumber": 2,
+      "canonicalNpcId": "npc_pip",
+      "printedHeading": "NPC_002: PIP",
+      "verification": "confirmed-from-visible-sheet-heading"
+    },
+    {
+      "sheetNumber": 3,
+      "canonicalNpcId": "npc_mochi",
+      "printedHeading": "NPC_003: MOCHI",
+      "verification": "confirmed-from-visible-sheet-heading"
+    }
+  ],
+  "unassignedRosterIds": [
+    "npc_lumi",
+    "npc_fern",
+    "npc_bram",
+    "npc_nori",
+    "npc_tofu",
+    "npc_kiko",
+    "npc_puddle",
+    "npc_wisp",
+    "npc_sunny",
+    "npc_biscuit",
+    "npc_pebble",
+    "npc_berry",
+    "npc_clover",
+    "npc_miso",
+    "npc_button",
+    "npc_sprout",
+    "npc_bubbles",
+    "npc_comet",
+    "npc_maple",
+    "npc_cocoa",
+    "npc_daisy",
+    "npc_socks",
+    "npc_marsh",
+    "npc_tinsel",
+    "npc_ginger",
+    "npc_peko",
+    "npc_soda",
+    "npc_lilac",
+    "npc_oreo",
+    "npc_moonie",
+    "npc_rusty",
+    "npc_poppy",
+    "npc_sprinkles",
+    "npc_kiwi",
+    "npc_snowdrop",
+    "npc_taffy",
+    "npc_rocket",
+    "npc_mint",
+    "npc_doodle",
+    "npc_pancake",
+    "npc_ripple",
+    "npc_fable",
+    "npc_coral",
+    "npc_waffle",
+    "npc_finch",
+    "npc_ember",
+    "npc_mallow",
+    "npc_sushi",
+    "npc_tulip",
+    "npc_zuzu",
+    "npc_bean",
+    "npc_captain",
+    "npc_locket",
+    "npc_fizz",
+    "npc_sable",
+    "npc_momo",
+    "npc_peep",
+    "npc_acorn",
+    "npc_moth",
+    "npc_bloop",
+    "npc_kumo",
+    "npc_aster",
+    "npc_velvet",
+    "npc_saffron",
+    "npc_quill",
+    "npc_iris",
+    "npc_orbit",
+    "npc_marina",
+    "npc_thistle",
+    "npc_cinder",
+    "npc_postmark",
+    "npc_echo",
+    "npc_fennel",
+    "npc_sol",
+    "npc_mistral",
+    "npc_peri",
+    "npc_emberly"
+  ],
+  "sheets": [
+    {
+      "sheetNumber": 1,
+      "file": "npc_sheet_01_input_file_0.png",
+      "sourcePath": "images/npc_sheet_01_input_file_0.png",
+      "blobSha": "491ff9366f26d438e556f58fe4ab1b180f26ec06",
+      "bytes": 1848763,
+      "canonicalNpcId": "npc_mira",
+      "identityStatus": "confirmed-from-visible-sheet-heading"
+    },
+    {
+      "sheetNumber": 2,
+      "file": "npc_sheet_02_input_file_1.png",
+      "sourcePath": "images/npc_sheet_02_input_file_1.png",
+      "blobSha": "1c4abab6f416baa8c654e85f1213fc7b187aac94",
+      "bytes": 1712237,
+      "canonicalNpcId": "npc_pip",
+      "identityStatus": "confirmed-from-visible-sheet-heading"
+    },
+    {
+      "sheetNumber": 3,
+      "file": "npc_sheet_03_input_file_2.png",
+      "sourcePath": "images/npc_sheet_03_input_file_2.png",
+      "blobSha": "ab00e33be5fec77be259d67caf0194e40acb64fb",
+      "bytes": 1623171,
+      "canonicalNpcId": "npc_mochi",
+      "identityStatus": "confirmed-from-visible-sheet-heading"
+    },
+    {
+      "sheetNumber": 4,
+      "file": "npc_sheet_04_input_file_3.png",
+      "sourcePath": "images/npc_sheet_04_input_file_3.png",
+      "blobSha": "dda5c158644e04522162647ba16fd16be7ce00bd",
+      "bytes": 1746869,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 5,
+      "file": "npc_sheet_05_input_file_4.png",
+      "sourcePath": "images/npc_sheet_05_input_file_4.png",
+      "blobSha": "e54b0398069460b4591ac6492c605f1ccd83033e",
+      "bytes": 1842314,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 6,
+      "file": "npc_sheet_06_input_file_5.png",
+      "sourcePath": "images/npc_sheet_06_input_file_5.png",
+      "blobSha": "c8f6f048a9b8abf407072334993f6ba9b560163d",
+      "bytes": 1969392,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 7,
+      "file": "npc_sheet_07_input_file_6.png",
+      "sourcePath": "images/npc_sheet_07_input_file_6.png",
+      "blobSha": "25f55aa80ce241d334be3b964a1b15490bad7ea6",
+      "bytes": 2007475,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 8,
+      "file": "npc_sheet_08_input_file_7.png",
+      "sourcePath": "images/npc_sheet_08_input_file_7.png",
+      "blobSha": "c46254deb8a5c7bb5a01402603014d12b6bfb8f9",
+      "bytes": 2037551,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 9,
+      "file": "npc_sheet_09_input_file_8.png",
+      "sourcePath": "images/npc_sheet_09_input_file_8.png",
+      "blobSha": "9137fd1866c6da3b5fa0f8cdebba23ffc6adc459",
+      "bytes": 1948767,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 10,
+      "file": "npc_sheet_10_input_file_9.png",
+      "sourcePath": "images/npc_sheet_10_input_file_9.png",
+      "blobSha": "5fa90cfbbef46ad9b1cac47d4ab90e20005b781b",
+      "bytes": 1887956,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 11,
+      "file": "npc_sheet_11_input_file_10.png",
+      "sourcePath": "images/npc_sheet_11_input_file_10.png",
+      "blobSha": "adad55d2a6d784e77f30e175a2c95a0f158bc3e2",
+      "bytes": 2068523,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 12,
+      "file": "npc_sheet_12_input_file_11.png",
+      "sourcePath": "images/npc_sheet_12_input_file_11.png",
+      "blobSha": "76886597c191abf95c21062f7b1b177345b22394",
+      "bytes": 1912921,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 13,
+      "file": "npc_sheet_13_input_file_12.png",
+      "sourcePath": "images/npc_sheet_13_input_file_12.png",
+      "blobSha": "48773bc84988029b09478c8d0c707faf86676233",
+      "bytes": 1943031,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 14,
+      "file": "npc_sheet_14_input_file_13.png",
+      "sourcePath": "images/npc_sheet_14_input_file_13.png",
+      "blobSha": "6b5e8da954b8cce9141bebe72400d4b0e58be57d",
+      "bytes": 1874769,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 15,
+      "file": "npc_sheet_15_input_file_14.png",
+      "sourcePath": "images/npc_sheet_15_input_file_14.png",
+      "blobSha": "305c64b2e693d148a504628b4eb43478fcd5b650",
+      "bytes": 1966717,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 16,
+      "file": "npc_sheet_16_input_file_15.png",
+      "sourcePath": "images/npc_sheet_16_input_file_15.png",
+      "blobSha": "1da35f7fe26c3c8662fd7134a4040d4380221fd4",
+      "bytes": 1986258,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 17,
+      "file": "npc_sheet_17_input_file_16.png",
+      "sourcePath": "images/npc_sheet_17_input_file_16.png",
+      "blobSha": "f19d6e9d4aa216f2f09d8229279a2882ef8f7d9e",
+      "bytes": 1862138,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 18,
+      "file": "npc_sheet_18_input_file_17.png",
+      "sourcePath": "images/npc_sheet_18_input_file_17.png",
+      "blobSha": "3360bb5f3d0cd3756f0a977a0a591ced7ed1dbb0",
+      "bytes": 2091546,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 19,
+      "file": "npc_sheet_19_input_file_18.png",
+      "sourcePath": "images/npc_sheet_19_input_file_18.png",
+      "blobSha": "7cdd0954e748ecd83d41a7259c36815bf0d55428",
+      "bytes": 2034827,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 20,
+      "file": "npc_sheet_20_input_file_19.png",
+      "sourcePath": "images/npc_sheet_20_input_file_19.png",
+      "blobSha": "128908f6bbd4b600752f6ef8d9a81cd248a2e477",
+      "bytes": 1998179,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 21,
+      "file": "npc_sheet_21_input_file_20.png",
+      "sourcePath": "images/npc_sheet_21_input_file_20.png",
+      "blobSha": "dee79c071c65ba7e803867cfe25ec3fd702434d7",
+      "bytes": 1971707,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification",
+      "visualReviewNote": "Image visually resembles a kiwi-gatherer character; do not assign npc_kiwi without checking its source heading or owner roster mapping."
+    },
+    {
+      "sheetNumber": 22,
+      "file": "npc_sheet_22_input_file_21.png",
+      "sourcePath": "images/npc_sheet_22_input_file_21.png",
+      "blobSha": "7580807155585f544f4cdf60d40002584fd00903",
+      "bytes": 1949213,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 23,
+      "file": "npc_sheet_23_input_file_22.png",
+      "sourcePath": "images/npc_sheet_23_input_file_22.png",
+      "blobSha": "47b0b5c6de2a77374a6258e7797cdb7365610ebe",
+      "bytes": 2037143,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 24,
+      "file": "npc_sheet_24_input_file_23.png",
+      "sourcePath": "images/npc_sheet_24_input_file_23.png",
+      "blobSha": "24aa72f8b2c4402c4ac6fec1f00fbefe4da5d39d",
+      "bytes": 1999348,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 25,
+      "file": "npc_sheet_25_input_file_24.png",
+      "sourcePath": "images/npc_sheet_25_input_file_24.png",
+      "blobSha": "3c50df886ddddc1eeb5a12f7dbd7df5e328e6a13",
+      "bytes": 1908756,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 26,
+      "file": "npc_sheet_26_input_file_25.png",
+      "sourcePath": "images/npc_sheet_26_input_file_25.png",
+      "blobSha": "ba795a03b8c88abb31ece6dc9d5b45baaea52a91",
+      "bytes": 1972668,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 27,
+      "file": "npc_sheet_27_input_file_26.png",
+      "sourcePath": "images/npc_sheet_27_input_file_26.png",
+      "blobSha": "2b1a8fd6b06473696686aa6a25f31a8c81e82274",
+      "bytes": 1895647,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 28,
+      "file": "npc_sheet_28_input_file_27.png",
+      "sourcePath": "images/npc_sheet_28_input_file_27.png",
+      "blobSha": "30b2cfc53b5328508b323d1b980a96989f3b3d08",
+      "bytes": 2082508,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 29,
+      "file": "npc_sheet_29_input_file_28.png",
+      "sourcePath": "images/npc_sheet_29_input_file_28.png",
+      "blobSha": "a339d656623a85b357debc1343b351ce856fb15a",
+      "bytes": 2078666,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 30,
+      "file": "npc_sheet_30_input_file_29.png",
+      "sourcePath": "images/npc_sheet_30_input_file_29.png",
+      "blobSha": "0d31ebbbf53ab0aeb6a67cfd9923bb4b66c72c1f",
+      "bytes": 1989394,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 31,
+      "file": "npc_sheet_31_input_file_30.png",
+      "sourcePath": "images/npc_sheet_31_input_file_30.png",
+      "blobSha": "86289daa127759555fe082d8733af211749a5120",
+      "bytes": 1828138,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 32,
+      "file": "npc_sheet_32_input_file_31.png",
+      "sourcePath": "images/npc_sheet_32_input_file_31.png",
+      "blobSha": "786285bcbdb186e3cc73d29ca24ddf4e6e92bad2",
+      "bytes": 1860670,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 33,
+      "file": "npc_sheet_33_input_file_32.png",
+      "sourcePath": "images/npc_sheet_33_input_file_32.png",
+      "blobSha": "bd3077035f4a2132e5cfa4e92dd52abbbdf44162",
+      "bytes": 2000523,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 34,
+      "file": "npc_sheet_34_input_file_33.png",
+      "sourcePath": "images/npc_sheet_34_input_file_33.png",
+      "blobSha": "97c2f797c90e713b730de72fabc78024d59f2d7c",
+      "bytes": 1954566,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 35,
+      "file": "npc_sheet_35_input_file_34.png",
+      "sourcePath": "images/npc_sheet_35_input_file_34.png",
+      "blobSha": "0bce23f17908d2301ccc6ae417557a1243115438",
+      "bytes": 1862146,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 36,
+      "file": "npc_sheet_36_input_file_35.png",
+      "sourcePath": "images/npc_sheet_36_input_file_35.png",
+      "blobSha": "c4a429aff6435d91325abcc58e162c89e8761711",
+      "bytes": 1992955,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 37,
+      "file": "npc_sheet_37_input_file_36.png",
+      "sourcePath": "images/npc_sheet_37_input_file_36.png",
+      "blobSha": "4b1d198dc2dcae1f5122be149fdb22a365bd0d7d",
+      "bytes": 1845612,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 38,
+      "file": "npc_sheet_38_input_file_37.png",
+      "sourcePath": "images/npc_sheet_38_input_file_37.png",
+      "blobSha": "6af6e3f5080feac9da69a24d91e3134f6476acbc",
+      "bytes": 1852504,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 39,
+      "file": "npc_sheet_39_input_file_38.png",
+      "sourcePath": "images/npc_sheet_39_input_file_38.png",
+      "blobSha": "9d43f92053045fd46f16437ce0ba995e09cb62c9",
+      "bytes": 2018651,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 40,
+      "file": "npc_sheet_40_input_file_39.png",
+      "sourcePath": "images/npc_sheet_40_input_file_39.png",
+      "blobSha": "614e59d4c5d69740c912bf5c1f0edc876664720c",
+      "bytes": 2096408,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 41,
+      "file": "npc_sheet_41_input_file_40.png",
+      "sourcePath": "images/npc_sheet_41_input_file_40.png",
+      "blobSha": "6ee1d96535e54c276dc4c28fa22a5e1f318481bd",
+      "bytes": 1950836,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 42,
+      "file": "npc_sheet_42_input_file_41.png",
+      "sourcePath": "images/npc_sheet_42_input_file_41.png",
+      "blobSha": "426e45489bbcca0c7e61656f81b9eb21e256497c",
+      "bytes": 2033356,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 43,
+      "file": "npc_sheet_43_input_file_42.png",
+      "sourcePath": "images/npc_sheet_43_input_file_42.png",
+      "blobSha": "4c3013cf5caaf6f0dba0ec7189652ee0ad139be5",
+      "bytes": 1849057,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 44,
+      "file": "npc_sheet_44_input_file_43.png",
+      "sourcePath": "images/npc_sheet_44_input_file_43.png",
+      "blobSha": "3e4498a3b727c0957be08d945059f3a9a5828d52",
+      "bytes": 1791399,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 45,
+      "file": "npc_sheet_45_input_file_44.png",
+      "sourcePath": "images/npc_sheet_45_input_file_44.png",
+      "blobSha": "ad8cd754096932ff0a1a146b19cc72ca93369db0",
+      "bytes": 1871425,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 46,
+      "file": "npc_sheet_46_input_file_45.png",
+      "sourcePath": "images/npc_sheet_46_input_file_45.png",
+      "blobSha": "108d830b28195fe4290c6902a876ff9cdb8513d6",
+      "bytes": 1965190,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 47,
+      "file": "npc_sheet_47_input_file_46.png",
+      "sourcePath": "images/npc_sheet_47_input_file_46.png",
+      "blobSha": "b4faf23e975d934e14bb3c1a7d1d77b01dfa6e04",
+      "bytes": 1788137,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 48,
+      "file": "npc_sheet_48_input_file_47.png",
+      "sourcePath": "images/npc_sheet_48_input_file_47.png",
+      "blobSha": "d723c5114fc60df75fb61c5219544c2560a785c7",
+      "bytes": 1891875,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 49,
+      "file": "npc_sheet_49_input_file_48.png",
+      "sourcePath": "images/npc_sheet_49_input_file_48.png",
+      "blobSha": "3a73a1afd4ade487ba6fa22843e2132d36823429",
+      "bytes": 2000260,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 50,
+      "file": "npc_sheet_50_input_file_49.png",
+      "sourcePath": "images/npc_sheet_50_input_file_49.png",
+      "blobSha": "b3a24cd3954b9ebafbe7d35ebeec5cc46c8bd2ea",
+      "bytes": 1971611,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 51,
+      "file": "npc_sheet_51_input_file_50.png",
+      "sourcePath": "images/npc_sheet_51_input_file_50.png",
+      "blobSha": "256fdb82052f09eb59d336b4cd98221cae3e0e8c",
+      "bytes": 1978742,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 52,
+      "file": "npc_sheet_52_input_file_51.png",
+      "sourcePath": "images/npc_sheet_52_input_file_51.png",
+      "blobSha": "c6828cdedf600d5e70ce8f166febb11bee1fceb7",
+      "bytes": 1933395,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 53,
+      "file": "npc_sheet_53_input_file_52.png",
+      "sourcePath": "images/npc_sheet_53_input_file_52.png",
+      "blobSha": "d06c770010a082213848268b02bcee4e551a6d98",
+      "bytes": 2020151,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 54,
+      "file": "npc_sheet_54_input_file_53.png",
+      "sourcePath": "images/npc_sheet_54_input_file_53.png",
+      "blobSha": "2e5b8e9bcbb76cb59c53a361c97dc8043466a10e",
+      "bytes": 1967788,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 55,
+      "file": "npc_sheet_55_input_file_54.png",
+      "sourcePath": "images/npc_sheet_55_input_file_54.png",
+      "blobSha": "187523d14c049d1d7d964fc345d42576c580172e",
+      "bytes": 1961367,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 56,
+      "file": "npc_sheet_56_input_file_55.png",
+      "sourcePath": "images/npc_sheet_56_input_file_55.png",
+      "blobSha": "01823f30a03724f973adc039c1b60d7d28127b24",
+      "bytes": 1977309,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 57,
+      "file": "npc_sheet_57_input_file_56.png",
+      "sourcePath": "images/npc_sheet_57_input_file_56.png",
+      "blobSha": "8473bb7e136b715408135583d982f165dad3b41a",
+      "bytes": 1981972,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 58,
+      "file": "npc_sheet_58_input_file_57.png",
+      "sourcePath": "images/npc_sheet_58_input_file_57.png",
+      "blobSha": "53b201398b8e57081b577ca623b58c0d68228ccf",
+      "bytes": 1848176,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 59,
+      "file": "npc_sheet_59_input_file_58.png",
+      "sourcePath": "images/npc_sheet_59_input_file_58.png",
+      "blobSha": "34d12529b08cd199e3146be79db71a8a5a3151b8",
+      "bytes": 2030711,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 60,
+      "file": "npc_sheet_60_input_file_59.png",
+      "sourcePath": "images/npc_sheet_60_input_file_59.png",
+      "blobSha": "40a6f52ecba3c093162f5f85e38db18c88b13d39",
+      "bytes": 1912098,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 61,
+      "file": "npc_sheet_61_input_file_60.png",
+      "sourcePath": "images/npc_sheet_61_input_file_60.png",
+      "blobSha": "3a0a7ca5fe6d58d2f1cc135586f32638257d82de",
+      "bytes": 2006308,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 62,
+      "file": "npc_sheet_62_input_file_61.png",
+      "sourcePath": "images/npc_sheet_62_input_file_61.png",
+      "blobSha": "b9256bb901164f9cea92c605b836e86052662f37",
+      "bytes": 2057825,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 63,
+      "file": "npc_sheet_63_input_file_62.png",
+      "sourcePath": "images/npc_sheet_63_input_file_62.png",
+      "blobSha": "b6872f1bd2db1a7a265d9ec0dbab4ec859ca6bd0",
+      "bytes": 2044586,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 64,
+      "file": "npc_sheet_64_input_file_63.png",
+      "sourcePath": "images/npc_sheet_64_input_file_63.png",
+      "blobSha": "bd6a38bdfcecdb87a7a6d7920844bd202cccecdb",
+      "bytes": 2039560,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 65,
+      "file": "npc_sheet_65_input_file_64.png",
+      "sourcePath": "images/npc_sheet_65_input_file_64.png",
+      "blobSha": "bec7f23d4aac58d0ab1f48b60f953abf59fb4076",
+      "bytes": 1990503,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 66,
+      "file": "npc_sheet_66_input_file_65.png",
+      "sourcePath": "images/npc_sheet_66_input_file_65.png",
+      "blobSha": "5a9533d2be9257afe4eef523775faeb796d21a73",
+      "bytes": 2057204,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 67,
+      "file": "npc_sheet_67_input_file_66.png",
+      "sourcePath": "images/npc_sheet_67_input_file_66.png",
+      "blobSha": "83f93f6545f9745656da72ef27eabcea2bc9dd40",
+      "bytes": 2069590,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 68,
+      "file": "npc_sheet_68_input_file_67.png",
+      "sourcePath": "images/npc_sheet_68_input_file_67.png",
+      "blobSha": "42de26976b31e122cfe72998efdee1441bd4db7c",
+      "bytes": 2028288,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 69,
+      "file": "npc_sheet_69_input_file_68.png",
+      "sourcePath": "images/npc_sheet_69_input_file_68.png",
+      "blobSha": "942c6bd463563c626b37334096fa9d41f3739bf5",
+      "bytes": 2048795,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 70,
+      "file": "npc_sheet_70_input_file_69.png",
+      "sourcePath": "images/npc_sheet_70_input_file_69.png",
+      "blobSha": "f1fe445519fafc27388220e6ab477327c36e02aa",
+      "bytes": 1970643,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 71,
+      "file": "npc_sheet_71_input_file_70.png",
+      "sourcePath": "images/npc_sheet_71_input_file_70.png",
+      "blobSha": "6bb89fc62ef4309f077c1ebf4683129221267f55",
+      "bytes": 1976526,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification"
+    },
+    {
+      "sheetNumber": 72,
+      "file": "npc_sheet_72_input_file_71.png",
+      "sourcePath": "images/npc_sheet_72_input_file_71.png",
+      "blobSha": "d6cdd89390a87a5ab5afbac7534aafccc2c7e274",
+      "bytes": 2049879,
+      "canonicalNpcId": null,
+      "identityStatus": "pending-visual-identification",
+      "visualReviewNote": "This sheet uses a different layout and has no visible identity heading in the inspected preview; confirm before assigning an NPC ID."
+    }
+  ]
+}
