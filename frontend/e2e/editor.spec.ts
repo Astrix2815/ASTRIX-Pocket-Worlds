@@ -837,14 +837,14 @@ test('Character Studio avatar and player name persist with the last safe positio
 
 
 
-test('offers all 64 distinct pixel friends and preserves a placed friend in the world document', async ({ page }) => {
+test('offers all 80 distinct pixel friends and preserves a placed friend in the world document', async ({ page }) => {
   await seedWorldWithNpc(page, 'npc_pip');
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="characters"]').click();
-  const friends = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo"];
+  const friends = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo","npc_aster","npc_velvet","npc_saffron","npc_quill","npc_iris","npc_orbit","npc_marina","npc_thistle","npc_cinder","npc_postmark","npc_echo","npc_fennel","npc_sol","npc_mistral","npc_peri","npc_emberly"];
   for (const id of friends) await expect(page.locator('[data-asset-id="' + id + '"]')).toBeVisible();
-  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(64);
+  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(80);
 
   const isPipSaved = async () => page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
