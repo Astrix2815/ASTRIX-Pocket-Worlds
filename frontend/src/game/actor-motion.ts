@@ -1,5 +1,13 @@
 export type ActorFacingDirection = 'down' | 'down-left' | 'left' | 'up-left' | 'up' | 'up-right' | 'right' | 'down-right';
 
+/** Shared movement/animation contract in world pixels and real seconds. */
+export const WORLD_MOVEMENT_STYLE = Object.freeze({
+  walkSpeedPixelsPerSecond: 96, // 3 world tiles / second at 32px per tile
+  runSpeedPixelsPerSecond: 144, // 4.5 world tiles / second while Shift is held
+  walkFrameIntervalMs: 125, // 8 FPS, four-step walk cycle
+  runFrameIntervalMs: 100 // 10 FPS, slightly quicker foot cadence when running
+} as const);
+
 export interface MotionPoint {
   x: number;
   y: number;
