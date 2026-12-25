@@ -188,22 +188,48 @@ function detectTitleBand(data, width, height, channels) {
 }
 
 function sampleBackground(data, width, height, channels) {
-  const points = [[2,2],[width-3,2],[2,height-3],[width-3,height-3],[Math.floor(width/2),2]];
-  const color = [0,0,0];
-  for (const [x,y] of points) {
+  // Sample many points along all four edges. Five fixed samples can land on
+  // a printed frame/title and shift the estimated paper colour far enough
+  // that the old flood-fill leaves the entire beige grid opaque.
+  const candidates = [];
+  const stepX = Math.max(2, Math.floor(width / 48));
+  const stepY = Math.max(2, Math.floor(height / 48));
+  const add = (x, y) => {
     const offset = (y * width + x) * channels;
-    color[0] += data[offset];
-    color[1] += data[offset+1];
-    color[2] += data[offset+2];
+    const red = data[offset] ?? 0;
+    const green = data[offset + 1] ?? 0;
+    const blue = data[offset + 2] ?? 0;
+    const brightness = (red * 0.299 + green * 0.587 + blue * 0.114);
+    const chroma = Math.max(red, green, blue) - Math.min(red, green, blue);
+    if (brightness >= 185 && chroma <= 92) candidates.push([red, green, blue]);
+  };
+  for (let x = 0; x < width; x += stepX) {
+    add(x, 1); add(x, height - 2);
   }
-  return color.map(value => Math.round(value / points.length));
+  for (let y = 0; y < height; y += stepY) {
+    add(1, y); add(width - 2, y);
+  }
+  if (candidates.length < 8) {
+    for (const [x, y] of [[2,2],[width-3,2],[2,height-3],[width-3,height-3]]) add(x,y);
+  }
+  if (!candidates.length) return [245, 238, 222];
+  const median = (channel) => {
+    const values = candidates.map((sample) => sample[channel]).sort((a,b) => a-b);
+    return values[Math.floor(values.length / 2)] ?? 245;
+  };
+  return [median(0), median(1), median(2)];
 }
 
 function isPaper(data, offset, bg) {
-  const r=data[offset], g=data[offset+1], b=data[offset+2];
-  if (Math.min(r,g,b) < 218) return false;
-  const dr=r-bg[0], dg=g-bg[1], db=b-bg[2];
-  return dr*dr+dg*dg+db*db <= 58*58 && Math.max(r,g,b)-Math.min(r,g,b) <= 64;
+  const red=data[offset] ?? 0, green=data[offset+1] ?? 0, blue=data[offset+2] ?? 0;
+  const brightness = red * 0.299 + green * 0.587 + blue * 0.114;
+  const chroma = Math.max(red, green, blue) - Math.min(red, green, blue);
+  // Cream stock and its faint printed grid are darker and warmer than pure
+  // white. Keep the mask broad enough for paper, but reject saturated skin,
+  // hair and clothing. Flood fill only removes pixels connected to the sheet edge.
+  if (brightness < 188 || chroma > 92) return false;
+  const dr=red-bg[0], dg=green-bg[1], db=blue-bg[2];
+  return dr*dr+dg*dg+db*db <= 112*112;
 }
 
 function removeBorderPaper(data, width, height, channels) {
@@ -224,31 +250,31 @@ function removeBorderPaper(data, width, height, channels) {
     const index=queue[head++];
     const x=index%width, y=Math.floor(index/width);
     data[index*channels+3]=0;
-    if(x>0)enqueue(index-1);
-    if(x+1<width)enqueue(index+1);
-    if(y>0)enqueue(index-width);
-    if(y+1<height)enqueue(index+width);
+    // Eight-neighbour flood fill steps across the hairline paper grid without
+    // leaking through the dark outlines around the character.
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(dx===0&&dy===0)continue;
+      const nx=x+dx,ny=y+dy;
+      if(nx>=0&&nx<width&&ny>=0&&ny<height)enqueue(ny*width+nx);
+    }
   }
+  return tail;
 }
 
 function alphaBounds(data,width,height,channels){
-  let minX=width,minY=height,maxX=-1,maxY=-1;
+  let minX=width,minY=height,maxX=-1,maxY=-1,opaque=0;
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     if(data[(y*width+x)*channels+3] <= 8)continue;
+    opaque++;
     minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
   }
-  return maxX<minX?null:{left:Math.max(0,minX-3),top:Math.max(0,minY-3),width:Math.min(width-1,maxX+3)-Math.max(0,minX-3)+1,height:Math.min(height-1,maxY+3)-Math.max(0,minY-3)+1};
+  return maxX<minX?null:{left:Math.max(0,minX-3),top:Math.max(0,minY-3),width:Math.min(width-1,maxX+3)-Math.max(0,minX-3)+1,height:Math.min(height-1,maxY+3)-Math.max(0,minY-3)+1,opaque};
 }
 
-/** Locate the large hero illustration in the first column of a character sheet.
- * The supplied sheets use several layouts: some put a full-height hero beside
- * turnarounds, others put a compact hero above expression rows. Choosing the
- * largest foreground component in the left hero column avoids stitching those
- * unrelated poses together into one tall, duplicated in-game character.
- */
+/** Find the single full-body hero in the first sheet column after paper removal. */
 function findHeroBounds(data, width, height, channels) {
-  const scanWidth = Math.max(1, Math.min(width, Math.round(width * 0.44)));
-  const scanHeight = Math.max(1, Math.min(height, Math.round(height * 0.94)));
+  const scanWidth = Math.max(1, Math.min(width, Math.round(width * 0.33)));
+  const scanHeight = Math.max(1, Math.min(height, Math.round(height * 0.98)));
   const visited = new Uint8Array(width * height);
   const stack = new Int32Array(width * height);
   let best = null;
@@ -271,30 +297,30 @@ function findHeroBounds(data, width, height, channels) {
         area += 1;
         minX = Math.min(minX, px); maxX = Math.max(maxX, px);
         minY = Math.min(minY, py); maxY = Math.max(maxY, py);
-        for (let dy = -1; dy <= 1; dy += 1) {
-          const ny = py + dy;
-          if (ny < 0 || ny >= scanHeight) continue;
-          for (let dx = -1; dx <= 1; dx += 1) {
-            if (dx === 0 && dy === 0) continue;
-            const nx = px + dx;
-            if (nx < 0 || nx >= scanWidth) continue;
-            const next = ny * width + nx;
-            if (visited[next]) continue;
-            visited[next] = 1;
-            if ((data[next * channels + 3] ?? 0) > 12) stack[top++] = next;
-          }
+        // Four-neighbour connectivity keeps nearby turnaround figures and
+        // isolated panel decorations from joining the hero silhouette.
+        const neighbours = [
+          px > 0 ? index - 1 : -1,
+          px + 1 < scanWidth ? index + 1 : -1,
+          py > 0 ? index - width : -1,
+          py + 1 < scanHeight ? index + width : -1
+        ];
+        for (const next of neighbours) {
+          if (next < 0 || visited[next]) continue;
+          visited[next] = 1;
+          if ((data[next * channels + 3] ?? 0) > 12) stack[top++] = next;
         }
       }
 
       const boxWidth = maxX - minX + 1;
       const boxHeight = maxY - minY + 1;
       const centerX = (minX + maxX) / 2;
-      const minArea = Math.max(650, Math.round(width * height * 0.00075));
-      if (area < minArea || boxWidth < width * 0.055 || boxHeight < height * 0.15) continue;
-      if (centerX > width * 0.36) continue;
-      // Slightly favor the leftmost large full-body figure over equally large
-      // front/side turnarounds in the second column.
-      const score = area * (1.55 - centerX / width);
+      const minArea = Math.max(900, Math.round(width * height * 0.0008));
+      if (area < minArea ||
+          boxWidth < width * 0.065 || boxWidth > width * 0.31 ||
+          boxHeight < height * 0.18 || boxHeight > height * 0.96 ||
+          centerX > width * 0.25) continue;
+      const score = area * Math.pow(boxHeight / Math.max(1, boxWidth), 0.35) * (1.3 - centerX / width);
       if (!best || score > best.score) best = { minX, maxX, minY, maxY, score };
     }
   }
@@ -302,8 +328,8 @@ function findHeroBounds(data, width, height, channels) {
   if (!best) return null;
   const boxWidth = best.maxX - best.minX + 1;
   const boxHeight = best.maxY - best.minY + 1;
-  const padX = Math.max(10, Math.round(boxWidth * 0.055));
-  const padY = Math.max(12, Math.round(boxHeight * 0.025));
+  const padX = Math.max(8, Math.round(boxWidth * 0.045));
+  const padY = Math.max(10, Math.round(boxHeight * 0.025));
   const left = Math.max(0, best.minX - padX);
   const top = Math.max(0, best.minY - padY);
   const right = Math.min(width - 1, best.maxX + padX);
@@ -318,26 +344,28 @@ async function buildOne(id,file,archetype){
   const extracted=await sharp(input).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   const width=extracted.info.width, height=extracted.info.height, channels=extracted.info.channels;
   const pixels=extracted.data;
-  removeBorderPaper(pixels,width,height,channels);
-
-  // Use the actual hero's silhouette, not a fixed rectangular top-left crop:
-  // source sheets have different expression/action-panel layouts.
-  let bounds=findHeroBounds(pixels,width,height,channels);
-  if(!bounds){
-    const resizedWidth=Math.min(width,360);
-    const preview=await sharp(input).resize({width:resizedWidth}).ensureAlpha().raw().toBuffer();
-    const previewHeight=Math.round(height*resizedWidth/width);
-    const header=detectTitleBand(preview,resizedWidth,previewHeight,4);
-    const cropTop=header?Math.round(height*0.105):0;
-    const cropWidth=Math.min(width,Math.round(width*0.32));
-    const cropHeight=Math.min(height-cropTop,Math.round(height*(header?0.48:0.58)));
-    bounds={left:0,top:cropTop,width:cropWidth,height:cropHeight};
+  const removedPaperPixels=removeBorderPaper(pixels,width,height,channels);
+  const transparentRatio=removedPaperPixels/(width*height);
+  if(transparentRatio<0.12){
+    throw new Error('Could not isolate paper background for '+id+' ('+file+'): only '+(transparentRatio*100).toFixed(1)+'% of the sheet was removed.');
   }
 
+  // Never fall back to a rectangular piece of the contact sheet. If the
+  // full-body hero cannot be isolated, fail the build instead of shipping
+  // a strip of tiny turnarounds/expressions as a character.
+  const bounds=findHeroBounds(pixels,width,height,channels);
+  if(!bounds){
+    throw new Error('Could not isolate one full-body hero in the left sheet panel for '+id+' ('+file+').');
+  }
   const trimmed=await sharp(pixels,{raw:{width,height,channels}}).extract(bounds).raw().toBuffer({resolveWithObject:true});
   const tightBounds=alphaBounds(trimmed.data,trimmed.info.width,trimmed.info.height,trimmed.info.channels);
-  if(!tightBounds)throw new Error('No single hero character found in '+file);
+  if(!tightBounds || tightBounds.width>width*0.34 || tightBounds.height<height*0.16){
+    throw new Error('Hero crop failed validation for '+id+' ('+file+').');
+  }
   const isolated=await sharp(trimmed.data,{raw:{width:trimmed.info.width,height:trimmed.info.height,channels:4}}).extract(tightBounds).raw().toBuffer({resolveWithObject:true});
+  if(isolated.info.height<Math.round(height*0.16) || isolated.info.width>Math.round(width*0.34)){
+    throw new Error('Isolated character dimensions look like a contact-sheet crop for '+id+' ('+file+').');
+  }
   const targetHeight=archetype==='petite'?208:archetype==='tall'?228:224;
   const scale=Math.min(targetHeight/isolated.info.height,184/isolated.info.width);
   const drawWidth=Math.max(1,Math.round(isolated.info.width*scale));
