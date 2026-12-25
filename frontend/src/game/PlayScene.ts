@@ -1319,14 +1319,17 @@ export class PlayScene extends Phaser.Scene {
       targetHeight=112*Math.max(0.85,Math.min(1.12,decoration.scale||1));
       targetWidth=72;
     }else{
-      textureKey=getNexusCityDecorationTextureKey(decoration.type,decoration.id);
-      if(decoration.type==='bridge'){targetWidth=112;targetHeight=76;}
-      else if(decoration.type==='portal'){targetWidth=76;targetHeight=76;}
-      else if(decoration.type==='flower-bed'||decoration.type==='planter'||decoration.type==='flower'){targetWidth=72;targetHeight=54;}
-      else if(decoration.type==='shrub'||decoration.type==='bush'){targetWidth=72;targetHeight=64;}
-      else if(decoration.type==='reeds'){targetWidth=72;targetHeight=70;}
-      else if(decoration.type==='rock'){targetWidth=72;targetHeight=56;}
-      else if(decoration.type==='fence'){targetWidth=72;targetHeight=52;}
+      // Fixture IDs extend the saved decoration vocabulary; use a narrow string
+      // adapter here rather than widening the persisted world schema.
+      const decorationType=decoration.type as string;
+      textureKey=getNexusCityDecorationTextureKey(decorationType,decoration.id);
+      if(decorationType==='bridge'){targetWidth=112;targetHeight=76;}
+      else if(decorationType==='portal'){targetWidth=76;targetHeight=76;}
+      else if(decorationType==='flower-bed'||decorationType==='planter'||decorationType==='flower'){targetWidth=72;targetHeight=54;}
+      else if(decorationType==='shrub'||decorationType==='bush'){targetWidth=72;targetHeight=64;}
+      else if(decorationType==='reeds'){targetWidth=72;targetHeight=70;}
+      else if(decorationType==='rock'){targetWidth=72;targetHeight=56;}
+      else if(decorationType==='fence'){targetWidth=72;targetHeight=52;}
     }
     if(!textureKey||!this.textures.exists(textureKey))return false;
     const source = this.textures.get(textureKey).getSourceImage() as { width:number; height:number };
