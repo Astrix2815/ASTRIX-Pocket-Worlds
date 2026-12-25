@@ -820,6 +820,7 @@ await (await import('node:fs/promises')).writeFile(
     schemaVersion:4,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
     expressionRig:'head-overlay-on-shared-foot-pivot',
     legacyReferenceCharacters:buildReports.filter((c)=>c.sourceTier==='legacy-review').map((c)=>c.id),
+    magnificProductionCharacters:buildReports.filter((c)=>c.sourceTier==='magnific-production-sheet').map((c)=>c.id),
     frames:['showcase','front','quarter','left','right','back','neutral','happy','excited','sad','surprised','angry','curious','sleepy','idle','walking','running','waving','sitting','working','interacting','unique','detail-1','detail-2','detail-3','detail-4'],
     incompleteCharacters:buildReports.filter((c)=>!c.frameSourcesComplete).map((c)=>({
       id:c.id,sourceTier:c.sourceTier,missingEmotionFrames:c.missingEmotionFrames,

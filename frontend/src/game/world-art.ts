@@ -441,6 +441,20 @@ export function drawWorldDecoration(
   }
 
   if (type === 'portal') {
+    // Each destination has its own portal light signature, so the nine gates
+    // read as different worlds instead of repeated violet kiosks.
+    const portalColors: readonly [number,number,number,number] =
+      identity.includes('genshin') ? [0x87c86d,0x3f774d,0xccefa9,0xe9e3a4]
+      : identity.includes('hsr') ? [0x69c5ec,0x3d5e9f,0xb9e8ff,0xf0e0a5]
+      : identity.includes('zzz') ? [0xf1a44d,0x87503c,0xffd08a,0xf6eea1]
+      : identity.includes('wuwa') ? [0x54bdb6,0x3b6574,0xb2e5dc,0xe0edc3]
+      : identity.includes('endfield') ? [0x8f9edc,0x454a78,0xcad5fa,0xd4d9e9]
+      : identity.includes('storybook') ? [0xe2aa6b,0x885744,0xf7ddb0,0xf7edc0]
+      : identity.includes('community') ? [0x8fbd73,0x4e7947,0xd4ed9e,0xf4e4ae]
+      : identity.includes('voice') ? [0xba95e8,0x6c518e,0xe6d2ff,0xe8e9ff]
+      : identity.includes('creator') ? [0xe28ca9,0x8e5269,0xffd1db,0xf3edbd]
+      : [0x9b7bff,0x5a4aa0,0xd8ceff,0x55c8e8];
+    const [portalAccent,portalShade,portalHighlight,portalSpark]=portalColors;
     // A freestanding gateway pavilion: stone footing, stepped threshold,
     // paired pillars, a projecting lintel and a small gabled canopy.
     oval(graphics, 0x293b3c, cx + 3, cy + 13, 64, 14, 0.28);
@@ -470,7 +484,7 @@ export function drawWorldDecoration(
     pixel(graphics, 0x403346, cx - 32, cy - 79, 64, 5);
     pixel(graphics, 0x5e4b70, cx - 26, cy - 84, 52, 6);
     pixel(graphics, 0x79618c, cx - 18, cy - 88, 36, 5);
-    pixel(graphics, 0x9b7bff, cx - 7, cy - 91, 14, 4);
+    pixel(graphics, portalAccent, cx - 7, cy - 91, 14, 4);
     pixel(graphics, 0x554461, cx - 30, cy - 76, 60, 2);
     pixel(graphics, 0xe0c08e, cx - 22, cy - 86, 4, 3);
     pixel(graphics, 0xe0c08e, cx + 18, cy - 86, 4, 3);
@@ -479,15 +493,41 @@ export function drawWorldDecoration(
     pixel(graphics, 0x332c43, cx - 15, cy - 56, 30, 62);
     pixel(graphics, 0x32284f, cx - 11, cy - 52, 22, 54);
     pixel(graphics, 0x4b3d7b, cx - 8, cy - 49, 16, 48);
-    pixel(graphics, 0x8c71cf, cx - 6, cy - 47, 3, 42, 0.96);
-    pixel(graphics, 0x5a4aa0, cx + 3, cy - 45, 3, 40, 0.95);
-    pixel(graphics, 0x55c8e8, cx + 7, cy - 42, 2, 34, 0.94);
-    pixel(graphics, 0xd8ceff, cx - 4, cy - 44, 2, 3);
+    pixel(graphics, portalAccent, cx - 6, cy - 47, 3, 42, 0.96);
+    pixel(graphics, portalShade, cx + 3, cy - 45, 3, 40, 0.95);
+    pixel(graphics, portalSpark, cx + 7, cy - 42, 2, 34, 0.94);
+    pixel(graphics, portalHighlight, cx - 4, cy - 44, 2, 3);
     pixel(graphics, 0xffe6a6, cx + 8, cy - 69, 4, 4);
-    pixel(graphics, 0x55c8e8, cx - 31, cy - 59, 3, 8);
-    pixel(graphics, 0x55c8e8, cx + 28, cy - 50, 3, 8);
-    pixel(graphics, 0x9b7bff, cx - 2, cy - 96, 4, 3);
+    pixel(graphics, portalSpark, cx - 31, cy - 59, 3, 8);
+    pixel(graphics, portalSpark, cx + 28, cy - 50, 3, 8);
+    pixel(graphics, portalAccent, cx - 2, cy - 96, 4, 3);
     pixel(graphics, 0xf1e6c5, cx - 1, cy - 95, 2, 2);
+    if(identity.includes('genshin')){
+      pixel(graphics,portalAccent,cx-20,cy-104,8,3);pixel(graphics,portalHighlight,cx-16,cy-108,4,5);
+      pixel(graphics,portalAccent,cx+12,cy-104,8,3);pixel(graphics,portalHighlight,cx+12,cy-108,4,5);
+    }else if(identity.includes('hsr')){
+      pixel(graphics,portalHighlight,cx-2,cy-108,4,3);pixel(graphics,portalAccent,cx-8,cy-105,16,2);
+      pixel(graphics,portalSpark,cx-2,cy-102,4,3);
+    }else if(identity.includes('zzz')){
+      pixel(graphics,portalHighlight,cx-27,cy-102,10,3);pixel(graphics,portalAccent,cx-17,cy-99,34,3);
+      pixel(graphics,portalSpark,cx+17,cy-102,10,3);
+    }else if(identity.includes('wuwa')){
+      pixel(graphics,portalSpark,cx-26,cy-102,12,2);pixel(graphics,portalHighlight,cx-20,cy-106,12,2);
+      pixel(graphics,portalAccent,cx+14,cy-102,12,2);
+    }else if(identity.includes('endfield')){
+      pixel(graphics,portalShade,cx-24,cy-104,12,4);pixel(graphics,portalHighlight,cx-20,cy-103,4,2);
+      pixel(graphics,portalAccent,cx+12,cy-104,12,4);
+    }else if(identity.includes('storybook')){
+      pixel(graphics,portalHighlight,cx-18,cy-104,36,3);pixel(graphics,portalAccent,cx-6,cy-108,12,4);
+    }else if(identity.includes('community')){
+      pixel(graphics,portalAccent,cx-24,cy-108,6,9);pixel(graphics,portalHighlight,cx-22,cy-106,2,4);
+      pixel(graphics,portalSpark,cx+18,cy-108,6,9);
+    }else if(identity.includes('voice')){
+      for(let bar=0;bar<5;bar++)pixel(graphics,portalAccent,cx-12+bar*6,cy-101-(bar%2)*4,3,5+(bar%2)*4);
+    }else if(identity.includes('creator')){
+      pixel(graphics,portalHighlight,cx-2,cy-110,4,8);pixel(graphics,portalAccent,cx-7,cy-106,14,3);
+      pixel(graphics,portalSpark,cx+8,cy-103,4,4);
+    }
     return;
   }
 
