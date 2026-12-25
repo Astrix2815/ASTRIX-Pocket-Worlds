@@ -1624,9 +1624,11 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
           : index>=14&&index<=21
             ? characterReport.fallbackActionFrames.includes(index-14)
             : false;
+        const source:'source-authored'|'same-character-fallback' =
+          isFallback?'same-character-fallback':'source-authored';
         frames.push({
           index,
-          source:isFallback?'same-character-fallback':'source-authored',
+          source,
           opaqueRatio:opaque/(128*128),
           boundsWidth:maxX>=minX?maxX-minX+1:0,
           boundsHeight:maxY>=minY?maxY-minY+1:0,
