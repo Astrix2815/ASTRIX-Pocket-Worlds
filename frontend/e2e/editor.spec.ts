@@ -16,28 +16,37 @@ async function movePlayerThroughFirstOpenDirection(page: Page): Promise<boolean>
   return false;
 }
 
-async function moveNexusPreviewTo(page: Page, x: number, y: number): Promise<void> {
-  const result = await page.evaluate(({ targetX, targetY }) => {
+async function moveNexusPreviewTo(
+  page: Page,
+  x: number,
+  y: number,
+  via?: { x: number; y: number }
+): Promise<void> {
+  const result = await page.evaluate(({ targetX, targetY, waypoint }) => {
     const read = (): { x: number; y: number } => {
       const text = document.querySelector('#play-position')?.textContent ?? '';
       const match = /Position\s+(\d+),\s*(\d+)/i.exec(text);
       if (!match) throw new Error('Nexus Preview did not publish a player position.');
       return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
     };
-    for (let step = 0; step < 500; step += 1) {
-      const current = read();
-      if (current.x === targetX && current.y === targetY) return { position: current, blocked: false };
-      const direction = current.x !== targetX
-        ? current.x < targetX ? 'right' : 'left'
-        : current.y < targetY ? 'down' : 'up';
-      window.dispatchEvent(new CustomEvent('astrix:play-move', { detail: direction }));
-      const next = read();
-      if (next.x === current.x && next.y === current.y) {
-        return { position: next, blocked: true, direction, targetX, targetY };
+    const goals = waypoint ? [waypoint, { x: targetX, y: targetY }] : [{ x: targetX, y: targetY }];
+    for (const goal of goals) {
+      for (let step = 0; step < 500; step += 1) {
+        const current = read();
+        if (current.x === goal.x && current.y === goal.y) break;
+        const direction = current.x !== goal.x
+          ? current.x < goal.x ? 'right' : 'left'
+          : current.y < goal.y ? 'down' : 'up';
+        window.dispatchEvent(new CustomEvent('astrix:play-move', { detail: direction }));
+        const next = read();
+        if (next.x === current.x && next.y === current.y) {
+          return { position: next, blocked: true, direction, goal };
+        }
+        if (step === 499) return { position: read(), blocked: true, goal, reason: 'step-limit' };
       }
     }
-    return { position: read(), blocked: true, targetX, targetY, reason: 'step-limit' };
-  }, { targetX: x, targetY: y });
+    return { position: read(), blocked: false };
+  }, { targetX: x, targetY: y, waypoint: via ?? null });
   expect(result.blocked, JSON.stringify(result)).toBe(false);
   expect(result.position).toEqual({ x, y });
   await page.waitForTimeout(100);
@@ -1461,15 +1470,16 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(imageRendering).not.toBe('pixelated');
 
   // Capture each district at a real playable camera position, not just the spawn tile.
-  const districtShots = [
+  const districtShots: Array<{ name: string; x: number; y: number; via?: { x: number; y: number } }> = [
     { name: 'market', x: 65, y: 20 },
     { name: 'meadow-homes', x: 20, y: 20 },
-    { name: 'riverside', x: 20, y: 100 },
+    // Avoid the Riverside resident home tile at (20,88) while keeping real walk movement.
+    { name: 'riverside', x: 20, y: 100, via: { x: 18, y: 100 } },
     { name: 'whispering-woods', x: 100, y: 100 },
     { name: 'observatory', x: 100, y: 20 }
   ];
   for (const district of districtShots) {
-    await moveNexusPreviewTo(page, district.x, district.y);
+    await moveNexusPreviewTo(page, district.x, district.y, district.via);
     await page.locator('#game-canvas canvas').screenshot({
       path: testInfo.outputPath('nexus-city-' + district.name + '.png'),
       timeout: 15_000
