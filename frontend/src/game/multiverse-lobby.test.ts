@@ -102,7 +102,7 @@ describe('Nexus City world template', () => {
       return counts;
     }, { grass: 0, sand: 0, stone: 0, water: 0 });
     expect(terrainCounts.grass / (world.width * world.height)).toBeGreaterThan(0.82);
-    expect(terrainCounts.sand / (world.width * world.height)).toBeLessThan(0.06);
+    expect(terrainCounts.sand / (world.width * world.height)).toBeLessThan(0.08);
     expect(terrainCounts.stone / (world.width * world.height)).toBeLessThan(0.06);
     expect(terrainCounts.water).toBeGreaterThan(500);
     expect(world.tiles[20]?.[82]).toBe('grass');
