@@ -21,18 +21,45 @@ export interface NpcCharacterArtSource {
   prebuiltRig: boolean;
 }
 
-export const NPC_CHARACTER_ART_FRAME_WIDTH = 16;
-export const NPC_CHARACTER_ART_RIG_SIZE = 32;
-export const NPC_CHARACTER_ART_FRAME_COUNT = 20;
-export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 8, y: 31 });
-// One 16×32 source-pixel frame, displayed at 2×. Each sheet has four idle
-// directions followed by four-step walking loops for each direction.
-export const NPC_CHARACTER_ART_DISPLAY_SCALE = 2;
+export const NPC_CHARACTER_ART_FRAME_WIDTH = 128;
+export const NPC_CHARACTER_ART_RIG_SIZE = 128;
+export const NPC_CHARACTER_ART_FRAME_COUNT = 26;
+export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
+export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.68;
+
+export const NPC_CHARACTER_ART_FRAME = Object.freeze({
+  showcase: 0,
+  front: 1,
+  quarter: 2,
+  left: 3,
+  right: 4,
+  back: 5,
+  emotions: Object.freeze({
+    neutral: 6, happy: 7, excited: 8, sad: 9,
+    surprised: 10, angry: 11, curious: 12, sleepy: 13
+  }),
+  actions: Object.freeze({
+    idle: 14, walking: 15, running: 16, waving: 17,
+    sitting: 18, working: 19, interacting: 20, unique: 21
+  }),
+  detailsStart: 22
+});
+
+export type NpcCharacterEmotion =
+  | 'neutral' | 'happy' | 'excited' | 'sad'
+  | 'surprised' | 'angry' | 'curious' | 'sleepy';
+
+export type NpcCharacterAction =
+  | 'idle' | 'walk' | 'walking' | 'run' | 'running'
+  | 'wave' | 'waving' | 'sit' | 'sitting'
+  | 'work_craft' | 'working' | 'chat_npc' | 'interacting'
+  | 'emote' | 'unique' | 'sleep' | 'blink';
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.
- * All 80 supplied sheets compile to transparent 16×32 pixel sprites using the shared
- * 32-colour palette; five legacy review sheets remain approximate references.
+ * All 80 mapped sheets compile to full-colour 128×128 atlas frames. The source
+ * turnaround, emotion, action and detail panels are kept separate so gameplay
+ * can swap real authored poses without recolouring or redrawing the character.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
   { id:'npc_mira',name:'Mira',file:'npc_mira-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -326,18 +353,38 @@ export function registerNpcCharacterArtTextures(
   return registered;
 }
 
-export function getNpcCharacterArtFrameIndex(facing: string, walking = false, walkFrame = 1): number {
-  const value = facing.toLowerCase();
-  const direction = value === 'up' || value.startsWith('up-') ? 1
-    : value === 'left' ? 2
-      : value === 'right' ? 3 : 0;
-  if (!walking) return direction;
-  const phase = ((Math.max(1, Math.floor(walkFrame)) - 1) % 4 + 4) % 4;
-  return 4 + direction * 4 + phase;
+export function getNpcCharacterEmotionFrameIndex(emotion: NpcCharacterEmotion): number {
+  return NPC_CHARACTER_ART_FRAME.emotions[emotion];
 }
 
-export function npcCharacterArtFacesLeft(facing: string): boolean {
-  return facing === 'up-left' || facing === 'down-left';
+export function getNpcCharacterArtFrameIndex(
+  facing: string,
+  actionOrWalking: NpcCharacterAction | boolean = 'idle',
+  _legacyWalkFrame = 1
+): number {
+  const action = typeof actionOrWalking === 'boolean'
+    ? actionOrWalking ? 'walk' : 'idle'
+    : actionOrWalking;
+  if (action === 'walk' || action === 'walking') return NPC_CHARACTER_ART_FRAME.actions.walking;
+  if (action === 'run' || action === 'running') return NPC_CHARACTER_ART_FRAME.actions.running;
+  if (action === 'wave' || action === 'waving') return NPC_CHARACTER_ART_FRAME.actions.waving;
+  if (action === 'sit' || action === 'sitting' || action === 'sleep') return NPC_CHARACTER_ART_FRAME.actions.sitting;
+  if (action === 'work_craft' || action === 'working') return NPC_CHARACTER_ART_FRAME.actions.working;
+  if (action === 'chat_npc' || action === 'interacting') return NPC_CHARACTER_ART_FRAME.actions.interacting;
+  if (action === 'emote' || action === 'unique') return NPC_CHARACTER_ART_FRAME.actions.unique;
+  if (action === 'blink') return NPC_CHARACTER_ART_FRAME.emotions.neutral;
+
+  const value = facing.toLowerCase();
+  if (value === 'up' || value.startsWith('up-')) return NPC_CHARACTER_ART_FRAME.back;
+  if (value === 'left') return NPC_CHARACTER_ART_FRAME.left;
+  if (value === 'right') return NPC_CHARACTER_ART_FRAME.right;
+  if (value.includes('-')) return NPC_CHARACTER_ART_FRAME.quarter;
+  return NPC_CHARACTER_ART_FRAME.front;
+}
+
+/** Directional turnaround views are already authored; never mirror them. */
+export function npcCharacterArtFacesLeft(_facing: string): boolean {
+  return false;
 }
 
 export function getNpcCharacterArtCoverage(

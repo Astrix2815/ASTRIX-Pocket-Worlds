@@ -5,7 +5,9 @@ import {
   NPC_CHARACTER_ART_RIG_SIZE,
   NPC_CHARACTER_ART_FRAME_WIDTH,
   NPC_CHARACTER_ART_FRAME_COUNT,
+  NPC_CHARACTER_ART_FRAME,
   getNpcCharacterArtFrameIndex,
+  getNpcCharacterEmotionFrameIndex,
   NPC_CHARACTER_ART_SHEETS,
   getNpcCharacterArtCoverage,
   getNpcCharacterArtSheet,
@@ -93,32 +95,49 @@ describe('NPC character-sheet runtime art', () => {
     }
   });
 
-  it('uses 16×32 source frames, four directional idle poses and four-step walk loops', () => {
-    expect(NPC_CHARACTER_ART_FRAME_WIDTH).toBe(16);
-    expect(NPC_CHARACTER_ART_RIG_SIZE).toBe(32);
-    expect(NPC_CHARACTER_ART_FRAME_COUNT).toBe(20);
-    expect(NPC_CHARACTER_ART_FOOT_PIVOT).toEqual({ x: 8, y: 31 });
-    expect(getNpcCharacterArtRenderScale()).toBeCloseTo(2, 5);
-    expect(getNpcCharacterArtRenderScale(0.9)).toBeCloseTo(1.8, 5);
+  it('keeps the full-colour 128×128 character rig and all 26 authored frames', () => {
+    expect(NPC_CHARACTER_ART_FRAME_WIDTH).toBe(128);
+    expect(NPC_CHARACTER_ART_RIG_SIZE).toBe(128);
+    expect(NPC_CHARACTER_ART_FRAME_COUNT).toBe(26);
+    expect(NPC_CHARACTER_ART_FOOT_PIVOT).toEqual({ x: 64, y: 116 });
+    expect(getNpcCharacterArtRenderScale()).toBeCloseTo(0.68, 5);
+    expect(getNpcCharacterArtRenderScale(0.9)).toBeCloseTo(0.612, 5);
+    expect(NPC_CHARACTER_ART_FRAME.showcase).toBe(0);
+    expect(NPC_CHARACTER_ART_FRAME.front).toBe(1);
+    expect(NPC_CHARACTER_ART_FRAME.back).toBe(5);
+    expect(NPC_CHARACTER_ART_FRAME.detailsStart).toBe(22);
   });
 
-  it('maps cardinal and diagonal facings to stable direction and walking frames', () => {
-    expect(getNpcCharacterArtFrameIndex('down')).toBe(0);
-    expect(getNpcCharacterArtFrameIndex('up')).toBe(1);
-    expect(getNpcCharacterArtFrameIndex('left')).toBe(2);
-    expect(getNpcCharacterArtFrameIndex('right')).toBe(3);
-    expect(getNpcCharacterArtFrameIndex('up-left', true, 1)).toBe(8);
-    expect(getNpcCharacterArtFrameIndex('down-right', true, 2)).toBe(5);
-    expect(getNpcCharacterArtFrameIndex('left', true, 4)).toBe(15);
-    expect(npcCharacterArtFacesLeft('left')).toBe(false);
-    expect(npcCharacterArtFacesLeft('down-left')).toBe(true);
+  it('maps all eight authored emotions to their exact atlas frames', () => {
+    expect(getNpcCharacterEmotionFrameIndex('neutral')).toBe(6);
+    expect(getNpcCharacterEmotionFrameIndex('happy')).toBe(7);
+    expect(getNpcCharacterEmotionFrameIndex('excited')).toBe(8);
+    expect(getNpcCharacterEmotionFrameIndex('sad')).toBe(9);
+    expect(getNpcCharacterEmotionFrameIndex('surprised')).toBe(10);
+    expect(getNpcCharacterEmotionFrameIndex('angry')).toBe(11);
+    expect(getNpcCharacterEmotionFrameIndex('curious')).toBe(12);
+    expect(getNpcCharacterEmotionFrameIndex('sleepy')).toBe(13);
   });
 
-  it('faces raster sprites consistently and reports unique art coverage', () => {
+  it('maps authored direction views and action poses instead of mirroring a flat stand sprite', () => {
+    expect(getNpcCharacterArtFrameIndex('down')).toBe(1);
+    expect(getNpcCharacterArtFrameIndex('up')).toBe(5);
+    expect(getNpcCharacterArtFrameIndex('left')).toBe(3);
+    expect(getNpcCharacterArtFrameIndex('right')).toBe(4);
+    expect(getNpcCharacterArtFrameIndex('down-left')).toBe(2);
+    expect(getNpcCharacterArtFrameIndex('down', 'walk')).toBe(15);
+    expect(getNpcCharacterArtFrameIndex('down', 'run')).toBe(16);
+    expect(getNpcCharacterArtFrameIndex('down', 'wave')).toBe(17);
+    expect(getNpcCharacterArtFrameIndex('down', 'sit')).toBe(18);
+    expect(getNpcCharacterArtFrameIndex('down', 'work_craft')).toBe(19);
+    expect(getNpcCharacterArtFrameIndex('down', 'chat_npc')).toBe(20);
+    expect(getNpcCharacterArtFrameIndex('down', 'emote')).toBe(21);
+    expect(getNpcCharacterArtFrameIndex('down', true, 3)).toBe(15);
     expect(npcCharacterArtFacesLeft('left')).toBe(false);
-    expect(npcCharacterArtFacesLeft('up-left')).toBe(true);
-    expect(npcCharacterArtFacesLeft('down-left')).toBe(true);
-    expect(npcCharacterArtFacesLeft('right')).toBe(false);
+    expect(npcCharacterArtFacesLeft('down-left')).toBe(false);
+  });
+
+  it('reports unique artwork coverage without duplicating NPC identities', () => {
     expect(getNpcCharacterArtCoverage(['npc_mira','npc_mira','npc_pip'], 80)).toBe('2/80');
   });
 });
