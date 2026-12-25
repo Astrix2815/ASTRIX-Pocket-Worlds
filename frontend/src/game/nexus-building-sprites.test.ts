@@ -16,8 +16,8 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES.every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
   });
   it('creates source-grid building canvases that display at exactly 2×', () => {
-    expect(getNexusCityBuildingPixelCanvasSize('city-building-cottage-01')).toEqual({width:96,height:116});
-    expect(getNexusCityBuildingPixelCanvasSize('city-building-observatory-09')).toEqual({width:144,height:164});
+    expect(getNexusCityBuildingPixelCanvasSize('city-building-cottage-01')).toEqual({width:72,height:80});
+    expect(getNexusCityBuildingPixelCanvasSize('city-building-observatory-09')).toEqual({width:120,height:128});
     expect(getNexusCityBuildingPixelCanvasSize('unknown-building')).toBeUndefined();
   });
   it('aligns raster ground anchors to the vector building shadow scale', () => {

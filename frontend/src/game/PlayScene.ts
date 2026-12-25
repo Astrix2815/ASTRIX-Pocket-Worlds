@@ -977,8 +977,8 @@ export class PlayScene extends Phaser.Scene {
     const source = this.textures.get(textureKey).getSourceImage() as { width: number; height: number };
     if (source.width <= 0 || source.height <= 0) return false;
     const scale = Math.min(
-      (footprint[0] * TILE_SIZE + 64) / source.width,
-      (footprint[1] * TILE_SIZE + 104) / source.height
+      (footprint[0] * TILE_SIZE + 16) / source.width,
+      (footprint[1] * TILE_SIZE + 32) / source.height
     );
     const groundX = (decoration.x + 0.5) * TILE_SIZE;
     const groundY = (decoration.y + 0.5) * TILE_SIZE +

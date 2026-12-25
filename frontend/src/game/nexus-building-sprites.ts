@@ -90,7 +90,7 @@ export const NEXUS_PIXEL_ART_PALETTE_SIZE = ASTRIX_PIXEL_PALETTE.length;
 export function getNexusCityBuildingPixelCanvasSize(id: string): { width: number; height: number } | undefined {
   const blueprint = getNexusBuildingBlueprint(id);
   if (!blueprint) return undefined;
-  return { width: blueprint.footprint[0] * 16 + 32, height: blueprint.footprint[1] * 16 + 52 };
+  return { width: blueprint.footprint[0] * 16 + 8, height: blueprint.footprint[1] * 16 + 16 };
 }
 
 function nearestPaletteColor(red:number,green:number,blue:number):number{
