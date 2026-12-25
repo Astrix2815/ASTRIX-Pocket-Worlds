@@ -258,7 +258,40 @@ function removeBorderPaper(data, width, height, channels) {
       if(nx>=0&&nx<width&&ny>=0&&ny<height)enqueue(ny*width+nx);
     }
   }
-  return tail;
+
+  const removedOnOuterBorder=tail;
+  let removedOnPanels=0;
+  // Some generated sheets put the hero inside a fully enclosed rectangular
+  // panel. Its paper field never touches the outer image edge, so edge-only
+  // flood fill leaves one giant opaque cream rectangle around the character.
+  // Remove only large, sheet-scale paper components; small pale clothing and
+  // skin regions remain untouched even when they share the paper palette.
+  const minimumPanelArea = Math.max(2_400, Math.round(width*height*0.008));
+  for(let start=0;start<width*height;start++){
+    if(visited[start])continue;
+    const offset=start*channels;
+    if(!isPaper(data,offset,bg)){visited[start]=1;continue;}
+    head=0;tail=0;queue[tail++]=start;visited[start]=1;
+    let minX=width,minY=height,maxX=-1,maxY=-1;
+    while(head<tail){
+      const index=queue[head++],x=index%width,y=Math.floor(index/width);
+      minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        if(dx===0&&dy===0)continue;
+        const nx=x+dx,ny=y+dy;
+        if(nx<0||nx>=width||ny<0||ny>=height)continue;
+        const next=ny*width+nx;
+        if(visited[next])continue;
+        visited[next]=1;
+        if(isPaper(data,next*channels,bg))queue[tail++]=next;
+      }
+    }
+    const componentWidth=maxX-minX+1,componentHeight=maxY-minY+1;
+    if(tail>=minimumPanelArea && componentWidth>=width*0.1 && componentHeight>=height*0.12){
+      for(let index=0;index<tail;index++){data[queue[index]*channels+3]=0;removedOnPanels++;}
+    }
+  }
+  return removedOnOuterBorder + removedOnPanels;
 }
 
 function alphaBounds(data,width,height,channels){
