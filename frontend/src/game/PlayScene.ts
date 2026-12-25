@@ -41,7 +41,7 @@ import { drawNexusIsoBuildingFoundation, drawNexusIsoTileCliffs, drawNexusIsoTil
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
@@ -1308,6 +1308,24 @@ export class PlayScene extends Phaser.Scene {
     drawNexusIsoBuildingFoundation(graphics, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height);
     return { x: (decoration.x + footprint[0] / 2) * TILE_SIZE, y: (decoration.y + footprint[1]) * TILE_SIZE };
   }
+  private drawNexusNatureSprite(decoration: WorldDocument['decorations'][number]): boolean {
+    if (decoration.type !== 'tree') return false;
+    const textureKey = getNexusCityNatureTextureKey(decoration.id);
+    if (!this.textures.exists(textureKey)) return false;
+    const anchor = this.getDecorationGroundAnchor(decoration);
+    const ground = this.getWorldRenderPoint(anchor.x, anchor.y);
+    const source = this.textures.get(textureKey).getSourceImage() as { width:number; height:number };
+    if (source.width <= 0 || source.height <= 0) return false;
+    const targetHeight = 112 * Math.max(0.85, Math.min(1.12, decoration.scale || 1));
+    const targetWidth = Math.min(88, targetHeight * source.width / source.height);
+    const sprite = this.add.image(ground.x, ground.y, textureKey)
+      .setOrigin(0.5, 1)
+      .setDisplaySize(targetWidth, targetHeight)
+      .setDepth(nexusIsoDepth(anchor.x, anchor.y) + 2);
+    this.worldDecorationImages.set(decoration.id, sprite);
+    return true;
+  }
+
   private drawNexusBuildingSprite(decoration: WorldDocument['decorations'][number]): boolean {
     const textureKey = getNexusCityBuildingTextureKey(decoration.id);
     const footprint = getNexusBuildingFootprint(decoration.id);
@@ -1345,6 +1363,11 @@ export class PlayScene extends Phaser.Scene {
   private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
     const previous = this.worldDecorationGraphics.get(decoration.id);
     previous?.destroy();
+    this.worldDecorationGraphics.delete(decoration.id);
+    const previousImage = this.worldDecorationImages.get(decoration.id);
+    previousImage?.destroy();
+    this.worldDecorationImages.delete(decoration.id);
+    if (this.usesNexusIsoProjection() && this.drawNexusNatureSprite(decoration)) return;
     const anchor = this.getDecorationGroundAnchor(decoration);
     const point = this.getWorldRenderPoint(anchor.x, anchor.y);
     const graphic = this.add.graphics();
@@ -1405,6 +1428,7 @@ export class PlayScene extends Phaser.Scene {
       if (isNpcDecoration(decoration)) continue;
       const anchor = this.getDecorationGroundAnchor(decoration);
       if (isoProjection && this.drawNexusBuildingSprite(decoration)) continue;
+      if (isoProjection && this.drawNexusNatureSprite(decoration)) continue;
       const point = this.getWorldRenderPoint(anchor.x, anchor.y);
       const graphic = this.add.graphics();
       const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);

@@ -7,30 +7,30 @@
     {
       "id": "npc_mira",
       "name": "Mira",
-      "sourceFile": "npc_sheet_01_input_file_0.png",
+      "sourceFile": "npc-magnific-sheets/npc_mira.jpg",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "magnific-reviewed-source"
     },
     {
       "id": "npc_pip",
       "name": "Pip",
-      "sourceFile": "npc_sheet_02_input_file_1.png",
+      "sourceFile": "npc-magnific-sheets/npc_pip.jpg",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "magnific-reviewed-source"
     },
     {
       "id": "npc_mochi",
       "name": "Mochi",
-      "sourceFile": "npc_sheet_03_input_file_2.png",
+      "sourceFile": "npc-magnific-sheets/npc_mochi.jpg",
       "bodyArchetype": "petite",
-      "status": "runtime-mapped"
+      "status": "magnific-reviewed-source"
     },
     {
       "id": "npc_lumi",
       "name": "Lumi",
-      "sourceFile": "npc_sheet_04_input_file_3.png",
+      "sourceFile": "npc-magnific-sheets/npc_lumi.jpg",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "magnific-reviewed-source"
     },
     {
       "id": "npc_comet",
@@ -454,7 +454,7 @@
     }
   ],
   "unmappedCount": 16,
-  "mappingPolicy": "Sheets 01–09 and 14–60 remain paired with their roster residents (56 numbered sources total after the eight named overrides). The eight owner-added per-character PNG sheets map directly to npc_marsh, npc_tinsel, npc_ginger, npc_peko, npc_sol, npc_mistral, npc_peri and npc_emberly, replacing provisional order-based matches. Numbered sheets 10–13 and 61–72 remain preserved as 16 unassigned alternates. The eight named sources are exact ID/name matches; generated sprite crops still require visual confirmation in Preview.",
+  "mappingPolicy": "Sheets 01–09 and 14–60 remain paired with their roster residents (56 numbered sources total after the eight named overrides). The eight owner-added per-character PNG sheets map directly to npc_marsh, npc_tinsel, npc_ginger, npc_peko, npc_sol, npc_mistral, npc_peri and npc_emberly, replacing provisional order-based matches. Numbered sheets 10–13 and 61–72 remain preserved as 16 unassigned alternates. The eight named sources are exact ID/name matches; generated sprite crops still require visual confirmation in Preview. Four canonical roster mappings (Mira, Pip, Mochi, Lumi) now prefer their named Magnific sheets. Sixteen supplemental legacy character sheets (Fern, Bram, Nori, Tofu, Kiko, Puddle, Wisp, Sunny, Biscuit, Pebble, Berry, Clover, Miso, Button, Sprout and Bubbles) are preserved as named Magnific sources and mapped only where their canonical IDs exist in the legacy runtime roster.",
   "unmappedSourceFiles": [
     "npc_sheet_10_input_file_9.png",
     "npc_sheet_11_input_file_10.png",
@@ -472,5 +472,119 @@
     "npc_sheet_70_input_file_69.png",
     "npc_sheet_71_input_file_70.png",
     "npc_sheet_72_input_file_71.png"
+  ],
+  "supplementalMagnificMappings": [
+    {
+      "id": "npc_fern",
+      "name": "Fern",
+      "sourceFile": "npc-magnific-sheets/npc_fern.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_bram",
+      "name": "Bram",
+      "sourceFile": "npc-magnific-sheets/npc_bram.jpg",
+      "bodyArchetype": "tall",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_nori",
+      "name": "Nori",
+      "sourceFile": "npc-magnific-sheets/npc_nori.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_tofu",
+      "name": "Tofu",
+      "sourceFile": "npc-magnific-sheets/npc_tofu.jpg",
+      "bodyArchetype": "petite",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_kiko",
+      "name": "Kiko",
+      "sourceFile": "npc-magnific-sheets/npc_kiko.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_puddle",
+      "name": "Puddle",
+      "sourceFile": "npc-magnific-sheets/npc_puddle.jpg",
+      "bodyArchetype": "petite",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_wisp",
+      "name": "Wisp",
+      "sourceFile": "npc-magnific-sheets/npc_wisp.jpg",
+      "bodyArchetype": "petite",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_sunny",
+      "name": "Sunny",
+      "sourceFile": "npc-magnific-sheets/npc_sunny.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_biscuit",
+      "name": "Biscuit",
+      "sourceFile": "npc-magnific-sheets/npc_biscuit.jpg",
+      "bodyArchetype": "tall",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_pebble",
+      "name": "Pebble",
+      "sourceFile": "npc-magnific-sheets/npc_pebble.jpg",
+      "bodyArchetype": "petite",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_berry",
+      "name": "Berry",
+      "sourceFile": "npc-magnific-sheets/npc_berry.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_clover",
+      "name": "Clover",
+      "sourceFile": "npc-magnific-sheets/npc_clover.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_miso",
+      "name": "Miso",
+      "sourceFile": "npc-magnific-sheets/npc_miso.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_button",
+      "name": "Button",
+      "sourceFile": "npc-magnific-sheets/npc_button.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_sprout",
+      "name": "Sprout",
+      "sourceFile": "npc-magnific-sheets/npc_sprout.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_bubbles",
+      "name": "Bubbles",
+      "sourceFile": "npc-magnific-sheets/npc_bubbles.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    }
   ]
 }

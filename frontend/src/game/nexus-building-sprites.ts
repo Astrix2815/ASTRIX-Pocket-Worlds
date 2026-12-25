@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
-export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules'; }
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; }
 
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
@@ -13,7 +13,8 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
   { key: 'nexus-city-modular-buildings-0', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-0.png', kind: 'modules' },
   { key: 'nexus-city-modular-buildings-1', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-1.png', kind: 'modules' },
   { key: 'nexus-city-modular-buildings-2', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-2.png', kind: 'modules' },
-  { key: 'nexus-city-modular-buildings-3', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-3.png', kind: 'modules' }
+  { key: 'nexus-city-modular-buildings-3', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-3.png', kind: 'modules' },
+  { key: 'nexus-city-nature-atlas', file: '/images/nexus-city/source-atlases/magnific/props-nature.jpg', kind: 'nature' }
 ]);
 
 /** Each finished sheet is a 2×2 contact sheet; component sheets remain reusable transparent atlases. */
@@ -78,7 +79,7 @@ export function getNexusCityBuildingGroundOffset(footprintHeight: number, tileSi
 
 function isBackgroundPixel(data: Uint8ClampedArray, offset: number): boolean {
   const r=data[offset]??0, g=data[offset+1]??0, b=data[offset+2]??0;
-  return r>=236 && g>=236 && b>=236 && Math.max(r,g,b)-Math.min(r,g,b)<=20;
+  return r>=210 && g>=195 && b>=175 && Math.max(r,g,b)-Math.min(r,g,b)<=78;
 }
 
 /** Border-connected flood fill preserves enclosed white plaster/stone and removes only the sheet background. */
@@ -193,6 +194,39 @@ function makeCrop(source:CanvasImageSource&{width:number;height:number},quadrant
   return trimAlpha(canvas);
 }
 
+const NEXUS_CITY_TREE_CROPS = Object.freeze([
+  { left: 12, top: 0, width: 148, height: 150 },
+  { left: 154, top: 0, width: 140, height: 150 },
+  { left: 292, top: 0, width: 132, height: 150 },
+  { left: 424, top: 0, width: 140, height: 150 },
+  { left: 562, top: 0, width: 144, height: 150 },
+  { left: 706, top: 0, width: 152, height: 150 }
+] as const);
+
+function makeNatureCrop(
+  source: CanvasImageSource & { width:number; height:number },
+  rect: { left:number; top:number; width:number; height:number }
+): HTMLCanvasElement | undefined {
+  if (rect.left + rect.width > source.width || rect.top + rect.height > source.height) return;
+  const canvas=document.createElement('canvas');
+  canvas.width=rect.width; canvas.height=rect.height;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  if(!context)return;
+  context.drawImage(source,rect.left,rect.top,rect.width,rect.height,0,0,rect.width,rect.height);
+  removeWhiteBorder(context,canvas.width,canvas.height);
+  return trimAlpha(canvas);
+}
+
+/** Stable per-tree species assignment; the saved world only stores the tree ID. */
+export function getNexusCityNatureTextureKey(decorationId:string):string {
+  let hash=2166136261;
+  for(let index=0;index<decorationId.length;index++){
+    hash^=decorationId.charCodeAt(index);
+    hash=Math.imul(hash,16777619);
+  }
+  return 'nexus-city-tree-'+((hash>>>0)%NEXUS_CITY_TREE_CROPS.length);
+}
+
 /** Called only in Nexus Play Mode after its eight source atlases have loaded. */
 export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   let count=0;
@@ -216,6 +250,19 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     const pixelAtlas=pixelateCanvas(canvas);
     if(!pixelAtlas)continue;
     scene.textures.addCanvas(targetKey,pixelAtlas);count++;
+  }
+  const natureKey='nexus-city-nature-atlas';
+  if(scene.textures.exists(natureKey)){
+    const source=scene.textures.get(natureKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
+    NEXUS_CITY_TREE_CROPS.forEach((rect,index)=>{
+      const key='nexus-city-tree-'+index;
+      if(scene.textures.exists(key))return;
+      const crop=makeNatureCrop(source,rect);
+      if(!crop)return;
+      const canvas=pixelateCanvas(crop,72,112);
+      if(!canvas)return;
+      scene.textures.addCanvas(key,canvas);count++;
+    });
   }
   return count;
 }

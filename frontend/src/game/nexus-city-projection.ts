@@ -189,7 +189,7 @@ function pixelPolygon(
 }
 
 function terrainColor(tile: TileType, seed: number): number {
-  if (tile === 'grass') return [0x648f52, 0x6d9858, 0x769e5e, 0x6a9255][seed & 3]!;
+  if (tile === 'grass') return [0x6b9557, 0x6d9758, 0x6e9859, 0x6c9657][seed & 3]!;
   if (tile === 'sand') return [0xc2a474, 0xc9ae7e, 0xd0b681, 0xc5a978][seed & 3]!;
   if (tile === 'stone') return [0x838f83, 0x8a9588, 0x929b8d, 0x879287][seed & 3]!;
   return [0x367a91, 0x3d8298, 0x438ba0, 0x397e94][seed & 3]!;
@@ -213,12 +213,14 @@ export function drawNexusIsoTileTop(
   const base = terrainColor(tile, seed);
   pixelPolygon(graphics, points, base);
 
-  // A restrained upper-left light and lower-right material shade give every
-  // diamond a readable plane without adding fake outlines or changing its grid.
-  pixel(graphics, tile === 'water' ? 0x79bdc5 : tile === 'grass' ? 0x9fbd74 : 0xe2c58d,
-    centerX - 20, centerY - 11, 24, 2, 0.34);
-  pixel(graphics, tile === 'water' ? 0x286a83 : tile === 'grass' ? 0x4c7542 : 0x746d60,
-    centerX + 8, centerY + 8, 14, 2, 0.26);
+  // Keep the meadow continuous at play zoom; tile-edge lighting is reserved for
+  // harder materials so a visible 64×32 checker pattern does not form on grass.
+  if (tile !== 'grass') {
+    pixel(graphics, tile === 'water' ? 0x79bdc5 : 0xe2c58d,
+      centerX - 20, centerY - 11, 24, 2, tile === 'water' ? 0.30 : 0.20);
+    pixel(graphics, tile === 'water' ? 0x286a83 : 0x746d60,
+      centerX + 8, centerY + 8, 14, 2, tile === 'water' ? 0.22 : 0.16);
+  }
 
   if (tile === 'stone') {
     // Three uneven flagstone faces, each with a light rim and darker grout.
@@ -246,13 +248,15 @@ export function drawNexusIsoTileTop(
     }
     if ((seed & 7) === 2) pixel(graphics,0xe7d3a5,centerX+14,centerY+1,4,2,0.66);
   } else if (tile === 'grass') {
-    // Small grass tufts and clover clusters are distributed deterministically.
-    const tuftX=centerX-17+((seed>>>3)&15)*2;
-    const tuftY=centerY-1+((seed>>>8)&3)*2;
-    pixel(graphics,0x4c7946,tuftX,tuftY+2,2,4,0.86);
-    pixel(graphics,0x82ad61,tuftX+2,tuftY,2,6,0.92);
-    pixel(graphics,0xb5d183,tuftX+4,tuftY+2,2,4,0.88);
-    if ((seed & 15) === 4) {
+    // Sparse clumps, not a repeated tuft on every diamond, keep large meadows calm.
+    if ((seed & 3) === 0) {
+      const tuftX=centerX-17+((seed>>>3)&15)*2;
+      const tuftY=centerY-1+((seed>>>8)&3)*2;
+      pixel(graphics,0x4c7946,tuftX,tuftY+2,2,4,0.62);
+      pixel(graphics,0x82ad61,tuftX+2,tuftY,2,6,0.72);
+      pixel(graphics,0xb5d183,tuftX+4,tuftY+2,2,4,0.66);
+    }
+    if ((seed & 31) === 4) {
       const bloomX=centerX+7+((seed>>>12)&3)*2;
       const bloomY=centerY-3+((seed>>>16)&3)*2;
       pixel(graphics,0xf0c4c1,bloomX,bloomY,4,2,0.96);

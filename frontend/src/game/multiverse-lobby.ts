@@ -302,7 +302,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintSplinePath(world, [[86,82],[81,87],[79,94],[81,101],[86,106]], 1, 'sand');
 
   // Compact civic courts: the plaza, market forecourt and observatory terrace.
-  paintEllipse(world, 60, 60, 8.5, 7.5, 'stone');
+  paintEllipse(world, 60, 60, 7, 6, 'stone');
   paintEllipse(world, 60, 20, 6.5, 3.8, 'stone');
   paintEllipse(world, 100, 20, 6.5, 6.5, 'stone');
   paintEllipse(world, 20, 100, 8, 4, 'sand');

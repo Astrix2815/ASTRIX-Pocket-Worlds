@@ -70,6 +70,117 @@
       "role": "user-supplied-supplemental-source",
       "runtimeLoaded": false,
       "reviewStatus": "visual-audit-pending"
+    },
+    {
+      "id": "magnific-district-concept",
+      "path": "/images/nexus-city/source-atlases/magnific/district-concept.jpg",
+      "role": "composition-reference-only",
+      "runtimeLoaded": false,
+      "reviewStatus": "source-imported-runtime-integration-pending",
+      "provider": "Magnific",
+      "creationId": "gObpb6wSXO",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "magnific-props-nature",
+      "path": "/images/nexus-city/source-atlases/magnific/props-nature.jpg",
+      "role": "nature-and-decoration-source-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-tree-sprite-atlas",
+      "provider": "Magnific",
+      "creationId": "gObpb4gSXO",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "Six tree crops are transparency-cleaned, quantized to the 32-colour ASTRIX palette and registered as depth-sorted tree textures."
+    },
+    {
+      "id": "magnific-buildings",
+      "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+      "role": "additional-building-source-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "source-imported-runtime-integration-pending",
+      "provider": "Magnific",
+      "creationId": "CqX6X5kEEy",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "magnific-ground-tiles",
+      "path": "/images/nexus-city/source-atlases/magnific/ground-tiles.jpg",
+      "role": "terrain-and-ground-source-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "source-imported-runtime-integration-pending",
+      "provider": "Magnific",
+      "creationId": "CqX6Xq5EEy",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "magnific-paths",
+      "path": "/images/nexus-city/source-atlases/magnific/paths.jpg",
+      "role": "road-and-path-source-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "source-imported-runtime-integration-pending",
+      "provider": "Magnific",
+      "creationId": "VXZxAwnMMU",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "magnific-elevation-water",
+      "path": "/images/nexus-city/source-atlases/magnific/elevation-waterfalls-bridges.jpg",
+      "role": "elevation-waterfall-bridge-source-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "source-imported-runtime-integration-pending",
+      "provider": "Magnific",
+      "creationId": "lJqD5mKgv9",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "magnific-vfx",
+      "path": "/images/nexus-city/source-atlases/magnific/vfx-effects.jpg",
+      "role": "environmental-effect-source-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "source-imported-runtime-integration-pending",
+      "provider": "Magnific",
+      "creationId": "Sy5ekgGUb8",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "magnific-npc-actions",
+      "path": "/images/nexus-city/source-atlases/magnific/npc-actions.jpg",
+      "role": "npc-action-reference-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "source-imported-runtime-integration-pending",
+      "provider": "Magnific",
+      "creationId": "CqX6oddEEy",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "magnific-biomes",
+      "path": "/images/nexus-city/source-atlases/magnific/biome-tiles.jpg",
+      "role": "biome-transition-source-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "source-imported-runtime-integration-pending",
+      "provider": "Magnific",
+      "creationId": "s7HMbhPl8e",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "id": "magnific-store-interiors",
+      "path": "/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg",
+      "role": "future-interior-source-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "source-imported-runtime-integration-pending",
+      "provider": "Magnific",
+      "creationId": "lJqD5C4gv9",
+      "width": 1280,
+      "height": 720
     }
   ]
 }

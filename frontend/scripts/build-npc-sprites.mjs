@@ -32,10 +32,10 @@ const legacySheets = [
   'npc_bubbles-character-sheet.jpg'
 ];
 const sources = [
-  ['npc_mira','npc_sheet_01_input_file_0.png','standard'],
-  ['npc_pip','npc_sheet_02_input_file_1.png','standard'],
-  ['npc_mochi','npc_sheet_03_input_file_2.png','petite'],
-  ['npc_lumi','npc_sheet_04_input_file_3.png','standard'],
+  ['npc_mira','npc-magnific-sheets/npc_mira.jpg','standard'],
+  ['npc_pip','npc-magnific-sheets/npc_pip.jpg','standard'],
+  ['npc_mochi','npc-magnific-sheets/npc_mochi.jpg','petite'],
+  ['npc_lumi','npc-magnific-sheets/npc_lumi.jpg','standard'],
   ['npc_comet','npc_sheet_05_input_file_4.png','standard'],
   ['npc_maple','npc_sheet_06_input_file_5.png','standard'],
   ['npc_cocoa','npc_sheet_07_input_file_6.png','standard'],
@@ -104,82 +104,82 @@ const sources = [
 const legacySources = [
   [
     "npc_fern",
-    "npc-character-sheets/npc_fern-character-sheet.jpg",
+    "npc-magnific-sheets/npc_fern.jpg",
     "standard"
   ],
   [
     "npc_bram",
-    "npc-character-sheets/npc_bram-character-sheet.jpg",
+    "npc-magnific-sheets/npc_bram.jpg",
     "tall"
   ],
   [
     "npc_nori",
-    "npc-character-sheets/npc_nori-character-sheet.jpg",
+    "npc-magnific-sheets/npc_nori.jpg",
     "standard"
   ],
   [
     "npc_tofu",
-    "npc-character-sheets/npc_tofu-character-sheet.jpg",
+    "npc-magnific-sheets/npc_tofu.jpg",
     "petite"
   ],
   [
     "npc_kiko",
-    "npc-character-sheets/npc_kiko-character-sheet.jpg",
+    "npc-magnific-sheets/npc_kiko.jpg",
     "standard"
   ],
   [
     "npc_puddle",
-    "npc-character-sheets/npc_puddle-character-sheet.jpg",
+    "npc-magnific-sheets/npc_puddle.jpg",
     "petite"
   ],
   [
     "npc_wisp",
-    "npc-character-sheets/npc_wisp-character-sheet.jpg",
+    "npc-magnific-sheets/npc_wisp.jpg",
     "petite"
   ],
   [
     "npc_sunny",
-    "npc-character-sheets/npc_sunny-character-sheet.jpg",
+    "npc-magnific-sheets/npc_sunny.jpg",
     "standard"
   ],
   [
     "npc_biscuit",
-    "npc-character-sheets/npc_biscuit-character-sheet.jpg",
+    "npc-magnific-sheets/npc_biscuit.jpg",
     "tall"
   ],
   [
     "npc_pebble",
-    "npc-character-sheets/npc_pebble-character-sheet.jpg",
+    "npc-magnific-sheets/npc_pebble.jpg",
     "petite"
   ],
   [
     "npc_berry",
-    "npc-character-sheets/npc_berry-character-sheet.jpg",
+    "npc-magnific-sheets/npc_berry.jpg",
     "standard"
   ],
   [
     "npc_clover",
-    "npc-character-sheets/npc_clover-character-sheet.jpg",
+    "npc-magnific-sheets/npc_clover.jpg",
     "standard"
   ],
   [
     "npc_miso",
-    "npc-character-sheets/npc_miso-character-sheet.jpg",
+    "npc-magnific-sheets/npc_miso.jpg",
     "standard"
   ],
   [
     "npc_button",
-    "npc-character-sheets/npc_button-character-sheet.jpg",
+    "npc-magnific-sheets/npc_button.jpg",
     "standard"
   ],
   [
     "npc_sprout",
-    "npc-character-sheets/npc_sprout-character-sheet.jpg",
+    "npc-magnific-sheets/npc_sprout.jpg",
     "standard"
   ],
   [
     "npc_bubbles",
-    "npc-character-sheets/npc_bubbles-character-sheet.jpg",
+    "npc-magnific-sheets/npc_bubbles.jpg",
     "standard"
   ]
 ];
@@ -645,6 +645,7 @@ function hasOpaquePixels(frame,minimum=1){
 }
 
 async function buildOne(id,file,archetype) {
+  const isMagnificSheet = file.startsWith('npc-magnific-sheets/');
   const input = path.join(sourceDir,file);
   const meta = await sharp(input).metadata();
   if (!meta.width || !meta.height) throw new Error('Invalid NPC sheet: '+file);
@@ -662,17 +663,28 @@ async function buildOne(id,file,archetype) {
   if (!showcase) throw new Error('The main showcase crop is empty for '+id+' ('+file+').');
 
   // Turnaround strips vary between four-view and five-view source layouts.
-  const directionGrid = chooseGrid(pixels,width,height,channels,[
+  const directionGrid = chooseGrid(pixels,width,height,channels,isMagnificSheet ? [
+    // Magnific sheets place five turnaround poses across the complete top row.
+    {left:0.01,right:0.99,top:0.015,bottom:0.49},
+    {left:0.02,right:0.985,top:0.035,bottom:0.48}
+  ] : [
     {left:0.365,right:0.99,top:0.055,bottom:0.415},
     {left:0.365,right:0.99,top:0.095,bottom:0.425},
     {left:0.375,right:0.985,top:0.125,bottom:0.435}
-  ],5,1,{minAreaRatio:0.000045,minWidthRatio:0.075,minHeightRatio:0.30,padXRatio:0.045,padYRatio:0.03});
-  const fourDirectionGrid = chooseGrid(pixels,width,height,channels,[
+  ],5,1,isMagnificSheet
+    ? {minAreaRatio:0.00004,minWidthRatio:0.12,minHeightRatio:0.46,padXRatio:0.04,padYRatio:0.03,insetX:0.045,insetTop:0.035,insetBottom:0.05}
+    : {minAreaRatio:0.000045,minWidthRatio:0.075,minHeightRatio:0.30,padXRatio:0.045,padYRatio:0.03});
+  const fourDirectionGrid = isMagnificSheet ? {found:0,area:0,cells:[],columns:4} : chooseGrid(pixels,width,height,channels,[
     {left:0.365,right:0.99,top:0.095,bottom:0.425},
     {left:0.375,right:0.985,top:0.125,bottom:0.435}
   ],4,1,{minAreaRatio:0.000045,minWidthRatio:0.075,minHeightRatio:0.30,padXRatio:0.045,padYRatio:0.03});
-  const selectedDirections = directionGrid.found >= 5 && directionGrid.area > fourDirectionGrid.area * 1.05
-    ? directionGrid : fourDirectionGrid;
+  const selectedDirections = isMagnificSheet
+    ? directionGrid
+    : directionGrid.found >= 5 && directionGrid.area > fourDirectionGrid.area * 1.05
+      ? directionGrid : fourDirectionGrid;
+  if (isMagnificSheet && selectedDirections.found < 4) {
+    throw new Error('Magnific turnaround layout could not be read for '+id+': found '+selectedDirections.found+' of 5 top-row views.');
+  }
 
   let frontBounds, quarterBounds, leftBounds, rightBounds, backBounds;
   if (selectedDirections.columns === 5) {
@@ -688,26 +700,32 @@ async function buildOne(id,file,archetype) {
   }
 
   // Eight authored expressions; choose the strongest matching source-sheet grid.
-  const expressionGrid = chooseGrid(pixels,width,height,channels,[
-    {left:0.345,right:0.99,top:0.365,bottom:0.68},
-    {left:0.345,right:0.99,top:0.405,bottom:0.69},
-    {left:0.02,right:0.99,top:0.365,bottom:0.68},
-    {left:0.02,right:0.99,top:0.405,bottom:0.69}
-  ],4,2,{minAreaRatio:0.000018,minWidthRatio:0.08,minHeightRatio:0.30,maxHeightRatio:0.99,padXRatio:0.07,padYRatio:0.04,insetX:0.045,insetTop:0.04,insetBottom:0.11});
+  const expressionGrid = chooseGrid(pixels,width,height,channels,isMagnificSheet
+    ? [{left:0.015,right:0.985,top:0.49,bottom:0.985}]
+    : [
+        {left:0.345,right:0.99,top:0.365,bottom:0.68},
+        {left:0.345,right:0.99,top:0.405,bottom:0.69},
+        {left:0.02,right:0.99,top:0.365,bottom:0.68},
+        {left:0.02,right:0.99,top:0.405,bottom:0.69}
+      ],isMagnificSheet?5:4,isMagnificSheet?1:2,isMagnificSheet
+        ? {minAreaRatio:0.000025,minWidthRatio:0.08,minHeightRatio:0.22,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.04,insetX:0.035,insetTop:0.04,insetBottom:0.08}
+        : {minAreaRatio:0.000018,minWidthRatio:0.08,minHeightRatio:0.30,maxHeightRatio:0.99,padXRatio:0.07,padYRatio:0.04,insetX:0.045,insetTop:0.04,insetBottom:0.11});
   const emotions = [];
-  for (const bounds of expressionGrid.cells) {
+  for (let index=0;index<(isMagnificSheet?8:expressionGrid.cells.length);index++) {
+    const bounds = isMagnificSheet ? (index<expressionGrid.cells.length?expressionGrid.cells[index]:null) : expressionGrid.cells[index];
     emotions.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'expression'));
   }
 
   // Each sheet includes eight action illustrations; keep props and movement art.
-  const actionGrid = chooseGrid(pixels,width,height,channels,[
+  const actionGrid = isMagnificSheet ? expressionGrid : chooseGrid(pixels,width,height,channels,[
     {left:0.02,right:0.685,top:0.655,bottom:0.985},
     {left:0.02,right:0.72,top:0.68,bottom:0.99},
     {left:0.02,right:0.685,top:0.685,bottom:0.99},
     {left:0.02,right:0.72,top:0.66,bottom:0.985}
   ],4,2,{minAreaRatio:0.000018,minWidthRatio:0.07,minHeightRatio:0.24,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.03,insetX:0.035,insetTop:0.035,insetBottom:0.12});
   const actions = [];
-  for (const bounds of actionGrid.cells) {
+  for (let index=0;index<(isMagnificSheet?8:actionGrid.cells.length);index++) {
+    const bounds = isMagnificSheet ? (index<actionGrid.cells.length?actionGrid.cells[index]:null) : actionGrid.cells[index];
     actions.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'action'));
   }
 
@@ -724,7 +742,7 @@ async function buildOne(id,file,archetype) {
 
   const missingEmotionFrames = emotions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);
   const missingActionFrames = actions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);
-  const sourceTier = file.startsWith('npc-character-sheets/') ? 'legacy-review' : 'production-sheet';
+  const sourceTier = isMagnificSheet ? 'magnific-production-sheet' : file.startsWith('npc-character-sheets/') ? 'legacy-review' : 'production-sheet';
   const frontView = directions[0] ?? showcase;
   const headFallback = await createHeadOnlyFallbackFrame(frontView);
   const emotionFallback = emotions[0] ?? emotions.find(Boolean) ?? headFallback;
