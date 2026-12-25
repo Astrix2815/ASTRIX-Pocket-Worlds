@@ -1520,7 +1520,7 @@ html[data-preview-mode="city"] .topbar .top-actions {
   flex:0 0 auto;
   margin:0 0 0 auto;
 }
-html[data-preview-mode="city"] .topbar .top-actions > *:not(#play-mode-button) {
+html[data-preview-mode="city"] .topbar .top-actions > *:not(#play-mode-button):not(.language-picker) {
   display:none !important;
 }
 html[data-preview-mode="city"] .topbar #play-mode-button {
