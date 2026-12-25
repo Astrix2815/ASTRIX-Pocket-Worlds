@@ -328,9 +328,9 @@ function stableCellHash(x:number,y:number):number{
   return hash>>>0;
 }
 
-const SAND_GROUND_CELLS=[2,3,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26] as const;
-const STONE_GROUND_CELLS=[7,8,41] as const;
-const WATER_GROUND_CELLS=[27,28,29,30,31,32,33,34,35,36,37,38] as const;
+const SAND_GROUND_CELLS=[2,3,9,10,11,12,13,14,15,16,17,18,19,20,21,22] as const;
+const STONE_GROUND_CELLS=[7,8,40] as const;
+const WATER_GROUND_CELLS=[27,28,29,30,31,32,33,34,35,36,37] as const;
 
 export function getNexusCityGroundTextureKey(tile:'grass'|'sand'|'stone'|'water',x:number,y:number):string|undefined{
   const hash=stableCellHash(x,y);
@@ -340,14 +340,20 @@ export function getNexusCityGroundTextureKey(tile:'grass'|'sand'|'stone'|'water'
   return 'nexus-city-ground-'+WATER_GROUND_CELLS[hash%WATER_GROUND_CELLS.length];
 }
 
+export function getNexusCityPathTextureKey(tile:'sand'|'stone',x:number,y:number):string{
+  const hash=stableCellHash(x,y);
+  const cell=tile==='sand' ? hash%42 : 56+(hash%14);
+  return 'nexus-city-path-'+cell;
+}
+
 export function getNexusCityDecorationTextureKey(type:string,id:string):string|undefined{
   const hash=stableCellHash(id.length,id.charCodeAt(0)||0);
-  if(type==='bridge')return 'nexus-city-elevation-'+([21,28][hash%2]);
+  if(type==='bridge')return 'nexus-city-elevation-'+([21,30][hash%2]);
   if(type==='portal')return 'nexus-city-vfx-2';
   if(type==='flower-bed'||type==='planter'||type==='flower')return 'nexus-city-biome-'+(45+(hash%15));
   if(type==='shrub'||type==='bush')return 'nexus-city-biome-'+(15+(hash%15));
-  if(type==='reeds')return 'nexus-city-elevation-'+(hash%2===0?20:26);
-  if(type==='rock')return 'nexus-city-ground-'+(hash%2===0?39:40);
+  if(type==='reeds')return undefined;
+  if(type==='rock')return 'nexus-city-ground-'+(hash%2===0?38:39);
   if(type==='fence')return 'nexus-city-path-'+(84+(hash%14));
   return undefined;
 }
@@ -444,7 +450,7 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   count+=registerGridAtlas(scene,'nexus-city-ground-atlas',9,5,'nexus-city-ground-',64,48,'paper');
   count+=registerGridAtlas(scene,'nexus-city-path-atlas',14,7,'nexus-city-path-',64,48,'paper');
   count+=registerGridAtlas(scene,'nexus-city-elevation-atlas',8,4,'nexus-city-elevation-',96,72,'paper');
-  count+=registerGridAtlas(scene,'nexus-city-biome-atlas',15,7,'nexus-city-biome-',64,56,'black');
+  count+=registerGridAtlas(scene,'nexus-city-biome-atlas',15,8,'nexus-city-biome-',64,56,'black');
   count+=registerGridAtlas(scene,'nexus-city-vfx-atlas',7,4,'nexus-city-vfx-',96,96,'charcoal');
   return count;
 }

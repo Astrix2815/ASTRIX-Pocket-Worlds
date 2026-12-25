@@ -116,7 +116,7 @@
       "creationId": "CqX6Xq5EEy",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "45 source cells are background-extracted, palette-quantized and used for dirt, stone, water and sparse wildflower ground overlays."
+      "runtimeIntegration": "45 source cells in a 9×5 isometric block grid are background-extracted and palette-quantized for meadow grass, dirt fallback, cobbles, water and rocks."
     },
     {
       "id": "magnific-paths",
@@ -128,7 +128,7 @@
       "creationId": "VXZxAwnMMU",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "98 source cells are individually cropped and quantized into a reusable road, paving, bridge-deck and fence sprite set."
+      "runtimeIntegration": "98 source cells in a 14×7 grid are individually extracted: 42 dirt path variants and 14 cobblestone variants are depth-sorted over their matching 2.5D map cells; the last row supplies fence sprites."
     },
     {
       "id": "magnific-elevation-water",
@@ -140,7 +140,7 @@
       "creationId": "lJqD5mKgv9",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "32 source cells are individually cropped and quantized; bridge fixtures use the original bridge artwork while cliff, waterfall and raised-bank sprites remain available for later placement."
+      "runtimeIntegration": "32 source cells in an 8×4 grid are individually cropped and quantized; the two authored wooden bridge variants are assigned to river bridge fixtures while cliff, waterfall and raised-bank art remains available for further placement."
     },
     {
       "id": "magnific-vfx",
@@ -152,7 +152,7 @@
       "creationId": "Sy5ekgGUb8",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "28 source cells are cropped with charcoal-background removal and palette quantization; portal fixtures use the purple ring effect."
+      "runtimeIntegration": "28 source cells in a 7×4 grid are cropped with charcoal-background removal and palette quantization; portal fixtures use the original purple-gold ring effect."
     },
     {
       "id": "magnific-npc-actions",
@@ -175,7 +175,7 @@
       "creationId": "s7HMbhPl8e",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "105 source cells are cropped with black-background removal and palette quantization; meadow flower beds and forest shrubs use these authentic biome variations."
+      "runtimeIntegration": "120 source cells in an inspected 15×8 grid are palette-quantized; meadow/forest/flower rows supply sparse forest shrubs and flower-bed overlays, with ice, desert, crystal and stone rows preserved as reusable variants."
     },
     {
       "id": "magnific-store-interiors",

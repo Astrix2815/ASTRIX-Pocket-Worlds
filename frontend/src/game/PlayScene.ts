@@ -41,7 +41,7 @@ import { drawNexusIsoBuildingFoundation, drawNexusIsoTileCliffs, drawNexusIsoTil
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityGroundTextureKey, getNexusCityDecorationTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityGroundTextureKey, getNexusCityPathTextureKey, getNexusCityDecorationTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
@@ -1424,7 +1424,12 @@ export class PlayScene extends Phaser.Scene {
             drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y);
             // Imported 3D ground blocks add true front-face depth to roads, plazas
             // and waterways; sparse flower patches break up the repeated meadow.
-            const groundTextureKey=getNexusCityGroundTextureKey(tile,x,y);
+            const pathTextureKey=tile==='sand'||tile==='stone'
+              ? getNexusCityPathTextureKey(tile,x,y)
+              : undefined;
+            const groundTextureKey=pathTextureKey&&this.textures.exists(pathTextureKey)
+              ? pathTextureKey
+              : getNexusCityGroundTextureKey(tile,x,y);
             if(groundTextureKey&&this.textures.exists(groundTextureKey)){
               const groundSprite=this.add.image(center.x,center.y+8,groundTextureKey)
                 .setOrigin(0.5,0.5).setDisplaySize(64,48).setDepth(0.5);
