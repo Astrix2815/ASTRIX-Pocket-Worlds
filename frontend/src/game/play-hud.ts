@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { quantizePixelColor } from './pixel-art-palette';
 import type { WorldDocument } from '../core/world';
 import { INVENTORY_ITEMS, type InventoryState } from './inventory';
 import { getSavedAppLanguage, type AppLanguage } from './language';
@@ -75,8 +76,10 @@ export class PlayHud {
     const x = this.mapX + Math.max(0, Math.min(this.world.width - 1, this.lastWorldX)) * this.mapScale;
     const y = this.mapY + Math.max(0, Math.min(this.world.height - 1, this.lastWorldY)) * this.mapScale;
     this.playerMarker.clear();
-    this.playerMarker.fillStyle(0xffe17d, 1).fillCircle(x, y, 3.5);
-    this.playerMarker.lineStyle(1, 0x241f38, 1).strokeCircle(x, y, 4.5);
+    const markerX = Math.round(x / 2) * 2;
+    const markerY = Math.round(y / 2) * 2;
+    this.playerMarker.fillStyle(quantizePixelColor(0x241f38), 1).fillRect(markerX - 4, markerY - 4, 8, 8);
+    this.playerMarker.fillStyle(quantizePixelColor(0xffe17d), 1).fillRect(markerX - 2, markerY - 2, 4, 4);
     const district = this.getDistrictName(worldX / 32, worldY / 32);
     if (district !== this.lastDistrict) {
       this.lastDistrict = district;
@@ -123,7 +126,7 @@ export class PlayHud {
     for (let y = 0; y < this.world.height; y += 1) {
       for (let x = 0; x < this.world.width; x += 1) {
         const tile = this.world.tiles[y]?.[x] ?? 'grass';
-        this.map.fillStyle(TILE_COLORS[tile] ?? TILE_COLORS.grass, 1);
+        this.map.fillStyle(quantizePixelColor(TILE_COLORS[tile] ?? TILE_COLORS.grass), 1);
         this.map.fillRect(this.mapX + x * this.mapScale, this.mapY + y * this.mapScale,
           Math.ceil(this.mapScale), Math.ceil(this.mapScale));
       }
