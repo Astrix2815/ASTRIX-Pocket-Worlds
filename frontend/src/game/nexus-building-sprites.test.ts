@@ -82,6 +82,15 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_BUILDING_SPRITES).toHaveLength(20);
     expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.id)).size).toBe(20);
     expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.cellIndex!==undefined?x.atlasKey+':cell:'+x.cellIndex:x.atlasKey+':quadrant:'+x.quadrant)).size).toBe(20);
+    const sourceFor=(id:string)=>getNexusCityBuildingSpriteAssignment(id);
+    expect(sourceFor('city-building-greenhouse-02')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:28});
+    expect(sourceFor('city-building-observatory-09')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:6});
+    expect(sourceFor('city-building-observatory-10')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:49});
+    expect(sourceFor('city-building-riverside-inn-13')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:39});
+    expect(sourceFor('city-building-cottage-14')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:30});
+    expect(sourceFor('city-building-forest-cabin-17')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:26});
+    expect(sourceFor('city-building-garden-house-19')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:43});
+    expect(sourceFor('city-building-cottage-20')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:22});
     for(const item of NEXUS_CITY_BUILDING_SPRITES){
       expect(NEXUS_BUILDING_BLUEPRINTS.some(x=>x.id===item.id)).toBe(true);
       if(item.cellIndex!==undefined){expect(item.atlasKey).toBe('nexus-city-magnific-buildings-grid');expect(item.cellIndex).toBeGreaterThanOrEqual(0);expect(item.cellIndex).toBeLessThan(50);}else expect(item.atlasKey).toMatch(/^nexus-city-full-buildings-[0-3]$/);
