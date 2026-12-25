@@ -349,7 +349,7 @@ export function getNexusCityPathTextureKey(tile:'sand'|'stone',x:number,y:number
 
 /** Select a real room from the inspected interior atlas for each building family. */
 export function getNexusCityInteriorTextureKey(buildingId:string):string|undefined{
-  const match=/^city-building-([a-z-]+)-\\d{2}$/.exec(buildingId);
+  const match=/^city-building-([a-z-]+)-\d{2}$/.exec(buildingId);
   if(!match)return;
   const family=match[1]??'';
   const cell:Record<string,number>={
