@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -37,6 +37,11 @@ describe('Nexus City source-art integration',()=>{
       expect(getNexusCityBuildingSpriteAssignment(item.id)).toEqual(item);
       expect(getNexusCityBuildingTextureKey(item.id)).toBe('nexus-city-sprite-'+item.id);
     }
+  });
+  it('reports all twenty authored building identities across raster and procedural art',()=>{
+    expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:16,procedural:4,covered:20});
+    for(const blueprint of NEXUS_BUILDING_BLUEPRINTS)expect(getNexusCityBuildingArtMode(blueprint.id)).toBeDefined();
+    expect(getNexusCityBuildingArtMode('unknown-building')).toBeUndefined();
   });
   it('retains four unmatched specialist silhouettes instead of using an incorrect substitute',()=>{
     expect(NEXUS_CITY_PROCEDURAL_SPECIALTIES).toHaveLength(4);

@@ -39,7 +39,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingGroundOffset, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -1715,8 +1715,10 @@ export class PlayScene extends Phaser.Scene {
     const walking = action === 'walk' || Boolean(container && this.tweens.isTweening(container));
     const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
     if (actorImage) {
-      actorImage.setVisible(true).setFrame(getNpcCharacterArtFrameIndex(facing,walking ? 'walk' : action))
-        .setFlipX(false).setPosition(0,0);
+      actorImage.setVisible(true).setFrame(
+        walking ? getNpcCharacterArtMotionFrameIndex(facing,'walk',frame)
+          : getNpcCharacterArtFrameIndex(facing,action)
+      ).setFlipX(false).setPosition(0,0);
       graphic.clear().setVisible(false);
     } else {
       graphic.setVisible(true).clear();

@@ -5,7 +5,8 @@ import {
   type AvatarDirection,
   type AvatarPosition
 } from '../src/core/world-avatar';
-import { createMultiverseLobbyWorld } from '../src/game/multiverse-lobby';
+import { createMultiverseLobbyWorld, NEXUS_CITY_PREVIEW_DISTRICTS } from '../src/game/multiverse-lobby';
+import { getNexusCityBuildingArtCoverage } from '../src/game/nexus-building-sprites';
 
 const NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid(createMultiverseLobbyWorld());
 const NEXUS_CITY_TEST_DIRECTIONS: readonly { direction: AvatarDirection; dx: number; dy: number }[] = [
@@ -1579,9 +1580,10 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     const reportResponse = await fetch('/images/npc-character-sprites/npc-art-build-report.json');
     if (!reportResponse.ok) throw new Error('NPC atlas build report is missing.');
     const report = await reportResponse.json() as {
-      rigSize:number;frameCount:number;paletteColorCount:number;expressionRig:string;
-      incompleteCharacters:Array<{id:string;missingEmotionFrames:number[];missingActionFrames:number[]}>;
-      characters:Array<{id:string;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number;frameSourcesComplete:boolean}>
+      rigSize:number;frameCount:number;paletteColorCount:number;pixelGridSize:number;expressionRig:string;
+      legacyReferenceCharacters:string[];
+      incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[];fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
+      characters:Array<{id:string;sourceTier:string;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number;frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
     };
     const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
@@ -1632,13 +1634,22 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(atlasReview.report.rigSize).toBe(128);
   expect(atlasReview.report.frameCount).toBe(26);
   expect(atlasReview.report.paletteColorCount).toBe(32);
+  expect(atlasReview.report.pixelGridSize).toBe(2);
   expect(atlasReview.report.expressionRig).toBe('head-overlay-on-shared-foot-pivot');
-  expect(atlasReview.report.incompleteCharacters).toEqual([]);
   expect(atlasReview.report.characters).toHaveLength(80);
-  expect(atlasReview.report.characters.every((character) =>
-    character.frameCount === 26 && character.frameSourcesComplete &&
-    character.expressionsFound === 8 && character.actionsFound === 8
+  expect(atlasReview.report.legacyReferenceCharacters).toHaveLength(16);
+  expect(atlasReview.report.incompleteCharacters.every((character)=>character.sourceTier==='legacy-review')).toBe(true);
+  expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet')).toHaveLength(64);
+  expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet').every((character) =>
+    character.frameSourcesComplete && character.expressionsFound===8 && character.actionsFound===8
   )).toBe(true);
+  expect(atlasReview.report.characters.every((character) =>
+    character.frameCount===26 && character.runtimeEmotionFramesPopulated && character.runtimeActionFramesPopulated
+  )).toBe(true);
+  expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='legacy-review').every((character)=>
+    character.fallbackEmotionFrames.length>0 || character.fallbackActionFrames.length>0
+  )).toBe(true);
+  expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:16,procedural:4,covered:20});
   expect(atlasReview.results).toHaveLength(80);
   for (const atlas of atlasReview.results) {
     expect(atlas.width,atlas.id+' atlas width').toBe(128*26);
@@ -1675,14 +1686,9 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(imageRendering).toBe('pixelated');
 
   // Capture each district at a real playable camera position, not just the spawn tile.
-  const districtShots: Array<{ name: string; x: number; y: number; via?: { x: number; y: number } }> = [
-    { name: 'market', x: 65, y: 20 },
-    { name: 'meadow-homes', x: 20, y: 20 },
-    // Avoid the Riverside resident home tile at (20,88) while keeping real walk movement.
-    { name: 'riverside', x: 20, y: 100, via: { x: 18, y: 100 } },
-    { name: 'whispering-woods', x: 100, y: 100 },
-    { name: 'observatory', x: 100, y: 20 }
-  ];
+  const districtShots=NEXUS_CITY_PREVIEW_DISTRICTS.map((district)=>({
+    name:district.id,x:district.x,y:district.y,via:district.via
+  }));
   for (const district of districtShots) {
     await moveNexusPreviewTo(page, district.x, district.y, district.via);
     await page.locator('#game-canvas canvas').screenshot({

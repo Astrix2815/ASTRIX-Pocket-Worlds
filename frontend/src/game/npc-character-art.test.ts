@@ -7,6 +7,9 @@ import {
   NPC_CHARACTER_ART_FRAME_COUNT,
   NPC_CHARACTER_ART_FRAME,
   getNpcCharacterArtFrameIndex,
+  getNpcCharacterArtMotionFrameIndex,
+  getNpcCharacterArtMappingReview,
+  NPC_CHARACTER_ART_MAPPING_REVIEW_IDS,
   getNpcCharacterEmotionFrameIndex,
   getNpcCharacterRoutineEmotion,
   getNpcCharacterRapportEmotion,
@@ -144,6 +147,24 @@ describe('NPC character-sheet runtime art', () => {
     expect(getNpcCharacterRoutineEmotion('prepare_or_serve')).toBe('happy');
     expect(getNpcCharacterRoutineEmotion('help_neighbors')).toBe('happy');
     expect(getNpcCharacterRoutineEmotion('unknown_routine')).toBe('neutral');
+  });
+
+  it('flags visual source-to-roster mismatches without changing stable NPC identifiers', () => {
+    expect(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS).toHaveLength(9);
+    for(const id of NPC_CHARACTER_ART_MAPPING_REVIEW_IDS){
+      expect(getNpcCharacterArtSheet(id)?.id).toBe(id);
+      expect(getNpcCharacterArtMappingReview(id)).toContain('owner confirmation');
+    }
+    expect(getNpcCharacterArtSheet('npc_quill')?.reviewNote).toBeUndefined();
+    expect(getNpcCharacterArtSheet('npc_iris')?.reviewNote).toBeUndefined();
+  });
+
+  it('alternates authored walking and running poses into a stable gait',()=>{
+    expect(getNpcCharacterArtMotionFrameIndex('down','walk',0)).toBe(15);
+    expect(getNpcCharacterArtMotionFrameIndex('down','walk',1)).toBe(16);
+    expect(getNpcCharacterArtMotionFrameIndex('down','walk',2)).toBe(15);
+    expect(getNpcCharacterArtMotionFrameIndex('left','walk',3)).toBe(16);
+    expect(getNpcCharacterArtMotionFrameIndex('down','run',0)).toBe(16);
   });
 
   it('maps authored direction views and action poses instead of mirroring a flat stand sprite', () => {

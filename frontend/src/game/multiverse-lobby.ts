@@ -22,6 +22,22 @@ export interface LobbyCityFixture {
 export const NEXUS_CITY_SIZE = Object.freeze({ width: 120, height: 120, tileSize: 32 });
 export const NEXUS_CITY_SPAWN = Object.freeze({ x: 65, y: 65 });
 
+export interface NexusCityPreviewDistrict {
+  id:'central-atrium'|'market-street'|'meadow-homes'|'riverside'|'whispering-woods'|'observatory-hill';
+  x:number;
+  y:number;
+  via?:Readonly<{x:number;y:number}>;
+}
+
+export const NEXUS_CITY_PREVIEW_DISTRICTS:readonly NexusCityPreviewDistrict[]=Object.freeze([
+  {id:'central-atrium',x:61,y:50},
+  {id:'market-street',x:65,y:20},
+  {id:'meadow-homes',x:20,y:20},
+  {id:'riverside',x:20,y:100,via:{x:18,y:100}},
+  {id:'whispering-woods',x:100,y:100},
+  {id:'observatory-hill',x:100,y:20}
+]);
+
 export const MULTIVERSE_GATEWAYS: readonly LobbyGateway[] = [
   { id: 'genshin', title: 'Genshin Impact', subtitle: 'A world of wind, stars and wandering', zone: 'game', destinationReady: false, x: 52, y: 48 },
   { id: 'hsr', title: 'Honkai: Star Rail', subtitle: 'A railway between distant worlds', zone: 'game', destinationReady: false, x: 60, y: 48 },

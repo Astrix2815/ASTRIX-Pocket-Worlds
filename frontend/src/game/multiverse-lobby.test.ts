@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
+import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
@@ -15,6 +15,21 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_SPAWN).toEqual({ x: 65, y: 65 });
     expect(MULTIVERSE_GATEWAYS).toHaveLength(9);
     expect(world.decorations.filter((item) => item.type === 'portal')).toHaveLength(9);
+  });
+
+  it('defines six walkable Preview destinations without changing map scale or spawn',()=>{
+    const world=createMultiverseLobbyWorld();
+    expect(NEXUS_CITY_PREVIEW_DISTRICTS).toHaveLength(6);
+    expect(new Set(NEXUS_CITY_PREVIEW_DISTRICTS.map((d)=>d.id)).size).toBe(6);
+    for(const district of NEXUS_CITY_PREVIEW_DISTRICTS){
+      expect(district.x).toBeGreaterThanOrEqual(0);
+      expect(district.x).toBeLessThan(world.width);
+      expect(district.y).toBeGreaterThanOrEqual(0);
+      expect(district.y).toBeLessThan(world.height);
+      expect(isAvatarCellWalkable(world,{x:district.x,y:district.y})).toBe(true);
+    }
+    expect(NEXUS_CITY_PREVIEW_DISTRICTS[0]).toMatchObject({id:'central-atrium',x:61,y:50});
+    expect(NEXUS_CITY_SPAWN).toEqual({x:65,y:65});
   });
 
   it('places exactly the twenty individually authored architecture IDs in Nexus City', () => {

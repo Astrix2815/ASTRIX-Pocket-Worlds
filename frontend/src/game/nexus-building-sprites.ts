@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { getNexusBuildingBlueprint } from './nexus-building-art';
+import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
 export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules'; }
@@ -48,6 +48,23 @@ export function getNexusCityBuildingSpriteAssignment(id: string): NexusCityBuild
 }
 export function getNexusCityBuildingTextureKey(id: string): string | undefined {
   return getNexusCityBuildingSpriteAssignment(id) ? 'nexus-city-sprite-' + id : undefined;
+}
+
+export type NexusCityBuildingArtMode = 'raster' | 'procedural';
+
+export function getNexusCityBuildingArtMode(id:string):NexusCityBuildingArtMode|undefined {
+  if(getNexusCityBuildingSpriteAssignment(id))return 'raster';
+  return NEXUS_CITY_PROCEDURAL_SPECIALTIES.some((specialty)=>specialty===id)?'procedural':undefined;
+}
+
+export function getNexusCityBuildingArtCoverage():{total:number;raster:number;procedural:number;covered:number}{
+  const raster=NEXUS_CITY_BUILDING_SPRITES.length;
+  const procedural=NEXUS_CITY_PROCEDURAL_SPECIALTIES.length;
+  const covered=new Set([
+    ...NEXUS_CITY_BUILDING_SPRITES.map((item)=>item.id),
+    ...NEXUS_CITY_PROCEDURAL_SPECIALTIES
+  ]).size;
+  return {total:NEXUS_BUILDING_BLUEPRINTS.length,raster,procedural,covered};
 }
 
 /**

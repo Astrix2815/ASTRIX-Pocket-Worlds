@@ -528,10 +528,11 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
     .ensureAlpha().raw().toBuffer();
 
   const rig = Buffer.alloc(128*128*4);
-  const left = Math.floor((128-drawWidth)/2);
-  const top = kind === 'body' || kind === 'action' ? 116-drawHeight
+  const left = Math.floor(((128-drawWidth)/2)/2)*2;
+  const rawTop = kind === 'body' || kind === 'action' ? 116-drawHeight
     : kind === 'expression' ? 3
       : Math.floor((128-drawHeight)/2);
+  const top = Math.floor(rawTop/2)*2;
   for(let y=0;y<drawHeight;y++) for(let x=0;x<drawWidth;x++) {
     const sourceOffset=(y*drawWidth+x)*4;
     const alpha=resized[sourceOffset+3]??0;
@@ -599,6 +600,34 @@ function makeNpcAtlas(frames) {
   });
 
   return { data: atlas, width: atlasWidth, height: frameHeight, frameCount };
+}
+
+/** Extract a transparent head overlay from this resident's own front-view body rig. */
+function createHeadOnlyFallbackFrame(bodyFrame) {
+  if (!bodyFrame || bodyFrame.length !== 128*128*4) return null;
+  let minX=128,minY=128,maxX=-1,maxY=-1;
+  for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+    if((bodyFrame[(y*128+x)*4+3]??0)<=12)continue;
+    minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+  }
+  if(maxX<minX||maxY<minY)return null;
+  const headBottom=Math.min(maxY+1,minY+Math.max(30,Math.round((maxY-minY+1)*0.48)));
+  const overlay=Buffer.alloc(128*128*4);
+  let copied=0;
+  for(let y=minY;y<headBottom;y++)for(let x=minX;x<=maxX;x++){
+    const offset=(y*128+x)*4;
+    if((bodyFrame[offset+3]??0)<=12)continue;
+    bodyFrame.copy(overlay,offset,offset,offset+4);
+    copied++;
+  }
+  return copied>=80?overlay:null;
+}
+
+function hasOpaquePixels(frame,minimum=1){
+  if(!frame||frame.length!==128*128*4)return false;
+  let count=0;
+  for(let offset=3;offset<frame.length;offset+=4)if((frame[offset]??0)>12&&++count>=minimum)return true;
+  return false;
 }
 
 async function buildOne(id,file,archetype) {
@@ -679,16 +708,38 @@ async function buildOne(id,file,archetype) {
     details.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'detail'));
   }
 
-  const transparent = Buffer.alloc(128*128*4);
   const missingEmotionFrames = emotions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);
   const missingActionFrames = actions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);
+  const sourceTier = file.startsWith('npc-character-sheets/') ? 'legacy-review' : 'production-sheet';
+  const frontView = directions[0] ?? showcase;
+  const headFallback = createHeadOnlyFallbackFrame(frontView);
+  const emotionFallback = emotions[0] ?? emotions.find(Boolean) ?? headFallback;
+  if(!emotionFallback)throw new Error('Could not create a same-character head fallback for '+id+'.');
+  const actionFallback = actions[0] ?? frontView ?? showcase;
+  const fallbackEmotionFrames = [];
+  const fallbackActionFrames = [];
+  const runtimeEmotions = emotions.map((frame,index)=>{
+    if(frame)return frame;
+    fallbackEmotionFrames.push(index);
+    return Buffer.from(emotionFallback);
+  });
+  const runtimeActions = actions.map((frame,index)=>{
+    if(frame)return frame;
+    fallbackActionFrames.push(index);
+    return Buffer.from(actionFallback);
+  });
+  const runtimeEmotionFramesPopulated = runtimeEmotions.every((frame)=>hasOpaquePixels(frame,80));
+  const runtimeActionFramesPopulated = runtimeActions.every((frame)=>hasOpaquePixels(frame,180));
+  if(!runtimeEmotionFramesPopulated||!runtimeActionFramesPopulated){
+    throw new Error('An emotion/action runtime slot remained empty for '+id+'.');
+  }
   const frames = [
     showcase,
     directions[0] ?? showcase, directions[1] ?? directions[0] ?? showcase,
     directions[2] ?? directions[0] ?? showcase, directions[3] ?? directions[0] ?? showcase,
     directions[4] ?? directions[0] ?? showcase,
-    ...emotions.map((frame) => frame ?? transparent),
-    ...actions.map((frame) => frame ?? directions[0] ?? transparent),
+    ...runtimeEmotions,
+    ...runtimeActions,
     ...details.map((frame, index) => frame ?? actions[index] ?? directions[index] ?? showcase)
   ];
   if (frames.length !== 26) throw new Error('Invalid frame contract for '+id+'.');
@@ -697,13 +748,19 @@ async function buildOne(id,file,archetype) {
     .webp({lossless:true,effort:6})
     .toFile(path.join(outputDir,id+'-production.webp'));
   return {
-    id,sourceFile:file,frameCount:atlas.frameCount,
+    id,sourceFile:file,sourceTier,frameCount:atlas.frameCount,
     directionsFound:selectedDirections.found,
     expressionsFound:emotions.filter(Boolean).length,
     actionsFound:actions.filter(Boolean).length,
     missingEmotionFrames,
     missingActionFrames,
+    fallbackEmotionFrames,
+    fallbackActionFrames,
     frameSourcesComplete:missingEmotionFrames.length===0 && missingActionFrames.length===0,
+    runtimeEmotionFramesPopulated,
+    runtimeActionFramesPopulated,
+    emotionFallbackSource:emotions[0]?'authored-expression':headFallback?'same-character-front-head':'none',
+    actionFallbackSource:actions[0]?'authored-action':frontView?'same-character-front-view':'same-character-showcase',
     detailCalloutsFound:details.filter(Boolean).length
   };
 }
@@ -728,11 +785,16 @@ for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),
 await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
   JSON.stringify({
-    schemaVersion:3,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,
+    schemaVersion:4,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
     expressionRig:'head-overlay-on-shared-foot-pivot',
+    legacyReferenceCharacters:buildReports.filter((c)=>c.sourceTier==='legacy-review').map((c)=>c.id),
     frames:['showcase','front','quarter','left','right','back','neutral','happy','excited','sad','surprised','angry','curious','sleepy','idle','walking','running','waving','sitting','working','interacting','unique','detail-1','detail-2','detail-3','detail-4'],
-    incompleteCharacters:buildReports.filter((c)=>!c.frameSourcesComplete).map((c)=>({id:c.id,missingEmotionFrames:c.missingEmotionFrames,missingActionFrames:c.missingActionFrames})),
+    incompleteCharacters:buildReports.filter((c)=>!c.frameSourcesComplete).map((c)=>({
+      id:c.id,sourceTier:c.sourceTier,missingEmotionFrames:c.missingEmotionFrames,
+      missingActionFrames:c.missingActionFrames,fallbackEmotionFrames:c.fallbackEmotionFrames,
+      fallbackActionFrames:c.fallbackActionFrames
+    })),
     characters:buildReports
   },null,2)
 );
-console.log('Built '+buildReports.length+' high-detail 128×128 NPC atlases. Extracted '+buildReports.reduce((n,x)=>n+x.expressionsFound,0)+' expression portraits, '+buildReports.reduce((n,x)=>n+x.actionsFound,0)+' action poses and '+buildReports.reduce((n,x)=>n+x.detailCalloutsFound,0)+' character detail callouts.');
+console.log('Built '+buildReports.length+' palette-locked 128×128 NPC atlases. Extracted '+buildReports.reduce((n,x)=>n+x.expressionsFound,0)+' authored expressions and '+buildReports.reduce((n,x)=>n+x.actionsFound,0)+' authored actions; runtime fallbacks are recorded separately for incomplete legacy references.');
