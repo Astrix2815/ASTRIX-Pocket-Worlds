@@ -350,8 +350,6 @@ export function getNexusCityDecorationTextureKey(type:string,id:string):string|u
   const hash=stableCellHash(id.length,id.charCodeAt(0)||0);
   if(type==='bridge')return 'nexus-city-elevation-'+([21,30][hash%2]);
   if(type==='portal')return 'nexus-city-vfx-2';
-  if(type==='flower-bed'||type==='planter'||type==='flower')return 'nexus-city-biome-'+(45+(hash%15));
-  if(type==='shrub'||type==='bush')return 'nexus-city-biome-'+(15+(hash%15));
   if(type==='reeds')return undefined;
   if(type==='rock')return 'nexus-city-ground-'+(hash%2===0?38:39);
   if(type==='fence')return 'nexus-city-path-'+(84+(hash%14));

@@ -111,24 +111,24 @@
       "path": "/images/nexus-city/source-atlases/magnific/ground-tiles.jpg",
       "role": "terrain-and-ground-source-atlas",
       "runtimeLoaded": true,
-      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
+      "reviewStatus": "cropped-and-registered; ground-grid-usage-held-after-visual-review",
       "provider": "Magnific",
       "creationId": "CqX6Xq5EEy",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "45 source cells in a 9×5 isometric block grid are background-extracted and palette-quantized for meadow grass, dirt fallback, cobbles, water and rocks."
+      "runtimeIntegration": "45 source cells are individually cropped, background-extracted and palette-quantized as reusable 3D ground/prop sprites. They are deliberately not stamped onto every 64×32 ground diamond because their raised side faces collide visually at the logical cell spacing."
     },
     {
       "id": "magnific-paths",
       "path": "/images/nexus-city/source-atlases/magnific/paths.jpg",
       "role": "road-and-path-source-atlas",
       "runtimeLoaded": true,
-      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
+      "reviewStatus": "cropped-and-registered; path-grid-usage-held-after-visual-review",
       "provider": "Magnific",
       "creationId": "VXZxAwnMMU",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "98 source cells in a 14×7 grid are individually extracted: 42 dirt path variants and 14 cobblestone variants are depth-sorted over their matching 2.5D map cells; the last row supplies fence sprites."
+      "runtimeIntegration": "98 source cells are individually cropped and palette-quantized; straight/corner/bridge-deck/fence parts are retained for fixture-specific placement. Random road-cell stamping was removed after the visual preview showed overlapping block segments."
     },
     {
       "id": "magnific-elevation-water",
@@ -170,12 +170,12 @@
       "path": "/images/nexus-city/source-atlases/magnific/biome-tiles.jpg",
       "role": "biome-transition-source-atlas",
       "runtimeLoaded": true,
-      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
+      "reviewStatus": "cropped-and-registered; biome-prop-usage-held-after-visual-review",
       "provider": "Magnific",
       "creationId": "s7HMbhPl8e",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "120 source cells in an inspected 15×8 grid are palette-quantized; meadow/forest/flower rows supply sparse forest shrubs and flower-bed overlays, with ice, desert, crystal and stone rows preserved as reusable variants."
+      "runtimeIntegration": "120 cells from the inspected 15×8 grid are cropped and palette-quantized. They remain reusable biome block variants; they are not used as flower/shrub sprites because those source cells are miniature raised terrain blocks, not isolated foliage."
     },
     {
       "id": "magnific-store-interiors",
