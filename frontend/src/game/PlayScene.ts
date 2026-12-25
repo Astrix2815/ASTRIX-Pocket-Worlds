@@ -751,7 +751,10 @@ export class PlayScene extends Phaser.Scene {
       graphic.clear();
       const anchor = this.getDecorationGroundAnchor(decoration);
       const point = this.getWorldRenderPoint(anchor.x, anchor.y);
+      const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
       drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, next);
+      const depthAnchor = foundationAnchor ?? anchor;
+      graphic.setDepth(this.getWorldRenderDepth(depthAnchor.x, depthAnchor.y) + 2);
     }
     this.updateNpcVisualAnimations();
   };
@@ -1266,17 +1269,21 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private getDecorationGroundAnchor(decoration: WorldDocument['decorations'][number]): { x: number; y: number } {
-    if (this.usesNexusIsoProjection() && decoration.type === 'house') {
-      const footprint = getNexusBuildingFootprint(decoration.id);
-      if (footprint) return {
-        x: (decoration.x + footprint[0] / 2) * TILE_SIZE,
-        y: (decoration.y + footprint[1]) * TILE_SIZE
-      };
-    }
-    return {
-      x: (decoration.x + 0.5) * TILE_SIZE,
-      y: (decoration.y + 0.5) * TILE_SIZE
-    };
+    return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 0.5) * TILE_SIZE };
+  }
+
+  /** Draw the raised diamond plinth under the four procedural fallback buildings. */
+  private drawNexusProceduralBuildingFoundation(
+    graphics: Phaser.GameObjects.Graphics, decoration: WorldDocument['decorations'][number]
+  ): { x: number; y: number } | undefined {
+    if (!this.usesNexusIsoProjection() || decoration.type !== 'house') return undefined;
+    const footprint = getNexusBuildingFootprint(decoration.id);
+    if (!footprint) return undefined;
+    const centerCellX = Math.floor(decoration.x + footprint[0] / 2);
+    const centerCellY = Math.max(0, Math.floor(decoration.y + footprint[1] - 0.5));
+    const elevation = getNexusCityElevationLevel(centerCellX, centerCellY, this.world.tiles[centerCellY]?.[centerCellX]);
+    drawNexusIsoBuildingFoundation(graphics, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height);
+    return { x: (decoration.x + footprint[0] / 2) * TILE_SIZE, y: (decoration.y + footprint[1]) * TILE_SIZE };
   }
   private drawNexusBuildingSprite(decoration: WorldDocument['decorations'][number]): boolean {
     const textureKey = getNexusCityBuildingTextureKey(decoration.id);
@@ -1318,10 +1325,10 @@ export class PlayScene extends Phaser.Scene {
     const anchor = this.getDecorationGroundAnchor(decoration);
     const point = this.getWorldRenderPoint(anchor.x, anchor.y);
     const graphic = this.add.graphics();
-    drawWorldDecoration(
-      graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere
-    );
-    graphic.setDepth(this.getWorldRenderDepth(anchor.x, anchor.y) + 2);
+    const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
+    drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere);
+    const depthAnchor = foundationAnchor ?? anchor;
+    graphic.setDepth(this.getWorldRenderDepth(depthAnchor.x, depthAnchor.y) + 2);
     this.worldDecorationGraphics.set(decoration.id, graphic);
   }
 
@@ -1377,8 +1384,10 @@ export class PlayScene extends Phaser.Scene {
       if (isoProjection && this.drawNexusBuildingSprite(decoration)) continue;
       const point = this.getWorldRenderPoint(anchor.x, anchor.y);
       const graphic = this.add.graphics();
+      const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
       drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere);
-      graphic.setDepth(this.getWorldRenderDepth(anchor.x, anchor.y) + 2);
+      const depthAnchor = foundationAnchor ?? anchor;
+      graphic.setDepth(this.getWorldRenderDepth(depthAnchor.x, depthAnchor.y) + 2);
       this.worldDecorationGraphics.set(decoration.id, graphic);
     }
 

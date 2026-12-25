@@ -15,7 +15,7 @@ Nexus City uses a **2:1 isometric display projection** (64×32 visual diamonds) 
 ### 1. Logical grid versus display grid
 
 - Navigation tile remains 32×32 logical world pixels. Collision, movement, NPC schedules, pathfinding, building footprints, gateways, estate plots, resident IDs and Player Save remain unchanged.
-- Each logical cell is rendered as a 64×32 diamond. Projection: screenX = (gridX - gridY) × 32 + mapWidth × 32; screenY = (gridX + gridY) × 16 - elevationLevel × 18.
+- Each logical cell is rendered as a 64×32 diamond. Projection: screenX = (gridX - gridY) × 32 + mapHeight × 32; screenY = (gridX + gridY) × 16 - elevationLevel × 18.
 - The map projection is visual only. Never store projected screen coordinates back into a world document or cloud save.
 - Terrain, props, plinths and effect geometry snap to a 2px pixel step. Character sprites remain upright pixel sprites anchored by their feet; do not rotate humanoids into diamonds or stretch them with the ground plane.
 - Desktop uses 1× display scale; portrait mobile uses 0.5×, yielding a crisp 32×16 CSS diamond from the 64×32 world-art diamond.
