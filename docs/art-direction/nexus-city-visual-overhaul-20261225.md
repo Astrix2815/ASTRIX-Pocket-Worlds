@@ -22,7 +22,7 @@ The CI #1902 visual preview exposed four concrete problems in the playable map:
 
 ## Source atlas inventory and handling
 
-- The existing eight PixAI source atlases remain the authoritative building sources. The current renderer now maps all 20 stable building IDs to runtime-generated raster textures: 16 quadrants from the four completed PixAI sheets and four cells from the Magnific building atlas. No procedural specialty fallback is registered. The generated crops still require close-up visual approval.
+- The existing eight PixAI source atlases remain the authoritative building sources. The current renderer now maps all 20 stable building IDs to runtime-generated raster textures: 11 selected quadrants from the four completed PixAI sheets and nine role-matched cells from the Magnific building atlas. No procedural specialty fallback is registered. The source-to-ID mapping has been visually audited against the source atlases; crop edges, palette and ground-anchor quality still require the generated contact sheet and gameplay close-up review.
 - Two user-provided Gemini PNGs from the root-level upload commit are preserved byte-for-byte under `frontend/public/images/nexus-city/source-atlases/` as supplemental source files.
 - Gemini atlas 01 is visually audited and runtime-cropped as seasonal ambient VFX. Gemini atlas 02 is a UI/icon reference sheet and stays out of terrain/NPC rendering until individual UI glyphs are selected and checked.
 - The 80 canonical NPC sprite sheets and their compiled runtime sprite atlases are not replaced by generic atlas characters.
@@ -30,3 +30,8 @@ The CI #1902 visual preview exposed four concrete problems in the playable map:
 ## Runtime validation
 
 The current city preview E2E checks 17 runtime source-atlas responses, all 80 unique NPC sprite responses, all six districts, pixel-rendering behavior, building/NPC coverage, and the 12 social actions. The 20 NPC Magnific sheets are source inputs; missing expression/action cells are reported separately from same-character fallbacks. Unit tests additionally enforce the grass-dominant layout and district reachability.
+
+
+## Building atlas reassignment
+
+The building source assignment has now been checked against the actual atlas imagery. The current 20 runtime sprites use 11 PixAI quadrants and nine distinct Magnific building cells; repeated or role-mismatched source assignments are rejected by unit tests and the desktop Preview exports `nexus-city-building-contact-sheet.png`. Magnific cells provide the distinct dome observatory, clocktower, inn, curved cottage, A-frame, herbalist cabin, sunroom and woodland-cottage silhouettes, while the PixAI sheets retain the larger facades and civic landmarks. This is still runtime atlas extraction, not 20 committed standalone PNG files.
