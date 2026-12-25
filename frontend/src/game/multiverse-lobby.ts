@@ -143,7 +143,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'market-flower-east-arc',type:'flower-bed',x:82,y:28 },
   { id:'atrium-shrub-west-approach',type:'shrub',x:40,y:44 },
   { id:'atrium-shrub-east-approach',type:'shrub',x:82,y:44 },
-  { id:'atrium-flower-west-garden',type:'flower-bed',x:40,y:72 },
+  { id:'atrium-flower-west-garden',type:'flower-bed',x:44,y:76 },
   { id:'atrium-flower-east-garden',type:'flower-bed',x:82,y:72 },
   { id:'atrium-planter-north-west',type:'planter',x:52,y:38 },
   { id:'atrium-planter-north-east',type:'planter',x:68,y:38 },
