@@ -28,6 +28,26 @@ describe('Nexus City world template', () => {
     expect(buildings).toEqual(blueprints);
   });
 
+  it('places major landmarks around the central spawn so the first camera view shows a real city', () => {
+    const world = createMultiverseLobbyWorld();
+    const positions = new Map(world.decorations.map((item) => [item.id, { x: item.x, y: item.y }]));
+    expect(positions.get('city-building-market-workshop-05')).toEqual({ x: 46, y: 56 });
+    expect(positions.get('city-building-artisan-guild-08')).toEqual({ x: 84, y: 56 });
+    expect(positions.get('city-building-riverside-inn-13')).toEqual({ x: 46, y: 82 });
+    expect(positions.get('city-building-observatory-09')).toEqual({ x: 90, y: 82 });
+    for (const id of [
+      'city-building-market-workshop-05',
+      'city-building-artisan-guild-08',
+      'city-building-riverside-inn-13',
+      'city-building-observatory-09'
+    ]) {
+      const point = positions.get(id);
+      expect(point).toBeDefined();
+      expect(Math.abs(point!.x - NEXUS_CITY_SPAWN.x) + Math.abs(point!.y - NEXUS_CITY_SPAWN.y))
+        .toBeLessThanOrEqual(42);
+    }
+  });
+
   it('includes all six authored architectural families in the shared static city template', () => {
     const world = createMultiverseLobbyWorld();
     const buildings = world.decorations.filter((item) => item.id.startsWith('city-building-')).map((item) => item.id);
