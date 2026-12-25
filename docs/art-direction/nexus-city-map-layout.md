@@ -5,8 +5,8 @@
 - Full Nexus City gameplay map: **120 × 120 tiles** (schema v1, within the existing 128 × 128 world limit).
 - Source-art guideline: **64 × 64 px per tile**, rendered at **0.5×**.
 - Runtime navigation and collision grid: **32 × 32 px per cell**. Keep existing saved coordinates and collision semantics; do not migrate them to 64 px.
-- Camera framing: design for roughly **32–48 px of world detail per visible tile**, depending on zoom and viewport.
-- Character source canvas: **128 × 128 px**, anchored at foot pivot **(64,116)**; target in-world actor remains compact and foot-grounded.
+- Camera framing: prioritize readable nearby world detail over fitting the entire city into one screen. Nexus Play Mode uses a **1.12× camera zoom**; use the minimap/overview for city-wide navigation. Desktop and mobile must both retain a centered player, safe camera bounds and unobstructed HUD.
+- Character source canvas: **128 × 128 px**, anchored at foot pivot **(64,116)**. Render NPCs at **0.58×** (about 74 px tall for a full-height rig), with consistent foot grounding; preserve the existing 32 px movement/collision cells.
 - Standard house reference: **4 × 4 tiles** (256 × 256 px at the 64 px source-art guideline). Larger authored footprints remain 5×6, 5×5, 5×4, 6×5 and 7×7 tiles as specified by building family.
 - Multiplayer lobby capacity: **32 players**, with **8 voice participants**.
 
@@ -23,7 +23,7 @@ The older **48 × 36** Nexus City preview composition is a framing/mockup refere
 
 The approved illustration's central plaza, ASTRIX gate, houses, gardens, lake and functional zones remain the composition reference. Districts should read clearly from the minimap without filling every tile with props.
 
-The expanded layout uses gently winding avenues, organic district clearings and planted buffer gardens rather than rigid rectangular color blocks. Each district has a distinct ground treatment and signature props, with a visual hierarchy from the central atrium out to the homes, market, observatory, river promenade and woods. Add benches and warm lanterns at buffer-garden rest points so the districts feel connected and spacious, while keeping resident anchors and building footprints unobstructed. The 120 × 120 canvas is the complete city footprint for this pass; do not scale down actors or buildings to make it feel larger.
+The expanded layout uses gently winding avenues, organic district clearings and planted buffer gardens rather than rigid rectangular color blocks. Each district has a distinct ground treatment and signature props, with a visual hierarchy from the central atrium out to the homes, market, observatory, river promenade and woods. Add benches and warm lanterns at buffer-garden rest points so the districts feel connected and spacious, while keeping resident anchors and building footprints unobstructed. The 120 × 120 canvas is the complete city footprint for this pass. Keep the world footprint and movement grid fixed; make the city feel larger through clearer camera framing, larger readable character silhouettes, richer ground landmarks and distinct building profiles—not by changing saved coordinates or collision.
 
 ## Visual direction
 
