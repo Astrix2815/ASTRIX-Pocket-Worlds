@@ -999,7 +999,10 @@ playVoiceLeave?.addEventListener('click', () => {
 
 window.addEventListener('astrix:play-lobby-state', (event) => {
   const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
-  if (playVoiceSection) playVoiceSection.hidden = !active;
+  if (playVoiceSection) {
+    playVoiceSection.hidden = !active;
+    if (active && playVoiceSection instanceof HTMLDetailsElement) playVoiceSection.open = false;
+  }
   if (playLobbyPresence) playLobbyPresence.hidden = !active;
   if (!active) {
     lobbyPresenceClient?.leave();
@@ -2018,6 +2021,7 @@ window.addEventListener('astrix:lobby-gateway', (event) => {
   if (detail.id === 'voice') {
     if (playVoiceSection) {
       playVoiceSection.hidden = false;
+      if (playVoiceSection instanceof HTMLDetailsElement) playVoiceSection.open = true;
       playVoiceSection.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     const message = voiceClient
