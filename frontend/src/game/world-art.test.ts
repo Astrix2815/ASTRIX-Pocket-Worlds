@@ -13,6 +13,15 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_ART_STYLE.id).toBe('astrix-cozy-16bit-pixel');
     expect(WORLD_ART_STYLE.camera).toBe('top-down-with-depth-sorted-city');
     expect(WORLD_ART_STYLE.buildingProjection).toBe('top-down-three-quarter-pixel');
+    expect(WORLD_ART_STYLE.worldProjection).toBe('orthographic-2.5d-lite');
+    expect(WORLD_ART_STYLE.depthSortAnchor).toBe('ground-contact-y');
+    expect(WORLD_ART_STYLE.elevationStepPx).toBe(8);
+    expect(WORLD_ART_STYLE.maximumVisualElevationPx).toBe(16);
+    expect(WORLD_ART_STYLE.structureSideFacePx).toBe(8);
+    expect(WORLD_ART_STYLE.tileBevelPx).toBe(2);
+    expect(WORLD_ART_STYLE.lighting).toMatchObject({
+      direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8, shadowAlpha: 0.18
+    });
     expect(WORLD_ART_STYLE.pixelStep).toBe(2);
     expect(WORLD_ART_STYLE.characterPivotX).toBe(8);
     expect(WORLD_ART_STYLE.characterPivotY).toBe(31);
@@ -36,12 +45,31 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     drawCityFixture(graphics, 'shrub', 160, 96, 'pixel-shrub');
     drawCityFixture(graphics, 'flower-bed', 192, 96, 'pixel-flower-bed');
     drawCityFixture(graphics, 'astral-orrery', 240, 96, 'pixel-astral-orrery');
+    drawCityFixture(graphics, 'bridge', 264, 96, 'pixel-bridge-2.5d');
     drawCityFixture(graphics, 'market-stall', 288, 96, 'pixel-market-stall');
 
     expect(calls.rects).toBeGreaterThan(140);
     expect(calls.ellipses).toBe(0);
     expect(calls.rounded).toBe(0);
     expect(calls.lines).toBe(0);
+  });
+
+  it('builds a shallow bridge with a pixel-snapped front fascia and supports', () => {
+    const rectangles: Array<[number, number, number, number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height]),
+      fillEllipse: () => undefined,
+      fillRoundedRect: () => undefined,
+      lineStyle: () => undefined,
+      lineBetween: () => undefined
+    } as unknown as import('phaser').GameObjects.Graphics;
+
+    drawCityFixture(graphics, 'bridge', 128, 96, 'bridge-depth-check');
+    expect(rectangles.length).toBeGreaterThan(30);
+    expect(rectangles.every(([x, y, width, height]) =>
+      [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)
+    )).toBe(true);
   });
 
   it('partitions the 120x120 Nexus terrain into camera-cullable 16x16 chunks without gaps', () => {
