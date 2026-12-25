@@ -5,13 +5,16 @@
 - Full Nexus City gameplay map: **120 × 120 tiles** (schema v1, within the existing 128 × 128 world limit).
 - Source-art guideline: **64 × 64 px per tile**, rendered at **0.5×**.
 - Runtime navigation and collision grid: **32 × 32 px per cell**. Keep existing saved coordinates and collision semantics; do not migrate them to 64 px.
-- Camera framing: prioritize readable nearby world detail over fitting the entire city into one screen. Nexus Play Mode uses a **1.16× camera zoom**; use the minimap/overview for city-wide navigation. Desktop and mobile must both retain a centered player, safe camera bounds and unobstructed HUD.
-- Character source canvas: **256 × 256 px**, anchored at foot pivot **(128,232)**. Render NPCs at **0.36×** (roughly 75–86 screen pixels tall across petite/standard/tall rigs); preserve consistent foot grounding and the existing 32 px movement/collision cells.
+- Camera framing: prioritize readable nearby world detail over fitting the entire city into one screen. Nexus Play Mode uses responsive zoom (**1.10× desktop, 1.02× medium, 0.92× phone**); use the minimap/overview for city-wide navigation. Desktop and mobile must both retain a centered player, safe camera bounds and unobstructed HUD.
+- Character source canvas: **256 × 256 px**, anchored at foot pivot **(128,232)**. Keep the shared baseline at **0.36×**; Nexus City applies a **1.15× city-only visual multiplier** (about **0.41× effective**) so residents read clearly without changing other worlds, foot grounding or the existing 32 px movement/collision cells.
 - Character textures and building illustrations use smooth high-quality image sampling, not pixel-art nearest-neighbour scaling. Stone paths use irregular, subtly shaded cobbles rather than repeated four-square tile patterns.
 - Standard house reference: **4 × 4 tiles** (256 × 256 px at the 64 px source-art guideline). Larger authored footprints remain 5×6, 5×5, 5×4, 6×5 and 7×7 tiles as specified by building family.
 - Multiplayer lobby capacity: **32 players**, with **8 voice participants**.
 
 The older **48 × 36** Nexus City preview composition is a framing/mockup reference, not a replacement for the current 120 × 120 gameplay world. Preserve the visual hierarchy and proportions of the approved illustrated concept while laying out the larger playable city.
+
+The current gameplay layout keeps the central spawn at (65,65) but brings four large raster landmarks into its camera neighborhood. The plaza's continuous stone disk is intentionally smaller than the earlier draft; planted approaches, narrower curved avenues and district landscaping now frame the square. The six district footprints, 80 resident anchors, gateways and estate plots remain fixed.
+
 
 ## Approved city composition
 
