@@ -1715,7 +1715,8 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
 
   // The central atrium has a resident cluster. Stand on a nearby open tile rather
   // than an NPC's home cell so a wandering resident cannot occupy the test goal.
-  await moveNexusPreviewTo(page,61,50);
+  // Residents from the central district gather near the south edge of the atrium.
+  await moveNexusPreviewTo(page,60,66);
   await expect(page.locator('#play-npc-actions')).toBeVisible({timeout:12_000});
   for (const action of ['wave','high-five','hug','dance','compliment','picnic','stargazing','sit-together','work-together','joke','story','details']) {
     await expect(page.locator('[data-npc-interaction="' + action + '"]')).toBeVisible();

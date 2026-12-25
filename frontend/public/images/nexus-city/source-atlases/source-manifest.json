@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "world": "ASTRIX Nexus City",
+  "artStyle": {
+    "camera": "2.5D isometric 3/4",
+    "groundDiamond": "64x32",
+    "logicalTile": 32,
+    "sourcePixelStep": 2,
+    "lighting": "upper-left"
+  },
+  "assets": [
+    {
+      "id": "pixai-complete-00",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
+      "role": "complete-building-atlas",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-complete-01",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-1.png",
+      "role": "complete-building-atlas",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-complete-02",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png",
+      "role": "complete-building-atlas",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-complete-03",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png",
+      "role": "complete-building-atlas",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-modules-00",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-0.png",
+      "role": "modular-building-parts",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-modules-01",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-1.png",
+      "role": "modular-building-parts",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-modules-02",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-2.png",
+      "role": "modular-building-parts",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-modules-03",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-3.png",
+      "role": "modular-building-parts",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "gemini-city-atlas-01",
+      "path": "/images/nexus-city/source-atlases/gemini-city-atlas-01.png",
+      "role": "user-supplied-supplemental-source",
+      "runtimeLoaded": false,
+      "reviewStatus": "visual-audit-pending"
+    },
+    {
+      "id": "gemini-city-atlas-02",
+      "path": "/images/nexus-city/source-atlases/gemini-city-atlas-02.png",
+      "role": "user-supplied-supplemental-source",
+      "runtimeLoaded": false,
+      "reviewStatus": "visual-audit-pending"
+    }
+  ]
+}

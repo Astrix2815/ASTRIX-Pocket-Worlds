@@ -125,6 +125,37 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'meadow-star-lantern', type: 'star-lantern', x: 36, y: 52 },
   { id: 'riverside-star-lantern', type: 'star-lantern', x: 38, y: 112 },
 
+  // Layered planting pockets at district edges make the routes feel cultivated.
+  { id:'meadow-shrub-west-entry',type:'shrub',x:2,y:38 },
+  { id:'meadow-flower-east-entry',type:'flower-bed',x:38,y:38 },
+  { id:'meadow-planter-west-lane',type:'planter',x:2,y:58 },
+  { id:'meadow-shrub-east-lane',type:'shrub',x:38,y:58 },
+  { id:'market-flower-west-edge',type:'flower-bed',x:40,y:12 },
+  { id:'market-shrub-east-edge',type:'shrub',x:82,y:12 },
+  { id:'market-planter-west-arc',type:'planter',x:40,y:28 },
+  { id:'market-flower-east-arc',type:'flower-bed',x:82,y:28 },
+  { id:'atrium-shrub-west-approach',type:'shrub',x:40,y:44 },
+  { id:'atrium-shrub-east-approach',type:'shrub',x:82,y:44 },
+  { id:'atrium-flower-west-garden',type:'flower-bed',x:40,y:72 },
+  { id:'atrium-flower-east-garden',type:'flower-bed',x:82,y:72 },
+  { id:'atrium-planter-north-west',type:'planter',x:52,y:38 },
+  { id:'atrium-planter-north-east',type:'planter',x:68,y:38 },
+  { id:'atrium-planter-south-west',type:'planter',x:52,y:84 },
+  { id:'atrium-planter-south-east',type:'planter',x:68,y:84 },
+  { id:'observatory-shrub-west-approach',type:'shrub',x:84,y:8 },
+  { id:'observatory-flower-east-approach',type:'flower-bed',x:116,y:8 },
+  { id:'observatory-planter-west-terrace',type:'planter',x:84,y:48 },
+  { id:'observatory-shrub-east-terrace',type:'shrub',x:116,y:48 },
+  { id:'observatory-flower-west-walk',type:'flower-bed',x:84,y:64 },
+  { id:'observatory-planter-east-walk',type:'planter',x:116,y:64 },
+  { id:'riverside-shrub-west-entry',type:'shrub',x:4,y:82 },
+  { id:'riverside-flower-east-entry',type:'flower-bed',x:38,y:82 },
+  { id:'riverside-planter-west-dock',type:'planter',x:4,y:114 },
+  { id:'riverside-shrub-east-promenade',type:'shrub',x:38,y:114 },
+  { id:'woods-shrub-west-entry',type:'shrub',x:84,y:88 },
+  { id:'woods-flower-east-entry',type:'flower-bed',x:116,y:88 },
+  { id:'woods-planter-west-clearing',type:'planter',x:84,y:116 },
+  { id:'woods-shrub-east-clearing',type:'shrub',x:116,y:116 },
 ] as const;
 
 function paintRect(
@@ -237,63 +268,49 @@ export function createMultiverseLobbyWorld(): WorldDocument {
     height: NEXUS_CITY_SIZE.height
   });
 
+  // The land is a continuous meadow first. Roads and plazas are deliberately
+  // narrower than the gardens around them, so the city reads as a lived-in town
+  // rather than giant blocks of sand and stone.
   paintRect(world, 0, 0, 120, 120, 'grass');
   paintRect(world, 0, 0, 120, 2, 'water');
   paintRect(world, 0, 118, 120, 2, 'water');
   paintRect(world, 0, 0, 2, 120, 'water');
   paintRect(world, 118, 0, 2, 120, 'water');
 
-  // Six scenic districts are painted as overlapping organic clearings, not hard rectangles.
-  // Buildings and resident anchors remain on the same 120×120 world coordinates.
-  paintEllipse(world, 20, 20, 18, 17, 'grass');        // Meadow Homes
-  paintEllipse(world, 60, 20, 19, 16, 'sand');         // Market Street
-  paintEllipse(world, 100, 20, 17, 17, 'grass');       // Observatory Hill garden edge
-  paintEllipse(world, 60, 60, 18, 17, 'sand');         // Central Atrium garden apron
-  paintEllipse(world, 60, 60, 8.5, 8, 'stone');        // Compact central plaza leaves visible garden approaches
-  paintEllipse(world, 20, 100, 18, 16, 'sand');        // Riverside promenade
-  paintEllipse(world, 100, 100, 18, 17, 'grass');      // Whispering Woods glade
+  // Main avenues are one navigation tile wide, gently bending around landmarks.
+  paintSplinePath(world, [[60,2],[58,14],[60,27],[59,40],[60,52],[60,60],[62,73],[59,87],[61,103],[60,118]], 1, 'stone');
+  paintSplinePath(world, [[2,60],[15,58],[29,60],[43,62],[60,60],[76,58],[90,60],[104,62],[118,60]], 1, 'stone');
 
-  // A broad, gently wandering avenue replaces the oversized rigid cross.
-  paintSplinePath(world, [[60, 2], [58, 15], [61, 28], [59, 40], [60, 52], [60, 60], [62, 74], [59, 88], [61, 103], [60, 118]], 2, 'stone');
-  paintSplinePath(world, [[2, 60], [16, 58], [30, 61], [43, 59], [60, 60], [76, 61], [90, 58], [104, 61], [118, 60]], 2, 'stone');
+  // Branch paths make each district reachable without filling its garden clearing.
+  paintSplinePath(world, [[20,2],[22,13],[20,24],[26,34],[37,43],[48,52],[60,60]], 1, 'sand');
+  paintSplinePath(world, [[44,20],[50,18],[60,20],[70,18],[78,20]], 1, 'sand');
+  paintSplinePath(world, [[100,2],[98,12],[100,22],[95,32],[88,42],[77,52],[60,60]], 1, 'sand');
+  paintSplinePath(world, [[2,100],[13,98],[23,96],[34,90],[43,82],[52,72],[60,60]], 1, 'sand');
+  paintSplinePath(world, [[118,100],[108,98],[98,94],[88,86],[78,76],[68,66],[60,60]], 1, 'sand');
 
-  // Local routes curve through planted buffers and form loops around the districts.
-  paintSplinePath(world, [[8, 32], [12, 28], [20, 28], [28, 32], [32, 34]], 2, 'sand');
-  paintSplinePath(world, [[42, 18], [48, 14], [58, 16], [68, 14], [78, 18]], 2, 'sand');
-  paintSplinePath(world, [[88, 32], [94, 28], [104, 28], [112, 32]], 2, 'sand');
-  paintSplinePath(world, [[8, 90], [14, 94], [22, 94], [30, 90], [34, 88]], 2, 'sand');
-  paintSplinePath(world, [[88, 90], [94, 94], [102, 96], [110, 94], [114, 90]], 2, 'sand');
-  paintSplinePath(world, [[42, 50], [46, 44], [60, 42], [74, 44], [78, 50]], 2, 'sand');
-  paintSplinePath(world, [[32, 40], [36, 44], [38, 50], [40, 56]], 2, 'sand');
-  paintSplinePath(world, [[80, 40], [84, 44], [86, 50], [88, 56]], 2, 'sand');
-  paintSplinePath(world, [[40, 64], [38, 70], [36, 76], [34, 82]], 2, 'sand');
-  paintSplinePath(world, [[80, 64], [82, 70], [84, 76], [86, 82]], 2, 'sand');
-  paintSplinePath(world, [[42, 84], [48, 88], [56, 90], [64, 90], [72, 88], [78, 84]], 2, 'sand');
+  // Short neighborhood loops and garden promenades add variety without paving
+  // over resident homes, farm plots or the green spaces between districts.
+  paintSplinePath(world, [[8,32],[14,30],[22,31],[30,30],[36,26]], 1, 'sand');
+  paintSplinePath(world, [[84,32],[92,30],[104,31],[112,28]], 1, 'sand');
+  paintSplinePath(world, [[8,88],[18,90],[30,88],[38,82]], 1, 'sand');
+  paintSplinePath(world, [[84,82],[94,84],[104,86],[114,84]], 1, 'sand');
+  paintSplinePath(world, [[32,40],[37,43],[40,49],[41,56],[45,60]], 1, 'sand');
+  paintSplinePath(world, [[88,40],[83,44],[80,50],[79,56],[75,60]], 1, 'sand');
+  paintSplinePath(world, [[34,82],[39,87],[41,94],[39,101],[34,106]], 1, 'sand');
+  paintSplinePath(world, [[86,82],[81,87],[79,94],[81,101],[86,106]], 1, 'sand');
 
-  // Organic district forecourts replace broad rectangular paving patches.
-  paintEllipse(world, 60, 20, 16, 12, 'sand');
-  paintEllipse(world, 60, 60, 10.5, 9.5, 'stone');
-  paintEllipse(world, 20, 100, 16, 13, 'sand');
-  paintEllipse(world, 100, 20, 15, 15, 'sand');        // Circular observatory walk
-  paintEllipse(world, 100, 20, 9, 9, 'stone');         // Raised-looking central star court
+  // Compact civic courts: the plaza, market forecourt and observatory terrace.
+  paintEllipse(world, 60, 60, 8.5, 7.5, 'stone');
+  paintEllipse(world, 60, 20, 6.5, 3.8, 'stone');
+  paintEllipse(world, 100, 20, 6.5, 6.5, 'stone');
+  paintEllipse(world, 20, 100, 8, 4, 'sand');
 
-  // Smooth garden bends connect each outer district into the central walk network.
-  paintSplinePath(world, [[32,40],[37,43],[40,49],[41,56],[45,60]], 2, 'sand');
-  paintSplinePath(world, [[88,40],[83,44],[80,50],[79,56],[75,60]], 2, 'sand');
-  paintSplinePath(world, [[34,82],[39,87],[41,94],[39,101],[34,106]], 2, 'sand');
-  paintSplinePath(world, [[86,82],[81,87],[79,94],[81,101],[86,106]], 2, 'sand');
-
-  // Layered organic pond: shoreline, pale stone lip and clear water.
-  // The edge stops before x=14, protecting the Riverside NPC anchors on that side.
+  // Riverside pond with a pale stone lip; its eastern edge stays clear of the
+  // original resident anchors at x=14 and the waterfront footpath.
   paintEllipse(world, 8.5, 102, 5.2, 8.4, 'sand');
   paintEllipse(world, 8.5, 102, 4.4, 7.4, 'stone');
   paintEllipse(world, 8.5, 102, 3.6, 6.3, 'water');
   paintRect(world, 12, 101, 3, 2, 'stone');
-
-  // A softly curved garden threshold frames Whispering Woods.
-  paintSplinePath(world, [[88,88],[94,86],[102,86],[110,88]], 2, 'sand');
-  paintSplinePath(world, [[88,110],[94,112],[102,112],[110,110]], 2, 'sand');
-
   for (const gateway of MULTIVERSE_GATEWAYS) {
     addDecoration(world, 'lobby-portal-' + gateway.id, 'portal', gateway.x, gateway.y);
   }
@@ -322,15 +339,25 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   }
 
   const trees: ReadonlyArray<readonly [number, number]> = [
-    [4, 12], [34, 12], [4, 26], [34, 26], [40, 8], [80, 8], [40, 34], [80, 34],
-    [4, 90], [34, 90], [4, 110], [34, 110], [84, 90], [116, 90], [84, 110], [116, 110],
-    [90, 42], [114, 42], [90, 78], [114, 78]
+    // Meadow Homes: clustered tree lines frame, rather than cover, the homesteads.
+    [4,12],[34,12],[4,26],[34,26],[40,8],[80,8],[40,34],[80,34],
+    [16,4],[38,6],[4,44],[38,46],[4,66],[36,72],
+    // Market and central greenway: sparse shade trees at the edges of the footpaths.
+    [42,5],[82,5],[40,42],[82,42],[40,78],[82,78],
+    // Observatory Hill: taller trees frame the terrace and the outer approach.
+    [90,42],[114,42],[90,78],[114,78],[84,5],[116,12],[84,42],[116,56],[86,64],[114,70],
+    // Riverside and Whispering Woods: dense woodland edges, kept outside the house footprints.
+    [4,90],[34,90],[4,116],[36,116],[84,90],[116,90],[82,116],[116,116],
+    [44,94],[4,78],[38,80],[82,82],[114,82],[94,72],[108,72],[82,100],[114,104]
   ];
   trees.forEach(([x, y], index) => addDecoration(world, 'city-tree-' + index, 'tree', x, y));
 
   const flowers: ReadonlyArray<readonly [number, number]> = [
-    [8, 36], [32, 36], [42, 40], [78, 40], [42, 80], [78, 80],
-    [24, 76], [28, 82], [90, 82], [110, 82], [40, 54], [80, 64]
+    [8,36],[32,36],[42,40],[78,40],[42,80],[78,80],
+    [24,76],[28,82],[90,82],[110,82],[40,54],[80,64],
+    [12,38],[30,40],[36,50],[40,58],[84,46],[96,38],[108,46],
+    [48,44],[72,44],[48,76],[72,76],[56,36],[64,36],[56,84],[64,84],
+    [12,88],[28,86],[40,90],[30,114],[14,112],[92,88],[108,88],[80,104],[110,108]
   ];
   flowers.forEach(([x, y], index) => addDecoration(world, 'city-flower-' + index, 'flower', x, y));
 

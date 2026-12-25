@@ -76,14 +76,22 @@ describe('Nexus City world template', () => {
     const world = createMultiverseLobbyWorld();
     expect(world.width).toBe(120);
     expect(world.height).toBe(120);
-    // A curved side trail is paved, while the original stone avenue stays intact.
-    expect(world.tiles[48]?.[38]).toBe('sand');
+    // The plaza and observatory have compact paved courts; the surrounding
+    // garden stays green and the market/realm connectors remain narrow.
     expect(world.tiles[60]?.[60]).toBe('stone');
+    expect(world.tiles[20]?.[100]).toBe('stone');
+    expect(world.tiles[20]?.[70]).toBe('sand');
+    expect(world.tiles[20]?.[85]).toBe('sand');
+    expect(world.tiles[43]?.[37]).toBe('sand');
     expect(world.tiles[96]?.[102]).toBe('sand');
     expect(world.tiles[28]?.[20]).not.toBe('stone');
-    expect(world.tiles[20]?.[70]).toBe('sand');
-    expect(world.tiles[20]?.[100]).toBe('stone');
-    expect(world.tiles[20]?.[85]).toBe('sand');
+    const terrainCounts = world.tiles.flat().reduce((counts, tile) => {
+      counts[tile] += 1;
+      return counts;
+    }, { grass: 0, sand: 0, stone: 0, water: 0 });
+    expect(terrainCounts.grass / (world.width * world.height)).toBeGreaterThan(0.88);
+    expect(terrainCounts.sand / (world.width * world.height)).toBeLessThan(0.06);
+    expect(terrainCounts.stone / (world.width * world.height)).toBeLessThan(0.06);
     expect(world.tiles[20]?.[82]).toBe('grass');
     expect(world.tiles[103]?.[11]).toBe('water');
     expect(world.tiles[102]?.[8]).toBe('water');

@@ -189,10 +189,10 @@ function pixelPolygon(
 }
 
 function terrainColor(tile: TileType, seed: number): number {
-  if (tile === 'grass') return [0x719d52, 0x78a856, 0x81ad5d, 0x75a45a][seed & 3]!;
-  if (tile === 'sand') return [0xc99f66, 0xd2aa72, 0xd8b47b, 0xcda36b][seed & 3]!;
-  if (tile === 'stone') return [0x89958d, 0x909b91, 0x969e94, 0x8c988f][seed & 3]!;
-  return [0x367e9b, 0x3d88a4, 0x438fa9, 0x397f99][seed & 3]!;
+  if (tile === 'grass') return [0x648f52, 0x6d9858, 0x769e5e, 0x6a9255][seed & 3]!;
+  if (tile === 'sand') return [0xc2a474, 0xc9ae7e, 0xd0b681, 0xc5a978][seed & 3]!;
+  if (tile === 'stone') return [0x838f83, 0x8a9588, 0x929b8d, 0x879287][seed & 3]!;
+  return [0x367a91, 0x3d8298, 0x438ba0, 0x397e94][seed & 3]!;
 }
 
 export function drawNexusIsoTileTop(
@@ -213,30 +213,62 @@ export function drawNexusIsoTileTop(
   const base = terrainColor(tile, seed);
   pixelPolygon(graphics, points, base);
 
-  pixel(graphics, tile === 'water' ? 0x72b3c3 : tile === 'grass' ? 0xa1c776 : 0xe5c68d,
-    centerX - 24, centerY - 14, 28, 2, 0.36);
-  pixel(graphics, tile === 'water' ? 0x286a83 : tile === 'grass' ? 0x4e783f : 0x756f68,
-    centerX - 30, centerY + 8, 16, 2, 0.28);
+  // A restrained upper-left light and lower-right material shade give every
+  // diamond a readable plane without adding fake outlines or changing its grid.
+  pixel(graphics, tile === 'water' ? 0x79bdc5 : tile === 'grass' ? 0x9fbd74 : 0xe2c58d,
+    centerX - 20, centerY - 11, 24, 2, 0.34);
+  pixel(graphics, tile === 'water' ? 0x286a83 : tile === 'grass' ? 0x4c7542 : 0x746d60,
+    centerX + 8, centerY + 8, 14, 2, 0.26);
 
   if (tile === 'stone') {
-    pixel(graphics, 0x6f7c75, centerX - 21 + (seed % 5) * 2, centerY - 7, 16, 2, 0.7);
-    pixel(graphics, 0xb8b8a8, centerX + 2, centerY + 3 + (seed % 3) * 2, 18, 2, 0.45);
-    pixel(graphics, 0x747e77, centerX + 11, centerY - 8, 12, 2, 0.45);
+    // Three uneven flagstone faces, each with a light rim and darker grout.
+    const pavers = [
+      { x:centerX-21+(seed%4)*2, y:centerY-5, w:12, h:4 },
+      { x:centerX-3, y:centerY-9+(seed%3)*2, w:16, h:4 },
+      { x:centerX+9, y:centerY+3+(seed%2)*2, w:12, h:4 }
+    ];
+    for (const paver of pavers) {
+      pixel(graphics, 0x6d796f, paver.x, paver.y+paver.h-2, paver.w, 2, 0.62);
+      pixel(graphics, 0xb9bca7, paver.x+2, paver.y, Math.max(4,paver.w-4), 2, 0.78);
+      pixel(graphics, 0x9ba595, paver.x, paver.y+2, paver.w, 2, 0.82);
+    }
+    if ((seed & 7) === 3) pixel(graphics, 0xc7c7ad, centerX-18, centerY+5, 4, 2, 0.5);
   } else if (tile === 'sand') {
-    pixel(graphics, 0xf0d39c, centerX - 17 + (seed % 4) * 3, centerY - 2, 6, 2, 0.65);
-    pixel(graphics, 0xb98c58, centerX + 5, centerY + 5 + (seed % 3) * 2, 4, 2, 0.55);
-    pixel(graphics, 0xefd19a, centerX + 17, centerY - 5, 4, 2, 0.48);
+    const grains = [
+      [centerX-18+(seed&7)*2,centerY-2],
+      [centerX-5+((seed>>>4)&7)*2,centerY+5],
+      [centerX+10+((seed>>>8)&3)*2,centerY-5],
+      [centerX+1+((seed>>>12)&7),centerY-1]
+    ];
+    for (let index=0;index<grains.length;index+=1) {
+      const [gx,gy]=grains[index]!;
+      pixel(graphics,index&1?0xb58e5c:0xf1d8a5,gx,gy,2,2,0.6);
+    }
+    if ((seed & 7) === 2) pixel(graphics,0xe7d3a5,centerX+14,centerY+1,4,2,0.66);
   } else if (tile === 'grass') {
-    pixel(graphics, 0x5d8a48, centerX - 13, centerY + 1, 2, 6, 0.76);
-    pixel(graphics, 0xa6c879, centerX - 11, centerY - 1, 2, 6, 0.8);
-    if ((seed & 7) === 2) {
-      pixel(graphics, 0xe6c6a2, centerX + 10, centerY + 2, 4, 4, 0.9);
-      pixel(graphics, 0xf1dfb3, centerX + 12, centerY, 2, 2, 0.9);
+    // Small grass tufts and clover clusters are distributed deterministically.
+    const tuftX=centerX-17+((seed>>>3)&15)*2;
+    const tuftY=centerY-1+((seed>>>8)&3)*2;
+    pixel(graphics,0x4c7946,tuftX,tuftY+2,2,4,0.86);
+    pixel(graphics,0x82ad61,tuftX+2,tuftY,2,6,0.92);
+    pixel(graphics,0xb5d183,tuftX+4,tuftY+2,2,4,0.88);
+    if ((seed & 15) === 4) {
+      const bloomX=centerX+7+((seed>>>12)&3)*2;
+      const bloomY=centerY-3+((seed>>>16)&3)*2;
+      pixel(graphics,0xf0c4c1,bloomX,bloomY,4,2,0.96);
+      pixel(graphics,0xffe3a0,bloomX+2,bloomY-2,2,2,0.98);
+      pixel(graphics,0x5d8847,bloomX+2,bloomY+2,2,2,0.92);
+    } else if ((seed & 7) === 1) {
+      pixel(graphics,0x5d914e,centerX-7,centerY+4,4,2,0.88);
+      pixel(graphics,0xa9c97a,centerX-5,centerY+2,2,4,0.92);
     }
   } else {
-    pixel(graphics, 0x8ac8d1, centerX - 20, centerY - 3, 14, 2, 0.7);
-    pixel(graphics, 0x1f6481, centerX + 8, centerY + 4, 12, 2, 0.55);
-    if ((seed & 3) === 1) pixel(graphics, 0xd1eef0, centerX + 12, centerY - 6, 8, 2, 0.72);
+    // Short horizontal glints suggest shallow moving water; no repeated checker pattern.
+    const rippleX=centerX-20+((seed>>>5)&7)*4;
+    const rippleY=centerY-4+((seed>>>11)&5)*2;
+    pixel(graphics,0x8ac8d1,rippleX,rippleY,12,2,0.72);
+    pixel(graphics,0x1f6481,centerX+8,centerY+4,10,2,0.52);
+    if ((seed & 3) === 1) pixel(graphics,0xd1eef0,centerX+12,centerY-6,6,2,0.78);
   }
 }
 
@@ -302,29 +334,44 @@ export function drawNexusIsoBuildingFoundation(
     NexusIsoPoint, NexusIsoPoint, NexusIsoPoint, NexusIsoPoint
   ];
   const depth = NEXUS_2_5D_STYLE.foundationDepthPx;
+  // Exposed east/south faces read as earth-and-stone footing, not a floating
+  // grey construction slab. The top keeps a narrow natural border around the house.
   pixelPolygon(graphics, [
     northeast, southeast,
     { x: southeast.x, y: southeast.y + depth },
     { x: northeast.x, y: northeast.y + depth }
-  ], 0x4d514d);
+  ], 0x4b5549);
   pixelPolygon(graphics, [
     southeast, southwest,
     { x: southwest.x, y: southwest.y + depth },
     { x: southeast.x, y: southeast.y + depth }
-  ], 0x414944);
-  pixelPolygon(graphics, corners, 0x687a75);
-  pixelPolygon(graphics, [
-    { x: northwest.x, y: northwest.y + 2 },
-    { x: northeast.x - 2, y: northeast.y + 2 },
-    { x: southeast.x - 2, y: southeast.y + 1 },
-    { x: southwest.x + 2, y: southwest.y + 1 }
-  ], 0x9aa895, 0.58);
-
-  for (let step = 0; step < 3; step += 1) {
-    const y = southeast.y + 3 + step * 3;
-    pixel(graphics, step === 0 ? 0xa7a58b : 0x69776f,
-      southeast.x - 12 - step * 4, y, 24 + step * 8, 2, 0.88);
-  }
+  ], 0x3e493f);
+  pixelPolygon(graphics, corners, 0x64745c);
+  const center = {
+    x: (northwest.x+northeast.x+southeast.x+southwest.x)/4,
+    y: (northwest.y+northeast.y+southeast.y+southwest.y)/4
+  };
+  const inset = (factor:number) => corners.map((corner)=>({
+    x:center.x+(corner.x-center.x)*factor,
+    y:center.y+(corner.y-center.y)*factor
+  }));
+  pixelPolygon(graphics, inset(0.92), 0x8d9877);
+  pixelPolygon(graphics, inset(0.84), 0x9e9e83, 0.9);
+  // Irregular pavers and moss tufts break up the top plane at normal zoom.
+  const topMarks = [
+    {x:center.x-18,y:center.y-4,w:12,h:2,c:0xc1b99a},
+    {x:center.x+5,y:center.y-10,w:10,h:2,c:0x71846b},
+    {x:center.x+16,y:center.y+5,w:8,h:2,c:0xb5ad8d},
+    {x:center.x-10,y:center.y+13,w:6,h:2,c:0x68805b}
+  ];
+  for (const mark of topMarks) pixel(graphics,mark.c,mark.x,mark.y,mark.w,mark.h,0.76);
+  // One short threshold step sits in front of the entrance instead of three broad bands.
+  const front = nexusGridToIso(gridX+footprintWidth/2,gridY+footprintHeight+0.25,elevationLevel,mapHeight);
+  pixelPolygon(graphics,[
+    {x:front.x-12,y:front.y-2},{x:front.x+12,y:front.y-2},
+    {x:front.x+15,y:front.y+3},{x:front.x-15,y:front.y+3}
+  ],0x716c59);
+  pixel(graphics,0xc2b492,front.x-8,front.y-2,16,2,0.88);
 
   return nexusGridToIso(
     gridX + footprintWidth / 2,

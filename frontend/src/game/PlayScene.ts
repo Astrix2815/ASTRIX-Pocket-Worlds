@@ -505,7 +505,18 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private emitNearbyPrompt(): void {
-    const target = findNearbyDecoration(this.world, this.position, 2);
+    // In a busy square a bench, sign or portal can be one tile closer than a
+    // resident. Prefer an actual person when one is within the interaction radius,
+    // so the social-action tray never disappears behind unrelated street furniture.
+    const nearbyNpc = this.world.decorations
+      .filter(isNpcDecoration)
+      .filter((item) => Math.abs(item.x - this.position.x) + Math.abs(item.y - this.position.y) <= 2)
+      .sort((left, right) => {
+        const leftDistance = Math.abs(left.x - this.position.x) + Math.abs(left.y - this.position.y);
+        const rightDistance = Math.abs(right.x - this.position.x) + Math.abs(right.y - this.position.y);
+        return leftDistance - rightDistance || left.id.localeCompare(right.id);
+      })[0];
+    const target = nearbyNpc ?? findNearbyDecoration(this.world, this.position, 2);
     if (!target) {
       if (this.nearbyPromptKey) {
         this.nearbyPromptKey = '';
@@ -1549,7 +1560,7 @@ export class PlayScene extends Phaser.Scene {
           backgroundColor: '#17192b',
           padding: { x: 4, y: 2 },
           align: 'center'
-        }).setOrigin(0.5, 1);
+        }).setOrigin(0.5, 1).setVisible(false);
         this.npcNameLabels.set(decoration.id, label);
       } else {
         label.setText(character.name).setPosition(0, -88);
@@ -1663,6 +1674,11 @@ export class PlayScene extends Phaser.Scene {
       const npc = this.npcDecorationsById.get(id);
       const logicalX = npc ? (npc.x + 0.5) * TILE_SIZE : container.x;
       const logicalY = npc ? (npc.y + 0.5) * TILE_SIZE : container.y;
+      const gridDistance = npc
+        ? Math.max(Math.abs(npc.x - this.position.x), Math.abs(npc.y - this.position.y))
+        : Number.POSITIVE_INFINITY;
+      // Names appear when a visitor approaches, not as 80 floating labels across the map.
+      label.setVisible(gridDistance <= 4);
       container.setDepth(this.getWorldRenderDepth(logicalX, logicalY) + 2);
     }
   }

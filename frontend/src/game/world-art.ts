@@ -339,30 +339,60 @@ export function drawWorldDecoration(
     : seed % 4;
 
   if (type === 'tree') {
-    const foliage = [0x5c8b50, 0x659456, 0x4e824b, 0x719b58][variant] ?? 0x5c8b50;
-    const canopyLight = [0xa8c879, 0xb4ce83, 0x9fbe72, 0xc2d38b][variant] ?? 0xa8c879;
-    oval(graphics, 0x304b3a, cx + 2, cy + 15, 48, 15, 0.22);
-    rounded(graphics, 0x684a36, cx - 5, cy - 1, 10, 24, 4);
-    rounded(graphics, 0x9b7049, cx - 3, cy + 1, 4, 16, 2, 0.9);
-    // Several overlapping leaf masses create a soft, sculpted canopy instead of a square sprite.
-    oval(graphics, 0x315b3e, cx - 2, cy - 18, 43, 43, 0.98);
-    oval(graphics, foliage, cx - 9, cy - 25, 34, 34, 1);
-    oval(graphics, foliage, cx + 10, cy - 18, 30, 32, 0.98);
-    oval(graphics, foliage, cx - 18, cy - 12, 27, 29, 0.98);
-    oval(graphics, canopyLight, cx - 12, cy - 24, 17, 13, 0.8);
-    oval(graphics, canopyLight, cx + 3, cy - 12, 13, 10, 0.74);
-    oval(graphics, 0x3f7044, cx + 10, cy + 1, 15, 10, 0.72);
-    oval(graphics, 0x477b49, cx - 19, cy - 2, 13, 11, 0.8);
-    if ((seed & 3) === 0) {
-      oval(graphics, 0xd98b91, cx + 8, cy - 12, 5, 5, 0.95);
-      oval(graphics, 0xf3dca0, cx + 10, cy - 14, 3, 3, 0.95);
-      oval(graphics, 0xe1a0a7, cx - 12, cy + 1, 4, 4, 0.92);
-    } else if ((seed & 3) === 2) {
-      oval(graphics, 0xe3bd73, cx - 14, cy - 6, 4, 4, 0.95);
-      oval(graphics, 0xf4e0a6, cx - 13, cy - 7, 2, 2, 0.9);
+    // Trees are built from stepped pixel clusters rather than smooth circles:
+    // the canopy has layered depth, uneven leaf edges and a trunk grounded in grass.
+    const foliage = [0x5c8b50, 0x316d4d, 0xd18d91, 0xa56d43][variant] ?? 0x5c8b50;
+    const foliageShade = [0x315b3e, 0x244f3d, 0x9c6673, 0x75492f][variant] ?? 0x315b3e;
+    const canopyLight = [0xa8c879, 0x70a56a, 0xf0b6a7, 0xe0a55e][variant] ?? 0xa8c879;
+    const pine = variant === 1;
+    const rows = pine ? [12,18,24,30,34,38,42,44,40] : variant === 2
+      ? [18,30,38,44,42,36,26,16]
+      : [16,28,38,44,44,40,32,22];
+    const rowHeight = 4;
+    const canopyTop = cy - (rows.length * rowHeight) - 5;
+
+    // Small broken shadow and trunk are drawn first so the leaves sit above them.
+    pixel(graphics, 0x304b3a, cx - 20, cy + 14, 40, 6, 0.24);
+    pixel(graphics, 0x684a36, cx - 5, cy + 1, 10, 23);
+    pixel(graphics, 0x9b7049, cx - 2, cy + 3, 4, 15, 0.92);
+    pixel(graphics, 0x49392f, cx - 9, cy + 18, 18, 4);
+
+    rows.forEach((width, row) => {
+      const y = canopyTop + row * rowHeight;
+      const inset = (seed >>> (row * 2)) & 3;
+      const rowWidth = Math.max(10, width - (row === 0 || row === rows.length - 1 ? inset * 2 : inset));
+      const left = cx - Math.floor(rowWidth / 2);
+      pixel(graphics, foliageShade, left - 2, y + 2, rowWidth + 4, rowHeight, 0.98);
+      pixel(graphics, foliage, left, y, rowWidth, rowHeight, 1);
+      if (row <= Math.floor(rows.length * 0.58)) {
+        pixel(graphics, canopyLight, left + 2, y, Math.max(4, Math.floor(rowWidth * 0.38)), 2, 0.86);
+      }
+      if (!pine && row > 1 && row < rows.length - 1 && (seed >>> row) % 3 === 0) {
+        pixel(graphics, foliageShade, left + rowWidth - 8, y + 2, 6, 2, 0.8);
+      }
+    });
+
+    // Side boughs and leaf clusters break the silhouette into a natural crown.
+    pixel(graphics, foliageShade, cx - 25, cy - 18, 10, 12, 0.96);
+    pixel(graphics, foliage, cx - 23, cy - 22, 10, 10, 1);
+    pixel(graphics, canopyLight, cx - 22, cy - 22, 5, 4, 0.88);
+    pixel(graphics, foliageShade, cx + 15, cy - 15, 10, 10, 0.96);
+    pixel(graphics, foliage, cx + 17, cy - 19, 10, 10, 1);
+    pixel(graphics, canopyLight, cx + 18, cy - 19, 5, 4, 0.84);
+    pixel(graphics, 0x477b49, cx - 8, cy - 4, 8, 4, 0.82);
+    pixel(graphics, 0x3f7044, cx + 5, cy - 1, 8, 4, 0.78);
+
+    if (variant === 2 || (seed & 7) === 0) {
+      for (let bloom = 0; bloom < 6; bloom += 1) {
+        const bx = cx - 18 + ((seed >>> (bloom * 3)) % 18) + (bloom % 2) * 12;
+        const by = canopyTop + 5 + ((seed >>> (bloom * 4 + 1)) % Math.max(8, rows.length * 3));
+        pixel(graphics, variant === 2 ? 0xf2c0b6 : 0xe4bd82, bx, by, 4, 4, 0.96);
+        pixel(graphics, 0xffe8c1, bx + 2, by, 2, 2, 0.98);
+      }
+    } else if (variant === 3) {
+      pixel(graphics, 0xe5c278, cx - 12, cy - 14, 4, 4, 0.95);
+      pixel(graphics, 0xd28a50, cx + 10, cy - 7, 4, 4, 0.95);
     }
-    stroke(graphics, 0x315b3e, 1.2, cx - 8, cy - 17, cx - 2, cy - 11, 0.5);
-    stroke(graphics, 0xc6d78f, 1.2, cx - 7, cy - 18, cx - 1, cy - 21, 0.8);
     return;
   }
 
