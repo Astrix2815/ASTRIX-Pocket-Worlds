@@ -28,6 +28,7 @@ import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
+import { drawAstrixPlayerPixelCharacter } from './player-character-art';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
 import type { CharacterActionState, FineVoxelCharacterPose } from './fine-voxel-character';
@@ -2265,7 +2266,7 @@ export class PlayScene extends Phaser.Scene {
       blink: this.playerBlinkUntil > now,
       winter: coldAfternoon
     };
-    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame, this.facing, pose);
+    drawAstrixPlayerPixelCharacter(this.avatarGraphics, centerX, centerY, this.walkFrame, this.facing, pose);
     this.playerLastVisualAction = action;
     this.avatarGraphics.setVisible(true);
     this.avatarGraphics.setScale(WORLD_CHARACTER_PIXEL_SCALE);
