@@ -1329,8 +1329,11 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private drawWorld(): void {
+    const isoProjection = this.usesNexusIsoProjection();
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
     this.worldTerrainChunks = [];
+    for (const chunk of this.worldTerrainSideChunks) chunk.graphic.destroy();
+    this.worldTerrainSideChunks = [];
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
     for (const image of this.worldDecorationImages.values()) image.destroy();
@@ -1340,57 +1343,60 @@ export class PlayScene extends Phaser.Scene {
 
     for (const bounds of getWorldTerrainChunkBounds(this.world.width, this.world.height)) {
       const graphic = this.add.graphics()
-        .setPosition(bounds.startX * TILE_SIZE, bounds.startY * TILE_SIZE)
+        .setPosition(isoProjection ? 0 : bounds.startX * TILE_SIZE, isoProjection ? 0 : bounds.startY * TILE_SIZE)
         .setDepth(0);
+      const sideGraphic = isoProjection ? this.add.graphics().setDepth(1) : undefined;
       for (let localY = 0; localY < bounds.height; localY += 1) {
         const y = bounds.startY + localY;
         for (let localX = 0; localX < bounds.width; localX += 1) {
           const x = bounds.startX + localX;
-          const neighbours = {
-            north: y > 0 ? this.world.tiles[y - 1]?.[x] : undefined,
-            east: x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined,
-            south: y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined,
-            west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
-          };
-          drawWorldTile(
-            graphic,
-            localX * TILE_SIZE,
-            localY * TILE_SIZE,
-            this.world.tiles[y][x],
-            x,
-            y,
-            neighbours
-          );
+          const tile = this.world.tiles[y]?.[x] ?? 'grass';
+          if (isoProjection) {
+            const elevation = getNexusCityElevationLevel(x, y, tile);
+            const center = nexusGridToIso(x + 0.5, y + 0.5, elevation, this.world.height);
+            drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y);
+            const east = x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined;
+            const south = y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined;
+            if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, east, south, this.world.height);
+          } else {
+            const neighbours = {
+              north: y > 0 ? this.world.tiles[y - 1]?.[x] : undefined,
+              east: x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined,
+              south: y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined,
+              west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
+            };
+            drawWorldTile(graphic, localX * TILE_SIZE, localY * TILE_SIZE, tile, x, y, neighbours);
+          }
         }
       }
       this.worldTerrainChunks.push({ graphic, ...bounds });
+      if (sideGraphic) this.worldTerrainSideChunks.push({ graphic: sideGraphic, ...bounds });
     }
 
-    // Each prop has its own ground-anchor depth so residents can pass in front
-    // of foreground trees/buildings and naturally tuck behind structures to the north.
+    // Props and buildings use their projected ground anchors; art remains upright.
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) continue;
-      const centerX = (decoration.x + 0.5) * TILE_SIZE;
-      const centerY = (decoration.y + 0.5) * TILE_SIZE;
-      if (this.world.id === 'astrix-multiverse-lobby' && this.drawNexusBuildingSprite(decoration)) continue;
+      const anchor = this.getDecorationGroundAnchor(decoration);
+      if (isoProjection && this.drawNexusBuildingSprite(decoration)) continue;
+      const point = this.getWorldRenderPoint(anchor.x, anchor.y);
       const graphic = this.add.graphics();
-      drawWorldDecoration(graphic, decoration.type, centerX, centerY, decoration.id, this.currentAtmosphere);
-      graphic.setDepth(centerY + 2);
+      drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere);
+      graphic.setDepth(this.getWorldRenderDepth(anchor.x, anchor.y) + 2);
       this.worldDecorationGraphics.set(decoration.id, graphic);
     }
 
-    if (this.world.id === 'astrix-multiverse-lobby') {
+    if (isoProjection) {
       for (const fixture of NEXUS_CITY_FIXTURES) {
-        const centerX = (fixture.x + 0.5) * TILE_SIZE;
-        const centerY = (fixture.y + 0.5) * TILE_SIZE;
+        const worldX = (fixture.x + 0.5) * TILE_SIZE;
+        const worldY = (fixture.y + 0.5) * TILE_SIZE;
+        const point = this.getWorldRenderPoint(worldX, worldY);
         const graphic = this.add.graphics();
-        drawCityFixture(graphic, fixture.type, centerX, centerY, fixture.id);
-        graphic.setDepth(centerY + 1.25);
+        drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
+        graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5);
         this.cityFixtureGraphics.push(graphic);
       }
     }
   }
-
   /**
    * Phaser 4 Graphics has no Size component, so its command buffer is not
    * camera-culled automatically. Apply explicit camera visibility to static
