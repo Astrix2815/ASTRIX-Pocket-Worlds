@@ -1463,7 +1463,7 @@ export class PlayScene extends Phaser.Scene {
           .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE)
           .setFlipX(npcArtFacesLeft(this.npcFacings.get(npcId) ?? 'down'));
       } else {
-        const fallbackScale = this.world.id === 'astrix-multiverse-lobby' ? NEXUS_CITY_CHARACTER_SCALE : 1;
+        const fallbackScale = WORLD_CHARACTER_PIXEL_SCALE;
         graphic.setPosition(0, bob).setScale(fallbackScale, fallbackScale * verticalScale);
       }
     }
@@ -1490,7 +1490,7 @@ export class PlayScene extends Phaser.Scene {
     const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
-    const avatarScale = this.world.id === 'astrix-multiverse-lobby' ? NEXUS_CITY_CHARACTER_SCALE : 1;
+    const avatarScale = WORLD_CHARACTER_PIXEL_SCALE;
     this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY + bob)
       .setScale(avatarScale, avatarScale * scale);
   }
@@ -1782,7 +1782,7 @@ export class PlayScene extends Phaser.Scene {
     visual.characterId = resident.id;
     visual.graphic.clear();
     drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
-    visual.graphic.setScale(NEXUS_CITY_CHARACTER_SCALE);
+    visual.graphic.setScale(WORLD_CHARACTER_PIXEL_SCALE);
     visual.container.setDepth(centerY + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
@@ -1813,7 +1813,7 @@ export class PlayScene extends Phaser.Scene {
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
         drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing);
-        visual.graphic.setScale(NEXUS_CITY_CHARACTER_SCALE);
+        visual.graphic.setScale(WORLD_CHARACTER_PIXEL_SCALE);
       }
     }
   }
@@ -1854,7 +1854,7 @@ export class PlayScene extends Phaser.Scene {
     drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame, this.facing, pose);
     this.playerLastVisualAction = action;
     this.avatarGraphics.setVisible(true);
-    this.avatarGraphics.setScale(this.world.id === 'astrix-multiverse-lobby' ? NEXUS_CITY_CHARACTER_SCALE : 1);
+    this.avatarGraphics.setScale(WORLD_CHARACTER_PIXEL_SCALE);
     this.positionAvatarVisual();
   }
 
