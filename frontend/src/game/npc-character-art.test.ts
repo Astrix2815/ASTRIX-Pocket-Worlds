@@ -51,9 +51,9 @@ describe('NPC character-sheet runtime art', () => {
       {
         id: 'npc_berry',
         key: 'npc-art-source-npc_berry',
-        file: '/images/npc-character-sheets/npc_berry-character-sheet.jpg',
+        file: '/images/npc-character-sprites/npc_berry-production.webp',
         bodyArchetype: 'standard',
-        prebuiltRig: false
+        prebuiltRig: true
       }
     ]);
     expect(getNpcCharacterArtTextureKey('npc_mira')).toBe('npc-art-npc_mira');
@@ -67,6 +67,16 @@ describe('NPC character-sheet runtime art', () => {
     for (const id of ids) {
       expect(getNpcCharacterArtSheet(id)?.prebuiltRig).toBe(true);
       expect(getNpcCharacterArtSources([id])).toHaveLength(1);
+    }
+  });
+
+  it('compiles all sixteen legacy review sheets into the same clean runtime sprite rig', () => {
+    const ids = ['npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles'];
+    for (const id of ids) {
+      const sheet = getNpcCharacterArtSheet(id);
+      expect(sheet?.prebuiltRig).toBe(true);
+      expect(sheet?.file).toBe(id.replace('npc_', 'npc_') + '-production.webp');
+      expect(getNpcCharacterArtSources([id])[0]?.file).toBe('/images/npc-character-sprites/' + id + '-production.webp');
     }
   });
 
