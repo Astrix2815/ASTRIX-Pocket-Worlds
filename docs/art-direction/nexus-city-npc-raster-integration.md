@@ -1,24 +1,28 @@
-# Nexus City NPC raster-art integration
+# Nexus City NPC and building raster-art integration
 
-## Canonical roster and source provenance
+## Canonical resident roster and source provenance
 
-- The canonical world roster remains **80 NPCs**. The eight recently supplied named PNGs are artwork for existing identities, not eight new NPC records: Marsh, Tinsel, Ginger, Peko, Sol, Mistral, Peri and Emberly.
-- All 72 numbered source PNGs remain preserved unchanged in `images/`. Eight dedicated PNG sheets have also been copied into this PR branch at `images/npc_<name>-character-sheet.png` and are now the preferred source for their matching NPC IDs.
-- The build still uses the numbered source PNG library plus the eight dedicated named PNG sheets for their exact identities. The latest runtime adds the 20 Magnific NPC sheets through a separate five-view/action-expression extraction path. Numbered-sheet-to-roster mapping remains provisional wherever it is not backed by a dedicated name/prompt.
-- Sixteen numbered sheets remain unassigned alternates: sheets 10–13 and 61–72. They are kept in the repository but are not guessed onto another character.
-- The 16 named JPEG sheets remain preserved as source art for the other residents. They are compiled into their own transparent WebP runtime sprites; they are no longer cropped as JPEGs on the browser render thread. Five previews (Bram, Puddle, Wisp, Berry and Sprout) retain review notes as approximate references rather than guaranteed exact likenesses.
+- The canonical world roster remains **80 NPCs**. Named source images update artwork for existing identities; they do not add resident records.
+- The 72 numbered PNGs, eight dedicated named PNGs, 16 named JPEG reference sheets and 20 separate Magnific NPC sheets remain preserved as their original source sets.
+- The Magnific NPC sheets use their own turnaround/action-expression extraction path. They are not a second roster.
+- Numbered-sheet-to-roster mappings remain provisional wherever there is no dedicated name/prompt match. Nine identity-role mismatches are explicitly marked for owner review; five legacy JPEG references also remain approximate.
 
 ## Runtime behavior
 
-- All **80 of 80** canonical residents have a registered runtime WebP sprite. The current shared rig is **128×128** with a **(64,116)** foot pivot and a common palette/pixel grid. Sprite availability is distinct from authored animation completeness.
-- The build script removes border-connected background, extracts each NPC source using its source-specific layout, and places the character on the shared 128×128 runtime rig with foot pivot `(64,116)`. The 20 Magnific sheets use their own turnaround/action-expression crop path. It does not ship the multi-megabyte source sheets to the browser as runtime character art.
-- Existing NPC IDs, positions, schedules, dialogue, walkability, save IDs and player-data formats remain unchanged. Only art-source selection changes.
-- Desktop/mobile E2E coverage requests all 80 unique runtime art URLs and checks HTTP 200 responses plus the `80/80` loaded-art coverage marker.
-- The 16 unused numbered sheets remain alternates; crop quality and likeness still require visual approval in the new desktop/mobile Preview. The five approximate JPEG-reference designs remain clearly marked for owner art review. No paid image generation is used.
+- All **80/80** canonical residents have registered 128×128 WebP runtime rigs, 26 frames and a shared bottom-foot pivot at **(64,116)**.
+- Runtime art availability is separate from authored animation completeness. The build report records authored emotion/action frames and same-character fallbacks per resident.
+- Desktop/mobile E2E checks the 80 unique sprite URLs and saves a contact sheet showing the showcase, front and action frame for every NPC.
+- Original uploaded art is preserved. The build creates pixel-quantized runtime copies; it does not overwrite source images.
+- Existing NPC IDs, schedules, dialogue, home/work/social anchors, player save data and collision rules are unchanged.
 
 ## Nexus City building artwork status
 
-- The city has 20 stable building identities with dedicated, distinct architectural blueprints and renderer geometry.
-- 16 finished illustrations are extracted as runtime sprites from four completed-building atlas sheets. Four deliberately unmatched specialist silhouettes (Glasshouse Conservatory, Willow Cottage, Pinecrest A-Frame and Herbalist Cabin) remain on their own authored vector renderers rather than being replaced with an incorrect generic building.
-- Four modular component atlases are preserved and registered as transparent runtime textures for reusable architectural parts.
-- There are still no 20 separate exported per-building PNG files. The 20 IDs are represented by 16 atlas-derived raster sprites plus four unique procedural specialty renderers. Keep that distinction explicit in Preview approval and release notes.
+- All **20 stable building IDs** now have runtime-generated raster textures: **11 selected PixAI quadrants + nine selected Magnific building-atlas cells**.
+- The nine Magnific cells were selected for roles that the PixAI sheets did not depict well: glasshouse (28), dome observatory (6), clocktower (49), inn (39), curved-roof cottage (30), A-frame cabin (26), herbalist cabin (37), sunroom garden house (43) and woodland cottage (22).
+- Four PixAI modular-component atlases remain registered as reusable transparent textures. The generic Magnific NPC-action sheet remains reference-only because its villagers do not match the ASTRIX resident identities.
+- The 20 buildings are **runtime-generated Phaser textures extracted from source atlases**, not 20 standalone PNG files committed to the building folder.
+- Unit tests enforce 20 unique source-cell assignments. Desktop Preview exports `nexus-city-building-contact-sheet.png` so each source cell can be reviewed next to its stable building ID. Ground-anchor, crop-edge and gameplay-scale appearance still require final visual sign-off.
+
+## Preserved world contract
+
+The 120×120 city, 32px collision/navigation grid, spawn (65,65), 80 NPC IDs, nine gateway IDs, four estate plots, save schema, estate ownership and inventory persistence are unchanged. No Production merge or deployment is included.
