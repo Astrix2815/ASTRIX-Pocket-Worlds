@@ -1869,6 +1869,10 @@ export class PlayScene extends Phaser.Scene {
       this.updateNpcNameLabels();
       this.playHud?.refreshWorldActors();
     }
+    // NPCs move independently while the player may stand still. Refresh the
+    // social prompt after each routine tick so the mobile action tray appears
+    // as soon as a resident enters interaction range.
+    this.emitNearbyPrompt();
   };
 
   private hashNpcId(value: string): number {
