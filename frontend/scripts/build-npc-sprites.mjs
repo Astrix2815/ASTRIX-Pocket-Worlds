@@ -25,10 +25,10 @@ const sources = [
   ['npc_cocoa','npc_sheet_07_input_file_6.png','standard'],
   ['npc_daisy','npc_sheet_08_input_file_7.png','standard'],
   ['npc_socks','npc_sheet_09_input_file_8.png','petite'],
-  ['npc_marsh','npc_sheet_10_input_file_9.png','standard'],
-  ['npc_tinsel','npc_sheet_11_input_file_10.png','tall'],
-  ['npc_ginger','npc_sheet_12_input_file_11.png','standard'],
-  ['npc_peko','npc_sheet_13_input_file_12.png','standard'],
+  ['npc_marsh','npc_marsh-character-sheet.png','standard'],
+  ['npc_tinsel','npc_tinsel-character-sheet.png','tall'],
+  ['npc_ginger','npc_ginger-character-sheet.png','standard'],
+  ['npc_peko','npc_peko-character-sheet.png','standard'],
   ['npc_soda','npc_sheet_14_input_file_13.png','standard'],
   ['npc_lilac','npc_sheet_15_input_file_14.png','petite'],
   ['npc_oreo','npc_sheet_16_input_file_15.png','standard'],
@@ -76,10 +76,10 @@ const sources = [
   ['npc_postmark','npc_sheet_58_input_file_57.png','standard'],
   ['npc_echo','npc_sheet_59_input_file_58.png','standard'],
   ['npc_fennel','npc_sheet_60_input_file_59.png','tall'],
-  ['npc_sol','npc_sheet_61_input_file_60.png','tall'],
-  ['npc_mistral','npc_sheet_62_input_file_61.png','tall'],
-  ['npc_peri','npc_sheet_63_input_file_62.png','standard'],
-  ['npc_emberly','npc_sheet_64_input_file_63.png','standard']
+  ['npc_sol','npc_sol-character-sheet.png','tall'],
+  ['npc_mistral','npc_mistral-character-sheet.png','tall'],
+  ['npc_peri','npc_peri-character-sheet.png','standard'],
+  ['npc_emberly','npc_emberly-character-sheet.png','standard']
 ];
 
 function detectTitleBand(data, width, height, channels) {

@@ -1,17 +1,24 @@
 # Nexus City NPC raster-art integration
 
-## Source provenance
+## Canonical roster and source provenance
 
-- All 72 uploaded character production sheets are preserved unchanged at `images/npc_sheet_01_input_file_0.png` through `images/npc_sheet_72_input_file_71.png`.
-- Twenty production sheets have now been matched to canonical residents: Mira, Pip, Mochi and Lumi from the four titled sheets, plus Comet, Maple, Cocoa, Daisy, Socks, Marsh, Tinsel, Ginger, Peko, Soda, Lilac, Oreo, Moonie, Rusty, Poppy and Sprinkles from the next verified role-matched batch.
-- The build pipeline crops the full-body hero panel, removes only border-connected paper, preserves the shared 128×128 rig and foot pivot (64,116), and exports transparent WebP sprites. The 20 production source PNGs are not shipped to the browser as multi-megabyte design sheets.
-- The existing 20 ID-named JPEG previews remain available for the first-20 residents. Five preview designs (`npc_bram`, `npc_puddle`, `npc_wisp`, `npc_berry`, `npc_sprout`) remain reference-only pending art correction.
-- The remaining 52 PNG sheets are preserved unchanged and require canonical identity review before runtime assignment. The last eight may be alternates/revisions; they are not assigned by upload sequence.
+- The canonical world roster remains **80 NPCs**. The eight recently supplied named PNGs are artwork for existing identities, not eight new NPC records: Marsh, Tinsel, Ginger, Peko, Sol, Mistral, Peri and Emberly.
+- All 72 numbered source PNGs remain preserved unchanged in `images/`. Eight dedicated PNG sheets have also been copied into this PR branch at `images/npc_<name>-character-sheet.png` and are now the preferred source for their matching NPC IDs.
+- The build uses 64 full-body production sheets: 56 of the numbered sheets plus the eight dedicated named sheets. The dedicated sheets replace provisional sequence-based matches for the eight characters above.
+- Sixteen numbered sheets remain unassigned alternates: sheets 10–13 and 61–72. They are kept in the repository but are not guessed onto another character.
+- The 16 named JPEG previews remain available for the other residents. Five previews (Bram, Puddle, Wisp, Berry and Sprout) retain review notes as approximate references rather than guaranteed exact likenesses.
 
 ## Runtime behavior
 
-- 31 of 80 residents currently have runtime-eligible raster art: 15 named JPEG previews plus 16 additional production sheets (the first four production sheets replace the same four JPEG previews).
-- Only NPC IDs present in the active world are loaded. Existing NPC IDs, dialogue, schedule, positions, walkability, save IDs and player data formats are unchanged.
-- Production sprites are generated during frontend dev/build, loaded as transparent 128×128 textures, and share the established foot anchor. The remaining mapped JPEGs keep the safe browser cropper.
-- Unmapped or flagged residents keep the existing renderer. Failed image processing/load falls back safely.
-- No new AI generation or paid image credits are used.
+- All **80 of 80** canonical residents have a registered, runtime-eligible art source: 64 transparent 128×128 WebP sprites generated from the production PNG sheets plus 16 named JPEG sources.
+- The build script extracts the large hero/full-body panel, removes only border-connected paper, and places each figure on the shared 128×128 rig with foot pivot `(64,116)`. It does not ship the multi-megabyte production PNG sheets to the browser as runtime character art.
+- Existing NPC IDs, positions, schedules, dialogue, walkability, save IDs and player-data formats remain unchanged. Only art-source selection changes.
+- Desktop/mobile E2E coverage requests all 80 unique runtime art URLs and checks HTTP 200 responses plus the `80/80` loaded-art coverage marker.
+- The 16 unused numbered sheets remain alternates; art crop quality and exact likeness still require visual approval in Preview. No paid image generation is used.
+
+## Nexus City building artwork status
+
+- The city has 20 stable building identities with dedicated, distinct architectural blueprints and renderer geometry.
+- 16 finished illustrations are extracted as runtime sprites from four completed-building atlas sheets. Four deliberately unmatched specialist silhouettes (Glasshouse Conservatory, Willow Cottage, Pinecrest A-Frame and Herbalist Cabin) remain on their own authored vector renderers rather than being replaced with an incorrect generic building.
+- Four modular component atlases are preserved and registered as transparent runtime textures for reusable architectural parts.
+- There are still no 20 separate exported per-building PNG files. The 20 IDs are represented by 16 atlas-derived raster sprites plus four unique procedural specialty renderers. Keep that distinction explicit in Preview approval and release notes.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "collection": "ASTRIX Pocket Worlds NPC production-sheet sources",
   "sourceDirectory": "images/",
-  "sourceCount": 72,
+  "sourceCount": 80,
   "confirmedMappings": [
     {
       "id": "npc_mira",
@@ -70,30 +70,30 @@
     {
       "id": "npc_marsh",
       "name": "Marsh",
-      "sourceFile": "npc_sheet_10_input_file_9.png",
+      "sourceFile": "npc_marsh-character-sheet.png",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "named-dedicated-source"
     },
     {
       "id": "npc_tinsel",
       "name": "Tinsel",
-      "sourceFile": "npc_sheet_11_input_file_10.png",
+      "sourceFile": "npc_tinsel-character-sheet.png",
       "bodyArchetype": "tall",
-      "status": "runtime-mapped"
+      "status": "named-dedicated-source"
     },
     {
       "id": "npc_ginger",
       "name": "Ginger",
-      "sourceFile": "npc_sheet_12_input_file_11.png",
+      "sourceFile": "npc_ginger-character-sheet.png",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "named-dedicated-source"
     },
     {
       "id": "npc_peko",
       "name": "Peko",
-      "sourceFile": "npc_sheet_13_input_file_12.png",
+      "sourceFile": "npc_peko-character-sheet.png",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "named-dedicated-source"
     },
     {
       "id": "npc_soda",
@@ -427,32 +427,50 @@
     {
       "id": "npc_sol",
       "name": "Sol",
-      "sourceFile": "npc_sheet_61_input_file_60.png",
+      "sourceFile": "npc_sol-character-sheet.png",
       "bodyArchetype": "tall",
-      "status": "provisional-order-role-match"
+      "status": "named-dedicated-source"
     },
     {
       "id": "npc_mistral",
       "name": "Mistral",
-      "sourceFile": "npc_sheet_62_input_file_61.png",
+      "sourceFile": "npc_mistral-character-sheet.png",
       "bodyArchetype": "tall",
-      "status": "provisional-order-role-match"
+      "status": "named-dedicated-source"
     },
     {
       "id": "npc_peri",
       "name": "Peri",
-      "sourceFile": "npc_sheet_63_input_file_62.png",
+      "sourceFile": "npc_peri-character-sheet.png",
       "bodyArchetype": "standard",
-      "status": "provisional-order-role-match"
+      "status": "named-dedicated-source"
     },
     {
       "id": "npc_emberly",
       "name": "Emberly",
-      "sourceFile": "npc_sheet_64_input_file_63.png",
+      "sourceFile": "npc_emberly-character-sheet.png",
       "bodyArchetype": "standard",
-      "status": "provisional-order-role-match"
+      "status": "named-dedicated-source"
     }
   ],
-  "unmappedCount": 8,
-  "mappingPolicy": "Sheets 01–20 retain their confirmed mappings. Sheets 21–64 are provisionally paired in roster order with NPCs 37–80 using canonical role descriptions and body archetypes; this is a practical near-match, not a claim of exact visual identity. Sheets 65–72 remain unassigned alternates pending visual review. Five previously flagged named JPEG references are enabled as approximate art after owner approval; review notes remain documented in npc-character-art.ts."
+  "unmappedCount": 16,
+  "mappingPolicy": "Sheets 01–09 and 14–60 remain paired with their roster residents (56 numbered sources total after the eight named overrides). The eight owner-added per-character PNG sheets map directly to npc_marsh, npc_tinsel, npc_ginger, npc_peko, npc_sol, npc_mistral, npc_peri and npc_emberly, replacing provisional order-based matches. Numbered sheets 10–13 and 61–72 remain preserved as 16 unassigned alternates. The eight named sources are exact ID/name matches; generated sprite crops still require visual confirmation in Preview.",
+  "unmappedSourceFiles": [
+    "npc_sheet_10_input_file_9.png",
+    "npc_sheet_11_input_file_10.png",
+    "npc_sheet_12_input_file_11.png",
+    "npc_sheet_13_input_file_12.png",
+    "npc_sheet_61_input_file_60.png",
+    "npc_sheet_62_input_file_61.png",
+    "npc_sheet_63_input_file_62.png",
+    "npc_sheet_64_input_file_63.png",
+    "npc_sheet_65_input_file_64.png",
+    "npc_sheet_66_input_file_65.png",
+    "npc_sheet_67_input_file_66.png",
+    "npc_sheet_68_input_file_67.png",
+    "npc_sheet_69_input_file_68.png",
+    "npc_sheet_70_input_file_69.png",
+    "npc_sheet_71_input_file_70.png",
+    "npc_sheet_72_input_file_71.png"
+  ]
 }
