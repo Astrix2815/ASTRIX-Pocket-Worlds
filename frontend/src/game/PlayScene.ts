@@ -1861,10 +1861,7 @@ export class PlayScene extends Phaser.Scene {
   private positionAvatarVisual(): void {
     const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     if (this.avatarImage) {
-      this.avatarImage.setPosition(
-        renderPosition.x,
-        renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 0 : 0)
-      ).setDepth(renderPosition.y + 3).setVisible(true);
+      this.avatarImage.setPosition(renderPosition.x, renderPosition.y).setDepth(renderPosition.y + 3).setVisible(true);
     } else if (this.avatarGraphics) {
       const centerX = (this.position.x + 0.5) * TILE_SIZE;
       const centerY = (this.position.y + 0.5) * TILE_SIZE;
