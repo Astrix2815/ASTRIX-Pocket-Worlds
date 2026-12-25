@@ -551,12 +551,29 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
 
 function makeNpcAtlas(frames) {
   const frameCount = 26;
-  const atlas = Buffer.alloc(128*frameCount*128*4);
+  const frameWidth = 128;
+  const frameHeight = 128;
+  const atlasWidth = frameWidth * frameCount;
+  const atlas = Buffer.alloc(atlasWidth * frameHeight * 4);
+
+  // The atlas is a single wide row of frames. Copy each source row into that
+  // frame's x-offset; a single contiguous Buffer.copy would instead lay the
+  // frames end-to-end across scanlines and turn every NPC into horizontal bands.
   frames.forEach((frame,index) => {
-    if (!frame || frame.length !== 128*128*4) return;
-    frame.copy(atlas,index*128*128*4,0,128*128*4);
+    if (!frame || frame.length !== frameWidth * frameHeight * 4) return;
+    for (let y = 0; y < frameHeight; y += 1) {
+      const sourceStart = y * frameWidth * 4;
+      const destinationStart = (y * atlasWidth + index * frameWidth) * 4;
+      frame.copy(
+        atlas,
+        destinationStart,
+        sourceStart,
+        sourceStart + frameWidth * 4
+      );
+    }
   });
-  return { data: atlas, width: 128*frameCount, height: 128, frameCount };
+
+  return { data: atlas, width: atlasWidth, height: frameHeight, frameCount };
 }
 
 async function buildOne(id,file,archetype) {
