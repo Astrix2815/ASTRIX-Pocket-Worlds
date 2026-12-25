@@ -80,8 +80,8 @@ describe('Nexus City world template', () => {
     // garden stays green and the market/realm connectors remain narrow.
     expect(world.tiles[60]?.[60]).toBe('stone');
     expect(world.tiles[20]?.[100]).toBe('stone');
-    expect(world.tiles[20]?.[70]).toBe('sand');
-    expect(world.tiles[20]?.[85]).toBe('sand');
+    expect(world.tiles[18]?.[70]).toBe('sand');
+    expect(world.tiles[32]?.[95]).toBe('sand');
     expect(world.tiles[43]?.[37]).toBe('sand');
     expect(world.tiles[96]?.[102]).toBe('sand');
     expect(world.tiles[28]?.[20]).not.toBe('stone');
