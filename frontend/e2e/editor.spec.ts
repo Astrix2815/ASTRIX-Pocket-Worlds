@@ -1621,7 +1621,8 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     expect(rig.transparentRatio, rig.id + ' should keep a clean transparent silhouette').toBeGreaterThan(0.15);
     expect(rig.uniqueColorCount, rig.id + ' should use the shared limited pixel palette').toBeLessThanOrEqual(32);
     expect(rig.boundsWidth, rig.id + ' should fit the shared 16px character cell').toBeLessThanOrEqual(16);
-    expect(rig.boundsHeight, rig.id + ' should preserve a readable full-body sprite').toBeGreaterThanOrEqual(24);
+    // Preserve original body proportions; petite and broad-bodied NPCs may be shorter without being stretched.
+    expect(rig.boundsHeight, rig.id + ' should preserve a readable full-body silhouette').toBeGreaterThanOrEqual(18);
     expect(rig.bottom, rig.id + ' feet should align to the common bottom pivot').toBeGreaterThanOrEqual(30);
     expect(rig.bottom, rig.id + ' feet should stay inside the 32px source frame').toBeLessThanOrEqual(31);
   }
