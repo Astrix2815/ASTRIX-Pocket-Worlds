@@ -28,7 +28,6 @@ import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
-import { quantizePixelColor } from './pixel-art-palette';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
 import type { CharacterActionState, FineVoxelCharacterPose } from './fine-voxel-character';
@@ -885,7 +884,7 @@ export class PlayScene extends Phaser.Scene {
     }
     const id = target.type === 'npc' ? 'npc_mira' : target.type;
     const character = getWorldCharacter(id);
-    const response: Record<NpcCharacterEmotion,string> = {
+    const response: Record<NpcCharacterEmotion,NpcCharacterEmotion> = {
       neutral: 'curious', happy: 'happy', excited: 'excited', sad: 'happy',
       surprised: 'curious', angry: 'curious', curious: 'excited', sleepy: 'happy'
     };
@@ -1506,7 +1505,6 @@ export class PlayScene extends Phaser.Scene {
       graphic.clear().setVisible(false);
       return;
     }
-    actorImage?.setVisible(false);
     graphic.setVisible(true).clear();
     drawPixelCharacter(graphic, 0, 0, characterId, frame, facing, this.getNpcPose(npcId, frame));
   }
