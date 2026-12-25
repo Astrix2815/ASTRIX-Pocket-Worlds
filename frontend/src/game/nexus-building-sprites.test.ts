@@ -8,7 +8,7 @@ describe('Nexus City source-art integration',()=>{
     expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
     expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
   });
-  it('keeps the eight original PixAI sheets and selected Magnific nature atlas in the public runtime',()=>{
+  it('keeps the eight original PixAI sheets and runtime Magnific nature/building atlases',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(10);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='complete')).toHaveLength(4);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='modules')).toHaveLength(4);
@@ -16,7 +16,7 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='buildings-grid')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-nature-atlas'&&x.file.endsWith('/magnific/props-nature.jpg'))).toBe(true);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-magnific-buildings-grid'&&x.file.endsWith('/magnific/buildings.jpg'))).toBe(true);
-    expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-[0-5]$/);
+    expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-[0-6]$/);
     expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(10);
     expect(NEXUS_CITY_ATLAS_SOURCES.every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
   });

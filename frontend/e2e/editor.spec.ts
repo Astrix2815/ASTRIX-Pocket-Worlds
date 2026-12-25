@@ -1163,6 +1163,8 @@ test('mini-map opens and estate purchase, materials and house construction persi
     };
     Object.defineProperty(window, '__astrixEstateTrace', { value: trace, configurable: true });
   });
+  // Fix the city routine to its lunch/social phase so residents gather at the tested plaza tile.
+  await page.clock.setFixedTime(new Date('2026-12-25T12:30:00.000Z'));
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
@@ -1589,7 +1591,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       rigSize:number;frameCount:number;paletteColorCount:number;pixelGridSize:number;expressionRig:string;
       legacyReferenceCharacters:string[];magnificProductionCharacters:string[];
       incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[];fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
-      characters:Array<{id:string;sourceTier:string;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number;frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
+      characters:Array<{id:string;sourceTier:string;sourceLayout?:string;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number;frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
     };
     const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
@@ -1600,7 +1602,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       bitmap.close();
     }
 
-    const sampleIds = ['npc_mira','npc_pip','npc_kiwi','npc_fern','npc_sol'];
+    const sampleIds = ['npc_mira','npc_bubbles','npc_sprout','npc_lumi','npc_kiwi'];
     const frameIndices = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25];
     const samples: Array<{id:string;frames:Array<{index:number;source:'source-authored'|'same-character-fallback';opaqueRatio:number;boundsWidth:number;boundsHeight:number;bottom:number;uniqueColorCount:number}>}> = [];
     for (const id of sampleIds) {
@@ -1659,6 +1661,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet')).toHaveLength(60);
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet')).toHaveLength(20);
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet').every((character)=>character.directionsFound>=4)).toBe(true);
+  expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet').every((character)=>character.sourceLayout==='ten-panel-6-expression-4-action'||character.sourceLayout==='five-panel-mixed')).toBe(true);
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet').every((character) =>
     character.frameSourcesComplete && character.expressionsFound===8 && character.actionsFound===8
   )).toBe(true);

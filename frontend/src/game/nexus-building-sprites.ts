@@ -79,18 +79,41 @@ export function getNexusCityBuildingGroundOffset(footprintHeight: number, tileSi
   return Math.round((footprintHeight * tileSize * (47 / 160)) / 2) * 2;
 }
 
-function isBackgroundPixel(data: Uint8ClampedArray, offset: number): boolean {
-  const r=data[offset]??0, g=data[offset+1]??0, b=data[offset+2]??0;
-  return r>=210 && g>=195 && b>=175 && Math.max(r,g,b)-Math.min(r,g,b)<=78;
+function samplePaperColor(data: Uint8ClampedArray, width: number, height: number): [number,number,number] {
+  const samples: [number,number,number][] = [];
+  const stepX=Math.max(1,Math.floor(width/96)),stepY=Math.max(1,Math.floor(height/64));
+  const add=(x:number,y:number):void=>{
+    const offset=(y*width+x)*4,r=data[offset]??0,g=data[offset+1]??0,b=data[offset+2]??0;
+    const brightness=r*0.299+g*0.587+b*0.114,chroma=Math.max(r,g,b)-Math.min(r,g,b);
+    if(brightness>=150&&chroma<=68)samples.push([r,g,b]);
+  };
+  for(let x=0;x<width;x+=stepX){add(x,0);add(x,height-1);}
+  for(let y=0;y<height;y+=stepY){add(0,y);add(width-1,y);}
+  if(samples.length<4)return [245,238,224];
+  const median=(channel:number):number=>{
+    const values=samples.map(sample=>sample[channel]).sort((a,b)=>a-b);
+    return values[Math.floor(values.length/2)]??245;
+  };
+  return [median(0),median(1),median(2)];
 }
 
-/** Border-connected flood fill preserves enclosed white plaster/stone and removes only the sheet background. */
+function isBackgroundPixel(data: Uint8ClampedArray, offset: number, paper: readonly [number,number,number]): boolean {
+  const r=data[offset]??0,g=data[offset+1]??0,b=data[offset+2]??0;
+  const brightness=r*0.299+g*0.587+b*0.114,chroma=Math.max(r,g,b)-Math.min(r,g,b);
+  const dr=r-paper[0],dg=g-paper[1],db=b-paper[2];
+  // Magnific and PixAI both use warm cream stock; fixed near-white thresholds
+  // leave a visible rectangular fringe on those sheets.
+  return brightness>=145&&chroma<=68&&dr*dr+dg*dg+db*db<=82*82;
+}
+
+/** Border-connected flood fill preserves enclosed pale material and removes the sampled paper stock. */
 function removeWhiteBorder(context: CanvasRenderingContext2D, width: number, height: number): void {
   const image=context.getImageData(0,0,width,height), data=image.data;
+  const paper=samplePaperColor(data,width,height);
   const visited=new Uint8Array(width*height), stack=new Int32Array(width*height);
   let top=0;
   const push=(index:number):void=>{
-    if(visited[index] || !isBackgroundPixel(data,index*4)) return;
+    if(visited[index] || !isBackgroundPixel(data,index*4,paper)) return;
     visited[index]=1; stack[top++]=index;
   };
   for(let x=0;x<width;x++){push(x);push((height-1)*width+x);}
@@ -214,26 +237,29 @@ function makeCrop(source:CanvasImageSource&{width:number;height:number},quadrant
 }
 
 const NEXUS_CITY_TREE_CROPS = Object.freeze([
-  // Six large, separate tree species along the atlas upper-left row.
-  // Crops are narrow enough to avoid joining neighbouring canopies.
-  { left: 23, top: 0, width: 104, height: 128 },
-  { left: 148, top: 0, width: 104, height: 128 },
-  { left: 263, top: 0, width: 104, height: 128 },
-  { left: 384, top: 0, width: 104, height: 128 },
-  { left: 502, top: 0, width: 104, height: 128 },
-  { left: 617, top: 0, width: 110, height: 128 }
+  // Seven distinct large tree silhouettes in the upper-left row of the
+  // Magnific nature atlas. Fractions keep crops correct at preview/full size.
+  { left: 0.008, top: 0.0, width: 0.102, height: 0.222 },
+  { left: 0.103, top: 0.0, width: 0.086, height: 0.222 },
+  { left: 0.182, top: 0.0, width: 0.076, height: 0.222 },
+  { left: 0.259, top: 0.0, width: 0.084, height: 0.222 },
+  { left: 0.343, top: 0.0, width: 0.088, height: 0.222 },
+  { left: 0.431, top: 0.0, width: 0.098, height: 0.222 },
+  { left: 0.525, top: 0.0, width: 0.092, height: 0.222 }
 ] as const);
 
 function makeNatureCrop(
   source: CanvasImageSource & { width:number; height:number },
   rect: { left:number; top:number; width:number; height:number }
 ): HTMLCanvasElement | undefined {
-  if (rect.left + rect.width > source.width || rect.top + rect.height > source.height) return;
+  const left=Math.round(rect.left*source.width),top=Math.round(rect.top*source.height);
+  const width=Math.round(rect.width*source.width),height=Math.round(rect.height*source.height);
+  if (left + width > source.width || top + height > source.height) return;
   const canvas=document.createElement('canvas');
-  canvas.width=rect.width; canvas.height=rect.height;
+  canvas.width=width; canvas.height=height;
   const context=canvas.getContext('2d',{willReadFrequently:true});
   if(!context)return;
-  context.drawImage(source,rect.left,rect.top,rect.width,rect.height,0,0,rect.width,rect.height);
+  context.drawImage(source,left,top,width,height,0,0,width,height);
   removeWhiteBorder(context,canvas.width,canvas.height);
   return trimAlpha(canvas);
 }

@@ -657,7 +657,12 @@ async function buildOne(id,file,archetype) {
     throw new Error('Could not isolate paper background for '+id+' ('+file+').');
   }
 
-  const showcaseBounds = findHeroBounds(pixels,width,height,channels);
+  const showcaseBounds = isMagnificSheet
+    ? findHeroBoundsInRegion(pixels,width,height,channels,
+        {left:0.005,right:0.195,top:0.01,bottom:0.49},
+        {minAreaRatio:0.00005,minWidthRatio:0.08,minHeightRatio:0.48,maxHeightRatio:0.99,padXRatio:0.045,padYRatio:0.025})
+      ?? findHeroBounds(pixels,width,height,channels)
+    : findHeroBounds(pixels,width,height,channels);
   if (!showcaseBounds) throw new Error('Could not isolate the main full-body character for '+id+' ('+file+').');
   const showcase = await create128RigFrame(pixels,width,height,channels,showcaseBounds,archetype,'body');
   if (!showcase) throw new Error('The main showcase crop is empty for '+id+' ('+file+').');
@@ -699,34 +704,67 @@ async function buildOne(id,file,archetype) {
     directions.push(await create128RigFrame(pixels,width,height,channels,bounds ?? showcaseBounds,archetype,'body') ?? Buffer.from(showcase));
   }
 
-  // Eight authored expressions; choose the strongest matching source-sheet grid.
-  const expressionGrid = chooseGrid(pixels,width,height,channels,isMagnificSheet
-    ? [{left:0.015,right:0.985,top:0.49,bottom:0.985}]
-    : [
-        {left:0.345,right:0.99,top:0.365,bottom:0.68},
-        {left:0.345,right:0.99,top:0.405,bottom:0.69},
-        {left:0.02,right:0.99,top:0.365,bottom:0.68},
-        {left:0.02,right:0.99,top:0.405,bottom:0.69}
-      ],isMagnificSheet?5:4,isMagnificSheet?1:2,isMagnificSheet
-        ? {minAreaRatio:0.000025,minWidthRatio:0.08,minHeightRatio:0.22,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.04,insetX:0.035,insetTop:0.04,insetBottom:0.08}
-        : {minAreaRatio:0.000018,minWidthRatio:0.08,minHeightRatio:0.30,maxHeightRatio:0.99,padXRatio:0.07,padYRatio:0.04,insetX:0.045,insetTop:0.04,insetBottom:0.11});
-  const emotions = [];
-  for (let index=0;index<(isMagnificSheet?8:expressionGrid.cells.length);index++) {
-    const bounds = isMagnificSheet ? (index<expressionGrid.cells.length?expressionGrid.cells[index]:null) : expressionGrid.cells[index];
-    emotions.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'expression'));
+  // Magnific source sheets have two real layouts:
+  // - newer sheets use ten separate lower panels (6 head expressions, then 4 full-body actions);
+  // - early sheets use five mixed panels. Split those by silhouette aspect instead of reusing
+  //   the same five crops as both expressions AND actions.
+  let sourceLayout = 'native-production-grid';
+  let expressionBounds = [];
+  let actionBounds = [];
+  if (isMagnificSheet) {
+    const lowerRegion = [{left:0.012,right:0.988,top:0.49,bottom:0.988}];
+    const tenPanelGrid = chooseGrid(pixels,width,height,channels,lowerRegion,10,1,{
+      minAreaRatio:0.000012,minWidthRatio:0.045,minHeightRatio:0.14,maxHeightRatio:0.99,
+      padXRatio:0.035,padYRatio:0.035,insetX:0.018,insetTop:0.035,insetBottom:0.075
+    });
+    const fivePanelGrid = chooseGrid(pixels,width,height,channels,lowerRegion,5,1,{
+      minAreaRatio:0.00002,minWidthRatio:0.065,minHeightRatio:0.19,maxHeightRatio:0.99,
+      padXRatio:0.045,padYRatio:0.035,insetX:0.035,insetTop:0.035,insetBottom:0.075
+    });
+    if (tenPanelGrid.found >= 8) {
+      sourceLayout = 'ten-panel-6-expression-4-action';
+      expressionBounds = tenPanelGrid.cells.slice(0,6);
+      actionBounds = tenPanelGrid.cells.slice(6,10);
+    } else {
+      sourceLayout = 'five-panel-mixed';
+      for (const bounds of fivePanelGrid.cells) {
+        if (!bounds) continue;
+        const aspect = bounds.height / Math.max(1,bounds.width);
+        if (aspect >= 1.16) actionBounds.push(bounds);
+        else expressionBounds.push(bounds);
+      }
+      // Preserve a useful source set on imperfect mixed sheets without confusing
+      // a portrait for a full-body action. Missing slots are explicitly reported.
+      if (!expressionBounds.length && actionBounds.length >= 3) {
+        expressionBounds = actionBounds.splice(0,Math.min(3,actionBounds.length));
+      }
+      if (!actionBounds.length && expressionBounds.length >= 4) {
+        actionBounds = expressionBounds.splice(-2);
+      }
+    }
+  } else {
+    const expressionGrid = chooseGrid(pixels,width,height,channels,[
+      {left:0.345,right:0.99,top:0.365,bottom:0.68},
+      {left:0.345,right:0.99,top:0.405,bottom:0.69},
+      {left:0.02,right:0.99,top:0.365,bottom:0.68},
+      {left:0.02,right:0.99,top:0.405,bottom:0.69}
+    ],4,2,{minAreaRatio:0.000018,minWidthRatio:0.08,minHeightRatio:0.30,maxHeightRatio:0.99,padXRatio:0.07,padYRatio:0.04,insetX:0.045,insetTop:0.04,insetBottom:0.11});
+    const actionGrid = chooseGrid(pixels,width,height,channels,[
+      {left:0.02,right:0.685,top:0.655,bottom:0.985},
+      {left:0.02,right:0.72,top:0.68,bottom:0.99},
+      {left:0.02,right:0.685,top:0.685,bottom:0.99},
+      {left:0.02,right:0.72,top:0.66,bottom:0.985}
+    ],4,2,{minAreaRatio:0.000018,minWidthRatio:0.07,minHeightRatio:0.24,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.03,insetX:0.035,insetTop:0.035,insetBottom:0.12});
+    expressionBounds = expressionGrid.cells;
+    actionBounds = actionGrid.cells;
   }
-
-  // Each sheet includes eight action illustrations; keep props and movement art.
-  const actionGrid = isMagnificSheet ? expressionGrid : chooseGrid(pixels,width,height,channels,[
-    {left:0.02,right:0.685,top:0.655,bottom:0.985},
-    {left:0.02,right:0.72,top:0.68,bottom:0.99},
-    {left:0.02,right:0.685,top:0.685,bottom:0.99},
-    {left:0.02,right:0.72,top:0.66,bottom:0.985}
-  ],4,2,{minAreaRatio:0.000018,minWidthRatio:0.07,minHeightRatio:0.24,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.03,insetX:0.035,insetTop:0.035,insetBottom:0.12});
+  const emotions = [];
+  for (let index=0;index<8;index++) {
+    emotions.push(await create128RigFrame(pixels,width,height,channels,expressionBounds[index] ?? null,archetype,'expression'));
+  }
   const actions = [];
-  for (let index=0;index<(isMagnificSheet?8:actionGrid.cells.length);index++) {
-    const bounds = isMagnificSheet ? (index<actionGrid.cells.length?actionGrid.cells[index]:null) : actionGrid.cells[index];
-    actions.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'action'));
+  for (let index=0;index<8;index++) {
+    actions.push(await create128RigFrame(pixels,width,height,channels,actionBounds[index] ?? null,archetype,'action'));
   }
 
   // Preserve four character-specific prop and clothing callouts when present.
@@ -780,7 +818,7 @@ async function buildOne(id,file,archetype) {
     .webp({lossless:true,effort:6})
     .toFile(path.join(outputDir,id+'-production.webp'));
   return {
-    id,sourceFile:file,sourceTier,frameCount:atlas.frameCount,
+    id,sourceFile:file,sourceTier,sourceLayout,frameCount:atlas.frameCount,
     directionsFound:selectedDirections.found,
     expressionsFound:emotions.filter(Boolean).length,
     actionsFound:actions.filter(Boolean).length,
@@ -817,7 +855,7 @@ for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),
 await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
   JSON.stringify({
-    schemaVersion:4,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
+    schemaVersion:5,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
     expressionRig:'head-overlay-on-shared-foot-pivot',
     legacyReferenceCharacters:buildReports.filter((c)=>c.sourceTier==='legacy-review').map((c)=>c.id),
     magnificProductionCharacters:buildReports.filter((c)=>c.sourceTier==='magnific-production-sheet').map((c)=>c.id),
