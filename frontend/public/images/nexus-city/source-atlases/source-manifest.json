@@ -112,12 +112,12 @@
       "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
       "role": "additional-building-source-atlas",
       "runtimeLoaded": true,
-      "reviewStatus": "runtime-loaded-building-sprites",
+      "reviewStatus": "nine role-matched cells cropped for distinctive buildings",
       "provider": "Magnific",
       "creationId": "CqX6X5kEEy",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "Four cells from the 10×5 architecture atlas are transparent-background extracted and quantized to the shared ASTRIX pixel palette for the four remaining specialty buildings."
+      "runtimeIntegration": "Nine individually selected cells from the 10×5 architecture atlas supply the observatory dome, clocktower, inn, curved-roof cottage, A-frame cabin, herbalist cabin, garden house and forest cottage, plus the greenhouse. Each cell is isolated, alpha-trimmed and quantized to the shared ASTRIX pixel palette."
     },
     {
       "id": "magnific-ground-tiles",
