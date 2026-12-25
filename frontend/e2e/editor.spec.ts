@@ -1719,6 +1719,18 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     });
   }
 
+  // Enter a residential building, verify its authored interior image, then close it.
+  await moveNexusPreviewTo(page,8,6);
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior','city-building-cottage-01');
+  await page.locator('#game-canvas canvas').screenshot({
+    path:testInfo.outputPath('nexus-city-home-interior.png'),timeout:15_000
+  });
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
+
   // The central atrium has a resident cluster. Stand on a nearby open tile rather
   // than an NPC's home cell so a wandering resident cannot occupy the test goal.
   // Residents from the central district gather near the south edge of the atrium.

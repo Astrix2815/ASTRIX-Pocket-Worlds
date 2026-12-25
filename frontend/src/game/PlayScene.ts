@@ -1195,6 +1195,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private interact(): void {
+    if(this.nexusInteriorOverlay){this.closeNexusCityInterior();return;}
     // NPCs can take one or two idle steps away from their home tile. Keep
     // interactions forgiving so a resident remains approachable after a short wander.
     const target = findNearbyDecoration(this.world, this.position, 2);
@@ -1290,7 +1291,8 @@ export class PlayScene extends Phaser.Scene {
       .setStrokeStyle(3,0x9b7bff,0.9);
     const roomWidth=Math.min(panelWidth-64,760);
     const roomHeight=Math.min(panelHeight-124,460);
-    const room=this.add.image(0,12,textureKey).setDisplaySize(roomWidth,roomHeight);
+    const roomScale=Math.min(roomWidth/256,roomHeight/192);
+    const room=this.add.image(0,12,textureKey).setDisplaySize(256*roomScale,192*roomScale);
     const heading=this.add.text(0,-panelHeight/2+28,title,{
       fontFamily:'Trebuchet MS, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#f3f1ff'
     }).setOrigin(0.5);
@@ -1304,12 +1306,14 @@ export class PlayScene extends Phaser.Scene {
     close.on('pointerdown',()=>this.closeNexusCityInterior());
     this.nexusInteriorOverlay=this.add.container(width/2,height/2,[backdrop,room,heading,note,close])
       .setScrollFactor(0).setDepth(100_000);
+    document.documentElement.dataset.nexusInterior=buildingId;
     this.clearHeldDirections();
   }
 
   private closeNexusCityInterior():void{
     this.nexusInteriorOverlay?.destroy(true);
     this.nexusInteriorOverlay=undefined;
+    delete document.documentElement.dataset.nexusInterior;
   }
 
   private exitToBuild(): void {
