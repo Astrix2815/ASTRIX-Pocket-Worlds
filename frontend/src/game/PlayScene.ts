@@ -56,7 +56,13 @@ import type { PlayerEstateCloudAction } from './player-save-cloud';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // A modest Nexus-only camera zoom makes the larger city art readable on desktop and mobile.
-const NEXUS_CITY_CAMERA_ZOOM = 1.16;
+const NEXUS_CITY_CHARACTER_SCALE = 1.72;
+
+function getNexusCityCameraZoom(viewportWidth: number): number {
+  if (viewportWidth <= 520) return 0.92;
+  if (viewportWidth <= 900) return 1.02;
+  return 1.1;
+}
 
 
 interface PlaySceneData {
@@ -304,7 +310,7 @@ export class PlayScene extends Phaser.Scene {
     this.drawAvatar();
     this.persistPlayerPosition();
     void this.loadPlayerAvatar();
-    if (this.world.id === 'astrix-multiverse-lobby') this.cameras.main.setZoom(NEXUS_CITY_CAMERA_ZOOM);
+    if (this.world.id === 'astrix-multiverse-lobby') this.cameras.main.setZoom(getNexusCityCameraZoom(this.cameras.main.width));
     this.updateCameraBounds();
     this.centerCamera();
     this.updateWorldRenderVisibility();
@@ -1455,7 +1461,8 @@ export class PlayScene extends Phaser.Scene {
           .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtRenderScale(verticalScale))
           .setFlipX(npcArtFacesLeft(this.npcFacings.get(npcId) ?? 'down'));
       } else {
-        graphic.setPosition(0, bob).setScale(1, verticalScale);
+        const fallbackScale = this.world.id === 'astrix-multiverse-lobby' ? NEXUS_CITY_CHARACTER_SCALE : 1;
+        graphic.setPosition(0, bob).setScale(fallbackScale, fallbackScale * verticalScale);
       }
     }
   }
@@ -1481,8 +1488,9 @@ export class PlayScene extends Phaser.Scene {
     const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
+    const avatarScale = this.world.id === 'astrix-multiverse-lobby' ? NEXUS_CITY_CHARACTER_SCALE : 1;
     this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY + bob)
-      .setScale(1, scale);
+      .setScale(avatarScale, avatarScale * scale);
   }
 
   private tryNpcPlayerGreeting(
@@ -1742,7 +1750,7 @@ export class PlayScene extends Phaser.Scene {
     let visual = this.remotePlayers.get(player.id);
     if (!visual) {
       const graphic = this.add.graphics();
-      const label = this.add.text(0, -28, player.displayName, {
+      const label = this.add.text(0, -96, player.displayName, {
         fontFamily: 'monospace',
         fontSize: '8px',
         color: '#f7f3ff',
@@ -1772,6 +1780,7 @@ export class PlayScene extends Phaser.Scene {
     visual.characterId = resident.id;
     visual.graphic.clear();
     drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
+    visual.graphic.setScale(NEXUS_CITY_CHARACTER_SCALE);
     visual.container.setDepth(centerY + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
@@ -1802,6 +1811,7 @@ export class PlayScene extends Phaser.Scene {
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
         drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing);
+        visual.graphic.setScale(NEXUS_CITY_CHARACTER_SCALE);
       }
     }
   }
@@ -1842,6 +1852,7 @@ export class PlayScene extends Phaser.Scene {
     drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame, this.facing, pose);
     this.playerLastVisualAction = action;
     this.avatarGraphics.setVisible(true);
+    this.avatarGraphics.setScale(this.world.id === 'astrix-multiverse-lobby' ? NEXUS_CITY_CHARACTER_SCALE : 1);
     this.positionAvatarVisual();
   }
 
@@ -1849,17 +1860,25 @@ export class PlayScene extends Phaser.Scene {
   private positionAvatarVisual(): void {
     const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     if (this.avatarImage) {
-      this.avatarImage.setPosition(renderPosition.x, renderPosition.y)
-        .setDepth(renderPosition.y + 3).setVisible(true);
+      this.avatarImage.setPosition(
+        renderPosition.x,
+        renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 29 : 0)
+      ).setDepth(renderPosition.y + 3).setVisible(true);
     } else if (this.avatarGraphics) {
       const centerX = (this.position.x + 0.5) * TILE_SIZE;
       const centerY = (this.position.y + 0.5) * TILE_SIZE;
       this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY)
         .setDepth(renderPosition.y + 3).setVisible(true);
     }
-    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(renderPosition.x, renderPosition.y - 52)
+    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(
+      renderPosition.x,
+      renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 100 : 52)
+    )
       .setDepth(renderPosition.y + 4).setVisible(true);
-    this.playerEmoteLabel?.setPosition(renderPosition.x, renderPosition.y - 72)
+    this.playerEmoteLabel?.setPosition(
+      renderPosition.x,
+      renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 124 : 72)
+    )
       .setDepth(renderPosition.y + 5);
     this.playHud?.updatePlayerPosition(renderPosition.x, renderPosition.y);
     this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
@@ -1952,7 +1971,7 @@ export class PlayScene extends Phaser.Scene {
         (this.position.x + 0.5) * TILE_SIZE,
         (this.position.y + 0.5) * TILE_SIZE,
         textureKey
-      ).setDisplaySize(30, 30).setDepth(2);
+      ).setDisplaySize(this.world.id === 'astrix-multiverse-lobby' ? 58 : 30, this.world.id === 'astrix-multiverse-lobby' ? 58 : 30).setDepth(2);
       this.avatarGraphics.setVisible(false);
       dispatchWindowEvent('astrix:play-avatar-state', { loaded: true, selected: true });
     } catch {
