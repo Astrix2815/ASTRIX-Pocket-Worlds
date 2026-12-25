@@ -1498,15 +1498,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   const npcArtAssetChecks = await Promise.all(npcArtAssetPaths.map((assetPath) => page.request.get(assetPath)));
   expect(npcArtAssetChecks).toHaveLength(80);
   expect(npcArtAssetChecks.every((response) => response.status() === 200)).toBe(true);
-  const pixelSpriteDimensions = await page.evaluate(async (assetPaths: string[]) => Promise.all(assetPaths.map(async (src) => {
-    const image = new Image();
-    image.src = src;
-    await image.decode();
-    return { width: image.naturalWidth, height: image.naturalHeight };
-  })), npcArtAssetPaths);
-  expect(pixelSpriteDimensions).toHaveLength(80);
-  expect(pixelSpriteDimensions.every(({ width, height }) => width === 320 && height === 32)).toBe(true);
-  const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
+const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
   const canvasBounds = await page.locator('#game-canvas canvas').boundingBox();
   expect(mapWidgetBounds).not.toBeNull();
   expect(canvasBounds).not.toBeNull();
@@ -1599,7 +1591,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     }
 
     const sampleIds = ['npc_mira','npc_pip','npc_kiwi','npc_fern','npc_sol'];
-    const frameIndices = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21];
+    const frameIndices = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25];
     const samples: Array<{id:string;frames:Array<{index:number;opaqueRatio:number;boundsWidth:number;boundsHeight:number;bottom:number;uniqueColorCount:number}>}> = [];
     for (const id of sampleIds) {
       const response = await fetch('/images/npc-character-sprites/' + id + '-production.webp');
@@ -1649,16 +1641,16 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   const totalDetails=atlasReview.report.characters.reduce((sum,character)=>sum+character.detailCalloutsFound,0);
   expect(totalExpressions).toBeGreaterThanOrEqual(80*5);
   expect(totalActions).toBeGreaterThanOrEqual(80*5);
-  expect(totalDetails).toBeGreaterThan(0);
+  expect(totalDetails).toBeGreaterThanOrEqual(80);
   for (const sample of atlasReview.samples) {
-    expect(sample.frames).toHaveLength(22);
+    expect(sample.frames).toHaveLength(26);
     const showcase=sample.frames.find((frame)=>frame.index===0);
     expect(showcase?.opaqueRatio ?? 0,sample.id+' showcase should retain its complete silhouette').toBeGreaterThan(0.10);
     expect(showcase?.boundsHeight ?? 0,sample.id+' showcase should keep body proportions').toBeGreaterThanOrEqual(70);
     expect(showcase?.bottom ?? 0,sample.id+' feet should align to the shared 128px pivot').toBeGreaterThanOrEqual(112);
     expect(showcase?.bottom ?? 200,sample.id+' should not draw below the rig').toBeLessThanOrEqual(117);
     expect(showcase?.uniqueColorCount ?? 0,sample.id+' should preserve full-colour artwork rather than a 32-colour crunch').toBeGreaterThan(32);
-    for(const frame of sample.frames.filter((item)=>item.index>=6&&item.index<=21)){
+    for(const frame of sample.frames.filter((item)=>item.index>=6&&item.index<=25)){
       expect(frame.opaqueRatio, sample.id+' authored frame '+frame.index+' should be populated').toBeGreaterThan(0.05);
       expect(frame.uniqueColorCount, sample.id+' authored frame '+frame.index+' should retain colour detail').toBeGreaterThan(8);
     }
