@@ -1254,6 +1254,33 @@ export class PlayScene extends Phaser.Scene {
     this.scene.start('WorldScene');
   }
 
+  private usesNexusIsoProjection(): boolean {
+    return this.world.id === 'astrix-multiverse-lobby';
+  }
+
+  private getWorldRenderPoint(worldX: number, worldY: number): { x: number; y: number } {
+    return this.usesNexusIsoProjection()
+      ? nexusWorldToIso(worldX, worldY, this.world.tiles, this.world.height)
+      : { x: worldX, y: worldY };
+  }
+
+  private getWorldRenderDepth(worldX: number, worldY: number): number {
+    return this.usesNexusIsoProjection() ? nexusIsoDepth(worldX, worldY) : worldY;
+  }
+
+  private getDecorationGroundAnchor(decoration: WorldDocument['decorations'][number]): { x: number; y: number } {
+    if (this.usesNexusIsoProjection() && decoration.type === 'house') {
+      const footprint = getNexusBuildingFootprint(decoration.id);
+      if (footprint) return {
+        x: (decoration.x + footprint[0] / 2) * TILE_SIZE,
+        y: (decoration.y + footprint[1]) * TILE_SIZE
+      };
+    }
+    return {
+      x: (decoration.x + 0.5) * TILE_SIZE,
+      y: (decoration.y + 0.5) * TILE_SIZE
+    };
+  }
   private drawNexusBuildingSprite(decoration: WorldDocument['decorations'][number]): boolean {
     const textureKey = getNexusCityBuildingTextureKey(decoration.id);
     const footprint = getNexusBuildingFootprint(decoration.id);
