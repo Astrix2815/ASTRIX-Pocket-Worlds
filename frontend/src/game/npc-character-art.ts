@@ -24,7 +24,7 @@ export const NPC_CHARACTER_ART_RIG_SIZE = 256;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 128, y: 232 });
 // High-resolution character art renders at roughly 75–86 screen pixels tall.
 // The foot pivot remains stable; world movement and collision stay on 32px cells.
-export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.36;
+export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.42;
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.
