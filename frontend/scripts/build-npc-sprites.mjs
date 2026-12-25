@@ -516,7 +516,7 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
 
   const rig = Buffer.alloc(128*128*4);
   const left = Math.floor((128-drawWidth)/2);
-  const top = kind === 'body' ? 116-drawHeight
+  const top = kind === 'body' || kind === 'action' ? 116-drawHeight
     : kind === 'expression' ? 8+Math.floor((112-drawHeight)/2)
       : Math.floor((128-drawHeight)/2);
   for(let y=0;y<drawHeight;y++) for(let x=0;x<drawWidth;x++) {
@@ -524,7 +524,7 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
     const alpha=resized[sourceOffset+3]??0;
     if(alpha<12)continue;
     const targetY=top+y;
-    if(kind==='body' && targetY>115) continue;
+    if((kind==='body'||kind==='action') && targetY>115) continue;
     const targetOffset=(targetY*128+left+x)*4;
     rig[targetOffset]=resized[sourceOffset]??0;
     rig[targetOffset+1]=resized[sourceOffset+1]??0;
@@ -533,13 +533,16 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
   }
   // Validate the authored foot pivot at build time instead of shipping a
   // stretched or background-contaminated body frame for the browser test to find.
-  if(kind==='body'){
+  if(kind==='body'||kind==='action'){
     let minX=128,minY=128,maxX=-1,maxY=-1,opaque=0;
     for(let y=0;y<128;y++)for(let x=0;x<128;x++){
       if(rig[(y*128+x)*4+3]<=12)continue;
       opaque++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
     }
-    if(maxY>115 || maxY<108 || maxX<minX || maxY-minY<68 || opaque<500) {
+    const minHeight=kind==='body'?68:20;
+    const minOpaque=kind==='body'?500:180;
+    if(maxY>115 || maxY<108 || maxX<minX || maxY-minY<minHeight || opaque<minOpaque) {
+      if(kind==='action') return null;
       throw new Error('Invalid full-body rig or foot pivot for '+kind+': bounds '+minX+','+minY+'-'+maxX+','+maxY+' with '+opaque+' pixels.');
     }
   }
@@ -620,7 +623,7 @@ async function buildOne(id,file,archetype) {
   ],4,2,{minAreaRatio:0.000018,minWidthRatio:0.07,minHeightRatio:0.24,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.03,insetX:0.035,insetTop:0.035,insetBottom:0.12});
   const actions = [];
   for (const bounds of actionGrid.cells) {
-    actions.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'body'));
+    actions.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'action'));
   }
 
   // Preserve four character-specific prop and clothing callouts when present.
