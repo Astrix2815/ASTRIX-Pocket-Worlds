@@ -1646,8 +1646,10 @@ export class PlayScene extends Phaser.Scene {
       const frame = getNpcVisualAnimationFrame(npcId, now, action, isTweening);
       const signature = [action, frame, this.npcFacings.get(npcId) ?? 'down', blinking ? 'blink' : 'open', coldAfternoon ? 'winter' : 'clear'].join('|');
       const actorImage = this.npcActorImages.get(npcId);
-      if (this.npcPoseSignatures.get(npcId) !== signature || isTweening) {
+      const poseChanged = this.npcPoseSignatures.get(npcId) !== signature;
+      if (poseChanged || isTweening) {
         this.renderNpcCharacter(npcId, frame);
+        if (poseChanged && action === 'sleep') this.showNpcEmotion(npcId,'sleepy',2_200);
         this.npcPoseSignatures.set(npcId, signature);
       }
       const breathing = action === 'idle' || action === 'sit' || action === 'work_craft';

@@ -132,6 +132,7 @@ describe('NPC character-sheet runtime art', () => {
     expect(getNpcCharacterArtFrameIndex('down', 'work_craft')).toBe(19);
     expect(getNpcCharacterArtFrameIndex('down', 'chat_npc')).toBe(20);
     expect(getNpcCharacterArtFrameIndex('down', 'emote')).toBe(21);
+    expect(getNpcCharacterArtFrameIndex('right', 'blink')).toBe(4);
     expect(getNpcCharacterArtFrameIndex('down', true, 3)).toBe(15);
     expect(npcCharacterArtFacesLeft('left')).toBe(false);
     expect(npcCharacterArtFacesLeft('down-left')).toBe(false);

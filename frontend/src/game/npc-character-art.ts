@@ -372,7 +372,6 @@ export function getNpcCharacterArtFrameIndex(
   if (action === 'work_craft' || action === 'working') return NPC_CHARACTER_ART_FRAME.actions.working;
   if (action === 'chat_npc' || action === 'interacting') return NPC_CHARACTER_ART_FRAME.actions.interacting;
   if (action === 'emote' || action === 'unique') return NPC_CHARACTER_ART_FRAME.actions.unique;
-  if (action === 'blink') return NPC_CHARACTER_ART_FRAME.emotions.neutral;
 
   const value = facing.toLowerCase();
   if (value === 'up' || value.startsWith('up-')) return NPC_CHARACTER_ART_FRAME.back;
