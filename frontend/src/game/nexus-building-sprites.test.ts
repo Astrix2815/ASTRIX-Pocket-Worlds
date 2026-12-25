@@ -99,6 +99,45 @@ describe('Nexus City source-art integration',()=>{
       expect(getNexusCityBuildingTextureKey(item.id)).toBe('nexus-city-sprite-'+item.id);
     }
   });
+  it('locks each of the twenty building IDs to its visually audited source cell',()=>{
+    const assignments=new Map(NEXUS_CITY_BUILDING_SPRITES.map(item=>[item.id,item]));
+    const expectedPixAI:Array<[string,string,0|1|2|3]>=[
+      ['city-building-cottage-01','nexus-city-full-buildings-0',0],
+      ['city-building-townhouse-03','nexus-city-full-buildings-1',0],
+      ['city-building-cottage-04','nexus-city-full-buildings-2',0],
+      ['city-building-market-workshop-05','nexus-city-full-buildings-2',1],
+      ['city-building-market-workshop-06','nexus-city-full-buildings-0',2],
+      ['city-building-market-workshop-07','nexus-city-full-buildings-1',2],
+      ['city-building-artisan-guild-08','nexus-city-full-buildings-3',3],
+      ['city-building-observatory-11','nexus-city-full-buildings-0',3],
+      ['city-building-artisan-guild-12','nexus-city-full-buildings-1',1],
+      ['city-building-riverside-inn-15','nexus-city-full-buildings-3',2],
+      ['city-building-townhouse-16','nexus-city-full-buildings-3',0]
+    ];
+    for(const [id,atlasKey,quadrant] of expectedPixAI){
+      expect(assignments.get(id)).toMatchObject({atlasKey,quadrant});
+      expect(assignments.get(id)?.cellIndex).toBeUndefined();
+    }
+    const expectedMagnific:Array<[string,number]>=[
+      ['city-building-greenhouse-02',28],
+      ['city-building-observatory-09',6],
+      ['city-building-observatory-10',49],
+      ['city-building-riverside-inn-13',39],
+      ['city-building-cottage-14',30],
+      ['city-building-forest-cabin-17',26],
+      ['city-building-forest-cabin-18',37],
+      ['city-building-garden-house-19',43],
+      ['city-building-cottage-20',22]
+    ];
+    for(const [id,cellIndex] of expectedMagnific){
+      expect(assignments.get(id)).toMatchObject({
+        atlasKey:'nexus-city-magnific-buildings-grid',
+        cellIndex
+      });
+    }
+    expect(expectedPixAI).toHaveLength(11);
+    expect(expectedMagnific).toHaveLength(9);
+  });
   it('reports all twenty authored building identities as raster art',()=>{
     expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:20,procedural:0,covered:20});
     for(const blueprint of NEXUS_BUILDING_BLUEPRINTS)expect(getNexusCityBuildingArtMode(blueprint.id)).toBeDefined();
