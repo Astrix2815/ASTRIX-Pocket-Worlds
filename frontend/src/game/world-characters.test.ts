@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getWorldCharacterDialogue, WORLD_CHARACTERS, WORLD_CHARACTER_PIXEL_SIZE } from './world-characters';
 import { quantizePixelColor } from './pixel-art-palette';
+import { ASTRIX_PLAYER_PIXEL_CHARACTER, drawAstrixPlayerPixelCharacter } from './player-character-art';
+import { getFineVoxelCharacterStyleIndices } from './fine-voxel-character';
 
 describe('world character conversations', () => {
   it('locks procedural avatars to the shared 16×32 native sprite grid', () => {
@@ -221,6 +223,50 @@ describe('anime chibi pixel sprite renderer', () => {
         expect(width).toBeGreaterThan(0);
         expect(height).toBeGreaterThan(0);
       }
+    }
+  });
+});
+
+describe('original ASTRIX astral player pixel character', () => {
+  it('uses a silver-haired cyber palette and a deliberate visor-ready silhouette', () => {
+    expect(ASTRIX_PLAYER_PIXEL_CHARACTER.palette).toMatchObject({
+      hair: 0xc9cedb, outfit: 0x25283f, trim: 0x9b7bff, accent: 0x55c8e8
+    });
+    expect(getFineVoxelCharacterStyleIndices(ASTRIX_PLAYER_PIXEL_CHARACTER.id)).toMatchObject({
+      hair: 12, outfit: 4, accessory: 2
+    });
+  });
+
+  it('draws a front-facing cyan-violet visor using snapped pixel rectangles', () => {
+    const rectangles: Array<[number, number, number, number]> = [];
+    const colors: number[] = [];
+    const graphics = {
+      fillStyle: (color: number) => colors.push(color),
+      fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+
+    drawAstrixPlayerPixelCharacter(graphics, 64, 96, 0, 'down', { action: 'idle' });
+    expect(colors).toContain(quantizePixelColor(0x55c8e8));
+    expect(colors).toContain(quantizePixelColor(0x9b7bff));
+    expect(rectangles.length).toBeGreaterThan(150);
+    expect(rectangles.every((rect) => rect.every(Number.isInteger))).toBe(true);
+  });
+
+  it('keeps eight directional poses on the shared native character footprint', () => {
+    for (const facing of ['down', 'down-left', 'left', 'up-left', 'up', 'up-right', 'right', 'down-right'] as const) {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawAstrixPlayerPixelCharacter(graphics, 64, 96, 1, facing, { action: 'walk', frame: 1 });
+      const minX = Math.min(...rectangles.map(([x]) => x));
+      const maxX = Math.max(...rectangles.map(([x, , width]) => x + width));
+      const minY = Math.min(...rectangles.map(([, y]) => y));
+      const maxY = Math.max(...rectangles.map(([, y, , height]) => y + height));
+      expect(maxX - minX).toBeLessThanOrEqual(16);
+      expect(maxY - minY).toBeLessThanOrEqual(32);
+      expect(rectangles.every((rect) => rect.every(Number.isInteger))).toBe(true);
     }
   });
 });
