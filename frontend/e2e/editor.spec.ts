@@ -1498,6 +1498,14 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   const npcArtAssetChecks = await Promise.all(npcArtAssetPaths.map((assetPath) => page.request.get(assetPath)));
   expect(npcArtAssetChecks).toHaveLength(80);
   expect(npcArtAssetChecks.every((response) => response.status() === 200)).toBe(true);
+  const pixelSpriteDimensions = await page.evaluate(async (assetPaths: string[]) => Promise.all(assetPaths.map(async (src) => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return { width: image.naturalWidth, height: image.naturalHeight };
+  })), npcArtAssetPaths);
+  expect(pixelSpriteDimensions).toHaveLength(80);
+  expect(pixelSpriteDimensions.every(({ width, height }) => width === 320 && height === 32)).toBe(true);
   const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
   const canvasBounds = await page.locator('#game-canvas canvas').boundingBox();
   expect(mapWidgetBounds).not.toBeNull();

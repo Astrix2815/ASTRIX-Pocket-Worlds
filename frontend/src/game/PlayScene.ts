@@ -40,7 +40,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingGroundOffset, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -141,7 +141,7 @@ export class PlayScene extends Phaser.Scene {
   private pendingNexusCityAssets = false;
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
-  private npcActorImages = new Map<string, Phaser.GameObjects.Image>();
+  private npcActorImages = new Map<string, Phaser.GameObjects.Sprite>();
   private pendingNpcCharacterIds: string[] = [];
   private npcNameLabels = new Map<string, Phaser.GameObjects.Text>();
   private npcLifeBubbleLabels = new Map<string, Phaser.GameObjects.Text>();
@@ -1151,7 +1151,7 @@ export class PlayScene extends Phaser.Scene {
 
       if (textureKey && this.textures.exists(textureKey)) {
         if (!actorImage || !actorImage.scene) {
-          actorImage = this.add.image(0, 0, textureKey)
+          actorImage = this.add.sprite(0, 0, textureKey, getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
             .setScale(getNpcCharacterArtRenderScale())
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
@@ -1161,6 +1161,7 @@ export class PlayScene extends Phaser.Scene {
           actorImage
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
             .setScale(getNpcCharacterArtRenderScale())
+            .setFrame(getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
             .setPosition(0, 0);
         }
@@ -1228,8 +1229,8 @@ export class PlayScene extends Phaser.Scene {
       }
 
       if (actorImage) {
+        this.renderNpcCharacter(decoration.id, 0);
         actorImage.setPosition(0, 0);
-        actorImage.setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
       } else {
         graphic.setPosition(0, 0).setVisible(true).clear();
         drawPixelCharacter(
@@ -1384,11 +1385,19 @@ export class PlayScene extends Phaser.Scene {
     if (!npc || !graphic) return;
     const facing = this.npcFacings.get(npcId) ?? 'down';
     const actorImage = this.npcActorImages.get(npcId);
-    if (actorImage) {
-      actorImage.setFlipX(npcArtFacesLeft(facing)).setPosition(0, 0);
+    const action = this.npcActionOverrides.get(npcId)?.action ?? this.npcRoutineActions.get(npcId) ?? 'idle';
+    const container = this.npcActorContainers.get(npcId);
+    const walking = action === 'walk' || Boolean(container && this.tweens.isTweening(container));
+    const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
+    if (actorImage && (action === 'idle' || walking)) {
+      actorImage.setVisible(true)
+        .setFrame(getNpcCharacterArtFrameIndex(facing, walking, frame))
+        .setFlipX(npcArtFacesLeft(facing))
+        .setPosition(0, 0);
+      graphic.clear().setVisible(false);
       return;
     }
-    const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
+    actorImage?.setVisible(false);
     graphic.setVisible(true).clear();
     drawPixelCharacter(graphic, 0, 0, characterId, frame, facing, this.getNpcPose(npcId, frame));
   }
@@ -1441,31 +1450,16 @@ export class PlayScene extends Phaser.Scene {
       const blinking = (this.npcBlinkUntil.get(npcId) ?? 0) > now;
       const isTweening = this.tweens.isTweening(container);
       const frame = getNpcVisualAnimationFrame(npcId, now, action, isTweening);
-      const pose: FineVoxelCharacterPose = { action, frame, blink: blinking, winter: coldAfternoon };
-      const signature = [action, frame, blinking ? 'blink' : 'open', coldAfternoon ? 'winter' : 'clear'].join('|');
+      const signature = [action, frame, this.npcFacings.get(npcId) ?? 'down', blinking ? 'blink' : 'open', coldAfternoon ? 'winter' : 'clear'].join('|');
       const actorImage = this.npcActorImages.get(npcId);
-      if (this.npcPoseSignatures.get(npcId) !== signature && !isTweening) {
-        const npc = this.npcDecorationsById.get(npcId);
-        if (npc) {
-          if (!actorImage) {
-            const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
-            graphic.setVisible(true).clear();
-            drawPixelCharacter(graphic, 0, 0, characterId, action === 'walk' ? frame : 0,
-              this.npcFacings.get(npcId) ?? 'down', pose);
-          }
-          this.npcPoseSignatures.set(npcId, signature);
-        }
+      if (this.npcPoseSignatures.get(npcId) !== signature || isTweening) {
+        this.renderNpcCharacter(npcId, frame);
+        this.npcPoseSignatures.set(npcId, signature);
       }
       const breathing = action === 'idle' || action === 'sit' || action === 'work_craft';
       const bob = breathing ? Math.round(Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5) : 0;
-      if (actorImage) {
-        actorImage.setPosition(0, action === 'walk' ? 0 : bob)
-          .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE)
-          .setFlipX(npcArtFacesLeft(this.npcFacings.get(npcId) ?? 'down'));
-      } else {
-        const fallbackScale = WORLD_CHARACTER_PIXEL_SCALE;
-        graphic.setPosition(0, bob).setScale(fallbackScale);
-      }
+      if (actorImage?.visible) actorImage.setPosition(0, action === 'walk' ? 0 : bob).setScale(NPC_CHARACTER_ART_DISPLAY_SCALE);
+      if (graphic.visible) graphic.setPosition(0, bob).setScale(WORLD_CHARACTER_PIXEL_SCALE);
     }
   }
 
