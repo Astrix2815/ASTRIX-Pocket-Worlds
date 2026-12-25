@@ -1405,51 +1405,44 @@ export class PlayScene extends Phaser.Scene {
   private updateWorldRenderVisibility(): void {
     if (this.isShuttingDown) return;
     const view = this.cameras.main.worldView;
-    const intersects = (
-      left: number,
-      top: number,
-      right: number,
-      bottom: number,
-      padding = 0
-    ): boolean => right >= view.x - padding &&
-      left <= view.right + padding &&
-      bottom >= view.y - padding &&
-      top <= view.bottom + padding;
+    const isoProjection = this.usesNexusIsoProjection();
+    const intersects = (left: number, top: number, right: number, bottom: number, padding = 0): boolean =>
+      right >= view.x - padding && left <= view.right + padding &&
+      bottom >= view.y - padding && top <= view.bottom + padding;
 
-    for (const chunk of this.worldTerrainChunks) {
-      const left = chunk.startX * TILE_SIZE;
-      const top = chunk.startY * TILE_SIZE;
-      const right = left + chunk.width * TILE_SIZE;
-      const bottom = top + chunk.height * TILE_SIZE;
-      const visible = intersects(left, top, right, bottom, TILE_SIZE);
+    const updateChunkVisibility = (chunk: TerrainRenderChunk): void => {
+      const bounds = isoProjection
+        ? getNexusIsoChunkBounds(chunk.startX, chunk.startY, chunk.width, chunk.height, this.world.height)
+        : {
+            x: chunk.startX * TILE_SIZE, y: chunk.startY * TILE_SIZE,
+            width: chunk.width * TILE_SIZE, height: chunk.height * TILE_SIZE
+          };
+      const visible = intersects(bounds.x, bounds.y, bounds.x + bounds.width, bounds.y + bounds.height, TILE_SIZE);
       if (chunk.graphic.visible !== visible) chunk.graphic.setVisible(visible);
-    }
+    };
+    for (const chunk of this.worldTerrainChunks) updateChunkVisibility(chunk);
+    for (const chunk of this.worldTerrainSideChunks) updateChunkVisibility(chunk);
 
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) {
         const container = this.npcActorContainers.get(decoration.id);
         if (!container) continue;
-        const centerX = (decoration.x + 0.5) * TILE_SIZE;
-        const centerY = (decoration.y + 0.5) * TILE_SIZE;
-        const visible = intersects(centerX, centerY, centerX, centerY, TILE_SIZE * 4);
+        const visible = intersects(container.x - 8, container.y - 80, container.x + 8, container.y + 8, TILE_SIZE * 3);
         if (container.visible !== visible) container.setVisible(visible);
         continue;
       }
+      const anchor = this.getDecorationGroundAnchor(decoration);
+      const point = this.getWorldRenderPoint(anchor.x, anchor.y);
       const image = this.worldDecorationImages.get(decoration.id);
       if (image) {
-        const centerX = (decoration.x + 0.5) * TILE_SIZE;
-        const centerY = (decoration.y + 0.5) * TILE_SIZE;
-        const visible = intersects(centerX, centerY, centerX, centerY, TILE_SIZE * 9);
+        const visible = intersects(point.x - TILE_SIZE * 6, point.y - TILE_SIZE * 8, point.x + TILE_SIZE * 6, point.y + TILE_SIZE, TILE_SIZE * 2);
         if (image.visible !== visible) image.setVisible(visible);
         continue;
       }
       const graphic = this.worldDecorationGraphics.get(decoration.id);
       if (!graphic) continue;
-      const centerX = (decoration.x + 0.5) * TILE_SIZE;
-      const centerY = (decoration.y + 0.5) * TILE_SIZE;
-      const padding = decoration.type === 'house' || decoration.type === 'land-plot'
-        ? TILE_SIZE * 7 : TILE_SIZE * 3;
-      const visible = intersects(centerX, centerY, centerX, centerY, padding);
+      const padding = decoration.type === 'house' || decoration.type === 'land-plot' ? TILE_SIZE * 8 : TILE_SIZE * 3;
+      const visible = intersects(point.x, point.y - padding, point.x, point.y + TILE_SIZE, padding);
       if (graphic.visible !== visible) graphic.setVisible(visible);
     }
 
@@ -1457,9 +1450,10 @@ export class PlayScene extends Phaser.Scene {
       const fixture = NEXUS_CITY_FIXTURES[index];
       const graphic = this.cityFixtureGraphics[index];
       if (!fixture || !graphic) continue;
-      const centerX = (fixture.x + 0.5) * TILE_SIZE;
-      const centerY = (fixture.y + 0.5) * TILE_SIZE;
-      const visible = intersects(centerX, centerY, centerX, centerY, TILE_SIZE * 6);
+      const worldX = (fixture.x + 0.5) * TILE_SIZE;
+      const worldY = (fixture.y + 0.5) * TILE_SIZE;
+      const point = this.getWorldRenderPoint(worldX, worldY);
+      const visible = intersects(point.x, point.y - TILE_SIZE * 4, point.x, point.y + TILE_SIZE, TILE_SIZE * 5);
       if (graphic.visible !== visible) graphic.setVisible(visible);
     }
   }
