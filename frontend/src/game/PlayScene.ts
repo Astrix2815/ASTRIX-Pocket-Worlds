@@ -325,7 +325,7 @@ export class PlayScene extends Phaser.Scene {
     this.persistPlayerPosition();
     void this.loadPlayerAvatar();
     if (this.world.id === 'astrix-multiverse-lobby') {
-      this.cameras.main.setZoom(getNexusCityCameraZoom(this.scale.gameSize.width));
+      this.cameras.main.setZoom(getNexusCityCameraZoom(this.scale.displaySize.width));
       this.scale.on(Phaser.Scale.Events.RESIZE, this.handleViewportResize, this);
     }
     this.updateCameraBounds();
@@ -2408,9 +2408,11 @@ export class PlayScene extends Phaser.Scene {
     this.emitNearbyPrompt();
   }
 
-  private handleViewportResize = (gameSize: { width:number }): void => {
+  private handleViewportResize = (): void => {
     if (this.isShuttingDown || this.world.id !== 'astrix-multiverse-lobby') return;
-    this.cameras.main.setZoom(getNexusCityCameraZoom(gameSize.width));
+    // displaySize is measured in CSS pixels; gameSize remains the 1024×768
+    // logical canvas and would incorrectly classify a phone as desktop.
+    this.cameras.main.setZoom(getNexusCityCameraZoom(this.scale.displaySize.width));
     this.updateCameraBounds();
     this.centerCamera();
   };
