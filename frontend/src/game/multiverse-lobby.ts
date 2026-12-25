@@ -115,15 +115,15 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'atrium-west-lantern', type: 'lamp', x: 36, y: 64 },
   { id: 'atrium-east-lantern', type: 'lamp', x: 94, y: 64 },
   // ASTRIX-only landmarks give the Observatory its own celestial silhouette.
-  { id: 'observatory-crystal-west', type: 'astral-crystal', x: 84, y: 52 },
-  { id: 'observatory-crystal-east', type: 'astral-crystal', x: 116, y: 54 },
-  { id: 'observatory-crystal-southwest', type: 'astral-crystal', x: 92, y: 78 },
-  { id: 'observatory-crystal-southeast', type: 'astral-crystal', x: 116, y: 82 },
+  { id: 'observatory-crystal-west', type: 'astral-crystal', x: 84, y: 56 },
+  { id: 'observatory-crystal-east', type: 'astral-crystal', x: 116, y: 56 },
+  { id: 'observatory-crystal-southwest', type: 'astral-crystal', x: 84, y: 76 },
+  { id: 'observatory-crystal-southeast', type: 'astral-crystal', x: 116, y: 76 },
   // Star lamps mark the quiet greenway entrances without occupying resident anchors.
   { id: 'market-star-lantern', type: 'star-lantern', x: 84, y: 18 },
   { id: 'meadow-star-lantern', type: 'star-lantern', x: 36, y: 52 },
   { id: 'riverside-star-lantern', type: 'star-lantern', x: 38, y: 112 },
-  { id: 'woods-star-lantern', type: 'star-lantern', x: 116, y: 82 }
+
 ] as const;
 
 function paintRect(
