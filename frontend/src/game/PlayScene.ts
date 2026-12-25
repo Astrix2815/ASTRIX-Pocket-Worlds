@@ -1487,7 +1487,7 @@ export class PlayScene extends Phaser.Scene {
         nexusGridToIso(this.world.width,0,0,this.world.height),
         nexusGridToIso(this.world.width,this.world.height,0,this.world.height),
         nexusGridToIso(0,this.world.height,0,this.world.height)
-      ];
+      ].map(point=>new Phaser.Math.Vector2(point.x,point.y));
       base.fillPoints(corners,true);
       this.worldTerrainBaseGraphic=base;
     }
