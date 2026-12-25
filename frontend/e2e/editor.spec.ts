@@ -1641,7 +1641,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const totalDetails=atlasReview.report.characters.reduce((sum,character)=>sum+character.detailCalloutsFound,0);
   expect(totalExpressions).toBeGreaterThanOrEqual(80*5);
   expect(totalActions).toBeGreaterThanOrEqual(80*5);
-  expect(totalDetails).toBeGreaterThanOrEqual(80);
+  expect(totalDetails).toBeGreaterThanOrEqual(240);
   for (const sample of atlasReview.samples) {
     expect(sample.frames).toHaveLength(26);
     const showcase=sample.frames.find((frame)=>frame.index===0);
