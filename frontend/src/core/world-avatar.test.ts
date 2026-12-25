@@ -46,7 +46,7 @@ describe('avatar navigation', () => {
     ];
 
     for (const target of targets) {
-      const queue = [NEXUS_CITY_SPAWN];
+      const queue: Array<{ x: number; y: number }> = [{ ...NEXUS_CITY_SPAWN }];
       const visited = new Set([NEXUS_CITY_SPAWN.y * grid.width + NEXUS_CITY_SPAWN.x]);
       let cursor = 0;
       let reached = false;
