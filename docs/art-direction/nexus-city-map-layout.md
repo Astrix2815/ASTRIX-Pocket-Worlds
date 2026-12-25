@@ -5,8 +5,9 @@
 - Full Nexus City gameplay map: **120 × 120 tiles** (schema v1, within the existing 128 × 128 world limit).
 - Source-art guideline: **64 × 64 px per tile**, rendered at **0.5×**.
 - Runtime navigation and collision grid: **32 × 32 px per cell**. Keep existing saved coordinates and collision semantics; do not migrate them to 64 px.
-- Camera framing: prioritize readable nearby world detail over fitting the entire city into one screen. Nexus Play Mode uses a **1.12× camera zoom**; use the minimap/overview for city-wide navigation. Desktop and mobile must both retain a centered player, safe camera bounds and unobstructed HUD.
-- Character source canvas: **128 × 128 px**, anchored at foot pivot **(64,116)**. Render NPCs at **0.58×** (about 74 px tall for a full-height rig), with consistent foot grounding; preserve the existing 32 px movement/collision cells.
+- Camera framing: prioritize readable nearby world detail over fitting the entire city into one screen. Nexus Play Mode uses a **1.16× camera zoom**; use the minimap/overview for city-wide navigation. Desktop and mobile must both retain a centered player, safe camera bounds and unobstructed HUD.
+- Character source canvas: **256 × 256 px**, anchored at foot pivot **(128,232)**. Render NPCs at **0.36×** (roughly 75–86 screen pixels tall across petite/standard/tall rigs); preserve consistent foot grounding and the existing 32 px movement/collision cells.
+- Character textures and building illustrations use smooth high-quality image sampling, not pixel-art nearest-neighbour scaling. Stone paths use irregular, subtly shaded cobbles rather than repeated four-square tile patterns.
 - Standard house reference: **4 × 4 tiles** (256 × 256 px at the 64 px source-art guideline). Larger authored footprints remain 5×6, 5×5, 5×4, 6×5 and 7×7 tiles as specified by building family.
 - Multiplayer lobby capacity: **32 players**, with **8 voice participants**.
 
