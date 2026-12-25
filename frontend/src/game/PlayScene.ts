@@ -28,6 +28,7 @@ import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
+import { quantizePixelColor } from './pixel-art-palette';
 import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
 import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
 import type { CharacterActionState, FineVoxelCharacterPose } from './fine-voxel-character';
@@ -1862,7 +1863,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.avatarImage) {
       this.avatarImage.setPosition(
         renderPosition.x,
-        renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 29 : 0)
+        renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 0 : 0)
       ).setDepth(renderPosition.y + 3).setVisible(true);
     } else if (this.avatarGraphics) {
       const centerX = (this.position.x + 0.5) * TILE_SIZE;
@@ -1948,19 +1949,44 @@ export class PlayScene extends Phaser.Scene {
 
       const bitmap = await createImageBitmap(record.editedBlob ?? record.blob);
       if (this.isShuttingDown) { bitmap.close(); return; }
+      const isNexusCity = this.world.id === 'astrix-multiverse-lobby';
       const canvas = document.createElement('canvas');
-      canvas.width = 64;
-      canvas.height = 64;
-      const context = canvas.getContext('2d');
+      canvas.width = isNexusCity ? 16 : 64;
+      canvas.height = isNexusCity ? 32 : 64;
+      const context = canvas.getContext('2d', { willReadFrequently: isNexusCity });
       if (!context) {
         bitmap.close();
         throw new Error('Could not create the avatar texture.');
       }
-      const scale = Math.min(56 / bitmap.width, 56 / bitmap.height);
-      const width = Math.max(1, Math.round(bitmap.width * scale));
-      const height = Math.max(1, Math.round(bitmap.height * scale));
-      context.clearRect(0, 0, 64, 64);
-      context.drawImage(bitmap, Math.round((64 - width) / 2), Math.round((64 - height) / 2), width, height);
+      if (isNexusCity) {
+        // The custom library avatar follows the same 16×32 pixel grid as all NPCs.
+        // Only the runtime copy is transformed; the user's original library blob stays untouched.
+        const scale = Math.min(14 / bitmap.width, 30 / bitmap.height);
+        const width = Math.max(1, Math.round(bitmap.width * scale));
+        const height = Math.max(1, Math.round(bitmap.height * scale));
+        context.imageSmoothingEnabled = true;
+        context.drawImage(bitmap, Math.floor((16 - width) / 2), 32 - height, width, height);
+        const frame = context.getImageData(0, 0, 16, 32);
+        const pixels = frame.data;
+        for (let offset = 0; offset < pixels.length; offset += 4) {
+          if ((pixels[offset + 3] ?? 0) < 96) {
+            pixels[offset] = 0; pixels[offset + 1] = 0; pixels[offset + 2] = 0; pixels[offset + 3] = 0;
+            continue;
+          }
+          const color = quantizePixelColor(((pixels[offset] ?? 0) << 16) | ((pixels[offset + 1] ?? 0) << 8) | (pixels[offset + 2] ?? 0));
+          pixels[offset] = color >>> 16;
+          pixels[offset + 1] = (color >>> 8) & 255;
+          pixels[offset + 2] = color & 255;
+          pixels[offset + 3] = 255;
+        }
+        context.putImageData(frame, 0, 0);
+      } else {
+        const scale = Math.min(56 / bitmap.width, 56 / bitmap.height);
+        const width = Math.max(1, Math.round(bitmap.width * scale));
+        const height = Math.max(1, Math.round(bitmap.height * scale));
+        context.clearRect(0, 0, 64, 64);
+        context.drawImage(bitmap, Math.round((64 - width) / 2), Math.round((64 - height) / 2), width, height);
+      }
       bitmap.close();
 
       const textureKey = 'astrix-player-avatar-' + Math.random().toString(36).slice(2);
@@ -1971,7 +1997,12 @@ export class PlayScene extends Phaser.Scene {
         (this.position.x + 0.5) * TILE_SIZE,
         (this.position.y + 0.5) * TILE_SIZE,
         textureKey
-      ).setDisplaySize(this.world.id === 'astrix-multiverse-lobby' ? 58 : 30, this.world.id === 'astrix-multiverse-lobby' ? 58 : 30).setDepth(2);
+      );
+      if (isNexusCity) {
+        this.avatarImage.setOrigin(0.5, 1).setDisplaySize(32, 64).setDepth(2);
+      } else {
+        this.avatarImage.setDisplaySize(30, 30).setDepth(2);
+      }
       this.avatarGraphics.setVisible(false);
       dispatchWindowEvent('astrix:play-avatar-state', { loaded: true, selected: true });
     } catch {
