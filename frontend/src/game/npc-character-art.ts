@@ -260,7 +260,7 @@ function buildRigCanvas(
   const portraitSheet = source.naturalHeight > source.naturalWidth;
   const cropX = 0;
   const cropY = portraitSheet ? Math.round(source.naturalHeight * 0.105) : 0;
-  const cropWidth = Math.min(source.naturalWidth, Math.round(source.naturalWidth * (portraitSheet ? 0.38 : 0.28)));
+  const cropWidth = Math.min(source.naturalWidth, Math.round(source.naturalWidth * (portraitSheet ? 0.38 : 0.25)));
   // Legacy landscape sheets place a full-body hero on the left; the old 59% crop clipped boots and lower outfits.
   const cropHeight = Math.min(source.naturalHeight - cropY, Math.round(source.naturalHeight * (portraitSheet ? 0.64 : 0.94)));
   const crop = document.createElement('canvas');
@@ -273,7 +273,7 @@ function buildRigCanvas(
   const trimmed = trimTransparentBounds(crop);
   if (!trimmed) return undefined;
 
-  const targetHeight = bodyArchetype === 'petite' ? 208 : bodyArchetype === 'tall' ? 240 : 224;
+  const targetHeight = bodyArchetype === 'petite' ? 208 : bodyArchetype === 'tall' ? 228 : 224;
   const scale = Math.min(targetHeight / trimmed.height, 184 / trimmed.width);
   const drawWidth = trimmed.width * scale;
   const drawHeight = trimmed.height * scale;
