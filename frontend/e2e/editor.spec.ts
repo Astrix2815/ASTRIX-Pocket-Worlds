@@ -1462,16 +1462,54 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await lobbyDetails.locator('summary').click();
   await expect(lobbyDetails).not.toHaveAttribute('open');
 
-  // Sample a generated atlas sprite to ensure the build really ships the new HD rig.
-  const sampleRig = await page.evaluate(async () => {
-    const response = await fetch('/images/npc-character-sprites/npc_mira-production.webp');
-    if (!response.ok) throw new Error('Could not load a generated NPC production sprite.');
-    const bitmap = await createImageBitmap(await response.blob());
-    const size = { width: bitmap.width, height: bitmap.height };
-    bitmap.close();
-    return size;
+  // Inspect the actual generated sprite alpha, not just HTTP 200 or 256×256.
+  // These representatives span different PNG layouts and the legacy JPEG sheets.
+  const sampleRigs = await page.evaluate(async () => {
+    const ids = ['npc_mira','npc_pip','npc_rocket','npc_pancake','npc_ripple','npc_coral','npc_momo','npc_peep','npc_bram'];
+    const results: Array<{ id: string; width: number; height: number; transparentRatio: number; boundsWidth: number; boundsHeight: number; bottom: number }> = [];
+    for (const id of ids) {
+      const response = await fetch('/images/npc-character-sprites/' + id + '-production.webp');
+      if (!response.ok) throw new Error('Could not load generated NPC sprite ' + id + '.');
+      const bitmap = await createImageBitmap(await response.blob());
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw new Error('Could not inspect the generated NPC sprite ' + id + '.');
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let opaque = 0, minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
+      for (let y = 0; y < canvas.height; y += 1) {
+        for (let x = 0; x < canvas.width; x += 1) {
+          if (pixels[(y * canvas.width + x) * 4 + 3] <= 12) continue;
+          opaque += 1;
+          minX = Math.min(minX, x); minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+        }
+      }
+      results.push({
+        id,
+        width: canvas.width,
+        height: canvas.height,
+        transparentRatio: 1 - opaque / (canvas.width * canvas.height),
+        boundsWidth: maxX >= minX ? maxX - minX + 1 : 0,
+        boundsHeight: maxY >= minY ? maxY - minY + 1 : 0,
+        bottom: maxY
+      });
+    }
+    return results;
   });
-  expect(sampleRig).toEqual({ width: 256, height: 256 });
+  expect(sampleRigs).toHaveLength(9);
+  for (const rig of sampleRigs) {
+    expect(rig.width, rig.id + ' rig width').toBe(256);
+    expect(rig.height, rig.id + ' rig height').toBe(256);
+    expect(rig.transparentRatio, rig.id + ' should have transparent paper removed').toBeGreaterThan(0.25);
+    expect(rig.boundsWidth, rig.id + ' should contain one centered character, not the full sheet').toBeLessThanOrEqual(190);
+    expect(rig.boundsHeight, rig.id + ' should preserve the full-body character').toBeGreaterThanOrEqual(160);
+    expect(rig.bottom, rig.id + ' feet should remain close to the shared foot pivot').toBeGreaterThanOrEqual(218);
+    expect(rig.bottom, rig.id + ' feet should not extend beyond the rig').toBeLessThanOrEqual(235);
+  }
   const imageRendering = await page.locator('#game-canvas canvas').evaluate((element) => getComputedStyle(element).imageRendering);
   expect(imageRendering).not.toBe('pixelated');
 
