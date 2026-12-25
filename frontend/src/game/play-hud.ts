@@ -143,7 +143,7 @@ export class PlayHud {
           : item.type.startsWith('npc_') || item.type === 'npc' ? 0xffe17d
             : item.type === 'tree' ? 0x2e624b
               : item.type === 'land-plot' ? 0x8fd3c4 : 0xf2d8a7;
-      this.markers.fillStyle(color, 1).fillRect(x - 1, y - 1, 2, 2);
+      this.markers.fillStyle(quantizePixelColor(color), 1).fillRect(Math.round(x), Math.round(y), 2, 2);
     }
   }
 
