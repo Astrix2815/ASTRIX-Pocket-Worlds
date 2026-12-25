@@ -868,77 +868,162 @@ export class PlayScene extends Phaser.Scene {
     const emotion = (event as CustomEvent<NpcCharacterEmotion>).detail;
     if (!['neutral','happy','excited','sad','surprised','angry','curious','sleepy'].includes(emotion)) return;
     const icons: Record<NpcCharacterEmotion,string> = {
-      neutral: '😐', happy: '😊', excited: '🤩', sad: '😢',
-      surprised: '😲', angry: '😠', curious: '🤔', sleepy: '😴'
+      neutral:'😐',happy:'😊',excited:'🤩',sad:'😢',surprised:'😲',angry:'😠',curious:'🤔',sleepy:'😴'
     };
-    this.showPlayerEmoteBubble(icons[emotion], 2_200);
-    const target = this.world.decorations
+    this.showPlayerEmoteBubble(icons[emotion],2_200);
+    const target=this.world.decorations
       .filter(isNpcDecoration)
-      .filter((npc) => Math.abs(npc.x-this.position.x)+Math.abs(npc.y-this.position.y)<=3)
+      .filter((npc)=>Math.abs(npc.x-this.position.x)+Math.abs(npc.y-this.position.y)<=3)
       .sort((left,right)=>(Math.abs(left.x-this.position.x)+Math.abs(left.y-this.position.y))-
         (Math.abs(right.x-this.position.x)+Math.abs(right.y-this.position.y)))[0];
-    if (!target) {
-      dispatchWindowEvent('astrix:play-interaction', {
-        message: this.npcLanguage === 'vi' ? 'Bạn đã thể hiện cảm xúc của mình.' : 'You shared how you are feeling.'
-      });
+    const noTarget:Record<NpcChatLanguage,string>={
+      en:'You shared how you are feeling.',vi:'Bạn đã thể hiện cảm xúc của mình.',
+      ja:'今の気持ちを表現しました。','zh-CN':'你表达了此刻的心情。',
+      hi:'आपने अपनी भावना साझा की।',ko:'지금 느끼는 감정을 표현했어요.'
+    };
+    if(!target){
+      dispatchWindowEvent('astrix:play-interaction',{message:noTarget[this.npcLanguage]});
       return;
     }
-    const id = target.type === 'npc' ? 'npc_mira' : target.type;
-    const character = getWorldCharacter(id);
-    const response: Record<NpcCharacterEmotion,NpcCharacterEmotion> = {
-      neutral: 'curious', happy: 'happy', excited: 'excited', sad: 'happy',
-      surprised: 'curious', angry: 'curious', curious: 'excited', sleepy: 'happy'
+    const id=target.type==='npc'?'npc_mira':target.type;
+    const character=getWorldCharacter(id);
+    const response:Record<NpcCharacterEmotion,NpcCharacterEmotion>={
+      neutral:'curious',happy:'happy',excited:'excited',sad:'happy',
+      surprised:'curious',angry:'curious',curious:'excited',sleepy:'happy'
     };
     this.faceNpcAt(target,this.position);
     this.showNpcEmotion(target.id,response[emotion],2_500);
-    this.setNpcAction(target.id,emotion === 'excited' ? 'emote' : 'chat_npc',1_500);
-    const vi: Record<NpcCharacterEmotion,string> = {
-      neutral: 'mỉm cười và chờ bạn kể thêm.', happy: 'vui vẻ chia sẻ niềm vui cùng bạn.',
-      excited: 'hào hứng đáp lại năng lượng của bạn!', sad: 'dịu dàng an ủi bạn.',
-      surprised: 'ngạc nhiên rồi bật cười nhẹ.', angry: 'lắng nghe và cố hiểu điều khiến bạn bực mình.',
-      curious: 'nghiêng đầu tò mò muốn nghe thêm.', sleepy: 'mỉm cười rồi chúc bạn nghỉ ngơi nhé.'
-    };
-    const en: Record<NpcCharacterEmotion,string> = {
-      neutral: 'smiles and waits to hear more.', happy: 'shares your happiness.',
-      excited: 'matches your excitement!', sad: 'offers you a gentle, reassuring smile.',
-      surprised: 'looks surprised, then laughs softly.', angry: 'listens and tries to understand what upset you.',
-      curious: 'tilts their head, curious to hear more.', sleepy: 'smiles and hopes you get some rest.'
+    this.setNpcAction(target.id,emotion==='excited'?'emote':'chat_npc',1_500);
+    const replies:Record<NpcChatLanguage,Record<NpcCharacterEmotion,string>>={
+      en:{
+        neutral:'smiles and waits to hear more.',happy:'shares your happiness.',
+        excited:'matches your excitement!',sad:'offers a gentle, reassuring smile.',
+        surprised:'looks surprised, then laughs softly.',angry:'listens patiently and tries to understand.',
+        curious:'tilts their head, curious to hear more.',sleepy:'smiles and hopes you get some rest.'
+      },
+      vi:{
+        neutral:'mỉm cười và chờ bạn kể thêm.',happy:'vui vẻ chia sẻ niềm vui cùng bạn.',
+        excited:'hào hứng đáp lại năng lượng của bạn!',sad:'dịu dàng an ủi bạn.',
+        surprised:'ngạc nhiên rồi bật cười nhẹ.',angry:'kiên nhẫn lắng nghe và cố thấu hiểu.',
+        curious:'nghiêng đầu tò mò muốn nghe thêm.',sleepy:'mỉm cười rồi chúc bạn nghỉ ngơi nhé.'
+      },
+      ja:{
+        neutral:'微笑みながら、もっと話してくれるのを待っています。',
+        happy:'あなたの喜びを一緒に分かち合います。',
+        excited:'あなたのわくわくした気持ちに応えてくれます！',
+        sad:'そっと寄り添うように微笑みます。',
+        surprised:'驚いたあと、やさしく笑います。',
+        angry:'落ち着いて話を聞き、気持ちを理解しようとします。',
+        curious:'首をかしげて、もっと知りたそうにしています。',
+        sleepy:'微笑みながら、ゆっくり休んでねと伝えます。'
+      },
+      'zh-CN':{
+        neutral:'微笑着等你继续分享。',
+        happy:'和你一起分享这份快乐。',
+        excited:'也被你的热情感染了！',
+        sad:'温柔地安慰你。',
+        surprised:'先是惊讶，随后轻轻笑了。',
+        angry:'耐心倾听，努力理解你的心情。',
+        curious:'好奇地歪着头，想听你多说一些。',
+        sleepy:'微笑着，希望你能好好休息。'
+      },
+      hi:{
+        neutral:'मुस्कुराकर आपकी बात सुनने का इंतज़ार करता है।',
+        happy:'आपकी खुशी में शामिल होकर मुस्कुराता है।',
+        excited:'आपके उत्साह का जोश से जवाब देता है!',
+        sad:'प्यार से आपको दिलासा देता है।',
+        surprised:'पहले चौंकता है, फिर धीरे से हँसता है।',
+        angry:'धैर्य से सुनता है और आपकी बात समझने की कोशिश करता है।',
+        curious:'सिर तिरछा करके और जानना चाहता है।',
+        sleepy:'मुस्कुराकर आपको आराम करने की शुभकामना देता है।'
+      },
+      ko:{
+        neutral:'미소 지으며 이야기를 더 들려주길 기다려요.',
+        happy:'당신의 기쁨을 함께 나눠요.',
+        excited:'당신의 들뜬 기분에 맞춰 신나게 반응해요!',
+        sad:'따뜻한 미소로 다정하게 위로해요.',
+        surprised:'깜짝 놀랐다가 부드럽게 웃어요.',
+        angry:'차분히 듣고 당신의 마음을 이해하려고 해요.',
+        curious:'고개를 갸웃하며 더 듣고 싶어 해요.',
+        sleepy:'미소 지으며 푹 쉬라고 말해요.'
+      }
     };
     dispatchWindowEvent('astrix:play-interaction',{
       id:target.id,type:target.type,worldId:this.world.id,
       position:{x:target.x,y:target.y},speaker:character.name,role:character.role,
-      lineNumber:1,lineCount:1,
-      message:this.npcLanguage==='vi'?character.name+' '+vi[emotion]:character.name+' '+en[emotion]
+      lineNumber:1,lineCount:1,message:character.name+' '+replies[this.npcLanguage][emotion]
     });
   };
 
   private onPlayNpcInteraction = (event: Event): void => {
-    const action = (event as CustomEvent<string>).detail;
-    const actions: Record<string,{pose:CharacterActionState;emotion:NpcCharacterEmotion;icon:string;en:string;vi:string;duration:number}> = {
-      wave: {pose:'wave',emotion:'happy',icon:'👋',en:'waves back warmly.',vi:'vẫy tay chào lại bạn thật thân thiện.',duration:1_600},
-      'high-five': {pose:'emote',emotion:'excited',icon:'🙌',en:'reaches up for a high-five!',vi:'giơ tay lên đập tay với bạn!',duration:1_600},
-      hug: {pose:'chat_npc',emotion:'happy',icon:'💗',en:'shares a warm little hug.',vi:'trao cho bạn một cái ôm thật ấm áp.',duration:2_000},
-      dance: {pose:'emote',emotion:'excited',icon:'♪',en:'joins your dance with a happy little step.',vi:'nhún nhảy cùng bạn với một bước chân vui vẻ.',duration:2_000},
-      compliment: {pose:'chat_npc',emotion:'happy',icon:'✨',en:'smiles brightly at your kind words.',vi:'mỉm cười rạng rỡ trước lời khen của bạn.',duration:1_800}
+    const action=(event as CustomEvent<string>).detail;
+    const actions:Record<string,{pose:CharacterActionState;emotion:NpcCharacterEmotion;icon:string;duration:number}>={
+      wave:{pose:'wave',emotion:'happy',icon:'👋',duration:1_600},
+      'high-five':{pose:'emote',emotion:'excited',icon:'🙌',duration:1_600},
+      hug:{pose:'chat_npc',emotion:'happy',icon:'💗',duration:2_000},
+      dance:{pose:'emote',emotion:'excited',icon:'♪',duration:2_000},
+      compliment:{pose:'chat_npc',emotion:'happy',icon:'✨',duration:1_800}
     };
-    const selected = actions[action];
-    if (!selected) return;
-    const target = findNearbyDecoration(this.world,this.position,2);
-    if (!target || !(target.type==='npc'||isWorldCharacterId(target.type))) {
-      dispatchWindowEvent('astrix:play-interaction',{message:this.npcLanguage==='vi'?'Hãy đến gần một nhân vật trước nhé.':'Move closer to a character first.'});
+    const selected=actions[action];
+    if(!selected)return;
+    const target=findNearbyDecoration(this.world,this.position,2);
+    const approach:Record<NpcChatLanguage,string>={
+      en:'Move closer to a character first.',vi:'Hãy đến gần một nhân vật trước nhé.',
+      ja:'まずキャラクターに近づいてください。',
+      'zh-CN':'请先靠近一位角色。',
+      hi:'पहले किसी किरदार के पास जाएँ।',
+      ko:'먼저 캐릭터에게 가까이 다가가 주세요.'
+    };
+    if(!target||!(target.type==='npc'||isWorldCharacterId(target.type))){
+      dispatchWindowEvent('astrix:play-interaction',{message:approach[this.npcLanguage]});
       return;
     }
-    const characterId = target.type==='npc'?'npc_mira':target.type;
-    const character = getWorldCharacter(characterId);
+    const characterId=target.type==='npc'?'npc_mira':target.type;
+    const character=getWorldCharacter(characterId);
     this.faceNpcAt(target,this.position);
     this.setNpcAction(target.id,selected.pose,selected.duration);
     this.showNpcEmotion(target.id,selected.emotion,selected.duration);
     this.showNpcLifeBubble(target.id,selected.icon,selected.duration);
+
+    const replies:Record<NpcChatLanguage,Record<'high-five'|'hug'|'compliment',string>>={
+      en:{
+        'high-five':'reaches up for a high-five!',
+        hug:'shares a warm little hug.',
+        compliment:'smiles brightly at your kind words.'
+      },
+      vi:{
+        'high-five':'giơ tay lên đập tay với bạn!',
+        hug:'trao cho bạn một cái ôm thật ấm áp.',
+        compliment:'mỉm cười rạng rỡ trước lời khen của bạn.'
+      },
+      ja:{
+        'high-five':'ハイタッチしようと手を上げます！',
+        hug:'あたたかく、ぎゅっと抱きしめてくれます。',
+        compliment:'やさしい言葉を聞いて、ぱっと笑顔になります。'
+      },
+      'zh-CN':{
+        'high-five':'举起手，开心地和你击掌！',
+        hug:'给你一个温暖的拥抱。',
+        compliment:'听到你的称赞后露出了灿烂的笑容。'
+      },
+      hi:{
+        'high-five':'खुशी से हाई-फाइव के लिए हाथ उठाता है!',
+        hug:'आपको प्यार से गले लगाता है।',
+        compliment:'आपकी प्यारी तारीफ़ सुनकर खिल उठता है।'
+      },
+      ko:{
+        'high-five':'신나게 손을 들어 하이파이브해요!',
+        hug:'따뜻하게 꼭 안아 줘요.',
+        compliment:'칭찬을 듣고 환하게 웃어요.'
+      }
+    };
+    const message=action==='wave'||action==='dance'
+      ? getNpcEmoteResponse(characterId,action,this.npcLanguage)
+      : character.name+' '+replies[this.npcLanguage][action as 'high-five'|'hug'|'compliment'];
     dispatchWindowEvent('astrix:play-interaction',{
       id:target.id,type:target.type,worldId:this.world.id,
       position:{x:target.x,y:target.y},speaker:character.name,role:character.role,
-      lineNumber:1,lineCount:1,
-      message:this.npcLanguage==='vi'?character.name+' '+selected.vi:character.name+' '+selected.en
+      lineNumber:1,lineCount:1,message
     });
   };
 

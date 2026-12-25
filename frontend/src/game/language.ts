@@ -16,6 +16,11 @@ type PhraseMap = Record<string, string>;
 
 const PHRASES: Record<AppLanguage, PhraseMap> = {
   en: {
+    "Mood": "Mood",
+    "Wave": "Wave",
+    "Heart": "Heart",
+    "Dance": "Dance",
+    "Cheer": "Cheer",
     "Manage blocked players": "Manage blocked players",
     "You have not blocked anyone.": "You have not blocked anyone.",
     "Block": "Block",
@@ -58,6 +63,11 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Could not revoke the invitation.": "Could not revoke the invitation.",
   },
   vi: {
+    "Mood": "Cảm xúc",
+    "Wave": "Vẫy tay",
+    "Heart": "Trái tim",
+    "Dance": "Nhảy",
+    "Cheer": "Cổ vũ",
     "Manage blocked players": "Quản lý người chơi đã chặn",
     "You have not blocked anyone.": "Bạn chưa chặn người chơi nào.",
     "Block": "Chặn",
@@ -315,6 +325,11 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Could not revoke the invitation.": "Không thể thu hồi lời mời.",
   },
   ja: {
+    "Mood": "気分",
+    "Wave": "手を振る",
+    "Heart": "ハート",
+    "Dance": "ダンス",
+    "Cheer": "応援",
     "Manage blocked players": "ブロックしたプレイヤーを管理",
     "You have not blocked anyone.": "ブロック中のプレイヤーはいません。",
     "Block": "ブロック",
@@ -567,6 +582,11 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Could not revoke the invitation.": "招待を取り消せませんでした。",
   },
   'zh-CN': {
+    "Mood": "情绪",
+    "Wave": "挥手",
+    "Heart": "爱心",
+    "Dance": "跳舞",
+    "Cheer": "欢呼",
     "Manage blocked players": "管理已屏蔽的玩家",
     "You have not blocked anyone.": "你还没有屏蔽任何玩家。",
     "Block": "屏蔽",
@@ -819,6 +839,11 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Could not revoke the invitation.": "无法撤销邀请。",
   },
   hi: {
+    "Mood": "मूड",
+    "Wave": "हाथ हिलाएँ",
+    "Heart": "दिल",
+    "Dance": "नाचें",
+    "Cheer": "जयकार",
     "Manage blocked players": "ब्लॉक किए गए खिलाड़ियों को प्रबंधित करें",
     "You have not blocked anyone.": "आपने किसी खिलाड़ी को ब्लॉक नहीं किया है।",
     "Block": "ब्लॉक करें",
@@ -1071,6 +1096,11 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Could not revoke the invitation.": "आमंत्रण रद्द नहीं किया जा सका।",
   },
   ko: {
+    "Mood": "감정",
+    "Wave": "손 흔들기",
+    "Heart": "하트",
+    "Dance": "춤추기",
+    "Cheer": "응원",
     "Manage blocked players": "차단한 플레이어 관리",
     "You have not blocked anyone.": "차단한 플레이어가 없습니다.",
     "Block": "차단",
