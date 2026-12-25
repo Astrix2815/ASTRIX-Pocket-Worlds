@@ -16,6 +16,33 @@ async function movePlayerThroughFirstOpenDirection(page: Page): Promise<boolean>
   return false;
 }
 
+async function moveNexusPreviewTo(page: Page, x: number, y: number): Promise<void> {
+  const result = await page.evaluate(({ targetX, targetY }) => {
+    const read = (): { x: number; y: number } => {
+      const text = document.querySelector('#play-position')?.textContent ?? '';
+      const match = /Position\\s+(\\d+),\\s*(\\d+)/i.exec(text);
+      if (!match) throw new Error('Nexus Preview did not publish a player position.');
+      return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
+    };
+    for (let step = 0; step < 500; step += 1) {
+      const current = read();
+      if (current.x === targetX && current.y === targetY) return { position: current, blocked: false };
+      const direction = current.x !== targetX
+        ? current.x < targetX ? 'right' : 'left'
+        : current.y < targetY ? 'down' : 'up';
+      window.dispatchEvent(new CustomEvent('astrix:play-move', { detail: direction }));
+      const next = read();
+      if (next.x === current.x && next.y === current.y) {
+        return { position: next, blocked: true, direction, targetX, targetY };
+      }
+    }
+    return { position: read(), blocked: true, targetX, targetY, reason: 'step-limit' };
+  }, { targetX: x, targetY: y });
+  expect(result.blocked, JSON.stringify(result)).toBe(false);
+  expect(result.position).toEqual({ x, y });
+  await page.waitForTimeout(100);
+}
+
 async function seedWorldWithNpc(page: Page, npcId: string): Promise<void> {
   await page.addInitScript((type) => {
     const now = new Date().toISOString();
@@ -1409,6 +1436,45 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   });
   await overviewToggle.click();
   await expect(page.locator('#play-minimap-panel')).toBeHidden();
+
+  // The long online-room controls must start collapsed so the city remains visible,
+  // while the full room and invitation workflow stays reachable on demand.
+  const lobbyDetails = page.locator('#play-lobby-presence');
+  await expect(lobbyDetails).not.toHaveAttribute('open');
+  await expect(lobbyDetails.locator('summary')).toContainText('Central Lobby');
+  await lobbyDetails.locator('summary').click();
+  await expect(lobbyDetails).toHaveAttribute('open', '');
+  await lobbyDetails.locator('summary').click();
+  await expect(lobbyDetails).not.toHaveAttribute('open');
+
+  // Sample a generated atlas sprite to ensure the build really ships the new HD rig.
+  const sampleRig = await page.evaluate(async () => {
+    const response = await fetch('/images/npc-character-sprites/npc_mira-production.webp');
+    if (!response.ok) throw new Error('Could not load a generated NPC production sprite.');
+    const bitmap = await createImageBitmap(await response.blob());
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return size;
+  });
+  expect(sampleRig).toEqual({ width: 256, height: 256 });
+  const imageRendering = await page.locator('#game-canvas canvas').evaluate((element) => getComputedStyle(element).imageRendering);
+  expect(imageRendering).not.toBe('pixelated');
+
+  // Capture each district at a real playable camera position, not just the spawn tile.
+  const districtShots = [
+    { name: 'market', x: 65, y: 20 },
+    { name: 'meadow-homes', x: 20, y: 20 },
+    { name: 'riverside', x: 20, y: 100 },
+    { name: 'whispering-woods', x: 100, y: 100 },
+    { name: 'observatory', x: 100, y: 20 }
+  ];
+  for (const district of districtShots) {
+    await moveNexusPreviewTo(page, district.x, district.y);
+    await page.locator('#game-canvas canvas').screenshot({
+      path: testInfo.outputPath('nexus-city-' + district.name + '.png'),
+      timeout: 15_000
+    });
+  }
 
   await page.locator('#play-mode-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
