@@ -2341,6 +2341,15 @@ for (const button of categoryButtons) {
       const preview = document.createElement('span');
       preview.className = 'asset-preview ' + item.preview;
       preview.setAttribute('aria-hidden', 'true');
+      if (item.kind === 'decoration' && item.id.startsWith('npc_')) {
+        const portrait = document.createElement('img');
+        portrait.className = 'asset-preview-image';
+        portrait.src = '/images/npc-character-sprites/' + item.id + '-production.webp';
+        portrait.alt = '';
+        portrait.loading = 'lazy';
+        portrait.decoding = 'async';
+        preview.append(portrait);
+      }
       const label = document.createElement('span');
       label.textContent = item.label;
       assetButton.append(preview, label);
