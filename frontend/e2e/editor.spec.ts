@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 import {
   createAvatarWalkabilityGrid,
   isAvatarCellWalkableInGrid,
@@ -1503,6 +1504,54 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   const npcArtAssetChecks = await Promise.all(npcArtAssetPaths.map((assetPath) => page.request.get(assetPath)));
   expect(npcArtAssetChecks).toHaveLength(80);
   expect(npcArtAssetChecks.every((response) => response.status() === 200)).toBe(true);
+  const npcBuildReportResponse=await page.request.get('/images/npc-character-sprites/npc-art-build-report.json');
+  expect(npcBuildReportResponse.status()).toBe(200);
+  const npcBuildReport=await npcBuildReportResponse.json() as {
+    characters:Array<{id:string;sourceTier:string;expressionsFound:number;actionsFound:number;frameSourcesComplete:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
+    incompleteCharacters:Array<{id:string;missingEmotionFrames:number[];missingActionFrames:number[]}>;
+  };
+  expect(npcBuildReport.characters).toHaveLength(80);
+  console.log('NPC_ART_BUILD_SOURCE_AUDIT',JSON.stringify({
+    total:npcBuildReport.characters.length,
+    authoredExpressions:npcBuildReport.characters.reduce((sum,item)=>sum+item.expressionsFound,0),
+    authoredActions:npcBuildReport.characters.reduce((sum,item)=>sum+item.actionsFound,0),
+    incomplete:npcBuildReport.incompleteCharacters.map(item=>({
+      id:item.id,missingExpressions:item.missingEmotionFrames.length,missingActions:item.missingActionFrames.length
+    }))
+  }));
+  if(testInfo.project.name==='desktop-chromium'){
+    const contactSheet=await page.evaluate(async(assetPaths:string[])=>{
+      const columns=10,cellWidth=124,cellHeight=128;
+      const canvas=document.createElement('canvas');
+      canvas.width=columns*cellWidth;
+      canvas.height=Math.ceil(assetPaths.length/columns)*cellHeight;
+      const context=canvas.getContext('2d');
+      if(!context)throw new Error('Could not create NPC art contact sheet.');
+      context.imageSmoothingEnabled=false;
+      context.fillStyle='#171a29';context.fillRect(0,0,canvas.width,canvas.height);
+      const drawSource=(source:HTMLImageElement,frame:number,x:number,y:number,size:number)=>{
+        context.drawImage(source,frame*128,0,128,128,x,y,size,size);
+      };
+      await Promise.all(assetPaths.map(async(assetPath,index)=>{
+        const source=new Image();source.src=assetPath;await source.decode();
+        const x=(index%columns)*cellWidth,y=Math.floor(index/columns)*cellHeight;
+        context.fillStyle='#262a3e';context.fillRect(x+2,y+2,cellWidth-4,cellHeight-4);
+        // Showcase, authored front view and waving/action pose. Three views
+        // side-by-side expose bad hero crops or action-panel identity drift.
+        drawSource(source,0,x+3,y+3,38);
+        drawSource(source,1,x+43,y+3,38);
+        drawSource(source,17,x+83,y+3,38);
+        context.fillStyle='#f0efff';context.font='9px monospace';
+        context.fillText(assetPath.split('/').pop()?.replace('-production.webp','')??'npc',x+5,y+53,cellWidth-10);
+        const report=npcBuildReport.characters.find(item=>item.id===assetPath.split('/').pop()?.replace('-production.webp',''));
+        if(report&&!report.frameSourcesComplete){
+          context.strokeStyle='#ffad6b';context.lineWidth=2;context.strokeRect(x+2,y+2,cellWidth-4,cellHeight-4);
+        }
+      }));
+      return canvas.toDataURL('image/png');
+    },npcArtAssetPaths);
+    await writeFile(testInfo.outputPath('nexus-city-npc-contact-sheet.png'),Buffer.from(contactSheet.split(',')[1]??'','base64'));
+  }
 const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
   const canvasBounds = await page.locator('#game-canvas canvas').boundingBox();
   expect(mapWidgetBounds).not.toBeNull();
