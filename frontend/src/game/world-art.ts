@@ -233,18 +233,21 @@ export function drawWorldTile(
   }
 
   if (tile === 'stone') {
-    pixel(graphics, tint(STONE.grout, [-2, 0, 2, 4][seed % 4] ?? 0), x, y, 32, 32);
-    const offset = seed & 1;
+    // Irregular, low-contrast cobbles intentionally break the old four-block grid.
+    pixel(graphics, tint(STONE.shade, [-3, -1, 1, 3][seed % 4] ?? 0), x, y, 32, 32);
     const pavers = [
-      [2 + offset, 2, 13, 11], [17 - offset, 3, 13, 10],
-      [1, 16, 14, 13], [17, 16 + offset, 14, 12]
+      [1 + n(2, 5), 1 + n(5, 5), 15 + n(9, 8), 8 + n(12, 5)],
+      [14 + n(16, 5), 4 + n(21, 5), 12 + n(26, 7), 8 + n(6, 6)],
+      [2 + n(14, 5), 17 + n(18, 4), 12 + n(22, 8), 8 + n(28, 5)]
     ] as const;
     pavers.forEach(([px, py, width, height], index) => {
-      const face = (seed >>> (index * 3)) & 1 ? STONE.base : STONE.shade;
-      rounded(graphics, face, x + px, y + py, width, height, 3, 0.94);
-      stroke(graphics, STONE.light, 1, x + px + 2, y + py + 2, x + px + width - 4, y + py + 2, 0.5);
-      stroke(graphics, STONE.grout, 1, x + px + width - 2, y + py + 3, x + px + width - 2, y + py + height - 3, 0.42);
+      const face = (seed >>> (index * 4)) & 1 ? STONE.base : STONE.light;
+      const radius = 3 + ((seed >>> (index * 2)) & 1);
+      rounded(graphics, face, x + px, y + py, width, height, radius, 0.68);
+      stroke(graphics, STONE.light, 0.8, x + px + 3, y + py + 1.5, x + px + width - 4, y + py + 1.5, 0.34);
+      stroke(graphics, STONE.grout, 0.7, x + px + 2, y + py + height - 1, x + px + width - 3, y + py + height - 1, 0.3);
     });
+    if ((seed & 3) === 1) oval(graphics, STONE.light, x + 8 + n(17, 14), y + 8 + n(21, 16), 3, 1.5, 0.5);
     drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
