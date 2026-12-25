@@ -200,6 +200,7 @@ export class PlayScene extends Phaser.Scene {
   private playerEmote: NpcEmote | null = null;
   private playerLastVisualAction: CharacterActionState = 'idle';
   private playerEmoteLabel?: Phaser.GameObjects.Text;
+  private playerEmoteBubbleTimer?: Phaser.Time.TimerEvent;
 
   constructor() {
     super({ key: 'PlayScene' });
@@ -1059,6 +1060,14 @@ export class PlayScene extends Phaser.Scene {
     const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
     const character = getWorldCharacter(characterId);
     this.faceNpcAt(target, this.position);
+    this.facing = resolveFacingDirection(target.x - this.position.x, target.y - this.position.y);
+    const playerEmote: NpcEmote = action === 'wave' ? 'wave'
+      : action === 'dance' || action === 'stargazing' ? 'dance'
+        : action === 'hug' || action === 'compliment' || action === 'picnic' ? 'heart' : 'cheer';
+    this.playerEmote = playerEmote;
+    this.playerEmoteUntil = this.time.now + Math.min(selected.duration,1_400);
+    this.drawAvatar();
+    this.showPlayerEmoteBubble(selected.icon,selected.duration);
     this.setNpcAction(target.id, selected.pose, selected.duration);
     this.showNpcEmotion(target.id, selected.emotion, selected.duration);
     this.showNpcLifeBubble(target.id, selected.icon, selected.duration);
@@ -1928,7 +1937,9 @@ export class PlayScene extends Phaser.Scene {
   private showPlayerEmoteBubble(icon: string, duration = 1_800): void {
     const bubble = this.playerEmoteLabel;
     if (!bubble || this.isShuttingDown) return;
+    this.playerEmoteBubbleTimer?.remove(false);
     this.tweens.killTweensOf(bubble);
+    document.documentElement.dataset.playerEmoteIcon = icon;
     bubble.setText(icon).setVisible(true).setAlpha(0).setScale(0);
     this.tweens.add({
       targets: bubble,
@@ -1940,7 +1951,8 @@ export class PlayScene extends Phaser.Scene {
         if (bubble.scene) bubble.setScale(1);
       }
     });
-    this.time.delayedCall(duration, () => {
+    this.playerEmoteBubbleTimer = this.time.delayedCall(duration, () => {
+      this.playerEmoteBubbleTimer = undefined;
       if (!bubble.scene || this.isShuttingDown) return;
       this.tweens.add({
         targets: bubble,
@@ -1948,7 +1960,10 @@ export class PlayScene extends Phaser.Scene {
         alpha: 0,
         duration: 160,
         ease: 'Quad.easeIn',
-        onComplete: () => bubble.setVisible(false).setText('')
+        onComplete: () => {
+          bubble.setVisible(false).setText('');
+          if (document.documentElement.dataset.playerEmoteIcon === icon) delete document.documentElement.dataset.playerEmoteIcon;
+        }
       });
     });
   }

@@ -1700,6 +1700,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   }
   await expect(page.locator('#play-npc-actions')).toHaveCSS('pointer-events','auto');
   await page.locator('[data-npc-interaction="high-five"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-player-emote-icon','🙌');
   await expect(page.locator('#play-status')).not.toHaveText('Explore your world.');
   await page.locator('[data-npc-interaction="picnic"]').click();
   const picnicSave = await page.evaluate(() => {
