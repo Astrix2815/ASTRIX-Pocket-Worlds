@@ -181,12 +181,13 @@
       "id": "magnific-store-interiors",
       "path": "/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg",
       "role": "future-interior-source-atlas",
-      "runtimeLoaded": false,
-      "reviewStatus": "source-imported-runtime-integration-pending",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-and-family-mapped-to-interior-previews",
       "provider": "Magnific",
       "creationId": "lJqD5C4gv9",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "runtimeIntegration": "13 interior-room cells in a 5×3 grid are background-extracted and pixel-quantized. Market/workshop, riverside inn, artisan guild, observatory, greenhouse/garden house and residential buildings each open their matching room preview on interaction; remaining cells are loose props reserved for later dressing."
     }
   ]
 }

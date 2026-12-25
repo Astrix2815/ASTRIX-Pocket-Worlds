@@ -41,7 +41,7 @@ import { drawNexusIsoBuildingFoundation, drawNexusIsoTileCliffs, drawNexusIsoTil
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
@@ -163,6 +163,7 @@ export class PlayScene extends Phaser.Scene {
   private npcActorContainers = new Map<string, Phaser.GameObjects.Container>();
   private npcFacings = new Map<string, ActorFacingDirection>();
   private nearbyPromptKey = '';
+  private nexusInteriorOverlay?: Phaser.GameObjects.Container;
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
   private avatarNameLabel?: Phaser.GameObjects.Text;
@@ -787,6 +788,15 @@ export class PlayScene extends Phaser.Scene {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     const key = event.key.toLowerCase();
+    if(this.nexusInteriorOverlay){
+      if(key==='e'||key==='enter'||key==='escape'){
+        event.preventDefault();
+        this.closeNexusCityInterior();
+        return;
+      }
+      if(this.directionForKey(key))event.preventDefault();
+      return;
+    }
     if (key === 'shift') {
       event.preventDefault();
       this.heldRun = true;
@@ -1194,6 +1204,13 @@ export class PlayScene extends Phaser.Scene {
       });
       return;
     }
+    if (target.type === 'house') {
+      const interiorKey=getNexusCityInteriorTextureKey(target.id);
+      if(interiorKey&&this.textures.exists(interiorKey)){
+        this.openNexusCityInterior(target.id,interiorKey);
+        return;
+      }
+    }
     if (target.type === 'land-plot') {
       const save = readPlayerSave(window.localStorage);
       dispatchWindowEvent('astrix:estate-open', {
@@ -1259,6 +1276,40 @@ export class PlayScene extends Phaser.Scene {
       position: { x: target.x, y: target.y },
       message: INTERACTION_COPY[target.type]
     });
+  }
+
+  private openNexusCityInterior(buildingId:string,textureKey:string):void{
+    this.closeNexusCityInterior();
+    const width=this.scale.width;
+    const height=this.scale.height;
+    const panelWidth=Math.min(width-24,920);
+    const panelHeight=Math.min(height-24,620);
+    const family=buildingId.replace(/^city-building-/,'').replace(/-\\d{2}$/,'').replace(/-/g,' ');
+    const title=family.replace(/\\b\\w/g,(letter)=>letter.toUpperCase());
+    const backdrop=this.add.rectangle(0,0,panelWidth,panelHeight,0x10111b,0.96)
+      .setStrokeStyle(3,0x9b7bff,0.9);
+    const roomWidth=Math.min(panelWidth-64,760);
+    const roomHeight=Math.min(panelHeight-124,460);
+    const room=this.add.image(0,12,textureKey).setDisplaySize(roomWidth,roomHeight);
+    const heading=this.add.text(0,-panelHeight/2+28,title,{
+      fontFamily:'Trebuchet MS, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#f3f1ff'
+    }).setOrigin(0.5);
+    const note=this.add.text(0,panelHeight/2-28,'Interior preview · Press E or Esc to return',{
+      fontFamily:'Trebuchet MS, sans-serif',fontSize:'14px',color:'#a7a9c2'
+    }).setOrigin(0.5);
+    const close=this.add.text(panelWidth/2-26,-panelHeight/2+26,'×',{
+      fontFamily:'Trebuchet MS, sans-serif',fontSize:'30px',fontStyle:'bold',color:'#f3f1ff',
+      backgroundColor:'#292642',padding:{left:8,right:8,top:1,bottom:3}
+    }).setOrigin(0.5).setInteractive({useHandCursor:true});
+    close.on('pointerdown',()=>this.closeNexusCityInterior());
+    this.nexusInteriorOverlay=this.add.container(width/2,height/2,[backdrop,room,heading,note,close])
+      .setScrollFactor(0).setDepth(100_000);
+    this.clearHeldDirections();
+  }
+
+  private closeNexusCityInterior():void{
+    this.nexusInteriorOverlay?.destroy(true);
+    this.nexusInteriorOverlay=undefined;
   }
 
   private exitToBuild(): void {
@@ -2630,6 +2681,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:lobby-player-moved', this.onLobbyPlayerMoved);
     window.removeEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
     window.removeEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
+    this.closeNexusCityInterior();
     this.clearRemotePlayers();
     this.playHud?.destroy();
     this.playHud = undefined;

@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -9,7 +9,7 @@ describe('Nexus City source-art integration',()=>{
     expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
   });
   it('keeps the eight original PixAI sheets and runtime Magnific nature/building atlases',()=>{
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(15);
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(16);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='complete')).toHaveLength(4);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='modules')).toHaveLength(4);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='nature')).toHaveLength(1);
@@ -19,10 +19,11 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='elevation')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='biomes')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='vfx')).toHaveLength(1);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='interiors')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-nature-atlas'&&x.file.endsWith('/magnific/props-nature.jpg'))).toBe(true);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-magnific-buildings-grid'&&x.file.endsWith('/magnific/buildings.jpg'))).toBe(true);
     expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-[0-6]$/);
-    expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(15);
+    expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(16);
     expect(NEXUS_CITY_ATLAS_SOURCES.every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
   });
   it('maps reusable ground cells plus bridge, rock, fence and portal art without stamping raised props onto every tile',()=>{
@@ -38,6 +39,15 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toMatch(/^nexus-city-biome-\d+$/);
     expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toMatch(/^nexus-city-biome-\d+$/);
     expect(getNexusCityDecorationTextureKey('rock','stone-pile')).toMatch(/^nexus-city-ground-(38|39)$/);
+  });
+  it('assigns real room interiors to each authored Nexus City building family',()=>{
+    expect(getNexusCityInteriorTextureKey('city-building-market-workshop-06')).toBe('nexus-city-interior-0');
+    expect(getNexusCityInteriorTextureKey('city-building-riverside-inn-13')).toBe('nexus-city-interior-8');
+    expect(getNexusCityInteriorTextureKey('city-building-artisan-guild-12')).toBe('nexus-city-interior-3');
+    expect(getNexusCityInteriorTextureKey('city-building-observatory-11')).toBe('nexus-city-interior-10');
+    expect(getNexusCityInteriorTextureKey('city-building-greenhouse-02')).toBe('nexus-city-interior-7');
+    expect(getNexusCityInteriorTextureKey('city-building-forest-cabin-17')).toBe('nexus-city-interior-2');
+    expect(getNexusCityInteriorTextureKey('unknown-building')).toBeUndefined();
   });
   it('creates source-grid building canvases that display at exactly 2×', () => {
     expect(getNexusCityBuildingPixelCanvasSize('city-building-cottage-01')).toEqual({width:72,height:80});
