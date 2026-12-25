@@ -20,11 +20,11 @@ export interface NpcCharacterArtSource {
   prebuiltRig: boolean;
 }
 
-export const NPC_CHARACTER_ART_RIG_SIZE = 256;
-export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 128, y: 232 });
-// High-resolution character art renders at roughly 75–86 screen pixels tall.
-// The foot pivot remains stable; world movement and collision stay on 32px cells.
-export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.36;
+export const NPC_CHARACTER_ART_RIG_SIZE = 32;
+export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 8, y: 31 });
+// Native 16×32 pixel sprite, rendered at exactly 2× into the 32px world grid.
+// A resident occupies one tile of width and two tiles of height.
+export const NPC_CHARACTER_ART_DISPLAY_SCALE = 2;
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.

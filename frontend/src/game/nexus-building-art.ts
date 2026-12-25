@@ -87,26 +87,28 @@ interface Painter {
 function createPainter(g: Phaser.GameObjects.Graphics, cx: number, cy: number, footprint: readonly [number, number]): Painter {
   const sx = footprint[0] * 32 / 160;
   const sy = footprint[1] * 32 / 160;
-  const x = (value: number): number => cx + value * sx;
-  const y = (value: number): number => cy + value * sy;
+  const snap = (value: number): number => Math.round(value / 2) * 2;
+  const x = (value: number): number => snap(cx + value * sx);
+  const y = (value: number): number => snap(cy + value * sy);
+  const extent = (value: number): number => Math.max(2, snap(value));
   return {
     rect(color, px, py, width, height, alpha = 1) {
-      g.fillStyle(color, alpha); g.fillRect(x(px), y(py), Math.max(1, width * sx), Math.max(1, height * sy));
+      g.fillStyle(color, alpha); g.fillRect(x(px), y(py), extent(width * sx), extent(height * sy));
     },
     round(color, px, py, width, height, radius = 3, alpha = 1) {
-      g.fillStyle(color, alpha); g.fillRoundedRect(x(px), y(py), Math.max(1, width * sx), Math.max(1, height * sy), Math.max(1, radius * Math.min(sx, sy)));
+      g.fillStyle(color, alpha); g.fillRoundedRect(x(px), y(py), extent(width * sx), extent(height * sy), Math.max(0, snap(radius * Math.min(sx, sy))));
     },
     oval(color, px, py, width, height, alpha = 1) {
-      g.fillStyle(color, alpha); g.fillEllipse(x(px), y(py), Math.max(1, width * sx), Math.max(1, height * sy));
+      g.fillStyle(color, alpha); g.fillEllipse(x(px), y(py), extent(width * sx), extent(height * sy));
     },
     line(color, thickness, x1, y1, x2, y2, alpha = 1) {
-      g.lineStyle(Math.max(0.8, thickness * Math.min(sx, sy)), color, alpha); g.lineBetween(x(x1), y(y1), x(x2), y(y2));
+      g.lineStyle(Math.max(2, snap(thickness * Math.min(sx, sy))), color, alpha); g.lineBetween(x(x1), y(y1), x(x2), y(y2));
     },
     polygon(color, points, outline, alpha = 1) {
       g.fillStyle(color, alpha); g.beginPath();
       g.moveTo(x(points[0]![0]), y(points[0]![1]));
       for (let index = 1; index < points.length; index += 1) g.lineTo(x(points[index]![0]), y(points[index]![1]));
-      g.closePath(); g.fillPath(); g.lineStyle(1.15 * Math.min(sx, sy), outline, 0.98); g.strokePath();
+      g.closePath(); g.fillPath(); g.lineStyle(Math.max(2, snap(1.15 * Math.min(sx, sy))), outline, 0.98); g.strokePath();
     }
   };
 }

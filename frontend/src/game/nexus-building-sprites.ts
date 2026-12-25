@@ -81,6 +81,38 @@ function removeWhiteBorder(context: CanvasRenderingContext2D, width: number, hei
   }
   context.putImageData(image,0,0);
 }
+/** Reduce the illustration to a hard-edged, palette-quantized pixel grid. */
+export const NEXUS_PIXEL_ART_BLOCK_SIZE = 2;
+export const NEXUS_PIXEL_ART_CHANNEL_STEP = 32;
+
+function pixelateCanvas(source:HTMLCanvasElement, blockSize=NEXUS_PIXEL_ART_BLOCK_SIZE):HTMLCanvasElement|undefined {
+  const reduced=document.createElement('canvas');
+  reduced.width=Math.max(1,Math.ceil(source.width/blockSize));
+  reduced.height=Math.max(1,Math.ceil(source.height/blockSize));
+  const reducedContext=reduced.getContext('2d',{willReadFrequently:true});
+  if(!reducedContext)return;
+  reducedContext.imageSmoothingEnabled=true;
+  reducedContext.drawImage(source,0,0,reduced.width,reduced.height);
+  const frame=reducedContext.getImageData(0,0,reduced.width,reduced.height);
+  const data=frame.data, quantum=NEXUS_PIXEL_ART_CHANNEL_STEP;
+  for(let offset=0;offset<data.length;offset+=4){
+    const alpha=data[offset+3]??0;
+    if(alpha<112){data[offset]=0;data[offset+1]=0;data[offset+2]=0;data[offset+3]=0;continue;}
+    data[offset]=Math.min(255,Math.round((data[offset]??0)/quantum)*quantum);
+    data[offset+1]=Math.min(255,Math.round((data[offset+1]??0)/quantum)*quantum);
+    data[offset+2]=Math.min(255,Math.round((data[offset+2]??0)/quantum)*quantum);
+    data[offset+3]=255;
+  }
+  reducedContext.putImageData(frame,0,0);
+  const output=document.createElement('canvas');
+  output.width=source.width;output.height=source.height;
+  const outputContext=output.getContext('2d');
+  if(!outputContext)return;
+  outputContext.imageSmoothingEnabled=false;
+  outputContext.drawImage(reduced,0,0,output.width,output.height);
+  return output;
+}
+
 function trimAlpha(source:HTMLCanvasElement):HTMLCanvasElement|undefined {
   const context=source.getContext('2d',{willReadFrequently:true}); if(!context)return;
   const data=context.getImageData(0,0,source.width,source.height).data;
@@ -114,7 +146,9 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     const key=getNexusCityBuildingTextureKey(item.id)!;
     if(scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
     const source=scene.textures.get(item.atlasKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
-    const canvas=makeCrop(source,item.quadrant);if(!canvas)continue;
+    const crop=makeCrop(source,item.quadrant);if(!crop)continue;
+    const canvas=pixelateCanvas(crop);
+    if(!canvas)continue;
     scene.textures.addCanvas(key,canvas);count++;
   }
   for(let i=0;i<4;i++){
@@ -124,7 +158,9 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
     const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)continue;
     context.drawImage(source,0,0);removeWhiteBorder(context,canvas.width,canvas.height);
-    scene.textures.addCanvas(targetKey,canvas);count++;
+    const pixelAtlas=pixelateCanvas(canvas);
+    if(!pixelAtlas)continue;
+    scene.textures.addCanvas(targetKey,pixelAtlas);count++;
   }
   return count;
 }

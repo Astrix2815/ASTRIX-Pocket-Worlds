@@ -40,16 +40,17 @@ export function getWorldTerrainChunkBounds(
 }
 
 export const WORLD_ART_STYLE = Object.freeze({
-  id: 'astrix-nexus-cozy-storybook-2.5d',
+  id: 'astrix-cozy-16bit-pixel',
   tileSize: 32,
-  sourceTileSize: 64,
-  renderScale: 0.5,
-  characterWidth: WORLD_CHARACTER_PIXEL_SIZE.width,
-  characterHeight: WORLD_CHARACTER_PIXEL_SIZE.height,
-  characterPivotX: WORLD_CHARACTER_PIXEL_SIZE.pivotX,
-  characterPivotY: WORLD_CHARACTER_PIXEL_SIZE.pivotY,
+  sourceTileSize: 16,
+  renderScale: 2,
+  characterWidth: 16,
+  characterHeight: 32,
+  characterPivotX: 8,
+  characterPivotY: 31,
+  pixelStep: 2,
   camera: 'top-down-with-depth-sorted-city',
-  buildingProjection: 'three-quarter-oblique'
+  buildingProjection: 'top-down-three-quarter-pixel'
 } as const);
 
 export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze({
@@ -65,6 +66,11 @@ const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, lig
 const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
 const STONE = Object.freeze({ grout: 0x6e796f, shade: 0x899486, base: 0xa9ad9a, light: 0xd6cfb2 });
 const SAND = Object.freeze({ shade: 0xb58d5c, base: 0xd9bd87, light: 0xefd9ac, pale: 0xf8edcf });
+const PIXEL_STEP = WORLD_ART_STYLE.pixelStep;
+
+function snapPixel(value: number): number {
+  return Math.round(value / PIXEL_STEP) * PIXEL_STEP;
+}
 
 function hashCell(x: number, y: number, salt = 0): number {
   let value = Math.imul((x | 0) + 37 + salt, 73856093);
@@ -128,7 +134,7 @@ function tint(color: number, amount: number): number {
 
 function pixel(graphics: Phaser.GameObjects.Graphics, color: number, x: number, y: number, width: number, height: number, alpha = 1): void {
   graphics.fillStyle(color, alpha);
-  graphics.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
+  graphics.fillRect(snapPixel(x), snapPixel(y), Math.max(PIXEL_STEP, snapPixel(width)), Math.max(PIXEL_STEP, snapPixel(height)));
 }
 
 function oval(
@@ -141,7 +147,7 @@ function oval(
   alpha = 1
 ): void {
   graphics.fillStyle(color, alpha);
-  graphics.fillEllipse(x, y, width, height);
+  graphics.fillEllipse(snapPixel(x), snapPixel(y), Math.max(PIXEL_STEP, snapPixel(width)), Math.max(PIXEL_STEP, snapPixel(height)));
 }
 
 function rounded(
@@ -155,7 +161,7 @@ function rounded(
   alpha = 1
 ): void {
   graphics.fillStyle(color, alpha);
-  graphics.fillRoundedRect(x, y, width, height, radius);
+  graphics.fillRoundedRect(snapPixel(x), snapPixel(y), Math.max(PIXEL_STEP, snapPixel(width)), Math.max(PIXEL_STEP, snapPixel(height)), Math.max(0, snapPixel(radius)));
 }
 
 function stroke(
@@ -168,8 +174,8 @@ function stroke(
   y2: number,
   alpha = 1
 ): void {
-  graphics.lineStyle(width, color, alpha);
-  graphics.lineBetween(x1, y1, x2, y2);
+  graphics.lineStyle(Math.max(PIXEL_STEP, snapPixel(width)), color, alpha);
+  graphics.lineBetween(snapPixel(x1), snapPixel(y1), snapPixel(x2), snapPixel(y2));
 }
 
 /** Paint seamless, softly textured ground instead of individually bevelled toy blocks. */
@@ -238,15 +244,15 @@ export function drawWorldTile(
     // dense repeated "three bright blobs per square" look from the earlier preview.
     pixel(graphics, tint(STONE.shade, [-3, -1, 1, 3][seed % 4] ?? 0), x, y, 32, 32);
     const pavers = [
-      [1 + n(2, 5), 2 + n(5, 4), 18 + n(9, 8), 9 + n(12, 4)],
-      [14 + n(16, 5), 17 + n(21, 4), 15 + n(26, 6), 8 + n(6, 5)]
+      [2 + n(2, 4), 2 + n(5, 4), 10 + n(9, 6), 6],
+      [18 + n(16, 4), 16 + n(21, 4), 10 + n(26, 6), 6],
+      [7 + n(6, 5), 25 + n(12, 3), 8 + n(15, 5), 4]
     ] as const;
     pavers.forEach(([px, py, width, height], index) => {
       const face = (seed >>> (index * 4)) & 1 ? STONE.base : STONE.light;
-      const radius = 4 + ((seed >>> (index * 2)) & 1);
-      rounded(graphics, face, x + px, y + py, width, height, radius, 0.42);
-      stroke(graphics, STONE.light, 0.7, x + px + 4, y + py + 1.5, x + px + width - 5, y + py + 1.5, 0.22);
-      stroke(graphics, STONE.grout, 0.65, x + px + 3, y + py + height - 1, x + px + width - 4, y + py + height - 1, 0.18);
+      pixel(graphics, face, x + px, y + py, width, height, 0.88);
+      pixel(graphics, STONE.light, x + px + 2, y + py, Math.max(2, width - 4), 2, 0.22);
+      pixel(graphics, STONE.grout, x + px, y + py + height - 2, width, 2, 0.28);
     });
     if ((seed & 7) === 3) {
       const glintX = x + 8 + n(17, 14);

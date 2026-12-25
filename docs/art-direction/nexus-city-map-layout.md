@@ -3,12 +3,12 @@
 ## Canonical world scale
 
 - Full Nexus City gameplay map: **120 × 120 tiles** (schema v1, within the existing 128 × 128 world limit).
-- Source-art guideline: **64 × 64 px per tile**, rendered at **0.5×**.
+- Native art grid: **16 × 16 source pixels per tile**, rendered at an exact **2×** scale into the existing **32 × 32 px** world cell.
 - Runtime navigation and collision grid: **32 × 32 px per cell**. Keep existing saved coordinates and collision semantics; do not migrate them to 64 px.
-- Camera framing: prioritize readable nearby world detail over fitting the entire city into one screen. Nexus Play Mode uses responsive zoom (**1.10× desktop, 1.02× medium, 0.92× phone**); use the minimap/overview for city-wide navigation. Desktop and mobile must both retain a centered player, safe camera bounds and unobstructed HUD.
-- Character source canvas: **256 × 256 px**, anchored at foot pivot **(128,232)**. Keep the shared baseline at **0.36×**; Nexus City applies a **1.15× city-only visual multiplier** (about **0.41× effective**) so residents read clearly without changing other worlds, foot grounding or the existing 32 px movement/collision cells.
-- Character textures and building illustrations use smooth high-quality image sampling, not pixel-art nearest-neighbour scaling. Stone paths use irregular, subtly shaded cobbles rather than repeated four-square tile patterns.
-- Standard house reference: **4 × 4 tiles** (256 × 256 px at the 64 px source-art guideline). Larger authored footprints remain 5×6, 5×5, 5×4, 6×5 and 7×7 tiles as specified by building family.
+- Camera framing: prioritize readable nearby world detail over fitting the entire city into one screen. Pixel-art Play Mode uses **1.0× native camera zoom** on all devices; use the minimap/overview for city-wide navigation. Desktop and mobile retain a centered player and safe camera bounds without fractional texture scaling.
+- Resident sprite source: **16 × 32 px**, foot pivot **(8,31)**, rendered at an exact **2×** into a **32 × 64 px** world sprite. All 80 NPCs use this same pixel grid; the existing 32 px movement/collision cells and stable foot anchor remain unchanged.
+- Every visible art layer uses hard-edged nearest-neighbour sampling and snapped 2px screen blocks. NPC source images are reduced to a 32-colour indexed palette; finished building art is pixel-reduced, palette-quantized and upscaled without smoothing. Terrain and procedural architecture use the same snapped geometry and warm outlined pixel palette.
+- Standard house reference: **4 × 4 tiles** (64 × 64 source pixels, rendered to 128 × 128 world pixels). Larger authored footprints remain 5×6, 5×5, 5×4, 6×5 and 7×7 tiles as specified by building family.
 - Multiplayer lobby capacity: **32 players**, with **8 voice participants**.
 
 The older **48 × 36** Nexus City preview composition is a framing/mockup reference, not a replacement for the current 120 × 120 gameplay world. Preserve the visual hierarchy and proportions of the approved illustrated concept while laying out the larger playable city.
@@ -31,12 +31,12 @@ The expanded layout uses gently winding avenues, organic district clearings and 
 
 ## Visual direction
 
-Use a polished cozy storybook 2.5D environment, not a pixel-art or block-sprite presentation. Ground must have layered meadow washes, organic shore/clearing edges, readable cobblestone paving, soft water reflections and restrained natural texture. Trees and shrubs use overlapping rounded foliage masses, varied silhouettes and contact shadows; flower beds, reeds, rocks, benches and lanterns add environmental storytelling. Buildings must have distinct silhouettes, deep roof eaves, varied roof planes, visible foundations, porches, glass, trim and warm windows; do not improve them by scale alone. ASTRIX indigo/violet/cyan are accents rather than a global tint. Use external games and art references only for general composition, readability, lighting and material craft; all map art and architecture must remain original.
+Use an original cozy 16-bit top-down pixel-art environment. Keep tiles, NPCs, trees, props and buildings on one 16px source-pixel grammar, rendered with integer nearest-neighbour scaling. Ground uses stepped meadow clusters, block-shaped cobbles, tiled water highlights and warm dirt paths; avoid airbrush gradients and antialiased capsule pavers. Trees and shrubs use clustered stepped foliage with a single top-left light direction. NPCs have 16×32 source sprites, compact silhouettes, dark coloured outlines and limited palettes. Buildings retain their individual 20 silhouettes but read as pixel sprites: stepped roof planes, blocky windows, timber/stone courses, readable doors and warm window pixels. ASTRIX indigo/violet/cyan remain small accents, not a global tint. Stardew Valley is a broad readability and pixel-grid reference only; all maps, residents and architecture remain original.
 
 ## Safety and acceptance requirements
 
 - Keep the map at 120 × 120 and preserve schema v1.
-- Keep the 32 px movement/collision grid; 64 px is the source-art guideline only.
+- Keep the 32 px movement/collision grid and exact 2× pixel scaling.
 - Keep the central spawn at (65,65), all 80 existing NPC IDs/anchors, nine gateway IDs and four existing estate plot IDs.
 - Never paint water over an NPC spawn, player spawn, bridge approach or essential route.
 - All residents and the player spawn must remain walkable; every district must remain reachable.

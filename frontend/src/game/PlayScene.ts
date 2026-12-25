@@ -56,13 +56,11 @@ import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigu
 import type { PlayerEstateCloudAction } from './player-save-cloud';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
-// A modest Nexus-only camera zoom makes the larger city art readable on desktop and mobile.
-const NEXUS_CITY_CHARACTER_SCALE = 1.72;
+// Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
+const NEXUS_CITY_CHARACTER_SCALE = 2;
 
-function getNexusCityCameraZoom(viewportWidth: number): number {
-  if (viewportWidth <= 520) return 0.92;
-  if (viewportWidth <= 900) return 1.02;
-  return 1.1;
+function getNexusCityCameraZoom(_viewportWidth: number): number {
+  return 1;
 }
 
 

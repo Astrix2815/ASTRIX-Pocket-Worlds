@@ -82,9 +82,9 @@ const sources = [
   ['npc_emberly','npc_emberly-character-sheet.png','standard']
 ];
 
-// Legacy review sheets are also rasterized through the same clean hero-crop pipeline.
-// This keeps every resident on one transparent 256×256 runtime rig instead of
-// cropping the old multi-pose contact sheets on the game thread.
+// Every resident is reduced to the same 16×32 source-pixel sprite. This is the
+// native game grid: at 2× render scale, one 16px tile becomes the existing 32px
+// movement cell. The original sheets remain untouched in /images.
 const legacySources = [
   [
     "npc_fern",
@@ -407,18 +407,22 @@ async function buildOne(id,file,archetype){
   if(isolated.info.height<Math.round(height*0.16) || isolated.info.width>Math.round(width*0.34)){
     throw new Error('Isolated character dimensions look like a contact-sheet crop for '+id+' ('+file+').');
   }
-  const targetHeight=archetype==='petite'?208:archetype==='tall'?228:224;
-  const scale=Math.min(targetHeight/isolated.info.height,184/isolated.info.width);
+  // Reduce the high-resolution supplied concept to a shared 16×32 pixel grid.
+  // An indexed 32-colour palette removes soft anime gradients; the runtime
+  // enlarges this exact sprite by 2× with nearest-neighbour sampling.
+  const targetHeight=archetype==='petite'?26:archetype==='tall'?30:28;
+  const scale=Math.min(targetHeight/isolated.info.height,14/isolated.info.width);
   const drawWidth=Math.max(1,Math.round(isolated.info.width*scale));
   const drawHeight=Math.max(1,Math.round(isolated.info.height*scale));
-  const resized=await sharp(isolated.data,{raw:{width:isolated.info.width,height:isolated.info.height,channels:4}}).resize(drawWidth,drawHeight,{fit:'fill',kernel:'lanczos3'}).raw().toBuffer();
-  const rig=Buffer.alloc(256*256*4);
-  const left=Math.round((256-drawWidth)/2),top=232-drawHeight;
-  for(let y=0;y<drawHeight;y++){
-    const from=y*drawWidth*4,to=((top+y)*256+left)*4;
-    resized.copy(rig,to,from,from+drawWidth*4);
-  }
-  await sharp(rig,{raw:{width:256,height:256,channels:4}}).webp({quality:94,alphaQuality:100,effort:5}).toFile(path.join(outputDir,id+'-production.webp'));
+  const reduced=await sharp(isolated.data,{raw:{width:isolated.info.width,height:isolated.info.height,channels:4}})
+    .resize(drawWidth,drawHeight,{fit:'fill',kernel:'lanczos3'})
+    .png({palette:true,colours:32,dither:0})
+    .toBuffer();
+  const left=Math.floor((16-drawWidth)/2),top=31-drawHeight;
+  await sharp({create:{width:16,height:32,channels:4,background:{r:0,g:0,b:0,alpha:0}}})
+    .composite([{input:reduced,left,top}])
+    .webp({lossless:true,effort:6})
+    .toFile(path.join(outputDir,id+'-production.webp'));
 }
 
 await mkdir(outputDir,{recursive:true});
@@ -439,4 +443,4 @@ if(buildFailures.length) {
   throw new Error('NPC sprite build rejected '+buildFailures.length+' of '+(sources.length+legacySources.length)+' sheets after validating the full roster:\\n'+buildFailures.join('\\n'));
 }
 for(const file of legacySheets)await copyFile(path.join(legacySourceDir,file),path.join(legacyOutputDir,file));
-console.log('Built '+builtCount+' transparent 256×256 NPC production sprites and copied '+legacySheets.length+' named JPEG references.');
+console.log('Built '+builtCount+' transparent 16×32 indexed-palette NPC pixel sprites and copied '+legacySheets.length+' named JPEG references.');

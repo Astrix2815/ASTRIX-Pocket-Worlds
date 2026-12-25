@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds } from './world-art';
 
-describe('ASTRIX Nexus City cozy storybook 2.5D art direction', () => {
-  it('keeps the shared terrain grid while preserving the 128px source chibi scale and compact 32px runtime width', () => {
+describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
+  it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {
     expect(WORLD_ART_STYLE.tileSize).toBe(32);
-    expect(WORLD_ART_STYLE.characterWidth).toBe(128);
-    expect(WORLD_ART_STYLE.characterHeight).toBe(128);
-    expect(WORLD_ART_STYLE.characterHeight).toBeGreaterThan(WORLD_ART_STYLE.tileSize);
-    expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-cozy-storybook-2.5d');
+    expect(WORLD_ART_STYLE.sourceTileSize).toBe(16);
+    expect(WORLD_ART_STYLE.renderScale).toBe(2);
+    expect(WORLD_ART_STYLE.characterWidth).toBe(16);
+    expect(WORLD_ART_STYLE.characterHeight).toBe(32);
+    expect(WORLD_ART_STYLE.characterHeight).toBe(WORLD_ART_STYLE.tileSize);
+    expect(WORLD_ART_STYLE.id).toBe('astrix-cozy-16bit-pixel');
     expect(WORLD_ART_STYLE.camera).toBe('top-down-with-depth-sorted-city');
-    expect(WORLD_ART_STYLE.buildingProjection).toBe('three-quarter-oblique');
-    expect(WORLD_ART_STYLE.sourceTileSize).toBe(64);
-    expect(WORLD_ART_STYLE.renderScale).toBe(0.5);
-    expect(WORLD_ART_STYLE.characterPivotX).toBe(64);
-    expect(WORLD_ART_STYLE.characterPivotY).toBe(116);
+    expect(WORLD_ART_STYLE.buildingProjection).toBe('top-down-three-quarter-pixel');
+    expect(WORLD_ART_STYLE.pixelStep).toBe(2);
+    expect(WORLD_ART_STYLE.characterPivotX).toBe(8);
+    expect(WORLD_ART_STYLE.characterPivotY).toBe(31);
   });
 
-  it('uses layered organic shapes for meadows, trees and district dressing instead of flat pixel-block props', () => {
+  it('uses crisp stepped primitives for ground, trees and district dressing instead of filtered HD shapes', () => {
     const calls = { ellipses: 0, rounded: 0, lines: 0 };
     const graphics = {
       fillStyle: () => undefined,
