@@ -261,8 +261,8 @@ function buildRigCanvas(
   const cropX = 0;
   const cropY = portraitSheet ? Math.round(source.naturalHeight * 0.105) : 0;
   const cropWidth = Math.min(source.naturalWidth, Math.round(source.naturalWidth * (portraitSheet ? 0.36 : 0.245)));
-  // Preserve the original full-body panel on landscape sheets and deliberately exclude the turnaround/expression row below it.
-  const cropHeight = Math.min(source.naturalHeight - cropY, Math.round(source.naturalHeight * (portraitSheet ? 0.56 : 0.59)));
+  // Keep the complete shoes/feet in the landscape full-body panel while stopping before the turnaround/expression row.
+  const cropHeight = Math.min(source.naturalHeight - cropY, Math.round(source.naturalHeight * (portraitSheet ? 0.56 : 0.72)));
   const crop = document.createElement('canvas');
   crop.width = cropWidth;
   crop.height = cropHeight;
