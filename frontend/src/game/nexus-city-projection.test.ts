@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import {
+  NEXUS_2_5D_STYLE,
+  drawNexusIsoBuildingFoundation,
+  drawNexusIsoTileCliffs,
+  drawNexusIsoTileTop,
+  getNexusCityElevationLevel,
+  getNexusIsoChunkBounds,
+  getNexusIsoWorldBounds,
+  nexusGridToIso,
+  nexusIsoDepth,
+  nexusWorldToIso
+} from './nexus-city-projection';
+
+describe('Nexus City soft-isometric projection', () => {
+  it('locks the render plane to 64×32 diamonds while preserving the 32px logic cell', () => {
+    expect(NEXUS_2_5D_STYLE.tileWidth).toBe(64);
+    expect(NEXUS_2_5D_STYLE.tileHeight).toBe(32);
+    expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
+    expect(NEXUS_2_5D_STYLE.pixelStep).toBe(2);
+    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(18);
+    expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
+  });
+
+  it('projects adjacent logical cells onto 2:1 diamond axes', () => {
+    const origin = nexusGridToIso(0, 0, 0, 120);
+    const east = nexusGridToIso(1, 0, 0, 120);
+    const south = nexusGridToIso(0, 1, 0, 120);
+    expect(origin).toEqual({ x: 3840, y: 0 });
+    expect(east.x - origin.x).toBe(32);
+    expect(east.y - origin.y).toBe(16);
+    expect(south.x - origin.x).toBe(-32);
+    expect(south.y - origin.y).toBe(16);
+  });
+
+  it('raises the districts in the display layer without raising water or the logical map', () => {
+    expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(2);
+    expect(getNexusCityElevationLevel(92, 20, 'stone')).toBe(1);
+    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(1);
+    expect(getNexusCityElevationLevel(0, 0, 'grass')).toBe(0);
+    expect(getNexusCityElevationLevel(100, 20, 'water')).toBe(0);
+    const low = nexusGridToIso(100, 20, 0);
+    const raised = nexusGridToIso(100, 20, 2);
+    expect(low.x).toBe(raised.x);
+    expect(low.y - raised.y).toBe(36);
+  });
+
+  it('projects old 32px world coordinates while retaining the original cell centre', () => {
+    const point = nexusWorldToIso(60.5 * 32, 60.5 * 32);
+    expect(point).toEqual(nexusGridToIso(60.5, 60.5, 1, 120));
+    expect(nexusIsoDepth(60.5 * 32, 60.5 * 32)).toBe(1936);
+  });
+
+  it('creates display-space camera and chunk bounds large enough for the isometric world', () => {
+    const world = getNexusIsoWorldBounds(120, 120);
+    expect(world.width).toBe(120 * 64);
+    expect(world.height).toBeGreaterThan(120 * 32);
+    expect(world.y).toBeLessThan(0);
+    const chunk = getNexusIsoChunkBounds(16, 16, 16, 16, 120);
+    expect(chunk.width).toBeGreaterThan(16 * 32);
+    expect(chunk.height).toBeGreaterThan(16 * 16);
+  });
+
+  it('draws diamond tops, visible cliff faces and stepped building plinths on the 2px grid', () => {
+    const rects: Array<[number, number, number, number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x: number, y: number, width: number, height: number) => rects.push([x, y, width, height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+
+    drawNexusIsoTileTop(graphics, 640, 320, 'grass', 20, 20);
+    drawNexusIsoTileCliffs(graphics, 20, 20, 'grass', 'water', 'water', 120);
+    drawNexusIsoBuildingFoundation(graphics, 20, 20, 5, 5, 1, 120);
+
+    expect(rects.length).toBeGreaterThan(80);
+    expect(rects.every(([x, y, width, height]) =>
+      [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)
+    )).toBe(true);
+  });
+});

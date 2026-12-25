@@ -11,13 +11,15 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_ART_STYLE.characterHeight).toBe(32);
     expect(WORLD_ART_STYLE.characterHeight).toBe(WORLD_ART_STYLE.tileSize);
     expect(WORLD_ART_STYLE.id).toBe('astrix-cozy-16bit-pixel');
-    expect(WORLD_ART_STYLE.camera).toBe('top-down-with-depth-sorted-city');
-    expect(WORLD_ART_STYLE.buildingProjection).toBe('top-down-three-quarter-pixel');
-    expect(WORLD_ART_STYLE.worldProjection).toBe('orthographic-2.5d-lite');
-    expect(WORLD_ART_STYLE.depthSortAnchor).toBe('ground-contact-y');
-    expect(WORLD_ART_STYLE.elevationStepPx).toBe(8);
-    expect(WORLD_ART_STYLE.maximumVisualElevationPx).toBe(16);
-    expect(WORLD_ART_STYLE.structureSideFacePx).toBe(8);
+    expect(WORLD_ART_STYLE.camera).toBe('soft-isometric-2-to-1');
+    expect(WORLD_ART_STYLE.buildingProjection).toBe('isometric-pixel-art-with-front-side-faces');
+    expect(WORLD_ART_STYLE.worldProjection).toBe('isometric-2.5d-64x32');
+    expect(WORLD_ART_STYLE.renderTileWidth).toBe(64);
+    expect(WORLD_ART_STYLE.renderTileHeight).toBe(32);
+    expect(WORLD_ART_STYLE.depthSortAnchor).toBe('projected-ground-contact');
+    expect(WORLD_ART_STYLE.elevationStepPx).toBe(18);
+    expect(WORLD_ART_STYLE.maximumVisualElevationPx).toBe(36);
+    expect(WORLD_ART_STYLE.structureSideFacePx).toBe(12);
     expect(WORLD_ART_STYLE.tileBevelPx).toBe(2);
     expect(WORLD_ART_STYLE.lighting).toMatchObject({
       direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8, shadowAlpha: 0.18

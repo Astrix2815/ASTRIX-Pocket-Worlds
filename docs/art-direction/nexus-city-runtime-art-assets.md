@@ -8,38 +8,56 @@ The eight original PixAI files remain intact in `images/build/` and are exposed 
 - Sixteen landmarks use the owner-provided raster artwork. Glasshouse Conservatory, Willow Cottage, Pinecrest A-Frame and Herbalist Cabin retain individual authored renderers until an exact visual match exists in the source sheets.
 - Atlas loading is limited to Nexus City Play Mode. IDs, footprints, map grid, NPCs, gates and estate plots stay unchanged. Missing/failed images fall back to their existing dedicated renderer.
 
-## Soft 2.5D pixel-art runtime contract
+## True 2.5D / soft-isometric pixel-art runtime contract
 
-Nexus City uses a **light orthographic 2.5D presentation**, not a full isometric coordinate system. The goal is the cozy depth of a farm-town RPG while keeping the current map readable, navigable and compatible with existing saves.
+Nexus City uses a **2:1 isometric display projection** (64×32 visual diamonds) with gentle stepped elevation. It is not the previous flat top-down view with extra outlines. The saved world and navigation remain on the existing 120×120 logical grid; only the renderer maps those logical cells into the isometric display plane.
 
-### World grid and projection
+### 1. Logical grid versus display grid
 
-- Navigation, collisions, building footprints, NPC anchors, gateways and estate plots remain on the existing 32×32 world-pixel cell. Do not remap the 120×120 city to 64×32 diamonds.
-- Source terrain remains 16×16 pixels rendered at exact 2×. The shared character contract remains a 16×32 native footprint, foot pivot at (8,31), with the existing 2× presentation for the procedural avatar.
-- All world-authored geometry snaps to the 2px pixel step. Keep Phaser texture smoothing disabled and keep camera zoom on integer-compatible values (desktop 1×, portrait mobile 0.5×).
-- Depth sorting uses each actor or prop's ground-contact Y, not the top of its sprite. Building textures stay bottom-centre anchored; residents can pass behind the north side and in front of the south side.
+- Navigation tile remains 32×32 logical world pixels. Collision, movement, NPC schedules, pathfinding, building footprints, gateways, estate plots, resident IDs and Player Save remain unchanged.
+- Each logical cell is rendered as a 64×32 diamond. Projection: screenX = (gridX - gridY) × 32 + mapWidth × 32; screenY = (gridX + gridY) × 16 - elevationLevel × 18.
+- The map projection is visual only. Never store projected screen coordinates back into a world document or cloud save.
+- Terrain, props, plinths and effect geometry snap to a 2px pixel step. Character sprites remain upright pixel sprites anchored by their feet; do not rotate humanoids into diamonds or stretch them with the ground plane.
+- Desktop uses 1× display scale; portrait mobile uses 0.5×, yielding a crisp 32×16 CSS diamond from the 64×32 world-art diamond.
 
-### Shallow elevation and lighting
+### 2. Elevation, cliffs and terrain
 
-- This is an orthographic illusion: visual elevation is an 8px step, with no more than 16px of decorative height in a small local feature. It does not alter collision or the saved tile document.
-- Use 2px bevel/rim strips on terrain transitions. Keep the upper/left rim lighter and the lower/right edge darker; use subdued edge alpha rather than a heavy black outline.
-- Structure side faces target 8px. A house or landmark may expose a short stone/timber foundation, roof eaves and one readable side plane; avoid tall continuous cliffs that obscure paths or NPCs.
-- Lighting is consistently upper-left. Contact shadows fall about 6px right and 8px down, around 0.18 alpha. Use the same direction for houses, trees, benches, bridges, lamps and planters.
-- Bridges must read in three layers: water/contact shadow, supports and a 6–8px front fascia, then a 2px-gridded wood deck and low rails. Keep the walking surface clear.
+- Each raised step is 18 display pixels. Maximum local elevation is two steps (36px), reserved for the Observatory Hill summit. Meadow Homes, Market Street, Central Atrium, Riverside and Whispering Woods use one gentle terrace step where the height mask defines it.
+- Water stays at ground level. Elevated grass/sand/stone cells expose vertical faces on their south/east edges when the adjacent cell is lower. Faces must use a darker material shade and a narrow upper-left highlight.
+- The top face is a true diamond polygon rasterized into 2px horizontal runs. It must not be a 32×32 square, and not a 2px border drawn around a square.
+- Keep the path tops continuous and walkable; elevation is decorative for this phase. No invisible cliffs may block existing routes.
+- Keep water bodies below the terrain surface; shoreline rims, bridges and waterfall/stream details can be added as dedicated layered pixel geometry, not painted as flat blue squares.
 
-### Movement and animation tuning
+### 3. Buildings, roofs and depth
 
-- Walking target: 96 world pixels/second = 3 tiles/second. Hold Shift to run at 144 pixels/second = 4.5 tiles/second. Diagonal movement remains normalized so it is not faster than straight movement.
-- Four-frame walk cycle: 8 FPS. Running uses a 10 FPS cadence. Keep the existing fixed 60Hz simulation and collision checks; the animation cadence must not change save positions or collision resolution.
-- NPCs keep their authored routines, emotion states and current blink timing. Idle breathing stays subtle; do not replace the character-specific art with one shared placeholder.
+- All twenty stable building IDs and the original owner-supplied building artwork remain in use. Raster buildings are upright facade/roof sprites, placed on an isometric diamond foundation sized to their logical footprint.
+- Foundation target: diamond footprint aligned to the 64×32 grid, 12px vertical front thickness, 2px light rim, and up to three 2px step lips at the front entrance.
+- Houses must read as roof plane + wall/facade plane + visible side plane + foundation. The roof stays pixel-art; do not use smooth vector gradients or unpixelated HD overlays.
+- Depth sorting uses projected ground contact: depth = (logicalWorldX + logicalWorldY) / 2 in 32px-cell units. Sprite top Y never determines painter order. NPC/player feet can pass behind the north side and in front of the south side of structures.
+- Street fixtures (fountains, stalls, bridges, benches, lamps, trees and crystals) use the same ground projection and depth anchor as the actors.
+- Bridges should visibly span the water: elevated plank deck, front fascia, support piers and low rails. Keep a clear 2:1 top deck so NPCs and the player can walk across the existing route.
 
-### Palette and character-art guardrails
+### 4. Characters and movement
 
-- The world remains warm and natural: meadow greens, muted stone, packed-earth paths, timber, warm window light and river teal. ASTRIX violet/cyan/gold remain small landmarks and UI accents, not a full-world neon wash.
-- Player/NPC art stays fully pixel-rendered or pixel-quantized on the shared grid. Do not place unpixelated high-resolution character art, vector outlines or smooth gradients directly into the world.
-- A Silver-Wolf-inspired player look should be an original ASTRIX design language (silver/blue hair, asymmetric techwear, cyan-violet accessory accents), not a direct copy. Preserve the identities, costumes and source-art mappings of the existing resident cast.
+- Player/NPC art remains upright at its native pixel proportions. The world transform changes each actor's ground anchor, not the character sprite itself.
+- Keep the fixed 60Hz logical movement and collision. Walk target remains 96 logical world-pixels/second (3 cells/sec); hold Shift to run at 144px/sec (4.5 cells/sec).
+- NPC routines and destination selection stay on logical grid cells; tween/render positions are transformed through the same isometric projection. Do not let a tween write projected coordinates into the canonical decoration or save data.
+- Keep the original 80 character identities and user-provided art. The new default player avatar can use original ASTRIX silver/blue cyber styling, but must remain completely pixelated and must not replace a player's custom avatar or any NPC's authored design.
 
-### Non-goals
+### 5. Camera, culling and responsive layout
 
-- No full isometric conversion, no 64×32 diamond collision grid, no changes to the 120×120 map, stable NPC IDs, routines, dialogue, gateway IDs, estate plots or Player Save schema.
-- No wholesale replacement of the owner's building or character artwork. Raster assets remain the source of truth; procedural pixel art is a fallback or a finishing layer only.
+- Camera target and world bounds must use projected coordinates and projected world bounds. A camera still centered on old orthographic coordinates will place the player off-centre.
+- Terrain, side faces, building sprites, fixtures, NPCs and remote players must all use the same projected coordinate functions. Culling bounds must be computed in display space, including the extra elevation height and building overhang.
+- The minimap is a logical map and should continue receiving logical cell/world coordinates; it should not be isometrically transformed a second time.
+- Keep HUD and inventory in screen space, unaffected by the world projection.
+
+### 6. Lighting and palette
+
+- Use a consistent upper-left light. Top faces receive restrained warm/cool highlights; south/east vertical faces are visibly darker. Contact shadows fall right/down but never hide path readability.
+- Keep the cozy natural palette: muted meadow greens, stone, packed-earth, warm timber, river teal and warm window light. ASTRIX violet/cyan/gold remain restrained accents.
+- Every world asset remains pixel-rendered or pixel-quantized. No high-resolution smooth illustrations mixed directly into pixel scenes.
+
+### Non-goals and compatibility
+
+- Do not change the 120×120 logical world, 32px collision grid, save schema, NPC/gateway/estate IDs, routines, dialogue, or cloud persistence.
+- Do not replace source artwork. The isometric renderer is a display layer around existing logical data and owner-provided artwork.

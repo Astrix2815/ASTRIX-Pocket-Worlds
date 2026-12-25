@@ -81,6 +81,7 @@ interface RemotePlayerVisual {
   characterId: string;
   targetX: number;
   targetY: number;
+  depth: number;
   facing: ActorFacingDirection;
   walkFrame: number;
   lastFrameAt: number;
@@ -1636,7 +1637,10 @@ export class PlayScene extends Phaser.Scene {
       const container = this.npcActorContainers.get(id);
       if (!container || !container.scene || !label.scene) continue;
       label.setPosition(0, -88);
-      container.setDepth(container.y + 2);
+      const npc = this.npcDecorationsById.get(id);
+      const logicalX = npc ? (npc.x + 0.5) * TILE_SIZE : container.x;
+      const logicalY = npc ? (npc.y + 0.5) * TILE_SIZE : container.y;
+      container.setDepth(this.getWorldRenderDepth(logicalX, logicalY) + 2);
     }
   }
 
@@ -2112,6 +2116,10 @@ export class PlayScene extends Phaser.Scene {
     const targetX = targetPoint.x;
     const targetY = targetPoint.y;
     const targetDepth = this.getWorldRenderDepth(targetWorldX, targetWorldY);
+    const startWorldX = (npc.x + 0.5) * TILE_SIZE;
+    const startWorldY = (npc.y + 0.5) * TILE_SIZE;
+    const startDepth = this.getWorldRenderDepth(startWorldX, startWorldY);
+    const walkStartedAt = this.time.now;
     const facing = resolveFacingDirection(destination.x - npc.x, destination.y - npc.y);
     this.npcFacings.set(npc.id, facing);
     const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
@@ -2140,7 +2148,10 @@ export class PlayScene extends Phaser.Scene {
       y: targetY,
       duration: 600,
       ease: 'Linear',
-      onUpdate: () => container.setDepth(container.y + 2),
+      onUpdate: () => {
+        const progress = Math.min(1, Math.max(0, (this.time.now - walkStartedAt) / 600));
+        container.setDepth(startDepth + (targetDepth - startDepth) * progress + 2);
+      },
       onComplete: () => {
         walkTimer?.remove(false);
         this.npcPreviousPositions.set(npc.id, previousPosition);
@@ -2227,7 +2238,7 @@ export class PlayScene extends Phaser.Scene {
         align: 'center'
       }).setOrigin(0.5, 1);
       const container = this.add.container(centerX, centerY, [graphic, label]);
-      visual = { container, graphic, label, characterId: 'npc_mira', targetX: centerX, targetY: centerY, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
+      visual = { container, graphic, label, characterId: 'npc_mira', targetX: centerX, targetY: centerY, depth: this.getWorldRenderDepth(logicalX, logicalY) + 2.5, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
       this.remotePlayers.set(player.id, visual);
     } else {
       // WebSocket messages arrive in order. Retarget the render transform and
@@ -2239,6 +2250,7 @@ export class PlayScene extends Phaser.Scene {
       }
       visual.targetX = centerX;
       visual.targetY = centerY;
+      visual.depth = this.getWorldRenderDepth(logicalX, logicalY) + 2.5;
     }
     let hash = 0;
     for (let index = 0; index < player.id.length; index += 1) {
@@ -2264,7 +2276,7 @@ export class PlayScene extends Phaser.Scene {
       const moving = Math.hypot(target.x - current.x, target.y - current.y) > 0.5;
       const smoothed = dampMotionPoint(current, target, delta);
       const aligned = alignMotionPointToPixel(smoothed);
-      visual.container.setPosition(aligned.x, aligned.y).setDepth(aligned.y + 2.5);
+      visual.container.setPosition(aligned.x, aligned.y).setDepth(visual.depth);
 
       if (moving && this.time.now - visual.lastFrameAt >= 125) {
         visual.walkFrame = visual.walkFrame % 4 + 1;
