@@ -1506,6 +1506,21 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   // The detailed-map toggle must sit below the always-visible canvas minimap.
   expect(mapWidgetBounds.y - canvasBounds.y).toBeGreaterThan(140);
   await expect(page.locator('#play-position')).not.toBeEmpty();
+  if (testInfo.project.name === 'mobile-chromium') {
+    const topbarBounds = await page.locator('.topbar').boundingBox();
+    const viewport = page.viewportSize();
+    expect(topbarBounds).not.toBeNull();
+    expect(viewport).not.toBeNull();
+    if (!topbarBounds || !viewport) throw new Error('Mobile city topbar has no measurable layout bounds.');
+    expect(topbarBounds.height).toBeLessThanOrEqual(56);
+    expect(topbarBounds.x).toBeGreaterThanOrEqual(0);
+    expect(topbarBounds.x + topbarBounds.width).toBeLessThanOrEqual(viewport.width);
+    await expect(page.locator('.topbar .language-picker')).toBeVisible();
+    await expect(page.locator('#app-language-select')).toBeVisible();
+    await expect(page.locator('#play-mode-button')).toBeVisible();
+    await expect(page.locator('#player-name-button')).toBeHidden();
+    await expect(page.locator('#account-button')).toBeHidden();
+  }
   const initialPosition = await page.locator('#play-position').textContent();
   if (testInfo.project.name === 'mobile-chromium') {
     await page.locator('[data-play-move="up"]').click();

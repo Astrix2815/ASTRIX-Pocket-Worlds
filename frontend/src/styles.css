@@ -1607,25 +1607,70 @@ html[data-preview-mode="city"] .play-touch-controls {
 }
 @media (max-width:620px) {
   html[data-preview-mode="city"] .topbar {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
     top:7px;
     left:7px;
     right:7px;
+    width:auto;
+    height:44px;
+    min-height:44px;
     flex-wrap:nowrap;
-    min-height:40px;
+    gap:8px;
     padding:5px 8px;
   }
-  html[data-preview-mode="city"] .brand {
+  html[data-preview-mode="city"] .topbar > .brand {
+    width:auto;
     min-width:0;
+    max-width:none;
     flex:0 1 auto;
   }
   html[data-preview-mode="city"] .brand-copy small { display:none; }
   html[data-preview-mode="city"] .topbar .top-actions {
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    width:auto;
+    min-width:0;
+    max-width:none;
     flex:0 0 auto;
-    flex-basis:auto;
-    order:0;
+    flex-wrap:nowrap;
+    gap:5px;
     margin:0 0 0 auto;
   }
+  html[data-preview-mode="city"] .topbar .top-actions > * {
+    width:auto;
+    min-width:0;
+    max-width:none;
+    min-height:32px;
+    margin:0;
+  }
+  html[data-preview-mode="city"] .topbar #player-name-button,
+  html[data-preview-mode="city"] .topbar #account-button {
+    display:none !important;
+  }
+  html[data-preview-mode="city"] .topbar .language-picker {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:42px;
+    min-width:42px;
+    max-width:42px;
+    height:32px;
+    padding:0 2px;
+  }
+  html[data-preview-mode="city"] .topbar #app-language-select {
+    width:38px;
+    min-width:0;
+    max-width:38px;
+    padding:0;
+    font-size:9px;
+  }
   html[data-preview-mode="city"] .topbar #play-mode-button {
+    width:auto;
+    min-width:72px;
+    max-width:92px;
     min-height:32px;
     font-size:9px;
     padding-inline:10px;
