@@ -75,7 +75,7 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'astral-crystal' | 'star-lantern' | 'astral-orrery';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'astral-crystal' | 'star-lantern' | 'astral-orrery';
 
 const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
 const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
@@ -738,6 +738,34 @@ export function drawCityFixture(
       stroke(graphics, 0x81ad65, 1.2, rx + bend, y + 1, rx + 5 + bend, y - 7, 0.9);
       oval(graphics, 0x8d7551, rx + bend, y - 15 - (reed % 2) * 5, 3, 6, 0.95);
     }
+    return;
+  }
+
+  if(type==='fence'){
+    // A small fallback railing; runtime uses the individual PixAI-compatible
+    // fence crops from the path atlas whenever their texture is available.
+    oval(graphics,0x344638,x,y+10,48,8,0.18);
+    for(const postX of [-20,-2,16]){
+      pixel(graphics,0x4d3a2e,x+postX,y-8,4,20);
+      pixel(graphics,0xb27e4c,x+postX+2,y-6,2,16);
+    }
+    pixel(graphics,0x5b4030,x-22,y-7,42,4);
+    pixel(graphics,0xc18c58,x-20,y-5,38,2);
+    pixel(graphics,0x5b4030,x-22,y+3,42,4);
+    return;
+  }
+
+  if(type==='waterfall'){
+    // Fallback is a narrow stepped stream spilling over a stone lip.
+    rounded(graphics,0x627a72,x-24,y-6,48,12,3);
+    pixel(graphics,0xa5b4a3,x-20,y-6,40,2);
+    for(let column=0;column<5;column++){
+      const wx=x-16+column*7;
+      pixel(graphics,column%2?0x55a9b7:0x72c8cc,wx,y+4,3,20+(column%3)*4,0.92);
+      pixel(graphics,0xc2ece0,wx+1,y+7,1,12+(column%2)*4,0.82);
+    }
+    oval(graphics,0x4f9fae,x,y+26,42,12,0.48);
+    stroke(graphics,0xd3f1e5,2,x-12,y+24,x+12,y+24,0.9);
     return;
   }
 

@@ -124,36 +124,36 @@
       "path": "/images/nexus-city/source-atlases/magnific/ground-tiles.jpg",
       "role": "terrain-and-ground-source-atlas",
       "runtimeLoaded": true,
-      "reviewStatus": "cropped-and-registered; ground-grid-usage-held-after-visual-review",
+      "reviewStatus": "45 cells cropped; two source rock props used at district landmarks",
       "provider": "Magnific",
       "creationId": "CqX6Xq5EEy",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "45 source cells are individually cropped, background-extracted and palette-quantized as reusable 3D ground/prop sprites. They are deliberately not stamped onto every 64×32 ground diamond because their raised side faces collide visually at the logical cell spacing."
+      "runtimeIntegration": "The 9×5 raised-block source is cropped and quantized. Two individual stone-pile cells are used for rock fixtures; raised side-face blocks are intentionally not stamped on the repeating 64×32 ground grid."
     },
     {
       "id": "magnific-paths",
       "path": "/images/nexus-city/source-atlases/magnific/paths.jpg",
       "role": "road-and-path-source-atlas",
       "runtimeLoaded": true,
-      "reviewStatus": "all-112-source-cells-cropped-and-registered; decorative placement still being reviewed",
+      "reviewStatus": "112 cells cropped; fence/railing row now placed on four meadow plot boundaries",
       "provider": "Magnific",
       "creationId": "VXZxAwnMMU",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "112 source cells from the 14×8 atlas are individually cropped and palette-quantized. The final row contains fence/railing pieces; fence crops are used on compatible fixtures. Road/cobble top faces are kept registered for an orientation-aware pass instead of being randomly stamped onto the ground diamonds."
+      "runtimeIntegration": "The 14×8 atlas is individually cropped and palette-quantized. Its final row provides four short fence runs around the meadow plot edge; roads remain generated from continuous terrain paths rather than using raised blocks as repeated tiles."
     },
     {
       "id": "magnific-elevation-water",
       "path": "/images/nexus-city/source-atlases/magnific/elevation-waterfalls-bridges.jpg",
       "role": "elevation-waterfall-bridge-source-atlas",
       "runtimeLoaded": true,
-      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
+      "reviewStatus": "32 cells cropped; two bridge decks and two waterfall props used in Riverside",
       "provider": "Magnific",
       "creationId": "lJqD5mKgv9",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "32 source cells in an 8×4 grid are individually cropped and quantized; the two authored wooden bridge variants are assigned to river bridge fixtures while cliff, waterfall and raised-bank art remains available for further placement."
+      "runtimeIntegration": "The 8×4 sheet is cropped and quantized. Two bridge deck variants and two waterfall source cells are placed on the actual creek crossings and cascades; remaining raised banks and ramp modules remain available for orientation-aware placement."
     },
     {
       "id": "magnific-vfx",

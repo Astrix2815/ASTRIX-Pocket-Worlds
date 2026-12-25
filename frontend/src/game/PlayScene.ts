@@ -1600,22 +1600,32 @@ export class PlayScene extends Phaser.Scene {
         const worldY = (fixture.y + 0.5) * TILE_SIZE;
         const point = this.getWorldRenderPoint(worldX, worldY);
         const graphic = this.add.graphics();
-        const bridgeTexture=fixture.type==='bridge'
-          ? fixture.id.endsWith('west')?'nexus-city-elevation-21':'nexus-city-elevation-29'
+        const fixtureTextureKey=(fixture.type==='bridge'||fixture.type==='waterfall'||
+          fixture.type==='fence'||fixture.type==='rock')
+          ? getNexusCityDecorationTextureKey(fixture.type,fixture.id)
           : undefined;
-        const hasBridgeArt=Boolean(bridgeTexture&&this.textures.exists(bridgeTexture));
-        if(!hasBridgeArt)drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
-        graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(!hasBridgeArt);
+        const hasFixtureArt=Boolean(fixtureTextureKey&&this.textures.exists(fixtureTextureKey));
+        if(!hasFixtureArt)drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
+        graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(!hasFixtureArt);
         this.cityFixtureGraphics.push(graphic);
-        if(hasBridgeArt&&bridgeTexture){
-          const bridge=this.add.image(point.x,point.y+12,bridgeTexture)
-            .setOrigin(0.5,0.82)
-            .setDisplaySize(104,76)
+        if(hasFixtureArt&&fixtureTextureKey){
+          const isBridge=fixture.type==='bridge';
+          const isWaterfall=fixture.type==='waterfall';
+          const isFence=fixture.type==='fence';
+          const displayWidth=isBridge?104:isWaterfall?88:isFence?78:66;
+          const displayHeight=isBridge?76:isWaterfall?78:isFence?48:54;
+          const offsetY=isBridge?12:isWaterfall?10:isFence?5:3;
+          const originY=isBridge?0.82:isWaterfall?0.84:isFence?0.92:1;
+          const sprite=this.add.image(point.x,point.y+offsetY,fixtureTextureKey)
+            .setOrigin(0.5,originY)
+            .setDisplaySize(displayWidth,displayHeight)
             .setDepth(this.getWorldRenderDepth(worldX,worldY)+1.6);
-          this.cityFixtureImages.set(fixture.id,bridge);
+          this.cityFixtureImages.set(fixture.id,sprite);
         }
       }
-      document.documentElement.dataset.nexusBridgeArt=String(this.cityFixtureImages.size);
+      document.documentElement.dataset.nexusBridgeArt=String(
+        NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='bridge'&&this.cityFixtureImages.has(fixture.id)).length
+      );
     }
   }
   /**

@@ -390,6 +390,7 @@ export function getNexusCityWeatherEffectTextureKeys(
 export function getNexusCityDecorationTextureKey(type:string,id:string):string|undefined{
   const hash=stableCellHash(id.length,id.charCodeAt(0)||0);
   if(type==='bridge')return 'nexus-city-elevation-'+([21,29][hash%2]);
+  if(type==='waterfall')return 'nexus-city-elevation-'+([4,12][hash%2]);
   if(type==='portal')return 'nexus-city-vfx-2';
   if(type==='reeds')return undefined;
   if(type==='rock')return 'nexus-city-ground-'+(hash%2===0?38:39);

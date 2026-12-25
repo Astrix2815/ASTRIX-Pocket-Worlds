@@ -41,6 +41,7 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toBeUndefined();
     expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toBeUndefined();
     expect(getNexusCityDecorationTextureKey('rock','stone-pile')).toMatch(/^nexus-city-ground-(38|39)$/);
+    expect(getNexusCityDecorationTextureKey('waterfall','river-west-waterfall')).toMatch(/^nexus-city-elevation-(4|12)$/);
     expect(getNexusCityDecorationTextureKey('fence','garden-boundary')).toMatch(/^nexus-city-path-(9[8-9]|10[0-9]|11[0-1])$/);
   });
   it('provides stable, namespaced keys for individually isolated PixAI architecture modules',()=>{
