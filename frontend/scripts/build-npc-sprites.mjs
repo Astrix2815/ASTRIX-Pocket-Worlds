@@ -82,6 +82,92 @@ const sources = [
   ['npc_emberly','npc_emberly-character-sheet.png','standard']
 ];
 
+// Legacy review sheets are also rasterized through the same clean hero-crop pipeline.
+// This keeps every resident on one transparent 256×256 runtime rig instead of
+// cropping the old multi-pose contact sheets on the game thread.
+const legacySources = [
+  [
+    "npc_fern",
+    "npc-character-sheets/npc_fern-character-sheet.jpg",
+    "standard"
+  ],
+  [
+    "npc_bram",
+    "npc-character-sheets/npc_bram-character-sheet.jpg",
+    "tall"
+  ],
+  [
+    "npc_nori",
+    "npc-character-sheets/npc_nori-character-sheet.jpg",
+    "standard"
+  ],
+  [
+    "npc_tofu",
+    "npc-character-sheets/npc_tofu-character-sheet.jpg",
+    "petite"
+  ],
+  [
+    "npc_kiko",
+    "npc-character-sheets/npc_kiko-character-sheet.jpg",
+    "standard"
+  ],
+  [
+    "npc_puddle",
+    "npc-character-sheets/npc_puddle-character-sheet.jpg",
+    "petite"
+  ],
+  [
+    "npc_wisp",
+    "npc-character-sheets/npc_wisp-character-sheet.jpg",
+    "petite"
+  ],
+  [
+    "npc_sunny",
+    "npc-character-sheets/npc_sunny-character-sheet.jpg",
+    "standard"
+  ],
+  [
+    "npc_biscuit",
+    "npc-character-sheets/npc_biscuit-character-sheet.jpg",
+    "tall"
+  ],
+  [
+    "npc_pebble",
+    "npc-character-sheets/npc_pebble-character-sheet.jpg",
+    "petite"
+  ],
+  [
+    "npc_berry",
+    "npc-character-sheets/npc_berry-character-sheet.jpg",
+    "standard"
+  ],
+  [
+    "npc_clover",
+    "npc-character-sheets/npc_clover-character-sheet.jpg",
+    "standard"
+  ],
+  [
+    "npc_miso",
+    "npc-character-sheets/npc_miso-character-sheet.jpg",
+    "standard"
+  ],
+  [
+    "npc_button",
+    "npc-character-sheets/npc_button-character-sheet.jpg",
+    "standard"
+  ],
+  [
+    "npc_sprout",
+    "npc-character-sheets/npc_sprout-character-sheet.jpg",
+    "standard"
+  ],
+  [
+    "npc_bubbles",
+    "npc-character-sheets/npc_bubbles-character-sheet.jpg",
+    "standard"
+  ]
+];
+
 function detectTitleBand(data, width, height, channels) {
   const scanHeight = Math.floor(height * 0.095);
   for (let y = 0; y < scanHeight; y += 2) {
@@ -154,36 +240,120 @@ function alphaBounds(data,width,height,channels){
   return maxX<minX?null:{left:Math.max(0,minX-3),top:Math.max(0,minY-3),width:Math.min(width-1,maxX+3)-Math.max(0,minX-3)+1,height:Math.min(height-1,maxY+3)-Math.max(0,minY-3)+1};
 }
 
+/** Locate the large hero illustration in the first column of a character sheet.
+ * The supplied sheets use several layouts: some put a full-height hero beside
+ * turnarounds, others put a compact hero above expression rows. Choosing the
+ * largest foreground component in the left hero column avoids stitching those
+ * unrelated poses together into one tall, duplicated in-game character.
+ */
+function findHeroBounds(data, width, height, channels) {
+  const scanWidth = Math.max(1, Math.min(width, Math.round(width * 0.44)));
+  const scanHeight = Math.max(1, Math.min(height, Math.round(height * 0.94)));
+  const visited = new Uint8Array(width * height);
+  const stack = new Int32Array(width * height);
+  let best = null;
+
+  for (let y = 0; y < scanHeight; y += 1) {
+    for (let x = 0; x < scanWidth; x += 1) {
+      const start = y * width + x;
+      if (visited[start]) continue;
+      if ((data[start * channels + 3] ?? 0) <= 12) { visited[start] = 1; continue; }
+
+      let top = 0;
+      stack[top++] = start;
+      visited[start] = 1;
+      let area = 0;
+      let minX = x, maxX = x, minY = y, maxY = y;
+      while (top > 0) {
+        const index = stack[--top];
+        const px = index % width;
+        const py = Math.floor(index / width);
+        area += 1;
+        minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+        minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+        for (let dy = -1; dy <= 1; dy += 1) {
+          const ny = py + dy;
+          if (ny < 0 || ny >= scanHeight) continue;
+          for (let dx = -1; dx <= 1; dx += 1) {
+            if (dx === 0 && dy === 0) continue;
+            const nx = px + dx;
+            if (nx < 0 || nx >= scanWidth) continue;
+            const next = ny * width + nx;
+            if (visited[next]) continue;
+            visited[next] = 1;
+            if ((data[next * channels + 3] ?? 0) > 12) stack[top++] = next;
+          }
+        }
+      }
+
+      const boxWidth = maxX - minX + 1;
+      const boxHeight = maxY - minY + 1;
+      const centerX = (minX + maxX) / 2;
+      const minArea = Math.max(650, Math.round(width * height * 0.00075));
+      if (area < minArea || boxWidth < width * 0.055 || boxHeight < height * 0.15) continue;
+      if (centerX > width * 0.36) continue;
+      // Slightly favor the leftmost large full-body figure over equally large
+      // front/side turnarounds in the second column.
+      const score = area * (1.55 - centerX / width);
+      if (!best || score > best.score) best = { minX, maxX, minY, maxY, score };
+    }
+  }
+
+  if (!best) return null;
+  const boxWidth = best.maxX - best.minX + 1;
+  const boxHeight = best.maxY - best.minY + 1;
+  const padX = Math.max(10, Math.round(boxWidth * 0.055));
+  const padY = Math.max(12, Math.round(boxHeight * 0.025));
+  const left = Math.max(0, best.minX - padX);
+  const top = Math.max(0, best.minY - padY);
+  const right = Math.min(width - 1, best.maxX + padX);
+  const bottom = Math.min(height - 1, best.maxY + padY);
+  return { left, top, width: right - left + 1, height: bottom - top + 1 };
+}
+
 async function buildOne(id,file,archetype){
   const input=path.join(sourceDir,file);
   const meta=await sharp(input).metadata();
   if(!meta.width||!meta.height)throw new Error('Invalid NPC sheet: '+file);
-  const header=detectTitleBand((await sharp(input).resize({width:Math.min(meta.width,360)}).ensureAlpha().raw().toBuffer()),Math.min(meta.width,360),Math.round(meta.height*Math.min(meta.width,360)/meta.width),4);
-  const cropTop=header?Math.round(meta.height*0.105):0;
-  const cropWidth=Math.min(meta.width,Math.round(meta.width*0.35));
-  const cropHeight=Math.min(meta.height-cropTop,Math.round(meta.height*(header?0.56:0.65)));
-  const extracted=await sharp(input).extract({left:0,top:cropTop,width:cropWidth,height:cropHeight}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
-  const pixels=extracted.data,channels=extracted.info.channels;
-  removeBorderPaper(pixels,cropWidth,cropHeight,channels);
-  const bounds=alphaBounds(pixels,cropWidth,cropHeight,channels);
-  if(!bounds)throw new Error('No character foreground found in '+file);
-  const trimmed=await sharp(pixels,{raw:{width:cropWidth,height:cropHeight,channels}}).extract(bounds).raw().toBuffer({resolveWithObject:true});
+  const extracted=await sharp(input).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const width=extracted.info.width, height=extracted.info.height, channels=extracted.info.channels;
+  const pixels=extracted.data;
+  removeBorderPaper(pixels,width,height,channels);
+
+  // Use the actual hero's silhouette, not a fixed rectangular top-left crop:
+  // source sheets have different expression/action-panel layouts.
+  let bounds=findHeroBounds(pixels,width,height,channels);
+  if(!bounds){
+    const resizedWidth=Math.min(width,360);
+    const preview=await sharp(input).resize({width:resizedWidth}).ensureAlpha().raw().toBuffer();
+    const previewHeight=Math.round(height*resizedWidth/width);
+    const header=detectTitleBand(preview,resizedWidth,previewHeight,4);
+    const cropTop=header?Math.round(height*0.105):0;
+    const cropWidth=Math.min(width,Math.round(width*0.32));
+    const cropHeight=Math.min(height-cropTop,Math.round(height*(header?0.48:0.58)));
+    bounds={left:0,top:cropTop,width:cropWidth,height:cropHeight};
+  }
+
+  const trimmed=await sharp(pixels,{raw:{width,height,channels}}).extract(bounds).raw().toBuffer({resolveWithObject:true});
+  const tightBounds=alphaBounds(trimmed.data,trimmed.info.width,trimmed.info.height,trimmed.info.channels);
+  if(!tightBounds)throw new Error('No single hero character found in '+file);
+  const isolated=await sharp(trimmed.data,{raw:{width:trimmed.info.width,height:trimmed.info.height,channels:4}}).extract(tightBounds).raw().toBuffer({resolveWithObject:true});
   const targetHeight=archetype==='petite'?208:archetype==='tall'?228:224;
-  const scale=Math.min(targetHeight/trimmed.info.height,184/trimmed.info.width);
-  const drawWidth=Math.max(1,Math.round(trimmed.info.width*scale));
-  const drawHeight=Math.max(1,Math.round(trimmed.info.height*scale));
-  const resized=await sharp(trimmed.data,{raw:{width:trimmed.info.width,height:trimmed.info.height,channels:4}}).resize(drawWidth,drawHeight,{fit:'fill',kernel:'lanczos3'}).raw().toBuffer();
+  const scale=Math.min(targetHeight/isolated.info.height,184/isolated.info.width);
+  const drawWidth=Math.max(1,Math.round(isolated.info.width*scale));
+  const drawHeight=Math.max(1,Math.round(isolated.info.height*scale));
+  const resized=await sharp(isolated.data,{raw:{width:isolated.info.width,height:isolated.info.height,channels:4}}).resize(drawWidth,drawHeight,{fit:'fill',kernel:'lanczos3'}).raw().toBuffer();
   const rig=Buffer.alloc(256*256*4);
   const left=Math.round((256-drawWidth)/2),top=232-drawHeight;
   for(let y=0;y<drawHeight;y++){
     const from=y*drawWidth*4,to=((top+y)*256+left)*4;
     resized.copy(rig,to,from,from+drawWidth*4);
   }
-  await sharp(rig,{raw:{width:256,height:256,channels:4}}).webp({quality:92,alphaQuality:100,effort:5}).toFile(path.join(outputDir,id+'-production.webp'));
+  await sharp(rig,{raw:{width:256,height:256,channels:4}}).webp({quality:94,alphaQuality:100,effort:5}).toFile(path.join(outputDir,id+'-production.webp'));
 }
 
 await mkdir(outputDir,{recursive:true});
 await mkdir(legacyOutputDir,{recursive:true});
-for(const source of sources)await buildOne(...source);
+for(const source of [...sources,...legacySources])await buildOne(...source);
 for(const file of legacySheets)await copyFile(path.join(legacySourceDir,file),path.join(legacyOutputDir,file));
-console.log('Built '+sources.length+' transparent 256×256 NPC production sprites and copied '+legacySheets.length+' named JPEG references.');
+console.log('Built '+(sources.length+legacySources.length)+' transparent 256×256 NPC production sprites and copied '+legacySheets.length+' named JPEG references.');
