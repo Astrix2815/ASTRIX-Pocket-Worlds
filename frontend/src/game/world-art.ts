@@ -61,7 +61,7 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'astral-crystal' | 'star-lantern';
 
 const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
 const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
@@ -414,6 +414,49 @@ export function drawCityFixture(
   const x = Math.round(centerX);
   const y = Math.round(centerY);
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
+
+  if (type === 'astral-crystal') {
+    const core = (seed & 1) === 0 ? 0x9b7bff : 0x65adb4;
+    const facet = (seed & 1) === 0 ? 0x82b3bd : 0xd8b454;
+    oval(graphics, 0x262431, x + 2, y + 17, 48, 16, 0.34);
+    oval(graphics, 0x65518d, x, y - 12, 44, 54, 0.12);
+    rounded(graphics, 0x344765, x - 18, y + 5, 36, 14, 4);
+    rounded(graphics, 0x56799c, x - 16, y + 3, 32, 8, 3);
+    pixel(graphics, 0x46313b, x - 4, y - 42, 8, 8);
+    pixel(graphics, 0x65518d, x - 8, y - 34, 16, 8);
+    pixel(graphics, 0x65518d, x - 12, y - 26, 24, 10);
+    pixel(graphics, 0x9b7bff, x - 10, y - 16, 20, 10);
+    pixel(graphics, core, x - 7, y - 6, 14, 9);
+    pixel(graphics, 0x46313b, x - 16, y - 23, 6, 17);
+    pixel(graphics, 0x65518d, x - 18, y - 18, 7, 12);
+    pixel(graphics, 0x46313b, x + 11, y - 29, 7, 20);
+    pixel(graphics, core, x + 12, y - 25, 5, 12);
+    pixel(graphics, facet, x - 2, y - 33, 4, 25);
+    pixel(graphics, 0xf0ebd8, x - 1, y - 29, 2, 7, 0.94);
+    pixel(graphics, 0xd8b454, x - 2, y - 47, 4, 4);
+    stroke(graphics, 0x82b3bd, 2, x + 17, y - 27, x + 21, y - 33, 0.92);
+    stroke(graphics, 0x9b7bff, 2, x - 24, y - 8, x - 20, y - 14, 0.9);
+    return;
+  }
+
+  if (type === 'star-lantern') {
+    const glow = (seed & 1) === 0 ? 0x9b7bff : 0x65adb4;
+    oval(graphics, 0x262431, x + 1, y + 13, 32, 10, 0.3);
+    oval(graphics, glow, x, y - 23, 42, 42, 0.12);
+    rounded(graphics, 0x344765, x - 8, y + 3, 16, 12, 3);
+    rounded(graphics, 0xd8b454, x - 5, y, 10, 3, 1);
+    rounded(graphics, 0x65518d, x - 3, y - 12, 6, 15, 2);
+    stroke(graphics, 0xd8b454, 2, x - 12, y - 22, x + 12, y - 22, 0.92);
+    stroke(graphics, 0xd8b454, 2, x - 11, y - 22, x - 4, y - 31, 0.92);
+    stroke(graphics, 0xd8b454, 2, x + 11, y - 22, x + 4, y - 31, 0.92);
+    oval(graphics, 0x65518d, x, y - 20, 18, 18, 0.98);
+    oval(graphics, glow, x - 1, y - 22, 12, 14, 0.98);
+    oval(graphics, 0xf0ebd8, x - 4, y - 22, 4, 4, 0.96);
+    pixel(graphics, 0xd8b454, x + 8, y - 34, 4, 4);
+    pixel(graphics, 0x82b3bd, x - 17, y - 12, 4, 4);
+    stroke(graphics, 0x9b7bff, 2, x + 15, y - 7, x + 19, y - 11, 0.92);
+    return;
+  }
 
   if (type === 'lamp') {
     oval(graphics, 0x344638, x + 1, y + 11, 25, 8, 0.2);

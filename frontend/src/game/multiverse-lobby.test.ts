@@ -91,6 +91,9 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'flower-bed')).toBe(true);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'shrub')).toBe(true);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'reeds')).toBe(true);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(4);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.startsWith('observatory-crystal-'))).toHaveLength(4);
     expect(new Set(NEXUS_CITY_FIXTURES.map((fixture) => fixture.id)).size).toBe(NEXUS_CITY_FIXTURES.length);
     for (const fixture of NEXUS_CITY_FIXTURES) {
       expect(fixture.x).toBeGreaterThanOrEqual(0);
