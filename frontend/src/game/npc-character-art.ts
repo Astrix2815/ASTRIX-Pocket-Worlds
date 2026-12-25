@@ -22,7 +22,9 @@ export interface NpcCharacterArtSource {
 
 export const NPC_CHARACTER_ART_RIG_SIZE = 128;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
-export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.46;
+// Match the larger, high-detail Silver-Wolf-scale presentation approved for Nexus City.
+// 128px source rig renders at ~74px tall; keep the shared foot pivot and movement cells unchanged.
+export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.58;
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.
