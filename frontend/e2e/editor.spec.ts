@@ -1686,7 +1686,26 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   // to exercise a real nearby NPC action, not only the HUD's visual controls.
   await moveNexusPreviewTo(page,60,51);
   await expect(page.locator('#play-npc-actions')).toBeVisible({timeout:12_000});
+  for (const action of ['wave','high-five','hug','dance','compliment','picnic','stargazing','sit-together','work-together','joke','story','details']) {
+    await expect(page.locator('[data-npc-interaction="' + action + '"]')).toBeVisible();
+  }
   await page.locator('[data-npc-interaction="high-five"]').click();
+  await expect(page.locator('#play-status')).not.toHaveText('Explore your world.');
+  await page.locator('[data-npc-interaction="picnic"]').click();
+  const picnicSave = await page.evaluate(() => {
+    const raw = window.localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    return raw ? JSON.parse(raw) as { npcChat?: { conversations?: Record<string,{rapport?:number;sharedMoments?:string[]}> } } : {};
+  });
+  const picnicMemories = Object.values(picnicSave.npcChat?.conversations ?? {});
+  expect(picnicMemories.some((memory) => memory.sharedMoments?.includes('picnic'))).toBe(true);
+  expect(picnicMemories.some((memory) => (memory.rapport ?? 0) >= 2)).toBe(true);
+  await page.locator('[data-npc-interaction="stargazing"]').click();
+  const stargazingSave = await page.evaluate(() => {
+    const raw = window.localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    return raw ? JSON.parse(raw) as { npcChat?: { conversations?: Record<string,{rapport?:number;sharedMoments?:string[]}> } } : {};
+  });
+  expect(Object.values(stargazingSave.npcChat?.conversations ?? {}).some((memory) => memory.sharedMoments?.includes('stargazing'))).toBe(true);
+  await page.locator('[data-npc-interaction="joke"]').click();
   await expect(page.locator('#play-status')).not.toHaveText('Explore your world.');
   await expect(page.locator('[data-npc-interaction="details"]')).toBeVisible();
   await page.locator('[data-npc-interaction="details"]').click();

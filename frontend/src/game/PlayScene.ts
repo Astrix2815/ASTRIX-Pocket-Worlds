@@ -28,7 +28,7 @@ import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
-import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
+import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
 import type { CharacterActionState, FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
@@ -58,6 +58,8 @@ import type { PlayerEstateCloudAction } from './player-save-cloud';
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
+const NPC_EMOTION_FACE_LOCAL_POSITION = Object.freeze({ x: 0, y: -46 });
+const NPC_EMOTION_FACE_SCALE = NPC_CHARACTER_ART_DISPLAY_SCALE * 0.34;
 
 function getNexusCityCameraZoom(_viewportWidth: number): number {
   return 1;
@@ -962,82 +964,148 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private onPlayNpcInteraction = (event: Event): void => {
-    const action=(event as CustomEvent<string>).detail;
-    const actions:Record<string,{pose:CharacterActionState;emotion:NpcCharacterEmotion;icon:string;duration:number}>={
-      wave:{pose:'wave',emotion:'happy',icon:'👋',duration:1_600},
-      'high-five':{pose:'emote',emotion:'excited',icon:'🙌',duration:1_600},
-      hug:{pose:'chat_npc',emotion:'happy',icon:'💗',duration:2_000},
-      dance:{pose:'emote',emotion:'excited',icon:'♪',duration:2_000},
-      compliment:{pose:'chat_npc',emotion:'happy',icon:'✨',duration:1_800},
-      details:{pose:'chat_npc',emotion:'curious',icon:'🔎',duration:3_600}
+    const action = (event as CustomEvent<string>).detail;
+    const actions: Record<string, {
+      pose: CharacterActionState;
+      emotion: NpcCharacterEmotion;
+      icon: string;
+      duration: number;
+      hangout?: NpcHangoutKind;
+      prompt?: string;
+      response?: Partial<Record<NpcChatLanguage, string>>;
+    }> = {
+      wave: { pose: 'wave', emotion: 'happy', icon: '👋', duration: 1_600, prompt: 'I waved to you.' },
+      'high-five': {
+        pose: 'emote', emotion: 'excited', icon: '🙌', duration: 1_600, prompt: 'I gave you a high-five.',
+        response: {
+          en: 'reaches up and returns your high-five with a bright smile!',
+          vi: 'giơ tay lên đập tay với bạn thật vui vẻ!',
+          ja: '嬉しそうに手を上げてハイタッチを返します！',
+          'zh-CN': '开心地举起手和你击掌！',
+          hi: 'खुशी से हाथ उठाकर तुम्हें हाई-फाइव देता है!',
+          ko: '환하게 웃으며 손을 들어 하이파이브해요!'
+        }
+      },
+      hug: {
+        pose: 'chat_npc', emotion: 'happy', icon: '💗', duration: 2_000, prompt: 'I gave you a warm hug.',
+        response: {
+          en: 'gives you a soft, warm hug and stays close for a moment.',
+          vi: 'trao cho bạn một cái ôm ấm áp rồi nán lại bên bạn một chút.',
+          ja: '優しくぎゅっと抱きしめて、少しそばにいてくれます。',
+          'zh-CN': '轻轻给你一个温暖的拥抱，并陪在你身边片刻。',
+          hi: 'प्यार से गले लगाकर कुछ पल तुम्हारे पास ठहरता है।',
+          ko: '따뜻하게 꼭 안아 주고 잠시 곁에 머물러요.'
+        }
+      },
+      dance: { pose: 'emote', emotion: 'excited', icon: '♪', duration: 2_000, prompt: 'I danced with you.' },
+      compliment: {
+        pose: 'chat_npc', emotion: 'happy', icon: '✨', duration: 1_800, prompt: 'I gave you a kind compliment.',
+        response: {
+          en: 'smiles brightly at your kind words and shares a compliment in return.',
+          vi: 'mỉm cười rạng rỡ trước lời khen và cũng dành cho bạn một lời dễ thương.',
+          ja: '優しい言葉にぱっと笑顔になり、あなたにも褒め言葉を返します。',
+          'zh-CN': '听到你的称赞后灿烂地笑了，也回赠你一句夸奖。',
+          hi: 'तुम्हारी तारीफ़ सुनकर खिल उठता है और तुम्हें भी एक प्यारी बात कहता है।',
+          ko: '칭찬을 듣고 환하게 웃으며 당신에게도 다정한 칭찬을 건네요.'
+        }
+      },
+      details: { pose: 'chat_npc', emotion: 'curious', icon: '🔎', duration: 3_600 },
+      picnic: { pose: 'sit', emotion: 'happy', icon: '🧺', duration: 2_800, hangout: 'picnic' },
+      stargazing: { pose: 'sit', emotion: 'excited', icon: '🌌', duration: 3_200, hangout: 'stargazing' },
+      'sit-together': {
+        pose: 'sit', emotion: 'happy', icon: '🪑', duration: 2_800, prompt: 'Let us sit together for a quiet moment.',
+        response: {
+          en: 'That sounds lovely. Let us sit here and enjoy a little peace together.',
+          vi: 'Nghe thật hay. Chúng ta ngồi đây và tận hưởng chút yên bình cùng nhau nhé.',
+          ja: 'いいね。ここに座って、一緒に静かな時間を楽しもう。',
+          'zh-CN': '听起来不错。我们坐在这里，一起享受片刻宁静吧。',
+          hi: 'यह अच्छा रहेगा। चलो यहाँ बैठकर कुछ शांत पल साथ बिताएँ।',
+          ko: '좋아. 여기 앉아서 잠시 조용한 시간을 함께 보내자.'
+        }
+      },
+      'work-together': {
+        pose: 'work_craft', emotion: 'curious', icon: '🛠️', duration: 2_800, prompt: 'Let us make something small together.',
+        response: {
+          en: 'Let us make something together. I can help with the first step!',
+          vi: 'Cùng làm một món gì đó nhỏ nhé. Mình sẽ giúp bạn từ bước đầu tiên!',
+          ja: '一緒に小さなものを作ろう。最初の一歩は私が手伝うよ！',
+          'zh-CN': '我们一起做点小东西吧！第一步我来帮你。',
+          hi: 'चलो साथ मिलकर कुछ छोटा-सा बनाते हैं। पहले कदम में मैं मदद करूँगा!',
+          ko: '우리 함께 작은 걸 만들어 보자. 첫 단계는 내가 도와줄게!'
+        }
+      },
+      joke: { pose: 'emote', emotion: 'excited', icon: '😂', duration: 2_400, prompt: 'Tell me a gentle, silly joke.' },
+      story: { pose: 'chat_npc', emotion: 'curious', icon: '📖', duration: 3_000, prompt: 'Tell me a short original story.' }
     };
-    const selected=actions[action];
-    if(!selected)return;
-    const target=findNearbyDecoration(this.world,this.position,2);
-    const approach:Record<NpcChatLanguage,string>={
-      en:'Move closer to a character first.',vi:'Hãy đến gần một nhân vật trước nhé.',
-      ja:'まずキャラクターに近づいてください。',
-      'zh-CN':'请先靠近一位角色。',
-      hi:'पहले किसी किरदार के पास जाएँ।',
-      ko:'먼저 캐릭터에게 가까이 다가가 주세요.'
+    const selected = actions[action];
+    if (!selected) return;
+
+    const target = findNearbyDecoration(this.world, this.position, 2);
+    const approach: Record<NpcChatLanguage, string> = {
+      en: 'Move closer to a character first.',
+      vi: 'Hãy đến gần một nhân vật trước nhé.',
+      ja: 'まずキャラクターに近づいてください。',
+      'zh-CN': '请先靠近一位角色。',
+      hi: 'पहले किसी किरदार के पास जाएँ।',
+      ko: '먼저 캐릭터에게 가까이 다가가 주세요.'
     };
-    if(!target||!(target.type==='npc'||isWorldCharacterId(target.type))){
-      dispatchWindowEvent('astrix:play-interaction',{message:approach[this.npcLanguage]});
+    if (!target || !(target.type === 'npc' || isWorldCharacterId(target.type))) {
+      dispatchWindowEvent('astrix:play-interaction', { message: approach[this.npcLanguage] });
       return;
     }
-    const characterId=target.type==='npc'?'npc_mira':target.type;
-    const character=getWorldCharacter(characterId);
-    this.faceNpcAt(target,this.position);
-    this.setNpcAction(target.id,selected.pose,selected.duration);
-    this.showNpcEmotion(target.id,selected.emotion,selected.duration);
-    this.showNpcLifeBubble(target.id,selected.icon,selected.duration);
-    if(action==='details') this.showNpcDetails(target.id,selected.duration);
 
-    const replies:Record<NpcChatLanguage,Record<'high-five'|'hug'|'compliment'|'details',string>>={
-      en:{
-        'high-five':'reaches up for a high-five!',
-        hug:'shares a warm little hug.',
-        compliment:'smiles brightly at your kind words.',
-        details:'shows you a few favourite details from their outfit and keepsakes.'
-      },
-      vi:{
-        'high-five':'giơ tay lên đập tay với bạn!',
-        hug:'trao cho bạn một cái ôm thật ấm áp.',
-        compliment:'mỉm cười rạng rỡ trước lời khen của bạn.',
-        details:'khoe với bạn vài chi tiết yêu thích trên trang phục và món đồ kỷ niệm.'
-      },
-      ja:{
-        'high-five':'ハイタッチしようと手を上げます！',
-        hug:'あたたかく、ぎゅっと抱きしめてくれます。',
-        compliment:'やさしい言葉を聞いて、ぱっと笑顔になります。',
-        details:'お気に入りの服の飾りや大切な小物を見せてくれます。'
-      },
-      'zh-CN':{
-        'high-five':'举起手，开心地和你击掌！',
-        hug:'给你一个温暖的拥抱。',
-        compliment:'听到你的称赞后露出了灿烂的笑容。',
-        details:'向你展示服装上的小巧细节和珍藏的小物件。'
-      },
-      hi:{
-        'high-five':'खुशी से हाई-फाइव के लिए हाथ उठाता है!',
-        hug:'आपको प्यार से गले लगाता है।',
-        compliment:'आपकी प्यारी तारीफ़ सुनकर खिल उठता है。',
-        details:'अपने पहनावे और पसंदीदा छोटी चीज़ों की खास बातें दिखाता है।'
-      },
-      ko:{
-        'high-five':'신나게 손을 들어 하이파이브해요!',
-        hug:'따뜻하게 꼭 안아 줘요.',
-        compliment:'칭찬을 듣고 환하게 웃어요.',
-        details:'옷의 장식과 소중한 소지품의 작은 디테일을 보여 줘요.'
-      }
-    };
-    const message=action==='wave'||action==='dance'
-      ? getNpcEmoteResponse(characterId,action,this.npcLanguage)
-      : character.name+' '+replies[this.npcLanguage][action as 'high-five'|'hug'|'compliment'];
-    dispatchWindowEvent('astrix:play-interaction',{
-      id:target.id,type:target.type,worldId:this.world.id,
-      position:{x:target.x,y:target.y},speaker:character.name,role:character.role,
-      lineNumber:1,lineCount:1,message
+    const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
+    const character = getWorldCharacter(characterId);
+    this.faceNpcAt(target, this.position);
+    this.setNpcAction(target.id, selected.pose, selected.duration);
+    this.showNpcEmotion(target.id, selected.emotion, selected.duration);
+    this.showNpcLifeBubble(target.id, selected.icon, selected.duration);
+    if (action === 'details') this.showNpcDetails(target.id, selected.duration);
+
+    let message: string;
+    if (selected.hangout) {
+      const currentSave = readPlayerSave(window.localStorage);
+      const hangout = shareNpcHangout(currentSave.npcChat, characterId, selected.hangout, this.npcLanguage);
+      updatePlayerSave(window.localStorage, { npcChat: hangout.save });
+      message = hangout.response + ' · ' + getNpcRapportLabel(hangout.rapport, this.npcLanguage);
+    } else if (action === 'details') {
+      const details: Record<NpcChatLanguage, string> = {
+        en: 'shows you a few favourite details from their outfit and keepsakes.',
+        vi: 'khoe với bạn vài chi tiết yêu thích trên trang phục và món đồ kỷ niệm.',
+        ja: 'お気に入りの服の飾りや大切な小物を見せてくれます。',
+        'zh-CN': '向你展示服装上的小巧细节和珍藏的小物件。',
+        hi: 'अपने पहनावे और पसंदीदा छोटी चीज़ों की खास बातें दिखाता है।',
+        ko: '옷의 장식과 소중한 소지품의 작은 디테일을 보여 줘요.'
+      };
+      message = character.name + ' ' + details[this.npcLanguage];
+    } else {
+      const currentSave = readPlayerSave(window.localStorage);
+      const previousMemory = getNpcChatMemory(currentSave.npcChat, characterId);
+      const replyOverride = selected.response?.[this.npcLanguage]
+        ?? (action === 'wave' || action === 'dance' ? getNpcEmoteResponse(characterId, action, this.npcLanguage) : undefined);
+      const turn = buildNpcChatTurn(
+        characterId,
+        selected.prompt ?? 'I enjoyed spending time with you.',
+        previousMemory,
+        this.world.id,
+        replyOverride,
+        this.npcLanguage
+      );
+      const nextChat = withNpcChatMemory(currentSave.npcChat, characterId, turn.memory);
+      updatePlayerSave(window.localStorage, { npcChat: nextChat });
+      message = turn.reply + ' · ' + getNpcRapportLabel(turn.memory.rapport, this.npcLanguage);
+    }
+
+    dispatchWindowEvent('astrix:play-interaction', {
+      id: target.id,
+      type: target.type,
+      worldId: this.world.id,
+      position: { x: target.x, y: target.y },
+      speaker: character.name,
+      role: character.role,
+      lineNumber: 1,
+      lineCount: 1,
+      message
     });
   };
 
@@ -1404,13 +1472,15 @@ export class PlayScene extends Phaser.Scene {
       let emotionImage = this.npcEmotionImages.get(decoration.id);
       if (textureKey && this.textures.exists(textureKey)) {
         if (!emotionImage || !emotionImage.scene) {
-          emotionImage = this.add.sprite(24,-63,textureKey,getNpcCharacterEmotionFrameIndex('neutral'))
+          // These portraits are authored face/expression crops. Layer them over the
+          // resident's actual head rather than floating a second face beside them.
+          emotionImage = this.add.sprite(NPC_EMOTION_FACE_LOCAL_POSITION.x,NPC_EMOTION_FACE_LOCAL_POSITION.y,textureKey,getNpcCharacterEmotionFrameIndex('neutral'))
             .setOrigin(0.5,0.5)
-            .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE*0.48)
+            .setScale(NPC_EMOTION_FACE_SCALE)
             .setVisible(false);
           this.npcEmotionImages.set(decoration.id,emotionImage);
         } else {
-          emotionImage.setPosition(24,-63).setScale(NPC_CHARACTER_ART_DISPLAY_SCALE*0.48);
+          emotionImage.setPosition(NPC_EMOTION_FACE_LOCAL_POSITION.x,NPC_EMOTION_FACE_LOCAL_POSITION.y).setScale(NPC_EMOTION_FACE_SCALE);
         }
       } else if (emotionImage) {
         emotionImage.destroy();
@@ -1772,7 +1842,7 @@ export class PlayScene extends Phaser.Scene {
     image.setFrame(getNpcCharacterEmotionFrameIndex(emotion))
       .setVisible(true).setAlpha(0).setScale(0.08);
     this.tweens.add({
-      targets:image,alpha:1,scale:NPC_CHARACTER_ART_DISPLAY_SCALE*0.48,
+      targets:image,alpha:1,scale:NPC_EMOTION_FACE_SCALE,
       duration:180,ease:'Back.easeOut'
     });
     const timer=this.time.delayedCall(duration,()=>{
