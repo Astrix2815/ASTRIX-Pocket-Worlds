@@ -426,11 +426,12 @@ function registerModularComponentCrops(
     if(visited[start])continue;
     const alpha=data[start*4+3]??0;
     if(alpha<=12){visited[start]=1;continue;}
-    let size=0,top=0;
-    stack[size++]=start;visited[start]=1;
+    let stackSize=0,area=0;
+    stack[stackSize++]=start;visited[start]=1;
     let minX=canvas.width,minY=canvas.height,maxX=-1,maxY=-1;
-    while(size){
-      const index=stack[--size]!,x=index%canvas.width,y=Math.floor(index/canvas.width);
+    while(stackSize){
+      const index=stack[--stackSize]!,x=index%canvas.width,y=Math.floor(index/canvas.width);
+      area++;
       minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
       const neighbours=[
         x>0?index-1:-1,x+1<canvas.width?index+1:-1,
@@ -439,12 +440,12 @@ function registerModularComponentCrops(
       for(const next of neighbours){
         if(next<0||visited[next])continue;
         visited[next]=1;
-        if((data[next*4+3]??0)>12)stack[size++]=next;
+        if((data[next*4+3]??0)>12)stack[stackSize++]=next;
       }
     }
     const width=maxX-minX+1,height=maxY-minY+1;
-    if(size<850||width<18||height<20||width>canvas.width*0.48||height>canvas.height*0.72)continue;
-    components.push({left:minX,top:minY,right:maxX,bottom:maxY,area:size});
+    if(area<850||width<18||height<20||width>canvas.width*0.48||height>canvas.height*0.72)continue;
+    components.push({left:minX,top:minY,right:maxX,bottom:maxY,area});
   }
   components.sort((a,b)=>a.top-b.top||a.left-b.left||b.area-a.area);
   let registered=0;
