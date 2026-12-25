@@ -20,7 +20,7 @@ async function moveNexusPreviewTo(page: Page, x: number, y: number): Promise<voi
   const result = await page.evaluate(({ targetX, targetY }) => {
     const read = (): { x: number; y: number } => {
       const text = document.querySelector('#play-position')?.textContent ?? '';
-      const match = /Position\\s+(\\d+),\\s*(\\d+)/i.exec(text);
+      const match = /Position\s+(\d+),\s*(\d+)/i.exec(text);
       if (!match) throw new Error('Nexus Preview did not publish a player position.');
       return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
     };
