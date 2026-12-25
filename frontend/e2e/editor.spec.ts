@@ -1670,8 +1670,6 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(emotionOptions.locator('[data-play-emotion]')).toHaveCount(8);
   await emotionOptions.locator('[data-play-emotion="curious"]').click();
   await expect(emotionOptions).toBeHidden();
-  await expect(page.locator('#play-npc-actions')).toBeHidden();
-
   const imageRendering = await page.locator('#game-canvas canvas').evaluate((element) => getComputedStyle(element).imageRendering);
   expect(imageRendering).toBe('pixelated');
 
@@ -1691,6 +1689,13 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
       timeout: 15_000
     });
   }
+
+  // The central atrium has a cluster of residents and is a deterministic place
+  // to exercise a real nearby NPC action, not only the HUD's visual controls.
+  await moveNexusPreviewTo(page,60,51);
+  await expect(page.locator('#play-npc-actions')).toBeVisible({timeout:12_000});
+  await page.locator('[data-npc-interaction="high-five"]').click();
+  await expect(page.locator('#play-status')).not.toHaveText('Explore your world.');
 
   await page.locator('#play-mode-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
