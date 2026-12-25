@@ -36,7 +36,7 @@ import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestina
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
-import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
+import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingGroundOffset, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
@@ -187,6 +187,7 @@ export class PlayScene extends Phaser.Scene {
   private movementAccumulatorMs = 0;
   private walkAnimationAccumulatorMs = 0;
   private heldDirections = new Set<AvatarDirection>();
+  private heldRun = false;
   private walkFrame = 0;
   private facing: ActorFacingDirection = 'down';
   private lastPlayerMovedAt = 0;
@@ -422,7 +423,10 @@ export class PlayScene extends Phaser.Scene {
     dy /= length;
     this.facing = resolveFacingDirection(dx, dy);
 
-    const step = 126 * stepMs / 1000;
+    const speed = this.heldRun
+      ? WORLD_MOVEMENT_STYLE.runSpeedPixelsPerSecond
+      : WORLD_MOVEMENT_STYLE.walkSpeedPixelsPerSecond;
+    const step = speed * stepMs / 1000;
     let nextX = Math.max(
       TILE_SIZE * 0.5,
       Math.min(this.world.width * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeX + dx * step)
@@ -467,9 +471,12 @@ export class PlayScene extends Phaser.Scene {
     }
 
     this.walkAnimationAccumulatorMs += stepMs;
-    if (this.walkAnimationAccumulatorMs >= 125) {
+    const frameInterval = this.heldRun
+      ? WORLD_MOVEMENT_STYLE.runFrameIntervalMs
+      : WORLD_MOVEMENT_STYLE.walkFrameIntervalMs;
+    if (this.walkAnimationAccumulatorMs >= frameInterval) {
       this.walkFrame = this.walkFrame % 4 + 1;
-      this.walkAnimationAccumulatorMs %= 125;
+      this.walkAnimationAccumulatorMs %= frameInterval;
     }
   }
 
@@ -766,6 +773,11 @@ export class PlayScene extends Phaser.Scene {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     const key = event.key.toLowerCase();
+    if (key === 'shift') {
+      event.preventDefault();
+      this.heldRun = true;
+      return;
+    }
     const direction = this.directionForKey(key);
     if (direction) {
       event.preventDefault();
@@ -783,12 +795,14 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
+    if (event.key.toLowerCase() === 'shift') this.heldRun = false;
     const direction = this.directionForKey(event.key);
     if (direction) this.heldDirections.delete(direction);
   };
 
   private clearHeldDirections = (): void => {
     this.heldDirections.clear();
+    this.heldRun = false;
     if (this.walkFrame !== 0) {
       this.walkFrame = 0;
       if (!this.isShuttingDown) this.drawAvatar();
