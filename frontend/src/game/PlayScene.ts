@@ -40,7 +40,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingGroundOffset, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -142,6 +142,8 @@ export class PlayScene extends Phaser.Scene {
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcActorImages = new Map<string, Phaser.GameObjects.Sprite>();
+  private npcEmotionImages = new Map<string, Phaser.GameObjects.Sprite>();
+  private npcEmotionTimers = new Map<string, Phaser.Time.TimerEvent>();
   private pendingNpcCharacterIds: string[] = [];
   private npcNameLabels = new Map<string, Phaser.GameObjects.Text>();
   private npcLifeBubbleLabels = new Map<string, Phaser.GameObjects.Text>();
@@ -258,6 +260,9 @@ export class PlayScene extends Phaser.Scene {
     for (const container of this.npcActorContainers.values()) container.destroy(true);
     this.npcActorContainers.clear();
     this.npcGraphics.clear();
+    for (const timer of this.npcEmotionTimers.values()) timer.remove(false);
+    this.npcEmotionTimers.clear();
+    this.npcEmotionImages.clear();
     this.npcActorImages.clear();
     this.npcNameLabels.clear();
     this.npcWanderCursor = 0;
@@ -332,6 +337,8 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:estate-action', this.onEstateAction);
     window.addEventListener('astrix:play-interact', this.onPlayInteract);
     window.addEventListener('astrix:play-emote', this.onPlayEmote);
+    window.addEventListener('astrix:play-emotion', this.onPlayEmotion);
+    window.addEventListener('astrix:play-npc-interaction', this.onPlayNpcInteraction);
     window.addEventListener('astrix:play-language', this.onPlayLanguage);
     window.addEventListener('astrix:play-exit', this.onPlayExit);
     window.addEventListener('astrix:lobby-players', this.onLobbyPlayers);
@@ -500,7 +507,7 @@ export class PlayScene extends Phaser.Scene {
     const key = target.id + ':' + action;
     if (key === this.nearbyPromptKey) return;
     this.nearbyPromptKey = key;
-    dispatchWindowEvent('astrix:play-nearby', { id: target.id, name, action, key: 'E' });
+    dispatchWindowEvent('astrix:play-nearby', { id: target.id, name, action, key: 'E', isNpc });
   }
 
   private applySavedEstateBuildings(): void {
@@ -855,6 +862,84 @@ export class PlayScene extends Phaser.Scene {
       cheer: 'You cheer for your little world. Every small step counts!'
     };
     dispatchWindowEvent('astrix:play-interaction', { message: messages[emote] });
+  };
+
+  private onPlayEmotion = (event: Event): void => {
+    const emotion = (event as CustomEvent<NpcCharacterEmotion>).detail;
+    if (!['neutral','happy','excited','sad','surprised','angry','curious','sleepy'].includes(emotion)) return;
+    const icons: Record<NpcCharacterEmotion,string> = {
+      neutral: '😐', happy: '😊', excited: '🤩', sad: '😢',
+      surprised: '😲', angry: '😠', curious: '🤔', sleepy: '😴'
+    };
+    this.showPlayerEmoteBubble(icons[emotion], 2_200);
+    const target = this.world.decorations
+      .filter(isNpcDecoration)
+      .filter((npc) => Math.abs(npc.x-this.position.x)+Math.abs(npc.y-this.position.y)<=3)
+      .sort((left,right)=>(Math.abs(left.x-this.position.x)+Math.abs(left.y-this.position.y))-
+        (Math.abs(right.x-this.position.x)+Math.abs(right.y-this.position.y)))[0];
+    if (!target) {
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: this.npcLanguage === 'vi' ? 'Bạn đã thể hiện cảm xúc của mình.' : 'You shared how you are feeling.'
+      });
+      return;
+    }
+    const id = target.type === 'npc' ? 'npc_mira' : target.type;
+    const character = getWorldCharacter(id);
+    const response: Record<NpcCharacterEmotion,string> = {
+      neutral: 'curious', happy: 'happy', excited: 'excited', sad: 'happy',
+      surprised: 'curious', angry: 'curious', curious: 'excited', sleepy: 'happy'
+    };
+    this.faceNpcAt(target,this.position);
+    this.showNpcEmotion(target.id,response[emotion],2_500);
+    this.setNpcAction(target.id,emotion === 'excited' ? 'emote' : 'chat_npc',1_500);
+    const vi: Record<NpcCharacterEmotion,string> = {
+      neutral: 'mỉm cười và chờ bạn kể thêm.', happy: 'vui vẻ chia sẻ niềm vui cùng bạn.',
+      excited: 'hào hứng đáp lại năng lượng của bạn!', sad: 'dịu dàng an ủi bạn.',
+      surprised: 'ngạc nhiên rồi bật cười nhẹ.', angry: 'lắng nghe và cố hiểu điều khiến bạn bực mình.',
+      curious: 'nghiêng đầu tò mò muốn nghe thêm.', sleepy: 'mỉm cười rồi chúc bạn nghỉ ngơi nhé.'
+    };
+    const en: Record<NpcCharacterEmotion,string> = {
+      neutral: 'smiles and waits to hear more.', happy: 'shares your happiness.',
+      excited: 'matches your excitement!', sad: 'offers you a gentle, reassuring smile.',
+      surprised: 'looks surprised, then laughs softly.', angry: 'listens and tries to understand what upset you.',
+      curious: 'tilts their head, curious to hear more.', sleepy: 'smiles and hopes you get some rest.'
+    };
+    dispatchWindowEvent('astrix:play-interaction',{
+      id:target.id,type:target.type,worldId:this.world.id,
+      position:{x:target.x,y:target.y},speaker:character.name,role:character.role,
+      lineNumber:1,lineCount:1,
+      message:this.npcLanguage==='vi'?character.name+' '+vi[emotion]:character.name+' '+en[emotion]
+    });
+  };
+
+  private onPlayNpcInteraction = (event: Event): void => {
+    const action = (event as CustomEvent<string>).detail;
+    const actions: Record<string,{pose:CharacterActionState;emotion:NpcCharacterEmotion;icon:string;en:string;vi:string;duration:number}> = {
+      wave: {pose:'wave',emotion:'happy',icon:'👋',en:'waves back warmly.',vi:'vẫy tay chào lại bạn thật thân thiện.',duration:1_600},
+      'high-five': {pose:'emote',emotion:'excited',icon:'🙌',en:'reaches up for a high-five!',vi:'giơ tay lên đập tay với bạn!',duration:1_600},
+      hug: {pose:'chat_npc',emotion:'happy',icon:'💗',en:'shares a warm little hug.',vi:'trao cho bạn một cái ôm thật ấm áp.',duration:2_000},
+      dance: {pose:'emote',emotion:'excited',icon:'♪',en:'joins your dance with a happy little step.',vi:'nhún nhảy cùng bạn với một bước chân vui vẻ.',duration:2_000},
+      compliment: {pose:'chat_npc',emotion:'happy',icon:'✨',en:'smiles brightly at your kind words.',vi:'mỉm cười rạng rỡ trước lời khen của bạn.',duration:1_800}
+    };
+    const selected = actions[action];
+    if (!selected) return;
+    const target = findNearbyDecoration(this.world,this.position,2);
+    if (!target || !(target.type==='npc'||isWorldCharacterId(target.type))) {
+      dispatchWindowEvent('astrix:play-interaction',{message:this.npcLanguage==='vi'?'Hãy đến gần một nhân vật trước nhé.':'Move closer to a character first.'});
+      return;
+    }
+    const characterId = target.type==='npc'?'npc_mira':target.type;
+    const character = getWorldCharacter(characterId);
+    this.faceNpcAt(target,this.position);
+    this.setNpcAction(target.id,selected.pose,selected.duration);
+    this.showNpcEmotion(target.id,selected.emotion,selected.duration);
+    this.showNpcLifeBubble(target.id,selected.icon,selected.duration);
+    dispatchWindowEvent('astrix:play-interaction',{
+      id:target.id,type:target.type,worldId:this.world.id,
+      position:{x:target.x,y:target.y},speaker:character.name,role:character.role,
+      lineNumber:1,lineCount:1,
+      message:this.npcLanguage==='vi'?character.name+' '+selected.vi:character.name+' '+selected.en
+    });
   };
 
   private onPlayLanguage = (event: Event): void => {
@@ -1216,16 +1301,37 @@ export class PlayScene extends Phaser.Scene {
         this.npcLifeBubbleLabels.set(decoration.id, bubble);
       }
 
+      let emotionImage = this.npcEmotionImages.get(decoration.id);
+      if (textureKey && this.textures.exists(textureKey)) {
+        if (!emotionImage || !emotionImage.scene) {
+          emotionImage = this.add.sprite(24,-63,textureKey,getNpcCharacterEmotionFrameIndex('neutral'))
+            .setOrigin(0.5,0.5)
+            .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE*0.48)
+            .setVisible(false);
+          this.npcEmotionImages.set(decoration.id,emotionImage);
+        } else {
+          emotionImage.setPosition(24,-63).setScale(NPC_CHARACTER_ART_DISPLAY_SCALE*0.48);
+        }
+      } else if (emotionImage) {
+        emotionImage.destroy();
+        this.npcEmotionImages.delete(decoration.id);
+        this.npcEmotionTimers.get(decoration.id)?.remove(false);
+        this.npcEmotionTimers.delete(decoration.id);
+        emotionImage=undefined;
+      }
+
       let container = this.npcActorContainers.get(decoration.id);
       if (!container || !container.scene) {
         const children: Phaser.GameObjects.GameObject[] = [graphic];
         if (actorImage) children.push(actorImage);
-        children.push(label, bubble);
+        if (emotionImage) children.push(emotionImage);
+        children.push(label,bubble);
         container = this.add.container(centerX, centerY, children);
         this.npcActorContainers.set(decoration.id, container);
       } else {
         container.setPosition(centerX, centerY);
         if (actorImage && !container.list.includes(actorImage)) container.add(actorImage);
+        if (emotionImage && !container.list.includes(emotionImage)) container.add(emotionImage);
       }
 
       if (actorImage) {
@@ -1250,6 +1356,9 @@ export class PlayScene extends Phaser.Scene {
       this.npcActorContainers.delete(id);
       this.npcGraphics.delete(id);
       this.npcActorImages.delete(id);
+      this.npcEmotionImages.delete(id);
+      this.npcEmotionTimers.get(id)?.remove(false);
+      this.npcEmotionTimers.delete(id);
       this.npcNameLabels.delete(id);
       this.npcLifeBubbleLabels.delete(id);
       this.npcLifeBubbleTimers.get(id)?.remove(false);
@@ -1389,11 +1498,11 @@ export class PlayScene extends Phaser.Scene {
     const container = this.npcActorContainers.get(npcId);
     const walking = action === 'walk' || Boolean(container && this.tweens.isTweening(container));
     const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
-    if (actorImage && (action === 'idle' || walking)) {
+    if (actorImage) {
       actorImage.setVisible(true)
-        .setFrame(getNpcCharacterArtFrameIndex(facing, walking, frame))
-        .setFlipX(npcArtFacesLeft(facing))
-        .setPosition(0, 0);
+        .setFrame(getNpcCharacterArtFrameIndex(facing,walking ? 'walk' : action))
+        .setFlipX(false)
+        .setPosition(0,0);
       graphic.clear().setVisible(false);
       return;
     }
@@ -1503,6 +1612,28 @@ export class PlayScene extends Phaser.Scene {
       this.showNpcLifeBubble(npc.id, '👋', 1_800);
       return;
     }
+  }
+
+  private showNpcEmotion(npcId: string, emotion: NpcCharacterEmotion, duration = 2_200): void {
+    const image = this.npcEmotionImages.get(npcId);
+    if (!image || !image.scene || this.isShuttingDown) return;
+    this.npcEmotionTimers.get(npcId)?.remove(false);
+    this.tweens.killTweensOf(image);
+    image.setFrame(getNpcCharacterEmotionFrameIndex(emotion))
+      .setVisible(true).setAlpha(0).setScale(0.08);
+    this.tweens.add({
+      targets:image,alpha:1,scale:NPC_CHARACTER_ART_DISPLAY_SCALE*0.48,
+      duration:180,ease:'Back.easeOut'
+    });
+    const timer=this.time.delayedCall(duration,()=>{
+      this.npcEmotionTimers.delete(npcId);
+      if(!image.scene)return;
+      this.tweens.add({
+        targets:image,alpha:0,scale:0.08,duration:170,ease:'Quad.easeIn',
+        onComplete:()=>image.setVisible(false)
+      });
+    });
+    this.npcEmotionTimers.set(npcId,timer);
   }
 
   private showNpcLifeBubble(npcId: string, message: string, duration = 2_400): void {
@@ -1942,35 +2073,21 @@ export class PlayScene extends Phaser.Scene {
       if (this.isShuttingDown) { bitmap.close(); return; }
       const isNexusCity = this.world.id === 'astrix-multiverse-lobby';
       const canvas = document.createElement('canvas');
-      canvas.width = isNexusCity ? 16 : 64;
-      canvas.height = isNexusCity ? 32 : 64;
+      canvas.width = isNexusCity ? NPC_CHARACTER_ART_RIG_SIZE : 64;
+      canvas.height = isNexusCity ? NPC_CHARACTER_ART_RIG_SIZE : 64;
       const context = canvas.getContext('2d', { willReadFrequently: isNexusCity });
       if (!context) {
         bitmap.close();
         throw new Error('Could not create the avatar texture.');
       }
       if (isNexusCity) {
-        // The custom library avatar follows the same 16×32 pixel grid as all NPCs.
-        // Only the runtime copy is transformed; the user's original library blob stays untouched.
-        const scale = Math.min(14 / bitmap.width, 30 / bitmap.height);
-        const width = Math.max(1, Math.round(bitmap.width * scale));
-        const height = Math.max(1, Math.round(bitmap.height * scale));
+        // Preserve the user's original artwork and its full colour. Only the runtime
+        // copy is fitted to the common 128×128 foot-pivot rig.
+        const scale = Math.min(104 / bitmap.width, 108 / bitmap.height);
+        const width = Math.max(1,Math.round(bitmap.width*scale));
+        const height = Math.max(1,Math.round(bitmap.height*scale));
         context.imageSmoothingEnabled = true;
-        context.drawImage(bitmap, Math.floor((16 - width) / 2), 32 - height, width, height);
-        const frame = context.getImageData(0, 0, 16, 32);
-        const pixels = frame.data;
-        for (let offset = 0; offset < pixels.length; offset += 4) {
-          if ((pixels[offset + 3] ?? 0) < 96) {
-            pixels[offset] = 0; pixels[offset + 1] = 0; pixels[offset + 2] = 0; pixels[offset + 3] = 0;
-            continue;
-          }
-          const color = quantizePixelColor(((pixels[offset] ?? 0) << 16) | ((pixels[offset + 1] ?? 0) << 8) | (pixels[offset + 2] ?? 0));
-          pixels[offset] = color >>> 16;
-          pixels[offset + 1] = (color >>> 8) & 255;
-          pixels[offset + 2] = color & 255;
-          pixels[offset + 3] = 255;
-        }
-        context.putImageData(frame, 0, 0);
+        context.drawImage(bitmap,Math.floor((128-width)/2),116-height,width,height);
       } else {
         const scale = Math.min(56 / bitmap.width, 56 / bitmap.height);
         const width = Math.max(1, Math.round(bitmap.width * scale));
@@ -1990,7 +2107,8 @@ export class PlayScene extends Phaser.Scene {
         textureKey
       );
       if (isNexusCity) {
-        this.avatarImage.setOrigin(0.5, 1).setDisplaySize(32, 64).setDepth(2);
+        this.avatarImage.setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
+          .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE).setDepth(2);
       } else {
         this.avatarImage.setDisplaySize(30, 30).setDepth(2);
       }
@@ -2047,6 +2165,8 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:estate-action', this.onEstateAction);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
     window.removeEventListener('astrix:play-emote', this.onPlayEmote);
+    window.removeEventListener('astrix:play-emotion', this.onPlayEmotion);
+    window.removeEventListener('astrix:play-npc-interaction', this.onPlayNpcInteraction);
     window.removeEventListener('astrix:play-language', this.onPlayLanguage);
     window.removeEventListener('astrix:play-exit', this.onPlayExit);
     window.removeEventListener('astrix:lobby-players', this.onLobbyPlayers);
