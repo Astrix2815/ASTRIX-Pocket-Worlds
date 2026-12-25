@@ -21,8 +21,8 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityBuildingPixelCanvasSize('unknown-building')).toBeUndefined();
   });
   it('aligns raster ground anchors to the vector building shadow scale', () => {
-    expect(getNexusCityBuildingGroundOffset(4)).toBeCloseTo(37.6, 5);
-    expect(getNexusCityBuildingGroundOffset(7)).toBeCloseTo(65.8, 5);
+    expect(getNexusCityBuildingGroundOffset(4)).toBe(38);
+    expect(getNexusCityBuildingGroundOffset(7)).toBe(66);
     expect(getNexusCityBuildingGroundOffset(0)).toBe(0);
     expect(getNexusCityBuildingGroundOffset(-1)).toBe(0);
   });

@@ -56,7 +56,7 @@ export function getNexusCityBuildingTextureKey(id: string): string | undefined {
  */
 export function getNexusCityBuildingGroundOffset(footprintHeight: number, tileSize = 32): number {
   if (!Number.isFinite(footprintHeight) || footprintHeight <= 0 || !Number.isFinite(tileSize) || tileSize <= 0) return 0;
-  return footprintHeight * tileSize * (47 / 160);
+  return Math.round((footprintHeight * tileSize * (47 / 160)) / 2) * 2;
 }
 
 function isBackgroundPixel(data: Uint8ClampedArray, offset: number): boolean {

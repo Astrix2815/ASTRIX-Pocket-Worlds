@@ -1456,15 +1456,14 @@ export class PlayScene extends Phaser.Scene {
         }
       }
       const breathing = action === 'idle' || action === 'sit' || action === 'work_craft';
-      const bob = breathing ? Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5 : 0;
-      const verticalScale = breathing ? 1 + Math.max(0, Math.sin(now / 650)) * 0.02 : 1;
+      const bob = breathing ? Math.round(Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5) : 0;
       if (actorImage) {
         actorImage.setPosition(0, action === 'walk' ? 0 : bob)
           .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE)
           .setFlipX(npcArtFacesLeft(this.npcFacings.get(npcId) ?? 'down'));
       } else {
         const fallbackScale = WORLD_CHARACTER_PIXEL_SCALE;
-        graphic.setPosition(0, bob).setScale(fallbackScale, fallbackScale * verticalScale);
+        graphic.setPosition(0, bob).setScale(fallbackScale);
       }
     }
   }
@@ -1485,14 +1484,13 @@ export class PlayScene extends Phaser.Scene {
       : this.walkFrame > 0 ? 'walk' : 'idle';
     if (action !== this.playerLastVisualAction) this.drawAvatar();
     const breathing = action === 'idle';
-    const bob = breathing ? Math.sin(now / 650) * 1.5 : 0;
-    const scale = breathing ? 1 + Math.max(0, Math.sin(now / 650)) * 0.02 : 1;
+    const bob = breathing ? Math.round(Math.sin(now / 650) * 1.5) : 0;
     const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
     const avatarScale = WORLD_CHARACTER_PIXEL_SCALE;
     this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY + bob)
-      .setScale(avatarScale, avatarScale * scale);
+      .setScale(avatarScale);
   }
 
   private tryNpcPlayerGreeting(
