@@ -195,6 +195,13 @@
                 <span id="play-nearby-action">Talk</span>
                 <strong id="play-nearby-name">Mira</strong>
               </button>
+              <div id="play-npc-actions" class="play-npc-actions" hidden aria-label="NPC social interactions">
+                <button type="button" data-npc-interaction="wave" aria-label="Wave to character">👋</button>
+                <button type="button" data-npc-interaction="high-five" aria-label="High-five character">🙌</button>
+                <button type="button" data-npc-interaction="hug" aria-label="Hug character">💗</button>
+                <button type="button" data-npc-interaction="dance" aria-label="Dance with character">♪</button>
+                <button type="button" data-npc-interaction="compliment" aria-label="Compliment character">✨</button>
+              </div>
               
               <div class="play-hud-copy">
                 <strong>Explore mode</strong>
@@ -382,6 +389,19 @@
                   <button type="button" data-play-emote="dance">♪ Dance</button>
                   <button type="button" data-play-emote="cheer">✦ Cheer</button>
                 </div>
+                <section class="play-emotion-picker" aria-label="Character emotions">
+                  <button id="play-emotion-toggle" type="button" aria-expanded="false" aria-controls="play-emotion-options">😊 Mood</button>
+                  <div id="play-emotion-options" class="play-emotion-options" hidden>
+                    <button type="button" data-play-emotion="neutral" aria-label="Neutral mood">😐</button>
+                    <button type="button" data-play-emotion="happy" aria-label="Happy mood">😊</button>
+                    <button type="button" data-play-emotion="excited" aria-label="Excited mood">🤩</button>
+                    <button type="button" data-play-emotion="sad" aria-label="Sad mood">😢</button>
+                    <button type="button" data-play-emotion="surprised" aria-label="Surprised mood">😲</button>
+                    <button type="button" data-play-emotion="angry" aria-label="Angry mood">😠</button>
+                    <button type="button" data-play-emotion="curious" aria-label="Curious mood">🤔</button>
+                    <button type="button" data-play-emotion="sleepy" aria-label="Sleepy mood">😴</button>
+                  </div>
+                </section>
               </div>
               <div class="play-touch-controls" aria-label="Touch movement controls">
                 <button type="button" data-play-move="up" aria-label="Move up">▲</button>

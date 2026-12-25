@@ -554,9 +554,21 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 .play-social-emotes { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
 .play-social-emotes button { min-height:27px; border:1px solid rgba(190,218,166,.3); border-radius:999px; padding:4px 8px; color:#e7efd9; background:rgba(47,67,48,.84); font:inherit; font-size:9px; cursor:pointer; }
 .play-social-emotes button:hover { background:#496748; }
+.play-emotion-picker { position:relative; display:flex; justify-content:flex-start; margin-top:5px; }
+.play-emotion-picker > button { min-height:27px; border:1px solid rgba(190,218,166,.3); border-radius:999px; padding:4px 9px; color:#e7efd9; background:rgba(47,67,48,.84); font:inherit; font-size:9px; cursor:pointer; }
+.play-emotion-options { position:absolute; left:0; bottom:calc(100% + 5px); z-index:30; display:grid; grid-template-columns:repeat(4,34px); gap:4px; padding:6px; border:1px solid rgba(190,218,166,.28); border-radius:10px; background:rgba(17,26,29,.96); box-shadow:0 8px 24px rgba(0,0,0,.35); }
+.play-emotion-options[hidden] { display:none !important; }
+.play-emotion-options button,.play-npc-actions button { min-width:32px; min-height:32px; border:1px solid rgba(190,218,166,.24); border-radius:8px; color:#f3f4e9; background:rgba(47,67,48,.92); font:inherit; font-size:17px; cursor:pointer; }
+.play-emotion-options button:hover,.play-npc-actions button:hover { background:#496748; }
+.play-npc-actions { display:flex; gap:5px; align-items:center; justify-content:center; padding:5px 7px; border:1px solid rgba(190,218,166,.22); border-radius:10px; background:rgba(16,25,27,.94); }
+.play-npc-actions[hidden] { display:none !important; }
+.play-npc-actions button { min-width:34px; min-height:32px; }
 @media (max-width:560px) {
   .play-social-emotes { gap:6px; }
   .play-social-emotes button { min-height:32px; font-size:10px; }
+  .play-emotion-picker > button { min-height:32px; }
+  .play-npc-actions { gap:4px; padding:4px; }
+  .play-npc-actions button { min-width:32px; min-height:34px; }
 }
 
 

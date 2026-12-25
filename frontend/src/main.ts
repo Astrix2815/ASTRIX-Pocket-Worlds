@@ -170,6 +170,9 @@ const playMinimapPanel = document.querySelector<HTMLElement>('#play-minimap-pane
 const playMinimapCanvas = document.querySelector<HTMLCanvasElement>('#play-minimap-canvas');
 const playMinimapContext = playMinimapCanvas?.getContext('2d') ?? null;
 const playNearbyPrompt = document.querySelector<HTMLButtonElement>('#play-nearby-prompt');
+const playNpcActions = document.querySelector<HTMLElement>('#play-npc-actions');
+const playEmotionToggle = document.querySelector<HTMLButtonElement>('#play-emotion-toggle');
+const playEmotionOptions = document.querySelector<HTMLElement>('#play-emotion-options');
 const playNearbyKey = document.querySelector<HTMLElement>('#play-nearby-key');
 const playNearbyAction = document.querySelector<HTMLElement>('#play-nearby-action');
 const playNearbyName = document.querySelector<HTMLElement>('#play-nearby-name');
@@ -1937,6 +1940,33 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-
   });
 }
 
+playEmotionToggle?.addEventListener('click', () => {
+  if (!playEmotionOptions) return;
+  const opening = playEmotionOptions.hidden;
+  playEmotionOptions.hidden = !opening;
+  playEmotionToggle.setAttribute('aria-expanded',String(opening));
+});
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-emotion]')) {
+  button.addEventListener('click', () => {
+    const emotion = button.dataset.playEmotion;
+    if (emotion && ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'].includes(emotion)) {
+      dispatch('astrix:play-emotion',emotion);
+      if (playEmotionOptions) playEmotionOptions.hidden = true;
+      playEmotionToggle?.setAttribute('aria-expanded','false');
+    }
+  });
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-interaction]')) {
+  button.addEventListener('click', () => {
+    const action = button.dataset.npcInteraction;
+    if (action && ['wave','high-five','hug','dance','compliment'].includes(action)) {
+      dispatch('astrix:play-npc-interaction',action);
+    }
+  });
+}
+
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-emote]')) {
   button.addEventListener('click', () => {
     const emote = button.dataset.playEmote;
@@ -2099,9 +2129,10 @@ window.addEventListener('astrix:estate-result', (event) => {
 });
 
 window.addEventListener('astrix:play-nearby', (event) => {
-  const detail = (event as CustomEvent<{ name: string; action: string; key?: string } | null>).detail;
+  const detail = (event as CustomEvent<{ name: string; action: string; key?: string; isNpc?: boolean } | null>).detail;
   if (!playNearbyPrompt) return;
   playNearbyPrompt.hidden = !detail;
+  if (playNpcActions) playNpcActions.hidden = !detail?.isNpc;
   if (detail) {
     if (playNearbyKey) playNearbyKey.textContent = detail.key ?? 'E';
     if (playNearbyAction) playNearbyAction.textContent = detail.action;
