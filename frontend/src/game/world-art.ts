@@ -417,29 +417,30 @@ export function drawCityFixture(
 
   if (type === 'astral-orrery') {
     const core = (seed & 1) === 0 ? 0x9b7bff : 0x65adb4;
-    oval(graphics, 0x262431, x + 2, y + 30, 74, 20, 0.34);
-    rounded(graphics, 0x344765, x - 30, y + 13, 60, 18, 4);
-    rounded(graphics, 0x56799c, x - 26, y + 9, 52, 8, 2);
-    pixel(graphics, 0xd8b454, x - 22, y + 13, 8, 2);
-    pixel(graphics, 0xd8b454, x + 14, y + 13, 8, 2);
-    rounded(graphics, 0x65518d, x - 4, y - 4, 8, 22, 2);
-    rounded(graphics, 0x344765, x - 9, y + 1, 18, 8, 2);
-    // Stepped orbital ellipse: a physical pixel-art armillary sphere, not a smooth vector ring.
-    stroke(graphics, 0xd8b454, 3, x - 24, y - 14, x - 18, y - 30, 0.96);
-    stroke(graphics, 0xd8b454, 3, x - 18, y - 30, x - 7, y - 39, 0.96);
-    stroke(graphics, 0xd8b454, 3, x - 7, y - 39, x + 8, y - 40, 0.96);
-    stroke(graphics, 0xd8b454, 3, x + 8, y - 40, x + 21, y - 31, 0.96);
-    stroke(graphics, 0xd8b454, 3, x + 21, y - 31, x + 25, y - 13, 0.96);
-    stroke(graphics, 0x82b3bd, 2, x - 18, y - 25, x + 18, y - 31, 0.9);
-    stroke(graphics, 0x82b3bd, 2, x - 13, y - 5, x + 15, y - 37, 0.85);
-    pixel(graphics, 0x46313b, x - 7, y - 27, 14, 14);
-    pixel(graphics, 0x65518d, x - 9, y - 24, 18, 16);
-    pixel(graphics, core, x - 6, y - 21, 12, 12);
-    pixel(graphics, 0xf0ebd8, x - 2, y - 19, 4, 6, 0.98);
-    pixel(graphics, 0xd8b454, x - 2, y - 45, 4, 4);
-    pixel(graphics, 0x82b3bd, x - 28, y - 24, 4, 4);
-    pixel(graphics, 0x9b7bff, x + 26, y - 17, 4, 4);
-    pixel(graphics, 0xf0ebd8, x - 2, y - 53, 4, 4);
+    oval(graphics, 0x262431, x + 2, y + 36, 96, 24, 0.36);
+    rounded(graphics, 0x344765, x - 37, y + 17, 74, 22, 4);
+    rounded(graphics, 0x56799c, x - 33, y + 12, 66, 10, 2);
+    pixel(graphics, 0xd8b454, x - 28, y + 16, 10, 2);
+    pixel(graphics, 0xd8b454, x + 18, y + 16, 10, 2);
+    rounded(graphics, 0x65518d, x - 5, y - 7, 10, 28, 2);
+    rounded(graphics, 0x344765, x - 12, y + 2, 24, 10, 2);
+    // Larger stepped orbital ellipse: one readable ASTRIX landmark at normal zoom.
+    stroke(graphics, 0xd8b454, 4, x - 34, y - 16, x - 27, y - 39, 0.98);
+    stroke(graphics, 0xd8b454, 4, x - 27, y - 39, x - 10, y - 53, 0.98);
+    stroke(graphics, 0xd8b454, 4, x - 10, y - 53, x + 10, y - 54, 0.98);
+    stroke(graphics, 0xd8b454, 4, x + 10, y - 54, x + 29, y - 40, 0.98);
+    stroke(graphics, 0xd8b454, 4, x + 29, y - 40, x + 35, y - 15, 0.98);
+    stroke(graphics, 0x82b3bd, 3, x - 25, y - 34, x + 25, y - 43, 0.92);
+    stroke(graphics, 0x82b3bd, 3, x - 19, y - 7, x + 22, y - 48, 0.9);
+    stroke(graphics, 0x65518d, 3, x - 24, y - 25, x + 24, y - 22, 0.96);
+    pixel(graphics, 0x46313b, x - 10, y - 39, 20, 22);
+    pixel(graphics, 0x65518d, x - 13, y - 35, 26, 25);
+    pixel(graphics, core, x - 9, y - 29, 18, 18);
+    pixel(graphics, 0xf0ebd8, x - 3, y - 27, 6, 9, 0.98);
+    pixel(graphics, 0xd8b454, x - 3, y - 61, 6, 6);
+    pixel(graphics, 0x82b3bd, x - 39, y - 31, 6, 6);
+    pixel(graphics, 0x9b7bff, x + 37, y - 22, 6, 6);
+    pixel(graphics, 0xf0ebd8, x - 3, y - 70, 6, 6);
     return;
   }
 
@@ -528,20 +529,22 @@ export function drawCityFixture(
 
   if (type === 'market-stall') {
     const awning = (seed & 1) === 0 ? 0xc77b72 : 0x6b9299;
-    oval(graphics, 0x344638, x + 1, y + 11, 46, 10, 0.2);
-    rounded(graphics, 0x5d4335, x - 18, y - 6, 36, 18, 3);
-    rounded(graphics, 0x9a714e, x - 16, y - 5, 32, 13, 3);
-    rounded(graphics, 0x4d3d36, x - 20, y - 16, 40, 8, 3);
-    rounded(graphics, awning, x - 18, y - 15, 36, 9, 3);
+    // Wider stepped silhouette makes the market stall read at normal game zoom.
+    oval(graphics, 0x344638, x + 1, y + 13, 58, 12, 0.22);
+    rounded(graphics, 0x5d4335, x - 23, y - 5, 46, 22, 3);
+    rounded(graphics, 0x9a714e, x - 21, y - 4, 42, 16, 3);
+    rounded(graphics, 0x4d3d36, x - 27, y - 20, 54, 10, 3);
+    rounded(graphics, awning, x - 24, y - 19, 48, 11, 3);
     for (let stripe = 0; stripe < 4; stripe += 1) {
-      const sx = x - 15 + stripe * 10;
-      rounded(graphics, stripe % 2 ? 0xe9d6b7 : 0xf3e2c1, sx, y - 13, 7, 7, 2, 0.92);
+      const sx = x - 21 + stripe * 12;
+      rounded(graphics, stripe % 2 ? 0xe9d6b7 : 0xf3e2c1, sx, y - 17, 9, 9, 2, 0.96);
     }
-    for (const postX of [-17, 14]) rounded(graphics, 0x6a4c38, x + postX, y - 8, 3, 20, 1);
-    oval(graphics, 0xd88f68, x - 9, y - 1, 7, 6, 0.96);
-    oval(graphics, 0x84a95b, x + 1, y - 2, 7, 6, 0.96);
-    oval(graphics, 0xe7c56f, x + 9, y - 1, 6, 5, 0.96);
-    stroke(graphics, 0xf6e4bd, 1, x - 14, y - 4, x + 13, y - 4, 0.85);
+    for (const postX of [-23, 20]) rounded(graphics, 0x6a4c38, x + postX, y - 11, 4, 25, 1);
+    rounded(graphics, 0x5b5548, x - 18, y + 1, 36, 5, 1);
+    oval(graphics, 0xd88f68, x - 13, y - 1, 9, 7, 0.98);
+    oval(graphics, 0x84a95b, x - 1, y - 2, 9, 7, 0.98);
+    oval(graphics, 0xe7c56f, x + 12, y - 1, 8, 6, 0.98);
+    stroke(graphics, 0xf6e4bd, 2, x - 18, y - 5, x + 18, y - 5, 0.9);
     return;
   }
 

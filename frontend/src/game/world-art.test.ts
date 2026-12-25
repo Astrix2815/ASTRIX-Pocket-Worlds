@@ -36,8 +36,9 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     drawCityFixture(graphics, 'shrub', 160, 96, 'pixel-shrub');
     drawCityFixture(graphics, 'flower-bed', 192, 96, 'pixel-flower-bed');
     drawCityFixture(graphics, 'astral-orrery', 240, 96, 'pixel-astral-orrery');
+    drawCityFixture(graphics, 'market-stall', 288, 96, 'pixel-market-stall');
 
-    expect(calls.rects).toBeGreaterThan(100);
+    expect(calls.rects).toBeGreaterThan(140);
     expect(calls.ellipses).toBe(0);
     expect(calls.rounded).toBe(0);
     expect(calls.lines).toBe(0);
