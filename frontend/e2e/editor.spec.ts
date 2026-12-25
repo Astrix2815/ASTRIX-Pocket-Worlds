@@ -1720,7 +1720,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   }
 
   // Enter a residential building, verify its authored interior image, then close it.
-  await moveNexusPreviewTo(page,8,6);
+  await moveNexusPreviewTo(page,10,6);
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
   else await page.keyboard.press('e');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior','city-building-cottage-01');

@@ -1194,11 +1194,28 @@ export class PlayScene extends Phaser.Scene {
     this.emitPosition();
   }
 
+  private findNearbyInteractionTarget(maxDistance=2):PlacedDecoration|undefined{
+    const candidates=this.world.decorations.map((decoration)=>{
+      const footprint=decoration.type==='house'?getNexusBuildingFootprint(decoration.id):undefined;
+      const distanceX=footprint
+        ? Math.max(decoration.x-this.position.x,0,this.position.x-(decoration.x+footprint[0]-1))
+        : Math.abs(decoration.x-this.position.x);
+      const distanceY=footprint
+        ? Math.max(decoration.y-this.position.y,0,this.position.y-(decoration.y+footprint[1]-1))
+        : Math.abs(decoration.y-this.position.y);
+      return {decoration,distance:distanceX+distanceY};
+    }).filter((item)=>item.distance<=maxDistance);
+    candidates.sort((a,b)=>a.distance-b.distance||
+      Number(!isNpcDecoration(a.decoration))-Number(!isNpcDecoration(b.decoration))||
+      a.decoration.id.localeCompare(b.decoration.id));
+    return candidates[0]?.decoration;
+  }
+
   private interact(): void {
     if(this.nexusInteriorOverlay){this.closeNexusCityInterior();return;}
-    // NPCs can take one or two idle steps away from their home tile. Keep
-    // interactions forgiving so a resident remains approachable after a short wander.
-    const target = findNearbyDecoration(this.world, this.position, 2);
+    // Residents can wander from their home tile; measure buildings from their
+    // footprint edge so entrances remain reachable regardless of house size.
+    const target = this.findNearbyInteractionTarget(2);
     if (!target) {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'There is nothing close enough to interact with.'
