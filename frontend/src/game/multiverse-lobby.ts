@@ -163,6 +163,32 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-flower-east-entry',type:'flower-bed',x:116,y:88 },
   { id:'woods-planter-west-clearing',type:'planter',x:84,y:116 },
   { id:'woods-shrub-east-clearing',type:'shrub',x:116,y:116 },
+  // Visual-only understory clusters deepen the districts without adding
+  // walk blockers or changing any saved resident, gateway or estate anchor.
+  { id:'atrium-northwest-blossoms',type:'flower-bed',x:42,y:48 },
+  { id:'atrium-northeast-planter',type:'planter',x:78,y:48 },
+  { id:'atrium-southwest-shrub',type:'shrub',x:42,y:72 },
+  { id:'atrium-southeast-flowers',type:'flower-bed',x:78,y:72 },
+  { id:'meadow-west-herb-planter',type:'planter',x:4,y:18 },
+  { id:'meadow-east-flower-border',type:'flower-bed',x:36,y:18 },
+  { id:'meadow-west-shrub-border',type:'shrub',x:4,y:30 },
+  { id:'meadow-east-stone-garden',type:'rock',x:36,y:30 },
+  { id:'market-west-north-flowers',type:'flower-bed',x:38,y:12 },
+  { id:'market-east-north-planter',type:'planter',x:82,y:12 },
+  { id:'market-west-south-shrub',type:'shrub',x:38,y:28 },
+  { id:'market-east-south-rock',type:'rock',x:82,y:28 },
+  { id:'observatory-west-star-garden',type:'flower-bed',x:84,y:16 },
+  { id:'observatory-east-star-planter',type:'planter',x:116,y:16 },
+  { id:'observatory-west-south-rock',type:'rock',x:84,y:48 },
+  { id:'observatory-east-south-shrub',type:'shrub',x:116,y:48 },
+  { id:'riverside-west-north-reeds',type:'reeds',x:4,y:86 },
+  { id:'riverside-east-north-flowers',type:'flower-bed',x:36,y:86 },
+  { id:'riverside-west-south-rock',type:'rock',x:4,y:116 },
+  { id:'riverside-east-south-shrub',type:'shrub',x:36,y:116 },
+  { id:'woods-west-clearing-rock',type:'rock',x:84,y:104 },
+  { id:'woods-south-moonflower-bed',type:'flower-bed',x:100,y:116 },
+  { id:'woods-north-clearing-shrub',type:'shrub',x:100,y:80 },
+  { id:'woods-east-approach-planter',type:'planter',x:116,y:100 },
 ] as const;
 
 function paintRect(
