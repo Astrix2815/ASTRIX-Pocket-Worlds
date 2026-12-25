@@ -56,7 +56,7 @@ import type { PlayerEstateCloudAction } from './player-save-cloud';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // A modest Nexus-only camera zoom makes the larger city art readable on desktop and mobile.
-const NEXUS_CITY_CAMERA_ZOOM = 1.12;
+const NEXUS_CITY_CAMERA_ZOOM = 1.16;
 
 
 interface PlaySceneData {
@@ -968,8 +968,8 @@ export class PlayScene extends Phaser.Scene {
     const source = this.textures.get(textureKey).getSourceImage() as { width: number; height: number };
     if (source.width <= 0 || source.height <= 0) return false;
     const scale = Math.min(
-      (footprint[0] * TILE_SIZE + 48) / source.width,
-      (footprint[1] * TILE_SIZE + 82) / source.height
+      (footprint[0] * TILE_SIZE + 64) / source.width,
+      (footprint[1] * TILE_SIZE + 104) / source.height
     );
     const groundX = (decoration.x + 0.5) * TILE_SIZE;
     const groundY = (decoration.y + 0.5) * TILE_SIZE +
@@ -1177,7 +1177,7 @@ export class PlayScene extends Phaser.Scene {
 
       let label = this.npcNameLabels.get(decoration.id);
       if (!label || !label.scene) {
-        label = this.add.text(0, -58, character.name, {
+        label = this.add.text(0, -92, character.name, {
           fontFamily: 'monospace',
           fontSize: '9px',
           color: '#f7f3ff',
@@ -1187,12 +1187,12 @@ export class PlayScene extends Phaser.Scene {
         }).setOrigin(0.5, 1);
         this.npcNameLabels.set(decoration.id, label);
       } else {
-        label.setText(character.name).setPosition(0, -52);
+        label.setText(character.name).setPosition(0, -88);
       }
 
       let bubble = this.npcLifeBubbleLabels.get(decoration.id);
       if (!bubble || !bubble.scene) {
-        bubble = this.add.text(0, -70, '', {
+        bubble = this.add.text(0, -112, '', {
           fontFamily: 'sans-serif',
           fontSize: '9px',
           color: '#2a2233',
@@ -1229,8 +1229,8 @@ export class PlayScene extends Phaser.Scene {
           this.getNpcPose(decoration.id)
         );
       }
-      label.setPosition(0, -52);
-      bubble.setPosition(0, -70);
+      label.setPosition(0, -88);
+      bubble.setPosition(0, -112);
       container.setDepth(centerY + 2);
     }
 
