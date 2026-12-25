@@ -293,7 +293,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
 
   const flowers: ReadonlyArray<readonly [number, number]> = [
     [8, 36], [32, 36], [42, 40], [78, 40], [42, 80], [78, 80],
-    [18, 82], [28, 82], [90, 82], [110, 82], [40, 54], [80, 64]
+    [24, 76], [28, 82], [90, 82], [110, 82], [40, 54], [80, 64]
   ];
   flowers.forEach(([x, y], index) => addDecoration(world, 'city-flower-' + index, 'flower', x, y));
 
