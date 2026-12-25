@@ -559,7 +559,7 @@ export function getNexusCityNatureTextureKey(decorationId:string):string {
     hash^=decorationId.charCodeAt(index);
     hash=Math.imul(hash,16777619);
   }
-  return 'nexus-city-tree-'+((hash>>>0)%NEXUS_CITY_TREE_CROPS.length);
+  return 'nexus-city-tree-'+((hash>>>0)%7);
 }
 
 /** Called only in Nexus Play Mode after its eight source atlases have loaded. */
