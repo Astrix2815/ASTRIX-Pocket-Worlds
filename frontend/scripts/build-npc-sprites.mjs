@@ -679,8 +679,6 @@ async function buildOne(id,file,archetype) {
     details.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'detail'));
   }
 
-  const neutral = emotions[0] ?? showcase;
-  const idle = actions[0] ?? directions[0] ?? showcase;
   const transparent = Buffer.alloc(128*128*4);
   const missingEmotionFrames = emotions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);
   const missingActionFrames = actions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);

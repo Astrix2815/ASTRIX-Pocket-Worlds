@@ -9,6 +9,7 @@ import {
   getNpcCharacterArtFrameIndex,
   getNpcCharacterEmotionFrameIndex,
   getNpcCharacterRoutineEmotion,
+  getNpcCharacterRapportEmotion,
   NPC_CHARACTER_ART_SHEETS,
   getNpcCharacterArtCoverage,
   getNpcCharacterArtSheet,
@@ -118,6 +119,17 @@ describe('NPC character-sheet runtime art', () => {
     expect(getNpcCharacterEmotionFrameIndex('angry')).toBe(11);
     expect(getNpcCharacterEmotionFrameIndex('curious')).toBe(12);
     expect(getNpcCharacterEmotionFrameIndex('sleepy')).toBe(13);
+  });
+
+  it('maps saved rapport to warmer resident reactions without overriding a new acquaintance', () => {
+    expect(getNpcCharacterRapportEmotion(0)).toBeNull();
+    expect(getNpcCharacterRapportEmotion(3)).toBeNull();
+    expect(getNpcCharacterRapportEmotion(4)).toBe('curious');
+    expect(getNpcCharacterRapportEmotion(7)).toBe('curious');
+    expect(getNpcCharacterRapportEmotion(8)).toBe('happy');
+    expect(getNpcCharacterRapportEmotion(13)).toBe('happy');
+    expect(getNpcCharacterRapportEmotion(14)).toBe('excited');
+    expect(getNpcCharacterRapportEmotion(Number.NaN)).toBeNull();
   });
 
   it('maps scheduled activities to stable resident moods', () => {

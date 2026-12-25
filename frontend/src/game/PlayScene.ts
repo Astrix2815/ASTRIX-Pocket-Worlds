@@ -39,7 +39,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingGroundOffset, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, getNpcCharacterRoutineEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -257,7 +257,6 @@ export class PlayScene extends Phaser.Scene {
     this.npcPlayerReactionAt.clear();
     this.npcBarkCooldowns.clear();
     this.npcSocialPauseUntil.clear();
-    this.npcRoutineActions.clear();
     this.npcRoutineMoodActions.clear();
     this.npcEmotionStates.clear();
     for (const timer of this.npcLifeBubbleTimers.values()) timer.remove(false);
@@ -273,8 +272,6 @@ export class PlayScene extends Phaser.Scene {
     this.npcDetailPanels.clear();
     document.documentElement.dataset.npcDetailsState='closed';
     this.npcEmotionImages.clear();
-    this.npcEmotionStates.clear();
-    this.npcRoutineMoodActions.clear();
     this.npcActorImages.clear();
     this.npcNameLabels.clear();
     this.npcWanderCursor = 0;
@@ -1072,6 +1069,8 @@ export class PlayScene extends Phaser.Scene {
       const currentSave = readPlayerSave(window.localStorage);
       const hangout = shareNpcHangout(currentSave.npcChat, characterId, selected.hangout, this.npcLanguage);
       updatePlayerSave(window.localStorage, { npcChat: hangout.save });
+      const relationshipEmotion = getNpcCharacterRapportEmotion(hangout.rapport);
+      if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
       message = hangout.response + ' · ' + getNpcRapportLabel(hangout.rapport, this.npcLanguage);
     } else if (action === 'details') {
       const details: Record<NpcChatLanguage, string> = {
@@ -1098,6 +1097,8 @@ export class PlayScene extends Phaser.Scene {
       );
       const nextChat = withNpcChatMemory(currentSave.npcChat, characterId, turn.memory);
       updatePlayerSave(window.localStorage, { npcChat: nextChat });
+      const relationshipEmotion = getNpcCharacterRapportEmotion(turn.memory.rapport);
+      if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
       message = turn.reply + ' · ' + getNpcRapportLabel(turn.memory.rapport, this.npcLanguage);
     }
 
@@ -2409,7 +2410,6 @@ export class PlayScene extends Phaser.Scene {
     this.npcPlayerReactionAt.clear();
     this.npcBarkCooldowns.clear();
     this.npcSocialPauseUntil.clear();
-    this.npcRoutineActions.clear();
     this.npcRoutineMoodActions.clear();
     this.npcEmotionStates.clear();
     for (const timer of this.npcLifeBubbleTimers.values()) timer.remove(false);

@@ -366,6 +366,14 @@ export function getNpcCharacterRoutineEmotion(action: string): NpcCharacterEmoti
   return 'neutral';
 }
 
+/** A resident's reaction warms as saved rapport grows; low rapport keeps the action's own mood. */
+export function getNpcCharacterRapportEmotion(rapport: number): NpcCharacterEmotion | null {
+  if (!Number.isFinite(rapport) || rapport < 4) return null;
+  if (rapport >= 14) return 'excited';
+  if (rapport >= 8) return 'happy';
+  return 'curious';
+}
+
 export function getNpcCharacterArtFrameIndex(
   facing: string,
   actionOrWalking: NpcCharacterAction | boolean = 'idle',

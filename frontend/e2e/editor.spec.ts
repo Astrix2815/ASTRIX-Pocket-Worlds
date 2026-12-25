@@ -1579,7 +1579,9 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     const reportResponse = await fetch('/images/npc-character-sprites/npc-art-build-report.json');
     if (!reportResponse.ok) throw new Error('NPC atlas build report is missing.');
     const report = await reportResponse.json() as {
-      rigSize:number;frameCount:number;characters:Array<{id:string;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number}>
+      rigSize:number;frameCount:number;paletteColorCount:number;expressionRig:string;
+      incompleteCharacters:Array<{id:string;missingEmotionFrames:number[];missingActionFrames:number[]}>;
+      characters:Array<{id:string;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number;frameSourcesComplete:boolean}>
     };
     const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
@@ -1629,8 +1631,14 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   });
   expect(atlasReview.report.rigSize).toBe(128);
   expect(atlasReview.report.frameCount).toBe(26);
+  expect(atlasReview.report.paletteColorCount).toBe(32);
+  expect(atlasReview.report.expressionRig).toBe('head-overlay-on-shared-foot-pivot');
+  expect(atlasReview.report.incompleteCharacters).toEqual([]);
   expect(atlasReview.report.characters).toHaveLength(80);
-  expect(atlasReview.report.characters.every((character) => character.frameCount === 26)).toBe(true);
+  expect(atlasReview.report.characters.every((character) =>
+    character.frameCount === 26 && character.frameSourcesComplete &&
+    character.expressionsFound === 8 && character.actionsFound === 8
+  )).toBe(true);
   expect(atlasReview.results).toHaveLength(80);
   for (const atlas of atlasReview.results) {
     expect(atlas.width,atlas.id+' atlas width').toBe(128*26);
@@ -1649,7 +1657,8 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     expect(showcase?.boundsHeight ?? 0,sample.id+' showcase should keep body proportions').toBeGreaterThanOrEqual(70);
     expect(showcase?.bottom ?? 0,sample.id+' feet should align to the shared 128px pivot').toBeGreaterThanOrEqual(112);
     expect(showcase?.bottom ?? 200,sample.id+' should not draw below the rig').toBeLessThanOrEqual(117);
-    expect(showcase?.uniqueColorCount ?? 0,sample.id+' should preserve full-colour artwork rather than a 32-colour crunch').toBeGreaterThan(32);
+    expect(showcase?.uniqueColorCount ?? 0,sample.id+' should retain readable palette detail').toBeGreaterThan(8);
+    expect(showcase?.uniqueColorCount ?? 0,sample.id+' should obey the shared 32-colour palette').toBeLessThanOrEqual(32);
     for(const frame of sample.frames.filter((item)=>item.index>=6&&item.index<=25)){
       expect(frame.opaqueRatio, sample.id+' authored frame '+frame.index+' should be populated').toBeGreaterThan(0.05);
       expect(frame.uniqueColorCount, sample.id+' authored frame '+frame.index+' should retain colour detail').toBeGreaterThan(8);
