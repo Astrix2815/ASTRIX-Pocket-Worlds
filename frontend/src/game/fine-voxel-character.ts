@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { quantizePixelColor } from './pixel-art-palette';
 import type { ActorFacingDirection } from './actor-motion';
 
 export type CharacterBodyBase = 'standard' | 'petite' | 'tall';
@@ -213,7 +214,7 @@ export function drawFineVoxelCharacter(
     const scaledX = 64 + (mirroredX - 64) * horizontalScale + actionLean;
     const scaledWidth = sourceWidth * horizontalScale;
     const sittingOffset = pose.action === 'sit' && sourceTop >= 148 ? 6 * bodyScaleY : 0;
-    graphics.fillStyle(color, alpha);
+    graphics.fillStyle(quantizePixelColor(color), alpha);
     graphics.fillRect(
       x0 + Math.round(scaledX * 0.125),
       y0 + Math.round((top - 14 + sittingOffset) * outputYScale),

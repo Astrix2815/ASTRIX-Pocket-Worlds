@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { quantizePixelColor } from './pixel-art-palette';
 import { worldToCell, isInsideGrid } from '../core/grid';
 import { drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
@@ -481,7 +482,7 @@ export class WorldScene extends Phaser.Scene {
       this.decorationLayer.add(this.drawDecoration(decoration));
     }
 
-    this.gridGraphics.fillStyle(0x71849a, 0.18);
+    this.gridGraphics.fillStyle(quantizePixelColor(0x71849a), 0.18);
     for (let x = 0; x <= world.width; x += 1) {
       this.gridGraphics.fillRect(x * TILE_SIZE, 0, 2, world.height * TILE_SIZE);
     }
@@ -503,9 +504,9 @@ export class WorldScene extends Phaser.Scene {
     drawWorldDecoration(graphics, decoration.type, 0, 0, decoration.id);
 
     if (decoration.locked) {
-      graphics.fillStyle(0x1b2922, 1);
+      graphics.fillStyle(quantizePixelColor(0x1b2922), 1);
       graphics.fillRect(7, -15, 12, 10);
-      graphics.fillStyle(0xe5edcf, 1);
+      graphics.fillStyle(quantizePixelColor(0xe5edcf), 1);
       graphics.fillRect(9, -18, 2, 7);
       graphics.fillRect(15, -18, 2, 7);
       graphics.fillRect(9, -18, 8, 2);
@@ -521,7 +522,7 @@ export class WorldScene extends Phaser.Scene {
     const selected = this.store.getDecoration(this.selectedDecorationId);
     if (!selected) return;
 
-    const color = selected.locked ? 0xe5bf77 : 0xfff1b8;
+    const color = quantizePixelColor(selected.locked ? 0xe5bf77 : 0xfff1b8);
     const x = selected.x * TILE_SIZE + 2;
     const y = selected.y * TILE_SIZE + 2;
     const size = TILE_SIZE - 4;
