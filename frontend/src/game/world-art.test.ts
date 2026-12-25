@@ -56,6 +56,22 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(calls.lines).toBe(0);
   });
 
+  it('renders large layered grove crowns taller than a player sprite', () => {
+    const rectangles: Array<[number,number,number,number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x:number,y:number,width:number,height:number) => rectangles.push([x,y,width,height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawWorldDecoration(graphics,'tree',128,160,'large-oak-test');
+    const minX=Math.min(...rectangles.map(([x])=>x));
+    const maxX=Math.max(...rectangles.map(([x,,w])=>x+w));
+    const minY=Math.min(...rectangles.map(([,y])=>y));
+    const maxY=Math.max(...rectangles.map(([,y,,h])=>y+h));
+    expect(maxX-minX).toBeGreaterThanOrEqual(70);
+    expect(maxY-minY).toBeGreaterThanOrEqual(78);
+    expect(rectangles.every(rect=>rect.every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
+  });
+
   it('builds a 2.5D diamond bridge deck with a pixel-snapped front fascia and abutments', () => {
     const rectangles: Array<[number, number, number, number]> = [];
     const graphics = {
@@ -97,6 +113,18 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(112 - minY).toBeGreaterThanOrEqual(90);
     expect(maxY).toBeGreaterThan(120);
     expect(rectangles.every((rect) => rect.every((value) => Number.isInteger(value) && value % 2 === 0))).toBe(true);
+  });
+
+  it('keeps house foundations at ground contact instead of drawing a large raised slab', async () => {
+    const { drawNexusIsoBuildingFoundation } = await import('./nexus-city-projection');
+    const rectangles: Array<[number,number,number,number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x:number,y:number,w:number,h:number) => rectangles.push([x,y,w,h])
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawNexusIsoBuildingFoundation(graphics,20,20,7,7,1,120);
+    expect(rectangles.length).toBeLessThanOrEqual(8);
+    expect(Math.max(...rectangles.map(([, ,w])=>w))).toBeLessThanOrEqual(52);
   });
 
   it('partitions the 120x120 Nexus terrain into camera-cullable 16x16 chunks without gaps', () => {

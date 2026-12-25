@@ -297,16 +297,16 @@ export function drawNexusIsoTileCliffs(
     : tile === 'stone' ? 0x7b867c : 0xaa865f;
   const frontColor = shade(depthColor, -10);
 
-  if (level - eastLevel > 0.12) {
-    const drop = (level - eastLevel) * NEXUS_2_5D_STYLE.elevationStepPx;
+  if (level - eastLevel > 0.055) {
+    const drop = Math.max(STEP, snap((level - eastLevel) * NEXUS_2_5D_STYLE.elevationStepPx));
     const a = top[1]!;
     const b = top[2]!;
     pixelPolygon(graphics, [a, b, { x: b.x, y: b.y + drop }, { x: a.x, y: a.y + drop }], depthColor);
     pixel(graphics, shade(depthColor, 18), a.x - 3, a.y + 2, 4, 2, 0.74);
     pixel(graphics, frontColor, b.x - 9, b.y + drop - 3, 10, 2, 0.72);
   }
-  if (level - southLevel > 0.12) {
-    const drop = (level - southLevel) * NEXUS_2_5D_STYLE.elevationStepPx;
+  if (level - southLevel > 0.055) {
+    const drop = Math.max(STEP, snap((level - southLevel) * NEXUS_2_5D_STYLE.elevationStepPx));
     const a = top[2]!;
     const b = top[3]!;
     pixelPolygon(graphics, [a, b, { x: b.x, y: b.y + drop }, { x: a.x, y: a.y + drop }], frontColor);
@@ -324,59 +324,20 @@ export function drawNexusIsoBuildingFoundation(
   elevationLevel: number,
   mapHeight = 120
 ): NexusIsoPoint {
-  const corners = [
-    nexusGridToIso(gridX, gridY, elevationLevel, mapHeight),
-    nexusGridToIso(gridX + footprintWidth, gridY, elevationLevel, mapHeight),
-    nexusGridToIso(gridX + footprintWidth, gridY + footprintHeight, elevationLevel, mapHeight),
-    nexusGridToIso(gridX, gridY + footprintHeight, elevationLevel, mapHeight)
-  ];
-  const [northwest, northeast, southeast, southwest] = corners as [
-    NexusIsoPoint, NexusIsoPoint, NexusIsoPoint, NexusIsoPoint
-  ];
-  const depth = NEXUS_2_5D_STYLE.foundationDepthPx;
-  // Exposed east/south faces read as earth-and-stone footing, not a floating
-  // grey construction slab. The top keeps a narrow natural border around the house.
-  pixelPolygon(graphics, [
-    northeast, southeast,
-    { x: southeast.x, y: southeast.y + depth },
-    { x: northeast.x, y: northeast.y + depth }
-  ], 0x4b5549);
-  pixelPolygon(graphics, [
-    southeast, southwest,
-    { x: southwest.x, y: southwest.y + depth },
-    { x: southeast.x, y: southeast.y + depth }
-  ], 0x3e493f);
-  pixelPolygon(graphics, corners, 0x64745c);
-  const center = {
-    x: (northwest.x+northeast.x+southeast.x+southwest.x)/4,
-    y: (northwest.y+northeast.y+southeast.y+southwest.y)/4
-  };
-  const inset = (factor:number) => corners.map((corner)=>({
-    x:center.x+(corner.x-center.x)*factor,
-    y:center.y+(corner.y-center.y)*factor
-  }));
-  pixelPolygon(graphics, inset(0.92), 0x8d9877);
-  pixelPolygon(graphics, inset(0.84), 0x9e9e83, 0.9);
-  // Irregular pavers and moss tufts break up the top plane at normal zoom.
-  const topMarks = [
-    {x:center.x-18,y:center.y-4,w:12,h:2,c:0xc1b99a},
-    {x:center.x+5,y:center.y-10,w:10,h:2,c:0x71846b},
-    {x:center.x+16,y:center.y+5,w:8,h:2,c:0xb5ad8d},
-    {x:center.x-10,y:center.y+13,w:6,h:2,c:0x68805b}
-  ];
-  for (const mark of topMarks) pixel(graphics,mark.c,mark.x,mark.y,mark.w,mark.h,0.76);
-  // One short threshold step sits in front of the entrance instead of three broad bands.
-  const front = nexusGridToIso(gridX+footprintWidth/2,gridY+footprintHeight+0.25,elevationLevel,mapHeight);
-  pixelPolygon(graphics,[
-    {x:front.x-12,y:front.y-2},{x:front.x+12,y:front.y-2},
-    {x:front.x+15,y:front.y+3},{x:front.x-15,y:front.y+3}
-  ],0x716c59);
-  pixel(graphics,0xc2b492,front.x-8,front.y-2,16,2,0.88);
-
-  return nexusGridToIso(
+  // Source buildings already contain stone footings. Do not place them on a
+  // second raised display platform: anchor a soft contact shadow and a small
+  // doorstep into the terrain so each facade actually meets the meadow.
+  const ground = nexusGridToIso(
     gridX + footprintWidth / 2,
     gridY + footprintHeight,
     elevationLevel,
     mapHeight
   );
+  pixel(graphics,0x314638,ground.x-26,ground.y-2,52,8,0.22);
+  pixel(graphics,0x796044,ground.x-15,ground.y+2,30,4,0.92);
+  pixel(graphics,0xb5a17b,ground.x-13,ground.y,26,2,0.95);
+  pixel(graphics,0x574a3d,ground.x-12,ground.y+4,24,2,0.82);
+  pixel(graphics,0xa2a878,ground.x-34,ground.y-2,6,2,0.78);
+  pixel(graphics,0x92a26a,ground.x+28,ground.y-1,6,2,0.74);
+  return ground;
 }
