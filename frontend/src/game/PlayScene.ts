@@ -1256,7 +1256,7 @@ export class PlayScene extends Phaser.Scene {
     for (const [id, label] of this.npcNameLabels) {
       const container = this.npcActorContainers.get(id);
       if (!container || !container.scene || !label.scene) continue;
-      label.setPosition(0, -52);
+      label.setPosition(0, -88);
       container.setDepth(container.y + 2);
     }
   }
@@ -1676,7 +1676,7 @@ export class PlayScene extends Phaser.Scene {
         this.npcActionOverrides.delete(npc.id);
         this.npcPoseSignatures.delete(npc.id);
         this.renderNpcCharacter(npc.id);
-        label.setText(character.name).setPosition(0, -52);
+        label.setText(character.name).setPosition(0, -88);
         container.setPosition(targetX, targetY).setDepth(targetY + 2);
         this.updateNpcNameLabels();
         this.emitMiniMap();
