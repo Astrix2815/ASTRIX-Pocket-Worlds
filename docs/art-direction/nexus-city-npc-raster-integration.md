@@ -10,8 +10,8 @@
 
 ## Runtime behavior
 
-- All **80 of 80** canonical residents have a registered, runtime-eligible art source: 64 transparent 128×128 WebP sprites generated from the production PNG sheets plus 16 named JPEG sources.
-- The build script extracts the large hero/full-body panel, removes only border-connected paper, and places each figure on the shared 128×128 rig with foot pivot `(64,116)`. It does not ship the multi-megabyte production PNG sheets to the browser as runtime character art.
+- All **80 of 80** canonical residents have a registered, runtime-eligible art source: 64 transparent 256×256 WebP sprites generated from the production PNG sheets plus 16 named JPEG sources.
+- The build script extracts the large hero/full-body panel, removes only border-connected paper, and places each figure on the shared 256×256 rig with foot pivot `(128,232)`. It does not ship the multi-megabyte production PNG sheets to the browser as runtime character art.
 - Existing NPC IDs, positions, schedules, dialogue, walkability, save IDs and player-data formats remain unchanged. Only art-source selection changes.
 - Desktop/mobile E2E coverage requests all 80 unique runtime art URLs and checks HTTP 200 responses plus the `80/80` loaded-art coverage marker.
 - The 16 unused numbered sheets remain alternates; art crop quality and exact likeness still require visual approval in Preview. No paid image generation is used.
