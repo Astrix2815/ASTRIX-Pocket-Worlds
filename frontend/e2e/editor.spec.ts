@@ -1551,6 +1551,59 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
       return canvas.toDataURL('image/png');
     },{assetPaths:npcArtAssetPaths,reportCharacters:npcBuildReport.characters});
     await writeFile(testInfo.outputPath('nexus-city-npc-contact-sheet.png'),Buffer.from(contactSheet.split(',')[1]??'','base64'));
+
+    // Keep a visual audit of every building ID against its actual source cell.
+    // A 20/20 URL count alone cannot reveal a wrong atlas-to-building assignment.
+    const buildingManifestResponse=await page.request.get('/images/nexus-city/buildings/manifest.json');
+    expect(buildingManifestResponse.status()).toBe(200);
+    const buildingManifest=await buildingManifestResponse.json() as {
+      assets:Array<{id:string;name:string;source:{file:string;quadrant?:number;cellIndex?:number;layout:string}|null}>;
+    };
+    expect(buildingManifest.assets).toHaveLength(20);
+    expect(buildingManifest.assets.every((item)=>item.source!==null)).toBe(true);
+    const buildingSourceCells=buildingManifest.assets.map((item)=>{
+      const source=item.source!;
+      return source.file+':'+(source.cellIndex!==undefined?'cell-'+source.cellIndex:'quadrant-'+source.quadrant);
+    });
+    expect(new Set(buildingSourceCells).size).toBe(20);
+    const buildingContactSheet=await page.evaluate(async({assets}:{assets:Array<{
+      id:string;name:string;source:{file:string;quadrant?:number;cellIndex?:number;layout:string};
+    }>})=>{
+      const columns=5,cellWidth=220,cellHeight=212;
+      const canvas=document.createElement('canvas');
+      canvas.width=columns*cellWidth;
+      canvas.height=Math.ceil(assets.length/columns)*cellHeight;
+      const context=canvas.getContext('2d');
+      if(!context)throw new Error('Could not create building art contact sheet.');
+      context.imageSmoothingEnabled=false;
+      context.fillStyle='#171a29';context.fillRect(0,0,canvas.width,canvas.height);
+      const loaded=new Map<string,HTMLImageElement>();
+      await Promise.all(assets.map(async(item)=>{
+        if(loaded.has(item.source.file))return;
+        const source=new Image();source.src=item.source.file;await source.decode();
+        loaded.set(item.source.file,source);
+      }));
+      assets.forEach((item,index)=>{
+        const source=loaded.get(item.source.file);
+        if(!source)throw new Error('Missing source atlas: '+item.source.file);
+        const sourceWidth=item.source.cellIndex!==undefined?Math.floor(source.width/10):Math.floor(source.width/2);
+        const sourceHeight=item.source.cellIndex!==undefined?Math.floor(source.height/5):Math.floor(source.height/2);
+        const sourceIndex=item.source.cellIndex??item.source.quadrant??0;
+        const sourceX=item.source.cellIndex!==undefined?(sourceIndex%10)*sourceWidth:(sourceIndex%2)*sourceWidth;
+        const sourceY=item.source.cellIndex!==undefined?Math.floor(sourceIndex/10)*sourceHeight:Math.floor(sourceIndex/2)*sourceHeight;
+        const x=(index%columns)*cellWidth,y=Math.floor(index/columns)*cellHeight;
+        context.fillStyle='#262a3e';context.fillRect(x+2,y+2,cellWidth-4,cellHeight-4);
+        // Source cells are shown uncropped to expose accidental neighbours,
+        // repeated buildings, unwanted paper borders and wrong architecture IDs.
+        context.drawImage(source,sourceX,sourceY,sourceWidth,sourceHeight,x+8,y+7,cellWidth-16,cellHeight-42);
+        context.fillStyle='#f0efff';context.font='10px monospace';
+        context.fillText(item.id,x+8,y+cellHeight-27,cellWidth-16);
+        context.fillStyle='#a7a9c2';context.font='8px monospace';
+        context.fillText(item.source.file.split('/').pop()+' · '+(item.source.cellIndex!==undefined?'cell '+item.source.cellIndex:'quadrant '+item.source.quadrant),x+8,y+cellHeight-13,cellWidth-16);
+      });
+      return canvas.toDataURL('image/png');
+    },{assets:buildingManifest.assets.map((item)=>({id:item.id,name:item.name,source:item.source!}))});
+    await writeFile(testInfo.outputPath('nexus-city-building-contact-sheet.png'),Buffer.from(buildingContactSheet.split(',')[1]??'','base64'));
   }
 const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
   const canvasBounds = await page.locator('#game-canvas canvas').boundingBox();
