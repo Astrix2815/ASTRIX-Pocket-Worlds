@@ -37,10 +37,11 @@ import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestina
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
+import { drawNexusIsoBuildingFoundation, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingGroundOffset, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
@@ -132,6 +133,7 @@ export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
   private position!: AvatarPosition;
   private worldTerrainChunks: TerrainRenderChunk[] = [];
+  private worldTerrainSideChunks: TerrainRenderChunk[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
   private pendingNexusCityAssets = false;
