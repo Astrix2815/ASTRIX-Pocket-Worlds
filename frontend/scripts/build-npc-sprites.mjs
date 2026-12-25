@@ -389,152 +389,280 @@ function findHeroBounds(data, width, height, channels) {
   return { left, top, width: right - left + 1, height: bottom - top + 1 };
 }
 
-function findHeroBoundsInRegion(data, width, height, channels, region) {
-  const left = Math.max(0, Math.floor(width * region.left)), right = Math.min(width, Math.ceil(width * region.right));
-  const top = Math.max(0, Math.floor(height * region.top)), bottom = Math.min(height, Math.ceil(height * region.bottom));
+function findHeroBoundsInRegion(data, width, height, channels, region, options = {}) {
+  const left = Math.max(0, Math.floor(width * region.left));
+  const right = Math.min(width, Math.ceil(width * region.right));
+  const top = Math.max(0, Math.floor(height * region.top));
+  const bottom = Math.min(height, Math.ceil(height * region.bottom));
   const regionWidth = right - left, regionHeight = bottom - top;
   if (regionWidth < 8 || regionHeight < 8) return null;
-  const visited = new Uint8Array(width * height), stack = new Int32Array(regionWidth * regionHeight);
+
+  const visited = new Uint8Array(width * height);
+  const stack = new Int32Array(regionWidth * regionHeight);
+  const minArea = Math.max(options.minimumArea ?? 90, Math.round(width * height * (options.minAreaRatio ?? 0.000035)));
+  const minWidthRatio = options.minWidthRatio ?? 0.09;
+  const minHeightRatio = options.minHeightRatio ?? 0.34;
+  const maxWidthRatio = options.maxWidthRatio ?? 0.98;
+  const maxHeightRatio = options.maxHeightRatio ?? 0.99;
   let best = null;
-  for (let y = top; y < bottom; y += 1) for (let x = left; x < right; x += 1) {
-    const start = y * width + x;
-    if (visited[start]) continue;
-    if ((data[start * channels + 3] ?? 0) <= 12) { visited[start] = 1; continue; }
-    let stackSize = 0, area = 0, minX = x, maxX = x, minY = y, maxY = y;
-    stack[stackSize++] = start; visited[start] = 1;
-    while (stackSize > 0) {
-      const index = stack[--stackSize], px = index % width, py = Math.floor(index / width);
-      area += 1; minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); maxY = Math.max(maxY, py);
-      const neighbours = [px > left ? index - 1 : -1, px + 1 < right ? index + 1 : -1, py > top ? index - width : -1, py + 1 < bottom ? index + width : -1];
-      for (const next of neighbours) {
-        if (next < 0 || visited[next]) continue;
-        visited[next] = 1;
-        if ((data[next * channels + 3] ?? 0) > 12 && stackSize < stack.length) stack[stackSize++] = next;
+
+  for (let y = top; y < bottom; y += 1) {
+    for (let x = left; x < right; x += 1) {
+      const start = y * width + x;
+      if (visited[start]) continue;
+      if ((data[start * channels + 3] ?? 0) <= 12) { visited[start] = 1; continue; }
+
+      let stackSize = 0, area = 0;
+      let minX = x, maxX = x, minY = y, maxY = y;
+      stack[stackSize++] = start;
+      visited[start] = 1;
+      while (stackSize > 0) {
+        const index = stack[--stackSize];
+        const px = index % width, py = Math.floor(index / width);
+        area += 1;
+        minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+        minY = Math.min(minY, py); maxY = Math.max(maxY, py);
+        const neighbours = [
+          px > left ? index - 1 : -1,
+          px + 1 < right ? index + 1 : -1,
+          py > top ? index - width : -1,
+          py + 1 < bottom ? index + width : -1
+        ];
+        for (const next of neighbours) {
+          if (next < 0 || visited[next]) continue;
+          visited[next] = 1;
+          if ((data[next * channels + 3] ?? 0) > 12 && stackSize < stack.length) stack[stackSize++] = next;
+        }
       }
+
+      const boxWidth = maxX - minX + 1, boxHeight = maxY - minY + 1;
+      if (area < minArea ||
+          boxWidth < regionWidth * minWidthRatio || boxWidth > regionWidth * maxWidthRatio ||
+          boxHeight < regionHeight * minHeightRatio || boxHeight > regionHeight * maxHeightRatio) continue;
+
+      const clipped = (minX <= left + 1 ? 1 : 0) + (maxX >= right - 2 ? 1 : 0);
+      const aspect = boxHeight / Math.max(1, boxWidth);
+      const score = area * Math.min(2.5, Math.max(0.45, Math.sqrt(aspect))) * (clipped ? 0.64 : 1);
+      if (!best || score > best.score) best = { minX, maxX, minY, maxY, area, score };
     }
-    const boxWidth = maxX - minX + 1, boxHeight = maxY - minY + 1;
-    if (area < Math.max(160, Math.round(width * height * 0.00016)) ||
-        boxWidth < regionWidth * 0.10 || boxWidth > regionWidth * 0.98 ||
-        boxHeight < regionHeight * 0.42 || boxHeight > regionHeight * 0.99) continue;
-    const score = area * Math.pow(boxHeight / Math.max(1, boxWidth), 0.35);
-    if (!best || score > best.score) best = { minX, maxX, minY, maxY, score };
   }
   if (!best) return null;
+
   const boxWidth = best.maxX - best.minX + 1, boxHeight = best.maxY - best.minY + 1;
-  const padX = Math.max(4, Math.round(boxWidth * 0.05)), padY = Math.max(6, Math.round(boxHeight * 0.025));
-  const cropLeft = Math.max(left, best.minX - padX), cropTop = Math.max(top, best.minY - padY);
-  const cropRight = Math.min(right - 1, best.maxX + padX), cropBottom = Math.min(bottom - 1, best.maxY + padY);
-  return { left: cropLeft, top: cropTop, width: cropRight - cropLeft + 1, height: cropBottom - cropTop + 1 };
+  const padX = Math.max(4, Math.round(boxWidth * (options.padXRatio ?? 0.055)));
+  const padY = Math.max(5, Math.round(boxHeight * (options.padYRatio ?? 0.035)));
+  const cropLeft = Math.max(left, best.minX - padX);
+  const cropTop = Math.max(top, best.minY - padY);
+  const cropRight = Math.min(right - 1, best.maxX + padX);
+  const cropBottom = Math.min(bottom - 1, best.maxY + padY);
+  return {
+    left: cropLeft, top: cropTop,
+    width: cropRight - cropLeft + 1,
+    height: cropBottom - cropTop + 1,
+    area: best.area
+  };
 }
 
-async function buildPixelRigFromBounds(pixels, width, height, channels, bounds, archetype, maxWidthRatio = 0.34, minHeightRatio = 0.16) {
+function chooseGrid(data, width, height, channels, layouts, columns, rows, options = {}) {
+  let best = null;
+  for (const layout of layouts) {
+    const cells = [];
+    let found = 0, area = 0;
+    const cellWidth = (layout.right - layout.left) / columns;
+    const cellHeight = (layout.bottom - layout.top) / rows;
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        const region = {
+          left: layout.left + column * cellWidth + cellWidth * (options.insetX ?? 0.035),
+          right: layout.left + (column + 1) * cellWidth - cellWidth * (options.insetX ?? 0.035),
+          top: layout.top + row * cellHeight + cellHeight * (options.insetTop ?? 0.035),
+          bottom: layout.top + (row + 1) * cellHeight - cellHeight * (options.insetBottom ?? 0.085)
+        };
+        const bounds = findHeroBoundsInRegion(data,width,height,channels,region,options);
+        cells.push(bounds);
+        if (bounds) { found += 1; area += bounds.width * bounds.height; }
+      }
+    }
+    const score = found * 1_000_000 + area;
+    if (!best || score > best.score) best = { cells, found, area, columns, rows, layout, score };
+  }
+  return best ?? { cells: new Array(columns * rows).fill(null), found: 0, area: 0, columns, rows, layout: layouts[0], score: 0 };
+}
+
+async function create128RigFrame(pixels, width, height, channels, bounds, archetype, kind = 'body') {
   if (!bounds) return null;
-  const trimmed = await sharp(pixels, { raw: { width, height, channels } }).extract(bounds).raw().toBuffer({ resolveWithObject: true });
-  const tightBounds = alphaBounds(trimmed.data, trimmed.info.width, trimmed.info.height, trimmed.info.channels);
-  if (!tightBounds || tightBounds.width > width * maxWidthRatio || tightBounds.height < height * minHeightRatio) return null;
-  const isolated = await sharp(trimmed.data, { raw: { width: trimmed.info.width, height: trimmed.info.height, channels: 4 } }).extract(tightBounds).raw().toBuffer({ resolveWithObject: true });
-  if (isolated.info.height < Math.round(height * minHeightRatio) || isolated.info.width > Math.round(width * maxWidthRatio)) return null;
-  const targetHeight = archetype === 'petite' ? 26 : archetype === 'tall' ? 30 : 28;
-  const scale = Math.min(targetHeight / isolated.info.height, 16 / isolated.info.width);
-  const drawWidth = Math.max(1, Math.round(isolated.info.width * scale)), drawHeight = Math.max(1, Math.round(isolated.info.height * scale));
-  const reduced = await sharp(isolated.data, { raw: { width: isolated.info.width, height: isolated.info.height, channels: 4 } })
-    .resize(drawWidth, drawHeight, { fit: 'fill', kernel: 'lanczos3' }).ensureAlpha().raw().toBuffer();
-  const rig = Buffer.alloc(16 * 32 * 4), left = Math.floor((16 - drawWidth) / 2), rigTop = 32 - drawHeight;
-  for (let y = 0; y < drawHeight; y += 1) for (let x = 0; x < drawWidth; x += 1) {
-    const sourceOffset = (y * drawWidth + x) * 4, alpha = reduced[sourceOffset + 3] ?? 0;
-    if (alpha < 96) continue;
-    const color = nearestPaletteColor(reduced[sourceOffset] ?? 0, reduced[sourceOffset + 1] ?? 0, reduced[sourceOffset + 2] ?? 0);
-    const targetOffset = ((rigTop + y) * 16 + left + x) * 4;
-    rig[targetOffset] = color >>> 16; rig[targetOffset + 1] = (color >>> 8) & 255; rig[targetOffset + 2] = color & 255; rig[targetOffset + 3] = 255;
+  const crop = await sharp(pixels, { raw: { width, height, channels } })
+    .extract({ left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height })
+    .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const trim = alphaBounds(crop.data,crop.info.width,crop.info.height,crop.info.channels);
+  if (!trim) return null;
+  const isolated = await sharp(crop.data,{raw:{width:crop.info.width,height:crop.info.height,channels:4}})
+    .extract({left:trim.left,top:trim.top,width:trim.width,height:trim.height})
+    .raw().toBuffer({resolveWithObject:true});
+
+  const limits = kind === 'expression'
+    ? { width: 112, height: 106 }
+    : kind === 'detail'
+      ? { width: 112, height: 112 }
+      : { width: 104, height: archetype === 'petite' ? 100 : archetype === 'tall' ? 116 : 108 };
+  const scale = Math.min(limits.width / isolated.info.width, limits.height / isolated.info.height);
+  const drawWidth = Math.max(1,Math.round(isolated.info.width*scale));
+  const drawHeight = Math.max(1,Math.round(isolated.info.height*scale));
+  const resized = await sharp(isolated.data,{raw:{width:isolated.info.width,height:isolated.info.height,channels:4}})
+    .resize(drawWidth,drawHeight,{fit:'fill',kernel:'lanczos3'})
+    .ensureAlpha().raw().toBuffer();
+
+  const rig = Buffer.alloc(128*128*4);
+  const left = Math.floor((128-drawWidth)/2);
+  const top = kind === 'body' ? 116-drawHeight
+    : kind === 'expression' ? 8+Math.floor((112-drawHeight)/2)
+      : Math.floor((128-drawHeight)/2);
+  for(let y=0;y<drawHeight;y++) for(let x=0;x<drawWidth;x++) {
+    const sourceOffset=(y*drawWidth+x)*4;
+    const alpha=resized[sourceOffset+3]??0;
+    if(alpha<12)continue;
+    const targetOffset=((top+y)*128+left+x)*4;
+    rig[targetOffset]=resized[sourceOffset]??0;
+    rig[targetOffset+1]=resized[sourceOffset+1]??0;
+    rig[targetOffset+2]=resized[sourceOffset+2]??0;
+    rig[targetOffset+3]=alpha;
   }
   return rig;
 }
 
-function makeWalkFrame(rig, phase) {
-  const output = Buffer.from(rig), startY = 25;
-  for (let y = startY; y < 32; y += 1) for (let x = 0; x < 16; x += 1) {
-    const offset = (y * 16 + x) * 4;
-    output[offset] = 0; output[offset + 1] = 0; output[offset + 2] = 0; output[offset + 3] = 0;
-  }
-  for (let y = startY; y < 32; y += 1) for (let x = 0; x < 16; x += 1) {
-    const sourceOffset = (y * 16 + x) * 4;
-    if ((rig[sourceOffset + 3] ?? 0) === 0) continue;
-    const side = x < 8 ? -1 : 1, shift = phase === 0 ? side : phase === 2 ? -side : 0;
-    const stepY = phase === 1 ? (x < 8 ? 1 : 0) : phase === 3 ? (x >= 8 ? 1 : 0) : 0;
-    const targetX = Math.max(0, Math.min(15, x + shift)), targetY = Math.max(startY, Math.min(31, y + stepY));
-    const targetOffset = (targetY * 16 + targetX) * 4;
-    output[targetOffset] = rig[sourceOffset] ?? 0; output[targetOffset + 1] = rig[sourceOffset + 1] ?? 0;
-    output[targetOffset + 2] = rig[sourceOffset + 2] ?? 0; output[targetOffset + 3] = rig[sourceOffset + 3] ?? 0;
-  }
-  return output;
+function makeNpcAtlas(frames) {
+  const frameCount = 26;
+  const atlas = Buffer.alloc(128*frameCount*128*4);
+  frames.forEach((frame,index) => {
+    if (!frame || frame.length !== 128*128*4) return;
+    frame.copy(atlas,index*128*128*4,0,128*128*4);
+  });
+  return { data: atlas, width: 128*frameCount, height: 128, frameCount };
 }
 
-function makeCharacterSpriteSheet(directionRigs) {
-  const frameCount = 20, atlas = Buffer.alloc(16 * frameCount * 32 * 4);
-  let frameIndex = 0;
-  const append = (frame) => { frame.copy(atlas, frameIndex * 16 * 32 * 4, 0, 16 * 32 * 4); frameIndex += 1; };
-  for (const rig of directionRigs) append(rig);
-  for (const rig of directionRigs) for (let phase = 0; phase < 4; phase += 1) append(makeWalkFrame(rig, phase));
-  return { data: atlas, width: 16 * frameCount, height: 32 };
-}
-
-async function buildOne(id,file,archetype){
-  const input=path.join(sourceDir,file);
-  const meta=await sharp(input).metadata();
-  if(!meta.width||!meta.height)throw new Error('Invalid NPC sheet: '+file);
-  const extracted=await sharp(input).ensureAlpha().raw().toBuffer({resolveWithObject:true});
-  const width=extracted.info.width, height=extracted.info.height, channels=extracted.info.channels;
-  const pixels=extracted.data;
-  const removedPaperPixels=removeBorderPaper(pixels,width,height,channels);
-  const transparentRatio=removedPaperPixels/(width*height);
-  if(transparentRatio<0.12){
-    throw new Error('Could not isolate paper background for '+id+' ('+file+'): only '+(transparentRatio*100).toFixed(1)+'% of the sheet was removed.');
+async function buildOne(id,file,archetype) {
+  const input = path.join(sourceDir,file);
+  const meta = await sharp(input).metadata();
+  if (!meta.width || !meta.height) throw new Error('Invalid NPC sheet: '+file);
+  const extracted = await sharp(input).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const width = extracted.info.width, height = extracted.info.height, channels = extracted.info.channels;
+  const pixels = extracted.data;
+  const removedPaperPixels = removeBorderPaper(pixels,width,height,channels);
+  if (removedPaperPixels/(width*height) < 0.12) {
+    throw new Error('Could not isolate paper background for '+id+' ('+file+').');
   }
 
-  // Never fall back to a rectangular piece of the contact sheet. If the
-  // full-body hero cannot be isolated, fail the build instead of shipping
-  // a strip of tiny turnarounds/expressions as a character.
-  const bounds=findHeroBounds(pixels,width,height,channels);
-  if(!bounds){
-    throw new Error('Could not isolate one full-body hero in the left sheet panel for '+id+' ('+file+').');
+  const showcaseBounds = findHeroBounds(pixels,width,height,channels);
+  if (!showcaseBounds) throw new Error('Could not isolate the main full-body character for '+id+' ('+file+').');
+  const showcase = await create128RigFrame(pixels,width,height,channels,showcaseBounds,archetype,'body');
+  if (!showcase) throw new Error('The main showcase crop is empty for '+id+' ('+file+').');
+
+  // Turnaround strips vary between four-view and five-view source layouts.
+  const directionGrid = chooseGrid(pixels,width,height,channels,[
+    {left:0.365,right:0.99,top:0.055,bottom:0.415},
+    {left:0.365,right:0.99,top:0.095,bottom:0.425},
+    {left:0.375,right:0.985,top:0.125,bottom:0.435}
+  ],5,1,{minAreaRatio:0.000045,minWidthRatio:0.075,minHeightRatio:0.30,padXRatio:0.045,padYRatio:0.03});
+  const fourDirectionGrid = chooseGrid(pixels,width,height,channels,[
+    {left:0.365,right:0.99,top:0.095,bottom:0.425},
+    {left:0.375,right:0.985,top:0.125,bottom:0.435}
+  ],4,1,{minAreaRatio:0.000045,minWidthRatio:0.075,minHeightRatio:0.30,padXRatio:0.045,padYRatio:0.03});
+  const selectedDirections = directionGrid.found >= 5 && directionGrid.area > fourDirectionGrid.area * 1.05
+    ? directionGrid : fourDirectionGrid;
+
+  let frontBounds, quarterBounds, leftBounds, rightBounds, backBounds;
+  if (selectedDirections.columns === 5) {
+    [frontBounds,quarterBounds,leftBounds,rightBounds,backBounds] = selectedDirections.cells;
+  } else {
+    [frontBounds,backBounds,leftBounds,rightBounds] = selectedDirections.cells;
+    quarterBounds = frontBounds;
   }
-  const frontRig = await buildPixelRigFromBounds(pixels,width,height,channels,bounds,archetype);
-  if(!frontRig) throw new Error('Hero crop failed pixel-rig validation for '+id+' ('+file+').');
-  // Supplied character sheets contain back/left/right turnaround views in the
-  // upper-right. Older refs use the verified front pose as a safe directional fallback.
-  const regions = [
-    { left: 0.49, right: 0.65, top: 0.15, bottom: 0.47 },
-    { left: 0.65, right: 0.81, top: 0.15, bottom: 0.47 },
-    { left: 0.81, right: 0.97, top: 0.15, bottom: 0.47 }
+  const directionBounds = [frontBounds,quarterBounds,leftBounds,rightBounds,backBounds];
+  const directions = [];
+  for (const bounds of directionBounds) {
+    directions.push(await create128RigFrame(pixels,width,height,channels,bounds ?? showcaseBounds,archetype,'body') ?? Buffer.from(showcase));
+  }
+
+  // Eight authored expressions; choose the strongest matching source-sheet grid.
+  const expressionGrid = chooseGrid(pixels,width,height,channels,[
+    {left:0.345,right:0.99,top:0.365,bottom:0.68},
+    {left:0.345,right:0.99,top:0.405,bottom:0.69},
+    {left:0.02,right:0.99,top:0.365,bottom:0.68},
+    {left:0.02,right:0.99,top:0.405,bottom:0.69}
+  ],4,2,{minAreaRatio:0.000018,minWidthRatio:0.08,minHeightRatio:0.30,maxHeightRatio:0.99,padXRatio:0.07,padYRatio:0.04,insetX:0.045,insetTop:0.04,insetBottom:0.11});
+  const emotions = [];
+  for (const bounds of expressionGrid.cells) {
+    emotions.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'expression'));
+  }
+
+  // Each sheet includes eight action illustrations; keep props and movement art.
+  const actionGrid = chooseGrid(pixels,width,height,channels,[
+    {left:0.02,right:0.685,top:0.655,bottom:0.985},
+    {left:0.02,right:0.72,top:0.68,bottom:0.99},
+    {left:0.02,right:0.685,top:0.685,bottom:0.99},
+    {left:0.02,right:0.72,top:0.66,bottom:0.985}
+  ],4,2,{minAreaRatio:0.000018,minWidthRatio:0.07,minHeightRatio:0.24,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.03,insetX:0.035,insetTop:0.035,insetBottom:0.12});
+  const actions = [];
+  for (const bounds of actionGrid.cells) {
+    actions.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'body'));
+  }
+
+  // Preserve four character-specific prop and clothing callouts when present.
+  const detailGrid = chooseGrid(pixels,width,height,channels,[
+    {left:0.66,right:0.99,top:0.66,bottom:0.985},
+    {left:0.70,right:0.99,top:0.685,bottom:0.99},
+    {left:0.67,right:0.99,top:0.70,bottom:0.99}
+  ],2,2,{minAreaRatio:0.000012,minWidthRatio:0.05,minHeightRatio:0.13,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.05,insetX:0.035,insetTop:0.035,insetBottom:0.08});
+  const details = [];
+  for (const bounds of detailGrid.cells) {
+    details.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'detail'));
+  }
+
+  const neutral = emotions[0] ?? showcase;
+  const idle = actions[0] ?? directions[0] ?? showcase;
+  const transparent = Buffer.alloc(128*128*4);
+  const frames = [
+    showcase,
+    directions[0] ?? showcase, directions[1] ?? directions[0] ?? showcase,
+    directions[2] ?? directions[0] ?? showcase, directions[3] ?? directions[0] ?? showcase,
+    directions[4] ?? directions[0] ?? showcase,
+    ...emotions.map((frame) => frame ?? neutral),
+    ...actions.map((frame) => frame ?? idle),
+    ...details.map((frame) => frame ?? transparent)
   ];
-  const directions = [frontRig];
-  for (const region of regions) {
-    const regionBounds = findHeroBoundsInRegion(pixels,width,height,channels,region);
-    const directionRig = regionBounds ? await buildPixelRigFromBounds(pixels,width,height,channels,regionBounds,archetype,0.22,0.12) : null;
-    directions.push(directionRig ?? Buffer.from(frontRig));
-  }
-  const spriteSheet = makeCharacterSpriteSheet(directions);
-  await sharp(spriteSheet.data,{raw:{width:spriteSheet.width,height:spriteSheet.height,channels:4}})
+  if (frames.length !== 26) throw new Error('Invalid frame contract for '+id+'.');
+  const atlas = makeNpcAtlas(frames);
+  await sharp(atlas.data,{raw:{width:atlas.width,height:atlas.height,channels:4}})
     .webp({lossless:true,effort:6})
     .toFile(path.join(outputDir,id+'-production.webp'));
+  return {
+    id,sourceFile:file,frameCount:atlas.frameCount,
+    directionsFound:selectedDirections.found,
+    expressionsFound:emotions.filter(Boolean).length,
+    actionsFound:actions.filter(Boolean).length,
+    detailCalloutsFound:details.filter(Boolean).length
+  };
 }
 
 await mkdir(outputDir,{recursive:true});
 await mkdir(legacyOutputDir,{recursive:true});
 const buildFailures = [];
-let builtCount = 0;
-for(const source of [...sources,...legacySources]) {
+const buildReports = [];
+for (const source of [...sources,...legacySources]) {
   try {
-    await buildOne(...source);
-    builtCount += 1;
+    buildReports.push(await buildOne(...source));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     buildFailures.push(message);
-    console.error('NPC_SPRITE_BUILD_FAILURE', message);
+    console.error('NPC_SPRITE_BUILD_FAILURE',message);
   }
 }
-if(buildFailures.length) {
-  throw new Error('NPC sprite build rejected '+buildFailures.length+' of '+(sources.length+legacySources.length)+' sheets after validating the full roster:\\n'+buildFailures.join('\\n'));
+if (buildFailures.length) {
+  throw new Error('NPC artwork build rejected '+buildFailures.length+' of '+(sources.length+legacySources.length)+' sheets after validation:\\n'+buildFailures.join('\\n'));
 }
-for(const file of legacySheets)await copyFile(path.join(legacySourceDir,file),path.join(legacyOutputDir,file));
-console.log('Built '+builtCount+' transparent 16×32 indexed-palette NPC pixel sprites and copied '+legacySheets.length+' named JPEG references.');
+for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),path.join(legacyOutputDir,file));
+await (await import('node:fs/promises')).writeFile(
+  path.join(outputDir,'npc-art-build-report.json'),
+  JSON.stringify({schemaVersion:2,rigSize:128,frameCount:26,frames:['showcase','front','quarter','left','right','back','neutral','happy','excited','sad','surprised','angry','curious','sleepy','idle','walking','running','waving','sitting','working','interacting','unique','detail-1','detail-2','detail-3','detail-4'],characters:buildReports},null,2)
+);
+console.log('Built '+buildReports.length+' high-detail 128×128 NPC atlases. Extracted '+buildReports.reduce((n,x)=>n+x.expressionsFound,0)+' expression portraits, '+buildReports.reduce((n,x)=>n+x.actionsFound,0)+' action poses and '+buildReports.reduce((n,x)=>n+x.detailCalloutsFound,0)+' character detail callouts.');
