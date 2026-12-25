@@ -3,6 +3,9 @@ import { WORLD_CHARACTERS } from './world-characters';
 import {
   NPC_CHARACTER_ART_FOOT_PIVOT,
   NPC_CHARACTER_ART_RIG_SIZE,
+  NPC_CHARACTER_ART_FRAME_WIDTH,
+  NPC_CHARACTER_ART_FRAME_COUNT,
+  getNpcCharacterArtFrameIndex,
   NPC_CHARACTER_ART_SHEETS,
   getNpcCharacterArtCoverage,
   getNpcCharacterArtSheet,
@@ -90,11 +93,25 @@ describe('NPC character-sheet runtime art', () => {
     }
   });
 
-  it('uses the common 16×32 pixel grid and an exact 2× display scale', () => {
+  it('uses 16×32 source frames, four directional idle poses and four-step walk loops', () => {
+    expect(NPC_CHARACTER_ART_FRAME_WIDTH).toBe(16);
     expect(NPC_CHARACTER_ART_RIG_SIZE).toBe(32);
+    expect(NPC_CHARACTER_ART_FRAME_COUNT).toBe(20);
     expect(NPC_CHARACTER_ART_FOOT_PIVOT).toEqual({ x: 8, y: 31 });
     expect(getNpcCharacterArtRenderScale()).toBeCloseTo(2, 5);
     expect(getNpcCharacterArtRenderScale(0.9)).toBeCloseTo(1.8, 5);
+  });
+
+  it('maps cardinal and diagonal facings to stable direction and walking frames', () => {
+    expect(getNpcCharacterArtFrameIndex('down')).toBe(0);
+    expect(getNpcCharacterArtFrameIndex('up')).toBe(1);
+    expect(getNpcCharacterArtFrameIndex('left')).toBe(2);
+    expect(getNpcCharacterArtFrameIndex('right')).toBe(3);
+    expect(getNpcCharacterArtFrameIndex('up-left', true, 1)).toBe(8);
+    expect(getNpcCharacterArtFrameIndex('down-right', true, 2)).toBe(5);
+    expect(getNpcCharacterArtFrameIndex('left', true, 4)).toBe(15);
+    expect(npcCharacterArtFacesLeft('left')).toBe(false);
+    expect(npcCharacterArtFacesLeft('down-left')).toBe(true);
   });
 
   it('faces raster sprites consistently and reports unique art coverage', () => {

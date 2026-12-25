@@ -21,10 +21,12 @@ export interface NpcCharacterArtSource {
   prebuiltRig: boolean;
 }
 
+export const NPC_CHARACTER_ART_FRAME_WIDTH = 16;
 export const NPC_CHARACTER_ART_RIG_SIZE = 32;
+export const NPC_CHARACTER_ART_FRAME_COUNT = 20;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 8, y: 31 });
-// Native 16×32 pixel sprite, rendered at exactly 2× into the 32px world grid.
-// A resident occupies one tile of width and two tiles of height.
+// One 16×32 source-pixel frame, displayed at 2×. Each sheet has four idle
+// directions followed by four-step walking loops for each direction.
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 2;
 
 /**
@@ -309,7 +311,10 @@ export function registerNpcCharacterArtTextures(
     if (scene.textures.exists(textureKey) || !scene.textures.exists(asset.key)) continue;
     const source = scene.textures.get(asset.key).getSourceImage() as HTMLImageElement;
     if (asset.prebuiltRig) {
-      scene.textures.addImage(textureKey, source);
+      scene.textures.addSpriteSheet(textureKey, source, {
+        frameWidth: NPC_CHARACTER_ART_FRAME_WIDTH,
+        frameHeight: NPC_CHARACTER_ART_RIG_SIZE
+      });
       registered += 1;
       continue;
     }
@@ -321,8 +326,18 @@ export function registerNpcCharacterArtTextures(
   return registered;
 }
 
+export function getNpcCharacterArtFrameIndex(facing: string, walking = false, walkFrame = 1): number {
+  const value = facing.toLowerCase();
+  const direction = value === 'up' || value.startsWith('up-') ? 1
+    : value === 'left' ? 2
+      : value === 'right' ? 3 : 0;
+  if (!walking) return direction;
+  const phase = ((Math.max(1, Math.floor(walkFrame)) - 1) % 4 + 4) % 4;
+  return 4 + direction * 4 + phase;
+}
+
 export function npcCharacterArtFacesLeft(facing: string): boolean {
-  return facing === 'left' || facing === 'up-left' || facing === 'down-left';
+  return facing === 'up-left' || facing === 'down-left';
 }
 
 export function getNpcCharacterArtCoverage(
