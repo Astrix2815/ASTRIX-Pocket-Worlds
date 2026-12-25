@@ -1152,14 +1152,14 @@ export class PlayScene extends Phaser.Scene {
         if (!actorImage || !actorImage.scene) {
           actorImage = this.add.image(0, 0, textureKey)
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-            .setScale(getNpcCharacterArtRenderScale(this.world.id === 'astrix-multiverse-lobby' ? 1.15 : 1))
+            .setScale(getNpcCharacterArtRenderScale())
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
           this.npcActorImages.set(decoration.id, actorImage);
         } else {
           if (actorImage.texture.key !== textureKey) actorImage.setTexture(textureKey);
           actorImage
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-            .setScale(getNpcCharacterArtRenderScale(this.world.id === 'astrix-multiverse-lobby' ? 1.15 : 1))
+            .setScale(getNpcCharacterArtRenderScale())
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
             .setPosition(0, 0);
         }
@@ -1460,7 +1460,7 @@ export class PlayScene extends Phaser.Scene {
       const verticalScale = breathing ? 1 + Math.max(0, Math.sin(now / 650)) * 0.02 : 1;
       if (actorImage) {
         actorImage.setPosition(0, action === 'walk' ? 0 : bob)
-          .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE * (this.world.id === 'astrix-multiverse-lobby' ? 1.15 : 1), getNpcCharacterArtRenderScale(verticalScale) * (this.world.id === 'astrix-multiverse-lobby' ? 1.15 : 1))
+          .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE)
           .setFlipX(npcArtFacesLeft(this.npcFacings.get(npcId) ?? 'down'));
       } else {
         const fallbackScale = this.world.id === 'astrix-multiverse-lobby' ? NEXUS_CITY_CHARACTER_SCALE : 1;

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { DecorationType, TileType } from '../core/world';
-import { WORLD_CHARACTER_PIXEL_SIZE, drawPixelCharacter, isWorldCharacterId } from './world-characters';
+import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
 import { drawFineVoxelHouse } from './fine-voxel-house';
 import { drawNexusBuilding, getNexusBuildingBlueprint } from './nexus-building-art';
 import type { WorldAtmosphere } from './world-atmosphere';
