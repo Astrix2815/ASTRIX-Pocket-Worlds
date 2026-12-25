@@ -55,7 +55,7 @@ function findNexusPreviewPath(start: AvatarPosition, goal: AvatarPosition, extra
 
 async function readNexusPlayerPosition(page: Page): Promise<AvatarPosition> {
   const text = await page.locator('#play-position').textContent();
-  const match = /Position\\s+(\\d+),\\s*(\\d+)/i.exec(text ?? '');
+  const match = /Position\s+(\d+),\s*(\d+)/i.exec(text ?? '');
   if (!match) throw new Error('Nexus Preview did not publish a player position.');
   return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
 }
@@ -100,7 +100,7 @@ async function moveNexusPreviewTo(
       const result = await page.evaluate((directions) => {
         const read = (): AvatarPosition => {
           const text = document.querySelector('#play-position')?.textContent ?? '';
-          const match = /Position\\s+(\\d+),\\s*(\\d+)/i.exec(text);
+          const match = /Position\s+(\d+),\s*(\d+)/i.exec(text);
           if (!match) throw new Error('Nexus Preview did not publish a player position.');
           return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
         };
