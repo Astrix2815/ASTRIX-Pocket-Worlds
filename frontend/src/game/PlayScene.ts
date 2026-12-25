@@ -1461,7 +1461,8 @@ export class PlayScene extends Phaser.Scene {
       this.npcEmotionTimers.delete(id);
       this.npcDetailTimers.get(id)?.remove(false);
       this.npcDetailTimers.delete(id);
-      this.npcDetailPanels.get(id)?.destroy(true);
+      // The parent actor container was destroyed above; its detail panel is
+      // already destroyed as a child, so only release the lookup here.
       this.npcDetailPanels.delete(id);
       this.npcNameLabels.delete(id);
       this.npcLifeBubbleLabels.delete(id);
