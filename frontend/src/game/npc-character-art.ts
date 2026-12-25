@@ -28,7 +28,8 @@ export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.36;
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.
- * All 80 roster entries are runtime-eligible; five legacy previews are accepted near-matches.
+ * All 80 supplied sheets compile to the same transparent 256×256 production rig; five
+ * legacy review sheets remain approximate references, not verified exact likenesses.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
   { id:'npc_mira',name:'Mira',file:'npc_mira-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -51,22 +52,22 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
   { id:'npc_rusty',name:'Rusty',file:'npc_rusty-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_poppy',name:'Poppy',file:'npc_poppy-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_sprinkles',name:'Sprinkles',file:'npc_sprinkles-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_fern',name:'Fern',file:'npc_fern-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_bram',name:'Bram',file:'npc_bram-character-sheet.jpg',bodyArchetype:'tall',runtimePreviewEligible:true,reviewNote:'Tall body archetype needs owner verification.' },
-  { id:'npc_nori',name:'Nori',file:'npc_nori-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_tofu',name:'Tofu',file:'npc_tofu-character-sheet.jpg',bodyArchetype:'petite',runtimePreviewEligible:true },
-  { id:'npc_kiko',name:'Kiko',file:'npc_kiko-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_puddle',name:'Puddle',file:'npc_puddle-character-sheet.jpg',bodyArchetype:'petite',runtimePreviewEligible:true,reviewNote:'Species, turnaround and action-pose identity need correction.' },
-  { id:'npc_wisp',name:'Wisp',file:'npc_wisp-character-sheet.jpg',bodyArchetype:'petite',runtimePreviewEligible:true,reviewNote:'Expression identity drift needs review.' },
-  { id:'npc_sunny',name:'Sunny',file:'npc_sunny-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_biscuit',name:'Biscuit',file:'npc_biscuit-character-sheet.jpg',bodyArchetype:'tall',runtimePreviewEligible:true },
-  { id:'npc_pebble',name:'Pebble',file:'npc_pebble-character-sheet.jpg',bodyArchetype:'petite',runtimePreviewEligible:true },
-  { id:'npc_berry',name:'Berry',file:'npc_berry-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true,reviewNote:'Face/costume uniqueness needs review.' },
-  { id:'npc_clover',name:'Clover',file:'npc_clover-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_miso',name:'Miso',file:'npc_miso-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_button',name:'Button',file:'npc_button-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
-  { id:'npc_sprout',name:'Sprout',file:'npc_sprout-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true,reviewNote:'An action panel appears to include an extra character.' },
-  { id:'npc_bubbles',name:'Bubbles',file:'npc_bubbles-character-sheet.jpg',bodyArchetype:'standard',runtimePreviewEligible:true },
+  { id:'npc_fern',name:'Fern',file:'npc_fern-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_bram',name:'Bram',file:'npc_bram-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:'Tall body archetype needs owner verification.' },
+  { id:'npc_nori',name:'Nori',file:'npc_nori-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_tofu',name:'Tofu',file:'npc_tofu-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_kiko',name:'Kiko',file:'npc_kiko-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_puddle',name:'Puddle',file:'npc_puddle-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:'Species, turnaround and action-pose identity need correction.' },
+  { id:'npc_wisp',name:'Wisp',file:'npc_wisp-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:'Expression identity drift needs review.' },
+  { id:'npc_sunny',name:'Sunny',file:'npc_sunny-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_biscuit',name:'Biscuit',file:'npc_biscuit-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_pebble',name:'Pebble',file:'npc_pebble-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_berry',name:'Berry',file:'npc_berry-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:'Face/costume uniqueness needs review.' },
+  { id:'npc_clover',name:'Clover',file:'npc_clover-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_miso',name:'Miso',file:'npc_miso-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_button',name:'Button',file:'npc_button-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_sprout',name:'Sprout',file:'npc_sprout-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:'An action panel appears to include an extra character.' },
+  { id:'npc_bubbles',name:'Bubbles',file:'npc_bubbles-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_kiwi',name:'Kiwi',file:'npc_kiwi-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_snowdrop',name:'Snowdrop',file:'npc_snowdrop-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_taffy',name:'Taffy',file:'npc_taffy-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
