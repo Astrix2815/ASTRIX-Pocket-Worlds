@@ -36,8 +36,8 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityGroundTextureKey('water',30,22)).toMatch(/^nexus-city-ground-\d+$/);
     expect(getNexusCityDecorationTextureKey('bridge','river-bridge-west')).toMatch(/^nexus-city-elevation-(21|30)$/);
     expect(getNexusCityDecorationTextureKey('portal','gateway-hsr')).toBe('nexus-city-vfx-2');
-    expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toMatch(/^nexus-city-biome-\d+$/);
-    expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toMatch(/^nexus-city-biome-\d+$/);
+    expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toBeUndefined();
+    expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toBeUndefined();
     expect(getNexusCityDecorationTextureKey('rock','stone-pile')).toMatch(/^nexus-city-ground-(38|39)$/);
   });
   it('assigns real room interiors to each authored Nexus City building family',()=>{
