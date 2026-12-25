@@ -1443,6 +1443,8 @@ export class PlayScene extends Phaser.Scene {
       if (image) {
         const visible = intersects(point.x - TILE_SIZE * 6, point.y - TILE_SIZE * 8, point.x + TILE_SIZE * 6, point.y + TILE_SIZE, TILE_SIZE * 2);
         if (image.visible !== visible) image.setVisible(visible);
+        const foundation = this.worldDecorationGraphics.get(decoration.id);
+        if (foundation && foundation.visible !== visible) foundation.setVisible(visible);
         continue;
       }
       const graphic = this.worldDecorationGraphics.get(decoration.id);

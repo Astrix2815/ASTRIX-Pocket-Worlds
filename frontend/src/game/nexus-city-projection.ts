@@ -51,15 +51,16 @@ export function getNexusCityElevationLevel(
   tile?: TileType
 ): number {
   if (!Number.isFinite(cellX) || !Number.isFinite(cellY) || tile === 'water') return 0;
-  const inside = (cx: number, cy: number, radius: number): boolean =>
-    Math.hypot((cellX - cx) / radius, (cellY - cy) / radius) <= 1;
-  if (inside(100, 20, 7)) return 2;
-  if (inside(100, 20, 13)) return 1;
-  if (inside(20, 20, 11) ||
-      inside(60, 20, 11) ||
-      inside(60, 60, 8) ||
-      inside(20, 100, 10) ||
-      inside(100, 100, 12)) return 1;
+  const inside = (cx: number, cy: number, radiusX: number, radiusY = radiusX): boolean =>
+    Math.hypot((cellX - cx) / radiusX, (cellY - cy) / radiusY) <= 1;
+  // The centres follow NEXUS_CITY_PREVIEW_DISTRICTS rather than guessed map quadrants.
+  if (inside(100, 20, 7, 7)) return 2;
+  if (inside(100, 20, 15, 15)) return 1;
+  if (inside(65, 20, 19, 17) ||
+      inside(20, 20, 16, 16) ||
+      inside(61, 50, 17, 18) ||
+      inside(20, 100, 17, 18) ||
+      inside(100, 100, 18, 18)) return 1;
   return 0;
 }
 
