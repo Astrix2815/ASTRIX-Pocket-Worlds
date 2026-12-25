@@ -2055,3 +2055,85 @@ html[data-preview-mode="city"] .play-minimap-widget {
     height: 90px;
   }
 }
+
+/* Nexus City mobile HUD: four non-overlapping touch zones around the playfield. */
+@media (max-width:620px) {
+  html[data-preview-mode="city"] .play-hud {
+    padding:54px 8px 8px;
+    pointer-events:none;
+  }
+  html[data-preview-mode="city"] .play-hud-copy {
+    position:absolute;
+    top:54px;
+    left:8px;
+    right:auto;
+    width:min(190px,calc(100vw - 148px));
+    max-width:none;
+    max-height:min(21dvh,148px);
+    margin:0 !important;
+    padding:6px 7px;
+    gap:3px;
+    overflow-y:auto;
+    pointer-events:auto;
+  }
+  html[data-preview-mode="city"] .play-minimap-widget {
+    top:56px !important;
+    right:8px !important;
+    left:auto !important;
+    pointer-events:auto;
+  }
+  html[data-preview-mode="city"] .play-npc-actions {
+    position:absolute;
+    left:8px;
+    right:auto;
+    bottom:64px;
+    display:grid;
+    grid-template-columns:repeat(4,32px);
+    gap:4px;
+    max-width:144px;
+    padding:4px;
+    pointer-events:auto;
+  }
+  html[data-preview-mode="city"] .play-npc-actions [data-npc-interaction="details"] span:last-child {
+    display:none;
+  }
+  html[data-preview-mode="city"] .play-nearby-prompt {
+    left:8px;
+    right:auto;
+    bottom:10px;
+    max-width:min(174px,calc(100vw - 174px));
+    min-width:0;
+    padding:4px 7px;
+    gap:5px;
+    transform:none;
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  html[data-preview-mode="city"] .play-nearby-prompt strong {
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  html[data-preview-mode="city"] .play-touch-controls {
+    position:absolute;
+    right:8px;
+    bottom:8px;
+    display:grid;
+    grid-template-columns:repeat(3,44px);
+    grid-template-rows:44px 44px 38px;
+    gap:5px;
+    align-self:auto;
+    margin:0;
+    pointer-events:auto;
+  }
+  html[data-preview-mode="city"] .play-touch-controls #play-interact-button {
+    min-height:38px;
+    padding-inline:5px;
+    font-size:10px;
+    white-space:nowrap;
+  }
+  html[data-preview-mode="city"] .play-minimap-widget:has(.play-minimap-panel:not([hidden])) {
+    top:56px !important;
+    right:8px !important;
+  }
+}
