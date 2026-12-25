@@ -1034,8 +1034,8 @@ export class PlayScene extends Phaser.Scene {
           ko: '우리 함께 작은 걸 만들어 보자. 첫 단계는 내가 도와줄게!'
         }
       },
-      joke: { pose: 'emote', emotion: 'excited', icon: '😂', duration: 2_400, prompt: 'Tell me a gentle, silly joke.' },
-      story: { pose: 'chat_npc', emotion: 'curious', icon: '📖', duration: 3_000, prompt: 'Tell me a short original story.' }
+      joke: { pose: 'emote', emotion: 'excited', icon: '😂', duration: 2_400, prompt: 'Tell me a joke.' },
+      story: { pose: 'chat_npc', emotion: 'curious', icon: '📖', duration: 3_000, prompt: 'Tell me a story about this quiet place.' }
     };
     const selected = actions[action];
     if (!selected) return;

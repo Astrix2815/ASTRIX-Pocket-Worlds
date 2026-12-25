@@ -1682,9 +1682,9 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     });
   }
 
-  // The central atrium has a cluster of residents and is a deterministic place
-  // to exercise a real nearby NPC action, not only the HUD's visual controls.
-  await moveNexusPreviewTo(page,60,51);
+  // The central atrium has a resident cluster. Stand on a nearby open tile rather
+  // than an NPC's home cell so a wandering resident cannot occupy the test goal.
+  await moveNexusPreviewTo(page,61,50);
   await expect(page.locator('#play-npc-actions')).toBeVisible({timeout:12_000});
   for (const action of ['wave','high-five','hug','dance','compliment','picnic','stargazing','sit-together','work-together','joke','story','details']) {
     await expect(page.locator('[data-npc-interaction="' + action + '"]')).toBeVisible();
