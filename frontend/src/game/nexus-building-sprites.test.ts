@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityDecorationTextureKey} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -9,16 +9,32 @@ describe('Nexus City source-art integration',()=>{
     expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
   });
   it('keeps the eight original PixAI sheets and runtime Magnific nature/building atlases',()=>{
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(10);
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(15);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='complete')).toHaveLength(4);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='modules')).toHaveLength(4);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='nature')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='buildings-grid')).toHaveLength(1);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ground')).toHaveLength(1);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='paths')).toHaveLength(1);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='elevation')).toHaveLength(1);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='biomes')).toHaveLength(1);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='vfx')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-nature-atlas'&&x.file.endsWith('/magnific/props-nature.jpg'))).toBe(true);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-magnific-buildings-grid'&&x.file.endsWith('/magnific/buildings.jpg'))).toBe(true);
     expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-[0-6]$/);
-    expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(10);
+    expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(15);
     expect(NEXUS_CITY_ATLAS_SOURCES.every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
+  });
+  it('maps authentic terrain, foliage, bridge and portal crops to stable runtime textures',()=>{
+    expect(getNexusCityGroundTextureKey('grass',1,1)).toMatch(/^nexus-city-ground-\d+$/);
+    expect(getNexusCityGroundTextureKey('sand',30,22)).toMatch(/^nexus-city-ground-\d+$/);
+    expect(getNexusCityGroundTextureKey('stone',30,22)).toMatch(/^nexus-city-ground-\d+$/);
+    expect(getNexusCityGroundTextureKey('water',30,22)).toMatch(/^nexus-city-ground-\d+$/);
+    expect(getNexusCityDecorationTextureKey('bridge','river-bridge-west')).toMatch(/^nexus-city-elevation-(21|28)$/);
+    expect(getNexusCityDecorationTextureKey('portal','gateway-hsr')).toBe('nexus-city-vfx-2');
+    expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toMatch(/^nexus-city-biome-\d+$/);
+    expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toMatch(/^nexus-city-biome-\d+$/);
+    expect(getNexusCityDecorationTextureKey('rock','stone-pile')).toMatch(/^nexus-city-ground-(39|40)$/);
   });
   it('creates source-grid building canvases that display at exactly 2×', () => {
     expect(getNexusCityBuildingPixelCanvasSize('city-building-cottage-01')).toEqual({width:72,height:80});

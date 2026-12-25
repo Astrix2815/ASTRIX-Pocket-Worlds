@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
-export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid'; }
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid' | 'ground' | 'paths' | 'elevation' | 'biomes' | 'vfx'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
@@ -15,7 +15,12 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
   { key: 'nexus-city-modular-buildings-2', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-2.png', kind: 'modules' },
   { key: 'nexus-city-modular-buildings-3', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-3.png', kind: 'modules' },
   { key: 'nexus-city-nature-atlas', file: '/images/nexus-city/source-atlases/magnific/props-nature.jpg', kind: 'nature' },
-  { key: 'nexus-city-magnific-buildings-grid', file: '/images/nexus-city/source-atlases/magnific/buildings.jpg', kind: 'buildings-grid' }
+  { key: 'nexus-city-magnific-buildings-grid', file: '/images/nexus-city/source-atlases/magnific/buildings.jpg', kind: 'buildings-grid' },
+  { key: 'nexus-city-ground-atlas', file: '/images/nexus-city/source-atlases/magnific/ground-tiles.jpg', kind: 'ground' },
+  { key: 'nexus-city-path-atlas', file: '/images/nexus-city/source-atlases/magnific/paths.jpg', kind: 'paths' },
+  { key: 'nexus-city-elevation-atlas', file: '/images/nexus-city/source-atlases/magnific/elevation-waterfalls-bridges.jpg', kind: 'elevation' },
+  { key: 'nexus-city-biome-atlas', file: '/images/nexus-city/source-atlases/magnific/biome-tiles.jpg', kind: 'biomes' },
+  { key: 'nexus-city-vfx-atlas', file: '/images/nexus-city/source-atlases/magnific/vfx-effects.jpg', kind: 'vfx' }
 ]);
 
 /** Each finished sheet is a 2×2 contact sheet; component sheets remain reusable transparent atlases. */
@@ -226,6 +231,127 @@ function makeGridCrop(
   removeWhiteBorder(context,width,height);
   return trimAlpha(canvas);
 }
+type AtlasBackgroundMode='paper'|'black'|'charcoal';
+
+function removeDarkBorder(context:CanvasRenderingContext2D,width:number,height:number,mode:'black'|'charcoal'):void{
+  const image=context.getImageData(0,0,width,height),data=image.data;
+  const samples:[number,number,number][]=[];
+  const stepX=Math.max(1,Math.floor(width/48)),stepY=Math.max(1,Math.floor(height/48));
+  const add=(x:number,y:number):void=>{
+    const offset=(y*width+x)*4,r=data[offset]??0,g=data[offset+1]??0,b=data[offset+2]??0;
+    const brightness=r*0.299+g*0.587+b*0.114,chroma=Math.max(r,g,b)-Math.min(r,g,b);
+    if(mode==='black' ? brightness<=100 : brightness>=28&&brightness<=160&&chroma<=48)samples.push([r,g,b]);
+  };
+  for(let x=0;x<width;x+=stepX){add(x,0);add(x,height-1);}
+  for(let y=0;y<height;y+=stepY){add(0,y);add(width-1,y);}
+  if(samples.length<4)return;
+  const median=(channel:number):number=>{
+    const values=samples.map(s=>s[channel]).sort((a,b)=>a-b);
+    return values[Math.floor(values.length/2)]??0;
+  };
+  const bg:[number,number,number]=[median(0),median(1),median(2)];
+  const tolerance=mode==='black'?72:54;
+  const visited=new Uint8Array(width*height),stack=new Int32Array(width*height);
+  let top=0;
+  const push=(index:number):void=>{
+    if(visited[index])return;
+    const offset=index*4,r=data[offset]??0,g=data[offset+1]??0,b=data[offset+2]??0;
+    const brightness=r*0.299+g*0.587+b*0.114,chroma=Math.max(r,g,b)-Math.min(r,g,b);
+    const dr=r-bg[0],dg=g-bg[1],db=b-bg[2];
+    const looksLikeBackground=mode==='black'
+      ? brightness<=115&&dr*dr+dg*dg+db*db<=tolerance*tolerance
+      : brightness>=22&&brightness<=172&&chroma<=60&&dr*dr+dg*dg+db*db<=tolerance*tolerance;
+    if(!looksLikeBackground)return;
+    visited[index]=1;stack[top++]=index;
+  };
+  for(let x=0;x<width;x++){push(x);push((height-1)*width+x);}
+  for(let y=0;y<height;y++){push(y*width);push(y*width+width-1);}
+  while(top){
+    const index=stack[--top]!,x=index%width,y=Math.floor(index/width);
+    data[index*4+3]=0;
+    if(x>0)push(index-1);if(x+1<width)push(index+1);
+    if(y>0)push(index-width);if(y+1<height)push(index+width);
+  }
+  context.putImageData(image,0,0);
+}
+
+function makeAtlasGridCrop(
+  source:CanvasImageSource&{width:number;height:number},
+  index:number,
+  columns:number,
+  rows:number,
+  background:AtlasBackgroundMode='paper'
+):HTMLCanvasElement|undefined{
+  if(!Number.isInteger(index)||index<0||index>=columns*rows)return;
+  const cellWidth=Math.floor(source.width/columns),cellHeight=Math.floor(source.height/rows);
+  const insetX=columns>=14?3:6,insetY=rows>=7?3:5;
+  const left=(index%columns)*cellWidth+insetX,top=Math.floor(index/columns)*cellHeight+insetY;
+  const width=cellWidth-insetX*2,height=cellHeight-insetY*2;
+  if(width<8||height<8)return;
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
+  context.drawImage(source,left,top,width,height,0,0,width,height);
+  if(background==='paper')removeWhiteBorder(context,width,height);
+  else removeDarkBorder(context,width,height,background);
+  return trimAlpha(canvas);
+}
+
+function registerGridAtlas(
+  scene:Phaser.Scene,
+  sourceKey:string,
+  columns:number,
+  rows:number,
+  targetPrefix:string,
+  targetWidth:number,
+  targetHeight:number,
+  background:AtlasBackgroundMode='paper'
+):number{
+  if(!scene.textures.exists(sourceKey))return 0;
+  const source=scene.textures.get(sourceKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
+  let count=0;
+  for(let index=0;index<columns*rows;index++){
+    const key=targetPrefix+index;
+    if(scene.textures.exists(key))continue;
+    const crop=makeAtlasGridCrop(source,index,columns,rows,background);
+    if(!crop)continue;
+    const canvas=pixelateCanvas(crop,targetWidth,targetHeight);
+    if(!canvas)continue;
+    scene.textures.addCanvas(key,canvas);count++;
+  }
+  return count;
+}
+
+function stableCellHash(x:number,y:number):number{
+  let hash=2166136261;
+  hash=Math.imul(hash^Math.floor(x),16777619);
+  hash=Math.imul(hash^Math.floor(y),16777619);
+  return hash>>>0;
+}
+
+const SAND_GROUND_CELLS=[2,3,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26] as const;
+const STONE_GROUND_CELLS=[7,8,41] as const;
+const WATER_GROUND_CELLS=[27,28,29,30,31,32,33,34,35,36,37,38] as const;
+
+export function getNexusCityGroundTextureKey(tile:'grass'|'sand'|'stone'|'water',x:number,y:number):string|undefined{
+  const hash=stableCellHash(x,y);
+  if(tile==='grass')return hash%29===0?'nexus-city-ground-1':undefined;
+  if(tile==='sand')return 'nexus-city-ground-'+SAND_GROUND_CELLS[hash%SAND_GROUND_CELLS.length];
+  if(tile==='stone')return 'nexus-city-ground-'+STONE_GROUND_CELLS[hash%STONE_GROUND_CELLS.length];
+  return 'nexus-city-ground-'+WATER_GROUND_CELLS[hash%WATER_GROUND_CELLS.length];
+}
+
+export function getNexusCityDecorationTextureKey(type:string,id:string):string|undefined{
+  const hash=stableCellHash(id.length,id.charCodeAt(0)||0);
+  if(type==='bridge')return 'nexus-city-elevation-'+([21,28][hash%2]);
+  if(type==='portal')return 'nexus-city-vfx-2';
+  if(type==='flower-bed'||type==='planter'||type==='flower')return 'nexus-city-biome-'+(45+(hash%15));
+  if(type==='shrub'||type==='bush')return 'nexus-city-biome-'+(15+(hash%15));
+  if(type==='reeds')return 'nexus-city-elevation-'+(hash%2===0?20:26);
+  if(type==='rock')return 'nexus-city-ground-'+(hash%2===0?39:40);
+  if(type==='fence')return 'nexus-city-path-'+(84+(hash%14));
+  return undefined;
+}
+
 function makeCrop(source:CanvasImageSource&{width:number;height:number},quadrant:0|1|2|3):HTMLCanvasElement|undefined{
   const width=Math.floor(source.width/2),height=Math.floor(source.height/2);
   const x=(quadrant%2)*width,y=Math.floor(quadrant/2)*height;
@@ -314,5 +440,11 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
       scene.textures.addCanvas(key,canvas);count++;
     });
   }
+  // Additional environment sheets are cut into individual 2px-grid sprites.
+  count+=registerGridAtlas(scene,'nexus-city-ground-atlas',9,5,'nexus-city-ground-',64,48,'paper');
+  count+=registerGridAtlas(scene,'nexus-city-path-atlas',14,7,'nexus-city-path-',64,48,'paper');
+  count+=registerGridAtlas(scene,'nexus-city-elevation-atlas',8,4,'nexus-city-elevation-',96,72,'paper');
+  count+=registerGridAtlas(scene,'nexus-city-biome-atlas',15,7,'nexus-city-biome-',64,56,'black');
+  count+=registerGridAtlas(scene,'nexus-city-vfx-atlas',7,4,'nexus-city-vfx-',96,96,'charcoal');
   return count;
 }

@@ -142,6 +142,23 @@ describe('NPC resident routines', () => {
       .toEqual({x:6,y:6});
   });
 
+  it('lets scheduled residents approach within the social interaction radius without entering the player cell', () => {
+    const world = createNpcWorld();
+    const npc = world.decorations[0];
+    if (!npc) throw new Error('Test NPC was not created.');
+    const player = { x: 10, y: 6 };
+    const target = { x: 10, y: 6 };
+    for (let step = 0; step < 12; step += 1) {
+      const next = getNpcStepTowardTarget(world, npc, target, player, step);
+      npc.x = next.x;
+      npc.y = next.y;
+      if (Math.abs(npc.x - player.x) + Math.abs(npc.y - player.y) <= 2) break;
+    }
+    const distance = Math.abs(npc.x - player.x) + Math.abs(npc.y - player.y);
+    expect(distance).toBeLessThanOrEqual(2);
+    expect(distance).toBeGreaterThan(0);
+  });
+
   it('does not step into water, a prop, or the player even when that is the shortest route', () => {
     const world = createNpcWorld();
     const npc = world.decorations[0];

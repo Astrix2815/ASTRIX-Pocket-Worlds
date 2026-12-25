@@ -110,45 +110,49 @@
       "id": "magnific-ground-tiles",
       "path": "/images/nexus-city/source-atlases/magnific/ground-tiles.jpg",
       "role": "terrain-and-ground-source-atlas",
-      "runtimeLoaded": false,
-      "reviewStatus": "source-imported-runtime-integration-pending",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
       "provider": "Magnific",
       "creationId": "CqX6Xq5EEy",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "runtimeIntegration": "45 source cells are background-extracted, palette-quantized and used for dirt, stone, water and sparse wildflower ground overlays."
     },
     {
       "id": "magnific-paths",
       "path": "/images/nexus-city/source-atlases/magnific/paths.jpg",
       "role": "road-and-path-source-atlas",
-      "runtimeLoaded": false,
-      "reviewStatus": "source-imported-runtime-integration-pending",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
       "provider": "Magnific",
       "creationId": "VXZxAwnMMU",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "runtimeIntegration": "98 source cells are individually cropped and quantized into a reusable road, paving, bridge-deck and fence sprite set."
     },
     {
       "id": "magnific-elevation-water",
       "path": "/images/nexus-city/source-atlases/magnific/elevation-waterfalls-bridges.jpg",
       "role": "elevation-waterfall-bridge-source-atlas",
-      "runtimeLoaded": false,
-      "reviewStatus": "source-imported-runtime-integration-pending",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
       "provider": "Magnific",
       "creationId": "lJqD5mKgv9",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "runtimeIntegration": "32 source cells are individually cropped and quantized; bridge fixtures use the original bridge artwork while cliff, waterfall and raised-bank sprites remain available for later placement."
     },
     {
       "id": "magnific-vfx",
       "path": "/images/nexus-city/source-atlases/magnific/vfx-effects.jpg",
       "role": "environmental-effect-source-atlas",
-      "runtimeLoaded": false,
-      "reviewStatus": "source-imported-runtime-integration-pending",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
       "provider": "Magnific",
       "creationId": "Sy5ekgGUb8",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "runtimeIntegration": "28 source cells are cropped with charcoal-background removal and palette quantization; portal fixtures use the purple ring effect."
     },
     {
       "id": "magnific-npc-actions",
@@ -165,12 +169,13 @@
       "id": "magnific-biomes",
       "path": "/images/nexus-city/source-atlases/magnific/biome-tiles.jpg",
       "role": "biome-transition-source-atlas",
-      "runtimeLoaded": false,
-      "reviewStatus": "source-imported-runtime-integration-pending",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
       "provider": "Magnific",
       "creationId": "s7HMbhPl8e",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "runtimeIntegration": "105 source cells are cropped with black-background removal and palette quantization; meadow flower beds and forest shrubs use these authentic biome variations."
     },
     {
       "id": "magnific-store-interiors",

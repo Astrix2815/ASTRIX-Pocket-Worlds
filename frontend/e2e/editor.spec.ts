@@ -1490,8 +1490,8 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
   await expect(page.locator('#play-hud')).toBeVisible();
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
-  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(10);
-  expect(atlasResponses.map((item) => item.status)).toEqual(Array(10).fill(200));
+  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(15);
+  expect(atlasResponses.map((item) => item.status)).toEqual(Array(15).fill(200));
   expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(10);
   await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(80);
   expect(npcArtResponses.map((item) => item.status)).toEqual(Array(80).fill(200));
