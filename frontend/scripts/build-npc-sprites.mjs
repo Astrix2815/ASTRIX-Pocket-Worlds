@@ -278,6 +278,7 @@ function findHeroBounds(data, width, height, channels) {
   const visited = new Uint8Array(width * height);
   const stack = new Int32Array(width * height);
   let best = null;
+  const largeComponents = [];
 
   for (let y = 0; y < scanHeight; y += 1) {
     for (let x = 0; x < scanWidth; x += 1) {
@@ -316,16 +317,23 @@ function findHeroBounds(data, width, height, channels) {
       const boxHeight = maxY - minY + 1;
       const centerX = (minX + maxX) / 2;
       const minArea = Math.max(900, Math.round(width * height * 0.0008));
+      if (area > minArea * 0.35) largeComponents.push({ area, x: minX, y: minY, width: boxWidth, height: boxHeight, centerX: Math.round(centerX), accepted: true });
       if (area < minArea ||
           boxWidth < width * 0.065 || boxWidth > width * 0.31 ||
           boxHeight < height * 0.18 || boxHeight > height * 0.96 ||
-          centerX > width * 0.25) continue;
+          centerX > width * 0.25) {
+        if (area > minArea * 0.35) largeComponents[largeComponents.length - 1].accepted = false;
+        continue;
+      }
       const score = area * Math.pow(boxHeight / Math.max(1, boxWidth), 0.35) * (1.3 - centerX / width);
       if (!best || score > best.score) best = { minX, maxX, minY, maxY, score };
     }
   }
 
-  if (!best) return null;
+  if (!best) {
+    console.log('NPC_HERO_COMPONENT_DIAGNOSTICS', JSON.stringify(largeComponents.sort((a,b) => b.area-a.area).slice(0,8)));
+    return null;
+  }
   const boxWidth = best.maxX - best.minX + 1;
   const boxHeight = best.maxY - best.minY + 1;
   const padX = Math.max(8, Math.round(boxWidth * 0.045));
@@ -382,6 +390,20 @@ async function buildOne(id,file,archetype){
 
 await mkdir(outputDir,{recursive:true});
 await mkdir(legacyOutputDir,{recursive:true});
-for(const source of [...sources,...legacySources])await buildOne(...source);
+const buildFailures = [];
+let builtCount = 0;
+for(const source of [...sources,...legacySources]) {
+  try {
+    await buildOne(...source);
+    builtCount += 1;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    buildFailures.push(message);
+    console.error('NPC_SPRITE_BUILD_FAILURE', message);
+  }
+}
+if(buildFailures.length) {
+  throw new Error('NPC sprite build rejected '+buildFailures.length+' of '+(sources.length+legacySources.length)+' sheets after validating the full roster:\\n'+buildFailures.join('\\n'));
+}
 for(const file of legacySheets)await copyFile(path.join(legacySourceDir,file),path.join(legacyOutputDir,file));
-console.log('Built '+(sources.length+legacySources.length)+' transparent 256×256 NPC production sprites and copied '+legacySheets.length+' named JPEG references.');
+console.log('Built '+builtCount+' transparent 256×256 NPC production sprites and copied '+legacySheets.length+' named JPEG references.');
