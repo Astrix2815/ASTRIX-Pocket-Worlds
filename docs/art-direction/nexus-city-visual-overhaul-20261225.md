@@ -22,11 +22,11 @@ The CI #1902 visual preview exposed four concrete problems in the playable map:
 
 ## Source atlas inventory and handling
 
-- The existing eight PixAI source atlases remain the authoritative building sources. The 16 complete raster building assignments and four named procedural specialties are unchanged by this pass.
+- The existing eight PixAI source atlases remain the authoritative building sources. The current renderer now maps all 20 stable building IDs to runtime-generated raster textures: 16 quadrants from the four completed PixAI sheets and four cells from the Magnific building atlas. No procedural specialty fallback is registered. The generated crops still require close-up visual approval.
 - Two user-provided Gemini PNGs from the root-level upload commit are preserved byte-for-byte under `frontend/public/images/nexus-city/source-atlases/` as supplemental source files.
-- They are intentionally classified as supplemental and not auto-cropped or used as runtime sprites until their contents have been visually reviewed. This avoids misclassifying UI, weather or scene concepts as building/NPC sprites.
+- Gemini atlas 01 is visually audited and runtime-cropped as seasonal ambient VFX. Gemini atlas 02 is a UI/icon reference sheet and stays out of terrain/NPC rendering until individual UI glyphs are selected and checked.
 - The 80 canonical NPC sprite sheets and their compiled runtime sprite atlases are not replaced by generic atlas characters.
 
 ## Runtime validation
 
-The city preview E2E still checks all eight source atlas responses, all 80 runtime NPC sprite responses, all six districts, image-rendering pixelation, and the 12 social actions. Unit tests additionally enforce the grass-dominant layout and district reachability.
+The current city preview E2E checks 17 runtime source-atlas responses, all 80 unique NPC sprite responses, all six districts, pixel-rendering behavior, building/NPC coverage, and the 12 social actions. The 20 NPC Magnific sheets are source inputs; missing expression/action cells are reported separately from same-character fallbacks. Unit tests additionally enforce the grass-dominant layout and district reachability.
