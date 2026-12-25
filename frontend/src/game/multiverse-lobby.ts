@@ -88,7 +88,16 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'riverside-garden-lamp', type: 'lamp', x: 36, y: 80 },
   { id: 'riverside-walkway-bench', type: 'bench', x: 40, y: 82 },
   { id: 'woods-entry-lamp', type: 'lamp', x: 84, y: 80 },
-  { id: 'woods-clearing-bench', type: 'bench', x: 80, y: 82 }
+  { id: 'woods-clearing-bench', type: 'bench', x: 80, y: 82 },
+  // A landscaped ring makes the atrium read as a town square, not an empty paved disk.
+  { id: 'atrium-west-flower-border', type: 'flower-bed', x: 38, y: 60 },
+  { id: 'atrium-east-flower-border', type: 'flower-bed', x: 92, y: 60 },
+  { id: 'atrium-west-garden-shrub', type: 'shrub', x: 40, y: 72 },
+  { id: 'atrium-east-garden-shrub', type: 'shrub', x: 90, y: 72 },
+  { id: 'atrium-north-planter', type: 'planter', x: 54, y: 38 },
+  { id: 'atrium-south-planter', type: 'planter', x: 66, y: 90 },
+  { id: 'atrium-west-lantern', type: 'lamp', x: 36, y: 64 },
+  { id: 'atrium-east-lantern', type: 'lamp', x: 94, y: 64 }
 ] as const;
 
 function paintRect(
@@ -212,14 +221,14 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintEllipse(world, 20, 20, 18, 17, 'grass');        // Meadow Homes
   paintEllipse(world, 60, 20, 19, 16, 'sand');         // Market Street
   paintEllipse(world, 100, 20, 17, 17, 'stone');       // Observatory Hill
-  paintEllipse(world, 60, 60, 21, 20, 'sand');         // Central Atrium garden apron
-  paintEllipse(world, 60, 60, 14, 14, 'stone');        // Central paved plaza
+  paintEllipse(world, 60, 60, 18, 17, 'sand');         // Central Atrium garden apron
+  paintEllipse(world, 60, 60, 8.5, 8, 'stone');        // Compact central plaza leaves visible garden approaches
   paintEllipse(world, 20, 100, 18, 16, 'sand');        // Riverside promenade
   paintEllipse(world, 100, 100, 18, 17, 'grass');      // Whispering Woods glade
 
   // A broad, gently wandering avenue replaces the oversized rigid cross.
-  paintSplinePath(world, [[60, 2], [58, 15], [61, 28], [59, 40], [60, 52], [60, 60], [62, 74], [59, 88], [61, 103], [60, 118]], 3, 'stone');
-  paintSplinePath(world, [[2, 60], [16, 58], [30, 61], [43, 59], [60, 60], [76, 61], [90, 58], [104, 61], [118, 60]], 3, 'stone');
+  paintSplinePath(world, [[60, 2], [58, 15], [61, 28], [59, 40], [60, 52], [60, 60], [62, 74], [59, 88], [61, 103], [60, 118]], 2, 'stone');
+  paintSplinePath(world, [[2, 60], [16, 58], [30, 61], [43, 59], [60, 60], [76, 61], [90, 58], [104, 61], [118, 60]], 2, 'stone');
 
   // Local routes curve through planted buffers and form loops around the districts.
   paintSplinePath(world, [[8, 32], [12, 28], [20, 28], [28, 32], [32, 34]], 2, 'sand');
@@ -236,7 +245,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
 
   // Organic district forecourts replace broad rectangular paving patches.
   paintEllipse(world, 60, 20, 16, 12, 'sand');
-  paintEllipse(world, 60, 60, 15, 14, 'stone');
+  paintEllipse(world, 60, 60, 10.5, 9.5, 'stone');
   paintEllipse(world, 20, 100, 16, 13, 'sand');
   paintEllipse(world, 100, 20, 14, 15, 'stone');
 
@@ -265,9 +274,9 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   // NPC home/work anchors stay on clear walkable cells.
   const buildings: ReadonlyArray<readonly [string, number, number]> = [
     ['cottage', 6, 6], ['greenhouse', 26, 6], ['townhouse', 6, 34], ['cottage', 26, 34],
-    ['market-workshop', 44, 6], ['market-workshop', 74, 6], ['market-workshop', 44, 34], ['artisan-guild', 74, 34],
-    ['observatory', 86, 6], ['observatory', 110, 6], ['observatory', 86, 34], ['artisan-guild', 110, 34],
-    ['riverside-inn', 6, 86], ['cottage', 34, 86], ['riverside-inn', 6, 112], ['townhouse', 34, 112],
+    ['market-workshop', 46, 56], ['market-workshop', 74, 6], ['market-workshop', 44, 34], ['artisan-guild', 84, 56],
+    ['observatory', 90, 82], ['observatory', 110, 6], ['observatory', 86, 34], ['artisan-guild', 110, 34],
+    ['riverside-inn', 46, 82], ['cottage', 34, 86], ['riverside-inn', 6, 112], ['townhouse', 34, 112],
     ['forest-cabin', 86, 86], ['forest-cabin', 112, 86], ['garden-house', 86, 112], ['cottage', 112, 112]
   ];
   buildings.forEach(([style, x, y], index) =>
