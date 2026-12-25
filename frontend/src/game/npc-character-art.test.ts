@@ -8,6 +8,7 @@ import {
   NPC_CHARACTER_ART_FRAME,
   getNpcCharacterArtFrameIndex,
   getNpcCharacterEmotionFrameIndex,
+  getNpcCharacterRoutineEmotion,
   NPC_CHARACTER_ART_SHEETS,
   getNpcCharacterArtCoverage,
   getNpcCharacterArtSheet,
@@ -117,6 +118,20 @@ describe('NPC character-sheet runtime art', () => {
     expect(getNpcCharacterEmotionFrameIndex('angry')).toBe(11);
     expect(getNpcCharacterEmotionFrameIndex('curious')).toBe(12);
     expect(getNpcCharacterEmotionFrameIndex('sleepy')).toBe(13);
+  });
+
+  it('maps scheduled activities to stable resident moods', () => {
+    expect(getNpcCharacterRoutineEmotion('sleep_inside')).toBe('sleepy');
+    expect(getNpcCharacterRoutineEmotion('stargaze')).toBe('curious');
+    expect(getNpcCharacterRoutineEmotion('use_telescope')).toBe('curious');
+    expect(getNpcCharacterRoutineEmotion('read_or_write')).toBe('curious');
+    expect(getNpcCharacterRoutineEmotion('craft_or_repair')).toBe('curious');
+    expect(getNpcCharacterRoutineEmotion('eat_and_chat')).toBe('happy');
+    expect(getNpcCharacterRoutineEmotion('water_plants')).toBe('happy');
+    expect(getNpcCharacterRoutineEmotion('tend_garden')).toBe('happy');
+    expect(getNpcCharacterRoutineEmotion('prepare_or_serve')).toBe('happy');
+    expect(getNpcCharacterRoutineEmotion('help_neighbors')).toBe('happy');
+    expect(getNpcCharacterRoutineEmotion('unknown_routine')).toBe('neutral');
   });
 
   it('maps authored direction views and action poses instead of mirroring a flat stand sprite', () => {

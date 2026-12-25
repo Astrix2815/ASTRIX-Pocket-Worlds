@@ -9,13 +9,18 @@ const legacySourceDir = path.join(root, 'images', 'npc-character-sheets');
 const legacyOutputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sheets');
 const paletteDocument = JSON.parse(await readFile(path.join(process.cwd(), 'src', 'game', 'pixel-art-palette.json'), 'utf8'));
 const pixelPalette = paletteDocument.colors.map((value) => Number.parseInt(value.slice(1), 16));
+const pixelPaletteLookup = new Map();
 function nearestPaletteColor(red, green, blue) {
+  const key = ((red & 255) << 16) | ((green & 255) << 8) | (blue & 255);
+  const cached = pixelPaletteLookup.get(key);
+  if (cached !== undefined) return cached;
   let best = pixelPalette[0] ?? 0, bestDistance = Number.POSITIVE_INFINITY;
   for (const color of pixelPalette) {
     const dr = red - ((color >>> 16) & 255), dg = green - ((color >>> 8) & 255), db = blue - (color & 255);
     const distance = dr * dr * 0.30 + dg * dg * 0.59 + db * db * 0.11;
     if (distance < bestDistance) { bestDistance = distance; best = color; }
   }
+  pixelPaletteLookup.set(key, best);
   return best;
 }
 const legacySheets = [
@@ -498,12 +503,20 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
     .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const trim = alphaBounds(crop.data,crop.info.width,crop.info.height,crop.info.channels);
   if (!trim) return null;
-  const isolated = await sharp(crop.data,{raw:{width:crop.info.width,height:crop.info.height,channels:4}})
+  let isolated = await sharp(crop.data,{raw:{width:crop.info.width,height:crop.info.height,channels:4}})
     .extract({left:trim.left,top:trim.top,width:trim.width,height:trim.height})
     .raw().toBuffer({resolveWithObject:true});
 
+  // Expression cells are bust portraits. Keep the authored head/hair and trim away torso.
+  if (kind === 'expression') {
+    const headHeight = Math.max(1, Math.min(isolated.info.height, Math.round(isolated.info.height * 0.68)));
+    isolated = await sharp(isolated.data,{raw:{width:isolated.info.width,height:isolated.info.height,channels:4}})
+      .extract({left:0,top:0,width:isolated.info.width,height:headHeight})
+      .raw().toBuffer({resolveWithObject:true});
+  }
+
   const limits = kind === 'expression'
-    ? { width: 112, height: 106 }
+    ? { width: 78, height: 76 }
     : kind === 'detail'
       ? { width: 112, height: 112 }
       : { width: 104, height: archetype === 'petite' ? 100 : archetype === 'tall' ? 116 : 108 };
@@ -511,13 +524,13 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
   const drawWidth = Math.max(1,Math.round(isolated.info.width*scale));
   const drawHeight = Math.max(1,Math.round(isolated.info.height*scale));
   const resized = await sharp(isolated.data,{raw:{width:isolated.info.width,height:isolated.info.height,channels:4}})
-    .resize(drawWidth,drawHeight,{fit:'fill',kernel:'lanczos3'})
+    .resize(drawWidth,drawHeight,{fit:'fill',kernel:'nearest'})
     .ensureAlpha().raw().toBuffer();
 
   const rig = Buffer.alloc(128*128*4);
   const left = Math.floor((128-drawWidth)/2);
   const top = kind === 'body' || kind === 'action' ? 116-drawHeight
-    : kind === 'expression' ? 8+Math.floor((112-drawHeight)/2)
+    : kind === 'expression' ? 3
       : Math.floor((128-drawHeight)/2);
   for(let y=0;y<drawHeight;y++) for(let x=0;x<drawWidth;x++) {
     const sourceOffset=(y*drawWidth+x)*4;
@@ -545,6 +558,18 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
       if(kind==='action') return null;
       throw new Error('Invalid full-body rig or foot pivot for '+kind+': bounds '+minX+','+minY+'-'+maxX+','+maxY+' with '+opaque+' pixels.');
     }
+  }
+  // Quantize opaque pixels to the shared Nexus palette and remove semi-transparent
+  // antialias halos so the exported frames use the same pixel language as terrain.
+  for (let offset = 0; offset < rig.length; offset += 4) {
+    const alpha = rig[offset + 3] ?? 0;
+    if (alpha < 112) {
+      rig[offset] = 0; rig[offset + 1] = 0; rig[offset + 2] = 0; rig[offset + 3] = 0;
+      continue;
+    }
+    const color = nearestPaletteColor(rig[offset] ?? 0, rig[offset + 1] ?? 0, rig[offset + 2] ?? 0);
+    rig[offset] = (color >>> 16) & 255; rig[offset + 1] = (color >>> 8) & 255;
+    rig[offset + 2] = color & 255; rig[offset + 3] = 255;
   }
   return rig;
 }
@@ -657,13 +682,15 @@ async function buildOne(id,file,archetype) {
   const neutral = emotions[0] ?? showcase;
   const idle = actions[0] ?? directions[0] ?? showcase;
   const transparent = Buffer.alloc(128*128*4);
+  const missingEmotionFrames = emotions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);
+  const missingActionFrames = actions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);
   const frames = [
     showcase,
     directions[0] ?? showcase, directions[1] ?? directions[0] ?? showcase,
     directions[2] ?? directions[0] ?? showcase, directions[3] ?? directions[0] ?? showcase,
     directions[4] ?? directions[0] ?? showcase,
-    ...emotions.map((frame) => frame ?? neutral),
-    ...actions.map((frame) => frame ?? idle),
+    ...emotions.map((frame) => frame ?? transparent),
+    ...actions.map((frame) => frame ?? directions[0] ?? transparent),
     ...details.map((frame, index) => frame ?? actions[index] ?? directions[index] ?? showcase)
   ];
   if (frames.length !== 26) throw new Error('Invalid frame contract for '+id+'.');
@@ -676,6 +703,9 @@ async function buildOne(id,file,archetype) {
     directionsFound:selectedDirections.found,
     expressionsFound:emotions.filter(Boolean).length,
     actionsFound:actions.filter(Boolean).length,
+    missingEmotionFrames,
+    missingActionFrames,
+    frameSourcesComplete:missingEmotionFrames.length===0 && missingActionFrames.length===0,
     detailCalloutsFound:details.filter(Boolean).length
   };
 }
@@ -699,6 +729,12 @@ if (buildFailures.length) {
 for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),path.join(legacyOutputDir,file));
 await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
-  JSON.stringify({schemaVersion:2,rigSize:128,frameCount:26,frames:['showcase','front','quarter','left','right','back','neutral','happy','excited','sad','surprised','angry','curious','sleepy','idle','walking','running','waving','sitting','working','interacting','unique','detail-1','detail-2','detail-3','detail-4'],characters:buildReports},null,2)
+  JSON.stringify({
+    schemaVersion:3,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,
+    expressionRig:'head-overlay-on-shared-foot-pivot',
+    frames:['showcase','front','quarter','left','right','back','neutral','happy','excited','sad','surprised','angry','curious','sleepy','idle','walking','running','waving','sitting','working','interacting','unique','detail-1','detail-2','detail-3','detail-4'],
+    incompleteCharacters:buildReports.filter((c)=>!c.frameSourcesComplete).map((c)=>({id:c.id,missingEmotionFrames:c.missingEmotionFrames,missingActionFrames:c.missingActionFrames})),
+    characters:buildReports
+  },null,2)
 );
 console.log('Built '+buildReports.length+' high-detail 128×128 NPC atlases. Extracted '+buildReports.reduce((n,x)=>n+x.expressionsFound,0)+' expression portraits, '+buildReports.reduce((n,x)=>n+x.actionsFound,0)+' action poses and '+buildReports.reduce((n,x)=>n+x.detailCalloutsFound,0)+' character detail callouts.');

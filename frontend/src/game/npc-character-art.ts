@@ -57,9 +57,9 @@ export type NpcCharacterAction =
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.
- * All 80 mapped sheets compile to full-colour 128×128 atlas frames. The source
- * turnaround, emotion, action and detail panels are kept separate so gameplay
- * can swap real authored poses without recolouring or redrawing the character.
+ * All 80 mapped sheets compile to shared-palette 128×128 atlas frames. Emotion
+ * slots are head-only transparent overlays on the shared foot-pivot rig; action
+ * and detail panels remain character-authored poses and callouts.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
   { id:'npc_mira',name:'Mira',file:'npc_mira-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -355,6 +355,15 @@ export function registerNpcCharacterArtTextures(
 
 export function getNpcCharacterEmotionFrameIndex(emotion: NpcCharacterEmotion): number {
   return NPC_CHARACTER_ART_FRAME.emotions[emotion];
+}
+
+/** Map a resident's scheduled activity to a persistent ambient facial mood. */
+export function getNpcCharacterRoutineEmotion(action: string): NpcCharacterEmotion {
+  const normalized = action.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (normalized === 'sleep_inside' || normalized === 'nap' || normalized === 'sleep') return 'sleepy';
+  if (['stargaze','use_telescope','read_or_write','gather_and_explore','craft_or_repair'].includes(normalized)) return 'curious';
+  if (['eat_and_chat','sit_and_chat','water_plants','tend_garden','prepare_or_serve','fish_or_deliver','help_neighbors'].includes(normalized)) return 'happy';
+  return 'neutral';
 }
 
 export function getNpcCharacterArtFrameIndex(

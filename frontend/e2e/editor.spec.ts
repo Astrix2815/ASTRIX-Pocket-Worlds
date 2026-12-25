@@ -1689,6 +1689,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   for (const action of ['wave','high-five','hug','dance','compliment','picnic','stargazing','sit-together','work-together','joke','story','details']) {
     await expect(page.locator('[data-npc-interaction="' + action + '"]')).toBeVisible();
   }
+  await expect(page.locator('#play-npc-actions')).toHaveCSS('pointer-events','auto');
   await page.locator('[data-npc-interaction="high-five"]').click();
   await expect(page.locator('#play-status')).not.toHaveText('Explore your world.');
   await page.locator('[data-npc-interaction="picnic"]').click();
