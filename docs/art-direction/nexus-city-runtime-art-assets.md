@@ -33,6 +33,7 @@ Nexus City uses a **2:1 isometric display projection** (64×32 visual diamonds) 
 - All twenty stable building IDs and the original owner-supplied building artwork remain in use. Raster buildings are upright facade/roof sprites, placed on an isometric diamond foundation sized to their logical footprint.
 - Foundation target: diamond footprint aligned to the 64×32 grid, 12px vertical front thickness, 2px light rim, and up to three 2px step lips at the front entrance.
 - Houses must read as roof plane + wall/facade plane + visible side plane + foundation. The roof stays pixel-art; do not use smooth vector gradients or unpixelated HD overlays.
+- Gateway portals render as small architectural pavilions: a one-cell diamond plinth, stone threshold, paired pillars, lintel, projecting pixel canopy and recessed violet/cyan doorway. Their logical interaction cells and IDs are unchanged.
 - Depth sorting uses projected ground contact: depth = (logicalWorldX + logicalWorldY) / 2 in 32px-cell units. Sprite top Y never determines painter order. NPC/player feet can pass behind the north side and in front of the south side of structures.
 - Street fixtures (fountains, stalls, bridges, benches, lamps, trees and crystals) use the same ground projection and depth anchor as the actors.
 - Bridges should visibly span the water: elevated plank deck, front fascia, support piers and low rails. Keep a clear 2:1 top deck so NPCs and the player can walk across the existing route.

@@ -250,9 +250,10 @@ export function drawNexusIsoTileCliffs(
     nexusGridToIso(cellX + 0.5, cellY + 1, level, mapHeight),
     nexusGridToIso(cellX, cellY + 0.5, level, mapHeight)
   ];
-  const depthColor = tile === 'grass' ? 0x496a3d
-    : tile === 'stone' ? 0x626e69 : 0x98704d;
-  const frontColor = shade(depthColor, -12);
+  // Soft material faces stay visibly dimensional without reading as black cracks.
+  const depthColor = tile === 'grass' ? 0x5f7f4c
+    : tile === 'stone' ? 0x7b867c : 0xaa865f;
+  const frontColor = shade(depthColor, -10);
 
   if (eastLevel < level) {
     const drop = (level - eastLevel) * NEXUS_2_5D_STYLE.elevationStepPx;

@@ -412,21 +412,53 @@ export function drawWorldDecoration(
   }
 
   if (type === 'portal') {
-    pixel(graphics, 0x344638, cx - 19, cy + 14, 38, 4, 0.25);
-    pixel(graphics, 0x4c4a58, cx - 18, cy - 20, 36, 36);
-    pixel(graphics, 0x81756d, cx - 15, cy - 23, 30, 5);
-    pixel(graphics, 0xb4a184, cx - 12, cy - 25, 24, 4);
-    pixel(graphics, 0xb4a184, cx - 19, cy - 16, 5, 29);
-    pixel(graphics, 0xb4a184, cx + 14, cy - 16, 5, 29);
-    pixel(graphics, 0x61566e, cx - 11, cy - 17, 22, 29);
-    pixel(graphics, 0x302c50, cx - 8, cy - 14, 16, 24);
-    pixel(graphics, 0x493c7e, cx - 6, cy - 12, 12, 19);
-    pixel(graphics, 0x8268c6, cx - 3, cy - 10, 5, 16, 0.9);
-    pixel(graphics, 0x6cbad2, cx + 3, cy - 8, 2, 12, 0.94);
-    pixel(graphics, 0xe5d8ff, cx - 5, cy - 8, 2, 2);
-    pixel(graphics, 0xf5e8b0, cx + 7, cy - 20, 3, 3);
-    pixel(graphics, 0x78c4cf, cx - 17, cy - 16, 2, 5);
-    pixel(graphics, 0x78c4cf, cx + 15, cy - 9, 2, 5);
+    // A freestanding gateway pavilion: stone footing, stepped threshold,
+    // paired pillars, a projecting lintel and a small gabled canopy.
+    oval(graphics, 0x293b3c, cx + 3, cy + 13, 64, 14, 0.28);
+    pixel(graphics, 0x55483f, cx - 31, cy + 7, 62, 8);
+    pixel(graphics, 0x8b7d6b, cx - 29, cy + 5, 58, 6);
+    pixel(graphics, 0xc1ad8d, cx - 27, cy + 5, 54, 2);
+    pixel(graphics, 0x6a5a4d, cx - 24, cy + 13, 48, 4);
+    pixel(graphics, 0xb89c75, cx - 22, cy + 11, 44, 3);
+    pixel(graphics, 0xd6c096, cx - 18, cy + 10, 36, 2);
+
+    // Outer stone pillars with darker side planes and carved capitals.
+    pixel(graphics, 0x514b54, cx - 27, cy - 61, 12, 70);
+    pixel(graphics, 0x8b8c86, cx - 25, cy - 59, 8, 66);
+    pixel(graphics, 0xc0b79f, cx - 23, cy - 57, 3, 62);
+    pixel(graphics, 0x625c66, cx + 15, cy - 61, 12, 70);
+    pixel(graphics, 0x99978b, cx + 17, cy - 59, 8, 66);
+    pixel(graphics, 0x5f5960, cx + 23, cy - 57, 2, 62);
+    pixel(graphics, 0x4e4650, cx - 29, cy - 64, 16, 7);
+    pixel(graphics, 0xb7a98e, cx - 27, cy - 64, 12, 3);
+    pixel(graphics, 0x4e4650, cx + 13, cy - 64, 16, 7);
+    pixel(graphics, 0xc4b596, cx + 15, cy - 64, 12, 3);
+
+    // Wide stone lintel and a small tiled canopy make the entrance read as a building.
+    pixel(graphics, 0x403e4b, cx - 31, cy - 75, 62, 14);
+    pixel(graphics, 0x77736f, cx - 28, cy - 74, 56, 10);
+    pixel(graphics, 0xb8ac96, cx - 25, cy - 73, 50, 3);
+    pixel(graphics, 0x403346, cx - 32, cy - 79, 64, 5);
+    pixel(graphics, 0x5e4b70, cx - 26, cy - 84, 52, 6);
+    pixel(graphics, 0x79618c, cx - 18, cy - 88, 36, 5);
+    pixel(graphics, 0x9b7bff, cx - 7, cy - 91, 14, 4);
+    pixel(graphics, 0x554461, cx - 30, cy - 76, 60, 2);
+    pixel(graphics, 0xe0c08e, cx - 22, cy - 86, 4, 3);
+    pixel(graphics, 0xe0c08e, cx + 18, cy - 86, 4, 3);
+
+    // Deep portal opening with a stepped violet-cyan inner frame.
+    pixel(graphics, 0x332c43, cx - 15, cy - 56, 30, 62);
+    pixel(graphics, 0x32284f, cx - 11, cy - 52, 22, 54);
+    pixel(graphics, 0x4b3d7b, cx - 8, cy - 49, 16, 48);
+    pixel(graphics, 0x8c71cf, cx - 6, cy - 47, 3, 42, 0.96);
+    pixel(graphics, 0x5a4aa0, cx + 3, cy - 45, 3, 40, 0.95);
+    pixel(graphics, 0x55c8e8, cx + 7, cy - 42, 2, 34, 0.94);
+    pixel(graphics, 0xd8ceff, cx - 4, cy - 44, 2, 3);
+    pixel(graphics, 0xffe6a6, cx + 8, cy - 69, 4, 4);
+    pixel(graphics, 0x55c8e8, cx - 31, cy - 59, 3, 8);
+    pixel(graphics, 0x55c8e8, cx + 28, cy - 50, 3, 8);
+    pixel(graphics, 0x9b7bff, cx - 2, cy - 96, 4, 3);
+    pixel(graphics, 0xf1e6c5, cx - 1, cy - 95, 2, 2);
     return;
   }
 

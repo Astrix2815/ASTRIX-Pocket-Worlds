@@ -1269,6 +1269,10 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private getDecorationGroundAnchor(decoration: WorldDocument['decorations'][number]): { x: number; y: number } {
+    // Portals are wall-mounted entrances: their visual foot sits on the south/front edge of its tile.
+    if (this.usesNexusIsoProjection() && decoration.type === 'portal') {
+      return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 1) * TILE_SIZE };
+    }
     return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 0.5) * TILE_SIZE };
   }
 
@@ -1276,11 +1280,19 @@ export class PlayScene extends Phaser.Scene {
   private drawNexusProceduralBuildingFoundation(
     graphics: Phaser.GameObjects.Graphics, decoration: WorldDocument['decorations'][number]
   ): { x: number; y: number } | undefined {
-    if (!this.usesNexusIsoProjection() || decoration.type !== 'house') return undefined;
+    if (!this.usesNexusIsoProjection()) return undefined;
+    if (decoration.type === 'portal') {
+      const cellX = decoration.x;
+      const cellY = decoration.y;
+      const elevation = getNexusCityElevationLevel(cellX, cellY, this.world.tiles[cellY]?.[cellX]);
+      drawNexusIsoBuildingFoundation(graphics, cellX, cellY, 1, 1, elevation, this.world.height);
+      return { x: (cellX + 0.5) * TILE_SIZE, y: (cellY + 1) * TILE_SIZE };
+    }
+    if (decoration.type !== 'house') return undefined;
     const footprint = getNexusBuildingFootprint(decoration.id);
     if (!footprint) return undefined;
     const centerCellX = Math.floor(decoration.x + footprint[0] / 2);
-    const centerCellY = Math.max(0, Math.floor(decoration.y + footprint[1] - 0.5));
+    const centerCellY = Math.max(0, Math.floor(decoration.y + footprint[1] / 2));
     const elevation = getNexusCityElevationLevel(centerCellX, centerCellY, this.world.tiles[centerCellY]?.[centerCellX]);
     drawNexusIsoBuildingFoundation(graphics, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height);
     return { x: (decoration.x + footprint[0] / 2) * TILE_SIZE, y: (decoration.y + footprint[1]) * TILE_SIZE };

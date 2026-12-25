@@ -74,6 +74,25 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     )).toBe(true);
   });
 
+  it('renders a full-height pixel gateway pavilion with stone pillars and a grounded threshold', () => {
+    const rectangles: Array<[number, number, number, number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+
+    drawWorldDecoration(graphics, 'portal', 128, 112, 'gateway-pavilion-test');
+    const minX = Math.min(...rectangles.map(([x]) => x));
+    const maxX = Math.max(...rectangles.map(([x, , width]) => x + width));
+    const minY = Math.min(...rectangles.map(([, y]) => y));
+    const maxY = Math.max(...rectangles.map(([, y, , height]) => y + height));
+    expect(rectangles.length).toBeGreaterThan(40);
+    expect(maxX - minX).toBeGreaterThanOrEqual(60);
+    expect(112 - minY).toBeGreaterThanOrEqual(90);
+    expect(maxY).toBeGreaterThan(120);
+    expect(rectangles.every((rect) => rect.every((value) => Number.isInteger(value) && value % 2 === 0))).toBe(true);
+  });
+
   it('partitions the 120x120 Nexus terrain into camera-cullable 16x16 chunks without gaps', () => {
     const chunks = getWorldTerrainChunkBounds(120, 120);
     expect(WORLD_TERRAIN_CHUNK_SIZE).toBe(16);
