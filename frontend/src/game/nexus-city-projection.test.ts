@@ -46,11 +46,23 @@ describe('Nexus City soft-isometric projection', () => {
     const raised = nexusGridToIso(100, 20, 2);
     expect(low.x).toBe(raised.x);
     expect(low.y - raised.y).toBe(36);
+    const halfHeight = nexusGridToIso(100, 20, 0.5);
+    expect(low.y - halfHeight.y).toBe(8);
+  });
+
+  it('keeps fractional terrain heights for continuous rolling district slopes', () => {
+    const outer = getNexusCityElevationLevel(108, 20, 'grass');
+    const inner = getNexusCityElevationLevel(104, 20, 'grass');
+    expect(outer).toBeGreaterThan(0);
+    expect(inner).toBeGreaterThan(outer);
+    expect(inner).toBeLessThan(2);
+    expect(Number.isInteger(inner)).toBe(false);
   });
 
   it('projects old 32px world coordinates while retaining the original cell centre', () => {
+    const elevation = getNexusCityElevationLevel(60, 60, 'grass');
     const point = nexusWorldToIso(60.5 * 32, 60.5 * 32);
-    expect(point).toEqual(nexusGridToIso(60.5, 60.5, 1, 120));
+    expect(point).toEqual(nexusGridToIso(60.5, 60.5, elevation, 120));
     expect(nexusIsoDepth(60.5 * 32, 60.5 * 32)).toBe(1936);
   });
 
