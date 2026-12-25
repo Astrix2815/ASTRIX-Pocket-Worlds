@@ -93,8 +93,8 @@ describe('NPC character-sheet runtime art', () => {
   it('keeps the shared 128×128 rig and foot pivot stable', () => {
     expect(NPC_CHARACTER_ART_RIG_SIZE).toBe(256);
     expect(NPC_CHARACTER_ART_FOOT_PIVOT).toEqual({ x: 128, y: 232 });
-    expect(getNpcCharacterArtRenderScale()).toBeCloseTo(0.36, 5);
-    expect(getNpcCharacterArtRenderScale(0.9)).toBeCloseTo(0.324, 5);
+    expect(getNpcCharacterArtRenderScale()).toBeCloseTo(0.42, 5);
+    expect(getNpcCharacterArtRenderScale(0.9)).toBeCloseTo(0.378, 5);
   });
 
   it('faces raster sprites consistently and reports unique art coverage', () => {
