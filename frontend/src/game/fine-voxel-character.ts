@@ -186,8 +186,9 @@ export function drawFineVoxelCharacter(
   // Body height changes below the face plane while the source foot pivot
   // remains at y=116, so every body type stands on the same ground line.
   const footPivotY = 74 + (116 - 74) * bodyScaleY;
-  const outputYScale = 32 / Math.max(1, footPivotY - 14);
-  const y0 = Math.round(centerY - 32);
+  const targetCharacterHeight = bodyBase === 'petite' ? 26 : bodyBase === 'tall' ? 30 : 28;
+  const outputYScale = targetCharacterHeight / Math.max(1, footPivotY - 14);
+  const y0 = Math.round(centerY - targetCharacterHeight);
   const mapSourceY = (y: number): number => y <= 80
     ? Math.round(14 + y * 60 / 80)
     : Math.round(74 + (y - 80) * 42 / 120);

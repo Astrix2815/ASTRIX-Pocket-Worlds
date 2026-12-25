@@ -18,26 +18,28 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_ART_STYLE.characterPivotY).toBe(31);
   });
 
-  it('uses crisp stepped primitives for ground, trees and district dressing instead of filtered HD shapes', () => {
-    const calls = { ellipses: 0, rounded: 0, lines: 0 };
+  it('renders terrain and nature props with pixel blocks only, never native vector curves or strokes', () => {
+    const calls = { rects: 0, ellipses: 0, rounded: 0, lines: 0 };
     const graphics = {
       fillStyle: () => undefined,
-      fillRect: () => undefined,
+      fillRect: () => { calls.rects += 1; },
       fillEllipse: () => { calls.ellipses += 1; },
       fillRoundedRect: () => { calls.rounded += 1; },
-      lineStyle: () => undefined,
+      lineStyle: () => { calls.lines += 1; },
       lineBetween: () => { calls.lines += 1; }
     } as unknown as import('phaser').GameObjects.Graphics;
 
     drawWorldTile(graphics, 0, 0, 'grass', 2, 3);
-    drawWorldDecoration(graphics, 'tree', 96, 96, 'city-tree-storybook-test');
-    drawWorldDecoration(graphics, 'flower', 128, 96, 'city-flower-storybook-test');
-    drawCityFixture(graphics, 'shrub', 160, 96, 'storybook-shrub');
-    drawCityFixture(graphics, 'flower-bed', 192, 96, 'storybook-flower-bed');
+    drawWorldTile(graphics, 32, 0, 'stone', 3, 3);
+    drawWorldDecoration(graphics, 'tree', 96, 96, 'city-tree-pixel-test');
+    drawWorldDecoration(graphics, 'flower', 128, 96, 'city-flower-pixel-test');
+    drawCityFixture(graphics, 'shrub', 160, 96, 'pixel-shrub');
+    drawCityFixture(graphics, 'flower-bed', 192, 96, 'pixel-flower-bed');
 
-    expect(calls.ellipses).toBeGreaterThan(15);
-    expect(calls.rounded).toBeGreaterThan(2);
-    expect(calls.lines).toBeGreaterThan(5);
+    expect(calls.rects).toBeGreaterThan(80);
+    expect(calls.ellipses).toBe(0);
+    expect(calls.rounded).toBe(0);
+    expect(calls.lines).toBe(0);
   });
 
   it('partitions the 120x120 Nexus terrain into camera-cullable 16x16 chunks without gaps', () => {
