@@ -1,4 +1,4 @@
-import paletteData from './pixel-art-palette.json';
+import paletteData from './pixel-art-palette.json' with { type: 'json' };
 
 export const ASTRIX_PIXEL_PALETTE: readonly number[] = Object.freeze(
   paletteData.colors.map((value) => Number.parseInt(value.slice(1), 16))
