@@ -35,6 +35,7 @@ import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChu
 import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
+import { getNexusCityCameraZoom } from './nexus-city-camera';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
@@ -58,11 +59,6 @@ import type { PlayerEstateCloudAction } from './player-save-cloud';
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
-
-function getNexusCityCameraZoom(_viewportWidth: number): number {
-  return 1;
-}
-
 
 interface PlaySceneData {
   world?: unknown;
@@ -328,7 +324,10 @@ export class PlayScene extends Phaser.Scene {
     this.drawAvatar();
     this.persistPlayerPosition();
     void this.loadPlayerAvatar();
-    if (this.world.id === 'astrix-multiverse-lobby') this.cameras.main.setZoom(getNexusCityCameraZoom(this.cameras.main.width));
+    if (this.world.id === 'astrix-multiverse-lobby') {
+      this.cameras.main.setZoom(getNexusCityCameraZoom(this.scale.gameSize.width));
+      this.scale.on(Phaser.Scale.Events.RESIZE, this.handleViewportResize, this);
+    }
     this.updateCameraBounds();
     this.centerCamera();
     this.updateWorldRenderVisibility();
@@ -2409,8 +2408,16 @@ export class PlayScene extends Phaser.Scene {
     this.emitNearbyPrompt();
   }
 
+  private handleViewportResize = (gameSize: { width:number }): void => {
+    if (this.isShuttingDown || this.world.id !== 'astrix-multiverse-lobby') return;
+    this.cameras.main.setZoom(getNexusCityCameraZoom(gameSize.width));
+    this.updateCameraBounds();
+    this.centerCamera();
+  };
+
   private removeWindowListeners = (): void => {
     this.isShuttingDown = true;
+    this.scale.off(Phaser.Scale.Events.RESIZE, this.handleViewportResize, this);
     this.atmosphereTimer?.remove(false);
     this.atmosphereTimer = undefined;
     this.npcIdleTimer?.remove(false);

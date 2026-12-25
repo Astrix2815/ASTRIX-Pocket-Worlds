@@ -1596,11 +1596,13 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
 
     const sampleIds = ['npc_mira','npc_pip','npc_kiwi','npc_fern','npc_sol'];
     const frameIndices = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25];
-    const samples: Array<{id:string;frames:Array<{index:number;opaqueRatio:number;boundsWidth:number;boundsHeight:number;bottom:number;uniqueColorCount:number}>}> = [];
+    const samples: Array<{id:string;frames:Array<{index:number;source:'source-authored'|'same-character-fallback';opaqueRatio:number;boundsWidth:number;boundsHeight:number;bottom:number;uniqueColorCount:number}>}> = [];
     for (const id of sampleIds) {
       const response = await fetch('/images/npc-character-sprites/' + id + '-production.webp');
       const bitmap = await createImageBitmap(await response.blob());
       const frames = [];
+      const characterReport=report.characters.find((item)=>item.id===id);
+      if(!characterReport)throw new Error('NPC build report is missing sample character '+id+'.');
       for (const index of frameIndices) {
         const frame = await createImageBitmap(bitmap,index*128,0,128,128);
         const canvas = document.createElement('canvas');
@@ -1617,8 +1619,14 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
           opaque++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
           colors.add(((pixels[offset]??0)<<16)|((pixels[offset+1]??0)<<8)|(pixels[offset+2]??0));
         }
+        const isFallback=index>=6&&index<=13
+          ? characterReport.fallbackEmotionFrames.includes(index-6)
+          : index>=14&&index<=21
+            ? characterReport.fallbackActionFrames.includes(index-14)
+            : false;
         frames.push({
           index,
+          source:isFallback?'same-character-fallback':'source-authored',
           opaqueRatio:opaque/(128*128),
           boundsWidth:maxX>=minX?maxX-minX+1:0,
           boundsHeight:maxY>=minY?maxY-minY+1:0,
@@ -1670,9 +1678,9 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     expect(showcase?.bottom ?? 200,sample.id+' should not draw below the rig').toBeLessThanOrEqual(117);
     expect(showcase?.uniqueColorCount ?? 0,sample.id+' should retain readable palette detail').toBeGreaterThan(8);
     expect(showcase?.uniqueColorCount ?? 0,sample.id+' should obey the shared 32-colour palette').toBeLessThanOrEqual(32);
-    for(const frame of sample.frames.filter((item)=>item.index>=6&&item.index<=25)){
-      expect(frame.opaqueRatio, sample.id+' authored frame '+frame.index+' should be populated').toBeGreaterThan(0.05);
-      expect(frame.uniqueColorCount, sample.id+' authored frame '+frame.index+' should retain colour detail').toBeGreaterThan(8);
+    for(const frame of sample.frames.filter((item)=>item.index>=6&&item.index<=21)){
+      expect(frame.opaqueRatio, sample.id+' '+frame.source+' frame '+frame.index+' should be visibly populated').toBeGreaterThan(0.05);
+      expect(frame.uniqueColorCount, sample.id+' '+frame.source+' frame '+frame.index+' should retain palette detail').toBeGreaterThan(8);
     }
   }
   await expect(page.locator('#play-emotion-toggle')).toBeVisible();

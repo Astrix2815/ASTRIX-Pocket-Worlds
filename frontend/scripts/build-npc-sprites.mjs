@@ -516,7 +516,7 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
   }
 
   const limits = kind === 'expression'
-    ? { width: 78, height: 76 }
+    ? { width: 88, height: 84 }
     : kind === 'detail'
       ? { width: 112, height: 112 }
       : { width: 104, height: archetype === 'petite' ? 100 : archetype === 'tall' ? 116 : 108 };
@@ -603,7 +603,7 @@ function makeNpcAtlas(frames) {
 }
 
 /** Extract a transparent head overlay from this resident's own front-view body rig. */
-function createHeadOnlyFallbackFrame(bodyFrame) {
+async function createHeadOnlyFallbackFrame(bodyFrame) {
   if (!bodyFrame || bodyFrame.length !== 128*128*4) return null;
   let minX=128,minY=128,maxX=-1,maxY=-1;
   for(let y=0;y<128;y++)for(let x=0;x<128;x++){
@@ -611,16 +611,30 @@ function createHeadOnlyFallbackFrame(bodyFrame) {
     minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
   }
   if(maxX<minX||maxY<minY)return null;
-  const headBottom=Math.min(maxY+1,minY+Math.max(30,Math.round((maxY-minY+1)*0.48)));
+  const bodyHeight=maxY-minY+1;
+  const headBottom=Math.min(maxY+1,minY+Math.max(30,Math.round(bodyHeight*0.48)));
+  const cropWidth=maxX-minX+1;
+  const cropHeight=headBottom-minY;
+  if(cropWidth<8||cropHeight<8)return null;
+  const resized=await sharp(bodyFrame,{raw:{width:128,height:128,channels:4}})
+    .extract({left:minX,top:minY,width:cropWidth,height:cropHeight})
+    .resize(78,76,{fit:'inside',kernel:'nearest',withoutEnlargement:false})
+    .ensureAlpha().raw().toBuffer({resolveWithObject:true});
   const overlay=Buffer.alloc(128*128*4);
+  const left=Math.floor(((128-resized.info.width)/2)/2)*2;
+  const top=4;
   let copied=0;
-  for(let y=minY;y<headBottom;y++)for(let x=minX;x<=maxX;x++){
-    const offset=(y*128+x)*4;
-    if((bodyFrame[offset+3]??0)<=12)continue;
-    bodyFrame.copy(overlay,offset,offset,offset+4);
+  for(let y=0;y<resized.info.height;y++)for(let x=0;x<resized.info.width;x++){
+    const source=(y*resized.info.width+x)*4;
+    if((resized.data[source+3]??0)<=12)continue;
+    const target=((top+y)*128+left+x)*4;
+    overlay[target]=resized.data[source]??0;
+    overlay[target+1]=resized.data[source+1]??0;
+    overlay[target+2]=resized.data[source+2]??0;
+    overlay[target+3]=resized.data[source+3]??0;
     copied++;
   }
-  return copied>=80?overlay:null;
+  return copied>=240?overlay:null;
 }
 
 function hasOpaquePixels(frame,minimum=1){
@@ -712,7 +726,7 @@ async function buildOne(id,file,archetype) {
   const missingActionFrames = actions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);
   const sourceTier = file.startsWith('npc-character-sheets/') ? 'legacy-review' : 'production-sheet';
   const frontView = directions[0] ?? showcase;
-  const headFallback = createHeadOnlyFallbackFrame(frontView);
+  const headFallback = await createHeadOnlyFallbackFrame(frontView);
   const emotionFallback = emotions[0] ?? emotions.find(Boolean) ?? headFallback;
   if(!emotionFallback)throw new Error('Could not create a same-character head fallback for '+id+'.');
   const actionFallback = actions[0] ?? frontView ?? showcase;
