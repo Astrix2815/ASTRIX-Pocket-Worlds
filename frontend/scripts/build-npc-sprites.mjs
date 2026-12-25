@@ -403,7 +403,7 @@ function findHeroBoundsInRegion(data, width, height, channels, region) {
     let stackSize = 0, area = 0, minX = x, maxX = x, minY = y, maxY = y;
     stack[stackSize++] = start; visited[start] = 1;
     while (stackSize > 0) {
-      const index = stack[--stackSize]!, px = index % width, py = Math.floor(index / width);
+      const index = stack[--stackSize], px = index % width, py = Math.floor(index / width);
       area += 1; minX = Math.min(minX, px); maxX = Math.max(maxX, px); minY = Math.min(minY, py); maxY = Math.max(maxY, py);
       const neighbours = [px > left ? index - 1 : -1, px + 1 < right ? index + 1 : -1, py > top ? index - width : -1, py + 1 < bottom ? index + width : -1];
       for (const next of neighbours) {

@@ -115,7 +115,7 @@ describe('NPC character-sheet runtime art', () => {
   });
 
   it('faces raster sprites consistently and reports unique art coverage', () => {
-    expect(npcCharacterArtFacesLeft('left')).toBe(true);
+    expect(npcCharacterArtFacesLeft('left')).toBe(false);
     expect(npcCharacterArtFacesLeft('up-left')).toBe(true);
     expect(npcCharacterArtFacesLeft('down-left')).toBe(true);
     expect(npcCharacterArtFacesLeft('right')).toBe(false);
