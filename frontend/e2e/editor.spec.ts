@@ -1582,58 +1582,96 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
 
   // Inspect the actual generated sprite alpha, not just HTTP 200 or 256×256.
   // These representatives span different PNG layouts and the legacy JPEG sheets.
-  const sampleRigs = await page.evaluate(async () => {
+  const atlasReview = await page.evaluate(async () => {
     const ids = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo","npc_aster","npc_velvet","npc_saffron","npc_quill","npc_iris","npc_orbit","npc_marina","npc_thistle","npc_cinder","npc_postmark","npc_echo","npc_fennel","npc_sol","npc_mistral","npc_peri","npc_emberly"];
-    const results: Array<{ id: string; width: number; height: number; transparentRatio: number; boundsWidth: number; boundsHeight: number; bottom: number; uniqueColorCount: number }> = [];
+    const reportResponse = await fetch('/images/npc-character-sprites/npc-art-build-report.json');
+    if (!reportResponse.ok) throw new Error('NPC atlas build report is missing.');
+    const report = await reportResponse.json() as {
+      rigSize:number;frameCount:number;characters:Array<{id:string;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number}>
+    };
+    const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
       const response = await fetch('/images/npc-character-sprites/' + id + '-production.webp');
-      if (!response.ok) throw new Error('Could not load generated NPC sprite ' + id + '.');
+      if (!response.ok) throw new Error('Could not load generated NPC atlas ' + id + '.');
       const bitmap = await createImageBitmap(await response.blob());
-      const canvas = document.createElement('canvas');
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const context = canvas.getContext('2d', { willReadFrequently: true });
-      if (!context) throw new Error('Could not inspect the generated NPC sprite ' + id + '.');
-      context.drawImage(bitmap, 0, 0);
+      results.push({id,width:bitmap.width,height:bitmap.height});
       bitmap.close();
-      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-      let opaque = 0, minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
-      const uniqueColors = new Set<number>();
-      for (let y = 0; y < canvas.height; y += 1) {
-        for (let x = 0; x < canvas.width; x += 1) {
-          if (pixels[(y * canvas.width + x) * 4 + 3] <= 12) continue;
-          opaque += 1;
-          const colorOffset = (y * canvas.width + x) * 4;
-          uniqueColors.add(((pixels[colorOffset] ?? 0) << 16) | ((pixels[colorOffset + 1] ?? 0) << 8) | (pixels[colorOffset + 2] ?? 0));
-          minX = Math.min(minX, x); minY = Math.min(minY, y);
-          maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
-        }
-      }
-      results.push({
-        id,
-        width: canvas.width,
-        height: canvas.height,
-        transparentRatio: 1 - opaque / (canvas.width * canvas.height),
-        boundsWidth: maxX >= minX ? maxX - minX + 1 : 0,
-        boundsHeight: maxY >= minY ? maxY - minY + 1 : 0,
-        bottom: maxY,
-        uniqueColorCount: uniqueColors.size
-      });
     }
-    return results;
+
+    const sampleIds = ['npc_mira','npc_pip','npc_kiwi','npc_fern','npc_sol'];
+    const frameIndices = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21];
+    const samples: Array<{id:string;frames:Array<{index:number;opaqueRatio:number;boundsWidth:number;boundsHeight:number;bottom:number;uniqueColorCount:number}>}> = [];
+    for (const id of sampleIds) {
+      const response = await fetch('/images/npc-character-sprites/' + id + '-production.webp');
+      const bitmap = await createImageBitmap(await response.blob());
+      const frames = [];
+      for (const index of frameIndices) {
+        const frame = await createImageBitmap(bitmap,index*128,0,128,128);
+        const canvas = document.createElement('canvas');
+        canvas.width=128;canvas.height=128;
+        const context=canvas.getContext('2d',{willReadFrequently:true});
+        if(!context)throw new Error('Could not inspect NPC atlas frame '+id+':'+index);
+        context.drawImage(frame,0,0);frame.close();
+        const pixels=context.getImageData(0,0,128,128).data;
+        let opaque=0,minX=128,minY=128,maxX=-1,maxY=-1;
+        const colors=new Set<number>();
+        for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+          const offset=(y*128+x)*4;
+          if((pixels[offset+3]??0)<=12)continue;
+          opaque++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+          colors.add(((pixels[offset]??0)<<16)|((pixels[offset+1]??0)<<8)|(pixels[offset+2]??0));
+        }
+        frames.push({
+          index,
+          opaqueRatio:opaque/(128*128),
+          boundsWidth:maxX>=minX?maxX-minX+1:0,
+          boundsHeight:maxY>=minY?maxY-minY+1:0,
+          bottom:maxY,
+          uniqueColorCount:colors.size
+        });
+      }
+      bitmap.close();
+      samples.push({id,frames});
+    }
+    return {report,results,samples};
   });
-  expect(sampleRigs).toHaveLength(80);
-  for (const rig of sampleRigs) {
-    expect(rig.width, rig.id + ' source sprite width').toBe(16);
-    expect(rig.height, rig.id + ' source sprite height').toBe(32);
-    expect(rig.transparentRatio, rig.id + ' should keep a clean transparent silhouette').toBeGreaterThan(0.15);
-    expect(rig.uniqueColorCount, rig.id + ' should use the shared limited pixel palette').toBeLessThanOrEqual(32);
-    expect(rig.boundsWidth, rig.id + ' should fit the shared 16px character cell').toBeLessThanOrEqual(16);
-    // Preserve original body proportions; petite and broad-bodied NPCs may be shorter without being stretched.
-    expect(rig.boundsHeight, rig.id + ' should preserve a readable full-body silhouette').toBeGreaterThanOrEqual(18);
-    expect(rig.bottom, rig.id + ' feet should align to the common bottom pivot').toBeGreaterThanOrEqual(30);
-    expect(rig.bottom, rig.id + ' feet should stay inside the 32px source frame').toBeLessThanOrEqual(31);
+  expect(atlasReview.report.rigSize).toBe(128);
+  expect(atlasReview.report.frameCount).toBe(26);
+  expect(atlasReview.report.characters).toHaveLength(80);
+  expect(atlasReview.report.characters.every((character) => character.frameCount === 26)).toBe(true);
+  expect(atlasReview.results).toHaveLength(80);
+  for (const atlas of atlasReview.results) {
+    expect(atlas.width,atlas.id+' atlas width').toBe(128*26);
+    expect(atlas.height,atlas.id+' atlas height').toBe(128);
   }
+  const totalExpressions=atlasReview.report.characters.reduce((sum,character)=>sum+character.expressionsFound,0);
+  const totalActions=atlasReview.report.characters.reduce((sum,character)=>sum+character.actionsFound,0);
+  const totalDetails=atlasReview.report.characters.reduce((sum,character)=>sum+character.detailCalloutsFound,0);
+  expect(totalExpressions).toBeGreaterThanOrEqual(80*5);
+  expect(totalActions).toBeGreaterThanOrEqual(80*5);
+  expect(totalDetails).toBeGreaterThan(0);
+  for (const sample of atlasReview.samples) {
+    expect(sample.frames).toHaveLength(22);
+    const showcase=sample.frames.find((frame)=>frame.index===0);
+    expect(showcase?.opaqueRatio ?? 0,sample.id+' showcase should retain its complete silhouette').toBeGreaterThan(0.10);
+    expect(showcase?.boundsHeight ?? 0,sample.id+' showcase should keep body proportions').toBeGreaterThanOrEqual(70);
+    expect(showcase?.bottom ?? 0,sample.id+' feet should align to the shared 128px pivot').toBeGreaterThanOrEqual(112);
+    expect(showcase?.bottom ?? 200,sample.id+' should not draw below the rig').toBeLessThanOrEqual(117);
+    expect(showcase?.uniqueColorCount ?? 0,sample.id+' should preserve full-colour artwork rather than a 32-colour crunch').toBeGreaterThan(32);
+    for(const frame of sample.frames.filter((item)=>item.index>=6&&item.index<=21)){
+      expect(frame.opaqueRatio, sample.id+' authored frame '+frame.index+' should be populated').toBeGreaterThan(0.05);
+      expect(frame.uniqueColorCount, sample.id+' authored frame '+frame.index+' should retain colour detail').toBeGreaterThan(8);
+    }
+  }
+  await expect(page.locator('#play-emotion-toggle')).toBeVisible();
+  await page.locator('#play-emotion-toggle').click();
+  const emotionOptions=page.locator('#play-emotion-options');
+  await expect(emotionOptions).toBeVisible();
+  await expect(emotionOptions.locator('[data-play-emotion]')).toHaveCount(8);
+  await emotionOptions.locator('[data-play-emotion="curious"]').click();
+  await expect(emotionOptions).toBeHidden();
+  await expect(page.locator('#play-npc-actions')).toBeHidden();
+
   const imageRendering = await page.locator('#game-canvas canvas').evaluate((element) => getComputedStyle(element).imageRendering);
   expect(imageRendering).toBe('pixelated');
 
