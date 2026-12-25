@@ -35,6 +35,7 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityGroundTextureKey('stone',30,22)).toMatch(/^nexus-city-ground-\d+$/);
     expect(getNexusCityGroundTextureKey('water',30,22)).toMatch(/^nexus-city-ground-\d+$/);
     expect(getNexusCityDecorationTextureKey('bridge','river-bridge-west')).toMatch(/^nexus-city-elevation-(21|29)$/);
+    expect(getNexusCityDecorationTextureKey('bridge','river-bridge-east')).toMatch(/^nexus-city-elevation-(21|29)$/);
     expect(getNexusCityDecorationTextureKey('portal','gateway-hsr')).toBe('nexus-city-vfx-2');
     expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toBeUndefined();
     expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toBeUndefined();

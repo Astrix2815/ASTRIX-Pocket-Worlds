@@ -134,12 +134,14 @@ function npcArtFacesLeft(facing: ActorFacingDirection): boolean {
 export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
   private position!: AvatarPosition;
+  private worldTerrainBaseGraphic?: Phaser.GameObjects.Graphics;
   private worldTerrainChunks: TerrainRenderChunk[] = [];
   private worldTerrainSideChunks: TerrainRenderChunk[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
   private pendingNexusCityAssets = false;
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
+  private cityFixtureImages = new Map<string, Phaser.GameObjects.Image>();
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcActorImages = new Map<string, Phaser.GameObjects.Sprite>();
   private npcEmotionImages = new Map<string, Phaser.GameObjects.Sprite>();
@@ -1462,6 +1464,10 @@ export class PlayScene extends Phaser.Scene {
 
   private drawWorld(): void {
     const isoProjection = this.usesNexusIsoProjection();
+    this.worldTerrainBaseGraphic?.destroy();
+    this.worldTerrainBaseGraphic=undefined;
+    this.worldTerrainBaseGraphic?.destroy();
+    this.worldTerrainBaseGraphic=undefined;
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
     this.worldTerrainChunks = [];
     for (const chunk of this.worldTerrainSideChunks) chunk.graphic.destroy();
@@ -1472,6 +1478,21 @@ export class PlayScene extends Phaser.Scene {
     this.worldDecorationImages.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();
     this.cityFixtureGraphics = [];
+    for (const image of this.cityFixtureImages.values()) image.destroy();
+    this.cityFixtureImages.clear();
+
+    if(isoProjection){
+      const base=this.add.graphics().setDepth(-2);
+      base.fillStyle(0x83ad6b,1);
+      const corners=[
+        nexusGridToIso(0,0,0,this.world.height),
+        nexusGridToIso(this.world.width,0,0,this.world.height),
+        nexusGridToIso(this.world.width,this.world.height,0,this.world.height),
+        nexusGridToIso(0,this.world.height,0,this.world.height)
+      ];
+      base.fillPoints(corners,true);
+      this.worldTerrainBaseGraphic=base;
+    }
 
     for (const bounds of getWorldTerrainChunkBounds(this.world.width, this.world.height)) {
       const graphic = this.add.graphics()
@@ -1529,9 +1550,20 @@ export class PlayScene extends Phaser.Scene {
         const worldY = (fixture.y + 0.5) * TILE_SIZE;
         const point = this.getWorldRenderPoint(worldX, worldY);
         const graphic = this.add.graphics();
-        drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
-        graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5);
+        const bridgeTexture=fixture.type==='bridge'
+          ? fixture.id.endsWith('west')?'nexus-city-elevation-21':'nexus-city-elevation-29'
+          : undefined;
+        const hasBridgeArt=Boolean(bridgeTexture&&this.textures.exists(bridgeTexture));
+        if(!hasBridgeArt)drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
+        graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(!hasBridgeArt);
         this.cityFixtureGraphics.push(graphic);
+        if(hasBridgeArt&&bridgeTexture){
+          const bridge=this.add.image(point.x,point.y+12,bridgeTexture)
+            .setOrigin(0.5,0.82)
+            .setDisplaySize(104,76)
+            .setDepth(this.getWorldRenderDepth(worldX,worldY)+1.6);
+          this.cityFixtureImages.set(fixture.id,bridge);
+        }
       }
     }
   }
@@ -1595,6 +1627,15 @@ export class PlayScene extends Phaser.Scene {
       const point = this.getWorldRenderPoint(worldX, worldY);
       const visible = intersects(point.x, point.y - TILE_SIZE * 4, point.x, point.y + TILE_SIZE, TILE_SIZE * 5);
       if (graphic.visible !== visible) graphic.setVisible(visible);
+    }
+    for(const [fixtureId,image] of this.cityFixtureImages){
+      const fixture=NEXUS_CITY_FIXTURES.find(item=>item.id===fixtureId);
+      if(!fixture)continue;
+      const worldX=(fixture.x+0.5)*TILE_SIZE;
+      const worldY=(fixture.y+0.5)*TILE_SIZE;
+      const point=this.getWorldRenderPoint(worldX,worldY);
+      const visible=intersects(point.x-64,point.y-96,point.x+64,point.y+TILE_SIZE,TILE_SIZE*5);
+      if(image.visible!==visible)image.setVisible(visible);
     }
   }
 
@@ -2724,6 +2765,8 @@ export class PlayScene extends Phaser.Scene {
     this.worldDecorationImages.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();
     this.cityFixtureGraphics = [];
+    for (const image of this.cityFixtureImages.values()) image.destroy();
+    this.cityFixtureImages.clear();
     if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {
       this.textures.remove(this.avatarTextureKey);
     }

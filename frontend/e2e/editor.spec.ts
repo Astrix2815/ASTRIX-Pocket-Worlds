@@ -1707,6 +1707,58 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const imageRendering = await page.locator('#game-canvas canvas').evaluate((element) => getComputedStyle(element).imageRendering);
   expect(imageRendering).toBe('pixelated');
 
+  // Preserve the uploaded Gemini source atlases in the CI visual artifact so
+  // their real cell grids can be reviewed and integrated without guessing.
+  if(testInfo.project.name==='desktop-chromium'){
+    const atlasPaths=[
+      {id:'gemini-01',path:'/images/nexus-city/source-atlases/gemini-city-atlas-01.png'},
+      {id:'gemini-02',path:'/images/nexus-city/source-atlases/gemini-city-atlas-02.png'}
+    ];
+    const atlasMeta=await page.evaluate(async(items)=>{
+      const root=document.createElement('div');
+      root.id='nexus-atlas-source-review';
+      Object.assign(root.style,{
+        position:'fixed',left:'0',top:'0',zIndex:'999999',
+        display:'flex',flexDirection:'column',gap:'24px',
+        padding:'24px',background:'#202238',maxHeight:'100vh',
+        overflow:'auto',width:'1840px',boxSizing:'border-box'
+      });
+      const results=[];
+      for(const item of items){
+        const image=new Image();
+        image.src=item.path;
+        await image.decode();
+        const scale=Math.min(1,1760/image.naturalWidth);
+        image.style.display='block';
+        image.style.width=Math.round(image.naturalWidth*scale)+'px';
+        image.style.height=Math.round(image.naturalHeight*scale)+'px';
+        image.style.imageRendering='pixelated';
+        const frame=document.createElement('section');
+        frame.id='nexus-atlas-review-'+item.id;
+        frame.style.width='max-content';
+        frame.style.padding='12px';
+        frame.style.background='#10111b';
+        frame.style.border='2px solid #9b7bff';
+        const title=document.createElement('div');
+        title.textContent=item.id+' · '+image.naturalWidth+'×'+image.naturalHeight;
+        title.style.cssText='font:16px monospace;color:#f3f1ff;padding-bottom:8px';
+        frame.append(title,image);
+        root.append(frame);
+        results.push({id:item.id,width:image.naturalWidth,height:image.naturalHeight});
+      }
+      document.body.append(root);
+      return results;
+    },atlasPaths);
+    expect(atlasMeta).toHaveLength(2);
+    for(const item of atlasPaths){
+      await page.locator('#nexus-atlas-review-'+item.id).screenshot({
+        path:testInfo.outputPath('nexus-city-atlas-'+item.id+'.png'),
+        timeout:15_000
+      });
+    }
+    await page.locator('#nexus-atlas-source-review').evaluate(element=>element.remove());
+  }
+
   // Capture each district at a real playable camera position, not just the spawn tile.
   const districtShots=NEXUS_CITY_PREVIEW_DISTRICTS.map((district)=>({
     name:district.id,x:district.x,y:district.y,via:district.via
