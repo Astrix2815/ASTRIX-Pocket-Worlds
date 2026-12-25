@@ -481,12 +481,12 @@ export class WorldScene extends Phaser.Scene {
       this.decorationLayer.add(this.drawDecoration(decoration));
     }
 
-    this.gridGraphics.lineStyle(1, 0x71849a, 0.2);
+    this.gridGraphics.fillStyle(0x71849a, 0.18);
     for (let x = 0; x <= world.width; x += 1) {
-      this.gridGraphics.lineBetween(x * TILE_SIZE, 0, x * TILE_SIZE, world.height * TILE_SIZE);
+      this.gridGraphics.fillRect(x * TILE_SIZE, 0, 2, world.height * TILE_SIZE);
     }
     for (let y = 0; y <= world.height; y += 1) {
-      this.gridGraphics.lineBetween(0, y * TILE_SIZE, world.width * TILE_SIZE, y * TILE_SIZE);
+      this.gridGraphics.fillRect(0, y * TILE_SIZE, world.width * TILE_SIZE, 2);
     }
 
     this.drawSelection();
@@ -503,10 +503,12 @@ export class WorldScene extends Phaser.Scene {
     drawWorldDecoration(graphics, decoration.type, 0, 0, decoration.id);
 
     if (decoration.locked) {
-      graphics.fillStyle(0x1b2922, 0.95);
-      graphics.fillRoundedRect(7, -15, 11, 10, 2);
-      graphics.lineStyle(2, 0xe5edcf, 1);
-      graphics.strokeRoundedRect(9, -18, 7, 7, 3);
+      graphics.fillStyle(0x1b2922, 1);
+      graphics.fillRect(7, -15, 12, 10);
+      graphics.fillStyle(0xe5edcf, 1);
+      graphics.fillRect(9, -18, 2, 7);
+      graphics.fillRect(15, -18, 2, 7);
+      graphics.fillRect(9, -18, 8, 2);
     }
 
     container.add(graphics);
@@ -519,13 +521,15 @@ export class WorldScene extends Phaser.Scene {
     const selected = this.store.getDecoration(this.selectedDecorationId);
     if (!selected) return;
 
-    this.selectionGraphics.lineStyle(2, selected.locked ? 0xe5bf77 : 0xfff1b8, 1);
-    this.selectionGraphics.strokeRect(
-      selected.x * TILE_SIZE + 2,
-      selected.y * TILE_SIZE + 2,
-      TILE_SIZE - 4,
-      TILE_SIZE - 4
-    );
+    const color = selected.locked ? 0xe5bf77 : 0xfff1b8;
+    const x = selected.x * TILE_SIZE + 2;
+    const y = selected.y * TILE_SIZE + 2;
+    const size = TILE_SIZE - 4;
+    this.selectionGraphics.fillStyle(color, 1);
+    this.selectionGraphics.fillRect(x, y, size, 2);
+    this.selectionGraphics.fillRect(x, y + size - 2, size, 2);
+    this.selectionGraphics.fillRect(x, y, 2, size);
+    this.selectionGraphics.fillRect(x + size - 2, y, 2, size);
   }
 
   private centerCamera(): void {

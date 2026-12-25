@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { getNexusBuildingBlueprint } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
 export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules'; }
@@ -86,6 +87,12 @@ function removeWhiteBorder(context: CanvasRenderingContext2D, width: number, hei
 export const NEXUS_PIXEL_ART_BLOCK_SIZE = 2;
 export const NEXUS_PIXEL_ART_PALETTE_SIZE = ASTRIX_PIXEL_PALETTE.length;
 
+export function getNexusCityBuildingPixelCanvasSize(id: string): { width: number; height: number } | undefined {
+  const blueprint = getNexusBuildingBlueprint(id);
+  if (!blueprint) return undefined;
+  return { width: blueprint.footprint[0] * 16 + 32, height: blueprint.footprint[1] * 16 + 52 };
+}
+
 function nearestPaletteColor(red:number,green:number,blue:number):number{
   let best=ASTRIX_PIXEL_PALETTE[0]??0,bestDistance=Number.POSITIVE_INFINITY;
   for(const color of ASTRIX_PIXEL_PALETTE){
@@ -95,24 +102,51 @@ function nearestPaletteColor(red:number,green:number,blue:number):number{
   }
   return best;
 }
-function pixelateCanvas(source:HTMLCanvasElement, blockSize=NEXUS_PIXEL_ART_BLOCK_SIZE):HTMLCanvasElement|undefined{
-  const reduced=document.createElement('canvas');
-  reduced.width=Math.max(1,Math.ceil(source.width/blockSize));
-  reduced.height=Math.max(1,Math.ceil(source.height/blockSize));
-  const reducedContext=reduced.getContext('2d',{willReadFrequently:true});if(!reducedContext)return;
-  reducedContext.imageSmoothingEnabled=true;
-  reducedContext.drawImage(source,0,0,reduced.width,reduced.height);
-  const frame=reducedContext.getImageData(0,0,reduced.width,reduced.height),data=frame.data;
-  for(let offset=0;offset<data.length;offset+=4){
-    if((data[offset+3]??0)<112){data[offset]=0;data[offset+1]=0;data[offset+2]=0;data[offset+3]=0;continue;}
-    const color=nearestPaletteColor(data[offset]??0,data[offset+1]??0,data[offset+2]??0);
-    data[offset]=color>>>16;data[offset+1]=(color>>>8)&255;data[offset+2]=color&255;data[offset+3]=255;
+function pixelateCanvas(
+  source: HTMLCanvasElement,
+  targetWidth?: number,
+  targetHeight?: number,
+  blockSize = NEXUS_PIXEL_ART_BLOCK_SIZE
+): HTMLCanvasElement | undefined {
+  const fixedCanvas = targetWidth !== undefined && targetHeight !== undefined;
+  const scale = fixedCanvas
+    ? Math.min(targetWidth! / source.width, targetHeight! / source.height)
+    : 1 / blockSize;
+  const reducedWidth = Math.max(1, Math.round(source.width * scale));
+  const reducedHeight = Math.max(1, Math.round(source.height * scale));
+  const reduced = document.createElement('canvas');
+  reduced.width = reducedWidth;
+  reduced.height = reducedHeight;
+  const reducedContext = reduced.getContext('2d', { willReadFrequently: true });
+  if (!reducedContext) return;
+  reducedContext.imageSmoothingEnabled = true;
+  reducedContext.drawImage(source, 0, 0, reducedWidth, reducedHeight);
+  const frame = reducedContext.getImageData(0, 0, reducedWidth, reducedHeight);
+  const data = frame.data;
+  for (let offset = 0; offset < data.length; offset += 4) {
+    if ((data[offset + 3] ?? 0) < 112) {
+      data[offset] = 0; data[offset + 1] = 0; data[offset + 2] = 0; data[offset + 3] = 0;
+      continue;
+    }
+    const color = nearestPaletteColor(data[offset] ?? 0, data[offset + 1] ?? 0, data[offset + 2] ?? 0);
+    data[offset] = color >>> 16;
+    data[offset + 1] = (color >>> 8) & 255;
+    data[offset + 2] = color & 255;
+    data[offset + 3] = 255;
   }
-  reducedContext.putImageData(frame,0,0);
-  const output=document.createElement('canvas');output.width=source.width;output.height=source.height;
-  const outputContext=output.getContext('2d');if(!outputContext)return;
-  outputContext.imageSmoothingEnabled=false;
-  outputContext.drawImage(reduced,0,0,output.width,output.height);
+  reducedContext.putImageData(frame, 0, 0);
+  const output = document.createElement('canvas');
+  output.width = fixedCanvas ? targetWidth! : source.width;
+  output.height = fixedCanvas ? targetHeight! : source.height;
+  const outputContext = output.getContext('2d');
+  if (!outputContext) return;
+  outputContext.imageSmoothingEnabled = false;
+  if (fixedCanvas) {
+    // Bottom-align the raster so the existing bottom-centre ground anchor remains exact.
+    outputContext.drawImage(reduced, Math.floor((output.width - reducedWidth) / 2), output.height - reducedHeight);
+  } else {
+    outputContext.drawImage(reduced, 0, 0, output.width, output.height);
+  }
   return output;
 }
 
@@ -150,7 +184,8 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     if(scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
     const source=scene.textures.get(item.atlasKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
     const crop=makeCrop(source,item.quadrant);if(!crop)continue;
-    const canvas=pixelateCanvas(crop);
+    const dimensions=getNexusCityBuildingPixelCanvasSize(item.id);if(!dimensions)continue;
+    const canvas=pixelateCanvas(crop,dimensions.width,dimensions.height);
     if(!canvas)continue;
     scene.textures.addCanvas(key,canvas);count++;
   }

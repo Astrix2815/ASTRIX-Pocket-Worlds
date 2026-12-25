@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingGroundOffset} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -14,6 +14,11 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='modules')).toHaveLength(4);
     expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(8);
     expect(NEXUS_CITY_ATLAS_SOURCES.every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
+  });
+  it('creates source-grid building canvases that display at exactly 2×', () => {
+    expect(getNexusCityBuildingPixelCanvasSize('city-building-cottage-01')).toEqual({width:96,height:116});
+    expect(getNexusCityBuildingPixelCanvasSize('city-building-observatory-09')).toEqual({width:144,height:164});
+    expect(getNexusCityBuildingPixelCanvasSize('unknown-building')).toBeUndefined();
   });
   it('aligns raster ground anchors to the vector building shadow scale', () => {
     expect(getNexusCityBuildingGroundOffset(4)).toBeCloseTo(37.6, 5);

@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { quantizePixelColor } from './pixel-art-palette';
 
 export type NpcCharacterBodyArchetype = 'standard' | 'petite' | 'tall';
 
@@ -255,43 +256,46 @@ function buildRigCanvas(
   bodyArchetype: NpcCharacterBodyArchetype
 ): HTMLCanvasElement | undefined {
   if (source.naturalWidth < 700 || source.naturalHeight < 450) return undefined;
-
-  // Portrait production sheets have a title band and a large hero panel at top-left.
-  // Earlier named JPEG previews are landscape layouts whose hero starts at the origin.
   const portraitSheet = source.naturalHeight > source.naturalWidth;
-  const cropX = 0;
   const cropY = portraitSheet ? Math.round(source.naturalHeight * 0.105) : 0;
   const cropWidth = Math.min(source.naturalWidth, Math.round(source.naturalWidth * (portraitSheet ? 0.36 : 0.245)));
-  // Keep the complete shoes/feet in the landscape full-body panel while stopping before the turnaround/expression row.
   const cropHeight = Math.min(source.naturalHeight - cropY, Math.round(source.naturalHeight * (portraitSheet ? 0.56 : 0.72)));
   const crop = document.createElement('canvas');
-  crop.width = cropWidth;
-  crop.height = cropHeight;
+  crop.width = cropWidth; crop.height = cropHeight;
   const context = crop.getContext('2d', { willReadFrequently: true });
-  if (!context) return undefined;
-  context.drawImage(source, cropX, cropY, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+  if (!context) return;
+  context.drawImage(source, 0, cropY, cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
   removeBorderPaper(context, cropWidth, cropHeight);
   const trimmed = trimTransparentBounds(crop);
-  if (!trimmed) return undefined;
-
-  const targetHeight = bodyArchetype === 'petite' ? 208 : bodyArchetype === 'tall' ? 228 : 224;
-  const scale = Math.min(targetHeight / trimmed.height, 184 / trimmed.width);
-  const drawWidth = trimmed.width * scale;
-  const drawHeight = trimmed.height * scale;
+  if (!trimmed) return;
+  const targetHeight = bodyArchetype === 'petite' ? 26 : bodyArchetype === 'tall' ? 30 : 28;
+  const scale = Math.min(targetHeight / trimmed.height, 14 / trimmed.width);
+  const drawWidth = Math.max(1, Math.round(trimmed.width * scale));
+  const drawHeight = Math.max(1, Math.round(trimmed.height * scale));
+  const reduced = document.createElement('canvas');
+  reduced.width = drawWidth; reduced.height = drawHeight;
+  const reducedContext = reduced.getContext('2d', { willReadFrequently: true });
+  if (!reducedContext) return;
+  reducedContext.imageSmoothingEnabled = true;
+  reducedContext.drawImage(trimmed, 0, 0, drawWidth, drawHeight);
+  const frame = reducedContext.getImageData(0, 0, drawWidth, drawHeight);
+  const data = frame.data;
+  for (let offset = 0; offset < data.length; offset += 4) {
+    if ((data[offset + 3] ?? 0) < 96) {
+      data[offset] = 0; data[offset + 1] = 0; data[offset + 2] = 0; data[offset + 3] = 0;
+      continue;
+    }
+    const color = quantizePixelColor(((data[offset] ?? 0) << 16) | ((data[offset + 1] ?? 0) << 8) | (data[offset + 2] ?? 0));
+    data[offset] = color >>> 16; data[offset + 1] = (color >>> 8) & 255; data[offset + 2] = color & 255; data[offset + 3] = 255;
+  }
+  reducedContext.putImageData(frame, 0, 0);
   const rig = document.createElement('canvas');
   rig.width = NPC_CHARACTER_ART_RIG_SIZE;
   rig.height = NPC_CHARACTER_ART_RIG_SIZE;
   const rigContext = rig.getContext('2d');
-  if (!rigContext) return undefined;
-  rigContext.imageSmoothingEnabled = true;
-  rigContext.imageSmoothingQuality = 'high';
-  rigContext.drawImage(
-    trimmed,
-    (NPC_CHARACTER_ART_RIG_SIZE - drawWidth) / 2,
-    NPC_CHARACTER_ART_FOOT_PIVOT.y - drawHeight,
-    drawWidth,
-    drawHeight
-  );
+  if (!rigContext) return;
+  rigContext.imageSmoothingEnabled = false;
+  rigContext.drawImage(reduced, Math.floor((16 - drawWidth) / 2), 32 - drawHeight);
   return rig;
 }
 

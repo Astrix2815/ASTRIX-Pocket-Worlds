@@ -181,11 +181,12 @@ export function drawFineVoxelCharacter(
   // Native 128×128 rig: hair starts at y=14, the facial plane is about 20–74,
   // torso/legs continue to y=116, and the foot pivot is fixed at (64,116).
   // Profile tables are promoted from compact authoring units before projection.
-  const x0 = Math.round(centerX - 16);
+  const x0 = Math.round(centerX - 8);
   // Body height changes below the face plane while the source foot pivot
   // remains at y=116, so every body type stands on the same ground line.
   const footPivotY = 74 + (116 - 74) * bodyScaleY;
-  const y0 = Math.round(centerY - footPivotY * 0.4);
+  const outputYScale = 32 / Math.max(1, footPivotY - 14);
+  const y0 = Math.round(centerY - 32);
   const mapSourceY = (y: number): number => y <= 80
     ? Math.round(14 + y * 60 / 80)
     : Math.round(74 + (y - 80) * 42 / 120);
@@ -214,10 +215,10 @@ export function drawFineVoxelCharacter(
     const sittingOffset = pose.action === 'sit' && sourceTop >= 148 ? 6 * bodyScaleY : 0;
     graphics.fillStyle(color, alpha);
     graphics.fillRect(
-      x0 + Math.round(scaledX * 0.25),
-      y0 + Math.round((top + sittingOffset) * 0.4),
-      Math.max(1, Math.round(scaledWidth * 0.25)),
-      Math.max(1, Math.round((bottom - top) * 0.4))
+      x0 + Math.round(scaledX * 0.125),
+      y0 + Math.round((top - 14 + sittingOffset) * outputYScale),
+      Math.max(1, Math.round(scaledWidth * 0.125)),
+      Math.max(1, Math.round((bottom - top) * outputYScale))
     );
   };
 
