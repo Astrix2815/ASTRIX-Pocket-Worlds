@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityWeatherEffectTextureKeys} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -42,6 +42,11 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toBeUndefined();
     expect(getNexusCityDecorationTextureKey('rock','stone-pile')).toMatch(/^nexus-city-ground-(38|39)$/);
     expect(getNexusCityDecorationTextureKey('fence','garden-boundary')).toMatch(/^nexus-city-path-(9[8-9]|10[0-9]|11[0-1])$/);
+  });
+  it('provides stable, namespaced keys for individually isolated PixAI architecture modules',()=>{
+    expect(getNexusCityModuleTextureKey(0,0)).toBe('nexus-city-module-0-0');
+    expect(getNexusCityModuleTextureKey(3,47)).toBe('nexus-city-module-3-47');
+    expect(getNexusCityModuleTextureKey(-1,-1)).toBe('nexus-city-module-0-0');
   });
   it('maps the audited Gemini seasonal VFX atlas to weather-specific ambient sprite groups',()=>{
     expect(getNexusCityWeatherEffectTextureKeys('spring','sunny','morning')).toEqual([

@@ -407,6 +407,71 @@ function makeCrop(source:CanvasImageSource&{width:number;height:number},quadrant
   return trimAlpha(canvas);
 }
 
+function registerModularComponentCrops(
+  scene:Phaser.Scene,
+  sourceKey:string,
+  sheetIndex:number
+):number{
+  if(!scene.textures.exists(sourceKey))return 0;
+  const source=scene.textures.get(sourceKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
+  const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
+  const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return 0;
+  context.drawImage(source,0,0);
+  removeWhiteBorder(context,canvas.width,canvas.height);
+  const image=context.getImageData(0,0,canvas.width,canvas.height),data=image.data;
+  const total=canvas.width*canvas.height;
+  const visited=new Uint8Array(total),stack=new Int32Array(total);
+  const components:{left:number;top:number;right:number;bottom:number;area:number}[]=[];
+  for(let start=0;start<total;start++){
+    if(visited[start])continue;
+    const alpha=data[start*4+3]??0;
+    if(alpha<=12){visited[start]=1;continue;}
+    let size=0,top=0;
+    stack[size++]=start;visited[start]=1;
+    let minX=canvas.width,minY=canvas.height,maxX=-1,maxY=-1;
+    while(size){
+      const index=stack[--size]!,x=index%canvas.width,y=Math.floor(index/canvas.width);
+      minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+      const neighbours=[
+        x>0?index-1:-1,x+1<canvas.width?index+1:-1,
+        y>0?index-canvas.width:-1,y+1<canvas.height?index+canvas.width:-1
+      ];
+      for(const next of neighbours){
+        if(next<0||visited[next])continue;
+        visited[next]=1;
+        if((data[next*4+3]??0)>12)stack[size++]=next;
+      }
+    }
+    const width=maxX-minX+1,height=maxY-minY+1;
+    if(size<850||width<18||height<20||width>canvas.width*0.48||height>canvas.height*0.72)continue;
+    components.push({left:minX,top:minY,right:maxX,bottom:maxY,area:size});
+  }
+  components.sort((a,b)=>a.top-b.top||a.left-b.left||b.area-a.area);
+  let registered=0;
+  for(let index=0;index<Math.min(components.length,48);index++){
+    const item=components[index]!;
+    const pad=6,left=Math.max(0,item.left-pad),topY=Math.max(0,item.top-pad);
+    const right=Math.min(canvas.width-1,item.right+pad),bottom=Math.min(canvas.height-1,item.bottom+pad);
+    const crop=document.createElement('canvas');crop.width=right-left+1;crop.height=bottom-topY+1;
+    const cropContext=crop.getContext('2d',{willReadFrequently:true});if(!cropContext)continue;
+    cropContext.drawImage(canvas,left,topY,crop.width,crop.height,0,0,crop.width,crop.height);
+    const trimmed=trimAlpha(crop);if(!trimmed)continue;
+    const scale=Math.min(88/trimmed.width,112/trimmed.height);
+    const targetWidth=Math.max(16,Math.round(trimmed.width*scale/2)*2);
+    const targetHeight=Math.max(20,Math.round(trimmed.height*scale/2)*2);
+    const pixel= pixelateCanvas(trimmed,targetWidth,targetHeight);
+    if(!pixel)continue;
+    const key=getNexusCityModuleTextureKey(sheetIndex,index);
+    if(scene.textures.exists(key))continue;
+    scene.textures.addCanvas(key,pixel);registered++;
+  }
+  return registered;
+}
+
+export function getNexusCityModuleTextureKey(sheetIndex:number,componentIndex:number):string{
+  return 'nexus-city-module-'+Math.max(0,Math.floor(sheetIndex))+'-'+Math.max(0,Math.floor(componentIndex));
+}
+
 const NEXUS_CITY_TREE_CROPS = Object.freeze([
   // Seven distinct large tree silhouettes in the upper-left row of the
   // Magnific nature atlas. Fractions keep crops correct at preview/full size.
@@ -461,8 +526,12 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     if(!canvas)continue;
     scene.textures.addCanvas(key,canvas);count++;
   }
+  let modularComponentCount=0;
   for(let i=0;i<4;i++){
     const sourceKey='nexus-city-modular-buildings-'+i, targetKey='nexus-city-modular-transparent-'+i;
+    if(scene.textures.exists(sourceKey)){
+      modularComponentCount+=registerModularComponentCrops(scene,sourceKey,i);
+    }
     if(scene.textures.exists(targetKey)||!scene.textures.exists(sourceKey))continue;
     const source=scene.textures.get(sourceKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
     const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
@@ -472,6 +541,7 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     if(!pixelAtlas)continue;
     scene.textures.addCanvas(targetKey,pixelAtlas);count++;
   }
+  document.documentElement.dataset.nexusModuleComponents=String(modularComponentCount);
   const natureKey='nexus-city-nature-atlas';
   if(scene.textures.exists(natureKey)){
     const source=scene.textures.get(natureKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
