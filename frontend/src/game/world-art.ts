@@ -51,7 +51,19 @@ export const WORLD_ART_STYLE = Object.freeze({
   characterPivotY: 31,
   pixelStep: 2,
   camera: 'top-down-with-depth-sorted-city',
-  buildingProjection: 'top-down-three-quarter-pixel'
+  buildingProjection: 'top-down-three-quarter-pixel',
+  worldProjection: 'orthographic-2.5d-lite',
+  depthSortAnchor: 'ground-contact-y',
+  elevationStepPx: 8,
+  maximumVisualElevationPx: 16,
+  structureSideFacePx: 8,
+  tileBevelPx: 2,
+  lighting: Object.freeze({
+    direction: 'upper-left',
+    shadowOffsetX: 6,
+    shadowOffsetY: 8,
+    shadowAlpha: 0.18
+  })
 } as const);
 
 export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze({
@@ -120,10 +132,28 @@ function drawAutoTileEdges(
       : tile === 'stone' ? 0x68746d : 0xb78f59;
   const highlight = tile === 'water' ? 0x77b7c3 : tile === 'grass' ? 0xa2c773 : 0xe5c88e;
   const mask = getAutoTileEdgeMask(tile, neighbours);
-  if (mask & 1) { pixel(graphics, edgeColor, x, y, 32, 2, 0.72); pixel(graphics, highlight, x + 2, y + 2, 28, 1, 0.36); }
-  if (mask & 2) { pixel(graphics, edgeColor, x + 30, y, 2, 32, 0.72); pixel(graphics, highlight, x + 29, y + 2, 1, 28, 0.36); }
-  if (mask & 4) { pixel(graphics, edgeColor, x, y + 30, 32, 2, 0.72); pixel(graphics, highlight, x + 2, y + 29, 28, 1, 0.36); }
-  if (mask & 8) { pixel(graphics, edgeColor, x, y, 2, 32, 0.72); pixel(graphics, highlight, x + 2, y + 2, 1, 28, 0.36); }
+
+  // A quiet top/left rim and a darker south/east lip imply a shallow raised
+  // surface. The 2px strips stay on the native pixel grid; they are not a
+  // diamond transform and never change walkability or world coordinates.
+  const rimAlpha = 0.28;
+  const sideAlpha = 0.48;
+  if (mask & 1) {
+    pixel(graphics, edgeColor, x, y, 32, 2, sideAlpha);
+    pixel(graphics, highlight, x + 2, y + 2, 28, 2, rimAlpha);
+  }
+  if (mask & 2) {
+    pixel(graphics, edgeColor, x + 30, y, 2, 32, sideAlpha);
+    pixel(graphics, highlight, x + 28, y + 2, 2, 28, rimAlpha);
+  }
+  if (mask & 4) {
+    pixel(graphics, edgeColor, x, y + 30, 32, 2, sideAlpha);
+    pixel(graphics, highlight, x + 2, y + 28, 28, 2, rimAlpha);
+  }
+  if (mask & 8) {
+    pixel(graphics, edgeColor, x, y, 2, 32, sideAlpha);
+    pixel(graphics, highlight, x + 2, y + 2, 2, 28, rimAlpha);
+  }
 }
 
 function tint(color: number, amount: number): number {
@@ -619,15 +649,39 @@ export function drawCityFixture(
   }
 
   if (type === 'bridge') {
-    oval(graphics, 0x233e52, x, y + 9, 42, 10, 0.2);
-    rounded(graphics, 0x654633, x - 19, y - 8, 38, 18, 4);
-    rounded(graphics, 0xa5794b, x - 17, y - 7, 34, 14, 3);
+    // Shadow and short piers anchor the bridge over the stream.
+    oval(graphics, 0x233e52, x + 2, y + 13, 46, 12, 0.22);
+    pixel(graphics, 0x4a382e, x - 16, y + 7, 6, 10);
+    pixel(graphics, 0x4a382e, x + 10, y + 7, 6, 10);
+    pixel(graphics, 0x8b6848, x - 14, y + 8, 2, 6);
+    pixel(graphics, 0x8b6848, x + 12, y + 8, 2, 6);
+
+    // The fascia is a visible 6px front face; the deck sits one step above it.
+    pixel(graphics, 0x49352a, x - 21, y + 3, 42, 8);
+    pixel(graphics, 0x79543a, x - 19, y + 3, 38, 4);
+    pixel(graphics, 0x5b402f, x - 19, y + 7, 38, 4);
+    pixel(graphics, 0x3e322e, x - 19, y + 9, 38, 2, 0.82);
+
+    // Pixel-plank deck, with a soft upper-left highlight and a clean dark rim.
+    pixel(graphics, 0x49352a, x - 21, y - 10, 42, 16);
+    pixel(graphics, 0xa5794b, x - 19, y - 10, 38, 13);
+    pixel(graphics, 0xc18b56, x - 17, y - 8, 10, 2, 0.88);
     for (let plank = 0; plank < 5; plank += 1) {
-      stroke(graphics, 0x6d4c38, 1.4, x - 14 + plank * 7, y - 5, x - 14 + plank * 7, y + 5, 0.72);
+      const plankX = x - 14 + plank * 7;
+      pixel(graphics, 0x6d4c38, plankX, y - 7, 2, 9, 0.76);
+      pixel(graphics, 0xd0a06c, plankX + 2, y - 7, 2, 2, 0.72);
     }
-    rounded(graphics, 0xc69a62, x - 20, y - 12, 40, 4, 2);
-    rounded(graphics, 0xc69a62, x - 20, y + 5, 40, 4, 2);
-    for (const postX of [-17, 14]) rounded(graphics, 0x684c38, x + postX, y - 14, 4, 20, 2);
+    pixel(graphics, 0x4a352b, x - 22, y - 12, 44, 3);
+    pixel(graphics, 0xc69a62, x - 20, y - 12, 40, 2);
+    pixel(graphics, 0x4a352b, x - 22, y + 2, 44, 3);
+
+    // Low handrails frame the deck without hiding actors crossing it.
+    for (const postX of [-18, 14]) {
+      pixel(graphics, 0x4b352b, x + postX, y - 17, 4, 11);
+      pixel(graphics, 0x9a704b, x + postX + 2, y - 15, 2, 7);
+    }
+    pixel(graphics, 0x5a3e2d, x - 19, y - 18, 36, 3);
+    pixel(graphics, 0xb98754, x - 17, y - 18, 32, 2);
     return;
   }
 
