@@ -839,6 +839,7 @@ export class PlayScene extends Phaser.Scene {
       this.time.delayedCall(400, () => {
         if (this.isShuttingDown) return;
         this.setNpcAction(target.id, emote === 'wave' ? 'wave' : 'emote', 1_200);
+        this.showNpcEmotion(target.id,emote === 'wave' || emote === 'heart' ? 'happy' : 'excited',1_800);
         this.showNpcLifeBubble(target.id, icons[emote], 1_800);
       });
       dispatchWindowEvent('astrix:play-interaction', {
@@ -1022,6 +1023,7 @@ export class PlayScene extends Phaser.Scene {
       const character = getWorldCharacter(characterId);
       this.faceNpcAt(target, this.position);
       this.setNpcAction(target.id, 'chat_npc', 4_500);
+      this.showNpcEmotion(target.id,'curious',2_600);
       const dialogue = this.npcLanguage === 'en' || this.npcLanguage === 'vi'
         ? getWorldCharacterDialogue(characterId)
         : getNpcLocalizedDialogue(characterId, this.npcLanguage);
@@ -1607,6 +1609,7 @@ export class PlayScene extends Phaser.Scene {
       this.npcPlayerReactionAt.set(npc.id, clock + 45_000);
       this.faceNpcAt(npc, this.position);
       this.setNpcAction(npc.id, 'wave', 1_200);
+      this.showNpcEmotion(npc.id,'happy',1_800);
       this.showNpcLifeBubble(npc.id, '👋', 1_800);
       return;
     }
@@ -1722,6 +1725,8 @@ export class PlayScene extends Phaser.Scene {
         this.faceNpcToward(second, first);
         this.setNpcAction(first.id, 'chat_npc', 4_000);
         this.setNpcAction(second.id, 'chat_npc', 4_000);
+        this.showNpcEmotion(first.id,'curious',2_000);
+        this.showNpcEmotion(second.id,'curious',2_000);
         const exchange = getNexusAmbientExchange(firstId, secondId, date, this.world.id, this.npcLanguage);
         const firstLine = stripNexusAmbientSpeaker(exchange[0]);
         const secondLine = stripNexusAmbientSpeaker(exchange[1]);
