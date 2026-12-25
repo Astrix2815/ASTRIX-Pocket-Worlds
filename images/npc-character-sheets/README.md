@@ -1,6 +1,6 @@
 # NPC Character Sheets — Production Source Library
 
-The repository contains 72 original PNG character sheets and 16 named JPEG review sheets. The build pipeline now prepares all 64 mapped PNG sheets as transparent 128×128 WebP sprites; the 16 named JPEGs are also eligible runtime references, giving the complete 80-NPC roster an artwork source.
+The repository contains 72 original PNG character sheets and 16 named JPEG review sheets. The build pipeline now prepares all 64 mapped PNG sheets as transparent 256×256 WebP sprites; the 16 named JPEGs are also eligible runtime references, giving the complete 80-NPC roster an artwork source.
 
 ## Mapping
 
@@ -13,7 +13,7 @@ The 21–64 pairing is a practical near-match, not a claim of exact visual ident
 
 ## Runtime art contract
 
-- The in-game actor rig remains 128×128 with bottom foot pivot at (64,116).
+- The in-game actor rig is 256×256 with bottom foot pivot at (128,232), displayed at 0.36× for roughly 75–86px character height.
 - Transparent WebP sprites are built from the PNG sheets with border-connected paper removal and trimmed bounds.
 - The named JPEG references are cropped to the same runtime rig at load time.
 - NPC IDs, positions, dialogue, schedules, player saves and collision remain unchanged.
