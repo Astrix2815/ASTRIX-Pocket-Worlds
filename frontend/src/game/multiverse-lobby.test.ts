@@ -62,7 +62,7 @@ describe('Nexus City world template', () => {
     // The first playable camera is deliberately a plaza, not a house facade.
     const central=rectangles.filter((rect)=>rect.x<82&&rect.x+rect.width>40&&rect.y<82&&rect.y+rect.height>40);
     expect(central).toHaveLength(0);
-    const market=rectangles.filter((rect)=>rect.id.includes('market-workshop')||rect.id.includes('artisan-guild'));
+    const market=rectangles.filter((rect)=>['05','06','07','08'].some(suffix=>rect.id.endsWith('-'+suffix)));
     const meadow=rectangles.filter((rect)=>rect.id.includes('cottage')||rect.id.includes('greenhouse')||rect.id.includes('townhouse'));
     const observatory=rectangles.filter((rect)=>rect.id.includes('observatory'));
     expect(market).toHaveLength(4);

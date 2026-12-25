@@ -1,6 +1,7 @@
 import { createWorld, type DecorationType, type PlacedDecoration, type WorldDocument } from '../core/world';
 import type { CityFixtureType } from './world-art';
 import { getNexusCityResidentPositions } from './nexus-city-life';
+import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
 export interface LobbyGateway {
   id: string;
