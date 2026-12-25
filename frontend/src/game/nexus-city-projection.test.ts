@@ -78,7 +78,7 @@ describe('Nexus City soft-isometric projection', () => {
     expect(chunk.height).toBeGreaterThan(16 * 16);
   });
 
-  it('draws diamond tops, visible cliff faces and stepped building plinths on the 2px grid', () => {
+  it('draws diamond tops, visible contour faces and a grounded building doorstep on the 2px grid', () => {
     const rects: Array<[number, number, number, number]> = [];
     const graphics = {
       fillStyle: () => undefined,
@@ -89,7 +89,9 @@ describe('Nexus City soft-isometric projection', () => {
     drawNexusIsoTileCliffs(graphics, 20, 20, 'grass', 'water', 'water', 120);
     drawNexusIsoBuildingFoundation(graphics, 20, 20, 5, 5, 1, 120);
 
-    expect(rects.length).toBeGreaterThan(80);
+    expect(rects.length).toBeGreaterThan(40);
+    // The final six rectangles are the doorstep/contact shadow, not a large raised plinth.
+    expect(rects.slice(-6).every(([, , width]) => width <= 52)).toBe(true);
     expect(rects.every(([x, y, width, height]) =>
       [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)
     )).toBe(true);
