@@ -290,7 +290,7 @@ function buildRigCanvas(
   }
   reducedContext.putImageData(frame, 0, 0);
   const rig = document.createElement('canvas');
-  rig.width = NPC_CHARACTER_ART_RIG_SIZE;
+  rig.width = 16;
   rig.height = NPC_CHARACTER_ART_RIG_SIZE;
   const rigContext = rig.getContext('2d');
   if (!rigContext) return;
