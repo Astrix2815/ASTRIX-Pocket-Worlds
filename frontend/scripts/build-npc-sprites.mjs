@@ -352,7 +352,7 @@ function findHeroBounds(data, width, height, channels) {
       const minArea = Math.max(900, Math.round(width * height * 0.0008));
       if (area > minArea * 0.35) largeComponents.push({ area, x: minX, y: minY, width: boxWidth, height: boxHeight, centerX: Math.round(centerX), accepted: true });
       if (area < minArea ||
-          boxWidth < width * 0.065 || boxWidth > width * 0.31 ||
+          boxWidth < width * 0.065 || boxWidth > width * 0.36 ||
           boxHeight < height * 0.18 || boxHeight > height * 0.96 ||
           centerX > width * 0.25) {
         if (area > minArea * 0.35) largeComponents[largeComponents.length - 1].accepted = false;
