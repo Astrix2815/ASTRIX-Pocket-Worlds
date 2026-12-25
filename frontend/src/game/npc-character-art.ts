@@ -20,11 +20,11 @@ export interface NpcCharacterArtSource {
   prebuiltRig: boolean;
 }
 
-export const NPC_CHARACTER_ART_RIG_SIZE = 128;
-export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
-// Match the larger, high-detail Silver-Wolf-scale presentation approved for Nexus City.
-// 128px source rig renders at ~74px tall; keep the shared foot pivot and movement cells unchanged.
-export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.58;
+export const NPC_CHARACTER_ART_RIG_SIZE = 256;
+export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 128, y: 232 });
+// High-resolution character art renders at roughly 75–86 screen pixels tall.
+// The foot pivot remains stable; world movement and collision stay on 32px cells.
+export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.36;
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.
@@ -260,8 +260,9 @@ function buildRigCanvas(
   const portraitSheet = source.naturalHeight > source.naturalWidth;
   const cropX = 0;
   const cropY = portraitSheet ? Math.round(source.naturalHeight * 0.105) : 0;
-  const cropWidth = Math.min(source.naturalWidth, Math.round(source.naturalWidth * (portraitSheet ? 0.36 : 0.245)));
-  const cropHeight = Math.min(source.naturalHeight - cropY, Math.round(source.naturalHeight * (portraitSheet ? 0.56 : 0.59)));
+  const cropWidth = Math.min(source.naturalWidth, Math.round(source.naturalWidth * (portraitSheet ? 0.38 : 0.28)));
+  // Legacy landscape sheets place a full-body hero on the left; the old 59% crop clipped boots and lower outfits.
+  const cropHeight = Math.min(source.naturalHeight - cropY, Math.round(source.naturalHeight * (portraitSheet ? 0.64 : 0.94)));
   const crop = document.createElement('canvas');
   crop.width = cropWidth;
   crop.height = cropHeight;
@@ -272,8 +273,8 @@ function buildRigCanvas(
   const trimmed = trimTransparentBounds(crop);
   if (!trimmed) return undefined;
 
-  const targetHeight = bodyArchetype === 'petite' ? 98 : bodyArchetype === 'tall' ? 112 : 104;
-  const scale = Math.min(targetHeight / trimmed.height, 84 / trimmed.width);
+  const targetHeight = bodyArchetype === 'petite' ? 208 : bodyArchetype === 'tall' ? 240 : 224;
+  const scale = Math.min(targetHeight / trimmed.height, 184 / trimmed.width);
   const drawWidth = trimmed.width * scale;
   const drawHeight = trimmed.height * scale;
   const rig = document.createElement('canvas');
