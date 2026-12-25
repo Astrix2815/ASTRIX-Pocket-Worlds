@@ -1516,9 +1516,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     expect(mapWidgetBounds.y).toBeLessThan(96);
     expect(mapWidgetBounds.x + mapWidgetBounds.width).toBeLessThanOrEqual(viewport.width);
     const topbarBounds = await page.locator('.topbar').boundingBox();
-    const viewport = page.viewportSize();
     expect(topbarBounds).not.toBeNull();
-    expect(viewport).not.toBeNull();
     if (!topbarBounds || !viewport) throw new Error('Mobile city topbar has no measurable layout bounds.');
     expect(topbarBounds.height).toBeLessThanOrEqual(56);
     expect(topbarBounds.x).toBeGreaterThanOrEqual(0);
