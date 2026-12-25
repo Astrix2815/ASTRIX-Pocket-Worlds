@@ -235,12 +235,14 @@ function isPaper(data, offset, bg) {
   const red=data[offset] ?? 0, green=data[offset+1] ?? 0, blue=data[offset+2] ?? 0;
   const brightness = red * 0.299 + green * 0.587 + blue * 0.114;
   const chroma = Math.max(red, green, blue) - Math.min(red, green, blue);
-  // Cream stock and its faint printed grid are darker and warmer than pure
-  // white. Keep the mask broad enough for paper, but reject saturated skin,
-  // hair and clothing. Flood fill only removes pixels connected to the sheet edge.
-  if (brightness < 188 || chroma > 92) return false;
+  // Production sheets use pale neutral graph paper as well as cream stock.
+  // The faint grid is darker than the page edge; keeping the old 188 threshold
+  // lets the grid survive background removal and get mistaken for character pixels.
+  // A tighter neutral/chroma gate catches the grid while preserving saturated
+  // skin, hair, cloth and the dark ink outlines around the actual character.
+  if (brightness < 138 || chroma > 48) return false;
   const dr=red-bg[0], dg=green-bg[1], db=blue-bg[2];
-  return dr*dr+dg*dg+db*db <= 112*112;
+  return dr*dr+dg*dg+db*db <= 108*108;
 }
 
 function removeBorderPaper(data, width, height, channels) {
@@ -521,11 +523,25 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
     const sourceOffset=(y*drawWidth+x)*4;
     const alpha=resized[sourceOffset+3]??0;
     if(alpha<12)continue;
-    const targetOffset=((top+y)*128+left+x)*4;
+    const targetY=top+y;
+    if(kind==='body' && targetY>115) continue;
+    const targetOffset=(targetY*128+left+x)*4;
     rig[targetOffset]=resized[sourceOffset]??0;
     rig[targetOffset+1]=resized[sourceOffset+1]??0;
     rig[targetOffset+2]=resized[sourceOffset+2]??0;
     rig[targetOffset+3]=alpha;
+  }
+  // Validate the authored foot pivot at build time instead of shipping a
+  // stretched or background-contaminated body frame for the browser test to find.
+  if(kind==='body'){
+    let minX=128,minY=128,maxX=-1,maxY=-1,opaque=0;
+    for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+      if(rig[(y*128+x)*4+3]<=12)continue;
+      opaque++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+    }
+    if(maxY>115 || maxY<108 || maxX<minX || maxY-minY<68 || opaque<500) {
+      throw new Error('Invalid full-body rig or foot pivot for '+kind+': bounds '+minX+','+minY+'-'+maxX+','+maxY+' with '+opaque+' pixels.');
+    }
   }
   return rig;
 }
