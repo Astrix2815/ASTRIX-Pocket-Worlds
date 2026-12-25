@@ -1466,8 +1466,6 @@ export class PlayScene extends Phaser.Scene {
     const isoProjection = this.usesNexusIsoProjection();
     this.worldTerrainBaseGraphic?.destroy();
     this.worldTerrainBaseGraphic=undefined;
-    this.worldTerrainBaseGraphic?.destroy();
-    this.worldTerrainBaseGraphic=undefined;
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
     this.worldTerrainChunks = [];
     for (const chunk of this.worldTerrainSideChunks) chunk.graphic.destroy();
@@ -1565,6 +1563,7 @@ export class PlayScene extends Phaser.Scene {
           this.cityFixtureImages.set(fixture.id,bridge);
         }
       }
+      document.documentElement.dataset.nexusBridgeArt=String(this.cityFixtureImages.size);
     }
   }
   /**
@@ -1626,7 +1625,8 @@ export class PlayScene extends Phaser.Scene {
       const worldY = (fixture.y + 0.5) * TILE_SIZE;
       const point = this.getWorldRenderPoint(worldX, worldY);
       const visible = intersects(point.x, point.y - TILE_SIZE * 4, point.x, point.y + TILE_SIZE, TILE_SIZE * 5);
-      if (graphic.visible !== visible) graphic.setVisible(visible);
+      const showVector=visible&&!this.cityFixtureImages.has(fixture.id);
+      if (graphic.visible !== showVector) graphic.setVisible(showVector);
     }
     for(const [fixtureId,image] of this.cityFixtureImages){
       const fixture=NEXUS_CITY_FIXTURES.find(item=>item.id===fixtureId);
@@ -2749,6 +2749,10 @@ export class PlayScene extends Phaser.Scene {
     this.playHud = undefined;
     this.avatarNameLabel?.destroy();
     this.avatarNameLabel = undefined;
+    this.worldTerrainBaseGraphic?.destroy();
+    this.worldTerrainBaseGraphic=undefined;
+    for (const chunk of this.worldTerrainSideChunks) chunk.graphic.destroy();
+    this.worldTerrainSideChunks=[];
     this.playerEmoteLabel?.destroy();
     this.playerEmoteLabel = undefined;
     for (const container of this.npcActorContainers.values()) container.destroy(true);
@@ -2767,6 +2771,7 @@ export class PlayScene extends Phaser.Scene {
     this.cityFixtureGraphics = [];
     for (const image of this.cityFixtureImages.values()) image.destroy();
     this.cityFixtureImages.clear();
+    delete document.documentElement.dataset.nexusBridgeArt;
     if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {
       this.textures.remove(this.avatarTextureKey);
     }

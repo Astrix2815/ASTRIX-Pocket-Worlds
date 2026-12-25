@@ -1490,6 +1490,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
   await expect(page.locator('#play-hud')).toBeVisible();
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-bridge-art','2');
   await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(16);
   expect(atlasResponses.map((item) => item.status)).toEqual(Array(16).fill(200));
   expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(16);
