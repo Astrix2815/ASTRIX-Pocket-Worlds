@@ -195,12 +195,14 @@ function makeCrop(source:CanvasImageSource&{width:number;height:number},quadrant
 }
 
 const NEXUS_CITY_TREE_CROPS = Object.freeze([
-  { left: 12, top: 0, width: 148, height: 150 },
-  { left: 154, top: 0, width: 140, height: 150 },
-  { left: 292, top: 0, width: 132, height: 150 },
-  { left: 424, top: 0, width: 140, height: 150 },
-  { left: 562, top: 0, width: 144, height: 150 },
-  { left: 706, top: 0, width: 152, height: 150 }
+  // Six large, separate tree species along the atlas upper-left row.
+  // Crops are narrow enough to avoid joining neighbouring canopies.
+  { left: 23, top: 0, width: 104, height: 128 },
+  { left: 148, top: 0, width: 104, height: 128 },
+  { left: 263, top: 0, width: 104, height: 128 },
+  { left: 384, top: 0, width: 104, height: 128 },
+  { left: 502, top: 0, width: 104, height: 128 },
+  { left: 617, top: 0, width: 110, height: 128 }
 ] as const);
 
 function makeNatureCrop(
