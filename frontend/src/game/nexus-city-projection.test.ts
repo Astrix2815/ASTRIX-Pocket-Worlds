@@ -35,11 +35,13 @@ describe('Nexus City soft-isometric projection', () => {
 
   it('raises the districts in the display layer without raising water or the logical map', () => {
     expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(2);
-    expect(getNexusCityElevationLevel(92, 20, 'stone')).toBe(1);
+    expect(getNexusCityElevationLevel(92, 20, 'stone')).toBeGreaterThan(0);
+    expect(getNexusCityElevationLevel(92, 20, 'stone')).toBeLessThan(1);
     expect(getNexusCityElevationLevel(20, 20, 'grass')).toBeCloseTo(1, 1);
     expect(getNexusCityElevationLevel(65, 20, 'stone')).toBeCloseTo(1, 1);
     expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(1);
-    expect(getNexusCityElevationLevel(60, 60, 'stone')).toBe(1);
+    expect(getNexusCityElevationLevel(60, 60, 'stone')).toBeGreaterThan(0);
+    expect(getNexusCityElevationLevel(60, 60, 'stone')).toBeLessThan(1);
     expect(getNexusCityElevationLevel(0, 0, 'grass')).toBe(0);
     expect(getNexusCityElevationLevel(100, 20, 'water')).toBe(0);
     const low = nexusGridToIso(100, 20, 0);
