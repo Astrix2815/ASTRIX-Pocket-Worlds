@@ -854,6 +854,8 @@ test('offers all 64 distinct pixel friends and preserves a placed friend in the 
   });
   await expect.poll(isPipSaved).toBe(true);
   await page.locator('#save-button').click();
+  await expect(page.locator('#world-status')).toContainText('Workspace autosaved in this browser.');
+  await expect.poll(isPipSaved).toBe(true);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect.poll(isPipSaved).toBe(true);
@@ -1272,9 +1274,13 @@ test('keeps voice controls inside the multiverse lobby and never requests the mi
   await page.locator('#multiverse-lobby-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   await expect(page.locator('#play-voice-chat')).toBeVisible();
+  await expect(page.locator('#play-voice-chat')).not.toHaveAttribute('open');
+  await page.locator('#play-voice-chat > summary').click();
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('#play-lobby-status')).toContainText('Online lobby is not configured yet.');
   await expect(page.locator('#play-lobby-count')).toHaveText('1 / 32');
+  await expect(page.locator('#play-lobby-presence')).not.toHaveAttribute('open');
+  await page.locator('#play-lobby-presence > summary').click();
   await expect(page.locator('#play-lobby-create')).toBeEnabled();
   await expect(page.locator('#play-lobby-join')).toBeEnabled();
   await expect(page.locator('#play-lobby-copy')).toBeEnabled();
