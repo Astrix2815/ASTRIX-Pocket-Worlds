@@ -168,23 +168,21 @@ export class WorldScene extends Phaser.Scene {
 
     if (this.dragState && pointer.isDown) {
       this.dragState.destination = cell;
-      this.hoverGraphics.lineStyle(3, 0xd5ecb9, 0.95);
-      this.hoverGraphics.strokeRect(
-        cell.x * TILE_SIZE + 2,
-        cell.y * TILE_SIZE + 2,
-        TILE_SIZE - 4,
-        TILE_SIZE - 4
-      );
+      const x = cell.x * TILE_SIZE + 2, y = cell.y * TILE_SIZE + 2, size = TILE_SIZE - 4;
+      this.hoverGraphics.fillStyle(quantizePixelColor(0xd5ecb9), 0.95);
+      this.hoverGraphics.fillRect(x, y, size, 2);
+      this.hoverGraphics.fillRect(x, y + size - 2, size, 2);
+      this.hoverGraphics.fillRect(x, y, 2, size);
+      this.hoverGraphics.fillRect(x + size - 2, y, 2, size);
       return;
     }
 
-    this.hoverGraphics.lineStyle(2, 0xfff0c4, 0.95);
-    this.hoverGraphics.strokeRect(
-      cell.x * TILE_SIZE + 1,
-      cell.y * TILE_SIZE + 1,
-      TILE_SIZE - 2,
-      TILE_SIZE - 2
-    );
+    const x = cell.x * TILE_SIZE + 1, y = cell.y * TILE_SIZE + 1, size = TILE_SIZE - 2;
+    this.hoverGraphics.fillStyle(quantizePixelColor(0xfff0c4), 0.95);
+    this.hoverGraphics.fillRect(x, y, size, 2);
+    this.hoverGraphics.fillRect(x, y + size - 2, size, 2);
+    this.hoverGraphics.fillRect(x, y, 2, size);
+    this.hoverGraphics.fillRect(x + size - 2, y, 2, size);
   };
 
   private onPointerUp = (): void => {

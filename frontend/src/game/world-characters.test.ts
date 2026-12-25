@@ -149,7 +149,7 @@ describe('anime chibi pixel sprite renderer', () => {
     expect(JSON.stringify(results[0]?.rectangles)).not.toBe(JSON.stringify(results[4]?.rectangles));
     expect(JSON.stringify(results[0]?.rectangles)).not.toBe(JSON.stringify(results[5]?.rectangles));
     const winter = render('idle', true);
-    expect(winter.colors).toContain(0xdce5ec);
+    expect(winter.colors).toContain(quantizePixelColor(0xdce5ec));
   });
 
   it('uses all sixteen authored outfit, hair and accessory variants across the 80-resident roster', async () => {
