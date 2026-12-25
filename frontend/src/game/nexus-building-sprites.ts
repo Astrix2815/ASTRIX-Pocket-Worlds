@@ -473,17 +473,68 @@ export function getNexusCityModuleTextureKey(sheetIndex:number,componentIndex:nu
   return 'nexus-city-module-'+Math.max(0,Math.floor(sheetIndex))+'-'+Math.max(0,Math.floor(componentIndex));
 }
 
-const NEXUS_CITY_TREE_CROPS = Object.freeze([
-  // Seven distinct large tree silhouettes in the upper-left row of the
-  // Magnific nature atlas. Fractions keep crops correct at preview/full size.
-  { left: 0.008, top: 0.0, width: 0.102, height: 0.222 },
-  { left: 0.103, top: 0.0, width: 0.086, height: 0.222 },
-  { left: 0.182, top: 0.0, width: 0.076, height: 0.222 },
-  { left: 0.259, top: 0.0, width: 0.084, height: 0.222 },
-  { left: 0.343, top: 0.0, width: 0.088, height: 0.222 },
-  { left: 0.431, top: 0.0, width: 0.098, height: 0.222 },
-  { left: 0.525, top: 0.0, width: 0.092, height: 0.222 }
+const NEXUS_CITY_TREE_FALLBACK_CROPS = Object.freeze([
+  {left:0.006,top:0.0,width:0.085,height:0.17},
+  {left:0.075,top:0.0,width:0.088,height:0.17},
+  {left:0.15,top:0.0,width:0.09,height:0.17},
+  {left:0.225,top:0.0,width:0.085,height:0.17},
+  {left:0.30,top:0.0,width:0.09,height:0.17},
+  {left:0.385,top:0.0,width:0.095,height:0.17},
+  {left:0.47,top:0.0,width:0.09,height:0.17}
 ] as const);
+
+/**
+ * Find the seven large, isolated tree silhouettes in the first row of the
+ * nature sheet. Manual full-width bands accidentally included the second row
+ * of shrubs and produced rectangular multi-tree sprites in the playable map.
+ */
+function findNexusCityTreeCrops(
+  source:CanvasImageSource&{width:number;height:number}
+):{left:number;top:number;width:number;height:number}[]{
+  const canvas=document.createElement('canvas');
+  canvas.width=source.width;canvas.height=source.height;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  if(!context)return [...NEXUS_CITY_TREE_FALLBACK_CROPS];
+  context.drawImage(source,0,0);
+  removeWhiteBorder(context,canvas.width,canvas.height);
+  const data=context.getImageData(0,0,canvas.width,canvas.height).data;
+  const width=canvas.width,height=canvas.height;
+  const scanHeight=Math.min(height,Math.floor(height*0.23));
+  const visited=new Uint8Array(width*scanHeight),stack=new Int32Array(width*scanHeight);
+  const trees:{left:number;top:number;right:number;bottom:number;area:number}[]=[];
+  for(let start=0;start<width*scanHeight;start++){
+    if(visited[start])continue;
+    const alpha=data[start*4+3]??0;
+    if(alpha<=16){visited[start]=1;continue;}
+    let stackSize=0,area=0;
+    stack[stackSize++]=start;visited[start]=1;
+    let minX=width,minY=scanHeight,maxX=-1,maxY=-1;
+    while(stackSize){
+      const index=stack[--stackSize]!,x=index%width,y=Math.floor(index/width);
+      area++;
+      minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+      const neighbours=[
+        x>0?index-1:-1,x+1<width?index+1:-1,
+        y>0?index-width:-1,y+1<scanHeight?index+width:-1
+      ];
+      for(const next of neighbours){
+        if(next<0||visited[next])continue;
+        visited[next]=1;
+        if((data[next*4+3]??0)>16)stack[stackSize++]=next;
+      }
+    }
+    const boxWidth=maxX-minX+1,boxHeight=maxY-minY+1;
+    if(area<850||boxWidth<34||boxHeight<65||boxWidth>170||boxHeight>scanHeight*0.92)continue;
+    trees.push({left:minX,top:minY,right:maxX,bottom:maxY,area});
+  }
+  const selected=trees.sort((a,b)=>b.area-a.area).slice(0,7).sort((a,b)=>a.left-b.left);
+  if(selected.length!==7)return [...NEXUS_CITY_TREE_FALLBACK_CROPS];
+  return selected.map(item=>{
+    const left=Math.max(0,item.left-7),top=Math.max(0,item.top-7);
+    const right=Math.min(width,item.right+8),bottom=Math.min(height,item.bottom+9);
+    return {left:left/width,top:top/height,width:(right-left)/width,height:(bottom-top)/height};
+  });
+}
 
 function makeNatureCrop(
   source: CanvasImageSource & { width:number; height:number },
@@ -546,7 +597,8 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   const natureKey='nexus-city-nature-atlas';
   if(scene.textures.exists(natureKey)){
     const source=scene.textures.get(natureKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
-    NEXUS_CITY_TREE_CROPS.forEach((rect,index)=>{
+    const treeCrops=findNexusCityTreeCrops(source);
+    treeCrops.forEach((rect,index)=>{
       const key='nexus-city-tree-'+index;
       if(scene.textures.exists(key))return;
       const crop=makeNatureCrop(source,rect);
