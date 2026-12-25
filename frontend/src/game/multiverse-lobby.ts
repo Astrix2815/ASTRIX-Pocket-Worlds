@@ -114,11 +114,12 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'atrium-south-planter', type: 'planter', x: 66, y: 90 },
   { id: 'atrium-west-lantern', type: 'lamp', x: 36, y: 64 },
   { id: 'atrium-east-lantern', type: 'lamp', x: 94, y: 64 },
-  // ASTRIX-only landmarks give the Observatory its own celestial silhouette.
-  { id: 'observatory-crystal-west', type: 'astral-crystal', x: 84, y: 56 },
-  { id: 'observatory-crystal-east', type: 'astral-crystal', x: 116, y: 56 },
-  { id: 'observatory-crystal-southwest', type: 'astral-crystal', x: 84, y: 76 },
-  { id: 'observatory-crystal-southeast', type: 'astral-crystal', x: 116, y: 76 },
+  // ASTRIX Observatory: a central armillary sphere with four flanking crystal pylons.
+  { id: 'observatory-orrery', type: 'astral-orrery', x: 100, y: 20 },
+  { id: 'observatory-crystal-northwest', type: 'astral-crystal', x: 88, y: 14 },
+  { id: 'observatory-crystal-northeast', type: 'astral-crystal', x: 112, y: 14 },
+  { id: 'observatory-crystal-southwest', type: 'astral-crystal', x: 88, y: 26 },
+  { id: 'observatory-crystal-southeast', type: 'astral-crystal', x: 112, y: 26 },
   // Star lamps mark the quiet greenway entrances without occupying resident anchors.
   { id: 'market-star-lantern', type: 'star-lantern', x: 84, y: 18 },
   { id: 'meadow-star-lantern', type: 'star-lantern', x: 36, y: 52 },
@@ -246,7 +247,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   // Buildings and resident anchors remain on the same 120×120 world coordinates.
   paintEllipse(world, 20, 20, 18, 17, 'grass');        // Meadow Homes
   paintEllipse(world, 60, 20, 19, 16, 'sand');         // Market Street
-  paintEllipse(world, 100, 20, 17, 17, 'stone');       // Observatory Hill
+  paintEllipse(world, 100, 20, 17, 17, 'grass');       // Observatory Hill garden edge
   paintEllipse(world, 60, 60, 18, 17, 'sand');         // Central Atrium garden apron
   paintEllipse(world, 60, 60, 8.5, 8, 'stone');        // Compact central plaza leaves visible garden approaches
   paintEllipse(world, 20, 100, 18, 16, 'sand');        // Riverside promenade
@@ -273,7 +274,8 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintEllipse(world, 60, 20, 16, 12, 'sand');
   paintEllipse(world, 60, 60, 10.5, 9.5, 'stone');
   paintEllipse(world, 20, 100, 16, 13, 'sand');
-  paintEllipse(world, 100, 20, 14, 15, 'stone');
+  paintEllipse(world, 100, 20, 15, 15, 'sand');        // Circular observatory walk
+  paintEllipse(world, 100, 20, 9, 9, 'stone');         // Raised-looking central star court
 
   // Smooth garden bends connect each outer district into the central walk network.
   paintSplinePath(world, [[32,40],[37,43],[40,49],[41,56],[45,60]], 2, 'sand');

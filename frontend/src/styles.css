@@ -2023,3 +2023,26 @@ html[data-preview-mode="city"] .play-minimap-widget:has(.play-minimap-panel:not(
   font-size: 8px;
 }
 .play-owner-report-actions button:hover { border-color: #55c8e8; }
+
+
+/* Final mobile Nexus Preview polish: compact status card and a non-overlapping map control. */
+@media (max-width: 620px) {
+  html[data-preview-mode="city"] .play-hud-copy {
+    width: min(238px, calc(100vw - 16px));
+    max-width: 238px;
+    max-height: min(22dvh, 180px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-top: 43px;
+  }
+  html[data-preview-mode="city"] .play-minimap-widget {
+    top: 56px !important;
+    left: auto !important;
+    right: 8px !important;
+    z-index: 22;
+  }
+  html[data-preview-mode="city"] .play-minimap-panel canvas {
+    width: 120px;
+    height: 90px;
+  }
+}

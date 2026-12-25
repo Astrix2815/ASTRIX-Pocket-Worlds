@@ -82,6 +82,9 @@ describe('Nexus City world template', () => {
     expect(world.tiles[96]?.[102]).toBe('sand');
     expect(world.tiles[28]?.[20]).not.toBe('stone');
     expect(world.tiles[20]?.[70]).toBe('sand');
+    expect(world.tiles[20]?.[100]).toBe('stone');
+    expect(world.tiles[20]?.[85]).toBe('sand');
+    expect(world.tiles[20]?.[82]).toBe('grass');
     expect(world.tiles[103]?.[11]).toBe('water');
     expect(world.tiles[102]?.[8]).toBe('water');
     expect(world.tiles[98]?.[14]).not.toBe('water');
@@ -93,7 +96,10 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'reeds')).toBe(true);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(3);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.startsWith('observatory-crystal-'))).toHaveLength(4);
+    expect(NEXUS_CITY_FIXTURES.find((fixture) => fixture.id === 'observatory-orrery')).toMatchObject({x:100,y:20});
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.startsWith('observatory-crystal-')).map(({x,y})=>[x,y])).toEqual([[88,14],[112,14],[88,26],[112,26]]);
     expect(new Set(NEXUS_CITY_FIXTURES.map((fixture) => fixture.id)).size).toBe(NEXUS_CITY_FIXTURES.length);
     for (const fixture of NEXUS_CITY_FIXTURES) {
       expect(fixture.x).toBeGreaterThanOrEqual(0);

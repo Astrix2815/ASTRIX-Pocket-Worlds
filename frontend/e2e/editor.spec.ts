@@ -1504,10 +1504,17 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(mapWidgetBounds).not.toBeNull();
   expect(canvasBounds).not.toBeNull();
   if (!mapWidgetBounds || !canvasBounds) throw new Error('Play HUD map or game canvas has no layout bounds.');
-  // The detailed-map toggle must sit below the always-visible canvas minimap.
-  expect(mapWidgetBounds.y - canvasBounds.y).toBeGreaterThan(140);
   await expect(page.locator('#play-position')).not.toBeEmpty();
   if (testInfo.project.name === 'mobile-chromium') {
+    const hudCopyBounds = await page.locator('.play-hud-copy').boundingBox();
+    const viewport = page.viewportSize();
+    expect(hudCopyBounds).not.toBeNull();
+    expect(viewport).not.toBeNull();
+    if (!hudCopyBounds || !viewport) throw new Error('Mobile HUD card has no measurable layout bounds.');
+    expect(hudCopyBounds.width).toBeLessThanOrEqual(250);
+    expect(mapWidgetBounds.x).toBeGreaterThanOrEqual(hudCopyBounds.x + hudCopyBounds.width + 4);
+    expect(mapWidgetBounds.y).toBeLessThan(96);
+    expect(mapWidgetBounds.x + mapWidgetBounds.width).toBeLessThanOrEqual(viewport.width);
     const topbarBounds = await page.locator('.topbar').boundingBox();
     const viewport = page.viewportSize();
     expect(topbarBounds).not.toBeNull();
@@ -1521,6 +1528,9 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     await expect(page.locator('#play-mode-button')).toBeVisible();
     await expect(page.locator('#player-name-button')).toBeHidden();
     await expect(page.locator('#account-button')).toBeHidden();
+  } else {
+    // Desktop keeps the map control below the fixed corner minimap.
+    expect(mapWidgetBounds.y - canvasBounds.y).toBeGreaterThan(140);
   }
   const initialPosition = await page.locator('#play-position').textContent();
   if (testInfo.project.name === 'mobile-chromium') {

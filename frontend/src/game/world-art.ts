@@ -61,7 +61,7 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'astral-crystal' | 'star-lantern';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'astral-crystal' | 'star-lantern' | 'astral-orrery';
 
 const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
 const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
@@ -414,6 +414,34 @@ export function drawCityFixture(
   const x = Math.round(centerX);
   const y = Math.round(centerY);
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
+
+  if (type === 'astral-orrery') {
+    const core = (seed & 1) === 0 ? 0x9b7bff : 0x65adb4;
+    oval(graphics, 0x262431, x + 2, y + 30, 74, 20, 0.34);
+    rounded(graphics, 0x344765, x - 30, y + 13, 60, 18, 4);
+    rounded(graphics, 0x56799c, x - 26, y + 9, 52, 8, 2);
+    pixel(graphics, 0xd8b454, x - 22, y + 13, 8, 2);
+    pixel(graphics, 0xd8b454, x + 14, y + 13, 8, 2);
+    rounded(graphics, 0x65518d, x - 4, y - 4, 8, 22, 2);
+    rounded(graphics, 0x344765, x - 9, y + 1, 18, 8, 2);
+    // Stepped orbital ellipse: a physical pixel-art armillary sphere, not a smooth vector ring.
+    stroke(graphics, 0xd8b454, 3, x - 24, y - 14, x - 18, y - 30, 0.96);
+    stroke(graphics, 0xd8b454, 3, x - 18, y - 30, x - 7, y - 39, 0.96);
+    stroke(graphics, 0xd8b454, 3, x - 7, y - 39, x + 8, y - 40, 0.96);
+    stroke(graphics, 0xd8b454, 3, x + 8, y - 40, x + 21, y - 31, 0.96);
+    stroke(graphics, 0xd8b454, 3, x + 21, y - 31, x + 25, y - 13, 0.96);
+    stroke(graphics, 0x82b3bd, 2, x - 18, y - 25, x + 18, y - 31, 0.9);
+    stroke(graphics, 0x82b3bd, 2, x - 13, y - 5, x + 15, y - 37, 0.85);
+    pixel(graphics, 0x46313b, x - 7, y - 27, 14, 14);
+    pixel(graphics, 0x65518d, x - 9, y - 24, 18, 16);
+    pixel(graphics, core, x - 6, y - 21, 12, 12);
+    pixel(graphics, 0xf0ebd8, x - 2, y - 19, 4, 6, 0.98);
+    pixel(graphics, 0xd8b454, x - 2, y - 45, 4, 4);
+    pixel(graphics, 0x82b3bd, x - 28, y - 24, 4, 4);
+    pixel(graphics, 0x9b7bff, x + 26, y - 17, 4, 4);
+    pixel(graphics, 0xf0ebd8, x - 2, y - 53, 4, 4);
+    return;
+  }
 
   if (type === 'astral-crystal') {
     const core = (seed & 1) === 0 ? 0x9b7bff : 0x65adb4;
