@@ -168,7 +168,7 @@ async function buildOne(id,file,archetype){
   const bounds=alphaBounds(pixels,cropWidth,cropHeight,channels);
   if(!bounds)throw new Error('No character foreground found in '+file);
   const trimmed=await sharp(pixels,{raw:{width:cropWidth,height:cropHeight,channels}}).extract(bounds).raw().toBuffer({resolveWithObject:true});
-  const targetHeight=archetype==='petite'?208:archetype==='tall'?240:224;
+  const targetHeight=archetype==='petite'?208:archetype==='tall'?228:224;
   const scale=Math.min(targetHeight/trimmed.info.height,184/trimmed.info.width);
   const drawWidth=Math.max(1,Math.round(trimmed.info.width*scale));
   const drawHeight=Math.max(1,Math.round(trimmed.info.height*scale));
