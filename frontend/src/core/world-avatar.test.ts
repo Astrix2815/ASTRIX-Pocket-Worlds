@@ -30,6 +30,46 @@ describe('avatar navigation', () => {
     }
   });
 
+  it('keeps a walkable route from the Central Atrium to all five outer districts', () => {
+    const world = createMultiverseLobbyWorld();
+    const grid = createAvatarWalkabilityGrid(world);
+    const targets = [
+      { x: 65, y: 20 },  // Market Street
+      { x: 20, y: 20 },  // Meadow Homes
+      { x: 20, y: 100 }, // Riverside District
+      { x: 100, y: 100 }, // Whispering Woods
+      { x: 100, y: 20 }  // Observatory Hill
+    ];
+    const directions = [
+      { x: 0, y: -1 }, { x: 1, y: 0 },
+      { x: 0, y: 1 }, { x: -1, y: 0 }
+    ];
+
+    for (const target of targets) {
+      const queue = [NEXUS_CITY_SPAWN];
+      const visited = new Set([NEXUS_CITY_SPAWN.y * grid.width + NEXUS_CITY_SPAWN.x]);
+      let cursor = 0;
+      let reached = false;
+      while (cursor < queue.length) {
+        const current = queue[cursor++];
+        if (!current) continue;
+        if (current.x === target.x && current.y === target.y) {
+          reached = true;
+          break;
+        }
+        for (const direction of directions) {
+          const next = { x: current.x + direction.x, y: current.y + direction.y };
+          const key = next.y * grid.width + next.x;
+          if (visited.has(key) || !isAvatarCellWalkableInGrid(grid, next)) continue;
+          visited.add(key);
+          queue.push(next);
+        }
+      }
+      expect(reached, 'Riverside and each district should connect to the central walk network: ' +
+        target.x + ',' + target.y).toBe(true);
+    }
+  });
+
   it('finds a non-water spawn when the world centre is a lake', () => {
     const world = createWorld({ id: 'lake-world', width: 5, height: 5 });
     world.tiles[2]![2] = 'water';
