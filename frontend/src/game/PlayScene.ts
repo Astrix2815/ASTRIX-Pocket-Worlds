@@ -1468,8 +1468,12 @@ export class PlayScene extends Phaser.Scene {
         graphic = this.add.graphics();
         this.npcGraphics.set(decoration.id, graphic);
       }
-      const centerX = (decoration.x + 0.5) * TILE_SIZE;
-      const centerY = (decoration.y + 0.5) * TILE_SIZE;
+      const logicalCenterX = (decoration.x + 0.5) * TILE_SIZE;
+      const logicalCenterY = (decoration.y + 0.5) * TILE_SIZE;
+      const projectedCenter = this.getWorldRenderPoint(logicalCenterX, logicalCenterY);
+      const centerX = projectedCenter.x;
+      const centerY = projectedCenter.y;
+      const groundDepth = this.getWorldRenderDepth(logicalCenterX, logicalCenterY);
       const characterId = decoration.type === 'npc' ? 'npc_mira' : decoration.type;
       const character = getWorldCharacter(characterId);
       const textureKey = getNpcCharacterArtTextureKey(characterId);
@@ -1600,7 +1604,7 @@ export class PlayScene extends Phaser.Scene {
       }
       label.setPosition(0, -88);
       bubble.setPosition(0, -112);
-      container.setDepth(centerY + 2);
+      container.setDepth(groundDepth + 2);
     }
 
     for (const [id, container] of this.npcActorContainers) {
@@ -2106,8 +2110,12 @@ export class PlayScene extends Phaser.Scene {
     const previousPosition = { x: npc.x, y: npc.y };
     this.npcActionOverrides.set(npc.id, { action: 'walk', expiresAt: this.time.now + 650 });
     this.npcPoseSignatures.delete(npc.id);
-    const targetX = (destination.x + 0.5) * TILE_SIZE;
-    const targetY = (destination.y + 0.5) * TILE_SIZE;
+    const targetWorldX = (destination.x + 0.5) * TILE_SIZE;
+    const targetWorldY = (destination.y + 0.5) * TILE_SIZE;
+    const targetPoint = this.getWorldRenderPoint(targetWorldX, targetWorldY);
+    const targetX = targetPoint.x;
+    const targetY = targetPoint.y;
+    const targetDepth = this.getWorldRenderDepth(targetWorldX, targetWorldY);
     const facing = resolveFacingDirection(destination.x - npc.x, destination.y - npc.y);
     this.npcFacings.set(npc.id, facing);
     const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
@@ -2146,7 +2154,7 @@ export class PlayScene extends Phaser.Scene {
         this.npcPoseSignatures.delete(npc.id);
         this.renderNpcCharacter(npc.id);
         label.setText(character.name).setPosition(0, -88);
-        container.setPosition(targetX, targetY).setDepth(targetY + 2);
+        container.setPosition(targetX, targetY).setDepth(targetDepth + 2);
         this.updateNpcNameLabels();
         this.emitMiniMap();
         this.emitNearbyPrompt();
