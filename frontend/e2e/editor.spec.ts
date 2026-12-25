@@ -775,7 +775,8 @@ test('Play Mode lets the player explore, interact and return to building on desk
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
 });
 
-test('places and talks to the first world NPC in Play Mode', async ({ page }, testInfo) => {\n  test.setTimeout(120_000);
+test('places and talks to the first world NPC in Play Mode', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
   await page.addInitScript(() => localStorage.setItem('astrix-pocket-worlds:language:v1', 'vi'));
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
@@ -921,7 +922,8 @@ test('Character Studio avatar and player name persist with the last safe positio
 
 
 
-test('offers all 80 distinct pixel friends and preserves a placed friend in the world document', async ({ page }) => {\n  test.setTimeout(120_000);
+test('offers all 80 distinct pixel friends and preserves a placed friend in the world document', async ({ page }) => {
+  test.setTimeout(120_000);
   await seedWorldWithNpc(page, 'npc_pip');
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
@@ -952,7 +954,7 @@ test('offers all 80 distinct pixel friends and preserves a placed friend in the 
   await expect.poll(isPipSaved).toBe(true);
 });
 
-test('filters the expanded 64-friend roster by name', async ({ page }) => {
+test('filters the expanded 80-friend roster by name', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="characters"]').click();
@@ -1037,7 +1039,8 @@ test('character dialogue advances through personal and ambient lines on desktop 
   await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 4');
 });
 
-test('storytellers can tell cross-game character stories without assigning a quest', async ({ page }, testInfo) => {\n  test.setTimeout(120_000);
+test('storytellers can tell cross-game character stories without assigning a quest', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
   await seedWorldWithNpc(page, 'npc_fable');
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
@@ -1342,7 +1345,8 @@ test('multiverse central lobby opens and returns safely on desktop and mobile', 
   await expect(page.locator('#multiverse-lobby-button')).toBeEnabled();
 });
 
-test('keeps voice controls inside the multiverse lobby and never requests the microphone automatically', async ({ page }) => {\n  test.setTimeout(120_000);
+test('keeps voice controls inside the multiverse lobby and never requests the microphone automatically', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.addInitScript(() => {
     (window as unknown as { __micPermissionRequests: number }).__micPermissionRequests = 0;
     const media = navigator.mediaDevices;
