@@ -233,21 +233,29 @@ export function drawWorldTile(
   }
 
   if (tile === 'stone') {
-    // Irregular, low-contrast cobbles intentionally break the old four-block grid.
+    // Broad, softly varied flagstones read as a continuous paved street at game zoom.
+    // Use only two low-contrast stone faces per tile; sparse edge glints avoid the
+    // dense repeated "three bright blobs per square" look from the earlier preview.
     pixel(graphics, tint(STONE.shade, [-3, -1, 1, 3][seed % 4] ?? 0), x, y, 32, 32);
     const pavers = [
-      [1 + n(2, 5), 1 + n(5, 5), 15 + n(9, 8), 8 + n(12, 5)],
-      [14 + n(16, 5), 4 + n(21, 5), 12 + n(26, 7), 8 + n(6, 6)],
-      [2 + n(14, 5), 17 + n(18, 4), 12 + n(22, 8), 8 + n(28, 5)]
+      [1 + n(2, 5), 2 + n(5, 4), 18 + n(9, 8), 9 + n(12, 4)],
+      [14 + n(16, 5), 17 + n(21, 4), 15 + n(26, 6), 8 + n(6, 5)]
     ] as const;
     pavers.forEach(([px, py, width, height], index) => {
       const face = (seed >>> (index * 4)) & 1 ? STONE.base : STONE.light;
-      const radius = 3 + ((seed >>> (index * 2)) & 1);
-      rounded(graphics, face, x + px, y + py, width, height, radius, 0.68);
-      stroke(graphics, STONE.light, 0.8, x + px + 3, y + py + 1.5, x + px + width - 4, y + py + 1.5, 0.34);
-      stroke(graphics, STONE.grout, 0.7, x + px + 2, y + py + height - 1, x + px + width - 3, y + py + height - 1, 0.3);
+      const radius = 4 + ((seed >>> (index * 2)) & 1);
+      rounded(graphics, face, x + px, y + py, width, height, radius, 0.42);
+      stroke(graphics, STONE.light, 0.7, x + px + 4, y + py + 1.5, x + px + width - 5, y + py + 1.5, 0.22);
+      stroke(graphics, STONE.grout, 0.65, x + px + 3, y + py + height - 1, x + px + width - 4, y + py + height - 1, 0.18);
     });
-    if ((seed & 3) === 1) oval(graphics, STONE.light, x + 8 + n(17, 14), y + 8 + n(21, 16), 3, 1.5, 0.5);
+    if ((seed & 7) === 3) {
+      const glintX = x + 8 + n(17, 14);
+      const glintY = y + 8 + n(21, 16);
+      oval(graphics, STONE.light, glintX, glintY, 2.5, 1.3, 0.24);
+    }
+    if ((seed & 15) === 6) {
+      rounded(graphics, STONE.base, x + 21, y + 4, 7, 5, 2, 0.18);
+    }
     drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
