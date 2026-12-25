@@ -98,12 +98,13 @@
       "id": "magnific-buildings",
       "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
       "role": "additional-building-source-atlas",
-      "runtimeLoaded": false,
-      "reviewStatus": "source-imported-runtime-integration-pending",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-building-sprites",
       "provider": "Magnific",
       "creationId": "CqX6X5kEEy",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "runtimeIntegration": "Four cells from the 10×5 architecture atlas are transparent-background extracted and quantized to the shared ASTRIX pixel palette for the four remaining specialty buildings."
     },
     {
       "id": "magnific-ground-tiles",

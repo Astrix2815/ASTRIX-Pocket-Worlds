@@ -2,8 +2,8 @@ import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
-export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature'; }
-export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; }
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid'; }
+export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
   { key: 'nexus-city-full-buildings-0', file: '/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png', kind: 'complete' },
@@ -14,7 +14,8 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
   { key: 'nexus-city-modular-buildings-1', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-1.png', kind: 'modules' },
   { key: 'nexus-city-modular-buildings-2', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-2.png', kind: 'modules' },
   { key: 'nexus-city-modular-buildings-3', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-3.png', kind: 'modules' },
-  { key: 'nexus-city-nature-atlas', file: '/images/nexus-city/source-atlases/magnific/props-nature.jpg', kind: 'nature' }
+  { key: 'nexus-city-nature-atlas', file: '/images/nexus-city/source-atlases/magnific/props-nature.jpg', kind: 'nature' },
+  { key: 'nexus-city-magnific-buildings-grid', file: '/images/nexus-city/source-atlases/magnific/buildings.jpg', kind: 'buildings-grid' }
 ]);
 
 /** Each finished sheet is a 2×2 contact sheet; component sheets remain reusable transparent atlases. */
@@ -34,15 +35,16 @@ export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssign
   { id: 'city-building-townhouse-16', atlasKey: 'nexus-city-full-buildings-3', quadrant: 0 },
   { id: 'city-building-cottage-20', atlasKey: 'nexus-city-full-buildings-3', quadrant: 1 },
   { id: 'city-building-riverside-inn-15', atlasKey: 'nexus-city-full-buildings-3', quadrant: 2 },
-  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-full-buildings-3', quadrant: 3 }
+  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-full-buildings-3', quadrant: 3 },
+  // Four distinct cells from the 10×5 Magnific architecture atlas complete the
+  // specialty building roster without generic substitutes.
+  { id: 'city-building-greenhouse-02', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 28 },
+  { id: 'city-building-cottage-14', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 33 },
+  { id: 'city-building-forest-cabin-17', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 7 },
+  { id: 'city-building-forest-cabin-18', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 37 }
 ]);
 
-export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([
-  'city-building-greenhouse-02',
-  'city-building-cottage-14',
-  'city-building-forest-cabin-17',
-  'city-building-forest-cabin-18'
-] as const);
+export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([] as const);
 
 export function getNexusCityBuildingSpriteAssignment(id: string): NexusCityBuildingSpriteAssignment | undefined {
   return NEXUS_CITY_BUILDING_SPRITES.find((item) => item.id === id);
@@ -184,6 +186,23 @@ function trimAlpha(source:HTMLCanvasElement):HTMLCanvasElement|undefined {
   ctx.drawImage(source,minX,minY,out.width,out.height,0,0,out.width,out.height);
   return out;
 }
+function makeGridCrop(
+  source:CanvasImageSource&{width:number;height:number},
+  index:number,
+  columns=10,
+  rows=5
+):HTMLCanvasElement|undefined{
+  if(!Number.isInteger(index)||index<0||index>=columns*rows)return;
+  const cellWidth=Math.floor(source.width/columns),cellHeight=Math.floor(source.height/rows);
+  const col=index%columns,row=Math.floor(index/columns),insetX=6,insetY=5;
+  const left=col*cellWidth+insetX,top=row*cellHeight+insetY;
+  const width=cellWidth-insetX*2,height=cellHeight-insetY*2;
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
+  context.drawImage(source,left,top,width,height,0,0,width,height);
+  removeWhiteBorder(context,width,height);
+  return trimAlpha(canvas);
+}
 function makeCrop(source:CanvasImageSource&{width:number;height:number},quadrant:0|1|2|3):HTMLCanvasElement|undefined{
   const width=Math.floor(source.width/2),height=Math.floor(source.height/2);
   const x=(quadrant%2)*width,y=Math.floor(quadrant/2)*height;
@@ -236,7 +255,10 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     const key=getNexusCityBuildingTextureKey(item.id)!;
     if(scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
     const source=scene.textures.get(item.atlasKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
-    const crop=makeCrop(source,item.quadrant);if(!crop)continue;
+    const crop=item.cellIndex!==undefined
+      ? makeGridCrop(source,item.cellIndex,10,5)
+      : makeCrop(source,item.quadrant);
+    if(!crop)continue;
     const dimensions=getNexusCityBuildingPixelCanvasSize(item.id);if(!dimensions)continue;
     const canvas=pixelateCanvas(crop,dimensions.width,dimensions.height);
     if(!canvas)continue;

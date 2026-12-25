@@ -1488,9 +1488,9 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
   await expect(page.locator('#play-hud')).toBeVisible();
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
-  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(9);
-  expect(atlasResponses.map((item) => item.status)).toEqual(Array(9).fill(200));
-  expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(9);
+  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(10);
+  expect(atlasResponses.map((item) => item.status)).toEqual(Array(10).fill(200));
+  expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(10);
   await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(80);
   expect(npcArtResponses.map((item) => item.status)).toEqual(Array(80).fill(200));
   expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(80);
@@ -1668,7 +1668,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet').every((character)=>
     character.fallbackEmotionFrames.length>0 || character.fallbackActionFrames.length>0
   )).toBe(true);
-  expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:16,procedural:4,covered:20});
+  expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:20,procedural:0,covered:20});
   expect(atlasReview.results).toHaveLength(80);
   for (const atlas of atlasReview.results) {
     expect(atlas.width,atlas.id+' atlas width').toBe(128*26);
