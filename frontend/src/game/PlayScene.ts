@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import {
   isValidWorldDocument,
   type DecorationType,
+  type PlacedDecoration,
   type WorldDocument
 } from '../core/world';
 import {
@@ -170,6 +171,7 @@ export class PlayScene extends Phaser.Scene {
   private atmosphereTimer?: Phaser.Time.TimerEvent;
   private currentAtmosphere?: WorldAtmosphere;
   private npcIdleTimer?: Phaser.Time.TimerEvent;
+  private npcDecorationsById = new Map<string, PlacedDecoration>();
   private npcHomePositions = new Map<string, AvatarPosition>();
   private npcPreviousPositions = new Map<string, AvatarPosition>();
   private npcWanderSteps = new Map<string, number>();
@@ -237,6 +239,7 @@ export class PlayScene extends Phaser.Scene {
     // Keep simulation movement ephemeral: NPCs can wander in Play Mode without
     // mutating the saved editor document or creating accidental save changes.
     this.world = copyWorldForPlay(data.world);
+    this.npcDecorationsById.clear();
     this.npcHomePositions.clear();
     this.npcPreviousPositions.clear();
     this.npcWanderSteps.clear();
@@ -263,6 +266,7 @@ export class PlayScene extends Phaser.Scene {
     this.lastMiniMapEmitAt = Number.NEGATIVE_INFINITY;
     for (const decoration of this.world.decorations) {
       if (!isNpcDecoration(decoration)) continue;
+      this.npcDecorationsById.set(decoration.id, decoration);
       this.npcHomePositions.set(decoration.id, { x: decoration.x, y: decoration.y });
       this.npcPreviousPositions.set(decoration.id, { x: decoration.x, y: decoration.y });
       this.npcWanderSteps.set(decoration.id, 0);
@@ -1251,7 +1255,7 @@ export class PlayScene extends Phaser.Scene {
       this.npcLifeBubbleTimers.get(id)?.remove(false);
       this.npcLifeBubbleTimers.delete(id);
     }
-    const totalNpcCount = this.world.decorations.filter(isNpcDecoration).length;
+    const totalNpcCount = this.npcDecorationsById.size;
     document.documentElement.dataset.npcArtState = getNpcCharacterArtCoverage(
       [...this.npcActorImages.keys()],
       totalNpcCount
@@ -1269,7 +1273,7 @@ export class PlayScene extends Phaser.Scene {
 
   private updateNpcIdleRoutines = (): void => {
     if (this.isShuttingDown) return;
-    const residents = this.world.decorations.filter(isNpcDecoration);
+    const residents = [...this.npcDecorationsById.values()];
     if (!residents.length) return;
 
     const isNexusCity = this.world.id === 'astrix-multiverse-lobby' && this.world.width >= 120 && this.world.height >= 120;
@@ -1376,7 +1380,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private renderNpcCharacter(npcId: string, frame = 0): void {
-    const npc = this.world.decorations.find((item) => item.id === npcId && isNpcDecoration(item));
+    const npc = this.npcDecorationsById.get(npcId);
     const graphic = this.npcGraphics.get(npcId);
     if (!npc || !graphic) return;
     const facing = this.npcFacings.get(npcId) ?? 'down';
@@ -1442,7 +1446,7 @@ export class PlayScene extends Phaser.Scene {
       const signature = [action, frame, blinking ? 'blink' : 'open', coldAfternoon ? 'winter' : 'clear'].join('|');
       const actorImage = this.npcActorImages.get(npcId);
       if (this.npcPoseSignatures.get(npcId) !== signature && !isTweening) {
-        const npc = this.world.decorations.find((item) => item.id === npcId && isNpcDecoration(item));
+        const npc = this.npcDecorationsById.get(npcId);
         if (npc) {
           if (!actorImage) {
             const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
@@ -1998,6 +2002,7 @@ export class PlayScene extends Phaser.Scene {
     this.atmosphereTimer = undefined;
     this.npcIdleTimer?.remove(false);
     this.npcIdleTimer = undefined;
+    this.npcDecorationsById.clear();
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
     this.npcRoutineLastEmoteAt.clear();
