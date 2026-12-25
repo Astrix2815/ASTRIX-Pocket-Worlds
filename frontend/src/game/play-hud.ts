@@ -61,9 +61,13 @@ export class PlayHud {
       fontFamily: 'monospace', fontSize: '8px', color: '#b9c8e9'
     }).setScrollFactor(0).setDepth(10003);
 
-    this.panel.fillStyle(0x101322, 0.9).fillRect(10, 10, 144, 130);
-    this.panel.lineStyle(1, 0x8f83c8, 0.8).strokeRect(10, 10, 144, 130);
-    this.map.fillStyle(0x1a2430, 1).fillRect(this.mapX - 2, this.mapY - 2, this.mapWidth + 4, this.mapHeight + 4);
+    this.panel.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(10, 10, 144, 130);
+    this.panel.fillStyle(quantizePixelColor(0x8f83c8), 0.9);
+    this.panel.fillRect(10, 10, 144, 2);
+    this.panel.fillRect(10, 138, 144, 2);
+    this.panel.fillRect(10, 10, 2, 130);
+    this.panel.fillRect(152, 10, 2, 130);
+    this.map.fillStyle(quantizePixelColor(0x1a2430), 1).fillRect(this.mapX - 2, this.mapY - 2, this.mapWidth + 4, this.mapHeight + 4);
     this.drawTerrain();
     this.drawDecorations();
     this.createInventoryCorners();
@@ -176,8 +180,13 @@ export class PlayHud {
       const sideIndex = index < 3 ? index : index - 3;
       const x = index < 3 ? leftStart + sideIndex * (slot + gap) : rightStart + sideIndex * (slot + gap);
       const panel = this.inventoryPanels[index];
-      panel?.clear().fillStyle(0x101322, 0.9).fillRect(x, bottom, slot, slot)
-        .lineStyle(1, 0x8f83c8, 0.85).strokeRect(x, bottom, slot, slot);
+      const frame = panel?.clear();
+      frame?.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(x, bottom, slot, slot);
+      frame?.fillStyle(quantizePixelColor(0x8f83c8), 0.9);
+      frame?.fillRect(x, bottom, slot, 2);
+      frame?.fillRect(x, bottom + slot - 2, slot, 2);
+      frame?.fillRect(x, bottom, 2, slot);
+      frame?.fillRect(x + slot - 2, bottom, 2, slot);
       this.inventoryIcons[index]?.setPosition(x + slot / 2, bottom + 5);
       this.inventoryCounts[index]?.setPosition(x + slot - 3, bottom + slot - 3);
     }
