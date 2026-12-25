@@ -369,11 +369,11 @@ export function getNexusCityInteriorTextureKey(buildingId:string):string|undefin
 
 export function getNexusCityDecorationTextureKey(type:string,id:string):string|undefined{
   const hash=stableCellHash(id.length,id.charCodeAt(0)||0);
-  if(type==='bridge')return 'nexus-city-elevation-'+([21,30][hash%2]);
+  if(type==='bridge')return 'nexus-city-elevation-'+([21,29][hash%2]);
   if(type==='portal')return 'nexus-city-vfx-2';
   if(type==='reeds')return undefined;
   if(type==='rock')return 'nexus-city-ground-'+(hash%2===0?38:39);
-  if(type==='fence')return 'nexus-city-path-'+(84+(hash%14));
+  if(type==='fence')return 'nexus-city-path-'+(98+(hash%14));
   return undefined;
 }
 
@@ -467,7 +467,7 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   }
   // Additional environment sheets are cut into individual 2px-grid sprites.
   count+=registerGridAtlas(scene,'nexus-city-ground-atlas',9,5,'nexus-city-ground-',64,48,'paper');
-  count+=registerGridAtlas(scene,'nexus-city-path-atlas',14,7,'nexus-city-path-',64,48,'paper');
+  count+=registerGridAtlas(scene,'nexus-city-path-atlas',14,8,'nexus-city-path-',64,48,'paper');
   count+=registerGridAtlas(scene,'nexus-city-elevation-atlas',8,4,'nexus-city-elevation-',96,72,'paper');
   count+=registerGridAtlas(scene,'nexus-city-biome-atlas',15,8,'nexus-city-biome-',64,56,'black');
   count+=registerGridAtlas(scene,'nexus-city-vfx-atlas',7,4,'nexus-city-vfx-',96,96,'charcoal');

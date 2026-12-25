@@ -123,12 +123,12 @@
       "path": "/images/nexus-city/source-atlases/magnific/paths.jpg",
       "role": "road-and-path-source-atlas",
       "runtimeLoaded": true,
-      "reviewStatus": "cropped-and-registered; path-grid-usage-held-after-visual-review",
+      "reviewStatus": "all-112-source-cells-cropped-and-registered; decorative placement still being reviewed",
       "provider": "Magnific",
       "creationId": "VXZxAwnMMU",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "98 source cells are individually cropped and palette-quantized; straight/corner/bridge-deck/fence parts are retained for fixture-specific placement. Random road-cell stamping was removed after the visual preview showed overlapping block segments."
+      "runtimeIntegration": "112 source cells in the inspected 14×8 atlas are now individually cropped and palette-quantized. The final 14-cell row is the authored fence/railing set; only those fence sprites are currently mapped to fixture placement, while road and paving segments remain registered for their orientation-aware placement pass."
     },
     {
       "id": "magnific-elevation-water",

@@ -1735,7 +1735,10 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   // than an NPC's home cell so a wandering resident cannot occupy the test goal.
   // Residents from the central district gather near the south edge of the atrium.
   await moveNexusPreviewTo(page,60,66);
+  await expect(page.locator('html')).toHaveAttribute('data-nearby-interaction-type','npc',{timeout:12_000});
   await expect(page.locator('#play-npc-actions')).toBeVisible({timeout:12_000});
+  await expect(page.locator('#play-nearby-prompt')).toBeVisible();
+
   for (const action of ['wave','high-five','hug','dance','compliment','picnic','stargazing','sit-together','work-together','joke','story','details']) {
     await expect(page.locator('[data-npc-interaction="' + action + '"]')).toBeVisible();
   }

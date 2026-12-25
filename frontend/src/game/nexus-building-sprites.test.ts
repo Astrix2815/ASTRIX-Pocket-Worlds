@@ -34,11 +34,12 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityPathTextureKey('stone',30,22)).toMatch(/^nexus-city-path-(?:5[6-9]|6[0-9])$/);
     expect(getNexusCityGroundTextureKey('stone',30,22)).toMatch(/^nexus-city-ground-\d+$/);
     expect(getNexusCityGroundTextureKey('water',30,22)).toMatch(/^nexus-city-ground-\d+$/);
-    expect(getNexusCityDecorationTextureKey('bridge','river-bridge-west')).toMatch(/^nexus-city-elevation-(21|30)$/);
+    expect(getNexusCityDecorationTextureKey('bridge','river-bridge-west')).toMatch(/^nexus-city-elevation-(21|29)$/);
     expect(getNexusCityDecorationTextureKey('portal','gateway-hsr')).toBe('nexus-city-vfx-2');
     expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toBeUndefined();
     expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toBeUndefined();
     expect(getNexusCityDecorationTextureKey('rock','stone-pile')).toMatch(/^nexus-city-ground-(38|39)$/);
+    expect(getNexusCityDecorationTextureKey('fence','garden-boundary')).toMatch(/^nexus-city-path-(9[8-9]|10[0-9]|11[0-1])$/);
   });
   it('assigns real room interiors to each authored Nexus City building family',()=>{
     expect(getNexusCityInteriorTextureKey('city-building-market-workshop-06')).toBe('nexus-city-interior-0');

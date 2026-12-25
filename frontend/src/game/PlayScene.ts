@@ -61,6 +61,7 @@ import type { PlayerEstateCloudAction } from './player-save-cloud';
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
+const NEXUS_NPC_INTERACTION_RANGE = 4;
 
 interface PlaySceneData {
   world?: unknown;
@@ -505,41 +506,46 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
-  private emitNearbyPrompt(): void {
-    // In a busy square a bench, sign or portal can be one tile closer than a
-    // resident. Prefer an actual person when one is within the interaction radius,
-    // so the social-action tray never disappears behind unrelated street furniture.
-    const nearbyNpc = this.world.decorations
+  private findNearbyNpc(maxDistance=NEXUS_NPC_INTERACTION_RANGE):PlacedDecoration|undefined{
+    return this.world.decorations
       .filter(isNpcDecoration)
-      .filter((item) => Math.abs(item.x - this.position.x) + Math.abs(item.y - this.position.y) <= 2)
-      .sort((left, right) => {
-        const leftDistance = Math.abs(left.x - this.position.x) + Math.abs(left.y - this.position.y);
-        const rightDistance = Math.abs(right.x - this.position.x) + Math.abs(right.y - this.position.y);
-        return leftDistance - rightDistance || left.id.localeCompare(right.id);
-      })[0];
-    const target = nearbyNpc ?? findNearbyDecoration(this.world, this.position, 2);
-    if (!target) {
-      if (this.nearbyPromptKey) {
-        this.nearbyPromptKey = '';
-        dispatchWindowEvent('astrix:play-nearby', null);
+      .map((npc)=>({npc,distance:Math.abs(npc.x-this.position.x)+Math.abs(npc.y-this.position.y)}))
+      .filter((entry)=>entry.distance<=maxDistance)
+      .sort((left,right)=>left.distance-right.distance||left.npc.id.localeCompare(right.npc.id))[0]?.npc;
+  }
+
+  private emitNearbyPrompt(): void {
+    // A resident always wins over benches, signs, portals and foliage. The
+    // prompt and social tray therefore describe the same character on touch.
+    const nearbyNpc=this.findNearbyNpc();
+    const target=nearbyNpc??this.findNearbyInteractionTarget(2);
+    if(!target){
+      if(this.nearbyPromptKey){
+        this.nearbyPromptKey='';
+        delete document.documentElement.dataset.nearbyInteractionType;
+        delete document.documentElement.dataset.nearbyInteractionId;
+        dispatchWindowEvent('astrix:play-nearby',null);
       }
       return;
     }
-    const isNpc = target.type === 'npc' || isWorldCharacterId(target.type);
-    const name = isNpc
-      ? getWorldCharacter(target.type === 'npc' ? 'npc_mira' : target.type).name
-      : target.type === 'land-plot' ? 'Empty homestead'
-        : target.type === 'portal' ? MULTIVERSE_GATEWAYS.find((item) => target.id.endsWith(item.id))?.title ?? 'Gateway'
-          : target.type === 'house' ? 'Home'
-            : target.type === 'tree' ? 'Tree' : 'Flower';
-    const action = isNpc ? 'Talk'
-      : target.type === 'land-plot' ? 'Buy land'
-        : target.type === 'portal' ? 'Explore'
-          : target.type === 'tree' || target.type === 'flower' ? 'Gather' : 'Inspect';
-    const key = target.id + ':' + action;
-    if (key === this.nearbyPromptKey) return;
-    this.nearbyPromptKey = key;
-    dispatchWindowEvent('astrix:play-nearby', { id: target.id, name, action, key: 'E', isNpc });
+    const isNpc=isNpcDecoration(target);
+    const name=isNpc
+      ? getWorldCharacter(target.type==='npc'?'npc_mira':target.type).name
+      : target.type==='land-plot'?'Empty homestead'
+        : target.type==='portal'?MULTIVERSE_GATEWAYS.find((item)=>target.id.endsWith(item.id))?.title??'Gateway'
+          : target.type==='house'?'Home'
+            : target.type==='tree'?'Tree':'Flower';
+    const action=isNpc?'Talk'
+      : target.type==='land-plot'?'Buy land'
+        : target.type==='portal'?'Explore'
+          : target.type==='tree'||target.type==='flower'?'Gather':'Inspect';
+    const key=target.id+':'+action;
+    document.documentElement.dataset.nearbyInteractionType=isNpc?'npc':target.type;
+    document.documentElement.dataset.nearbyInteractionId=target.id;
+    this.nearbyPromptKey=key;
+    // Re-emit even when the same NPC remains selected. Other UI panels can
+    // close/reopen while residents move independently of the player.
+    dispatchWindowEvent('astrix:play-nearby',{id:target.id,name,action,key:'E',isNpc});
   }
 
   private applySavedEstateBuildings(): void {
@@ -873,13 +879,7 @@ export class PlayScene extends Phaser.Scene {
     this.drawAvatar();
     this.showPlayerEmoteBubble(icons[emote], 1_800);
 
-    const target = this.world.decorations
-      .filter(isNpcDecoration)
-      .filter((npc) => Math.abs(npc.x - this.position.x) + Math.abs(npc.y - this.position.y) <= 3)
-      .sort((left, right) =>
-        (Math.abs(left.x - this.position.x) + Math.abs(left.y - this.position.y)) -
-        (Math.abs(right.x - this.position.x) + Math.abs(right.y - this.position.y))
-      )[0];
+    const target=this.findNearbyNpc();
     if (target) {
       const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
       const character = getWorldCharacter(characterId);
@@ -919,11 +919,7 @@ export class PlayScene extends Phaser.Scene {
       neutral:'😐',happy:'😊',excited:'🤩',sad:'😢',surprised:'😲',angry:'😠',curious:'🤔',sleepy:'😴'
     };
     this.showPlayerEmoteBubble(icons[emotion],2_200);
-    const target=this.world.decorations
-      .filter(isNpcDecoration)
-      .filter((npc)=>Math.abs(npc.x-this.position.x)+Math.abs(npc.y-this.position.y)<=3)
-      .sort((left,right)=>(Math.abs(left.x-this.position.x)+Math.abs(left.y-this.position.y))-
-        (Math.abs(right.x-this.position.x)+Math.abs(right.y-this.position.y)))[0];
+    const target=this.findNearbyNpc();
     const noTarget:Record<NpcChatLanguage,string>={
       en:'You shared how you are feeling.',vi:'Bạn đã thể hiện cảm xúc của mình.',
       ja:'今の気持ちを表現しました。','zh-CN':'你表达了此刻的心情。',
@@ -1080,7 +1076,7 @@ export class PlayScene extends Phaser.Scene {
     const selected = actions[action];
     if (!selected) return;
 
-    const target = findNearbyDecoration(this.world, this.position, 2);
+    const target = this.findNearbyNpc() ?? findNearbyDecoration(this.world, this.position, 2);
     const approach: Record<NpcChatLanguage, string> = {
       en: 'Move closer to a character first.',
       vi: 'Hãy đến gần một nhân vật trước nhé.',
@@ -1215,7 +1211,7 @@ export class PlayScene extends Phaser.Scene {
     if(this.nexusInteriorOverlay){this.closeNexusCityInterior();return;}
     // Residents can wander from their home tile; measure buildings from their
     // footprint edge so entrances remain reachable regardless of house size.
-    const target = this.findNearbyInteractionTarget(2);
+    const target = this.findNearbyNpc() ?? this.findNearbyInteractionTarget(2);
     if (!target) {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'There is nothing close enough to interact with.'
@@ -2732,6 +2728,8 @@ export class PlayScene extends Phaser.Scene {
       this.textures.remove(this.avatarTextureKey);
     }
     delete document.documentElement.dataset.npcArtState;
+    delete document.documentElement.dataset.nearbyInteractionType;
+    delete document.documentElement.dataset.nearbyInteractionId;
     dispatchWindowEvent('astrix:play-lobby-state', { active: false });
     dispatchWindowEvent('astrix:play-state', { active: false });
   };
