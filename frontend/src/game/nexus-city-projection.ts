@@ -178,8 +178,11 @@ function pixelPolygon(
     }
     intersections.sort((a, b) => a - b);
     for (let index = 0; index + 1 < intersections.length; index += 2) {
-      const left = snap(intersections[index]!);
-      const right = snap(intersections[index + 1]!);
+      // Expand shared polygon edges by one native pixel step. Adjacent 64×32
+      // diamonds otherwise leave a dark one-pixel seam after integer scanline
+      // snapping, especially on long diagonal terrain borders.
+      const left = snap(intersections[index]!) - STEP;
+      const right = snap(intersections[index + 1]!) + STEP;
       if (right > left) graphics.fillRect(left, y, right - left, STEP);
     }
   }
