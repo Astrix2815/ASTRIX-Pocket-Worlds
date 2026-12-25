@@ -1410,7 +1410,23 @@ export class PlayScene extends Phaser.Scene {
     drawNexusIsoBuildingFoundation(graphics, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height);
     return { x: (decoration.x + footprint[0] / 2) * TILE_SIZE, y: (decoration.y + footprint[1]) * TILE_SIZE };
   }
+  private drawNexusPortalAura(
+    decoration:WorldDocument['decorations'][number],
+    anchor:{x:number;y:number},
+    point:{x:number;y:number}
+  ):void{
+    const textureKey=getNexusCityDecorationTextureKey('portal',decoration.id);
+    if(!textureKey||!this.textures.exists(textureKey))return;
+    // The original pavilion remains the readable architectural silhouette.
+    // This independent ring texture is a subtle layer behind its doorway.
+    const aura=this.add.image(point.x,point.y-50,textureKey)
+      .setOrigin(0.5,0.5).setDisplaySize(46,34).setAlpha(0.38)
+      .setDepth(nexusIsoDepth(anchor.x,anchor.y)+1.6);
+    this.worldDecorationImages.set(decoration.id,aura);
+  }
+
   private drawNexusNatureSprite(decoration: WorldDocument['decorations'][number]): boolean {
+    if(decoration.type==='portal')return false;
     const anchor = this.getDecorationGroundAnchor(decoration);
     const ground = this.getWorldRenderPoint(anchor.x, anchor.y);
     let textureKey:string|undefined;
@@ -1486,6 +1502,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.usesNexusIsoProjection() && this.drawNexusNatureSprite(decoration)) return;
     const anchor = this.getDecorationGroundAnchor(decoration);
     const point = this.getWorldRenderPoint(anchor.x, anchor.y);
+    if(this.usesNexusIsoProjection()&&decoration.type==='portal')this.drawNexusPortalAura(decoration,anchor,point);
     const graphic = this.add.graphics();
     const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
     drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere);
@@ -1568,6 +1585,7 @@ export class PlayScene extends Phaser.Scene {
       if (isoProjection && this.drawNexusBuildingSprite(decoration)) continue;
       if (isoProjection && this.drawNexusNatureSprite(decoration)) continue;
       const point = this.getWorldRenderPoint(anchor.x, anchor.y);
+      if(isoProjection&&decoration.type==='portal')this.drawNexusPortalAura(decoration,anchor,point);
       const graphic = this.add.graphics();
       const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
       drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere);
