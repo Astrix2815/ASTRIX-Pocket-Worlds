@@ -854,7 +854,7 @@ test('offers all 64 distinct pixel friends and preserves a placed friend in the 
   });
   await expect.poll(isPipSaved).toBe(true);
   await page.locator('#save-button').click();
-  await expect(page.locator('#world-status')).toContainText('Workspace autosaved in this browser.');
+  await expect(page.locator('#save-state')).toContainText('Workspace autosaved in this browser.');
   await expect.poll(isPipSaved).toBe(true);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
