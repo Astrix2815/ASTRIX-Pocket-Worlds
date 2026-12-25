@@ -1520,7 +1520,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     }))
   }));
   if(testInfo.project.name==='desktop-chromium'){
-    const contactSheet=await page.evaluate(async(assetPaths:string[],reportCharacters:Array<{id:string;frameSourcesComplete:boolean}>)=>{
+    const contactSheet=await page.evaluate(async({assetPaths,reportCharacters}:{assetPaths:string[];reportCharacters:Array<{id:string;frameSourcesComplete:boolean}>})=>{
       const columns=10,cellWidth=124,cellHeight=128;
       const canvas=document.createElement('canvas');
       canvas.width=columns*cellWidth;
@@ -1549,7 +1549,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
         }
       }));
       return canvas.toDataURL('image/png');
-    },npcArtAssetPaths,npcBuildReport.characters);
+    },{assetPaths:npcArtAssetPaths,reportCharacters:npcBuildReport.characters});
     await writeFile(testInfo.outputPath('nexus-city-npc-contact-sheet.png'),Buffer.from(contactSheet.split(',')[1]??'','base64'));
   }
 const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
