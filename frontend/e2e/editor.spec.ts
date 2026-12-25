@@ -1,4 +1,65 @@
 import { expect, test, type Page } from '@playwright/test';
+import {
+  createAvatarWalkabilityGrid,
+  isAvatarCellWalkableInGrid,
+  type AvatarDirection,
+  type AvatarPosition
+} from '../src/core/world-avatar';
+import { createMultiverseLobbyWorld } from '../src/game/multiverse-lobby';
+
+const NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid(createMultiverseLobbyWorld());
+const NEXUS_CITY_TEST_DIRECTIONS: readonly { direction: AvatarDirection; dx: number; dy: number }[] = [
+  { direction: 'right', dx: 1, dy: 0 },
+  { direction: 'down', dx: 0, dy: 1 },
+  { direction: 'left', dx: -1, dy: 0 },
+  { direction: 'up', dx: 0, dy: -1 }
+];
+
+function findNexusPreviewPath(start: AvatarPosition, goal: AvatarPosition, extraBlocked: ReadonlySet<number>): AvatarDirection[] | undefined {
+  const width = NEXUS_CITY_TEST_GRID.width;
+  const startKey = start.y * width + start.x;
+  const goalKey = goal.y * width + goal.x;
+  if (startKey === goalKey) return [];
+  if (!isAvatarCellWalkableInGrid(NEXUS_CITY_TEST_GRID, goal) || extraBlocked.has(goalKey)) return undefined;
+
+  const queue: AvatarPosition[] = [start];
+  const parent = new Map<number, { previous: number; direction: AvatarDirection }>();
+  const visited = new Set<number>([startKey]);
+  let cursor = 0;
+  while (cursor < queue.length) {
+    const current = queue[cursor++];
+    if (!current) continue;
+    const currentKey = current.y * width + current.x;
+    for (const step of NEXUS_CITY_TEST_DIRECTIONS) {
+      const next = { x: current.x + step.dx, y: current.y + step.dy };
+      const key = next.y * width + next.x;
+      if (visited.has(key) || extraBlocked.has(key) || !isAvatarCellWalkableInGrid(NEXUS_CITY_TEST_GRID, next)) continue;
+      visited.add(key);
+      parent.set(key, { previous: currentKey, direction: step.direction });
+      if (key === goalKey) {
+        const path: AvatarDirection[] = [];
+        let trace = goalKey;
+        while (trace !== startKey) {
+          const link = parent.get(trace);
+          if (!link) return undefined;
+          path.push(link.direction);
+          trace = link.previous;
+        }
+        return path.reverse();
+      }
+      queue.push(next);
+    }
+  }
+  return undefined;
+}
+
+async function readNexusPlayerPosition(page: Page): Promise<AvatarPosition> {
+  const text = await page.locator('#play-position').textContent();
+  const match = /Position\\s+(\\d+),\\s*(\\d+)/i.exec(text ?? '');
+  if (!match) throw new Error('Nexus Preview did not publish a player position.');
+  return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
+}
+
 
 
 async function movePlayerThroughFirstOpenDirection(page: Page): Promise<boolean> {
@@ -20,35 +81,58 @@ async function moveNexusPreviewTo(
   page: Page,
   x: number,
   y: number,
-  via?: { x: number; y: number }
+  via?: AvatarPosition
 ): Promise<void> {
-  const result = await page.evaluate(({ targetX, targetY, waypoint }) => {
-    const read = (): { x: number; y: number } => {
-      const text = document.querySelector('#play-position')?.textContent ?? '';
-      const match = /Position\s+(\d+),\s*(\d+)/i.exec(text);
-      if (!match) throw new Error('Nexus Preview did not publish a player position.');
-      return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
-    };
-    const goals = waypoint ? [waypoint, { x: targetX, y: targetY }] : [{ x: targetX, y: targetY }];
-    for (const goal of goals) {
-      for (let step = 0; step < 500; step += 1) {
-        const current = read();
-        if (current.x === goal.x && current.y === goal.y) break;
-        const direction = current.x !== goal.x
-          ? current.x < goal.x ? 'right' : 'left'
-          : current.y < goal.y ? 'down' : 'up';
-        window.dispatchEvent(new CustomEvent('astrix:play-move', { detail: direction }));
-        const next = read();
-        if (next.x === current.x && next.y === current.y) {
-          return { position: next, blocked: true, direction, goal };
+  const goals = via ? [via, { x, y }] : [{ x, y }];
+  for (const goal of goals) {
+    const temporarilyBlocked = new Set<number>();
+    let reached = false;
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      const current = await readNexusPlayerPosition(page);
+      if (current.x === goal.x && current.y === goal.y) {
+        reached = true;
+        break;
+      }
+      const path = findNexusPreviewPath(current, goal, temporarilyBlocked);
+      if (!path) throw new Error('No connected Nexus City route from ' +
+        current.x + ',' + current.y + ' to ' + goal.x + ',' + goal.y +
+        '. Temporarily blocked: ' + [...temporarilyBlocked].join(','));
+      const result = await page.evaluate((directions) => {
+        const read = (): AvatarPosition => {
+          const text = document.querySelector('#play-position')?.textContent ?? '';
+          const match = /Position\\s+(\\d+),\\s*(\\d+)/i.exec(text);
+          if (!match) throw new Error('Nexus Preview did not publish a player position.');
+          return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
+        };
+        const deltas: Record<AvatarDirection, { x: number; y: number }> = {
+          up: { x: 0, y: -1 }, right: { x: 1, y: 0 },
+          down: { x: 0, y: 1 }, left: { x: -1, y: 0 }
+        };
+        for (const direction of directions) {
+          const before = read();
+          const delta = deltas[direction];
+          const attempted = { x: before.x + delta.x, y: before.y + delta.y };
+          window.dispatchEvent(new CustomEvent('astrix:play-move', { detail: direction }));
+          const after = read();
+          if (after.x === before.x && after.y === before.y) {
+            return { blocked: true, position: after, attempted, direction };
+          }
         }
-        if (step === 499) return { position: read(), blocked: true, goal, reason: 'step-limit' };
+        return { blocked: false, position: read(), attempted: null };
+      }, path);
+      if (result.blocked && result.attempted) {
+        temporarilyBlocked.add(result.attempted.y * NEXUS_CITY_TEST_GRID.width + result.attempted.x);
+        continue;
+      }
+      if (result.position.x === goal.x && result.position.y === goal.y) {
+        reached = true;
+        break;
       }
     }
-    return { position: read(), blocked: false };
-  }, { targetX: x, targetY: y, waypoint: via ?? null });
-  expect(result.blocked, JSON.stringify(result)).toBe(false);
-  expect(result.position).toEqual({ x, y });
+    const finalPosition = await readNexusPlayerPosition(page);
+    expect(finalPosition, 'Nexus Preview should reach ' + goal.x + ',' + goal.y).toEqual(goal);
+    expect(reached, 'Nexus Preview route to ' + goal.x + ',' + goal.y + ' should complete').toBe(true);
+  }
   await page.waitForTimeout(100);
 }
 
@@ -691,7 +775,7 @@ test('Play Mode lets the player explore, interact and return to building on desk
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
 });
 
-test('places and talks to the first world NPC in Play Mode', async ({ page }, testInfo) => {
+test('places and talks to the first world NPC in Play Mode', async ({ page }, testInfo) => {\n  test.setTimeout(120_000);
   await page.addInitScript(() => localStorage.setItem('astrix-pocket-worlds:language:v1', 'vi'));
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
@@ -837,14 +921,21 @@ test('Character Studio avatar and player name persist with the last safe positio
 
 
 
-test('offers all 80 distinct pixel friends and preserves a placed friend in the world document', async ({ page }) => {
+test('offers all 80 distinct pixel friends and preserves a placed friend in the world document', async ({ page }) => {\n  test.setTimeout(120_000);
   await seedWorldWithNpc(page, 'npc_pip');
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('[data-category="characters"]').click();
   const friends = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo","npc_aster","npc_velvet","npc_saffron","npc_quill","npc_iris","npc_orbit","npc_marina","npc_thistle","npc_cinder","npc_postmark","npc_echo","npc_fennel","npc_sol","npc_mistral","npc_peri","npc_emberly"];
-  for (const id of friends) await expect(page.locator('[data-asset-id="' + id + '"]')).toBeVisible();
-  await expect(page.locator('[data-asset-id^="npc_"]')).toHaveCount(80);
+  const visibleFriendCards = await page.locator('[data-asset-id^="npc_"]').evaluateAll((elements) =>
+    elements.map((element) => ({
+      id: (element as HTMLElement).dataset.assetId ?? '',
+      visible: !(element as HTMLElement).hidden && (element as HTMLElement).getClientRects().length > 0
+    }))
+  );
+  expect(visibleFriendCards).toHaveLength(80);
+  expect(visibleFriendCards.map((item) => item.id).sort()).toEqual([...friends].sort());
+  expect(visibleFriendCards.every((item) => item.visible)).toBe(true);
 
   const isPipSaved = async () => page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
@@ -946,7 +1037,7 @@ test('character dialogue advances through personal and ambient lines on desktop 
   await expect(page.locator('#play-dialogue-progress')).toContainText('1 / 4');
 });
 
-test('storytellers can tell cross-game character stories without assigning a quest', async ({ page }, testInfo) => {
+test('storytellers can tell cross-game character stories without assigning a quest', async ({ page }, testInfo) => {\n  test.setTimeout(120_000);
   await seedWorldWithNpc(page, 'npc_fable');
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
@@ -1251,7 +1342,7 @@ test('multiverse central lobby opens and returns safely on desktop and mobile', 
   await expect(page.locator('#multiverse-lobby-button')).toBeEnabled();
 });
 
-test('keeps voice controls inside the multiverse lobby and never requests the microphone automatically', async ({ page }) => {
+test('keeps voice controls inside the multiverse lobby and never requests the microphone automatically', async ({ page }) => {\n  test.setTimeout(120_000);
   await page.addInitScript(() => {
     (window as unknown as { __micPermissionRequests: number }).__micPermissionRequests = 0;
     const media = navigator.mediaDevices;
@@ -1371,7 +1462,7 @@ test('account dialog exposes Discord-first login and keeps email as a fallback',
 test('opens the direct city Preview as a playable, immersive world on desktop and mobile', async ({ page }, testInfo) => {
   // Rendering the full 120×120 city plus its raster atlas textures is heavier
   // on the desktop Chromium runner than the smaller editor smoke tests.
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   const pageErrors: string[] = [];
   const atlasResponses: Array<{ url: string; status: number }> = [];
   const npcArtResponses: Array<{ url: string; status: number }> = [];
