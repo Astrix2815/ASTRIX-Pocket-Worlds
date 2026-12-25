@@ -168,22 +168,22 @@ async function buildOne(id,file,archetype){
   const bounds=alphaBounds(pixels,cropWidth,cropHeight,channels);
   if(!bounds)throw new Error('No character foreground found in '+file);
   const trimmed=await sharp(pixels,{raw:{width:cropWidth,height:cropHeight,channels}}).extract(bounds).raw().toBuffer({resolveWithObject:true});
-  const targetHeight=archetype==='petite'?98:archetype==='tall'?112:104;
-  const scale=Math.min(targetHeight/trimmed.info.height,84/trimmed.info.width);
+  const targetHeight=archetype==='petite'?208:archetype==='tall'?240:224;
+  const scale=Math.min(targetHeight/trimmed.info.height,184/trimmed.info.width);
   const drawWidth=Math.max(1,Math.round(trimmed.info.width*scale));
   const drawHeight=Math.max(1,Math.round(trimmed.info.height*scale));
   const resized=await sharp(trimmed.data,{raw:{width:trimmed.info.width,height:trimmed.info.height,channels:4}}).resize(drawWidth,drawHeight,{fit:'fill',kernel:'lanczos3'}).raw().toBuffer();
-  const rig=Buffer.alloc(128*128*4);
-  const left=Math.round((128-drawWidth)/2),top=116-drawHeight;
+  const rig=Buffer.alloc(256*256*4);
+  const left=Math.round((256-drawWidth)/2),top=232-drawHeight;
   for(let y=0;y<drawHeight;y++){
-    const from=y*drawWidth*4,to=((top+y)*128+left)*4;
+    const from=y*drawWidth*4,to=((top+y)*256+left)*4;
     resized.copy(rig,to,from,from+drawWidth*4);
   }
-  await sharp(rig,{raw:{width:128,height:128,channels:4}}).webp({quality:90,alphaQuality:100,effort:4}).toFile(path.join(outputDir,id+'-production.webp'));
+  await sharp(rig,{raw:{width:256,height:256,channels:4}}).webp({quality:92,alphaQuality:100,effort:5}).toFile(path.join(outputDir,id+'-production.webp'));
 }
 
 await mkdir(outputDir,{recursive:true});
 await mkdir(legacyOutputDir,{recursive:true});
 for(const source of sources)await buildOne(...source);
 for(const file of legacySheets)await copyFile(path.join(legacySourceDir,file),path.join(legacyOutputDir,file));
-console.log('Built '+sources.length+' transparent 128×128 NPC production sprites and copied '+legacySheets.length+' named JPEG references.');
+console.log('Built '+sources.length+' transparent 256×256 NPC production sprites and copied '+legacySheets.length+' named JPEG references.');
