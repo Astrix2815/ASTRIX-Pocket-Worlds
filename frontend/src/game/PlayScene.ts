@@ -55,6 +55,8 @@ import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigu
 import type { PlayerEstateCloudAction } from './player-save-cloud';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
+// A modest Nexus-only camera zoom makes the larger city art readable on desktop and mobile.
+const NEXUS_CITY_CAMERA_ZOOM = 1.12;
 
 
 interface PlaySceneData {
@@ -302,6 +304,7 @@ export class PlayScene extends Phaser.Scene {
     this.drawAvatar();
     this.persistPlayerPosition();
     void this.loadPlayerAvatar();
+    if (this.world.id === 'astrix-multiverse-lobby') this.cameras.main.setZoom(NEXUS_CITY_CAMERA_ZOOM);
     this.updateCameraBounds();
     this.centerCamera();
     this.updateWorldRenderVisibility();
