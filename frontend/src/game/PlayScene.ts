@@ -748,13 +748,9 @@ export class PlayScene extends Phaser.Scene {
       const graphic = this.worldDecorationGraphics.get(decoration.id);
       if (!graphic) continue;
       graphic.clear();
-      drawWorldDecoration(
-        graphic, decoration.type,
-        (decoration.x + 0.5) * TILE_SIZE,
-        (decoration.y + 0.5) * TILE_SIZE,
-        decoration.id,
-        next
-      );
+      const anchor = this.getDecorationGroundAnchor(decoration);
+      const point = this.getWorldRenderPoint(anchor.x, anchor.y);
+      drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, next);
     }
     this.updateNpcVisualAnimations();
   };
@@ -2214,8 +2210,11 @@ export class PlayScene extends Phaser.Scene {
         !Number.isInteger(player.x) || !Number.isInteger(player.y) ||
         player.x < 0 || player.x >= this.world.width || player.y < 0 || player.y >= this.world.height) return;
 
-    const centerX = (player.x + 0.5) * TILE_SIZE;
-    const centerY = (player.y + 0.5) * TILE_SIZE;
+    const logicalX = (player.x + 0.5) * TILE_SIZE;
+    const logicalY = (player.y + 0.5) * TILE_SIZE;
+    const projected = this.getWorldRenderPoint(logicalX, logicalY);
+    const centerX = projected.x;
+    const centerY = projected.y;
     let visual = this.remotePlayers.get(player.id);
     if (!visual) {
       const graphic = this.add.graphics();
@@ -2250,7 +2249,7 @@ export class PlayScene extends Phaser.Scene {
     visual.graphic.clear();
     drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
     visual.graphic.setScale(WORLD_CHARACTER_PIXEL_SCALE);
-    visual.container.setDepth(centerY + 2.5);
+    visual.container.setDepth(this.getWorldRenderDepth(logicalX, logicalY) + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
         !visual.label.text.startsWith('♪') && !visual.label.text.startsWith('✦')) {
@@ -2327,36 +2326,46 @@ export class PlayScene extends Phaser.Scene {
 
   /** Move the existing art without rebuilding its pixel geometry every render frame. */
   private positionAvatarVisual(): void {
-    const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
+    const renderPosition = this.usesNexusIsoProjection()
+      ? this.getWorldRenderPoint(this.renderX, this.renderY)
+      : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
+    const renderDepth = this.getWorldRenderDepth(this.renderX, this.renderY);
     if (this.avatarImage) {
-      this.avatarImage.setPosition(renderPosition.x, renderPosition.y).setDepth(renderPosition.y + 3).setVisible(true);
+      this.avatarImage.setPosition(renderPosition.x, renderPosition.y).setDepth(renderDepth + 3).setVisible(true);
     } else if (this.avatarGraphics) {
       const centerX = (this.position.x + 0.5) * TILE_SIZE;
       const centerY = (this.position.y + 0.5) * TILE_SIZE;
       this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY)
-        .setDepth(renderPosition.y + 3).setVisible(true);
+        .setDepth(renderDepth + 3).setVisible(true);
     }
     this.avatarNameLabel?.setText(this.profile.displayName).setPosition(
       renderPosition.x,
       renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 100 : 52)
     )
-      .setDepth(renderPosition.y + 4).setVisible(true);
+      .setDepth(renderDepth + 4).setVisible(true);
     this.playerEmoteLabel?.setPosition(
       renderPosition.x,
       renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 124 : 72)
     )
-      .setDepth(renderPosition.y + 5);
-    this.playHud?.updatePlayerPosition(renderPosition.x, renderPosition.y);
+      .setDepth(renderDepth + 5);
+    this.playHud?.updatePlayerPosition(this.renderX, this.renderY);
     this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
   }
 
   private centerCamera(): void {
-    const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
+    const renderPosition = this.usesNexusIsoProjection()
+      ? this.getWorldRenderPoint(this.renderX, this.renderY)
+      : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
   }
 
   private updateCameraBounds(): void {
     const camera = this.cameras.main;
+    if (this.usesNexusIsoProjection()) {
+      const isoBounds = getNexusIsoWorldBounds(this.world.width, this.world.height);
+      camera.setBounds(isoBounds.x, isoBounds.y, isoBounds.width, isoBounds.height);
+      return;
+    }
     const bounds = getCenteredWorldBounds(
       this.world.width * TILE_SIZE,
       this.world.height * TILE_SIZE,
