@@ -25,7 +25,7 @@ export const NPC_CHARACTER_ART_FRAME_WIDTH = 128;
 export const NPC_CHARACTER_ART_RIG_SIZE = 128;
 export const NPC_CHARACTER_ART_FRAME_COUNT = 26;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
-export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.68;
+export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
 
 export const NPC_CHARACTER_ART_FRAME = Object.freeze({
   showcase: 0,

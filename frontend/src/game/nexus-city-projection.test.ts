@@ -35,13 +35,11 @@ describe('Nexus City soft-isometric projection', () => {
 
   it('raises the districts in the display layer without raising water or the logical map', () => {
     expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(2);
-    expect(getNexusCityElevationLevel(92, 20, 'stone')).toBeGreaterThan(0);
-    expect(getNexusCityElevationLevel(92, 20, 'stone')).toBeLessThan(1);
+    expect(getNexusCityElevationLevel(92, 20, 'stone')).toBe(1);
     expect(getNexusCityElevationLevel(20, 20, 'grass')).toBeCloseTo(1, 1);
     expect(getNexusCityElevationLevel(65, 20, 'stone')).toBeCloseTo(1, 1);
     expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(1);
-    expect(getNexusCityElevationLevel(60, 60, 'stone')).toBeGreaterThan(0);
-    expect(getNexusCityElevationLevel(60, 60, 'stone')).toBeLessThan(1);
+    expect(getNexusCityElevationLevel(60, 60, 'stone')).toBe(0);
     expect(getNexusCityElevationLevel(0, 0, 'grass')).toBe(0);
     expect(getNexusCityElevationLevel(100, 20, 'water')).toBe(0);
     const low = nexusGridToIso(100, 20, 0);
@@ -52,13 +50,14 @@ describe('Nexus City soft-isometric projection', () => {
     expect(low.y - halfHeight.y).toBe(8);
   });
 
-  it('keeps fractional terrain heights for continuous rolling district slopes', () => {
+  it('uses two discrete visual terraces without sub-pixel cliff faces', () => {
     const outer = getNexusCityElevationLevel(108, 20, 'grass');
     const inner = getNexusCityElevationLevel(104, 20, 'grass');
-    expect(outer).toBeGreaterThan(0);
-    expect(inner).toBeGreaterThan(outer);
-    expect(inner).toBeLessThan(2);
-    expect(Number.isInteger(inner)).toBe(false);
+    expect(outer).toBe(1);
+    expect(inner).toBe(2);
+    expect(Number.isInteger(outer)).toBe(true);
+    expect(Number.isInteger(inner)).toBe(true);
+    expect(getNexusCityElevationLevel(100,20,'water')).toBe(0);
   });
 
   it('projects old 32px world coordinates while retaining the original cell centre', () => {

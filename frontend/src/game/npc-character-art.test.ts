@@ -105,8 +105,8 @@ describe('NPC character-sheet runtime art', () => {
     expect(NPC_CHARACTER_ART_RIG_SIZE).toBe(128);
     expect(NPC_CHARACTER_ART_FRAME_COUNT).toBe(26);
     expect(NPC_CHARACTER_ART_FOOT_PIVOT).toEqual({ x: 64, y: 116 });
-    expect(getNpcCharacterArtRenderScale()).toBeCloseTo(0.68, 5);
-    expect(getNpcCharacterArtRenderScale(0.9)).toBeCloseTo(0.612, 5);
+    expect(getNpcCharacterArtRenderScale()).toBeCloseTo(0.78, 5);
+    expect(getNpcCharacterArtRenderScale(0.9)).toBeCloseTo(0.702, 5);
     expect(NPC_CHARACTER_ART_FRAME.showcase).toBe(0);
     expect(NPC_CHARACTER_ART_FRAME.front).toBe(1);
     expect(NPC_CHARACTER_ART_FRAME.back).toBe(5);

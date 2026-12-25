@@ -61,7 +61,7 @@ export function getNexusCityElevationLevel(
     const smooth = t * t * (3 - 2 * t);
     return peak * (1 - smooth);
   };
-  return Math.max(
+  const continuousHeight=Math.max(
     hill(100, 20, 15, 15, 2),
     hill(65, 20, 19, 17, 1),
     hill(20, 20, 16, 16, 1),
@@ -69,6 +69,10 @@ export function getNexusCityElevationLevel(
     hill(20, 100, 17, 18, 1),
     hill(100, 100, 18, 18, 1)
   );
+  // Store no fractional terraces: sub-pixel cliff drops created repeated dark
+  // vertical slivers along creek banks at full camera zoom. The 18px step is
+  // deliberately discrete and visual-only; collision and save data remain flat.
+  return Math.round(continuousHeight);
 }
 
 export function nexusWorldToIso(
@@ -297,9 +301,9 @@ export function drawNexusIsoTileCliffs(
     nexusGridToIso(cellX, cellY + 0.5, level, mapHeight)
   ];
   // Soft material faces stay visibly dimensional without reading as black cracks.
-  const depthColor = tile === 'grass' ? 0x5f7f4c
-    : tile === 'stone' ? 0x7b867c : 0xaa865f;
-  const frontColor = shade(depthColor, -10);
+  const depthColor = tile === 'grass' ? 0x718f59
+    : tile === 'stone' ? 0x8e998b : 0xb89a6d;
+  const frontColor = shade(depthColor, -5);
 
   if (level - eastLevel > 0.055) {
     const drop = Math.max(STEP, snap((level - eastLevel) * NEXUS_2_5D_STYLE.elevationStepPx));

@@ -280,8 +280,8 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintRect(world, 118, 0, 2, 120, 'water');
 
   // Main avenues are one navigation tile wide, gently bending around landmarks.
-  paintSplinePath(world, [[60,2],[58,14],[60,27],[59,40],[60,52],[60,60],[62,73],[59,87],[61,103],[60,118]], 1, 'stone');
-  paintSplinePath(world, [[2,60],[15,58],[29,60],[43,62],[60,60],[76,58],[90,60],[104,62],[118,60]], 1, 'stone');
+  paintSplinePath(world, [[60,2],[58,14],[60,27],[59,40],[60,52],[60,60],[62,73],[59,87],[61,103],[60,118]], 1, 'sand');
+  paintSplinePath(world, [[2,60],[15,58],[29,60],[43,62],[60,60],[76,58],[90,60],[104,62],[118,60]], 1, 'sand');
 
   // Branch paths make each district reachable without filling its garden clearing.
   paintSplinePath(world, [[20,2],[22,13],[20,24],[26,34],[37,43],[48,52],[60,60]], 1, 'sand');
@@ -302,10 +302,10 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintSplinePath(world, [[86,82],[81,87],[79,94],[81,101],[86,106]], 1, 'sand');
 
   // Compact civic courts: the plaza, market forecourt and observatory terrace.
-  paintEllipse(world, 60, 60, 7, 6, 'stone');
-  paintEllipse(world, 60, 20, 6.5, 3.8, 'stone');
-  paintEllipse(world, 100, 20, 6.5, 6.5, 'stone');
-  paintEllipse(world, 20, 100, 8, 4, 'sand');
+  paintEllipse(world, 60, 60, 4.8, 3.8, 'stone');
+  paintEllipse(world, 60, 20, 4.7, 2.8, 'stone');
+  paintEllipse(world, 100, 20, 5.0, 5.0, 'stone');
+  paintEllipse(world, 20, 100, 6.0, 3.4, 'sand');
 
   // Riverside pond with a pale stone lip; its eastern edge stays clear of the
   // original resident anchors at x=14 and the waterfront footpath.
