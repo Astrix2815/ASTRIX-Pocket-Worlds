@@ -26,7 +26,8 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES.every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
   });
   it('maps authentic terrain, foliage, bridge and portal crops to stable runtime textures',()=>{
-    expect(getNexusCityGroundTextureKey('grass',1,1)).toMatch(/^nexus-city-ground-\d+$/);
+    // Meadow overlays are intentionally sparse; this coordinate has no extra patch.
+    expect(getNexusCityGroundTextureKey('grass',1,1)).toBeUndefined();
     expect(getNexusCityGroundTextureKey('sand',30,22)).toMatch(/^nexus-city-ground-\d+$/);
     expect(getNexusCityGroundTextureKey('stone',30,22)).toMatch(/^nexus-city-ground-\d+$/);
     expect(getNexusCityGroundTextureKey('water',30,22)).toMatch(/^nexus-city-ground-\d+$/);
