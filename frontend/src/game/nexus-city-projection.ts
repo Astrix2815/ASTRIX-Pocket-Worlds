@@ -36,7 +36,7 @@ export function nexusGridToIso(
 ): NexusIsoPoint {
   const z = Math.max(0, Math.min(
     NEXUS_2_5D_STYLE.maximumElevationLevels,
-    Math.round(Number.isFinite(elevationLevel) ? elevationLevel : 0)
+    (Number.isFinite(elevationLevel) ? elevationLevel : 0)
   ));
   return {
     x: snap((gridX - gridY) * HALF_W + mapHeight * HALF_W),
@@ -51,17 +51,24 @@ export function getNexusCityElevationLevel(
   tile?: TileType
 ): number {
   if (!Number.isFinite(cellX) || !Number.isFinite(cellY) || tile === 'water') return 0;
-  const inside = (cx: number, cy: number, radiusX: number, radiusY = radiusX): boolean =>
-    Math.hypot((cellX - cx) / radiusX, (cellY - cy) / radiusY) <= 1;
-  // The centres follow NEXUS_CITY_PREVIEW_DISTRICTS rather than guessed map quadrants.
-  if (inside(100, 20, 7, 7)) return 2;
-  if (inside(100, 20, 15, 15)) return 1;
-  if (inside(65, 20, 19, 17) ||
-      inside(20, 20, 16, 16) ||
-      inside(61, 50, 17, 18) ||
-      inside(20, 100, 17, 18) ||
-      inside(100, 100, 18, 18)) return 1;
-  return 0;
+  // Continuous height fields replace hard circular plateaus. Each district rises
+  // smoothly from its outer edge, so adjacent cells form rolling slopes instead
+  // of a single abrupt cut line. Heights are visual-only; saves and collision stay flat.
+  const hill = (cx: number, cy: number, radiusX: number, radiusY: number, peak: number): number => {
+    const distance = Math.hypot((cellX - cx) / radiusX, (cellY - cy) / radiusY);
+    if (distance >= 1) return 0;
+    const t = Math.max(0, Math.min(1, distance));
+    const smooth = t * t * (3 - 2 * t);
+    return peak * (1 - smooth);
+  };
+  return Math.max(
+    hill(100, 20, 15, 15, 2),
+    hill(65, 20, 19, 17, 1),
+    hill(20, 20, 16, 16, 1),
+    hill(61, 50, 17, 18, 1),
+    hill(20, 100, 17, 18, 1),
+    hill(100, 100, 18, 18, 1)
+  );
 }
 
 export function nexusWorldToIso(
@@ -241,7 +248,7 @@ export function drawNexusIsoTileCliffs(
   mapHeight = 120
 ): void {
   const level = getNexusCityElevationLevel(cellX, cellY, tile);
-  if (level <= 0) return;
+  if (level <= 0.015) return;
   const eastLevel = eastTile === undefined ? 0 : getNexusCityElevationLevel(cellX + 1, cellY, eastTile);
   const southLevel = southTile === undefined ? 0 : getNexusCityElevationLevel(cellX, cellY + 1, southTile);
   const top = [
@@ -255,7 +262,7 @@ export function drawNexusIsoTileCliffs(
     : tile === 'stone' ? 0x7b867c : 0xaa865f;
   const frontColor = shade(depthColor, -10);
 
-  if (eastLevel < level) {
+  if (level - eastLevel > 0.12) {
     const drop = (level - eastLevel) * NEXUS_2_5D_STYLE.elevationStepPx;
     const a = top[1]!;
     const b = top[2]!;
@@ -263,7 +270,7 @@ export function drawNexusIsoTileCliffs(
     pixel(graphics, shade(depthColor, 18), a.x - 3, a.y + 2, 4, 2, 0.74);
     pixel(graphics, frontColor, b.x - 9, b.y + drop - 3, 10, 2, 0.72);
   }
-  if (southLevel < level) {
+  if (level - southLevel > 0.12) {
     const drop = (level - southLevel) * NEXUS_2_5D_STYLE.elevationStepPx;
     const a = top[2]!;
     const b = top[3]!;
@@ -296,23 +303,23 @@ export function drawNexusIsoBuildingFoundation(
     northeast, southeast,
     { x: southeast.x, y: southeast.y + depth },
     { x: northeast.x, y: northeast.y + depth }
-  ], 0x55483f);
+  ], 0x4d514d);
   pixelPolygon(graphics, [
     southeast, southwest,
     { x: southwest.x, y: southwest.y + depth },
     { x: southeast.x, y: southeast.y + depth }
-  ], 0x3f3938);
-  pixelPolygon(graphics, corners, 0x978a78);
+  ], 0x414944);
+  pixelPolygon(graphics, corners, 0x687a75);
   pixelPolygon(graphics, [
     { x: northwest.x, y: northwest.y + 2 },
     { x: northeast.x - 2, y: northeast.y + 2 },
     { x: southeast.x - 2, y: southeast.y + 1 },
     { x: southwest.x + 2, y: southwest.y + 1 }
-  ], 0xb8ab94, 0.68);
+  ], 0x9aa895, 0.58);
 
   for (let step = 0; step < 3; step += 1) {
     const y = southeast.y + 3 + step * 3;
-    pixel(graphics, step === 0 ? 0xc2ad8c : 0x8b7864,
+    pixel(graphics, step === 0 ? 0xa7a58b : 0x69776f,
       southeast.x - 12 - step * 4, y, 24 + step * 8, 2, 0.88);
   }
 
