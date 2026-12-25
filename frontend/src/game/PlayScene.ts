@@ -41,7 +41,7 @@ import { drawNexusIsoBuildingFoundation, drawNexusIsoTileCliffs, drawNexusIsoTil
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
@@ -137,6 +137,7 @@ export class PlayScene extends Phaser.Scene {
   private worldTerrainBaseGraphic?: Phaser.GameObjects.Graphics;
   private worldTerrainChunks: TerrainRenderChunk[] = [];
   private worldTerrainSideChunks: TerrainRenderChunk[] = [];
+  private nexusAmbientSprites: Phaser.GameObjects.Image[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
   private pendingNexusCityAssets = false;
@@ -744,6 +745,36 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  private refreshNexusCityAmbientEffects():void{
+    for(const sprite of this.nexusAmbientSprites)sprite.destroy();
+    this.nexusAmbientSprites=[];
+    if(!this.usesNexusIsoProjection()||!this.currentAtmosphere)return;
+    const textureKeys=getNexusCityWeatherEffectTextureKeys(
+      this.currentAtmosphere.season,this.currentAtmosphere.weather,this.currentAtmosphere.dayPart
+    );
+    const anchors= this.currentAtmosphere.season==='winter'
+      ? [{x:14,y:38},{x:32,y:48},{x:36,y:88},{x:98,y:82},{x:106,y:106},{x:88,y:46}]
+      : this.currentAtmosphere.season==='autumn'
+        ? [{x:12,y:36},{x:34,y:44},{x:38,y:84},{x:94,y:84},{x:108,y:104},{x:84,y:48}]
+        : [{x:12,y:36},{x:34,y:44},{x:38,y:84},{x:94,y:84},{x:108,y:104},{x:84,y:48}];
+    const alpha=this.currentAtmosphere.weather==='drizzle'?0.18
+      :this.currentAtmosphere.dayPart==='night'?0.38:0.24;
+    for(let index=0;index<anchors.length;index++){
+      const anchor=anchors[index]!,textureKey=textureKeys[index%textureKeys.length];
+      if(!textureKey||!this.textures.exists(textureKey))continue;
+      const worldX=(anchor.x+0.5)*TILE_SIZE,worldY=(anchor.y+0.5)*TILE_SIZE;
+      const point=this.getWorldRenderPoint(worldX,worldY);
+      const sprite=this.add.image(point.x,point.y-12,textureKey)
+        .setOrigin(0.5,0.5).setDisplaySize(76,44).setAlpha(alpha)
+        .setDepth(this.getWorldRenderDepth(worldX,worldY)+0.25);
+      this.nexusAmbientSprites.push(sprite);
+      this.tweens.add({
+        targets:sprite,y:point.y-18,duration:2_800+(index%3)*450,
+        yoyo:true,repeat:-1,ease:'Sine.InOut'
+      });
+    }
+  }
+
   private updateWorldAtmosphere = (): void => {
     const next = this.world.id === 'astrix-multiverse-lobby'
       ? getNexusWorldAtmosphere(new Date(), this.world.id)
@@ -753,6 +784,7 @@ export class PlayScene extends Phaser.Scene {
       this.currentAtmosphere.weather !== next.weather ||
       this.currentAtmosphere.season !== next.season;
     this.currentAtmosphere = next;
+    if(this.world.id==='astrix-multiverse-lobby')this.refreshNexusCityAmbientEffects();
     dispatchWindowEvent('astrix:play-atmosphere', { ...next, worldId: this.world.id });
     if (!changed) return;
 
@@ -1466,6 +1498,8 @@ export class PlayScene extends Phaser.Scene {
     const isoProjection = this.usesNexusIsoProjection();
     this.worldTerrainBaseGraphic?.destroy();
     this.worldTerrainBaseGraphic=undefined;
+    for(const sprite of this.nexusAmbientSprites)sprite.destroy();
+    this.nexusAmbientSprites=[];
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
     this.worldTerrainChunks = [];
     for (const chunk of this.worldTerrainSideChunks) chunk.graphic.destroy();
@@ -2744,6 +2778,8 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
     window.removeEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
     this.closeNexusCityInterior();
+    for(const sprite of this.nexusAmbientSprites)sprite.destroy();
+    this.nexusAmbientSprites=[];
     this.clearRemotePlayers();
     this.playHud?.destroy();
     this.playHud = undefined;

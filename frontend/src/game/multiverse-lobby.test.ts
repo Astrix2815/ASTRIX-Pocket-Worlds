@@ -43,24 +43,34 @@ describe('Nexus City world template', () => {
     expect(buildings).toEqual(blueprints);
   });
 
-  it('places major landmarks around the central spawn so the first camera view shows a real city', () => {
-    const world = createMultiverseLobbyWorld();
-    const positions = new Map(world.decorations.map((item) => [item.id, { x: item.x, y: item.y }]));
-    expect(positions.get('city-building-market-workshop-05')).toEqual({ x: 58, y: 58 });
-    expect(positions.get('city-building-artisan-guild-08')).toEqual({ x: 80, y: 58 });
-    expect(positions.get('city-building-riverside-inn-13')).toEqual({ x: 58, y: 75 });
-    expect(positions.get('city-building-observatory-09')).toEqual({ x: 80, y: 75 });
-    for (const id of [
-      'city-building-market-workshop-05',
-      'city-building-artisan-guild-08',
-      'city-building-riverside-inn-13',
-      'city-building-observatory-09'
-    ]) {
-      const point = positions.get(id);
-      expect(point).toBeDefined();
-      expect(Math.abs(point!.x - NEXUS_CITY_SPAWN.x)).toBeLessThanOrEqual(16);
-      expect(Math.abs(point!.y - NEXUS_CITY_SPAWN.y)).toBeLessThanOrEqual(12);
+  it('keeps the civic atrium open and distributes all twenty buildings into coherent district clusters',()=>{
+    const world=createMultiverseLobbyWorld();
+    const buildings=world.decorations.filter((item)=>item.id.startsWith('city-building-'));
+    const blueprintById=new Map(NEXUS_BUILDING_BLUEPRINTS.map((item)=>[item.id,item]));
+    const rectangles=buildings.map((item)=>{
+      const blueprint=blueprintById.get(item.id);
+      if(!blueprint)throw new Error('Missing building blueprint: '+item.id);
+      return {id:item.id,x:item.x,y:item.y,width:blueprint.footprint[0],height:blueprint.footprint[1]};
+    });
+    for(let first=0;first<rectangles.length;first++){
+      for(let second=first+1;second<rectangles.length;second++){
+        const a=rectangles[first]!,b=rectangles[second]!;
+        const overlaps=a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
+        expect(overlaps, a.id+' overlaps '+b.id).toBe(false);
+      }
     }
+    // The first playable camera is deliberately a plaza, not a house facade.
+    const central=rectangles.filter((rect)=>rect.x<82&&rect.x+rect.width>40&&rect.y<82&&rect.y+rect.height>40);
+    expect(central).toHaveLength(0);
+    const market=rectangles.filter((rect)=>rect.id.includes('market-workshop')||rect.id.includes('artisan-guild'));
+    const meadow=rectangles.filter((rect)=>rect.id.includes('cottage')||rect.id.includes('greenhouse')||rect.id.includes('townhouse'));
+    const observatory=rectangles.filter((rect)=>rect.id.includes('observatory'));
+    expect(market).toHaveLength(4);
+    expect(observatory).toHaveLength(3);
+    expect(meadow.length).toBeGreaterThanOrEqual(4);
+    const fountain=NEXUS_CITY_FIXTURES.find((fixture)=>fixture.id==='city-fountain');
+    expect(fountain).toMatchObject({x:60,y:60});
+    expect(rectangles.some((rect)=>fountain!.x>=rect.x&&fountain!.x<rect.x+rect.width&&fountain!.y>=rect.y&&fountain!.y<rect.y+rect.height)).toBe(false);
   });
 
   it('includes all six authored architectural families in the shared static city template', () => {

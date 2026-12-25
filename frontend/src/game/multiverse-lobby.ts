@@ -279,9 +279,10 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintRect(world, 0, 0, 2, 120, 'water');
   paintRect(world, 118, 0, 2, 120, 'water');
 
-  // Main avenues are one navigation tile wide, gently bending around landmarks.
-  paintSplinePath(world, [[60,2],[58,14],[60,27],[59,40],[60,52],[60,60],[62,73],[59,87],[61,103],[60,118]], 1, 'sand');
-  paintSplinePath(world, [[2,60],[15,58],[29,60],[43,62],[60,60],[76,58],[90,60],[104,62],[118,60]], 1, 'sand');
+  // The two civic avenues are broad enough to read as continuous walkable roads
+  // in the 64×32 isometric projection instead of one-cell zigzag ribbons.
+  paintSplinePath(world, [[60,2],[58,14],[60,27],[59,40],[60,52],[60,60],[62,73],[59,87],[61,103],[60,118]], 2, 'sand');
+  paintSplinePath(world, [[2,60],[15,58],[29,60],[43,62],[60,60],[76,58],[90,60],[104,62],[118,60]], 2, 'sand');
 
   // Branch paths make each district reachable without filling its garden clearing.
   paintSplinePath(world, [[20,2],[22,13],[20,24],[26,34],[37,43],[48,52],[60,60]], 1, 'sand');
@@ -302,9 +303,9 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintSplinePath(world, [[86,82],[81,87],[79,94],[81,101],[86,106]], 1, 'sand');
 
   // Compact civic courts: the plaza, market forecourt and observatory terrace.
-  paintEllipse(world, 60, 60, 4.8, 3.8, 'stone');
-  paintEllipse(world, 60, 20, 4.7, 2.8, 'stone');
-  paintEllipse(world, 100, 20, 5.0, 5.0, 'stone');
+  paintEllipse(world, 60, 60, 6.2, 5.0, 'stone');
+  paintEllipse(world, 60, 20, 5.5, 3.2, 'stone');
+  paintEllipse(world, 100, 20, 6.0, 6.0, 'stone');
   paintEllipse(world, 20, 100, 6.0, 3.4, 'sand');
 
   // Riverside pond with a pale stone lip; its eastern edge stays clear of the
@@ -325,10 +326,16 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   // Permanent landmarks. These occupy only the outer edges of each district;
   // NPC home/work anchors stay on clear walkable cells.
   const buildings: ReadonlyArray<readonly [string, number, number]> = [
+    // Meadow Homes: a clear residential row behind the four buildable plots.
     ['cottage', 6, 6], ['greenhouse', 26, 6], ['townhouse', 6, 34], ['cottage', 26, 34],
-    ['market-workshop', 58, 58], ['market-workshop', 74, 6], ['market-workshop', 44, 34], ['artisan-guild', 80, 58],
-    ['observatory', 80, 75], ['observatory', 110, 6], ['observatory', 86, 34], ['artisan-guild', 110, 34],
-    ['riverside-inn', 58, 75], ['cottage', 34, 86], ['riverside-inn', 6, 112], ['townhouse', 34, 112],
+    // Market Street: four distinct shop/workshop silhouettes on either side
+    // of the central avenue; no building footprint covers a stall or road.
+    ['market-workshop', 42, 4], ['market-workshop', 74, 4], ['market-workshop', 42, 27], ['artisan-guild', 74, 27],
+    // Observatory Hill: four raised landmarks frame the orrery and crystal garden.
+    ['observatory', 86, 2], ['observatory', 106, 2], ['observatory', 86, 34], ['artisan-guild', 106, 34],
+    // Riverside homes sit below the creek, leaving the pond, bridge decks and walks open.
+    ['riverside-inn', 44, 102], ['cottage', 30, 102], ['riverside-inn', 44, 110], ['townhouse', 30, 112],
+    // Whispering Woods keeps its four buildings around the forest clearing.
     ['forest-cabin', 86, 86], ['forest-cabin', 112, 86], ['garden-house', 86, 112], ['cottage', 112, 112]
   ];
   buildings.forEach(([style, x, y], index) =>
@@ -357,7 +364,15 @@ export function createMultiverseLobbyWorld(): WorldDocument {
     [4,90],[34,90],[4,116],[36,116],[84,90],[116,90],[82,116],[116,116],
     [44,94],[4,78],[38,80],[82,82],[114,82],[94,72],[108,72],[82,100],[114,104]
   ];
-  trees.forEach(([x, y], index) => addDecoration(world, 'city-tree-' + index, 'tree', x, y));
+  const buildingRects=world.decorations.filter((item)=>item.id.startsWith('city-building-')).map((item)=>{
+    const blueprint=NEXUS_BUILDING_BLUEPRINTS.find((entry)=>entry.id===item.id);
+    return {x:item.x,y:item.y,width:blueprint?.footprint[0]??1,height:blueprint?.footprint[1]??1};
+  });
+  const nearBuilding=(x:number,y:number,margin:number):boolean=>buildingRects.some((rect)=>
+    x>=rect.x-margin&&x<rect.x+rect.width+margin&&y>=rect.y-margin&&y<rect.y+rect.height+margin
+  );
+  trees.filter(([x,y])=>!nearBuilding(x,y,1))
+    .forEach(([x,y],index)=>addDecoration(world,'city-tree-'+index,'tree',x,y));
 
   const flowers: ReadonlyArray<readonly [number, number]> = [
     [8,36],[32,36],[42,40],[78,40],[42,80],[78,80],
@@ -366,7 +381,8 @@ export function createMultiverseLobbyWorld(): WorldDocument {
     [48,44],[72,44],[48,76],[72,76],[56,36],[64,36],[56,84],[64,84],
     [12,88],[28,86],[40,90],[30,114],[14,112],[92,88],[108,88],[80,104],[110,108]
   ];
-  flowers.forEach(([x, y], index) => addDecoration(world, 'city-flower-' + index, 'flower', x, y));
+  flowers.filter(([x,y])=>!nearBuilding(x,y,0))
+    .forEach(([x,y],index)=>addDecoration(world,'city-flower-'+index,'flower',x,y));
 
   // Every resident appears exactly once, grouped by the six authored districts.
   for (const resident of getNexusCityResidentPositions()) {

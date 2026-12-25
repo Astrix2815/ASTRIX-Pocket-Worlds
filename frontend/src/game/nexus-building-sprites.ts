@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
-export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid' | 'ground' | 'paths' | 'elevation' | 'biomes' | 'vfx' | 'interiors'; }
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid' | 'ground' | 'paths' | 'elevation' | 'biomes' | 'vfx' | 'interiors' | 'weather-vfx'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
@@ -21,7 +21,8 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
   { key: 'nexus-city-elevation-atlas', file: '/images/nexus-city/source-atlases/magnific/elevation-waterfalls-bridges.jpg', kind: 'elevation' },
   { key: 'nexus-city-biome-atlas', file: '/images/nexus-city/source-atlases/magnific/biome-tiles.jpg', kind: 'biomes' },
   { key: 'nexus-city-vfx-atlas', file: '/images/nexus-city/source-atlases/magnific/vfx-effects.jpg', kind: 'vfx' },
-  { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' }
+  { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' },
+  { key: 'nexus-city-weather-atlas', file: '/images/nexus-city/source-atlases/gemini-city-atlas-01.png', kind: 'weather-vfx' }
 ]);
 
 /** Each finished sheet is a 2×2 contact sheet; component sheets remain reusable transparent atlases. */
@@ -367,6 +368,25 @@ export function getNexusCityInteriorTextureKey(buildingId:string):string|undefin
   return index===undefined?undefined:'nexus-city-interior-'+index;
 }
 
+export function getNexusCityWeatherEffectTextureKeys(
+  season:'spring'|'summer'|'autumn'|'winter',
+  weather:'sunny'|'breezy'|'cloudy'|'drizzle'|'misty',
+  dayPart:'dawn'|'morning'|'afternoon'|'evening'|'night'
+):string[]{
+  const seasonalCells:Record<typeof season,number[]> = {
+    spring:[0,1,2,3,4,5],
+    summer:[12,13,14,15,16,17],
+    autumn:[30,31,32,33,34,35],
+    winter:[42,43,44,45,46,47]
+  };
+  let cells=[...(seasonalCells[season]??seasonalCells.spring)];
+  if(weather==='drizzle')cells=[24,25,26,27,28,29];
+  else if(weather==='misty')cells=[48,49,50,51,52,53];
+  else if(weather==='breezy'&&season==='autumn')cells=[30,31,32,33,34,35];
+  else if(dayPart==='night')cells=[18,19,20,21,22,23];
+  return cells.map(index=>'nexus-city-weather-'+index);
+}
+
 export function getNexusCityDecorationTextureKey(type:string,id:string):string|undefined{
   const hash=stableCellHash(id.length,id.charCodeAt(0)||0);
   if(type==='bridge')return 'nexus-city-elevation-'+([21,29][hash%2]);
@@ -472,5 +492,7 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   count+=registerGridAtlas(scene,'nexus-city-biome-atlas',15,8,'nexus-city-biome-',64,56,'black');
   count+=registerGridAtlas(scene,'nexus-city-vfx-atlas',7,4,'nexus-city-vfx-',96,96,'charcoal');
   count+=registerGridAtlas(scene,'nexus-city-interior-atlas',5,3,'nexus-city-interior-',256,192,'paper');
+  // Gemini Atlas 01 is seasonal atmosphere art, not ground geometry.
+  count+=registerGridAtlas(scene,'nexus-city-weather-atlas',6,9,'nexus-city-weather-',96,64,'black');
   return count;
 }

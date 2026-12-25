@@ -60,27 +60,32 @@
     {
       "id": "gemini-city-atlas-01",
       "path": "/images/nexus-city/source-atlases/gemini-city-atlas-01.png",
-      "role": "user-supplied-supplemental-source",
-      "runtimeLoaded": false,
-      "reviewStatus": "visual-audit-pending"
+      "role": "seasonal-environment-effects-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "visual-audited-and-runtime-cropped-as-seasonal-ambient-effects",
+      "provider": "Gemini",
+      "runtimeIntegration": "Inspected 2,688×1,512 source: a 6×9 dark-background sheet of flower growth/petals, butterflies, sunlight, fireflies, water ripples, autumn leaves, wind/acorns, snow/lightning and cloud/aurora/star effects. The 54 cells are cropped with black-background removal and palette quantization; six low-alpha weather/season sprites are placed around the district gardens."
     },
     {
       "id": "gemini-city-atlas-02",
       "path": "/images/nexus-city/source-atlases/gemini-city-atlas-02.png",
-      "role": "user-supplied-supplemental-source",
+      "role": "game-ui-icons-and-panels-reference-atlas",
       "runtimeLoaded": false,
-      "reviewStatus": "visual-audit-pending"
+      "reviewStatus": "visual-audited-ui-sheet-not-city-terrain",
+      "provider": "Gemini",
+      "runtimeIntegration": "Inspected 2,688×1,512 source: a UI/icon sheet with multiverse app icons, currencies, item frames, progress bars, tabs, buttons, navigation controls, map/weather cards and decorative borders. Kept as a design reference; not loaded as world terrain or forced over the existing ASTRIX HUD."
     },
     {
       "id": "magnific-district-concept",
       "path": "/images/nexus-city/source-atlases/magnific/district-concept.jpg",
-      "role": "composition-reference-only",
+      "role": "regional-composition-and-biome-reference",
       "runtimeLoaded": false,
-      "reviewStatus": "source-imported-runtime-integration-pending",
+      "reviewStatus": "visual-audited-composition-reference",
       "provider": "Magnific",
       "creationId": "gObpb6wSXO",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "runtimeIntegration": "Inspected a 16-bit district overview combining market town, forest gardens, observatory, river/bridge, snowy highland and volcanic biome. Used for district composition only; it is a full map concept, not a tile sheet to paste into the playable map."
     },
     {
       "id": "magnific-props-nature",
@@ -128,7 +133,7 @@
       "creationId": "VXZxAwnMMU",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "112 source cells in the inspected 14×8 atlas are now individually cropped and palette-quantized. The final 14-cell row is the authored fence/railing set; only those fence sprites are currently mapped to fixture placement, while road and paving segments remain registered for their orientation-aware placement pass."
+      "runtimeIntegration": "112 source cells from the 14×8 atlas are individually cropped and palette-quantized. The final row contains fence/railing pieces; fence crops are used on compatible fixtures. Road/cobble top faces are kept registered for an orientation-aware pass instead of being randomly stamped onto the ground diamonds."
     },
     {
       "id": "magnific-elevation-water",
@@ -157,13 +162,14 @@
     {
       "id": "magnific-npc-actions",
       "path": "/images/nexus-city/source-atlases/magnific/npc-actions.jpg",
-      "role": "npc-action-reference-atlas",
+      "role": "generic-fantasy-townfolk-action-reference",
       "runtimeLoaded": false,
-      "reviewStatus": "source-imported-runtime-integration-pending",
+      "reviewStatus": "visually-audited-identity-mismatch-not-used-as-existing-roster",
       "provider": "Magnific",
       "creationId": "CqX6oddEEy",
       "width": 1280,
-      "height": 720
+      "height": 720,
+      "runtimeIntegration": "Inspected 21 generic rustic townsfolk poses (farmer, cook, miner, musician, gardener and other villagers). They do not match the 80 ASTRIX resident identities/costumes, so they are reference-only and must not replace character-specific poses."
     },
     {
       "id": "magnific-biomes",
