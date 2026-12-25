@@ -118,6 +118,12 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='waterfall')).toHaveLength(2);
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='fence')).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='bridge')).toHaveLength(2);
+    const addedGardenClusters=NEXUS_CITY_FIXTURES.filter((fixture)=>/^(atrium|meadow|market|observatory|riverside|woods)-/.test(fixture.id));
+    expect(addedGardenClusters).toHaveLength(24);
+    // These are visual-only Phaser fixtures, not saved WorldDocument decorations,
+    // so they enrich the scene without changing pathfinding or player/NPC collision.
+    const visualFixtureIds=new Set(addedGardenClusters.map((fixture)=>fixture.id));
+    expect(world.decorations.some((item)=>visualFixtureIds.has(item.id))).toBe(false);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(3);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
