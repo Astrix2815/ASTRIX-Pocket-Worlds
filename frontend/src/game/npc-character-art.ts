@@ -269,7 +269,7 @@ function buildRigCanvas(
   const trimmed = trimTransparentBounds(crop);
   if (!trimmed) return;
   const targetHeight = bodyArchetype === 'petite' ? 26 : bodyArchetype === 'tall' ? 30 : 28;
-  const scale = Math.min(targetHeight / trimmed.height, 14 / trimmed.width);
+  const scale = Math.min(targetHeight / trimmed.height, 16 / trimmed.width);
   const drawWidth = Math.max(1, Math.round(trimmed.width * scale));
   const drawHeight = Math.max(1, Math.round(trimmed.height * scale));
   const reduced = document.createElement('canvas');

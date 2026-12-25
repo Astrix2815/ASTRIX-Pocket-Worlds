@@ -422,7 +422,7 @@ async function buildOne(id,file,archetype){
   // An indexed 32-colour palette removes soft anime gradients; the runtime
   // enlarges this exact sprite by 2× with nearest-neighbour sampling.
   const targetHeight=archetype==='petite'?26:archetype==='tall'?30:28;
-  const scale=Math.min(targetHeight/isolated.info.height,14/isolated.info.width);
+  const scale=Math.min(targetHeight/isolated.info.height,16/isolated.info.width);
   const drawWidth=Math.max(1,Math.round(isolated.info.width*scale));
   const drawHeight=Math.max(1,Math.round(isolated.info.height*scale));
   const reduced=await sharp(isolated.data,{raw:{width:isolated.info.width,height:isolated.info.height,channels:4}})
