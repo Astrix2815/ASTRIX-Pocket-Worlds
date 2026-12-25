@@ -31,10 +31,10 @@ describe('Nexus City world template', () => {
   it('places major landmarks around the central spawn so the first camera view shows a real city', () => {
     const world = createMultiverseLobbyWorld();
     const positions = new Map(world.decorations.map((item) => [item.id, { x: item.x, y: item.y }]));
-    expect(positions.get('city-building-market-workshop-05')).toEqual({ x: 46, y: 56 });
-    expect(positions.get('city-building-artisan-guild-08')).toEqual({ x: 84, y: 56 });
-    expect(positions.get('city-building-riverside-inn-13')).toEqual({ x: 46, y: 82 });
-    expect(positions.get('city-building-observatory-09')).toEqual({ x: 90, y: 82 });
+    expect(positions.get('city-building-market-workshop-05')).toEqual({ x: 50, y: 56 });
+    expect(positions.get('city-building-artisan-guild-08')).toEqual({ x: 80, y: 56 });
+    expect(positions.get('city-building-riverside-inn-13')).toEqual({ x: 50, y: 80 });
+    expect(positions.get('city-building-observatory-09')).toEqual({ x: 80, y: 80 });
     for (const id of [
       'city-building-market-workshop-05',
       'city-building-artisan-guild-08',
