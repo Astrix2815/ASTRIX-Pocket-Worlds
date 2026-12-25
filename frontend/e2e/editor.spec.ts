@@ -1520,7 +1520,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     }))
   }));
   if(testInfo.project.name==='desktop-chromium'){
-    const contactSheet=await page.evaluate(async(assetPaths:string[])=>{
+    const contactSheet=await page.evaluate(async(assetPaths:string[],reportCharacters:Array<{id:string;frameSourcesComplete:boolean}>)=>{
       const columns=10,cellWidth=124,cellHeight=128;
       const canvas=document.createElement('canvas');
       canvas.width=columns*cellWidth;
@@ -1543,13 +1543,13 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
         drawSource(source,17,x+83,y+3,38);
         context.fillStyle='#f0efff';context.font='9px monospace';
         context.fillText(assetPath.split('/').pop()?.replace('-production.webp','')??'npc',x+5,y+53,cellWidth-10);
-        const report=npcBuildReport.characters.find(item=>item.id===assetPath.split('/').pop()?.replace('-production.webp',''));
+        const report=reportCharacters.find(item=>item.id===assetPath.split('/').pop()?.replace('-production.webp',''));
         if(report&&!report.frameSourcesComplete){
           context.strokeStyle='#ffad6b';context.lineWidth=2;context.strokeRect(x+2,y+2,cellWidth-4,cellHeight-4);
         }
       }));
       return canvas.toDataURL('image/png');
-    },npcArtAssetPaths);
+    },npcArtAssetPaths,npcBuildReport.characters);
     await writeFile(testInfo.outputPath('nexus-city-npc-contact-sheet.png'),Buffer.from(contactSheet.split(',')[1]??'','base64'));
   }
 const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
