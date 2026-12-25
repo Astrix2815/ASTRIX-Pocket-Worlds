@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { quantizePixelColor } from './pixel-art-palette';
 import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds } from './world-art';
 
 describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
@@ -123,8 +124,8 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     };
     const cold = render(getWorldAtmosphere(new Date(2026, 11, 24, 14, 0), 'astrix-multiverse-lobby'));
     const warm = render(getWorldAtmosphere(new Date(2026, 3, 24, 14, 0), 'astrix-multiverse-lobby'));
-    expect(cold.strokes.some((stroke) => stroke.color === 0xe8eff0)).toBe(true);
-    expect(cold.fills.some((fill) => fill.color === 0xffd58e && fill.alpha === 0.9)).toBe(true);
+    expect(cold.fills.some((fill) => fill.color === quantizePixelColor(0xe8eff0))).toBe(true);
+    expect(cold.fills.some((fill) => fill.color === quantizePixelColor(0xffd58e) && fill.alpha === 0.9)).toBe(true);
     expect(cold.fills.length + cold.strokes.length).toBeGreaterThan(warm.fills.length + warm.strokes.length);
   });
 

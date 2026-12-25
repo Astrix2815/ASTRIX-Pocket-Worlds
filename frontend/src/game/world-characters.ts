@@ -260,15 +260,15 @@ export function getWorldCharacterDialogue(id: string): readonly string[] {
 
 /** 128px character source canvas with a foot pivot; runtime display is about 32×46px. */
 export const WORLD_CHARACTER_PIXEL_SIZE = Object.freeze({
-  width: 128,
-  height: 128,
-  headHeight: 56,
-  pivotX: 64,
-  pivotY: 116,
+  width: 16,
+  height: 32,
+  headHeight: 14,
+  pivotX: 8,
+  pivotY: 31,
   grid: 1,
-  displayScale: 0.25,
-  displayWidth: 32,
-  displayHeight: 46
+  displayScale: 2,
+  displayWidth: 16,
+  displayHeight: 32
 } as const);
 
 /**

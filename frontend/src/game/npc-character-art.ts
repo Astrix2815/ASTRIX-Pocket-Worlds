@@ -28,8 +28,8 @@ export const NPC_CHARACTER_ART_DISPLAY_SCALE = 2;
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.
- * All 80 supplied sheets compile to the same transparent 256×256 production rig; five
- * legacy review sheets remain approximate references, not verified exact likenesses.
+ * All 80 supplied sheets compile to transparent 16×32 pixel sprites using the shared
+ * 32-colour palette; five legacy review sheets remain approximate references.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
   { id:'npc_mira',name:'Mira',file:'npc_mira-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },

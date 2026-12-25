@@ -133,9 +133,9 @@ export function getFineVoxelCharacterStyleIndices(id: string): FineVoxelCharacte
 }
 
 /**
- * Procedural fine-voxel 2.5D character model.
- * Native art uses a full 128×128 rig: compact profile geometry is promoted to
- * 128-unit coordinates before projection to the compact 32×46 world footprint.
+ * Procedural pixel character model.
+ * Compact 64-unit authoring profiles are projected into a 16×32 native sprite
+ * with a fixed foot pivot, snapped integer pixels and the shared 32-colour palette.
  * Each resident receives independent hair, face, garment and accessory planes.
  */
 export function drawFineVoxelCharacter(

@@ -88,9 +88,8 @@ describe('Nexus City authored architecture', () => {
       const { graphics, calls } = createGraphicsRecorder();
       drawNexusBuilding(graphics, 320, 320, blueprint.id);
       const count = (kind: string) => calls.filter((call) => call.kind === kind).length;
-      expect(count('rect') + count('rounded') + count('ellipse') + count('fill-path')).toBeGreaterThan(35);
-      expect(count('line')).toBeGreaterThan(14);
-      expect(count('fill-path')).toBeGreaterThanOrEqual(3);
+      expect(count('rect')).toBeGreaterThan(150);
+      expect(count('rounded') + count('ellipse') + count('line') + count('fill-path')).toBe(0);
       for (const call of calls) {
         for (const value of call.args) expect(Number.isFinite(value)).toBe(true);
       }
@@ -104,7 +103,8 @@ describe('Nexus City authored architecture', () => {
     for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {
       const { graphics, calls } = createGraphicsRecorder();
       drawWorldDecoration(graphics, 'house', 320, 320, blueprint.id);
-      expect(calls.filter((call) => call.kind === 'fill-path').length).toBeGreaterThanOrEqual(3);
+      expect(calls.filter((call) => call.kind === 'rect').length).toBeGreaterThan(150);
+      expect(calls.some((call) => ['fill-path', 'line', 'ellipse', 'rounded'].includes(call.kind))).toBe(false);
       fingerprints.add(calls.map((call) => call.kind + ':' + call.args.join(',')).join('|'));
     }
     expect(fingerprints.size).toBe(20);

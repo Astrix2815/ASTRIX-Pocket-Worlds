@@ -57,7 +57,7 @@ import type { PlayerEstateCloudAction } from './player-save-cloud';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
-const NEXUS_CITY_CHARACTER_SCALE = 2;
+const WORLD_CHARACTER_PIXEL_SCALE = 2;
 
 function getNexusCityCameraZoom(_viewportWidth: number): number {
   return 1;

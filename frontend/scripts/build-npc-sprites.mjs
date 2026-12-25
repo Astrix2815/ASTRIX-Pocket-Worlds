@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { copyFile, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve(process.cwd(), '..');
@@ -7,6 +7,17 @@ const sourceDir = path.join(root, 'images');
 const outputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sprites');
 const legacySourceDir = path.join(root, 'images', 'npc-character-sheets');
 const legacyOutputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sheets');
+const paletteDocument = JSON.parse(await readFile(path.join(process.cwd(), 'src', 'game', 'pixel-art-palette.json'), 'utf8'));
+const pixelPalette = paletteDocument.colors.map((value) => Number.parseInt(value.slice(1), 16));
+function nearestPaletteColor(red, green, blue) {
+  let best = pixelPalette[0] ?? 0, bestDistance = Number.POSITIVE_INFINITY;
+  for (const color of pixelPalette) {
+    const dr = red - ((color >>> 16) & 255), dg = green - ((color >>> 8) & 255), db = blue - (color & 255);
+    const distance = dr * dr * 0.30 + dg * dg * 0.59 + db * db * 0.11;
+    if (distance < bestDistance) { bestDistance = distance; best = color; }
+  }
+  return best;
+}
 const legacySheets = [
   'npc_fern-character-sheet.jpg','npc_bram-character-sheet.jpg','npc_nori-character-sheet.jpg',
   'npc_tofu-character-sheet.jpg','npc_kiko-character-sheet.jpg','npc_puddle-character-sheet.jpg',
@@ -415,14 +426,17 @@ async function buildOne(id,file,archetype){
   const drawWidth=Math.max(1,Math.round(isolated.info.width*scale));
   const drawHeight=Math.max(1,Math.round(isolated.info.height*scale));
   const reduced=await sharp(isolated.data,{raw:{width:isolated.info.width,height:isolated.info.height,channels:4}})
-    .resize(drawWidth,drawHeight,{fit:'fill',kernel:'lanczos3'})
-    .png({palette:true,colours:32,dither:0})
-    .toBuffer();
-  const left=Math.floor((16-drawWidth)/2),top=31-drawHeight;
-  await sharp({create:{width:16,height:32,channels:4,background:{r:0,g:0,b:0,alpha:0}}})
-    .composite([{input:reduced,left,top}])
-    .webp({lossless:true,effort:6})
-    .toFile(path.join(outputDir,id+'-production.webp'));
+    .resize(drawWidth,drawHeight,{fit:'fill',kernel:'lanczos3'}).ensureAlpha().raw().toBuffer();
+  const rig=Buffer.alloc(16*32*4);
+  const left=Math.floor((16-drawWidth)/2),top=32-drawHeight;
+  for(let y=0;y<drawHeight;y++)for(let x=0;x<drawWidth;x++){
+    const sourceOffset=(y*drawWidth+x)*4,alpha=reduced[sourceOffset+3]??0;
+    if(alpha<96)continue;
+    const color=nearestPaletteColor(reduced[sourceOffset]??0,reduced[sourceOffset+1]??0,reduced[sourceOffset+2]??0);
+    const targetOffset=((top+y)*16+left+x)*4;
+    rig[targetOffset]=color>>>16;rig[targetOffset+1]=(color>>>8)&255;rig[targetOffset+2]=color&255;rig[targetOffset+3]=255;
+  }
+  await sharp(rig,{raw:{width:16,height:32,channels:4}}).webp({lossless:true,effort:6}).toFile(path.join(outputDir,id+'-production.webp'));
 }
 
 await mkdir(outputDir,{recursive:true});

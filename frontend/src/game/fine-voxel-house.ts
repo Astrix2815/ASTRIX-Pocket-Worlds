@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { quantizePixelColor } from './pixel-art-palette';
 import type { WorldAtmosphere } from './world-atmosphere';
 
 type Painter = (color: number, x: number, y: number, width: number, height: number, alpha?: number) => void;
@@ -24,24 +25,38 @@ export function drawFineVoxelHouse(
 ): void {
   const x0 = Math.round(centerX);
   const y0 = Math.round(centerY);
+  const PIXEL = 2;
+  const snap = (value: number): number => Math.round(value / PIXEL) * PIXEL;
   const paint: Painter = (color, x, y, width, height, alpha = 1) => {
-    graphics.fillStyle(color, alpha);
-    graphics.fillRect(
-      x0 + Math.round(x), y0 + Math.round(y),
-      Math.max(1, Math.round(width)), Math.max(1, Math.round(height))
-    );
+    graphics.fillStyle(quantizePixelColor(color), alpha);
+    graphics.fillRect(snap(x0+x), snap(y0+y), Math.max(PIXEL,snap(width)), Math.max(PIXEL,snap(height)));
   };
   const oval = (color: number, x: number, y: number, width: number, height: number, alpha = 1): void => {
-    graphics.fillStyle(color, alpha);
-    graphics.fillEllipse(x0 + x, y0 + y, width, height);
+    const rx=Math.max(PIXEL,width)/2,ry=Math.max(PIXEL,height)/2;
+    graphics.fillStyle(quantizePixelColor(color),alpha);
+    for(let row=-ry;row<ry;row+=PIXEL){
+      const n=Math.max(-1,Math.min(1,(row+PIXEL/2)/ry)),span=rx*Math.sqrt(Math.max(0,1-n*n));
+      const left=snap(x0+x-span),right=snap(x0+x+span);
+      graphics.fillRect(left,snap(y0+y+row),Math.max(PIXEL,right-left),PIXEL);
+    }
   };
   const rounded = (color: number, x: number, y: number, width: number, height: number, radius = 4, alpha = 1): void => {
-    graphics.fillStyle(color, alpha);
-    graphics.fillRoundedRect(x0 + x, y0 + y, width, height, radius);
+    const w=Math.max(PIXEL,snap(width)),h=Math.max(PIXEL,snap(height));
+    const r=Math.max(0,Math.min(Math.floor(Math.min(w,h)/2),snap(radius)));
+    graphics.fillStyle(quantizePixelColor(color),alpha);
+    for(let row=0;row<h;row+=PIXEL){
+      const edge=Math.min(row,h-row-PIXEL),inset=r>0&&edge<r?snap(r-Math.sqrt(Math.max(0,r*r-(r-edge)*(r-edge)))):0;
+      graphics.fillRect(snap(x0+x+inset),snap(y0+y+row),Math.max(PIXEL,w-inset*2),PIXEL);
+    }
   };
   const line = (color: number, thickness: number, x1: number, y1: number, x2: number, y2: number, alpha = 1): void => {
-    graphics.lineStyle(thickness, color, alpha);
-    graphics.lineBetween(x0 + x1, y0 + y1, x0 + x2, y0 + y2);
+    const size=Math.max(PIXEL,snap(thickness)),dx=x2-x1,dy=y2-y1,steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/PIXEL));
+    graphics.fillStyle(quantizePixelColor(color),alpha);
+    const seen=new Set<string>();
+    for(let index=0;index<=steps;index++){
+      const t=index/steps,px=snap(x0+x1+dx*t-size/2),py=snap(y0+y1+dy*t-size/2),key=px+':'+py;
+      if(seen.has(key))continue;seen.add(key);graphics.fillRect(px,py,size,size);
+    }
   };
   const seed = hashIdentity(identity);
   const roofSet = [

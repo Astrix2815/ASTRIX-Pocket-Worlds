@@ -1,8 +1,13 @@
 import {describe,expect,it} from 'vitest';
 import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingGroundOffset} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
+import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
 describe('Nexus City source-art integration',()=>{
+  it('uses the same fixed 32-colour palette across world, NPC and building art',()=>{
+    expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
+    expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
+  });
   it('keeps the exact eight original PixAI sheets in the public runtime',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(8);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='complete')).toHaveLength(4);

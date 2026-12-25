@@ -1612,16 +1612,16 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   });
   expect(sampleRigs).toHaveLength(9);
   for (const rig of sampleRigs) {
-    expect(rig.width, rig.id + ' rig width').toBe(256);
-    expect(rig.height, rig.id + ' rig height').toBe(256);
-    expect(rig.transparentRatio, rig.id + ' should have transparent paper removed').toBeGreaterThan(0.25);
-    expect(rig.boundsWidth, rig.id + ' should contain one centered character, not the full sheet').toBeLessThanOrEqual(190);
-    expect(rig.boundsHeight, rig.id + ' should preserve the full-body character').toBeGreaterThanOrEqual(160);
-    expect(rig.bottom, rig.id + ' feet should remain close to the shared foot pivot').toBeGreaterThanOrEqual(218);
-    expect(rig.bottom, rig.id + ' feet should not extend beyond the rig').toBeLessThanOrEqual(235);
+    expect(rig.width, rig.id + ' source sprite width').toBe(16);
+    expect(rig.height, rig.id + ' source sprite height').toBe(32);
+    expect(rig.transparentRatio, rig.id + ' should keep a clean transparent silhouette').toBeGreaterThan(0.15);
+    expect(rig.boundsWidth, rig.id + ' should fit the shared 16px character cell').toBeLessThanOrEqual(14);
+    expect(rig.boundsHeight, rig.id + ' should preserve a readable full-body sprite').toBeGreaterThanOrEqual(24);
+    expect(rig.bottom, rig.id + ' feet should align to the common bottom pivot').toBeGreaterThanOrEqual(30);
+    expect(rig.bottom, rig.id + ' feet should stay inside the 32px source frame').toBeLessThanOrEqual(31);
   }
   const imageRendering = await page.locator('#game-canvas canvas').evaluate((element) => getComputedStyle(element).imageRendering);
-  expect(imageRendering).not.toBe('pixelated');
+  expect(imageRendering).toBe('pixelated');
 
   // Capture each district at a real playable camera position, not just the spawn tile.
   const districtShots: Array<{ name: string; x: number; y: number; via?: { x: number; y: number } }> = [

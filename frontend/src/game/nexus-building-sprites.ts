@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
 export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; }
@@ -83,31 +84,33 @@ function removeWhiteBorder(context: CanvasRenderingContext2D, width: number, hei
 }
 /** Reduce the illustration to a hard-edged, palette-quantized pixel grid. */
 export const NEXUS_PIXEL_ART_BLOCK_SIZE = 2;
-export const NEXUS_PIXEL_ART_CHANNEL_STEP = 32;
+export const NEXUS_PIXEL_ART_PALETTE_SIZE = ASTRIX_PIXEL_PALETTE.length;
 
-function pixelateCanvas(source:HTMLCanvasElement, blockSize=NEXUS_PIXEL_ART_BLOCK_SIZE):HTMLCanvasElement|undefined {
+function nearestPaletteColor(red:number,green:number,blue:number):number{
+  let best=ASTRIX_PIXEL_PALETTE[0]??0,bestDistance=Number.POSITIVE_INFINITY;
+  for(const color of ASTRIX_PIXEL_PALETTE){
+    const dr=red-((color>>>16)&255),dg=green-((color>>>8)&255),db=blue-(color&255);
+    const distance=dr*dr*0.30+dg*dg*0.59+db*db*0.11;
+    if(distance<bestDistance){bestDistance=distance;best=color;}
+  }
+  return best;
+}
+function pixelateCanvas(source:HTMLCanvasElement, blockSize=NEXUS_PIXEL_ART_BLOCK_SIZE):HTMLCanvasElement|undefined{
   const reduced=document.createElement('canvas');
   reduced.width=Math.max(1,Math.ceil(source.width/blockSize));
   reduced.height=Math.max(1,Math.ceil(source.height/blockSize));
-  const reducedContext=reduced.getContext('2d',{willReadFrequently:true});
-  if(!reducedContext)return;
+  const reducedContext=reduced.getContext('2d',{willReadFrequently:true});if(!reducedContext)return;
   reducedContext.imageSmoothingEnabled=true;
   reducedContext.drawImage(source,0,0,reduced.width,reduced.height);
-  const frame=reducedContext.getImageData(0,0,reduced.width,reduced.height);
-  const data=frame.data, quantum=NEXUS_PIXEL_ART_CHANNEL_STEP;
+  const frame=reducedContext.getImageData(0,0,reduced.width,reduced.height),data=frame.data;
   for(let offset=0;offset<data.length;offset+=4){
-    const alpha=data[offset+3]??0;
-    if(alpha<112){data[offset]=0;data[offset+1]=0;data[offset+2]=0;data[offset+3]=0;continue;}
-    data[offset]=Math.min(255,Math.round((data[offset]??0)/quantum)*quantum);
-    data[offset+1]=Math.min(255,Math.round((data[offset+1]??0)/quantum)*quantum);
-    data[offset+2]=Math.min(255,Math.round((data[offset+2]??0)/quantum)*quantum);
-    data[offset+3]=255;
+    if((data[offset+3]??0)<112){data[offset]=0;data[offset+1]=0;data[offset+2]=0;data[offset+3]=0;continue;}
+    const color=nearestPaletteColor(data[offset]??0,data[offset+1]??0,data[offset+2]??0);
+    data[offset]=color>>>16;data[offset+1]=(color>>>8)&255;data[offset+2]=color&255;data[offset+3]=255;
   }
   reducedContext.putImageData(frame,0,0);
-  const output=document.createElement('canvas');
-  output.width=source.width;output.height=source.height;
-  const outputContext=output.getContext('2d');
-  if(!outputContext)return;
+  const output=document.createElement('canvas');output.width=source.width;output.height=source.height;
+  const outputContext=output.getContext('2d');if(!outputContext)return;
   outputContext.imageSmoothingEnabled=false;
   outputContext.drawImage(reduced,0,0,output.width,output.height);
   return output;

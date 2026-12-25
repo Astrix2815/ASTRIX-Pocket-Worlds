@@ -143,6 +143,7 @@ async function bootGame(): Promise<void> {
       },
       scene: [WorldScene, PlayScene]
     });
+    game.canvas.style.imageRendering = 'pixelated';
   } catch (error) {
     console.error('ASTRIX Pocket Worlds failed to start.', error);
     setStatus('The game engine could not start. Refresh this page to try again.');

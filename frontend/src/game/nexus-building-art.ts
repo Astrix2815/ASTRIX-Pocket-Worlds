@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { quantizePixelColor } from './pixel-art-palette';
 import type { WorldAtmosphere } from './world-atmosphere';
 
 export interface NexusBuildingBlueprint {
@@ -85,30 +86,67 @@ interface Painter {
 }
 
 function createPainter(g: Phaser.GameObjects.Graphics, cx: number, cy: number, footprint: readonly [number, number]): Painter {
-  const sx = footprint[0] * 32 / 160;
-  const sy = footprint[1] * 32 / 160;
-  const snap = (value: number): number => Math.round(value / 2) * 2;
+  const sx = footprint[0] * 32 / 160, sy = footprint[1] * 32 / 160, block = 2;
+  const snap = (value: number): number => Math.round(value / block) * block;
   const x = (value: number): number => snap(cx + value * sx);
   const y = (value: number): number => snap(cy + value * sy);
-  const extent = (value: number): number => Math.max(2, snap(value));
+  const extent = (value: number): number => Math.max(block, snap(value));
+  const fillRect = (color: number, left: number, top: number, width: number, height: number, alpha = 1): void => {
+    g.fillStyle(quantizePixelColor(color), alpha); g.fillRect(snap(left), snap(top), extent(width), extent(height));
+  };
+  const drawLine = (color: number, thickness: number, x1: number, y1: number, x2: number, y2: number, alpha = 1): void => {
+    const size = Math.max(block, snap(thickness)), dx = x2 - x1, dy = y2 - y1;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / block)), visited = new Set<string>();
+    for (let index = 0; index <= steps; index += 1) {
+      const t = index / steps, px = snap(x1 + dx * t - size / 2), py = snap(y1 + dy * t - size / 2), key = px + ':' + py;
+      if (visited.has(key)) continue; visited.add(key); fillRect(color, px, py, size, size, alpha);
+    }
+  };
   return {
     rect(color, px, py, width, height, alpha = 1) {
-      g.fillStyle(color, alpha); g.fillRect(x(px), y(py), extent(width * sx), extent(height * sy));
+      fillRect(color, x(px), y(py), extent(width * sx), extent(height * sy), alpha);
     },
     round(color, px, py, width, height, radius = 3, alpha = 1) {
-      g.fillStyle(color, alpha); g.fillRoundedRect(x(px), y(py), extent(width * sx), extent(height * sy), Math.max(0, snap(radius * Math.min(sx, sy))));
+      const left = x(px), top = y(py), w = extent(width * sx), h = extent(height * sy);
+      const r = Math.max(0, Math.min(Math.floor(Math.min(w, h) / 2), snap(radius * Math.min(sx, sy))));
+      for (let row = 0; row < h; row += block) {
+        const edge = Math.min(row, h - row - block);
+        const inset = r > 0 && edge < r ? snap(r - Math.sqrt(Math.max(0, r*r - (r-edge)*(r-edge)))) : 0;
+        fillRect(color, left + inset, top + row, Math.max(block, w - inset * 2), block, alpha);
+      }
     },
     oval(color, px, py, width, height, alpha = 1) {
-      g.fillStyle(color, alpha); g.fillEllipse(x(px), y(py), extent(width * sx), extent(height * sy));
+      const centerX = x(px), centerY = y(py), rx = Math.max(block, width * sx) / 2, ry = Math.max(block, height * sy) / 2;
+      for (let row = -ry; row < ry; row += block) {
+        const n = Math.max(-1, Math.min(1, (row + block / 2) / ry)), span = rx * Math.sqrt(Math.max(0, 1 - n*n));
+        const left = snap(centerX - span), right = snap(centerX + span);
+        fillRect(color, left, centerY + snap(row), Math.max(block, right-left), block, alpha);
+      }
     },
     line(color, thickness, x1, y1, x2, y2, alpha = 1) {
-      g.lineStyle(Math.max(2, snap(thickness * Math.min(sx, sy))), color, alpha); g.lineBetween(x(x1), y(y1), x(x2), y(y2));
+      drawLine(color, Math.max(block, snap(thickness * Math.min(sx, sy))), x(x1), y(y1), x(x2), y(y2), alpha);
     },
     polygon(color, points, outline, alpha = 1) {
-      g.fillStyle(color, alpha); g.beginPath();
-      g.moveTo(x(points[0]![0]), y(points[0]![1]));
-      for (let index = 1; index < points.length; index += 1) g.lineTo(x(points[index]![0]), y(points[index]![1]));
-      g.closePath(); g.fillPath(); g.lineStyle(Math.max(2, snap(1.15 * Math.min(sx, sy))), outline, 0.98); g.strokePath();
+      const vertices = points.map(([px, py]) => [x(px), y(py)] as const);
+      const minY = Math.min(...vertices.map(point => point[1])), maxY = Math.max(...vertices.map(point => point[1]));
+      for (let scanY = snap(minY); scanY < maxY; scanY += block) {
+        const sampleY = scanY + block / 2, intersections: number[] = [];
+        for (let index = 0; index < vertices.length; index += 1) {
+          const a = vertices[index]!, b = vertices[(index + 1) % vertices.length]!;
+          if ((a[1] <= sampleY && b[1] > sampleY) || (b[1] <= sampleY && a[1] > sampleY)) {
+            intersections.push(a[0] + (sampleY-a[1])*(b[0]-a[0])/(b[1]-a[1]));
+          }
+        }
+        intersections.sort((a,b)=>a-b);
+        for(let index=0;index+1<intersections.length;index+=2){
+          const left=snap(intersections[index]!),right=snap(intersections[index+1]!);
+          if(right>left)fillRect(color,left,scanY,right-left,block,alpha);
+        }
+      }
+      for(let index=0;index<vertices.length;index++){
+        const a=vertices[index]!,b=vertices[(index+1)%vertices.length]!;
+        drawLine(outline,block,a[0],a[1],b[0],b[1],0.98);
+      }
     }
   };
 }

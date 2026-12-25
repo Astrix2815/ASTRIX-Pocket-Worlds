@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { getWorldCharacterDialogue, WORLD_CHARACTERS } from './world-characters';
+import { getWorldCharacterDialogue, WORLD_CHARACTERS, WORLD_CHARACTER_PIXEL_SIZE } from './world-characters';
 
 describe('world character conversations', () => {
+  it('locks procedural avatars to the shared 16×32 native sprite grid', () => {
+    expect(WORLD_CHARACTER_PIXEL_SIZE).toEqual({
+      width: 16, height: 32, headHeight: 14, pivotX: 8, pivotY: 31,
+      grid: 1, displayScale: 2, displayWidth: 16, displayHeight: 32
+    });
+  });
+
   it('gives every friend a personal greeting and more than one follow-up', () => {
     expect(WORLD_CHARACTERS).toHaveLength(80);
     for (const friend of WORLD_CHARACTERS) {
