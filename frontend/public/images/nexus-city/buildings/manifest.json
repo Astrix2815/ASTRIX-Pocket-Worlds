@@ -29,7 +29,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-cottage-01",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-greenhouse-02",
@@ -47,7 +47,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-greenhouse-02",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-townhouse-03",
@@ -65,7 +65,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-townhouse-03",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-cottage-04",
@@ -83,7 +83,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-cottage-04",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-market-workshop-05",
@@ -96,12 +96,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png",
-        "quadrant": 2,
+        "quadrant": 1,
         "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-market-workshop-05",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-market-workshop-06",
@@ -119,7 +119,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-market-workshop-06",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-market-workshop-07",
@@ -137,7 +137,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-market-workshop-07",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-artisan-guild-08",
@@ -155,7 +155,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-artisan-guild-08",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-observatory-09",
@@ -167,13 +167,13 @@
       },
       "status": "runtime-atlas-derived",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-1.png",
-        "quadrant": 3,
-        "layout": "2x2"
+        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+        "cellIndex": 6,
+        "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-observatory-09",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-observatory-10",
@@ -185,13 +185,13 @@
       },
       "status": "runtime-atlas-derived",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png",
-        "quadrant": 3,
-        "layout": "2x2"
+        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+        "cellIndex": 49,
+        "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-observatory-10",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-observatory-11",
@@ -209,7 +209,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-observatory-11",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-artisan-guild-12",
@@ -221,13 +221,13 @@
       },
       "status": "runtime-atlas-derived",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png",
+        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-1.png",
         "quadrant": 1,
         "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-artisan-guild-12",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-riverside-inn-13",
@@ -239,13 +239,13 @@
       },
       "status": "runtime-atlas-derived",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
-        "quadrant": 1,
-        "layout": "2x2"
+        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+        "cellIndex": 39,
+        "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-riverside-inn-13",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-cottage-14",
@@ -258,12 +258,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 33,
+        "cellIndex": 30,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-cottage-14",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-riverside-inn-15",
@@ -281,7 +281,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-riverside-inn-15",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-townhouse-16",
@@ -299,7 +299,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-townhouse-16",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-forest-cabin-17",
@@ -312,12 +312,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 7,
+        "cellIndex": 26,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-forest-cabin-17",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-forest-cabin-18",
@@ -335,7 +335,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-forest-cabin-18",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-garden-house-19",
@@ -347,13 +347,13 @@
       },
       "status": "runtime-atlas-derived",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-1.png",
-        "quadrant": 1,
-        "layout": "2x2"
+        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+        "cellIndex": 43,
+        "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-garden-house-19",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     },
     {
       "id": "city-building-cottage-20",
@@ -365,13 +365,13 @@
       },
       "status": "runtime-atlas-derived",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png",
-        "quadrant": 1,
-        "layout": "2x2"
+        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+        "cellIndex": 22,
+        "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-cottage-20",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "wired-to-source-atlas; close-up preview review remains required"
+      "visualReviewStatus": "source-cell manually inspected against building role; runtime close-up anchor/palette review still required"
     }
   ],
   "sourceAtlases": [
@@ -412,15 +412,16 @@
     "originalPixAIAtlases": 8,
     "pixAICompletedBuildingAtlases": 4,
     "pixAIModularComponentAtlases": 4,
-    "pixAICompletedBuildingQuadrants": 16,
+    "pixAICompletedBuildingQuadrants": 11,
     "magnificBuildingAtlasCells": 50,
-    "magnificSpecialtyBuildingCellsUsed": 4,
+    "magnificSpecialtyBuildingCellsUsed": 9,
     "runtimeBuildingSprites": 20,
-    "standaloneBuildingPngExports": 0
+    "standaloneBuildingPngExports": 0,
+    "unassignedPixAICompletedBuildingQuadrants": 5
   },
   "backgroundRemoval": "border-connected near-white flood fill per complete-building quadrant; enclosed light plaster and stone are preserved",
   "proceduralSpecialtyFallbacks": [],
   "componentAtlasesAreRegisteredAsTransparentTextures": true,
   "assetDelivery": "Building images are extracted from their source atlases into Phaser runtime textures; no standalone per-building PNG exports are committed.",
-  "visualReviewNote": "Runtime mapping and unique source-cell assignment are covered by unit tests. The generated canvas textures still require visual review at gameplay zoom for crop edges, identity, palette and ground-anchor quality."
+  "visualReviewNote": "Source atlas cells have been manually inspected and remapped to the closest matching stable building roles. The generated texture contact sheet and gameplay close-up review remain required for crop edge, palette and anchor sign-off."
 }
