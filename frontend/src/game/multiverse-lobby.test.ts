@@ -43,8 +43,8 @@ describe('Nexus City world template', () => {
     ]) {
       const point = positions.get(id);
       expect(point).toBeDefined();
-      expect(Math.abs(point!.x - NEXUS_CITY_SPAWN.x) + Math.abs(point!.y - NEXUS_CITY_SPAWN.y))
-        .toBeLessThanOrEqual(42);
+      expect(Math.abs(point!.x - NEXUS_CITY_SPAWN.x)).toBeLessThanOrEqual(16);
+      expect(Math.abs(point!.y - NEXUS_CITY_SPAWN.y)).toBeLessThanOrEqual(12);
     }
   });
 
