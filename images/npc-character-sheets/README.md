@@ -4,12 +4,13 @@ The repository contains 72 original PNG character sheets and 16 named JPEG revie
 
 ## Mapping
 
-- Sheets 01–20: existing mapped character set (Mira, Pip, Mochi, Lumi, Comet through Sprinkles).
-- Sheets 21–64: provisionally paired in roster order with Kiwi through Emberly (NPCs 37–80), using canonical names, role descriptions and petite/standard/tall body archetypes.
-- Sheets 65–72: retained as unassigned alternate/reference material until their printed identity labels are reviewed.
-- The five previously flagged named JPEGs (Berry, Bram, Puddle, Sprout and Wisp) are now enabled as approximate references, following the owner's acceptance of near-matches based on each NPC's role and description. Their review notes remain visible in `frontend/src/game/npc-character-art.ts`; replace or refine them if a later visual check shows a material mismatch.
+- Sheets 01–09 and 14–20: mapped numbered production sources for the first sixteen canonical identities. Sheets 10–13 remain unassigned alternates.
+- Sheets 21–60: forty additional sources provisionally paired in roster order with Kiwi through Emberly, using the canonical names, roles and petite/standard/tall archetypes.
+- Eight dedicated named PNGs (Marsh, Tinsel, Ginger, Peko, Sol, Mistral, Peri and Emberly) override their provisional numbered-sheet matches and are bound to those existing NPC IDs.
+- Sheets 61–72 remain unassigned alternates; do not guess them onto another resident.
+- The sixteen named JPEGs are the review-source set for the other residents. Five (Berry, Bram, Puddle, Sprout and Wisp) remain explicitly marked as approximate references in `frontend/src/game/npc-character-art.ts`.
 
-The 21–64 pairing is a practical near-match, not a claim of exact visual identity. Compare rendered NPCs against the role and palette in `frontend/src/game/world-characters.ts` during Preview and refine any mismatch.
+The 21–60 sequence is a practical role/name near-match, not a claim that every likeness is fully owner-verified. Compare the complete runtime crops against the role and palette in `frontend/src/game/world-characters.ts` during Preview and refine any mismatch.
 
 ## Runtime art contract
 
