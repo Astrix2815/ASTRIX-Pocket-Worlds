@@ -1575,8 +1575,8 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   // Inspect the actual generated sprite alpha, not just HTTP 200 or 256×256.
   // These representatives span different PNG layouts and the legacy JPEG sheets.
   const sampleRigs = await page.evaluate(async () => {
-    const ids = ['npc_mira','npc_pip','npc_rocket','npc_pancake','npc_ripple','npc_coral','npc_momo','npc_peep','npc_bram'];
-    const results: Array<{ id: string; width: number; height: number; transparentRatio: number; boundsWidth: number; boundsHeight: number; bottom: number }> = [];
+    const ids = ["npc_mira","npc_pip","npc_mochi","npc_lumi","npc_comet","npc_maple","npc_cocoa","npc_daisy","npc_socks","npc_marsh","npc_tinsel","npc_ginger","npc_peko","npc_soda","npc_lilac","npc_oreo","npc_moonie","npc_rusty","npc_poppy","npc_sprinkles","npc_fern","npc_bram","npc_nori","npc_tofu","npc_kiko","npc_puddle","npc_wisp","npc_sunny","npc_biscuit","npc_pebble","npc_berry","npc_clover","npc_miso","npc_button","npc_sprout","npc_bubbles","npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo","npc_aster","npc_velvet","npc_saffron","npc_quill","npc_iris","npc_orbit","npc_marina","npc_thistle","npc_cinder","npc_postmark","npc_echo","npc_fennel","npc_sol","npc_mistral","npc_peri","npc_emberly"];
+    const results: Array<{ id: string; width: number; height: number; transparentRatio: number; boundsWidth: number; boundsHeight: number; bottom: number; uniqueColorCount: number }> = [];
     for (const id of ids) {
       const response = await fetch('/images/npc-character-sprites/' + id + '-production.webp');
       if (!response.ok) throw new Error('Could not load generated NPC sprite ' + id + '.');
@@ -1590,10 +1590,13 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
       bitmap.close();
       const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
       let opaque = 0, minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
+      const uniqueColors = new Set<number>();
       for (let y = 0; y < canvas.height; y += 1) {
         for (let x = 0; x < canvas.width; x += 1) {
           if (pixels[(y * canvas.width + x) * 4 + 3] <= 12) continue;
           opaque += 1;
+          const colorOffset = (y * canvas.width + x) * 4;
+          uniqueColors.add(((pixels[colorOffset] ?? 0) << 16) | ((pixels[colorOffset + 1] ?? 0) << 8) | (pixels[colorOffset + 2] ?? 0));
           minX = Math.min(minX, x); minY = Math.min(minY, y);
           maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
         }
@@ -1605,16 +1608,18 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
         transparentRatio: 1 - opaque / (canvas.width * canvas.height),
         boundsWidth: maxX >= minX ? maxX - minX + 1 : 0,
         boundsHeight: maxY >= minY ? maxY - minY + 1 : 0,
-        bottom: maxY
+        bottom: maxY,
+        uniqueColorCount: uniqueColors.size
       });
     }
     return results;
   });
-  expect(sampleRigs).toHaveLength(9);
+  expect(sampleRigs).toHaveLength(80);
   for (const rig of sampleRigs) {
     expect(rig.width, rig.id + ' source sprite width').toBe(16);
     expect(rig.height, rig.id + ' source sprite height').toBe(32);
     expect(rig.transparentRatio, rig.id + ' should keep a clean transparent silhouette').toBeGreaterThan(0.15);
+    expect(rig.uniqueColorCount, rig.id + ' should use the shared limited pixel palette').toBeLessThanOrEqual(32);
     expect(rig.boundsWidth, rig.id + ' should fit the shared 16px character cell').toBeLessThanOrEqual(14);
     expect(rig.boundsHeight, rig.id + ' should preserve a readable full-body sprite').toBeGreaterThanOrEqual(24);
     expect(rig.bottom, rig.id + ' feet should align to the common bottom pivot').toBeGreaterThanOrEqual(30);
