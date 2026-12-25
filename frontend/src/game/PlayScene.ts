@@ -1287,15 +1287,30 @@ export class PlayScene extends Phaser.Scene {
     if (decoration.type !== 'house' || !textureKey || !footprint || !this.textures.exists(textureKey)) return false;
     const source = this.textures.get(textureKey).getSourceImage() as { width: number; height: number };
     if (source.width <= 0 || source.height <= 0) return false;
-    const scale = Math.min(
-      (footprint[0] * TILE_SIZE + 16) / source.width,
-      (footprint[1] * TILE_SIZE + 32) / source.height
+
+    const anchorGridX = decoration.x + footprint[0] / 2;
+    const anchorGridY = decoration.y + footprint[1];
+    const anchorCellX = Math.max(0, Math.min(this.world.width - 1, Math.floor(anchorGridX)));
+    const anchorCellY = Math.max(0, Math.min(this.world.height - 1, Math.floor(anchorGridY - 0.01)));
+    const elevation = getNexusCityElevationLevel(
+      anchorCellX, anchorCellY, this.world.tiles[anchorCellY]?.[anchorCellX]
     );
-    const groundX = (decoration.x + 0.5) * TILE_SIZE;
-    const groundY = (decoration.y + 0.5) * TILE_SIZE +
-      getNexusCityBuildingGroundOffset(footprint[1], TILE_SIZE);
-    const sprite = this.add.image(groundX, groundY, textureKey)
-      .setOrigin(0.5, 1).setScale(scale).setDepth(groundY + 2);
+    const foundation = this.add.graphics();
+    const ground = drawNexusIsoBuildingFoundation(
+      foundation, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height
+    );
+    const groundWorldX = anchorGridX * TILE_SIZE;
+    const groundWorldY = anchorGridY * TILE_SIZE;
+    foundation.setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 0.5);
+    this.worldDecorationGraphics.set(decoration.id, foundation);
+
+    const targetWidth = (footprint[0] + footprint[1]) * 32 + 24;
+    const targetHeight = (footprint[0] + footprint[1]) * 16 + 144;
+    const scale = Math.min(targetWidth / source.width, targetHeight / source.height);
+    const sprite = this.add.image(ground.x, ground.y, textureKey)
+      .setOrigin(0.5, 1)
+      .setScale(scale)
+      .setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 2);
     this.worldDecorationImages.set(decoration.id, sprite);
     return true;
   }
@@ -1303,13 +1318,13 @@ export class PlayScene extends Phaser.Scene {
   private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
     const previous = this.worldDecorationGraphics.get(decoration.id);
     previous?.destroy();
-    const centerX = (decoration.x + 0.5) * TILE_SIZE;
-    const centerY = (decoration.y + 0.5) * TILE_SIZE;
+    const anchor = this.getDecorationGroundAnchor(decoration);
+    const point = this.getWorldRenderPoint(anchor.x, anchor.y);
     const graphic = this.add.graphics();
     drawWorldDecoration(
-      graphic, decoration.type, centerX, centerY, decoration.id, this.currentAtmosphere
+      graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere
     );
-    graphic.setDepth(centerY + 2);
+    graphic.setDepth(this.getWorldRenderDepth(anchor.x, anchor.y) + 2);
     this.worldDecorationGraphics.set(decoration.id, graphic);
   }
 
