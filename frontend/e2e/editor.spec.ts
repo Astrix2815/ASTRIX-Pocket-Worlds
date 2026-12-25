@@ -1696,6 +1696,10 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('#play-npc-actions')).toBeVisible({timeout:12_000});
   await page.locator('[data-npc-interaction="high-five"]').click();
   await expect(page.locator('#play-status')).not.toHaveText('Explore your world.');
+  await expect(page.locator('[data-npc-interaction="details"]')).toBeVisible();
+  await page.locator('[data-npc-interaction="details"]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-npc-details-state','open');
+  await expect(page.locator('#play-status')).toContainText('shows you a few favourite details');
 
   await page.locator('#play-mode-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');

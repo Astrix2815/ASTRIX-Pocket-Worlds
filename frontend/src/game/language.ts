@@ -16,6 +16,7 @@ type PhraseMap = Record<string, string>;
 
 const PHRASES: Record<AppLanguage, PhraseMap> = {
   en: {
+    "Details": "Details",
     "Mood": "Mood",
     "Wave": "Wave",
     "Heart": "Heart",
@@ -63,6 +64,7 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Could not revoke the invitation.": "Could not revoke the invitation.",
   },
   vi: {
+    "Details": "Chi tiết",
     "Mood": "Cảm xúc",
     "Wave": "Vẫy tay",
     "Heart": "Trái tim",
@@ -325,6 +327,7 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Could not revoke the invitation.": "Không thể thu hồi lời mời.",
   },
   ja: {
+    "Details": "詳細",
     "Mood": "気分",
     "Wave": "手を振る",
     "Heart": "ハート",
@@ -582,6 +585,7 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Could not revoke the invitation.": "招待を取り消せませんでした。",
   },
   'zh-CN': {
+    "Details": "细节",
     "Mood": "情绪",
     "Wave": "挥手",
     "Heart": "爱心",
@@ -839,6 +843,7 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Could not revoke the invitation.": "无法撤销邀请。",
   },
   hi: {
+    "Details": "विवरण",
     "Mood": "मूड",
     "Wave": "हाथ हिलाएँ",
     "Heart": "दिल",
@@ -1096,6 +1101,7 @@ const PHRASES: Record<AppLanguage, PhraseMap> = {
     "Could not revoke the invitation.": "आमंत्रण रद्द नहीं किया जा सका।",
   },
   ko: {
+    "Details": "디테일",
     "Mood": "감정",
     "Wave": "손 흔들기",
     "Heart": "하트",

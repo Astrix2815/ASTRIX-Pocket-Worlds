@@ -628,7 +628,7 @@ async function buildOne(id,file,archetype) {
     directions[4] ?? directions[0] ?? showcase,
     ...emotions.map((frame) => frame ?? neutral),
     ...actions.map((frame) => frame ?? idle),
-    ...details.map((frame) => frame ?? transparent)
+    ...details.map((frame, index) => frame ?? actions[index] ?? directions[index] ?? showcase)
   ];
   if (frames.length !== 26) throw new Error('Invalid frame contract for '+id+'.');
   const atlas = makeNpcAtlas(frames);

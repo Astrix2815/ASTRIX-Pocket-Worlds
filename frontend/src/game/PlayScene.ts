@@ -39,7 +39,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingGroundOffset, getNexusCityBuildingTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, type NpcCharacterEmotion } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -143,6 +143,8 @@ export class PlayScene extends Phaser.Scene {
   private npcActorImages = new Map<string, Phaser.GameObjects.Sprite>();
   private npcEmotionImages = new Map<string, Phaser.GameObjects.Sprite>();
   private npcEmotionTimers = new Map<string, Phaser.Time.TimerEvent>();
+  private npcDetailPanels = new Map<string, Phaser.GameObjects.Container>();
+  private npcDetailTimers = new Map<string, Phaser.Time.TimerEvent>();
   private pendingNpcCharacterIds: string[] = [];
   private npcNameLabels = new Map<string, Phaser.GameObjects.Text>();
   private npcLifeBubbleLabels = new Map<string, Phaser.GameObjects.Text>();
@@ -261,6 +263,10 @@ export class PlayScene extends Phaser.Scene {
     this.npcGraphics.clear();
     for (const timer of this.npcEmotionTimers.values()) timer.remove(false);
     this.npcEmotionTimers.clear();
+    for (const timer of this.npcDetailTimers.values()) timer.remove(false);
+    this.npcDetailTimers.clear();
+    this.npcDetailPanels.clear();
+    document.documentElement.dataset.npcDetailsState='closed';
     this.npcEmotionImages.clear();
     this.npcActorImages.clear();
     this.npcNameLabels.clear();
@@ -962,7 +968,8 @@ export class PlayScene extends Phaser.Scene {
       'high-five':{pose:'emote',emotion:'excited',icon:'🙌',duration:1_600},
       hug:{pose:'chat_npc',emotion:'happy',icon:'💗',duration:2_000},
       dance:{pose:'emote',emotion:'excited',icon:'♪',duration:2_000},
-      compliment:{pose:'chat_npc',emotion:'happy',icon:'✨',duration:1_800}
+      compliment:{pose:'chat_npc',emotion:'happy',icon:'✨',duration:1_800},
+      details:{pose:'chat_npc',emotion:'curious',icon:'🔎',duration:3_600}
     };
     const selected=actions[action];
     if(!selected)return;
@@ -984,37 +991,44 @@ export class PlayScene extends Phaser.Scene {
     this.setNpcAction(target.id,selected.pose,selected.duration);
     this.showNpcEmotion(target.id,selected.emotion,selected.duration);
     this.showNpcLifeBubble(target.id,selected.icon,selected.duration);
+    if(action==='details') this.showNpcDetails(target.id,selected.duration);
 
-    const replies:Record<NpcChatLanguage,Record<'high-five'|'hug'|'compliment',string>>={
+    const replies:Record<NpcChatLanguage,Record<'high-five'|'hug'|'compliment'|'details',string>>={
       en:{
         'high-five':'reaches up for a high-five!',
         hug:'shares a warm little hug.',
-        compliment:'smiles brightly at your kind words.'
+        compliment:'smiles brightly at your kind words.',
+        details:'shows you a few favourite details from their outfit and keepsakes.'
       },
       vi:{
         'high-five':'giơ tay lên đập tay với bạn!',
         hug:'trao cho bạn một cái ôm thật ấm áp.',
-        compliment:'mỉm cười rạng rỡ trước lời khen của bạn.'
+        compliment:'mỉm cười rạng rỡ trước lời khen của bạn.',
+        details:'khoe với bạn vài chi tiết yêu thích trên trang phục và món đồ kỷ niệm.'
       },
       ja:{
         'high-five':'ハイタッチしようと手を上げます！',
         hug:'あたたかく、ぎゅっと抱きしめてくれます。',
-        compliment:'やさしい言葉を聞いて、ぱっと笑顔になります。'
+        compliment:'やさしい言葉を聞いて、ぱっと笑顔になります。',
+        details:'お気に入りの服の飾りや大切な小物を見せてくれます。'
       },
       'zh-CN':{
         'high-five':'举起手，开心地和你击掌！',
         hug:'给你一个温暖的拥抱。',
-        compliment:'听到你的称赞后露出了灿烂的笑容。'
+        compliment:'听到你的称赞后露出了灿烂的笑容。',
+        details:'向你展示服装上的小巧细节和珍藏的小物件。'
       },
       hi:{
         'high-five':'खुशी से हाई-फाइव के लिए हाथ उठाता है!',
         hug:'आपको प्यार से गले लगाता है।',
-        compliment:'आपकी प्यारी तारीफ़ सुनकर खिल उठता है।'
+        compliment:'आपकी प्यारी तारीफ़ सुनकर खिल उठता है。',
+        details:'अपने पहनावे और पसंदीदा छोटी चीज़ों की खास बातें दिखाता है।'
       },
       ko:{
         'high-five':'신나게 손을 들어 하이파이브해요!',
         hug:'따뜻하게 꼭 안아 줘요.',
-        compliment:'칭찬을 듣고 환하게 웃어요.'
+        compliment:'칭찬을 듣고 환하게 웃어요.',
+        details:'옷의 장식과 소중한 소지품의 작은 디테일을 보여 줘요.'
       }
     };
     const message=action==='wave'||action==='dance'
@@ -1445,6 +1459,10 @@ export class PlayScene extends Phaser.Scene {
       this.npcEmotionImages.delete(id);
       this.npcEmotionTimers.get(id)?.remove(false);
       this.npcEmotionTimers.delete(id);
+      this.npcDetailTimers.get(id)?.remove(false);
+      this.npcDetailTimers.delete(id);
+      this.npcDetailPanels.get(id)?.destroy(true);
+      this.npcDetailPanels.delete(id);
       this.npcNameLabels.delete(id);
       this.npcLifeBubbleLabels.delete(id);
       this.npcLifeBubbleTimers.get(id)?.remove(false);
@@ -1700,6 +1718,49 @@ export class PlayScene extends Phaser.Scene {
       this.showNpcLifeBubble(npc.id, '👋', 1_800);
       return;
     }
+  }
+
+  private showNpcDetails(npcId: string, duration = 3_600): void {
+    const npc=this.npcDecorationsById.get(npcId);
+    const actor=this.npcActorContainers.get(npcId);
+    const characterId=npc?.type==='npc'?'npc_mira':npc?.type;
+    const textureKey=characterId?getNpcCharacterArtTextureKey(characterId):undefined;
+    if(!npc||!actor||!textureKey||!this.textures.exists(textureKey)||this.isShuttingDown)return;
+
+    this.npcDetailTimers.get(npcId)?.remove(false);
+    this.npcDetailPanels.get(npcId)?.destroy(true);
+
+    const background=this.add.graphics();
+    background.fillStyle(0x141b2b,0.97).fillRect(-69,-22,138,44);
+    background.lineStyle(2,0x9b7bff,0.82).strokeRect(-69,-22,138,44);
+    const children:Phaser.GameObjects.GameObject[]=[background];
+    for(let index=0;index<4;index+=1){
+      const x=-48+index*32;
+      const tile=this.add.graphics();
+      tile.fillStyle(0x242b40,0.96).fillRect(x-14,-16,28,32);
+      tile.lineStyle(1,0x7c79a6,0.62).strokeRect(x-14,-16,28,32);
+      const detail=this.add.image(x,0,textureKey,NPC_CHARACTER_ART_FRAME.detailsStart+index)
+        .setOrigin(0.5,0.5).setScale(0.22);
+      children.push(tile,detail);
+    }
+    const panel=this.add.container(0,-145,children).setAlpha(0).setScale(0.78);
+    actor.add(panel);
+    this.npcDetailPanels.set(npcId,panel);
+    document.documentElement.dataset.npcDetailsState='open';
+    this.tweens.add({targets:panel,alpha:1,scale:1,duration:190,ease:'Back.easeOut'});
+
+    const timer=this.time.delayedCall(duration,()=>{
+      this.npcDetailTimers.delete(npcId);
+      this.tweens.add({
+        targets:panel,alpha:0,scale:0.78,duration:180,ease:'Quad.easeIn',
+        onComplete:()=>{
+          if(panel.scene)panel.destroy(true);
+          this.npcDetailPanels.delete(npcId);
+          document.documentElement.dataset.npcDetailsState=this.npcDetailPanels.size?'open':'closed';
+        }
+      });
+    });
+    this.npcDetailTimers.set(npcId,timer);
   }
 
   private showNpcEmotion(npcId: string, emotion: NpcCharacterEmotion, duration = 2_200): void {
