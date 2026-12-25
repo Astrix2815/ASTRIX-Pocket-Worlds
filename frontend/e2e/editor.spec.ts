@@ -1633,6 +1633,30 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     await expect(page.locator('#play-mode-button')).toBeVisible();
     await expect(page.locator('#player-name-button')).toBeHidden();
     await expect(page.locator('#account-button')).toBeHidden();
+    expect(hudCopyBounds.y).toBeLessThan(70);
+    expect(hudCopyBounds.width).toBeLessThanOrEqual(200);
+    const touchBounds=await page.locator('.play-touch-controls').boundingBox();
+    expect(touchBounds).not.toBeNull();
+    if(!touchBounds)throw new Error('Mobile touch pad has no measurable bounds.');
+    expect(touchBounds.x).toBeGreaterThanOrEqual(viewport.width-160);
+    expect(touchBounds.y+touchBounds.height).toBeLessThanOrEqual(viewport.height);
+    const npcActionTray=page.locator('#play-npc-actions');
+    if(await npcActionTray.isVisible()){
+      const trayBounds=await npcActionTray.boundingBox();
+      expect(trayBounds).not.toBeNull();
+      if(!trayBounds)throw new Error('Mobile NPC action tray has no measurable bounds.');
+      expect(trayBounds.x).toBeLessThanOrEqual(12);
+      expect(trayBounds.y).toBeGreaterThan(viewport.height*0.45);
+      expect(trayBounds.x+trayBounds.width).toBeLessThan(touchBounds.x-8);
+    }
+    const nearbyPrompt=page.locator('#play-nearby-prompt');
+    if(await nearbyPrompt.isVisible()){
+      const promptBounds=await nearbyPrompt.boundingBox();
+      expect(promptBounds).not.toBeNull();
+      if(!promptBounds)throw new Error('Mobile interaction prompt has no measurable bounds.');
+      expect(promptBounds.x).toBeLessThanOrEqual(12);
+      expect(promptBounds.x+promptBounds.width).toBeLessThan(touchBounds.x-8);
+    }
   }
   const initialPosition = await page.locator('#play-position').textContent();
   if (testInfo.project.name === 'mobile-chromium') {
