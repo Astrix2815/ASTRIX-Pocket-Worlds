@@ -118,12 +118,21 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='waterfall')).toHaveLength(2);
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='fence')).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='bridge')).toHaveLength(2);
-    const addedGardenClusters=NEXUS_CITY_FIXTURES.filter((fixture)=>/^(atrium|meadow|market|observatory|riverside|woods)-/.test(fixture.id));
+    const addedGardenFixtureIds=new Set([
+      'atrium-northwest-blossoms','atrium-northeast-planter','atrium-southwest-shrub','atrium-southeast-flowers',
+      'meadow-west-herb-planter','meadow-east-flower-border','meadow-west-shrub-border','meadow-east-stone-garden',
+      'market-west-north-flowers','market-east-north-planter','market-west-south-shrub','market-east-south-rock',
+      'observatory-west-star-garden','observatory-east-star-planter','observatory-west-south-rock','observatory-east-south-shrub',
+      'riverside-west-north-reeds','riverside-east-north-flowers','riverside-west-south-rock','riverside-east-south-shrub',
+      'woods-west-clearing-rock','woods-south-moonflower-bed','woods-north-clearing-shrub','woods-east-approach-planter'
+    ]);
+    const addedGardenClusters=NEXUS_CITY_FIXTURES.filter((fixture)=>addedGardenFixtureIds.has(fixture.id));
     expect(addedGardenClusters).toHaveLength(24);
+    expect(addedGardenClusters.map((fixture)=>fixture.id).sort()).toEqual([...addedGardenFixtureIds].sort());
+    expect(new Set(addedGardenClusters.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(24);
     // These are visual-only Phaser fixtures, not saved WorldDocument decorations,
     // so they enrich the scene without changing pathfinding or player/NPC collision.
-    const visualFixtureIds=new Set(addedGardenClusters.map((fixture)=>fixture.id));
-    expect(world.decorations.some((item)=>visualFixtureIds.has(item.id))).toBe(false);
+    expect(world.decorations.some((item)=>addedGardenFixtureIds.has(item.id))).toBe(false);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(3);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
