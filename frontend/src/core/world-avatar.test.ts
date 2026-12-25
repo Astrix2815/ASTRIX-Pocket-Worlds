@@ -70,6 +70,20 @@ describe('avatar navigation', () => {
     }
   });
 
+  it('allows the player to cross only at the two authored Nexus river bridges', () => {
+    const world = createMultiverseLobbyWorld();
+    const grid = createAvatarWalkabilityGrid(world);
+    for (const crossing of [{ x: 40, y: 92 }, { x: 80, y: 92 }]) {
+      expect(world.tiles[crossing.y]?.[crossing.x]).toBe('water');
+      expect(isAvatarCellWalkable(world, crossing)).toBe(true);
+      expect(isAvatarCellWalkableInGrid(grid, crossing)).toBe(true);
+    }
+    expect(isAvatarCellWalkable(world, { x: 39, y: 92 })).toBe(false);
+    expect(isAvatarCellWalkable(world, { x: 81, y: 92 })).toBe(false);
+    expect(isAvatarCellWalkableInGrid(grid, { x: 39, y: 92 })).toBe(false);
+    expect(isAvatarCellWalkableInGrid(grid, { x: 81, y: 92 })).toBe(false);
+  });
+
   it('finds a non-water spawn when the world centre is a lake', () => {
     const world = createWorld({ id: 'lake-world', width: 5, height: 5 });
     world.tiles[2]![2] = 'water';

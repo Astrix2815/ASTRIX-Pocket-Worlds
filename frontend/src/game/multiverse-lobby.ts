@@ -200,7 +200,7 @@ function paintPath(
   world: WorldDocument,
   points: readonly (readonly [number, number])[],
   width: number,
-  tile: 'stone' | 'sand'
+  tile: 'stone' | 'sand' | 'water'
 ): void {
   if (points.length < 2 || !Number.isInteger(width) || width < 1) return;
   const minOffset = -Math.floor((width - 1) / 2);
@@ -218,7 +218,9 @@ function paintPath(
           const cellX = x + offsetX;
           const cellY = y + offsetY;
           const current = world.tiles[cellY]?.[cellX];
-          if (current === 'grass' || current === 'sand') world.tiles[cellY]![cellX] = tile;
+          if (tile === 'water' ? current !== undefined && current !== 'water' : current === 'grass' || current === 'sand') {
+            world.tiles[cellY]![cellX] = tile;
+          }
         }
       }
     }
@@ -229,7 +231,7 @@ function paintSplinePath(
   world: WorldDocument,
   points: readonly (readonly [number, number])[],
   width: number,
-  tile: 'stone' | 'sand'
+  tile: 'stone' | 'sand' | 'water'
 ): void {
   if (points.length < 3) { paintPath(world, points, width, tile); return; }
   const samples: (readonly [number, number])[] = [];
@@ -285,8 +287,8 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintSplinePath(world, [[20,2],[22,13],[20,24],[26,34],[37,43],[48,52],[60,60]], 1, 'sand');
   paintSplinePath(world, [[44,20],[50,18],[60,20],[70,18],[78,20]], 1, 'sand');
   paintSplinePath(world, [[100,2],[98,12],[100,22],[95,32],[88,42],[77,52],[60,60]], 1, 'sand');
-  paintSplinePath(world, [[2,100],[13,98],[23,96],[34,90],[43,82],[52,72],[60,60]], 1, 'sand');
-  paintSplinePath(world, [[118,100],[108,98],[98,94],[88,86],[78,76],[68,66],[60,60]], 1, 'sand');
+  paintSplinePath(world, [[12,108],[22,106],[31,101],[37,96],[40,92],[44,86],[52,74],[60,60]], 1, 'sand');
+  paintSplinePath(world, [[118,108],[106,108],[94,104],[86,98],[80,92],[76,86],[68,76],[60,60]], 1, 'sand');
 
   // Short neighborhood loops and garden promenades add variety without paving
   // over resident homes, farm plots or the green spaces between districts.
@@ -311,6 +313,11 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintEllipse(world, 8.5, 102, 4.4, 7.4, 'stone');
   paintEllipse(world, 8.5, 102, 3.6, 6.3, 'water');
   paintRect(world, 12, 101, 3, 2, 'stone');
+
+  // The Riverside pond feeds a continuous one-cell creek through the south
+  // greenway. Both bridge fixtures sit directly on water and are the only
+  // walkable crossings, so the scenery and collision map describe the same river.
+  paintSplinePath(world, [[8,94],[16,96],[25,96],[34,94],[40,92],[50,90],[60,90],[70,92],[80,92],[90,96],[100,99],[110,98],[118,94]], 1, 'water');
   for (const gateway of MULTIVERSE_GATEWAYS) {
     addDecoration(world, 'lobby-portal-' + gateway.id, 'portal', gateway.x, gateway.y);
   }

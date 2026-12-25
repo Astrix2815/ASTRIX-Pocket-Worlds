@@ -83,7 +83,9 @@ describe('Nexus City world template', () => {
     expect(world.tiles[18]?.[70]).toBe('sand');
     expect(world.tiles[32]?.[95]).toBe('sand');
     expect(world.tiles[43]?.[37]).toBe('sand');
-    expect(world.tiles[96]?.[102]).toBe('sand');
+    expect(world.tiles[92]?.[40]).toBe('water');
+    expect(world.tiles[92]?.[80]).toBe('water');
+    expect(world.tiles[90]?.[60]).toBe('water');
     expect(world.tiles[28]?.[20]).not.toBe('stone');
     const terrainCounts = world.tiles.flat().reduce((counts, tile) => {
       counts[tile] += 1;
@@ -92,6 +94,7 @@ describe('Nexus City world template', () => {
     expect(terrainCounts.grass / (world.width * world.height)).toBeGreaterThan(0.82);
     expect(terrainCounts.sand / (world.width * world.height)).toBeLessThan(0.06);
     expect(terrainCounts.stone / (world.width * world.height)).toBeLessThan(0.06);
+    expect(terrainCounts.water).toBeGreaterThan(500);
     expect(world.tiles[20]?.[82]).toBe('grass');
     expect(world.tiles[103]?.[11]).toBe('water');
     expect(world.tiles[102]?.[8]).toBe('water');

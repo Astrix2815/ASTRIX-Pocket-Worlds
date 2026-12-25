@@ -18,6 +18,12 @@ export interface AvatarWalkabilityGrid {
   readonly blocked: Uint8Array;
 }
 
+const NEXUS_BRIDGE_CROSSINGS = new Set(['40,92','80,92']);
+
+function isNexusBridgeCrossing(world: WorldDocument, cell: GridCell): boolean {
+  return world.id === 'astrix-multiverse-lobby' && NEXUS_BRIDGE_CROSSINGS.has(cell.x + ',' + cell.y);
+}
+
 const NEXUS_FIXED_FIXTURES = new Set([
   '60,60',
   '44,60','76,60','60,42','60,78',
@@ -58,7 +64,7 @@ function isOccupied(world: WorldDocument, cell: GridCell): boolean {
 export function isAvatarCellWalkable(world: WorldDocument, cell: GridCell): boolean {
   return isInsideGrid(cell, world.width, world.height) &&
     !isOccupied(world, cell) &&
-    world.tiles[cell.y]?.[cell.x] !== 'water';
+    (world.tiles[cell.y]?.[cell.x] !== 'water' || isNexusBridgeCrossing(world, cell));
 }
 
 /**
@@ -76,7 +82,7 @@ export function createAvatarWalkabilityGrid(world: WorldDocument): AvatarWalkabi
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      if (world.tiles[y]?.[x] === 'water') markBlocked(x, y);
+      if (world.tiles[y]?.[x] === 'water' && !isNexusBridgeCrossing(world, { x, y })) markBlocked(x, y);
     }
   }
 

@@ -713,39 +713,41 @@ export function drawCityFixture(
   }
 
   if (type === 'bridge') {
-    // Shadow and short piers anchor the bridge over the stream.
-    oval(graphics, 0x233e52, x + 2, y + 13, 46, 12, 0.22);
-    pixel(graphics, 0x4a382e, x - 16, y + 7, 6, 10);
-    pixel(graphics, 0x4a382e, x + 10, y + 7, 6, 10);
-    pixel(graphics, 0x8b6848, x - 14, y + 8, 2, 6);
-    pixel(graphics, 0x8b6848, x + 12, y + 8, 2, 6);
-
-    // The fascia is a visible 6px front face; the deck sits one step above it.
-    pixel(graphics, 0x49352a, x - 21, y + 3, 42, 8);
-    pixel(graphics, 0x79543a, x - 19, y + 3, 38, 4);
-    pixel(graphics, 0x5b402f, x - 19, y + 7, 38, 4);
-    pixel(graphics, 0x3e322e, x - 19, y + 9, 38, 2, 0.82);
-
-    // Pixel-plank deck, with a soft upper-left highlight and a clean dark rim.
-    pixel(graphics, 0x49352a, x - 21, y - 10, 42, 16);
-    pixel(graphics, 0xa5794b, x - 19, y - 10, 38, 13);
-    pixel(graphics, 0xc18b56, x - 17, y - 8, 10, 2, 0.88);
-    for (let plank = 0; plank < 5; plank += 1) {
-      const plankX = x - 14 + plank * 7;
-      pixel(graphics, 0x6d4c38, plankX, y - 7, 2, 9, 0.76);
-      pixel(graphics, 0xd0a06c, plankX + 2, y - 7, 2, 2, 0.72);
+    // A true 2.5D bridge deck follows the 64×32 ground diamond. The short
+    // pixel runs create its rhombus top; the lower rows are the visible fascia.
+    pixel(graphics,0x233e52,x-32,y+12,64,8,0.24);
+    const deckRows=[
+      {offset:-30,width:8},{offset:-26,width:24},{offset:-22,width:40},
+      {offset:-18,width:52},{offset:-14,width:60},{offset:-10,width:64},
+      {offset:-6,width:56},{offset:-2,width:48},{offset:2,width:40},
+      {offset:6,width:28},{offset:10,width:16}
+    ];
+    for(let index=0;index<deckRows.length;index++){
+      const row=deckRows[index]!;
+      const rowY=y-14+index*2;
+      const inset=(64-row.width)/2;
+      pixel(graphics,0x4a352b,x-inset-1,rowY,row.width+2,2);
+      pixel(graphics,index%3===0?0xc18b56:0xa5794b,x-inset,rowY,row.width,2);
+      if(index%2===0)pixel(graphics,0x6d4c38,x-inset+4,rowY,Math.max(4,row.width-8),2,0.7);
     }
-    pixel(graphics, 0x4a352b, x - 22, y - 12, 44, 3);
-    pixel(graphics, 0xc69a62, x - 20, y - 12, 40, 2);
-    pixel(graphics, 0x4a352b, x - 22, y + 2, 44, 3);
-
-    // Low handrails frame the deck without hiding actors crossing it.
-    for (const postX of [-18, 14]) {
-      pixel(graphics, 0x4b352b, x + postX, y - 17, 4, 11);
-      pixel(graphics, 0x9a704b, x + postX + 2, y - 15, 2, 7);
+    // The south/east fascia gives the deck real thickness instead of a flat decal.
+    pixel(graphics,0x49352a,x-23,y+8,46,4);
+    pixel(graphics,0x79543a,x-19,y+12,38,4);
+    pixel(graphics,0x3e322e,x-15,y+16,30,2,0.86);
+    // Two cut-stone abutments meet the water on either bank.
+    pixel(graphics,0x6a6658,x-29,y+5,10,6);
+    pixel(graphics,0x968b72,x-27,y+5,6,2);
+    pixel(graphics,0x6a6658,x+19,y+5,10,6);
+    pixel(graphics,0x968b72,x+21,y+5,6,2);
+    // Simple railings sit on the far corners, leaving the deck open at centre.
+    for(const railX of [-22,18]){
+      pixel(graphics,0x49352a,x+railX,y-21,4,14);
+      pixel(graphics,0xb98754,x+railX+2,y-19,2,10);
     }
-    pixel(graphics, 0x5a3e2d, x - 19, y - 18, 36, 3);
-    pixel(graphics, 0xb98754, x - 17, y - 18, 32, 2);
+    pixel(graphics,0x654536,x-24,y-22,7,3);
+    pixel(graphics,0x654536,x+17,y-22,7,3);
+    pixel(graphics,0xb98754,x-21,y-22,4,2);
+    pixel(graphics,0xb98754,x+19,y-22,4,2);
     return;
   }
 

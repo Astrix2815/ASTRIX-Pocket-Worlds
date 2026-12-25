@@ -56,7 +56,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(calls.lines).toBe(0);
   });
 
-  it('builds a shallow bridge with a pixel-snapped front fascia and supports', () => {
+  it('builds a 2.5D diamond bridge deck with a pixel-snapped front fascia and abutments', () => {
     const rectangles: Array<[number, number, number, number]> = [];
     const graphics = {
       fillStyle: () => undefined,
@@ -68,7 +68,13 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     } as unknown as import('phaser').GameObjects.Graphics;
 
     drawCityFixture(graphics, 'bridge', 128, 96, 'bridge-depth-check');
-    expect(rectangles.length).toBeGreaterThan(30);
+    expect(rectangles.length).toBeGreaterThan(35);
+    const minX = Math.min(...rectangles.map(([x]) => x));
+    const maxX = Math.max(...rectangles.map(([x,,width]) => x + width));
+    const minY = Math.min(...rectangles.map(([,y]) => y));
+    const maxY = Math.max(...rectangles.map(([,y,,height]) => y + height));
+    expect(maxX-minX).toBeGreaterThanOrEqual(62);
+    expect(maxY-minY).toBeGreaterThanOrEqual(34);
     expect(rectangles.every(([x, y, width, height]) =>
       [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)
     )).toBe(true);
