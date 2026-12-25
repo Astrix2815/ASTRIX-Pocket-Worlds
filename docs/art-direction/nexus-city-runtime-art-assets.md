@@ -62,3 +62,10 @@ Nexus City uses a **2:1 isometric display projection** (64×32 visual diamonds) 
 
 - Do not change the 120×120 logical world, 32px collision grid, save schema, NPC/gateway/estate IDs, routines, dialogue, or cloud persistence.
 - Do not replace source artwork. The isometric renderer is a display layer around existing logical data and owner-provided artwork.
+
+
+### Building-source assignment audit
+
+The earlier atlas-to-building assignment has been corrected after directly inspecting the four PixAI finished-building sheets and the Magnific 10×5 building sheet. The current 20-ID assignment uses **11 selected PixAI quadrants and 9 selected Magnific cells**. In particular, the Magnific sheet now supplies the dome observatory (cell 6), clocktower (49), inn (39), curved-roof cottage (30), A-frame cabin (26), herbalist cabin (37), sunroom garden house (43), forest cottage (22), and glasshouse conservatory (28). The unused PixAI cells remain source assets and are not falsely marked as used.
+
+This is a source-role audit, not a claim that the full-resolution crop is visually approved at gameplay zoom. The E2E contact sheet labels each stable building ID beside its source cell, and unit tests lock the unique mapping.
