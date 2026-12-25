@@ -274,9 +274,9 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   // NPC home/work anchors stay on clear walkable cells.
   const buildings: ReadonlyArray<readonly [string, number, number]> = [
     ['cottage', 6, 6], ['greenhouse', 26, 6], ['townhouse', 6, 34], ['cottage', 26, 34],
-    ['market-workshop', 50, 56], ['market-workshop', 74, 6], ['market-workshop', 44, 34], ['artisan-guild', 80, 56],
-    ['observatory', 80, 80], ['observatory', 110, 6], ['observatory', 86, 34], ['artisan-guild', 110, 34],
-    ['riverside-inn', 50, 80], ['cottage', 34, 86], ['riverside-inn', 6, 112], ['townhouse', 34, 112],
+    ['market-workshop', 58, 58], ['market-workshop', 74, 6], ['market-workshop', 44, 34], ['artisan-guild', 80, 58],
+    ['observatory', 80, 75], ['observatory', 110, 6], ['observatory', 86, 34], ['artisan-guild', 110, 34],
+    ['riverside-inn', 58, 75], ['cottage', 34, 86], ['riverside-inn', 6, 112], ['townhouse', 34, 112],
     ['forest-cabin', 86, 86], ['forest-cabin', 112, 86], ['garden-house', 86, 112], ['cottage', 112, 112]
   ];
   buildings.forEach(([style, x, y], index) =>
