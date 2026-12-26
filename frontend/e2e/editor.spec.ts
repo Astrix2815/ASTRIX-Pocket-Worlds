@@ -1515,6 +1515,16 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[]}>;
   };
   expect(npcBuildReport.characters).toHaveLength(80);
+  const magnificReport=npcBuildReport.characters.filter(item=>item.sourceTier==='magnific-production-sheet');
+  expect(magnificReport).toHaveLength(20);
+  for(const character of magnificReport){
+    expect(character.sourceLayout).toMatch(/^magnific-five-view-lower-(5|6|7|8)-panel$/);
+    expect(character.lowerPanelColumns).toBeGreaterThanOrEqual(5);
+    expect(character.lowerPanelColumns).toBeLessThanOrEqual(8);
+    expect(character.lowerPanelsFound).toBeGreaterThanOrEqual(2);
+    expect(character.actionsFound).toBeGreaterThanOrEqual(0);
+    expect(character.actionsFound).toBeLessThanOrEqual(8);
+  }
   // Preserve exact source extraction statistics alongside the screenshots so
   // visual review can distinguish authored poses from same-character fallbacks.
   await writeFile(testInfo.outputPath('npc-art-build-report.json'),JSON.stringify(npcBuildReport,null,2));
