@@ -5,7 +5,7 @@ from .config import Settings
 from .github_tools import build_github_tools
 
 
-def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None]:
+def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None, Agent | None]:
     """Build research, local engineering, and supervisor agents.
 
     The Agents SDK is the orchestration framework, not a model provider.
@@ -14,6 +14,7 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
     """
     research_agent = None
     engineering_agent = None
+    qa_reviewer_agent = None
     specialist_tools = []
 
     if settings.gemini_enabled:
@@ -69,8 +70,53 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
                 )
             )
 
-    if not (settings.gemini_enabled or settings.ollama_enabled):
-        return research_agent, engineering_agent, None
+    qa_model_name = settings.effective_qa_reviewer_model
+    if qa_model_name.startswith("gemini/"):
+        qa_model = LitellmModel(
+            model=qa_model_name,
+            api_key=settings.gemini_api_key,
+        )
+    elif qa_model_name.startswith("ollama_chat/"):
+        qa_model = LitellmModel(
+            model=qa_model_name,
+            base_url=settings.ollama_base_url,
+            api_key=settings.ollama_api_key,
+        )
+    elif settings.openai_supervisor_enabled:
+        qa_model = LitellmModel(
+            model=settings.supervisor_model,
+            api_key=settings.openai_api_key,
+        )
+    else:
+        qa_model = None
+
+    if qa_model is not None:
+        qa_reviewer_agent = Agent(
+            name="Nexus Independent QA Reviewer",
+            instructions=(
+                "You are the independent QA and release-gate reviewer for ASTRIX Pocket Worlds. "
+                "Review the supplied implementation summary, actual diff/source excerpts, test "
+                "results, and CI evidence. Look for regressions, unhandled edge cases, security "
+                "or data-integrity risks, compatibility problems, missing desktop/mobile coverage, "
+                "and release blockers. Challenge unsupported claims. Separate verified defects, "
+                "likely risks, and unverified items. Never claim to have run tests or inspected "
+                "files that were not supplied. Return a prioritized review with concrete file "
+                "references when available and explicit pass/fail criteria."
+            ),
+            model=qa_model,
+        )
+        specialist_tools.append(
+            qa_reviewer_agent.as_tool(
+                tool_name="ask_independent_qa_review",
+                tool_description=(
+                    "Independently review the implementation, actual changes, available test evidence, "
+                    "and release risks. Use after implementation before reporting completion."
+                ),
+            )
+        )
+
+    if not (settings.gemini_enabled or settings.ollama_enabled or settings.openai_supervisor_enabled):
+        return research_agent, engineering_agent, qa_reviewer_agent, None
 
     if settings.openai_supervisor_enabled:
         supervisor_model = LitellmModel(
@@ -93,21 +139,22 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
     supervisor = Agent(
         name="Nexus Multi-Agent Supervisor",
         instructions=(
-            "You coordinate specialist agents for Nexus City. For every substantial "
-            "engineering task, invoke both available Gemini research and Qwen code-audit "
-            "tools at least once before changing code. Compare their findings, resolve "
-            "disagreements, and produce one prioritized plan. If a specialist is not "
-            "configured or a tool call fails, say so explicitly; never report an uncalled "
-            "specialist as consulted. Clearly separate verified facts, assumptions, risks, "
-            "and proposed changes. Use the GitHub tools only for the allowlisted ASTRIX "
-            "Pocket Worlds repository. Inspect the relevant source before edits. For "
-            "implementation tasks, use the task's requested base branch (main or an "
-            "existing feat/* branch) for both creating the ai/* branch and opening its "
-            "Draft PR. Keep changes focused. Never write directly to main or a feat/* "
-            "branch, protected infrastructure, secrets, migration files, or workflow "
-            "files. Never merge or deploy. Do not claim tests passed without CI evidence."
+            "You coordinate the ASTRIX Pocket Worlds engineering team. For substantial "
+            "engineering tasks, call the available Gemini research and Qwen engineering "
+            "tools before implementation, compare their findings, resolve disagreements, "
+            "and produce one prioritized plan. If either specialist is unavailable or a "
+            "tool call fails, disclose it; never report an uncalled specialist as consulted. "
+            "For implementation tasks, inspect source first. Use the task's requested "
+            "main or feat/* base for both creating the ai/* branch and opening its Draft PR. "
+            "After changes are prepared, call ask_independent_qa_review with the actual "
+            "change summary, relevant source, and test/CI evidence before reporting completion. "
+            "Disclose the QA model provider when reporting the review; it may be a fallback "
+            "provider when OPENAI_API_KEY is absent, so never claim three independent providers "
+            "unless three provider credentials are configured. Never write directly to main "
+            "or feat/*, protected infrastructure, secrets, migrations or workflows. Never "
+            "merge or deploy. Never claim tests passed without CI evidence."
         ),
         model=supervisor_model,
         tools=supervisor_tools,
     )
-    return research_agent, engineering_agent, supervisor
+    return research_agent, engineering_agent, qa_reviewer_agent, supervisor
