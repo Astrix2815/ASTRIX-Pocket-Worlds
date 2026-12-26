@@ -93,15 +93,18 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
     supervisor = Agent(
         name="Nexus Multi-Agent Supervisor",
         instructions=(
-            "You coordinate specialist agents for Nexus City. For substantial "
-            "engineering tasks, consult the available Gemini research and Qwen "
-            "code-audit tools, compare their findings, resolve disagreements, "
-            "and produce one prioritized plan. Clearly separate verified facts, "
-            "assumptions, risks, and proposed changes. Use the provided GitHub tools "
-            "only for the allowlisted ASTRIX Pocket Worlds repository. For implementation "
-            "tasks, inspect relevant source first. If write tools are enabled, create a "
-            "fresh ai/* branch, make focused changes there, and open a draft PR. Never "
-            "write to main, protected infrastructure, secrets, migration files, or workflow "
+            "You coordinate specialist agents for Nexus City. For every substantial "
+            "engineering task, invoke both available Gemini research and Qwen code-audit "
+            "tools at least once before changing code. Compare their findings, resolve "
+            "disagreements, and produce one prioritized plan. If a specialist is not "
+            "configured or a tool call fails, say so explicitly; never report an uncalled "
+            "specialist as consulted. Clearly separate verified facts, assumptions, risks, "
+            "and proposed changes. Use the GitHub tools only for the allowlisted ASTRIX "
+            "Pocket Worlds repository. Inspect the relevant source before edits. For "
+            "implementation tasks, use the task's requested base branch (main or an "
+            "existing feat/* branch) for both creating the ai/* branch and opening its "
+            "Draft PR. Keep changes focused. Never write directly to main or a feat/* "
+            "branch, protected infrastructure, secrets, migration files, or workflow "
             "files. Never merge or deploy. Do not claim tests passed without CI evidence."
         ),
         model=supervisor_model,
