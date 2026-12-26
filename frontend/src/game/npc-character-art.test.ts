@@ -129,21 +129,32 @@ describe('NPC character-sheet runtime art', () => {
     expect(getNpcCharacterEmotionFrameIndex('sleepy')).toBe(13);
   });
 
-  it('uses a separate head pivot and exposes only semantically reviewed source faces', () => {
+  it('uses an independent head pivot and only maps verified source faces to matching moods', () => {
     expect(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE).toBeCloseTo(0.42,5);
     expect(NPC_CHARACTER_ART_EMOTION_ANCHOR_Y).toBeCloseTo(-90.48,2);
     expect(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).toHaveLength(11);
     expect(new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).size).toBe(11);
     expect(Object.keys(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES)).toHaveLength(9);
-    expect(getNpcCharacterAuthoredEmotionFrameIndex('npc_mochi','happy')).toBe(6);
-    expect(getNpcCharacterAuthoredEmotionFrameIndex('npc_biscuit','sleepy')).toBe(6);
-    for(const id of ['npc_mira','npc_pip','npc_fern','npc_bram','npc_pebble','npc_berry','npc_clover']){
-      expect(getNpcCharacterAuthoredEmotionFrameIndex(id,'neutral')).toBe(6);
-      expect(getNpcCharacterAuthoredEmotionFrameIndex(id,'happy')).toBeUndefined();
+    const expectedFaces:Record<string,Partial<Record<NpcCharacterEmotion,number>>> = {
+      npc_mira:{happy:6,excited:7},
+      npc_pip:{happy:6,curious:7,surprised:8,sad:9,sleepy:11},
+      npc_mochi:{happy:6,excited:7},
+      npc_fern:{happy:7},
+      npc_bram:{neutral:6},
+      npc_biscuit:{sleepy:6,happy:7,sad:10},
+      npc_pebble:{neutral:6,surprised:8},
+      npc_berry:{happy:6,excited:9},
+      npc_clover:{neutral:6}
+    };
+    for(const [id,frames] of Object.entries(expectedFaces)){
+      for(const emotion of ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'] as const){
+        expect(getNpcCharacterAuthoredEmotionFrameIndex(id,emotion)).toBe(frames[emotion]);
+      }
     }
     for(const id of NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS){
-      expect(getNpcCharacterAuthoredEmotionFrameIndex(id,'neutral')).toBeUndefined();
-      expect(getNpcCharacterAuthoredEmotionFrameIndex(id,'happy')).toBeUndefined();
+      for(const emotion of ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'] as const){
+        expect(getNpcCharacterAuthoredEmotionFrameIndex(id,emotion)).toBeUndefined();
+      }
     }
     const withCompleteExpressionRigs=NPC_CHARACTER_ART_SHEETS.filter(sheet=>
       !NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS.includes(sheet.id)&&

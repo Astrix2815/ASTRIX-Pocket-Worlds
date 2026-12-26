@@ -747,7 +747,7 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_bram:   {expression:[0,1,2], action:[3,5], detail:[4]},
   npc_nori:   {expression:[], action:[0,1,2,3,4,5,6]},
   npc_tofu:   {expression:[], action:[0,1,2,3,4]},
-  npc_kiko:   {expression:[], action:[0,1,2,3,4]},
+  npc_kiko:   {expression:[], action:[0,1,2,4,5]},
   npc_puddle: {expression:[], action:[0,1,2,3,5,6]},
   npc_wisp:   {expression:[], action:[0,1,2,3,4]},
   npc_sunny:  {expression:[], action:[0,1,2,3,4,5]},

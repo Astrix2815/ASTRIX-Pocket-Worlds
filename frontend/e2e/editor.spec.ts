@@ -1527,7 +1527,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     npc_bram:{expression:[0,1,2],action:[3,5],detail:[4]},
     npc_nori:{expression:[],action:[0,1,2,3,4,5,6],detail:[]},
     npc_tofu:{expression:[],action:[0,1,2,3,4],detail:[]},
-    npc_kiko:{expression:[],action:[0,1,2,3,4],detail:[]},
+    npc_kiko:{expression:[],action:[0,1,2,4,5],detail:[]},
     npc_puddle:{expression:[],action:[0,1,2,3,5,6],detail:[]},
     npc_wisp:{expression:[],action:[0,1,2,3,4],detail:[]},
     npc_sunny:{expression:[],action:[0,1,2,3,4,5],detail:[]},
@@ -1890,8 +1890,10 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     const panels=character.lowerPanelClassifications;
     expect(panels.length,character.id+' should classify every detected subject cell').toBe(character.lowerPanelsFound);
     for(const role of ['expression','action','detail'] as const){
-      expect(panels.filter(panel=>panel.classification===role).map(panel=>panel.panelIndex).sort((a,b)=>a-b))
-        .toEqual([...expected[role]].sort((a,b)=>a-b));
+      expect(
+        panels.filter(panel=>panel.classification===role).map(panel=>panel.panelIndex).sort((a,b)=>a-b),
+        character.id+' '+role+' lower-panel source mapping'
+      ).toEqual([...expected[role]].sort((a,b)=>a-b));
     }
     expect(character.actionsFound).toBe(expected.action.length);
     expect(character.expressionsFound).toBe(expected.expression.length);
