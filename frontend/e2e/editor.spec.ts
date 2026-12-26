@@ -1877,10 +1877,17 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(totalActions).toBeGreaterThanOrEqual(80*5);
   const productionDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet');
   const magnificDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet');
-  const portraitEmotionFallbacks=magnificDetailSources.reduce((sum,character)=>sum+character.portraitEmotionFrames.length,0);
-  expect(portraitEmotionFallbacks).toBeGreaterThan(0);
-  expect(magnificDetailSources.some((character)=>character.portraitPanelCandidates>0)).toBe(true);
-  expect(magnificDetailSources.every((character)=>character.portraitEmotionFrames.every((index)=>index>=0&&index<8))).toBe(true);
+  // Magnific lower panels are accepted only when they form complete, authored
+  // full-body poses. Ambiguous busts are intentionally rejected, not cloned into
+  // facial slots or counted as portrait fallbacks.
+  expect(magnificDetailSources.every((character)=>
+    character.portraitEmotionFrames.length===0 && character.portraitPanelCandidates===0
+  )).toBe(true);
+  expect(magnificDetailSources.every((character)=>
+    character.authoredEmotionFrames.length===0 &&
+    character.authoredActionFrames.length>=5 &&
+    character.authoredActionFrames.length<=8
+  )).toBe(true);
   expect(productionDetailSources).toHaveLength(60);
   expect(productionDetailSources.every((character)=>character.detailCalloutsFound>=3)).toBe(true);
   // Magnific uses no fixed detail strip; detached accessories are extracted
