@@ -40,8 +40,6 @@ function roomKind(buildingId:string):NexusInteriorRoomKind{
 }
 
 function definition(buildingId:string,kind:NexusInteriorRoomKind):NexusInteriorLayout{
-  const suffix=buildingId.slice(-2);
-  const variation=Number(suffix)||1;
   const base={
     buildingId,kind,title:buildingId.replace(/^city-building-/,'').replace(/-\d{2}$/,'').replace(/-/g,' '),
     spawn:point(128,144),exit:point(128,176),bounds:BOUNDS
