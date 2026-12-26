@@ -1858,6 +1858,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('[data-npc-interaction="details"]')).toBeVisible();
   await page.locator('[data-npc-interaction="details"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-npc-details-state','open');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-details-art-mode','native-reference-redraw');
   await expect(page.locator('#play-status')).toContainText('shows you a few favourite details');
 
   await page.locator('#play-mode-button').click();
