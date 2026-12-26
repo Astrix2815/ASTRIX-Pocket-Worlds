@@ -1804,7 +1804,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       rigSize:number;frameCount:number;paletteColorCount:number;pixelGridSize:number;expressionRig:string;
       legacyReferenceCharacters:string[];magnificProductionCharacters:string[];
       incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[];fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
-      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;lowerPanelClassifications:Array<{panelIndex:number;classification:'action'|'expression';frameIndex:number;aspectRatio:number;relativeHeight:number;relativeWidth:number;sourceBounds:{left:number;top:number;width:number;height:number}}>;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;authoredEmotionFrames:number[];authoredActionFrames:number[];portraitEmotionFrames:number[];portraitPanelCandidates:number;detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
+      schemaVersion:number;characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;lowerPanelClassifications:Array<{panelIndex:number;classification:'action'|'expression'|'detail';frameIndex:number;aspectRatio:number;relativeHeight:number;relativeWidth:number;sourceBounds:{left:number;top:number;width:number;height:number}}>;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;authoredEmotionFrames:number[];authoredActionFrames:number[];portraitEmotionFrames:number[];portraitPanelCandidates:number;detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
     };
     const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
@@ -1862,6 +1862,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     }
     return {report,results,samples};
   });
+  expect(atlasReview.report.schemaVersion).toBe(8);
   expect(atlasReview.report.rigSize).toBe(128);
   expect(atlasReview.report.frameCount).toBe(26);
   expect(atlasReview.report.paletteColorCount).toBe(32);
@@ -1881,6 +1882,8 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(atlasReview.report.characters.every((character) =>
     character.frameCount===26 && character.runtimeEmotionFramesPopulated && character.runtimeActionFramesPopulated
   )).toBe(true);
+  const productionDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet');
+  const magnificDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet');
   for(const character of magnificDetailSources){
     const expected=auditedLowerPanelRoles[character.id];
     expect(expected,character.id+' must have a reviewed source-panel role map').toBeDefined();
@@ -1906,8 +1909,6 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const totalDetails=atlasReview.report.characters.reduce((sum,character)=>sum+character.detailCalloutsFound,0);
   expect(totalExpressions).toBeGreaterThanOrEqual(80*5);
   expect(totalActions).toBeGreaterThanOrEqual(80*5);
-  const productionDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet');
-  const magnificDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet');
   // Each Magnific lower panel is assigned exactly once from its isolated
   // subject bounds: portrait crops go to the head-only rig; full-body crops go
   // to the foot-pivot action rig. Detached props cannot be included in either.
@@ -1924,7 +1925,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(magnificDetailSources.some((character)=>character.expressionsFound>0)).toBe(true);
   expect(magnificDetailSources.some((character)=>character.actionsFound>0)).toBe(true);
   expect(productionDetailSources).toHaveLength(60);
-  expect(productionDetailSources.every((character)=>character.detailCalloutsFound>=0)).toBe(true);
+  expect(productionDetailSources.every((character)=>character.detailCalloutsFound>=3)).toBe(true);
   // Magnific uses no fixed detail strip; detached accessories are extracted
   // from negative space outside the recognized character silhouettes.
   expect(magnificDetailSources.some((character)=>character.detailCalloutsFound>0)).toBe(true);

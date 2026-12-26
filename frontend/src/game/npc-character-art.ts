@@ -60,15 +60,20 @@ export const NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS: readonly string[] = Object.
 ]);
 const npcEmotionFallbackIds = new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS);
 /**
- * The first independently reviewed bust from each of these sheets is a neutral
- * portrait crop. Other emotions deliberately keep the expressive bubble until
- * a source panel has been semantically verified for that specific mood.
+ * Source-reviewed first busts from these sheets have one safe facial state.
+ * The emotion key reflects the visible face, not the panel's position alone.
  */
-export const NPC_CHARACTER_ART_AUTHORED_NEUTRAL_FACE_IDS: readonly string[] = Object.freeze([
-  'npc_mira','npc_pip','npc_mochi','npc_fern','npc_bram',
-  'npc_biscuit','npc_pebble','npc_berry','npc_clover'
-]);
-const npcAuthoredNeutralFaceIds = new Set(NPC_CHARACTER_ART_AUTHORED_NEUTRAL_FACE_IDS);
+export const NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES: Readonly<Partial<Record<string,Partial<Record<NpcCharacterEmotion,number>>>>> = Object.freeze({
+  npc_mira:{neutral:6},
+  npc_pip:{neutral:6},
+  npc_mochi:{happy:6},
+  npc_fern:{neutral:6},
+  npc_bram:{neutral:6},
+  npc_biscuit:{sleepy:6},
+  npc_pebble:{neutral:6},
+  npc_berry:{neutral:6},
+  npc_clover:{neutral:6}
+});
 
 export type NpcCharacterAction =
   | 'idle' | 'walk' | 'walking' | 'run' | 'running'
@@ -392,10 +397,9 @@ export function getNpcCharacterAuthoredEmotionFrameIndex(
   characterId: string,
   emotion: NpcCharacterEmotion
 ): number | undefined {
+  const reviewedFaceFrame=NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES[characterId]?.[emotion];
+  if(reviewedFaceFrame!==undefined)return reviewedFaceFrame;
   if (npcEmotionFallbackIds.has(characterId)) return undefined;
-  if (npcAuthoredNeutralFaceIds.has(characterId)) {
-    return emotion==='neutral' ? NPC_CHARACTER_ART_FRAME.emotions.neutral : undefined;
-  }
   return getNpcCharacterEmotionFrameIndex(emotion);
 }
 
