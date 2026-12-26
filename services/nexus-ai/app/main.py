@@ -135,9 +135,8 @@ async def health() -> dict[str, str]:
         "task_queue": "ready" if getattr(app.state, "db_pool", None) else "not_configured",
         "gemini": "configured" if settings.gemini_enabled else "not_configured",
         "ollama": "configured" if settings.ollama_enabled else "not_configured",
-        "openai_supervisor": (
-            "configured" if settings.openai_supervisor_enabled else "not_configured"
-        ),
+        "openai_qa_reviewer": "configured" if settings.openai_qa_enabled else "not_configured",
+        "supervisor_model": settings.effective_supervisor_model,
         "github_read": "enabled" if settings.github_enabled else "not_configured",
         "github_write": (
             "enabled" if settings.github_enabled and settings.github_write_enabled else "disabled"
@@ -162,11 +161,14 @@ async def agents_status() -> dict[str, object]:
             "ollama_qwen_engineering": settings.ollama_enabled,
             "independent_qa_reviewer": settings.effective_qa_reviewer_model != "unavailable",
             "qa_reviewer_model": settings.effective_qa_reviewer_model,
-            "openai_supervisor_model": settings.openai_supervisor_enabled,
+            "openai_qa_reviewer": settings.openai_qa_enabled,
+            "openai_supervisor_model": settings.effective_supervisor_model.startswith("openai/"),
         },
         "note": (
             "OpenAI Agents SDK is the orchestration framework, not a model provider. "
-            "The QA reviewer is a separate agent role; its model provider is reported explicitly."
+            "With all three credentials configured, Gemini researches and supervises, "
+            "Qwen handles engineering review, and GPT performs the independent QA gate. "
+            "When OPENAI_API_KEY is absent, the QA reviewer reports its configured fallback model."
         ),
     }
 
