@@ -400,7 +400,7 @@ export function drawNexusIsoBuildingFoundation(
     elevationLevel,
     mapHeight
   );
-  drawNexusIsoGroundShadow(graphics,ground.x,ground.y+1,52,8,0x314638,0.24);
+  drawNexusIsoGroundShadow(graphics,ground.x,ground.y+1,52,4,0x314638,0.24);
   pixel(graphics,0x796044,ground.x-15,ground.y+2,30,4,0.92);
   pixel(graphics,0xb5a17b,ground.x-13,ground.y,26,2,0.95);
   pixel(graphics,0x574a3d,ground.x-12,ground.y+4,24,2,0.82);
