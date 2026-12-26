@@ -6,11 +6,11 @@ from .github_tools import build_github_tools
 
 
 def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None, Agent | None]:
-    """Build research, local engineering, and supervisor agents.
+    """Build Gemini research/orchestration, Qwen engineering, and GPT QA agents.
 
-    The Agents SDK is the orchestration framework, not a model provider.
-    OpenAI is used as the supervisor model only when OPENAI_API_KEY is present;
-    otherwise Gemini supervises when configured.
+    The OpenAI Agents SDK coordinates the workflow; it is not itself a model provider.
+    When all credentials are configured, GPT is reserved for the independent QA gate,
+    while Gemini supervises and researches and local Qwen handles engineering review.
     """
     research_agent = None
     engineering_agent = None
@@ -82,9 +82,9 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
             base_url=settings.ollama_base_url,
             api_key=settings.ollama_api_key,
         )
-    elif settings.openai_supervisor_enabled:
+    elif qa_model_name.startswith("openai/"):
         qa_model = LitellmModel(
-            model=settings.supervisor_model,
+            model=qa_model_name,
             api_key=settings.openai_api_key,
         )
     else:
@@ -118,22 +118,25 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
     if not (settings.gemini_enabled or settings.ollama_enabled or settings.openai_supervisor_enabled):
         return research_agent, engineering_agent, qa_reviewer_agent, None
 
-    if settings.openai_supervisor_enabled:
+    supervisor_model_name = settings.effective_supervisor_model
+    if supervisor_model_name.startswith("gemini/"):
         supervisor_model = LitellmModel(
-            model=settings.supervisor_model,
-            api_key=settings.openai_api_key,
-        )
-    elif settings.gemini_enabled:
-        supervisor_model = LitellmModel(
-            model=f"gemini/{settings.gemini_model}",
+            model=supervisor_model_name,
             api_key=settings.gemini_api_key,
         )
-    else:
+    elif supervisor_model_name.startswith("openai/"):
         supervisor_model = LitellmModel(
-            model=f"ollama_chat/{settings.ollama_model}",
+            model=supervisor_model_name,
+            api_key=settings.openai_api_key,
+        )
+    elif supervisor_model_name.startswith("ollama_chat/"):
+        supervisor_model = LitellmModel(
+            model=supervisor_model_name,
             base_url=settings.ollama_base_url,
             api_key=settings.ollama_api_key,
         )
+    else:
+        return research_agent, engineering_agent, qa_reviewer_agent, None
 
     supervisor_tools = [*specialist_tools, *build_github_tools(settings)]
     supervisor = Agent(
