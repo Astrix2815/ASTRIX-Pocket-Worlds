@@ -258,7 +258,7 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 30,
+        "cellIndex": 33,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-cottage-14",
@@ -312,7 +312,7 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 26,
+        "cellIndex": 25,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-forest-cabin-17",
@@ -423,5 +423,5 @@
   "proceduralSpecialtyFallbacks": [],
   "componentAtlasesAreRegisteredAsTransparentTextures": true,
   "assetDelivery": "Building images are extracted from their source atlases into Phaser runtime textures; no standalone per-building PNG exports are committed.",
-  "visualReviewNote": "Source atlas cells have been manually inspected and remapped to the closest matching stable building roles. The generated texture contact sheet and gameplay close-up review remain required for crop edge, palette and anchor sign-off."
+  "visualReviewNote": "Source-cell assignments were manually compared with the atlas. The cottage assignment was moved from a gazebo to a compact cottage panel, and Forest Cabin 17 was moved off a red-awning shop panel to a timber-house panel. Runtime close-up, crop-edge and ground-anchor review remain required."
 }
