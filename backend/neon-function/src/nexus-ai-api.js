@@ -110,10 +110,11 @@ export async function handleNexusAiApi(request, env, dependencies = {}) {
   try {
     const fetcher = dependencies.fetch ?? fetch;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 90_000);
-    let upstream;
+    // Keep the deadline active while reading the response body, not just until headers arrive.
+    // Local Qwen inference can take longer than a typical hosted-model request.
+    const timeout = setTimeout(() => controller.abort(), 300_000);
     try {
-      upstream = await fetcher(new URL("/v1/tasks", parsedUrl).toString(), {
+      const upstream = await fetcher(new URL("/v1/tasks", parsedUrl).toString(), {
         method: "POST",
         headers: {
           authorization: "Bearer " + gatewayToken,
@@ -124,22 +125,22 @@ export async function handleNexusAiApi(request, env, dependencies = {}) {
         signal: controller.signal,
         redirect: "error"
       });
+      const contentType = upstream.headers.get("content-type") ?? "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        return json({ error: "The Nexus AI gateway returned an invalid response.", code: "NEXUS_AI_BAD_UPSTREAM" }, 502);
+      }
+      const payload = await upstream.json();
+      if (!upstream.ok) {
+        return json({
+          error: "The Nexus AI gateway could not complete the task.",
+          code: "NEXUS_AI_UPSTREAM_ERROR",
+          upstreamStatus: upstream.status
+        }, upstream.status >= 500 ? 502 : upstream.status);
+      }
+      return json(payload, 200);
     } finally {
       clearTimeout(timeout);
     }
-    const contentType = upstream.headers.get("content-type") ?? "";
-    if (!contentType.toLowerCase().includes("application/json")) {
-      return json({ error: "The Nexus AI gateway returned an invalid response.", code: "NEXUS_AI_BAD_UPSTREAM" }, 502);
-    }
-    const payload = await upstream.json();
-    if (!upstream.ok) {
-      return json({
-        error: "The Nexus AI gateway could not complete the task.",
-        code: "NEXUS_AI_UPSTREAM_ERROR",
-        upstreamStatus: upstream.status
-      }, upstream.status >= 500 ? 502 : upstream.status);
-    }
-    return json(payload, 200);
   } catch {
     return json({ error: "The Nexus AI gateway is unavailable or timed out.", code: "NEXUS_AI_UNAVAILABLE" }, 502);
   }
