@@ -53,29 +53,22 @@ export type NpcCharacterEmotion =
   | 'surprised' | 'angry' | 'curious' | 'sleepy';
 
 /** Magnific lower rows mix portraits, full-body actions and detached props; only verified portrait crops are exposed as authored face frames. */
+/** IDs with no head-only source crop; these residents use the mood bubble fallback. */
 export const NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS: readonly string[] = Object.freeze([
-  'npc_mira',
-  'npc_pip',
-  'npc_mochi',
-  'npc_lumi',
-  'npc_fern',
-  'npc_bram',
-  'npc_nori',
-  'npc_tofu',
-  'npc_kiko',
-  'npc_puddle',
-  'npc_wisp',
-  'npc_sunny',
-  'npc_biscuit',
-  'npc_pebble',
-  'npc_berry',
-  'npc_clover',
-  'npc_miso',
-  'npc_button',
-  'npc_sprout',
-  'npc_bubbles',
+  'npc_lumi','npc_nori','npc_tofu','npc_kiko','npc_puddle',
+  'npc_wisp','npc_sunny','npc_miso','npc_button','npc_sprout','npc_bubbles'
 ]);
 const npcEmotionFallbackIds = new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS);
+/**
+ * The first independently reviewed bust from each of these sheets is a neutral
+ * portrait crop. Other emotions deliberately keep the expressive bubble until
+ * a source panel has been semantically verified for that specific mood.
+ */
+export const NPC_CHARACTER_ART_AUTHORED_NEUTRAL_FACE_IDS: readonly string[] = Object.freeze([
+  'npc_mira','npc_pip','npc_mochi','npc_fern','npc_bram',
+  'npc_biscuit','npc_pebble','npc_berry','npc_clover'
+]);
+const npcAuthoredNeutralFaceIds = new Set(NPC_CHARACTER_ART_AUTHORED_NEUTRAL_FACE_IDS);
 
 export type NpcCharacterAction =
   | 'idle' | 'walk' | 'walking' | 'run' | 'running'
@@ -86,8 +79,8 @@ export type NpcCharacterAction =
 /**
  * Identity is sourced from the canonical roster and production source manifest.
  * All 80 mapped sheets compile to shared-palette 128×128 atlas frames. Authentic
- * face crops use an independent head anchor; the 20 Magnific turnarounds have no
- * separate emotion panels, so those residents use mood bubbles instead of cloned faces.
+ * face crops use an independent head anchor. Nine reviewed Magnific sheets provide
+ * a neutral bust overlay; other moods use bubbles until their meaning is verified.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
   { id:'npc_mira',name:'Mira',file:'npc_mira-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -400,6 +393,9 @@ export function getNpcCharacterAuthoredEmotionFrameIndex(
   emotion: NpcCharacterEmotion
 ): number | undefined {
   if (npcEmotionFallbackIds.has(characterId)) return undefined;
+  if (npcAuthoredNeutralFaceIds.has(characterId)) {
+    return emotion==='neutral' ? NPC_CHARACTER_ART_FRAME.emotions.neutral : undefined;
+  }
   return getNpcCharacterEmotionFrameIndex(emotion);
 }
 

@@ -9,6 +9,7 @@ import {
   NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE,
   NPC_CHARACTER_ART_EMOTION_ANCHOR_Y,
   NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS,
+  NPC_CHARACTER_ART_AUTHORED_NEUTRAL_FACE_IDS,
   getNpcCharacterArtFrameIndex,
   getNpcCharacterArtMotionFrameIndex,
   getNpcCharacterArtMappingReview,
@@ -128,18 +129,29 @@ describe('NPC character-sheet runtime art', () => {
     expect(getNpcCharacterEmotionFrameIndex('sleepy')).toBe(13);
   });
 
-  it('uses a separate head pivot and only exposes authored face panels', () => {
+  it('uses a separate head pivot and exposes only source-reviewed neutral face panels', () => {
     expect(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE).toBeCloseTo(0.42,5);
     expect(NPC_CHARACTER_ART_EMOTION_ANCHOR_Y).toBeCloseTo(-90.48,2);
-    expect(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).toHaveLength(20);
-    expect(new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).size).toBe(20);
+    expect(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).toHaveLength(11);
+    expect(new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).size).toBe(11);
+    expect(NPC_CHARACTER_ART_AUTHORED_NEUTRAL_FACE_IDS).toHaveLength(9);
+    expect(new Set(NPC_CHARACTER_ART_AUTHORED_NEUTRAL_FACE_IDS).size).toBe(9);
+    for(const id of NPC_CHARACTER_ART_AUTHORED_NEUTRAL_FACE_IDS){
+      expect(getNpcCharacterAuthoredEmotionFrameIndex(id,'neutral')).toBe(6);
+      for(const emotion of ['happy','excited','sad','surprised','angry','curious','sleepy'] as const){
+        expect(getNpcCharacterAuthoredEmotionFrameIndex(id,emotion)).toBeUndefined();
+      }
+    }
     for(const id of NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS){
       expect(getNpcCharacterAuthoredEmotionFrameIndex(id,'neutral')).toBeUndefined();
       expect(getNpcCharacterAuthoredEmotionFrameIndex(id,'happy')).toBeUndefined();
     }
-    const withAuthoredFaces=NPC_CHARACTER_ART_SHEETS.filter(sheet=>!NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS.includes(sheet.id));
-    expect(withAuthoredFaces).toHaveLength(60);
-    for(const sheet of withAuthoredFaces){
+    const withCompleteExpressionRigs=NPC_CHARACTER_ART_SHEETS.filter(sheet=>
+      !NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS.includes(sheet.id)&&
+      !NPC_CHARACTER_ART_AUTHORED_NEUTRAL_FACE_IDS.includes(sheet.id)
+    );
+    expect(withCompleteExpressionRigs).toHaveLength(60);
+    for(const sheet of withCompleteExpressionRigs){
       expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,'neutral')).toBe(6);
       expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,'happy')).toBe(7);
       expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,'sleepy')).toBe(13);

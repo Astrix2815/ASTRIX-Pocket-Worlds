@@ -731,6 +731,36 @@ function hasOpaquePixels(frame,minimum=1){
   return false;
 }
 
+/**
+ * Magnific character boards use editorial layouts rather than a uniform grid:
+ * bust portraits, full-body actions and isolated accessories can share one row.
+ * These roles were reviewed against each original 1024×512 source sheet. Indices
+ * are the left-to-right connected subject cells from the selected lower-row grid.
+ * Explicit detail cells are never sent through the actor foot-pivot rig.
+ */
+const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
+  npc_mira:   {expression:[0,1], action:[2,3,4,5]},
+  npc_pip:    {expression:[0,1,2,3,4,5], action:[]},
+  npc_mochi:  {expression:[0,1,3], action:[2,5]},
+  npc_lumi:   {expression:[], action:[0,1,2,3,4]},
+  npc_fern:   {expression:[0,1,2,4], action:[3,5]},
+  npc_bram:   {expression:[0,1,2], action:[3,5], detail:[4]},
+  npc_nori:   {expression:[], action:[0,1,2,3,4,5,6]},
+  npc_tofu:   {expression:[], action:[0,1,2,3,4]},
+  npc_kiko:   {expression:[], action:[0,1,2,3,4]},
+  npc_puddle: {expression:[], action:[0,1,2,3,5,6]},
+  npc_wisp:   {expression:[], action:[0,1,2,3,4]},
+  npc_sunny:  {expression:[], action:[0,1,2,3,4,5]},
+  npc_biscuit:{expression:[0,1,2,3,4,5], action:[], detail:[6]},
+  npc_pebble: {expression:[0,1,2,3], action:[], detail:[4]},
+  npc_berry:  {expression:[0,1,2,3], action:[4]},
+  npc_clover: {expression:[0,1,2,3], action:[], detail:[4,5,6,7]},
+  npc_miso:   {expression:[], action:[0,1,2,3,4]},
+  npc_button: {expression:[], action:[0,1,2,3,4]},
+  npc_sprout: {expression:[], action:[0,1,2,3,4]},
+  npc_bubbles:{expression:[], action:[0,1,2,3,4]}
+});
+
 async function buildOne(id,file,archetype) {
   const isMagnificSheet = file.startsWith('npc-magnific-sheets/');
   const input = path.join(sourceDir,file);
@@ -802,6 +832,7 @@ async function buildOne(id,file,archetype) {
   let lowerPanelsFound = 0;
   let lowerPanelColumns = 0;
   let lowerPanelClassifications = [];
+  const lowerPanelDetailBounds = [];
   if (isMagnificSheet) {
     const lowerRegion = [{left:0.012,right:0.988,top:0.49,bottom:0.988}];
     const lowerGridCandidates = [5,6,7,8].map((columns) =>
@@ -846,51 +877,70 @@ async function buildOne(id,file,archetype) {
     sourceLayout = 'magnific-five-view-lower-'+lowerGrid.columns+'-panel';
     const lowerCellWidth=(lowerGrid.layout.right-lowerGrid.layout.left)/lowerGrid.columns;
     const lowerCellHeight=lowerGrid.layout.bottom-lowerGrid.layout.top;
+    const roleOverride=MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES[id];
     for (const [index,componentBounds] of lowerGrid.cells.entries()) {
       if (!componentBounds) continue;
-      // Classify the isolated subject, not every pixel inside its panel column.
-      // The lower rows mix bust portraits, full-body actions and detached props.
-      // A portrait must never be stretched down to the shared foot pivot.
       const aspectRatio=componentBounds.height/Math.max(1,componentBounds.width);
       const relativeHeight=componentBounds.height/Math.max(1,height*lowerCellHeight);
       const relativeWidth=componentBounds.width/Math.max(1,width*lowerCellWidth);
-      const isFullBody=relativeHeight>=0.50||(relativeHeight>=0.45&&aspectRatio>=1.22);
-      if(isFullBody){
-        const frame=await create128RigFrame(
-          pixels,width,height,channels,componentBounds,archetype,'action'
-        );
-        if(frame&&hasOpaquePixels(frame,280)){
-          const frameIndex=actionBounds.length;
-          actionBounds.push(componentBounds);
-          detailExclusionBounds.push(componentBounds);
-          lowerPanelClassifications.push({
-            panelIndex:index,classification:'action',frameIndex,
-            aspectRatio:Number(aspectRatio.toFixed(3)),
-            relativeHeight:Number(relativeHeight.toFixed(3)),
-            relativeWidth:Number(relativeWidth.toFixed(3)),
-            sourceBounds:{left:componentBounds.left,top:componentBounds.top,width:componentBounds.width,height:componentBounds.height}
-          });
-          continue;
-        }
-      }
-      // The head/upper-body silhouette is cropped independently and placed on
-      // the separate head pivot. It is not a foot-rig frame and cannot carry
-      // unrelated maps, tools or neighbouring panel art.
-      const expression=await create128RigFrame(
-        pixels,width,height,channels,componentBounds,archetype,'expression'
-      );
-      if(expression&&hasOpaquePixels(expression,150)){
-        const frameIndex=expressionBounds.length;
-        expressionBounds.push(componentBounds);
+      const explicitRole=roleOverride?.expression.includes(index)?'expression'
+        :roleOverride?.action.includes(index)?'action'
+        :roleOverride?.detail?.includes(index)?'detail'
+        :undefined;
+      // Every source panel has a reviewed role. Keep a conservative shape-based
+      // fallback only for future sheets that have not yet received an override.
+      const role=explicitRole??(relativeHeight>=0.50||(relativeHeight>=0.45&&aspectRatio>=1.22)?'action':'expression');
+      const sourceBounds={left:componentBounds.left,top:componentBounds.top,width:componentBounds.width,height:componentBounds.height};
+      if(role==='detail'){
+        const frameIndex=lowerPanelDetailBounds.length;
+        lowerPanelDetailBounds.push(componentBounds);
         detailExclusionBounds.push(componentBounds);
         lowerPanelClassifications.push({
-          panelIndex:index,classification:'expression',frameIndex,
+          panelIndex:index,classification:'detail',frameIndex,
           aspectRatio:Number(aspectRatio.toFixed(3)),
           relativeHeight:Number(relativeHeight.toFixed(3)),
           relativeWidth:Number(relativeWidth.toFixed(3)),
-          sourceBounds:{left:componentBounds.left,top:componentBounds.top,width:componentBounds.width,height:componentBounds.height}
+          sourceBounds
         });
+        continue;
       }
+      if(role==='action'){
+        const frame=await create128RigFrame(
+          pixels,width,height,channels,componentBounds,archetype,'action'
+        );
+        if(!frame||!hasOpaquePixels(frame,280)){
+          if(explicitRole)throw new Error('Audited full-body action panel failed validation for '+id+' panel '+index+'.');
+          continue;
+        }
+        const frameIndex=actionBounds.length;
+        actionBounds.push(componentBounds);
+        detailExclusionBounds.push(componentBounds);
+        lowerPanelClassifications.push({
+          panelIndex:index,classification:'action',frameIndex,
+          aspectRatio:Number(aspectRatio.toFixed(3)),
+          relativeHeight:Number(relativeHeight.toFixed(3)),
+          relativeWidth:Number(relativeWidth.toFixed(3)),
+          sourceBounds
+        });
+        continue;
+      }
+      const expression=await create128RigFrame(
+        pixels,width,height,channels,componentBounds,archetype,'expression'
+      );
+      if(!expression||!hasOpaquePixels(expression,150)){
+        if(explicitRole)throw new Error('Audited portrait panel failed head-crop validation for '+id+' panel '+index+'.');
+        continue;
+      }
+      const frameIndex=expressionBounds.length;
+      expressionBounds.push(componentBounds);
+      detailExclusionBounds.push(componentBounds);
+      lowerPanelClassifications.push({
+        panelIndex:index,classification:'expression',frameIndex,
+        aspectRatio:Number(aspectRatio.toFixed(3)),
+        relativeHeight:Number(relativeHeight.toFixed(3)),
+        relativeWidth:Number(relativeWidth.toFixed(3)),
+        sourceBounds
+      });
     }
   } else {
     const expressionGrid = chooseGrid(pixels,width,height,channels,[
@@ -948,6 +998,17 @@ async function buildOne(id,file,archetype) {
   // fixed detail strip, so discover only detached items outside character crops.
   const details=[];
   const detailCalloutSources=[];
+  // Explicit detached art cells from the reviewed lower-row layouts take
+  // priority over heuristic negative-space extraction.
+  for(const [index,bounds] of lowerPanelDetailBounds.slice(0,4).entries()){
+    const frame=await create128RigFrame(pixels,width,height,channels,bounds,archetype,'detail');
+    if(!frame||!hasOpaquePixels(frame,90))continue;
+    details[index]=frame;
+    detailCalloutSources.push({
+      frameIndex:index,method:'authored-lower-panel-detail',left:bounds.left,top:bounds.top,
+      width:bounds.width,height:bounds.height,area:bounds.area??bounds.width*bounds.height
+    });
+  }
   if(!isMagnificSheet){
     const detailGrid=chooseGrid(pixels,width,height,channels,[
       {left:0.66,right:0.99,top:0.66,bottom:0.985},
@@ -1068,7 +1129,7 @@ for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),
 await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
   JSON.stringify({
-    schemaVersion:7,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
+    schemaVersion:8,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
     expressionRig:'head-only-overlay-on-independent-head-anchor',
     legacyReferenceCharacters:buildReports.filter((c)=>c.sourceTier==='legacy-review').map((c)=>c.id),
     magnificProductionCharacters:buildReports.filter((c)=>c.sourceTier==='magnific-production-sheet').map((c)=>c.id),
