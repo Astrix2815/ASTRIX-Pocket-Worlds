@@ -1507,10 +1507,17 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   const npcBuildReportResponse=await page.request.get('/images/npc-character-sprites/npc-art-build-report.json');
   expect(npcBuildReportResponse.status()).toBe(200);
   const npcBuildReport=await npcBuildReportResponse.json() as {
-    characters:Array<{id:string;sourceTier:string;expressionsFound:number;actionsFound:number;frameSourcesComplete:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
-    incompleteCharacters:Array<{id:string;missingEmotionFrames:number[];missingActionFrames:number[]}>;
+    characters:Array<{
+      id:string;sourceTier:string;sourceLayout:string;lowerPanelsFound:number;lowerPanelColumns:number;
+      expressionsFound:number;actionsFound:number;frameSourcesComplete:boolean;
+      fallbackEmotionFrames:number[];fallbackActionFrames:number[];
+    }>;
+    incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[]}>;
   };
   expect(npcBuildReport.characters).toHaveLength(80);
+  // Preserve exact source extraction statistics alongside the screenshots so
+  // visual review can distinguish authored poses from same-character fallbacks.
+  await writeFile(testInfo.outputPath('npc-art-build-report.json'),JSON.stringify(npcBuildReport,null,2));
   console.log('NPC_ART_BUILD_SOURCE_AUDIT',JSON.stringify({
     total:npcBuildReport.characters.length,
     authoredExpressions:npcBuildReport.characters.reduce((sum,item)=>sum+item.expressionsFound,0),
@@ -1551,6 +1558,49 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
       return canvas.toDataURL('image/png');
     },{assetPaths:npcArtAssetPaths,reportCharacters:npcBuildReport.characters});
     await writeFile(testInfo.outputPath('nexus-city-npc-contact-sheet.png'),Buffer.from(contactSheet.split(',')[1]??'','base64'));
+
+    // Magnific source layouts vary by character. Export all 26 compiled frames
+    // for those sheets so split panels, partial bodies and fallback slots are
+    // visible instead of inferring quality from only showcase/front/wave.
+    const magnificCharacters=npcBuildReport.characters.filter(item=>item.sourceTier==='magnific-production-sheet');
+    const magnificFrameAudit=await page.evaluate(async({characters}:{characters:Array<{
+      id:string;frameSourcesComplete:boolean;sourceLayout:string;lowerPanelsFound:number;lowerPanelColumns:number;
+    }>})=>{
+      const columns=26,frameSize=42,rowHeight=62,labelWidth=220;
+      const canvas=document.createElement('canvas');
+      canvas.width=labelWidth+columns*frameSize;
+      canvas.height=Math.max(1,characters.length)*rowHeight;
+      const context=canvas.getContext('2d');
+      if(!context)throw new Error('Could not create Magnific full-frame audit.');
+      context.imageSmoothingEnabled=false;
+      context.fillStyle='#171a29';context.fillRect(0,0,canvas.width,canvas.height);
+      await Promise.all(characters.map(async(character,row)=>{
+        const imageElement=new Image();
+        imageElement.src='/images/npc-character-sprites/'+character.id+'-production.webp';
+        await imageElement.decode();
+        const y=row*rowHeight;
+        context.fillStyle='#262a3e';context.fillRect(0,y,canvas.width,rowHeight-2);
+        context.fillStyle='#f0efff';context.font='10px monospace';
+        context.fillText(character.id,5,y+13);
+        context.fillStyle='#a7a9c2';context.font='8px monospace';
+        context.fillText(character.sourceLayout+' · '+character.lowerPanelsFound+'/'+character.lowerPanelColumns,5,y+26);
+        if(!character.frameSourcesComplete){
+          context.fillStyle='#ffad6b';
+          context.fillText('same-character fallback present',5,y+40);
+        }else{
+          context.fillStyle='#9bd8a8';
+          context.fillText('all slots authored',5,y+40);
+        }
+        for(let frame=0;frame<26;frame++){
+          const x=labelWidth+frame*frameSize;
+          context.drawImage(imageElement,frame*128,0,128,128,x,y+2,40,40);
+          context.fillStyle='#a7a9c2';context.font='7px monospace';
+          context.fillText(String(frame),x+15,y+53);
+        }
+      }));
+      return canvas.toDataURL('image/png');
+    },{characters:magnificCharacters});
+    await writeFile(testInfo.outputPath('nexus-city-magnific-26-frame-audit.png'),Buffer.from(magnificFrameAudit.split(',')[1]??'','base64'));
 
     // Keep a visual audit of every building ID against its actual source cell.
     // A 20/20 URL count alone cannot reveal a wrong atlas-to-building assignment.
