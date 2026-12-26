@@ -196,11 +196,42 @@ function pixelPolygon(
   }
 }
 
-function terrainColor(tile: TileType, seed: number): number {
-  if (tile === 'grass') return [0x6b9557, 0x6d9758, 0x6e9859, 0x6c9657][seed & 3]!;
-  if (tile === 'sand') return [0xc2a474, 0xc9ae7e, 0xd0b681, 0xc5a978][seed & 3]!;
-  if (tile === 'stone') return [0x838f83, 0x8a9588, 0x929b8d, 0x879287][seed & 3]!;
-  return [0x367a91, 0x3d8298, 0x438ba0, 0x397e94][seed & 3]!;
+export type NexusIsoSeason = 'spring' | 'summer' | 'autumn' | 'winter';
+
+const SEASONAL_TERRAIN_PALETTES:Readonly<Record<NexusIsoSeason,Readonly<Record<TileType,readonly [number,number,number,number]>>>>=Object.freeze({
+  spring:{
+    grass:[0x7da95e,0x82ae62,0x85b366,0x7ba45b],
+    sand:[0xc8ad7c,0xd0b886,0xd5bf8d,0xc9b080],
+    stone:[0x899788,0x909e8e,0x99a595,0x8d9b8d],
+    water:[0x3e879d,0x4892a7,0x5199ad,0x438ca2]
+  },
+  summer:{
+    grass:[0x6b9557,0x6d9758,0x6e9859,0x6c9657],
+    sand:[0xc2a474,0xc9ae7e,0xd0b681,0xc5a978],
+    stone:[0x838f83,0x8a9588,0x929b8d,0x879287],
+    water:[0x367a91,0x3d8298,0x438ba0,0x397e94]
+  },
+  autumn:{
+    grass:[0x9a9556,0xa49a5a,0xaaa05e,0x969050],
+    sand:[0xb89a6e,0xc2a277,0xcaa87c,0xbda073],
+    stone:[0x898b79,0x918f7b,0x999783,0x8b8d79],
+    water:[0x356f80,0x3b7887,0x43808c,0x397582]
+  },
+  winter:{
+    grass:[0x9aa995,0xa5b19c,0xafb9a7,0x9eac98],
+    sand:[0xc7c4b3,0xd0cebd,0xd8d5c5,0xcac8b8],
+    stone:[0xa5afa7,0xafb8b0,0xb8c0b8,0xa9b2aa],
+    water:[0x4a7f92,0x53899a,0x5d91a1,0x4e8294]
+  }
+});
+
+export function getNexusIsoTerrainColor(tile:TileType,seed:number,season:NexusIsoSeason='summer'):number{
+  const palette=SEASONAL_TERRAIN_PALETTES[season]??SEASONAL_TERRAIN_PALETTES.summer;
+  return palette[tile][seed&3]!;
+}
+
+function terrainColor(tile:TileType,seed:number,season:NexusIsoSeason='summer'):number{
+  return getNexusIsoTerrainColor(tile,seed,season);
 }
 
 const TERRAIN_TRANSITION_COLORS: Record<TileType, Partial<Record<TileType, number>>> = {
@@ -214,7 +245,8 @@ function drawIsoTerrainTransitions(
   graphics: Phaser.GameObjects.Graphics,
   points: readonly NexusIsoPoint[],
   tile: TileType,
-  neighbours: NexusIsoTileNeighbours
+  neighbours: NexusIsoTileNeighbours,
+  season:NexusIsoSeason='summer'
 ): void {
   const edges = [
     { neighbour: neighbours.north, a: points[0]!, b: points[1]!, dx: -4, dy: 2 },
@@ -226,7 +258,7 @@ function drawIsoTerrainTransitions(
     if (!edge.neighbour || edge.neighbour === tile) continue;
     const innerA = { x: edge.a.x + edge.dx, y: edge.a.y + edge.dy };
     const innerB = { x: edge.b.x + edge.dx, y: edge.b.y + edge.dy };
-    const color = TERRAIN_TRANSITION_COLORS[tile][edge.neighbour] ?? terrainColor(tile, 0);
+    const color = TERRAIN_TRANSITION_COLORS[tile][edge.neighbour] ?? terrainColor(tile, 0, season);
     // Inset material fringe: neighbouring surfaces blend at a narrow pixel-art seam.
     pixelPolygon(graphics, [edge.a, edge.b, innerB, innerA], color, 0.46);
   }
@@ -263,7 +295,8 @@ export function drawNexusIsoTileTop(
   tile: TileType,
   cellX: number,
   cellY: number,
-  neighbours?: NexusIsoTileNeighbours
+  neighbours?: NexusIsoTileNeighbours,
+  season:NexusIsoSeason='summer'
 ): void {
   const seed = hashCell(cellX, cellY);
   const points = [
@@ -272,9 +305,9 @@ export function drawNexusIsoTileTop(
     { x: centerX, y: centerY + HALF_H },
     { x: centerX - HALF_W, y: centerY }
   ];
-  const base = terrainColor(tile, seed);
+  const base = terrainColor(tile, seed, season);
   pixelPolygon(graphics, points, base);
-  if (neighbours) drawIsoTerrainTransitions(graphics, points, tile, neighbours);
+  if (neighbours) drawIsoTerrainTransitions(graphics, points, tile, neighbours, season);
 
   // Keep the meadow continuous at play zoom; tile-edge lighting is reserved for
   // harder materials so a visible 64×32 checker pattern does not form on grass.
@@ -319,15 +352,21 @@ export function drawNexusIsoTileTop(
       pixel(graphics,0x82ad61,tuftX+2,tuftY,2,6,0.72);
       pixel(graphics,0xb5d183,tuftX+4,tuftY+2,2,4,0.66);
     }
-    if ((seed & 31) === 4) {
+    if ((seed & (season==='spring'?15:31)) === 4) {
       const bloomX=centerX+7+((seed>>>12)&3)*2;
       const bloomY=centerY-3+((seed>>>16)&3)*2;
-      pixel(graphics,0xf0c4c1,bloomX,bloomY,4,2,0.96);
-      pixel(graphics,0xffe3a0,bloomX+2,bloomY-2,2,2,0.98);
-      pixel(graphics,0x5d8847,bloomX+2,bloomY+2,2,2,0.92);
+      const petal=season==='autumn'?0xd88c46:season==='winter'?0xe0e7df:0xf0c4c1;
+      pixel(graphics,petal,bloomX,bloomY,4,2,0.96);
+      pixel(graphics,season==='autumn'?0xf1c16b:0xffe3a0,bloomX+2,bloomY-2,2,2,0.98);
+      pixel(graphics,season==='winter'?0xf0f2e9:0x5d8847,bloomX+2,bloomY+2,2,2,0.92);
     } else if ((seed & 7) === 1) {
-      pixel(graphics,0x5d914e,centerX-7,centerY+4,4,2,0.88);
-      pixel(graphics,0xa9c97a,centerX-5,centerY+2,2,4,0.92);
+      const leafOrGrass=season==='autumn'?0xb9853f:season==='winter'?0xdfe5dc:0x5d914e;
+      pixel(graphics,leafOrGrass,centerX-7,centerY+4,4,2,0.88);
+      pixel(graphics,season==='autumn'?0xd7a05a:season==='winter'?0xf0f2e9:0xa9c97a,centerX-5,centerY+2,2,4,0.92);
+    }
+    if(season==='winter'&&(seed&3)===2){
+      pixel(graphics,0xe9eee8,centerX-17+(seed%5)*4,centerY-7,8,2,0.62);
+      pixel(graphics,0xf6f7ef,centerX+5,centerY+5,6,2,0.72);
     }
   } else {
     // Short horizontal glints suggest shallow moving water; no repeated checker pattern.
@@ -347,7 +386,8 @@ export function drawNexusIsoTileCliffs(
   tile: TileType,
   eastTile: TileType | undefined,
   southTile: TileType | undefined,
-  mapHeight = 120
+  mapHeight = 120,
+  season:NexusIsoSeason='summer'
 ): void {
   const level = getNexusCityElevationLevel(cellX, cellY, tile);
   if (level <= 0.015) return;
@@ -360,8 +400,9 @@ export function drawNexusIsoTileCliffs(
     nexusGridToIso(cellX, cellY + 0.5, level, mapHeight)
   ];
   // Soft material faces stay visibly dimensional without reading as black cracks.
-  const depthColor = tile === 'grass' ? 0x718f59
-    : tile === 'stone' ? 0x8e998b : 0xb89a6d;
+  const depthColor = tile === 'grass' ? shade(terrainColor('grass',1,season),-22)
+    : tile === 'stone' ? shade(terrainColor('stone',1,season),-18)
+    : shade(terrainColor('sand',1,season),-20);
   const frontColor = shade(depthColor, -5);
 
   if (level - eastLevel > 0.055) {

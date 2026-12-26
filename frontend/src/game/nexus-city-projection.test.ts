@@ -7,6 +7,7 @@ import {
   drawNexusIsoTileCliffs,
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
+  getNexusIsoTerrainColor,
   getNexusIsoChunkBounds,
   getNexusIsoWorldBounds,
   nexusGridToIso,
@@ -77,6 +78,19 @@ describe('Nexus City soft-isometric projection', () => {
     const chunk = getNexusIsoChunkBounds(16, 16, 16, 16, 120);
     expect(chunk.width).toBeGreaterThan(16 * 32);
     expect(chunk.height).toBeGreaterThan(16 * 16);
+  });
+
+  it('changes meadow, path and water material palettes across all four seasons',()=>{
+    for(const season of ['spring','summer','autumn','winter'] as const){
+      expect(getNexusIsoTerrainColor('grass',1,season)).toBeDefined();
+      expect(getNexusIsoTerrainColor('stone',2,season)).toBeDefined();
+      expect(getNexusIsoTerrainColor('water',3,season)).toBeDefined();
+    }
+    expect(getNexusIsoTerrainColor('grass',1,'spring')).not.toBe(getNexusIsoTerrainColor('grass',1,'summer'));
+    expect(getNexusIsoTerrainColor('grass',1,'autumn')).not.toBe(getNexusIsoTerrainColor('grass',1,'summer'));
+    expect(getNexusIsoTerrainColor('grass',1,'winter')).not.toBe(getNexusIsoTerrainColor('grass',1,'summer'));
+    expect(getNexusIsoTerrainColor('stone',2,'winter')).not.toBe(getNexusIsoTerrainColor('stone',2,'summer'));
+    expect(getNexusIsoTerrainColor('water',3,'autumn')).not.toBe(getNexusIsoTerrainColor('water',3,'summer'));
   });
 
   it('keeps the canvas base matched to the meadow palette', () => {

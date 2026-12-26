@@ -802,6 +802,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private updateWorldAtmosphere = (): void => {
+    const previousSeason=this.currentAtmosphere?.season;
     const next = this.world.id === 'astrix-multiverse-lobby'
       ? getNexusWorldAtmosphere(new Date(), this.world.id)
       : getWorldAtmosphere(new Date(), this.world.id);
@@ -809,10 +810,20 @@ export class PlayScene extends Phaser.Scene {
       this.currentAtmosphere.dayPart !== next.dayPart ||
       this.currentAtmosphere.weather !== next.weather ||
       this.currentAtmosphere.season !== next.season;
+    const seasonChanged=previousSeason!==undefined&&previousSeason!==next.season;
     this.currentAtmosphere = next;
-    if(this.world.id==='astrix-multiverse-lobby')this.refreshNexusCityAmbientEffects();
     dispatchWindowEvent('astrix:play-atmosphere', { ...next, worldId: this.world.id });
-    if (!changed) return;
+    if (!changed) {
+      if(this.world.id==='astrix-multiverse-lobby')this.refreshNexusCityAmbientEffects();
+      return;
+    }
+    if(seasonChanged&&this.usesNexusIsoProjection()){
+      // Seasonal terrain is a display layer. Rebuild only static map art when
+      // the shared season changes; navigation, saved tiles and collision stay flat.
+      this.drawWorld();
+      this.updateWorldRenderVisibility();
+    }
+    if(this.world.id==='astrix-multiverse-lobby')this.refreshNexusCityAmbientEffects();
 
     // Repaint only roof/window graphics; the 120×120 terrain remains untouched.
     for (const decoration of this.world.decorations) {
@@ -1762,9 +1773,10 @@ export class PlayScene extends Phaser.Scene {
           if (isoProjection) {
             const elevation = getNexusCityElevationLevel(x, y, tile);
             const center = nexusGridToIso(x + 0.5, y + 0.5, elevation, this.world.height);
-            drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours);
+            const season=this.currentAtmosphere?.season??'summer';
+            drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season);
             // Keep tall modular props separate from the continuous ground surface.
-            if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, neighbours.east, neighbours.south, this.world.height);
+            if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, neighbours.east, neighbours.south, this.world.height, this.currentAtmosphere?.season??'summer');
           } else {
             drawWorldTile(graphic, localX * TILE_SIZE, localY * TILE_SIZE, tile, x, y, neighbours);
           }
