@@ -42,6 +42,12 @@ try {
     if (-not $Ready) { throw "Ollama did not become ready at $OllamaUrl." }
 }
 
+$OllamaTags = Invoke-RestMethod -Uri "$OllamaUrl/api/tags" -TimeoutSec 5
+$HasQwen = @($OllamaTags.models | Where-Object { $_.name -eq "qwen3.5:4b" -or $_.name -like "qwen3.5:4b:*" }).Count -gt 0
+if (-not $HasQwen) {
+    throw "Qwen model qwen3.5:4b is not installed. Run: ollama pull qwen3.5:4b"
+}
+
 # Keep the relay credential in the current user's environment, not in the repository.
 $Token = [Environment]::GetEnvironmentVariable("OLLAMA_RELAY_TOKEN", "User")
 if (-not $Token -or $Token.Length -lt 32) {
