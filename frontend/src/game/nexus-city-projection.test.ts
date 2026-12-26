@@ -93,6 +93,15 @@ describe('Nexus City soft-isometric projection', () => {
     expect(getNexusIsoTerrainColor('water',3,'autumn')).not.toBe(getNexusIsoTerrainColor('water',3,'summer'));
   });
 
+  it('renders winter meadows as snow-covered terrain rather than muted summer grass',()=>{
+    const winter=getNexusIsoTerrainColor('grass',2,'winter');
+    const summer=getNexusIsoTerrainColor('grass',2,'summer');
+    const luminance=(color:number)=>0.2126*((color>>>16)&255)+0.7152*((color>>>8)&255)+0.0722*(color&255);
+    expect(winter).toBe(0xd9e3df);
+    expect(luminance(winter)).toBeGreaterThan(luminance(summer)+70);
+    expect(getNexusIsoTerrainColor('sand',2,'winter')).not.toBe(getNexusIsoTerrainColor('sand',2,'summer'));
+  });
+
   it('keeps the canvas base matched to the meadow palette', () => {
     expect(NEXUS_ISO_BASE_GRASS_COLOR).toBe(0x6d9758);
   });
