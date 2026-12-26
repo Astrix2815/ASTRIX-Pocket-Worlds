@@ -54,7 +54,7 @@ class Settings:
                 return f"gemini/{self.gemini_model}"
             if self.ollama_enabled:
                 return f"ollama_chat/{self.ollama_model}"
-            return "unavailable"
+            return self.supervisor_model
         if self.gemini_enabled and self.ollama_enabled:
             # Gemini is the default supervisor, so route QA to Qwen where possible.
             return f"ollama_chat/{self.ollama_model}"
