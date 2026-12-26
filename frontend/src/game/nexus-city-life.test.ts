@@ -25,13 +25,56 @@ describe('Nexus City resident template and free daily routines', () => {
     const night = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 22, 0)));
     expect(dawn?.action).toBe('water_plants');
     expect(dawn?.phase).toBe('home');
-    expect(work?.action).toBe('tend_garden');
+    expect(work?.action).toBe('craft_or_repair');
     expect(work?.phase).toBe('work');
     expect(lunch?.phase).toBe('lunch');
     expect(evening?.phase).toBe('community');
     expect(night?.action).toBe('sleep_inside');
     expect(night?.phase).toBe('sleep');
     expect(getNexusNpcRoutine('npc_unknown', new Date())).toBeNull();
+  });
+
+  it('gives residents individual shifts, weekly rest days and separate district stations',()=>{
+    const thursdayMorning=new Date(Date.UTC(2026,11,24,10,0));
+    const fern=getNexusNpcRoutine('npc_fern',thursdayMorning);
+    const bram=getNexusNpcRoutine('npc_bram',thursdayMorning);
+    const pip=getNexusNpcRoutine('npc_pip',thursdayMorning);
+    expect(fern?.shift).toBe('regular');
+    expect(fern?.restDay).toBe(6);
+    expect(bram?.shift).toBe('regular');
+    expect(bram?.restDay).toBe(3);
+    expect(pip?.shift).toBe('late');
+    expect(fern?.target).not.toEqual(bram?.target);
+    expect(pip?.phase).toBe('commute');
+    const saturday=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,26,10,0)));
+    expect(saturday?.phase).toBe('outing');
+    expect(saturday?.action).toBe('gather_and_explore');
+    expect(saturday?.target).not.toEqual(fern?.target);
+  });
+
+  it('changes outdoor activities with the season and takes residents under shelter in rain',()=>{
+    const spring=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,2,24,10,0)));
+    const winter=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,10,0)));
+    expect(spring?.action).toBe('tend_garden');
+    expect(winter?.action).toBe('craft_or_repair');
+    const rainyOuting=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,26,10,0)));
+    expect(rainyOuting?.action).toBe('seek_warmth');
+    expect(rainyOuting?.target).toEqual({x:24,y:22});
+  });
+
+  it('provides separate schedule stations for all residents without changing saved home anchors',()=>{
+    for(const district of NEXUS_CITY_DISTRICTS){
+      expect(district.workPoints.length).toBeGreaterThanOrEqual(3);
+      expect(district.socialPoints.length).toBeGreaterThanOrEqual(3);
+      expect(district.outingPoints.length).toBeGreaterThanOrEqual(3);
+      for(const point of [...district.workPoints,...district.socialPoints,...district.outingPoints]){
+        expect(point.x).toBeGreaterThanOrEqual(0);
+        expect(point.x).toBeLessThan(120);
+        expect(point.y).toBeGreaterThanOrEqual(0);
+        expect(point.y).toBeLessThan(120);
+      }
+    }
+    expect(getNexusCityResidentPositions()).toHaveLength(80);
   });
 
   it('only allows authored friend, coworker and rival pairs to start ambient social chats', () => {
