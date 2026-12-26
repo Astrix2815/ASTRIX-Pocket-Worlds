@@ -31,7 +31,7 @@ def test_protected_status_requires_bearer_token(monkeypatch) -> None:
     assert client.get("/v1/agents/status").status_code == 401
     response = client.get(
         "/v1/agents/status",
-        headers={"Authorization": "Bearer test-secret"},
+        headers={"Authorization": "Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},
     )
     assert response.status_code == 200
     assert response.json()["orchestrator"] == "openai-agents-sdk"
@@ -52,7 +52,7 @@ def test_task_validation_rejects_too_short_task(monkeypatch) -> None:
 
     response = client.post(
         "/v1/tasks",
-        headers={"Authorization": "Bearer test-secret"},
+        headers={"Authorization": "Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},
         json={"task": "no"},
     )
 
