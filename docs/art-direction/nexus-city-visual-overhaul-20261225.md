@@ -17,7 +17,7 @@ The CI #1902 visual preview exposed four concrete problems in the playable map:
 - Keep the main world palette meadow-first: green grass, warm earth, stone paths, timber and water. Lavender/cyan/gold are accents for portals, celestial objects and the observatory only.
 - Roads are narrow one-cell paths; plazas are compact courts. Gardens, trees and flowers occupy the visual space between routes.
 - All buildings must visually touch the ground plane. Foundations use natural grass/stone layers and a small entrance step, not a blank grey slab.
-- Tree crowns use stepped multi-layer pixel silhouettes with visible trunks, not smooth circles.
+- Whispering Woods now uses 24 separately depth-sorted tree sprites extracted from the seven nature-atlas silhouettes. Their positions form four staggered rows around the clearing; small procedural tree art remains a safe fallback if a source texture is unavailable.
 - NPC labels appear only around the player; social interaction selection prefers a nearby NPC over nearby furniture.
 
 ## Source atlas inventory and handling
@@ -35,3 +35,10 @@ The current city preview E2E checks 17 runtime source-atlas responses, all 80 un
 ## Building atlas reassignment
 
 The building source assignment has now been checked against the actual atlas imagery. The current 20 runtime sprites use 11 PixAI quadrants and nine distinct Magnific building cells; repeated or role-mismatched source assignments are rejected by unit tests and the desktop Preview exports `nexus-city-building-contact-sheet.png`. Magnific cells provide the distinct dome observatory, clocktower, inn, curved cottage, A-frame, herbalist cabin, sunroom and woodland-cottage silhouettes, while the PixAI sheets retain the larger facades and civic landmarks. This is still runtime atlas extraction, not 20 committed standalone PNG files.
+
+
+## Added woodland and walkable interiors
+
+- Whispering Woods now places 24 large tree fixtures in four staggered rows. Their atlas textures are keyed deterministically across all seven available nature variants, anchored at ground contact, depth-sorted against actors and camera-culled using the full canopy height. The fixtures remain visual-only; no collision cells or saved world decorations are added.
+- House interaction now opens a walkable interior mode over the matched room-atlas image. The player can move with WASD/arrow keys or the mobile D-pad inside a bounded room floor. The room actor uses the player's custom avatar when available, otherwise the common ASTRIX character rig. E/Interact, Escape or the close control returns to Nexus City.
+- Interior coordinates are transient and do not change the 120×120 city position or player save document. E2E checks movement in both desktop and mobile projects, confirms bounds, and verifies the city position is identical after exiting.
