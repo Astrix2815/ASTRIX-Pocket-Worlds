@@ -2,6 +2,7 @@ import { checkDatabaseReady, handleWorldApi } from "./src/worlds-api.js";
 import { handlePlayerAssetsApi } from "./src/player-assets.js";
 import { handlePlayerSaveApi } from "./src/player-save-api.js";
 import { handlePlayerSafetyApi } from "./src/player-safety-api.js";
+import { handleNexusAiApi } from "./src/nexus-ai-api.js";
 
 const API_VERSION = "1";
 
@@ -101,7 +102,9 @@ export default {
 
     const apiRequest = routed.request;
     const apiPath = new URL(apiRequest.url).pathname;
-    const response = apiPath === "/api/assets" || apiPath.startsWith("/api/assets/")
+    const response = apiPath === "/api/ai/tasks"
+      ? await handleNexusAiApi(apiRequest, process.env)
+      : apiPath === "/api/assets" || apiPath.startsWith("/api/assets/")
       ? await handlePlayerAssetsApi(apiRequest, process.env)
       : apiPath === "/api/player-save"
         ? await handlePlayerSaveApi(apiRequest, process.env)
