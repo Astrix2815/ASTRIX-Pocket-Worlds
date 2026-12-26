@@ -10,6 +10,7 @@ class Settings:
     gemini_model: str
     ollama_base_url: str
     ollama_model: str
+    ollama_api_key: str
     openai_api_key: str
     supervisor_model: str
 
@@ -45,6 +46,7 @@ def get_settings() -> Settings:
         # Require an explicit URL. Railway's localhost is not the user's PC.
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "").strip().rstrip("/"),
         ollama_model=os.getenv("OLLAMA_MODEL", "qwen3.5:4b").strip(),
+        ollama_api_key=os.getenv("OLLAMA_API_KEY", "ollama").strip(),
         openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
         supervisor_model=os.getenv("OPENAI_SUPERVISOR_MODEL", "gpt-4.1-mini").strip(),
     )
