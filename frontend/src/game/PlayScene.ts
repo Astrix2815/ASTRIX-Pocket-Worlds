@@ -42,7 +42,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_ANCHOR_Y, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -148,7 +148,9 @@ export class PlayScene extends Phaser.Scene {
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcShadowGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcActorImages = new Map<string, Phaser.GameObjects.Sprite>();
+  private npcEmotionImages = new Map<string, Phaser.GameObjects.Sprite>();
   private npcEmotionStates = new Map<string, NpcCharacterEmotion>();
+  private npcEmotionTimers = new Map<string, Phaser.Time.TimerEvent>();
   private npcDetailPanels = new Map<string, Phaser.GameObjects.Container>();
   private npcDetailTimers = new Map<string, Phaser.Time.TimerEvent>();
   private pendingNpcCharacterIds: string[] = [];
@@ -277,6 +279,8 @@ export class PlayScene extends Phaser.Scene {
     this.npcSocialPauseUntil.clear();
     this.npcRoutineMoodActions.clear();
     this.npcEmotionStates.clear();
+    for (const timer of this.npcEmotionTimers.values()) timer.remove(false);
+    this.npcEmotionTimers.clear();
     for (const timer of this.npcLifeBubbleTimers.values()) timer.remove(false);
     this.npcLifeBubbleTimers.clear();
     this.npcLifeBubbleLabels.clear();
@@ -289,6 +293,7 @@ export class PlayScene extends Phaser.Scene {
     this.npcDetailPanels.clear();
     document.documentElement.dataset.npcDetailsState='closed';
     this.npcActorImages.clear();
+    this.npcEmotionImages.clear();
     this.npcNameLabels.clear();
     this.npcWanderCursor = 0;
     this.miniMapIsOpen = false;
@@ -1958,6 +1963,29 @@ export class PlayScene extends Phaser.Scene {
         this.npcEmotionStates.set(decoration.id, 'neutral');
       }
 
+      const currentEmotion=this.npcEmotionStates.get(decoration.id) ?? 'neutral';
+      const authoredEmotionFrame=getNpcCharacterAuthoredEmotionFrameIndex(characterId,currentEmotion);
+      let emotionImage=this.npcEmotionImages.get(decoration.id);
+      if(textureKey&&this.textures.exists(textureKey)&&authoredEmotionFrame!==undefined){
+        if(!emotionImage||!emotionImage.scene){
+          emotionImage=this.add.sprite(0,NPC_CHARACTER_ART_EMOTION_ANCHOR_Y,textureKey,authoredEmotionFrame)
+            .setOrigin(0.5,0)
+            .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+            .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
+          this.npcEmotionImages.set(decoration.id,emotionImage);
+        }else{
+          emotionImage.setTexture(textureKey)
+            .setFrame(authoredEmotionFrame)
+            .setOrigin(0.5,0)
+            .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+            .setPosition(0,NPC_CHARACTER_ART_EMOTION_ANCHOR_Y)
+            .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
+            .setVisible(true);
+        }
+      }else if(emotionImage){
+        emotionImage.setVisible(false);
+      }
+
       let label = this.npcNameLabels.get(decoration.id);
       if (!label || !label.scene) {
         label = this.add.text(0, -92, character.name, {
@@ -1994,6 +2022,7 @@ export class PlayScene extends Phaser.Scene {
       if (!container || !container.scene) {
         const children: Phaser.GameObjects.GameObject[] = [shadowGraphic,graphic];
         if (actorImage) children.push(actorImage);
+        if (emotionImage) children.push(emotionImage);
         children.push(label,bubble);
         container = this.add.container(centerX, centerY, children);
         this.npcActorContainers.set(decoration.id, container);
@@ -2001,6 +2030,7 @@ export class PlayScene extends Phaser.Scene {
         container.setPosition(centerX, centerY);
         if (!container.list.includes(shadowGraphic)) container.addAt(shadowGraphic,0);
         if (actorImage && !container.list.includes(actorImage)) container.add(actorImage);
+        if (emotionImage && !container.list.includes(emotionImage)) container.add(emotionImage);
       }
 
       if (actorImage) {
@@ -2026,6 +2056,9 @@ export class PlayScene extends Phaser.Scene {
       this.npcGraphics.delete(id);
       this.npcActorImages.delete(id);
       this.npcShadowGraphics.delete(id);
+      this.npcEmotionImages.delete(id);
+      this.npcEmotionTimers.get(id)?.remove(false);
+      this.npcEmotionTimers.delete(id);
       this.npcEmotionStates.delete(id);
       this.npcRoutineMoodActions.delete(id);
       this.npcDetailTimers.get(id)?.remove(false);
@@ -2198,6 +2231,26 @@ export class PlayScene extends Phaser.Scene {
       graphic.setVisible(true).clear();
       drawPixelCharacter(graphic,0,0,characterId,frame,facing,this.getNpcPose(npcId,frame));
     }
+    this.updateNpcEmotionFace(npcId,0);
+  }
+  private updateNpcEmotionFace(npcId:string,bob=0):void{
+    const image=this.npcEmotionImages.get(npcId);
+    if(!image?.scene)return;
+    const npc=this.npcDecorationsById.get(npcId);
+    const characterId=npc?.type==='npc'?'npc_mira':npc?.type;
+    const emotion=this.npcEmotionStates.get(npcId)??'neutral';
+    const frame=characterId?getNpcCharacterAuthoredEmotionFrameIndex(characterId,emotion):undefined;
+    if(frame===undefined){image.setVisible(false);return;}
+    const facing=this.npcFacings.get(npcId)??'down';
+    const action=this.npcActionOverrides.get(npcId)?.action??this.npcRoutineActions.get(npcId)??'idle';
+    const frontalAction=['wave','emote','sit','sleep','work_craft','chat_npc'].includes(action);
+    const frontFacing=facing==='down'||facing==='down-left'||facing==='down-right';
+    image.setFrame(frame)
+      .setOrigin(0.5,0)
+      .setPosition(0,NPC_CHARACTER_ART_EMOTION_ANCHOR_Y+bob)
+      .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+      .setFlipX(npcArtFacesLeft(facing))
+      .setVisible(frontalAction||frontFacing);
   }
   private setNpcAction(npcId: string, action: CharacterActionState, duration = 1_200): void {
     this.npcActionOverrides.set(npcId, { action, expiresAt: this.time.now + duration });
@@ -2260,6 +2313,7 @@ export class PlayScene extends Phaser.Scene {
       const breathing = action === 'idle' || action === 'sit' || action === 'work_craft';
       const bob = breathing ? Math.round(Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5) : 0;
       if (actorImage?.visible) actorImage.setPosition(0, action === 'walk' ? 0 : bob).setScale(NPC_CHARACTER_ART_DISPLAY_SCALE);
+      this.updateNpcEmotionFace(npcId,action==='walk'?0:bob);
       if (graphic.visible) graphic.setPosition(0, bob).setScale(WORLD_CHARACTER_PIXEL_SCALE);
     }
   }
@@ -2354,16 +2408,45 @@ export class PlayScene extends Phaser.Scene {
 
   private showNpcEmotion(npcId: string, emotion: NpcCharacterEmotion, duration = 2_200): void {
     this.npcEmotionStates.set(npcId,emotion);
-    if (this.isShuttingDown || emotion === 'neutral') return;
-    // Expression atlas cells are head-only crops, not foot-pivoted full-body rigs.
-    // Until per-character expression frames have their own verified head pivots,
-    // represent mood with a clear social emote rather than a detached second head.
-    const icons: Record<NpcCharacterEmotion,string> = {
-      neutral:'', happy:'♥', excited:'✨', sad:'💧',
-      surprised:'!', angry:'💢', curious:'?', sleepy:'Zz'
-    };
-    const icon=icons[emotion];
-    if(icon)this.showNpcLifeBubble(npcId,icon,Math.min(duration,2_200));
+    if(this.isShuttingDown)return;
+    this.npcEmotionTimers.get(npcId)?.remove(false);
+    this.npcEmotionTimers.delete(npcId);
+    const npc=this.npcDecorationsById.get(npcId);
+    const characterId=npc?.type==='npc'?'npc_mira':npc?.type;
+    const frame=characterId?getNpcCharacterAuthoredEmotionFrameIndex(characterId,emotion):undefined;
+    const image=this.npcEmotionImages.get(npcId);
+    if(emotion==='neutral'){
+      if(image?.scene)this.tweens.killTweensOf(image);
+      this.renderNpcCharacter(npcId);
+      image?.setAlpha(1).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE);
+      return;
+    }
+    if(frame!==undefined&&image?.scene){
+      this.tweens.killTweensOf(image);
+      this.renderNpcCharacter(npcId);
+      image.setFrame(frame).setAlpha(0.62).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE*0.9);
+      this.tweens.add({
+        targets:image,alpha:1,scale:NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE,
+        duration:150,ease:'Quad.easeOut'
+      });
+    }else{
+      const icons:Record<NpcCharacterEmotion,string>={
+        neutral:'',happy:'♥',excited:'✨',sad:'💧',
+        surprised:'!',angry:'💢',curious:'?',sleepy:'Zz'
+      };
+      const icon=icons[emotion];
+      if(icon)this.showNpcLifeBubble(npcId,icon,Math.min(duration,2_200));
+    }
+    const timer=this.time.delayedCall(duration,()=>{
+      this.npcEmotionTimers.delete(npcId);
+      if(this.isShuttingDown)return;
+      const routineEmotion=getNpcCharacterRoutineEmotion(this.npcRoutineMoodActions.get(npcId)??'');
+      this.npcEmotionStates.set(npcId,routineEmotion);
+      this.renderNpcCharacter(npcId);
+      const face=this.npcEmotionImages.get(npcId);
+      if(face?.scene)face.setAlpha(1).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE);
+    });
+    this.npcEmotionTimers.set(npcId,timer);
   }
 
   private showNpcLifeBubble(npcId: string, message: string, duration = 2_400): void {
@@ -2929,6 +3012,8 @@ export class PlayScene extends Phaser.Scene {
     this.npcSocialPauseUntil.clear();
     this.npcRoutineMoodActions.clear();
     this.npcEmotionStates.clear();
+    for (const timer of this.npcEmotionTimers.values()) timer.remove(false);
+    this.npcEmotionTimers.clear();
     for (const timer of this.npcLifeBubbleTimers.values()) timer.remove(false);
     this.npcLifeBubbleTimers.clear();
     this.npcFacings.clear();
@@ -2974,6 +3059,7 @@ export class PlayScene extends Phaser.Scene {
     this.npcGraphics.clear();
     this.npcShadowGraphics.clear();
     this.npcActorImages.clear();
+    this.npcEmotionImages.clear();
     this.npcNameLabels.clear();
     this.npcLifeBubbleLabels.clear();
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
