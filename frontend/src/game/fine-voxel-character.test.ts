@@ -7,6 +7,9 @@ import {
   NEXUS_REFERENCE_GUIDED_CHARACTER_IDS,
   NEXUS_NATIVE_IDENTITY_REDRAW_IDS,
   NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
+  NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS,
+  NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS,
+  NEXUS_RUNTIME_MAPPED_SOURCE_IDS,
   NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS
 } from './fine-voxel-character';
 
@@ -30,20 +33,34 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
-  it('separates verified identity-source mappings from provisional numbered-sheet matches',()=>{
-    expect(NEXUS_VERIFIED_REFERENCE_SOURCE_IDS).toHaveLength(40);
-    expect(new Set(NEXUS_VERIFIED_REFERENCE_SOURCE_IDS).size).toBe(40);
+  it('separates exact sources, supplemental Magnific sheets, runtime mappings and provisional matches',()=>{
+    expect(NEXUS_VERIFIED_REFERENCE_SOURCE_IDS).toHaveLength(12);
+    expect(NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS).toHaveLength(16);
+    expect(NEXUS_RUNTIME_MAPPED_SOURCE_IDS).toHaveLength(12);
     expect(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS).toHaveLength(40);
-    expect(new Set(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS).size).toBe(40);
-    const verified=new Set(NEXUS_VERIFIED_REFERENCE_SOURCE_IDS);
-    for(const id of NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS){
-      expect(verified.has(id),id+' cannot be both verified and provisional').toBe(false);
-    }
-    for(const id of [...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,...NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS]){
-      expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' must exist in canonical roster').toBe(true);
-    }
+    for(const group of [
+      NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
+      NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS,
+      NEXUS_RUNTIME_MAPPED_SOURCE_IDS,
+      NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS
+    ])expect(new Set(group).size).toBe(group.length);
+    const exact=new Set(NEXUS_VERIFIED_REFERENCE_SOURCE_IDS);
+    const supplemental=new Set(NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS);
+    const mapped=new Set(NEXUS_RUNTIME_MAPPED_SOURCE_IDS);
+    const provisional=new Set(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS);
+    for(const id of supplemental)expect(exact.has(id)||mapped.has(id)||provisional.has(id)).toBe(false);
+    for(const id of mapped)expect(exact.has(id)||supplemental.has(id)||provisional.has(id)).toBe(false);
+    for(const id of provisional)expect(exact.has(id)||supplemental.has(id)||mapped.has(id)).toBe(false);
+    const all=[...exact,...supplemental,...mapped,...provisional];
+    expect(all).toHaveLength(80);
+    expect(new Set(all).size).toBe(80);
+    for(const id of all)expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' must exist in canonical roster').toBe(true);
+    expect(NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS).toEqual(
+      expect.arrayContaining(['npc_bram','npc_puddle','npc_wisp','npc_berry','npc_sprout'])
+    );
+    expect(NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.every(id=>supplemental.has(id))).toBe(true);
     for(const id of ['npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_sol','npc_mistral','npc_peri','npc_emberly']){
-      expect(verified.has(id),id+' is backed by its named production sheet').toBe(true);
+      expect(exact.has(id),id+' is backed by its dedicated named production sheet').toBe(true);
     }
   });
 

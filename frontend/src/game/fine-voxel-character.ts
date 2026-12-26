@@ -231,7 +231,7 @@ export const NEXUS_NATIVE_IDENTITY_REDRAW_IDS:readonly string[]=Object.freeze([
   'npc_emberly'
 ]);
 
-/** Native identity profiles are broader than the verified source roster; see the separate confidence lists. */
+/** Native style profiles are not proof that a numbered source sheet is correctly paired. */
 export const NEXUS_REFERENCE_GUIDED_CHARACTER_IDS:readonly string[]=Object.freeze([
   'npc_mira','npc_pip','npc_mochi','npc_lumi','npc_comet','npc_maple','npc_cocoa','npc_daisy',
   'npc_socks','npc_soda','npc_lilac','npc_oreo','npc_moonie','npc_rusty','npc_poppy','npc_sprinkles',
@@ -240,15 +240,30 @@ export const NEXUS_REFERENCE_GUIDED_CHARACTER_IDS:readonly string[]=Object.freez
   'npc_kiwi','npc_snowdrop','npc_taffy','npc_rocket','npc_mint','npc_doodle','npc_pancake','npc_ripple'
 ]);
 
-/** Exact named, inspected, or role-reviewed source mappings; never inferred from file order. */
+/** Exact dedicated-name or canonical Magnific source associations (4 + 8). */
 export const NEXUS_VERIFIED_REFERENCE_SOURCE_IDS:readonly string[]=Object.freeze([
   'npc_mira','npc_pip','npc_mochi','npc_lumi',
-  'npc_comet','npc_maple','npc_cocoa','npc_daisy','npc_socks','npc_soda','npc_lilac','npc_oreo','npc_moonie','npc_rusty','npc_poppy','npc_sprinkles',
-  'npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_sol','npc_mistral','npc_peri','npc_emberly',
-  'npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles'
+  'npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_sol','npc_mistral','npc_peri','npc_emberly'
 ]);
 
-/** Forty roster/source pairs still rely on numbered-sheet order and must be reviewed individually. */
+/** Supplemental Magnific boards match these canonical identities; five still carry art-quality review flags. */
+export const NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS:readonly string[]=Object.freeze([
+  'npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny',
+  'npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles'
+]);
+
+/** The five supplemental boards with remaining species, face, pose, or uniqueness notes. */
+export const NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS:readonly string[]=Object.freeze([
+  'npc_bram','npc_puddle','npc_wisp','npc_berry','npc_sprout'
+]);
+
+/** Numbered files are connected to these IDs in the current runtime, but likeness has not been owner-verified. */
+export const NEXUS_RUNTIME_MAPPED_SOURCE_IDS:readonly string[]=Object.freeze([
+  'npc_comet','npc_maple','npc_cocoa','npc_daisy','npc_socks','npc_soda',
+  'npc_lilac','npc_oreo','npc_moonie','npc_rusty','npc_poppy','npc_sprinkles'
+]);
+
+/** These 40 numbered-sheet pairings remain provisional order/role matches. */
 export const NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS:readonly string[]=Object.freeze([
   'npc_kiwi','npc_snowdrop','npc_taffy','npc_rocket','npc_mint','npc_doodle','npc_pancake','npc_ripple',
   'npc_fable','npc_coral','npc_waffle','npc_finch','npc_ember','npc_mallow','npc_sushi','npc_tulip',
