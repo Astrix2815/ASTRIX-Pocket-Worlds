@@ -25,28 +25,28 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
   { key: 'nexus-city-weather-atlas', file: '/images/nexus-city/source-atlases/gemini-city-atlas-01.png', kind: 'weather-vfx' }
 ]);
 
-/** Each finished sheet is a 2×2 contact sheet; component sheets remain reusable transparent atlases. */
+/** Each building uses one unique cell from the shared 10×5 isometric pixel-art atlas. */
 export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssignment[] = Object.freeze([
-  { id: 'city-building-cottage-01', atlasKey: 'nexus-city-full-buildings-0', quadrant: 0 },
-  { id: 'city-building-townhouse-03', atlasKey: 'nexus-city-full-buildings-1', quadrant: 0 },
-  { id: 'city-building-cottage-04', atlasKey: 'nexus-city-full-buildings-2', quadrant: 0 },
-  { id: 'city-building-market-workshop-05', atlasKey: 'nexus-city-full-buildings-2', quadrant: 1 },
-  { id: 'city-building-market-workshop-06', atlasKey: 'nexus-city-full-buildings-0', quadrant: 2 },
-  { id: 'city-building-market-workshop-07', atlasKey: 'nexus-city-full-buildings-1', quadrant: 2 },
-  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-full-buildings-3', quadrant: 3 },
-  { id: 'city-building-observatory-11', atlasKey: 'nexus-city-full-buildings-0', quadrant: 3 },
-  { id: 'city-building-artisan-guild-12', atlasKey: 'nexus-city-full-buildings-1', quadrant: 1 },
-  { id: 'city-building-riverside-inn-15', atlasKey: 'nexus-city-full-buildings-3', quadrant: 2 },
-  { id: 'city-building-townhouse-16', atlasKey: 'nexus-city-full-buildings-3', quadrant: 0 },
+  { id: 'city-building-cottage-01', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 0 },
   { id: 'city-building-greenhouse-02', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 28 },
+  { id: 'city-building-townhouse-03', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 35 },
+  { id: 'city-building-cottage-04', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 31 },
+  { id: 'city-building-market-workshop-05', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 21 },
+  { id: 'city-building-market-workshop-06', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 24 },
+  { id: 'city-building-market-workshop-07', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 13 },
+  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 3 },
   { id: 'city-building-observatory-09', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 6 },
   { id: 'city-building-observatory-10', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 49 },
+  { id: 'city-building-observatory-11', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 15 },
+  { id: 'city-building-artisan-guild-12', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 27 },
   { id: 'city-building-riverside-inn-13', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 39 },
   { id: 'city-building-cottage-14', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 33 },
+  { id: 'city-building-riverside-inn-15', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 18 },
+  { id: 'city-building-townhouse-16', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 41 },
   { id: 'city-building-forest-cabin-17', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 25 },
   { id: 'city-building-forest-cabin-18', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 37 },
   { id: 'city-building-garden-house-19', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 43 },
-  { id: 'city-building-cottage-20', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 22 },
+  { id: 'city-building-cottage-20', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 44 },
 ]);
 
 export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([] as const);
@@ -108,7 +108,7 @@ function isBackgroundPixel(data: Uint8ClampedArray, offset: number, paper: reado
   const dr=r-paper[0],dg=g-paper[1],db=b-paper[2];
   // Magnific and PixAI both use warm cream stock; fixed near-white thresholds
   // leave a visible rectangular fringe on those sheets.
-  return brightness>=145&&chroma<=68&&dr*dr+dg*dg+db*db<=82*82;
+  return brightness>=145&&chroma<=82&&dr*dr+dg*dg+db*db<=108*108;
 }
 
 /** Border-connected flood fill preserves enclosed pale material and removes the sampled paper stock. */
@@ -157,11 +157,12 @@ function pixelateCanvas(
   blockSize = NEXUS_PIXEL_ART_BLOCK_SIZE
 ): HTMLCanvasElement | undefined {
   const fixedCanvas = targetWidth !== undefined && targetHeight !== undefined;
-  const scale = fixedCanvas
+  const fittedScale = fixedCanvas
     ? Math.min(targetWidth! / source.width, targetHeight! / source.height)
-    : 1 / blockSize;
-  const reducedWidth = Math.max(1, Math.round(source.width * scale));
-  const reducedHeight = Math.max(1, Math.round(source.height * scale));
+    : 1;
+  const scale = fittedScale / Math.max(1,blockSize);
+  const reducedWidth = Math.max(1, Math.floor(source.width * scale));
+  const reducedHeight = Math.max(1, Math.floor(source.height * scale));
   const reduced = document.createElement('canvas');
   reduced.width = reducedWidth;
   reduced.height = reducedHeight;
@@ -190,8 +191,11 @@ function pixelateCanvas(
   if (!outputContext) return;
   outputContext.imageSmoothingEnabled = false;
   if (fixedCanvas) {
-    // Bottom-align the raster so the existing bottom-centre ground anchor remains exact.
-    outputContext.drawImage(reduced, Math.floor((output.width - reducedWidth) / 2), output.height - reducedHeight);
+    // Each reduced source pixel becomes a hard-edged 2×2 display block. Keep
+    // the same bottom-centre ground anchor used by building placement.
+    const displayWidth=Math.min(output.width,reducedWidth*Math.max(1,blockSize));
+    const displayHeight=Math.min(output.height,reducedHeight*Math.max(1,blockSize));
+    outputContext.drawImage(reduced,Math.floor((output.width-displayWidth)/2),output.height-displayHeight,displayWidth,displayHeight);
   } else {
     outputContext.drawImage(reduced, 0, 0, output.width, output.height);
   }
@@ -222,9 +226,10 @@ function makeGridCrop(
 ):HTMLCanvasElement|undefined{
   if(!Number.isInteger(index)||index<0||index>=columns*rows)return;
   const cellWidth=Math.floor(source.width/columns),cellHeight=Math.floor(source.height/rows);
-  const col=index%columns,row=Math.floor(index/columns),insetX=6,insetY=5;
+  const col=index%columns,row=Math.floor(index/columns),insetX=6,insetY=6;
+  const insetBottom=(index===28||index===33)?12:insetY;
   const left=col*cellWidth+insetX,top=row*cellHeight+insetY;
-  const width=cellWidth-insetX*2,height=cellHeight-insetY*2;
+  const width=cellWidth-insetX*2,height=cellHeight-insetY-insetBottom;
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
   context.drawImage(source,left,top,width,height,0,0,width,height);
