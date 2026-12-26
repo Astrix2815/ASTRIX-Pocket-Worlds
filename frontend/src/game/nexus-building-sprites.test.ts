@@ -87,8 +87,8 @@ describe('Nexus City source-art integration',()=>{
     expect(sourceFor('city-building-observatory-09')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:6});
     expect(sourceFor('city-building-observatory-10')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:49});
     expect(sourceFor('city-building-riverside-inn-13')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:39});
-    expect(sourceFor('city-building-cottage-14')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:30});
-    expect(sourceFor('city-building-forest-cabin-17')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:26});
+    expect(sourceFor('city-building-cottage-14')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:33});
+    expect(sourceFor('city-building-forest-cabin-17')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:25});
     expect(sourceFor('city-building-garden-house-19')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:43});
     expect(sourceFor('city-building-cottage-20')).toMatchObject({atlasKey:'nexus-city-magnific-buildings-grid',cellIndex:22});
     for(const item of NEXUS_CITY_BUILDING_SPRITES){
