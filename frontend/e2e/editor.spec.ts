@@ -1993,6 +1993,11 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   else await page.keyboard.press('e');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior','city-building-cottage-01');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-avatar','astrix-default');
+  const roomActorWidth=Number(await page.locator('html').getAttribute('data-nexus-interior-actor-width'));
+  const roomActorHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-actor-height'));
+  expect(roomActorWidth).toBeGreaterThanOrEqual(18);
+  expect(roomActorHeight).toBeGreaterThanOrEqual(36);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-facing','down');
   await expect(page.locator('.play-hud-copy')).toBeHidden();
   await expect(page.locator('#play-minimap-widget')).toBeHidden();
   await expect(page.locator('#play-nearby-prompt')).toBeHidden();
@@ -2026,6 +2031,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   }
   await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-interior-x'))).toBeGreaterThan(roomXBefore);
   await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-interior-y'))).toBeGreaterThan(roomYBefore);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-walk-frame',/[0-4]/);
   await expect(page.locator('#play-position')).toHaveText(cityPositionBeforeRoom??'');
   const roomXAfter=Number(await page.locator('html').getAttribute('data-nexus-interior-x'));
   const roomYAfter=Number(await page.locator('html').getAttribute('data-nexus-interior-y'));
