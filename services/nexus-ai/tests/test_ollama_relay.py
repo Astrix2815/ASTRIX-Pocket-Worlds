@@ -20,7 +20,8 @@ def test_relay_fails_closed_when_token_is_not_configured(monkeypatch):
 def test_relay_rejects_oversized_content_length(monkeypatch):
     monkeypatch.setenv('OLLAMA_RELAY_TOKEN', 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
     client = TestClient(ollama_relay.app)
-    response = client.post('/api/chat', headers={'Authorization': 'Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'Content-Length': str(ollama_relay.MAX_BODY_BYTES + 1)}, content=b'x')
+    oversized_body = b'x' * (ollama_relay.MAX_BODY_BYTES + 1)
+    response = client.post('/api/chat', headers={'Authorization': 'Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'}, content=oversized_body)
     assert response.status_code == 413
 
 def test_bearer_comparison_requires_exact_secret():
