@@ -41,7 +41,9 @@ class Settings:
             return self.supervisor_model
         if self.gemini_enabled:
             return f"gemini/{self.gemini_model}"
-        return f"ollama_chat/{self.ollama_model}"
+        if self.ollama_enabled:
+            return f"ollama_chat/{self.ollama_model}"
+        return "unavailable"
 
 
 @lru_cache(maxsize=1)
