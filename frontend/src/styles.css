@@ -1614,6 +1614,23 @@ html[data-preview-mode="city"] .play-minimap-widget {
 html[data-preview-mode="city"] .play-minimap-widget:has(.play-minimap-panel:not([hidden])) ~ .play-hud-copy {
   margin-top:0;
 }
+/* A walkable room is a separate scene mode: keep movement controls, but remove
+   the city roster, map, social tray and nearby-world prompt from the room view. */
+html[data-nexus-interior] .play-hud-copy,
+html[data-nexus-interior] #play-minimap-widget,
+html[data-nexus-interior] #play-owner-admin-widget,
+html[data-nexus-interior] #play-nearby-prompt,
+html[data-nexus-interior] #play-npc-actions {
+  display:none !important;
+}
+html[data-nexus-interior] .play-touch-controls #play-interact-button {
+  font-size:0;
+}
+html[data-nexus-interior] .play-touch-controls #play-interact-button::after {
+  content:'Exit · E';
+  font-size:12px;
+}
+
 html[data-preview-mode="city"] .play-touch-controls {
   filter:drop-shadow(0 5px 16px rgba(5,7,18,.4));
 }

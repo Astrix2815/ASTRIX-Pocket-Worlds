@@ -1993,6 +1993,13 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   else await page.keyboard.press('e');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior','city-building-cottage-01');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-avatar','astrix-default');
+  await expect(page.locator('.play-hud-copy')).toBeHidden();
+  await expect(page.locator('#play-minimap-widget')).toBeHidden();
+  await expect(page.locator('#play-nearby-prompt')).toBeHidden();
+  await expect(page.locator('#play-npc-actions')).toBeHidden();
+  await expect(page.locator('.play-touch-controls')).toBeVisible();
+  await expect(page.locator('#play-interact-button')).toBeVisible();
+
   const interiorUiScale=Number(await page.locator('html').getAttribute('data-nexus-interior-ui-scale'));
   expect(interiorUiScale).toBeCloseTo(testInfo.project.name==='mobile-chromium'?2:1,2);
   const renderedRoomWidth=Number(await page.locator('html').getAttribute('data-nexus-interior-room-width'));
