@@ -29,7 +29,9 @@ class Settings:
     def effective_supervisor_model(self) -> str:
         if self.openai_supervisor_enabled:
             return self.supervisor_model
-        return f"gemini/{self.gemini_model}"
+        if self.gemini_enabled:
+            return f"gemini/{self.gemini_model}"
+        return f"ollama_chat/{self.ollama_model}"
 
 
 @lru_cache(maxsize=1)
@@ -40,9 +42,8 @@ def get_settings() -> Settings:
             os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
         ).strip(),
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip(),
-        ollama_base_url=os.getenv(
-            "OLLAMA_BASE_URL", "http://127.0.0.1:11434"
-        ).rstrip("/"),
+        # Require an explicit URL. Railway's localhost is not the user's PC.
+        ollama_base_url=os.getenv("OLLAMA_BASE_URL", "").strip().rstrip("/"),
         ollama_model=os.getenv("OLLAMA_MODEL", "qwen3.5:4b").strip(),
         openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
         supervisor_model=os.getenv("OPENAI_SUPERVISOR_MODEL", "gpt-4.1-mini").strip(),
