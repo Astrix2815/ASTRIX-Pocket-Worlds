@@ -397,8 +397,8 @@ export function getNpcCharacterAuthoredEmotionFrameIndex(
   characterId: string,
   emotion: NpcCharacterEmotion
 ): number | undefined {
-  const reviewedFaceFrame=NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES[characterId]?.[emotion];
-  if(reviewedFaceFrame!==undefined)return reviewedFaceFrame;
+  const reviewedFaceFrames=NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES[characterId];
+  if(reviewedFaceFrames)return reviewedFaceFrames[emotion];
   if (npcEmotionFallbackIds.has(characterId)) return undefined;
   return getNpcCharacterEmotionFrameIndex(emotion);
 }
