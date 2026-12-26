@@ -1,5 +1,37 @@
 import { describe, expect, it } from 'vitest';
+import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
+import { createMultiverseLobbyWorld } from './multiverse-lobby';
 import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
+
+const CARDINAL_ROUTE_STEPS = [
+  {x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}
+] as const;
+
+function canReachResidentStation(
+  walkability:ReturnType<typeof createAvatarWalkabilityGrid>,
+  start:{x:number;y:number},
+  target:{x:number;y:number}
+):boolean{
+  const distance=(x:number,y:number)=>Math.abs(x-target.x)+Math.abs(y-target.y);
+  if(distance(start.x,start.y)<=1)return true;
+  const visited=new Uint8Array(walkability.width*walkability.height);
+  const queue:number[]=[start.y*walkability.width+start.x];
+  visited[queue[0]!]=1;
+  for(let cursor=0;cursor<queue.length;cursor++){
+    const key=queue[cursor]!;
+    const x=key%walkability.width,y=Math.floor(key/walkability.width);
+    for(const step of CARDINAL_ROUTE_STEPS){
+      const next={x:x+step.x,y:y+step.y};
+      if(next.x<0||next.y<0||next.x>=walkability.width||next.y>=walkability.height)continue;
+      const nextKey=next.y*walkability.width+next.x;
+      if(visited[nextKey]||!isAvatarCellWalkableInGrid(walkability,next))continue;
+      if(distance(next.x,next.y)<=1)return true;
+      visited[nextKey]=1;
+      queue.push(nextKey);
+    }
+  }
+  return false;
+}
 
 describe('Nexus City resident template and free daily routines', () => {
   it('assigns all 80 distinct residents exactly once across the six districts', () => {
@@ -60,6 +92,33 @@ describe('Nexus City resident template and free daily routines', () => {
     const rainyWork=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,25,10,0)));
     expect(rainyWork?.action).toBe('seek_warmth');
     expect(rainyWork?.target).toEqual({x:24,y:22});
+  });
+
+  it('keeps every resident schedule target reachable on the actual 120×120 city navigation grid',()=>{
+    const world=createMultiverseLobbyWorld();
+    const walkability=createAvatarWalkabilityGrid(world);
+    const dates=[
+      new Date(Date.UTC(2026,11,24,10,0)),
+      new Date(Date.UTC(2026,11,24,12,30)),
+      new Date(Date.UTC(2026,11,24,18,0)),
+      new Date(Date.UTC(2026,11,26,10,0)),
+      new Date(Date.UTC(2026,11,25,10,0))
+    ];
+    const residents=getNexusCityResidentPositions();
+    expect(residents).toHaveLength(80);
+    for(const resident of residents){
+      const actor=world.decorations.find(item=>item.id==='city-resident-'+resident.id);
+      expect(actor,resident.id+' must exist in the city world').toBeDefined();
+      expect(actor).toMatchObject({x:resident.x,y:resident.y});
+      for(const date of dates){
+        const routine=getNexusNpcRoutine(resident.id,date);
+        expect(routine,resident.id+' must have a schedule on '+date.toISOString()).not.toBeNull();
+        expect(
+          canReachResidentStation(walkability,{x:resident.x,y:resident.y},routine!.target),
+          resident.id+' cannot reach '+routine!.phase+' target '+routine!.target.x+','+routine!.target.y+' on '+date.toISOString()
+        ).toBe(true);
+      }
+    }
   });
 
   it('provides separate schedule stations for all residents without changing saved home anchors',()=>{
