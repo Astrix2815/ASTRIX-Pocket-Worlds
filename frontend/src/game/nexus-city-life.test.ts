@@ -209,6 +209,27 @@ describe('Nexus City resident template and free daily routines', () => {
       .toBeNull();
   });
 
+  it('provides a broad, unique relationship network across the six town districts',()=>{
+    expect(NEXUS_NPC_RELATIONSHIP_COUNT).toBe(46);
+    const residents=new Set(NEXUS_CITY_RESIDENT_IDS);
+    const representativePairs=[
+      ['npc_daisy','npc_socks','friend'],
+      ['npc_tinsel','npc_sol','coworker'],
+      ['npc_button','npc_bubbles','friend'],
+      ['npc_puddle','npc_ripple','friend'],
+      ['npc_maple','npc_lilac','friend'],
+      ['npc_comet','npc_orbit','coworker'],
+      ['npc_moth','npc_saffron','coworker']
+    ] as const;
+    for(const [left,right,kind] of representativePairs){
+      expect(residents.has(left),left+' must be in the 80-resident roster').toBe(true);
+      expect(residents.has(right),right+' must be in the 80-resident roster').toBe(true);
+      expect(left).not.toBe(right);
+      expect(getNexusNpcRelationship(left,right)).toBe(kind);
+      expect(getNexusNpcRelationship(right,left)).toBe(kind);
+    }
+  });
+
   it('only allows authored friend, coworker and rival pairs to start ambient social chats', () => {
     expect(getNexusNpcRelationship('npc_mira','npc_pip')).toBe('friend');
     expect(getNexusNpcRelationship('npc_mochi','npc_miso')).toBe('coworker');

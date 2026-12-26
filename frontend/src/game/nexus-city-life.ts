@@ -209,8 +209,44 @@ const RELATIONSHIPS: readonly (readonly [string, string, NexusNpcRelationship])[
   ['npc_moonie','npc_wisp','friend'],
   ['npc_sable','npc_thistle','coworker'],
   ['npc_ginger','npc_cinder','rival'],
-  ['npc_quill','npc_postmark','coworker']
+  ['npc_quill','npc_postmark','coworker'],
+  // Central Atrium
+  ['npc_daisy','npc_socks','friend'],
+  ['npc_tinsel','npc_sol','coworker'],
+  ['npc_emberly','npc_poppy','friend'],
+  ['npc_echo','npc_locket','coworker'],
+  // Market Street
+  ['npc_pip','npc_marsh','friend'],
+  ['npc_button','npc_bubbles','friend'],
+  ['npc_soda','npc_oreo','friend'],
+  ['npc_taffy','npc_mint','coworker'],
+  ['npc_doodle','npc_pancake','friend'],
+  ['npc_waffle','npc_sushi','coworker'],
+  ['npc_fizz','npc_fennel','friend'],
+  // Riverside District
+  ['npc_puddle','npc_ripple','friend'],
+  ['npc_biscuit','npc_cocoa','friend'],
+  ['npc_peko','npc_coral','coworker'],
+  ['npc_bloop','npc_marina','friend'],
+  // Meadow Homes
+  ['npc_maple','npc_lilac','friend'],
+  ['npc_pebble','npc_acorn','coworker'],
+  ['npc_bean','npc_tulip','friend'],
+  ['npc_sprout','npc_snowdrop','friend'],
+  ['npc_peri','npc_iris','coworker'],
+  // Observatory Hill
+  ['npc_comet','npc_orbit','coworker'],
+  ['npc_tofu','npc_wisp','friend'],
+  ['npc_lumi','npc_moonie','friend'],
+  ['npc_aster','npc_quill','coworker'],
+  // Whispering Woods
+  ['npc_ember','npc_mallow','friend'],
+  ['npc_moth','npc_saffron','coworker'],
+  ['npc_peep','npc_finch','friend'],
+  ['npc_kumo','npc_kiwi','friend']
 ] as const;
+
+export const NEXUS_NPC_RELATIONSHIP_COUNT=RELATIONSHIPS.length;
 
 const relationshipByPair = new Map<string, NexusNpcRelationship>();
 for (const [left, right, relationship] of RELATIONSHIPS) {
