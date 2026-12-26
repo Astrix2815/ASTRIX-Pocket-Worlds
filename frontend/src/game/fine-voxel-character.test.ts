@@ -33,7 +33,7 @@ describe('Nexus native reference-guided pixel character designs', () => {
 
   it('uses explicit creature silhouettes for animal and spirit residents', () => {
     expect(getFineVoxelCharacterCreatureTrait('npc_kiko')).toBe('fox');
-    expect(getFineVoxelCharacterCreatureTrait('npc_puddle')).toBe('frog');
+    expect(getFineVoxelCharacterCreatureTrait('npc_puddle')).toBe('pond-sprite');
     expect(getFineVoxelCharacterCreatureTrait('npc_wisp')).toBe('ghost');
     expect(getFineVoxelCharacterCreatureTrait('npc_biscuit')).toBe('puppy');
     expect(getFineVoxelCharacterCreatureTrait('npc_socks')).toBe('cat');
