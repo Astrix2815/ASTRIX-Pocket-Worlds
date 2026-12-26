@@ -136,6 +136,13 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(3);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
+    const groveTrees=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='tree');
+    expect(groveTrees).toHaveLength(24);
+    expect(groveTrees.every((fixture)=>fixture.id.startsWith('woods-tree-'))).toBe(true);
+    expect(groveTrees.every((fixture)=>fixture.x>=88&&fixture.x<=112&&fixture.y>=76&&fixture.y<=88)).toBe(true);
+    expect(new Set(groveTrees.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(24);
+    expect(world.decorations.some((item)=>groveTrees.some((fixture)=>fixture.id===item.id))).toBe(false);
+
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.startsWith('observatory-crystal-'))).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.find((fixture) => fixture.id === 'observatory-orrery')).toMatchObject({x:100,y:20});
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.startsWith('observatory-crystal-')).map(({x,y})=>[x,y])).toEqual([[88,14],[112,14],[88,26],[112,26]]);
