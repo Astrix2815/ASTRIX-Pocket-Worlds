@@ -1849,7 +1849,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet')).toHaveLength(60);
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet')).toHaveLength(20);
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet').every((character)=>character.directionsFound>=4)).toBe(true);
-  expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet').every((character)=>character.sourceLayout==='ten-panel-6-expression-4-action'||character.sourceLayout==='five-panel-mixed')).toBe(true);
+  expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet').every((character)=>/^magnific-five-view-lower-(5|6|7|8)-panel$/.test(character.sourceLayout)&&character.lowerPanelColumns>=5&&character.lowerPanelColumns<=8)).toBe(true);
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet').every((character) =>
     character.frameSourcesComplete && character.expressionsFound===8 && character.actionsFound===8
   )).toBe(true);
