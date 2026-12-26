@@ -621,6 +621,13 @@ export function drawFineVoxelCharacter(
     }
   }
 
+  if(creatureTrait==='puppy'&&!backFacing&&!sideFacing){
+    // Biscuit's dog muzzle and nose are part of the face silhouette.
+    draw(outline,26,32,14,9);draw(0xe7d8bf,28,34,10,5);
+    draw(outline,31,31,6,4);draw(0x40313a,32,32,4,3);
+    draw(0xf9eee1,30,37,3,2);draw(0xf9eee1,35,37,3,2);
+  }
+
   // Fringe falls over the forehead as independent layers; highlights follow hair volume.
   for (const [x, y, width, height] of FRINGE_PROFILES[hairStyle] ?? FRINGE_PROFILES[0]!) {
     draw(outline, x - 1, y - 1, width + 2, height + 2);
