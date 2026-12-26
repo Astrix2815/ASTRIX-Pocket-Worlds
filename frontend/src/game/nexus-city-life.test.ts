@@ -53,7 +53,7 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('changes outdoor activities with the season and takes residents under shelter in rain',()=>{
-    const spring=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,2,24,10,0)));
+    const spring=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,2,2,10,0)));
     const winter=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,10,0)));
     expect(spring?.action).toBe('tend_garden');
     expect(winter?.action).toBe('craft_or_repair');
