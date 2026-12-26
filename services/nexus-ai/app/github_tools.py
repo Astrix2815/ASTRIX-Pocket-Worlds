@@ -292,12 +292,12 @@ def build_github_tools(settings: Settings) -> list:
         return await client.search_code(query)
 
     @function_tool
-    async def github_list_directory(path: str = "", ref: str = "main") -> str:
+    async def github_list_directory(path: str = "", ref: str = settings.github_base_branch) -> str:
         """List repository files or folders on a branch. Use this before reading unfamiliar areas."""
         return await client.list_directory(path, ref)
 
     @function_tool
-    async def github_read_file(path: str, ref: str = "main") -> str:
+    async def github_read_file(path: str, ref: str = settings.github_base_branch) -> str:
         """Read a UTF-8 source file from the allowlisted repository and selected branch."""
         return await client.read_file(path, ref)
 
