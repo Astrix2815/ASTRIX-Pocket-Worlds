@@ -171,6 +171,9 @@ export class PlayScene extends Phaser.Scene {
   private nexusInteriorPlayer?: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
   private nexusInteriorPosition?: {x:number;y:number};
   private nexusInteriorRoomScale = 1;
+  private nexusInteriorUsesDefaultAvatar = false;
+  private nexusInteriorFacing: AvatarDirection = 'down';
+  private nexusInteriorWalkTimer?: Phaser.Time.TimerEvent;
   private nexusInteriorRestoreVisibility?: {
     avatarImage:boolean;avatarGraphics:boolean;avatarNameLabel:boolean;playerEmoteLabel:boolean;
   };
@@ -1348,6 +1351,21 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  /** Create compact native 16×32 ASTRIX frames so the room avatar is not a tiny 16px mark inside a 128px transparent canvas. */
+  private getNexusInteriorDefaultPlayerTexture(facing:AvatarDirection,walkFrame=0):string{
+    const frame=Math.max(0,Math.min(4,Math.floor(walkFrame)));
+    const key='astrix-nexus-room-player-'+facing+'-'+frame;
+    if(this.textures.exists(key))return key;
+    const graphics=this.add.graphics();
+    drawAstrixPlayerPixelCharacter(
+      graphics,8,32,frame,facing,
+      {action:frame===0?'idle':'walk',frame}
+    );
+    graphics.generateTexture(key,16,32);
+    graphics.destroy();
+    return key;
+  }
+
   private openNexusCityInterior(buildingId:string,textureKey:string):void{
     this.closeNexusCityInterior();
     this.clearHeldDirections();
@@ -1370,25 +1388,19 @@ export class PlayScene extends Phaser.Scene {
     // actor moves over it on a bounded floor rectangle using the same 128px rig.
     const initialPosition={x:128,y:136};
     let actor:Phaser.GameObjects.Image|Phaser.GameObjects.Sprite|undefined;
-    if(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey)){
+    this.nexusInteriorUsesDefaultAvatar=!(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey));
+    this.nexusInteriorFacing='down';
+    if(!this.nexusInteriorUsesDefaultAvatar&&this.avatarTextureKey){
       actor=this.add.image(0,0,this.avatarTextureKey)
-        .setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
+        .setOrigin(0.5,0.92)
         .setScale(roomScale*0.3);
     }else{
-      // Use the original ASTRIX silver/blue player design for the default
-      // avatar; do not silently replace the player with Mira in a building.
-      const roomPlayerTexture='astrix-nexus-room-default-player';
-      if(!this.textures.exists(roomPlayerTexture)){
-        const playerArt=this.add.graphics();
-        drawAstrixPlayerPixelCharacter(playerArt,64,116,0,'down',{action:'idle'});
-        playerArt.generateTexture(roomPlayerTexture,128,128);
-        playerArt.destroy();
-      }
-      if(this.textures.exists(roomPlayerTexture)){
-        actor=this.add.image(0,0,roomPlayerTexture)
-          .setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
-          .setScale(roomScale*0.36);
-      }
+      // A true 16×32 texture has no 112px transparent border. One world tile
+      // now produces a readable, foot-anchored avatar on both desktop and phone.
+      const roomPlayerTexture=this.getNexusInteriorDefaultPlayerTexture('down',0);
+      actor=this.add.image(0,0,roomPlayerTexture)
+        .setOrigin(0.5,1)
+        .setScale(roomScale);
     }
     actor?.setPosition(
       (initialPosition.x-128)*roomScale,
@@ -1433,6 +1445,10 @@ export class PlayScene extends Phaser.Scene {
     this.playerEmoteLabel?.setVisible(false);
     document.documentElement.dataset.nexusInterior=buildingId;
     document.documentElement.dataset.nexusInteriorAvatar=this.avatarTextureKey?'custom':'astrix-default';
+    document.documentElement.dataset.nexusInteriorActorWidth=String(Math.round((this.nexusInteriorUsesDefaultAvatar?16:128)*roomScale*(this.nexusInteriorUsesDefaultAvatar?1:0.3)));
+    document.documentElement.dataset.nexusInteriorActorHeight=String(Math.round((this.nexusInteriorUsesDefaultAvatar?32:128)*roomScale*(this.nexusInteriorUsesDefaultAvatar?1:0.3)));
+    document.documentElement.dataset.nexusInteriorFacing='down';
+    document.documentElement.dataset.nexusInteriorWalkFrame='0';
     document.documentElement.dataset.nexusInteriorUiScale=String(roomUiScale);
     document.documentElement.dataset.nexusInteriorRoomWidth=String(Math.round(renderedRoomWidth));
     document.documentElement.dataset.nexusInteriorRoomHeight=String(Math.round(renderedRoomHeight));
@@ -1459,19 +1475,29 @@ export class PlayScene extends Phaser.Scene {
     const actor=this.nexusInteriorPlayer;
     if(!actor||!actor.scene)return;
     actor.setPosition((next.x-128)*this.nexusInteriorRoomScale,(next.y-96)*this.nexusInteriorRoomScale+12);
-    actor.setFlipX(direction==='left');
-    if(actor instanceof Phaser.GameObjects.Sprite&&!this.avatarTextureKey){
-      actor.setFrame(getNpcCharacterArtMotionFrameIndex(direction,'walk',Math.floor(this.time.now/180)));
-      const facing=direction;
-      this.time.delayedCall(180,()=>{
+    this.nexusInteriorFacing=direction;
+    document.documentElement.dataset.nexusInteriorFacing=direction;
+    if(this.nexusInteriorUsesDefaultAvatar){
+      const walkFrame=1+(Math.floor(this.time.now/140)%4);
+      document.documentElement.dataset.nexusInteriorWalkFrame=String(walkFrame);
+      actor.setFlipX(false).setTexture(this.getNexusInteriorDefaultPlayerTexture(direction,walkFrame));
+      this.nexusInteriorWalkTimer?.remove(false);
+      this.nexusInteriorWalkTimer=this.time.delayedCall(180,()=>{
         if(this.nexusInteriorOverlay&&actor.scene){
-          actor.setFrame(getNpcCharacterArtFrameIndex(facing));
+          actor.setTexture(this.getNexusInteriorDefaultPlayerTexture(this.nexusInteriorFacing,0));
+          document.documentElement.dataset.nexusInteriorWalkFrame='0';
         }
       });
+    }else{
+      actor.setFlipX(direction==='left');
     }
   }
 
   private closeNexusCityInterior():void{
+    this.nexusInteriorWalkTimer?.remove(false);
+    this.nexusInteriorWalkTimer=undefined;
+    this.nexusInteriorUsesDefaultAvatar=false;
+    this.nexusInteriorFacing='down';
     this.nexusInteriorOverlay?.destroy(true);
     this.nexusInteriorOverlay=undefined;
     this.nexusInteriorPlayer=undefined;
@@ -1486,6 +1512,10 @@ export class PlayScene extends Phaser.Scene {
     this.nexusInteriorRestoreVisibility=undefined;
     delete document.documentElement.dataset.nexusInterior;
     delete document.documentElement.dataset.nexusInteriorAvatar;
+    delete document.documentElement.dataset.nexusInteriorActorWidth;
+    delete document.documentElement.dataset.nexusInteriorActorHeight;
+    delete document.documentElement.dataset.nexusInteriorFacing;
+    delete document.documentElement.dataset.nexusInteriorWalkFrame;
     delete document.documentElement.dataset.nexusInteriorUiScale;
     delete document.documentElement.dataset.nexusInteriorRoomWidth;
     delete document.documentElement.dataset.nexusInteriorRoomHeight;
