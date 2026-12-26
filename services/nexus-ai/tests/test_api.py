@@ -55,7 +55,7 @@ def test_free_agent_status_uses_gemma_and_ignores_openai_key_by_default(monkeypa
 
     assert response.status_code == 200
     data = response.json()
-    assert data["supervisor_model"] == "gemini/gemini-2.5-flash"
+    assert data["supervisor_model"] == "gemini/gemini-3.8-flash"
     assert data["agents"]["gemini_research"] is True
     assert data["agents"]["ollama_qwen_engineering"] is True
     assert data["agents"]["ollama_gemma_qa_reviewer"] is True
