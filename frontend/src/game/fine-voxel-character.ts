@@ -7,9 +7,14 @@ export type CharacterActionState =
   | 'idle' | 'blink' | 'walk' | 'wave' | 'sit'
   | 'work_craft' | 'chat_npc' | 'emote' | 'sleep';
 
+export type FineVoxelCharacterEmotion =
+  | 'neutral' | 'happy' | 'excited' | 'sad'
+  | 'surprised' | 'angry' | 'curious' | 'sleepy';
+
 export interface FineVoxelCharacterPose {
   action?: CharacterActionState;
   blink?: boolean;
+  emotion?: FineVoxelCharacterEmotion;
   frame?: number;
   winter?: boolean;
 }
@@ -122,7 +127,62 @@ export interface FineVoxelCharacterStyleIndices {
   head: number;
 }
 
+/**
+ * These are hand-authored silhouette choices for the first twenty residents
+ * with dedicated visual reference sheets. The source art supplies identity
+ * cues only; every visible pixel is repainted by this renderer on the native
+ * 16×32 grid instead of extracting a source panel.
+ */
+const REFERENCE_GUIDED_STYLE_OVERRIDES: Readonly<Record<string,FineVoxelCharacterStyleIndices>> = Object.freeze({
+  npc_mira:   {hair:2,outfit:4,accessory:5,eye:2,head:0},
+  npc_pip:    {hair:4,outfit:10,accessory:1,eye:1,head:1},
+  npc_mochi:  {hair:7,outfit:6,accessory:3,eye:0,head:0},
+  npc_lumi:   {hair:15,outfit:13,accessory:6,eye:2,head:2},
+  npc_fern:   {hair:12,outfit:14,accessory:12,eye:1,head:3},
+  npc_bram:   {hair:5,outfit:14,accessory:9,eye:1,head:5},
+  npc_nori:   {hair:5,outfit:10,accessory:3,eye:2,head:4},
+  npc_tofu:   {hair:1,outfit:13,accessory:5,eye:1,head:1},
+  npc_kiko:   {hair:9,outfit:14,accessory:12,eye:2,head:2},
+  npc_puddle: {hair:7,outfit:6,accessory:4,eye:2,head:3},
+  npc_wisp:   {hair:13,outfit:13,accessory:6,eye:3,head:0},
+  npc_sunny:  {hair:11,outfit:5,accessory:12,eye:1,head:0},
+  npc_biscuit:{hair:0,outfit:3,accessory:10,eye:1,head:5},
+  npc_pebble: {hair:4,outfit:14,accessory:9,eye:3,head:6},
+  npc_berry:  {hair:11,outfit:6,accessory:7,eye:2,head:2},
+  npc_clover: {hair:12,outfit:14,accessory:7,eye:1,head:0},
+  npc_miso:   {hair:5,outfit:6,accessory:3,eye:1,head:4},
+  npc_button: {hair:8,outfit:7,accessory:5,eye:3,head:0},
+  npc_sprout: {hair:15,outfit:14,accessory:12,eye:1,head:0},
+  npc_bubbles:{hair:3,outfit:10,accessory:1,eye:1,head:2}
+});
+
+export type FineVoxelCreatureTrait =
+  | 'fox' | 'frog' | 'ghost' | 'puppy' | 'cat' | 'rabbit'
+  | 'chick' | 'hedgehog' | 'moth' | 'axolotl' | 'tanuki' | 'wind-spirit';
+
+const CREATURE_TRAITS:Readonly<Record<string,FineVoxelCreatureTrait>>=Object.freeze({
+  npc_kiko:'fox',
+  npc_puddle:'frog',
+  npc_wisp:'ghost',
+  npc_biscuit:'puppy',
+  npc_socks:'cat',
+  npc_moonie:'rabbit',
+  npc_peep:'chick',
+  npc_finch:'chick',
+  npc_acorn:'hedgehog',
+  npc_moth:'moth',
+  npc_bloop:'axolotl',
+  npc_kumo:'tanuki',
+  npc_zuzu:'wind-spirit'
+});
+
+export function getFineVoxelCharacterCreatureTrait(id:string):FineVoxelCreatureTrait|undefined{
+  return CREATURE_TRAITS[id];
+}
+
 export function getFineVoxelCharacterStyleIndices(id: string): FineVoxelCharacterStyleIndices {
+  const authored=REFERENCE_GUIDED_STYLE_OVERRIDES[id];
+  if(authored)return authored;
   const hash = hashIdentity(id);
   return {
     hair: hash & (FINE_VOXEL_STYLE_VARIANT_COUNT - 1),
