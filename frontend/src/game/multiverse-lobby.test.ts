@@ -3,6 +3,7 @@ import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CI
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
+import { getNexusCityNatureTextureKey } from './nexus-building-sprites';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
 describe('Nexus City world template', () => {
@@ -141,6 +142,7 @@ describe('Nexus City world template', () => {
     expect(groveTrees.every((fixture)=>fixture.id.startsWith('woods-tree-'))).toBe(true);
     expect(groveTrees.every((fixture)=>fixture.x>=88&&fixture.x<=112&&fixture.y>=76&&fixture.y<=88)).toBe(true);
     expect(new Set(groveTrees.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(24);
+    expect(new Set(groveTrees.map((fixture)=>getNexusCityNatureTextureKey(fixture.id))).size).toBe(7);
     expect(world.decorations.some((item)=>groveTrees.some((fixture)=>fixture.id===item.id))).toBe(false);
 
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.startsWith('observatory-crystal-'))).toHaveLength(4);
