@@ -2230,12 +2230,15 @@ export class PlayScene extends Phaser.Scene {
   private getRoutineVisualAction(action: string): CharacterActionState {
     if (action === 'sleep_inside') return 'sleep';
     if (action === 'eat_and_chat' || action === 'sit_and_chat' ||
-        action === 'stargaze' || action === 'seek_warmth') return 'sit';
-    if (action === 'water_plants' || action === 'tend_garden' ||
-        action === 'prepare_or_serve' || action === 'use_telescope' ||
-        action === 'fish_or_deliver' || action === 'craft_or_repair' ||
-        action === 'read_or_write' || action === 'gather_and_explore' ||
-        action === 'help_neighbors') return 'work_craft';
+        action === 'seek_warmth') return 'sit';
+    if (action === 'stargaze' || action === 'use_telescope') return 'stargaze';
+    if (action === 'read_or_write') return 'read';
+    if (action === 'water_plants' || action === 'tend_garden') return 'garden';
+    if (action === 'prepare_or_serve') return 'cook';
+    if (action === 'fish_or_deliver') return 'fish';
+    if (action === 'craft_or_repair') return 'work_craft';
+    if (action === 'gather_and_explore') return 'walk';
+    if (action === 'help_neighbors') return 'wave';
     return 'idle';
   }
 
