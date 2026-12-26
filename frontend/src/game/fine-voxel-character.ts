@@ -5,7 +5,8 @@ import type { ActorFacingDirection } from './actor-motion';
 export type CharacterBodyBase = 'standard' | 'petite' | 'tall';
 export type CharacterActionState =
   | 'idle' | 'blink' | 'walk' | 'wave' | 'sit'
-  | 'work_craft' | 'chat_npc' | 'emote' | 'sleep';
+  | 'work_craft' | 'chat_npc' | 'emote' | 'sleep'
+  | 'read' | 'garden' | 'cook' | 'fish' | 'stargaze' | 'celebrate';
 
 export type FineVoxelCharacterEmotion =
   | 'neutral' | 'happy' | 'excited' | 'sad'
