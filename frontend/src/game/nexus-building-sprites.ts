@@ -280,6 +280,29 @@ function removeDarkBorder(context:CanvasRenderingContext2D,width:number,height:n
   context.putImageData(image,0,0);
 }
 
+/**
+ * Integer-safe atlas crop bounds. Fractional grid cells (for example 102.4px
+ * in a 1024px / 10-column sheet) must be rounded inward so the crop always
+ * keeps the requested padding from both neighbouring cells.
+ */
+export function getNexusCityAtlasGridCellBounds(
+  sourceWidth:number,sourceHeight:number,index:number,columns:number,rows:number,
+  insetX=6,insetY=5
+):{left:number;top:number;width:number;height:number}|undefined{
+  if(![sourceWidth,sourceHeight,index,columns,rows,insetX,insetY].every(Number.isFinite)||
+    !Number.isInteger(index)||!Number.isInteger(columns)||!Number.isInteger(rows)||
+    index<0||columns<1||rows<1||index>=columns*rows||sourceWidth<1||sourceHeight<1||
+    insetX<0||insetY<0)return;
+  const column=index%columns,row=Math.floor(index/columns);
+  const left=Math.ceil(column*sourceWidth/columns+insetX);
+  const right=Math.floor((column+1)*sourceWidth/columns-insetX);
+  const top=Math.ceil(row*sourceHeight/rows+insetY);
+  const bottom=Math.floor((row+1)*sourceHeight/rows-insetY);
+  const width=right-left,height=bottom-top;
+  if(width<8||height<8)return;
+  return {left,top,width,height};
+}
+
 function makeAtlasGridCrop(
   source:CanvasImageSource&{width:number;height:number},
   index:number,
@@ -288,11 +311,12 @@ function makeAtlasGridCrop(
   background:AtlasBackgroundMode='paper'
 ):HTMLCanvasElement|undefined{
   if(!Number.isInteger(index)||index<0||index>=columns*rows)return;
-  const cellWidth=Math.floor(source.width/columns),cellHeight=Math.floor(source.height/rows);
-  const insetX=columns>=14?3:6,insetY=rows>=7?3:5;
-  const left=(index%columns)*cellWidth+insetX,top=Math.floor(index/columns)*cellHeight+insetY;
-  const width=cellWidth-insetX*2,height=cellHeight-insetY*2;
-  if(width<8||height<8)return;
+  const bounds=getNexusCityAtlasGridCellBounds(
+    source.width,source.height,index,columns,rows,
+    columns>=14?3:6,rows>=7?3:5
+  );
+  if(!bounds)return;
+  const {left,top,width,height}=bounds;
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
   context.drawImage(source,left,top,width,height,0,0,width,height);

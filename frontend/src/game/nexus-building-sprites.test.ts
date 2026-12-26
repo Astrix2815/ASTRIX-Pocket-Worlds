@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -26,6 +26,19 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-[0-6]$/);
     expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(17);
     expect(NEXUS_CITY_ATLAS_SOURCES.every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
+  });
+  it('rounds fractional atlas cells inward to preserve a clean per-cell safety gutter',()=>{
+    const first=getNexusCityAtlasGridCellBounds(1024,512,0,10,5,6,5)!;
+    const second=getNexusCityAtlasGridCellBounds(1024,512,1,10,5,6,5)!;
+    const rowTwo=getNexusCityAtlasGridCellBounds(1024,512,20,10,5,6,5)!;
+    expect(first.left).toBe(6);
+    expect(first.top).toBe(5);
+    expect(first.left+first.width).toBeLessThanOrEqual(102);
+    expect(second.left).toBeGreaterThanOrEqual(108);
+    expect(rowTwo.top).toBeGreaterThanOrEqual(210);
+    expect(rowTwo.top+rowTwo.height).toBeLessThanOrEqual(302);
+    expect(getNexusCityAtlasGridCellBounds(1024,512,50,10,5)).toBeUndefined();
+    expect(getNexusCityAtlasGridCellBounds(1024,512,-1,10,5)).toBeUndefined();
   });
   it('maps reusable ground cells plus bridge, rock, fence and portal art without stamping raised props onto every tile',()=>{
     // Meadow overlays are intentionally sparse; this coordinate has no extra patch.

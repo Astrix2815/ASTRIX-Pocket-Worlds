@@ -52,7 +52,7 @@ export type NpcCharacterEmotion =
   | 'neutral' | 'happy' | 'excited' | 'sad'
   | 'surprised' | 'angry' | 'curious' | 'sleepy';
 
-/** Magnific five-view source sheets contain action poses but no independent face-expression panels. */
+/** Magnific lower rows mix portraits, full-body actions and detached props; only verified portrait crops are exposed as authored face frames. */
 export const NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS: readonly string[] = Object.freeze([
   'npc_mira',
   'npc_pip',

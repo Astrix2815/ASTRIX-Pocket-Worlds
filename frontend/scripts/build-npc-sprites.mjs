@@ -801,6 +801,7 @@ async function buildOne(id,file,archetype) {
   let portraitBounds = [];
   let lowerPanelsFound = 0;
   let lowerPanelColumns = 0;
+  let lowerPanelClassifications = [];
   if (isMagnificSheet) {
     const lowerRegion = [{left:0.012,right:0.988,top:0.49,bottom:0.988}];
     const lowerGridCandidates = [5,6,7,8].map((columns) =>
@@ -845,38 +846,51 @@ async function buildOne(id,file,archetype) {
     sourceLayout = 'magnific-five-view-lower-'+lowerGrid.columns+'-panel';
     const lowerCellWidth=(lowerGrid.layout.right-lowerGrid.layout.left)/lowerGrid.columns;
     const lowerCellHeight=lowerGrid.layout.bottom-lowerGrid.layout.top;
+    const lowerPanelClassifications=[];
     for (const [index,componentBounds] of lowerGrid.cells.entries()) {
       if (!componentBounds) continue;
-      const column=index%lowerGrid.columns;
-      // Crop the full detected column instead of the cropped connected component.
-      // Hair, hands and props can cross the guessed component boundary; clipping
-      // to the source cell first prevents a neighbour leaking into this resident.
-      const cellLeft=Math.floor((lowerGrid.layout.left+column*lowerCellWidth+lowerCellWidth*0.025)*width);
-      const cellRight=Math.ceil((lowerGrid.layout.left+(column+1)*lowerCellWidth-lowerCellWidth*0.025)*width);
-      const cellTop=Math.floor((lowerGrid.layout.top+lowerCellHeight*0.018)*height);
-      const cellBottom=Math.ceil((lowerGrid.layout.bottom-lowerCellHeight*0.012)*height);
-      const panelBounds={
-        left:Math.max(0,cellLeft),
-        top:Math.max(0,cellTop),
-        width:Math.max(1,Math.min(width,cellRight)-Math.max(0,cellLeft)),
-        height:Math.max(1,Math.min(height,cellBottom)-Math.max(0,cellTop))
-      };
-      const authoredAction=await create128RigFrame(
-        pixels,width,height,channels,panelBounds,archetype,'action'
-      );
-      if(authoredAction&&hasOpaquePixels(authoredAction,420)){
-        actionBounds.push(panelBounds);
-        detailExclusionBounds.push(panelBounds);
-        continue;
+      // Classify the isolated subject, not every pixel inside its panel column.
+      // The lower rows mix bust portraits, full-body actions and detached props.
+      // A portrait must never be stretched down to the shared foot pivot.
+      const aspectRatio=componentBounds.height/Math.max(1,componentBounds.width);
+      const relativeHeight=componentBounds.height/Math.max(1,height*lowerCellHeight);
+      const relativeWidth=componentBounds.width/Math.max(1,width*lowerCellWidth);
+      const isFullBody=relativeHeight>=0.50||(relativeHeight>=0.45&&aspectRatio>=1.22);
+      if(isFullBody){
+        const frame=await create128RigFrame(
+          pixels,width,height,channels,componentBounds,archetype,'action'
+        );
+        if(frame&&hasOpaquePixels(frame,280)){
+          const frameIndex=actionBounds.length;
+          actionBounds.push(componentBounds);
+          detailExclusionBounds.push(componentBounds);
+          lowerPanelClassifications.push({
+            panelIndex:index,classification:'action',frameIndex,
+            aspectRatio:Number(aspectRatio.toFixed(3)),
+            relativeHeight:Number(relativeHeight.toFixed(3)),
+            relativeWidth:Number(relativeWidth.toFixed(3)),
+            sourceBounds:{left:componentBounds.left,top:componentBounds.top,width:componentBounds.width,height:componentBounds.height}
+          });
+          continue;
+        }
       }
-      // A real bust remains a head-only transparent overlay. It never gets
-      // stretched onto the shared foot pivot to pretend it is a walking pose.
-      const authoredExpression=await create128RigFrame(
-        pixels,width,height,channels,panelBounds,archetype,'expression'
+      // The head/upper-body silhouette is cropped independently and placed on
+      // the separate head pivot. It is not a foot-rig frame and cannot carry
+      // unrelated maps, tools or neighbouring panel art.
+      const expression=await create128RigFrame(
+        pixels,width,height,channels,componentBounds,archetype,'expression'
       );
-      if(authoredExpression&&hasOpaquePixels(authoredExpression,180)){
-        expressionBounds.push(panelBounds);
-        detailExclusionBounds.push(panelBounds);
+      if(expression&&hasOpaquePixels(expression,150)){
+        const frameIndex=expressionBounds.length;
+        expressionBounds.push(componentBounds);
+        detailExclusionBounds.push(componentBounds);
+        lowerPanelClassifications.push({
+          panelIndex:index,classification:'expression',frameIndex,
+          aspectRatio:Number(aspectRatio.toFixed(3)),
+          relativeHeight:Number(relativeHeight.toFixed(3)),
+          relativeWidth:Number(relativeWidth.toFixed(3)),
+          sourceBounds:{left:componentBounds.left,top:componentBounds.top,width:componentBounds.width,height:componentBounds.height}
+        });
       }
     }
   } else {
@@ -1055,7 +1069,7 @@ for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),
 await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
   JSON.stringify({
-    schemaVersion:6,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
+    schemaVersion:7,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
     expressionRig:'head-only-overlay-on-independent-head-anchor',
     legacyReferenceCharacters:buildReports.filter((c)=>c.sourceTier==='legacy-review').map((c)=>c.id),
     magnificProductionCharacters:buildReports.filter((c)=>c.sourceTier==='magnific-production-sheet').map((c)=>c.id),

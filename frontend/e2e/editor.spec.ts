@@ -1781,7 +1781,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       rigSize:number;frameCount:number;paletteColorCount:number;pixelGridSize:number;expressionRig:string;
       legacyReferenceCharacters:string[];magnificProductionCharacters:string[];
       incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[];fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
-      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;authoredEmotionFrames:number[];authoredActionFrames:number[];portraitEmotionFrames:number[];portraitPanelCandidates:number;detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
+      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;lowerPanelClassifications:Array<{panelIndex:number;classification:'action'|'expression';frameIndex:number;aspectRatio:number;relativeHeight:number;relativeWidth:number;sourceBounds:{left:number;top:number;width:number;height:number}}>;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;authoredEmotionFrames:number[];authoredActionFrames:number[];portraitEmotionFrames:number[];portraitPanelCandidates:number;detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
     };
     const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
@@ -1859,10 +1859,12 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     character.frameCount===26 && character.runtimeEmotionFramesPopulated && character.runtimeActionFramesPopulated
   )).toBe(true);
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet').every((character)=>
-    character.authoredEmotionFrames.length===0 &&
-    character.authoredActionFrames.length>=5 &&
-    character.authoredActionFrames.length<=8 &&
-    character.fallbackEmotionFrames.length===8
+    character.lowerPanelClassifications.length===character.lowerPanelsFound &&
+    character.actionsFound===character.lowerPanelClassifications.filter((panel)=>panel.classification==='action').length &&
+    character.expressionsFound===character.lowerPanelClassifications.filter((panel)=>panel.classification==='expression').length &&
+    character.authoredEmotionFrames.length===character.expressionsFound &&
+    character.authoredActionFrames.length===character.actionsFound &&
+    character.expressionsFound+character.actionsFound===character.lowerPanelClassifications.length
   )).toBe(true);
   expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:20,procedural:0,covered:20});
   expect(atlasReview.results).toHaveLength(80);
@@ -1877,17 +1879,21 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(totalActions).toBeGreaterThanOrEqual(80*5);
   const productionDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet');
   const magnificDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet');
-  // Magnific lower panels are accepted only when they form complete, authored
-  // full-body poses. Ambiguous busts are intentionally rejected, not cloned into
-  // facial slots or counted as portrait fallbacks.
+  // Each Magnific lower panel is assigned exactly once from its isolated
+  // subject bounds: portrait crops go to the head-only rig; full-body crops go
+  // to the foot-pivot action rig. Detached props cannot be included in either.
   expect(magnificDetailSources.every((character)=>
-    character.portraitEmotionFrames.length===0 && character.portraitPanelCandidates===0
+    character.lowerPanelClassifications.length===character.lowerPanelsFound &&
+    character.lowerPanelClassifications.every((panel)=>
+      panel.sourceBounds.width>0 && panel.sourceBounds.height>0 &&
+      panel.relativeHeight>0.18 && panel.relativeHeight<=0.98 &&
+      (panel.classification==='action'
+        ? panel.relativeHeight>=0.45 && panel.aspectRatio>=1.0
+        : true)
+    )
   )).toBe(true);
-  expect(magnificDetailSources.every((character)=>
-    character.authoredEmotionFrames.length===0 &&
-    character.authoredActionFrames.length>=5 &&
-    character.authoredActionFrames.length<=8
-  )).toBe(true);
+  expect(magnificDetailSources.some((character)=>character.expressionsFound>0)).toBe(true);
+  expect(magnificDetailSources.some((character)=>character.actionsFound>0)).toBe(true);
   expect(productionDetailSources).toHaveLength(60);
   expect(productionDetailSources.every((character)=>character.detailCalloutsFound>=3)).toBe(true);
   // Magnific uses no fixed detail strip; detached accessories are extracted
