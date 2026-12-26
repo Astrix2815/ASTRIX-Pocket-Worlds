@@ -25,6 +25,27 @@ export interface NexusCityDistrict {
   outingPoints: readonly NexusCityPoint[];
 }
 
+export type NexusCityFestivalId='bloomlight'|'starfall'|'harvest'|'snowglow';
+export interface NexusCityFestival {
+  id:NexusCityFestivalId;
+  name:string;
+  season:WorldSeason;
+  month:number;
+  day:number;
+  startHour:number;
+  endHour:number;
+  district:NexusDistrictId;
+  description:string;
+}
+export interface NexusCityBusinessHours {
+  buildingId:string;
+  open:boolean;
+  opensAt:number;
+  closesAt:number;
+  weekday:number;
+  message:string;
+}
+
 export interface NexusNpcRoutine {
   district: NexusDistrictId;
   phase: 'home' | 'commute' | 'work' | 'lunch' | 'community' | 'outing' | 'sleep';
@@ -33,6 +54,52 @@ export interface NexusNpcRoutine {
   action: string;
   emote: string | null;
   target: NexusCityPoint;
+  festival?:NexusCityFestivalId;
+}
+
+const NEXUS_CITY_FESTIVALS:readonly NexusCityFestival[] = Object.freeze([
+  {id:'bloomlight',name:'Bloomlight Gathering',season:'spring',month:3,day:20,startHour:10,endHour:18,district:'meadow-homes',description:'A spring gathering for seeds, flowers and new beginnings.'},
+  {id:'starfall',name:'Starfall Observatory Night',season:'summer',month:6,day:21,startHour:18,endHour:23,district:'observatory-hill',description:'Residents gather to watch the sky and share wishes.'},
+  {id:'harvest',name:'Harvest Market',season:'autumn',month:9,day:22,startHour:10,endHour:18,district:'market-street',description:'Makers and growers share seasonal goods and recipes.'},
+  {id:'snowglow',name:'Snowglow Evening',season:'winter',month:12,day:20,startHour:17,endHour:22,district:'central-atrium',description:'Lanterns and warm drinks brighten the longest nights.'}
+]);
+
+export function getNexusCityFestival(date:Date):NexusCityFestival|null{
+  const local=toNexusCityDate(date);
+  const month=local.getUTCMonth()+1;
+  const day=local.getUTCDate();
+  return NEXUS_CITY_FESTIVALS.find(item=>item.month===month&&item.day===day)??null;
+}
+
+const BUSINESS_HOURS:Readonly<Record<string,{opensAt:number;closesAt:number;closedWeekdays:readonly number[]}>>=Object.freeze({
+  'city-building-greenhouse-02':{opensAt:6,closesAt:20,closedWeekdays:[]},
+  'city-building-market-workshop-05':{opensAt:9,closesAt:18,closedWeekdays:[1]},
+  'city-building-market-workshop-06':{opensAt:8,closesAt:19,closedWeekdays:[0]},
+  'city-building-market-workshop-07':{opensAt:6,closesAt:17,closedWeekdays:[]},
+  'city-building-artisan-guild-08':{opensAt:10,closesAt:18,closedWeekdays:[1]},
+  'city-building-artisan-guild-12':{opensAt:10,closesAt:20,closedWeekdays:[2]},
+  'city-building-riverside-inn-13':{opensAt:7,closesAt:22,closedWeekdays:[]},
+  'city-building-riverside-inn-15':{opensAt:7,closesAt:22,closedWeekdays:[]},
+  'city-building-observatory-09':{opensAt:18,closesAt:23,closedWeekdays:[]},
+  'city-building-observatory-10':{opensAt:8,closesAt:18,closedWeekdays:[1]},
+  'city-building-observatory-11':{opensAt:9,closesAt:18,closedWeekdays:[0]}
+});
+
+export function getNexusCityBusinessHours(buildingId:string,date:Date):NexusCityBusinessHours|null{
+  const hours=BUSINESS_HOURS[buildingId];
+  if(!hours)return null;
+  const local=toNexusCityDate(date);
+  const weekday=local.getUTCDay();
+  const hour=local.getUTCHours()+local.getUTCMinutes()/60;
+  const closed=hours.closedWeekdays.includes(weekday);
+  const open=!closed&&hour>=hours.opensAt&&hour<hours.closesAt;
+  const format=(value:number)=>String(value).padStart(2,'0')+':00';
+  const message=open
+    ? 'Open until '+format(hours.closesAt)+'.'
+    : closed
+      ? 'Closed for the day. The next opening day follows the town calendar.'
+      : 'Closed now. Opens at '+format(hours.opensAt)+' and closes at '+format(hours.closesAt)+'.';
+  return {buildingId,open,opensAt:hours.opensAt,closesAt:hours.closesAt,weekday,message};
 }
 
 const grid = (xs: readonly number[], ys: readonly number[]): NexusCityPoint[] =>
@@ -282,10 +349,18 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
   }
 
   const atmosphere=getNexusWorldAtmosphere(date,'astrix-multiverse-lobby');
+  const festival=getNexusCityFestival(date);
+  const festivalActive=Boolean(festival&&hour>=festival.startHour&&hour<festival.endHour);
   let action=roleAction(getWorldCharacter(npcId).role,phase,npcId,atmosphere.season);
   const needsShelter=atmosphere.weather==='drizzle'||
     (atmosphere.season==='winter'&&atmosphere.weather==='cloudy'&&atmosphere.dayPart==='afternoon');
-  if(needsShelter&&(phase==='work'||phase==='outing')){
+  if(festivalActive&&festival){
+    phase='community';
+    target=info.district.socialPoints[info.district.residentIds.indexOf(npcId)]??socialPoint;
+    action='celebrate';
+    emote='✦';
+    if(atmosphere.weather==='drizzle')target=info.district.warmPoint;
+  }else if(needsShelter&&(phase==='work'||phase==='outing')){
     action='seek_warmth';
     target=info.district.warmPoint;
     emote='☕';
@@ -304,7 +379,8 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
     restDay:profile.restDay,
     action,
     emote:actionEmotes[action]??emote,
-    target:{...target}
+    target:{...target},
+    ...(festivalActive&&festival?{festival:festival.id}:{})
   };
 }
 
