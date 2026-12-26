@@ -16,7 +16,7 @@ const DIRECTION_DELTAS: Readonly<Record<AvatarDirection, AvatarPosition>> = {
   left: { x: -1, y: 0 }
 };
 export const NPC_WANDER_RADIUS = 3;
-export const NPC_PLAYER_COMFORT_DISTANCE = 4;
+export const NPC_PLAYER_COMFORT_DISTANCE = 1;
 
 function manhattan(a: AvatarPosition, b: AvatarPosition): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -47,7 +47,7 @@ export function getNpcVisualAnimationFrame(
 
 /**
  * Pick one safe, one-tile resident movement. NPCs stay close to their home,
- * avoid occupied cells and water, and pause when the player is nearby.
+ * avoid occupied cells and water, and pause only when the player is within one adjacent tile.
  * The helper is deterministic so tests and saved worlds remain predictable.
  */
 export function getNpcWanderDestination(

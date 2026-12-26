@@ -130,6 +130,8 @@ async function bootGame(): Promise<void> {
       height: 768,
       backgroundColor: '#10111b',
       pixelArt: true,
+      antialias: false,
+      roundPixels: true,
       disableContextMenu: true,
       fps: { limit: 60 },
       scale: {
@@ -141,6 +143,7 @@ async function bootGame(): Promise<void> {
       },
       scene: [WorldScene, PlayScene]
     });
+    game.canvas.style.imageRendering = 'pixelated';
   } catch (error) {
     console.error('ASTRIX Pocket Worlds failed to start.', error);
     setStatus('The game engine could not start. Refresh this page to try again.');
@@ -167,6 +170,9 @@ const playMinimapPanel = document.querySelector<HTMLElement>('#play-minimap-pane
 const playMinimapCanvas = document.querySelector<HTMLCanvasElement>('#play-minimap-canvas');
 const playMinimapContext = playMinimapCanvas?.getContext('2d') ?? null;
 const playNearbyPrompt = document.querySelector<HTMLButtonElement>('#play-nearby-prompt');
+const playNpcActions = document.querySelector<HTMLElement>('#play-npc-actions');
+const playEmotionToggle = document.querySelector<HTMLButtonElement>('#play-emotion-toggle');
+const playEmotionOptions = document.querySelector<HTMLElement>('#play-emotion-options');
 const playNearbyKey = document.querySelector<HTMLElement>('#play-nearby-key');
 const playNearbyAction = document.querySelector<HTMLElement>('#play-nearby-action');
 const playNearbyName = document.querySelector<HTMLElement>('#play-nearby-name');
@@ -999,7 +1005,10 @@ playVoiceLeave?.addEventListener('click', () => {
 
 window.addEventListener('astrix:play-lobby-state', (event) => {
   const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
-  if (playVoiceSection) playVoiceSection.hidden = !active;
+  if (playVoiceSection) {
+    playVoiceSection.hidden = !active;
+    if (active && playVoiceSection instanceof HTMLDetailsElement) playVoiceSection.open = false;
+  }
   if (playLobbyPresence) playLobbyPresence.hidden = !active;
   if (!active) {
     lobbyPresenceClient?.leave();
@@ -1931,6 +1940,33 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-
   });
 }
 
+playEmotionToggle?.addEventListener('click', () => {
+  if (!playEmotionOptions) return;
+  const opening = playEmotionOptions.hidden;
+  playEmotionOptions.hidden = !opening;
+  playEmotionToggle.setAttribute('aria-expanded',String(opening));
+});
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-emotion]')) {
+  button.addEventListener('click', () => {
+    const emotion = button.dataset.playEmotion;
+    if (emotion && ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'].includes(emotion)) {
+      dispatch('astrix:play-emotion',emotion);
+      if (playEmotionOptions) playEmotionOptions.hidden = true;
+      playEmotionToggle?.setAttribute('aria-expanded','false');
+    }
+  });
+}
+
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-interaction]')) {
+  button.addEventListener('click', () => {
+    const action = button.dataset.npcInteraction;
+    if (action && ['wave','high-five','hug','dance','compliment','details','picnic','stargazing','sit-together','work-together','joke','story'].includes(action)) {
+      dispatch('astrix:play-npc-interaction',action);
+    }
+  });
+}
+
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-emote]')) {
   button.addEventListener('click', () => {
     const emote = button.dataset.playEmote;
@@ -2018,6 +2054,7 @@ window.addEventListener('astrix:lobby-gateway', (event) => {
   if (detail.id === 'voice') {
     if (playVoiceSection) {
       playVoiceSection.hidden = false;
+      if (playVoiceSection instanceof HTMLDetailsElement) playVoiceSection.open = true;
       playVoiceSection.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     const message = voiceClient
@@ -2092,9 +2129,10 @@ window.addEventListener('astrix:estate-result', (event) => {
 });
 
 window.addEventListener('astrix:play-nearby', (event) => {
-  const detail = (event as CustomEvent<{ name: string; action: string; key?: string } | null>).detail;
+  const detail = (event as CustomEvent<{ name: string; action: string; key?: string; isNpc?: boolean } | null>).detail;
   if (!playNearbyPrompt) return;
   playNearbyPrompt.hidden = !detail;
+  if (playNpcActions) playNpcActions.hidden = !detail?.isNpc;
   if (detail) {
     if (playNearbyKey) playNearbyKey.textContent = detail.key ?? 'E';
     if (playNearbyAction) playNearbyAction.textContent = detail.action;
@@ -2286,7 +2324,23 @@ const assetCatalog = {
     { kind: 'decoration', id: 'npc_acorn', label: 'Acorn · The shy hedgehog', preview: 'preview-friend preview-npc_acorn' },
     { kind: 'decoration', id: 'npc_moth', label: 'Moth · The lantern-wing artist', preview: 'preview-friend preview-npc_moth' },
     { kind: 'decoration', id: 'npc_bloop', label: 'Bloop · The pond’s axolotl pal', preview: 'preview-friend preview-npc_bloop' },
-    { kind: 'decoration', id: 'npc_kumo', label: 'Kumo · The cloud-forest tanuki', preview: 'preview-friend preview-npc_kumo' }
+    { kind: 'decoration', id: 'npc_kumo', label: 'Kumo · The cloud-forest tanuki', preview: 'preview-friend preview-npc_kumo' },
+    { kind: 'decoration', id: 'npc_aster', label: 'Aster · The rooftop astronomer', preview: 'preview-friend preview-npc_aster' },
+    { kind: 'decoration', id: 'npc_velvet', label: 'Velvet · The velvet-cloak tailor', preview: 'preview-friend preview-npc_velvet' },
+    { kind: 'decoration', id: 'npc_saffron', label: 'Saffron · The spice-garden keeper', preview: 'preview-friend preview-npc_saffron' },
+    { kind: 'decoration', id: 'npc_quill', label: 'Quill · The wandering cartographer', preview: 'preview-friend preview-npc_quill' },
+    { kind: 'decoration', id: 'npc_iris', label: 'Iris · The glasshouse botanist', preview: 'preview-friend preview-npc_iris' },
+    { kind: 'decoration', id: 'npc_orbit', label: 'Orbit · The tiny observatory mechanic', preview: 'preview-friend preview-npc_orbit' },
+    { kind: 'decoration', id: 'npc_marina', label: 'Marina · The lakeside boat keeper', preview: 'preview-friend preview-npc_marina' },
+    { kind: 'decoration', id: 'npc_thistle', label: 'Thistle · The forest herbalist', preview: 'preview-friend preview-npc_thistle' },
+    { kind: 'decoration', id: 'npc_cinder', label: 'Cinder · The kiln and pottery artist', preview: 'preview-friend preview-npc_cinder' },
+    { kind: 'decoration', id: 'npc_postmark', label: 'Postmark · The keeper of lost letters', preview: 'preview-friend preview-npc_postmark' },
+    { kind: 'decoration', id: 'npc_echo', label: 'Echo · The plaza sound collector', preview: 'preview-friend preview-npc_echo' },
+    { kind: 'decoration', id: 'npc_fennel', label: 'Fennel · The little bakery gardener', preview: 'preview-friend preview-npc_fennel' },
+    { kind: 'decoration', id: 'npc_sol', label: 'Sol · The warm-hearted traveler', preview: 'preview-friend preview-npc_sol' },
+    { kind: 'decoration', id: 'npc_mistral', label: 'Mistral · The wandering sky guide', preview: 'preview-friend preview-npc_mistral' },
+    { kind: 'decoration', id: 'npc_peri', label: 'Peri · The quiet garden fae', preview: 'preview-friend preview-npc_peri' },
+    { kind: 'decoration', id: 'npc_emberly', label: 'Emberly · The travelling storyteller', preview: 'preview-friend preview-npc_emberly' }
   ],
   buildings: [
     { kind: 'decoration', id: 'house', label: 'House', preview: 'preview-house' },
@@ -2321,6 +2375,15 @@ for (const button of categoryButtons) {
       const preview = document.createElement('span');
       preview.className = 'asset-preview ' + item.preview;
       preview.setAttribute('aria-hidden', 'true');
+      if (item.kind === 'decoration' && item.id.startsWith('npc_')) {
+        const portrait = document.createElement('img');
+        portrait.className = 'asset-preview-image';
+        portrait.src = '/images/npc-character-sprites/' + item.id + '-production.webp';
+        portrait.alt = '';
+        portrait.loading = 'lazy';
+        portrait.decoding = 'async';
+        preview.append(portrait);
+      }
       const label = document.createElement('span');
       label.textContent = item.label;
       assetButton.append(preview, label);

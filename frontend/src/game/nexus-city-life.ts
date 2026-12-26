@@ -19,55 +19,171 @@ export interface NexusCityDistrict {
   workPoint: NexusCityPoint;
   socialPoint: NexusCityPoint;
   warmPoint: NexusCityPoint;
+  /** Separate resident stations prevent an entire district crowding one tile. */
+  workPoints: readonly NexusCityPoint[];
+  socialPoints: readonly NexusCityPoint[];
+  outingPoints: readonly NexusCityPoint[];
+}
+
+export type NexusCityFestivalId='bloomlight'|'starfall'|'harvest'|'snowglow';
+export interface NexusCityFestival {
+  id:NexusCityFestivalId;
+  name:string;
+  season:WorldSeason;
+  month:number;
+  day:number;
+  startHour:number;
+  endHour:number;
+  district:NexusDistrictId;
+  description:string;
+}
+export interface NexusCityBusinessHours {
+  buildingId:string;
+  open:boolean;
+  opensAt:number;
+  closesAt:number;
+  weekday:number;
+  message:string;
 }
 
 export interface NexusNpcRoutine {
   district: NexusDistrictId;
-  phase: 'home' | 'commute' | 'work' | 'lunch' | 'community' | 'sleep';
+  phase: 'home' | 'commute' | 'work' | 'lunch' | 'community' | 'outing' | 'sleep';
+  shift: 'early' | 'regular' | 'late';
+  restDay: number;
+  /** A second resident-specific weekly outing, separate from the full rest day. */
+  weeklyOutingDay: number;
   action: string;
   emote: string | null;
   target: NexusCityPoint;
+  festival?:NexusCityFestivalId;
+}
+
+const NEXUS_CITY_FESTIVALS:readonly NexusCityFestival[] = Object.freeze([
+  {id:'bloomlight',name:'Bloomlight Gathering',season:'spring',month:3,day:20,startHour:10,endHour:18,district:'meadow-homes',description:'A spring gathering for seeds, flowers and new beginnings.'},
+  {id:'starfall',name:'Starfall Observatory Night',season:'summer',month:6,day:21,startHour:18,endHour:23,district:'observatory-hill',description:'Residents gather to watch the sky and share wishes.'},
+  {id:'harvest',name:'Harvest Market',season:'autumn',month:9,day:22,startHour:10,endHour:18,district:'market-street',description:'Makers and growers share seasonal goods and recipes.'},
+  {id:'snowglow',name:'Snowglow Evening',season:'winter',month:12,day:20,startHour:17,endHour:22,district:'central-atrium',description:'Lanterns and warm drinks brighten the longest nights.'}
+]);
+
+export function getNexusCityFestival(date:Date):NexusCityFestival|null{
+  const local=toNexusCityDate(date);
+  const month=local.getUTCMonth()+1;
+  const day=local.getUTCDate();
+  return NEXUS_CITY_FESTIVALS.find(item=>item.month===month&&item.day===day)??null;
+}
+
+const BUSINESS_HOURS:Readonly<Record<string,{opensAt:number;closesAt:number;closedWeekdays:readonly number[]}>>=Object.freeze({
+  'city-building-greenhouse-02':{opensAt:6,closesAt:20,closedWeekdays:[]},
+  'city-building-market-workshop-05':{opensAt:9,closesAt:18,closedWeekdays:[1]},
+  'city-building-market-workshop-06':{opensAt:8,closesAt:19,closedWeekdays:[0]},
+  'city-building-market-workshop-07':{opensAt:6,closesAt:17,closedWeekdays:[]},
+  'city-building-artisan-guild-08':{opensAt:10,closesAt:18,closedWeekdays:[1]},
+  'city-building-artisan-guild-12':{opensAt:10,closesAt:20,closedWeekdays:[2]},
+  'city-building-riverside-inn-13':{opensAt:7,closesAt:22,closedWeekdays:[]},
+  'city-building-riverside-inn-15':{opensAt:7,closesAt:22,closedWeekdays:[]},
+  'city-building-observatory-09':{opensAt:18,closesAt:23,closedWeekdays:[]},
+  'city-building-observatory-10':{opensAt:8,closesAt:18,closedWeekdays:[1]},
+  'city-building-observatory-11':{opensAt:9,closesAt:18,closedWeekdays:[0]}
+});
+
+export function getNexusCityBusinessHours(buildingId:string,date:Date):NexusCityBusinessHours|null{
+  const hours=BUSINESS_HOURS[buildingId];
+  if(!hours)return null;
+  const local=toNexusCityDate(date);
+  const weekday=local.getUTCDay();
+  const hour=local.getUTCHours()+local.getUTCMinutes()/60;
+  const closed=hours.closedWeekdays.includes(weekday);
+  const open=!closed&&hour>=hours.opensAt&&hour<hours.closesAt;
+  const format=(value:number)=>String(value).padStart(2,'0')+':00';
+  const message=open
+    ? 'Open until '+format(hours.closesAt)+'.'
+    : closed
+      ? 'Closed for the day. The next opening day follows the town calendar.'
+      : 'Closed now. Opens at '+format(hours.opensAt)+' and closes at '+format(hours.closesAt)+'.';
+  return {buildingId,open,opensAt:hours.opensAt,closesAt:hours.closesAt,weekday,message};
 }
 
 const grid = (xs: readonly number[], ys: readonly number[]): NexusCityPoint[] =>
   ys.flatMap((y) => xs.map((x) => ({ x, y })));
+
+/**
+ * Give each resident a separate spot in a small work/social area instead of
+ * sending a whole district to one shared tile. The last row is centered too.
+ */
+function createResidentStations(
+  center:NexusCityPoint,
+  count:number,
+  columns=5,
+  spacingX=4,
+  spacingY=4
+):NexusCityPoint[]{
+  const rows=Math.ceil(count/columns);
+  return Array.from({length:count},(_,index)=>{
+    const row=Math.floor(index/columns);
+    const column=index%columns;
+    const rowCount=Math.min(columns,count-row*columns);
+    return {
+      x:Math.round(center.x-(rowCount-1)*spacingX/2+column*spacingX),
+      y:Math.round(center.y-(rows-1)*spacingY/2+row*spacingY)
+    };
+  });
+}
 
 export const NEXUS_CITY_DISTRICTS: readonly NexusCityDistrict[] = [
   {
     id: 'central-atrium', title: 'Central Atrium / Plaza',
     residentIds: ['npc_mira','npc_clover','npc_daisy','npc_socks','npc_tinsel','npc_sprinkles','npc_fable','npc_locket','npc_echo','npc_postmark','npc_sol','npc_emberly','npc_poppy','npc_momo','npc_rocket'],
     spawnPoints: grid([44,50,70,76,60],[44,52,68]),
-    workPoint: {x:60,y:50}, socialPoint: {x:60,y:66}, warmPoint: {x:60,y:66}
+    workPoint: {x:60,y:50}, socialPoint: {x:60,y:66}, warmPoint: {x:60,y:66},
+    workPoints:createResidentStations({x:60,y:54},15),
+    socialPoints:createResidentStations({x:60,y:66},15),
+    outingPoints:createResidentStations({x:60,y:78},15)
   },
   {
     id: 'market-street', title: 'Market Street',
     residentIds: ['npc_pip','npc_mochi','npc_miso','npc_button','npc_bubbles','npc_marsh','npc_ginger','npc_soda','npc_oreo','npc_rusty','npc_taffy','npc_mint','npc_doodle','npc_pancake','npc_waffle','npc_sushi','npc_fizz','npc_cinder','npc_fennel','npc_velvet'],
     spawnPoints: grid([44,52,60,68,76],[8,16,24,30]),
-    workPoint: {x:60,y:20}, socialPoint: {x:60,y:46}, warmPoint: {x:60,y:20}
+    workPoint: {x:60,y:20}, socialPoint: {x:60,y:46}, warmPoint: {x:60,y:20},
+    workPoints:createResidentStations({x:60,y:20},20),
+    socialPoints:createResidentStations({x:60,y:42},20),
+    outingPoints:createResidentStations({x:60,y:32},20)
   },
   {
     id: 'riverside-district', title: 'Riverside District',
     residentIds: ['npc_nori','npc_puddle','npc_biscuit','npc_berry','npc_peko','npc_ripple','npc_coral','npc_captain','npc_marina','npc_bloop','npc_mistral','npc_cocoa'],
     spawnPoints: grid([14,20,26,32],[88,98,108]),
-    workPoint: {x:23,y:100}, socialPoint: {x:44,y:60}, warmPoint: {x:23,y:100}
+    workPoint: {x:23,y:100}, socialPoint: {x:44,y:60}, warmPoint: {x:23,y:100},
+    workPoints:createResidentStations({x:24,y:100},12,4),
+    socialPoints:createResidentStations({x:40,y:60},12,4),
+    outingPoints:createResidentStations({x:24,y:112},12,4)
   },
   {
     id: 'meadow-homes', title: 'Meadow Homes',
     residentIds: ['npc_fern','npc_bram','npc_sunny','npc_pebble','npc_sprout','npc_maple','npc_lilac','npc_snowdrop','npc_bean','npc_sable','npc_thistle','npc_iris','npc_peri','npc_acorn','npc_tulip'],
     spawnPoints: grid([8,16,24,32,12],[12,18,28]),
-    workPoint: {x:24,y:22}, socialPoint: {x:44,y:46}, warmPoint: {x:24,y:22}
+    workPoint: {x:24,y:22}, socialPoint: {x:44,y:46}, warmPoint: {x:24,y:22},
+    workPoints:createResidentStations({x:20,y:22},15),
+    socialPoints:createResidentStations({x:36,y:72},15),
+    outingPoints:createResidentStations({x:20,y:46},15)
   },
   {
     id: 'observatory-hill', title: 'Observatory Hill',
     residentIds: ['npc_lumi','npc_tofu','npc_wisp','npc_comet','npc_moonie','npc_aster','npc_orbit','npc_quill'],
     spawnPoints: grid([88,98,108,112],[10,28]),
-    workPoint: {x:102,y:19}, socialPoint: {x:76,y:46}, warmPoint: {x:102,y:19}
+    workPoint: {x:102,y:19}, socialPoint: {x:76,y:46}, warmPoint: {x:102,y:19},
+    workPoints:createResidentStations({x:100,y:20},8,4),
+    socialPoints:createResidentStations({x:98,y:46},8,4),
+    outingPoints:createResidentStations({x:98,y:56},8,4)
   },
   {
     id: 'whispering-woods', title: 'Whispering Woods',
     residentIds: ['npc_kiko','npc_finch','npc_ember','npc_mallow','npc_zuzu','npc_peep','npc_moth','npc_kumo','npc_kiwi','npc_saffron'],
     spawnPoints: grid([96,104,112,116,100],[94,108]),
-    workPoint: {x:102,y:100}, socialPoint: {x:76,y:76}, warmPoint: {x:102,y:100}
+    workPoint: {x:102,y:100}, socialPoint: {x:76,y:76}, warmPoint: {x:102,y:100},
+    workPoints:createResidentStations({x:104,y:100},10),
+    socialPoints:createResidentStations({x:100,y:88},10),
+    outingPoints:createResidentStations({x:100,y:112},10)
   }
 ] as const;
 
@@ -93,8 +209,44 @@ const RELATIONSHIPS: readonly (readonly [string, string, NexusNpcRelationship])[
   ['npc_moonie','npc_wisp','friend'],
   ['npc_sable','npc_thistle','coworker'],
   ['npc_ginger','npc_cinder','rival'],
-  ['npc_quill','npc_postmark','coworker']
+  ['npc_quill','npc_postmark','coworker'],
+  // Central Atrium
+  ['npc_daisy','npc_socks','friend'],
+  ['npc_tinsel','npc_sol','coworker'],
+  ['npc_emberly','npc_poppy','friend'],
+  ['npc_echo','npc_locket','coworker'],
+  // Market Street
+  ['npc_pip','npc_marsh','friend'],
+  ['npc_button','npc_bubbles','friend'],
+  ['npc_soda','npc_oreo','friend'],
+  ['npc_taffy','npc_mint','coworker'],
+  ['npc_doodle','npc_pancake','friend'],
+  ['npc_waffle','npc_sushi','coworker'],
+  ['npc_fizz','npc_fennel','friend'],
+  // Riverside District
+  ['npc_puddle','npc_ripple','friend'],
+  ['npc_biscuit','npc_cocoa','friend'],
+  ['npc_peko','npc_coral','coworker'],
+  ['npc_bloop','npc_marina','friend'],
+  // Meadow Homes
+  ['npc_maple','npc_lilac','friend'],
+  ['npc_pebble','npc_acorn','coworker'],
+  ['npc_bean','npc_tulip','friend'],
+  ['npc_sprout','npc_snowdrop','friend'],
+  ['npc_peri','npc_iris','coworker'],
+  // Observatory Hill
+  ['npc_comet','npc_orbit','coworker'],
+  ['npc_tofu','npc_wisp','friend'],
+  ['npc_lumi','npc_moonie','friend'],
+  ['npc_aster','npc_quill','coworker'],
+  // Whispering Woods
+  ['npc_ember','npc_mallow','friend'],
+  ['npc_moth','npc_saffron','coworker'],
+  ['npc_peep','npc_finch','friend'],
+  ['npc_kumo','npc_kiwi','friend']
 ] as const;
+
+export const NEXUS_NPC_RELATIONSHIP_COUNT=RELATIONSHIPS.length;
 
 const relationshipByPair = new Map<string, NexusNpcRelationship>();
 for (const [left, right, relationship] of RELATIONSHIPS) {
@@ -135,68 +287,150 @@ function stableHash(value: string): number {
   return hash >>> 0;
 }
 
-function roleAction(role: string, phase: NexusNpcRoutine['phase'], id: string): string {
-  if (phase === 'sleep') return 'sleep_inside';
-  if (phase === 'home') return /garden|seed|flower|herb/i.test(role) ? 'water_plants' : 'get_ready';
-  if (phase === 'commute') return 'walk_to_work';
-  if (phase === 'lunch') return 'eat_and_chat';
-  if (phase === 'community') return /star|sky|moon|astronom/i.test(role) ? 'stargaze' : 'sit_and_chat';
-  if (/garden|seed|flower|herb/i.test(role)) return 'tend_garden';
-  if (/baker|chef|cafe|food|tea|maker/i.test(role)) return 'prepare_or_serve';
-  if (/star|sky|moon|astronom/i.test(role)) return 'use_telescope';
-  if (/river|boat|pond|reef|water|courier|sailor/i.test(role)) return 'fish_or_deliver';
-  if (/tinker|mechanic|scient|invent|artist|tailor|geolog|pottery/i.test(role)) return 'craft_or_repair';
-  if (/story|memory|librar|poet|cartographer|letter/i.test(role)) return 'read_or_write';
-  if (/scout|explorer|forest|herbalist|wander/i.test(role)) return 'gather_and_explore';
-  return (stableHash(id) & 1) === 0 ? 'help_neighbors' : 'work_on_hobby';
+type NexusNpcShift = 'early' | 'regular' | 'late';
+const SHIFT_PROFILES:ReadonlyArray<{id:NexusNpcShift;start:number;lunch:number;end:number}>=Object.freeze([
+  {id:'regular',start:8,lunch:12,end:17},
+  {id:'early',start:7,lunch:11,end:16},
+  {id:'late',start:9,lunch:13,end:18}
+]);
+
+function getResidentScheduleProfile(npcId:string,district:NexusCityDistrict){
+  const hash=stableHash(npcId);
+  const shift=SHIFT_PROFILES[hash%SHIFT_PROFILES.length]??SHIFT_PROFILES[0]!;
+  const residentIndex=Math.max(0,district.residentIds.indexOf(npcId));
+  const restDay=(hash>>>3)%7;
+  // Each resident gets one additional weekly errand/outing day. Offset it from
+  // the rest day so the town has a more granular seven-day rhythm, rather than
+  // repeating exactly the same work/community loop on six days.
+  const weeklyOutingDay=(restDay+1+((hash>>>6)%6))%7;
+  return {
+    shift,
+    restDay,
+    weeklyOutingDay,
+    workPoint:district.workPoints[residentIndex]??district.workPoint,
+    socialPoint:district.socialPoints[residentIndex]??district.socialPoint,
+    outingPoint:district.outingPoints[residentIndex]??district.socialPoint
+  };
 }
 
-export function getNexusNpcRoutine(npcId: string, date: Date): NexusNpcRoutine | null {
-  const info = districtByNpc.get(npcId);
-  if (!info) return null;
-  const hour = date.getUTCHours() + date.getUTCMinutes() / 60;
-  let phase: NexusNpcRoutine['phase'];
-  let target: NexusCityPoint;
-  let emote: string | null;
-  if (hour >= 6 && hour < 8) {
-    phase = 'home'; target = info.home; emote = '♪';
-  } else if (hour >= 8 && hour < 8.5) {
-    phase = 'commute'; target = info.district.workPoint; emote = null;
-  } else if (hour >= 8.5 && hour < 12) {
-    phase = 'work'; target = info.district.workPoint; emote = '✦';
-  } else if (hour >= 12 && hour < 13) {
-    phase = 'lunch'; target = info.district.socialPoint; emote = '☕';
-  } else if (hour >= 13 && hour < 17) {
-    phase = 'work'; target = info.district.workPoint; emote = '♪';
-  } else if (hour >= 17 && hour < 20) {
-    phase = 'community'; target = info.district.socialPoint; emote = '♡';
-  } else {
-    phase = hour >= 20 || hour < 6 ? 'sleep' : 'home';
-    target = info.home; emote = phase === 'sleep' ? '☾' : '♪';
+function roleAction(role:string,phase:NexusNpcRoutine['phase'],id:string,season:WorldSeason):string{
+  const gardening=/garden|seed|flower|herb/i.test(role);
+  const food=/baker|chef|cafe|food|tea|maker/i.test(role);
+  const astronomy=/star|sky|moon|astronom/i.test(role);
+  const river=/river|boat|pond|reef|water|courier|sailor/i.test(role);
+  const craft=/tinker|mechanic|scient|invent|artist|tailor|geolog|pottery/i.test(role);
+  const story=/story|memory|librar|poet|cartographer|letter/i.test(role);
+  const explorer=/scout|explorer|forest|herbalist|wander/i.test(role);
+  if(phase==='sleep')return 'sleep_inside';
+  if(phase==='home')return gardening?'water_plants':'get_ready';
+  if(phase==='commute')return 'walk_to_work';
+  if(phase==='lunch')return 'eat_and_chat';
+  if(phase==='community')return astronomy?'stargaze':'sit_and_chat';
+  if(phase==='outing'){
+    if(gardening)return season==='winter'?'gather_and_explore':'tend_garden';
+    if(river)return season==='winter'?'read_or_write':'fish_or_deliver';
+    if(astronomy||story)return 'read_or_write';
+    if(food)return 'help_neighbors';
+    if(craft)return 'gather_and_explore';
+    if(explorer)return 'gather_and_explore';
+    return (stableHash(id)&1)===0?'help_neighbors':'work_on_hobby';
   }
-  const sharedAtmosphere = getNexusBarkCondition(date, 'astrix-multiverse-lobby');
-  let action = roleAction(getWorldCharacter(npcId).role, phase, npcId);
-  if (sharedAtmosphere.dayPart === 'afternoon' &&
-      sharedAtmosphere.weather === 'cloudy' && sharedAtmosphere.season === 'winter' &&
-      phase === 'work') {
-    action = 'seek_warmth';
-    target = info.district.warmPoint;
-    emote = '☕';
+  if(gardening)return season==='winter'?'craft_or_repair':season==='autumn'?'gather_and_explore':'tend_garden';
+  if(food)return 'prepare_or_serve';
+  if(astronomy)return 'use_telescope';
+  if(river)return season==='winter'?'craft_or_repair':'fish_or_deliver';
+  if(craft)return 'craft_or_repair';
+  if(story)return 'read_or_write';
+  if(explorer)return 'gather_and_explore';
+  return (stableHash(id)&1)===0?'help_neighbors':'work_on_hobby';
+}
+
+/** Hide an outdoor resident only after the night schedule has brought them home. */
+export function shouldHideNpcForIndoorSleep(
+  routine:NexusNpcRoutine,
+  position:NexusCityPoint
+):boolean{
+  return routine.phase==='sleep'&&
+    Math.abs(position.x-routine.target.x)+Math.abs(position.y-routine.target.y)<=1;
+}
+
+export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
+  const info=districtByNpc.get(npcId);
+  if(!info)return null;
+  const profile=getResidentScheduleProfile(npcId,info.district);
+  const cityDate=toNexusCityDate(date);
+  const hour=cityDate.getUTCHours()+cityDate.getUTCMinutes()/60;
+  const dayOfWeek=cityDate.getUTCDay();
+  const isRestDay=dayOfWeek===profile.restDay;
+  const {shift,restDay,weeklyOutingDay,workPoint,socialPoint,outingPoint}=profile;
+  let phase:NexusNpcRoutine['phase'];
+  let target:NexusCityPoint;
+  let emote:string|null;
+  if(hour<6||hour>=22){
+    phase='sleep';target=info.home;emote='☾';
+  }else if(hour<shift.start-0.5){
+    phase='home';target=info.home;emote='♪';
+  }else if(isRestDay&&hour<12){
+    phase='outing';target=outingPoint;emote='🍃';
+  }else if(isRestDay&&hour<13){
+    phase='lunch';target=socialPoint;emote='☕';
+  }else if(isRestDay&&hour<18){
+    phase='community';target=socialPoint;emote='♡';
+  }else if(isRestDay&&hour<22){
+    phase='home';target=info.home;emote='♪';
+  }else if(hour<shift.start){
+    phase='commute';target=workPoint;emote=null;
+  }else if(hour<shift.lunch){
+    phase='work';target=workPoint;emote='✦';
+  }else if(hour<shift.lunch+1){
+    phase='lunch';target=socialPoint;emote='☕';
+  }else if(hour<shift.end){
+    phase='work';target=workPoint;emote='♪';
+  }else if(dayOfWeek===weeklyOutingDay&&hour<20){
+    // A weekly errand/outing creates a distinct post-work route on one
+    // non-rest day. Residents use their own district station, never a shared
+    // crowded coordinate.
+    phase='outing';target=outingPoint;emote='🍃';
+  }else if(hour<20){
+    phase='community';target=socialPoint;emote='♡';
+  }else{
+    phase='home';target=info.home;emote='♪';
   }
-  const actionEmotes: Readonly<Record<string, string>> = {
-    water_plants: '🌱', tend_garden: '🌿', get_ready: '☀',
-    walk_to_work: '➜', eat_and_chat: '☕', sleep_inside: '☾',
-    sit_and_chat: '♡', stargaze: '✦', prepare_or_serve: '🍞',
-    use_telescope: '🔭', fish_or_deliver: '🐟', craft_or_repair: '⚒',
-    read_or_write: '📖', gather_and_explore: '🍃', help_neighbors: '♡',
-    work_on_hobby: '♪', seek_warmth: '☕'
+
+  const atmosphere=getNexusWorldAtmosphere(date,'astrix-multiverse-lobby');
+  const festival=getNexusCityFestival(date);
+  const festivalActive=Boolean(festival&&hour>=festival.startHour&&hour<festival.endHour);
+  let action=roleAction(getWorldCharacter(npcId).role,phase,npcId,atmosphere.season);
+  const needsShelter=atmosphere.weather==='drizzle'||
+    (atmosphere.season==='winter'&&atmosphere.weather==='cloudy'&&atmosphere.dayPart==='afternoon');
+  if(festivalActive&&festival){
+    phase='community';
+    target=info.district.socialPoints[info.district.residentIds.indexOf(npcId)]??socialPoint;
+    action='celebrate';
+    emote='✦';
+    if(atmosphere.weather==='drizzle')target=info.district.warmPoint;
+  }else if(needsShelter&&(phase==='work'||phase==='outing')){
+    action='seek_warmth';
+    target=info.district.warmPoint;
+    emote='☕';
+  }
+  const actionEmotes:Readonly<Record<string,string>>={
+    water_plants:'🌱',tend_garden:'🌿',get_ready:'☀',walk_to_work:'➜',
+    eat_and_chat:'☕',sleep_inside:'☾',sit_and_chat:'♡',stargaze:'✦',
+    prepare_or_serve:'🍞',use_telescope:'🔭',fish_or_deliver:'🐟',
+    craft_or_repair:'⚒',read_or_write:'📖',gather_and_explore:'🍃',
+    help_neighbors:'♡',work_on_hobby:'♪',seek_warmth:'☕'
   };
   return {
-    district: info.district.id,
+    district:info.district.id,
     phase,
+    shift:shift.id,
+    restDay,
+    weeklyOutingDay,
     action,
-    emote: actionEmotes[action] ?? emote,
-    target: { ...target }
+    emote:actionEmotes[action]??emote,
+    target:{...target},
+    ...(festivalActive&&festival?{festival:festival.id}:{})
   };
 }
 
@@ -241,12 +475,24 @@ const BARKS: Record<AppLanguage, Record<BarkCondition, BarkPair>> = {
   }
 };
 
+/**
+ * Nexus City uses one shared world timezone (UTC+07:00), independent of the
+ * player's device timezone. This keeps all clients in sync and makes the
+ * town's daytime align with its design clock rather than raw UTC.
+ */
+export const NEXUS_CITY_UTC_OFFSET_MINUTES = 7 * 60;
+
+function toNexusCityDate(date:Date):Date {
+  return new Date(date.getTime()+NEXUS_CITY_UTC_OFFSET_MINUTES*60_000);
+}
+
 function toSharedWorldClock(date: Date): Date {
-  // Build a local Date whose wall-clock fields match UTC so all browsers in a
-  // multiplayer room derive the same schedule, season and weather.
+  // Convert the shared UTC+7 wall-clock fields into a Date whose local getters
+  // match those fields, because the shared atmosphere renderer uses getHours().
+  const cityDate=toNexusCityDate(date);
   return new Date(
-    date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
-    date.getUTCHours(), date.getUTCMinutes(), 0, 0
+    cityDate.getUTCFullYear(),cityDate.getUTCMonth(),cityDate.getUTCDate(),
+    cityDate.getUTCHours(),cityDate.getUTCMinutes(),0,0
   );
 }
 

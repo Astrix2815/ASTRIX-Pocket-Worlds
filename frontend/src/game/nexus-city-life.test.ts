@@ -1,5 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
+import { createMultiverseLobbyWorld } from './multiverse-lobby';
+import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityFestival, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, NEXUS_CITY_UTC_OFFSET_MINUTES, NEXUS_NPC_RELATIONSHIP_COUNT, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
+
+const CARDINAL_ROUTE_STEPS = [
+  {x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}
+] as const;
+
+function canReachResidentStation(
+  walkability:ReturnType<typeof createAvatarWalkabilityGrid>,
+  start:{x:number;y:number},
+  target:{x:number;y:number}
+):boolean{
+  const distance=(x:number,y:number)=>Math.abs(x-target.x)+Math.abs(y-target.y);
+  if(distance(start.x,start.y)<=1)return true;
+  const visited=new Uint8Array(walkability.width*walkability.height);
+  const queue:number[]=[start.y*walkability.width+start.x];
+  visited[queue[0]!]=1;
+  for(let cursor=0;cursor<queue.length;cursor++){
+    const key=queue[cursor]!;
+    const x=key%walkability.width,y=Math.floor(key/walkability.width);
+    for(const step of CARDINAL_ROUTE_STEPS){
+      const next={x:x+step.x,y:y+step.y};
+      if(next.x<0||next.y<0||next.x>=walkability.width||next.y>=walkability.height)continue;
+      const nextKey=next.y*walkability.width+next.x;
+      if(visited[nextKey]||!isAvatarCellWalkableInGrid(walkability,next))continue;
+      if(distance(next.x,next.y)<=1)return true;
+      visited[nextKey]=1;
+      queue.push(nextKey);
+    }
+  }
+  return false;
+}
 
 describe('Nexus City resident template and free daily routines', () => {
   it('assigns all 80 distinct residents exactly once across the six districts', () => {
@@ -18,20 +50,184 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('changes routine targets and action tags according to the local world clock', () => {
-    const dawn = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 7, 0)));
-    const work = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 10, 0)));
-    const lunch = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 12, 30)));
-    const evening = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 18, 0)));
-    const night = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 22, 0)));
+    const dawn = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 0, 0)));
+    const work = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 3, 0)));
+    const lunch = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 5, 30)));
+    const evening = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 11, 0)));
+    const night = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 15, 0)));
     expect(dawn?.action).toBe('water_plants');
     expect(dawn?.phase).toBe('home');
-    expect(work?.action).toBe('tend_garden');
+    expect(work?.action).toBe('craft_or_repair');
     expect(work?.phase).toBe('work');
     expect(lunch?.phase).toBe('lunch');
     expect(evening?.phase).toBe('community');
     expect(night?.action).toBe('sleep_inside');
     expect(night?.phase).toBe('sleep');
     expect(getNexusNpcRoutine('npc_unknown', new Date())).toBeNull();
+  });
+
+  it('gives residents individual shifts, weekly rest days and separate district stations',()=>{
+    const thursdayMorning=new Date(Date.UTC(2026,11,24,3,0));
+    const fern=getNexusNpcRoutine('npc_fern',thursdayMorning);
+    const bram=getNexusNpcRoutine('npc_bram',thursdayMorning);
+    const pip=getNexusNpcRoutine('npc_pip',new Date(Date.UTC(2026,11,24,1,45)));
+    expect(fern?.shift).toBe('regular');
+    expect(fern?.restDay).toBe(6);
+    expect(bram?.shift).toBe('regular');
+    expect(bram?.restDay).toBe(3);
+    expect(pip?.shift).toBe('late');
+    expect(fern?.target).not.toEqual(bram?.target);
+    expect(pip?.phase).toBe('commute');
+    const saturday=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,26,3,0)));
+    expect(saturday?.phase).toBe('outing');
+    expect(saturday?.action).toBe('gather_and_explore');
+    expect(saturday?.target).not.toEqual(fern?.target);
+  });
+
+  it('only hides sleeping residents after the night route reaches their home anchor',()=>{
+    const resident=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,22,0)));
+    expect(resident?.phase).toBe('sleep');
+    expect(shouldHideNpcForIndoorSleep(resident!,resident!.target)).toBe(true);
+    expect(shouldHideNpcForIndoorSleep(resident!,{x:resident!.target.x+2,y:resident!.target.y})).toBe(false);
+    const evening=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,14,0)));
+    expect(evening?.phase).toBe('home');
+    expect(shouldHideNpcForIndoorSleep(evening!,evening!.target)).toBe(false);
+  });
+
+  it('gives each resident a distinct weekly outing day in addition to the full rest day',()=>{
+    const residents=getNexusCityResidentPositions();
+    // Start the week after Snowglow so the festival's global gathering override
+    // does not mask a resident's otherwise scheduled weekly outing.
+    const cityDates=Array.from({length:7},(_,index)=>new Date(Date.UTC(2026,11,27+index,12,30)));
+    const outingDays=new Set<number>();
+    for(const resident of residents){
+      const routines=cityDates.map(date=>getNexusNpcRoutine(resident.id,date)!);
+      const restDay=routines[0]!.restDay;
+      const outingDay=routines[0]!.weeklyOutingDay;
+      expect(outingDay).toBeGreaterThanOrEqual(0);
+      expect(outingDay).toBeLessThan(7);
+      expect(outingDay).not.toBe(restDay);
+      expect(new Set(routines.map(routine=>routine.weeklyOutingDay))).toEqual(new Set([outingDay]));
+      outingDays.add(outingDay);
+      for(let index=0;index<cityDates.length;index++){
+        const localDay=new Date(cityDates[index]!.getTime()+NEXUS_CITY_UTC_OFFSET_MINUTES*60_000).getUTCDay();
+        const routine=routines[index]!;
+        if(localDay===restDay)expect(routine.phase,resident.id+' rest day').toBe('home');
+        else if(localDay===outingDay)expect(routine.phase,resident.id+' weekly outing').toBe('outing');
+      }
+    }
+    expect(outingDays.size).toBeGreaterThan(1);
+  });
+
+  it('changes outdoor activities with the season and takes residents under shelter in rain',()=>{
+    const spring=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,2,2,3,0)));
+    const winter=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,3,0)));
+    expect(spring?.action).toBe('tend_garden');
+    expect(winter?.action).toBe('craft_or_repair');
+    const rainyWork=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,25,3,0)));
+    expect(rainyWork?.action).toBe('seek_warmth');
+    expect(rainyWork?.target).toEqual({x:24,y:22});
+  });
+
+  it('keeps every resident schedule target reachable on the actual 120×120 city navigation grid',()=>{
+    const world=createMultiverseLobbyWorld();
+    const walkability=createAvatarWalkabilityGrid(world);
+    const dates=[
+      new Date(Date.UTC(2026,11,24,3,0)),
+      new Date(Date.UTC(2026,11,24,5,30)),
+      new Date(Date.UTC(2026,11,24,11,0)),
+      new Date(Date.UTC(2026,11,26,3,0)),
+      new Date(Date.UTC(2026,11,25,3,0))
+    ];
+    const residents=getNexusCityResidentPositions();
+    expect(residents).toHaveLength(80);
+    for(const resident of residents){
+      const actor=world.decorations.find(item=>item.id==='city-resident-'+resident.id);
+      expect(actor,resident.id+' must exist in the city world').toBeDefined();
+      expect(actor).toMatchObject({x:resident.x,y:resident.y});
+      for(const date of dates){
+        const routine=getNexusNpcRoutine(resident.id,date);
+        expect(routine,resident.id+' must have a schedule on '+date.toISOString()).not.toBeNull();
+        expect(
+          canReachResidentStation(walkability,{x:resident.x,y:resident.y},routine!.target),
+          resident.id+' cannot reach '+routine!.phase+' target '+routine!.target.x+','+routine!.target.y+' on '+date.toISOString()
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('provides separate schedule stations for all residents without changing saved home anchors',()=>{
+    for(const district of NEXUS_CITY_DISTRICTS){
+      expect(district.workPoints).toHaveLength(district.residentIds.length);
+      expect(district.socialPoints).toHaveLength(district.residentIds.length);
+      expect(district.outingPoints).toHaveLength(district.residentIds.length);
+      for(const points of [district.workPoints,district.socialPoints,district.outingPoints]){
+        expect(new Set(points.map(point=>point.x+','+point.y)).size).toBe(district.residentIds.length);
+      }
+      for(const point of [...district.workPoints,...district.socialPoints,...district.outingPoints]){
+        expect(point.x).toBeGreaterThanOrEqual(0);
+        expect(point.x).toBeLessThan(120);
+        expect(point.y).toBeGreaterThanOrEqual(0);
+        expect(point.y).toBeLessThan(120);
+      }
+    }
+    expect(getNexusCityResidentPositions()).toHaveLength(80);
+  });
+
+  it('offers four original seasonal festivals on the local UTC+7 town calendar',()=>{
+    expect(getNexusCityFestival(new Date(Date.UTC(2026,2,20,3,0)))).toMatchObject({
+      id:'bloomlight',season:'spring',district:'meadow-homes',startHour:10,endHour:18
+    });
+    expect(getNexusCityFestival(new Date(Date.UTC(2026,5,21,11,0)))).toMatchObject({
+      id:'starfall',season:'summer',district:'observatory-hill',startHour:18,endHour:23
+    });
+    expect(getNexusCityFestival(new Date(Date.UTC(2026,8,22,3,0)))).toMatchObject({
+      id:'harvest',season:'autumn',district:'market-street'
+    });
+    expect(getNexusCityFestival(new Date(Date.UTC(2026,11,20,11,0)))).toMatchObject({
+      id:'snowglow',season:'winter',district:'central-atrium'
+    });
+    expect(getNexusCityFestival(new Date(Date.UTC(2026,2,21,3,0)))).toBeNull();
+  });
+
+  it('moves residents into their district festival gatherings during event hours',()=>{
+    const routine=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,2,20,3,0)));
+    expect(routine).toMatchObject({phase:'community',action:'celebrate',festival:'bloomlight'});
+    expect(routine?.target).toEqual(NEXUS_CITY_DISTRICTS.find(d=>d.id==='meadow-homes')!.socialPoints[
+      NEXUS_CITY_DISTRICTS.find(d=>d.id==='meadow-homes')!.residentIds.indexOf('npc_fern')
+    ]);
+  });
+
+  it('respects authored opening hours and weekly closed days for public buildings',()=>{
+    expect(getNexusCityBusinessHours('city-building-market-workshop-05',new Date(Date.UTC(2026,5,3,2,0))))
+      .toMatchObject({open:true,opensAt:9,closesAt:18});
+    expect(getNexusCityBusinessHours('city-building-market-workshop-05',new Date(Date.UTC(2026,5,3,14,30))))
+      .toMatchObject({open:false});
+    expect(getNexusCityBusinessHours('city-building-market-workshop-05',new Date(Date.UTC(2026,5,1,2,0))))
+      .toMatchObject({open:false,weekday:1});
+    expect(getNexusCityBusinessHours('city-building-cottage-01',new Date(Date.UTC(2026,5,3,2,0))))
+      .toBeNull();
+  });
+
+  it('provides a broad, unique relationship network across the six town districts',()=>{
+    expect(NEXUS_NPC_RELATIONSHIP_COUNT).toBe(46);
+    const residents=new Set(NEXUS_CITY_RESIDENT_IDS);
+    const representativePairs=[
+      ['npc_daisy','npc_socks','friend'],
+      ['npc_tinsel','npc_sol','coworker'],
+      ['npc_button','npc_bubbles','friend'],
+      ['npc_puddle','npc_ripple','friend'],
+      ['npc_maple','npc_lilac','friend'],
+      ['npc_comet','npc_orbit','coworker'],
+      ['npc_moth','npc_saffron','coworker']
+    ] as const;
+    for(const [left,right,kind] of representativePairs){
+      expect(residents.has(left),left+' must be in the 80-resident roster').toBe(true);
+      expect(residents.has(right),right+' must be in the 80-resident roster').toBe(true);
+      expect(left).not.toBe(right);
+      expect(getNexusNpcRelationship(left,right)).toBe(kind);
+      expect(getNexusNpcRelationship(right,left)).toBe(kind);
+    }
   });
 
   it('only allows authored friend, coworker and rival pairs to start ambient social chats', () => {
@@ -43,18 +239,25 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('sends winter cloudy afternoon workers toward a warm local gathering point', () => {
-    const routine = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 14, 0)));
+    const routine = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 7, 0)));
     expect(routine?.action).toBe('seek_warmth');
     expect(routine?.emote).toBe('☕');
     expect(routine?.target).toEqual({ x: 24, y: 22 });
   });
 
+  it('uses a fixed UTC+7 world clock while remaining identical across device timezones',()=>{
+    expect(NEXUS_CITY_UTC_OFFSET_MINUTES).toBe(420);
+    const date=new Date(Date.UTC(2026,11,26,5,50));
+    expect(getNexusWorldAtmosphere(date,'astrix-multiverse-lobby').dayPart).toBe('afternoon');
+    expect(getNexusNpcRoutine('npc_fern',date)?.phase).toBe('lunch');
+  });
+
   it('uses a shared UTC weather and day-part context across clients', () => {
-    const atmosphere = getNexusWorldAtmosphere(new Date(Date.UTC(2026, 11, 24, 14, 0)), 'astrix-multiverse-lobby');
+    const atmosphere = getNexusWorldAtmosphere(new Date(Date.UTC(2026, 11, 24, 7, 0)), 'astrix-multiverse-lobby');
     expect(atmosphere.dayPart).toBe('afternoon');
     expect(atmosphere.weather).toBe('cloudy');
     expect(atmosphere.season).toBe('winter');
-    expect(getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 14, 0)), 'astrix-multiverse-lobby'))
+    expect(getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 7, 0)), 'astrix-multiverse-lobby'))
       .toMatchObject({ dayPart: 'afternoon', weather: 'cloudy', season: 'winter' });
   });
 
@@ -64,7 +267,7 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('provides a two-person ambient exchange in all six supported languages', () => {
-    const date = new Date(Date.UTC(2026, 11, 24, 18, 0));
+    const date = new Date(Date.UTC(2026, 11, 24, 11, 0));
     for (const language of ['en','vi','ja','zh-CN','hi','ko'] as const) {
       const lines = getNexusAmbientExchange('npc_mira','npc_pip',date,'astrix-multiverse-lobby',language);
       expect(lines).toHaveLength(2);
@@ -75,7 +278,7 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('derives a deterministic ambient context from world date and season', () => {
-    const condition = getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 18, 0)),'astrix-multiverse-lobby');
+    const condition = getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 11, 0)),'astrix-multiverse-lobby');
     expect(condition.season).toBe('winter');
     expect(condition.dayPart).toBe('evening');
   });

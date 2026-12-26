@@ -1,0 +1,474 @@
+import type Phaser from 'phaser';
+import type { TileType } from '../core/world';
+
+/** Display projection only; saved data and navigation remain on the 32px grid. */
+export const NEXUS_2_5D_STYLE = Object.freeze({
+  id: 'astrix-soft-isometric-2.5d',
+  navigationTilePx: 32,
+  tileWidth: 64,
+  tileHeight: 32,
+  pixelStep: 2,
+  elevationStepPx: 18,
+  maximumElevationLevels: 2,
+  foundationDepthPx: 12,
+  lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8 }),
+  desktopZoom: 1,
+  mobileZoom: 0.5
+} as const);
+
+export interface NexusIsoPoint { x: number; y: number; }
+export interface NexusIsoRect { x: number; y: number; width: number; height: number; }
+export interface NexusIsoTileNeighbours { north?: TileType; east?: TileType; south?: TileType; west?: TileType; }
+
+/** Match the canvas below the diamond grid to the meadow's base colour. */
+export const NEXUS_ISO_BASE_GRASS_COLOR = 0x6d9758;
+
+const HALF_W = NEXUS_2_5D_STYLE.tileWidth / 2;
+const HALF_H = NEXUS_2_5D_STYLE.tileHeight / 2;
+const STEP = NEXUS_2_5D_STYLE.pixelStep;
+
+function snap(value: number): number {
+  return Math.round(value / STEP) * STEP;
+}
+
+/** Map cell coordinates to a 2:1 diamond projection (64×32 visual tile). */
+export function nexusGridToIso(
+  gridX: number,
+  gridY: number,
+  elevationLevel = 0,
+  mapHeight = 120
+): NexusIsoPoint {
+  const z = Math.max(0, Math.min(
+    NEXUS_2_5D_STYLE.maximumElevationLevels,
+    (Number.isFinite(elevationLevel) ? elevationLevel : 0)
+  ));
+  return {
+    x: snap((gridX - gridY) * HALF_W + mapHeight * HALF_W),
+    y: snap((gridX + gridY) * HALF_H - z * NEXUS_2_5D_STYLE.elevationStepPx)
+  };
+}
+
+/** Six gentle raised districts; Observatory Hill has the only two-step summit. */
+export function getNexusCityElevationLevel(
+  cellX: number,
+  cellY: number,
+  tile?: TileType
+): number {
+  if (!Number.isFinite(cellX) || !Number.isFinite(cellY) || tile === 'water') return 0;
+  // Continuous height fields replace hard circular plateaus. Each district rises
+  // smoothly from its outer edge, so adjacent cells form rolling slopes instead
+  // of a single abrupt cut line. Heights are visual-only; saves and collision stay flat.
+  const hill = (cx: number, cy: number, radiusX: number, radiusY: number, peak: number): number => {
+    const distance = Math.hypot((cellX - cx) / radiusX, (cellY - cy) / radiusY);
+    if (distance >= 1) return 0;
+    const t = Math.max(0, Math.min(1, distance));
+    const smooth = t * t * (3 - 2 * t);
+    return peak * (1 - smooth);
+  };
+  const continuousHeight=Math.max(
+    hill(100, 20, 15, 15, 2),
+    hill(65, 20, 19, 17, 1),
+    hill(20, 20, 16, 16, 1),
+    hill(61, 50, 17, 18, 1),
+    hill(20, 100, 17, 18, 1),
+    hill(100, 100, 18, 18, 1)
+  );
+  // Store no fractional terraces: sub-pixel cliff drops created repeated dark
+  // vertical slivers along creek banks at full camera zoom. The 18px step is
+  // deliberately discrete and visual-only; collision and save data remain flat.
+  return Math.round(continuousHeight);
+}
+
+export function nexusWorldToIso(
+  worldX: number,
+  worldY: number,
+  tiles?: readonly (readonly TileType[])[],
+  mapHeight = 120
+): NexusIsoPoint {
+  const cellX = Math.max(0, Math.min(119, Math.floor(worldX / 32)));
+  const cellY = Math.max(0, Math.min(119, Math.floor(worldY / 32)));
+  return nexusGridToIso(
+    worldX / 32,
+    worldY / 32,
+    getNexusCityElevationLevel(cellX, cellY, tiles?.[cellY]?.[cellX]),
+    mapHeight
+  );
+}
+
+/** Painter order follows the ground-plane diagonal, not sprite top Y. */
+export function nexusIsoDepth(worldX: number, worldY: number): number {
+  return snap(((worldX + worldY) / 32) * HALF_H);
+}
+
+export function getNexusIsoChunkBounds(
+  startX: number,
+  startY: number,
+  width: number,
+  height: number,
+  mapHeight = 120
+): NexusIsoRect {
+  const corners = [
+    nexusGridToIso(startX, startY, 0, mapHeight),
+    nexusGridToIso(startX + width, startY, 0, mapHeight),
+    nexusGridToIso(startX, startY + height, 0, mapHeight),
+    nexusGridToIso(startX + width, startY + height, 0, mapHeight)
+  ];
+  const minX = Math.min(...corners.map((point) => point.x)) - HALF_W;
+  const maxX = Math.max(...corners.map((point) => point.x)) + HALF_W;
+  const minY = Math.min(...corners.map((point) => point.y)) -
+    NEXUS_2_5D_STYLE.maximumElevationLevels * NEXUS_2_5D_STYLE.elevationStepPx;
+  const maxY = Math.max(...corners.map((point) => point.y)) + HALF_H + STEP;
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+export function getNexusIsoWorldBounds(width: number, height: number): NexusIsoRect {
+  const corners = [
+    nexusGridToIso(0, 0, 0, height),
+    nexusGridToIso(width, 0, 0, height),
+    nexusGridToIso(0, height, 0, height),
+    nexusGridToIso(width, height, 0, height)
+  ];
+  const minX = Math.min(...corners.map((point) => point.x));
+  const maxX = Math.max(...corners.map((point) => point.x));
+  const minY = Math.min(...corners.map((point) => point.y)) -
+    NEXUS_2_5D_STYLE.maximumElevationLevels * NEXUS_2_5D_STYLE.elevationStepPx;
+  const maxY = Math.max(...corners.map((point) => point.y)) + NEXUS_2_5D_STYLE.foundationDepthPx;
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+function shade(color: number, amount: number): number {
+  const r = Math.max(0, Math.min(255, ((color >>> 16) & 0xff) + amount));
+  const g = Math.max(0, Math.min(255, ((color >>> 8) & 0xff) + amount));
+  const b = Math.max(0, Math.min(255, (color & 0xff) + amount));
+  return (r << 16) | (g << 8) | b;
+}
+
+function hashCell(x: number, y: number): number {
+  let value = Math.imul((x | 0) + 37, 73856093);
+  value ^= Math.imul((y | 0) + 71, 19349663);
+  value = Math.imul(value ^ (value >>> 13), 1274126177);
+  return (value ^ (value >>> 16)) >>> 0;
+}
+
+function pixel(
+  graphics: Phaser.GameObjects.Graphics,
+  color: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  alpha = 1
+): void {
+  graphics.fillStyle(color, alpha);
+  graphics.fillRect(snap(x), snap(y), Math.max(STEP, snap(width)), Math.max(STEP, snap(height)));
+}
+
+/** Rasterise a polygon as 2px horizontal runs; no anti-aliased vector edges. */
+function pixelPolygon(
+  graphics: Phaser.GameObjects.Graphics,
+  points: readonly NexusIsoPoint[],
+  color: number,
+  alpha = 1
+): void {
+  if (points.length < 3) return;
+  const minY = Math.floor(Math.min(...points.map((point) => point.y)) / STEP) * STEP;
+  const maxY = Math.ceil(Math.max(...points.map((point) => point.y)) / STEP) * STEP;
+  graphics.fillStyle(color, alpha);
+  for (let y = minY; y < maxY; y += STEP) {
+    const scanY = y + STEP / 2;
+    const intersections: number[] = [];
+    for (let index = 0; index < points.length; index += 1) {
+      const a = points[index]!;
+      const b = points[(index + 1) % points.length]!;
+      if ((a.y <= scanY && b.y > scanY) || (b.y <= scanY && a.y > scanY)) {
+        intersections.push(a.x + ((scanY - a.y) / (b.y - a.y)) * (b.x - a.x));
+      }
+    }
+    intersections.sort((a, b) => a - b);
+    for (let index = 0; index + 1 < intersections.length; index += 2) {
+      // Expand shared polygon edges by one native pixel step. Adjacent 64×32
+      // diamonds otherwise leave a dark one-pixel seam after integer scanline
+      // snapping, especially on long diagonal terrain borders.
+      const left = snap(intersections[index]!) - STEP;
+      const right = snap(intersections[index + 1]!) + STEP;
+      if (right > left) graphics.fillRect(left, y, right - left, STEP);
+    }
+  }
+}
+
+export type NexusIsoSeason = 'spring' | 'summer' | 'autumn' | 'winter';
+
+const SEASONAL_TERRAIN_PALETTES:Readonly<Record<NexusIsoSeason,Readonly<Record<TileType,readonly [number,number,number,number]>>>>=Object.freeze({
+  spring:{
+    grass:[0x7da95e,0x82ae62,0x85b366,0x7ba45b],
+    sand:[0xc8ad7c,0xd0b886,0xd5bf8d,0xc9b080],
+    stone:[0x899788,0x909e8e,0x99a595,0x8d9b8d],
+    water:[0x3e879d,0x4892a7,0x5199ad,0x438ca2]
+  },
+  summer:{
+    grass:[0x6b9557,0x6d9758,0x6e9859,0x6c9657],
+    sand:[0xc2a474,0xc9ae7e,0xd0b681,0xc5a978],
+    stone:[0x838f83,0x8a9588,0x929b8d,0x879287],
+    water:[0x367a91,0x3d8298,0x438ba0,0x397e94]
+  },
+  autumn:{
+    grass:[0x9a9556,0xa49a5a,0xaaa05e,0x969050],
+    sand:[0xb89a6e,0xc2a277,0xcaa87c,0xbda073],
+    stone:[0x898b79,0x918f7b,0x999783,0x8b8d79],
+    water:[0x356f80,0x3b7887,0x43808c,0x397582]
+  },
+  winter:{
+    // Winter meadow is snow-covered, not simply a desaturated green lawn.
+    // Keep a cool blue-grey shadow range so paths, grass and ice remain distinct.
+    grass:[0xbecdc9,0xcbd9d5,0xd9e3df,0xb5c5c2],
+    sand:[0xbec9c6,0xcbd4d0,0xd8dfda,0xc1ceca],
+    stone:[0xa5b4b4,0xb1bfbd,0xc0cbc7,0xaab9b8],
+    water:[0x477d94,0x51879b,0x6095a7,0x4b8196]
+  }
+});
+
+export function getNexusIsoTerrainColor(tile:TileType,seed:number,season:NexusIsoSeason='summer'):number{
+  const palette=SEASONAL_TERRAIN_PALETTES[season]??SEASONAL_TERRAIN_PALETTES.summer;
+  return palette[tile][seed&3]!;
+}
+
+function terrainColor(tile:TileType,seed:number,season:NexusIsoSeason='summer'):number{
+  return getNexusIsoTerrainColor(tile,seed,season);
+}
+
+/**
+ * Broad material patches prevent neighbouring grass diamonds from alternating
+ * like a chessboard. The coordinates remain logical cells; only the display
+ * colour is clustered. Stone retains per-cell variation for readable pavers.
+ */
+export function getNexusIsoTerrainPatchSeed(tile:TileType,cellX:number,cellY:number):number{
+  const patchSize=tile==='grass'?6:tile==='sand'?3:1;
+  return hashCell(Math.floor(cellX/patchSize),Math.floor(cellY/patchSize));
+}
+
+const TERRAIN_TRANSITION_COLORS: Record<TileType, Partial<Record<TileType, number>>> = {
+  grass: { sand: 0x7c9460, stone: 0x819177, water: 0x648b70 },
+  sand: { grass: 0xbba273, stone: 0xb7aa88, water: 0xb39d71 },
+  stone: { grass: 0x82907f, sand: 0xaaa489, water: 0x748b88 },
+  water: { grass: 0x438291, sand: 0x4b8791, stone: 0x4b808c }
+};
+
+function drawIsoTerrainTransitions(
+  graphics: Phaser.GameObjects.Graphics,
+  points: readonly NexusIsoPoint[],
+  tile: TileType,
+  neighbours: NexusIsoTileNeighbours,
+  season:NexusIsoSeason='summer'
+): void {
+  const edges = [
+    { neighbour: neighbours.north, a: points[0]!, b: points[1]!, dx: -4, dy: 2 },
+    { neighbour: neighbours.east, a: points[1]!, b: points[2]!, dx: -4, dy: -2 },
+    { neighbour: neighbours.south, a: points[2]!, b: points[3]!, dx: 4, dy: -2 },
+    { neighbour: neighbours.west, a: points[3]!, b: points[0]!, dx: 4, dy: 2 }
+  ];
+  for (const edge of edges) {
+    if (!edge.neighbour || edge.neighbour === tile) continue;
+    const innerA = { x: edge.a.x + edge.dx, y: edge.a.y + edge.dy };
+    const innerB = { x: edge.b.x + edge.dx, y: edge.b.y + edge.dy };
+    const color = TERRAIN_TRANSITION_COLORS[tile][edge.neighbour] ?? terrainColor(tile, 0, season);
+    // Inset material fringe: neighbouring surfaces blend at a narrow pixel-art seam.
+    pixelPolygon(graphics, [edge.a, edge.b, innerB, innerA], color, 0.46);
+  }
+}
+
+/** Crisp, pixel-snapped oval contact shadow for actors and props. */
+export function drawNexusIsoGroundShadow(
+  graphics: Phaser.GameObjects.Graphics,
+  centerX: number,
+  centerY: number,
+  width = 24,
+  height = 8,
+  color = 0x263a35,
+  opacity = 0.32
+): void {
+  if (![centerX, centerY, width, height, opacity].every(Number.isFinite) || width <= 0 || height <= 0) return;
+  const safeWidth = Math.max(STEP, snap(width));
+  const safeHeight = Math.max(STEP, snap(height));
+  const rows = Math.max(1, Math.round(safeHeight / STEP));
+  for (let row = 0; row < rows; row += 1) {
+    const progress = (row + 0.5) / rows;
+    const oval = Math.sin(Math.PI * progress);
+    const rowWidth = Math.max(STEP, snap(safeWidth * (0.58 + 0.42 * oval)));
+    const rowAlpha = Math.max(0, Math.min(1, opacity * (0.58 + 0.42 * oval)));
+    graphics.fillStyle(color, rowAlpha);
+    graphics.fillRect(snap(centerX - rowWidth / 2), snap(centerY - safeHeight / 2 + row * STEP), rowWidth, STEP);
+  }
+}
+
+export function drawNexusIsoTileTop(
+  graphics: Phaser.GameObjects.Graphics,
+  centerX: number,
+  centerY: number,
+  tile: TileType,
+  cellX: number,
+  cellY: number,
+  neighbours?: NexusIsoTileNeighbours,
+  season:NexusIsoSeason='summer'
+): void {
+  const seed = hashCell(cellX, cellY);
+  const points = [
+    { x: centerX, y: centerY - HALF_H },
+    { x: centerX + HALF_W, y: centerY },
+    { x: centerX, y: centerY + HALF_H },
+    { x: centerX - HALF_W, y: centerY }
+  ];
+  const patchSeed=getNexusIsoTerrainPatchSeed(tile,cellX,cellY);
+  const base = terrainColor(tile, patchSeed, season);
+  pixelPolygon(graphics, points, base);
+  if (neighbours) drawIsoTerrainTransitions(graphics, points, tile, neighbours, season);
+
+  // Keep the meadow continuous at play zoom; tile-edge lighting is reserved for
+  // harder materials so a visible 64×32 checker pattern does not form on grass.
+  if (tile !== 'grass') {
+    pixel(graphics, tile === 'water' ? 0x79bdc5 : 0xe2c58d,
+      centerX - 20, centerY - 11, 24, 2, tile === 'water' ? 0.30 : 0.20);
+    pixel(graphics, tile === 'water' ? 0x286a83 : 0x746d60,
+      centerX + 8, centerY + 8, 14, 2, tile === 'water' ? 0.22 : 0.16);
+  }
+
+  if (tile === 'stone') {
+    // Three uneven flagstone faces, each with a light rim and darker grout.
+    const pavers = [
+      { x:centerX-21+(seed%4)*2, y:centerY-5, w:12, h:4 },
+      { x:centerX-3, y:centerY-9+(seed%3)*2, w:16, h:4 },
+      { x:centerX+9, y:centerY+3+(seed%2)*2, w:12, h:4 }
+    ];
+    for (const paver of pavers) {
+      pixel(graphics, 0x6d796f, paver.x, paver.y+paver.h-2, paver.w, 2, 0.62);
+      pixel(graphics, 0xb9bca7, paver.x+2, paver.y, Math.max(4,paver.w-4), 2, 0.78);
+      pixel(graphics, 0x9ba595, paver.x, paver.y+2, paver.w, 2, 0.82);
+    }
+    if ((seed & 7) === 3) pixel(graphics, 0xc7c7ad, centerX-18, centerY+5, 4, 2, 0.5);
+  } else if (tile === 'sand') {
+    const grains = [
+      [centerX-18+(seed&7)*2,centerY-2],
+      [centerX-5+((seed>>>4)&7)*2,centerY+5],
+      [centerX+10+((seed>>>8)&3)*2,centerY-5],
+      [centerX+1+((seed>>>12)&7),centerY-1]
+    ];
+    for (let index=0;index<grains.length;index+=1) {
+      const [gx,gy]=grains[index]!;
+      pixel(graphics,index&1?0xb58e5c:0xf1d8a5,gx,gy,2,2,0.6);
+    }
+    if ((seed & 7) === 2) pixel(graphics,0xe7d3a5,centerX+14,centerY+1,4,2,0.66);
+  } else if (tile === 'grass') {
+    // Sparse clumps, not a repeated tuft on every diamond, keep large meadows calm.
+    if ((seed & 3) === 0) {
+      const tuftX=centerX-17+((seed>>>3)&15)*2;
+      const tuftY=centerY-1+((seed>>>8)&3)*2;
+      pixel(graphics,0x4c7946,tuftX,tuftY+2,2,4,0.62);
+      pixel(graphics,0x82ad61,tuftX+2,tuftY,2,6,0.72);
+      pixel(graphics,0xb5d183,tuftX+4,tuftY+2,2,4,0.66);
+    }
+    if ((seed & (season==='spring'?15:31)) === 4) {
+      const bloomX=centerX+7+((seed>>>12)&3)*2;
+      const bloomY=centerY-3+((seed>>>16)&3)*2;
+      const petal=season==='autumn'?0xd88c46:season==='winter'?0xe0e7df:0xf0c4c1;
+      pixel(graphics,petal,bloomX,bloomY,4,2,0.96);
+      pixel(graphics,season==='autumn'?0xf1c16b:0xffe3a0,bloomX+2,bloomY-2,2,2,0.98);
+      pixel(graphics,season==='winter'?0xf0f2e9:0x5d8847,bloomX+2,bloomY+2,2,2,0.92);
+    } else if ((seed & 7) === 1) {
+      const leafOrGrass=season==='autumn'?0xb9853f:season==='winter'?0xdfe5dc:0x5d914e;
+      pixel(graphics,leafOrGrass,centerX-7,centerY+4,4,2,0.88);
+      pixel(graphics,season==='autumn'?0xd7a05a:season==='winter'?0xf0f2e9:0xa9c97a,centerX-5,centerY+2,2,4,0.92);
+    }
+    if(season==='winter'){
+      // Irregular snow drifts break up the large meadow planes at gameplay zoom.
+      if((seed&3)===2){
+        const driftX=centerX-17+(seed%5)*4;
+        const driftY=centerY-7+((seed>>>9)&1)*4;
+        pixel(graphics,0xeaf1ec,driftX,driftY,10,2,0.88);
+        pixel(graphics,0xf7faf5,driftX+2,driftY-2,6,2,0.94);
+        pixel(graphics,0xdce7e2,driftX+4,driftY+2,8,2,0.82);
+        pixel(graphics,0xf7faf5,centerX+5,centerY+5,8,2,0.86);
+      }else if((seed&7)===5){
+        pixel(graphics,0xe7efeb,centerX-9,centerY-5,6,2,0.74);
+        pixel(graphics,0xf7faf5,centerX-7,centerY-7,4,2,0.82);
+      }
+    }
+  } else {
+    // Short horizontal glints suggest shallow moving water; no repeated checker pattern.
+    const rippleX=centerX-20+((seed>>>5)&7)*4;
+    const rippleY=centerY-4+((seed>>>11)&5)*2;
+    pixel(graphics,0x8ac8d1,rippleX,rippleY,12,2,0.72);
+    pixel(graphics,0x1f6481,centerX+8,centerY+4,10,2,0.52);
+    if ((seed & 3) === 1) pixel(graphics,0xd1eef0,centerX+12,centerY-6,6,2,0.78);
+  }
+}
+
+/** Exposed south/east faces are actual vertical quads, not a flat outline. */
+export function drawNexusIsoTileCliffs(
+  graphics: Phaser.GameObjects.Graphics,
+  cellX: number,
+  cellY: number,
+  tile: TileType,
+  eastTile: TileType | undefined,
+  southTile: TileType | undefined,
+  mapHeight = 120,
+  season:NexusIsoSeason='summer'
+): void {
+  const level = getNexusCityElevationLevel(cellX, cellY, tile);
+  if (level <= 0.015) return;
+  const eastLevel = eastTile === undefined ? 0 : getNexusCityElevationLevel(cellX + 1, cellY, eastTile);
+  const southLevel = southTile === undefined ? 0 : getNexusCityElevationLevel(cellX, cellY + 1, southTile);
+  const top = [
+    nexusGridToIso(cellX + 0.5, cellY, level, mapHeight),
+    nexusGridToIso(cellX + 1, cellY + 0.5, level, mapHeight),
+    nexusGridToIso(cellX + 0.5, cellY + 1, level, mapHeight),
+    nexusGridToIso(cellX, cellY + 0.5, level, mapHeight)
+  ];
+  // Soft material faces stay visibly dimensional without reading as black cracks.
+  const depthColor = tile === 'grass' ? shade(terrainColor('grass',1,season),-22)
+    : tile === 'stone' ? shade(terrainColor('stone',1,season),-18)
+    : shade(terrainColor('sand',1,season),-20);
+  const frontColor = shade(depthColor, -5);
+
+  if (level - eastLevel > 0.055) {
+    const drop = Math.max(STEP, snap((level - eastLevel) * NEXUS_2_5D_STYLE.elevationStepPx));
+    const a = top[1]!;
+    const b = top[2]!;
+    pixelPolygon(graphics, [a, b, { x: b.x, y: b.y + drop }, { x: a.x, y: a.y + drop }], depthColor);
+    pixel(graphics, shade(depthColor, 18), a.x - 3, a.y + 2, 4, 2, 0.74);
+    pixel(graphics, frontColor, b.x - 9, b.y + drop - 3, 10, 2, 0.72);
+  }
+  if (level - southLevel > 0.055) {
+    const drop = Math.max(STEP, snap((level - southLevel) * NEXUS_2_5D_STYLE.elevationStepPx));
+    const a = top[2]!;
+    const b = top[3]!;
+    pixelPolygon(graphics, [a, b, { x: b.x, y: b.y + drop }, { x: a.x, y: a.y + drop }], frontColor);
+    pixel(graphics, shade(frontColor, 20), b.x - 5, b.y + 2, 5, 2, 0.62);
+  }
+}
+
+/** Isometric base plinth beneath real building sprites and large landmarks. */
+export function drawNexusIsoBuildingFoundation(
+  graphics: Phaser.GameObjects.Graphics,
+  gridX: number,
+  gridY: number,
+  footprintWidth: number,
+  footprintHeight: number,
+  elevationLevel: number,
+  mapHeight = 120
+): NexusIsoPoint {
+  // Source buildings already contain stone footings. Do not place them on a
+  // second raised display platform: anchor a soft contact shadow and a small
+  // doorstep into the terrain so each facade actually meets the meadow.
+  const ground = nexusGridToIso(
+    gridX + footprintWidth / 2,
+    gridY + footprintHeight,
+    elevationLevel,
+    mapHeight
+  );
+  drawNexusIsoGroundShadow(graphics,ground.x,ground.y+1,52,4,0x314638,0.24);
+  pixel(graphics,0x796044,ground.x-15,ground.y+2,30,4,0.92);
+  pixel(graphics,0xb5a17b,ground.x-13,ground.y,26,2,0.95);
+  pixel(graphics,0x574a3d,ground.x-12,ground.y+4,24,2,0.82);
+  pixel(graphics,0xa2a878,ground.x-34,ground.y-2,6,2,0.78);
+  pixel(graphics,0x92a26a,ground.x+28,ground.y-1,6,2,0.74);
+  return ground;
+}

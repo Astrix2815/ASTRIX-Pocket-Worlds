@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
+import { quantizePixelColor } from './pixel-art-palette';
 import type { DecorationType, TileType } from '../core/world';
-import { WORLD_CHARACTER_PIXEL_SIZE, drawPixelCharacter, isWorldCharacterId } from './world-characters';
+import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
 import { drawFineVoxelHouse } from './fine-voxel-house';
+import { drawNexusBuilding, getNexusBuildingBlueprint } from './nexus-building-art';
 import type { WorldAtmosphere } from './world-atmosphere';
 
 export const WORLD_TERRAIN_CHUNK_SIZE = 16;
@@ -39,16 +41,31 @@ export function getWorldTerrainChunkBounds(
 }
 
 export const WORLD_ART_STYLE = Object.freeze({
-  id: 'astrix-nexus-sculpted-fine-voxel',
+  id: 'astrix-cozy-16bit-pixel',
   tileSize: 32,
-  sourceTileSize: 64,
-  renderScale: 0.5,
-  characterWidth: WORLD_CHARACTER_PIXEL_SIZE.width,
-  characterHeight: WORLD_CHARACTER_PIXEL_SIZE.height,
-  characterPivotX: WORLD_CHARACTER_PIXEL_SIZE.pivotX,
-  characterPivotY: WORLD_CHARACTER_PIXEL_SIZE.pivotY,
-  camera: 'top-down-with-depth-sorted-city',
-  buildingProjection: 'three-quarter-oblique'
+  sourceTileSize: 16,
+  renderScale: 2,
+  characterWidth: 16,
+  characterHeight: 32,
+  characterPivotX: 8,
+  characterPivotY: 31,
+  pixelStep: 2,
+  camera: 'soft-isometric-2-to-1',
+  buildingProjection: 'isometric-pixel-art-with-front-side-faces',
+  worldProjection: 'isometric-2.5d-64x32',
+  renderTileWidth: 64,
+  renderTileHeight: 32,
+  depthSortAnchor: 'projected-ground-contact',
+  elevationStepPx: 18,
+  maximumVisualElevationPx: 36,
+  structureSideFacePx: 12,
+  tileBevelPx: 2,
+  lighting: Object.freeze({
+    direction: 'upper-left',
+    shadowOffsetX: 6,
+    shadowOffsetY: 8,
+    shadowAlpha: 0.18
+  })
 } as const);
 
 export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze({
@@ -58,12 +75,17 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery';
 
-const GRASS = Object.freeze({ dark: 0x4d783f, base: 0x78a856, mid: 0x8dbb60, light: 0xaed078, pale: 0xc9df91 });
-const WATER = Object.freeze({ deep: 0x34758b, base: 0x4d91a7, mid: 0x68aeb5, light: 0x93cfca, glint: 0xd6f0d9 });
-const STONE = Object.freeze({ grout: 0x65756e, shade: 0x7d8c80, base: 0x9aa697, light: 0xc4c9ac });
-const SAND = Object.freeze({ shade: 0xb9894d, base: 0xd6b16d, light: 0xf0d18d, pale: 0xf8e4ae });
+const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
+const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
+const STONE = Object.freeze({ grout: 0x6e796f, shade: 0x899486, base: 0xa9ad9a, light: 0xd6cfb2 });
+const SAND = Object.freeze({ shade: 0xb58d5c, base: 0xd9bd87, light: 0xefd9ac, pale: 0xf8edcf });
+const PIXEL_STEP = WORLD_ART_STYLE.pixelStep;
+
+function snapPixel(value: number): number {
+  return Math.round(value / PIXEL_STEP) * PIXEL_STEP;
+}
 
 function hashCell(x: number, y: number, salt = 0): number {
   let value = Math.imul((x | 0) + 37 + salt, 73856093);
@@ -112,10 +134,28 @@ function drawAutoTileEdges(
       : tile === 'stone' ? 0x68746d : 0xb78f59;
   const highlight = tile === 'water' ? 0x77b7c3 : tile === 'grass' ? 0xa2c773 : 0xe5c88e;
   const mask = getAutoTileEdgeMask(tile, neighbours);
-  if (mask & 1) { pixel(graphics, edgeColor, x, y, 32, 2, 0.72); pixel(graphics, highlight, x + 2, y + 2, 28, 1, 0.36); }
-  if (mask & 2) { pixel(graphics, edgeColor, x + 30, y, 2, 32, 0.72); pixel(graphics, highlight, x + 29, y + 2, 1, 28, 0.36); }
-  if (mask & 4) { pixel(graphics, edgeColor, x, y + 30, 32, 2, 0.72); pixel(graphics, highlight, x + 2, y + 29, 28, 1, 0.36); }
-  if (mask & 8) { pixel(graphics, edgeColor, x, y, 2, 32, 0.72); pixel(graphics, highlight, x + 2, y + 2, 1, 28, 0.36); }
+
+  // A quiet top/left rim and a darker south/east lip imply a shallow raised
+  // surface. The 2px strips stay on the native pixel grid; they are not a
+  // diamond transform and never change walkability or world coordinates.
+  const rimAlpha = 0.28;
+  const sideAlpha = 0.48;
+  if (mask & 1) {
+    pixel(graphics, edgeColor, x, y, 32, 2, sideAlpha);
+    pixel(graphics, highlight, x + 2, y + 2, 28, 2, rimAlpha);
+  }
+  if (mask & 2) {
+    pixel(graphics, edgeColor, x + 30, y, 2, 32, sideAlpha);
+    pixel(graphics, highlight, x + 28, y + 2, 2, 28, rimAlpha);
+  }
+  if (mask & 4) {
+    pixel(graphics, edgeColor, x, y + 30, 32, 2, sideAlpha);
+    pixel(graphics, highlight, x + 2, y + 28, 28, 2, rimAlpha);
+  }
+  if (mask & 8) {
+    pixel(graphics, edgeColor, x, y, 2, 32, sideAlpha);
+    pixel(graphics, highlight, x + 2, y + 2, 2, 28, rimAlpha);
+  }
 }
 
 function tint(color: number, amount: number): number {
@@ -126,11 +166,52 @@ function tint(color: number, amount: number): number {
 }
 
 function pixel(graphics: Phaser.GameObjects.Graphics, color: number, x: number, y: number, width: number, height: number, alpha = 1): void {
-  graphics.fillStyle(color, alpha);
-  graphics.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(width)), Math.max(1, Math.round(height)));
+  graphics.fillStyle(quantizePixelColor(color), alpha);
+  graphics.fillRect(snapPixel(x), snapPixel(y), Math.max(PIXEL_STEP, snapPixel(width)), Math.max(PIXEL_STEP, snapPixel(height)));
 }
 
-/** Paint seamless, softly textured ground instead of individually bevelled toy blocks. */
+function oval(
+  graphics: Phaser.GameObjects.Graphics, color: number, x: number, y: number, width: number, height: number, alpha = 1
+): void {
+  const rx = Math.max(PIXEL_STEP, width) / 2, ry = Math.max(PIXEL_STEP, height) / 2;
+  graphics.fillStyle(quantizePixelColor(color), alpha);
+  for (let row = -ry; row < ry; row += PIXEL_STEP) {
+    const n = Math.max(-1, Math.min(1, (row + PIXEL_STEP / 2) / ry));
+    const span = rx * Math.sqrt(Math.max(0, 1 - n * n));
+    const left = snapPixel(x - span), right = snapPixel(x + span);
+    graphics.fillRect(left, snapPixel(y + row), Math.max(PIXEL_STEP, right - left), PIXEL_STEP);
+  }
+}
+
+function rounded(
+  graphics: Phaser.GameObjects.Graphics, color: number, x: number, y: number, width: number, height: number, radius = 4, alpha = 1
+): void {
+  const w = Math.max(PIXEL_STEP, snapPixel(width)), h = Math.max(PIXEL_STEP, snapPixel(height));
+  const r = Math.max(0, Math.min(Math.floor(Math.min(w, h) / 2), snapPixel(radius)));
+  graphics.fillStyle(quantizePixelColor(color), alpha);
+  for (let row = 0; row < h; row += PIXEL_STEP) {
+    const edge = Math.min(row, h - row - PIXEL_STEP);
+    const inset = r > 0 && edge < r ? snapPixel(r - Math.sqrt(Math.max(0, r*r - (r-edge)*(r-edge)))) : 0;
+    graphics.fillRect(snapPixel(x + inset), snapPixel(y + row), Math.max(PIXEL_STEP, w - inset*2), PIXEL_STEP);
+  }
+}
+
+function stroke(
+  graphics: Phaser.GameObjects.Graphics, color: number, width: number, x1: number, y1: number, x2: number, y2: number, alpha = 1
+): void {
+  const size = Math.max(PIXEL_STEP, snapPixel(width)), dx = x2-x1, dy = y2-y1;
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / PIXEL_STEP));
+  graphics.fillStyle(quantizePixelColor(color), alpha);
+  const seen = new Set<string>();
+  for (let index = 0; index <= steps; index += 1) {
+    const t = index / steps, px = snapPixel(x1+dx*t-size/2), py = snapPixel(y1+dy*t-size/2), key = px+':'+py;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    graphics.fillRect(px, py, size, size);
+  }
+}
+
+/** Paint terrain as stepped pixel clusters on the shared 16px source grid. */
 export function drawWorldTile(
   graphics: Phaser.GameObjects.Graphics,
   x: number,
@@ -141,72 +222,95 @@ export function drawWorldTile(
   neighbours?: TileNeighbourMask
 ): void {
   const seed = hashCell(cellX, cellY);
-  const tintAmount = [-3, -1, 1, 3][seed % 4] ?? 0;
+  const n = (shift: number, mod: number): number => (seed >>> shift) % mod;
 
   if (tile === 'grass') {
-    pixel(graphics, tint(GRASS.base, tintAmount), x, y, 32, 32);
-    pixel(graphics, GRASS.mid, x + 3 + ((seed >>> 3) % 22), y + 5 + ((seed >>> 8) % 22), 3, 2, 0.38);
-    pixel(graphics, GRASS.light, x + 8 + ((seed >>> 12) % 17), y + 4 + ((seed >>> 16) % 21), 2, 1, 0.72);
-    const tuftX = x + 3 + ((seed >>> 5) % 25);
-    const tuftY = y + 5 + ((seed >>> 11) % 23);
-    pixel(graphics, GRASS.dark, tuftX, tuftY + 2, 1, 3, 0.72);
-    pixel(graphics, GRASS.light, tuftX + 2, tuftY, 2, 4, 0.94);
-    pixel(graphics, GRASS.pale, tuftX + 3, tuftY + 1, 1, 2, 0.8);
+    // Broad, low-contrast meadow washes replace the old scattered pixel specks.
+    pixel(graphics, tint(GRASS.base, [-3, -1, 1, 3][seed % 4] ?? 0), x, y, 32, 32);
+    oval(graphics, GRASS.mid, x + 7 + n(3, 9), y + 7 + n(7, 8), 18, 9, 0.17);
+    oval(graphics, GRASS.light, x + 18 + n(11, 6), y + 21 + n(15, 6), 12, 6, 0.2);
+    oval(graphics, GRASS.dark, x + 27, y + 27, 8, 4, 0.12);
+
+    // Fine grass blades and clover groups are sparse and deterministic.
+    const tuftX = x + 5 + n(5, 22);
+    const tuftY = y + 7 + n(10, 19);
+    stroke(graphics, GRASS.dark, 1.2, tuftX, tuftY + 5, tuftX - 2, tuftY, 0.5);
+    stroke(graphics, GRASS.mid, 1.4, tuftX + 1, tuftY + 5, tuftX + 1, tuftY - 2, 0.72);
+    stroke(graphics, GRASS.light, 1.1, tuftX + 2, tuftY + 5, tuftX + 5, tuftY + 1, 0.72);
     if ((seed & 7) === 2) {
-      const flowerX = x + 7 + ((seed >>> 19) % 19);
-      const flowerY = y + 8 + ((seed >>> 23) % 17);
-      pixel(graphics, 0xf1d58b, flowerX, flowerY, 2, 2, 0.92);
-      pixel(graphics, 0xffefc0, flowerX, flowerY, 1, 1);
+      const cloverX = x + 7 + n(19, 18);
+      const cloverY = y + 8 + n(23, 16);
+      oval(graphics, 0x5f9255, cloverX - 3, cloverY, 5, 3, 0.78);
+      oval(graphics, 0x6fa15a, cloverX + 2, cloverY - 1, 5, 3, 0.84);
+      oval(graphics, 0x477c4c, cloverX, cloverY + 2, 4, 3, 0.84);
     }
-    if ((seed & 7) === 5) {
-      pixel(graphics, GRASS.dark, x + 19, y + 24, 5, 2, 0.3);
-      pixel(graphics, GRASS.mid, x + 21, y + 22, 2, 2, 0.55);
+    if ((seed & 15) === 9) {
+      const flowerX = x + 7 + n(27, 18);
+      const flowerY = y + 7 + n(9, 18);
+      oval(graphics, 0xd88fa2, flowerX - 3, flowerY - 1, 4, 4, 0.95);
+      oval(graphics, 0xf0d39a, flowerX, flowerY - 3, 4, 4, 0.95);
+      oval(graphics, 0xe8b3bc, flowerX + 2, flowerY, 4, 4, 0.95);
+      oval(graphics, 0xf6e5b8, flowerX - 1, flowerY + 2, 4, 4, 0.95);
+      oval(graphics, 0xf8df8c, flowerX, flowerY, 3, 3);
     }
     drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
 
   if (tile === 'water') {
-    pixel(graphics, tint(WATER.base, tintAmount), x, y, 32, 32);
-    pixel(graphics, WATER.deep, x + 2 + ((seed >>> 3) % 9), y + 23, 7, 1, 0.34);
-    pixel(graphics, WATER.mid, x + 5 + ((seed >>> 7) % 18), y + 6 + ((seed >>> 12) % 18), 8, 2, 0.55);
-    pixel(graphics, WATER.light, x + 7 + ((seed >>> 16) % 17), y + 5 + ((seed >>> 20) % 20), 5, 1, 0.75);
-    pixel(graphics, WATER.glint, x + 8 + ((seed >>> 9) % 18), y + 6 + ((seed >>> 14) % 19), 2, 1, 0.9);
+    pixel(graphics, tint(WATER.base, [-3, -1, 1, 3][seed % 4] ?? 0), x, y, 32, 32);
+    oval(graphics, WATER.deep, x + 12 + n(3, 11), y + 22 + n(7, 6), 18, 6, 0.2);
+    oval(graphics, WATER.mid, x + 8 + n(11, 8), y + 8 + n(15, 13), 17, 7, 0.34);
+    stroke(graphics, WATER.light, 1.6, x + 4 + n(17, 8), y + 7 + n(21, 12), x + 14 + n(23, 10), y + 6 + n(27, 13), 0.78);
+    stroke(graphics, WATER.glint, 1.2, x + 8 + n(9, 8), y + 17 + n(13, 7), x + 16 + n(15, 9), y + 16 + n(19, 8), 0.88);
     if ((seed & 3) === 1) {
-      pixel(graphics, WATER.deep, x + 18, y + 25, 8, 1, 0.32);
-      pixel(graphics, WATER.light, x + 12, y + 14, 9, 1, 0.6);
+      oval(graphics, WATER.light, x + 22, y + 10, 9, 3, 0.45);
+      oval(graphics, WATER.glint, x + 23, y + 10, 4, 1.5, 0.9);
     }
     drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
 
   if (tile === 'stone') {
-    pixel(graphics, tint(STONE.grout, tintAmount), x, y, 32, 32);
-    const shift = seed & 1;
-    const cobbles = [
-      [2 + shift, 2, 13, 9], [17 - shift, 2, 13, 8],
-      [1, 13, 14, 8], [17, 12 + shift, 14, 9],
-      [3 + shift, 23, 12, 7], [17, 23, 12, 7]
+    // Broad, softly varied flagstones read as a continuous paved street at game zoom.
+    // Use only two low-contrast stone faces per tile; sparse edge glints avoid the
+    // dense repeated "three bright blobs per square" look from the earlier preview.
+    pixel(graphics, tint(STONE.shade, [-3, -1, 1, 3][seed % 4] ?? 0), x, y, 32, 32);
+    const pavers = [
+      [2 + n(2, 4), 2 + n(5, 4), 10 + n(9, 6), 6],
+      [18 + n(16, 4), 16 + n(21, 4), 10 + n(26, 6), 6],
+      [7 + n(6, 5), 25 + n(12, 3), 8 + n(15, 5), 4]
     ] as const;
-    for (let index = 0; index < cobbles.length; index += 1) {
-      const [sx, sy, sw, sh] = cobbles[index]!;
-      const lighter = ((seed >>> (index * 3)) & 1) === 0;
-      pixel(graphics, lighter ? STONE.base : STONE.shade, x + sx, y + sy, sw, sh);
-      pixel(graphics, STONE.light, x + sx + 1, y + sy + 1, Math.max(2, sw - 4), 1, 0.68);
-      pixel(graphics, STONE.light, x + sx + 1, y + sy + 2, 1, Math.max(2, sh - 4), 0.32);
-      pixel(graphics, STONE.grout, x + sx + sw - 2, y + sy + 2, 1, Math.max(2, sh - 3), 0.48);
+    pavers.forEach(([px, py, width, height], index) => {
+      const face = (seed >>> (index * 4)) & 1 ? STONE.base : STONE.light;
+      pixel(graphics, face, x + px, y + py, width, height, 0.88);
+      pixel(graphics, STONE.light, x + px + 2, y + py, Math.max(2, width - 4), 2, 0.22);
+      pixel(graphics, STONE.grout, x + px, y + py + height - 2, width, 2, 0.28);
+    });
+    if ((seed & 7) === 3) {
+      const glintX = x + 8 + n(17, 14);
+      const glintY = y + 8 + n(21, 16);
+      oval(graphics, STONE.light, glintX, glintY, 2.5, 1.3, 0.24);
+    }
+    if ((seed & 15) === 6) {
+      rounded(graphics, STONE.base, x + 21, y + 4, 7, 5, 2, 0.18);
     }
     drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
 
-  pixel(graphics, tint(SAND.base, tintAmount), x, y, 32, 32);
-  pixel(graphics, SAND.light, x + 3 + ((seed >>> 4) % 22), y + 4 + ((seed >>> 9) % 21), 3, 1, 0.55);
-  pixel(graphics, SAND.pale, x + 6 + ((seed >>> 13) % 20), y + 7 + ((seed >>> 18) % 17), 1, 1, 0.82);
-  pixel(graphics, SAND.shade, x + 4 + ((seed >>> 7) % 22), y + 24 - ((seed >>> 16) % 7), 2, 1, 0.35);
-  if ((seed & 3) === 2) {
-    pixel(graphics, 0xc69658, x + 12, y + 15, 4, 2, 0.24);
-    pixel(graphics, SAND.light, x + 13, y + 14, 2, 1, 0.58);
+  // Warm packed-earth lanes with soft gravel and occasional pressed-in tracks.
+  pixel(graphics, tint(SAND.base, [-2, 0, 2, 4][seed % 4] ?? 0), x, y, 32, 32);
+  oval(graphics, SAND.light, x + 7 + n(4, 18), y + 8 + n(8, 15), 12, 5, 0.34);
+  oval(graphics, SAND.shade, x + 22 + n(12, 8), y + 25 + n(16, 5), 7, 3, 0.2);
+  for (let pebble = 0; pebble < 3; pebble += 1) {
+    const pebbleX = x + 4 + n(5 + pebble * 3, 23);
+    const pebbleY = y + 4 + n(14 + pebble * 3, 23);
+    oval(graphics, pebble % 2 ? SAND.pale : SAND.shade, pebbleX, pebbleY, 2.4, 1.5, 0.52);
+  }
+  if ((seed & 7) === 3) {
+    stroke(graphics, SAND.shade, 1, x + 6, y + 24, x + 12, y + 25, 0.24);
+    stroke(graphics, SAND.shade, 1, x + 20, y + 6, x + 25, y + 7, 0.22);
   }
   drawAutoTileEdges(graphics, x, y, tile, neighbours);
 }
@@ -235,32 +339,58 @@ export function drawWorldDecoration(
     : seed % 4;
 
   if (type === 'tree') {
-    const foliage = [0x568649, 0x5c914d, 0x4e8249, 0x628f4c][variant] ?? 0x568649;
-    pixel(graphics, 0x344638, cx - 17, cy + 13, 34, 4, 0.23);
-    pixel(graphics, 0x795239, cx - 4, cy + 1, 8, 17);
-    pixel(graphics, 0xa7794b, cx - 3, cy + 2, 2, 12);
-    pixel(graphics, 0x553c32, cx + 2, cy + 5, 2, 11, 0.56);
-    pixel(graphics, 0x315b3e, cx - 5, cy - 25, 10, 6);
-    pixel(graphics, 0x315b3e, cx - 13, cy - 20, 26, 7);
-    pixel(graphics, 0x315b3e, cx - 19, cy - 13, 38, 19);
-    pixel(graphics, 0x315b3e, cx - 16, cy + 4, 32, 9);
-    pixel(graphics, foliage, cx - 5, cy - 23, 10, 5);
-    pixel(graphics, foliage, cx - 12, cy - 18, 24, 8);
-    pixel(graphics, foliage, cx - 17, cy - 11, 34, 16);
-    pixel(graphics, foliage, cx - 14, cy + 4, 28, 8);
-    pixel(graphics, 0x79ad59, cx - 10, cy - 17, 11, 6);
-    pixel(graphics, 0x79ad59, cx + 3, cy - 9, 10, 6);
-    pixel(graphics, 0x79ad59, cx - 13, cy + 1, 9, 5);
-    pixel(graphics, 0xa8c96b, cx - 8, cy - 16, 5, 3, 0.94);
-    pixel(graphics, 0xa8c96b, cx + 5, cy - 8, 4, 3, 0.86);
-    pixel(graphics, 0x3e7542, cx - 15, cy - 4, 7, 6, 0.9);
-    pixel(graphics, 0x3e7542, cx + 8, cy + 1, 6, 5, 0.92);
-    if ((seed & 3) === 0) {
-      pixel(graphics, 0xd5a65a, cx + 7, cy - 13, 3, 3);
-      pixel(graphics, 0xf0d18a, cx + 8, cy - 14, 1, 1);
-    } else if ((seed & 3) === 2) {
-      pixel(graphics, 0xb85e55, cx - 11, cy - 4, 3, 3);
-      pixel(graphics, 0xe69b72, cx - 10, cy - 5, 1, 1);
+    // Tall, layered grove silhouettes: the crown rises well above a 32px
+    // character, with broken side boughs, readable bark and irregular edges.
+    const foliage = [0x5c8b50, 0x316d4d, 0xd18d91, 0xa56d43][variant] ?? 0x5c8b50;
+    const foliageShade = [0x315b3e, 0x244f3d, 0x9c6673, 0x75492f][variant] ?? 0x315b3e;
+    const canopyLight = [0xa8c879, 0x70a56a, 0xf0b6a7, 0xe0a55e][variant] ?? 0xa8c879;
+    const pine = variant === 1;
+    const rows = pine ? [18,26,38,50,60,66,64,56,44,28] : variant === 2
+      ? [28,42,56,66,70,66,58,46,32]
+      : [22,38,54,66,70,66,58,48,34];
+    const rowHeight = 6;
+    const canopyTop = cy - (rows.length * rowHeight) - 5;
+
+    pixel(graphics,0x304b3a,cx-30,cy+27,60,10,0.28);
+    pixel(graphics,0x684a36,cx-7,cy-7,14,36);
+    pixel(graphics,0x9b7049,cx-3,cy-5,4,28,0.92);
+    pixel(graphics,0x49392f,cx-12,cy+24,24,6);
+
+    rows.forEach((width,row)=>{
+      const y=canopyTop+row*rowHeight;
+      const inset=(seed>>(row*2))&3;
+      const rowWidth=Math.max(12,width-(row===0||row===rows.length-1?inset*2:inset));
+      const left=cx-Math.floor(rowWidth/2);
+      pixel(graphics,foliageShade,left-4,y+2,rowWidth+8,rowHeight,0.98);
+      pixel(graphics,foliage,left,y,rowWidth,rowHeight,1);
+      if(row<=Math.floor(rows.length*0.62)){
+        pixel(graphics,canopyLight,left+4,y,Math.max(6,Math.floor(rowWidth*0.34)),2,0.88);
+      }
+      if(!pine&&row>1&&row<rows.length-1&&(seed>>row)%3===0){
+        pixel(graphics,foliageShade,left+rowWidth-12,y+2,8,2,0.82);
+      }
+    });
+
+    // Offset foliage masses break the otherwise regular stacked canopy.
+    pixel(graphics,foliageShade,cx-36,cy-30,16,18,0.98);
+    pixel(graphics,foliage,cx-34,cy-36,16,16,1);
+    pixel(graphics,canopyLight,cx-32,cy-34,8,6,0.9);
+    pixel(graphics,foliageShade,cx+20,cy-25,16,18,0.98);
+    pixel(graphics,foliage,cx+22,cy-32,16,16,1);
+    pixel(graphics,canopyLight,cx+24,cy-30,8,6,0.88);
+    pixel(graphics,0x477b49,cx-12,cy-8,12,6,0.84);
+    pixel(graphics,0x3f7044,cx+7,cy-5,12,6,0.82);
+
+    if(variant===2||(seed&7)===0){
+      for(let bloom=0;bloom<7;bloom++){
+        const bx=cx-28+((seed>>>(bloom*3))%28)+(bloom%2)*18;
+        const by=canopyTop+7+((seed>>>(bloom*4+1))%Math.max(10,rows.length*4));
+        pixel(graphics,variant===2?0xf2c0b6:0xe4bd82,bx,by,4,4,0.96);
+        pixel(graphics,0xffe8c1,bx+2,by,2,2,0.98);
+      }
+    } else if(variant===3) {
+      pixel(graphics,0xe5c278,cx-18,cy-22,4,4,0.95);
+      pixel(graphics,0xd28a50,cx+14,cy-12,4,4,0.95);
     }
     return;
   }
@@ -285,46 +415,119 @@ export function drawWorldDecoration(
   }
 
   if (type === 'house') {
-    drawFineVoxelHouse(graphics, cx, cy, variant, identity, atmosphere);
+    // Every authored Nexus landmark resolves to its own building blueprint.
+    // Player-built estate houses keep the flexible homestead renderer.
+    if (getNexusBuildingBlueprint(identity)) drawNexusBuilding(graphics, cx, cy, identity, atmosphere);
+    else drawFineVoxelHouse(graphics, cx, cy, variant, identity, atmosphere);
     return;
   }
   if (type === 'flower') {
-    pixel(graphics, 0x405f3c, cx - 13, cy + 9, 26, 4, 0.18);
-    pixel(graphics, 0x477a45, cx - 8, cy - 1, 2, 11);
-    pixel(graphics, 0x477a45, cx + 1, cy - 3, 2, 13);
-    pixel(graphics, 0x477a45, cx + 8, cy + 1, 2, 9);
-    pixel(graphics, 0x6b9e50, cx - 12, cy + 3, 6, 3);
-    pixel(graphics, 0x6b9e50, cx - 4, cy + 5, 6, 3);
-    pixel(graphics, 0x6b9e50, cx + 4, cy + 3, 7, 3);
-    const petals = [
-      { x: cx - 12, y: cy - 8, color: variant & 1 ? 0xd88eaa : 0xc76e82 },
-      { x: cx - 3, y: cy - 12, color: variant & 1 ? 0xe9b45f : 0xe4a45e },
-      { x: cx + 6, y: cy - 6, color: variant & 2 ? 0x9f85c0 : 0x8c6aa0 }
+    oval(graphics, 0x3e5e3f, cx + 1, cy + 10, 31, 8, 0.18);
+    const blooms = [
+      { x: cx - 10, y: cy + 1, color: variant & 1 ? 0xd88eaa : 0xc76e82 },
+      { x: cx + 1, y: cy - 5, color: variant & 1 ? 0xe9b45f : 0xe4a45e },
+      { x: cx + 11, y: cy + 2, color: variant & 2 ? 0x9f85c0 : 0x8c6aa0 }
     ];
-    for (const petal of petals) {
-      pixel(graphics, petal.color, petal.x, petal.y, 7, 6);
-      pixel(graphics, 0xffd98e, petal.x + 2, petal.y + 2, 3, 3, 0.88);
-      pixel(graphics, 0xf0d17b, petal.x + 3, petal.y + 2, 2, 2);
+    for (const bloom of blooms) {
+      stroke(graphics, 0x477a45, 1.5, bloom.x, bloom.y + 5, bloom.x - 1, cy + 10, 0.9);
+      oval(graphics, 0x6b9e50, bloom.x - 7, cy + 5, 9, 4, 0.9);
+      oval(graphics, 0x7eaa58, bloom.x + 1, cy + 6, 8, 4, 0.9);
+      oval(graphics, bloom.color, bloom.x - 4, bloom.y - 1, 7, 7, 0.96);
+      oval(graphics, bloom.color, bloom.x + 1, bloom.y - 4, 7, 7, 0.96);
+      oval(graphics, bloom.color, bloom.x + 4, bloom.y + 1, 7, 7, 0.96);
+      oval(graphics, 0xf3d894, bloom.x, bloom.y, 5, 5, 1);
     }
     return;
   }
 
   if (type === 'portal') {
-    pixel(graphics, 0x344638, cx - 19, cy + 14, 38, 4, 0.25);
-    pixel(graphics, 0x4c4a58, cx - 18, cy - 20, 36, 36);
-    pixel(graphics, 0x81756d, cx - 15, cy - 23, 30, 5);
-    pixel(graphics, 0xb4a184, cx - 12, cy - 25, 24, 4);
-    pixel(graphics, 0xb4a184, cx - 19, cy - 16, 5, 29);
-    pixel(graphics, 0xb4a184, cx + 14, cy - 16, 5, 29);
-    pixel(graphics, 0x61566e, cx - 11, cy - 17, 22, 29);
-    pixel(graphics, 0x302c50, cx - 8, cy - 14, 16, 24);
-    pixel(graphics, 0x493c7e, cx - 6, cy - 12, 12, 19);
-    pixel(graphics, 0x8268c6, cx - 3, cy - 10, 5, 16, 0.9);
-    pixel(graphics, 0x6cbad2, cx + 3, cy - 8, 2, 12, 0.94);
-    pixel(graphics, 0xe5d8ff, cx - 5, cy - 8, 2, 2);
-    pixel(graphics, 0xf5e8b0, cx + 7, cy - 20, 3, 3);
-    pixel(graphics, 0x78c4cf, cx - 17, cy - 16, 2, 5);
-    pixel(graphics, 0x78c4cf, cx + 15, cy - 9, 2, 5);
+    // Each destination has its own portal light signature, so the nine gates
+    // read as different worlds instead of repeated violet kiosks.
+    const portalColors: readonly [number,number,number,number] =
+      identity.includes('genshin') ? [0x87c86d,0x3f774d,0xccefa9,0xe9e3a4]
+      : identity.includes('hsr') ? [0x69c5ec,0x3d5e9f,0xb9e8ff,0xf0e0a5]
+      : identity.includes('zzz') ? [0xf1a44d,0x87503c,0xffd08a,0xf6eea1]
+      : identity.includes('wuwa') ? [0x54bdb6,0x3b6574,0xb2e5dc,0xe0edc3]
+      : identity.includes('endfield') ? [0x8f9edc,0x454a78,0xcad5fa,0xd4d9e9]
+      : identity.includes('storybook') ? [0xe2aa6b,0x885744,0xf7ddb0,0xf7edc0]
+      : identity.includes('community') ? [0x8fbd73,0x4e7947,0xd4ed9e,0xf4e4ae]
+      : identity.includes('voice') ? [0xba95e8,0x6c518e,0xe6d2ff,0xe8e9ff]
+      : identity.includes('creator') ? [0xe28ca9,0x8e5269,0xffd1db,0xf3edbd]
+      : [0x9b7bff,0x5a4aa0,0xd8ceff,0x55c8e8];
+    const [portalAccent,portalShade,portalHighlight,portalSpark]=portalColors;
+    // A freestanding gateway pavilion: stone footing, stepped threshold,
+    // paired pillars, a projecting lintel and a small gabled canopy.
+    oval(graphics, 0x293b3c, cx + 3, cy + 13, 64, 14, 0.28);
+    pixel(graphics, 0x55483f, cx - 31, cy + 7, 62, 8);
+    pixel(graphics, 0x8b7d6b, cx - 29, cy + 5, 58, 6);
+    pixel(graphics, 0xc1ad8d, cx - 27, cy + 5, 54, 2);
+    pixel(graphics, 0x6a5a4d, cx - 24, cy + 13, 48, 4);
+    pixel(graphics, 0xb89c75, cx - 22, cy + 11, 44, 3);
+    pixel(graphics, 0xd6c096, cx - 18, cy + 10, 36, 2);
+
+    // Outer stone pillars with darker side planes and carved capitals.
+    pixel(graphics, 0x514b54, cx - 27, cy - 61, 12, 70);
+    pixel(graphics, 0x8b8c86, cx - 25, cy - 59, 8, 66);
+    pixel(graphics, 0xc0b79f, cx - 23, cy - 57, 3, 62);
+    pixel(graphics, 0x625c66, cx + 15, cy - 61, 12, 70);
+    pixel(graphics, 0x99978b, cx + 17, cy - 59, 8, 66);
+    pixel(graphics, 0x5f5960, cx + 23, cy - 57, 2, 62);
+    pixel(graphics, 0x4e4650, cx - 29, cy - 64, 16, 7);
+    pixel(graphics, 0xb7a98e, cx - 27, cy - 64, 12, 3);
+    pixel(graphics, 0x4e4650, cx + 13, cy - 64, 16, 7);
+    pixel(graphics, 0xc4b596, cx + 15, cy - 64, 12, 3);
+
+    // Wide stone lintel and a small tiled canopy make the entrance read as a building.
+    pixel(graphics, 0x403e4b, cx - 31, cy - 75, 62, 14);
+    pixel(graphics, 0x77736f, cx - 28, cy - 74, 56, 10);
+    pixel(graphics, 0xb8ac96, cx - 25, cy - 73, 50, 3);
+    pixel(graphics, 0x403346, cx - 32, cy - 79, 64, 5);
+    pixel(graphics, 0x5e4b70, cx - 26, cy - 84, 52, 6);
+    pixel(graphics, 0x79618c, cx - 18, cy - 88, 36, 5);
+    pixel(graphics, portalAccent, cx - 7, cy - 91, 14, 4);
+    pixel(graphics, 0x554461, cx - 30, cy - 76, 60, 2);
+    pixel(graphics, 0xe0c08e, cx - 22, cy - 86, 4, 3);
+    pixel(graphics, 0xe0c08e, cx + 18, cy - 86, 4, 3);
+
+    // Deep portal opening with a stepped violet-cyan inner frame.
+    pixel(graphics, 0x332c43, cx - 15, cy - 56, 30, 62);
+    pixel(graphics, 0x32284f, cx - 11, cy - 52, 22, 54);
+    pixel(graphics, 0x4b3d7b, cx - 8, cy - 49, 16, 48);
+    pixel(graphics, portalAccent, cx - 6, cy - 47, 3, 42, 0.96);
+    pixel(graphics, portalShade, cx + 3, cy - 45, 3, 40, 0.95);
+    pixel(graphics, portalSpark, cx + 7, cy - 42, 2, 34, 0.94);
+    pixel(graphics, portalHighlight, cx - 4, cy - 44, 2, 3);
+    pixel(graphics, 0xffe6a6, cx + 8, cy - 69, 4, 4);
+    pixel(graphics, portalSpark, cx - 31, cy - 59, 3, 8);
+    pixel(graphics, portalSpark, cx + 28, cy - 50, 3, 8);
+    pixel(graphics, portalAccent, cx - 2, cy - 96, 4, 3);
+    pixel(graphics, 0xf1e6c5, cx - 1, cy - 95, 2, 2);
+    if(identity.includes('genshin')){
+      pixel(graphics,portalAccent,cx-20,cy-104,8,3);pixel(graphics,portalHighlight,cx-16,cy-108,4,5);
+      pixel(graphics,portalAccent,cx+12,cy-104,8,3);pixel(graphics,portalHighlight,cx+12,cy-108,4,5);
+    }else if(identity.includes('hsr')){
+      pixel(graphics,portalHighlight,cx-2,cy-108,4,3);pixel(graphics,portalAccent,cx-8,cy-105,16,2);
+      pixel(graphics,portalSpark,cx-2,cy-102,4,3);
+    }else if(identity.includes('zzz')){
+      pixel(graphics,portalHighlight,cx-27,cy-102,10,3);pixel(graphics,portalAccent,cx-17,cy-99,34,3);
+      pixel(graphics,portalSpark,cx+17,cy-102,10,3);
+    }else if(identity.includes('wuwa')){
+      pixel(graphics,portalSpark,cx-26,cy-102,12,2);pixel(graphics,portalHighlight,cx-20,cy-106,12,2);
+      pixel(graphics,portalAccent,cx+14,cy-102,12,2);
+    }else if(identity.includes('endfield')){
+      pixel(graphics,portalShade,cx-24,cy-104,12,4);pixel(graphics,portalHighlight,cx-20,cy-103,4,2);
+      pixel(graphics,portalAccent,cx+12,cy-104,12,4);
+    }else if(identity.includes('storybook')){
+      pixel(graphics,portalHighlight,cx-18,cy-104,36,3);pixel(graphics,portalAccent,cx-6,cy-108,12,4);
+    }else if(identity.includes('community')){
+      pixel(graphics,portalAccent,cx-24,cy-108,6,9);pixel(graphics,portalHighlight,cx-22,cy-106,2,4);
+      pixel(graphics,portalSpark,cx+18,cy-108,6,9);
+    }else if(identity.includes('voice')){
+      for(let bar=0;bar<5;bar++)pixel(graphics,portalAccent,cx-12+bar*6,cy-101-(bar%2)*4,3,5+(bar%2)*4);
+    }else if(identity.includes('creator')){
+      pixel(graphics,portalHighlight,cx-2,cy-110,4,8);pixel(graphics,portalAccent,cx-7,cy-106,14,3);
+      pixel(graphics,portalSpark,cx+8,cy-103,4,4);
+    }
     return;
   }
 
@@ -345,95 +548,288 @@ export function drawCityFixture(
   const y = Math.round(centerY);
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
 
+  if(type==='tree'){
+    drawWorldDecoration(graphics,'tree',x,y,identity);
+    return;
+  }
+
+  if (type === 'astral-orrery') {
+    const core = (seed & 1) === 0 ? 0x9b7bff : 0x65adb4;
+    oval(graphics, 0x262431, x + 2, y + 36, 96, 24, 0.36);
+    rounded(graphics, 0x344765, x - 37, y + 17, 74, 22, 4);
+    rounded(graphics, 0x56799c, x - 33, y + 12, 66, 10, 2);
+    pixel(graphics, 0xd8b454, x - 28, y + 16, 10, 2);
+    pixel(graphics, 0xd8b454, x + 18, y + 16, 10, 2);
+    rounded(graphics, 0x65518d, x - 5, y - 7, 10, 28, 2);
+    rounded(graphics, 0x344765, x - 12, y + 2, 24, 10, 2);
+    // Larger stepped orbital ellipse: one readable ASTRIX landmark at normal zoom.
+    stroke(graphics, 0xd8b454, 4, x - 34, y - 16, x - 27, y - 39, 0.98);
+    stroke(graphics, 0xd8b454, 4, x - 27, y - 39, x - 10, y - 53, 0.98);
+    stroke(graphics, 0xd8b454, 4, x - 10, y - 53, x + 10, y - 54, 0.98);
+    stroke(graphics, 0xd8b454, 4, x + 10, y - 54, x + 29, y - 40, 0.98);
+    stroke(graphics, 0xd8b454, 4, x + 29, y - 40, x + 35, y - 15, 0.98);
+    stroke(graphics, 0x82b3bd, 3, x - 25, y - 34, x + 25, y - 43, 0.92);
+    stroke(graphics, 0x82b3bd, 3, x - 19, y - 7, x + 22, y - 48, 0.9);
+    stroke(graphics, 0x65518d, 3, x - 24, y - 25, x + 24, y - 22, 0.96);
+    pixel(graphics, 0x46313b, x - 10, y - 39, 20, 22);
+    pixel(graphics, 0x65518d, x - 13, y - 35, 26, 25);
+    pixel(graphics, core, x - 9, y - 29, 18, 18);
+    pixel(graphics, 0xf0ebd8, x - 3, y - 27, 6, 9, 0.98);
+    pixel(graphics, 0xd8b454, x - 3, y - 61, 6, 6);
+    pixel(graphics, 0x82b3bd, x - 39, y - 31, 6, 6);
+    pixel(graphics, 0x9b7bff, x + 37, y - 22, 6, 6);
+    pixel(graphics, 0xf0ebd8, x - 3, y - 70, 6, 6);
+    return;
+  }
+
+  if (type === 'astral-crystal') {
+    const core = (seed & 1) === 0 ? 0x9b7bff : 0x65adb4;
+    const facet = (seed & 1) === 0 ? 0x82b3bd : 0xd8b454;
+    oval(graphics, 0x262431, x + 2, y + 17, 48, 16, 0.34);
+    oval(graphics, 0x65518d, x, y - 12, 44, 54, 0.12);
+    rounded(graphics, 0x344765, x - 18, y + 5, 36, 14, 4);
+    rounded(graphics, 0x56799c, x - 16, y + 3, 32, 8, 3);
+    pixel(graphics, 0x46313b, x - 4, y - 42, 8, 8);
+    pixel(graphics, 0x65518d, x - 8, y - 34, 16, 8);
+    pixel(graphics, 0x65518d, x - 12, y - 26, 24, 10);
+    pixel(graphics, 0x9b7bff, x - 10, y - 16, 20, 10);
+    pixel(graphics, core, x - 7, y - 6, 14, 9);
+    pixel(graphics, 0x46313b, x - 16, y - 23, 6, 17);
+    pixel(graphics, 0x65518d, x - 18, y - 18, 7, 12);
+    pixel(graphics, 0x46313b, x + 11, y - 29, 7, 20);
+    pixel(graphics, core, x + 12, y - 25, 5, 12);
+    pixel(graphics, facet, x - 2, y - 33, 4, 25);
+    pixel(graphics, 0xf0ebd8, x - 1, y - 29, 2, 7, 0.94);
+    pixel(graphics, 0xd8b454, x - 2, y - 47, 4, 4);
+    stroke(graphics, 0x82b3bd, 2, x + 17, y - 27, x + 21, y - 33, 0.92);
+    stroke(graphics, 0x9b7bff, 2, x - 24, y - 8, x - 20, y - 14, 0.9);
+    return;
+  }
+
+  if (type === 'star-lantern') {
+    const glow = (seed & 1) === 0 ? 0x9b7bff : 0x65adb4;
+    oval(graphics, 0x262431, x + 1, y + 13, 32, 10, 0.3);
+    oval(graphics, glow, x, y - 23, 42, 42, 0.12);
+    rounded(graphics, 0x344765, x - 8, y + 3, 16, 12, 3);
+    rounded(graphics, 0xd8b454, x - 5, y, 10, 3, 1);
+    rounded(graphics, 0x65518d, x - 3, y - 12, 6, 15, 2);
+    stroke(graphics, 0xd8b454, 2, x - 12, y - 22, x + 12, y - 22, 0.92);
+    stroke(graphics, 0xd8b454, 2, x - 11, y - 22, x - 4, y - 31, 0.92);
+    stroke(graphics, 0xd8b454, 2, x + 11, y - 22, x + 4, y - 31, 0.92);
+    oval(graphics, 0x65518d, x, y - 20, 18, 18, 0.98);
+    oval(graphics, glow, x - 1, y - 22, 12, 14, 0.98);
+    oval(graphics, 0xf0ebd8, x - 4, y - 22, 4, 4, 0.96);
+    pixel(graphics, 0xd8b454, x + 8, y - 34, 4, 4);
+    pixel(graphics, 0x82b3bd, x - 17, y - 12, 4, 4);
+    stroke(graphics, 0x9b7bff, 2, x + 15, y - 7, x + 19, y - 11, 0.92);
+    return;
+  }
+
   if (type === 'lamp') {
-    pixel(graphics, 0x344638, x - 8, y + 10, 17, 3, 0.22);
-    pixel(graphics, 0x53665b, x - 2, y - 8, 4, 19);
-    pixel(graphics, 0x9ba994, x - 1, y - 7, 2, 17);
-    pixel(graphics, 0x53665b, x - 6, y - 10, 12, 3);
-    pixel(graphics, 0x3c4552, x - 7, y - 17, 14, 9);
-    pixel(graphics, 0xb6a06c, x - 5, y - 16, 10, 7);
-    pixel(graphics, 0xffe3a0, x - 3, y - 14, 6, 4, 0.96);
-    pixel(graphics, 0xffefbd, x - 2, y - 13, 3, 2);
-    pixel(graphics, 0x9b7bff, x - 9, y - 19, 2, 2, 0.64);
+    oval(graphics, 0x344638, x + 1, y + 11, 25, 8, 0.2);
+    oval(graphics, 0xffd98f, x, y - 16, 28, 26, 0.1);
+    rounded(graphics, 0x3e4d4d, x - 2, y - 8, 4, 24, 2);
+    rounded(graphics, 0x8b9a87, x - 1, y - 7, 2, 19, 1);
+    rounded(graphics, 0x4b4a4b, x - 8, y - 19, 16, 12, 4);
+    rounded(graphics, 0xb49b69, x - 6, y - 17, 12, 8, 3);
+    oval(graphics, 0xffe6a8, x - 3, y - 15, 7, 6, 0.96);
+    oval(graphics, 0xfff4d3, x - 1, y - 15, 3, 3, 0.96);
+    rounded(graphics, 0x6b624f, x - 6, y - 21, 12, 3, 2);
+    stroke(graphics, 0xd6c18e, 1, x - 7, y - 8, x + 7, y - 8, 0.8);
     return;
   }
 
   if (type === 'bench') {
-    pixel(graphics, 0x344638, x - 14, y + 7, 29, 3, 0.2);
-    pixel(graphics, 0x654536, x - 11, y - 3, 22, 4);
-    pixel(graphics, 0xa46f46, x - 12, y - 7, 24, 4);
-    pixel(graphics, 0xc08a55, x - 11, y - 7, 22, 2);
-    pixel(graphics, 0x765039, x - 9, y - 3, 3, 12);
-    pixel(graphics, 0x765039, x + 6, y - 3, 3, 12);
-    pixel(graphics, 0xd6ae72, x - 10, y - 6, 20, 1, 0.84);
+    oval(graphics, 0x344638, x + 1, y + 9, 36, 9, 0.2);
+    rounded(graphics, 0x654536, x - 15, y - 8, 30, 7, 3);
+    rounded(graphics, 0xb07a4c, x - 14, y - 10, 28, 6, 3);
+    rounded(graphics, 0x875b3e, x - 12, y - 2, 24, 7, 2);
+    for (const legX of [-11, 8]) rounded(graphics, 0x684b39, x + legX, y + 2, 4, 10, 2);
+    stroke(graphics, 0xd7aa72, 1.3, x - 11, y - 9, x + 10, y - 9, 0.8);
+    stroke(graphics, 0x6f4b35, 1, x - 8, y - 5, x + 8, y - 5, 0.7);
     return;
   }
 
   if (type === 'fountain') {
-    pixel(graphics, 0x344638, x - 22, y + 13, 45, 5, 0.22);
-    pixel(graphics, 0x5d6970, x - 20, y - 12, 40, 30);
-    pixel(graphics, 0xb4bba3, x - 18, y - 14, 36, 4);
-    pixel(graphics, 0x88988a, x - 18, y - 10, 36, 23);
-    pixel(graphics, 0x3e8196, x - 15, y - 7, 30, 17);
-    pixel(graphics, 0x6ab0b8, x - 12, y - 5, 24, 12);
-    pixel(graphics, 0xb5ded0, x - 9, y - 3, 8, 2, 0.9);
-    pixel(graphics, 0xe3f2d7, x - 7, y - 4, 3, 1);
-    pixel(graphics, 0x6d8fbd, x + 3, y + 2, 9, 2, 0.62);
-    pixel(graphics, 0xb5ded0, x + 5, y - 6, 2, 2, 0.9);
-    pixel(graphics, 0x9b7bff, x - 2, y - 17, 4, 5, 0.9);
-    pixel(graphics, 0x55c8e8, x - 1, y - 21, 2, 4, 0.86);
-    pixel(graphics, 0xf3f1ff, x - 1, y - 18, 1, 2);
-    pixel(graphics, 0xffe7a4, x + 10, y - 10, 2, 2);
+    oval(graphics, 0x344638, x + 2, y + 16, 56, 16, 0.24);
+    oval(graphics, 0x65726e, x, y + 3, 50, 31);
+    oval(graphics, 0xb9c0a8, x, y, 47, 27);
+    oval(graphics, 0x4e8292, x, y + 1, 38, 19);
+    oval(graphics, 0x76b7b9, x - 2, y - 1, 28, 12, 0.92);
+    oval(graphics, 0xd3eee0, x - 9, y - 3, 11, 3, 0.88);
+    rounded(graphics, 0x86928a, x - 4, y - 17, 8, 17, 3);
+    oval(graphics, 0xb5c2ac, x, y - 17, 12, 6);
+    oval(graphics, 0x78c5cb, x + 1, y - 22, 5, 12, 0.8);
+    oval(graphics, 0xe4f4df, x + 1, y - 25, 3, 4, 0.92);
+    oval(graphics, 0xf3dfa0, x + 14, y - 5, 4, 4, 0.95);
     return;
   }
 
   if (type === 'market-stall') {
-    const awning = (seed & 1) === 0 ? 0xc76e66 : 0x6b8f9c;
-    pixel(graphics, 0x344638, x - 19, y + 10, 38, 4, 0.2);
-    pixel(graphics, 0x654738, x - 17, y - 2, 34, 13);
-    pixel(graphics, 0x9b6d48, x - 16, y - 1, 32, 10);
-    pixel(graphics, 0x604439, x - 18, y - 14, 36, 4);
-    pixel(graphics, awning, x - 16, y - 13, 32, 8);
+    const awning = (seed & 1) === 0 ? 0xc77b72 : 0x6b9299;
+    // Wider stepped silhouette makes the market stall read at normal game zoom.
+    oval(graphics, 0x344638, x + 1, y + 13, 58, 12, 0.22);
+    rounded(graphics, 0x5d4335, x - 23, y - 5, 46, 22, 3);
+    rounded(graphics, 0x9a714e, x - 21, y - 4, 42, 16, 3);
+    rounded(graphics, 0x4d3d36, x - 27, y - 20, 54, 10, 3);
+    rounded(graphics, awning, x - 24, y - 19, 48, 11, 3);
     for (let stripe = 0; stripe < 4; stripe += 1) {
-      if (stripe % 2 === 0) pixel(graphics, 0xf0d6aa, x - 14 + stripe * 8, y - 12, 6, 6);
+      const sx = x - 21 + stripe * 12;
+      rounded(graphics, stripe % 2 ? 0xe9d6b7 : 0xf3e2c1, sx, y - 17, 9, 9, 2, 0.96);
     }
-    pixel(graphics, 0xf4dba6, x - 15, y - 5, 30, 2);
-    pixel(graphics, 0xb66f48, x - 12, y + 1, 7, 5);
-    pixel(graphics, 0x83a85b, x - 2, y, 7, 6);
-    pixel(graphics, 0xd6a75e, x + 7, y - 1, 5, 6);
+    for (const postX of [-23, 20]) rounded(graphics, 0x6a4c38, x + postX, y - 11, 4, 25, 1);
+    rounded(graphics, 0x5b5548, x - 18, y + 1, 36, 5, 1);
+    oval(graphics, 0xd88f68, x - 13, y - 1, 9, 7, 0.98);
+    oval(graphics, 0x84a95b, x - 1, y - 2, 9, 7, 0.98);
+    oval(graphics, 0xe7c56f, x + 12, y - 1, 8, 6, 0.98);
+    stroke(graphics, 0xf6e4bd, 2, x - 18, y - 5, x + 18, y - 5, 0.9);
     return;
   }
 
   if (type === 'planter') {
-    pixel(graphics, 0x344638, x - 11, y + 7, 23, 3, 0.2);
-    pixel(graphics, 0x875340, x - 10, y - 1, 20, 10);
-    pixel(graphics, 0xc07b57, x - 11, y - 3, 22, 4);
-    pixel(graphics, 0x4e8249, x - 8, y - 11, 5, 11);
-    pixel(graphics, 0x70a653, x - 3, y - 14, 6, 14);
-    pixel(graphics, 0x568b4b, x + 3, y - 11, 7, 11);
-    pixel(graphics, 0xd88eaa, x - 7, y - 14, 3, 3);
-    pixel(graphics, 0xf0d17b, x + 4, y - 12, 3, 3);
-    pixel(graphics, 0x9b7bff, x + 1, y - 17, 2, 2, 0.8);
+    oval(graphics, 0x344638, x + 1, y + 9, 27, 7, 0.18);
+    rounded(graphics, 0x875340, x - 11, y - 2, 22, 13, 4);
+    rounded(graphics, 0xc07b57, x - 12, y - 5, 24, 5, 2);
+    oval(graphics, 0x4e8249, x - 8, y - 12, 12, 11, 0.96);
+    oval(graphics, 0x70a653, x + 1, y - 14, 13, 13, 0.98);
+    oval(graphics, 0x568b4b, x + 8, y - 9, 9, 10, 0.98);
+    oval(graphics, 0xd88eaa, x - 6, y - 13, 4, 4, 0.98);
+    oval(graphics, 0xf0d17b, x + 4, y - 16, 4, 4, 0.98);
+    oval(graphics, 0x9b7bff, x + 9, y - 10, 3, 3, 0.94);
+    return;
+  }
+
+  if (type === 'shrub') {
+    oval(graphics, 0x334f3c, x, y + 8, 35, 12, 0.22);
+    oval(graphics, 0x477848, x - 8, y - 1, 20, 20);
+    oval(graphics, 0x5c9254, x + 5, y - 5, 22, 23);
+    oval(graphics, 0x75a65f, x - 1, y - 9, 18, 16, 0.98);
+    oval(graphics, 0xa9c779, x - 5, y - 8, 9, 6, 0.82);
+    if ((seed & 3) === 0) oval(graphics, 0xe7c78d, x + 9, y - 4, 4, 4, 0.9);
+    return;
+  }
+
+  if (type === 'flower-bed') {
+    oval(graphics, 0x314b3b, x, y + 8, 45, 12, 0.22);
+    rounded(graphics, 0x79543c, x - 20, y - 1, 40, 14, 5);
+    rounded(graphics, 0xa7774d, x - 18, y - 3, 36, 9, 4);
+    oval(graphics, 0x477b49, x - 11, y - 10, 19, 14, 0.96);
+    const colors = [0xd88eaa, 0xe9b45f, 0x9f85c0, 0xe9d6a3];
+    for (let bloom = 0; bloom < 5; bloom += 1) {
+      const bx = x - 14 + bloom * 7;
+      const by = y - 8 - ((seed >>> (bloom * 3)) & 3);
+      oval(graphics, colors[(seed + bloom) % colors.length]!, bx, by, 6, 6, 0.98);
+      oval(graphics, 0xffe6ac, bx + 2, by + 2, 2, 2, 1);
+    }
+    return;
+  }
+
+  if (type === 'rock') {
+    oval(graphics, 0x334b47, x + 2, y + 9, 32, 10, 0.22);
+    oval(graphics, 0x6e817c, x, y, 27, 20, 1);
+    oval(graphics, 0xa7b2a5, x - 3, y - 4, 17, 11, 0.98);
+    oval(graphics, 0xd6d8c1, x - 7, y - 5, 8, 4, 0.8);
+    stroke(graphics, 0x53645f, 1, x - 2, y + 1, x + 6, y + 5, 0.55);
+    return;
+  }
+
+  if (type === 'reeds') {
+    oval(graphics, 0x344c45, x, y + 9, 30, 8, 0.18);
+    for (let reed = 0; reed < 5; reed += 1) {
+      const rx = x - 10 + reed * 5;
+      const bend = ((seed >>> (reed * 3)) & 3) - 1;
+      stroke(graphics, reed % 2 ? 0x527d4d : 0x6b9955, 1.8, rx, y + 9, rx + bend, y - 13 - (reed % 2) * 5, 0.96);
+      stroke(graphics, 0x81ad65, 1.2, rx + bend, y - 1, rx - 5 + bend, y - 8, 0.9);
+      stroke(graphics, 0x81ad65, 1.2, rx + bend, y + 1, rx + 5 + bend, y - 7, 0.9);
+      oval(graphics, 0x8d7551, rx + bend, y - 15 - (reed % 2) * 5, 3, 6, 0.95);
+    }
+    return;
+  }
+
+  if(type==='fence'){
+    // A small fallback railing; runtime uses the individual PixAI-compatible
+    // fence crops from the path atlas whenever their texture is available.
+    oval(graphics,0x344638,x,y+10,48,8,0.18);
+    for(const postX of [-20,-2,16]){
+      pixel(graphics,0x4d3a2e,x+postX,y-8,4,20);
+      pixel(graphics,0xb27e4c,x+postX+2,y-6,2,16);
+    }
+    pixel(graphics,0x5b4030,x-22,y-7,42,4);
+    pixel(graphics,0xc18c58,x-20,y-5,38,2);
+    pixel(graphics,0x5b4030,x-22,y+3,42,4);
+    return;
+  }
+
+  if(type==='waterfall'){
+    // Fallback is a narrow stepped stream spilling over a stone lip.
+    rounded(graphics,0x627a72,x-24,y-6,48,12,3);
+    pixel(graphics,0xa5b4a3,x-20,y-6,40,2);
+    for(let column=0;column<5;column++){
+      const wx=x-16+column*7;
+      pixel(graphics,column%2?0x55a9b7:0x72c8cc,wx,y+4,3,20+(column%3)*4,0.92);
+      pixel(graphics,0xc2ece0,wx+1,y+7,1,12+(column%2)*4,0.82);
+    }
+    oval(graphics,0x4f9fae,x,y+26,42,12,0.48);
+    stroke(graphics,0xd3f1e5,2,x-12,y+24,x+12,y+24,0.9);
+    return;
+  }
+
+  if (type === 'banner') {
+    oval(graphics, 0x344638, x + 1, y + 10, 25, 7, 0.2);
+    rounded(graphics, 0x76533d, x - 2, y - 20, 4, 32, 2);
+    rounded(graphics, 0xb88a55, x - 12, y - 21, 25, 4, 2);
+    rounded(graphics, (seed & 1) ? 0x9b7bff : 0x5c9eaf, x - 10, y - 17, 20, 19, 3);
+    oval(graphics, 0xf3e5bd, x, y - 11, 6, 6, 0.9);
+    stroke(graphics, 0xe6c889, 1, x - 8, y + 1, x + 8, y + 1, 0.88);
     return;
   }
 
   if (type === 'bridge') {
-    pixel(graphics, 0x233e52, x - 19, y + 8, 38, 4, 0.2);
-    pixel(graphics, 0x654633, x - 18, y - 8, 36, 18);
-    pixel(graphics, 0xa5794b, x - 16, y - 7, 32, 14);
-    for (let plank = 0; plank < 5; plank += 1) pixel(graphics, 0x6d4c38, x - 14 + plank * 7, y - 6, 2, 12, 0.68);
-    pixel(graphics, 0xc69a62, x - 19, y - 10, 38, 3);
-    pixel(graphics, 0xc69a62, x - 19, y + 5, 38, 3);
-    pixel(graphics, 0x684c38, x - 18, y - 12, 3, 19);
-    pixel(graphics, 0x684c38, x + 15, y - 12, 3, 19);
+    // A true 2.5D bridge deck follows the 64×32 ground diamond. The short
+    // pixel runs create its rhombus top; the lower rows are the visible fascia.
+    pixel(graphics,0x233e52,x-32,y+12,64,8,0.24);
+    const deckRows=[
+      {offset:-30,width:8},{offset:-26,width:24},{offset:-22,width:40},
+      {offset:-18,width:52},{offset:-14,width:60},{offset:-10,width:64},
+      {offset:-6,width:56},{offset:-2,width:48},{offset:2,width:40},
+      {offset:6,width:28},{offset:10,width:16}
+    ];
+    for(let index=0;index<deckRows.length;index++){
+      const row=deckRows[index]!;
+      const rowY=y-14+index*2;
+      const inset=(64-row.width)/2;
+      pixel(graphics,0x4a352b,x-inset-1,rowY,row.width+2,2);
+      pixel(graphics,index%3===0?0xc18b56:0xa5794b,x-inset,rowY,row.width,2);
+      if(index%2===0)pixel(graphics,0x6d4c38,x-inset+4,rowY,Math.max(4,row.width-8),2,0.7);
+    }
+    // The south/east fascia gives the deck real thickness instead of a flat decal.
+    pixel(graphics,0x49352a,x-23,y+8,46,4);
+    pixel(graphics,0x79543a,x-19,y+12,38,4);
+    pixel(graphics,0x3e322e,x-15,y+16,30,2,0.86);
+    // Two cut-stone abutments meet the water on either bank.
+    pixel(graphics,0x6a6658,x-29,y+5,10,6);
+    pixel(graphics,0x968b72,x-27,y+5,6,2);
+    pixel(graphics,0x6a6658,x+19,y+5,10,6);
+    pixel(graphics,0x968b72,x+21,y+5,6,2);
+    // Simple railings sit on the far corners, leaving the deck open at centre.
+    for(const railX of [-22,18]){
+      pixel(graphics,0x49352a,x+railX,y-21,4,14);
+      pixel(graphics,0xb98754,x+railX+2,y-19,2,10);
+    }
+    pixel(graphics,0x654536,x-24,y-22,7,3);
+    pixel(graphics,0x654536,x+17,y-22,7,3);
+    pixel(graphics,0xb98754,x-21,y-22,4,2);
+    pixel(graphics,0xb98754,x+19,y-22,4,2);
     return;
   }
 
-  pixel(graphics, 0x344638, x - 7, y + 9, 15, 3, 0.2);
-  pixel(graphics, 0x76533d, x - 2, y - 6, 4, 17);
-  pixel(graphics, 0x493e56, x - 13, y - 17, 26, 12);
-  pixel(graphics, 0x9b7bff, x - 11, y - 15, 22, 8);
-  pixel(graphics, 0x55c8e8, x - 8, y - 13, 5, 2);
-  pixel(graphics, 0xf3f1ff, x + 1, y - 12, 6, 2);
-  pixel(graphics, 0xffe7a4, x + 7, y - 18, 2, 2);
+  // Hand-carved wooden district sign with an enamel wayfinding medallion.
+  oval(graphics, 0x344638, x + 1, y + 10, 18, 6, 0.2);
+  rounded(graphics, 0x684936, x - 2, y - 7, 4, 20, 2);
+  rounded(graphics, 0x9b7049, x - 14, y - 22, 28, 17, 4);
+  rounded(graphics, 0xe1c18c, x - 12, y - 20, 24, 13, 3);
+  rounded(graphics, 0x5b5548, x - 9, y - 17, 18, 7, 2);
+  oval(graphics, (seed & 1) ? 0x9b7bff : 0x55a7b7, x - 3, y - 16, 6, 6, 0.96);
+  oval(graphics, 0xffe6ac, x + 5, y - 15, 3, 3, 0.95);
+  rounded(graphics, 0x79553c, x - 5, y + 10, 10, 3, 1);
 }
