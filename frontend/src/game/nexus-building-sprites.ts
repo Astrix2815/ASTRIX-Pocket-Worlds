@@ -225,11 +225,14 @@ function makeGridCrop(
   rows=5
 ):HTMLCanvasElement|undefined{
   if(!Number.isInteger(index)||index<0||index>=columns*rows)return;
-  const cellWidth=Math.floor(source.width/columns),cellHeight=Math.floor(source.height/rows);
-  const col=index%columns,row=Math.floor(index/columns),insetX=6,insetY=6;
-  const insetBottom=(index===28||index===33)?12:insetY;
-  const left=col*cellWidth+insetX,top=row*cellHeight+insetY;
-  const width=cellWidth-insetX*2,height=cellHeight-insetY-insetBottom;
+  // Use the exact fractional grid boundaries. Flooring a 204.8px cell before
+  // multiplying its row/column drifts progressively across the 10×5 atlas and
+  // can pull neighbouring artwork into the bottom of a building crop.
+  const bounds=getNexusCityAtlasGridCellBounds(
+    source.width,source.height,index,columns,rows,6,6,(index===28||index===33)?12:6
+  );
+  if(!bounds)return;
+  const {left,top,width,height}=bounds;
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
   context.drawImage(source,left,top,width,height,0,0,width,height);
@@ -287,17 +290,17 @@ function removeDarkBorder(context:CanvasRenderingContext2D,width:number,height:n
  */
 export function getNexusCityAtlasGridCellBounds(
   sourceWidth:number,sourceHeight:number,index:number,columns:number,rows:number,
-  insetX=6,insetY=5
+  insetX=6,insetY=5,insetBottom=insetY
 ):{left:number;top:number;width:number;height:number}|undefined{
-  if(![sourceWidth,sourceHeight,index,columns,rows,insetX,insetY].every(Number.isFinite)||
+  if(![sourceWidth,sourceHeight,index,columns,rows,insetX,insetY,insetBottom].every(Number.isFinite)||
     !Number.isInteger(index)||!Number.isInteger(columns)||!Number.isInteger(rows)||
     index<0||columns<1||rows<1||index>=columns*rows||sourceWidth<1||sourceHeight<1||
-    insetX<0||insetY<0)return;
+    insetX<0||insetY<0||insetBottom<0)return;
   const column=index%columns,row=Math.floor(index/columns);
   const left=Math.ceil(column*sourceWidth/columns+insetX);
   const right=Math.floor((column+1)*sourceWidth/columns-insetX);
   const top=Math.ceil(row*sourceHeight/rows+insetY);
-  const bottom=Math.floor((row+1)*sourceHeight/rows-insetY);
+  const bottom=Math.floor((row+1)*sourceHeight/rows-insetBottom);
   const width=right-left,height=bottom-top;
   if(width<8||height<8)return;
   return {left,top,width,height};
