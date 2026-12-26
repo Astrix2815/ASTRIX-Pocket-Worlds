@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from agents import Runner
@@ -12,12 +13,15 @@ def settings(**changes):
     base = Settings(
         api_token="x" * 32,
         gemini_api_key="gemini",
-        gemini_model="gemini-2.5-flash",
+        gemini_model="gemini-3.8-flash",
         ollama_base_url="https://relay.example",
         ollama_model="qwen3.5:4b",
+        ollama_qa_model="gemma3:4b",
         ollama_api_key="y" * 32,
         openai_api_key="",
+        allow_paid_openai=False,
         supervisor_model="gpt-4.1-mini",
+        openai_qa_model="gpt-6.2-sol",
         database_url="",
         github_token="",
         github_repository="Astrix2815/ASTRIX-Pocket-Worlds",
@@ -37,8 +41,27 @@ def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
         final_output = "Gemini and Qwen reviewed the task."
 
         async def stream_events(self):
-            yield object()
-            yield object()
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_gemini_research")),
+            )
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item={"name": "ask_qwen_code_auditor"}),
+            )
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_independent_qa_review")),
+            )
+            # A duplicate tool call still represents one consulted specialist.
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_gemini_research")),
+            )
 
     def fake_run_streamed(supervisor, prompt, *, max_turns):
         calls["supervisor"] = supervisor
@@ -50,7 +73,7 @@ def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
     monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
     monkeypatch.setattr(
         "app.agents.build_agents",
-        lambda _settings: (object(), object(), "supervisor"),
+        lambda _settings: (object(), object(), object(), "supervisor"),
     )
 
     result = asyncio.run(worker.run_agent_task(
@@ -65,7 +88,36 @@ def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
     assert result["specialists_consulted"] == [
         "gemini_research",
         "ollama_qwen_engineering",
+        "independent_qa_review",
     ]
+
+
+def test_run_agent_task_does_not_claim_configured_but_uncalled_specialists(monkeypatch):
+    class NoToolCallsResult:
+        is_complete = True
+        final_output = "The task was answered without specialist delegation."
+
+        async def stream_events(self):
+            yield SimpleNamespace(type="raw_response_event", data=object())
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="message_output_created",
+                item=object(),
+            )
+
+    monkeypatch.setattr(Runner, "run_streamed", staticmethod(lambda *_args, **_kwargs: NoToolCallsResult()))
+    monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
+    monkeypatch.setattr(
+        "app.agents.build_agents",
+        lambda _settings: (object(), object(), object(), "supervisor"),
+    )
+
+    result = asyncio.run(worker.run_agent_task(
+        settings(),
+        {"task": "Review an isolated copy edit", "context": ""},
+    ))
+
+    assert result["specialists_consulted"] == []
 
 
 def test_run_agent_task_rejects_incomplete_stream(monkeypatch):
@@ -81,7 +133,7 @@ def test_run_agent_task_rejects_incomplete_stream(monkeypatch):
     monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
     monkeypatch.setattr(
         "app.agents.build_agents",
-        lambda _settings: (None, None, "supervisor"),
+        lambda _settings: (None, None, None, "supervisor"),
     )
 
     async def run():
