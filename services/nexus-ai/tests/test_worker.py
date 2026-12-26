@@ -19,6 +19,7 @@ def settings(**changes):
         ollama_api_key="y" * 32,
         openai_api_key="",
         supervisor_model="gpt-4.1-mini",
+        openai_qa_model="gpt-6.2-sol",
         database_url="",
         github_token="",
         github_repository="Astrix2815/ASTRIX-Pocket-Worlds",
