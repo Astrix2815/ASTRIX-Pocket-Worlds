@@ -43,6 +43,12 @@ import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_ANCHOR_Y, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
+import {
+  getNexusInteriorAction,
+  getNexusInteriorLayout,
+  moveNexusInteriorPosition,
+  type NexusInteriorLayout
+} from './nexus-city-interiors';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -191,6 +197,7 @@ export class PlayScene extends Phaser.Scene {
   private nexusInteriorOverlay?: Phaser.GameObjects.Container;
   private nexusInteriorPlayer?: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
   private nexusInteriorPosition?: {x:number;y:number};
+  private nexusInteriorLayout?: NexusInteriorLayout;
   private nexusInteriorRoomScale = 1;
   private nexusInteriorUsesDefaultAvatar = false;
   private nexusInteriorFacing: AvatarDirection = 'down';
@@ -885,9 +892,14 @@ export class PlayScene extends Phaser.Scene {
 
     const key = event.key.toLowerCase();
     if(this.nexusInteriorOverlay){
-      if(key==='e'||key==='enter'||key==='escape'){
+      if(key==='escape'){
         event.preventDefault();
         this.closeNexusCityInterior();
+        return;
+      }
+      if(key==='e'||key==='enter'){
+        event.preventDefault();
+        this.interactNexusCityInterior();
         return;
       }
       const interiorDirection=this.directionForKey(key);
@@ -967,6 +979,10 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private onPlayInteract = (): void => {
+    if(this.nexusInteriorOverlay){
+      this.interactNexusCityInterior();
+      return;
+    }
     this.interact();
   };
 
