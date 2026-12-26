@@ -1,0 +1,92 @@
+import {describe,expect,it} from 'vitest';
+import {
+  getNexusInteriorAction,
+  getNexusInteriorLayout,
+  isNexusInteriorWalkable,
+  moveNexusInteriorPosition,
+  type NexusInteriorDirection
+} from './nexus-city-interiors';
+
+const BUILDINGS=[
+  'city-building-cottage-01','city-building-greenhouse-02','city-building-townhouse-03',
+  'city-building-cottage-04','city-building-market-workshop-05','city-building-market-workshop-06',
+  'city-building-market-workshop-07','city-building-artisan-guild-08','city-building-observatory-09',
+  'city-building-observatory-10','city-building-observatory-11','city-building-artisan-guild-12',
+  'city-building-riverside-inn-13','city-building-cottage-14','city-building-riverside-inn-15',
+  'city-building-townhouse-16','city-building-forest-cabin-17','city-building-forest-cabin-18',
+  'city-building-garden-house-19','city-building-cottage-20'
+] as const;
+const DIRECTIONS:NexusInteriorDirection[]=['up','right','down','left'];
+
+function key(point:{x:number;y:number}):string{return point.x+':'+point.y;}
+
+function reachable(
+  buildingId:string,
+  target:{x:number;y:number}
+):boolean{
+  const layout=getNexusInteriorLayout(buildingId);
+  if(!layout)return false;
+  const queue=[layout.spawn],visited=new Set([key(layout.spawn)]);
+  for(let cursor=0;cursor<queue.length;cursor++){
+    const current=queue[cursor]!;
+    if(current.x===target.x&&current.y===target.y)return true;
+    for(const direction of DIRECTIONS){
+      const next=moveNexusInteriorPosition(current,direction,layout);
+      const nextKey=key(next);
+      if(nextKey===key(current)||visited.has(nextKey))continue;
+      visited.add(nextKey);queue.push(next);
+    }
+  }
+  return false;
+}
+
+describe('Nexus City walkable building interiors',()=>{
+  it('defines a distinct interior layout for each of the twenty stable buildings',()=>{
+    const layouts=BUILDINGS.map(id=>getNexusInteriorLayout(id));
+    expect(layouts.every(Boolean)).toBe(true);
+    expect(new Set(layouts.map(layout=>layout!.buildingId)).size).toBe(20);
+    expect(new Set(layouts.map(layout=>layout!.kind)).size).toBeGreaterThanOrEqual(8);
+  });
+
+  it('keeps the saved city position and player-save model independent of room coordinates',()=>{
+    for(const id of BUILDINGS){
+      const layout=getNexusInteriorLayout(id)!;
+      expect(layout.spawn).toEqual({x:128,y:144});
+      expect(layout.exit).toEqual({x:128,y:176});
+      expect(layout.bounds.step).toBe(16);
+      expect(isNexusInteriorWalkable(layout.spawn,layout)).toBe(true);
+    }
+  });
+
+  it('blocks furniture cells and only moves the player to an open grid cell',()=>{
+    const layout=getNexusInteriorLayout('city-building-market-workshop-05')!;
+    expect(isNexusInteriorWalkable({x:64,y:112},layout)).toBe(false);
+    expect(moveNexusInteriorPosition({x:80,y:128},'up',layout)).toEqual({x:80,y:128});
+    expect(moveNexusInteriorPosition({x:128,y:144},'up',layout)).toEqual({x:128,y:128});
+    expect(moveNexusInteriorPosition({x:128,y:144},'right',layout)).toEqual({x:144,y:144});
+    expect(moveNexusInteriorPosition({x:48,y:144},'left',layout)).toEqual({x:48,y:144});
+  });
+
+  it('keeps every building spawn connected to its exit and usable interaction points',()=>{
+    for(const id of BUILDINGS){
+      const layout=getNexusInteriorLayout(id)!;
+      expect(reachable(id,layout.exit),id+' exit should be reachable').toBe(true);
+      for(const item of layout.interactions){
+        const adjacent=[...DIRECTIONS].some(direction=>{
+          const step=moveNexusInteriorPosition(item.position,direction,layout);
+          return key(step)!==key(item.position)&&reachable(id,step);
+        });
+        const targetReachable=reachable(id,item.position)||adjacent;
+        expect(targetReachable,id+' interaction '+item.id+' should be approachable').toBe(true);
+      }
+    }
+  });
+
+  it('returns nearby interactions and only exits near the door',()=>{
+    const layout=getNexusInteriorLayout('city-building-observatory-09')!;
+    const nearTelescope=getNexusInteriorAction({x:160,y:128},layout,20);
+    expect(nearTelescope).toMatchObject({kind:'interact',id:'telescope'});
+    expect(getNexusInteriorAction({x:128,y:176},layout)).toMatchObject({kind:'exit'});
+    expect(getNexusInteriorAction({x:128,y:144},layout)).toMatchObject({kind:'empty'});
+  });
+});
