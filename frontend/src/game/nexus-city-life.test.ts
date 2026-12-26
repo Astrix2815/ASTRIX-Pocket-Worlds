@@ -96,7 +96,9 @@ describe('Nexus City resident template and free daily routines', () => {
 
   it('gives each resident a distinct weekly outing day in addition to the full rest day',()=>{
     const residents=getNexusCityResidentPositions();
-    const cityDates=Array.from({length:7},(_,index)=>new Date(Date.UTC(2026,11,20+index,12,30)));
+    // Start the week after Snowglow so the festival's global gathering override
+    // does not mask a resident's otherwise scheduled weekly outing.
+    const cityDates=Array.from({length:7},(_,index)=>new Date(Date.UTC(2026,11,27+index,12,30)));
     const outingDays=new Set<number>();
     for(const resident of residents){
       const routines=cityDates.map(date=>getNexusNpcRoutine(resident.id,date)!);

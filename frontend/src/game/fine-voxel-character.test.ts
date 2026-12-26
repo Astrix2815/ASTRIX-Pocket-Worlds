@@ -49,7 +49,7 @@ describe('Nexus native reference-guided pixel character designs', () => {
 
   it('keeps forty reference-guided residents on the native identity redraw path',()=>{
     expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toHaveLength(48);
-    expect(new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).size).toBe(40);
+    expect(new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).size).toBe(48);
     const magnificIds=['npc_mira','npc_pip','npc_mochi','npc_lumi','npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles','npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_sol','npc_mistral','npc_peri','npc_emberly'];
     for(const id of magnificIds){
       expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must have a native redraw').toContain(id);
