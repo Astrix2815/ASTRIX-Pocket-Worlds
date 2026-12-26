@@ -1354,16 +1354,18 @@ export class PlayScene extends Phaser.Scene {
     const width=this.scale.width;
     const height=this.scale.height;
     const panelWidth=Math.min(width-24,920);
-    const panelHeight=Math.min(height-24,620);
     const family=buildingId.replace(/^city-building-/,'').replace(/-\d{2}$/,'').replace(/-/g,' ');
     const title=family.replace(/\b\w/g,(letter)=>letter.toUpperCase());
+    const roomWidth=Math.min(panelWidth-32,760);
+    const maxRoomHeight=Math.max(180,Math.min(460,height-170));
+    const roomScale=Math.min(roomWidth/256,maxRoomHeight/192);
+    const renderedRoomWidth=256*roomScale;
+    const renderedRoomHeight=192*roomScale;
+    const panelHeight=Math.min(height-24,Math.ceil(renderedRoomHeight)+112);
     const backdrop=this.add.rectangle(0,0,panelWidth,panelHeight,0x10111b,0.97)
       .setStrokeStyle(3,0x9b7bff,0.9);
-    const roomWidth=Math.min(panelWidth-32,760);
-    const roomHeight=Math.min(panelHeight-118,460);
-    const roomScale=Math.min(roomWidth/256,roomHeight/192);
     const roomOffsetY=12;
-    const room=this.add.image(0,roomOffsetY,textureKey).setDisplaySize(256*roomScale,192*roomScale);
+    const room=this.add.image(0,roomOffsetY,textureKey).setDisplaySize(renderedRoomWidth,renderedRoomHeight);
     // The room art is the floor/wall/furniture layer. A separate small player
     // actor moves over it on a bounded floor rectangle using the same 128px rig.
     const initialPosition={x:128,y:150};
@@ -1392,9 +1394,10 @@ export class PlayScene extends Phaser.Scene {
       (initialPosition.x-128)*roomScale,
       (initialPosition.y-96)*roomScale+roomOffsetY
     ).setDepth(4);
-    const door=this.add.rectangle(0,(roomHeight/2)-22,42,8,0xd8b454,0.9)
+    const roomFloorBottom=roomOffsetY+renderedRoomHeight/2;
+    const door=this.add.rectangle(0,roomFloorBottom-14,42,8,0xd8b454,0.9)
       .setStrokeStyle(2,0xffe6a8,0.85).setDepth(3);
-    const doorLabel=this.add.text(0,(roomHeight/2)-35,'EXIT',{
+    const doorLabel=this.add.text(0,roomFloorBottom-30,'EXIT',{
       fontFamily:'monospace',fontSize:'9px',fontStyle:'bold',color:'#fff0bd'
     }).setOrigin(0.5).setDepth(4);
     const heading=this.add.text(0,-panelHeight/2+26,title,{
@@ -1427,6 +1430,9 @@ export class PlayScene extends Phaser.Scene {
     this.playerEmoteLabel?.setVisible(false);
     document.documentElement.dataset.nexusInterior=buildingId;
     document.documentElement.dataset.nexusInteriorAvatar=this.avatarTextureKey?'custom':'astrix-default';
+    document.documentElement.dataset.nexusInteriorRoomWidth=String(Math.round(renderedRoomWidth));
+    document.documentElement.dataset.nexusInteriorRoomHeight=String(Math.round(renderedRoomHeight));
+    document.documentElement.dataset.nexusInteriorPanelHeight=String(Math.round(panelHeight));
     document.documentElement.dataset.nexusInteriorX=String(initialPosition.x);
     document.documentElement.dataset.nexusInteriorY=String(initialPosition.y);
     dispatchWindowEvent('astrix:play-interaction',{
@@ -1440,7 +1446,7 @@ export class PlayScene extends Phaser.Scene {
     const step=10;
     const next={
       x:Math.max(42,Math.min(214,current.x+(direction==='left'?-step:direction==='right'?step:0))),
-      y:Math.max(108,Math.min(168,current.y+(direction==='up'?-step:direction==='down'?step:0)))
+      y:Math.max(108,Math.min(178,current.y+(direction==='up'?-step:direction==='down'?step:0)))
     };
     if(next.x===current.x&&next.y===current.y)return;
     this.nexusInteriorPosition=next;
@@ -1476,6 +1482,9 @@ export class PlayScene extends Phaser.Scene {
     this.nexusInteriorRestoreVisibility=undefined;
     delete document.documentElement.dataset.nexusInterior;
     delete document.documentElement.dataset.nexusInteriorAvatar;
+    delete document.documentElement.dataset.nexusInteriorRoomWidth;
+    delete document.documentElement.dataset.nexusInteriorRoomHeight;
+    delete document.documentElement.dataset.nexusInteriorPanelHeight;
     delete document.documentElement.dataset.nexusInteriorX;
     delete document.documentElement.dataset.nexusInteriorY;
     this.clearHeldDirections();

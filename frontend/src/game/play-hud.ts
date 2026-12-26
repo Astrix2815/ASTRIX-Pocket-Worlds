@@ -32,6 +32,7 @@ export class PlayHud {
   private readonly inventoryIcons: Phaser.GameObjects.Text[] = [];
   private readonly inventoryCounts: Phaser.GameObjects.Text[] = [];
   private readonly world: WorldDocument;
+  private readonly showWorldMap: boolean;
   private readonly mapX = 22;
   private readonly mapY = 43;
   private readonly mapScale: number;
@@ -45,31 +46,35 @@ export class PlayHud {
 
   constructor(private readonly scene: Phaser.Scene, world: WorldDocument) {
     this.world = world;
+    this.showWorldMap = world.id !== 'astrix-multiverse-lobby';
     this.language = getSavedAppLanguage();
+    document.documentElement.dataset.nexusPhaserMap = this.showWorldMap ? 'visible' : 'hidden';
     this.mapScale = Math.min(1.8, 120 / world.width, 88 / world.height);
     this.mapWidth = world.width * this.mapScale;
     this.mapHeight = world.height * this.mapScale;
-    this.panel = scene.add.graphics().setScrollFactor(0).setDepth(10000);
-    this.map = scene.add.graphics().setScrollFactor(0).setDepth(10001);
-    this.markers = scene.add.graphics().setScrollFactor(0).setDepth(10002);
-    this.playerMarker = scene.add.graphics().setScrollFactor(0).setDepth(10004);
+    this.panel = scene.add.graphics().setScrollFactor(0).setDepth(10000).setVisible(this.showWorldMap);
+    this.map = scene.add.graphics().setScrollFactor(0).setDepth(10001).setVisible(this.showWorldMap);
+    this.markers = scene.add.graphics().setScrollFactor(0).setDepth(10002).setVisible(this.showWorldMap);
+    this.playerMarker = scene.add.graphics().setScrollFactor(0).setDepth(10004).setVisible(this.showWorldMap);
     this.title = scene.add.text(20, 15, world.name, {
       fontFamily: 'monospace', fontSize: '11px', color: '#f5f1ff',
       fontStyle: 'bold', stroke: '#17182a', strokeThickness: 2
-    }).setScrollFactor(0).setDepth(10003);
+    }).setScrollFactor(0).setDepth(10003).setVisible(this.showWorldMap);
     this.district = scene.add.text(20, 28, 'Central Plaza', {
       fontFamily: 'monospace', fontSize: '8px', color: '#b9c8e9'
-    }).setScrollFactor(0).setDepth(10003);
+    }).setScrollFactor(0).setDepth(10003).setVisible(this.showWorldMap);
 
-    this.panel.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(10, 10, 144, 130);
+    if (this.showWorldMap) {
+      this.panel.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(10, 10, 144, 130);
     this.panel.fillStyle(quantizePixelColor(0x8f83c8), 0.9);
     this.panel.fillRect(10, 10, 144, 2);
     this.panel.fillRect(10, 138, 144, 2);
     this.panel.fillRect(10, 10, 2, 130);
     this.panel.fillRect(152, 10, 2, 130);
     this.map.fillStyle(quantizePixelColor(0x1a2430), 1).fillRect(this.mapX - 2, this.mapY - 2, this.mapWidth + 4, this.mapHeight + 4);
-    this.drawTerrain();
-    this.drawDecorations();
+      this.drawTerrain();
+      this.drawDecorations();
+    }
     this.createInventoryCorners();
     this.scene.scale.on(Phaser.Scale.Events.RESIZE, this.layoutInventory, this);
   }
@@ -98,6 +103,7 @@ export class PlayHud {
   }
 
   refreshWorldActors(): void {
+    if (!this.showWorldMap) return;
     const now = this.scene.time.now;
     if (now - this.lastWorldActorsRefreshAt < 3_000) return;
     this.lastWorldActorsRefreshAt = now;
@@ -113,6 +119,7 @@ export class PlayHud {
   }
 
   destroy(): void {
+    if (document.documentElement.dataset.nexusPhaserMap === (this.showWorldMap ? 'visible' : 'hidden')) delete document.documentElement.dataset.nexusPhaserMap;
     this.scene.scale.off(Phaser.Scale.Events.RESIZE, this.layoutInventory, this);
     this.panel.destroy();
     this.map.destroy();

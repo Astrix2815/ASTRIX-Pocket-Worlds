@@ -1668,6 +1668,8 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
 const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
   const canvasBounds = await page.locator('#game-canvas canvas').boundingBox();
   expect(mapWidgetBounds).not.toBeNull();
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-phaser-map','hidden');
+  await expect(page.locator('#play-minimap-toggle')).toBeVisible();
   expect(canvasBounds).not.toBeNull();
   if (!mapWidgetBounds || !canvasBounds) throw new Error('Play HUD map or game canvas has no layout bounds.');
   await expect(page.locator('#play-position')).not.toBeEmpty();
@@ -1779,7 +1781,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       rigSize:number;frameCount:number;paletteColorCount:number;pixelGridSize:number;expressionRig:string;
       legacyReferenceCharacters:string[];magnificProductionCharacters:string[];
       incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[];fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
-      characters:Array<{id:string;sourceTier:string;sourceLayout?:string;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number;frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
+      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number;frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
     };
     const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
@@ -1966,6 +1968,12 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   else await page.keyboard.press('e');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior','city-building-cottage-01');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-avatar','astrix-default');
+  const renderedRoomWidth=Number(await page.locator('html').getAttribute('data-nexus-interior-room-width'));
+  const renderedRoomHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-room-height'));
+  const renderedPanelHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-panel-height'));
+  expect(renderedRoomWidth/renderedRoomHeight).toBeCloseTo(4/3,2);
+  expect(renderedRoomHeight).toBeLessThanOrEqual(viewport.height*0.55);
+  expect(renderedPanelHeight).toBeLessThanOrEqual(viewport.height-24);
   const cityPositionBeforeRoom=await page.locator('#play-position').textContent();
   const roomXBefore=Number(await page.locator('html').getAttribute('data-nexus-interior-x'));
   const roomYBefore=Number(await page.locator('html').getAttribute('data-nexus-interior-y'));
@@ -1982,7 +1990,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const roomXAfter=Number(await page.locator('html').getAttribute('data-nexus-interior-x'));
   const roomYAfter=Number(await page.locator('html').getAttribute('data-nexus-interior-y'));
   expect(roomXAfter).toBeLessThanOrEqual(214);
-  expect(roomYAfter).toBeLessThanOrEqual(168);
+  expect(roomYAfter).toBeLessThanOrEqual(178);
   await page.locator('#game-canvas canvas').screenshot({
     path:testInfo.outputPath('nexus-city-home-interior.png'),timeout:15_000
   });
