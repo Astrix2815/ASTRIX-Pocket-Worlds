@@ -2303,6 +2303,7 @@ export class PlayScene extends Phaser.Scene {
     if (action === 'fish_or_deliver') return 'fish';
     if (action === 'craft_or_repair') return 'work_craft';
     if (action === 'gather_and_explore') return 'walk';
+    if (action === 'celebrate') return 'celebrate';
     if (action === 'help_neighbors') return 'wave';
     return 'idle';
   }
