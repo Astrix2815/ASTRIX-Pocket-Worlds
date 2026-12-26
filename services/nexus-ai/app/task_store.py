@@ -125,8 +125,8 @@ async def claim_next_task(
                 OR (status = 'running' AND lease_expires_at < now())
               )
             ORDER BY created_at ASC
-            FOR UPDATE SKIP LOCKED
             LIMIT 1
+            FOR UPDATE SKIP LOCKED
         )
         UPDATE public.nexus_ai_tasks AS job
         SET status = 'running',
