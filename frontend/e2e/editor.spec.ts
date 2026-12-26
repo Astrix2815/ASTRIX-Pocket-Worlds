@@ -1781,7 +1781,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       rigSize:number;frameCount:number;paletteColorCount:number;pixelGridSize:number;expressionRig:string;
       legacyReferenceCharacters:string[];magnificProductionCharacters:string[];
       incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[];fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
-      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;portraitEmotionFrames:number[];detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
+      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;portraitEmotionFrames:number[];portraitPanelCandidates:number;detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
     };
     const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
@@ -1876,6 +1876,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const magnificDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet');
   const portraitEmotionFallbacks=magnificDetailSources.reduce((sum,character)=>sum+character.portraitEmotionFrames.length,0);
   expect(portraitEmotionFallbacks).toBeGreaterThan(0);
+  expect(magnificDetailSources.some((character)=>character.portraitPanelCandidates>0)).toBe(true);
   expect(magnificDetailSources.every((character)=>character.portraitEmotionFrames.every((index)=>index>=0&&index<8))).toBe(true);
   expect(productionDetailSources).toHaveLength(60);
   expect(productionDetailSources.every((character)=>character.detailCalloutsFound>=3)).toBe(true);
@@ -1992,6 +1993,8 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   else await page.keyboard.press('e');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior','city-building-cottage-01');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-avatar','astrix-default');
+  const interiorUiScale=Number(await page.locator('html').getAttribute('data-nexus-interior-ui-scale'));
+  expect(interiorUiScale).toBeCloseTo(testInfo.project.name==='mobile-chromium'?2:1,2);
   const renderedRoomWidth=Number(await page.locator('html').getAttribute('data-nexus-interior-room-width'));
   const renderedRoomHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-room-height'));
   const renderedPanelHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-panel-height'));

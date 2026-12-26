@@ -798,6 +798,7 @@ async function buildOne(id,file,archetype) {
   let sourceLayout = 'native-production-grid';
   let expressionBounds = [];
   let actionBounds = [];
+  let portraitBounds = [];
   let lowerPanelsFound = 0;
   let lowerPanelColumns = 0;
   if (isMagnificSheet) {
@@ -859,8 +860,16 @@ async function buildOne(id,file,archetype) {
         actionBounds.push(bounds);
       }else if(!touchesHorizontalEdge&&aspect<1.12){
         expressionBounds.push(bounds);
+      }else if(!touchesHorizontalEdge&&relativePanelHeight>=0.20&&bounds.width>=lowerCellWidth*0.22){
+        // A tall but shortened upper-body panel is neither a full-body action
+        // nor a detached prop. Preserve it as a same-character portrait crop.
+        portraitBounds.push(bounds);
       }
-      detailExclusionBounds.push(...expressionBounds.filter(Boolean),...actionBounds.filter(Boolean));
+      detailExclusionBounds.push(
+        ...expressionBounds.filter(Boolean),
+        ...actionBounds.filter(Boolean),
+        ...portraitBounds.filter(Boolean)
+      );
     }
   } else {
     const expressionGrid = chooseGrid(pixels,width,height,channels,[
@@ -883,8 +892,18 @@ async function buildOne(id,file,archetype) {
   for (let index=0;index<8;index++) {
     emotions.push(await create128RigFrame(pixels,width,height,channels,expressionBounds[index] ?? null,archetype,'expression'));
   }
-  const actions = [];
   const portraitEmotionFrames=[];
+  // Rehome explicit short-panel upper bodies to vacant expression slots. They
+  // remain same-resident portraits and are never stretched into standing poses.
+  for(const bounds of portraitBounds){
+    const portrait=await create128RigFrame(pixels,width,height,channels,bounds,archetype,'expression');
+    if(!portrait)continue;
+    const emotionSlot=emotions.findIndex((frame)=>!frame);
+    if(emotionSlot<0)break;
+    emotions[emotionSlot]=portrait;
+    portraitEmotionFrames.push(emotionSlot);
+  }
+  const actions = [];
   for (let index=0;index<8;index++) {
     const bounds=actionBounds[index]??null;
     const actionFrame=await create128RigFrame(pixels,width,height,channels,bounds,archetype,'action');
@@ -990,6 +1009,7 @@ async function buildOne(id,file,archetype) {
     expressionsFound:emotions.filter(Boolean).length,
     actionsFound:actions.filter(Boolean).length,
     portraitEmotionFrames,
+    portraitPanelCandidates:portraitBounds.length,
     missingEmotionFrames,
     missingActionFrames,
     fallbackEmotionFrames,

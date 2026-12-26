@@ -1415,8 +1415,9 @@ export class PlayScene extends Phaser.Scene {
     close.on('pointerdown',()=>this.closeNexusCityInterior());
     const roomObjects:Phaser.GameObjects.GameObject[]=[backdrop,room,door,doorLabel,heading,note,close];
     if(actor)roomObjects.splice(4,0,actor);
+    const roomUiScale=1/Math.max(0.5,this.cameras.main.zoom);
     this.nexusInteriorOverlay=this.add.container(width/2,height/2,roomObjects)
-      .setScrollFactor(0).setDepth(100_000);
+      .setScrollFactor(0).setDepth(100_000).setScale(roomUiScale);
     this.nexusInteriorPlayer=actor;
     this.nexusInteriorPosition=initialPosition;
     this.nexusInteriorRoomScale=roomScale;
@@ -1432,6 +1433,7 @@ export class PlayScene extends Phaser.Scene {
     this.playerEmoteLabel?.setVisible(false);
     document.documentElement.dataset.nexusInterior=buildingId;
     document.documentElement.dataset.nexusInteriorAvatar=this.avatarTextureKey?'custom':'astrix-default';
+    document.documentElement.dataset.nexusInteriorUiScale=String(roomUiScale);
     document.documentElement.dataset.nexusInteriorRoomWidth=String(Math.round(renderedRoomWidth));
     document.documentElement.dataset.nexusInteriorRoomHeight=String(Math.round(renderedRoomHeight));
     document.documentElement.dataset.nexusInteriorPanelHeight=String(Math.round(panelHeight));
@@ -1484,6 +1486,7 @@ export class PlayScene extends Phaser.Scene {
     this.nexusInteriorRestoreVisibility=undefined;
     delete document.documentElement.dataset.nexusInterior;
     delete document.documentElement.dataset.nexusInteriorAvatar;
+    delete document.documentElement.dataset.nexusInteriorUiScale;
     delete document.documentElement.dataset.nexusInteriorRoomWidth;
     delete document.documentElement.dataset.nexusInteriorRoomHeight;
     delete document.documentElement.dataset.nexusInteriorPanelHeight;
