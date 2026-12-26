@@ -20,7 +20,7 @@ Set these in the Railway service variables (never commit secrets):
 | --- | --- | --- |
 | `NEXUS_AI_API_TOKEN` | Yes | High-entropy secret of at least 32 characters, required by all private API routes |
 | `GEMINI_API_KEY` | For Gemini | Google AI Studio key |
-| `GEMINI_MODEL` | No | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | No | `gemini-3.8-flash` |
 | `OLLAMA_BASE_URL` | When using local Qwen | Authenticated HTTPS tunnel URL to the PC Ollama API |
 | `OLLAMA_MODEL` | No | `qwen3.5:4b` for engineering |
 | `OLLAMA_QA_MODEL` | No | `gemma3:4b` for independent QA; uses the same Ollama relay |
@@ -41,7 +41,7 @@ Set these in the Railway service variables (never commit secrets):
 
 After the Gateway has been configured and restarted, the protected
 `GET /v1/agents/status` response should report:
-- `supervisor_model`: `gemini/gemini-2.5-flash` (or the configured Gemini model)
+- `supervisor_model`: `gemini/gemini-3.8-flash` (or the configured Gemini model)
 - `agents.gemini_research`: `true`
 - `agents.ollama_qwen_engineering`: `true`
 - `agents.ollama_gemma_qa_reviewer`: `true`
