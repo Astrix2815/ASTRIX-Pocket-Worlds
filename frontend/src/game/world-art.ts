@@ -75,7 +75,7 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'astral-crystal' | 'star-lantern' | 'astral-orrery';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery';
 
 const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
 const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
@@ -547,6 +547,11 @@ export function drawCityFixture(
   const x = Math.round(centerX);
   const y = Math.round(centerY);
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
+
+  if(type==='tree'){
+    drawWorldDecoration(graphics,'tree',x,y,identity);
+    return;
+  }
 
   if (type === 'astral-orrery') {
     const core = (seed & 1) === 0 ? 0x9b7bff : 0x65adb4;
