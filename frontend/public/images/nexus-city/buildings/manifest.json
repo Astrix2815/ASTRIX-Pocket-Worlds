@@ -96,7 +96,7 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 21,
+        "cellIndex": 16,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-market-workshop-05",
@@ -132,7 +132,7 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 13,
+        "cellIndex": 17,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-market-workshop-07",
@@ -150,7 +150,7 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 3,
+        "cellIndex": 7,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-artisan-guild-08",
@@ -330,7 +330,7 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 37,
+        "cellIndex": 46,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-forest-cabin-18",
@@ -423,5 +423,5 @@
   "proceduralSpecialtyFallbacks": [],
   "componentAtlasesAreRegisteredAsTransparentTextures": true,
   "assetDelivery": "All 20 buildings use unique runtime-generated textures from the shared Magnific 10x5 isometric pixel-art atlas. Original PixAI atlases remain preserved and available for modular source components.",
-  "visualReviewNote": "All 20 buildings now use one source art family. Runtime extraction reduces each selected cell onto a shared 2px pixel grid, quantizes it to the 32-colour palette and preserves the existing bottom-centre ground anchor."
+  "visualReviewNote": "All twenty building IDs use unique cells from one Magnific isometric pixel-art source family. Workshop, guild and cabin roles were re-matched to visually corresponding source cells. Runtime extraction enforces a 2px source grid and preserves bottom-centre ground anchors."
 }

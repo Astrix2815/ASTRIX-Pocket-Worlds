@@ -1781,7 +1781,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       rigSize:number;frameCount:number;paletteColorCount:number;pixelGridSize:number;expressionRig:string;
       legacyReferenceCharacters:string[];magnificProductionCharacters:string[];
       incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[];fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
-      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;portraitEmotionFrames:number[];portraitPanelCandidates:number;detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
+      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;authoredEmotionFrames:number[];authoredActionFrames:number[];portraitEmotionFrames:number[];portraitPanelCandidates:number;detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
     };
     const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
@@ -1843,7 +1843,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(atlasReview.report.frameCount).toBe(26);
   expect(atlasReview.report.paletteColorCount).toBe(32);
   expect(atlasReview.report.pixelGridSize).toBe(2);
-  expect(atlasReview.report.expressionRig).toBe('head-overlay-on-shared-foot-pivot');
+  expect(atlasReview.report.expressionRig).toBe('head-only-overlay-on-independent-head-anchor');
   expect(atlasReview.report.characters).toHaveLength(80);
   expect(atlasReview.report.legacyReferenceCharacters).toHaveLength(0);
   expect(atlasReview.report.magnificProductionCharacters).toHaveLength(20);
@@ -1859,7 +1859,10 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     character.frameCount===26 && character.runtimeEmotionFramesPopulated && character.runtimeActionFramesPopulated
   )).toBe(true);
   expect(atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet').every((character)=>
-    character.fallbackEmotionFrames.length>0 || character.fallbackActionFrames.length>0
+    character.authoredEmotionFrames.length===0 &&
+    character.authoredActionFrames.length>=5 &&
+    character.authoredActionFrames.length<=8 &&
+    character.fallbackEmotionFrames.length===8
   )).toBe(true);
   expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:20,procedural:0,covered:20});
   expect(atlasReview.results).toHaveLength(80);

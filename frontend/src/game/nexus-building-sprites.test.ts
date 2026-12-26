@@ -97,13 +97,13 @@ describe('Nexus City source-art integration',()=>{
     const expected:Record<string,number>={
       'city-building-cottage-01':0,'city-building-greenhouse-02':28,
       'city-building-townhouse-03':35,'city-building-cottage-04':31,
-      'city-building-market-workshop-05':21,'city-building-market-workshop-06':24,
-      'city-building-market-workshop-07':13,'city-building-artisan-guild-08':3,
+      'city-building-market-workshop-05':16,'city-building-market-workshop-06':24,
+      'city-building-market-workshop-07':17,'city-building-artisan-guild-08':7,
       'city-building-observatory-09':6,'city-building-observatory-10':49,
       'city-building-observatory-11':15,'city-building-artisan-guild-12':27,
       'city-building-riverside-inn-13':39,'city-building-cottage-14':33,
       'city-building-riverside-inn-15':18,'city-building-townhouse-16':41,
-      'city-building-forest-cabin-17':25,'city-building-forest-cabin-18':37,
+      'city-building-forest-cabin-17':25,'city-building-forest-cabin-18':46,
       'city-building-garden-house-19':43,'city-building-cottage-20':44
     };
     expect(Object.keys(expected)).toHaveLength(20);

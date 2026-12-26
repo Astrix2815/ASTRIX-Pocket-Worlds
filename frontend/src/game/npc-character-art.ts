@@ -26,6 +26,9 @@ export const NPC_CHARACTER_ART_RIG_SIZE = 128;
 export const NPC_CHARACTER_ART_FRAME_COUNT = 26;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
+/** Head-only crops use an independent head anchor instead of the shared foot pivot. */
+export const NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE = 0.42;
+export const NPC_CHARACTER_ART_EMOTION_ANCHOR_Y = -NPC_CHARACTER_ART_FOOT_PIVOT.y * NPC_CHARACTER_ART_DISPLAY_SCALE;
 
 export const NPC_CHARACTER_ART_FRAME = Object.freeze({
   showcase: 0,
@@ -49,6 +52,31 @@ export type NpcCharacterEmotion =
   | 'neutral' | 'happy' | 'excited' | 'sad'
   | 'surprised' | 'angry' | 'curious' | 'sleepy';
 
+/** Magnific five-view source sheets contain action poses but no independent face-expression panels. */
+export const NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS: readonly string[] = Object.freeze([
+  'npc_mira',
+  'npc_pip',
+  'npc_mochi',
+  'npc_lumi',
+  'npc_fern',
+  'npc_bram',
+  'npc_nori',
+  'npc_tofu',
+  'npc_kiko',
+  'npc_puddle',
+  'npc_wisp',
+  'npc_sunny',
+  'npc_biscuit',
+  'npc_pebble',
+  'npc_berry',
+  'npc_clover',
+  'npc_miso',
+  'npc_button',
+  'npc_sprout',
+  'npc_bubbles',
+]);
+const npcEmotionFallbackIds = new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS);
+
 export type NpcCharacterAction =
   | 'idle' | 'walk' | 'walking' | 'run' | 'running'
   | 'wave' | 'waving' | 'sit' | 'sitting'
@@ -57,9 +85,9 @@ export type NpcCharacterAction =
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.
- * All 80 mapped sheets compile to shared-palette 128×128 atlas frames. Emotion
- * slots are head-only transparent overlays on the shared foot-pivot rig; action
- * and detail panels remain character-authored poses and callouts.
+ * All 80 mapped sheets compile to shared-palette 128×128 atlas frames. Authentic
+ * face crops use an independent head anchor; the 20 Magnific turnarounds have no
+ * separate emotion panels, so those residents use mood bubbles instead of cloned faces.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
   { id:'npc_mira',name:'Mira',file:'npc_mira-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -364,6 +392,15 @@ export function registerNpcCharacterArtTextures(
 
 export function getNpcCharacterEmotionFrameIndex(emotion: NpcCharacterEmotion): number {
   return NPC_CHARACTER_ART_FRAME.emotions[emotion];
+}
+
+/** Return a face frame only when that identity has an authored expression source. */
+export function getNpcCharacterAuthoredEmotionFrameIndex(
+  characterId: string,
+  emotion: NpcCharacterEmotion
+): number | undefined {
+  if (npcEmotionFallbackIds.has(characterId)) return undefined;
+  return getNpcCharacterEmotionFrameIndex(emotion);
 }
 
 /** Map a resident's scheduled activity to a persistent ambient facial mood. */

@@ -6,11 +6,15 @@ import {
   NPC_CHARACTER_ART_FRAME_WIDTH,
   NPC_CHARACTER_ART_FRAME_COUNT,
   NPC_CHARACTER_ART_FRAME,
+  NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE,
+  NPC_CHARACTER_ART_EMOTION_ANCHOR_Y,
+  NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS,
   getNpcCharacterArtFrameIndex,
   getNpcCharacterArtMotionFrameIndex,
   getNpcCharacterArtMappingReview,
   NPC_CHARACTER_ART_MAPPING_REVIEW_IDS,
   getNpcCharacterEmotionFrameIndex,
+  getNpcCharacterAuthoredEmotionFrameIndex,
   getNpcCharacterRoutineEmotion,
   getNpcCharacterRapportEmotion,
   NPC_CHARACTER_ART_SHEETS,
@@ -122,6 +126,24 @@ describe('NPC character-sheet runtime art', () => {
     expect(getNpcCharacterEmotionFrameIndex('angry')).toBe(11);
     expect(getNpcCharacterEmotionFrameIndex('curious')).toBe(12);
     expect(getNpcCharacterEmotionFrameIndex('sleepy')).toBe(13);
+  });
+
+  it('uses a separate head pivot and only exposes authored face panels', () => {
+    expect(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE).toBeCloseTo(0.42,5);
+    expect(NPC_CHARACTER_ART_EMOTION_ANCHOR_Y).toBeCloseTo(-90.48,2);
+    expect(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).toHaveLength(20);
+    expect(new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).size).toBe(20);
+    for(const id of NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS){
+      expect(getNpcCharacterAuthoredEmotionFrameIndex(id,'neutral')).toBeUndefined();
+      expect(getNpcCharacterAuthoredEmotionFrameIndex(id,'happy')).toBeUndefined();
+    }
+    const withAuthoredFaces=NPC_CHARACTER_ART_SHEETS.filter(sheet=>!NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS.includes(sheet.id));
+    expect(withAuthoredFaces).toHaveLength(60);
+    for(const sheet of withAuthoredFaces){
+      expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,'neutral')).toBe(6);
+      expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,'happy')).toBe(7);
+      expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,'sleepy')).toBe(13);
+    }
   });
 
   it('maps saved rapport to warmer resident reactions without overriding a new acquaintance', () => {
