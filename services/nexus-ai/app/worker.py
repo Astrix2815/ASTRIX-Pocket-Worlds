@@ -35,7 +35,7 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
         + "\n\nConsult the available specialists when useful. "
         "For implementation tasks, inspect the repository using the available "
         "GitHub tools before proposing edits. Make changes only on a new ai/* "
-        "branch, commit there, and open a pull request. Never merge, deploy, "
+        "branch from the task's requested main or feat/* base branch, commit there, and open a draft pull request against that same base. Never merge, deploy, "
         "edit main, or claim tests passed without CI evidence. "
         "Return: executive summary, files inspected or changed, specialist "
         "findings, PR link if created, risks, and validation still required."
