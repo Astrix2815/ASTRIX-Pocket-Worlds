@@ -25,13 +25,15 @@ Set these in the Railway service variables (never commit secrets):
 | `GEMINI_MODEL` | No | `gemini-2.5-flash` |
 | `OLLAMA_BASE_URL` | When using local Qwen | Authenticated HTTPS tunnel URL to the PC Ollama API |
 | `OLLAMA_MODEL` | No | `qwen3.5:4b` |
+| `OLLAMA_API_KEY` | When using remote relay | Same high-entropy secret as the local relay token; sent as a Bearer header |
 | `OPENAI_API_KEY` | Optional | Enables an OpenAI model as supervisor |
 | `OPENAI_SUPERVISOR_MODEL` | No | `gpt-4.1-mini` |
 
 Do not set `OLLAMA_BASE_URL` to localhost in Railway. Railway's localhost is
 the container itself, not the user's PC. Keep Ollama bound to loopback and
-connect through a separately authenticated tunnel; do not expose port 11434
-directly to the Internet.
+connect through an authenticated tunnel to the local relay below; do not expose
+port 11434 directly to the Internet. The relay accepts only POST /api/chat,
+requires an exact Bearer token, caps request bodies, and streams Ollama responses.
 
 ## Run locally
 
@@ -77,3 +79,42 @@ to the repository root. Railway's Dockerfile path is
 Do not attach this service to the game Worker or expose it to browsers yet.
 The next integration slice should add a backend-to-backend caller with the
 existing Neon-authenticated game API, request limits, timeouts, and audit logs.
+
+## Secure local Ollama relay (Windows PC)
+
+This optional bridge lets the Railway Gateway reach Qwen on the PC without
+publishing Ollama itself.
+
+1. Keep Ollama running locally at http://127.0.0.1:11434.
+2. In a separate PowerShell window, from the repository root, set a new random
+   relay secret. Do not reuse Gemini, OpenAI, Neon, or Gateway secrets:
+
+   ```powershell
+   $env:OLLAMA_RELAY_TOKEN = "REPLACE_WITH_A_LONG_RANDOM_SECRET"
+   $env:OLLAMA_LOCAL_URL = "http://127.0.0.1:11434"
+   .\.venv\Scripts\python.exe -m uvicorn app.ollama_relay:app --app-dir services/nexus-ai --host 127.0.0.1 --port 11435
+   ```
+
+3. In another PowerShell window, start a Cloudflare Quick Tunnel to the
+   authenticated relay, not to Ollama:
+
+   ```powershell
+   cloudflared tunnel --url http://127.0.0.1:11435
+   ```
+
+4. Copy the generated HTTPS trycloudflare.com URL. In the separate Railway
+   Nexus AI Gateway service, set:
+   - OLLAMA_BASE_URL = generated HTTPS URL
+   - OLLAMA_API_KEY = the exact same random secret as OLLAMA_RELAY_TOKEN
+   - OLLAMA_MODEL = qwen3.5:4b
+
+5. Restart/redeploy the Gateway and verify its protected /v1/agents/status
+   response reports Ollama configured. Then run a small test task.
+
+Quick Tunnels are temporary and their URL changes when restarted. Update
+OLLAMA_BASE_URL in Railway whenever the URL changes. Keep both the relay
+process and cloudflared running while Qwen is needed. Stop the tunnel to
+disconnect remote access. The relay requires a high-entropy Bearer secret,
+so the tunnel URL alone cannot call Ollama. For a stable production hostname,
+migrate to a named Cloudflare Tunnel with Cloudflare Access service-token
+enforcement after verifying domain and account configuration.
