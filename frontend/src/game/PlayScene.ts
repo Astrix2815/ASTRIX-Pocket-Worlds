@@ -1367,19 +1367,31 @@ export class PlayScene extends Phaser.Scene {
     // The room art is the floor/wall/furniture layer. A separate small player
     // actor moves over it on a bounded floor rectangle using the same 128px rig.
     const initialPosition={x:128,y:150};
-    const actorTexture=this.avatarTextureKey??getNpcCharacterArtTextureKey('npc_mira');
     let actor:Phaser.GameObjects.Image|Phaser.GameObjects.Sprite|undefined;
-    if(actorTexture&&this.textures.exists(actorTexture)){
-      if(this.avatarTextureKey){
-        actor=this.add.image(0,0,actorTexture);
-      }else{
-        actor=this.add.sprite(0,0,actorTexture,NPC_CHARACTER_ART_FRAME.front);
+    if(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey)){
+      actor=this.add.image(0,0,this.avatarTextureKey)
+        .setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
+        .setScale(roomScale*0.26);
+    }else{
+      // Use the original ASTRIX silver/blue player design for the default
+      // avatar; do not silently replace the player with Mira in a building.
+      const roomPlayerTexture='astrix-nexus-room-default-player';
+      if(!this.textures.exists(roomPlayerTexture)){
+        const playerArt=this.add.graphics();
+        drawAstrixPlayerPixelCharacter(playerArt,64,116,0,'down',{action:'idle'});
+        playerArt.generateTexture(roomPlayerTexture,128,128);
+        playerArt.destroy();
       }
-      actor.setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
-        .setScale(roomScale*0.26)
-        .setPosition((initialPosition.x-128)*roomScale,(initialPosition.y-96)*roomScale+roomOffsetY)
-        .setDepth(4);
+      if(this.textures.exists(roomPlayerTexture)){
+        actor=this.add.image(0,0,roomPlayerTexture)
+          .setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
+          .setScale(roomScale*0.3);
+      }
     }
+    actor?.setPosition(
+      (initialPosition.x-128)*roomScale,
+      (initialPosition.y-96)*roomScale+roomOffsetY
+    ).setDepth(4);
     const door=this.add.rectangle(0,(roomHeight/2)-22,42,8,0xd8b454,0.9)
       .setStrokeStyle(2,0xffe6a8,0.85).setDepth(3);
     const doorLabel=this.add.text(0,(roomHeight/2)-35,'EXIT',{
