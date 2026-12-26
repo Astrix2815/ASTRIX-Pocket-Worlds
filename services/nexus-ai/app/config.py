@@ -47,6 +47,24 @@ class Settings:
         return bool(self.openai_api_key)
 
     @property
+    def effective_qa_reviewer_model(self) -> str:
+        """Prefer a different configured provider for the independent QA role."""
+        if self.openai_supervisor_enabled:
+            if self.gemini_enabled:
+                return f"gemini/{self.gemini_model}"
+            if self.ollama_enabled:
+                return f"ollama_chat/{self.ollama_model}"
+            return "unavailable"
+        if self.gemini_enabled and self.ollama_enabled:
+            # Gemini is the default supervisor, so route QA to Qwen where possible.
+            return f"ollama_chat/{self.ollama_model}"
+        if self.gemini_enabled:
+            return f"gemini/{self.gemini_model}"
+        if self.ollama_enabled:
+            return f"ollama_chat/{self.ollama_model}"
+        return "unavailable"
+
+    @property
     def effective_supervisor_model(self) -> str:
         if self.openai_supervisor_enabled:
             return self.supervisor_model
