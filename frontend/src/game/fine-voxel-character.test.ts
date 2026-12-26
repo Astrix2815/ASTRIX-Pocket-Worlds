@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { WORLD_CHARACTERS } from './world-characters';
+import { getWorldCharacter, WORLD_CHARACTERS } from './world-characters';
 import {
+  drawFineVoxelCharacter,
   getFineVoxelCharacterCreatureTrait,
   getFineVoxelCharacterStyleIndices
 } from './fine-voxel-character';
@@ -44,6 +45,38 @@ describe('Nexus native reference-guided pixel character designs', () => {
     expect(getFineVoxelCharacterCreatureTrait('npc_kumo')).toBe('tanuki');
     expect(getFineVoxelCharacterCreatureTrait('npc_zuzu')).toBe('wind-spirit');
     expect(getFineVoxelCharacterCreatureTrait('npc_mira')).toBeUndefined();
+  });
+
+  it('draws distinct native facial pixels for all eight emotions instead of reusing fallback portraits',()=>{
+    const render=(emotion:'neutral'|'happy'|'excited'|'sad'|'surprised'|'angry'|'curious'|'sleepy')=>{
+      let colour=0;
+      const pixels:Array<[number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(nextColour:number)=>{colour=nextColour;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawFineVoxelCharacter(graphics,0,0,getWorldCharacter('npc_mira'),0,'down',{emotion});
+      return pixels;
+    };
+    const emotions=['neutral','happy','excited','sad','surprised','angry','curious','sleepy'] as const;
+    const signatures=emotions.map(emotion=>JSON.stringify(render(emotion)));
+    expect(new Set(signatures).size).toBe(8);
+  });
+
+  it('renders different full-body native poses for work, rest, reading, gardening, cooking, fishing, stargazing and celebration',()=>{
+    const render=(action:'idle'|'sit'|'sleep'|'work_craft'|'read'|'garden'|'cook'|'fish'|'stargaze'|'celebrate')=>{
+      let colour=0;
+      const pixels:Array<[number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(nextColour:number)=>{colour=nextColour;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawFineVoxelCharacter(graphics,0,0,getWorldCharacter('npc_fern'),2,'down',{action,emotion:'curious',frame:2});
+      return pixels;
+    };
+    const actions=['idle','sit','sleep','work_craft','read','garden','cook','fish','stargaze','celebrate'] as const;
+    const signatures=actions.map(action=>JSON.stringify(render(action)));
+    expect(new Set(signatures).size).toBe(actions.length);
   });
 
   it('keeps deterministic, identity-specific native designs for the entire canonical roster', () => {
