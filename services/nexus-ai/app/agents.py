@@ -1,0 +1,103 @@
+from agents import Agent
+from agents.extensions.models.litellm_model import LitellmModel
+
+from .config import Settings
+
+
+def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None]:
+    """Build the research, local engineering, and supervisor agents.
+
+    The Agents SDK is the orchestration framework, not a model provider.
+    OpenAI is used as the supervisor model only when OPENAI_API_KEY is present;
+    otherwise Gemini supervises the run.
+    """
+    research_agent = None
+    engineering_agent = None
+    tools = []
+
+    if settings.gemini_enabled:
+        research_agent = Agent(
+            name="Nexus Research Architect",
+            instructions=(
+                "You are the research and architecture specialist for Nexus City. "
+                "Analyze requirements, identify constraints, compare implementation "
+                "approaches, and return concise actionable recommendations. "
+                "Do not claim to have inspected files or external sources unless "
+                "they are included in the supplied task context."
+            ),
+            model=LitellmModel(
+                model=f"gemini/{settings.gemini_model}",
+                api_key=settings.gemini_api_key,
+            ),
+        )
+        tools.append(
+            research_agent.as_tool(
+                tool_name="ask_gemini_research",
+                tool_description=(
+                    "Ask Gemini to research the task, reason about architecture, "
+                    "identify risks, and recommend an implementation plan."
+                ),
+            )
+        )
+
+    if settings.ollama_enabled:
+        engineering_agent = Agent(
+            name="Nexus Local Engineering Auditor",
+            instructions=(
+                "You are the local Qwen engineering and code-audit specialist. "
+                "Review only the task and source context actually supplied. "
+                "Find defects, edge cases, security risks, test gaps, and propose "
+                "minimal maintainable changes. Never claim that code was edited, "
+                "commands were run, or tests passed unless tool evidence says so."
+            ),
+            model=LitellmModel(
+                model=f"ollama_chat/{settings.ollama_model}",
+                base_url=settings.ollama_base_url,
+                api_key="ollama",
+            ),
+        )
+        tools.append(
+            engineering_agent.as_tool(
+                tool_name="ask_qwen_code_auditor",
+                tool_description=(
+                    "Ask local Qwen to inspect the supplied source context for "
+                    "bugs, implementation details, security issues, and tests."
+                ),
+            )
+        )
+
+    if not tools:
+        return research_agent, engineering_agent, None
+
+    if settings.openai_supervisor_enabled:
+        supervisor_model = LitellmModel(
+            model=settings.supervisor_model,
+            api_key=settings.openai_api_key,
+        )
+    elif settings.gemini_enabled:
+        supervisor_model = LitellmModel(
+            model=f"gemini/{settings.gemini_model}",
+            api_key=settings.gemini_api_key,
+        )
+    else:
+        supervisor_model = LitellmModel(
+            model=f"ollama_chat/{settings.ollama_model}",
+            base_url=settings.ollama_base_url,
+            api_key="ollama",
+        )
+
+    supervisor = Agent(
+        name="Nexus Multi-Agent Supervisor",
+        instructions=(
+            "You coordinate specialist agents for Nexus City. For substantial "
+            "engineering tasks, consult the available Gemini research and Qwen "
+            "code-audit tools, compare their findings, resolve disagreements, "
+            "and produce one prioritized plan. Clearly separate verified facts, "
+            "assumptions, risks, and proposed changes. You cannot access GitHub, "
+            "edit files, deploy, or run tests unless an explicit tool is provided. "
+            "Never claim to have performed those actions."
+        ),
+        model=supervisor_model,
+        tools=tools,
+    )
+    return research_agent, engineering_agent, supervisor
