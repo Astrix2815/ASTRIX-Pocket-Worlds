@@ -271,7 +271,8 @@ export function drawFineVoxelCharacter(
       : sourceTop < 150
         ? (sourceX <= 34 || sourceX + sourceWidth >= 94 ? armScale : shoulderScale)
         : legScale;
-    const actionLean = pose.action === 'work_craft' && sourceTop >= 80 && sourceTop < 160
+    const actionLean = ['work_craft','read','garden','cook','fish'].includes(pose.action ?? '') &&
+      sourceTop >= 80 && sourceTop < 160
       ? ((pose.frame ?? 0) % 2 === 0 ? 2 : -2)
       : 0;
     const scaledX = 64 + (mirroredX - 64) * horizontalScale + actionLean;
@@ -723,6 +724,56 @@ export function drawFineVoxelCharacter(
     draw(0xffe8b5, 58 - (particleFrame % 2) * 2, 32 + (particleFrame % 3), 1, 2, 0.82);
     draw(p.accent, 52 + (particleFrame % 3), 29 - (particleFrame % 2), 2, 1, 0.82);
   }
+  // Activity-specific silhouettes make each resident's scheduled task
+  // readable even at 16×32: these are drawn into the body rig, not shown as
+  // detached source-sheet props masquerading as animation frames.
+  if(pose.action==='sit'){
+    draw(outline,17,77,30,12);draw(outfitShade,19,79,26,8);
+    draw(outline,12,70,14,15);draw(p.outfit,14,72,10,10);
+    draw(outline,37,70,14,15);draw(p.outfit,39,72,10,10);
+    draw(outline,20,84,28,8);draw(0x252a3c,22,86,24,4);
+    draw(p.trim,22,82,22,2);
+  }else if(pose.action==='sleep'){
+    draw(outline,43,15,15,8);draw(p.trim,46,17,9,3);
+    const sleepFrame=(pose.frame??0)%3;
+    draw(0xf1e9c4,54-sleepFrame*2,8-sleepFrame*2,3,2,0.94);
+    draw(0xf1e9c4,59-sleepFrame*2,4-sleepFrame*2,2,2,0.82);
+  }else if(pose.action==='read'){
+    draw(outline,15,61,35,20);draw(0xeadfc8,18,64,14,14);draw(0xf7f1dd,33,64,14,14);
+    draw(p.trim,20,66,9,2);draw(p.accent,20,70,8,2);
+    draw(p.trim,35,66,9,2);draw(p.accent,35,70,8,2);
+    draw(outline,29,63,4,15);draw(p.outfit,30,65,2,11);
+  }else if(pose.action==='garden'){
+    draw(outline,45,66,15,12);draw(0x8a9eaa,48,68,9,8);
+    draw(p.trim,51,65,5,3);draw(outline,54,61,5,7);
+    const waterFrame=(pose.frame??0)%3;
+    draw(0x83d4e5,57,72+waterFrame,2,3);draw(0x83d4e5,60,75-waterFrame,2,3);
+    draw(p.accent,45,78,3,2);
+  }else if(pose.action==='cook'){
+    draw(outline,14,64,39,17);draw(0xc7d5d6,17,67,33,10);
+    draw(outline,23,62,22,4);draw(p.trim,25,63,18,2);
+    draw(p.accent,30,66,7,5);draw(0xffe5a4,32,65,3,2);
+    draw(outline,50,58,5,8);draw(p.trim,52,58,2,7);
+  }else if(pose.action==='fish'){
+    draw(outline,46,39,4,36);draw(0x8d633f,47,40,2,31);
+    draw(outline,49,38,13,3);draw(p.trim,50,39,10,1);
+    draw(0x9bd9e5,61,41,1,18,0.9);draw(0x9bd9e5,58,58,4,3,0.9);
+    draw(p.accent,55,73,5,4);draw(0xf4e1a1,56,74,3,2);
+  }else if(pose.action==='stargaze'){
+    draw(outline,45,25,12,23);draw(p.outfit,47,27,8,19);
+    draw(outline,47,19,8,10);draw(p.skin,49,20,5,7);
+    draw(outline,51,12,4,8);draw(p.trim,52,12,2,6);
+    draw(0xf6dc91,58,7,4,4);draw(0xfaf0c4,59,5,2,8);draw(0xfaf0c4,56,8,8,2);
+  }else if(pose.action==='celebrate'||pose.action==='emote'){
+    draw(outline,4,37,13,26);draw(p.outfit,6,39,9,20);
+    draw(outline,47,37,13,26);draw(p.outfit,49,39,9,20);
+    draw(outline,7,28,8,14);draw(p.skin,9,29,5,11);
+    draw(outline,50,27,8,15);draw(p.skin,52,28,5,12);
+    const sparkle=(pose.frame??0)%2;
+    draw(0xffdf87,3+sparkle*2,19,3,3);draw(0xffdf87,56-sparkle*2,17,3,3);
+    draw(0xfff0bd,30,7+sparkle*2,3,3);
+  }
+
   if (pose.winter) {
     draw(outline, 16, 4, 32, 10);
     draw(0xdce5ec, 18, 3, 28, 7);
