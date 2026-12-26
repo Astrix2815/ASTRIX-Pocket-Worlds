@@ -15,7 +15,7 @@ export function getDatabaseReadinessDiagnostics(databaseUrl, error) {
       const parsed = new URL(databaseUrl);
       diagnostics.databaseHost = parsed.hostname.slice(0, 253);
       diagnostics.databasePort = parsed.port ? Number(parsed.port) : null;
-      const databaseName = decodeURIComponent(parsed.pathname.replace(/^\\/+/, ""));
+      const databaseName = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
       diagnostics.databaseName = databaseName ? databaseName.slice(0, 63) : null;
     } catch {
       diagnostics.databaseUrlParseable = false;
