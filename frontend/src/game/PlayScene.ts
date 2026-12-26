@@ -1396,7 +1396,9 @@ export class PlayScene extends Phaser.Scene {
       backgroundColor:'#292642',padding:{left:8,right:8,top:1,bottom:3}
     }).setOrigin(0.5).setDepth(6).setInteractive({useHandCursor:true});
     close.on('pointerdown',()=>this.closeNexusCityInterior());
-    this.nexusInteriorOverlay=this.add.container(width/2,height/2,[backdrop,room,door,doorLabel,actor,heading,note,close])
+    const roomObjects:Phaser.GameObjects.GameObject[]=[backdrop,room,door,doorLabel,heading,note,close];
+    if(actor)roomObjects.splice(4,0,actor);
+    this.nexusInteriorOverlay=this.add.container(width/2,height/2,roomObjects)
       .setScrollFactor(0).setDepth(100_000);
     this.nexusInteriorPlayer=actor;
     this.nexusInteriorPosition=initialPosition;
