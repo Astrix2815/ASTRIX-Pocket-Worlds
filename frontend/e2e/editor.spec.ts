@@ -1797,11 +1797,17 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const roomYBefore=Number(await page.locator('html').getAttribute('data-nexus-interior-y'));
   expect(roomXBefore).toBe(128);
   expect(roomYBefore).toBe(144);
+  for(let step=0;step<3;step++){
+    if(testInfo.project.name==='mobile-chromium'){
+      await page.locator('[data-play-move="right"]').click();
+    }else{
+      await page.keyboard.press('ArrowRight');
+    }
+    await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-x',String(144+(step*16)));
+  }
   if(testInfo.project.name==='mobile-chromium'){
-    for(let step=0;step<3;step++)await page.locator('[data-play-move="right"]').click();
     await page.locator('[data-play-move="up"]').click();
   }else{
-    for(let step=0;step<3;step++)await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowUp');
   }
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-x','176');
