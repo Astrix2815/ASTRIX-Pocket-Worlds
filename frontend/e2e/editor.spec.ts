@@ -1965,6 +1965,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
   else await page.keyboard.press('e');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior','city-building-cottage-01');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-avatar','astrix-default');
   const cityPositionBeforeRoom=await page.locator('#play-position').textContent();
   const roomXBefore=Number(await page.locator('html').getAttribute('data-nexus-interior-x'));
   const roomYBefore=Number(await page.locator('html').getAttribute('data-nexus-interior-y'));
