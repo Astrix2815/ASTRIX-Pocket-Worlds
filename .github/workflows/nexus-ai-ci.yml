@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "feat/nexus-ai-engine-*"
+      - "ai/nexus-ai-*"
     paths:
       - "services/nexus-ai/**"
       - ".github/workflows/nexus-ai-ci.yml"
@@ -12,6 +13,7 @@ on:
     branches:
       - main
       - "feat/nexus-ai-engine-*"
+      - "ai/nexus-ai-*"
     paths:
       - "services/nexus-ai/**"
       - ".github/workflows/nexus-ai-ci.yml"
