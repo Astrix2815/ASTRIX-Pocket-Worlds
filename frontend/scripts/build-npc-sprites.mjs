@@ -1024,8 +1024,6 @@ async function buildOne(id,file,archetype) {
         width:bounds.width,height:bounds.height,area:bounds.area??0
       });
     }
-  }else{
-    details.push(null,null,null,null);
   }
   while(details.length<4)details.push(null);
 

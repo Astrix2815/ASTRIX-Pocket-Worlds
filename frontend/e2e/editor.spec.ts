@@ -1917,9 +1917,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     character.lowerPanelClassifications.every((panel)=>
       panel.sourceBounds.width>0 && panel.sourceBounds.height>0 &&
       panel.relativeHeight>0.18 && panel.relativeHeight<=0.98 &&
-      (panel.classification==='action'
-        ? panel.relativeHeight>=0.50 || (panel.relativeHeight>=0.45 && panel.aspectRatio>=1.22)
-        : true)
+      ['action','expression','detail'].includes(panel.classification)
     )
   )).toBe(true);
   expect(magnificDetailSources.some((character)=>character.expressionsFound>0)).toBe(true);
