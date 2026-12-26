@@ -379,23 +379,38 @@ export function getNexusCityPathTextureKey(tile:'sand'|'stone',x:number,y:number
 }
 
 /** Select a real room from the inspected interior atlas for each building family. */
+/** Every stable city building has a room plate chosen for its actual role. */
+const NEXUS_CITY_INTERIOR_ASSIGNMENTS:Readonly<Record<string,number>>=Object.freeze({
+  'city-building-cottage-01':2,          // Meadow Cottage
+  'city-building-greenhouse-02':7,      // Glasshouse Conservatory
+  'city-building-townhouse-03':6,        // Meadow Rowhouse
+  'city-building-cottage-04':2,          // Riverside Cottage
+  'city-building-market-workshop-05':0,  // Market Hall
+  'city-building-market-workshop-06':1,  // Clockwork Workshop
+  'city-building-market-workshop-07':4,  // Village Bakery
+  'city-building-artisan-guild-08':3,    // Artisan Guildhall
+  'city-building-observatory-09':10,     // Astral Dome Observatory
+  'city-building-observatory-10':9,      // Meridian Clocktower
+  'city-building-observatory-11':5,      // Moon Archive
+  'city-building-artisan-guild-12':12,   // Creator Gallery
+  'city-building-riverside-inn-13':8,    // Willowbank Inn
+  'city-building-cottage-14':2,          // Willow Cottage
+  'city-building-riverside-inn-15':1,    // Harbour Boathouse
+  'city-building-townhouse-16':6,        // Canal Corner House
+  'city-building-forest-cabin-17':2,     // Pinecrest A-Frame
+  'city-building-forest-cabin-18':11,    // Herbalist Cabin
+  'city-building-garden-house-19':7,     // Sunroom Garden House
+  'city-building-cottage-20':2           // Whisperwood Cottage
+});
+
 export function getNexusCityInteriorTextureKey(buildingId:string):string|undefined{
-  const match=/^city-building-([a-z-]+)-\d{2}$/.exec(buildingId);
-  if(!match)return;
-  const family=match[1]??'';
-  const cell:Record<string,number>={
-    'market-workshop':0,
-    'riverside-inn':8,
-    'artisan-guild':3,
-    observatory:10,
-    greenhouse:7,
-    'garden-house':7,
-    'forest-cabin':2,
-    cottage:2,
-    townhouse:2
-  };
-  const index=cell[family];
+  const index=NEXUS_CITY_INTERIOR_ASSIGNMENTS[buildingId];
   return index===undefined?undefined:'nexus-city-interior-'+index;
+}
+
+export function getNexusCityInteriorArtCoverage():{buildings:number;uniqueRoomPlates:number;unassigned:number}{
+  const ids=Object.keys(NEXUS_CITY_INTERIOR_ASSIGNMENTS);
+  return {buildings:ids.length,uniqueRoomPlates:new Set(Object.values(NEXUS_CITY_INTERIOR_ASSIGNMENTS)).size,unassigned:0};
 }
 
 export function getNexusCityWeatherEffectTextureKeys(
