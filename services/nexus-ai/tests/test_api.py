@@ -11,7 +11,7 @@ def setup_function() -> None:
 
 
 def test_health_does_not_expose_secrets(monkeypatch) -> None:
-    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "test-secret")
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
     monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     get_settings.cache_clear()
@@ -21,11 +21,11 @@ def test_health_does_not_expose_secrets(monkeypatch) -> None:
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
     assert "gemini-secret" not in response.text
-    assert "test-secret" not in response.text
+    assert "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" not in response.text
 
 
 def test_protected_status_requires_bearer_token(monkeypatch) -> None:
-    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "test-secret")
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
     get_settings.cache_clear()
 
     assert client.get("/v1/agents/status").status_code == 401
@@ -47,7 +47,7 @@ def test_missing_api_token_fails_closed(monkeypatch) -> None:
 
 
 def test_task_validation_rejects_too_short_task(monkeypatch) -> None:
-    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "test-secret")
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
     get_settings.cache_clear()
 
     response = client.post(
@@ -57,3 +57,43 @@ def test_task_validation_rejects_too_short_task(monkeypatch) -> None:
     )
 
     assert response.status_code == 422
+
+
+def test_remote_ollama_requires_https_and_a_strong_token(monkeypatch) -> None:
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://remote.example")
+    monkeypatch.setenv("OLLAMA_MODEL", "qwen3.5:4b")
+    monkeypatch.setenv("OLLAMA_API_KEY", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
+    get_settings.cache_clear()
+    response = client.get(
+        "/v1/agents/status",
+        headers={"Authorization": "Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},
+    )
+    assert response.status_code == 200
+    assert response.json()["agents"]["ollama_qwen_engineering"] is False
+
+    monkeypatch.setenv("OLLAMA_BASE_URL", "https://relay.example")
+    monkeypatch.setenv("OLLAMA_API_KEY", "short")
+    get_settings.cache_clear()
+    response = client.get(
+        "/v1/agents/status",
+        headers={"Authorization": "Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},
+    )
+    assert response.status_code == 200
+    assert response.json()["agents"]["ollama_qwen_engineering"] is False
+
+    monkeypatch.setenv("OLLAMA_API_KEY", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
+    get_settings.cache_clear()
+    response = client.get(
+        "/v1/agents/status",
+        headers={"Authorization": "Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},
+    )
+    assert response.status_code == 200
+    assert response.json()["agents"]["ollama_qwen_engineering"] is True
+
+
+def test_gateway_rejects_short_api_token(monkeypatch) -> None:
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "too-short")
+    get_settings.cache_clear()
+    response = client.get("/v1/agents/status")
+    assert response.status_code == 503
