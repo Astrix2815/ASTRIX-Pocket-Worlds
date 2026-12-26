@@ -157,15 +157,18 @@ describe('NPC character-sheet runtime art', () => {
         expect(getNpcCharacterAuthoredEmotionFrameIndex(id,emotion)).toBeUndefined();
       }
     }
-    const withCompleteExpressionRigs=NPC_CHARACTER_ART_SHEETS.filter(sheet=>
-      !NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS.includes(sheet.id)&&
+    // No frame is treated as an authored expression merely because the
+    // generated 26-frame atlas contains pixels there. Only nine identities have
+    // explicitly reviewed face/mood mappings; all other residents use native
+    // pixel-rendered facial expressions or an emotion bubble.
+    const unreviewed=NPC_CHARACTER_ART_SHEETS.filter(sheet=>
       !Object.hasOwn(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES,sheet.id)
     );
-    expect(withCompleteExpressionRigs).toHaveLength(60);
-    for(const sheet of withCompleteExpressionRigs){
-      expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,'neutral')).toBe(6);
-      expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,'happy')).toBe(7);
-      expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,'sleepy')).toBe(13);
+    expect(unreviewed).toHaveLength(71);
+    for(const sheet of unreviewed){
+      for(const emotion of ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'] as const){
+        expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,emotion)).toBeUndefined();
+      }
     }
   });
 
