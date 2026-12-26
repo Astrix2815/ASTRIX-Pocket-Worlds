@@ -1501,6 +1501,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(npcArtResponses).toHaveLength(0);
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','native-reference-redraw');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
   if(testInfo.project.name==='desktop-chromium'){
     // Keep a visual audit of every building ID against its actual source cell.
     // A 20/20 URL count alone cannot reveal a wrong atlas-to-building assignment.
@@ -1666,6 +1667,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   // is used to satisfy resident coverage. Verify the actual renderer mode.
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','native-reference-redraw');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
   expect(npcArtResponses).toHaveLength(0);
 
   await expect(page.locator('#play-emotion-toggle')).toBeVisible();

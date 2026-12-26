@@ -3,18 +3,14 @@ import { getWorldCharacter, WORLD_CHARACTERS } from './world-characters';
 import {
   drawFineVoxelCharacter,
   getFineVoxelCharacterCreatureTrait,
-  getFineVoxelCharacterStyleIndices
+  getFineVoxelCharacterStyleIndices,
+  NEXUS_REFERENCE_GUIDED_CHARACTER_IDS
 } from './fine-voxel-character';
 
 describe('Nexus native reference-guided pixel character designs', () => {
   it('keeps every reference-guided style profile within the shared authored shape tables', () => {
-    const referenceIds = [
-      'npc_mira','npc_pip','npc_mochi','npc_lumi','npc_fern',
-      'npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle',
-      'npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry',
-      'npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles'
-    ];
-    expect(new Set(referenceIds).size).toBe(20);
+    const referenceIds = NEXUS_REFERENCE_GUIDED_CHARACTER_IDS;
+    expect(new Set(referenceIds).size).toBe(40);
     for (const id of referenceIds) {
       expect(WORLD_CHARACTERS.some(character => character.id === id)).toBe(true);
       const style = getFineVoxelCharacterStyleIndices(id);
@@ -28,6 +24,13 @@ describe('Nexus native reference-guided pixel character designs', () => {
       expect(style.eye).toBeLessThan(4);
       expect(style.head).toBeGreaterThanOrEqual(0);
       expect(style.head).toBeLessThan(8);
+    }
+  });
+
+  it('reports forty residents with reviewed full identity references',()=>{
+    expect(NEXUS_REFERENCE_GUIDED_CHARACTER_IDS).toHaveLength(40);
+    for(const id of NEXUS_REFERENCE_GUIDED_CHARACTER_IDS){
+      expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' must exist in canonical roster').toBe(true);
     }
   });
 

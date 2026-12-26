@@ -151,6 +151,14 @@ const REFERENCE_GUIDED_STYLE_OVERRIDES: Readonly<Record<string,FineVoxelCharacte
   npc_rusty:  {hair:6,outfit:9,accessory:10,eye:1,head:2},
   npc_poppy:  {hair:3,outfit:9,accessory:8,eye:2,head:0},
   npc_sprinkles:{hair:5,outfit:2,accessory:11,eye:1,head:0},
+  npc_kiwi:{hair:3,outfit:10,accessory:10,eye:2,head:4},
+  npc_snowdrop:{hair:3,outfit:13,accessory:9,eye:1,head:2},
+  npc_taffy:{hair:4,outfit:2,accessory:5,eye:2,head:0},
+  npc_rocket:{hair:14,outfit:8,accessory:6,eye:1,head:0},
+  npc_mint:{hair:4,outfit:14,accessory:7,eye:1,head:4},
+  npc_doodle:{hair:14,outfit:9,accessory:4,eye:1,head:3},
+  npc_pancake:{hair:3,outfit:10,accessory:3,eye:2,head:1},
+  npc_ripple:{hair:4,outfit:9,accessory:10,eye:1,head:1},
   npc_fern:   {hair:12,outfit:14,accessory:12,eye:1,head:3},
   npc_bram:   {hair:5,outfit:14,accessory:9,eye:1,head:5},
   npc_nori:   {hair:5,outfit:10,accessory:3,eye:2,head:4},
@@ -170,6 +178,50 @@ const REFERENCE_GUIDED_STYLE_OVERRIDES: Readonly<Record<string,FineVoxelCharacte
   // Keeps the complete sixteen-style library represented after the authored overrides.
   npc_iris:{hair:6,outfit:15,accessory:5,eye:0,head:7}
 });
+
+/** Residents whose full production or named reference sheet was reviewed. */
+export const NEXUS_REFERENCE_GUIDED_CHARACTER_IDS:readonly string[]=Object.freeze([
+  'npc_mira',
+  'npc_pip',
+  'npc_mochi',
+  'npc_lumi',
+  'npc_comet',
+  'npc_maple',
+  'npc_cocoa',
+  'npc_daisy',
+  'npc_socks',
+  'npc_soda',
+  'npc_lilac',
+  'npc_oreo',
+  'npc_moonie',
+  'npc_rusty',
+  'npc_poppy',
+  'npc_sprinkles',
+  'npc_fern',
+  'npc_bram',
+  'npc_nori',
+  'npc_tofu',
+  'npc_kiko',
+  'npc_puddle',
+  'npc_wisp',
+  'npc_sunny',
+  'npc_biscuit',
+  'npc_pebble',
+  'npc_berry',
+  'npc_clover',
+  'npc_miso',
+  'npc_button',
+  'npc_sprout',
+  'npc_bubbles',
+  'npc_kiwi',
+  'npc_snowdrop',
+  'npc_taffy',
+  'npc_rocket',
+  'npc_mint',
+  'npc_doodle',
+  'npc_pancake',
+  'npc_ripple'
+]);
 
 export type FineVoxelCreatureTrait =
   | 'fox' | 'frog' | 'ghost' | 'puppy' | 'cat' | 'rabbit'
@@ -880,6 +932,57 @@ export function drawFineVoxelCharacter(
       }
       draw(0x9dc9ce,54,29,3,13);draw(0xe5c45f,57,29,3,13);
       draw(0x9dc9ce,52,25,7,5);draw(0xe5c45f,55,24,7,5);break;
+    case 'npc_kiwi':
+      // Sheet 21: lilac orchard hair, leaf clasp, green cape, violet tunic and fruit basket.
+      draw(outline,44,3,13,11);draw(0x77a65c,46,5,9,7);draw(0xb4d77b,49,6,4,4);
+      draw(outline,12,42,40,12);draw(0x668b4b,14,44,36,8);draw(0xa9c276,18,45,27,3);
+      draw(outline,14,52,38,32);draw(0x8174a8,16,54,34,27);draw(0xaea0d2,20,56,26,3);
+      draw(outline,45,65,16,20);draw(0x936b42,47,67,12,16);draw(0x9bb56b,49,70,8,3);break;
+    case 'npc_snowdrop':
+      // Sheet 22: mint expedition parka, cream fur hood, compass and lantern.
+      draw(outline,8,1,48,19);draw(0x6db89c,10,3,44,15);draw(0xf1e6ce,12,4,40,4);
+      draw(outline,13,48,39,35);draw(0x64c1a4,15,50,35,31);draw(0xf5e7cf,18,53,29,4);
+      draw(outline,20,58,25,21);draw(0xe9dfc9,22,60,21,17);
+      draw(outline,44,63,17,22);draw(0x8b6948,46,65,13,18);draw(0xb68e5f,49,68,7,3);
+      draw(outline,3,24,12,12);draw(0xc5a66b,5,26,8,8);draw(0x6f9a9d,7,28,4,4);
+      draw(outline,51,55,9,23);draw(0x98754c,53,57,5,18);draw(0xffdfa0,54,62,3,8);break;
+    case 'npc_taffy':
+      // Sheet 23: curled twin ponytails, candy bows, pink confectioner's dress and sugar wand.
+      draw(outline,4,8,18,22);draw(0xa96f5d,6,10,14,18);draw(outline,42,8,18,22);draw(0xa96f5d,44,10,14,18);
+      draw(outline,14,48,38,36);draw(0xe995a9,16,50,34,31);draw(outline,19,55,28,29);draw(0xffe4d6,21,57,24,25);
+      draw(0xd97990,22,61,21,3);draw(0xd97990,22,69,21,3);draw(0x8ab1c2,20,85,9,8);
+      draw(outline,49,25,7,57);draw(0x9c7049,51,27,3,53);draw(outline,44,72,16,14);break;
+    case 'npc_rocket':
+      // Sheet 24: blue astronaut suit, star clip, planet badge and rocket pack.
+      draw(outline,44,4,13,11);draw(0xe8c76d,46,6,9,7);draw(0xffe9a4,49,7,3,3);
+      draw(outline,13,43,39,41);draw(0x67a6d1,15,45,35,35);draw(outline,18,51,29,28);draw(0x83c0e0,20,53,25,24);
+      draw(outline,25,61,13,12);draw(0x345b7b,27,63,9,8);draw(0xe4c46f,30,65,3,3);
+      draw(outline,42,63,18,21);draw(0x92724d,44,65,14,17);draw(0x6d9fb8,47,68,8,8);
+      draw(outline,3,35,11,22);draw(0x9a734c,5,37,7,18);break;
+    case 'npc_mint':
+      // Sheet 25: green braid, long dress, cream leaf apron and tea tray.
+      draw(outline,9,10,13,47);draw(0x4f8050,11,12,9,43);draw(outline,15,48,37,36);draw(0x4a8559,17,50,33,32);
+      draw(outline,20,56,25,28);draw(0xe9dfc2,22,58,21,24);draw(outline,43,63,17,20);draw(0x78553c,45,65,13,16);
+      draw(outline,3,48,12,13);draw(0xa9b5a3,5,50,8,9);draw(0xe2e3cd,7,52,4,4);break;
+    case 'npc_doodle':
+      // Sheet 26: pencil clip, orange artist shirt, turquoise paint apron and sketchbook.
+      draw(outline,42,3,13,9);draw(0xc49a56,44,5,9,4);draw(0x755138,51,1,3,13);
+      draw(outline,13,48,39,35);draw(0x4c998e,15,50,35,31);draw(outline,20,55,24,27);draw(0x73afa1,22,57,20,23);
+      draw(outline,43,62,17,22);draw(0x805d42,45,64,13,18);draw(0xe2d2ab,47,67,9,10);
+      draw(outline,2,54,16,20);draw(0x806247,4,56,12,16);draw(0xf0e7d0,6,58,8,11);break;
+    case 'npc_pancake':
+      // Sheet 27: blue-haired cook, pancake clip, cream apron and frying pan.
+      draw(outline,44,4,13,10);draw(0xb27b46,46,6,9,6);draw(0xf0ce7a,48,6,5,4);
+      draw(outline,15,49,36,34);draw(0x5ca9c8,17,51,32,30);draw(outline,21,57,25,26);draw(0xffe5b9,23,59,21,22);
+      for(let layer=0;layer<3;layer++)draw(0xd8a45e,27-layer,65+layer*4,15+layer*2,3);
+      draw(outline,44,63,16,21);draw(0x77543a,46,65,12,17);draw(outline,2,50,15,22);draw(0x303b50,4,52,11,18);break;
+    case 'npc_ripple':
+      // Sheet 28: silver ponytail, pale field coat, specimen vials and magnifier.
+      draw(outline,44,12,12,31);draw(0xc3bcb5,46,14,8,27);draw(outline,14,48,39,36);draw(0xf0f1e7,16,50,35,32);
+      draw(outline,19,52,13,31);draw(0xc8bca2,21,54,9,27);draw(outline,35,52,13,31);draw(0xc8bca2,37,54,9,27);
+      draw(outline,44,65,16,20);draw(0x74553f,46,67,12,16);draw(0x7cb6bf,48,70,8,6);
+      draw(outline,3,48,11,13);draw(0x9a9b95,5,50,7,9);draw(0xd6e9ec,7,52,3,5);
+      draw(outline,50,24,11,9);draw(0x9bbfca,52,26,7,5);draw(outline,8,64,14,18);draw(0x8e6b4a,10,66,10,14);break;
     case 'npc_socks':
       // Production sheet 09: purple cat ears and tail, gold bell, blue-violet
       // travel coat, cream cuffs and a small brown backpack.
