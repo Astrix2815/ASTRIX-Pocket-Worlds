@@ -1797,11 +1797,17 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const roomYBefore=Number(await page.locator('html').getAttribute('data-nexus-interior-y'));
   expect(roomXBefore).toBe(128);
   expect(roomYBefore).toBe(144);
+  for(let step=0;step<3;step++){
+    if(testInfo.project.name==='mobile-chromium'){
+      await page.locator('[data-play-move="right"]').click();
+    }else{
+      await page.keyboard.press('ArrowRight');
+    }
+    await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-x',String(144+(step*16)));
+  }
   if(testInfo.project.name==='mobile-chromium'){
-    for(let step=0;step<3;step++)await page.locator('[data-play-move="right"]').click();
     await page.locator('[data-play-move="up"]').click();
   }else{
-    for(let step=0;step<3;step++)await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowUp');
   }
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-x','176');
@@ -1852,6 +1858,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('[data-npc-interaction="details"]')).toBeVisible();
   await page.locator('[data-npc-interaction="details"]').click();
   await expect(page.locator('html')).toHaveAttribute('data-npc-details-state','open');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-details-art-mode','native-reference-redraw');
   await expect(page.locator('#play-status')).toContainText('shows you a few favourite details');
 
   await page.locator('#play-mode-button').click();

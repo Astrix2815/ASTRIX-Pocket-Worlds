@@ -173,8 +173,13 @@ jobs:
           curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors \
             "$FUNCTION_URL/health" | tee /tmp/neon-health.json
           node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-health.json","utf8")); if(v.ok!==true || v.service!=="astrix-pocket-worlds-api") process.exit(1)'
-          curl --fail --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors \
-            "$FUNCTION_URL/health/ready" | tee /tmp/neon-ready.json
+          ready_status=$(curl --silent --show-error --retry 8 --retry-delay 2 --retry-all-errors \
+            --output /tmp/neon-ready.json --write-out "%{http_code}" "$FUNCTION_URL/health/ready")
+          if [ "$ready_status" != "200" ]; then
+            echo "::error::Neon readiness endpoint returned HTTP $ready_status"
+            node -e 'const fs=require("fs"); const raw=fs.readFileSync("/tmp/neon-ready.json","utf8"); try { const v=JSON.parse(raw); console.log(JSON.stringify({ok:v.ok,service:v.service,database:v.database,code:v.code,error:v.error})); } catch { console.log(raw ? "Non-JSON readiness response (body omitted)." : "Readiness response body was empty."); }'
+            exit 1
+          fi
           node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-ready.json","utf8")); if(v.ok!==true || v.database!=="ready") process.exit(1)'
           preflight_status=$(curl --silent --output /tmp/neon-preflight.json --dump-header /tmp/neon-preflight.headers --write-out "%{http_code}" \
             -X OPTIONS "$FUNCTION_URL/api/worlds" \

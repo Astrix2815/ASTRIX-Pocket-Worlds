@@ -2504,7 +2504,9 @@ export class PlayScene extends Phaser.Scene {
     const actor=this.npcActorContainers.get(npcId);
     const characterId=npc?.type==='npc'?'npc_mira':npc?.type;
     const textureKey=characterId?getNpcCharacterArtTextureKey(characterId):undefined;
-    if(!npc||!actor||this.npcIndoorResidents.has(npcId)||!textureKey||!this.textures.exists(textureKey)||this.isShuttingDown)return;
+    const nativeReferenceArt=!this.npcActorImages.has(npcId);
+    if(!npc||!actor||this.npcIndoorResidents.has(npcId)||this.isShuttingDown)return;
+    if(!nativeReferenceArt&&(!textureKey||!this.textures.exists(textureKey)))return;
 
     this.npcDetailTimers.get(npcId)?.remove(false);
     this.npcDetailPanels.get(npcId)?.destroy(true);
@@ -2513,18 +2515,47 @@ export class PlayScene extends Phaser.Scene {
     background.fillStyle(0x141b2b,0.97).fillRect(-69,-22,138,44);
     background.lineStyle(2,0x9b7bff,0.82).strokeRect(-69,-22,138,44);
     const children:Phaser.GameObjects.GameObject[]=[background];
+    const nativePoses:readonly Readonly<{
+      action:CharacterActionState;
+      emotion:NonNullable<FineVoxelCharacterPose['emotion']>;
+      facing:ActorFacingDirection;
+    }>[]=[
+      {action:'idle',emotion:'neutral',facing:'down'},
+      {action:'wave',emotion:'happy',facing:'down'},
+      {action:'sit',emotion:'curious',facing:'left'},
+      {action:'work_craft',emotion:'excited',facing:'right'}
+    ];
     for(let index=0;index<4;index+=1){
       const x=-48+index*32;
       const tile=this.add.graphics();
       tile.fillStyle(0x242b40,0.96).fillRect(x-14,-16,28,32);
       tile.lineStyle(1,0x7c79a6,0.62).strokeRect(x-14,-16,28,32);
-      const detail=this.add.image(x,0,textureKey,NPC_CHARACTER_ART_FRAME.detailsStart+index)
-        .setOrigin(0.5,0.5).setScale(0.22);
-      children.push(tile,detail);
+      if(nativeReferenceArt&&characterId){
+        // Nexus City now redraws its reference-guided characters natively,
+        // without a sprite-sheet texture. Build the four detail poses with
+        // the same renderer used by the live NPC actor instead of silently
+        // abandoning the Details interaction when no atlas texture exists.
+        const pose=nativePoses[index]??nativePoses[0]!;
+        const detail=this.add.graphics();
+        drawPixelCharacter(detail,0,14,characterId,index,pose.facing,{
+          action:pose.action,
+          emotion:pose.emotion,
+          frame:index
+        });
+        detail.setPosition(x,0);
+        children.push(tile,detail);
+      }else if(textureKey){
+        const detail=this.add.image(x,0,textureKey,NPC_CHARACTER_ART_FRAME.detailsStart+index)
+          .setOrigin(0.5,0.5).setScale(0.22);
+        children.push(tile,detail);
+      }else{
+        tile.destroy();
+      }
     }
     const panel=this.add.container(0,-145,children).setAlpha(0).setScale(0.78);
     actor.add(panel);
     this.npcDetailPanels.set(npcId,panel);
+    document.documentElement.dataset.npcDetailsArtMode=nativeReferenceArt?'native-reference-redraw':'sprite-sheet';
     document.documentElement.dataset.npcDetailsState='open';
     this.tweens.add({targets:panel,alpha:1,scale:1,duration:190,ease:'Back.easeOut'});
 
@@ -2536,6 +2567,7 @@ export class PlayScene extends Phaser.Scene {
           if(panel.scene)panel.destroy(true);
           this.npcDetailPanels.delete(npcId);
           document.documentElement.dataset.npcDetailsState=this.npcDetailPanels.size?'open':'closed';
+          if(this.npcDetailPanels.size===0)document.documentElement.dataset.npcDetailsArtMode='none';
         }
       });
     });
