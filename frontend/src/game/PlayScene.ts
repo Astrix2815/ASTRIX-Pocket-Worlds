@@ -1445,9 +1445,14 @@ export class PlayScene extends Phaser.Scene {
       .setStrokeStyle(3,0x9b7bff,0.9);
     const roomOffsetY=12;
     const room=this.add.image(0,roomOffsetY,textureKey).setDisplaySize(renderedRoomWidth,renderedRoomHeight);
-    // The room art is the floor/wall/furniture layer. A separate small player
-    // actor moves over it on a bounded floor rectangle using the same 128px rig.
-    const initialPosition={x:128,y:136};
+    const layout=getNexusInteriorLayout(buildingId);
+    if(!layout){
+      dispatchWindowEvent('astrix:play-interaction',{message:'This building interior is not available yet.'});
+      return;
+    }
+    // Each building has its own walk grid, furniture blockers and action points.
+    const initialPosition={...layout.spawn};
+    this.nexusInteriorLayout=layout;
     this.nexusInteriorUsesDefaultAvatar=!(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey));
     const roomActorScale=this.nexusInteriorUsesDefaultAvatar
       ? roomScale*NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE
@@ -1472,14 +1477,16 @@ export class PlayScene extends Phaser.Scene {
     ).setDepth(4);
     const roomFloorBottom=roomOffsetY+renderedRoomHeight/2;
     const door=this.add.rectangle(0,roomFloorBottom-14,42,8,0xd8b454,0.9)
-      .setStrokeStyle(2,0xffe6a8,0.85).setDepth(3);
+      .setStrokeStyle(2,0xffe6a8,0.85).setDepth(3)
+      .setInteractive({useHandCursor:true});
+    door.on('pointerdown',()=>this.closeNexusCityInterior());
     const doorLabel=this.add.text(0,roomFloorBottom-30,'EXIT',{
       fontFamily:'monospace',fontSize:'9px',fontStyle:'bold',color:'#fff0bd'
     }).setOrigin(0.5).setDepth(4);
     const heading=this.add.text(0,-panelHeight/2+26,title,{
       fontFamily:'Trebuchet MS, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#f3f1ff'
     }).setOrigin(0.5).setDepth(5);
-    const noteCopy=width<560?'MOVE: D-PAD · EXIT: E / ESC':'WASD / ARROWS / D-PAD TO WALK · E / ESC TO LEAVE';
+    const noteCopy=width<560?'MOVE: D-PAD · E: USE · ESC: EXIT':'WASD / ARROWS / D-PAD TO WALK · E: INTERACT · ESC: EXIT';
     const note=this.add.text(0,panelHeight/2-22,noteCopy,{
       fontFamily:'Trebuchet MS, sans-serif',fontSize:width<560?'11px':'13px',
       color:'#c9c5e5',align:'center',wordWrap:{width:panelWidth-32}
@@ -1521,19 +1528,34 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.nexusInteriorPanelHeight=String(Math.round(panelHeight));
     document.documentElement.dataset.nexusInteriorX=String(initialPosition.x);
     document.documentElement.dataset.nexusInteriorY=String(initialPosition.y);
+    document.documentElement.dataset.nexusInteriorKind=layout.kind;
+    document.documentElement.dataset.nexusInteriorWalkableCells=String(
+      ((layout.bounds.maxX-layout.bounds.minX)/layout.bounds.step+1)*
+      ((layout.bounds.maxY-layout.bounds.minY)/layout.bounds.step+1)-layout.blocked.length
+    );
     dispatchWindowEvent('astrix:play-interaction',{
-      message:'Entered '+title+'. Explore the room; use E or Esc at any time to return to the city.'
+      message:'Entered '+title+'. Move around the room, press E near furniture to interact, and use Esc to return to Nexus City.'
+    });
+  }
+
+  private interactNexusCityInterior():void{
+    if(!this.nexusInteriorPosition||!this.nexusInteriorLayout)return;
+    const action=getNexusInteriorAction(this.nexusInteriorPosition,this.nexusInteriorLayout);
+    if(action.kind==='exit'){
+      dispatchWindowEvent('astrix:play-interaction',{message:action.message});
+      this.closeNexusCityInterior();
+      return;
+    }
+    document.documentElement.dataset.nexusInteriorLastAction=action.kind==='interact'?action.id:'none';
+    dispatchWindowEvent('astrix:play-interaction',{
+      message:action.kind==='interact' ? action.label+'. '+action.message : action.message
     });
   }
 
   private moveNexusCityInterior(direction:AvatarDirection):void{
-    if(!this.nexusInteriorOverlay||!this.nexusInteriorPosition)return;
+    if(!this.nexusInteriorOverlay||!this.nexusInteriorPosition||!this.nexusInteriorLayout)return;
     const current=this.nexusInteriorPosition;
-    const step=10;
-    const next={
-      x:Math.max(42,Math.min(214,current.x+(direction==='left'?-step:direction==='right'?step:0))),
-      y:Math.max(108,Math.min(178,current.y+(direction==='up'?-step:direction==='down'?step:0)))
-    };
+    const next=moveNexusInteriorPosition(current,direction,this.nexusInteriorLayout);
     if(next.x===current.x&&next.y===current.y)return;
     this.nexusInteriorPosition=next;
     document.documentElement.dataset.nexusInteriorX=String(next.x);
@@ -1568,6 +1590,7 @@ export class PlayScene extends Phaser.Scene {
     this.nexusInteriorOverlay=undefined;
     this.nexusInteriorPlayer=undefined;
     this.nexusInteriorPosition=undefined;
+    this.nexusInteriorLayout=undefined;
     const restore=this.nexusInteriorRestoreVisibility;
     if(restore){
       this.avatarImage?.setVisible(restore.avatarImage);
@@ -1578,6 +1601,9 @@ export class PlayScene extends Phaser.Scene {
     }
     this.nexusInteriorRestoreVisibility=undefined;
     delete document.documentElement.dataset.nexusInterior;
+    delete document.documentElement.dataset.nexusInteriorKind;
+    delete document.documentElement.dataset.nexusInteriorWalkableCells;
+    delete document.documentElement.dataset.nexusInteriorLastAction;
     delete document.documentElement.dataset.nexusInteriorAvatar;
     delete document.documentElement.dataset.nexusInteriorActorWidth;
     delete document.documentElement.dataset.nexusInteriorActorHeight;
