@@ -218,10 +218,12 @@ const SEASONAL_TERRAIN_PALETTES:Readonly<Record<NexusIsoSeason,Readonly<Record<T
     water:[0x356f80,0x3b7887,0x43808c,0x397582]
   },
   winter:{
-    grass:[0x9aa995,0xa5b19c,0xafb9a7,0x9eac98],
-    sand:[0xc7c4b3,0xd0cebd,0xd8d5c5,0xcac8b8],
-    stone:[0xa5afa7,0xafb8b0,0xb8c0b8,0xa9b2aa],
-    water:[0x4a7f92,0x53899a,0x5d91a1,0x4e8294]
+    // Winter meadow is snow-covered, not simply a desaturated green lawn.
+    // Keep a cool blue-grey shadow range so paths, grass and ice remain distinct.
+    grass:[0xbecdc9,0xcbd9d5,0xd9e3df,0xb5c5c2],
+    sand:[0xbec9c6,0xcbd4d0,0xd8dfda,0xc1ceca],
+    stone:[0xa5b4b4,0xb1bfbd,0xc0cbc7,0xaab9b8],
+    water:[0x477d94,0x51879b,0x6095a7,0x4b8196]
   }
 });
 
@@ -364,9 +366,19 @@ export function drawNexusIsoTileTop(
       pixel(graphics,leafOrGrass,centerX-7,centerY+4,4,2,0.88);
       pixel(graphics,season==='autumn'?0xd7a05a:season==='winter'?0xf0f2e9:0xa9c97a,centerX-5,centerY+2,2,4,0.92);
     }
-    if(season==='winter'&&(seed&3)===2){
-      pixel(graphics,0xe9eee8,centerX-17+(seed%5)*4,centerY-7,8,2,0.62);
-      pixel(graphics,0xf6f7ef,centerX+5,centerY+5,6,2,0.72);
+    if(season==='winter'){
+      // Irregular snow drifts break up the large meadow planes at gameplay zoom.
+      if((seed&3)===2){
+        const driftX=centerX-17+(seed%5)*4;
+        const driftY=centerY-7+((seed>>>9)&1)*4;
+        pixel(graphics,0xeaf1ec,driftX,driftY,10,2,0.88);
+        pixel(graphics,0xf7faf5,driftX+2,driftY-2,6,2,0.94);
+        pixel(graphics,0xdce7e2,driftX+4,driftY+2,8,2,0.82);
+        pixel(graphics,0xf7faf5,centerX+5,centerY+5,8,2,0.86);
+      }else if((seed&7)===5){
+        pixel(graphics,0xe7efeb,centerX-9,centerY-5,6,2,0.74);
+        pixel(graphics,0xf7faf5,centerX-7,centerY-7,4,2,0.82);
+      }
     }
   } else {
     // Short horizontal glints suggest shallow moving water; no repeated checker pattern.
