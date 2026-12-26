@@ -1776,29 +1776,32 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(renderedRoomWidth/renderedRoomHeight).toBeCloseTo(4/3,2);
   expect(renderedRoomHeight).toBeLessThanOrEqual(viewport.height*0.55);
   expect(renderedPanelHeight).toBeLessThanOrEqual(viewport.height-24);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-kind','cottage');
+  const walkableCells=Number(await page.locator('html').getAttribute('data-nexus-interior-walkable-cells'));
+  expect(walkableCells).toBeGreaterThan(35);
   const cityPositionBeforeRoom=await page.locator('#play-position').textContent();
   const roomXBefore=Number(await page.locator('html').getAttribute('data-nexus-interior-x'));
   const roomYBefore=Number(await page.locator('html').getAttribute('data-nexus-interior-y'));
+  expect(roomXBefore).toBe(128);
+  expect(roomYBefore).toBe(144);
   if(testInfo.project.name==='mobile-chromium'){
-    await page.locator('[data-play-move="right"]').click();
-    await page.locator('[data-play-move="down"]').click();
+    for(let step=0;step<3;step++)await page.locator('[data-play-move="right"]').click();
+    await page.locator('[data-play-move="up"]').click();
   }else{
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowDown');
+    for(let step=0;step<3;step++)await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowUp');
   }
-  await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-interior-x'))).toBeGreaterThan(roomXBefore);
-  await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-interior-y'))).toBeGreaterThan(roomYBefore);
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-walk-frame',/[0-4]/);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-x','176');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-y','128');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-facing','up');
   await expect(page.locator('#play-position')).toHaveText(cityPositionBeforeRoom??'');
-  const roomXAfter=Number(await page.locator('html').getAttribute('data-nexus-interior-x'));
-  const roomYAfter=Number(await page.locator('html').getAttribute('data-nexus-interior-y'));
-  expect(roomXAfter).toBeLessThanOrEqual(214);
-  expect(roomYAfter).toBeLessThanOrEqual(178);
+  if(testInfo.project.name==='mobile-chromium')await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-last-action','table');
   await page.locator('#game-canvas canvas').screenshot({
     path:testInfo.outputPath('nexus-city-home-interior.png'),timeout:15_000
   });
-  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
-  else await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
   await expect(page.locator('#play-position')).toHaveText(cityPositionBeforeRoom??'');
 
