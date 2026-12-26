@@ -2,6 +2,7 @@ from agents import Agent
 from agents.extensions.models.litellm_model import LitellmModel
 
 from .config import Settings
+from .github_tools import build_github_tools
 
 
 def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None]:
@@ -88,6 +89,7 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
             api_key=settings.ollama_api_key,
         )
 
+    supervisor_tools = [*specialist_tools, *build_github_tools(settings)]
     supervisor = Agent(
         name="Nexus Multi-Agent Supervisor",
         instructions=(
@@ -100,6 +102,6 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
             "Never claim to have performed those actions."
         ),
         model=supervisor_model,
-        tools=specialist_tools,
+        tools=supervisor_tools,
     )
     return research_agent, engineering_agent, supervisor

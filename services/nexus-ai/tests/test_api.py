@@ -97,3 +97,28 @@ def test_gateway_rejects_short_api_token(monkeypatch) -> None:
     get_settings.cache_clear()
     response = client.get("/v1/agents/status")
     assert response.status_code == 503
+
+
+def test_task_submission_requires_database_queue(monkeypatch):
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "x" * 32)
+    get_settings.cache_clear()
+    response = client.post(
+        "/v1/tasks",
+        headers={
+            "Authorization": "Bearer " + "x" * 32,
+            "X-Requester-ID": "verified-owner",
+        },
+        json={"task": "Review the NPC memory architecture"},
+    )
+    assert response.status_code == 503
+    assert "task queue" in response.json()["detail"].lower()
+
+
+def test_task_status_requires_requester_identity(monkeypatch):
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "x" * 32)
+    get_settings.cache_clear()
+    response = client.get(
+        "/v1/tasks/00000000-0000-0000-0000-000000000001",
+        headers={"Authorization": "Bearer " + "x" * 32},
+    )
+    assert response.status_code in {400, 503}

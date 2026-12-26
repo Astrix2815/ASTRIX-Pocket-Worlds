@@ -1,0 +1,66 @@
+from dataclasses import replace
+
+from app.config import Settings
+from app.github_tools import build_github_tools, valid_ai_branch, valid_write_path
+
+
+def settings(**changes):
+    base = Settings(
+        api_token="x" * 32,
+        gemini_api_key="gemini",
+        gemini_model="gemini-2.5-flash",
+        ollama_base_url="",
+        ollama_model="qwen3.5:4b",
+        ollama_api_key="",
+        openai_api_key="",
+        supervisor_model="gpt-4.1-mini",
+        database_url="",
+        github_token="",
+        github_repository="Astrix2815/ASTRIX-Pocket-Worlds",
+        github_base_branch="main",
+        github_write_enabled=False,
+        agent_max_turns=8,
+        task_timeout_seconds=720,
+    )
+    return replace(base, **changes)
+
+
+def test_github_tools_are_not_exposed_without_a_token():
+    assert build_github_tools(settings()) == []
+
+
+def test_read_only_github_token_does_not_expose_write_tools():
+    tools = build_github_tools(settings(github_token="test-token"))
+    names = {tool.name for tool in tools}
+    assert "github_search_code" in names
+    assert "github_read_file" in names
+    assert "github_pull_request_status" in names
+    assert "github_create_branch" not in names
+    assert "github_commit_file" not in names
+    assert "github_open_pull_request" not in names
+
+
+def test_write_tools_are_enabled_only_by_explicit_flag():
+    tools = build_github_tools(
+        settings(github_token="test-token", github_write_enabled=True)
+    )
+    names = {tool.name for tool in tools}
+    assert {"github_create_branch", "github_commit_file", "github_open_pull_request"} <= names
+
+
+def test_agent_branch_policy_is_strict():
+    assert valid_ai_branch("ai/npc-memory-audit")
+    assert valid_ai_branch("ai/fix/pathing-issue")
+    assert not valid_ai_branch("main")
+    assert not valid_ai_branch("feat/unapproved")
+    assert not valid_ai_branch("ai/../main")
+    assert not valid_ai_branch("ai/unsafe/")
+
+
+def test_repository_write_scope_excludes_secrets_and_infrastructure():
+    assert valid_write_path("frontend/src/game/npc.ts")
+    assert valid_write_path("backend/neon-function/src/nexus-ai-api.js")
+    assert not valid_write_path(".github/workflows/ci.yml")
+    assert not valid_write_path("backend/migrations/0008_new_schema.sql")
+    assert not valid_write_path("wrangler.toml")
+    assert not valid_write_path(".env")

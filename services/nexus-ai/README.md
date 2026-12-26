@@ -4,7 +4,7 @@ Private multi-agent orchestration service for ASTRIX Pocket Worlds / Nexus City.
 
 ## What this first slice provides
 
-- FastAPI service with a bearer-token protected task endpoint.
+- FastAPI service with bearer-token protected task submission and status endpoints. Tasks are accepted with HTTP 202 and executed by a durable PostgreSQL-backed worker.
 - Gemini research/architecture specialist through LiteLLM.
 - Local Ollama Qwen engineering/audit specialist through LiteLLM.
 - OpenAI Agents SDK supervisor that can call the specialist agents as tools.
@@ -28,6 +28,13 @@ Set these in the Railway service variables (never commit secrets):
 | `OLLAMA_API_KEY` | When using remote relay | Same high-entropy secret (at least 32 characters) as the local relay token; sent as a Bearer header |
 | `OPENAI_API_KEY` | Optional | Enables an OpenAI model as supervisor |
 | `OPENAI_SUPERVISOR_MODEL` | No | `gpt-4.1-mini` |
+| `NEXUS_AI_DATABASE_URL` | Yes for tasks | Pooled Neon PostgreSQL URL for the dedicated `nexus_ai_worker` role; migration 0007 creates its least-privilege role and task table |
+| `NEXUS_AI_AGENT_MAX_TURNS` | No | Agent-loop cap, default 8, maximum 20 |
+| `NEXUS_AI_TASK_TIMEOUT_SECONDS` | No | Background task deadline, default 720 seconds |
+| `GITHUB_TOKEN` | Optional | Fine-grained token for the single allowlisted repository |
+| `GITHUB_REPOSITORY` | No | Must remain `Astrix2815/ASTRIX-Pocket-Worlds` |
+| `GITHUB_BASE_BRANCH` | No | Default `main` |
+| `GITHUB_WRITE_ENABLED` | No | `false` by default; set `true` only after reviewing repository permissions |
 
 Remote `OLLAMA_BASE_URL` values must use HTTPS and a 32+ character
 `OLLAMA_API_KEY`. HTTP is accepted only for loopback URLs during local
