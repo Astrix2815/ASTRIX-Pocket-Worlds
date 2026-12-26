@@ -38,60 +38,83 @@ export interface NexusNpcRoutine {
 const grid = (xs: readonly number[], ys: readonly number[]): NexusCityPoint[] =>
   ys.flatMap((y) => xs.map((x) => ({ x, y })));
 
+/**
+ * Give each resident a separate spot in a small work/social area instead of
+ * sending a whole district to one shared tile. The last row is centered too.
+ */
+function createResidentStations(
+  center:NexusCityPoint,
+  count:number,
+  columns=5,
+  spacingX=4,
+  spacingY=4
+):NexusCityPoint[]{
+  const rows=Math.ceil(count/columns);
+  return Array.from({length:count},(_,index)=>{
+    const row=Math.floor(index/columns);
+    const column=index%columns;
+    const rowCount=Math.min(columns,count-row*columns);
+    return {
+      x:Math.round(center.x-(rowCount-1)*spacingX/2+column*spacingX),
+      y:Math.round(center.y-(rows-1)*spacingY/2+row*spacingY)
+    };
+  });
+}
+
 export const NEXUS_CITY_DISTRICTS: readonly NexusCityDistrict[] = [
   {
     id: 'central-atrium', title: 'Central Atrium / Plaza',
     residentIds: ['npc_mira','npc_clover','npc_daisy','npc_socks','npc_tinsel','npc_sprinkles','npc_fable','npc_locket','npc_echo','npc_postmark','npc_sol','npc_emberly','npc_poppy','npc_momo','npc_rocket'],
     spawnPoints: grid([44,50,70,76,60],[44,52,68]),
     workPoint: {x:60,y:50}, socialPoint: {x:60,y:66}, warmPoint: {x:60,y:66},
-    workPoints:[{x:54,y:52},{x:66,y:52},{x:54,y:58},{x:66,y:58}],
-    socialPoints:[{x:44,y:60},{x:76,y:60},{x:60,y:44},{x:60,y:76}],
-    outingPoints:[{x:44,y:72},{x:76,y:72},{x:52,y:42},{x:68,y:42}]
+    workPoints:createResidentStations({x:60,y:54},15),
+    socialPoints:createResidentStations({x:60,y:66},15),
+    outingPoints:createResidentStations({x:60,y:78},15)
   },
   {
     id: 'market-street', title: 'Market Street',
     residentIds: ['npc_pip','npc_mochi','npc_miso','npc_button','npc_bubbles','npc_marsh','npc_ginger','npc_soda','npc_oreo','npc_rusty','npc_taffy','npc_mint','npc_doodle','npc_pancake','npc_waffle','npc_sushi','npc_fizz','npc_cinder','npc_fennel','npc_velvet'],
     spawnPoints: grid([44,52,60,68,76],[8,16,24,30]),
     workPoint: {x:60,y:20}, socialPoint: {x:60,y:46}, warmPoint: {x:60,y:20},
-    workPoints:[{x:48,y:12},{x:72,y:12},{x:48,y:30},{x:72,y:30}],
-    socialPoints:[{x:60,y:42},{x:44,y:40},{x:76,y:40},{x:60,y:32}],
-    outingPoints:[{x:44,y:46},{x:76,y:46},{x:60,y:50},{x:84,y:30}]
+    workPoints:createResidentStations({x:60,y:20},20),
+    socialPoints:createResidentStations({x:60,y:42},20),
+    outingPoints:createResidentStations({x:60,y:32},20)
   },
   {
     id: 'riverside-district', title: 'Riverside District',
     residentIds: ['npc_nori','npc_puddle','npc_biscuit','npc_berry','npc_peko','npc_ripple','npc_coral','npc_captain','npc_marina','npc_bloop','npc_mistral','npc_cocoa'],
     spawnPoints: grid([14,20,26,32],[88,98,108]),
     workPoint: {x:23,y:100}, socialPoint: {x:44,y:60}, warmPoint: {x:23,y:100},
-    workPoints:[{x:14,y:100},{x:20,y:104},{x:30,y:100},{x:38,y:94}],
-    socialPoints:[{x:44,y:60},{x:18,y:100},{x:32,y:108},{x:40,y:82}],
-    outingPoints:[{x:10,y:104},{x:22,y:112},{x:34,y:90},{x:40,y:108}]
+    workPoints:createResidentStations({x:24,y:100},12,4),
+    socialPoints:createResidentStations({x:40,y:60},12,4),
+    outingPoints:createResidentStations({x:24,y:112},12,4)
   },
   {
     id: 'meadow-homes', title: 'Meadow Homes',
     residentIds: ['npc_fern','npc_bram','npc_sunny','npc_pebble','npc_sprout','npc_maple','npc_lilac','npc_snowdrop','npc_bean','npc_sable','npc_thistle','npc_iris','npc_peri','npc_acorn','npc_tulip'],
     spawnPoints: grid([8,16,24,32,12],[12,18,28]),
     workPoint: {x:24,y:22}, socialPoint: {x:44,y:46}, warmPoint: {x:24,y:22},
-    workPoints:[{x:8,y:22},{x:20,y:22},{x:32,y:22},{x:20,y:32}],
-    socialPoints:[{x:44,y:46},{x:36,y:72},{x:24,y:54},{x:40,y:60}],
-    outingPoints:[{x:12,y:40},{x:28,y:40},{x:36,y:72},{x:20,y:58}]
+    workPoints:createResidentStations({x:20,y:22},15),
+    socialPoints:createResidentStations({x:36,y:72},15),
+    outingPoints:createResidentStations({x:20,y:46},15)
   },
   {
     id: 'observatory-hill', title: 'Observatory Hill',
     residentIds: ['npc_lumi','npc_tofu','npc_wisp','npc_comet','npc_moonie','npc_aster','npc_orbit','npc_quill'],
     spawnPoints: grid([88,98,108,112],[10,28]),
     workPoint: {x:102,y:19}, socialPoint: {x:76,y:46}, warmPoint: {x:102,y:19},
-    workPoints:[{x:96,y:16},{x:104,y:16},{x:96,y:24},{x:104,y:24}],
-    socialPoints:[{x:76,y:46},{x:88,y:40},{x:112,y:40},{x:100,y:38}],
-    outingPoints:[{x:88,y:30},{x:112,y:30},{x:100,y:40},{x:84,y:48}]
+    workPoints:createResidentStations({x:100,y:20},8,4),
+    socialPoints:createResidentStations({x:98,y:46},8,4),
+    outingPoints:createResidentStations({x:98,y:56},8,4)
   },
   {
     id: 'whispering-woods', title: 'Whispering Woods',
     residentIds: ['npc_kiko','npc_finch','npc_ember','npc_mallow','npc_zuzu','npc_peep','npc_moth','npc_kumo','npc_kiwi','npc_saffron'],
     spawnPoints: grid([96,104,112,116,100],[94,108]),
     workPoint: {x:102,y:100}, socialPoint: {x:76,y:76}, warmPoint: {x:102,y:100},
-    workPoints:[{x:100,y:96},{x:108,y:96},{x:100,y:104},{x:108,y:104}],
-    socialPoints:[{x:76,y:76},{x:80,y:82},{x:116,y:48},{x:104,y:88}],
-    outingPoints:[{x:96,y:90},{x:112,y:92},{x:104,y:112},{x:92,y:100}]
+    workPoints:createResidentStations({x:104,y:100},10),
+    socialPoints:createResidentStations({x:100,y:88},10),
+    outingPoints:createResidentStations({x:100,y:112},10)
   }
 ] as const;
 
@@ -169,14 +192,13 @@ const SHIFT_PROFILES:ReadonlyArray<{id:NexusNpcShift;start:number;lunch:number;e
 function getResidentScheduleProfile(npcId:string,district:NexusCityDistrict){
   const hash=stableHash(npcId);
   const shift=SHIFT_PROFILES[hash%SHIFT_PROFILES.length]??SHIFT_PROFILES[0]!;
-  const pick=(points:readonly NexusCityPoint[],offset:number,fallback:NexusCityPoint):NexusCityPoint=>
-    points[(hash>>>offset)%Math.max(1,points.length)]??fallback;
+  const residentIndex=Math.max(0,district.residentIds.indexOf(npcId));
   return {
     shift,
     restDay:(hash>>>3)%7,
-    workPoint:pick(district.workPoints,5,district.workPoint),
-    socialPoint:pick(district.socialPoints,7,district.socialPoint),
-    outingPoint:pick(district.outingPoints,9,district.socialPoint)
+    workPoint:district.workPoints[residentIndex]??district.workPoint,
+    socialPoint:district.socialPoints[residentIndex]??district.socialPoint,
+    outingPoint:district.outingPoints[residentIndex]??district.socialPoint
   };
 }
 

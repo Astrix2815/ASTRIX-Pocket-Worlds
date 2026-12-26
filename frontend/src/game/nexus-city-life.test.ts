@@ -133,9 +133,12 @@ describe('Nexus City resident template and free daily routines', () => {
 
   it('provides separate schedule stations for all residents without changing saved home anchors',()=>{
     for(const district of NEXUS_CITY_DISTRICTS){
-      expect(district.workPoints.length).toBeGreaterThanOrEqual(3);
-      expect(district.socialPoints.length).toBeGreaterThanOrEqual(3);
-      expect(district.outingPoints.length).toBeGreaterThanOrEqual(3);
+      expect(district.workPoints).toHaveLength(district.residentIds.length);
+      expect(district.socialPoints).toHaveLength(district.residentIds.length);
+      expect(district.outingPoints).toHaveLength(district.residentIds.length);
+      for(const points of [district.workPoints,district.socialPoints,district.outingPoints]){
+        expect(new Set(points.map(point=>point.x+','+point.y)).size).toBe(district.residentIds.length);
+      }
       for(const point of [...district.workPoints,...district.socialPoints,...district.outingPoints]){
         expect(point.x).toBeGreaterThanOrEqual(0);
         expect(point.x).toBeLessThan(120);
