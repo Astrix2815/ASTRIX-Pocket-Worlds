@@ -135,10 +135,15 @@ export interface FineVoxelCharacterStyleIndices {
  * 16×32 grid instead of extracting a source panel.
  */
 const REFERENCE_GUIDED_STYLE_OVERRIDES: Readonly<Record<string,FineVoxelCharacterStyleIndices>> = Object.freeze({
-  npc_mira:   {hair:2,outfit:4,accessory:5,eye:2,head:0},
-  npc_pip:    {hair:4,outfit:10,accessory:1,eye:1,head:1},
-  npc_mochi:  {hair:7,outfit:6,accessory:3,eye:0,head:0},
-  npc_lumi:   {hair:15,outfit:13,accessory:6,eye:2,head:2},
+  npc_mira:   {hair:4,outfit:3,accessory:1,eye:2,head:1},
+  npc_pip:    {hair:14,outfit:10,accessory:1,eye:1,head:4},
+  npc_mochi:  {hair:7,outfit:2,accessory:3,eye:0,head:0},
+  npc_lumi:   {hair:3,outfit:13,accessory:6,eye:2,head:2},
+  npc_comet:  {hair:14,outfit:4,accessory:8,eye:1,head:0},
+  npc_maple:  {hair:4,outfit:5,accessory:7,eye:1,head:4},
+  npc_cocoa:  {hair:3,outfit:10,accessory:3,eye:2,head:2},
+  npc_daisy:  {hair:4,outfit:2,accessory:12,eye:1,head:0},
+  npc_socks:  {hair:2,outfit:13,accessory:6,eye:2,head:1},
   npc_fern:   {hair:12,outfit:14,accessory:12,eye:1,head:3},
   npc_bram:   {hair:5,outfit:14,accessory:9,eye:1,head:5},
   npc_nori:   {hair:5,outfit:10,accessory:3,eye:2,head:4},
