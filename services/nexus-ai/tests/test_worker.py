@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from agents import Runner
@@ -37,8 +38,22 @@ def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
         final_output = "Gemini and Qwen reviewed the task."
 
         async def stream_events(self):
-            yield object()
-            yield object()
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_gemini_research")),
+            )
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item={"name": "ask_qwen_code_auditor"}),
+            )
+            # A duplicate tool call still represents one consulted specialist.
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_gemini_research")),
+            )
 
     def fake_run_streamed(supervisor, prompt, *, max_turns):
         calls["supervisor"] = supervisor
@@ -66,6 +81,34 @@ def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
         "gemini_research",
         "ollama_qwen_engineering",
     ]
+
+
+def test_run_agent_task_does_not_claim_configured_but_uncalled_specialists(monkeypatch):
+    class NoToolCallsResult:
+        is_complete = True
+        final_output = "The task was answered without specialist delegation."
+
+        async def stream_events(self):
+            yield SimpleNamespace(type="raw_response_event", data=object())
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="message_output_created",
+                item=object(),
+            )
+
+    monkeypatch.setattr(Runner, "run_streamed", staticmethod(lambda *_args, **_kwargs: NoToolCallsResult()))
+    monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
+    monkeypatch.setattr(
+        "app.agents.build_agents",
+        lambda _settings: (object(), object(), "supervisor"),
+    )
+
+    result = asyncio.run(worker.run_agent_task(
+        settings(),
+        {"task": "Review an isolated copy edit", "context": ""},
+    ))
+
+    assert result["specialists_consulted"] == []
 
 
 def test_run_agent_task_rejects_incomplete_stream(monkeypatch):
