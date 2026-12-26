@@ -1872,7 +1872,14 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const totalDetails=atlasReview.report.characters.reduce((sum,character)=>sum+character.detailCalloutsFound,0);
   expect(totalExpressions).toBeGreaterThanOrEqual(80*5);
   expect(totalActions).toBeGreaterThanOrEqual(80*5);
-  expect(totalDetails).toBeGreaterThanOrEqual(240);
+  const productionDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet');
+  const magnificDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet');
+  expect(productionDetailSources).toHaveLength(60);
+  expect(productionDetailSources.every((character)=>character.detailCalloutsFound>=3)).toBe(true);
+  // Magnific's 5–8 panel boards do not contain a separate detail-callout strip.
+  // Do not promote detached props or neighboring portraits into fake detail art.
+  expect(magnificDetailSources.every((character)=>character.detailCalloutsFound===0)).toBe(true);
+  expect(totalDetails).toBeGreaterThanOrEqual(60*3);
   for (const sample of atlasReview.samples) {
     expect(sample.frames).toHaveLength(26);
     const showcase=sample.frames.find((frame)=>frame.index===0);
