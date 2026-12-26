@@ -1781,7 +1781,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       rigSize:number;frameCount:number;paletteColorCount:number;pixelGridSize:number;expressionRig:string;
       legacyReferenceCharacters:string[];magnificProductionCharacters:string[];
       incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[];fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
-      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
+      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;portraitEmotionFrames:number[];detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
     };
     const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
@@ -1872,6 +1872,9 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const totalDetails=atlasReview.report.characters.reduce((sum,character)=>sum+character.detailCalloutsFound,0);
   expect(totalExpressions).toBeGreaterThanOrEqual(80*5);
   expect(totalActions).toBeGreaterThanOrEqual(80*5);
+  const portraitEmotionFallbacks=magnificDetailSources.reduce((sum,character)=>sum+character.portraitEmotionFrames.length,0);
+  expect(portraitEmotionFallbacks).toBeGreaterThan(0);
+  expect(magnificDetailSources.every((character)=>character.portraitEmotionFrames.every((index)=>index>=0&&index<8))).toBe(true);
   const productionDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet');
   const magnificDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet');
   expect(productionDetailSources).toHaveLength(60);

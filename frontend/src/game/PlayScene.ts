@@ -1368,12 +1368,12 @@ export class PlayScene extends Phaser.Scene {
     const room=this.add.image(0,roomOffsetY,textureKey).setDisplaySize(renderedRoomWidth,renderedRoomHeight);
     // The room art is the floor/wall/furniture layer. A separate small player
     // actor moves over it on a bounded floor rectangle using the same 128px rig.
-    const initialPosition={x:128,y:150};
+    const initialPosition={x:128,y:136};
     let actor:Phaser.GameObjects.Image|Phaser.GameObjects.Sprite|undefined;
     if(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey)){
       actor=this.add.image(0,0,this.avatarTextureKey)
         .setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
-        .setScale(roomScale*0.26);
+        .setScale(roomScale*0.3);
     }else{
       // Use the original ASTRIX silver/blue player design for the default
       // avatar; do not silently replace the player with Mira in a building.
@@ -1387,7 +1387,7 @@ export class PlayScene extends Phaser.Scene {
       if(this.textures.exists(roomPlayerTexture)){
         actor=this.add.image(0,0,roomPlayerTexture)
           .setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
-          .setScale(roomScale*0.3);
+          .setScale(roomScale*0.36);
       }
     }
     actor?.setPosition(
@@ -1403,8 +1403,10 @@ export class PlayScene extends Phaser.Scene {
     const heading=this.add.text(0,-panelHeight/2+26,title,{
       fontFamily:'Trebuchet MS, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#f3f1ff'
     }).setOrigin(0.5).setDepth(5);
-    const note=this.add.text(0,panelHeight/2-24,'WASD / arrows / D-pad to walk · E or Esc to leave',{
-      fontFamily:'Trebuchet MS, sans-serif',fontSize:width<560?'10px':'13px',color:'#c9c5e5'
+    const noteCopy=width<560?'MOVE: D-PAD · EXIT: E / ESC':'WASD / ARROWS / D-PAD TO WALK · E / ESC TO LEAVE';
+    const note=this.add.text(0,panelHeight/2-22,noteCopy,{
+      fontFamily:'Trebuchet MS, sans-serif',fontSize:width<560?'11px':'13px',
+      color:'#c9c5e5',align:'center',wordWrap:{width:panelWidth-32}
     }).setOrigin(0.5).setDepth(5);
     const close=this.add.text(panelWidth/2-26,-panelHeight/2+25,'×',{
       fontFamily:'Trebuchet MS, sans-serif',fontSize:'30px',fontStyle:'bold',color:'#f3f1ff',

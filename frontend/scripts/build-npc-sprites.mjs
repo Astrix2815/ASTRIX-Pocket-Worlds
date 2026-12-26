@@ -884,8 +884,24 @@ async function buildOne(id,file,archetype) {
     emotions.push(await create128RigFrame(pixels,width,height,channels,expressionBounds[index] ?? null,archetype,'expression'));
   }
   const actions = [];
+  const portraitEmotionFrames=[];
   for (let index=0;index<8;index++) {
-    actions.push(await create128RigFrame(pixels,width,height,channels,actionBounds[index] ?? null,archetype,'action'));
+    const bounds=actionBounds[index]??null;
+    const actionFrame=await create128RigFrame(pixels,width,height,channels,bounds,archetype,'action');
+    actions.push(actionFrame);
+    // A tall lower-row panel can still be a bust/portrait rather than a standing
+    // pose. If it fails the foot-pivot rig, reuse only its upper head area as an
+    // emotion overlay for this same resident.
+    if(!actionFrame&&isMagnificSheet&&bounds){
+      const portrait=await create128RigFrame(pixels,width,height,channels,bounds,archetype,'expression');
+      if(portrait){
+        const emotionSlot=emotions.findIndex((frame)=>!frame);
+        if(emotionSlot>=0){
+          emotions[emotionSlot]=portrait;
+          portraitEmotionFrames.push(emotionSlot);
+        }
+      }
+    }
   }
 
   // Preserve explicit native detail quadrants first. Magnific sheets have no
@@ -973,6 +989,7 @@ async function buildOne(id,file,archetype) {
     lowerPanelsFound,lowerPanelColumns,
     expressionsFound:emotions.filter(Boolean).length,
     actionsFound:actions.filter(Boolean).length,
+    portraitEmotionFrames,
     missingEmotionFrames,
     missingActionFrames,
     fallbackEmotionFrames,
@@ -980,7 +997,7 @@ async function buildOne(id,file,archetype) {
     frameSourcesComplete:missingEmotionFrames.length===0 && missingActionFrames.length===0,
     runtimeEmotionFramesPopulated,
     runtimeActionFramesPopulated,
-    emotionFallbackSource:emotions[0]?'authored-expression':headFallback?'same-character-front-head':'none',
+    emotionFallbackSource:portraitEmotionFrames.length?'same-character-portrait-panel':emotions.some(Boolean)?'authored-expression':headFallback?'same-character-front-head':'none',
     actionFallbackSource:actions[0]?'authored-action':frontView?'same-character-front-view':'same-character-showcase',
     detailCalloutsFound:details.filter(Boolean).length,
     detailCalloutSources,
