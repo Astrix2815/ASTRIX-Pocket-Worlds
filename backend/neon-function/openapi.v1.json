@@ -23,6 +23,10 @@
     },
     {
       "name": "Player safety"
+    },
+    {
+      "name": "Nexus AI",
+      "description": "Admin-only multi-agent task orchestration proxy"
     }
   ],
   "paths": {
@@ -1004,6 +1008,69 @@
           },
           "503": {
             "description": "Moderation queue is not configured or unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/tasks": {
+      "post": {
+        "tags": [
+          "Nexus AI"
+        ],
+        "operationId": "runAdminNexusAiTask",
+        "summary": "Run an admin-only Nexus AI task",
+        "description": "Requires a verified Neon Auth session whose subject is explicitly listed in NEXUS_AI_ADMIN_USER_IDS. The Gateway token remains server-side.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "task"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "task": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 12000
+                  },
+                  "context": {
+                    "type": "string",
+                    "maxLength": 20000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Multi-agent task result"
+          },
+          "400": {
+            "description": "Invalid task or context"
+          },
+          "401": {
+            "description": "Missing or invalid Neon Auth session"
+          },
+          "403": {
+            "description": "Authenticated account is not an AI administrator"
+          },
+          "413": {
+            "description": "Request exceeds 32 KiB"
+          },
+          "502": {
+            "description": "AI Gateway unavailable or returned an upstream error"
+          },
+          "503": {
+            "description": "AI Gateway or administrator allowlist is not configured"
           }
         }
       }
