@@ -69,3 +69,10 @@ Nexus City uses a **2:1 isometric display projection** (64×32 visual diamonds) 
 The earlier atlas-to-building assignment has been corrected after directly inspecting the four PixAI finished-building sheets and the Magnific 10×5 building sheet. The current 20-ID assignment uses **11 selected PixAI quadrants and 9 selected Magnific cells**. In particular, the Magnific sheet now supplies the dome observatory (cell 6), clocktower (49), inn (39), curved-roof cottage (30), A-frame cabin (26), herbalist cabin (37), sunroom garden house (43), forest cottage (22), and glasshouse conservatory (28). The unused PixAI cells remain source assets and are not falsely marked as used.
 
 This is a source-role audit, not a claim that the full-resolution crop is visually approved at gameplay zoom. The E2E contact sheet labels each stable building ID beside its source cell, and unit tests lock the unique mapping.
+
+
+### Woodland props and room traversal
+
+- The Nexus City fixture renderer supports atlas-backed tree silhouettes using the seven isolated nature textures. Each tree is anchored at the ground line, depth-sorted by its logical tile and culled with extended top bounds for its canopy.
+- The current Whispering Woods grove has 24 visual-only tree fixtures in four rows. Unit tests ensure all seven nature variants appear and that fixture cells remain unique; no new collision or save-data entries are introduced.
+- House interiors use the 13-cell interior atlas already registered for building families. The player enters a bounded 256×192 room-local navigation space, moves with keyboard or touch, and exits with E/Escape. Room-local movement never writes to the 120×120 city position or persistence layer.
