@@ -1781,7 +1781,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       rigSize:number;frameCount:number;paletteColorCount:number;pixelGridSize:number;expressionRig:string;
       legacyReferenceCharacters:string[];magnificProductionCharacters:string[];
       incompleteCharacters:Array<{id:string;sourceTier:string;missingEmotionFrames:number[];missingActionFrames:number[];fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>;
-      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number;frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
+      characters:Array<{id:string;sourceTier:string;sourceLayout:string;lowerPanelColumns:number;lowerPanelsFound:number;frameCount:number;directionsFound:number;expressionsFound:number;actionsFound:number;detailCalloutsFound:number;detailCalloutSources:Array<{frameIndex:number;method:string;left:number;top:number;width:number;height:number;area:number;colorCount?:number}>;fallbackDetailFrames:number[];frameSourcesComplete:boolean;runtimeEmotionFramesPopulated:boolean;runtimeActionFramesPopulated:boolean;fallbackEmotionFrames:number[];fallbackActionFrames:number[]}>
     };
     const results: Array<{id:string;width:number;height:number}> = [];
     for (const id of ids) {
@@ -1876,9 +1876,15 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const magnificDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet');
   expect(productionDetailSources).toHaveLength(60);
   expect(productionDetailSources.every((character)=>character.detailCalloutsFound>=3)).toBe(true);
-  // Magnific's 5–8 panel boards do not contain a separate detail-callout strip.
-  // Do not promote detached props or neighboring portraits into fake detail art.
-  expect(magnificDetailSources.every((character)=>character.detailCalloutsFound===0)).toBe(true);
+  // Magnific uses no fixed detail strip; detached accessories are extracted
+  // from negative space outside the recognized character silhouettes.
+  expect(magnificDetailSources.some((character)=>character.detailCalloutsFound>0)).toBe(true);
+  expect(magnificDetailSources.every((character)=>
+    character.detailCalloutsFound+character.fallbackDetailFrames.length===4
+  )).toBe(true);
+  expect(magnificDetailSources.every((character)=>character.detailCalloutSources.every((source)=>
+    source.width>=8&&source.height>=8&&source.area>=90&&source.method==='detached-accessory-component'
+  ))).toBe(true);
   expect(totalDetails).toBeGreaterThanOrEqual(60*3);
   for (const sample of atlasReview.samples) {
     expect(sample.frames).toHaveLength(26);
@@ -1892,6 +1898,14 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     for(const frame of sample.frames.filter((item)=>item.index>=6&&item.index<=21)){
       expect(frame.opaqueRatio, sample.id+' '+frame.source+' frame '+frame.index+' should be visibly populated').toBeGreaterThan(0.05);
       expect(frame.uniqueColorCount, sample.id+' '+frame.source+' frame '+frame.index+' should retain palette detail').toBeGreaterThan(8);
+    }
+    const sampleReport=atlasReview.report.characters.find((character)=>character.id===sample.id);
+    for(const detail of sample.frames.filter((item)=>item.index>=22&&item.index<=25)){
+      const authored=Boolean(sampleReport?.detailCalloutSources.some((source)=>source.frameIndex===detail.index-22));
+      if(authored){
+        expect(detail.opaqueRatio,sample.id+' detail frame '+detail.index+' should contain an extracted item').toBeGreaterThan(0.015);
+        expect(detail.uniqueColorCount,sample.id+' detail frame '+detail.index+' should retain accessory colours').toBeGreaterThan(3);
+      }
     }
   }
   await expect(page.locator('#play-emotion-toggle')).toBeVisible();

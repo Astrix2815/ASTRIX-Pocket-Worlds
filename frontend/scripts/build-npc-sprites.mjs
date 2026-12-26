@@ -496,6 +496,91 @@ function chooseGrid(data, width, height, channels, layouts, columns, rows, optio
   return best ?? { cells: new Array(columns * rows).fill(null), found: 0, area: 0, columns, rows, layout: layouts[0], score: 0 };
 }
 
+
+/**
+ * Find isolated accessory/keepsake components without copying any recognized
+ * character silhouette. The source sheets often place pendants, maps, tools,
+ * badges and companion props in the negative space around the resident.
+ */
+function findDetachedDetailBounds(data,width,height,channels,excludedBounds,limit=4){
+  const total=width*height;
+  const visited=new Uint8Array(total);
+  const stack=new Int32Array(total);
+  // Mask the known bodies/portraits before connected-component detection.
+  for(const bounds of excludedBounds){
+    if(!bounds)continue;
+    const pad=8;
+    const left=Math.max(0,Math.floor(bounds.left-pad));
+    const top=Math.max(0,Math.floor(bounds.top-pad));
+    const right=Math.min(width,Math.ceil(bounds.left+bounds.width+pad));
+    const bottom=Math.min(height,Math.ceil(bounds.top+bounds.height+pad));
+    for(let y=top;y<bottom;y++)visited.fill(1,y*width+left,y*width+right);
+  }
+
+  const candidates=[];
+  const minArea=Math.max(90,Math.round(total*0.00012));
+  const maxArea=Math.round(total*0.014);
+  for(let start=0;start<total;start++){
+    if(visited[start])continue;
+    if((data[start*channels+3]??0)<=12){visited[start]=1;continue;}
+    let stackSize=0,area=0,minX=width,minY=height,maxX=-1,maxY=-1;
+    const colors=new Set();
+    stack[stackSize++]=start;visited[start]=1;
+    while(stackSize>0){
+      const index=stack[--stackSize];
+      const x=index%width,y=Math.floor(index/width),offset=index*channels;
+      area++;
+      minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+      if((area&3)===0&&colors.size<24){
+        const red=data[offset]??0,green=data[offset+1]??0,blue=data[offset+2]??0;
+        colors.add(((red>>4)<<8)|((green>>4)<<4)|(blue>>4));
+      }
+      const neighbours=[
+        x>0?index-1:-1,
+        x+1<width?index+1:-1,
+        y>0?index-width:-1,
+        y+1<height?index+width:-1
+      ];
+      for(const next of neighbours){
+        if(next<0||visited[next])continue;
+        visited[next]=1;
+        if((data[next*channels+3]??0)>12&&stackSize<stack.length)stack[stackSize++]=next;
+      }
+    }
+
+    const boxWidth=maxX-minX+1,boxHeight=maxY-minY+1;
+    const aspect=boxHeight/Math.max(1,boxWidth);
+    const fillRatio=area/Math.max(1,boxWidth*boxHeight);
+    if(area<minArea||area>maxArea||boxWidth<8||boxHeight<8||
+       boxWidth>width*0.28||boxHeight>height*0.38||
+       aspect<0.14||aspect>7.2||fillRatio<0.035||colors.size<3)continue;
+    const left=Math.max(0,minX-6),top=Math.max(0,minY-6);
+    const right=Math.min(width-1,maxX+6),bottom=Math.min(height-1,maxY+6);
+    candidates.push({
+      left,top,width:right-left+1,height:bottom-top+1,area,colorCount:colors.size,
+      score:area*Math.min(2.2,Math.max(0.55,Math.sqrt(aspect)))*Math.min(1.8,colors.size/8)
+    });
+  }
+
+  candidates.sort((left,right)=>right.score-left.score);
+  const selected=[];
+  for(const candidate of candidates){
+    const cx=candidate.left+candidate.width/2,cy=candidate.top+candidate.height/2;
+    const duplicate=selected.some(existing=>{
+      const ex=existing.left+existing.width/2,ey=existing.top+existing.height/2;
+      const dx=cx-ex,dy=cy-ey;
+      const overlapX=Math.max(0,Math.min(candidate.left+candidate.width,existing.left+existing.width)-Math.max(candidate.left,existing.left));
+      const overlapY=Math.max(0,Math.min(candidate.top+candidate.height,existing.top+existing.height)-Math.max(candidate.top,existing.top));
+      const overlap=overlapX*overlapY/Math.max(1,Math.min(candidate.width*candidate.height,existing.width*existing.height));
+      return overlap>0.12||(dx*dx+dy*dy)<144;
+    });
+    if(duplicate)continue;
+    selected.push(candidate);
+    if(selected.length>=limit)break;
+  }
+  return selected;
+}
+
 async function create128RigFrame(pixels, width, height, channels, bounds, archetype, kind = 'body') {
   if (!bounds) return null;
   const crop = await sharp(pixels, { raw: { width, height, channels } })
@@ -701,6 +786,7 @@ async function buildOne(id,file,archetype) {
     quarterBounds = frontBounds;
   }
   const directionBounds = [frontBounds,quarterBounds,leftBounds,rightBounds,backBounds];
+  const detailExclusionBounds=[showcaseBounds,...directionBounds.filter(Boolean)];
   const directions = [];
   for (const bounds of directionBounds) {
     directions.push(await create128RigFrame(pixels,width,height,channels,bounds ?? showcaseBounds,archetype,'body') ?? Buffer.from(showcase));
@@ -774,6 +860,7 @@ async function buildOne(id,file,archetype) {
       }else if(!touchesHorizontalEdge&&aspect<1.12){
         expressionBounds.push(bounds);
       }
+      detailExclusionBounds.push(...expressionBounds.filter(Boolean),...actionBounds.filter(Boolean));
     }
   } else {
     const expressionGrid = chooseGrid(pixels,width,height,channels,[
@@ -790,6 +877,7 @@ async function buildOne(id,file,archetype) {
     ],4,2,{minAreaRatio:0.000018,minWidthRatio:0.07,minHeightRatio:0.24,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.03,insetX:0.035,insetTop:0.035,insetBottom:0.12});
     expressionBounds = expressionGrid.cells;
     actionBounds = actionGrid.cells;
+    detailExclusionBounds.push(...expressionBounds.filter(Boolean),...actionBounds.filter(Boolean));
   }
   const emotions = [];
   for (let index=0;index<8;index++) {
@@ -800,20 +888,44 @@ async function buildOne(id,file,archetype) {
     actions.push(await create128RigFrame(pixels,width,height,channels,actionBounds[index] ?? null,archetype,'action'));
   }
 
-  // Magnific lower rows already contain character expressions/actions; do not
-  // mine their props or neighboring portraits again as detached detail art.
-  const details = [];
-  if (!isMagnificSheet) {
-    const detailGrid = chooseGrid(pixels,width,height,channels,[
+  // Preserve explicit native detail quadrants first. Magnific sheets have no
+  // fixed detail strip, so discover only detached items outside character crops.
+  const details=[];
+  const detailCalloutSources=[];
+  if(!isMagnificSheet){
+    const detailGrid=chooseGrid(pixels,width,height,channels,[
       {left:0.66,right:0.99,top:0.66,bottom:0.985},
       {left:0.70,right:0.99,top:0.685,bottom:0.99},
       {left:0.67,right:0.99,top:0.70,bottom:0.99}
     ],2,2,{minAreaRatio:0.000012,minWidthRatio:0.05,minHeightRatio:0.13,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.05,insetX:0.035,insetTop:0.035,insetBottom:0.08});
-    for (const bounds of detailGrid.cells) {
-      details.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'detail'));
+    for(const bounds of detailGrid.cells){
+      const index=details.length;
+      const frame=await create128RigFrame(pixels,width,height,channels,bounds,archetype,'detail');
+      details.push(frame);
+      if(frame&&bounds)detailCalloutSources.push({
+        frameIndex:index,method:'native-detail-grid',left:bounds.left,top:bounds.top,
+        width:bounds.width,height:bounds.height,area:bounds.area??0
+      });
     }
-  } else {
+  }else{
     details.push(null,null,null,null);
+  }
+  while(details.length<4)details.push(null);
+
+  const detachedDetailBounds=findDetachedDetailBounds(
+    pixels,width,height,channels,detailExclusionBounds,4
+  );
+  for(let index=0;index<4;index++){
+    if(details[index])continue;
+    const bounds=detachedDetailBounds.shift();
+    if(!bounds)continue;
+    const frame=await create128RigFrame(pixels,width,height,channels,bounds,archetype,'detail');
+    if(!frame)continue;
+    details[index]=frame;
+    detailCalloutSources.push({
+      frameIndex:index,method:'detached-accessory-component',left:bounds.left,top:bounds.top,
+      width:bounds.width,height:bounds.height,area:bounds.area,colorCount:bounds.colorCount
+    });
   }
 
   const missingEmotionFrames = emotions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);
@@ -870,7 +982,9 @@ async function buildOne(id,file,archetype) {
     runtimeActionFramesPopulated,
     emotionFallbackSource:emotions[0]?'authored-expression':headFallback?'same-character-front-head':'none',
     actionFallbackSource:actions[0]?'authored-action':frontView?'same-character-front-view':'same-character-showcase',
-    detailCalloutsFound:details.filter(Boolean).length
+    detailCalloutsFound:details.filter(Boolean).length,
+    detailCalloutSources,
+    fallbackDetailFrames:details.map((frame,index)=>frame?-1:index).filter(index=>index>=0)
   };
 }
 
