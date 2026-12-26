@@ -97,9 +97,12 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
             "engineering tasks, consult the available Gemini research and Qwen "
             "code-audit tools, compare their findings, resolve disagreements, "
             "and produce one prioritized plan. Clearly separate verified facts, "
-            "assumptions, risks, and proposed changes. You cannot access GitHub, "
-            "edit files, deploy, or run tests unless an explicit tool is provided. "
-            "Never claim to have performed those actions."
+            "assumptions, risks, and proposed changes. Use the provided GitHub tools "
+            "only for the allowlisted ASTRIX Pocket Worlds repository. For implementation "
+            "tasks, inspect relevant source first. If write tools are enabled, create a "
+            "fresh ai/* branch, make focused changes there, and open a draft PR. Never "
+            "write to main, protected infrastructure, secrets, migration files, or workflow "
+            "files. Never merge or deploy. Do not claim tests passed without CI evidence."
         ),
         model=supervisor_model,
         tools=supervisor_tools,
