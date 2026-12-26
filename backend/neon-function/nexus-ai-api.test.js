@@ -77,8 +77,7 @@ test("Nexus AI proxy forwards only validated task fields using its server-side t
   assert.equal(forwarded.options.headers["x-requester-id"], "owner-user-id");
   assert.deepEqual(JSON.parse(forwarded.options.body), {
     task: "Review the architecture",
-    context: "Only supplied source code",
-    requester_id: "owner-user-id"
+    context: "Only supplied source code"
   });
   assert.equal((await response.json()).status, "queued");
 });

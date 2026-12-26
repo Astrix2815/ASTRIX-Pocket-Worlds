@@ -112,7 +112,7 @@ export async function handleNexusAiApi(request, env, dependencies = {}) {
   if (createTask) {
     const parsed = await readBoundedJson(request);
     if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
-    body = { ...parsed.body, requester_id: user.sub };
+    body = parsed.body;
   }
 
   try {
