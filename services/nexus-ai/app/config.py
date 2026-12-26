@@ -1,6 +1,7 @@
 from functools import lru_cache
 import os
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 
 @dataclass(frozen=True)
@@ -20,7 +21,15 @@ class Settings:
 
     @property
     def ollama_enabled(self) -> bool:
-        return bool(self.ollama_base_url and self.ollama_model)
+        if not self.ollama_base_url or not self.ollama_model:
+            return False
+        try:
+            parsed = urlparse(self.ollama_base_url)
+        except ValueError:
+            return False
+        if parsed.scheme == "https" and parsed.hostname and len(self.ollama_api_key) >= 32:
+            return True
+        return parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "::1"}
 
     @property
     def openai_supervisor_enabled(self) -> bool:
