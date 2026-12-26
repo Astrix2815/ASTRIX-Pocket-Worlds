@@ -27,6 +27,10 @@ if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) {
     throw "cloudflared is not installed or is not on PATH. Install Cloudflare Tunnel first."
 }
 
+# Install/verify the Gateway dependencies in the user's existing venv.
+& $Python -m pip install -r (Join-Path $GatewayDir "requirements.txt")
+if ($LASTEXITCODE -ne 0) { throw "Could not install Nexus AI Gateway dependencies." }
+
 # Ensure local Ollama is reachable; start its background server only when needed.
 try {
     $null = Invoke-RestMethod -Uri "$OllamaUrl/api/tags" -TimeoutSec 3
