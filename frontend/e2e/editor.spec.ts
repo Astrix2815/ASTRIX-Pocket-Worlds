@@ -1872,11 +1872,11 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const totalDetails=atlasReview.report.characters.reduce((sum,character)=>sum+character.detailCalloutsFound,0);
   expect(totalExpressions).toBeGreaterThanOrEqual(80*5);
   expect(totalActions).toBeGreaterThanOrEqual(80*5);
+  const productionDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet');
+  const magnificDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet');
   const portraitEmotionFallbacks=magnificDetailSources.reduce((sum,character)=>sum+character.portraitEmotionFrames.length,0);
   expect(portraitEmotionFallbacks).toBeGreaterThan(0);
   expect(magnificDetailSources.every((character)=>character.portraitEmotionFrames.every((index)=>index>=0&&index<8))).toBe(true);
-  const productionDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='production-sheet');
-  const magnificDetailSources=atlasReview.report.characters.filter((character)=>character.sourceTier==='magnific-production-sheet');
   expect(productionDetailSources).toHaveLength(60);
   expect(productionDetailSources.every((character)=>character.detailCalloutsFound>=3)).toBe(true);
   // Magnific uses no fixed detail strip; detached accessories are extracted
