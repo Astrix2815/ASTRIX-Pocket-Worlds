@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
-import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, NEXUS_CITY_UTC_OFFSET_MINUTES, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityFestival, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, NEXUS_CITY_UTC_OFFSET_MINUTES, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
 
 const CARDINAL_ROUTE_STEPS = [
   {x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}
@@ -147,6 +147,41 @@ describe('Nexus City resident template and free daily routines', () => {
       }
     }
     expect(getNexusCityResidentPositions()).toHaveLength(80);
+  });
+
+  it('offers four original seasonal festivals on the local UTC+7 town calendar',()=>{
+    expect(getNexusCityFestival(new Date(Date.UTC(2026,2,20,3,0)))).toMatchObject({
+      id:'bloomlight',season:'spring',district:'meadow-homes',startHour:10,endHour:18
+    });
+    expect(getNexusCityFestival(new Date(Date.UTC(2026,5,21,11,0)))).toMatchObject({
+      id:'starfall',season:'summer',district:'observatory-hill',startHour:18,endHour:23
+    });
+    expect(getNexusCityFestival(new Date(Date.UTC(2026,8,22,3,0)))).toMatchObject({
+      id:'harvest',season:'autumn',district:'market-street'
+    });
+    expect(getNexusCityFestival(new Date(Date.UTC(2026,11,20,11,0)))).toMatchObject({
+      id:'snowglow',season:'winter',district:'central-atrium'
+    });
+    expect(getNexusCityFestival(new Date(Date.UTC(2026,2,21,3,0)))).toBeNull();
+  });
+
+  it('moves residents into their district festival gatherings during event hours',()=>{
+    const routine=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,2,20,3,0)));
+    expect(routine).toMatchObject({phase:'community',action:'celebrate',festival:'bloomlight'});
+    expect(routine?.target).toEqual(NEXUS_CITY_DISTRICTS.find(d=>d.id==='meadow-homes')!.socialPoints[
+      NEXUS_CITY_DISTRICTS.find(d=>d.id==='meadow-homes')!.residentIds.indexOf('npc_fern')
+    ]);
+  });
+
+  it('respects authored opening hours and weekly closed days for public buildings',()=>{
+    expect(getNexusCityBusinessHours('city-building-market-workshop-05',new Date(Date.UTC(2026,5,3,2,0))))
+      .toMatchObject({open:true,opensAt:9,closesAt:18});
+    expect(getNexusCityBusinessHours('city-building-market-workshop-05',new Date(Date.UTC(2026,5,3,14,30))))
+      .toMatchObject({open:false});
+    expect(getNexusCityBusinessHours('city-building-market-workshop-05',new Date(Date.UTC(2026,5,1,2,0))))
+      .toMatchObject({open:false,weekday:1});
+    expect(getNexusCityBusinessHours('city-building-cottage-01',new Date(Date.UTC(2026,5,3,2,0))))
+      .toBeNull();
   });
 
   it('only allows authored friend, coworker and rival pairs to start ambient social chats', () => {
