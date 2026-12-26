@@ -159,3 +159,27 @@ test("versioned Nexus AI task route is mounted and requires a verified session",
     assert.equal(response.headers.get("access-control-allow-origin"), "https://game.example");
   });
 });
+
+
+test("versioned Nexus AI task polling route is mounted behind the session guard", async () => {
+  await withApiEnvironment(async () => {
+    const response = await neonFunction.fetch(apiRequest(
+      "/api/v1/ai/tasks/00000000-0000-0000-0000-000000000001", "GET"
+    ), {});
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).code, "AUTH_REQUIRED");
+    assert.equal(response.headers.get("x-astrix-api-version"), "1");
+  });
+});
+
+
+test("versioned Nexus AI task polling route is mounted behind the session guard", async () => {
+  await withApiEnvironment(async () => {
+    const response = await neonFunction.fetch(apiRequest(
+      "/api/v1/ai/tasks/00000000-0000-0000-0000-000000000001", "GET"
+    ), {});
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).code, "AUTH_REQUIRED");
+    assert.equal(response.headers.get("x-astrix-api-version"), "1");
+  });
+});

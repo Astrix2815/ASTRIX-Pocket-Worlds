@@ -1054,6 +1054,9 @@
           "200": {
             "description": "Multi-agent task result"
           },
+          "202": {
+            "description": "Task accepted for background execution; poll the returned task ID"
+          },
           "400": {
             "description": "Invalid task or context"
           },
@@ -1071,6 +1074,50 @@
           },
           "503": {
             "description": "AI Gateway or administrator allowlist is not configured"
+          }
+        }
+      }
+    },
+    "/api/v1/ai/tasks/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "Nexus AI"
+        ],
+        "operationId": "getNexusAiTask",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner-scoped task status and result"
+          },
+          "401": {
+            "description": "Missing or invalid session"
+          },
+          "403": {
+            "description": "Nexus AI access is restricted to configured administrators"
+          },
+          "404": {
+            "description": "Task not found for this administrator"
+          },
+          "502": {
+            "description": "Nexus AI Gateway unavailable"
+          },
+          "503": {
+            "description": "Nexus AI service is not configured"
           }
         }
       }

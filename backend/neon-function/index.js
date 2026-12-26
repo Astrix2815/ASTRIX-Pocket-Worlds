@@ -102,7 +102,7 @@ export default {
 
     const apiRequest = routed.request;
     const apiPath = new URL(apiRequest.url).pathname;
-    const response = apiPath === "/api/ai/tasks"
+    const response = apiPath === "/api/ai/tasks" || apiPath.startsWith("/api/ai/tasks/")
       ? await handleNexusAiApi(apiRequest, process.env)
       : apiPath === "/api/assets" || apiPath.startsWith("/api/assets/")
       ? await handlePlayerAssetsApi(apiRequest, process.env)

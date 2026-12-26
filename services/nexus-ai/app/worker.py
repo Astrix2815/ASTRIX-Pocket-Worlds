@@ -1,0 +1,182 @@
+import asyncio
+import logging
+import socket
+import uuid
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from . import task_store
+from .config import Settings
+
+logger = logging.getLogger("nexus-ai.worker")
+HEARTBEAT_SECONDS = 30
+
+SPECIALIST_TOOL_NAMES = {
+    "ask_gemini_research": "gemini_research",
+    "ask_qwen_code_auditor": "ollama_qwen_engineering",
+    "ask_independent_qa_review": "independent_qa_review",
+}
+SPECIALIST_ORDER = (
+    "gemini_research",
+    "ollama_qwen_engineering",
+    "independent_qa_review",
+)
+
+
+def specialist_called_by_event(event: Any) -> str | None:
+    """Return a configured specialist only when its function tool was actually called."""
+    if getattr(event, "type", None) != "run_item_stream_event":
+        return None
+    if getattr(event, "name", None) != "tool_called":
+        return None
+    item = getattr(event, "item", None)
+    raw_item = getattr(item, "raw_item", None)
+    tool_name = getattr(raw_item, "name", None)
+    if tool_name is None and isinstance(raw_item, dict):
+        tool_name = raw_item.get("name")
+    return SPECIALIST_TOOL_NAMES.get(tool_name)
+
+
+async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, Any]:
+    from agents import Runner, set_tracing_disabled
+
+    from .agents import build_agents
+
+    research_agent, engineering_agent, qa_reviewer_agent, supervisor = build_agents(settings)
+    if supervisor is None:
+        raise RuntimeError("No AI supervisor is configured.")
+
+    specialists_consulted: set[str] = set()
+
+    prompt = (
+        "USER TASK:\n"
+        + job["task"]
+        + "\n\nSUPPLIED SOURCE / PROJECT CONTEXT:\n"
+        + (job["context"] or "(No source context supplied.)")
+        + "\n\nConsult Gemini research and Qwen engineering before substantial implementation. "
+        "For implementation tasks, inspect the repository using the available "
+        "GitHub tools before proposing edits. Make changes only on a new ai/* "
+        "branch from the task's requested main or feat/* base branch, commit there, and open a draft pull request against that same base. Never merge, deploy, "
+        "edit main, or claim tests passed without CI evidence. "
+        "After implementation, ask the independent QA reviewer to inspect the actual changes and available validation evidence. "
+        "If the reviewer is unavailable or not called, disclose it. Return: executive summary, files inspected or changed, "
+        "specialist findings, QA review, PR link if created, risks, and validation still required."
+    )
+
+    set_tracing_disabled(True)
+    streamed = Runner.run_streamed(
+        supervisor,
+        prompt,
+        max_turns=settings.agent_max_turns,
+    )
+    async for event in streamed.stream_events():
+        # Consuming every event is required for streamed LiteLLM model calls,
+        # including nested specialist-tool runs. Track only tools that the
+        # supervisor actually invoked, not merely agents that were configured.
+        specialist = specialist_called_by_event(event)
+        if specialist:
+            specialists_consulted.add(specialist)
+    if not streamed.is_complete or streamed.final_output is None:
+        raise RuntimeError("The Agents SDK run ended without a final result.")
+
+    return {
+        "result": str(streamed.final_output),
+        "supervisor": settings.effective_supervisor_model,
+        "specialists_consulted": [
+            specialist for specialist in SPECIALIST_ORDER
+            if specialist in specialists_consulted
+        ],
+    }
+
+
+async def _heartbeat(
+    pool: Any, task_id: str, worker_id: str, lost_lease: asyncio.Event
+) -> None:
+    while True:
+        await asyncio.sleep(HEARTBEAT_SECONDS)
+        if not await task_store.renew_lease(pool, task_id, worker_id):
+            lost_lease.set()
+            logger.error("Lost lease for Nexus AI task %s", task_id)
+            return
+
+
+async def process_job(
+    pool: Any, settings: Settings, job: dict[str, Any], worker_id: str
+) -> None:
+    lost_lease = asyncio.Event()
+    heartbeat_task = asyncio.create_task(
+        _heartbeat(pool, job["id"], worker_id, lost_lease)
+    )
+    try:
+        async with asyncio.timeout(settings.task_timeout_seconds):
+            execution = asyncio.create_task(run_agent_task(settings, job))
+            lease_watch = asyncio.create_task(lost_lease.wait())
+            done, pending = await asyncio.wait(
+                {execution, lease_watch}, return_when=asyncio.FIRST_COMPLETED
+            )
+            for pending_task in pending:
+                pending_task.cancel()
+            if lease_watch in done and lost_lease.is_set():
+                execution.cancel()
+                raise RuntimeError("Task lease was lost; execution was stopped.")
+            outcome = await execution
+        updated = await task_store.complete_task(
+            pool,
+            task_id=job["id"],
+            worker_id=worker_id,
+            result=outcome["result"],
+            supervisor=outcome["supervisor"],
+            specialists_consulted=outcome["specialists_consulted"],
+        )
+        if not updated:
+            logger.warning("Task %s completed after its lease was lost", job["id"])
+    except asyncio.CancelledError:
+        raise
+    except TimeoutError:
+        await task_store.fail_task(
+            pool,
+            task_id=job["id"],
+            worker_id=worker_id,
+            error_code="TASK_TIMEOUT",
+            error_message="The AI task exceeded the configured execution deadline.",
+        )
+    except Exception as exc:
+        logger.exception("Nexus AI task %s failed", job["id"])
+        await task_store.fail_task(
+            pool,
+            task_id=job["id"],
+            worker_id=worker_id,
+            error_code=type(exc).__name__,
+            error_message="The AI task failed. Check the Gateway logs for the sanitized failure class.",
+        )
+    finally:
+        heartbeat_task.cancel()
+        try:
+            await heartbeat_task
+        except asyncio.CancelledError:
+            pass
+
+
+async def task_worker_loop(
+    pool: Any, settings: Settings, stop_event: asyncio.Event
+) -> None:
+    worker_id = f"{socket.gethostname()}-{uuid.uuid4()}"
+    last_prune = 0.0
+    while not stop_event.is_set():
+        try:
+            now = asyncio.get_running_loop().time()
+            if now - last_prune >= 3600:
+                await task_store.prune_old_tasks(pool)
+                last_prune = now
+            job = await task_store.claim_next_task(pool, worker_id)
+            if job:
+                await process_job(pool, settings, job, worker_id)
+                continue
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Nexus AI task worker loop failed")
+        try:
+            await asyncio.wait_for(stop_event.wait(), timeout=2)
+        except TimeoutError:
+            pass

@@ -60,10 +60,14 @@ async function readBoundedJson(request) {
 }
 
 export async function handleNexusAiApi(request, env, dependencies = {}) {
-  if (request.method !== "POST") {
+  const pathname = new URL(request.url).pathname;
+  const createTask = request.method === "POST" && pathname === "/api/ai/tasks";
+  const taskMatch = pathname.match(/^\/api\/ai\/tasks\/([0-9a-f-]{36})$/i);
+  const readTask = request.method === "GET" && Boolean(taskMatch);
+  if (!createTask && !readTask) {
     return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
       status: 405,
-      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "GET, POST" }
     });
   }
 
@@ -104,24 +108,34 @@ export async function handleNexusAiApi(request, env, dependencies = {}) {
     return json({ error: "Nexus AI task access is restricted to configured administrators.", code: "NEXUS_AI_FORBIDDEN" }, 403);
   }
 
-  const parsed = await readBoundedJson(request);
-  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  let body = null;
+  if (createTask) {
+    const parsed = await readBoundedJson(request);
+    if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+    body = parsed.body;
+  }
 
   try {
     const fetcher = dependencies.fetch ?? fetch;
     const controller = new AbortController();
-    // Keep the deadline active while reading the response body, not just until headers arrive.
-    // Local Qwen inference can take longer than a typical hosted-model request.
-    const timeout = setTimeout(() => controller.abort(), 300_000);
+    const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
-      const upstream = await fetcher(new URL("/v1/tasks", parsedUrl).toString(), {
-        method: "POST",
-        headers: {
-          authorization: "Bearer " + gatewayToken,
-          "content-type": "application/json",
-          accept: "application/json"
-        },
-        body: JSON.stringify(parsed.body),
+      const upstreamPath = createTask
+        ? "/v1/tasks"
+        : "/v1/tasks/" + taskMatch[1];
+      const headers = {
+        authorization: "Bearer " + gatewayToken,
+        "content-type": "application/json",
+        accept: "application/json",
+        "x-requester-id": user.sub
+      };
+      const idempotencyKey = request.headers.get("idempotency-key");
+      if (createTask && idempotencyKey) headers["idempotency-key"] = idempotencyKey;
+
+      const upstream = await fetcher(new URL(upstreamPath, parsedUrl).toString(), {
+        method: createTask ? "POST" : "GET",
+        headers,
+        ...(createTask ? { body: JSON.stringify(body) } : {}),
         signal: controller.signal,
         redirect: "error"
       });
@@ -132,12 +146,12 @@ export async function handleNexusAiApi(request, env, dependencies = {}) {
       const payload = await upstream.json();
       if (!upstream.ok) {
         return json({
-          error: "The Nexus AI gateway could not complete the task.",
+          error: "The Nexus AI gateway could not complete the request.",
           code: "NEXUS_AI_UPSTREAM_ERROR",
           upstreamStatus: upstream.status
         }, upstream.status >= 500 ? 502 : upstream.status);
       }
-      return json(payload, 200);
+      return json(payload, upstream.status);
     } finally {
       clearTimeout(timeout);
     }

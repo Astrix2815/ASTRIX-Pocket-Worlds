@@ -36,3 +36,23 @@ Never put Neon API keys or database URLs in frontend variables, commits or logs.
 Do not automatically run production migrations from a pull_request or push
 workflow. The verifier is intentionally non-destructive; production apply remains
 an explicit release action.
+
+
+## Nexus AI task storage (0007)
+
+Migration `0007_nexus_ai_tasks.sql` adds the durable, owner-scoped Nexus AI job
+table and a dedicated `nexus_ai_worker` NOLOGIN role. The role can access only
+the task table. After the migration is reviewed and applied, set a unique
+password for the role through the Neon SQL editor and configure the pooled
+connection string as `NEXUS_AI_DATABASE_URL` on the separate Railway Nexus AI
+Gateway service. Do not use the database owner URL in the Gateway.
+
+
+## Nexus AI task storage (0007)
+
+Migration `0007_nexus_ai_tasks.sql` adds the durable, owner-scoped Nexus AI job
+table and a dedicated `nexus_ai_worker` NOLOGIN role. The role can access only
+the task table. After the migration is reviewed and applied, set a unique
+password for the role through the Neon SQL editor and configure the pooled
+connection string as `NEXUS_AI_DATABASE_URL` on the separate Railway Nexus AI
+Gateway service. Do not use the database owner URL in the Gateway.

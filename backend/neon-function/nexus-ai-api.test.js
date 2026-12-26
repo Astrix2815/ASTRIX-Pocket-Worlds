@@ -63,21 +63,23 @@ test("Nexus AI proxy forwards only validated task fields using its server-side t
     fetch: async (url, options) => {
       forwarded = { url, options };
       return Response.json({
-        status: "completed",
-        supervisor: "gemini/test",
-        specialists_consulted: ["gemini_research"],
-        result: "Reviewed"
-      });
+        id: "00000000-0000-0000-0000-000000000001",
+        status: "queued",
+        created_at: "2026-12-26T12:00:00.000Z",
+        status_url: "/v1/tasks/00000000-0000-0000-0000-000000000001",
+        reused: false
+      }, { status: 202 });
     }
   });
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 202);
   assert.equal(forwarded.url, "https://nexus-ai.example/v1/tasks");
   assert.equal(forwarded.options.headers.authorization, "Bearer gateway-secret");
+  assert.equal(forwarded.options.headers["x-requester-id"], "owner-user-id");
   assert.deepEqual(JSON.parse(forwarded.options.body), {
     task: "Review the architecture",
     context: "Only supplied source code"
   });
-  assert.deepEqual((await response.json()).specialists_consulted, ["gemini_research"]);
+  assert.equal((await response.json()).status, "queued");
 });
 
 test("Nexus AI proxy rejects oversized and invalid tasks", async () => {
@@ -99,8 +101,29 @@ test("Nexus AI proxy rejects oversized and invalid tasks", async () => {
   assert.equal((await invalid.json()).code, "INVALID_TASK");
 });
 
-test("Nexus AI proxy only accepts POST and HTTPS gateway URLs", async () => {
-  const method = await handleNexusAiApi(request(undefined, "GET"), baseEnv);
+test("Nexus AI proxy supports owner-scoped task polling", async () => {
+  let forwarded;
+  const response = await handleNexusAiApi(new Request(
+    "https://api.example/api/ai/tasks/00000000-0000-0000-0000-000000000001",
+    { method: "GET", headers: { authorization: "Bearer valid-session" } }
+  ), baseEnv, {
+    verifyToken: async () => ({ sub: "owner-user-id" }),
+    fetch: async (url, options) => {
+      forwarded = { url, options };
+      return Response.json({ status: "running", progress: "AI agents are working" });
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(forwarded.url, "https://nexus-ai.example/v1/tasks/00000000-0000-0000-0000-000000000001");
+  assert.equal(forwarded.options.method, "GET");
+  assert.equal(forwarded.options.headers["x-requester-id"], "owner-user-id");
+  assert.equal((await response.json()).status, "running");
+});
+
+test("Nexus AI proxy only accepts supported methods and HTTPS gateway URLs", async () => {
+  const method = await handleNexusAiApi(new Request(
+    "https://api.example/api/ai/tasks", { method: "GET" }
+  ), baseEnv);
   assert.equal(method.status, 405);
   const insecure = await handleNexusAiApi(request(), {
     ...baseEnv,

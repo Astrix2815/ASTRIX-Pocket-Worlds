@@ -51,6 +51,10 @@ $HasQwen = @($OllamaTags.models | Where-Object { $_.name -eq "qwen3.5:4b" -or $_
 if (-not $HasQwen) {
     throw "Qwen model qwen3.5:4b is not installed. Run: ollama pull qwen3.5:4b"
 }
+$HasGemma = @($OllamaTags.models | Where-Object { $_.name -eq "gemma3:4b" -or $_.name -like "gemma3:4b:*" }).Count -gt 0
+if (-not $HasGemma) {
+    throw "Gemma QA model gemma3:4b is not installed. Run: ollama pull gemma3:4b"
+}
 
 # Keep the relay credential in the current user's environment, not in the repository.
 $Token = [Environment]::GetEnvironmentVariable("OLLAMA_RELAY_TOKEN", "User")
@@ -72,7 +76,7 @@ if (Test-Path $StatePath) {
             Write-Host "Nexus local relay is already running."
             Write-Host "Tunnel URL: $($Old.TunnelUrl)"
             Write-Host "OLLAMA_API_KEY: $Token"
-            Write-Host "Set Railway variables: OLLAMA_BASE_URL, OLLAMA_API_KEY, OLLAMA_MODEL=qwen3.5:4b"
+            Write-Host "Set Railway variables: OLLAMA_BASE_URL, OLLAMA_API_KEY, OLLAMA_MODEL=qwen3.5:4b, OLLAMA_QA_MODEL=gemma3:4b"
             exit 0
         }
     } catch {}
@@ -142,6 +146,7 @@ Write-Host "Copy these Railway variables:"
 Write-Host "OLLAMA_BASE_URL=$TunnelUrl"
 Write-Host "OLLAMA_API_KEY=$Token"
 Write-Host "OLLAMA_MODEL=qwen3.5:4b"
+Write-Host "OLLAMA_QA_MODEL=gemma3:4b"
 Write-Host ""
 Write-Host "State: $StatePath"
 Write-Host "Logs:  $LogDir"
