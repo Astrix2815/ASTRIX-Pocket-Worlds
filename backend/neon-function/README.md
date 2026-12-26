@@ -243,3 +243,36 @@ node --check vendor/neon-serverless-1.2.2.mjs
 The Function is self-contained and does not run `npm install` at boot. CI runs
 JWT/API tests, checks every packaged module, and calls the live health and
 invalid-token endpoints through a GitHub-hosted runner.
+
+## Admin-only Nexus AI gateway (PR #81)
+
+The API exposes `POST /api/v1/ai/tasks` (and the temporary unversioned
+`/api/ai/tasks` alias) as a server-side proxy to the separate Nexus AI
+Gateway. This route is intentionally unavailable until all of the following
+Function variables are configured:
+
+- `NEXUS_AI_GATEWAY_URL`: the Gateway origin, HTTPS only, with no credentials,
+  query string or fragment.
+- `NEXUS_AI_GATEWAY_TOKEN`: the same high-entropy bearer secret configured as
+  `NEXUS_AI_API_TOKEN` on the Gateway. It is never sent to the browser.
+- `NEXUS_AI_ADMIN_USER_IDS`: comma-separated Neon Auth JWT subject IDs for at
+  most 20 explicitly trusted administrators. Do not use public player IDs or
+  Discord display names; use the verified Neon Auth `sub` value.
+
+Every task request must carry a valid Neon Managed Better Auth JWT. The
+Function verifies it against the configured JWKS and issuer, then checks the
+verified `sub` against the dedicated AI admin allowlist. Ordinary signed-in
+players receive 403. The proxy accepts POST only, limits the JSON body to 32
+KiB, validates task/context lengths, forwards only those two fields, and uses
+the server-side Gateway token. Upstream redirects are rejected and the Gateway
+must be HTTPS. AI task content is not written to Postgres or player saves.
+
+The route does not grant GitHub access, edit files, deploy code, or mutate game
+state. Keep the allowlist empty until the owner has verified the exact Neon
+Auth subject ID. Do not add the local Ollama port to public ingress; if using
+the local Qwen model from Railway, connect it only through a separately
+authenticated HTTPS tunnel. The local machine and tunnel must remain online
+for Qwen to be reachable; Gemini can be used independently when Qwen is offline.
+
+This PR adds source and tests only. It does not change the active Neon
+Production Function deployment or configure any Production secrets.
