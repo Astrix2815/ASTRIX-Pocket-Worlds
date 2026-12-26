@@ -139,3 +139,38 @@ test("rewrites versioned POST routes without dropping a streamed JSON body", asy
     assert.equal(response.headers.get("x-astrix-api-version"), "1");
   });
 });
+
+test("database readiness diagnostics log safe target metadata without credentials or error messages", async () => {
+  const { getDatabaseReadinessDiagnostics } = await import("./index.js");
+  const error = Object.assign(new Error("password=must-not-be-logged"), { code: "42P01" });
+  const diagnostics = getDatabaseReadinessDiagnostics(
+    "postgresql://dbuser:super-secret@db.example:5432/pocket_worlds?sslmode=require",
+    error
+  );
+
+  assert.deepEqual(diagnostics, {
+    databaseUrlConfigured: true,
+    databaseHost: "db.example",
+    databasePort: 5432,
+    databaseName: "pocket_worlds",
+    errorType: "Error",
+    errorCode: "42P01"
+  });
+  assert.doesNotMatch(JSON.stringify(diagnostics), /dbuser|super-secret|password|must-not-be-logged|sslmode|postgresql:/);
+});
+
+test("database readiness diagnostics identify a missing or malformed URL without exposing it", async () => {
+  const { getDatabaseReadinessDiagnostics } = await import("./index.js");
+  assert.deepEqual(getDatabaseReadinessDiagnostics("", new TypeError("missing url")), {
+    databaseUrlConfigured: false,
+    errorType: "TypeError"
+  });
+  assert.deepEqual(
+    getDatabaseReadinessDiagnostics("not a database url with secret", new Error("invalid")),
+    {
+      databaseUrlConfigured: true,
+      databaseUrlParseable: false,
+      errorType: "Error"
+    }
+  );
+});

@@ -5,6 +5,35 @@ import { handlePlayerSafetyApi } from "./src/player-safety-api.js";
 
 const API_VERSION = "1";
 
+export function getDatabaseReadinessDiagnostics(databaseUrl, error) {
+  const diagnostics = {
+    databaseUrlConfigured: typeof databaseUrl === "string" && databaseUrl.length > 0
+  };
+
+  if (diagnostics.databaseUrlConfigured) {
+    try {
+      const parsed = new URL(databaseUrl);
+      diagnostics.databaseHost = parsed.hostname.slice(0, 253);
+      diagnostics.databasePort = parsed.port ? Number(parsed.port) : null;
+      const databaseName = decodeURIComponent(parsed.pathname.replace(/^\/+/, ""));
+      diagnostics.databaseName = databaseName ? databaseName.slice(0, 63) : null;
+    } catch {
+      diagnostics.databaseUrlParseable = false;
+    }
+  }
+
+  const errorType = typeof error?.name === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(error.name)
+    ? error.name
+    : "UnknownError";
+  diagnostics.errorType = errorType;
+
+  if (typeof error?.code === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(error.code)) {
+    diagnostics.errorCode = error.code;
+  }
+
+  return diagnostics;
+}
+
 function allowedOrigin(origin) {
   if (!origin) return false;
   const allowed = String(process.env.ALLOWED_ORIGINS ?? "")
@@ -66,7 +95,11 @@ export default {
           database: "ready",
           region: "aws-ap-southeast-1"
         });
-      } catch {
+      } catch (error) {
+        console.error("[worldapi] database readiness check failed", getDatabaseReadinessDiagnostics(
+          process.env.DATABASE_URL,
+          error
+        ));
         return json({
           ok: false,
           service: "astrix-pocket-worlds-api",
