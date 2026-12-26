@@ -38,7 +38,7 @@ describe('Nexus City resident template and free daily routines', () => {
     const thursdayMorning=new Date(Date.UTC(2026,11,24,10,0));
     const fern=getNexusNpcRoutine('npc_fern',thursdayMorning);
     const bram=getNexusNpcRoutine('npc_bram',thursdayMorning);
-    const pip=getNexusNpcRoutine('npc_pip',thursdayMorning);
+    const pip=getNexusNpcRoutine('npc_pip',new Date(Date.UTC(2026,11,24,8,45)));
     expect(fern?.shift).toBe('regular');
     expect(fern?.restDay).toBe(6);
     expect(bram?.shift).toBe('regular');
@@ -57,9 +57,9 @@ describe('Nexus City resident template and free daily routines', () => {
     const winter=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,10,0)));
     expect(spring?.action).toBe('tend_garden');
     expect(winter?.action).toBe('craft_or_repair');
-    const rainyOuting=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,26,10,0)));
-    expect(rainyOuting?.action).toBe('seek_warmth');
-    expect(rainyOuting?.target).toEqual({x:24,y:22});
+    const rainyWork=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,25,10,0)));
+    expect(rainyWork?.action).toBe('seek_warmth');
+    expect(rainyWork?.target).toEqual({x:24,y:22});
   });
 
   it('provides separate schedule stations for all residents without changing saved home anchors',()=>{

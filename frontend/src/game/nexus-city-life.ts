@@ -252,7 +252,7 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
   const atmosphere=getNexusWorldAtmosphere(date,'astrix-multiverse-lobby');
   let action=roleAction(getWorldCharacter(npcId).role,phase,npcId,atmosphere.season);
   const needsShelter=atmosphere.weather==='drizzle'||
-    (atmosphere.season==='winter'&&atmosphere.weather==='cloudy');
+    (atmosphere.season==='winter'&&atmosphere.weather==='cloudy'&&atmosphere.dayPart==='afternoon');
   if(needsShelter&&(phase==='work'||phase==='outing')){
     action='seek_warmth';
     target=info.district.warmPoint;
