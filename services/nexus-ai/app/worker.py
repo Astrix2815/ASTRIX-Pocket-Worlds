@@ -42,7 +42,7 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
     )
 
     set_tracing_disabled(True)
-    streamed = await Runner.run_streamed(
+    streamed = Runner.run_streamed(
         supervisor,
         prompt,
         max_turns=settings.agent_max_turns,
