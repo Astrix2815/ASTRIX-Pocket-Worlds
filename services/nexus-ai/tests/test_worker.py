@@ -13,7 +13,7 @@ def settings(**changes):
     base = Settings(
         api_token="x" * 32,
         gemini_api_key="gemini",
-        gemini_model="gemini-2.5-flash",
+        gemini_model="gemini-3.8-flash",
         ollama_base_url="https://relay.example",
         ollama_model="qwen3.5:4b",
         ollama_qa_model="gemma3:4b",
