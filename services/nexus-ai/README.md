@@ -83,7 +83,77 @@ existing Neon-authenticated game API, request limits, timeouts, and audit logs.
 ## Secure local Ollama relay (Windows PC)
 
 This optional bridge lets the Railway Gateway reach Qwen on the PC without
-publishing Ollama itself.
+publishing Ollama itself. The repository includes background start/stop
+scripts so the PowerShell window can be closed after startup.
+
+1. Install Cloudflare Tunnel once if it is not already installed:
+
+   ```powershell
+   winget install --id Cloudflare.cloudflared -e
+   ```
+
+2. Check out this PR branch locally. With the repository at
+   `C:\\NexusAI\\ASTRIX-Pocket-Worlds`, the launcher automatically reuses
+   the existing `C:\\NexusAI\\.venv` Python environment. It also supports a
+   repo-local `.venv`.
+
+3. From the repository root, run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\\scripts\\start-nexus-ai-local.ps1
+   ```
+
+   The script checks that Ollama is running, creates a high-entropy relay
+   token if needed, stores it in the current Windows user's environment,
+   starts the authenticated relay and Cloudflare Quick Tunnel as hidden
+   background processes, waits for the HTTPS URL, and prints the three
+   Railway variables. You can close the PowerShell window after it reports
+   success; both background processes continue running.
+
+4. In the separate Railway Nexus AI Gateway service, set the values printed
+   by the script:
+   - `OLLAMA_BASE_URL` = generated HTTPS Quick Tunnel URL
+   - `OLLAMA_API_KEY` = generated relay token
+   - `OLLAMA_MODEL` = `qwen3.5:4b`
+
+5. To stop the relay and tunnel later, run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\\scripts\\stop-nexus-ai-local.ps1
+   ```
+
+The scripts do not stop Ollama itself. After Windows restarts, run the start
+script again. Quick Tunnel URLs can change on restart, so update
+`OLLAMA_BASE_URL` in Railway when the launcher prints a new URL. Keep the
+relay and tunnel running while Qwen is needed; Gemini remains independently
+available when the PC is offline. For a stable production hostname, migrate
+to a named Cloudflare Tunnel with Cloudflare Access service-token enforcement
+after verifying domain and account configuration.
+
+### Manual setup (alternative)
+
+If you prefer not to use the launcher:
+
+1. Keep Ollama running locally at http://127.0.0.1:11434.
+2. In a separate PowerShell window, set a new random relay secret of at least
+   32 characters and start the relay from the repository root:
+
+   ```powershell
+   $env:OLLAMA_RELAY_TOKEN = "REPLACE_WITH_A_LONG_RANDOM_SECRET"
+   $env:OLLAMA_LOCAL_URL = "http://127.0.0.1:11434"
+   .\\.venv\\Scripts\\python.exe -m uvicorn app.ollama_relay:app --app-dir services/nexus-ai --host 127.0.0.1 --port 11435
+   ```
+
+3. In another PowerShell window, start a Cloudflare Quick Tunnel:
+
+   ```powershell
+   cloudflared tunnel --url http://127.0.0.1:11435
+   ```
+
+4. Copy the generated HTTPS URL and configure `OLLAMA_BASE_URL`,
+   `OLLAMA_API_KEY` (same secret as `OLLAMA_RELAY_TOKEN`), and
+   `OLLAMA_MODEL=qwen3.5:4b` in Railway.
+
 
 1. Keep Ollama running locally at http://127.0.0.1:11434.
 2. In a separate PowerShell window, from the repository root, set a new random
