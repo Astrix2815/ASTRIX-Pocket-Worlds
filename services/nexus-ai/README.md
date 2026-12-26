@@ -67,17 +67,25 @@ Run tests:
 
 - `GET /health`: non-secret configuration health.
 - `GET /v1/agents/status`: protected provider configuration status.
-- `POST /v1/tasks`: protected task orchestration.
+- `POST /v1/tasks`: protected task submission; returns HTTP 202 and a task ID.
+- `GET /v1/tasks/{id}`: protected owner-scoped status and result polling.
 
 Example:
 
 ```powershell
-$headers = @{ Authorization = "Bearer $env:NEXUS_AI_API_TOKEN" }
+$headers = @{
+  Authorization = "Bearer $env:NEXUS_AI_API_TOKEN"
+  "X-Requester-ID" = "the-verified-neon-auth-subject"
+}
 $body = @{
   task = "Review the NPC memory design and identify missing edge cases."
   context = "Paste the relevant source files or technical context here."
 } | ConvertTo-Json -Depth 5
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/v1/tasks" -Method Post -Headers $headers -ContentType "application/json" -Body $body
+$accepted = Invoke-RestMethod -Uri "http://127.0.0.1:8000/v1/tasks" -Method Post -Headers $headers -ContentType "application/json" -Body $body
+$accepted # HTTP 202 with id/status_url
+
+# Poll until status is completed or failed.
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/v1/tasks/$($accepted.id)" -Method Get -Headers $headers
 ```
 
 ## Deployment
@@ -197,3 +205,54 @@ disconnect remote access. The relay requires a high-entropy Bearer secret,
 so the tunnel URL alone cannot call Ollama. For a stable production hostname,
 migrate to a named Cloudflare Tunnel with Cloudflare Access service-token
 enforcement after verifying domain and account configuration.
+
+## Durable task queue setup
+
+The Gateway now accepts tasks asynchronously. `POST /v1/tasks` writes a durable
+job and returns HTTP 202; it does not keep a public HTTP request open while
+Gemini and Qwen work. The background worker consumes the queued job, and
+`GET /v1/tasks/{id}` returns its status/result. A request must include
+`X-Requester-ID` containing the verified Neon Auth JWT subject that the
+Neon Function supplies. Never accept this value directly from an untrusted
+browser; use the admin-only Neon Function proxy.
+
+Before task endpoints can accept jobs:
+
+1. Review and merge the feature PRs in order.
+2. Apply `backend/migrations/0007_nexus_ai_tasks.sql` to the intended Neon branch.
+3. Set a unique password and LOGIN permission for the dedicated role:
+   `ALTER ROLE nexus_ai_worker WITH LOGIN PASSWORD '<unique-random-password>';`
+4. Configure Railway `NEXUS_AI_DATABASE_URL` with the `nexus_ai_worker`
+   credentials, pooled Neon host and `pocket_worlds` database. Do not use
+   the database owner URL; the worker role has access only to
+   `public.nexus_ai_tasks`.
+
+The worker consumes `Runner.run_streamed()` events for the supervisor and
+nested specialists, allowing LiteLLM model calls to stream through the local
+Ollama relay. The task queue remains durable if a Railway process restarts:
+expired worker leases can be reclaimed, with a bounded retry count. Results
+are retained for 30 days.
+
+## GitHub repository access for the agents
+
+Configure a fine-grained GitHub token scoped to only
+`Astrix2815/ASTRIX-Pocket-Worlds` as the Railway `GITHUB_TOKEN` variable.
+Start with these repository permissions:
+
+- Metadata: read
+- Contents: read
+- Pull requests: read
+- Checks: read (for CI status)
+
+For code changes, additionally grant Contents: read/write and Pull requests:
+read/write. Keep `GITHUB_WRITE_ENABLED=false` until repository read access
+and the intended token scope have been verified. Only then explicitly set it
+to `true`.
+
+The agent tools are limited to the single allowlisted repository. Writes can
+create only `ai/*` branches and open draft PRs to the configured base branch.
+File writes are limited to approved frontend/server/backend source and test
+directories, the Nexus AI app/tests, and docs. Dockerfiles, package manifests
+and lockfiles, Wrangler/Railway configuration, workflow files, environment
+files, SQL migrations and secret directories are blocked. There is no merge,
+deployment, secret-management or repository-settings tool.

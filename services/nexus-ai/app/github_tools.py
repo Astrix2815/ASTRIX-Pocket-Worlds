@@ -26,7 +26,10 @@ PROTECTED_FILENAMES = {
     "pnpm-lock.yaml",
     "yarn.lock",
     "wrangler.toml",
+    "wrangler.json",
+    "wrangler.jsonc",
     "railway.json",
+    "railway.toml",
     ".nvmrc",
 }
 PROTECTED_SUFFIXES = {".sql", ".yml", ".yaml", ".toml"}

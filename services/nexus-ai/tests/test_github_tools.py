@@ -67,6 +67,7 @@ def test_repository_write_scope_excludes_secrets_and_infrastructure():
     assert not valid_write_path(".github/workflows/ci.yml")
     assert not valid_write_path("backend/migrations/0008_new_schema.sql")
     assert not valid_write_path("server/cloudflare/wrangler.toml")
+    assert not valid_write_path("server/cloudflare/wrangler.jsonc")
     assert not valid_write_path("server/cloudflare/package.json")
     assert not valid_write_path("server/voice/Dockerfile")
     assert not valid_write_path("services/nexus-ai/requirements.txt")
