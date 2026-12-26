@@ -160,11 +160,14 @@ async def agents_status() -> dict[str, object]:
         "agents": {
             "gemini_research": settings.gemini_enabled,
             "ollama_qwen_engineering": settings.ollama_enabled,
+            "independent_qa_reviewer": settings.effective_qa_reviewer_model != "unavailable",
+            "qa_reviewer_model": settings.effective_qa_reviewer_model,
             "openai_supervisor_model": settings.openai_supervisor_enabled,
         },
         "note": (
             "OpenAI Agents SDK is the orchestration framework. "
-            "Without OPENAI_API_KEY, Gemini supervises the agents."
+            "OpenAI Agents SDK is the orchestration framework, not a model provider. "
+            "The QA reviewer is a separate agent role; its model provider is reported explicitly."
         ),
     }
 
