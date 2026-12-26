@@ -12,11 +12,24 @@ ALLOWED_REPOSITORY = "Astrix2815/ASTRIX-Pocket-Worlds"
 BRANCH_PATTERN = re.compile(r"^ai/[a-z0-9][a-z0-9._/-]{1,70}$")
 WRITE_ROOTS = (
     "frontend/src/",
-    "server/",
-    "backend/neon-function/src/",
+    "server/cloudflare/",
+    "server/voice/",
+    "backend/neon-function/",
     "services/nexus-ai/app/",
+    "services/nexus-ai/tests/",
     "docs/",
 )
+PROTECTED_FILENAMES = {
+    "dockerfile",
+    "package.json",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "wrangler.toml",
+    "railway.json",
+    ".nvmrc",
+}
+PROTECTED_SUFFIXES = {".sql", ".yml", ".yaml", ".toml"}
 
 
 def valid_ai_branch(branch_name: str) -> bool:
@@ -33,6 +46,14 @@ def valid_write_path(path: str) -> bool:
     if not normalized or "\\" in normalized or ".." in normalized.split("/"):
         return False
     if normalized.startswith(".") or "/." in normalized:
+        return False
+    parts = normalized.lower().split("/")
+    filename = parts[-1]
+    if filename in PROTECTED_FILENAMES or filename.startswith(".env"):
+        return False
+    if any(part in {"migrations", ".github", "secrets"} for part in parts):
+        return False
+    if any(filename.endswith(suffix) for suffix in PROTECTED_SUFFIXES):
         return False
     return any(normalized.startswith(root) for root in WRITE_ROOTS)
 
@@ -143,7 +164,9 @@ class GitHubClient:
         if not valid_write_path(path):
             raise ValueError(
                 "This path is protected. Writes are limited to frontend/src, server, "
-                "backend/neon-function/src, services/nexus-ai/app, and docs."
+                "approved frontend/server/backend source and tests, services/nexus-ai/app, "
+                "services/nexus-ai/tests, and docs. Infrastructure manifests, workflows, "
+                "environment files, and SQL migrations are protected."
             )
         if len(content.encode("utf-8")) > 90_000:
             raise ValueError("File content exceeds the 90 KB tool limit.")
