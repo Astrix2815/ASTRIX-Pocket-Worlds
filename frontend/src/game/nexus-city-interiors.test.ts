@@ -48,6 +48,30 @@ describe('Nexus City walkable building interiors',()=>{
     expect(new Set(layouts.map(layout=>layout!.kind)).size).toBeGreaterThanOrEqual(8);
   });
 
+  it('gives signature buildings their correct functional room identity',()=>{
+    const expected:Record<string,string>={
+      'city-building-market-workshop-05':'shop',
+      'city-building-market-workshop-06':'workshop',
+      'city-building-market-workshop-07':'bakery',
+      'city-building-artisan-guild-08':'guild',
+      'city-building-observatory-09':'observatory',
+      'city-building-observatory-10':'clocktower',
+      'city-building-observatory-11':'archive',
+      'city-building-artisan-guild-12':'gallery',
+      'city-building-riverside-inn-15':'boathouse',
+      'city-building-forest-cabin-18':'herbalist-cabin'
+    };
+    for(const [buildingId,kind] of Object.entries(expected)){
+      expect(getNexusInteriorLayout(buildingId)?.kind,buildingId+' room role').toBe(kind);
+    }
+    expect(getNexusInteriorLayout('city-building-market-workshop-07')?.interactions.map(item=>item.id))
+      .toEqual(['oven','display','dough-table']);
+    expect(getNexusInteriorLayout('city-building-observatory-11')?.interactions.map(item=>item.id))
+      .toEqual(['bookshelf','reading-desk','catalogue']);
+    expect(getNexusInteriorLayout('city-building-artisan-guild-12')?.interactions.map(item=>item.id))
+      .toEqual(['exhibit-a','exhibit-b','guestbook']);
+  });
+
   it('keeps the saved city position and player-save model independent of room coordinates',()=>{
     for(const id of BUILDINGS){
       const layout=getNexusInteriorLayout(id)!;
