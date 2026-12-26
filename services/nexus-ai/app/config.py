@@ -11,8 +11,10 @@ class Settings:
     gemini_model: str
     ollama_base_url: str
     ollama_model: str
+    ollama_qa_model: str
     ollama_api_key: str
     openai_api_key: str
+    allow_paid_openai: bool
     supervisor_model: str
     openai_qa_model: str
     database_url: str
@@ -32,8 +34,9 @@ class Settings:
         return bool(self.gemini_api_key)
 
     @property
-    def ollama_enabled(self) -> bool:
-        if not self.ollama_base_url or not self.ollama_model:
+    def ollama_transport_enabled(self) -> bool:
+        """Validate the shared authenticated Ollama relay independently of model names."""
+        if not self.ollama_base_url:
             return False
         try:
             parsed = urlparse(self.ollama_base_url)
@@ -44,22 +47,29 @@ class Settings:
         return parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "::1"}
 
     @property
+    def ollama_enabled(self) -> bool:
+        return self.ollama_transport_enabled and bool(self.ollama_model)
+
+    @property
+    def ollama_qa_enabled(self) -> bool:
+        return self.ollama_transport_enabled and bool(self.ollama_qa_model)
+
+    @property
     def openai_supervisor_enabled(self) -> bool:
-        # Kept as a compatibility alias: an OpenAI key enables the OpenAI provider.
-        return bool(self.openai_api_key)
+        # Paid OpenAI calls are opt-in; a leftover key must never trigger billing.
+        return self.allow_paid_openai and bool(self.openai_api_key)
 
     @property
     def openai_qa_enabled(self) -> bool:
-        return bool(self.openai_api_key) and bool(self.openai_qa_model)
+        return self.allow_paid_openai and bool(self.openai_api_key) and bool(self.openai_qa_model)
 
     @property
     def effective_qa_reviewer_model(self) -> str:
-        """Prefer GPT for independent QA; use a different configured provider as fallback."""
+        """Prefer free local Gemma QA; paid OpenAI is disabled unless explicitly opted in."""
         if self.openai_qa_enabled:
             return f"openai/{self.openai_qa_model}"
-        if self.gemini_enabled and self.ollama_enabled:
-            # Gemini coordinates the work, so Qwen is the more independent fallback reviewer.
-            return f"ollama_chat/{self.ollama_model}"
+        if self.ollama_qa_enabled:
+            return f"ollama_chat/{self.ollama_qa_model}"
         if self.gemini_enabled:
             return f"gemini/{self.gemini_model}"
         if self.ollama_enabled:
@@ -68,8 +78,6 @@ class Settings:
 
     @property
     def effective_supervisor_model(self) -> str:
-        # Keep the coordinator on Gemini when all three providers are present;
-        # reserve the OpenAI model for the independent QA gate.
         if self.gemini_enabled:
             return f"gemini/{self.gemini_model}"
         if self.openai_supervisor_enabled:
@@ -90,8 +98,10 @@ def get_settings() -> Settings:
         # Require an explicit URL. Railway's localhost is not the user's PC.
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "").strip().rstrip("/"),
         ollama_model=os.getenv("OLLAMA_MODEL", "qwen3.5:4b").strip(),
+        ollama_qa_model=os.getenv("OLLAMA_QA_MODEL", "gemma3:4b").strip(),
         ollama_api_key=os.getenv("OLLAMA_API_KEY", "ollama").strip(),
         openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
+        allow_paid_openai=os.getenv("NEXUS_AI_ALLOW_PAID_OPENAI", "false").strip().lower() in {"1", "true", "yes"},
         supervisor_model=os.getenv("OPENAI_SUPERVISOR_MODEL", "gpt-6.2-sol").strip(),
         openai_qa_model=os.getenv("OPENAI_QA_MODEL", "gpt-6.2-sol").strip(),
         database_url=os.getenv("NEXUS_AI_DATABASE_URL", "").strip(),
