@@ -34,7 +34,7 @@ def require_api_token(
     authorization: Annotated[str | None, Header()] = None,
 ) -> None:
     expected = get_settings().api_token
-    if not expected:
+    if len(expected) < 32:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Nexus AI API authentication is not configured.",
