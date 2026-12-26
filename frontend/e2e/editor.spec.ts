@@ -7,7 +7,6 @@ import {
   type AvatarPosition
 } from '../src/core/world-avatar';
 import { createMultiverseLobbyWorld, NEXUS_CITY_PREVIEW_DISTRICTS } from '../src/game/multiverse-lobby';
-import { getNexusCityBuildingArtCoverage } from '../src/game/nexus-building-sprites';
 
 const NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid(createMultiverseLobbyWorld());
 const NEXUS_CITY_TEST_DIRECTIONS: readonly { direction: AvatarDirection; dx: number; dy: number }[] = [
