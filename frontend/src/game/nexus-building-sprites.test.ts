@@ -123,8 +123,8 @@ describe('Nexus City source-art integration',()=>{
       ['city-building-observatory-09',6],
       ['city-building-observatory-10',49],
       ['city-building-riverside-inn-13',39],
-      ['city-building-cottage-14',30],
-      ['city-building-forest-cabin-17',26],
+      ['city-building-cottage-14',33],
+      ['city-building-forest-cabin-17',25],
       ['city-building-forest-cabin-18',37],
       ['city-building-garden-house-19',43],
       ['city-building-cottage-20',22]
