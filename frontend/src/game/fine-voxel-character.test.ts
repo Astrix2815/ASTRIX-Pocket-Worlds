@@ -4,7 +4,8 @@ import {
   drawFineVoxelCharacter,
   getFineVoxelCharacterCreatureTrait,
   getFineVoxelCharacterStyleIndices,
-  NEXUS_REFERENCE_GUIDED_CHARACTER_IDS
+  NEXUS_REFERENCE_GUIDED_CHARACTER_IDS,
+  NEXUS_NATIVE_IDENTITY_REDRAW_IDS
 } from './fine-voxel-character';
 
 describe('Nexus native reference-guided pixel character designs', () => {
@@ -31,6 +32,17 @@ describe('Nexus native reference-guided pixel character designs', () => {
     expect(NEXUS_REFERENCE_GUIDED_CHARACTER_IDS).toHaveLength(40);
     for(const id of NEXUS_REFERENCE_GUIDED_CHARACTER_IDS){
       expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' must exist in canonical roster').toBe(true);
+    }
+  });
+
+  it('keeps forty reference-guided residents on the native identity redraw path',()=>{
+    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toHaveLength(40);
+    expect(new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).size).toBe(40);
+    const magnificIds=['npc_mira','npc_pip','npc_mochi','npc_lumi','npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles'];
+    for(const id of magnificIds){
+      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must have a native redraw').toContain(id);
+      expect(NEXUS_REFERENCE_GUIDED_CHARACTER_IDS,id+' must be in the reviewed roster').toContain(id);
+      expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' must exist').toBe(true);
     }
   });
 

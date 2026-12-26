@@ -179,6 +179,50 @@ const REFERENCE_GUIDED_STYLE_OVERRIDES: Readonly<Record<string,FineVoxelCharacte
   npc_iris:{hair:6,outfit:15,accessory:5,eye:0,head:7}
 });
 
+/** NPCs with a hand-authored native-pixel identity pass; source images are reference only. */
+export const NEXUS_NATIVE_IDENTITY_REDRAW_IDS:readonly string[]=Object.freeze([
+  'npc_mira',
+  'npc_pip',
+  'npc_mochi',
+  'npc_lumi',
+  'npc_comet',
+  'npc_maple',
+  'npc_cocoa',
+  'npc_daisy',
+  'npc_socks',
+  'npc_soda',
+  'npc_lilac',
+  'npc_oreo',
+  'npc_moonie',
+  'npc_rusty',
+  'npc_poppy',
+  'npc_sprinkles',
+  'npc_kiwi',
+  'npc_snowdrop',
+  'npc_taffy',
+  'npc_rocket',
+  'npc_mint',
+  'npc_doodle',
+  'npc_pancake',
+  'npc_ripple',
+  'npc_fern',
+  'npc_bram',
+  'npc_nori',
+  'npc_tofu',
+  'npc_kiko',
+  'npc_puddle',
+  'npc_wisp',
+  'npc_sunny',
+  'npc_biscuit',
+  'npc_pebble',
+  'npc_berry',
+  'npc_clover',
+  'npc_miso',
+  'npc_button',
+  'npc_sprout',
+  'npc_bubbles'
+]);
+
 /** Residents whose full production or named reference sheet was reviewed. */
 export const NEXUS_REFERENCE_GUIDED_CHARACTER_IDS:readonly string[]=Object.freeze([
   'npc_mira',
@@ -730,69 +774,61 @@ export function drawFineVoxelCharacter(
   // These are native geometry accents attached to the rig, not source-image crops.
   switch(character.id){
     case 'npc_mira':
-      // Production sheet 01: straw field cap, feather/leaf pin, long teal scarf,
-      // brown guide coat, cross-body map satchel, compass and travel lantern.
-      draw(outline,9,3,46,14);draw(0xb38b52,11,5,42,10);draw(0xd8b777,17,6,29,3);
-      draw(outline,7,13,50,7);draw(0x9b7546,9,14,46,4);draw(0xd4b36e,16,15,31,2);
-      draw(outline,46,0,13,17);draw(0xd9c79d,48,2,9,13);draw(0x8b6540,52,1,3,12);
-      draw(outline,44,8,12,8);draw(0x7d9d58,46,9,8,5);draw(0xb6d37a,47,10,5,3);
-      draw(outline,13,41,39,12);draw(0x2b7774,15,43,35,8);draw(0x65b7ac,18,43,27,2);
-      draw(outline,5,48,15,31);draw(0x286c69,7,50,11,27);draw(0x56a39a,9,54,7,19);
-      draw(outline,47,48,14,31);draw(0x286c69,49,50,10,27);draw(0x56a39a,50,54,7,19);
-      draw(outline,40,63,21,23);draw(0x79543a,42,65,17,19);draw(0xc39b62,45,68,11,3);
-      draw(outline,2,58,10,21);draw(0xb28a4d,4,61,6,15);draw(0xf6df91,5,64,4,8);
-      draw(0x725036,5,56,4,5);draw(0x725036,5,76,4,5);
-      draw(outline,29,67,10,11);draw(0xceb16f,31,69,6,7);draw(0x5e91a4,33,71,2,3);
+      // Mira reference: violet bob, ornate gold leaf headpiece with a blue gem,
+      // dark red/navy travel jacket, teal scarf, gold edging and leather satchel.
+      draw(outline,10,7,44,17);draw(0x76518d,12,9,40,13);
+      draw(0x9a75b3,18,8,24,4);draw(0x5d3d78,14,20,8,17);draw(0x5d3d78,44,19,7,17);
+      draw(outline,7,2,18,14);draw(0x9a7947,9,4,14,10);draw(0xe0c17a,11,5,10,3);
+      draw(outline,42,1,18,15);draw(0x9a7947,44,3,14,11);draw(0xe0c17a,46,4,10,3);
+      draw(0x4e88b8,49,6,5,6);draw(0xbfe7f3,50,7,3,3);
+      draw(outline,12,43,40,12);draw(0x302b42,14,45,36,8);
+      draw(0x6f3948,17,48,30,26);draw(0x4d2d43,18,55,28,19);
+      draw(0xc8a45e,18,49,28,2);draw(0xe4c47a,20,57,24,2);
+      draw(0xeee4d4,17,78,31,5);draw(0xc5b7a2,21,81,23,2);
+      draw(outline,12,39,40,8);draw(0x287b83,15,42,34,5);draw(0x65c0bd,19,42,24,2);
+      draw(outline,43,62,17,22);draw(0x76513a,45,64,13,18);draw(0xd2b179,47,67,9,2);
+      draw(0xe0c17a,50,73,4,4);draw(0x4e88b8,51,74,2,2);
       break;
     case 'npc_pip':
-      // Production sheet 02: tousled hair, twin brass goggles, work shirt,
-      // tool apron, patched trousers and a heavy clockwork wrench.
-      draw(outline,10,2,43,17);draw(0x604331,12,4,39,13);draw(0x8d6145,18,3,18,5);
-      draw(outline,11,1,18,11);draw(0x967a55,13,3,14,7);draw(0x95c0cc,16,5,8,3);
-      draw(outline,35,1,18,11);draw(0x967a55,37,3,14,7);draw(0x95c0cc,40,5,8,3);
-      draw(outline,12,47,40,37);draw(0x887456,14,49,36,33);draw(0xe2d6c0,18,52,28,5);
-      draw(outline,20,55,24,25);draw(0x9e8867,22,57,20,21);draw(0xd8c7a8,24,60,16,2);
-      draw(outline,14,59,8,14);draw(0x76533a,16,61,4,10);
-      draw(outline,43,59,10,16);draw(0x775239,45,61,6,12);
-      for(let tool=0;tool<4;tool++){
-        draw(0xb8a16d,17+tool*9,70,3,9);
-        draw(0xe1cf9f,17+tool*9,68,5,3);
-      }
-      draw(outline,2,31,14,30);draw(0x8e7658,4,33,10,24);
-      draw(outline,3,28,22,7);draw(0xb4a076,5,30,18,3);draw(0x534b40,5,29,6,5);
-      draw(outline,49,79,12,8);draw(0x9d7f4d,51,81,8,4);
+      // Pip reference: tousled dark-brown hair, brass crown goggles, mint work
+      // coat, dark harness, utility belt, pocketed apron and tool satchel.
+      draw(outline,10,3,44,17);draw(0x604331,12,5,40,13);draw(0x916b50,19,5,22,3);
+      draw(outline,10,0,18,12);draw(0x9b8057,12,2,14,8);draw(0xa8d2dd,15,4,8,4);
+      draw(outline,37,0,17,12);draw(0x9b8057,39,2,13,8);draw(0xa8d2dd,42,4,7,4);
+      draw(outline,13,45,39,39);draw(0x5eaa87,15,47,35,35);draw(0x8ed0aa,19,49,27,3);
+      draw(0x315b4c,18,55,5,24);draw(0x315b4c,43,55,5,24);
+      draw(outline,21,55,23,27);draw(0x9a8b6d,23,57,19,23);draw(0xd9cfb5,25,59,15,3);
+      draw(outline,17,67,32,9);draw(0x6a4b35,19,69,28,5);draw(0xd9b56f,30,70,6,3);
+      draw(outline,44,63,16,20);draw(0x72513b,46,65,12,16);draw(0x4ca1a0,48,69,8,7);
+      draw(0xdec88a,50,72,4,2);draw(outline,4,61,10,19);draw(0x806044,6,63,6,15);
+      draw(0x9fc8c5,7,66,4,3);draw(0x9fc8c5,7,73,4,3);
       break;
     case 'npc_mochi':
-      // Production sheet 03: pink twin braids, puff baker hat with strawberry,
-      // pink dress, cream embroidered apron and little bread tray.
-      draw(outline,13,0,39,14);draw(0xf4e8dc,15,2,35,10);
-      draw(0xfff7e9,21,0,24,6);draw(0xe8d4c5,18,4,29,3);
-      draw(outline,47,3,10,9);draw(0xc84f59,49,5,6,5);draw(0x5d8b51,51,3,4,3);
-      draw(outline,11,25,11,30);draw(0xd9879a,13,27,7,26);
-      draw(outline,42,25,11,30);draw(0xd9879a,44,27,7,26);
-      draw(0xf2bdc8,15,49,39,35);draw(0xf8d1d6,18,52,32,29);
-      draw(outline,19,55,28,31);draw(0xffefdc,21,57,24,27);
-      for(let stitch=0;stitch<4;stitch++)draw(0xd8a58f,24,62+stitch*5,17,1);
-      draw(outline,28,61,12,6);draw(0xffe5d0,30,63,8,2);
-      draw(0x83a95c,44,72,4,4);draw(0xc65465,47,70,4,5);
-      draw(outline,5,64,12,17);draw(0x87604a,7,66,8,13);
-      draw(outline,47,65,12,16);draw(0x87604a,49,67,8,12);
-      draw(outline,3,52,15,7);draw(0xb98551,5,54,11,3);draw(0xe8c78e,7,53,6,2);
+      // Mochi reference: chestnut bob, small plum flower clip, rosy baker dress,
+      // cream scalloped apron, crossed shoulder ties and a little ingredient pouch.
+      draw(outline,11,5,43,22);draw(0x92563e,13,7,39,18);draw(0xb97758,18,7,25,5);
+      draw(0x6f4238,12,20,8,19);draw(0x6f4238,45,20,7,18);
+      draw(outline,44,4,13,13);draw(0x895b87,46,6,9,9);draw(0xc7a1c9,49,7,4,4);
+      draw(0xf0d0d2,47,10,3,3);draw(0x8a5b48,51,16,4,4);
+      draw(outline,14,49,37,35);draw(0xd77f91,16,51,33,31);draw(0xf0a8b5,19,54,27,3);
+      draw(outline,20,56,26,29);draw(0xf6e8d8,22,58,22,25);
+      draw(0xe8c9ba,23,60,20,2);draw(0xe8c9ba,23,78,20,2);
+      draw(outline,18,47,30,7);draw(0xffe7d9,20,49,26,3);
+      draw(outline,43,63,16,20);draw(0x78503a,45,65,12,16);draw(0xc69c69,47,68,8,3);
+      draw(0x9d5c72,48,74,5,4);draw(outline,5,65,11,15);draw(0x8a5944,7,67,7,11);
       break;
     case 'npc_lumi':
-      // Production sheet 04: silver bob, starry midnight beret, crescent pin,
-      // violet scarf and long navy constellation cloak with brass telescope.
-      draw(outline,8,1,48,17);draw(0x202e56,10,3,44,13);
-      for(const [sx,sy] of [[17,6],[28,4],[42,8],[50,5],[34,12]])draw(0xf5df95,sx,sy,2,2);
-      draw(outline,11,10,13,10);draw(0xe0d08d,13,12,9,6);draw(0xf8e9b2,16,12,3,5);
-      draw(outline,17,40,31,10);draw(0x584b80,19,42,27,6);draw(0x9e87c1,22,43,21,2);
-      draw(outline,7,48,16,35);draw(0x1e315a,9,50,12,31);
-      draw(outline,42,48,16,35);draw(0x1e315a,44,50,12,31);
-      draw(0x3c5483,12,56,8,3);draw(0x3c5483,46,56,8,3);
-      for(const [sx,sy] of [[17,59],[25,69],[39,58],[47,75],[30,80],[51,65]])draw(0xf0d98a,sx,sy,2,2);
-      draw(outline,4,59,10,18);draw(0x92754b,6,61,6,14);draw(0xf6dc91,8,64,3,7);
-      draw(outline,51,33,12,5);draw(0xa67c48,52,34,10,2);
-      draw(outline,49,37,4,28);draw(0xc3a06a,50,38,2,24);
+      // Lumi reference: pale aqua bob beneath a deep blue hood, moon clasp,
+      // star-patterned navy cape, sky-blue tunic, belt and tiny travel pouch.
+      draw(outline,9,1,46,24);draw(0x315d78,11,3,42,19);draw(0x477e98,15,4,34,13);
+      draw(outline,15,3,34,17);draw(0x9dcbd7,18,6,28,12);draw(0xc4e4e8,22,7,18,4);
+      draw(outline,8,13,15,27);draw(0x315d78,10,15,11,22);draw(outline,43,13,14,27);draw(0x315d78,45,15,10,22);
+      draw(outline,46,10,12,12);draw(0xd0b96e,48,12,8,8);draw(0xf2df9c,50,13,4,5);
+      draw(outline,14,42,38,12);draw(0x365b82,16,44,34,8);draw(0x8cc2d4,20,46,25,3);
+      draw(outline,9,49,16,35);draw(0x1c365e,11,51,12,31);draw(outline,41,49,16,35);draw(0x1c365e,43,51,12,31);
+      for(const [sx,sy] of [[15,57],[25,66],[45,59],[51,74],[31,78],[18,81]])draw(0xf1dc8a,sx,sy,2,2);
+      draw(0x87b8cf,22,54,20,3);draw(0x9acde0,25,59,14,2);
+      draw(outline,44,65,16,20);draw(0x77543c,46,67,12,16);draw(0xd4bd78,49,70,6,3);
       break;
     case 'npc_comet':
       // Production sheet 05: tousled chestnut hair, gold star clip, blue scarf,
@@ -983,6 +1019,173 @@ export function drawFineVoxelCharacter(
       draw(outline,44,65,16,20);draw(0x74553f,46,67,12,16);draw(0x7cb6bf,48,70,8,6);
       draw(outline,3,48,11,13);draw(0x9a9b95,5,50,7,9);draw(0xd6e9ec,7,52,3,5);
       draw(outline,50,24,11,9);draw(0x9bbfca,52,26,7,5);draw(outline,8,64,14,18);draw(0x8e6b4a,10,66,10,14);break;
+    case 'npc_fern':
+      // Fern reference: moss-green hair, gold leaf circlet, long green cloak,
+      // embroidered botanical trim, brown belt and a seed/herb satchel.
+      draw(outline,10,4,44,22);draw(0x345a3b,12,6,40,18);draw(0x729451,17,7,29,7);
+      draw(outline,6,1,19,11);draw(0x9b8353,8,3,15,7);draw(0xc8b578,11,4,9,3);
+      draw(outline,42,0,19,13);draw(0x9b8353,44,2,15,9);draw(0x4e9a9b,48,4,7,5);
+      draw(outline,13,43,39,42);draw(0x476e46,15,45,35,38);draw(0x759b5a,18,48,29,4);
+      draw(outline,19,53,28,29);draw(0x355d42,21,55,24,25);
+      for(let leaf=0;leaf<5;leaf++)draw(0xb1c47a,19+leaf*6,74+(leaf%2)*3,3,3);
+      draw(outline,43,62,17,22);draw(0x79553a,45,64,13,18);draw(0x4e9ea0,48,68,7,6);
+      draw(0xd2bd78,49,70,4,2);break;
+    case 'npc_bram':
+      // Bram reference: tousled chestnut hair, russet long coat, dark cuffs,
+      // gold harness clasps, waist belt and a blue-green work pouch.
+      draw(outline,10,4,44,20);draw(0x644332,12,6,40,16);draw(0x956548,19,7,24,4);
+      draw(outline,13,45,39,39);draw(0x914e3b,15,47,35,35);draw(0xb76b4d,18,49,28,4);
+      draw(0x4d3431,17,55,5,26);draw(0x4d3431,43,55,5,26);
+      draw(outline,18,53,29,29);draw(0x713d37,20,55,25,25);
+      for(let clasp=0;clasp<4;clasp++)draw(0xd9b66e,23+clasp*6,59+clasp*5,3,3);
+      draw(outline,17,76,31,8);draw(0x5c3e32,19,78,27,4);draw(0xe0bc76,31,78,5,3);
+      draw(outline,43,64,17,20);draw(0x466b68,45,66,13,16);draw(0x75b4a8,48,69,7,5);
+      draw(outline,7,66,10,17);draw(0x765139,9,68,6,13);break;
+    case 'npc_nori':
+      // Nori reference: midnight-blue side ponytail, teal courier coat, pale
+      // fur hem, leather crossbody bag and turquoise droplet charm.
+      draw(outline,11,3,43,21);draw(0x283c63,13,5,39,17);draw(0x526b94,19,6,25,4);
+      draw(outline,45,14,12,32);draw(0x283c63,47,16,8,28);draw(0x4a7890,49,22,4,17);
+      draw(outline,13,46,39,38);draw(0x267b80,15,48,35,34);draw(0x52a5a3,18,51,29,4);
+      draw(0x173f53,18,57,5,22);draw(0x173f53,43,57,5,22);
+      draw(outline,22,54,20,27);draw(0x1b5365,24,56,16,23);
+      draw(outline,43,64,17,21);draw(0x76513b,45,66,13,17);draw(0x4e9fa4,48,70,7,6);
+      draw(0xbee7de,50,71,3,3);draw(outline,18,48,29,5);draw(0xd9d6bf,20,50,25,2);break;
+    case 'npc_tofu':
+      // Tofu reference: soft silver bob, cream cloud cape, pale blue scarf,
+      // cloud-puff hem, small blue jewel and dark boots.
+      draw(outline,11,6,43,20);draw(0x8997a8,13,8,39,16);draw(0xcbd6d9,19,8,26,5);
+      draw(outline,12,39,40,14);draw(0xdce8e8,14,41,36,10);draw(0xf4f0e5,19,43,26,5);
+      draw(outline,12,52,40,32);draw(0xf0eee3,14,54,36,28);draw(0xdce9e9,18,56,28,5);
+      draw(0xb7d4df,18,77,7,4);draw(0xf8f4eb,25,79,12,3);draw(0xb7d4df,39,77,7,4);
+      draw(outline,43,65,16,18);draw(0x514c5b,45,67,12,14);draw(0xa8d0da,48,69,6,3);
+      draw(0x78b5c7,31,46,5,7);draw(0xe4f4f0,32,47,3,3);break;
+    case 'npc_kiko':
+      // Kiko reference: russet fox coat, upright fox ears and tail, dark
+      // neck scarf, brass clasps, explorer belt and sand-coloured trousers.
+      draw(outline,7,0,17,19);draw(0x934d33,9,2,13,15);draw(0xf1c79a,12,6,7,8);
+      draw(outline,42,0,17,19);draw(0x934d33,44,2,13,15);draw(0xf1c79a,47,6,7,8);
+      draw(outline,44,68,18,16);draw(0x934d33,46,70,14,12);draw(0xf0c58b,51,73,7,6);
+      draw(outline,15,41,35,10);draw(0x2b3343,17,43,31,6);draw(0xd7ad61,28,44,7,3);
+      draw(outline,14,51,38,33);draw(0xb76532,16,53,34,29);draw(0x8e492d,18,58,5,19);
+      draw(outline,20,60,25,5);draw(0x624632,22,62,21,2);draw(0xd9b36b,31,61,5,4);
+      draw(0xe6d2a7,17,80,29,3);draw(outline,7,50,10,17);draw(0x76503a,9,52,6,13);
+      break;
+    case 'npc_puddle':
+      // Puddle reference: leaf-green pond sprite, teal frills, water-lily
+      // crown and aqua seed; preserve the small creature silhouette.
+      draw(outline,7,16,49,22);draw(0x1e765e,9,18,45,18);draw(0x45a887,15,20,33,10);
+      draw(0x7ac9a9,19,22,7,5);draw(0x7ac9a9,39,22,7,5);
+      draw(outline,11,45,42,37);draw(0x2d845f,13,47,38,33);draw(0x79b77a,17,51,30,4);
+      draw(0xe2d18c,22,63,22,3);draw(0x9cdaae,24,70,17,4);
+      draw(outline,28,41,10,12);draw(0x4eacb3,30,43,6,8);draw(0xc3eeeb,31,44,4,4);
+      draw(outline,48,65,15,14);draw(0x31896f,50,67,11,10);draw(0x92d2b0,52,69,7,3);break;
+    case 'npc_wisp':
+      // Wisp reference: mist-silver hair, gold-and-blue hair jewel, midnight
+      // constellation mantle, pale blue tunic and two soft spirit lights.
+      draw(outline,10,5,44,20);draw(0xa4b5c7,12,7,40,16);draw(0xdce8ec,18,7,28,5);
+      draw(outline,43,4,16,14);draw(0x987d50,45,6,12,10);draw(0x4c8eac,49,8,5,5);
+      draw(outline,12,44,40,40);draw(0x283453,14,46,36,36);draw(0x3e5077,18,49,28,5);
+      draw(outline,18,54,28,27);draw(0xb6c9dc,20,56,24,23);
+      for(const [sx,sy] of [[19,60],[43,57],[26,71],[47,76],[33,78]])draw(0xf4dc94,sx,sy,2,2);
+      draw(outline,4,60,9,17);draw(0x8a7754,6,62,5,13);draw(0xffe29b,7,65,3,7);
+      draw(0xb8dbed,2,52,3,3,0.75);draw(0xe6d6a0,59,54,3,3,0.78);break;
+    case 'npc_sunny':
+      // Sunny reference: bright orange ponytail, sunflower pin, golden
+      // gardening smock, olive trousers, gloves and utility pockets.
+      draw(outline,42,7,17,23);draw(0xe47a24,44,9,13,19);draw(0xf5b64b,48,11,7,12);
+      draw(outline,45,2,12,13);draw(0xe9b44c,47,4,8,9);draw(0x6a9b50,49,6,4,4);
+      draw(outline,13,49,39,35);draw(0xe8bd4f,15,51,35,31);draw(0xffe49a,18,53,29,4);
+      draw(0x827348,17,71,30,8);draw(0x6e5b3c,19,73,26,4);
+      draw(outline,5,62,11,19);draw(0x718c69,7,64,7,15);draw(0x96bdb0,8,66,5,4);
+      draw(outline,43,62,17,20);draw(0x87613e,45,64,13,16);draw(0xd2af6d,48,67,7,3);
+      break;
+    case 'npc_biscuit':
+      // Biscuit reference: shaggy floppy puppy ears, cream muzzle, sage
+      // baker's apron, mustard scarf and tiny bread pouch.
+      draw(outline,7,15,17,26);draw(0x815b43,9,17,13,22);draw(0xb88b63,11,20,8,15);
+      draw(outline,42,15,17,26);draw(0x815b43,44,17,13,22);draw(0xb88b63,46,20,8,15);
+      draw(outline,15,49,37,35);draw(0x557865,17,51,33,31);draw(0x89aa89,20,54,27,4);
+      draw(outline,20,58,26,25);draw(0xf0e4cc,22,60,22,21);draw(0xa2b99a,24,63,18,3);
+      draw(outline,44,66,16,18);draw(0x8b6542,46,68,12,14);draw(0xd6b06b,49,71,6,3);
+      draw(outline,26,33,13,7);draw(0xead6b5,28,35,9,4);draw(0x6d4937,31,36,4,3);break;
+    case 'npc_pebble':
+      // Pebble reference: silver bob, slate-violet survey coat, gold clasp,
+      // magnifier, sample pouch and faceted mineral token.
+      draw(outline,10,5,44,20);draw(0x858494,12,7,40,16);draw(0xb9b8c7,18,7,27,5);
+      draw(outline,44,4,14,13);draw(0xb49c63,46,6,10,9);draw(0x7bb4d1,49,8,4,4);
+      draw(outline,13,49,39,35);draw(0x67637e,15,51,35,31);draw(0x9389a8,19,53,27,4);
+      draw(outline,19,57,26,26);draw(0x514e68,21,59,22,22);draw(0xc7c0d3,24,62,16,3);
+      draw(outline,43,64,17,20);draw(0x76543c,45,66,13,16);draw(0x8fc4d2,48,69,7,6);
+      draw(outline,3,53,13,17);draw(0x87775d,5,55,9,13);draw(0xd4e5df,7,57,5,6);
+      break;
+    case 'npc_berry':
+      // Berry reference: plum bob, petal hair pins, berry-red dress, sage
+      // shoulder cape and wicker basket of coloured fruit.
+      draw(outline,10,6,44,20);draw(0x7f3d68,12,8,40,16);draw(0xb05b86,18,8,27,5);
+      draw(outline,44,5,13,12);draw(0x9c8051,46,7,9,8);draw(0x80b3a0,49,8,4,4);
+      draw(outline,13,47,39,37);draw(0x963e62,15,49,35,33);draw(0xc96d8a,19,52,27,4);
+      draw(outline,16,55,33,28);draw(0x6b927e,18,57,29,24);draw(0xb7c49a,21,60,23,3);
+      draw(outline,43,65,17,19);draw(0x805b3c,45,67,13,15);draw(0x9a6b48,48,70,7,3);
+      for(const [sx,sy,col] of [[48,72,0xc75a69],[52,73,0x5279a2],[56,71,0xd2aa61]] as const)draw(col,sx,sy,3,3);
+      break;
+    case 'npc_clover':
+      // Clover reference: deep green bob, gold leaf clip, patterned forest
+      // tunic, sage cloak and a little backpack with hanging charm bottles.
+      draw(outline,10,6,44,20);draw(0x28583e,12,8,40,16);draw(0x568454,18,8,26,5);
+      draw(outline,44,3,14,14);draw(0xad934f,46,5,10,10);draw(0x66a4a5,49,7,4,5);
+      draw(outline,13,48,39,36);draw(0x456b48,15,50,35,32);draw(0x8aa66a,18,52,29,4);
+      for(let stitch=0;stitch<6;stitch++)draw(0xbac18b,18+stitch*5,77+(stitch%2),3,2);
+      draw(outline,43,62,17,22);draw(0x79563b,45,64,13,18);draw(0x4c93a0,48,68,7,6);
+      draw(0xdbc27a,49,75,3,3);draw(0x8ac0bb,54,74,3,4);break;
+    case 'npc_miso':
+      // Miso reference: neat dark top bun, rust-orange chef coat, cream apron,
+      // teal waist tie, rice bowl and a short wooden whisk.
+      draw(outline,20,0,24,14);draw(0x49342d,22,2,20,10);draw(0x78523d,25,2,14,4);
+      draw(outline,43,5,12,12);draw(0x49342d,45,7,8,8);draw(0xa47a4d,47,8,4,4);
+      draw(outline,13,48,39,36);draw(0xb65a36,15,50,35,32);draw(0xd98a54,18,52,29,4);
+      draw(outline,19,56,28,27);draw(0xf1e5ce,21,58,24,23);
+      draw(0x4a8b82,18,78,30,5);draw(0x7dc0ac,21,79,24,2);
+      draw(outline,43,65,17,19);draw(0x805a3d,45,67,13,15);draw(0xe6d4ab,48,70,7,3);
+      draw(outline,3,64,12,14);draw(0xf4e5c7,5,66,8,10);draw(0xa5bcc0,7,68,4,3);
+      break;
+    case 'npc_button':
+      // Button reference: plum bob, little flower barrette, cream blouse,
+      // lavender pinafore with front buttons and patch pockets, sewing pouch.
+      draw(outline,10,5,44,21);draw(0x633e78,12,7,40,17);draw(0x986caa,18,7,27,5);
+      draw(outline,44,5,14,13);draw(0xb5a16a,46,7,10,9);draw(0xe7dfc7,49,8,4,4);
+      draw(outline,14,48,38,36);draw(0xf0e5d2,16,50,34,32);
+      draw(outline,18,54,30,30);draw(0x9476b1,20,56,26,26);draw(0xb79bcf,23,58,20,3);
+      for(let button=0;button<3;button++)draw(0xf0d58c,31,62+button*7,3,3);
+      draw(outline,19,73,11,9);draw(0x765d91,21,75,7,5);
+      draw(outline,38,73,11,9);draw(0x765d91,40,75,7,5);
+      draw(outline,44,65,16,19);draw(0x72533e,46,67,12,15);draw(0x9b7caa,49,70,6,5);
+      break;
+    case 'npc_sprout':
+      // Sprout reference: bright leaf-green bob, pointed ears, translucent
+      // leaf wings, layered leaf dress and a central seed medallion.
+      draw(outline,10,5,44,20);draw(0x4a9a59,12,7,40,16);draw(0x8bc96d,19,7,26,5);
+      draw(outline,2,20,15,10);draw(0x8dc6ab,4,22,11,6);
+      draw(outline,47,20,15,10);draw(0x8dc6ab,49,22,11,6);
+      draw(outline,1,42,18,25);draw(0x9dd8bd,3,44,14,21,0.78);
+      draw(outline,45,42,18,25);draw(0x9dd8bd,47,44,14,21,0.78);
+      draw(outline,14,49,38,35);draw(0x579b4b,16,51,34,31);draw(0x9ac95f,20,54,26,4);
+      for(let leaf=0;leaf<5;leaf++)draw(0xbedc85,18+leaf*6,77-(leaf%2)*2,4,4);
+      draw(outline,29,43,10,12);draw(0xc39a55,31,45,6,8);draw(0xf4e4a2,33,47,3,4);
+      draw(0x5d9d60,23,59,17,3);break;
+    case 'npc_bubbles':
+      // Bubbles reference: lilac bob, crown goggles, seafoam scientist coat,
+      // pocket panels, crossed belt, flask and softly glowing bubble accents.
+      draw(outline,10,6,44,20);draw(0x9b86ac,12,8,40,16);draw(0xc7b5d0,19,8,26,5);
+      draw(outline,12,1,19,12);draw(0x8d9ba7,14,3,15,8);draw(0xb5dce2,17,5,8,3);
+      draw(outline,36,1,18,12);draw(0x8d9ba7,38,3,14,8);draw(0xb5dce2,41,5,8,3);
+      draw(outline,13,47,39,37);draw(0x67b7aa,15,49,35,33);draw(0x9bd8c9,19,51,27,4);
+      draw(outline,19,55,28,27);draw(0xd4eee4,21,57,24,23);
+      draw(0x2f8b80,20,77,26,4);draw(0x8cd0c1,22,78,22,2);
+      draw(outline,44,63,16,21);draw(0x3d5b5a,46,65,12,17);draw(0x93ddd4,49,69,6,7);
+      draw(outline,4,61,10,18);draw(0x537f83,6,63,6,14);draw(0xd3ece4,7,65,4,4);
+      for(const [sx,sy] of [[8,30],[55,35],[4,41],[58,50]] as const)draw(0xb7e5de,sx,sy,2,2,0.82);
+      break;
     case 'npc_socks':
       // Production sheet 09: purple cat ears and tail, gold bell, blue-violet
       // travel coat, cream cuffs and a small brown backpack.
