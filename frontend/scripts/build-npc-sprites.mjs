@@ -555,8 +555,8 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
     }
     // Action slots are rendered as full-body poses in PlayScene. Reject busts,
     // detached prop panels and partial crops instead of passing them off as actions.
-    const minHeight=kind==='body'?68:kind==='action'?64:0;
-    const minOpaque=kind==='body'?500:kind==='action'?340:0;
+    const minHeight=kind==='body'?68:kind==='action'?80:0;
+    const minOpaque=kind==='body'?500:kind==='action'?420:0;
     if(maxY>115 || maxY<108 || maxX<minX || maxY-minY<minHeight || opaque<minOpaque) {
       if(kind==='action') return null;
       throw new Error('Invalid full-body rig or foot pivot for '+kind+': bounds '+minX+','+minY+'-'+maxX+','+maxY+' with '+opaque+' pixels.');
@@ -738,13 +738,15 @@ async function buildOne(id,file,archetype) {
     lowerPanelsFound = lowerGrid.found;
     lowerPanelColumns = lowerGrid.columns;
     sourceLayout = 'magnific-five-view-lower-'+lowerGrid.columns+'-panel';
+    const lowerCellHeight=height*0.498;
     for (const bounds of lowerGrid.cells) {
       if (!bounds) continue;
       const aspect = bounds.height / Math.max(1,bounds.width);
-      // Portrait/bust panels become transparent head overlays; only tall,
-      // full-character silhouettes can become action poses. The action rig
-      // validator below rejects any crop that still ends above the feet.
-      if (aspect >= 1.12) actionBounds.push(bounds);
+      const relativePanelHeight=bounds.height/lowerCellHeight;
+      // Head/bust portraits can be taller than they are wide, so require both
+      // a standing silhouette and enough of the lower panel to contain legs.
+      // Ambiguous crops stay in the expression lane or become same-ID fallbacks.
+      if (aspect >= 1.12 && relativePanelHeight >= 0.46) actionBounds.push(bounds);
       else expressionBounds.push(bounds);
     }
   } else {
