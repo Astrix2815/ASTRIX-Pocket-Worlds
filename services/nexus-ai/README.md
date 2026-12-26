@@ -20,17 +20,19 @@ Set these in the Railway service variables (never commit secrets):
 
 | Variable | Required | Default / purpose |
 | --- | --- | --- |
-| `NEXUS_AI_API_TOKEN` | Yes | Long random secret required by all private API routes |
+| `NEXUS_AI_API_TOKEN` | Yes | High-entropy secret of at least 32 characters, required by all private API routes |
 | `GEMINI_API_KEY` | For Gemini | Google AI Studio key |
 | `GEMINI_MODEL` | No | `gemini-2.5-flash` |
 | `OLLAMA_BASE_URL` | When using local Qwen | Authenticated HTTPS tunnel URL to the PC Ollama API |
 | `OLLAMA_MODEL` | No | `qwen3.5:4b` |
-| `OLLAMA_API_KEY` | When using remote relay | Same high-entropy secret as the local relay token; sent as a Bearer header |
+| `OLLAMA_API_KEY` | When using remote relay | Same high-entropy secret (at least 32 characters) as the local relay token; sent as a Bearer header |
 | `OPENAI_API_KEY` | Optional | Enables an OpenAI model as supervisor |
 | `OPENAI_SUPERVISOR_MODEL` | No | `gpt-4.1-mini` |
 
-Do not set `OLLAMA_BASE_URL` to localhost in Railway. Railway's localhost is
-the container itself, not the user's PC. Keep Ollama bound to loopback and
+Remote `OLLAMA_BASE_URL` values must use HTTPS and a 32+ character
+`OLLAMA_API_KEY`. HTTP is accepted only for loopback URLs during local
+development. Do not set `OLLAMA_BASE_URL` to localhost in Railway. Railway's
+localhost is the container itself, not the user's PC. Keep Ollama bound to loopback and
 connect through an authenticated tunnel to the local relay below; do not expose
 port 11434 directly to the Internet. The relay accepts only POST /api/chat,
 requires an exact Bearer token, caps request bodies, and streams Ollama responses.
