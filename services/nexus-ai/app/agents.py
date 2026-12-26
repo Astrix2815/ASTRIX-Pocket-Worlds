@@ -53,7 +53,7 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
             model=LitellmModel(
                 model=f"ollama_chat/{settings.ollama_model}",
                 base_url=settings.ollama_base_url,
-                api_key="ollama",
+                api_key=settings.ollama_api_key,
             ),
         )
         # Do not make a Qwen-only supervisor call itself as a specialist tool.
