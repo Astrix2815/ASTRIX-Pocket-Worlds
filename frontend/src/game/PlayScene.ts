@@ -34,7 +34,7 @@ import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
 import type { CharacterActionState, FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
 import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
-import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
 import { drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
@@ -1341,6 +1341,13 @@ export class PlayScene extends Phaser.Scene {
     if (target.type === 'house') {
       const interiorKey=getNexusCityInteriorTextureKey(target.id);
       if(interiorKey&&this.textures.exists(interiorKey)){
+        const businessHours=getNexusCityBusinessHours(target.id,new Date());
+        if(businessHours&&!businessHours.open){
+          dispatchWindowEvent('astrix:play-interaction',{
+            message:'This place is closed right now. '+businessHours.message
+          });
+          return;
+        }
         this.openNexusCityInterior(target.id,interiorKey);
         return;
       }
