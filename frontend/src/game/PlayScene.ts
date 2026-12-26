@@ -168,6 +168,12 @@ export class PlayScene extends Phaser.Scene {
   private npcFacings = new Map<string, ActorFacingDirection>();
   private nearbyPromptKey = '';
   private nexusInteriorOverlay?: Phaser.GameObjects.Container;
+  private nexusInteriorPlayer?: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
+  private nexusInteriorPosition?: {x:number;y:number};
+  private nexusInteriorRoomScale = 1;
+  private nexusInteriorRestoreVisibility?: {
+    avatarImage:boolean;avatarGraphics:boolean;avatarNameLabel:boolean;playerEmoteLabel:boolean;
+  };
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
   private avatarNameLabel?: Phaser.GameObjects.Text;
@@ -414,6 +420,8 @@ export class PlayScene extends Phaser.Scene {
 
   /** One deterministic player/collision/animation step. */
   private simulatePlayerStep(stepMs: number): void {
+    // The city actor is frozen while a separate walkable room is open.
+    if(this.nexusInteriorOverlay)return;
     let dx = 0;
     let dy = 0;
     if (this.heldDirections.has('left')) dx -= 1;
@@ -834,7 +842,11 @@ export class PlayScene extends Phaser.Scene {
         this.closeNexusCityInterior();
         return;
       }
-      if(this.directionForKey(key))event.preventDefault();
+      const interiorDirection=this.directionForKey(key);
+      if(interiorDirection){
+        event.preventDefault();
+        if(!event.repeat)this.moveNexusCityInterior(interiorDirection);
+      }
       return;
     }
     if (key === 'shift') {
@@ -880,6 +892,12 @@ export class PlayScene extends Phaser.Scene {
   private onPlayMoveStart = (event: Event): void => {
     const direction = (event as CustomEvent<AvatarDirection>).detail;
     if (direction !== 'up' && direction !== 'down' && direction !== 'left' && direction !== 'right') return;
+    // A room has its own bounded movement grid and never changes the saved city
+    // coordinates. A tap advances one interior step; city movement remains held.
+    if(this.nexusInteriorOverlay){
+      this.moveNexusCityInterior(direction);
+      return;
+    }
     // Start with an immediate grid step so pointer/touch holds respond without
     // waiting for the next RAF simulation tick. Continue smoothly while held.
     if (!this.heldDirections.has(direction)) this.move(direction);
@@ -1204,6 +1222,10 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private move(direction: AvatarDirection): void {
+    if(this.nexusInteriorOverlay){
+      this.moveNexusCityInterior(direction);
+      return;
+    }
     const next = moveAvatar(this.world, this.position, direction);
     if (next.x === this.position.x && next.y === this.position.y) return;
     this.facing = resolveFacingDirection(next.x - this.position.x, next.y - this.position.y);
@@ -1328,39 +1350,119 @@ export class PlayScene extends Phaser.Scene {
 
   private openNexusCityInterior(buildingId:string,textureKey:string):void{
     this.closeNexusCityInterior();
+    this.clearHeldDirections();
     const width=this.scale.width;
     const height=this.scale.height;
     const panelWidth=Math.min(width-24,920);
     const panelHeight=Math.min(height-24,620);
     const family=buildingId.replace(/^city-building-/,'').replace(/-\\d{2}$/,'').replace(/-/g,' ');
     const title=family.replace(/\\b\\w/g,(letter)=>letter.toUpperCase());
-    const backdrop=this.add.rectangle(0,0,panelWidth,panelHeight,0x10111b,0.96)
+    const backdrop=this.add.rectangle(0,0,panelWidth,panelHeight,0x10111b,0.97)
       .setStrokeStyle(3,0x9b7bff,0.9);
-    const roomWidth=Math.min(panelWidth-64,760);
-    const roomHeight=Math.min(panelHeight-124,460);
+    const roomWidth=Math.min(panelWidth-32,760);
+    const roomHeight=Math.min(panelHeight-118,460);
     const roomScale=Math.min(roomWidth/256,roomHeight/192);
-    const room=this.add.image(0,12,textureKey).setDisplaySize(256*roomScale,192*roomScale);
-    const heading=this.add.text(0,-panelHeight/2+28,title,{
+    const roomOffsetY=12;
+    const room=this.add.image(0,roomOffsetY,textureKey).setDisplaySize(256*roomScale,192*roomScale);
+    // The room art is the floor/wall/furniture layer. A separate small player
+    // actor moves over it on a bounded floor rectangle using the same 128px rig.
+    const initialPosition={x:128,y:150};
+    const actorTexture=this.avatarTextureKey??getNpcCharacterArtTextureKey('npc_mira');
+    let actor:Phaser.GameObjects.Image|Phaser.GameObjects.Sprite|undefined;
+    if(actorTexture&&this.textures.exists(actorTexture)){
+      if(this.avatarTextureKey){
+        actor=this.add.image(0,0,actorTexture);
+      }else{
+        actor=this.add.sprite(0,0,actorTexture,NPC_CHARACTER_ART_FRAME.front);
+      }
+      actor.setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
+        .setScale(roomScale*0.26)
+        .setPosition((initialPosition.x-128)*roomScale,(initialPosition.y-96)*roomScale+roomOffsetY)
+        .setDepth(4);
+    }
+    const door=this.add.rectangle(0,(roomHeight/2)-22,42,8,0xd8b454,0.9)
+      .setStrokeStyle(2,0xffe6a8,0.85).setDepth(3);
+    const doorLabel=this.add.text(0,(roomHeight/2)-35,'EXIT',{
+      fontFamily:'monospace',fontSize:'9px',fontStyle:'bold',color:'#fff0bd'
+    }).setOrigin(0.5).setDepth(4);
+    const heading=this.add.text(0,-panelHeight/2+26,title,{
       fontFamily:'Trebuchet MS, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#f3f1ff'
-    }).setOrigin(0.5);
-    const note=this.add.text(0,panelHeight/2-28,'Interior preview · Press E or Esc to return',{
-      fontFamily:'Trebuchet MS, sans-serif',fontSize:'14px',color:'#a7a9c2'
-    }).setOrigin(0.5);
-    const close=this.add.text(panelWidth/2-26,-panelHeight/2+26,'×',{
+    }).setOrigin(0.5).setDepth(5);
+    const note=this.add.text(0,panelHeight/2-24,'WASD / arrows / D-pad to walk · E or Esc to leave',{
+      fontFamily:'Trebuchet MS, sans-serif',fontSize:width<560?'10px':'13px',color:'#c9c5e5'
+    }).setOrigin(0.5).setDepth(5);
+    const close=this.add.text(panelWidth/2-26,-panelHeight/2+25,'×',{
       fontFamily:'Trebuchet MS, sans-serif',fontSize:'30px',fontStyle:'bold',color:'#f3f1ff',
       backgroundColor:'#292642',padding:{left:8,right:8,top:1,bottom:3}
-    }).setOrigin(0.5).setInteractive({useHandCursor:true});
+    }).setOrigin(0.5).setDepth(6).setInteractive({useHandCursor:true});
     close.on('pointerdown',()=>this.closeNexusCityInterior());
-    this.nexusInteriorOverlay=this.add.container(width/2,height/2,[backdrop,room,heading,note,close])
+    this.nexusInteriorOverlay=this.add.container(width/2,height/2,[backdrop,room,door,doorLabel,actor,heading,note,close])
       .setScrollFactor(0).setDepth(100_000);
+    this.nexusInteriorPlayer=actor;
+    this.nexusInteriorPosition=initialPosition;
+    this.nexusInteriorRoomScale=roomScale;
+    this.nexusInteriorRestoreVisibility={
+      avatarImage:Boolean(this.avatarImage?.visible),
+      avatarGraphics:Boolean(this.avatarGraphics?.visible),
+      avatarNameLabel:Boolean(this.avatarNameLabel?.visible),
+      playerEmoteLabel:Boolean(this.playerEmoteLabel?.visible)
+    };
+    this.avatarImage?.setVisible(false);
+    this.avatarGraphics?.setVisible(false);
+    this.avatarNameLabel?.setVisible(false);
+    this.playerEmoteLabel?.setVisible(false);
     document.documentElement.dataset.nexusInterior=buildingId;
-    this.clearHeldDirections();
+    document.documentElement.dataset.nexusInteriorX=String(initialPosition.x);
+    document.documentElement.dataset.nexusInteriorY=String(initialPosition.y);
+    dispatchWindowEvent('astrix:play-interaction',{
+      message:'Entered '+title+'. Explore the room; use E or Esc at any time to return to the city.'
+    });
+  }
+
+  private moveNexusCityInterior(direction:AvatarDirection):void{
+    if(!this.nexusInteriorOverlay||!this.nexusInteriorPosition)return;
+    const current=this.nexusInteriorPosition;
+    const step=10;
+    const next={
+      x:Math.max(42,Math.min(214,current.x+(direction==='left'?-step:direction==='right'?step:0))),
+      y:Math.max(108,Math.min(168,current.y+(direction==='up'?-step:direction==='down'?step:0)))
+    };
+    if(next.x===current.x&&next.y===current.y)return;
+    this.nexusInteriorPosition=next;
+    document.documentElement.dataset.nexusInteriorX=String(next.x);
+    document.documentElement.dataset.nexusInteriorY=String(next.y);
+    const actor=this.nexusInteriorPlayer;
+    if(!actor||!actor.scene)return;
+    actor.setPosition((next.x-128)*this.nexusInteriorRoomScale,(next.y-96)*this.nexusInteriorRoomScale+12);
+    actor.setFlipX(direction==='left');
+    if(actor instanceof Phaser.GameObjects.Sprite&&!this.avatarTextureKey){
+      actor.setFrame(getNpcCharacterArtMotionFrameIndex(direction,'walk',Math.floor(this.time.now/180)));
+      const facing=direction;
+      this.time.delayedCall(180,()=>{
+        if(this.nexusInteriorOverlay&&actor.scene){
+          actor.setFrame(getNpcCharacterArtFrameIndex(facing));
+        }
+      });
+    }
   }
 
   private closeNexusCityInterior():void{
     this.nexusInteriorOverlay?.destroy(true);
     this.nexusInteriorOverlay=undefined;
+    this.nexusInteriorPlayer=undefined;
+    this.nexusInteriorPosition=undefined;
+    const restore=this.nexusInteriorRestoreVisibility;
+    if(restore){
+      this.avatarImage?.setVisible(restore.avatarImage);
+      this.avatarGraphics?.setVisible(restore.avatarGraphics);
+      this.avatarNameLabel?.setVisible(restore.avatarNameLabel);
+      this.playerEmoteLabel?.setVisible(restore.playerEmoteLabel);
+    }
+    this.nexusInteriorRestoreVisibility=undefined;
     delete document.documentElement.dataset.nexusInterior;
+    delete document.documentElement.dataset.nexusInteriorX;
+    delete document.documentElement.dataset.nexusInteriorY;
+    this.clearHeldDirections();
   }
 
   private exitToBuild(): void {
