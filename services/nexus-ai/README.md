@@ -35,6 +35,21 @@ Set these in the Railway service variables (never commit secrets):
 | `GITHUB_BASE_BRANCH` | No | Default `main` |
 | `GITHUB_WRITE_ENABLED` | No | `false` by default; set `true` only after reviewing repository permissions |
 
+### Expected three-provider status
+
+After the Gateway has been configured with all three credentials and restarted,
+the protected `GET /v1/agents/status` response should report:
+- `supervisor_model`: `gemini/gemini-2.5-flash` (or the configured Gemini model)
+- `agents.gemini_research`: `true`
+- `agents.ollama_qwen_engineering`: `true`
+- `agents.openai_qa_reviewer`: `true`
+- `agents.qa_reviewer_model`: `openai/gpt-6.2-sol` (or the configured QA model)
+
+This endpoint reports configuration, not proof that a live model request succeeded.
+Verify each provider with a small test task and confirm the task result records
+the specialists that were actually called. Never place provider API keys in
+task text, source context, GitHub commits, or client-side code.
+
 Remote `OLLAMA_BASE_URL` values must use HTTPS and a 32+ character
 `OLLAMA_API_KEY`. HTTP is accepted only for loopback URLs during local
 development. Do not set `OLLAMA_BASE_URL` to localhost in Railway. Railway's
