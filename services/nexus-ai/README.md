@@ -7,7 +7,8 @@ Private multi-agent orchestration service for ASTRIX Pocket Worlds / Nexus City.
 - FastAPI service with bearer-token protected task submission and status endpoints. Tasks are accepted with HTTP 202 and executed by a durable PostgreSQL-backed worker.
 - Gemini research/architecture specialist through LiteLLM.
 - Local Ollama Qwen engineering/audit specialist through LiteLLM.
-- OpenAI Agents SDK supervisor that can call the specialist agents as tools.
+- Independent QA reviewer agent that checks implementation diffs, test evidence and release risks before a task is reported complete. It prefers a separate configured provider where available; without an OpenAI key it uses the best available fallback and reports that model explicitly.
+- OpenAI Agents SDK supervisor that can call the specialist agents as tools. The QA reviewer is a third agent role; it is not a claim that three distinct model providers are configured.
 - OpenAI model as supervisor when `OPENAI_API_KEY` is configured; otherwise
   Gemini supervises. The Agents SDK itself is an orchestration framework, not
   a third model or an API key.
