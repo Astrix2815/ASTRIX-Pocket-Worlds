@@ -7,9 +7,9 @@ Private multi-agent orchestration service for ASTRIX Pocket Worlds / Nexus City.
 - FastAPI service with bearer-token protected task submission and status endpoints. Tasks are accepted with HTTP 202 and executed by a durable PostgreSQL-backed worker.
 - Gemini research/architecture specialist through LiteLLM.
 - Local Ollama Qwen engineering/audit specialist through LiteLLM.
-- Independent QA reviewer agent that checks implementation diffs, test evidence and release risks before a task is reported complete. It prefers a separate configured provider where available; without an OpenAI key it uses the best available fallback and reports that model explicitly.
-- Three-provider routing when credentials are present: Gemini researches and supervises, local Qwen handles engineering review, and GPT performs the independent QA/release gate.
-- OpenAI Agents SDK coordinates the agents; it is an orchestration framework, not a model provider. If `OPENAI_API_KEY` is absent, the QA reviewer uses the best configured fallback and the status endpoint reports the actual model.
+- Independent local Gemma QA reviewer that checks implementation diffs, test evidence and release risks before a task is reported complete.
+- Default free routing: Gemini researches and supervises, local Qwen handles engineering/code audit, and a distinct local Gemma model performs independent QA through the same authenticated Ollama relay.
+- OpenAI Agents SDK coordinates the agents; it is an orchestration framework, not a model provider. Paid OpenAI requests are disabled by default even when `OPENAI_API_KEY` exists; they require explicit `NEXUS_AI_ALLOW_PAID_OPENAI=true`.
 - GitHub repository tools can read the allowlisted repository and, when explicitly enabled, write only to `ai/*` branches and open Draft PRs. They have no merge, deploy, secret-management, or player-data capability.
 
 ## Environment
@@ -22,11 +22,13 @@ Set these in the Railway service variables (never commit secrets):
 | `GEMINI_API_KEY` | For Gemini | Google AI Studio key |
 | `GEMINI_MODEL` | No | `gemini-2.5-flash` |
 | `OLLAMA_BASE_URL` | When using local Qwen | Authenticated HTTPS tunnel URL to the PC Ollama API |
-| `OLLAMA_MODEL` | No | `qwen3.5:4b` |
+| `OLLAMA_MODEL` | No | `qwen3.5:4b` for engineering |
+| `OLLAMA_QA_MODEL` | No | `gemma3:4b` for independent QA; uses the same Ollama relay |
 | `OLLAMA_API_KEY` | When using remote relay | Same high-entropy secret (at least 32 characters) as the local relay token; sent as a Bearer header |
-| `OPENAI_API_KEY` | For GPT QA | Enables the third independent provider; never commit this secret |
-| `OPENAI_QA_MODEL` | No | `gpt-6.2-sol` |
-| `OPENAI_SUPERVISOR_MODEL` | No | `gpt-6.2-sol`, used only when Gemini is unavailable |
+| `OPENAI_API_KEY` | No | Ignored for model calls unless paid OpenAI is explicitly enabled |
+| `NEXUS_AI_ALLOW_PAID_OPENAI` | No | `false`; change to `true` only when intentionally enabling paid API calls |
+| `OPENAI_QA_MODEL` | No | `gpt-6.2-sol`, used only with paid OpenAI opt-in |
+| `OPENAI_SUPERVISOR_MODEL` | No | Paid OpenAI fallback only when the opt-in is enabled and Gemini is unavailable |
 | `NEXUS_AI_DATABASE_URL` | Yes for tasks | Pooled Neon PostgreSQL URL for the dedicated `nexus_ai_worker` role; migration 0007 creates its least-privilege role and task table |
 | `NEXUS_AI_AGENT_MAX_TURNS` | No | Agent-loop cap, default 8, maximum 20 |
 | `NEXUS_AI_TASK_TIMEOUT_SECONDS` | No | Background task deadline, default 720 seconds |
@@ -35,18 +37,20 @@ Set these in the Railway service variables (never commit secrets):
 | `GITHUB_BASE_BRANCH` | No | Default `main` |
 | `GITHUB_WRITE_ENABLED` | No | `false` by default; set `true` only after reviewing repository permissions |
 
-### Expected three-provider status
+### Expected free three-model status
 
-After the Gateway has been configured with all three credentials and restarted,
-the protected `GET /v1/agents/status` response should report:
+After the Gateway has been configured and restarted, the protected
+`GET /v1/agents/status` response should report:
 - `supervisor_model`: `gemini/gemini-2.5-flash` (or the configured Gemini model)
 - `agents.gemini_research`: `true`
 - `agents.ollama_qwen_engineering`: `true`
-- `agents.openai_qa_reviewer`: `true`
-- `agents.qa_reviewer_model`: `openai/gpt-6.2-sol` (or the configured QA model)
+- `agents.ollama_gemma_qa_reviewer`: `true`
+- `agents.qa_reviewer_model`: `ollama_chat/gemma3:4b`
+- `agents.openai_qa_reviewer`: `false`
+- `agents.paid_openai_enabled`: `false`
 
-This endpoint reports configuration, not proof that a live model request succeeded.
-Verify each provider with a small test task and confirm the task result records
+This endpoint reports configuration, not proof that live model requests succeeded.
+Verify all three models with a small test task and confirm the task result records
 the specialists that were actually called. Never place provider API keys in
 task text, source context, GitHub commits, or client-side code.
 
@@ -68,6 +72,7 @@ $env:NEXUS_AI_API_TOKEN = "replace-with-a-long-random-secret"
 $env:GEMINI_API_KEY = "your-key"
 $env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 $env:OLLAMA_MODEL = "qwen3.5:4b"
+$env:OLLAMA_QA_MODEL = "gemma3:4b"
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
@@ -146,6 +151,7 @@ scripts so the PowerShell window can be closed after startup.
    - `OLLAMA_BASE_URL` = generated HTTPS Quick Tunnel URL
    - `OLLAMA_API_KEY` = generated relay token
    - `OLLAMA_MODEL` = `qwen3.5:4b`
+   - `OLLAMA_QA_MODEL` = `gemma3:4b`
 
 5. To stop the relay and tunnel later, run:
 
@@ -153,8 +159,11 @@ scripts so the PowerShell window can be closed after startup.
    powershell -ExecutionPolicy Bypass -File .\\scripts\\stop-nexus-ai-local.ps1
    ```
 
-The scripts do not stop Ollama itself. After Windows restarts, run the start
-script again. Quick Tunnel URLs can change on restart, so update
+The launcher verifies that both `qwen3.5:4b` and `gemma3:4b` are installed
+before starting the relay. Install a missing model with
+`ollama pull qwen3.5:4b` or `ollama pull gemma3:4b` first. The scripts do not
+stop Ollama itself. After Windows restarts, run the start script again.
+Quick Tunnel URLs can change on restart, so update
 `OLLAMA_BASE_URL` in Railway when the launcher prints a new URL. Keep the
 relay and tunnel running while Qwen is needed; Gemini remains independently
 available when the PC is offline. For a stable production hostname, migrate
@@ -242,9 +251,10 @@ Before task endpoints can accept jobs:
    `public.nexus_ai_tasks`.
 
 The worker consumes `Runner.run_streamed()` events for the Gemini supervisor
-and nested Gemini, Qwen, and GPT agents, allowing LiteLLM model calls to stream
-through the local Ollama relay. When all three credentials are configured,
-GPT is the independent QA reviewer rather than a second copy of the supervisor.
+and nested Gemini, Qwen, and Gemma agents, allowing LiteLLM model calls to stream
+through the same local Ollama relay. In the free configuration, Gemma is the
+independent QA reviewer rather than a second copy of the Qwen engineering agent.
+Paid OpenAI calls remain disabled unless explicitly opted in.
 The task queue remains durable if a Railway process restarts:
 expired worker leases can be reclaimed, with a bounded retry count. Results
 are retained for 30 days.
