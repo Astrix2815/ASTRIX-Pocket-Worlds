@@ -39,9 +39,32 @@ function roomKind(buildingId:string):NexusInteriorRoomKind{
   return 'cottage';
 }
 
+const BUILDING_TITLES:Readonly<Record<string,string>>=Object.freeze({
+  'city-building-cottage-01':'Meadow Cottage',
+  'city-building-greenhouse-02':'Glasshouse Conservatory',
+  'city-building-townhouse-03':'Meadow Rowhouse',
+  'city-building-cottage-04':'Riverside Cottage',
+  'city-building-market-workshop-05':'Market Hall',
+  'city-building-market-workshop-06':'Clockwork Workshop',
+  'city-building-market-workshop-07':'Village Bakery',
+  'city-building-artisan-guild-08':'Artisan Guildhall',
+  'city-building-observatory-09':'Astral Dome Observatory',
+  'city-building-observatory-10':'Meridian Clocktower',
+  'city-building-observatory-11':'Moon Archive',
+  'city-building-artisan-guild-12':'Creator Gallery',
+  'city-building-riverside-inn-13':'Willowbank Inn',
+  'city-building-cottage-14':'Willow Cottage',
+  'city-building-riverside-inn-15':'Harbour Boathouse',
+  'city-building-townhouse-16':'Canal Corner House',
+  'city-building-forest-cabin-17':'Pinecrest A-Frame',
+  'city-building-forest-cabin-18':'Herbalist Cabin',
+  'city-building-garden-house-19':'Sunroom Garden House',
+  'city-building-cottage-20':'Whisperwood Cottage'
+});
+
 function definition(buildingId:string,kind:NexusInteriorRoomKind):NexusInteriorLayout{
   const base={
-    buildingId,kind,title:buildingId.replace(/^city-building-/,'').replace(/-\d{2}$/,'').replace(/-/g,' '),
+    buildingId,kind,title:BUILDING_TITLES[buildingId]??'Nexus City Interior',
     spawn:point(128,144),exit:point(128,176),bounds:BOUNDS
   };
   switch(kind){
