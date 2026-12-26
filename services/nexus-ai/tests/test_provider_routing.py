@@ -7,7 +7,7 @@ def configured_settings(**changes) -> Settings:
     base = Settings(
         api_token="x" * 32,
         gemini_api_key="gemini-test-key",
-        gemini_model="gemini-2.5-flash",
+        gemini_model="gemini-3.8-flash",
         ollama_base_url="https://relay.example",
         ollama_model="qwen3.5:4b",
         ollama_qa_model="gemma3:4b",
@@ -33,7 +33,7 @@ def test_free_three_model_setup_routes_to_distinct_roles():
     assert settings.gemini_enabled is True
     assert settings.ollama_enabled is True
     assert settings.ollama_qa_enabled is True
-    assert settings.effective_supervisor_model == "gemini/gemini-2.5-flash"
+    assert settings.effective_supervisor_model == "gemini/gemini-3.8-flash"
     assert settings.effective_qa_reviewer_model == "ollama_chat/gemma3:4b"
     assert settings.openai_qa_enabled is False
     assert settings.openai_supervisor_enabled is False
@@ -60,7 +60,7 @@ def test_qa_falls_back_to_gemini_when_local_gemma_is_unavailable():
 
     assert settings.ollama_enabled is True
     assert settings.ollama_qa_enabled is False
-    assert settings.effective_qa_reviewer_model == "gemini/gemini-2.5-flash"
+    assert settings.effective_qa_reviewer_model == "gemini/gemini-3.8-flash"
 
 
 def test_supervisor_uses_local_qwen_when_gemini_and_paid_openai_are_disabled():
