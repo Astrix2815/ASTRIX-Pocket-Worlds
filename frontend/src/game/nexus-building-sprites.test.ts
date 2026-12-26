@@ -40,8 +40,8 @@ describe('Nexus City source-art integration',()=>{
     expect(second.left).toBeGreaterThanOrEqual(211);
     expect(lastColumn.left+lastColumn.width).toBeLessThanOrEqual(2042);
     expect(lastRow.top+lastRow.height).toBeLessThanOrEqual(1018);
-    expect(specialty.top).toBeGreaterThanOrEqual(614);
-    expect(specialty.top+specialty.height).toBeLessThanOrEqual(806);
+    expect(specialty.top).toBeGreaterThanOrEqual(416);
+    expect(specialty.top+specialty.height).toBeLessThanOrEqual(602);
     expect(getNexusCityAtlasGridCellBounds(2048,1024,50,10,5)).toBeUndefined();
     expect(getNexusCityAtlasGridCellBounds(2048,1024,-1,10,5)).toBeUndefined();
   });
