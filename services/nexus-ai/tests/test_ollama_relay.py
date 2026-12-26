@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from app import ollama_relay
 
 def test_relay_rejects_missing_or_invalid_bearer_token(monkeypatch):
-    monkeypatch.setenv('OLLAMA_RELAY_TOKEN', 'very-long-test-secret')
+    monkeypatch.setenv('OLLAMA_RELAY_TOKEN', 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
     client = TestClient(ollama_relay.app)
     missing = client.post('/api/chat', json={'model': 'qwen3.5:4b', 'messages': []})
     invalid = client.post('/api/chat', headers={'Authorization': 'Bearer wrong'}, json={'model': 'qwen3.5:4b', 'messages': []})
@@ -18,9 +18,9 @@ def test_relay_fails_closed_when_token_is_not_configured(monkeypatch):
     assert response.status_code == 503
 
 def test_relay_rejects_oversized_content_length(monkeypatch):
-    monkeypatch.setenv('OLLAMA_RELAY_TOKEN', 'very-long-test-secret')
+    monkeypatch.setenv('OLLAMA_RELAY_TOKEN', 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')
     client = TestClient(ollama_relay.app)
-    response = client.post('/api/chat', headers={'Authorization': 'Bearer very-long-test-secret', 'Content-Length': str(ollama_relay.MAX_BODY_BYTES + 1)}, content=b'x')
+    response = client.post('/api/chat', headers={'Authorization': 'Bearer xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'Content-Length': str(ollama_relay.MAX_BODY_BYTES + 1)}, content=b'x')
     assert response.status_code == 413
 
 def test_bearer_comparison_requires_exact_secret():
@@ -29,3 +29,8 @@ def test_bearer_comparison_requires_exact_secret():
     assert not ollama_relay.valid_bearer('Basic secret', 'secret')
     assert not ollama_relay.valid_bearer(None, 'secret')
     assert not ollama_relay.valid_bearer('Bearer secret', '')
+def test_relay_rejects_short_configured_token(monkeypatch):
+    monkeypatch.setenv('OLLAMA_RELAY_TOKEN', 'too-short')
+    client = TestClient(ollama_relay.app)
+    response = client.post('/api/chat', json={'model': 'qwen3.5:4b', 'messages': []})
+    assert response.status_code == 503
