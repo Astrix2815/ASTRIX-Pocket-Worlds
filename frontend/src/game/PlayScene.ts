@@ -1623,6 +1623,23 @@ export class PlayScene extends Phaser.Scene {
     if(!textureKey||!this.textures.exists(textureKey))return false;
     const source = this.textures.get(textureKey).getSourceImage() as { width:number; height:number };
     if (source.width <= 0 || source.height <= 0) return false;
+
+    // Ground every tall nature/fixture sprite with a small pixel-oval shadow.
+    // Keep it in the decoration graphics map so camera culling hides the shadow
+    // at exactly the same time as its matching image.
+    const decorationKind=decoration.type as string;
+    const shadowWidth=decorationKind==='tree'?48
+      :decorationKind==='bridge'?72
+      :decorationKind==='fence'?36
+      :decorationKind==='rock'?22
+      :decorationKind==='flower-bed'||decorationKind==='planter'||decorationKind==='flower'?28
+      :32;
+    const shadowHeight=decorationKind==='tree'?12:8;
+    const shadow=this.add.graphics();
+    drawNexusIsoGroundShadow(shadow,0,0,shadowWidth,shadowHeight,0x263a35,decorationKind==='tree'?0.30:0.26);
+    shadow.setPosition(ground.x,ground.y+1).setDepth(nexusIsoDepth(anchor.x,anchor.y)+1.2);
+    this.worldDecorationGraphics.set(decoration.id,shadow);
+
     const sprite=this.add.image(ground.x,ground.y,textureKey)
       .setOrigin(0.5,1).setDisplaySize(targetWidth,targetHeight)
       .setDepth(nexusIsoDepth(anchor.x,anchor.y)+2);
