@@ -1600,10 +1600,12 @@ export class PlayScene extends Phaser.Scene {
         const worldY = (fixture.y + 0.5) * TILE_SIZE;
         const point = this.getWorldRenderPoint(worldX, worldY);
         const graphic = this.add.graphics();
-        const fixtureTextureKey=(fixture.type==='bridge'||fixture.type==='waterfall'||
-          fixture.type==='fence'||fixture.type==='rock')
-          ? getNexusCityDecorationTextureKey(fixture.type,fixture.id)
-          : undefined;
+        const fixtureTextureKey=fixture.type==='tree'
+          ? getNexusCityNatureTextureKey(fixture.id)
+          : (fixture.type==='bridge'||fixture.type==='waterfall'||
+             fixture.type==='fence'||fixture.type==='rock')
+            ? getNexusCityDecorationTextureKey(fixture.type,fixture.id)
+            : undefined;
         const hasFixtureArt=Boolean(fixtureTextureKey&&this.textures.exists(fixtureTextureKey));
         if(!hasFixtureArt)drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
         graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(!hasFixtureArt);
@@ -1612,10 +1614,11 @@ export class PlayScene extends Phaser.Scene {
           const isBridge=fixture.type==='bridge';
           const isWaterfall=fixture.type==='waterfall';
           const isFence=fixture.type==='fence';
-          const displayWidth=isBridge?104:isWaterfall?88:isFence?78:66;
-          const displayHeight=isBridge?76:isWaterfall?78:isFence?48:54;
-          const offsetY=isBridge?12:isWaterfall?10:isFence?5:3;
-          const originY=isBridge?0.82:isWaterfall?0.84:isFence?0.92:1;
+          const isTree=fixture.type==='tree';
+          const displayWidth=isTree?86:isBridge?104:isWaterfall?88:isFence?78:66;
+          const displayHeight=isTree?124:isBridge?76:isWaterfall?78:isFence?48:54;
+          const offsetY=isTree?4:isBridge?12:isWaterfall?10:isFence?5:3;
+          const originY=isTree?0.96:isBridge?0.82:isWaterfall?0.84:isFence?0.92:1;
           const sprite=this.add.image(point.x,point.y+offsetY,fixtureTextureKey)
             .setOrigin(0.5,originY)
             .setDisplaySize(displayWidth,displayHeight)
@@ -1696,7 +1699,8 @@ export class PlayScene extends Phaser.Scene {
       const worldX=(fixture.x+0.5)*TILE_SIZE;
       const worldY=(fixture.y+0.5)*TILE_SIZE;
       const point=this.getWorldRenderPoint(worldX,worldY);
-      const visible=intersects(point.x-64,point.y-96,point.x+64,point.y+TILE_SIZE,TILE_SIZE*5);
+      const topPadding=fixture.type==='tree'?TILE_SIZE*6:96;
+      const visible=intersects(point.x-64,point.y-topPadding,point.x+64,point.y+TILE_SIZE,TILE_SIZE*5);
       if(image.visible!==visible)image.setVisible(visible);
     }
   }
