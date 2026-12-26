@@ -844,32 +844,40 @@ async function buildOne(id,file,archetype) {
     lowerPanelColumns = lowerGrid.columns;
     sourceLayout = 'magnific-five-view-lower-'+lowerGrid.columns+'-panel';
     const lowerCellWidth=(lowerGrid.layout.right-lowerGrid.layout.left)/lowerGrid.columns;
-    const lowerCellHeight=height*(lowerGrid.layout.bottom-lowerGrid.layout.top);
-    for (const [index,bounds] of lowerGrid.cells.entries()) {
-      if (!bounds) continue;
+    const lowerCellHeight=lowerGrid.layout.bottom-lowerGrid.layout.top;
+    for (const [index,componentBounds] of lowerGrid.cells.entries()) {
+      if (!componentBounds) continue;
       const column=index%lowerGrid.columns;
-      const cellLeft=(lowerGrid.layout.left+column*lowerCellWidth+lowerCellWidth*0.025)*width;
-      const cellRight=(lowerGrid.layout.left+(column+1)*lowerCellWidth-lowerCellWidth*0.025)*width;
-      const touchesHorizontalEdge=bounds.left<=cellLeft+2||bounds.left+bounds.width>=cellRight-2;
-      const aspect=bounds.height/Math.max(1,bounds.width);
-      const relativePanelHeight=bounds.height/Math.max(1,lowerCellHeight);
-      // Only panels fully inside their column and tall enough to include legs
-      // become actions. Uncut busts may become head overlays; ambiguous fragments
-      // are omitted and explicitly reported as same-character fallbacks.
-      if(!touchesHorizontalEdge&&aspect>=1.12&&relativePanelHeight>=0.46){
-        actionBounds.push(bounds);
-      }else if(!touchesHorizontalEdge&&aspect<1.12){
-        expressionBounds.push(bounds);
-      }else if(!touchesHorizontalEdge&&relativePanelHeight>=0.20&&bounds.width>=lowerCellWidth*0.22){
-        // A tall but shortened upper-body panel is neither a full-body action
-        // nor a detached prop. Preserve it as a same-character portrait crop.
-        portraitBounds.push(bounds);
-      }
-      detailExclusionBounds.push(
-        ...expressionBounds.filter(Boolean),
-        ...actionBounds.filter(Boolean),
-        ...portraitBounds.filter(Boolean)
+      // Crop the full detected column instead of the cropped connected component.
+      // Hair, hands and props can cross the guessed component boundary; clipping
+      // to the source cell first prevents a neighbour leaking into this resident.
+      const cellLeft=Math.floor((lowerGrid.layout.left+column*lowerCellWidth+lowerCellWidth*0.025)*width);
+      const cellRight=Math.ceil((lowerGrid.layout.left+(column+1)*lowerCellWidth-lowerCellWidth*0.025)*width);
+      const cellTop=Math.floor((lowerGrid.layout.top+lowerCellHeight*0.018)*height);
+      const cellBottom=Math.ceil((lowerGrid.layout.bottom-lowerCellHeight*0.012)*height);
+      const panelBounds={
+        left:Math.max(0,cellLeft),
+        top:Math.max(0,cellTop),
+        width:Math.max(1,Math.min(width,cellRight)-Math.max(0,cellLeft)),
+        height:Math.max(1,Math.min(height,cellBottom)-Math.max(0,cellTop))
+      };
+      const authoredAction=await create128RigFrame(
+        pixels,width,height,channels,panelBounds,archetype,'action'
       );
+      if(authoredAction&&hasOpaquePixels(authoredAction,420)){
+        actionBounds.push(panelBounds);
+        detailExclusionBounds.push(panelBounds);
+        continue;
+      }
+      // A real bust remains a head-only transparent overlay. It never gets
+      // stretched onto the shared foot pivot to pretend it is a walking pose.
+      const authoredExpression=await create128RigFrame(
+        pixels,width,height,channels,panelBounds,archetype,'expression'
+      );
+      if(authoredExpression&&hasOpaquePixels(authoredExpression,180)){
+        expressionBounds.push(panelBounds);
+        detailExclusionBounds.push(panelBounds);
+      }
     }
   } else {
     const expressionGrid = chooseGrid(pixels,width,height,channels,[
@@ -1008,6 +1016,8 @@ async function buildOne(id,file,archetype) {
     lowerPanelsFound,lowerPanelColumns,
     expressionsFound:emotions.filter(Boolean).length,
     actionsFound:actions.filter(Boolean).length,
+    authoredEmotionFrames:emotions.map((frame,index)=>frame?index:-1).filter(index=>index>=0),
+    authoredActionFrames:actions.map((frame,index)=>frame?index:-1).filter(index=>index>=0),
     portraitEmotionFrames,
     portraitPanelCandidates:portraitBounds.length,
     missingEmotionFrames,
@@ -1045,8 +1055,8 @@ for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),
 await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
   JSON.stringify({
-    schemaVersion:5,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
-    expressionRig:'head-overlay-on-shared-foot-pivot',
+    schemaVersion:6,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
+    expressionRig:'head-only-overlay-on-independent-head-anchor',
     legacyReferenceCharacters:buildReports.filter((c)=>c.sourceTier==='legacy-review').map((c)=>c.id),
     magnificProductionCharacters:buildReports.filter((c)=>c.sourceTier==='magnific-production-sheet').map((c)=>c.id),
     frames:['showcase','front','quarter','left','right','back','neutral','happy','excited','sad','surprised','angry','curious','sleepy','idle','walking','running','waving','sitting','working','interacting','unique','detail-1','detail-2','detail-3','detail-4'],
@@ -1058,4 +1068,4 @@ await (await import('node:fs/promises')).writeFile(
     characters:buildReports
   },null,2)
 );
-console.log('Built '+buildReports.length+' palette-locked 128×128 NPC atlases. Extracted '+buildReports.reduce((n,x)=>n+x.expressionsFound,0)+' authored expressions and '+buildReports.reduce((n,x)=>n+x.actionsFound,0)+' authored actions; runtime fallbacks are recorded separately for incomplete legacy references.');
+console.log('Built '+buildReports.length+' palette-locked 128×128 NPC atlases. Extracted '+buildReports.reduce((n,x)=>n+x.expressionsFound,0)+' authored expressions and '+buildReports.reduce((n,x)=>n+x.actionsFound,0)+' authored actions; fallback slots remain explicitly reported.');
