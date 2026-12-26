@@ -154,7 +154,9 @@ const REFERENCE_GUIDED_STYLE_OVERRIDES: Readonly<Record<string,FineVoxelCharacte
   npc_miso:   {hair:5,outfit:6,accessory:3,eye:1,head:4},
   npc_button: {hair:8,outfit:7,accessory:5,eye:3,head:0},
   npc_sprout: {hair:15,outfit:14,accessory:12,eye:1,head:0},
-  npc_bubbles:{hair:3,outfit:10,accessory:1,eye:1,head:2}
+  npc_bubbles:{hair:3,outfit:10,accessory:1,eye:1,head:2},
+  // Keeps the complete sixteen-style library represented after the authored overrides.
+  npc_iris:{hair:6,outfit:15,accessory:5,eye:0,head:7}
 });
 
 export type FineVoxelCreatureTrait =
@@ -308,8 +310,8 @@ export function drawFineVoxelCharacter(
   // foot pivot, palette and 2px pixel grid as every humanoid resident.
   const creatureTrait=getFineVoxelCharacterCreatureTrait(character.id);
   if(creatureTrait==='fox'||creatureTrait==='cat'){
-    draw(outline,7,-3,16,21);draw(hairShade,10,0,10,15);draw(p.hair,11,1,8,11);
-    draw(outline,43,-3,16,21);draw(hairShade,46,0,10,15);draw(p.hair,47,1,8,11);
+    draw(outline,7,0,16,15);draw(hairShade,10,0,10,15);draw(p.hair,11,1,8,11);
+    draw(outline,43,0,16,15);draw(hairShade,46,0,10,15);draw(p.hair,47,1,8,11);
     draw(creatureTrait==='fox'?0xe7b17b:0xd5b4d2,13,5,4,8,0.92);
     draw(creatureTrait==='fox'?0xe7b17b:0xd5b4d2,49,5,4,8,0.92);
     draw(outline,45,65,18,16);draw(hairShade,47,67,14,12);draw(p.hair,49,68,10,9);
@@ -319,9 +321,9 @@ export function drawFineVoxelCharacter(
     draw(outline,45,16,15,27);draw(hairShade,47,18,11,23);draw(p.hair,48,20,8,18);
     draw(outline,45,68,18,15);draw(hairShade,47,70,14,11);draw(p.hair,49,71,10,8);
   }else if(creatureTrait==='rabbit'){
-    draw(outline,15,-17,12,31);draw(hairShade,17,-14,8,25);draw(p.hair,18,-12,6,21);
-    draw(outline,37,-19,12,33);draw(hairShade,39,-16,8,27);draw(p.hair,40,-13,6,22);
-    draw(p.trim,19,-7,4,13);draw(p.trim,41,-8,4,14);
+    draw(outline,15,0,12,17);draw(hairShade,17,2,8,13);draw(p.hair,18,3,6,11);
+    draw(outline,37,0,12,19);draw(hairShade,39,2,8,15);draw(p.hair,40,3,6,13);
+    draw(p.trim,19,4,4,11);draw(p.trim,41,3,4,12);
     draw(outline,43,73,16,13);draw(p.trim,46,76,10,8);
   }else if(creatureTrait==='frog'){
     draw(outline,13,3,14,17);draw(p.skin,15,5,10,13);draw(p.accent,18,8,4,5);
@@ -340,8 +342,8 @@ export function drawFineVoxelCharacter(
   }else if(creatureTrait==='moth'){
     draw(outline,0,39,21,30);draw(shade(p.accent,-30),3,42,15,24);draw(p.accent,5,44,11,19,0.86);
     draw(outline,43,39,21,30);draw(shade(p.accent,-30),46,42,15,24);draw(p.accent,48,44,11,19,0.86);
-    draw(outline,22,-2,7,13);draw(p.trim,24,0,3,9);
-    draw(outline,37,-2,7,13);draw(p.trim,39,0,3,9);
+    draw(outline,22,0,7,11);draw(p.trim,24,0,3,9);
+    draw(outline,37,0,7,11);draw(p.trim,39,0,3,9);
   }else if(creatureTrait==='axolotl'){
     for(let gill=0;gill<3;gill++){
       const y=20+gill*6;
@@ -628,7 +630,7 @@ export function drawFineVoxelCharacter(
     case 3: draw(outline, 6, 18, 8, 13); draw(p.trim, 8, 20, 4, 8); draw(p.accent, 9, 22, 2, 3); break;
     case 4: draw(outline, 48, 16, 9, 11); draw(p.trim, 50, 18, 5, 7); draw(p.accent, 51, 20, 3, 3); break;
     case 5: draw(outline, 16, 3, 31, 5); draw(p.trim, 18, 4, 27, 2); draw(p.accent, 29, 2, 6, 5); break;
-    case 6: draw(outline, 24, 0, 17, 4); draw(p.trim, 26, 1, 13, 1); draw(p.accent, 32, -2, 4, 4); break;
+    case 6: draw(outline, 24, 0, 17, 4); draw(p.trim, 26, 1, 13, 1); draw(p.accent, 32, 0, 4, 4); break;
     case 7: draw(outline, 9, 7, 14, 7); draw(p.trim, 11, 8, 10, 4); draw(p.accent, 13, 7, 5, 5); break;
     case 8: draw(outline, 43, 4, 15, 10); draw(p.outfit, 45, 6, 11, 6); draw(p.accent, 48, 7, 6, 3); break;
     case 9: draw(outline, 25, 44, 15, 9); draw(p.trim, 27, 46, 11, 5); draw(p.accent, 30, 47, 5, 3); break;
@@ -661,7 +663,7 @@ export function drawFineVoxelCharacter(
     case 'npc_nori':
       draw(outline,43,49,16,27);draw(p.trim,45,51,12,21);draw(p.accent,47,54,8,10);draw(p.outfit,48,56,6,6);break;
     case 'npc_tofu':
-      draw(outline,18,-1,28,9);draw(0xf4f0ed,20,1,24,5);draw(p.trim,26,0,10,3);break;
+      draw(outline,18,0,28,8);draw(0xf4f0ed,20,1,24,5);draw(p.trim,26,0,10,3);break;
     case 'npc_sunny':
       draw(outline,14,5,37,6);draw(p.trim,16,7,33,2);draw(p.accent,30,3,6,7);draw(0xffe6a1,32,4,2,3);break;
     case 'npc_pebble':
