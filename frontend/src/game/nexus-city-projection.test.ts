@@ -8,6 +8,7 @@ import {
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
   getNexusIsoTerrainColor,
+  getNexusIsoTerrainPatchSeed,
   getNexusIsoChunkBounds,
   getNexusIsoWorldBounds,
   nexusGridToIso,
@@ -100,6 +101,14 @@ describe('Nexus City soft-isometric projection', () => {
     expect(winter).toBe(0xd9e3df);
     expect(luminance(winter)).toBeGreaterThan(luminance(summer)+70);
     expect(getNexusIsoTerrainColor('sand',2,'winter')).not.toBe(getNexusIsoTerrainColor('sand',2,'summer'));
+  });
+
+  it('clusters grass and sand colour over broad material patches instead of alternating every tile',()=>{
+    expect(getNexusIsoTerrainPatchSeed('grass',0,0)).toBe(getNexusIsoTerrainPatchSeed('grass',5,5));
+    expect(getNexusIsoTerrainPatchSeed('grass',6,0)).not.toBe(getNexusIsoTerrainPatchSeed('grass',0,0));
+    expect(getNexusIsoTerrainPatchSeed('sand',0,0)).toBe(getNexusIsoTerrainPatchSeed('sand',2,2));
+    expect(getNexusIsoTerrainPatchSeed('sand',3,0)).not.toBe(getNexusIsoTerrainPatchSeed('sand',0,0));
+    expect(getNexusIsoTerrainPatchSeed('stone',0,0)).not.toBe(getNexusIsoTerrainPatchSeed('stone',1,0));
   });
 
   it('keeps the canvas base matched to the meadow palette', () => {
