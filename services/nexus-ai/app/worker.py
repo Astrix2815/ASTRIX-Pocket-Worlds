@@ -11,6 +11,25 @@ from .config import Settings
 logger = logging.getLogger("nexus-ai.worker")
 HEARTBEAT_SECONDS = 30
 
+SPECIALIST_TOOL_NAMES = {
+    "ask_gemini_research": "gemini_research",
+    "ask_qwen_code_auditor": "ollama_qwen_engineering",
+}
+
+
+def specialist_called_by_event(event: Any) -> str | None:
+    """Return a configured specialist only when its function tool was actually called."""
+    if getattr(event, "type", None) != "run_item_stream_event":
+        return None
+    if getattr(event, "name", None) != "tool_called":
+        return None
+    item = getattr(event, "item", None)
+    raw_item = getattr(item, "raw_item", None)
+    tool_name = getattr(raw_item, "name", None)
+    if tool_name is None and isinstance(raw_item, dict):
+        tool_name = raw_item.get("name")
+    return SPECIALIST_TOOL_NAMES.get(tool_name)
+
 
 async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, Any]:
     from agents import Runner, set_tracing_disabled
@@ -21,11 +40,7 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
     if supervisor is None:
         raise RuntimeError("No AI supervisor is configured.")
 
-    specialists: list[str] = []
-    if research_agent:
-        specialists.append("gemini_research")
-    if engineering_agent:
-        specialists.append("ollama_qwen_engineering")
+    specialists_consulted: set[str] = set()
 
     prompt = (
         "USER TASK:\n"
@@ -47,17 +62,20 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
         prompt,
         max_turns=settings.agent_max_turns,
     )
-    async for _event in streamed.stream_events():
+    async for event in streamed.stream_events():
         # Consuming every event is required for streamed LiteLLM model calls,
-        # including nested specialist-tool runs.
-        pass
+        # including nested specialist-tool runs. Track only tools that the
+        # supervisor actually invoked, not merely agents that were configured.
+        specialist = specialist_called_by_event(event)
+        if specialist:
+            specialists_consulted.add(specialist)
     if not streamed.is_complete or streamed.final_output is None:
         raise RuntimeError("The Agents SDK run ended without a final result.")
 
     return {
         "result": str(streamed.final_output),
         "supervisor": settings.effective_supervisor_model,
-        "specialists_consulted": specialists,
+        "specialists_consulted": sorted(specialists_consulted),
     }
 
 
