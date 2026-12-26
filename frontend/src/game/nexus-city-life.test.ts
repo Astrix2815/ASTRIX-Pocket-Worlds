@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
-import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, NEXUS_CITY_UTC_OFFSET_MINUTES, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
 
 const CARDINAL_ROUTE_STEPS = [
   {x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}
@@ -50,11 +50,11 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('changes routine targets and action tags according to the local world clock', () => {
-    const dawn = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 7, 0)));
-    const work = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 10, 0)));
-    const lunch = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 12, 30)));
-    const evening = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 18, 0)));
-    const night = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 22, 0)));
+    const dawn = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 0, 0)));
+    const work = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 3, 0)));
+    const lunch = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 5, 30)));
+    const evening = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 11, 0)));
+    const night = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 15, 0)));
     expect(dawn?.action).toBe('water_plants');
     expect(dawn?.phase).toBe('home');
     expect(work?.action).toBe('craft_or_repair');
@@ -67,10 +67,10 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('gives residents individual shifts, weekly rest days and separate district stations',()=>{
-    const thursdayMorning=new Date(Date.UTC(2026,11,24,10,0));
+    const thursdayMorning=new Date(Date.UTC(2026,11,24,3,0));
     const fern=getNexusNpcRoutine('npc_fern',thursdayMorning);
     const bram=getNexusNpcRoutine('npc_bram',thursdayMorning);
-    const pip=getNexusNpcRoutine('npc_pip',new Date(Date.UTC(2026,11,24,8,45)));
+    const pip=getNexusNpcRoutine('npc_pip',new Date(Date.UTC(2026,11,24,1,45)));
     expect(fern?.shift).toBe('regular');
     expect(fern?.restDay).toBe(6);
     expect(bram?.shift).toBe('regular');
@@ -78,7 +78,7 @@ describe('Nexus City resident template and free daily routines', () => {
     expect(pip?.shift).toBe('late');
     expect(fern?.target).not.toEqual(bram?.target);
     expect(pip?.phase).toBe('commute');
-    const saturday=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,26,10,0)));
+    const saturday=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,26,3,0)));
     expect(saturday?.phase).toBe('outing');
     expect(saturday?.action).toBe('gather_and_explore');
     expect(saturday?.target).not.toEqual(fern?.target);
@@ -89,17 +89,17 @@ describe('Nexus City resident template and free daily routines', () => {
     expect(resident?.phase).toBe('sleep');
     expect(shouldHideNpcForIndoorSleep(resident!,resident!.target)).toBe(true);
     expect(shouldHideNpcForIndoorSleep(resident!,{x:resident!.target.x+2,y:resident!.target.y})).toBe(false);
-    const evening=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,21,0)));
+    const evening=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,14,0)));
     expect(evening?.phase).toBe('home');
     expect(shouldHideNpcForIndoorSleep(evening!,evening!.target)).toBe(false);
   });
 
   it('changes outdoor activities with the season and takes residents under shelter in rain',()=>{
-    const spring=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,2,2,10,0)));
-    const winter=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,10,0)));
+    const spring=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,2,2,3,0)));
+    const winter=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,3,0)));
     expect(spring?.action).toBe('tend_garden');
     expect(winter?.action).toBe('craft_or_repair');
-    const rainyWork=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,25,10,0)));
+    const rainyWork=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,25,3,0)));
     expect(rainyWork?.action).toBe('seek_warmth');
     expect(rainyWork?.target).toEqual({x:24,y:22});
   });
@@ -108,11 +108,11 @@ describe('Nexus City resident template and free daily routines', () => {
     const world=createMultiverseLobbyWorld();
     const walkability=createAvatarWalkabilityGrid(world);
     const dates=[
-      new Date(Date.UTC(2026,11,24,10,0)),
-      new Date(Date.UTC(2026,11,24,12,30)),
-      new Date(Date.UTC(2026,11,24,18,0)),
-      new Date(Date.UTC(2026,11,26,10,0)),
-      new Date(Date.UTC(2026,11,25,10,0))
+      new Date(Date.UTC(2026,11,24,3,0)),
+      new Date(Date.UTC(2026,11,24,5,30)),
+      new Date(Date.UTC(2026,11,24,11,0)),
+      new Date(Date.UTC(2026,11,26,3,0)),
+      new Date(Date.UTC(2026,11,25,3,0))
     ];
     const residents=getNexusCityResidentPositions();
     expect(residents).toHaveLength(80);
@@ -158,18 +158,25 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('sends winter cloudy afternoon workers toward a warm local gathering point', () => {
-    const routine = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 14, 0)));
+    const routine = getNexusNpcRoutine('npc_fern', new Date(Date.UTC(2026, 11, 24, 7, 0)));
     expect(routine?.action).toBe('seek_warmth');
     expect(routine?.emote).toBe('☕');
     expect(routine?.target).toEqual({ x: 24, y: 22 });
   });
 
+  it('uses a fixed UTC+7 world clock while remaining identical across device timezones',()=>{
+    expect(NEXUS_CITY_UTC_OFFSET_MINUTES).toBe(420);
+    const date=new Date(Date.UTC(2026,11,26,5,50));
+    expect(getNexusWorldAtmosphere(date,'astrix-multiverse-lobby').dayPart).toBe('afternoon');
+    expect(getNexusNpcRoutine('npc_fern',date)?.phase).toBe('lunch');
+  });
+
   it('uses a shared UTC weather and day-part context across clients', () => {
-    const atmosphere = getNexusWorldAtmosphere(new Date(Date.UTC(2026, 11, 24, 14, 0)), 'astrix-multiverse-lobby');
+    const atmosphere = getNexusWorldAtmosphere(new Date(Date.UTC(2026, 11, 24, 7, 0)), 'astrix-multiverse-lobby');
     expect(atmosphere.dayPart).toBe('afternoon');
     expect(atmosphere.weather).toBe('cloudy');
     expect(atmosphere.season).toBe('winter');
-    expect(getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 14, 0)), 'astrix-multiverse-lobby'))
+    expect(getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 7, 0)), 'astrix-multiverse-lobby'))
       .toMatchObject({ dayPart: 'afternoon', weather: 'cloudy', season: 'winter' });
   });
 
@@ -179,7 +186,7 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('provides a two-person ambient exchange in all six supported languages', () => {
-    const date = new Date(Date.UTC(2026, 11, 24, 18, 0));
+    const date = new Date(Date.UTC(2026, 11, 24, 11, 0));
     for (const language of ['en','vi','ja','zh-CN','hi','ko'] as const) {
       const lines = getNexusAmbientExchange('npc_mira','npc_pip',date,'astrix-multiverse-lobby',language);
       expect(lines).toHaveLength(2);
@@ -190,7 +197,7 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('derives a deterministic ambient context from world date and season', () => {
-    const condition = getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 18, 0)),'astrix-multiverse-lobby');
+    const condition = getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 11, 0)),'astrix-multiverse-lobby');
     expect(condition.season).toBe('winter');
     expect(condition.dayPart).toBe('evening');
   });

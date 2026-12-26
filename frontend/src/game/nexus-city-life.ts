@@ -247,8 +247,9 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
   const info=districtByNpc.get(npcId);
   if(!info)return null;
   const profile=getResidentScheduleProfile(npcId,info.district);
-  const hour=date.getUTCHours()+date.getUTCMinutes()/60;
-  const dayOfWeek=date.getUTCDay();
+  const cityDate=toNexusCityDate(date);
+  const hour=cityDate.getUTCHours()+cityDate.getUTCMinutes()/60;
+  const dayOfWeek=cityDate.getUTCDay();
   const isRestDay=dayOfWeek===profile.restDay;
   const {shift,workPoint,socialPoint,outingPoint}=profile;
   let phase:NexusNpcRoutine['phase'];
@@ -348,12 +349,24 @@ const BARKS: Record<AppLanguage, Record<BarkCondition, BarkPair>> = {
   }
 };
 
+/**
+ * Nexus City uses one shared world timezone (UTC+07:00), independent of the
+ * player's device timezone. This keeps all clients in sync and makes the
+ * town's daytime align with its design clock rather than raw UTC.
+ */
+export const NEXUS_CITY_UTC_OFFSET_MINUTES = 7 * 60;
+
+function toNexusCityDate(date:Date):Date {
+  return new Date(date.getTime()+NEXUS_CITY_UTC_OFFSET_MINUTES*60_000);
+}
+
 function toSharedWorldClock(date: Date): Date {
-  // Build a local Date whose wall-clock fields match UTC so all browsers in a
-  // multiplayer room derive the same schedule, season and weather.
+  // Convert the shared UTC+7 wall-clock fields into a Date whose local getters
+  // match those fields, because the shared atmosphere renderer uses getHours().
+  const cityDate=toNexusCityDate(date);
   return new Date(
-    date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
-    date.getUTCHours(), date.getUTCMinutes(), 0, 0
+    cityDate.getUTCFullYear(),cityDate.getUTCMonth(),cityDate.getUTCDate(),
+    cityDate.getUTCHours(),cityDate.getUTCMinutes(),0,0
   );
 }
 
