@@ -1,7 +1,8 @@
 export type NexusInteriorDirection='up'|'right'|'down'|'left';
 export type NexusInteriorRoomKind=
-  | 'shop'|'workshop'|'cottage'|'greenhouse'|'inn'
-  | 'guild'|'observatory'|'archive'|'gallery'|'forest-cabin'|'garden-house';
+  | 'shop'|'workshop'|'bakery'|'cottage'|'greenhouse'|'inn'
+  | 'guild'|'observatory'|'clocktower'|'archive'|'gallery'|'boathouse'
+  | 'forest-cabin'|'herbalist-cabin'|'garden-house';
 
 export interface NexusInteriorPoint {x:number;y:number;}
 export interface NexusInteriorInteraction {
@@ -28,15 +29,26 @@ const interaction=(id:string,label:string,message:string,x:number,y:number):Nexu
 });
 
 function roomKind(buildingId:string):NexusInteriorRoomKind{
-  if(buildingId.includes('market-workshop'))return 'workshop';
-  if(buildingId.includes('greenhouse'))return 'greenhouse';
-  if(buildingId.includes('artisan-guild'))return 'guild';
-  if(buildingId.includes('observatory'))return 'observatory';
-  if(buildingId.includes('riverside-inn'))return 'inn';
-  if(buildingId.includes('forest-cabin'))return 'forest-cabin';
-  if(buildingId.includes('garden-house'))return 'garden-house';
-  if(buildingId.includes('townhouse'))return 'cottage';
-  return 'cottage';
+  // Stable building IDs determine the room's actual purpose; broad family
+  // prefixes are not enough (the archive is not an observatory, and the bakery
+  // is not a workshop just because both sit on Market Street).
+  switch(buildingId){
+    case 'city-building-market-workshop-05':return 'shop';
+    case 'city-building-market-workshop-06':return 'workshop';
+    case 'city-building-market-workshop-07':return 'bakery';
+    case 'city-building-greenhouse-02':return 'greenhouse';
+    case 'city-building-artisan-guild-08':return 'guild';
+    case 'city-building-artisan-guild-12':return 'gallery';
+    case 'city-building-observatory-09':return 'observatory';
+    case 'city-building-observatory-10':return 'clocktower';
+    case 'city-building-observatory-11':return 'archive';
+    case 'city-building-riverside-inn-13':return 'inn';
+    case 'city-building-riverside-inn-15':return 'boathouse';
+    case 'city-building-forest-cabin-17':return 'forest-cabin';
+    case 'city-building-forest-cabin-18':return 'herbalist-cabin';
+    case 'city-building-garden-house-19':return 'garden-house';
+    default:return 'cottage';
+  }
 }
 
 const BUILDING_TITLES:Readonly<Record<string,string>>=Object.freeze({
@@ -138,6 +150,43 @@ function definition(buildingId:string,kind:NexusInteriorRoomKind):NexusInteriorL
           interaction('sunroom','Sunroom window','Sunlight warms the glass and the leaves nearby.',176,128),
           interaction('watering','Watering can','A full watering can is ready by the door.',128,112)
         ]};
+    case 'bakery':
+      return {...base,blocked:[
+        point(64,112),point(80,112),point(176,112),point(192,112),
+        point(80,128),point(176,128)
+      ],interactions:[
+        interaction('oven','Bread oven','Warm loaves are cooling beside the stone oven.',80,128),
+        interaction('display','Pastry counter','Fresh pastries and rolls are arranged behind the glass.',128,112),
+        interaction('dough-table','Dough table','A dusting of flour covers the wooden kneading table.',176,128)
+      ]};
+    case 'clocktower':
+      return {...base,blocked:[
+        point(80,112),point(80,128),point(80,144),
+        point(176,112),point(176,128),point(176,144),
+        point(128,112)
+      ],interactions:[
+        interaction('clock-face','Clock mechanism','The great clock mechanism ticks steadily above the city.',128,112),
+        interaction('gear-wall','Gear assembly','Interlocking brass gears turn behind a safety rail.',80,128),
+        interaction('pendulum','Pendulum','The pendulum swings in a calm, precise rhythm.',176,128)
+      ]};
+    case 'boathouse':
+      return {...base,blocked:[
+        point(64,112),point(80,112),point(176,112),point(192,112),
+        point(64,128),point(192,128)
+      ],interactions:[
+        interaction('boat','Moored boat','A little wooden boat is tied and ready for the river.',80,128),
+        interaction('tide-chart','Tide chart','The chart marks safe crossings and the quiet-water route.',128,112),
+        interaction('rope-rack','Rope rack','Coiled ropes, oars and hooks hang neatly on the wall.',176,128)
+      ]};
+    case 'herbalist-cabin':
+      return {...base,blocked:[
+        point(64,112),point(80,112),point(176,112),point(192,112),
+        point(64,128),point(192,128)
+      ],interactions:[
+        interaction('drying-rack','Herb drying rack','Bundles of mint, fern and moonleaf dry above the hearth.',128,112),
+        interaction('herbal-shelf','Herbal shelf','Small jars are labelled with careful handwritten notes.',80,128),
+        interaction('mortar','Mortar and pestle','A fragrant herbal blend rests in the stone mortar.',176,128)
+      ]};
     case 'cottage':
     default:
       return {...base,blocked:[point(64,112),point(80,112),point(176,112),point(192,112)],
