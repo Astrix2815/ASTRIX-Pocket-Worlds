@@ -10,6 +10,7 @@ import {
   NPC_CHARACTER_ART_EMOTION_ANCHOR_Y,
   NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS,
   NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES,
+  type NpcCharacterEmotion,
   getNpcCharacterArtFrameIndex,
   getNpcCharacterArtMotionFrameIndex,
   getNpcCharacterArtMappingReview,
