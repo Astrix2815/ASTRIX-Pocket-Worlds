@@ -1355,8 +1355,8 @@ export class PlayScene extends Phaser.Scene {
     const height=this.scale.height;
     const panelWidth=Math.min(width-24,920);
     const panelHeight=Math.min(height-24,620);
-    const family=buildingId.replace(/^city-building-/,'').replace(/-\\d{2}$/,'').replace(/-/g,' ');
-    const title=family.replace(/\\b\\w/g,(letter)=>letter.toUpperCase());
+    const family=buildingId.replace(/^city-building-/,'').replace(/-\d{2}$/,'').replace(/-/g,' ');
+    const title=family.replace(/\b\w/g,(letter)=>letter.toUpperCase());
     const backdrop=this.add.rectangle(0,0,panelWidth,panelHeight,0x10111b,0.97)
       .setStrokeStyle(3,0x9b7bff,0.9);
     const roomWidth=Math.min(panelWidth-32,760);
@@ -1426,6 +1426,7 @@ export class PlayScene extends Phaser.Scene {
     this.avatarNameLabel?.setVisible(false);
     this.playerEmoteLabel?.setVisible(false);
     document.documentElement.dataset.nexusInterior=buildingId;
+    document.documentElement.dataset.nexusInteriorAvatar=this.avatarTextureKey?'custom':'astrix-default';
     document.documentElement.dataset.nexusInteriorX=String(initialPosition.x);
     document.documentElement.dataset.nexusInteriorY=String(initialPosition.y);
     dispatchWindowEvent('astrix:play-interaction',{
@@ -1474,6 +1475,7 @@ export class PlayScene extends Phaser.Scene {
     }
     this.nexusInteriorRestoreVisibility=undefined;
     delete document.documentElement.dataset.nexusInterior;
+    delete document.documentElement.dataset.nexusInteriorAvatar;
     delete document.documentElement.dataset.nexusInteriorX;
     delete document.documentElement.dataset.nexusInteriorY;
     this.clearHeldDirections();
