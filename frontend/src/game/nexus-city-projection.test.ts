@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   NEXUS_2_5D_STYLE,
+  NEXUS_ISO_BASE_GRASS_COLOR,
   drawNexusIsoBuildingFoundation,
+  drawNexusIsoGroundShadow,
   drawNexusIsoTileCliffs,
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
@@ -75,6 +77,41 @@ describe('Nexus City soft-isometric projection', () => {
     const chunk = getNexusIsoChunkBounds(16, 16, 16, 16, 120);
     expect(chunk.width).toBeGreaterThan(16 * 32);
     expect(chunk.height).toBeGreaterThan(16 * 16);
+  });
+
+  it('keeps the canvas base matched to the meadow palette', () => {
+    expect(NEXUS_ISO_BASE_GRASS_COLOR).toBe(0x6d9758);
+  });
+
+  it('adds a narrow material transition only where a neighbouring tile changes', () => {
+    const record = () => {
+      const rects: Array<[number,number,number,number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x:number,y:number,width:number,height:number) => rects.push([x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      return { graphics, rects };
+    };
+    const plain = record();
+    const blended = record();
+    drawNexusIsoTileTop(plain.graphics,640,320,'grass',20,20);
+    drawNexusIsoTileTop(blended.graphics,640,320,'grass',20,20,{north:'sand'});
+    expect(blended.rects.length).toBeGreaterThan(plain.rects.length);
+  });
+
+  it('draws contact shadows as four crisp pixel-snapped rows', () => {
+    const rects: Array<[number,number,number,number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x:number,y:number,width:number,height:number) => rects.push([x,y,width,height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawNexusIsoGroundShadow(graphics,0,0,24,8,0x263a35,0.32);
+    expect(rects).toHaveLength(4);
+    expect(rects[0]![2]).toBeLessThan(rects[1]![2]);
+    expect(rects[3]![2]).toBeLessThan(rects[2]![2]);
+    expect(rects.every(([x,y,width,height]) =>
+      [x,y,width,height].every(value => Number.isInteger(value) && value % 2 === 0)
+    )).toBe(true);
   });
 
   it('draws diamond tops, visible contour faces and a grounded building doorstep on the 2px grid', () => {

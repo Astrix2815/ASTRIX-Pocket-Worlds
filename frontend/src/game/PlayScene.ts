@@ -37,12 +37,12 @@ import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestina
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
-import { drawNexusIsoBuildingFoundation, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
+import { drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterEmotionFrameIndex, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion } from './npc-character-art';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -61,6 +61,7 @@ import type { PlayerEstateCloudAction } from './player-save-cloud';
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
+const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 const NEXUS_NPC_INTERACTION_RANGE = 4;
 
 interface PlaySceneData {
@@ -78,6 +79,7 @@ interface TerrainRenderChunk {
 interface RemotePlayerVisual {
   container: Phaser.GameObjects.Container;
   graphic: Phaser.GameObjects.Graphics;
+  shadow: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
   characterId: string;
   targetX: number;
@@ -144,10 +146,9 @@ export class PlayScene extends Phaser.Scene {
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private cityFixtureImages = new Map<string, Phaser.GameObjects.Image>();
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private npcShadowGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcActorImages = new Map<string, Phaser.GameObjects.Sprite>();
-  private npcEmotionImages = new Map<string, Phaser.GameObjects.Sprite>();
   private npcEmotionStates = new Map<string, NpcCharacterEmotion>();
-  private npcEmotionTimers = new Map<string, Phaser.Time.TimerEvent>();
   private npcDetailPanels = new Map<string, Phaser.GameObjects.Container>();
   private npcDetailTimers = new Map<string, Phaser.Time.TimerEvent>();
   private pendingNpcCharacterIds: string[] = [];
@@ -175,10 +176,11 @@ export class PlayScene extends Phaser.Scene {
   private nexusInteriorFacing: AvatarDirection = 'down';
   private nexusInteriorWalkTimer?: Phaser.Time.TimerEvent;
   private nexusInteriorRestoreVisibility?: {
-    avatarImage:boolean;avatarGraphics:boolean;avatarNameLabel:boolean;playerEmoteLabel:boolean;
+    avatarImage:boolean;avatarGraphics:boolean;avatarShadowGraphics:boolean;avatarNameLabel:boolean;playerEmoteLabel:boolean;
   };
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
+  private avatarShadowGraphics?: Phaser.GameObjects.Graphics;
   private avatarNameLabel?: Phaser.GameObjects.Text;
   private playHud?: PlayHud;
   private hudInventoryRefreshMs = 0;
@@ -281,13 +283,11 @@ export class PlayScene extends Phaser.Scene {
     for (const container of this.npcActorContainers.values()) container.destroy(true);
     this.npcActorContainers.clear();
     this.npcGraphics.clear();
-    for (const timer of this.npcEmotionTimers.values()) timer.remove(false);
-    this.npcEmotionTimers.clear();
+    this.npcShadowGraphics.clear();
     for (const timer of this.npcDetailTimers.values()) timer.remove(false);
     this.npcDetailTimers.clear();
     this.npcDetailPanels.clear();
     document.documentElement.dataset.npcDetailsState='closed';
-    this.npcEmotionImages.clear();
     this.npcActorImages.clear();
     this.npcNameLabels.clear();
     this.npcWanderCursor = 0;
@@ -318,6 +318,10 @@ export class PlayScene extends Phaser.Scene {
     this.renderY = this.runtimeY;
     this.movementAccumulatorMs = 0;
     this.walkAnimationAccumulatorMs = 0;
+    if (this.usesNexusIsoProjection()) {
+      this.avatarShadowGraphics = this.add.graphics();
+      drawNexusIsoGroundShadow(this.avatarShadowGraphics,0,0,28,10,0x263a35,0.34);
+    }
     this.avatarGraphics = this.add.graphics().setDepth(2);
     this.avatarNameLabel = this.add.text(0, 0, this.profile.displayName, {
       fontFamily: 'monospace', fontSize: '10px', color: '#fff4cf',
@@ -1387,20 +1391,23 @@ export class PlayScene extends Phaser.Scene {
     // The room art is the floor/wall/furniture layer. A separate small player
     // actor moves over it on a bounded floor rectangle using the same 128px rig.
     const initialPosition={x:128,y:136};
+    const roomActorScale=this.nexusInteriorUsesDefaultAvatar
+      ? roomScale*NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE
+      : roomScale*0.3;
     let actor:Phaser.GameObjects.Image|Phaser.GameObjects.Sprite|undefined;
     this.nexusInteriorUsesDefaultAvatar=!(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey));
     this.nexusInteriorFacing='down';
     if(!this.nexusInteriorUsesDefaultAvatar&&this.avatarTextureKey){
       actor=this.add.image(0,0,this.avatarTextureKey)
         .setOrigin(0.5,0.92)
-        .setScale(roomScale*0.3);
+        .setScale(roomActorScale);
     }else{
       // A true 16×32 texture has no 112px transparent border. One world tile
       // now produces a readable, foot-anchored avatar on both desktop and phone.
       const roomPlayerTexture=this.getNexusInteriorDefaultPlayerTexture('down',0);
       actor=this.add.image(0,0,roomPlayerTexture)
         .setOrigin(0.5,1)
-        .setScale(roomScale);
+        .setScale(roomActorScale);
     }
     actor?.setPosition(
       (initialPosition.x-128)*roomScale,
@@ -1436,17 +1443,19 @@ export class PlayScene extends Phaser.Scene {
     this.nexusInteriorRestoreVisibility={
       avatarImage:Boolean(this.avatarImage?.visible),
       avatarGraphics:Boolean(this.avatarGraphics?.visible),
+      avatarShadowGraphics:Boolean(this.avatarShadowGraphics?.visible),
       avatarNameLabel:Boolean(this.avatarNameLabel?.visible),
       playerEmoteLabel:Boolean(this.playerEmoteLabel?.visible)
     };
     this.avatarImage?.setVisible(false);
     this.avatarGraphics?.setVisible(false);
+    this.avatarShadowGraphics?.setVisible(false);
     this.avatarNameLabel?.setVisible(false);
     this.playerEmoteLabel?.setVisible(false);
     document.documentElement.dataset.nexusInterior=buildingId;
     document.documentElement.dataset.nexusInteriorAvatar=this.avatarTextureKey?'custom':'astrix-default';
-    document.documentElement.dataset.nexusInteriorActorWidth=String(Math.round((this.nexusInteriorUsesDefaultAvatar?16:128)*roomScale*(this.nexusInteriorUsesDefaultAvatar?1:0.3)));
-    document.documentElement.dataset.nexusInteriorActorHeight=String(Math.round((this.nexusInteriorUsesDefaultAvatar?32:128)*roomScale*(this.nexusInteriorUsesDefaultAvatar?1:0.3)));
+    document.documentElement.dataset.nexusInteriorActorWidth=String(Math.round((this.nexusInteriorUsesDefaultAvatar?16:128)*roomActorScale));
+    document.documentElement.dataset.nexusInteriorActorHeight=String(Math.round((this.nexusInteriorUsesDefaultAvatar?32:128)*roomActorScale));
     document.documentElement.dataset.nexusInteriorFacing='down';
     document.documentElement.dataset.nexusInteriorWalkFrame='0';
     document.documentElement.dataset.nexusInteriorUiScale=String(roomUiScale);
@@ -1506,6 +1515,7 @@ export class PlayScene extends Phaser.Scene {
     if(restore){
       this.avatarImage?.setVisible(restore.avatarImage);
       this.avatarGraphics?.setVisible(restore.avatarGraphics);
+      this.avatarShadowGraphics?.setVisible(restore.avatarShadowGraphics);
       this.avatarNameLabel?.setVisible(restore.avatarNameLabel);
       this.playerEmoteLabel?.setVisible(restore.playerEmoteLabel);
     }
@@ -1694,7 +1704,7 @@ export class PlayScene extends Phaser.Scene {
 
     if(isoProjection){
       const base=this.add.graphics().setDepth(-2);
-      base.fillStyle(0x83ad6b,1);
+      base.fillStyle(NEXUS_ISO_BASE_GRASS_COLOR,1);
       const corners=[
         nexusGridToIso(0,0,0,this.world.height),
         nexusGridToIso(this.world.width,0,0,this.world.height),
@@ -1715,23 +1725,19 @@ export class PlayScene extends Phaser.Scene {
         for (let localX = 0; localX < bounds.width; localX += 1) {
           const x = bounds.startX + localX;
           const tile = this.world.tiles[y]?.[x] ?? 'grass';
+          const neighbours = {
+            north: y > 0 ? this.world.tiles[y - 1]?.[x] : undefined,
+            east: x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined,
+            south: y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined,
+            west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
+          };
           if (isoProjection) {
             const elevation = getNexusCityElevationLevel(x, y, tile);
             const center = nexusGridToIso(x + 0.5, y + 0.5, elevation, this.world.height);
-            drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y);
-            // Source atlases contain raised modular 3D props. Keep them off the
-            // repeating ground grid; the 64×32 base diamonds stay continuous.
-            // Bridges, rocks, portals and trees receive their source sprites below.
-            const east = x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined;
-            const south = y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined;
-            if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, east, south, this.world.height);
+            drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours);
+            // Keep tall modular props separate from the continuous ground surface.
+            if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, neighbours.east, neighbours.south, this.world.height);
           } else {
-            const neighbours = {
-              north: y > 0 ? this.world.tiles[y - 1]?.[x] : undefined,
-              east: x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined,
-              south: y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined,
-              west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
-            };
             drawWorldTile(graphic, localX * TILE_SIZE, localY * TILE_SIZE, tile, x, y, neighbours);
           }
         }
@@ -1887,6 +1893,12 @@ export class PlayScene extends Phaser.Scene {
       const character = getWorldCharacter(characterId);
       const textureKey = getNpcCharacterArtTextureKey(characterId);
       let actorImage = this.npcActorImages.get(decoration.id);
+      let shadowGraphic = this.npcShadowGraphics.get(decoration.id);
+      if (!shadowGraphic || !shadowGraphic.scene) {
+        shadowGraphic = this.add.graphics();
+        if (this.usesNexusIsoProjection()) drawNexusIsoGroundShadow(shadowGraphic,0,2,24,8,0x263a35,0.34);
+        this.npcShadowGraphics.set(decoration.id,shadowGraphic);
+      }
 
       if (textureKey && this.textures.exists(textureKey)) {
         if (!actorImage || !actorImage.scene) {
@@ -1960,44 +1972,18 @@ export class PlayScene extends Phaser.Scene {
         this.npcLifeBubbleLabels.set(decoration.id, bubble);
       }
 
-      let emotionImage = this.npcEmotionImages.get(decoration.id);
-      if (textureKey && this.textures.exists(textureKey)) {
-        const emotion = this.npcEmotionStates.get(decoration.id) ?? 'neutral';
-        if (!emotionImage || !emotionImage.scene) {
-          // A head-only transparent frame shares the body's rig, foot pivot and scale.
-          emotionImage = this.add.sprite(0,0,textureKey,getNpcCharacterEmotionFrameIndex(emotion))
-            .setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-            .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE)
-            .setVisible(true);
-          this.npcEmotionImages.set(decoration.id,emotionImage);
-        } else {
-          emotionImage.setPosition(0,0)
-            .setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-            .setFrame(getNpcCharacterEmotionFrameIndex(emotion))
-            .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE)
-            .setVisible(true);
-        }
-      } else if (emotionImage) {
-        emotionImage.destroy();
-        this.npcEmotionImages.delete(decoration.id);
-        this.npcEmotionStates.delete(decoration.id);
-        this.npcEmotionTimers.get(decoration.id)?.remove(false);
-        this.npcEmotionTimers.delete(decoration.id);
-        emotionImage=undefined;
-      }
 
       let container = this.npcActorContainers.get(decoration.id);
       if (!container || !container.scene) {
-        const children: Phaser.GameObjects.GameObject[] = [graphic];
+        const children: Phaser.GameObjects.GameObject[] = [shadowGraphic,graphic];
         if (actorImage) children.push(actorImage);
-        if (emotionImage) children.push(emotionImage);
         children.push(label,bubble);
         container = this.add.container(centerX, centerY, children);
         this.npcActorContainers.set(decoration.id, container);
       } else {
         container.setPosition(centerX, centerY);
+        if (!container.list.includes(shadowGraphic)) container.addAt(shadowGraphic,0);
         if (actorImage && !container.list.includes(actorImage)) container.add(actorImage);
-        if (emotionImage && !container.list.includes(emotionImage)) container.add(emotionImage);
       }
 
       if (actorImage) {
@@ -2022,11 +2008,9 @@ export class PlayScene extends Phaser.Scene {
       this.npcActorContainers.delete(id);
       this.npcGraphics.delete(id);
       this.npcActorImages.delete(id);
-      this.npcEmotionImages.delete(id);
+      this.npcShadowGraphics.delete(id);
       this.npcEmotionStates.delete(id);
       this.npcRoutineMoodActions.delete(id);
-      this.npcEmotionTimers.get(id)?.remove(false);
-      this.npcEmotionTimers.delete(id);
       this.npcDetailTimers.get(id)?.remove(false);
       this.npcDetailTimers.delete(id);
       // The parent actor container was destroyed above; its detail panel is
@@ -2177,16 +2161,6 @@ export class PlayScene extends Phaser.Scene {
     };
   }
 
-  private getNpcEmotionOverlayOffset(action: CharacterActionState): number {
-    if (action === 'sit' || action === 'sleep') return 4;
-    if (action === 'work_craft') return 2;
-    return 0;
-  }
-  private shouldShowNpcEmotionOverlay(facing: ActorFacingDirection, action: CharacterActionState): boolean {
-    const frontAction = action === 'wave' || action === 'emote' || action === 'sit' ||
-      action === 'sleep' || action === 'work_craft' || action === 'chat_npc';
-    return frontAction || facing === 'down' || facing === 'down-left' || facing === 'down-right';
-  }
   private renderNpcCharacter(npcId: string, frame = 0): void {
     const npc = this.npcDecorationsById.get(npcId);
     const graphic = this.npcGraphics.get(npcId);
@@ -2206,14 +2180,6 @@ export class PlayScene extends Phaser.Scene {
     } else {
       graphic.setVisible(true).clear();
       drawPixelCharacter(graphic,0,0,characterId,frame,facing,this.getNpcPose(npcId,frame));
-    }
-    const emotionImage=this.npcEmotionImages.get(npcId);
-    if (emotionImage?.scene) {
-      emotionImage.setFrame(getNpcCharacterEmotionFrameIndex(this.npcEmotionStates.get(npcId) ?? 'neutral'))
-        .setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-        .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE)
-        .setPosition(0,this.getNpcEmotionOverlayOffset(action))
-        .setVisible(this.shouldShowNpcEmotionOverlay(facing,action));
     }
   }
   private setNpcAction(npcId: string, action: CharacterActionState, duration = 1_200): void {
@@ -2268,7 +2234,6 @@ export class PlayScene extends Phaser.Scene {
       const signature = [action, frame, this.npcFacings.get(npcId) ?? 'down', blinking ? 'blink' : 'open',
         this.npcEmotionStates.get(npcId) ?? 'neutral', coldAfternoon ? 'winter' : 'clear'].join('|');
       const actorImage = this.npcActorImages.get(npcId);
-      const emotionImage = this.npcEmotionImages.get(npcId);
       const poseChanged = this.npcPoseSignatures.get(npcId) !== signature;
       if (poseChanged || isTweening) {
         this.renderNpcCharacter(npcId, frame);
@@ -2278,7 +2243,6 @@ export class PlayScene extends Phaser.Scene {
       const breathing = action === 'idle' || action === 'sit' || action === 'work_craft';
       const bob = breathing ? Math.round(Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5) : 0;
       if (actorImage?.visible) actorImage.setPosition(0, action === 'walk' ? 0 : bob).setScale(NPC_CHARACTER_ART_DISPLAY_SCALE);
-      if (emotionImage?.visible) emotionImage.setPosition(0, (action === 'walk' ? 0 : bob) + this.getNpcEmotionOverlayOffset(action));
       if (graphic.visible) graphic.setPosition(0, bob).setScale(WORLD_CHARACTER_PIXEL_SCALE);
     }
   }
@@ -2371,21 +2335,16 @@ export class PlayScene extends Phaser.Scene {
 
   private showNpcEmotion(npcId: string, emotion: NpcCharacterEmotion, duration = 2_200): void {
     this.npcEmotionStates.set(npcId,emotion);
-    const image = this.npcEmotionImages.get(npcId);
-    if (!image || !image.scene || this.isShuttingDown) return;
-    this.npcEmotionTimers.get(npcId)?.remove(false);
-    this.tweens.killTweensOf(image);
-    this.renderNpcCharacter(npcId);
-    image.setAlpha(0).setScale(NPC_CHARACTER_ART_DISPLAY_SCALE * 0.94);
-    this.tweens.add({targets:image,alpha:1,scale:NPC_CHARACTER_ART_DISPLAY_SCALE,duration:140,ease:'Quad.easeOut'});
-    const timer=this.time.delayedCall(duration,()=>{
-      this.npcEmotionTimers.delete(npcId);
-      if(!image.scene || this.isShuttingDown)return;
-      this.npcEmotionStates.set(npcId,getNpcCharacterRoutineEmotion(this.npcRoutineMoodActions.get(npcId) ?? ''));
-      this.renderNpcCharacter(npcId);
-      image.setAlpha(1);
-    });
-    this.npcEmotionTimers.set(npcId,timer);
+    if (this.isShuttingDown || emotion === 'neutral') return;
+    // Expression atlas cells are head-only crops, not foot-pivoted full-body rigs.
+    // Until per-character expression frames have their own verified head pivots,
+    // represent mood with a clear social emote rather than a detached second head.
+    const icons: Record<NpcCharacterEmotion,string> = {
+      neutral:'', happy:'♥', excited:'✨', sad:'💧',
+      surprised:'!', angry:'💢', curious:'?', sleepy:'Zz'
+    };
+    const icon=icons[emotion];
+    if(icon)this.showNpcLifeBubble(npcId,icon,Math.min(duration,2_200));
   }
 
   private showNpcLifeBubble(npcId: string, message: string, duration = 2_400): void {
@@ -2650,6 +2609,8 @@ export class PlayScene extends Phaser.Scene {
     let visual = this.remotePlayers.get(player.id);
     if (!visual) {
       const graphic = this.add.graphics();
+      const shadow = this.add.graphics();
+      drawNexusIsoGroundShadow(shadow,0,2,24,8,0x263a35,0.34);
       const label = this.add.text(0, -96, player.displayName, {
         fontFamily: 'monospace',
         fontSize: '8px',
@@ -2658,8 +2619,8 @@ export class PlayScene extends Phaser.Scene {
         padding: { x: 3, y: 2 },
         align: 'center'
       }).setOrigin(0.5, 1);
-      const container = this.add.container(centerX, centerY, [graphic, label]);
-      visual = { container, graphic, label, characterId: 'npc_mira', targetX: centerX, targetY: centerY, depth: this.getWorldRenderDepth(logicalX, logicalY) + 2.5, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
+      const container = this.add.container(centerX, centerY, [shadow, graphic, label]);
+      visual = { container, graphic, shadow, label, characterId: 'npc_mira', targetX: centerX, targetY: centerY, depth: this.getWorldRenderDepth(logicalX, logicalY) + 2.5, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
       this.remotePlayers.set(player.id, visual);
     } else {
       // WebSocket messages arrive in order. Retarget the render transform and
@@ -2763,6 +2724,8 @@ export class PlayScene extends Phaser.Scene {
       ? this.getWorldRenderPoint(this.renderX, this.renderY)
       : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     const renderDepth = this.getWorldRenderDepth(this.renderX, this.renderY);
+    this.avatarShadowGraphics?.setPosition(renderPosition.x,renderPosition.y+2)
+      .setDepth(renderDepth+1.5).setVisible(this.usesNexusIsoProjection() && !this.nexusInteriorOverlay);
     if (this.avatarImage) {
       this.avatarImage.setPosition(renderPosition.x, renderPosition.y).setDepth(renderDepth + 3).setVisible(true);
     } else if (this.avatarGraphics) {
@@ -2985,9 +2948,12 @@ export class PlayScene extends Phaser.Scene {
     this.worldTerrainSideChunks=[];
     this.playerEmoteLabel?.destroy();
     this.playerEmoteLabel = undefined;
+    this.avatarShadowGraphics?.destroy();
+    this.avatarShadowGraphics=undefined;
     for (const container of this.npcActorContainers.values()) container.destroy(true);
     this.npcActorContainers.clear();
     this.npcGraphics.clear();
+    this.npcShadowGraphics.clear();
     this.npcActorImages.clear();
     this.npcNameLabels.clear();
     this.npcLifeBubbleLabels.clear();

@@ -18,6 +18,10 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
 
 export interface NexusIsoPoint { x: number; y: number; }
 export interface NexusIsoRect { x: number; y: number; width: number; height: number; }
+export interface NexusIsoTileNeighbours { north?: TileType; east?: TileType; south?: TileType; west?: TileType; }
+
+/** Match the canvas below the diamond grid to the meadow's base colour. */
+export const NEXUS_ISO_BASE_GRASS_COLOR = 0x6d9758;
 
 const HALF_W = NEXUS_2_5D_STYLE.tileWidth / 2;
 const HALF_H = NEXUS_2_5D_STYLE.tileHeight / 2;
@@ -199,13 +203,67 @@ function terrainColor(tile: TileType, seed: number): number {
   return [0x367a91, 0x3d8298, 0x438ba0, 0x397e94][seed & 3]!;
 }
 
+const TERRAIN_TRANSITION_COLORS: Record<TileType, Partial<Record<TileType, number>>> = {
+  grass: { sand: 0x7c9460, stone: 0x819177, water: 0x648b70 },
+  sand: { grass: 0xbba273, stone: 0xb7aa88, water: 0xb39d71 },
+  stone: { grass: 0x82907f, sand: 0xaaa489, water: 0x748b88 },
+  water: { grass: 0x438291, sand: 0x4b8791, stone: 0x4b808c }
+};
+
+function drawIsoTerrainTransitions(
+  graphics: Phaser.GameObjects.Graphics,
+  points: readonly NexusIsoPoint[],
+  tile: TileType,
+  neighbours: NexusIsoTileNeighbours
+): void {
+  const edges = [
+    { neighbour: neighbours.north, a: points[0]!, b: points[1]!, dx: -4, dy: 2 },
+    { neighbour: neighbours.east, a: points[1]!, b: points[2]!, dx: -4, dy: -2 },
+    { neighbour: neighbours.south, a: points[2]!, b: points[3]!, dx: 4, dy: -2 },
+    { neighbour: neighbours.west, a: points[3]!, b: points[0]!, dx: 4, dy: 2 }
+  ];
+  for (const edge of edges) {
+    if (!edge.neighbour || edge.neighbour === tile) continue;
+    const innerA = { x: edge.a.x + edge.dx, y: edge.a.y + edge.dy };
+    const innerB = { x: edge.b.x + edge.dx, y: edge.b.y + edge.dy };
+    const color = TERRAIN_TRANSITION_COLORS[tile][edge.neighbour] ?? terrainColor(tile, 0);
+    // Inset material fringe: neighbouring surfaces blend at a narrow pixel-art seam.
+    pixelPolygon(graphics, [edge.a, edge.b, innerB, innerA], color, 0.46);
+  }
+}
+
+/** Crisp, pixel-snapped oval contact shadow for actors and props. */
+export function drawNexusIsoGroundShadow(
+  graphics: Phaser.GameObjects.Graphics,
+  centerX: number,
+  centerY: number,
+  width = 24,
+  height = 8,
+  color = 0x263a35,
+  opacity = 0.32
+): void {
+  if (![centerX, centerY, width, height, opacity].every(Number.isFinite) || width <= 0 || height <= 0) return;
+  const safeWidth = Math.max(STEP, snap(width));
+  const safeHeight = Math.max(STEP, snap(height));
+  const rows = Math.max(1, Math.round(safeHeight / STEP));
+  for (let row = 0; row < rows; row += 1) {
+    const progress = (row + 0.5) / rows;
+    const oval = Math.sin(Math.PI * progress);
+    const rowWidth = Math.max(STEP, snap(safeWidth * (0.58 + 0.42 * oval)));
+    const rowAlpha = Math.max(0, Math.min(1, opacity * (0.58 + 0.42 * oval)));
+    graphics.fillStyle(color, rowAlpha);
+    graphics.fillRect(snap(centerX - rowWidth / 2), snap(centerY - safeHeight / 2 + row * STEP), rowWidth, STEP);
+  }
+}
+
 export function drawNexusIsoTileTop(
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
   centerY: number,
   tile: TileType,
   cellX: number,
-  cellY: number
+  cellY: number,
+  neighbours?: NexusIsoTileNeighbours
 ): void {
   const seed = hashCell(cellX, cellY);
   const points = [
@@ -216,6 +274,7 @@ export function drawNexusIsoTileTop(
   ];
   const base = terrainColor(tile, seed);
   pixelPolygon(graphics, points, base);
+  if (neighbours) drawIsoTerrainTransitions(graphics, points, tile, neighbours);
 
   // Keep the meadow continuous at play zoom; tile-edge lighting is reserved for
   // harder materials so a visible 64×32 checker pattern does not form on grass.
@@ -341,7 +400,7 @@ export function drawNexusIsoBuildingFoundation(
     elevationLevel,
     mapHeight
   );
-  pixel(graphics,0x314638,ground.x-26,ground.y-2,52,8,0.22);
+  drawNexusIsoGroundShadow(graphics,ground.x,ground.y+1,52,8,0x314638,0.24);
   pixel(graphics,0x796044,ground.x-15,ground.y+2,30,4,0.92);
   pixel(graphics,0xb5a17b,ground.x-13,ground.y,26,2,0.95);
   pixel(graphics,0x574a3d,ground.x-12,ground.y+4,24,2,0.82);
