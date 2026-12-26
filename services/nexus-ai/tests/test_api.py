@@ -37,6 +37,33 @@ def test_protected_status_requires_bearer_token(monkeypatch) -> None:
     assert response.json()["orchestrator"] == "openai-agents-sdk"
 
 
+def test_free_agent_status_uses_gemma_and_ignores_openai_key_by_default(monkeypatch):
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "x" * 40)
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-test-key")
+    monkeypatch.setenv("OLLAMA_BASE_URL", "https://relay.example")
+    monkeypatch.setenv("OLLAMA_API_KEY", "y" * 40)
+    monkeypatch.setenv("OLLAMA_MODEL", "qwen3.5:4b")
+    monkeypatch.setenv("OLLAMA_QA_MODEL", "gemma3:4b")
+    monkeypatch.setenv("OPENAI_API_KEY", "leftover-key-must-not-be-used")
+    monkeypatch.delenv("NEXUS_AI_ALLOW_PAID_OPENAI", raising=False)
+    get_settings.cache_clear()
+
+    response = client.get(
+        "/v1/agents/status",
+        headers={"Authorization": "Bearer " + "x" * 40},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["supervisor_model"] == "gemini/gemini-3.8-flash"
+    assert data["agents"]["gemini_research"] is True
+    assert data["agents"]["ollama_qwen_engineering"] is True
+    assert data["agents"]["ollama_gemma_qa_reviewer"] is True
+    assert data["agents"]["qa_reviewer_model"] == "ollama_chat/gemma3:4b"
+    assert data["agents"]["openai_qa_reviewer"] is False
+    assert data["agents"]["paid_openai_enabled"] is False
+
+
 def test_missing_api_token_fails_closed(monkeypatch) -> None:
     monkeypatch.delenv("NEXUS_AI_API_TOKEN", raising=False)
     get_settings.cache_clear()

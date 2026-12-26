@@ -6,11 +6,12 @@ from .github_tools import build_github_tools
 
 
 def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None, Agent | None]:
-    """Build research, local engineering, and supervisor agents.
+    """Build Gemini research/orchestration, Qwen engineering, and Gemma QA agents.
 
-    The Agents SDK is the orchestration framework, not a model provider.
-    OpenAI is used as the supervisor model only when OPENAI_API_KEY is present;
-    otherwise Gemini supervises when configured.
+    The OpenAI Agents SDK coordinates the workflow; it is not itself a model provider.
+    In the free configuration, Gemini supervises/researches, local Qwen handles
+    engineering, and a distinct local Gemma model performs the independent QA gate.
+    Paid OpenAI QA remains opt-in through NEXUS_AI_ALLOW_PAID_OPENAI=true.
     """
     research_agent = None
     engineering_agent = None
@@ -82,9 +83,10 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
             base_url=settings.ollama_base_url,
             api_key=settings.ollama_api_key,
         )
-    elif settings.openai_supervisor_enabled:
+    elif qa_model_name.startswith("openai/"):
+        # This branch is unreachable unless the paid-provider opt-in is enabled.
         qa_model = LitellmModel(
-            model=settings.supervisor_model,
+            model=qa_model_name,
             api_key=settings.openai_api_key,
         )
     else:
@@ -92,7 +94,11 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
 
     if qa_model is not None:
         qa_reviewer_agent = Agent(
-            name="Nexus Independent QA Reviewer",
+            name=(
+                "Nexus Local Gemma QA Reviewer"
+                if qa_model_name == f"ollama_chat/{settings.ollama_qa_model}"
+                else "Nexus Independent QA Reviewer"
+            ),
             instructions=(
                 "You are the independent QA and release-gate reviewer for ASTRIX Pocket Worlds. "
                 "Review the supplied implementation summary, actual diff/source excerpts, test "
@@ -118,22 +124,25 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
     if not (settings.gemini_enabled or settings.ollama_enabled or settings.openai_supervisor_enabled):
         return research_agent, engineering_agent, qa_reviewer_agent, None
 
-    if settings.openai_supervisor_enabled:
+    supervisor_model_name = settings.effective_supervisor_model
+    if supervisor_model_name.startswith("gemini/"):
         supervisor_model = LitellmModel(
-            model=settings.supervisor_model,
-            api_key=settings.openai_api_key,
-        )
-    elif settings.gemini_enabled:
-        supervisor_model = LitellmModel(
-            model=f"gemini/{settings.gemini_model}",
+            model=supervisor_model_name,
             api_key=settings.gemini_api_key,
         )
-    else:
+    elif supervisor_model_name.startswith("openai/"):
         supervisor_model = LitellmModel(
-            model=f"ollama_chat/{settings.ollama_model}",
+            model=supervisor_model_name,
+            api_key=settings.openai_api_key,
+        )
+    elif supervisor_model_name.startswith("ollama_chat/"):
+        supervisor_model = LitellmModel(
+            model=supervisor_model_name,
             base_url=settings.ollama_base_url,
             api_key=settings.ollama_api_key,
         )
+    else:
+        return research_agent, engineering_agent, qa_reviewer_agent, None
 
     supervisor_tools = [*specialist_tools, *build_github_tools(settings)]
     supervisor = Agent(
@@ -144,13 +153,16 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
             "tools before implementation, compare their findings, resolve disagreements, "
             "and produce one prioritized plan. If either specialist is unavailable or a "
             "tool call fails, disclose it; never report an uncalled specialist as consulted. "
+            "For the independent QA gate, prefer the distinct Gemma local model when it is "
+            "configured; disclose its actual model and never claim paid GPT was used in free mode. "
             "For implementation tasks, inspect source first. Use the task's requested "
             "main or feat/* base for both creating the ai/* branch and opening its Draft PR. "
             "After changes are prepared, call ask_independent_qa_review with the actual "
             "change summary, relevant source, and test/CI evidence before reporting completion. "
-            "Disclose the QA model provider when reporting the review; it may be a fallback "
-            "provider when OPENAI_API_KEY is absent, so never claim three independent providers "
-            "unless three provider credentials are configured. Never write directly to main "
+            "Disclose the QA model provider when reporting the review. The default free "
+            "configuration uses Gemma locally; paid OpenAI is unavailable unless "
+            "NEXUS_AI_ALLOW_PAID_OPENAI=true is deliberately set. Never claim a provider "
+            "was consulted unless its tool was actually called. Never write directly to main "
             "or feat/*, protected infrastructure, secrets, migrations or workflows. Never "
             "merge or deploy. Never claim tests passed without CI evidence."
         ),
