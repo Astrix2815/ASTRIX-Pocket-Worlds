@@ -26,3 +26,11 @@
 ## Preserved world contract
 
 The 120×120 city, 32px collision/navigation grid, spawn (65,65), 80 NPC IDs, nine gateway IDs, four estate plots, save schema, estate ownership and inventory persistence are unchanged. No Production merge or deployment is included.
+
+
+## Magnific source-panel extraction correction
+
+- Magnific source sheets are not a fixed 10-panel lower grid. The builder now selects the best detected 5–8 panel layout for the lower row and records the chosen panel count on each resident.
+- The old vertical split that divided real poses into ten fragments is removed. Head/bust panels are considered for transparent emotion overlays; a panel becomes an action only when its silhouette is sufficiently tall and the 128px rig validation retains the body/foot area.
+- Ambiguous or portrait-only lower panels are not promoted into action frames. Missing slots continue to use the same character's own front/action frame and are reported as fallbacks.
+- E2E stores npc-art-build-report.json and nexus-city-magnific-26-frame-audit.png alongside the city screenshots, allowing every compiled frame to be reviewed against the source-layout metadata.
