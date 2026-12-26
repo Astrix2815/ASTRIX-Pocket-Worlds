@@ -51,6 +51,8 @@ export interface NexusNpcRoutine {
   phase: 'home' | 'commute' | 'work' | 'lunch' | 'community' | 'outing' | 'sleep';
   shift: 'early' | 'regular' | 'late';
   restDay: number;
+  /** A second resident-specific weekly outing, separate from the full rest day. */
+  weeklyOutingDay: number;
   action: string;
   emote: string | null;
   target: NexusCityPoint;
@@ -260,9 +262,15 @@ function getResidentScheduleProfile(npcId:string,district:NexusCityDistrict){
   const hash=stableHash(npcId);
   const shift=SHIFT_PROFILES[hash%SHIFT_PROFILES.length]??SHIFT_PROFILES[0]!;
   const residentIndex=Math.max(0,district.residentIds.indexOf(npcId));
+  const restDay=(hash>>>3)%7;
+  // Each resident gets one additional weekly errand/outing day. Offset it from
+  // the rest day so the town has a more granular seven-day rhythm, rather than
+  // repeating exactly the same work/community loop on six days.
+  const weeklyOutingDay=(restDay+1+((hash>>>6)%6))%7;
   return {
     shift,
-    restDay:(hash>>>3)%7,
+    restDay,
+    weeklyOutingDay,
     workPoint:district.workPoints[residentIndex]??district.workPoint,
     socialPoint:district.socialPoints[residentIndex]??district.socialPoint,
     outingPoint:district.outingPoints[residentIndex]??district.socialPoint
@@ -318,7 +326,7 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
   const hour=cityDate.getUTCHours()+cityDate.getUTCMinutes()/60;
   const dayOfWeek=cityDate.getUTCDay();
   const isRestDay=dayOfWeek===profile.restDay;
-  const {shift,workPoint,socialPoint,outingPoint}=profile;
+  const {shift,restDay,weeklyOutingDay,workPoint,socialPoint,outingPoint}=profile;
   let phase:NexusNpcRoutine['phase'];
   let target:NexusCityPoint;
   let emote:string|null;
@@ -342,6 +350,11 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
     phase='lunch';target=socialPoint;emote='☕';
   }else if(hour<shift.end){
     phase='work';target=workPoint;emote='♪';
+  }else if(dayOfWeek===weeklyOutingDay&&hour<20){
+    // A weekly errand/outing creates a distinct post-work route on one
+    // non-rest day. Residents use their own district station, never a shared
+    // crowded coordinate.
+    phase='outing';target=outingPoint;emote='🍃';
   }else if(hour<20){
     phase='community';target=socialPoint;emote='♡';
   }else{
@@ -376,7 +389,8 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
     district:info.district.id,
     phase,
     shift:shift.id,
-    restDay:profile.restDay,
+    restDay,
+    weeklyOutingDay,
     action,
     emote:actionEmotes[action]??emote,
     target:{...target},

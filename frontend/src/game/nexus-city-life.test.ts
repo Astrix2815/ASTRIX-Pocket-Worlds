@@ -94,6 +94,29 @@ describe('Nexus City resident template and free daily routines', () => {
     expect(shouldHideNpcForIndoorSleep(evening!,evening!.target)).toBe(false);
   });
 
+  it('gives each resident a distinct weekly outing day in addition to the full rest day',()=>{
+    const residents=getNexusCityResidentPositions();
+    const cityDates=Array.from({length:7},(_,index)=>new Date(Date.UTC(2026,11,20+index,12,30)));
+    const outingDays=new Set<number>();
+    for(const resident of residents){
+      const routines=cityDates.map(date=>getNexusNpcRoutine(resident.id,date)!);
+      const restDay=routines[0]!.restDay;
+      const outingDay=routines[0]!.weeklyOutingDay;
+      expect(outingDay).toBeGreaterThanOrEqual(0);
+      expect(outingDay).toBeLessThan(7);
+      expect(outingDay).not.toBe(restDay);
+      expect(new Set(routines.map(routine=>routine.weeklyOutingDay))).toEqual(new Set([outingDay]));
+      outingDays.add(outingDay);
+      for(let index=0;index<cityDates.length;index++){
+        const localDay=new Date(cityDates[index]!.getTime()+NEXUS_CITY_UTC_OFFSET_MINUTES*60_000).getUTCDay();
+        const routine=routines[index]!;
+        if(localDay===restDay)expect(routine.phase,resident.id+' rest day').toBe('home');
+        else if(localDay===outingDay)expect(routine.phase,resident.id+' weekly outing').toBe('outing');
+      }
+    }
+    expect(outingDays.size).toBeGreaterThan(1);
+  });
+
   it('changes outdoor activities with the season and takes residents under shelter in rain',()=>{
     const spring=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,2,2,3,0)));
     const winter=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,3,0)));
