@@ -1391,11 +1391,11 @@ export class PlayScene extends Phaser.Scene {
     // The room art is the floor/wall/furniture layer. A separate small player
     // actor moves over it on a bounded floor rectangle using the same 128px rig.
     const initialPosition={x:128,y:136};
+    this.nexusInteriorUsesDefaultAvatar=!(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey));
     const roomActorScale=this.nexusInteriorUsesDefaultAvatar
       ? roomScale*NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE
       : roomScale*0.3;
     let actor:Phaser.GameObjects.Image|Phaser.GameObjects.Sprite|undefined;
-    this.nexusInteriorUsesDefaultAvatar=!(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey));
     this.nexusInteriorFacing='down';
     if(!this.nexusInteriorUsesDefaultAvatar&&this.avatarTextureKey){
       actor=this.add.image(0,0,this.avatarTextureKey)
@@ -2264,7 +2264,9 @@ export class PlayScene extends Phaser.Scene {
     if (action !== this.playerLastVisualAction) this.drawAvatar();
     const breathing = action === 'idle';
     const bob = breathing ? Math.round(Math.sin(now / 650) * 1.5) : 0;
-    const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
+    const renderPosition = this.usesNexusIsoProjection()
+      ? this.getWorldRenderPoint(this.renderX,this.renderY)
+      : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
     const avatarScale = WORLD_CHARACTER_PIXEL_SCALE;
