@@ -10,6 +10,7 @@ from .config import Settings
 GITHUB_API = "https://api.github.com"
 ALLOWED_REPOSITORY = "Astrix2815/ASTRIX-Pocket-Worlds"
 BRANCH_PATTERN = re.compile(r"^ai/[a-z0-9][a-z0-9._/-]{1,70}$")
+BASE_BRANCH_PATTERN = re.compile(r"^(?:main|feat/[a-z0-9][a-z0-9._/-]{0,89})$")
 WRITE_ROOTS = (
     "frontend/src/",
     "server/cloudflare/",
@@ -41,6 +42,16 @@ def valid_ai_branch(branch_name: str) -> bool:
         and ".." not in branch_name
         and not branch_name.endswith(("/", ".", "-"))
         and "//" not in branch_name
+    )
+
+
+def valid_base_branch(branch_name: str) -> bool:
+    """Allow main or a feature branch; never base AI work on another AI branch."""
+    return (
+        bool(BASE_BRANCH_PATTERN.fullmatch(branch_name))
+        and ".." not in branch_name
+        and "//" not in branch_name
+        and not branch_name.endswith(("/", ".", "-"))
     )
 
 
@@ -136,12 +147,15 @@ class GitHubClient:
             raise ValueError("The repository file is not UTF-8 text.") from exc
         return content[:90000]
 
-    async def create_branch(self, branch_name: str) -> str:
+    async def create_branch(self, branch_name: str, base_branch: str | None = None) -> str:
         if not valid_ai_branch(branch_name):
             raise ValueError("Branch names must use the ai/<short-description> format.")
+        selected_base = (base_branch or self.settings.github_base_branch).strip()
+        if not valid_base_branch(selected_base):
+            raise ValueError("Base branch must be main or an existing feat/* branch.")
         base = await self.request(
             "GET",
-            f"/repos/{ALLOWED_REPOSITORY}/git/ref/heads/{quote(self.settings.github_base_branch, safe='/')}",
+            f"/repos/{ALLOWED_REPOSITORY}/git/ref/heads/{quote(selected_base, safe='/')}",
         )
         created = await self.request(
             "POST",
@@ -153,7 +167,7 @@ class GitHubClient:
         )
         return str({
             "branch": branch_name,
-            "base": self.settings.github_base_branch,
+            "base": selected_base,
             "commit": created["object"]["sha"],
         })
 
@@ -208,7 +222,7 @@ class GitHubClient:
             "url": commit.get("html_url"),
         })
 
-    async def open_pull_request(self, branch_name: str, title: str, body: str) -> str:
+    async def open_pull_request(self, branch_name: str, title: str, body: str, base_branch: str | None = None) -> str:
         if not self.settings.github_write_enabled:
             raise RuntimeError("GitHub write tools are disabled.")
         if not valid_ai_branch(branch_name):
@@ -217,13 +231,16 @@ class GitHubClient:
             raise ValueError("PR title must contain 1-200 characters.")
         if not body.strip() or len(body) > 12000:
             raise ValueError("PR body must contain 1-12000 characters.")
+        selected_base = (base_branch or self.settings.github_base_branch).strip()
+        if not valid_base_branch(selected_base):
+            raise ValueError("PR base must be main or an existing feat/* branch.")
         response = await self.request(
             "POST",
             f"/repos/{ALLOWED_REPOSITORY}/pulls",
             json={
                 "title": title,
                 "head": branch_name,
-                "base": self.settings.github_base_branch,
+                "base": selected_base,
                 "body": body,
                 "draft": True,
                 "maintainer_can_modify": True,
@@ -288,9 +305,11 @@ def build_github_tools(settings: Settings) -> list:
 
     if settings.github_write_enabled:
         @function_tool
-        async def github_create_branch(branch_name: str) -> str:
-            """Create a new ai/<description> branch from the configured base branch; never edits main."""
-            return await client.create_branch(branch_name)
+        async def github_create_branch(
+            branch_name: str, base_branch: str = settings.github_base_branch
+        ) -> str:
+            """Create an ai/<description> branch from main or an existing feat/* branch."""
+            return await client.create_branch(branch_name, base_branch)
 
         @function_tool
         async def github_commit_file(
@@ -301,10 +320,11 @@ def build_github_tools(settings: Settings) -> list:
 
         @function_tool
         async def github_open_pull_request(
-            branch_name: str, title: str, body: str
+            branch_name: str, title: str, body: str,
+            base_branch: str = settings.github_base_branch
         ) -> str:
-            """Open a DRAFT pull request from an ai/* branch to the configured base branch. Never merges."""
-            return await client.open_pull_request(branch_name, title, body)
+            """Open a DRAFT PR from an ai/* branch to main or the selected feat/* branch. Never merges."""
+            return await client.open_pull_request(branch_name, title, body, base_branch)
 
         tools.extend([
             github_create_branch,
