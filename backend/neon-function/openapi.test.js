@@ -24,7 +24,8 @@ test("publishes an OpenAPI 3.1 contract for the supported v1 routes", () => {
     "/api/v1/moderation/reports",
     "/api/v1/moderation/admin/reports",
     "/api/v1/moderation/admin/reports/{id}",
-    "/api/v1/ai/tasks"
+    "/api/v1/ai/tasks",
+    "/api/v1/ai/tasks/{id}"
   ]) {
     assert.ok(contract.paths[route], "missing OpenAPI path " + route);
   }
@@ -69,6 +70,7 @@ test("documents moderator-only report listing and audited status transitions", (
 test("documents Nexus AI as an admin-only task proxy with bounded request fields", () => {
   const operation = contract.paths["/api/v1/ai/tasks"].post;
   assert.deepEqual(operation.security, [{ BearerAuth: [] }]);
+  assert.ok(operation.responses["202"]);
   assert.ok(operation.responses["403"]);
   assert.ok(operation.responses["413"]);
   assert.ok(operation.responses["502"]);
@@ -77,4 +79,14 @@ test("documents Nexus AI as an admin-only task proxy with bounded request fields
   assert.equal(schema.additionalProperties, false);
   assert.equal(schema.properties.task.maxLength, 12000);
   assert.equal(schema.properties.context.maxLength, 20000);
+});
+
+
+test("documents owner-scoped polling for durable Nexus AI jobs", () => {
+  const operation = contract.paths["/api/v1/ai/tasks/{id}"].get;
+  assert.deepEqual(operation.security, [{ BearerAuth: [] }]);
+  assert.ok(operation.responses["200"]);
+  assert.ok(operation.responses["401"]);
+  assert.ok(operation.responses["404"]);
+  assert.ok(operation.responses["403"]);
 });
