@@ -106,7 +106,7 @@ def test_run_agent_task_does_not_claim_configured_but_uncalled_specialists(monke
     monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
     monkeypatch.setattr(
         "app.agents.build_agents",
-        lambda _settings: (object(), object(), "supervisor"),
+        lambda _settings: (object(), object(), object(), "supervisor"),
     )
 
     result = asyncio.run(worker.run_agent_task(
