@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import neonFunction from "./index.js";
 
-const ENV_KEYS = ["ALLOWED_ORIGINS", "DATABASE_URL", "NEON_AUTH_BASE_URL", "NEON_AUTH_JWKS_URL", "NEON_AUTH_ISSUER"];
+const ENV_KEYS = ["ALLOWED_ORIGINS", "DATABASE_URL", "NEON_AUTH_BASE_URL", "NEON_AUTH_JWKS_URL", "NEON_AUTH_ISSUER", "NEXUS_AI_GATEWAY_URL", "NEXUS_AI_GATEWAY_TOKEN", "NEXUS_AI_ADMIN_USER_IDS"];
 
 async function withApiEnvironment(run) {
   const previous = new Map(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -10,7 +10,10 @@ async function withApiEnvironment(run) {
     ALLOWED_ORIGINS: "https://game.example",
     DATABASE_URL: "postgres://not-used@db.example/pocket_worlds",
     NEON_AUTH_BASE_URL: "https://auth.example",
-    NEON_AUTH_JWKS_URL: "https://auth.example/jwks"
+    NEON_AUTH_JWKS_URL: "https://auth.example/jwks",
+    NEXUS_AI_GATEWAY_URL: "https://nexus-ai.example",
+    NEXUS_AI_GATEWAY_TOKEN: "test-gateway-token",
+    NEXUS_AI_ADMIN_USER_IDS: "trusted-admin"
   });
   try { await run(); }
   finally {
@@ -137,5 +140,22 @@ test("rewrites versioned POST routes without dropping a streamed JSON body", asy
     assert.equal(response.status, 401);
     assert.equal((await response.json()).code, "AUTH_REQUIRED");
     assert.equal(response.headers.get("x-astrix-api-version"), "1");
+  });
+});
+
+test("versioned Nexus AI task route is mounted and requires a verified session", async () => {
+  await withApiEnvironment(async () => {
+    const response = await neonFunction.fetch(new Request("https://api.example/api/v1/ai/tasks", {
+      method: "POST",
+      headers: {
+        origin: "https://game.example",
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ task: "Review the Nexus City architecture" })
+    }), {});
+    assert.equal(response.status, 401);
+    assert.equal((await response.json()).code, "AUTH_REQUIRED");
+    assert.equal(response.headers.get("x-astrix-api-version"), "1");
+    assert.equal(response.headers.get("access-control-allow-origin"), "https://game.example");
   });
 });
