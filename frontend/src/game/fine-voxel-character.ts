@@ -239,6 +239,7 @@ export function drawFineVoxelCharacter(
   const mirror = facing.endsWith('left');
   const phase = walkFrame > 0 ? (walkFrame - 1) & 3 : -1;
   const bob = phase === 0 || phase === 2 ? -1 : phase === 1 ? 1 : 0;
+  const faceEmotion=pose.emotion??'neutral';
   // Native 128×128 rig: hair starts at y=14, the facial plane is about 20–74,
   // torso/legs continue to y=116, and the foot pivot is fixed at (64,116).
   // Profile tables are promoted from compact authoring units before projection.
@@ -555,33 +556,50 @@ export function drawFineVoxelCharacter(
       draw(outline, 43, 34, 2, 2);
       draw(0x9a5968, 39, 38, 5, 2);
     } else {
-      if (pose.blink || pose.action === 'blink' || pose.action === 'sleep') {
-        draw(innerLine, 23, 27, 8, 2);
-        draw(innerLine, 35, 27, 8, 2);
-        draw(0xe58e9c, 19, 33, 5, 2, 0.82);
-        draw(0xe58e9c, 42, 33, 5, 2, 0.82);
+      const closedEyes=pose.blink||pose.action==='blink'||pose.action==='sleep'||
+        faceEmotion==='sleepy'||faceEmotion==='happy';
+      if (closedEyes) {
+        const eyeLine=faceEmotion==='happy'?0x3a2938:innerLine;
+        draw(eyeLine,23,faceEmotion==='happy'?26:28,8,2);
+        draw(eyeLine,35,faceEmotion==='happy'?26:28,8,2);
+        draw(0xe58e9c,19,33,5,2,faceEmotion==='happy'?0.94:0.72);
+        draw(0xe58e9c,42,33,5,2,faceEmotion==='happy'?0.94:0.72);
       } else {
-        const eyeHeight = eyeStyle === 0 ? 8 : eyeStyle === 1 ? 7 : eyeStyle === 2 ? 9 : 7;
-        const eyeWidth = eyeStyle === 2 ? 7 : eyeStyle === 3 ? 5 : 6;
-        const eyeY = eyeStyle === 1 ? 23 : eyeStyle === 2 ? 22 : 23;
-        const eyePositions = eyeStyle === 3 ? [25, 34] : eyeStyle === 2 ? [23, 36] : [24, 35];
-        for (const eyeX of eyePositions) {
-          draw(outline, eyeX - 1, eyeY - 2, eyeWidth + 2, eyeHeight + 3);
-          draw(0xf7f5f2, eyeX, eyeY, eyeWidth, eyeHeight);
-          draw(shade(p.accent, -24), eyeX + 1, eyeY + 1, Math.max(2, eyeWidth - 2), Math.max(2, Math.floor(eyeHeight / 2)));
-          draw(shade(p.accent, 24), eyeX + 1, eyeY + Math.floor(eyeHeight / 2), Math.max(2, eyeWidth - 2), Math.max(2, Math.floor(eyeHeight / 2)));
-          draw(0x25243a, eyeX + 2, eyeY + 2, Math.max(2, eyeWidth - 3), eyeHeight - 3);
-          draw(0xf7f5f2, eyeX + 1, eyeY + 1, 2, 2);
-          draw(0xf7f5f2, eyeX + eyeWidth - 2, eyeY + eyeHeight - 2, 1, 1);
-          draw(outline, eyeX - 1, eyeY - 3, eyeWidth + 2, 2);
-          draw(innerLine, eyeX, eyeY + eyeHeight + 1, eyeWidth, 1);
+        const emotionEyeBoost=faceEmotion==='surprised'||faceEmotion==='excited'?1:0;
+        const eyeHeight=(eyeStyle===0?8:eyeStyle===1?7:eyeStyle===2?9:7)+emotionEyeBoost;
+        const eyeWidth=eyeStyle===2?7:eyeStyle===3?5:6;
+        const eyeY=faceEmotion==='sad'?25:faceEmotion==='surprised'?20:eyeStyle===1?23:eyeStyle===2?22:23;
+        const eyePositions=eyeStyle===3?[25,34]:eyeStyle===2?[23,36]:[24,35];
+        for(let eyeIndex=0;eyeIndex<eyePositions.length;eyeIndex+=1){
+          const eyeX=eyePositions[eyeIndex]!;
+          draw(outline,eyeX-1,eyeY-2,eyeWidth+2,eyeHeight+3);
+          draw(0xf7f5f2,eyeX,eyeY,eyeWidth,eyeHeight);
+          draw(shade(p.accent,-24),eyeX+1,eyeY+1,Math.max(2,eyeWidth-2),Math.max(2,Math.floor(eyeHeight/2)));
+          draw(shade(p.accent,24),eyeX+1,eyeY+Math.floor(eyeHeight/2),Math.max(2,eyeWidth-2),Math.max(2,Math.floor(eyeHeight/2)));
+          draw(0x25243a,eyeX+2,eyeY+2,Math.max(2,eyeWidth-3),Math.max(2,eyeHeight-3));
+          draw(0xf7f5f2,eyeX+1,eyeY+1,2,2);
+          draw(0xf7f5f2,eyeX+eyeWidth-2,eyeY+eyeHeight-2,1,1);
+          const browY=faceEmotion==='angry'?eyeY-4:faceEmotion==='sad'?eyeY-1:eyeY-3;
+          draw(outline,eyeX-1,browY,eyeWidth+2,2);
+          draw(innerLine,eyeX,eyeY+eyeHeight+1,eyeWidth,1);
+          if(faceEmotion==='angry')draw(outline,eyeIndex===0?eyeX+2:eyeX-1,browY-2,eyeWidth-1,2);
         }
-        draw(outline, 24, 19, 6, 2); draw(outline, 35, 19, 6, 2);
-        draw(0xe58e9c, 19, 33, 5, 2, 0.35); draw(0xe58e9c, 42, 33, 5, 2, 0.35);
-        draw(skinShade, 30, 31, 3, 2, 0.62);
-        draw(innerLine, 32, 34, 2, 1);
-        draw(pose.action === 'chat_npc' ? 0xa44e68 : outline, 30, 35, 4, pose.action === 'chat_npc' ? 3 : 1);
-        draw(0xffd9d0, 31, 35, 2, 1, 0.9);
+        if(faceEmotion==='surprised'){
+          draw(outline,29,34,7,6);draw(0x582f47,31,35,3,3);draw(0xffc1b1,32,39,2,1);
+        }else if(faceEmotion==='sad'){
+          draw(outline,30,37,6,2);draw(0xa5c8e8,43,31,2,4,0.86);
+        }else if(faceEmotion==='angry'){
+          draw(outline,30,35,6,2);draw(0xb85d6e,20,33,5,2,0.6);draw(0xb85d6e,42,33,5,2,0.6);
+        }else if(faceEmotion==='excited'){
+          draw(p.trim,24,18,2,2);draw(p.trim,42,18,2,2);draw(outline,30,34,6,4);
+          draw(0xffd9d0,31,35,3,1);
+        }else if(faceEmotion==='curious'){
+          draw(outline,30,35,4,1);draw(outline,35,17,6,1);
+        }else{
+          draw(pose.action==='chat_npc'?0xa44e68:outline,30,35,4,pose.action==='chat_npc'?3:1);
+          draw(0xffd9d0,31,35,2,1,0.9);
+        }
+        draw(skinShade,30,31,3,2,0.4);
       }
     }
   }
@@ -618,6 +636,47 @@ export function drawFineVoxelCharacter(
     case 13: draw(outline, 43, 17, 13, 10); draw(p.trim, 45, 19, 9, 6); draw(p.accent, 48, 20, 4, 3); break;
     case 14: draw(outline, 18, 46, 28, 6); draw(p.trim, 20, 47, 24, 2); draw(p.accent, 31, 45, 5, 5); break;
     default: draw(outline, 45, 6, 13, 15); draw(p.hair, 47, 8, 9, 11); draw(p.accent, 49, 10, 5, 3); break;
+  }
+
+  // Character-specific identity anchors from the visual reference sheets.
+  // These are native geometry accents attached to the rig, not source-image crops.
+  switch(character.id){
+    case 'npc_mira':
+      draw(outline,15,7,34,5);draw(p.trim,17,8,30,2);draw(outline,29,4,8,8);
+      draw(0x3b76b6,31,5,4,5);draw(0xc5e7ff,32,6,2,2);break;
+    case 'npc_pip':
+      draw(outline,17,21,29,9);draw(p.trim,19,23,25,5);draw(outline,30,21,4,9);draw(p.accent,31,23,2,5);break;
+    case 'npc_mochi':
+      draw(outline,17,0,30,11);draw(0xf4eee4,19,2,26,7);draw(p.trim,25,4,14,2);draw(p.accent,30,0,5,4);break;
+    case 'npc_lumi':
+      draw(outline,45,7,12,10);draw(p.trim,47,9,8,6);draw(p.accent,49,7,4,4);draw(0xfff3be,50,8,2,2);break;
+    case 'npc_fern':
+    case 'npc_sprout':
+      draw(outline,11,4,10,15);draw(p.trim,13,6,6,11);draw(p.accent,14,7,4,5);
+      draw(outline,45,1,10,16);draw(p.trim,47,3,6,12);draw(p.accent,48,4,4,5);break;
+    case 'npc_bram':
+      draw(outline,12,43,12,30);draw(p.trim,14,46,8,23);draw(p.accent,16,52,5,6);break;
+    case 'npc_nori':
+      draw(outline,43,49,16,27);draw(p.trim,45,51,12,21);draw(p.accent,47,54,8,10);draw(p.outfit,48,56,6,6);break;
+    case 'npc_tofu':
+      draw(outline,18,-1,28,9);draw(0xf4f0ed,20,1,24,5);draw(p.trim,26,0,10,3);break;
+    case 'npc_sunny':
+      draw(outline,14,5,37,6);draw(p.trim,16,7,33,2);draw(p.accent,30,3,6,7);draw(0xffe6a1,32,4,2,3);break;
+    case 'npc_pebble':
+      draw(outline,43,55,13,18);draw(0xa5a8aa,45,57,9,14);draw(p.accent,48,60,4,5);break;
+    case 'npc_berry':
+      draw(outline,44,8,12,12);draw(0x8a3d59,46,10,8,8);draw(p.accent,49,8,3,3);draw(p.trim,50,6,2,3);break;
+    case 'npc_clover':
+      draw(outline,44,2,15,14);draw(p.accent,47,5,4,5);draw(p.accent,52,5,4,5);
+      draw(p.accent,47,10,4,4);draw(p.accent,52,10,4,4);draw(p.trim,50,8,3,4);break;
+    case 'npc_miso':
+      draw(outline,16,0,32,10);draw(0xf3ede2,18,2,28,6);draw(p.trim,23,5,18,2);break;
+    case 'npc_button':
+      draw(outline,45,45,13,16);draw(p.trim,47,47,9,12);draw(p.accent,49,50,5,5);
+      draw(0xf1e2c9,50,52,3,2);break;
+    case 'npc_bubbles':
+      draw(outline,14,6,34,8);draw(p.trim,17,8,28,4);draw(p.accent,29,5,7,8);
+      draw(0xffffff,31,6,3,3,0.9);break;
   }
 
   // A 24-bit tailor mark becomes a tiny woven motif on the sash, not a palette-only swap.
