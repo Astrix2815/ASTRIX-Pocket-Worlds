@@ -790,6 +790,96 @@ export function drawFineVoxelCharacter(
       draw(outline,2,49,6,25);draw(0xa97845,4,51,2,21);draw(0xd9c18a,3,53,4,2);
       draw(outline,53,50,7,25);draw(0x8b6541,55,52,3,21);
       break;
+    case 'npc_soda':
+      // Production sheet 14: short brown bob, ochre shirt, teal drink apron,
+      // glass shaker, bottle pockets and a stitched waist tie.
+      draw(outline,15,49,36,35);draw(0x4e8c7c,17,51,32,31);
+      draw(0x73b5a0,20,54,26,3);draw(outline,25,56,16,25);draw(0x347967,27,58,12,21);
+      draw(0xe3cba3,29,60,8,2);draw(0xd2b783,29,68,8,2);draw(0xd2b783,29,76,8,2);
+      draw(outline,43,62,17,20);draw(0x76533e,45,64,13,16);
+      draw(outline,47,55,7,13);draw(0xb8d7dc,49,57,3,8);draw(0x9ed3cb,49,59,3,4);
+      draw(outline,4,58,10,21);draw(0x8b6243,6,60,6,17);draw(0xd8b77c,7,63,4,2);
+      draw(outline,55,35,6,24);draw(0x98754b,57,37,2,20);draw(0xe7d2a7,56,40,4,2);
+      break;
+    case 'npc_lilac':
+      // Production sheet 15: teal side braid, white flower clip, embroidered
+      // aqua dress, watering can and a flower basket.
+      draw(outline,43,4,15,13);draw(0x4a8290,45,6,11,9);
+      draw(outline,47,16,11,31);draw(0x2f6f7d,49,18,7,27);draw(0x8fc8cc,50,24,4,5);
+      draw(outline,43,2,10,10);draw(0xf5f0dc,45,4,6,6);draw(0xe5c675,47,6,2,2);
+      draw(outline,14,47,39,37);draw(0x64afbd,16,49,35,31);
+      draw(0xa9d8d8,20,55,27,3);draw(0xd8f1e7,22,61,23,2);draw(0xd8f1e7,24,69,19,2);
+      for(let petal=0;petal<4;petal++)draw(0xf5f0de,21+petal*7,75-(petal%2)*3,3,3);
+      draw(outline,3,53,12,13);draw(0x9abdc5,5,55,8,9);draw(0xd8eef0,7,57,4,5);
+      draw(outline,44,65,17,18);draw(0x8b6345,46,67,13,14);draw(0x6b9b59,48,67,9,3);
+      draw(0xf1e8d2,49,70,4,4);draw(0xf1e8d2,54,71,3,3);break;
+    case 'npc_oreo':
+      // Production sheet 16: silver hair, white baker-sailor cap with crescent,
+      // double-breasted ivory coat, navy waist pouch and dark boots.
+      draw(outline,15,1,36,13);draw(0xf3eee5,17,3,32,9);draw(0x62769b,18,5,30,3);
+      draw(outline,42,2,12,10);draw(0xd5c28c,44,4,8,6);draw(0xffe3a1,47,5,3,3);
+      draw(outline,14,48,38,36);draw(0xf0ece2,16,50,34,32);
+      draw(0x6b7692,18,52,4,27);draw(0x6b7692,44,52,4,27);
+      for(let button=0;button<3;button++){draw(0x4d5876,27,58+button*8,3,3);draw(0xc7b98f,28,59+button*8,1,1);}
+      draw(outline,43,64,17,18);draw(0x35415d,45,66,13,14);draw(0xd8c89c,48,69,7,2);
+      draw(outline,5,62,11,15);draw(0x85828a,7,64,7,11);draw(0xf0e9dc,8,67,5,4);
+      draw(outline,23,45,18,5);draw(0x5a6680,25,47,14,2);break;
+    case 'npc_moonie':
+      // Production sheet 17: rabbit ears, orange moon cape, fur cuffs, star
+      // staff lantern and a dark leather traveller satchel.
+      draw(outline,14,0,12,31);draw(0xe9c7a5,16,2,8,25);draw(0xf6e1c9,18,5,4,18);
+      draw(outline,38,0,12,31);draw(0xe9c7a5,40,2,8,25);draw(0xf6e1c9,42,5,4,18);
+      draw(outline,11,46,42,37);draw(0xc17b3e,13,48,38,32);
+      draw(0xe6b563,17,52,30,3);draw(0xf0d58c,23,62,4,4);draw(0xf0d58c,39,72,4,4);
+      draw(outline,8,82,48,6);draw(0xf2e2c9,10,84,44,2);
+      draw(outline,44,64,16,20);draw(0x704e35,46,66,12,16);draw(0xc49a61,48,69,8,3);
+      draw(outline,3,28,5,52);draw(0x7c5734,4,30,3,47);
+      draw(0xf2d77e,1,14,10,12);draw(0x8d7547,3,16,6,8);draw(0xf9eab2,5,18,2,4);
+      draw(outline,1,10,11,3);draw(0xc6a66a,3,11,7,1);break;
+    case 'npc_rusty':
+      // Production sheet 18: green tied-back hair, long mechanic coat, cream
+      // work apron, tool belt, gloves, wristwatch and oversized wrench.
+      draw(outline,9,2,43,16);draw(0x3d805f,11,4,39,12);draw(0x68a37e,16,5,20,3);
+      draw(outline,45,15,11,24);draw(0x376d55,47,17,7,20);draw(0x8ab38c,49,22,4,5);
+      draw(outline,12,46,40,36);draw(0x4d8464,14,48,36,32);
+      draw(outline,20,48,25,36);draw(0xd8ceb2,22,50,21,32);
+      draw(0x847b62,24,55,17,2);draw(0x847b62,24,67,17,2);draw(0x847b62,24,78,17,2);
+      draw(outline,18,76,27,8);draw(0x6a5038,20,78,23,4);
+      for(let tool=0;tool<4;tool++)draw(0xb4a077,21+tool*6,69,3,10);
+      draw(outline,44,59,17,24);draw(0x76573b,46,61,13,20);draw(0x9ba9aa,49,64,7,13);
+      draw(outline,5,62,13,19);draw(0x8b6746,7,64,9,15);
+      draw(outline,6,28,12,7);draw(0xc4a566,8,30,8,3);
+      draw(0xd9be79,12,31,3,3);break;
+    case 'npc_poppy':
+      // Production sheet 19: blue bob with gold star clip, post uniform coat,
+      // crossed messenger strap, leather satchel, letter and map tube.
+      draw(outline,43,4,13,11);draw(0xe4c77d,45,6,9,7);draw(0xffe9a9,48,7,3,3);
+      draw(outline,13,42,39,11);draw(0x3d577f,15,44,35,7);draw(0x8fa7c4,19,45,26,2);
+      draw(outline,14,51,38,33);draw(0x6d8eb6,16,53,34,28);
+      draw(0x4a5d7c,19,56,5,23);draw(0x4a5d7c,43,56,5,23);
+      for(let button=0;button<4;button++)draw(0xe3ca87,27,57+button*6,2,2);
+      draw(outline,42,65,18,19);draw(0x795b43,44,67,14,15);draw(0xc39c69,47,70,8,3);
+      draw(outline,7,58,12,18);draw(0xb89a69,9,60,8,14);draw(0xefe0b9,10,62,6,5);
+      draw(outline,3,44,7,24);draw(0x9b784f,5,46,3,20);draw(0xe0c98e,4,45,5,3);
+      break;
+    case 'npc_sprinkles':
+      // Production sheet 20: blonde double buns, multicolour ribbons, yellow
+      // ruffled party dress, rainbow sash, checklist, scissors and confetti.
+      draw(outline,7,0,17,17);draw(0xe6ad50,9,2,13,13);draw(0xf4d07a,11,4,8,8);
+      draw(outline,41,0,17,17);draw(0xe6ad50,43,2,13,13);draw(0xf4d07a,45,4,8,8);
+      for(const [sx,sy,col] of [[8,4,0xc86a80],[18,11,0x68a6bc],[44,4,0x8eaa67],[54,11,0xc86a80]] as const){
+        draw(col,sx,sy,4,3);draw(0xf4d9a2,sx+1,sy+1,2,1);
+      }
+      draw(outline,14,48,39,36);draw(0xf3cc72,16,50,35,32);
+      draw(0xffe5a0,18,53,31,4);draw(0xfff0c8,18,65,31,3);draw(0xfff0c8,16,78,35,3);
+      draw(outline,17,77,33,6);draw(0x65a17a,19,79,29,2);draw(0x8b73b3,26,79,13,2);
+      draw(outline,44,65,16,19);draw(0x8c6646,46,67,12,15);draw(0xbfa06c,48,70,8,3);
+      draw(outline,3,58,13,21);draw(0xf3e4c5,5,60,9,17);draw(0x6c8c9f,6,62,6,2);
+      for(let confetti=0;confetti<5;confetti++){
+        draw([0xd86d83,0x73a8be,0xe5c45f,0x83a96a,0x9479b6][confetti]!,3+confetti*12,29+(confetti%2)*4,3,2);
+      }
+      draw(0x9dc9ce,54,29,3,13);draw(0xe5c45f,57,29,3,13);
+      draw(0x9dc9ce,52,25,7,5);draw(0xe5c45f,55,24,7,5);break;
     case 'npc_socks':
       // Production sheet 09: purple cat ears and tail, gold bell, blue-violet
       // travel coat, cream cuffs and a small brown backpack.
