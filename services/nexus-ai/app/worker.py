@@ -14,6 +14,7 @@ HEARTBEAT_SECONDS = 30
 SPECIALIST_TOOL_NAMES = {
     "ask_gemini_research": "gemini_research",
     "ask_qwen_code_auditor": "ollama_qwen_engineering",
+    "ask_independent_qa_review": "independent_qa_review",
 }
 
 
@@ -36,7 +37,7 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
 
     from .agents import build_agents
 
-    research_agent, engineering_agent, supervisor = build_agents(settings)
+    research_agent, engineering_agent, qa_reviewer_agent, supervisor = build_agents(settings)
     if supervisor is None:
         raise RuntimeError("No AI supervisor is configured.")
 
@@ -47,13 +48,14 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
         + job["task"]
         + "\n\nSUPPLIED SOURCE / PROJECT CONTEXT:\n"
         + (job["context"] or "(No source context supplied.)")
-        + "\n\nConsult the available specialists when useful. "
+        + "\n\nConsult Gemini research and Qwen engineering before substantial implementation. "
         "For implementation tasks, inspect the repository using the available "
         "GitHub tools before proposing edits. Make changes only on a new ai/* "
         "branch from the task's requested main or feat/* base branch, commit there, and open a draft pull request against that same base. Never merge, deploy, "
         "edit main, or claim tests passed without CI evidence. "
-        "Return: executive summary, files inspected or changed, specialist "
-        "findings, PR link if created, risks, and validation still required."
+        "After implementation, ask the independent QA reviewer to inspect the actual changes and available validation evidence. "
+        "If the reviewer is unavailable or not called, disclose it. Return: executive summary, files inspected or changed, "
+        "specialist findings, QA review, PR link if created, risks, and validation still required."
     )
 
     set_tracing_disabled(True)
