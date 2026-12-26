@@ -11,8 +11,7 @@ Private multi-agent orchestration service for ASTRIX Pocket Worlds / Nexus City.
 - OpenAI model as supervisor when `OPENAI_API_KEY` is configured; otherwise
   Gemini supervises. The Agents SDK itself is an orchestration framework, not
   a third model or an API key.
-- No public CORS policy, GitHub write access, player-data access, or deploy
-  capability is included in this initial service.
+- GitHub repository tools can read the allowlisted repository and, when explicitly enabled, write only to `ai/*` branches and open Draft PRs. They have no merge, deploy, secret-management, or player-data capability.
 
 ## Environment
 
@@ -250,7 +249,9 @@ and the intended token scope have been verified. Only then explicitly set it
 to `true`.
 
 The agent tools are limited to the single allowlisted repository. Writes can
-create only `ai/*` branches and open draft PRs to the configured base branch.
+create only `ai/*` branches from `main` or an existing `feat/*` feature branch.
+The same selected base is used when opening the Draft PR, so a task can continue
+an unmerged feature branch such as Nexus City without folding that work into `main`.
 File writes are limited to approved frontend/server/backend source and test
 directories, the Nexus AI app/tests, and docs. Dockerfiles, package manifests
 and lockfiles, Wrangler/Railway configuration, workflow files, environment
