@@ -32,3 +32,8 @@ The production build checks source dimensions, background removal, transparent b
 Before sign-off, review the contact sheet against `frontend/src/game/world-characters.ts` and the individual source sheets. Verify face/hair/outfit, species, height archetype, action identity and that no pose contains a second character or detached prop. Do not claim 80/80 likeness verification from the URL coverage check alone.
 
 See `production-source-manifest.json`, `frontend/src/game/npc-character-art.ts` and `docs/art-direction/nexus-city-npc-raster-integration.md` for source-to-ID mapping and review status.
+
+
+## Magnific multi-view extraction safeguards
+
+Magnific sheets use per-sheet 5–8 panel lower-row detection; the build no longer assumes that every board contains ten lower cells. Portrait panels feed the emotion lane, while action slots require a tall full-character silhouette and a successful foot-rig validation. Missing or ambiguous source panels are recorded as same-character fallbacks rather than accepted as unique animation frames. Review the CI artifact nexus-city-magnific-26-frame-audit.png with npc-art-build-report.json before approving all 20 Magnific sheets.
