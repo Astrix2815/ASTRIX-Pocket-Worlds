@@ -724,12 +724,30 @@ async function buildOne(id,file,archetype) {
         insetX:0.025,insetTop:0.035,insetBottom:0.065
       })
     );
-    // Prefer the layout that finds the most distinct character panels. If two
-    // layouts find the same number, prefer fewer, wider panels rather than
-    // inventing extra cells by splitting a real pose.
-    const lowerGrid = lowerGridCandidates.sort((left,right) =>
-      right.found-left.found ||
-      left.columns-right.columns ||
+    // Score candidate grids by complete, uncut standing silhouettes rather
+    // than raw component count. An eight-column grid can otherwise split one
+    // full-body pose into two tall half-characters and appear to "find" more.
+    const getCompletePanelCount=(grid)=>{
+      const cellWidth=(grid.layout.right-grid.layout.left)/grid.columns;
+      const cellHeight=grid.layout.bottom-grid.layout.top;
+      return grid.cells.filter((bounds,index)=>{
+        if(!bounds)return false;
+        const column=index%grid.columns;
+        const cellLeft=(grid.layout.left+column*cellWidth+cellWidth*0.025)*width;
+        const cellRight=(grid.layout.left+(column+1)*cellWidth-cellWidth*0.025)*width;
+        const touchesHorizontalEdge=bounds.left<=cellLeft+2||bounds.left+bounds.width>=cellRight-2;
+        const aspect=bounds.height/Math.max(1,bounds.width);
+        const relativePanelHeight=bounds.height/Math.max(1,height*cellHeight);
+        return !touchesHorizontalEdge&&aspect>=1.12&&relativePanelHeight>=0.46;
+      }).length;
+    };
+    const scoredLowerGrids=lowerGridCandidates.map(grid=>({
+      ...grid,completePanels:getCompletePanelCount(grid)
+    }));
+    const lowerGrid=scoredLowerGrids.sort((left,right)=>
+      right.completePanels-left.completePanels||
+      right.found-left.found||
+      left.columns-right.columns||
       right.area-left.area
     )[0];
     if (!lowerGrid || lowerGrid.found < 2) {
@@ -738,16 +756,24 @@ async function buildOne(id,file,archetype) {
     lowerPanelsFound = lowerGrid.found;
     lowerPanelColumns = lowerGrid.columns;
     sourceLayout = 'magnific-five-view-lower-'+lowerGrid.columns+'-panel';
-    const lowerCellHeight=height*0.498;
-    for (const bounds of lowerGrid.cells) {
+    const lowerCellWidth=(lowerGrid.layout.right-lowerGrid.layout.left)/lowerGrid.columns;
+    const lowerCellHeight=height*(lowerGrid.layout.bottom-lowerGrid.layout.top);
+    for (const [index,bounds] of lowerGrid.cells.entries()) {
       if (!bounds) continue;
-      const aspect = bounds.height / Math.max(1,bounds.width);
-      const relativePanelHeight=bounds.height/lowerCellHeight;
-      // Head/bust portraits can be taller than they are wide, so require both
-      // a standing silhouette and enough of the lower panel to contain legs.
-      // Ambiguous crops stay in the expression lane or become same-ID fallbacks.
-      if (aspect >= 1.12 && relativePanelHeight >= 0.46) actionBounds.push(bounds);
-      else expressionBounds.push(bounds);
+      const column=index%lowerGrid.columns;
+      const cellLeft=(lowerGrid.layout.left+column*lowerCellWidth+lowerCellWidth*0.025)*width;
+      const cellRight=(lowerGrid.layout.left+(column+1)*lowerCellWidth-lowerCellWidth*0.025)*width;
+      const touchesHorizontalEdge=bounds.left<=cellLeft+2||bounds.left+bounds.width>=cellRight-2;
+      const aspect=bounds.height/Math.max(1,bounds.width);
+      const relativePanelHeight=bounds.height/Math.max(1,lowerCellHeight);
+      // Only panels fully inside their column and tall enough to include legs
+      // become actions. Uncut busts may become head overlays; ambiguous fragments
+      // are omitted and explicitly reported as same-character fallbacks.
+      if(!touchesHorizontalEdge&&aspect>=1.12&&relativePanelHeight>=0.46){
+        actionBounds.push(bounds);
+      }else if(!touchesHorizontalEdge&&aspect<1.12){
+        expressionBounds.push(bounds);
+      }
     }
   } else {
     const expressionGrid = chooseGrid(pixels,width,height,channels,[
