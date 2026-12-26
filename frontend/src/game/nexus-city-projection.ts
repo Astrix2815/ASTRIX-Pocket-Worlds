@@ -236,6 +236,16 @@ function terrainColor(tile:TileType,seed:number,season:NexusIsoSeason='summer'):
   return getNexusIsoTerrainColor(tile,seed,season);
 }
 
+/**
+ * Broad material patches prevent neighbouring grass diamonds from alternating
+ * like a chessboard. The coordinates remain logical cells; only the display
+ * colour is clustered. Stone retains per-cell variation for readable pavers.
+ */
+export function getNexusIsoTerrainPatchSeed(tile:TileType,cellX:number,cellY:number):number{
+  const patchSize=tile==='grass'?6:tile==='sand'?3:1;
+  return hashCell(Math.floor(cellX/patchSize),Math.floor(cellY/patchSize));
+}
+
 const TERRAIN_TRANSITION_COLORS: Record<TileType, Partial<Record<TileType, number>>> = {
   grass: { sand: 0x7c9460, stone: 0x819177, water: 0x648b70 },
   sand: { grass: 0xbba273, stone: 0xb7aa88, water: 0xb39d71 },
@@ -307,7 +317,8 @@ export function drawNexusIsoTileTop(
     { x: centerX, y: centerY + HALF_H },
     { x: centerX - HALF_W, y: centerY }
   ];
-  const base = terrainColor(tile, seed, season);
+  const patchSeed=getNexusIsoTerrainPatchSeed(tile,cellX,cellY);
+  const base = terrainColor(tile, patchSeed, season);
   pixelPolygon(graphics, points, base);
   if (neighbours) drawIsoTerrainTransitions(graphics, points, tile, neighbours, season);
 
