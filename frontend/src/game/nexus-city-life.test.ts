@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
-import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityFestival, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, NEXUS_CITY_UTC_OFFSET_MINUTES, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityFestival, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, NEXUS_CITY_UTC_OFFSET_MINUTES, NEXUS_NPC_RELATIONSHIP_COUNT, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
 
 const CARDINAL_ROUTE_STEPS = [
   {x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}
