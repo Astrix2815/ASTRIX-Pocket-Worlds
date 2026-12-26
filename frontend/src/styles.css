@@ -1624,11 +1624,11 @@ html[data-nexus-interior] #play-npc-actions {
   display:none !important;
 }
 html[data-nexus-interior] .play-touch-controls #play-interact-button {
-  font-size:0;
+  font-size:0 !important;
 }
 html[data-nexus-interior] .play-touch-controls #play-interact-button::after {
   content:'Exit · E';
-  font-size:12px;
+  font-size:12px !important;
 }
 
 html[data-preview-mode="city"] .play-touch-controls {

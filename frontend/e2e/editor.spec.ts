@@ -1997,8 +1997,14 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('#play-minimap-widget')).toBeHidden();
   await expect(page.locator('#play-nearby-prompt')).toBeHidden();
   await expect(page.locator('#play-npc-actions')).toBeHidden();
-  await expect(page.locator('.play-touch-controls')).toBeVisible();
-  await expect(page.locator('#play-interact-button')).toBeVisible();
+  if(testInfo.project.name==='mobile-chromium'){
+    await expect(page.locator('.play-touch-controls')).toBeVisible();
+    await expect(page.locator('#play-interact-button')).toBeVisible();
+    await expect(page.locator('#play-interact-button')).toHaveText('Interact · E');
+  }else{
+    // Desktop uses WASD / arrows and intentionally has no touch D-pad.
+    await expect(page.locator('.play-touch-controls')).toBeHidden();
+  }
 
   const interiorUiScale=Number(await page.locator('html').getAttribute('data-nexus-interior-ui-scale'));
   expect(interiorUiScale).toBeCloseTo(testInfo.project.name==='mobile-chromium'?2:1,2);
