@@ -135,7 +135,8 @@ async def health() -> dict[str, str]:
         "task_queue": "ready" if getattr(app.state, "db_pool", None) else "not_configured",
         "gemini": "configured" if settings.gemini_enabled else "not_configured",
         "ollama": "configured" if settings.ollama_enabled else "not_configured",
-        "openai_qa_reviewer": "configured" if settings.openai_qa_enabled else "not_configured",
+        "ollama_gemma_qa_reviewer": "configured" if settings.effective_qa_reviewer_model == f"ollama_chat/{settings.ollama_qa_model}" else "not_configured",
+        "openai_qa_reviewer": "configured" if settings.openai_qa_enabled else "disabled_by_default",
         "supervisor_model": settings.effective_supervisor_model,
         "github_read": "enabled" if settings.github_enabled else "not_configured",
         "github_write": (
@@ -159,16 +160,18 @@ async def agents_status() -> dict[str, object]:
         "agents": {
             "gemini_research": settings.gemini_enabled,
             "ollama_qwen_engineering": settings.ollama_enabled,
+            "ollama_gemma_qa_reviewer": settings.effective_qa_reviewer_model == f"ollama_chat/{settings.ollama_qa_model}",
             "independent_qa_reviewer": settings.effective_qa_reviewer_model != "unavailable",
             "qa_reviewer_model": settings.effective_qa_reviewer_model,
             "openai_qa_reviewer": settings.openai_qa_enabled,
+            "paid_openai_enabled": settings.allow_paid_openai and bool(settings.openai_api_key),
             "openai_supervisor_model": settings.effective_supervisor_model.startswith("openai/"),
         },
         "note": (
             "OpenAI Agents SDK is the orchestration framework, not a model provider. "
-            "With all three credentials configured, Gemini researches and supervises, "
-            "Qwen handles engineering review, and GPT performs the independent QA gate. "
-            "When OPENAI_API_KEY is absent, the QA reviewer reports its configured fallback model."
+            "The default free setup uses Gemini for research/supervision, Qwen via Ollama "
+            "for engineering, and a separate Gemma model via the same Ollama relay for QA. "
+            "Paid OpenAI calls remain disabled unless NEXUS_AI_ALLOW_PAID_OPENAI=true."
         ),
     }
 
