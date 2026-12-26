@@ -1440,8 +1440,13 @@ export class PlayScene extends Phaser.Scene {
     const width=this.scale.width;
     const height=this.scale.height;
     const panelWidth=Math.min(width-24,920);
-    const family=buildingId.replace(/^city-building-/,'').replace(/-\d{2}$/,'').replace(/-/g,' ');
-    const title=family.replace(/\b\w/g,(letter)=>letter.toUpperCase());
+    const layout=getNexusInteriorLayout(buildingId);
+    if(!layout){
+      dispatchWindowEvent('astrix:play-interaction',{message:'This building interior is not available yet.'});
+      return;
+    }
+    // Use the authored building name instead of exposing an internal ID/family slug.
+    const title=layout.title;
     const roomWidth=Math.min(panelWidth-32,760);
     const maxRoomHeight=Math.max(180,Math.min(460,height-170));
     const roomScale=Math.min(roomWidth/256,maxRoomHeight/192);
@@ -1452,11 +1457,6 @@ export class PlayScene extends Phaser.Scene {
       .setStrokeStyle(3,0x9b7bff,0.9);
     const roomOffsetY=12;
     const room=this.add.image(0,roomOffsetY,textureKey).setDisplaySize(renderedRoomWidth,renderedRoomHeight);
-    const layout=getNexusInteriorLayout(buildingId);
-    if(!layout){
-      dispatchWindowEvent('astrix:play-interaction',{message:'This building interior is not available yet.'});
-      return;
-    }
     // Each building has its own walk grid, furniture blockers and action points.
     const initialPosition={...layout.spawn};
     this.nexusInteriorLayout=layout;
