@@ -8,10 +8,8 @@ Private multi-agent orchestration service for ASTRIX Pocket Worlds / Nexus City.
 - Gemini research/architecture specialist through LiteLLM.
 - Local Ollama Qwen engineering/audit specialist through LiteLLM.
 - Independent QA reviewer agent that checks implementation diffs, test evidence and release risks before a task is reported complete. It prefers a separate configured provider where available; without an OpenAI key it uses the best available fallback and reports that model explicitly.
-- OpenAI Agents SDK supervisor that can call the specialist agents as tools. The QA reviewer is a third agent role; it is not a claim that three distinct model providers are configured.
-- OpenAI model as supervisor when `OPENAI_API_KEY` is configured; otherwise
-  Gemini supervises. The Agents SDK itself is an orchestration framework, not
-  a third model or an API key.
+- Three-provider routing when credentials are present: Gemini researches and supervises, local Qwen handles engineering review, and GPT performs the independent QA/release gate.
+- OpenAI Agents SDK coordinates the agents; it is an orchestration framework, not a model provider. If `OPENAI_API_KEY` is absent, the QA reviewer uses the best configured fallback and the status endpoint reports the actual model.
 - GitHub repository tools can read the allowlisted repository and, when explicitly enabled, write only to `ai/*` branches and open Draft PRs. They have no merge, deploy, secret-management, or player-data capability.
 
 ## Environment
@@ -26,8 +24,9 @@ Set these in the Railway service variables (never commit secrets):
 | `OLLAMA_BASE_URL` | When using local Qwen | Authenticated HTTPS tunnel URL to the PC Ollama API |
 | `OLLAMA_MODEL` | No | `qwen3.5:4b` |
 | `OLLAMA_API_KEY` | When using remote relay | Same high-entropy secret (at least 32 characters) as the local relay token; sent as a Bearer header |
-| `OPENAI_API_KEY` | Optional | Enables an OpenAI model as supervisor |
-| `OPENAI_SUPERVISOR_MODEL` | No | `gpt-4.1-mini` |
+| `OPENAI_API_KEY` | For GPT QA | Enables the third independent provider; never commit this secret |
+| `OPENAI_QA_MODEL` | No | `gpt-6.2-sol` |
+| `OPENAI_SUPERVISOR_MODEL` | No | `gpt-6.2-sol`, used only when Gemini is unavailable |
 | `NEXUS_AI_DATABASE_URL` | Yes for tasks | Pooled Neon PostgreSQL URL for the dedicated `nexus_ai_worker` role; migration 0007 creates its least-privilege role and task table |
 | `NEXUS_AI_AGENT_MAX_TURNS` | No | Agent-loop cap, default 8, maximum 20 |
 | `NEXUS_AI_TASK_TIMEOUT_SECONDS` | No | Background task deadline, default 720 seconds |
@@ -227,9 +226,11 @@ Before task endpoints can accept jobs:
    the database owner URL; the worker role has access only to
    `public.nexus_ai_tasks`.
 
-The worker consumes `Runner.run_streamed()` events for the supervisor and
-nested specialists, allowing LiteLLM model calls to stream through the local
-Ollama relay. The task queue remains durable if a Railway process restarts:
+The worker consumes `Runner.run_streamed()` events for the Gemini supervisor
+and nested Gemini, Qwen, and GPT agents, allowing LiteLLM model calls to stream
+through the local Ollama relay. When all three credentials are configured,
+GPT is the independent QA reviewer rather than a second copy of the supervisor.
+The task queue remains durable if a Railway process restarts:
 expired worker leases can be reclaimed, with a bounded retry count. Results
 are retained for 30 days.
 
