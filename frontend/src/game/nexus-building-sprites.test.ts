@@ -27,18 +27,23 @@ describe('Nexus City source-art integration',()=>{
     expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(17);
     expect(NEXUS_CITY_ATLAS_SOURCES.every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
   });
-  it('rounds fractional atlas cells inward to preserve a clean per-cell safety gutter',()=>{
-    const first=getNexusCityAtlasGridCellBounds(1024,512,0,10,5,6,5)!;
-    const second=getNexusCityAtlasGridCellBounds(1024,512,1,10,5,6,5)!;
-    const rowTwo=getNexusCityAtlasGridCellBounds(1024,512,20,10,5,6,5)!;
+  it('rounds fractional atlas cells inward without cumulative row/column drift or neighbour bleed',()=>{
+    // The Magnific building sheet uses fractional 204.8px cells (2048×1024 / 10×5).
+    const first=getNexusCityAtlasGridCellBounds(2048,1024,0,10,5,6,6)!;
+    const second=getNexusCityAtlasGridCellBounds(2048,1024,1,10,5,6,6)!;
+    const lastColumn=getNexusCityAtlasGridCellBounds(2048,1024,9,10,5,6,6)!;
+    const lastRow=getNexusCityAtlasGridCellBounds(2048,1024,40,10,5,6,6)!;
+    const specialty=getNexusCityAtlasGridCellBounds(2048,1024,28,10,5,6,6,12)!;
     expect(first.left).toBe(6);
-    expect(first.top).toBe(5);
-    expect(first.left+first.width).toBeLessThanOrEqual(102);
-    expect(second.left).toBeGreaterThanOrEqual(108);
-    expect(rowTwo.top).toBeGreaterThanOrEqual(210);
-    expect(rowTwo.top+rowTwo.height).toBeLessThanOrEqual(302);
-    expect(getNexusCityAtlasGridCellBounds(1024,512,50,10,5)).toBeUndefined();
-    expect(getNexusCityAtlasGridCellBounds(1024,512,-1,10,5)).toBeUndefined();
+    expect(first.top).toBe(6);
+    expect(first.left+first.width).toBeLessThanOrEqual(199);
+    expect(second.left).toBeGreaterThanOrEqual(211);
+    expect(lastColumn.left+lastColumn.width).toBeLessThanOrEqual(2042);
+    expect(lastRow.top+lastRow.height).toBeLessThanOrEqual(1018);
+    expect(specialty.top).toBeGreaterThanOrEqual(614);
+    expect(specialty.top+specialty.height).toBeLessThanOrEqual(806);
+    expect(getNexusCityAtlasGridCellBounds(2048,1024,50,10,5)).toBeUndefined();
+    expect(getNexusCityAtlasGridCellBounds(2048,1024,-1,10,5)).toBeUndefined();
   });
   it('maps reusable ground cells plus bridge, rock, fence and portal art without stamping raised props onto every tile',()=>{
     // Meadow overlays are intentionally sparse; this coordinate has no extra patch.
