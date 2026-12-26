@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import replace
 
 import pytest
@@ -28,8 +29,7 @@ def settings(**changes):
     return replace(base, **changes)
 
 
-@pytest.mark.asyncio
-async def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
+def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
     calls = {}
 
     class FakeStreamingResult:
@@ -53,10 +53,10 @@ async def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
         lambda _settings: (object(), object(), "supervisor"),
     )
 
-    result = await worker.run_agent_task(
+    result = asyncio.run(worker.run_agent_task(
         settings(agent_max_turns=6),
         {"task": "Audit NPC schedules", "context": "Relevant source context"},
-    )
+    ))
 
     assert calls["supervisor"] == "supervisor"
     assert calls["max_turns"] == 6
@@ -68,8 +68,7 @@ async def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
     ]
 
 
-@pytest.mark.asyncio
-async def test_run_agent_task_rejects_incomplete_stream(monkeypatch):
+def test_run_agent_task_rejects_incomplete_stream(monkeypatch):
     class IncompleteResult:
         is_complete = False
         final_output = None
@@ -85,8 +84,11 @@ async def test_run_agent_task_rejects_incomplete_stream(monkeypatch):
         lambda _settings: (None, None, "supervisor"),
     )
 
-    with pytest.raises(RuntimeError, match="without a final result"):
+    async def run():
         await worker.run_agent_task(
             settings(),
             {"task": "Review the networking layer", "context": ""},
         )
+
+    with pytest.raises(RuntimeError, match="without a final result"):
+        asyncio.run(run())
