@@ -846,7 +846,6 @@ async function buildOne(id,file,archetype) {
     sourceLayout = 'magnific-five-view-lower-'+lowerGrid.columns+'-panel';
     const lowerCellWidth=(lowerGrid.layout.right-lowerGrid.layout.left)/lowerGrid.columns;
     const lowerCellHeight=lowerGrid.layout.bottom-lowerGrid.layout.top;
-    const lowerPanelClassifications=[];
     for (const [index,componentBounds] of lowerGrid.cells.entries()) {
       if (!componentBounds) continue;
       // Classify the isolated subject, not every pixel inside its panel column.
@@ -1027,7 +1026,7 @@ async function buildOne(id,file,archetype) {
   return {
     id,sourceFile:file,sourceTier,sourceLayout,frameCount:atlas.frameCount,
     directionsFound:selectedDirections.found,
-    lowerPanelsFound,lowerPanelColumns,
+    lowerPanelsFound,lowerPanelColumns,lowerPanelClassifications,
     expressionsFound:emotions.filter(Boolean).length,
     actionsFound:actions.filter(Boolean).length,
     authoredEmotionFrames:emotions.map((frame,index)=>frame?index:-1).filter(index=>index>=0),

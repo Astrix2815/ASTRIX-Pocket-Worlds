@@ -1509,6 +1509,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   const npcBuildReport=await npcBuildReportResponse.json() as {
     characters:Array<{
       id:string;sourceTier:string;sourceLayout:string;lowerPanelsFound:number;lowerPanelColumns:number;
+      lowerPanelClassifications:Array<{panelIndex:number;classification:'action'|'expression';frameIndex:number;aspectRatio:number;relativeHeight:number;relativeWidth:number;sourceBounds:{left:number;top:number;width:number;height:number}}>;
       expressionsFound:number;actionsFound:number;frameSourcesComplete:boolean;
       fallbackEmotionFrames:number[];fallbackActionFrames:number[];
     }>;
@@ -1888,7 +1889,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       panel.sourceBounds.width>0 && panel.sourceBounds.height>0 &&
       panel.relativeHeight>0.18 && panel.relativeHeight<=0.98 &&
       (panel.classification==='action'
-        ? panel.relativeHeight>=0.45 && panel.aspectRatio>=1.0
+        ? panel.relativeHeight>=0.50 || (panel.relativeHeight>=0.45 && panel.aspectRatio>=1.22)
         : true)
     )
   )).toBe(true);
