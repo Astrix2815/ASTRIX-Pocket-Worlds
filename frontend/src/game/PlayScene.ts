@@ -825,7 +825,7 @@ export class PlayScene extends Phaser.Scene {
     }
     if(this.world.id==='astrix-multiverse-lobby')this.refreshNexusCityAmbientEffects();
 
-    // Repaint only roof/window graphics; the 120×120 terrain remains untouched.
+    // Repaint seasonal terrain and roof/window graphics; navigation and saved tiles remain untouched.
     for (const decoration of this.world.decorations) {
       if (decoration.type !== 'house') continue;
       const sprite = this.worldDecorationImages.get(decoration.id);
