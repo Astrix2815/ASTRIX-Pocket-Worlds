@@ -165,7 +165,6 @@ async def agents_status() -> dict[str, object]:
             "openai_supervisor_model": settings.openai_supervisor_enabled,
         },
         "note": (
-            "OpenAI Agents SDK is the orchestration framework. "
             "OpenAI Agents SDK is the orchestration framework, not a model provider. "
             "The QA reviewer is a separate agent role; its model provider is reported explicitly."
         ),
