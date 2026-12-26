@@ -58,7 +58,6 @@ export const NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS: readonly string[] = Object.
   'npc_lumi','npc_nori','npc_tofu','npc_kiko','npc_puddle',
   'npc_wisp','npc_sunny','npc_miso','npc_button','npc_sprout','npc_bubbles'
 ]);
-const npcEmotionFallbackIds = new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS);
 /**
  * Source-reviewed first busts from these sheets have one safe facial state.
  * The emotion key reflects the visible face, not the panel's position alone.
@@ -398,10 +397,10 @@ export function getNpcCharacterAuthoredEmotionFrameIndex(
   characterId: string,
   emotion: NpcCharacterEmotion
 ): number | undefined {
-  const reviewedFaceFrames=NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES[characterId];
-  if(reviewedFaceFrames)return reviewedFaceFrames[emotion];
-  if (npcEmotionFallbackIds.has(characterId)) return undefined;
-  return getNpcCharacterEmotionFrameIndex(emotion);
+  // An emotion is an authored asset only when a reviewer explicitly mapped
+  // that exact character/expression pair. Do not promote a repeated neutral
+  // head or a build-time fallback frame into a fake expression.
+  return NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES[characterId]?.[emotion];
 }
 
 /** Map a resident's scheduled activity to a persistent ambient facial mood. */
