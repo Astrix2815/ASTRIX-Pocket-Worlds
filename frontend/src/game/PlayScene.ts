@@ -31,7 +31,7 @@ import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWor
 import { drawAstrixPlayerPixelCharacter } from './player-character-art';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
-import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
+import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
 import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
@@ -2175,6 +2175,15 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.npcReferenceProfileState = this.pendingNexusCityAssets
       ? NEXUS_REFERENCE_GUIDED_CHARACTER_IDS.length + '/80'
       : 'not-applicable';
+    document.documentElement.dataset.npcNativeIdentityRedrawState = this.pendingNexusCityAssets
+      ? NEXUS_NATIVE_IDENTITY_REDRAW_IDS.length + '/80'
+      : 'not-applicable';
+    document.documentElement.dataset.npcVerifiedReferenceSourceState = this.pendingNexusCityAssets
+      ? NEXUS_VERIFIED_REFERENCE_SOURCE_IDS.length + '/80'
+      : 'not-applicable';
+    document.documentElement.dataset.npcProvisionalSourceMappingState = this.pendingNexusCityAssets
+      ? NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS.length + '/80'
+      : 'not-applicable';
     document.documentElement.dataset.nexusIndoorResidentCount=String(this.npcIndoorResidents.size);
     this.updateNpcNameLabels();
   }
@@ -3196,6 +3205,9 @@ export class PlayScene extends Phaser.Scene {
     }
     delete document.documentElement.dataset.npcArtState;
     delete document.documentElement.dataset.npcReferenceProfileState;
+    delete document.documentElement.dataset.npcNativeIdentityRedrawState;
+    delete document.documentElement.dataset.npcVerifiedReferenceSourceState;
+    delete document.documentElement.dataset.npcProvisionalSourceMappingState;
     delete document.documentElement.dataset.nearbyInteractionType;
     delete document.documentElement.dataset.nearbyInteractionId;
     dispatchWindowEvent('astrix:play-lobby-state', { active: false });

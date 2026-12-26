@@ -5,7 +5,9 @@ import {
   getFineVoxelCharacterCreatureTrait,
   getFineVoxelCharacterStyleIndices,
   NEXUS_REFERENCE_GUIDED_CHARACTER_IDS,
-  NEXUS_NATIVE_IDENTITY_REDRAW_IDS
+  NEXUS_NATIVE_IDENTITY_REDRAW_IDS,
+  NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
+  NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS
 } from './fine-voxel-character';
 
 describe('Nexus native reference-guided pixel character designs', () => {
@@ -28,20 +30,30 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
-  it('reports forty residents with reviewed full identity references',()=>{
-    expect(NEXUS_REFERENCE_GUIDED_CHARACTER_IDS).toHaveLength(40);
-    for(const id of NEXUS_REFERENCE_GUIDED_CHARACTER_IDS){
+  it('separates verified identity-source mappings from provisional numbered-sheet matches',()=>{
+    expect(NEXUS_VERIFIED_REFERENCE_SOURCE_IDS).toHaveLength(40);
+    expect(new Set(NEXUS_VERIFIED_REFERENCE_SOURCE_IDS).size).toBe(40);
+    expect(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS).toHaveLength(40);
+    expect(new Set(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS).size).toBe(40);
+    const verified=new Set(NEXUS_VERIFIED_REFERENCE_SOURCE_IDS);
+    for(const id of NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS){
+      expect(verified.has(id),id+' cannot be both verified and provisional').toBe(false);
+    }
+    for(const id of [...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,...NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS]){
       expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' must exist in canonical roster').toBe(true);
+    }
+    for(const id of ['npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_sol','npc_mistral','npc_peri','npc_emberly']){
+      expect(verified.has(id),id+' is backed by its named production sheet').toBe(true);
     }
   });
 
   it('keeps forty reference-guided residents on the native identity redraw path',()=>{
-    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toHaveLength(40);
+    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toHaveLength(48);
     expect(new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).size).toBe(40);
-    const magnificIds=['npc_mira','npc_pip','npc_mochi','npc_lumi','npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles'];
+    const magnificIds=['npc_mira','npc_pip','npc_mochi','npc_lumi','npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles','npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_sol','npc_mistral','npc_peri','npc_emberly'];
     for(const id of magnificIds){
       expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must have a native redraw').toContain(id);
-      expect(NEXUS_REFERENCE_GUIDED_CHARACTER_IDS,id+' must be in the reviewed roster').toContain(id);
+      expect(NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,id+' must have an exact reviewed source mapping').toContain(id);
       expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' must exist').toBe(true);
     }
   });
