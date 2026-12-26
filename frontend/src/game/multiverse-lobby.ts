@@ -189,6 +189,32 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-south-moonflower-bed',type:'flower-bed',x:100,y:116 },
   { id:'woods-north-clearing-shrub',type:'shrub',x:100,y:80 },
   { id:'woods-east-approach-planter',type:'planter',x:116,y:100 },
+  // Mature atlas-derived trees form a layered perimeter and a dense grove.
+  // These are purely visual: no saved decoration or collision footprint changes.
+  { id:'woods-tree-01',type:'tree',x:88,y:76 },
+  { id:'woods-tree-02',type:'tree',x:92,y:76 },
+  { id:'woods-tree-03',type:'tree',x:96,y:76 },
+  { id:'woods-tree-04',type:'tree',x:104,y:76 },
+  { id:'woods-tree-05',type:'tree',x:108,y:76 },
+  { id:'woods-tree-06',type:'tree',x:112,y:76 },
+  { id:'woods-tree-07',type:'tree',x:88,y:80 },
+  { id:'woods-tree-08',type:'tree',x:92,y:80 },
+  { id:'woods-tree-09',type:'tree',x:96,y:80 },
+  { id:'woods-tree-10',type:'tree',x:104,y:80 },
+  { id:'woods-tree-11',type:'tree',x:108,y:80 },
+  { id:'woods-tree-12',type:'tree',x:112,y:80 },
+  { id:'woods-tree-13',type:'tree',x:88,y:84 },
+  { id:'woods-tree-14',type:'tree',x:92,y:84 },
+  { id:'woods-tree-15',type:'tree',x:96,y:84 },
+  { id:'woods-tree-16',type:'tree',x:104,y:84 },
+  { id:'woods-tree-17',type:'tree',x:108,y:84 },
+  { id:'woods-tree-18',type:'tree',x:112,y:84 },
+  { id:'woods-tree-19',type:'tree',x:88,y:88 },
+  { id:'woods-tree-20',type:'tree',x:92,y:88 },
+  { id:'woods-tree-21',type:'tree',x:96,y:88 },
+  { id:'woods-tree-22',type:'tree',x:104,y:88 },
+  { id:'woods-tree-23',type:'tree',x:108,y:88 },
+  { id:'woods-tree-24',type:'tree',x:112,y:88 },
 ] as const;
 
 function paintRect(
