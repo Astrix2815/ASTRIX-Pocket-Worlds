@@ -34,7 +34,7 @@ import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
 import type { CharacterActionState, FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
 import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
-import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
 import { drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
@@ -168,6 +168,8 @@ export class PlayScene extends Phaser.Scene {
   private npcBarkCooldowns = new Map<string, number>();
   private npcSocialPauseUntil = new Map<string, number>();
   private npcActorContainers = new Map<string, Phaser.GameObjects.Container>();
+  /** Residents who have reached home and are sleeping inside, not in the street. */
+  private npcIndoorResidents = new Set<string>();
   private npcFacings = new Map<string, ActorFacingDirection>();
   private nearbyPromptKey = '';
   private nexusInteriorOverlay?: Phaser.GameObjects.Container;
@@ -264,6 +266,8 @@ export class PlayScene extends Phaser.Scene {
     // mutating the saved editor document or creating accidental save changes.
     this.world = copyWorldForPlay(data.world);
     this.npcDecorationsById.clear();
+    this.npcIndoorResidents.clear();
+    document.documentElement.dataset.nexusIndoorResidentCount='0';
     this.npcHomePositions.clear();
     this.npcPreviousPositions.clear();
     this.npcWanderSteps.clear();
@@ -286,6 +290,8 @@ export class PlayScene extends Phaser.Scene {
     this.npcLifeBubbleLabels.clear();
     for (const container of this.npcActorContainers.values()) container.destroy(true);
     this.npcActorContainers.clear();
+    this.npcIndoorResidents.clear();
+    document.documentElement.dataset.nexusIndoorResidentCount='0';
     this.npcGraphics.clear();
     this.npcShadowGraphics.clear();
     for (const timer of this.npcDetailTimers.values()) timer.remove(false);
@@ -531,7 +537,7 @@ export class PlayScene extends Phaser.Scene {
 
   private findNearbyNpc(maxDistance=NEXUS_NPC_INTERACTION_RANGE):PlacedDecoration|undefined{
     return this.world.decorations
-      .filter(isNpcDecoration)
+      .filter((npc)=>isNpcDecoration(npc)&&!this.npcIndoorResidents.has(npc.id))
       .map((npc)=>({npc,distance:Math.abs(npc.x-this.position.x)+Math.abs(npc.y-this.position.y)}))
       .filter((entry)=>entry.distance<=maxDistance)
       .sort((left,right)=>left.distance-right.distance||left.npc.id.localeCompare(right.npc.id))[0]?.npc;
@@ -1851,7 +1857,7 @@ export class PlayScene extends Phaser.Scene {
       if (isNpcDecoration(decoration)) {
         const container = this.npcActorContainers.get(decoration.id);
         if (!container) continue;
-        const visible = intersects(container.x - 8, container.y - 80, container.x + 8, container.y + 8, TILE_SIZE * 3);
+        const visible = !this.npcIndoorResidents.has(decoration.id) && intersects(container.x - 8, container.y - 80, container.x + 8, container.y + 8, TILE_SIZE * 3);
         if (container.visible !== visible) container.setVisible(visible);
         continue;
       }
@@ -1957,10 +1963,13 @@ export class PlayScene extends Phaser.Scene {
         this.npcRoutineActions.set(decoration.id, this.getRoutineVisualAction(routineAction));
         this.npcRoutineMoodActions.set(decoration.id, routineAction);
         this.npcEmotionStates.set(decoration.id, getNpcCharacterRoutineEmotion(routineAction));
+        if(routine&&shouldHideNpcForIndoorSleep(routine,decoration))this.npcIndoorResidents.add(decoration.id);
+        else this.npcIndoorResidents.delete(decoration.id);
       } else {
         this.npcRoutineActions.set(decoration.id, 'idle');
         this.npcRoutineMoodActions.set(decoration.id, '');
         this.npcEmotionStates.set(decoration.id, 'neutral');
+        this.npcIndoorResidents.delete(decoration.id);
       }
 
       const currentEmotion=this.npcEmotionStates.get(decoration.id) ?? 'neutral';
@@ -2046,13 +2055,14 @@ export class PlayScene extends Phaser.Scene {
       }
       label.setPosition(0, -88);
       bubble.setPosition(0, -112);
-      container.setDepth(groundDepth + 2);
+      container.setDepth(groundDepth + 2).setVisible(!this.npcIndoorResidents.has(decoration.id));
     }
 
     for (const [id, container] of this.npcActorContainers) {
       if (activeIds.has(id)) continue;
       container.destroy(true);
       this.npcActorContainers.delete(id);
+      this.npcIndoorResidents.delete(id);
       this.npcGraphics.delete(id);
       this.npcActorImages.delete(id);
       this.npcShadowGraphics.delete(id);
@@ -2076,6 +2086,7 @@ export class PlayScene extends Phaser.Scene {
       [...this.npcActorImages.keys()],
       totalNpcCount
     );
+    document.documentElement.dataset.nexusIndoorResidentCount=String(this.npcIndoorResidents.size);
     this.updateNpcNameLabels();
   }
   private updateNpcNameLabels(): void {
@@ -2122,6 +2133,18 @@ export class PlayScene extends Phaser.Scene {
         if (this.npcRoutineMoodActions.get(npc.id) !== routine.action) {
           this.npcRoutineMoodActions.set(npc.id,routine.action);
           this.showNpcEmotion(npc.id,getNpcCharacterRoutineEmotion(routine.action),3_800);
+        }
+        const indoors=shouldHideNpcForIndoorSleep(routine,npc);
+        if(indoors){
+          this.npcIndoorResidents.add(npc.id);
+          this.npcActorContainers.get(npc.id)?.setVisible(false);
+          document.documentElement.dataset.nexusIndoorResidentCount=String(this.npcIndoorResidents.size);
+          continue;
+        }
+        const wasIndoors=this.npcIndoorResidents.delete(npc.id);
+        if(wasIndoors){
+          this.npcActorContainers.get(npc.id)?.setVisible(true);
+          document.documentElement.dataset.nexusIndoorResidentCount=String(this.npcIndoorResidents.size);
         }
         if (routine.emote && emotesShown < 4 &&
             clock - (this.npcRoutineLastEmoteAt.get(npc.id) ?? -10_000) >= 8_000) {
@@ -2279,8 +2302,8 @@ export class PlayScene extends Phaser.Scene {
     const viewBottom = view.bottom + cullMargin;
     for (const [npcId, graphic] of this.npcGraphics) {
       const container = this.npcActorContainers.get(npcId);
-      if (!container || !container.scene || !graphic.scene) continue;
-      // Daily routines and movement continue for all residents. Only skip
+      if (!container || !container.scene || !graphic.scene || this.npcIndoorResidents.has(npcId)) continue;
+      // Daily routines and movement continue for all residents; sleeping actors stay hidden indoors. Only skip
       // cosmetic breathing/blink/frame drawing outside the camera viewport.
       if (container.x < viewLeft || container.x > viewRight ||
           container.y < viewTop || container.y > viewBottom) continue;
@@ -2351,6 +2374,7 @@ export class PlayScene extends Phaser.Scene {
   ): void {
     if (clock - this.lastPlayerMovedAt < 1_000) return;
     for (const npc of residents) {
+      if(this.npcIndoorResidents.has(npc.id))continue;
       const distance = Math.hypot(npc.x - this.position.x, npc.y - this.position.y);
       if (distance > 2.5) continue;
       if ((this.npcPlayerReactionAt.get(npc.id) ?? 0) > clock) continue;
@@ -2368,7 +2392,7 @@ export class PlayScene extends Phaser.Scene {
     const actor=this.npcActorContainers.get(npcId);
     const characterId=npc?.type==='npc'?'npc_mira':npc?.type;
     const textureKey=characterId?getNpcCharacterArtTextureKey(characterId):undefined;
-    if(!npc||!actor||!textureKey||!this.textures.exists(textureKey)||this.isShuttingDown)return;
+    if(!npc||!actor||this.npcIndoorResidents.has(npcId)||!textureKey||!this.textures.exists(textureKey)||this.isShuttingDown)return;
 
     this.npcDetailTimers.get(npcId)?.remove(false);
     this.npcDetailPanels.get(npcId)?.destroy(true);
@@ -2522,10 +2546,10 @@ export class PlayScene extends Phaser.Scene {
     if (clock < 1_000) return;
     for (let left = 0; left < residents.length; left += 1) {
       const first = residents[left];
-      if (!first) continue;
+      if (!first||this.npcIndoorResidents.has(first.id)) continue;
       for (let right = left + 1; right < residents.length; right += 1) {
         const second = residents[right];
-        if (!second) continue;
+        if (!second||this.npcIndoorResidents.has(second.id)) continue;
         const distance = Math.abs(first.x - second.x) + Math.abs(first.y - second.y);
         if (distance > 2) continue;
         const firstId = first.type === 'npc' ? 'npc_mira' : first.type;

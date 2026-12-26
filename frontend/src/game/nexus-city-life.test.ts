@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
-import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
 
 const CARDINAL_ROUTE_STEPS = [
   {x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}
@@ -82,6 +82,16 @@ describe('Nexus City resident template and free daily routines', () => {
     expect(saturday?.phase).toBe('outing');
     expect(saturday?.action).toBe('gather_and_explore');
     expect(saturday?.target).not.toEqual(fern?.target);
+  });
+
+  it('only hides sleeping residents after the night route reaches their home anchor',()=>{
+    const resident=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,22,0)));
+    expect(resident?.phase).toBe('sleep');
+    expect(shouldHideNpcForIndoorSleep(resident!,resident!.target)).toBe(true);
+    expect(shouldHideNpcForIndoorSleep(resident!,{x:resident!.target.x+2,y:resident!.target.y})).toBe(false);
+    const evening=getNexusNpcRoutine('npc_fern',new Date(Date.UTC(2026,11,24,21,0)));
+    expect(evening?.phase).toBe('home');
+    expect(shouldHideNpcForIndoorSleep(evening!,evening!.target)).toBe(false);
   });
 
   it('changes outdoor activities with the season and takes residents under shelter in rain',()=>{

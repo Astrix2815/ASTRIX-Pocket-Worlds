@@ -212,6 +212,15 @@ function roleAction(role:string,phase:NexusNpcRoutine['phase'],id:string,season:
   return (stableHash(id)&1)===0?'help_neighbors':'work_on_hobby';
 }
 
+/** Hide an outdoor resident only after the night schedule has brought them home. */
+export function shouldHideNpcForIndoorSleep(
+  routine:NexusNpcRoutine,
+  position:NexusCityPoint
+):boolean{
+  return routine.phase==='sleep'&&
+    Math.abs(position.x-routine.target.x)+Math.abs(position.y-routine.target.y)<=1;
+}
+
 export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
   const info=districtByNpc.get(npcId);
   if(!info)return null;
