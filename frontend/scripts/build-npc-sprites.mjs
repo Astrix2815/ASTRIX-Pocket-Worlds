@@ -553,8 +553,10 @@ async function create128RigFrame(pixels, width, height, channels, bounds, archet
       if(rig[(y*128+x)*4+3]<=12)continue;
       opaque++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
     }
-    const minHeight=kind==='body'?68:20;
-    const minOpaque=kind==='body'?500:180;
+    // Action slots are rendered as full-body poses in PlayScene. Reject busts,
+    // detached prop panels and partial crops instead of passing them off as actions.
+    const minHeight=kind==='body'?68:kind==='action'?64:0;
+    const minOpaque=kind==='body'?500:kind==='action'?340:0;
     if(maxY>115 || maxY<108 || maxX<minX || maxY-minY<minHeight || opaque<minOpaque) {
       if(kind==='action') return null;
       throw new Error('Invalid full-body rig or foot pivot for '+kind+': bounds '+minX+','+minY+'-'+maxX+','+maxY+' with '+opaque+' pixels.');
@@ -704,43 +706,46 @@ async function buildOne(id,file,archetype) {
     directions.push(await create128RigFrame(pixels,width,height,channels,bounds ?? showcaseBounds,archetype,'body') ?? Buffer.from(showcase));
   }
 
-  // Magnific source sheets have two real layouts:
-  // - newer sheets use ten separate lower panels (6 head expressions, then 4 full-body actions);
-  // - early sheets use five mixed panels. Split those by silhouette aspect instead of reusing
-  //   the same five crops as both expressions AND actions.
+  // Magnific sheets are 5–7 panel character boards, not ten tiny cells.
+  // The lower row is kept intact: splitting each panel in half clips bodies and
+  // makes portraits/props look like unrelated animation frames.
   let sourceLayout = 'native-production-grid';
   let expressionBounds = [];
   let actionBounds = [];
+  let lowerPanelsFound = 0;
+  let lowerPanelColumns = 0;
   if (isMagnificSheet) {
     const lowerRegion = [{left:0.012,right:0.988,top:0.49,bottom:0.988}];
-    const tenPanelGrid = chooseGrid(pixels,width,height,channels,lowerRegion,10,1,{
-      minAreaRatio:0.000012,minWidthRatio:0.045,minHeightRatio:0.14,maxHeightRatio:0.99,
-      padXRatio:0.035,padYRatio:0.035,insetX:0.018,insetTop:0.035,insetBottom:0.075
-    });
-    const fivePanelGrid = chooseGrid(pixels,width,height,channels,lowerRegion,5,1,{
-      minAreaRatio:0.00002,minWidthRatio:0.065,minHeightRatio:0.19,maxHeightRatio:0.99,
-      padXRatio:0.045,padYRatio:0.035,insetX:0.035,insetTop:0.035,insetBottom:0.075
-    });
-    if (tenPanelGrid.found >= 8) {
-      sourceLayout = 'ten-panel-6-expression-4-action';
-      expressionBounds = tenPanelGrid.cells.slice(0,6);
-      actionBounds = tenPanelGrid.cells.slice(6,10);
-    } else {
-      sourceLayout = 'five-panel-mixed';
-      for (const bounds of fivePanelGrid.cells) {
-        if (!bounds) continue;
-        const aspect = bounds.height / Math.max(1,bounds.width);
-        if (aspect >= 1.16) actionBounds.push(bounds);
-        else expressionBounds.push(bounds);
-      }
-      // Preserve a useful source set on imperfect mixed sheets without confusing
-      // a portrait for a full-body action. Missing slots are explicitly reported.
-      if (!expressionBounds.length && actionBounds.length >= 3) {
-        expressionBounds = actionBounds.splice(0,Math.min(3,actionBounds.length));
-      }
-      if (!actionBounds.length && expressionBounds.length >= 4) {
-        actionBounds = expressionBounds.splice(-2);
-      }
+    const lowerGridCandidates = [5,6,7,8].map((columns) =>
+      chooseGrid(pixels,width,height,channels,lowerRegion,columns,1,{
+        minAreaRatio:0.000018,minWidthRatio:0.075,minHeightRatio:0.18,
+        maxWidthRatio:0.90,maxHeightRatio:0.98,
+        padXRatio:0.035,padYRatio:0.03,
+        insetX:0.025,insetTop:0.035,insetBottom:0.065
+      })
+    );
+    // Prefer the layout that finds the most distinct character panels. If two
+    // layouts find the same number, prefer fewer, wider panels rather than
+    // inventing extra cells by splitting a real pose.
+    const lowerGrid = lowerGridCandidates.sort((left,right) =>
+      right.found-left.found ||
+      left.columns-right.columns ||
+      right.area-left.area
+    )[0];
+    if (!lowerGrid || lowerGrid.found < 2) {
+      throw new Error('Could not isolate Magnific lower-row character panels for '+id+'.');
+    }
+    lowerPanelsFound = lowerGrid.found;
+    lowerPanelColumns = lowerGrid.columns;
+    sourceLayout = 'magnific-five-view-lower-'+lowerGrid.columns+'-panel';
+    for (const bounds of lowerGrid.cells) {
+      if (!bounds) continue;
+      const aspect = bounds.height / Math.max(1,bounds.width);
+      // Portrait/bust panels become transparent head overlays; only tall,
+      // full-character silhouettes can become action poses. The action rig
+      // validator below rejects any crop that still ends above the feet.
+      if (aspect >= 1.12) actionBounds.push(bounds);
+      else expressionBounds.push(bounds);
     }
   } else {
     const expressionGrid = chooseGrid(pixels,width,height,channels,[
@@ -767,15 +772,20 @@ async function buildOne(id,file,archetype) {
     actions.push(await create128RigFrame(pixels,width,height,channels,actionBounds[index] ?? null,archetype,'action'));
   }
 
-  // Preserve four character-specific prop and clothing callouts when present.
-  const detailGrid = chooseGrid(pixels,width,height,channels,[
-    {left:0.66,right:0.99,top:0.66,bottom:0.985},
-    {left:0.70,right:0.99,top:0.685,bottom:0.99},
-    {left:0.67,right:0.99,top:0.70,bottom:0.99}
-  ],2,2,{minAreaRatio:0.000012,minWidthRatio:0.05,minHeightRatio:0.13,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.05,insetX:0.035,insetTop:0.035,insetBottom:0.08});
+  // Magnific lower rows already contain character expressions/actions; do not
+  // mine their props or neighboring portraits again as detached detail art.
   const details = [];
-  for (const bounds of detailGrid.cells) {
-    details.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'detail'));
+  if (!isMagnificSheet) {
+    const detailGrid = chooseGrid(pixels,width,height,channels,[
+      {left:0.66,right:0.99,top:0.66,bottom:0.985},
+      {left:0.70,right:0.99,top:0.685,bottom:0.99},
+      {left:0.67,right:0.99,top:0.70,bottom:0.99}
+    ],2,2,{minAreaRatio:0.000012,minWidthRatio:0.05,minHeightRatio:0.13,maxHeightRatio:0.99,padXRatio:0.06,padYRatio:0.05,insetX:0.035,insetTop:0.035,insetBottom:0.08});
+    for (const bounds of detailGrid.cells) {
+      details.push(await create128RigFrame(pixels,width,height,channels,bounds,archetype,'detail'));
+    }
+  } else {
+    details.push(null,null,null,null);
   }
 
   const missingEmotionFrames = emotions.map((frame,index) => frame ? -1 : index).filter((index) => index >= 0);
@@ -820,6 +830,7 @@ async function buildOne(id,file,archetype) {
   return {
     id,sourceFile:file,sourceTier,sourceLayout,frameCount:atlas.frameCount,
     directionsFound:selectedDirections.found,
+    lowerPanelsFound,lowerPanelColumns,
     expressionsFound:emotions.filter(Boolean).length,
     actionsFound:actions.filter(Boolean).length,
     missingEmotionFrames,
