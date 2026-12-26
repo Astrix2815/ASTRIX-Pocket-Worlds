@@ -5,15 +5,15 @@ from .config import Settings
 
 
 def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None]:
-    """Build the research, local engineering, and supervisor agents.
+    """Build research, local engineering, and supervisor agents.
 
     The Agents SDK is the orchestration framework, not a model provider.
     OpenAI is used as the supervisor model only when OPENAI_API_KEY is present;
-    otherwise Gemini supervises the run.
+    otherwise Gemini supervises when configured.
     """
     research_agent = None
     engineering_agent = None
-    tools = []
+    specialist_tools = []
 
     if settings.gemini_enabled:
         research_agent = Agent(
@@ -30,7 +30,7 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
                 api_key=settings.gemini_api_key,
             ),
         )
-        tools.append(
+        specialist_tools.append(
             research_agent.as_tool(
                 tool_name="ask_gemini_research",
                 tool_description=(
@@ -56,17 +56,19 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
                 api_key="ollama",
             ),
         )
-        tools.append(
-            engineering_agent.as_tool(
-                tool_name="ask_qwen_code_auditor",
-                tool_description=(
-                    "Ask local Qwen to inspect the supplied source context for "
-                    "bugs, implementation details, security issues, and tests."
-                ),
+        # Do not make a Qwen-only supervisor call itself as a specialist tool.
+        if settings.gemini_enabled or settings.openai_supervisor_enabled:
+            specialist_tools.append(
+                engineering_agent.as_tool(
+                    tool_name="ask_qwen_code_auditor",
+                    tool_description=(
+                        "Ask local Qwen to inspect the supplied source context for "
+                        "bugs, implementation details, security issues, and tests."
+                    ),
+                )
             )
-        )
 
-    if not tools:
+    if not (settings.gemini_enabled or settings.ollama_enabled):
         return research_agent, engineering_agent, None
 
     if settings.openai_supervisor_enabled:
@@ -98,6 +100,6 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
             "Never claim to have performed those actions."
         ),
         model=supervisor_model,
-        tools=tools,
+        tools=specialist_tools,
     )
     return research_agent, engineering_agent, supervisor
