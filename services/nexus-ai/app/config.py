@@ -14,6 +14,7 @@ class Settings:
     ollama_api_key: str
     openai_api_key: str
     supervisor_model: str
+    openai_qa_model: str
     database_url: str
     github_token: str
     github_repository: str
@@ -44,19 +45,20 @@ class Settings:
 
     @property
     def openai_supervisor_enabled(self) -> bool:
+        # Kept as a compatibility alias: an OpenAI key enables the OpenAI provider.
         return bool(self.openai_api_key)
 
     @property
+    def openai_qa_enabled(self) -> bool:
+        return bool(self.openai_api_key) and bool(self.openai_qa_model)
+
+    @property
     def effective_qa_reviewer_model(self) -> str:
-        """Prefer a different configured provider for the independent QA role."""
-        if self.openai_supervisor_enabled:
-            if self.gemini_enabled:
-                return f"gemini/{self.gemini_model}"
-            if self.ollama_enabled:
-                return f"ollama_chat/{self.ollama_model}"
-            return self.supervisor_model
+        """Prefer GPT for independent QA; use a different configured provider as fallback."""
+        if self.openai_qa_enabled:
+            return f"openai/{self.openai_qa_model}"
         if self.gemini_enabled and self.ollama_enabled:
-            # Gemini is the default supervisor, so route QA to Qwen where possible.
+            # Gemini coordinates the work, so Qwen is the more independent fallback reviewer.
             return f"ollama_chat/{self.ollama_model}"
         if self.gemini_enabled:
             return f"gemini/{self.gemini_model}"
@@ -66,10 +68,12 @@ class Settings:
 
     @property
     def effective_supervisor_model(self) -> str:
-        if self.openai_supervisor_enabled:
-            return self.supervisor_model
+        # Keep the coordinator on Gemini when all three providers are present;
+        # reserve the OpenAI model for the independent QA gate.
         if self.gemini_enabled:
             return f"gemini/{self.gemini_model}"
+        if self.openai_supervisor_enabled:
+            return f"openai/{self.supervisor_model}"
         if self.ollama_enabled:
             return f"ollama_chat/{self.ollama_model}"
         return "unavailable"
@@ -88,7 +92,8 @@ def get_settings() -> Settings:
         ollama_model=os.getenv("OLLAMA_MODEL", "qwen3.5:4b").strip(),
         ollama_api_key=os.getenv("OLLAMA_API_KEY", "ollama").strip(),
         openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
-        supervisor_model=os.getenv("OPENAI_SUPERVISOR_MODEL", "gpt-4.1-mini").strip(),
+        supervisor_model=os.getenv("OPENAI_SUPERVISOR_MODEL", "gpt-6.2-sol").strip(),
+        openai_qa_model=os.getenv("OPENAI_QA_MODEL", "gpt-6.2-sol").strip(),
         database_url=os.getenv("NEXUS_AI_DATABASE_URL", "").strip(),
         github_token=os.getenv("GITHUB_TOKEN", "").strip(),
         github_repository=os.getenv("GITHUB_REPOSITORY", "Astrix2815/ASTRIX-Pocket-Worlds").strip(),
