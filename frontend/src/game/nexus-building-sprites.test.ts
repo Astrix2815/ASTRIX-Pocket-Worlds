@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -76,13 +76,25 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityWeatherEffectTextureKeys('winter','drizzle','night')[0]).toBe('nexus-city-weather-24');
     expect(getNexusCityWeatherEffectTextureKeys('summer','sunny','night')[0]).toBe('nexus-city-weather-18');
   });
-  it('assigns real room interiors to each authored Nexus City building family',()=>{
-    expect(getNexusCityInteriorTextureKey('city-building-market-workshop-06')).toBe('nexus-city-interior-0');
-    expect(getNexusCityInteriorTextureKey('city-building-riverside-inn-13')).toBe('nexus-city-interior-8');
-    expect(getNexusCityInteriorTextureKey('city-building-artisan-guild-12')).toBe('nexus-city-interior-3');
-    expect(getNexusCityInteriorTextureKey('city-building-observatory-11')).toBe('nexus-city-interior-10');
-    expect(getNexusCityInteriorTextureKey('city-building-greenhouse-02')).toBe('nexus-city-interior-7');
-    expect(getNexusCityInteriorTextureKey('city-building-forest-cabin-17')).toBe('nexus-city-interior-2');
+  it('assigns role-specific room plates to all twenty authored Nexus City buildings',()=>{
+    const expected:Record<string,number>={
+      'city-building-cottage-01':2,'city-building-greenhouse-02':7,
+      'city-building-townhouse-03':6,'city-building-cottage-04':2,
+      'city-building-market-workshop-05':0,'city-building-market-workshop-06':1,
+      'city-building-market-workshop-07':4,'city-building-artisan-guild-08':3,
+      'city-building-observatory-09':10,'city-building-observatory-10':9,
+      'city-building-observatory-11':5,'city-building-artisan-guild-12':12,
+      'city-building-riverside-inn-13':8,'city-building-cottage-14':2,
+      'city-building-riverside-inn-15':1,'city-building-townhouse-16':6,
+      'city-building-forest-cabin-17':2,'city-building-forest-cabin-18':11,
+      'city-building-garden-house-19':7,'city-building-cottage-20':2
+    };
+    expect(Object.keys(expected)).toHaveLength(20);
+    for(const [id,cell] of Object.entries(expected)){
+      expect(getNexusCityInteriorTextureKey(id)).toBe('nexus-city-interior-'+cell);
+    }
+    expect(new Set(Object.values(expected)).size).toBe(13);
+    expect(getNexusCityInteriorArtCoverage()).toEqual({buildings:20,uniqueRoomPlates:13,unassigned:0});
     expect(getNexusCityInteriorTextureKey('unknown-building')).toBeUndefined();
   });
   it('creates source-grid building canvases that display at exactly 2×', () => {
