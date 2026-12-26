@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleNexusAiApi, MAX_NEXUS_AI_REQUEST_BYTES } from "./nexus-ai-api.js";
+import { handleNexusAiApi, MAX_NEXUS_AI_REQUEST_BYTES } from "./src/nexus-ai-api.js";
 
 const baseEnv = {
   NEON_AUTH_JWKS_URL: "https://auth.example/jwks",
