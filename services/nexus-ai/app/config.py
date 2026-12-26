@@ -94,7 +94,7 @@ def get_settings() -> Settings:
         gemini_api_key=(
             os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or ""
         ).strip(),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash).strip(),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip(),
         # Require an explicit URL. Railway's localhost is not the user's PC.
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "").strip().rstrip("/"),
         ollama_model=os.getenv("OLLAMA_MODEL", "qwen3.5:4b").strip(),
