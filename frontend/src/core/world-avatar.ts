@@ -5,16 +5,33 @@ export type AvatarDirection = 'up' | 'down' | 'left' | 'right';
 
 export interface AvatarPosition extends GridCell {}
 
+function blocksCell(decoration: PlacedDecoration, cell: GridCell): boolean {
+  // The rendered house is wider than its one-cell save anchor.
+  if (decoration.type === 'house') {
+    return Math.abs(decoration.x - cell.x) <= 1 && Math.abs(decoration.y - cell.y) <= 1;
+  }
+  return decoration.x === cell.x && decoration.y === cell.y;
+}
+
+function isOccupied(world: WorldDocument, cell: GridCell): boolean {
+  return world.decorations.some((decoration) => blocksCell(decoration, cell));
+}
+
+export function isAvatarCellWalkable(world: WorldDocument, cell: GridCell): boolean {
+  return isInsideGrid(cell, world.width, world.height) &&
+    !isOccupied(world, cell) &&
+    world.tiles[cell.y]?.[cell.x] !== 'water';
+}
+
 export function findAvatarSpawn(world: WorldDocument): AvatarPosition {
-  const occupied = new Set(world.decorations.map((item) => cellKey(item)));
   const center = { x: Math.floor(world.width / 2), y: Math.floor(world.height / 2) };
-  if (!occupied.has(cellKey(center)) && world.tiles[center.y]?.[center.x] !== 'water') return center;
+  if (isAvatarCellWalkable(world, center)) return center;
 
   const candidates: AvatarPosition[] = [];
   for (let y = 0; y < world.height; y += 1) {
     for (let x = 0; x < world.width; x += 1) {
       const cell = { x, y };
-      if (!occupied.has(cellKey(cell)) && world.tiles[y]?.[x] !== 'water') candidates.push(cell);
+      if (isAvatarCellWalkable(world, cell)) candidates.push(cell);
     }
   }
   candidates.sort((a, b) => {
@@ -39,8 +56,7 @@ export function moveAvatar(
   const step = delta[direction];
   const next = { x: current.x + step.x, y: current.y + step.y };
   if (!isInsideGrid(next, world.width, world.height)) return { ...current };
-  if (world.decorations.some((item) => item.x === next.x && item.y === next.y)) return { ...current };
-  if (world.tiles[next.y]?.[next.x] === 'water') return { ...current };
+  if (!isAvatarCellWalkable(world, next)) return { ...current };
   return next;
 }
 
@@ -57,8 +73,4 @@ export function findNearbyDecoration(
       const distanceB = Math.abs(b.x - position.x) + Math.abs(b.y - position.y);
       return distanceA - distanceB || a.id.localeCompare(b.id);
     })[0];
-}
-
-function cellKey(cell: GridCell): string {
-  return cell.x + ',' + cell.y;
 }
