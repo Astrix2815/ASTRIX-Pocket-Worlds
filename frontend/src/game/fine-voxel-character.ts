@@ -300,6 +300,66 @@ export function drawFineVoxelCharacter(
   draw(hairShade, 12, 22, 5, 18, 0.95);
   draw(hairLight, 49, 20, 3, 15, 0.84);
 
+  // Species silhouettes are painted as new native pixels, never copied from a
+  // reference-sheet panel. They remain behind the face/body and share the same
+  // foot pivot, palette and 2px pixel grid as every humanoid resident.
+  const creatureTrait=getFineVoxelCharacterCreatureTrait(character.id);
+  if(creatureTrait==='fox'||creatureTrait==='cat'){
+    draw(outline,7,-3,16,21);draw(hairShade,10,0,10,15);draw(p.hair,11,1,8,11);
+    draw(outline,43,-3,16,21);draw(hairShade,46,0,10,15);draw(p.hair,47,1,8,11);
+    draw(creatureTrait==='fox'?0xe7b17b:0xd5b4d2,13,5,4,8,0.92);
+    draw(creatureTrait==='fox'?0xe7b17b:0xd5b4d2,49,5,4,8,0.92);
+    draw(outline,45,65,18,16);draw(hairShade,47,67,14,12);draw(p.hair,49,68,10,9);
+    if(creatureTrait==='fox')draw(p.trim,53,70,5,3);
+  }else if(creatureTrait==='puppy'){
+    draw(outline,4,17,15,29);draw(hairShade,6,19,11,24);draw(p.hair,7,21,8,19);
+    draw(outline,45,16,15,27);draw(hairShade,47,18,11,23);draw(p.hair,48,20,8,18);
+    draw(outline,45,68,18,15);draw(hairShade,47,70,14,11);draw(p.hair,49,71,10,8);
+  }else if(creatureTrait==='rabbit'){
+    draw(outline,15,-17,12,31);draw(hairShade,17,-14,8,25);draw(p.hair,18,-12,6,21);
+    draw(outline,37,-19,12,33);draw(hairShade,39,-16,8,27);draw(p.hair,40,-13,6,22);
+    draw(p.trim,19,-7,4,13);draw(p.trim,41,-8,4,14);
+    draw(outline,43,73,16,13);draw(p.trim,46,76,10,8);
+  }else if(creatureTrait==='frog'){
+    draw(outline,13,3,14,17);draw(p.skin,15,5,10,13);draw(p.accent,18,8,4,5);
+    draw(outline,39,3,14,17);draw(p.skin,41,5,10,13);draw(p.accent,44,8,4,5);
+    draw(outline,23,37,18,4);draw(p.accent,25,38,14,2,0.9);
+  }else if(creatureTrait==='chick'){
+    draw(outline,5,48,12,20);draw(p.outfit,7,50,8,16);draw(p.trim,8,53,7,3);
+    draw(outline,47,48,12,20);draw(p.outfit,49,50,8,16);draw(p.trim,49,53,7,3);
+    draw(outline,29,34,8,5);draw(p.accent,30,35,6,3);
+  }else if(creatureTrait==='hedgehog'){
+    for(let spike=0;spike<7;spike++){
+      const x=8+spike*8;
+      draw(outline,x,4-(spike%2)*4,8,12);
+      draw(p.hair,x+2,5-(spike%2)*4,4,8);
+    }
+  }else if(creatureTrait==='moth'){
+    draw(outline,0,39,21,30);draw(shade(p.accent,-30),3,42,15,24);draw(p.accent,5,44,11,19,0.86);
+    draw(outline,43,39,21,30);draw(shade(p.accent,-30),46,42,15,24);draw(p.accent,48,44,11,19,0.86);
+    draw(outline,22,-2,7,13);draw(p.trim,24,0,3,9);
+    draw(outline,37,-2,7,13);draw(p.trim,39,0,3,9);
+  }else if(creatureTrait==='axolotl'){
+    for(let gill=0;gill<3;gill++){
+      const y=20+gill*6;
+      draw(outline,2,y,15,5);draw(p.accent,4,y+1,11,3);
+      draw(outline,47,y,15,5);draw(p.accent,49,y+1,11,3);
+    }
+  }else if(creatureTrait==='tanuki'){
+    draw(outline,6,3,14,17);draw(hairShade,8,5,10,12);draw(p.hair,9,6,8,10);
+    draw(outline,44,3,14,17);draw(hairShade,46,5,10,12);draw(p.hair,47,6,8,10);
+    draw(outline,44,65,18,18);draw(hairShade,46,67,14,14);draw(p.hair,48,68,10,12);
+    draw(p.trim,50,70,7,2);draw(p.trim,49,75,8,2);draw(p.trim,50,80,7,2);
+  }else if(creatureTrait==='ghost'){
+    draw(outline,5,50,12,22);draw(p.accent,7,52,8,18,0.58);
+    draw(outline,47,50,12,22);draw(p.accent,49,52,8,18,0.58);
+    draw(p.trim,9,8,5,3,0.7);draw(p.trim,49,31,4,3,0.7);
+  }else if(creatureTrait==='wind-spirit'){
+    draw(outline,2,18,12,18);draw(p.trim,4,20,8,14,0.72);
+    draw(outline,50,56,13,8);draw(p.accent,52,58,9,4,0.76);
+    draw(p.trim,11,6,5,3,0.8);draw(p.trim,49,11,5,3,0.8);
+  }
+
   // Three authored body bases: their shoulder and leg widths are structural, not palette swaps.
   const leftStep = phase === 0 ? -3 : phase === 2 ? 3 : phase === 1 ? -1 : 1;
   const rightStep = -leftStep;
