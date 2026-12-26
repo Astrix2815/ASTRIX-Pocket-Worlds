@@ -233,7 +233,10 @@ export class PlayScene extends Phaser.Scene {
       'id' in candidate && candidate.id === 'astrix-multiverse-lobby';
     const rawWorld = candidate as { decorations?: unknown[] } | null;
     const decorations = Array.isArray(rawWorld?.decorations) ? rawWorld.decorations : [];
-    this.pendingNpcCharacterIds = [...new Set(decorations.flatMap((item) => {
+    // Nexus source sheets are design references only. Do not load their
+    // extracted/cropped frames into the playable city; the city draws every
+    // resident from the native 16×32 pixel renderer and identity profile.
+    this.pendingNpcCharacterIds = this.pendingNexusCityAssets ? [] : [...new Set(decorations.flatMap((item) => {
       if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
       const id = item.type === 'npc' ? 'npc_mira' : item.type;
       return getNpcCharacterArtTextureKey(id) ? [id] : [];
@@ -2094,10 +2097,16 @@ export class PlayScene extends Phaser.Scene {
       this.npcLifeBubbleTimers.delete(id);
     }
     const totalNpcCount = this.npcDecorationsById.size;
+    // Count actually rendered residents, not source-sheet URLs or extracted
+    // textures. Nexus uses reference-guided native pixel drawing; other worlds
+    // keep their existing sprite-sheet renderer.
     document.documentElement.dataset.npcArtState = getNpcCharacterArtCoverage(
-      [...this.npcActorImages.keys()],
+      this.pendingNexusCityAssets ? [...this.npcGraphics.keys()] : [...this.npcActorImages.keys()],
       totalNpcCount
     );
+    document.documentElement.dataset.npcArtMode = this.pendingNexusCityAssets
+      ? 'native-reference-redraw'
+      : 'sprite-sheet';
     document.documentElement.dataset.nexusIndoorResidentCount=String(this.npcIndoorResidents.size);
     this.updateNpcNameLabels();
   }
@@ -2240,6 +2249,7 @@ export class PlayScene extends Phaser.Scene {
       this.currentAtmosphere.weather === 'cloudy' && this.currentAtmosphere.season === 'winter';
     return {
       action,
+      emotion: this.npcEmotionStates.get(npcId) ?? 'neutral',
       frame,
       blink: (this.npcBlinkUntil.get(npcId) ?? 0) > now,
       winter: coldAfternoon
