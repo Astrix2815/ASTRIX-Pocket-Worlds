@@ -48,6 +48,11 @@ def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
                 name="tool_called",
                 item=SimpleNamespace(raw_item={"name": "ask_qwen_code_auditor"}),
             )
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_independent_qa_review")),
+            )
             # A duplicate tool call still represents one consulted specialist.
             yield SimpleNamespace(
                 type="run_item_stream_event",
@@ -65,7 +70,7 @@ def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
     monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
     monkeypatch.setattr(
         "app.agents.build_agents",
-        lambda _settings: (object(), object(), "supervisor"),
+        lambda _settings: (object(), object(), object(), "supervisor"),
     )
 
     result = asyncio.run(worker.run_agent_task(
@@ -80,6 +85,7 @@ def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
     assert result["specialists_consulted"] == [
         "gemini_research",
         "ollama_qwen_engineering",
+        "independent_qa_review",
     ]
 
 
@@ -124,7 +130,7 @@ def test_run_agent_task_rejects_incomplete_stream(monkeypatch):
     monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
     monkeypatch.setattr(
         "app.agents.build_agents",
-        lambda _settings: (None, None, "supervisor"),
+        lambda _settings: (None, None, None, "supervisor"),
     )
 
     async def run():
