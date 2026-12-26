@@ -16,6 +16,11 @@ SPECIALIST_TOOL_NAMES = {
     "ask_qwen_code_auditor": "ollama_qwen_engineering",
     "ask_independent_qa_review": "independent_qa_review",
 }
+SPECIALIST_ORDER = (
+    "gemini_research",
+    "ollama_qwen_engineering",
+    "independent_qa_review",
+)
 
 
 def specialist_called_by_event(event: Any) -> str | None:
@@ -77,7 +82,10 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
     return {
         "result": str(streamed.final_output),
         "supervisor": settings.effective_supervisor_model,
-        "specialists_consulted": sorted(specialists_consulted),
+        "specialists_consulted": [
+            specialist for specialist in SPECIALIST_ORDER
+            if specialist in specialists_consulted
+        ],
     }
 
 
