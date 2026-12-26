@@ -1,7 +1,7 @@
 from dataclasses import replace
 
 from app.config import Settings
-from app.github_tools import build_github_tools, valid_ai_branch, valid_write_path
+from app.github_tools import build_github_tools, valid_ai_branch, valid_base_branch, valid_write_path
 
 
 def settings(**changes):
@@ -55,6 +55,17 @@ def test_agent_branch_policy_is_strict():
     assert not valid_ai_branch("feat/unapproved")
     assert not valid_ai_branch("ai/../main")
     assert not valid_ai_branch("ai/unsafe/")
+
+
+def test_base_branch_policy_allows_main_and_feature_branches_only():
+    assert valid_base_branch("main")
+    assert valid_base_branch("feat/nexus-city-map-polish-20261224")
+    assert valid_base_branch("feat/fix/pathing")
+    assert not valid_base_branch("ai/another-agent-branch")
+    assert not valid_base_branch("release/v1")
+    assert not valid_base_branch("feat/../main")
+    assert not valid_base_branch("feat/unsafe/")
+    assert not valid_base_branch("feat//unsafe")
 
 
 def test_repository_write_scope_excludes_secrets_and_infrastructure():
