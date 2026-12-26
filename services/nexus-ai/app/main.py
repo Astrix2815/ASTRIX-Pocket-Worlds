@@ -177,10 +177,11 @@ async def agents_status() -> dict[str, object]:
 )
 async def create_task(
     request: TaskRequest,
-    pool: Annotated[object, Depends(require_task_pool)],
     requester_header: Annotated[str | None, Header(alias="X-Requester-ID")] = None,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> TaskAcceptedResponse:
+    # Let FastAPI validate the task body before reporting a missing queue.
+    pool = require_task_pool()
     requester_id = require_requester_id(requester_header)
     key = (idempotency_key or "").strip() or None
     if key is not None and len(key) > 128:
