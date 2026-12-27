@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { APP_LANGUAGES } from './language';
+import { getLocalizedStory, hasLocalizedStory } from './storybook-localization';
 import { FRIEND_PROFILES, QUEST_GIVER_IDS } from './friend-adventures';
 import {
   canTellStories,
@@ -42,6 +44,46 @@ describe('multiverse storybook', () => {
     expect(getStoriesForGame('Genshin Impact').length).toBeGreaterThanOrEqual(2);
     expect(getStoryById('zzz-anby')?.character).toBe('Anby Demara');
     expect(getStoryById('missing-story')).toBeUndefined();
+  });
+
+  it('fully localizes all fifteen multiverse stories across all six supported languages',()=>{
+    expect(CROSS_GAME_STORIES).toHaveLength(15);
+    expect(APP_LANGUAGES).toEqual(['en','vi','ja','zh-CN','hi','ko']);
+    for(const language of APP_LANGUAGES){
+      for(const story of CROSS_GAME_STORIES){
+        expect(hasLocalizedStory(story.id,language),language+' missing '+story.id).toBe(true);
+        const localized=getLocalizedStory(story,language);
+        expect(localized.id).toBe(story.id);
+        expect(localized.game).toBe(story.game);
+        expect(localized.character).toBe(story.character);
+        expect(localized.sourceUrl).toBe(story.sourceUrl);
+        expect(localized.chapters).toHaveLength(story.chapters.length);
+        expect(localized.choices).toHaveLength(2);
+        expect(localized.subtitle.trim().length).toBeGreaterThan(0);
+        expect(localized.question.trim().length).toBeGreaterThan(10);
+        for(let index=0;index<story.chapters.length;index++){
+          expect(localized.chapters[index]!.title.trim().length).toBeGreaterThan(0);
+          expect(localized.chapters[index]!.text.trim().length).toBeGreaterThan(30);
+        }
+        for(let index=0;index<2;index++){
+          expect(localized.choices[index]!.label.trim().length).toBeGreaterThan(0);
+          expect(localized.choices[index]!.response.trim().length).toBeGreaterThan(10);
+        }
+        if(language==='en')expect(localized).toEqual(story);
+        else{
+          expect(localized.subtitle).not.toBe(story.subtitle);
+          expect(localized.question).not.toBe(story.question);
+          for(let index=0;index<story.chapters.length;index++){
+            expect(localized.chapters[index]!.title).not.toBe(story.chapters[index]!.title);
+            expect(localized.chapters[index]!.text).not.toBe(story.chapters[index]!.text);
+          }
+          for(let index=0;index<2;index++){
+            expect(localized.choices[index]!.label).not.toBe(story.choices[index]!.label);
+            expect(localized.choices[index]!.response).not.toBe(story.choices[index]!.response);
+          }
+        }
+      }
+    }
   });
 
   it('records a completed tale once in the collection while counting each reading', () => {
