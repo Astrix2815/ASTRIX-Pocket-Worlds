@@ -42,7 +42,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_ANCHOR_Y, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_ANCHOR_Y, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
   getNexusInteriorLayout,
@@ -2011,14 +2011,14 @@ export class PlayScene extends Phaser.Scene {
         if (!actorImage || !actorImage.scene) {
           actorImage = this.add.sprite(0, 0, textureKey, getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-            .setScale(getNpcCharacterArtRenderScale())
+            .setScale(this.getNpcActorDisplayScale())
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
           this.npcActorImages.set(decoration.id, actorImage);
         } else {
           if (actorImage.texture.key !== textureKey) actorImage.setTexture(textureKey);
           actorImage
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-            .setScale(getNpcCharacterArtRenderScale())
+            .setScale(this.getNpcActorDisplayScale())
             .setFrame(getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
             .setPosition(0, 0);
@@ -2056,7 +2056,7 @@ export class PlayScene extends Phaser.Scene {
       let emotionImage=this.npcEmotionImages.get(decoration.id);
       if(textureKey&&this.textures.exists(textureKey)&&authoredEmotionFrame!==undefined){
         if(!emotionImage||!emotionImage.scene){
-          emotionImage=this.add.sprite(0,NPC_CHARACTER_ART_EMOTION_ANCHOR_Y,textureKey,authoredEmotionFrame)
+          emotionImage=this.add.sprite(0,this.getNpcActorEmotionAnchorY(),textureKey,authoredEmotionFrame)
             .setOrigin(0.5,0)
             .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
@@ -2066,7 +2066,7 @@ export class PlayScene extends Phaser.Scene {
             .setFrame(authoredEmotionFrame)
             .setOrigin(0.5,0)
             .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
-            .setPosition(0,NPC_CHARACTER_ART_EMOTION_ANCHOR_Y)
+            .setPosition(0,this.getNpcActorEmotionAnchorY())
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
             .setVisible(true);
         }
@@ -2178,6 +2178,9 @@ export class PlayScene extends Phaser.Scene {
       : 'not-applicable';
     document.documentElement.dataset.npcNativeFallbackState = this.pendingNexusCityAssets
       ? nativeFallbackCount + '/' + totalNpcCount
+      : 'not-applicable';
+    document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets
+      ? String(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)
       : 'not-applicable';
     document.documentElement.dataset.npcReferenceProfileState = this.pendingNexusCityAssets
       ? NEXUS_REFERENCE_GUIDED_CHARACTER_IDS.length + '/80'
@@ -2353,6 +2356,16 @@ export class PlayScene extends Phaser.Scene {
     };
   }
 
+  private getNpcActorDisplayScale():number {
+    return this.pendingNexusCityAssets
+      ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE
+      : getNpcCharacterArtRenderScale();
+  }
+
+  private getNpcActorEmotionAnchorY():number {
+    return getNpcCharacterArtEmotionAnchorY(this.getNpcActorDisplayScale());
+  }
+
   private renderNpcCharacter(npcId: string, frame = 0): void {
     const npc = this.npcDecorationsById.get(npcId);
     const graphic = this.npcGraphics.get(npcId);
@@ -2389,7 +2402,7 @@ export class PlayScene extends Phaser.Scene {
     const frontFacing=facing==='down'||facing==='down-left'||facing==='down-right';
     image.setFrame(frame)
       .setOrigin(0.5,0)
-      .setPosition(0,NPC_CHARACTER_ART_EMOTION_ANCHOR_Y+bob)
+      .setPosition(0,this.getNpcActorEmotionAnchorY()+bob)
       .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
       .setFlipX(npcArtFacesLeft(facing))
       .setVisible(frontalAction||frontFacing);
@@ -2454,7 +2467,7 @@ export class PlayScene extends Phaser.Scene {
       }
       const breathing = action === 'idle' || action === 'sit' || action === 'work_craft';
       const bob = breathing ? Math.round(Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5) : 0;
-      if (actorImage?.visible) actorImage.setPosition(0, action === 'walk' ? 0 : bob).setScale(NPC_CHARACTER_ART_DISPLAY_SCALE);
+      if (actorImage?.visible) actorImage.setPosition(0, action === 'walk' ? 0 : bob).setScale(this.getNpcActorDisplayScale());
       this.updateNpcEmotionFace(npcId,action==='walk'?0:bob);
       if (graphic.visible) graphic.setPosition(0, bob).setScale(WORLD_CHARACTER_PIXEL_SCALE);
     }
