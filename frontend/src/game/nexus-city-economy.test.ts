@@ -133,6 +133,65 @@ describe('Nexus City daily interior economy',()=>{
     expect(again).toMatchObject({ok:false,code:'CITY_ORDER_ALREADY_COMPLETE'});
   });
 
+  it('offers the four original seasonal gifts only at their authored station and event hours',()=>{
+    const bloomlight=getNexusCityEconomyOffers(
+      'city-building-greenhouse-02','seed-box',createDefaultInventory(),2400,'en',
+      new Date('2026-03-20T03:00:00.000Z')
+    );
+    expect(bloomlight.some(item=>item.action.action==='city-festival'&&item.action.festivalId==='bloomlight')).toBe(true);
+    const tooEarly=getNexusCityEconomyOffers(
+      'city-building-greenhouse-02','seed-box',createDefaultInventory(),2400,'en',
+      new Date('2026-03-20T02:59:00.000Z')
+    );
+    expect(tooEarly.some(item=>item.action.action==='city-festival')).toBe(false);
+    const starfall=getNexusCityEconomyOffers(
+      'city-building-observatory-09','telescope',createDefaultInventory(),2400,'en',
+      new Date('2026-06-21T11:00:00.000Z')
+    );
+    expect(starfall.some(item=>item.action.action==='city-festival'&&item.action.festivalId==='starfall')).toBe(true);
+    const harvest=getNexusCityEconomyOffers(
+      'city-building-market-workshop-05','counter',createDefaultInventory(),2400,'en',
+      new Date('2026-09-22T03:00:00.000Z')
+    );
+    expect(harvest.some(item=>item.action.action==='city-festival'&&item.action.festivalId==='harvest')).toBe(true);
+    const snowglow=getNexusCityEconomyOffers(
+      'city-building-riverside-inn-13','hearth',createDefaultInventory(),2400,'en',
+      new Date('2026-12-20T10:00:00.000Z')
+    );
+    expect(snowglow.some(item=>item.action.action==='city-festival'&&item.action.festivalId==='snowglow')).toBe(true);
+  });
+
+  it('grants a festival gift once per event day using server-authored resources',()=>{
+    const time=new Date('2026-03-20T03:00:00.000Z');
+    const result=applyNexusCityEconomyAction(
+      createDefaultEstateState(),createDefaultInventory(),
+      {action:'city-festival',buildingId:'city-building-greenhouse-02',interactionId:'seed-box',festivalId:'bloomlight'},
+      time
+    );
+    expect(result.ok).toBe(true);
+    if(!result.ok)return;
+    expect(result.inventory.items).toEqual({petal:2,seed:1});
+    expect(result.inventory.harvestedNodes).toContain('nexus-city:festival:2026-03-20:bloomlight');
+    const duplicate=applyNexusCityEconomyAction(
+      result.state,result.inventory,
+      {action:'city-festival',buildingId:'city-building-greenhouse-02',interactionId:'seed-box',festivalId:'bloomlight'},
+      new Date('2026-03-20T10:30:00.000Z')
+    );
+    expect(duplicate).toMatchObject({ok:false,code:'CITY_FESTIVAL_ALREADY_CLAIMED'});
+  });
+
+  it('rejects an invented festival station and an out-of-hours gift claim',()=>{
+    const state=createDefaultEstateState(),inventory=createDefaultInventory();
+    const wrongStation=applyNexusCityEconomyAction(state,inventory,{
+      action:'city-festival',buildingId:'city-building-observatory-09',interactionId:'telescope',festivalId:'bloomlight'
+    },new Date('2026-03-20T03:00:00.000Z'));
+    expect(wrongStation).toMatchObject({ok:false,code:'CITY_FESTIVAL_NOT_FOUND'});
+    const closed=applyNexusCityEconomyAction(state,inventory,{
+      action:'city-festival',buildingId:'city-building-greenhouse-02',interactionId:'seed-box',festivalId:'bloomlight'
+    },new Date('2026-03-20T02:00:00.000Z'));
+    expect(closed).toMatchObject({ok:false,code:'CITY_FESTIVAL_CLOSED'});
+  });
+
   it('keeps every order explicitly pinned to a valid building station',()=>{
     expect(NEXUS_CITY_ORDERS).toHaveLength(4);
     expect(new Set(NEXUS_CITY_ORDERS.map(order=>order.id)).size).toBe(4);
