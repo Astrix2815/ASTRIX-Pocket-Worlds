@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import {readFileSync} from 'node:fs';
 import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
@@ -107,6 +108,27 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityBuildingGroundOffset(7)).toBe(66);
     expect(getNexusCityBuildingGroundOffset(0)).toBe(0);
     expect(getNexusCityBuildingGroundOffset(-1)).toBe(0);
+  });
+  it('keeps the checked-in building manifest synchronized with runtime atlas assignments',()=>{
+    const manifest=JSON.parse(readFileSync(
+      new URL('../../public/images/nexus-city/buildings/manifest.json',import.meta.url),
+      'utf8'
+    )) as {assets:Array<{id:string;source:{file:string;cellIndex:number;layout:string}}>};
+    const atlasFiles=new Map(NEXUS_CITY_ATLAS_SOURCES.map(source=>[source.key,source.file]));
+    const expected=NEXUS_CITY_BUILDING_SPRITES.map(item=>({
+      id:item.id,
+      file:atlasFiles.get(item.atlasKey),
+      cellIndex:item.cellIndex,
+      layout:'10x5'
+    }));
+    const actual=manifest.assets.map(item=>({
+      id:item.id,
+      file:item.source.file,
+      cellIndex:item.source.cellIndex,
+      layout:item.source.layout
+    }));
+    expect(manifest.assets).toHaveLength(20);
+    expect(actual).toEqual(expected);
   });
   it('maps all twenty stable building IDs to unique cells in the shared isometric pixel-art atlas',()=>{
     expect(NEXUS_CITY_BUILDING_SPRITES).toHaveLength(20);
