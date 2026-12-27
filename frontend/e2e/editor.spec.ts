@@ -831,7 +831,7 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
 
   await page.locator('#play-npc-chat-clear').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('Chào hỏi, hỏi điều bạn tò mò');
-  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v4'));
+  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v5'));
   expect(savedChat).not.toBeNull();
   expect(JSON.parse(savedChat ?? '{}').npcChat.conversations).not.toHaveProperty('npc_mira');
   await page.reload();
@@ -868,7 +868,7 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.getByRole('button', { name: 'Use as player avatar' }).click();
 
   const selectedAvatar = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v5');
     return raw ? (JSON.parse(raw) as { profile: { avatarImageId: string | null; displayName: string } }).profile : null;
   });
   expect(selectedAvatar?.avatarImageId).toBeTruthy();
@@ -885,7 +885,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const beforeMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v5');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
@@ -904,7 +904,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const afterMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v5');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
@@ -989,7 +989,7 @@ test('gathers world resources into the separate player save, keeps nodes one-tim
   await expect(page.locator('#play-inventory-items')).toContainText('Lá non');
 
   const persisted = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v5');
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
     if (!raw || !workspaceRaw) return null;
     const save = JSON.parse(raw) as { schemaVersion: number; inventory: { items: Record<string, number>; harvestedNodes: string[] } };
@@ -1087,7 +1087,7 @@ test('storytellers can tell cross-game character stories without assigning a que
   await expect(page.locator('#play-story-entry')).toBeVisible();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v5');
     return raw ? (JSON.parse(raw) as { storybook: { schemaVersion: number; completedStoryIds: string[]; storiesHeard: number } }).storybook : null;
   });
   expect(saved).toMatchObject({
@@ -1135,7 +1135,7 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
   await expect(page.locator('[data-friend-reply="listen"]')).toBeDisabled();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v5');
     return raw ? (JSON.parse(raw) as { friendAdventure: { activeQuest: { friendId: string; progress: number } | null; friendship: Record<string, number>; seeds: number } }).friendAdventure : null;
   });
   expect(saved).toMatchObject({
@@ -1146,7 +1146,7 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
 });
 
 
-test('mini-map opens and estate purchase, materials and house construction persist in Player Save v4', async ({ page }) => {
+test('mini-map opens and estate purchase, materials and house construction persist in Player Save v5', async ({ page }) => {
   // This integration test drives a fresh 80-resident city, four real material
   // transactions, construction, and a persisted-save read on both viewports.
   // Keep the desktop runner's slower full-window renderer from cutting it off.
@@ -1304,7 +1304,7 @@ test('mini-map opens and estate purchase, materials and house construction persi
   await expect(page.locator('#play-estate-build-button')).toBeDisabled();
 
   const persisted = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v5');
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
     if (!raw || !workspaceRaw) return null;
     const save = JSON.parse(raw) as {
@@ -2129,7 +2129,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('#play-status')).not.toHaveText('Explore your world.');
   await page.locator('[data-npc-interaction="picnic"]').click();
   const picnicSave = await page.evaluate(() => {
-    const raw = window.localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const raw = window.localStorage.getItem('astrix-pocket-worlds:player-save:v5');
     return raw ? JSON.parse(raw) as { npcChat?: { conversations?: Record<string,{rapport?:number;sharedMoments?:string[]}> } } : {};
   });
   const picnicMemories = Object.values(picnicSave.npcChat?.conversations ?? {});
@@ -2137,7 +2137,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(picnicMemories.some((memory) => (memory.rapport ?? 0) >= 2)).toBe(true);
   await page.locator('[data-npc-interaction="stargazing"]').click();
   const stargazingSave = await page.evaluate(() => {
-    const raw = window.localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const raw = window.localStorage.getItem('astrix-pocket-worlds:player-save:v5');
     return raw ? JSON.parse(raw) as { npcChat?: { conversations?: Record<string,{rapport?:number;sharedMoments?:string[]}> } } : {};
   });
   expect(Object.values(stargazingSave.npcChat?.conversations ?? {}).some((memory) => memory.sharedMoments?.includes('stargazing'))).toBe(true);
@@ -2185,7 +2185,7 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
   await expect(panel.getByRole('button',{name:/Celebrate Snowglow Evening.*claim seasonal gift/i})).toBeDisabled();
 
   const save=await page.evaluate(()=>{
-    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v5');
     return raw?JSON.parse(raw) as {inventory:{items:Record<string,number>;harvestedNodes:string[]}}:null;
   });
   expect(save?.inventory.items).toEqual({petal:1,glass_bead:1});
@@ -2202,9 +2202,9 @@ test('travels through a game gateway and restores independent city and destinati
   await expect(page.locator('#play-position')).toBeVisible();
 
   const seeded=await page.evaluate(()=>{
-    const key='astrix-pocket-worlds:player-save:v4';
+    const key='astrix-pocket-worlds:player-save:v5';
     const raw=window.localStorage.getItem(key);
-    if(!raw)throw new Error('Preview did not initialise Player Save v4.');
+    if(!raw)throw new Error('Preview did not initialise Player Save v5.');
     const save=JSON.parse(raw) as {profile:{worldPositions:Record<string,{x:number;y:number}>}};
     save.profile.worldPositions['astrix-multiverse-lobby']={x:51,y:48};
     window.localStorage.setItem(key,JSON.stringify(save));
@@ -2241,8 +2241,8 @@ test('travels through a game gateway and restores independent city and destinati
   await expect(page.locator('#play-position')).toHaveText('Position 52, 49');
 
   const saved=await page.evaluate(()=>{
-    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v4');
-    if(!raw)throw new Error('Player Save v4 disappeared after gateway travel.');
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v5');
+    if(!raw)throw new Error('Player Save v5 disappeared after gateway travel.');
     const value=JSON.parse(raw) as {profile:{worldPositions:Record<string,{x:number;y:number}>}};
     return {
       city:value.profile.worldPositions['astrix-multiverse-lobby'],
@@ -2286,10 +2286,16 @@ test('plants, waters over two town days and harvests the garden planter',async({
   await expect(status).toContainText('Harvest complete');
   await expect(panel.getByRole('button',{name:'Plant a seed'})).toBeEnabled();
 
-  const inventory=await page.evaluate(()=>{
-    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v4');
-    return raw?(JSON.parse(raw) as {inventory:{items:Record<string,number>}}).inventory.items:null;
+  const saved=await page.evaluate(()=>{
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v5');
+    return raw?JSON.parse(raw) as {
+      inventory:{items:Record<string,number>;harvestedNodes:string[]};
+      farm:{planters:Record<string,unknown>}
+    }:null;
   });
-  // Two gathered seeds, one planted, one returned by the harvest.
-  expect(inventory).toEqual({seed:2,petal:3,leaf:2});
+  // Two gathered seeds, one planted, one returned by the harvest. Crop lifecycle
+  // belongs to Farm v1, never to the bounded daily-gather history.
+  expect(saved?.inventory.items).toEqual({seed:2,petal:3,leaf:2});
+  expect(saved?.farm.planters).toEqual({});
+  expect(saved?.inventory.harvestedNodes.some(key=>key.includes(':crop:'))).toBe(false);
 });
