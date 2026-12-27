@@ -68,8 +68,15 @@ if (buildingManifest) {
     fail('Building manifest must describe exactly 20 stable building assets.');
   } else {
     if (!unique(assets.map((asset) => asset.id))) fail('Building IDs must be unique.');
-    if (!unique(assets.map((asset) => asset.source?.file + '#' + asset.source?.cellIndex))) {
-      fail('Building source atlas cells must be unique; duplicate cells cause visually repeated buildings.');
+    const sourceSlots=assets.map((asset)=>{
+      const source=asset.source;
+      if(!source||typeof source.file!=='string')return 'invalid:'+String(asset.id);
+      return source.file+'#'+(source.layout==='2x2'
+        ? 'quadrant:'+source.quadrant
+        : 'cell:'+source.cellIndex);
+    });
+    if (!unique(sourceSlots)) {
+      fail('Building source atlas cells or quadrants must be unique; duplicate cells cause visually repeated buildings.');
     }
     for (const asset of assets) {
       if (!isSafeAssetId(asset.id)) fail('Building ID must be a safe lowercase slug: ' + String(asset.id));
@@ -82,8 +89,16 @@ if (buildingManifest) {
         continue;
       }
       const [columns, rows] = source.layout.split('x').map(Number);
-      if (!Number.isInteger(source.cellIndex) || source.cellIndex < 0 || source.cellIndex >= columns * rows) {
-        fail('Building ' + asset.id + ' references an out-of-range atlas cell.');
+      if(source.layout==='2x2'){
+        if(!Number.isInteger(source.quadrant)||source.quadrant<0||source.quadrant>=4||
+           Object.prototype.hasOwnProperty.call(source,'cellIndex')){
+          fail('Building ' + asset.id + ' must reference one 2×2 source quadrant, not a grid cell.');
+        }
+      }else{
+        if(!Number.isInteger(source.cellIndex)||source.cellIndex<0||source.cellIndex>=columns*rows||
+           Object.prototype.hasOwnProperty.call(source,'quadrant')){
+          fail('Building ' + asset.id + ' references an invalid source atlas cell.');
+        }
       }
       const sourceFile = resolvePublicAsset(source.file, 'Building source ' + asset.id);
       if (sourceFile) {
