@@ -2254,3 +2254,42 @@ test('travels through a game gateway and restores independent city and destinati
     destination:{x:32,y:30}
   });
 });
+
+
+test('plants, waters over two town days and harvests the garden planter',async({page})=>{
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(new Date('2027-01-10T03:00:00.000Z'));
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode','true',{timeout:30_000});
+  const openPotting=()=>page.evaluate(()=>{
+    window.dispatchEvent(new CustomEvent('astrix:city-economy-open',{detail:{
+      buildingId:'city-building-garden-house-19',
+      interactionId:'potting',
+      title:'Sunroom Garden House',
+      interactionTitle:'Potting table'
+    }}));
+  });
+  await openPotting();
+  const panel=page.locator('#play-city-economy-panel');
+  const status=page.locator('#play-city-economy-status');
+  await panel.getByRole('button',{name:/Gather today/}).click();
+  await panel.getByRole('button',{name:'Plant a seed'}).click();
+  await expect(status).toContainText('Seed planted');
+  await panel.getByRole('button',{name:'Water the planter'}).click();
+  await expect(status).toContainText('Planter watered');
+  await expect(panel.getByRole('button',{name:'Water the planter'})).toBeDisabled();
+
+  await page.clock.setFixedTime(new Date('2027-01-11T03:00:00.000Z'));
+  await openPotting();
+  await panel.getByRole('button',{name:'Water the planter'}).click();
+  await panel.getByRole('button',{name:'Harvest the planter'}).click();
+  await expect(status).toContainText('Harvest complete');
+  await expect(panel.getByRole('button',{name:'Plant a seed'})).toBeEnabled();
+
+  const inventory=await page.evaluate(()=>{
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    return raw?(JSON.parse(raw) as {inventory:{items:Record<string,number>}}).inventory.items:null;
+  });
+  // Two gathered seeds, one planted, one returned by the harvest.
+  expect(inventory).toEqual({seed:2,petal:3,leaf:2});
+});

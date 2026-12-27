@@ -352,6 +352,16 @@ const CITY_FESTIVALS = Object.freeze({
     drops: [{ itemId: "petal", amount: 1 }, { itemId: "glass_bead", amount: 1 }]
   }
 });
+// One Garden House planter; growth is counted in watered town days.
+const CITY_PLANTER = Object.freeze({
+  buildingId: "city-building-garden-house-19",
+  interactionId: "potting",
+  waterDays: 2,
+  harvest: [{ itemId: "petal", amount: 3 }, { itemId: "leaf", amount: 2 }, { itemId: "seed", amount: 1 }]
+});
+const CITY_PLANTED_KEY = "nexus-city:crop:planted:garden-planter";
+const CITY_WATERED_PREFIX = "nexus-city:crop:watered:";
+const CITY_WATERED_SUFFIX = ":garden-planter";
 const CITY_MARKET_STATION = "city-building-market-workshop-05";
 const CITY_COIN_LIMIT = 2_000_000_000;
 const CITY_UTC_OFFSET_MINUTES = 420;
@@ -392,6 +402,49 @@ function removeCityInventoryItem(items, itemId, amount) {
 function appendCityDailyKey(inventory, key) {
   inventory.harvestedNodes = [...inventory.harvestedNodes.filter((item) => item !== key), key]
     .slice(-MAX_PLAYER_SAVE_HARVESTS);
+}
+
+function isCityWateredKey(key) {
+  return key.startsWith(CITY_WATERED_PREFIX) && key.endsWith(CITY_WATERED_SUFFIX);
+}
+
+/** Mutates the draft inventory only when the step succeeds; returns a failure otherwise. */
+function applyCityPlanterStep(inventory, step, now) {
+  const nodes = inventory.harvestedNodes;
+  const planted = nodes.includes(CITY_PLANTED_KEY);
+  const ready = planted && nodes.filter(isCityWateredKey).length >= CITY_PLANTER.waterDays;
+  const withoutCrop = nodes.filter((key) => key !== CITY_PLANTED_KEY && !isCityWateredKey(key));
+  const items = { ...inventory.items };
+  if (step === "plant") {
+    if (planted) return estateFailure("CITY_PLANTER_OCCUPIED", "Something is already growing in this planter.");
+    if (!removeCityInventoryItem(items, "seed", 1)) {
+      return estateFailure("NOT_ENOUGH_MATERIALS", "You need one seed to plant.");
+    }
+    inventory.items = items;
+    inventory.harvestedNodes = withoutCrop;
+    appendCityDailyKey(inventory, CITY_PLANTED_KEY);
+    return null;
+  }
+  if (!planted) return estateFailure("CITY_PLANTER_EMPTY", "Nothing is planted here yet.");
+  if (step === "water") {
+    if (ready) return estateFailure("CITY_CROP_READY", "The crop is ready to harvest.");
+    const today = CITY_WATERED_PREFIX + cityDayKey(now) + CITY_WATERED_SUFFIX;
+    if (nodes.includes(today)) {
+      return estateFailure("CITY_CROP_ALREADY_WATERED", "You have already watered this planter today.");
+    }
+    appendCityDailyKey(inventory, CITY_PLANTED_KEY);
+    appendCityDailyKey(inventory, today);
+    return null;
+  }
+  if (!ready) return estateFailure("CITY_CROP_NOT_READY", "This crop is still growing.");
+  for (const drop of CITY_PLANTER.harvest) {
+    if (!addCityInventoryItem(items, drop.itemId, drop.amount)) {
+      return estateFailure("INVENTORY_FULL", "Make room in your bag before harvesting.");
+    }
+  }
+  inventory.items = items;
+  inventory.harvestedNodes = withoutCrop;
+  return null;
 }
 
 function estateFailure(code, message, status = 409) {
@@ -601,6 +654,13 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     }
     next.inventory.items = candidateItems;
     appendCityDailyKey(next.inventory, key);
+  } else if (action.action === "city-crop") {
+    if (action.buildingId !== CITY_PLANTER.buildingId || action.interactionId !== CITY_PLANTER.interactionId ||
+        !["plant", "water", "harvest"].includes(action.step)) {
+      return estateFailure("CITY_PLANTER_NOT_FOUND", "This planter is not available.", 400);
+    }
+    const failure = applyCityPlanterStep(next.inventory, action.step, now);
+    if (failure) return failure;
   } else {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
   }
@@ -621,7 +681,12 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
       "city-buy-stock": "Market purchase complete. Your materials are in your Pocket Inventory.",
       "city-sell-stock": "Market sale complete. Coins were added to your wallet.",
       "city-order": "Town order fulfilled. Your reward was added to your wallet.",
-      "city-festival": "Festival gift collected. Enjoy the town celebration."
+      "city-festival": "Festival gift collected. Enjoy the town celebration.",
+      "city-crop": ({
+        plant: "Seed planted. Water it on two town days.",
+        water: "Planter watered.",
+        harvest: "Harvest complete. The planter is free again."
+      })[action.step]
     })[action.action]
   };
 }
