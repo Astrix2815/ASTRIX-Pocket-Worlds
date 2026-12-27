@@ -689,7 +689,7 @@ export class PlayScene extends Phaser.Scene {
           action={action:'build-house',plotId:detail.plotId,style:detail.style};
         }else if(
           detail.action==='city-gather'||detail.action==='city-buy-stock'||
-          detail.action==='city-sell-stock'||detail.action==='city-order'
+          detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'
         ){
           action=detail;
         }else{
@@ -713,7 +713,7 @@ export class PlayScene extends Phaser.Scene {
         // Offline Preview/Play remains playable, but never claims to be cloud-secure.
         let actionResult:EstateActionResult|NexusCityEconomyResult;
         if(detail.action==='city-gather'||detail.action==='city-buy-stock'||
-           detail.action==='city-sell-stock'||detail.action==='city-order'){
+           detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'){
           actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,new Date());
         }else if(detail.action==='buy-plot'&&detail.plotId){
           actionResult=buyEstatePlot(localSave.estate,localSave.inventory,detail.plotId);
@@ -756,7 +756,7 @@ export class PlayScene extends Phaser.Scene {
       }
 
       dispatchWindowEvent('astrix:play-interaction',{message:translateNexusCityCopy(result.message,this.npcLanguage)});
-      if(detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'){
+      if(detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'){
         dispatchWindowEvent('astrix:city-economy-result',{
           ok:result.ok,
           message:translateNexusCityCopy(result.message,this.npcLanguage),
@@ -777,7 +777,7 @@ export class PlayScene extends Phaser.Scene {
         });
       }
     }catch(error){
-      const isCityAction=detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order';
+      const isCityAction=detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival';
       const message=onlineTransactionCommitted
         ? 'The online transaction already completed on the server, but this browser could not refresh its local copy. Do not repeat it; use Download cloud Player Save to reconcile.'
         : error instanceof Error?error.message

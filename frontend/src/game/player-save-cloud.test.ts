@@ -154,6 +154,36 @@ describe("PlayerSaveCloudClient", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it("sends a typed seasonal festival claim without allowing client rewards", async () => {
+    const nextSave={...save,schemaVersion:4,inventory:{schemaVersion:1,items:{petal:2,seed:1},harvestedNodes:[
+      "nexus-city:festival:2026-03-20:bloomlight"
+    ]},estate:{schemaVersion:1,coins:2400,ownedPlots:[],buildings:[]}};
+    const fetcher=vi.fn(async(_input:RequestInfo|URL,init?:RequestInit)=>{
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion:5,
+        action:{
+          action:"city-festival",
+          buildingId:"city-building-greenhouse-02",
+          interactionId:"seed-box",
+          festivalId:"bloomlight"
+        }
+      });
+      return response({
+        ok:true,save:nextSave,version:6,
+        updatedAt:"2026-03-20T03:00:00.000Z",
+        message:"Festival gift collected."
+      });
+    });
+    const client=new PlayerSaveCloudClient("https://cloud.example",async()=>"token",fetcher);
+    const result=await client.performEstateAction<typeof nextSave>(5,{
+      action:"city-festival",buildingId:"city-building-greenhouse-02",
+      interactionId:"seed-box",festivalId:"bloomlight"
+    });
+    expect(result.version).toBe(6);
+    expect(result.save.inventory.items).toEqual({petal:2,seed:1});
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("surfaces stale online estate versions without retrying or changing the save", async () => {
     const fetcher = vi.fn(async () => response({
       error: "A newer Player Save already exists.",

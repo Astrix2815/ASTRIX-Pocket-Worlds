@@ -2150,3 +2150,40 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('.editor-toolbar')).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+
+test('claims the Snowglow gift only during the UTC+7 festival window on desktop and mobile', async ({page})=>{
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(new Date('2026-12-20T10:30:00.000Z'));
+  await page.addInitScript(()=>{
+    window.localStorage.clear();
+  });
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready','true');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
+  await expect(page.locator('#play-hud')).toBeVisible();
+  await page.evaluate(()=>{
+    window.dispatchEvent(new CustomEvent('astrix:city-economy-open',{detail:{
+      buildingId:'city-building-riverside-inn-13',
+      interactionId:'hearth',
+      title:'Willowbank Inn',
+      interactionTitle:'Hearth'
+    }}));
+  });
+  const panel=page.locator('#play-city-economy-panel');
+  await expect(panel).toBeVisible();
+  const gift=panel.getByRole('button',{name:/Celebrate Snowglow Evening.*claim seasonal gift/i});
+  await expect(gift).toBeEnabled();
+  await gift.click();
+  await expect(page.locator('#play-city-economy-status')).toContainText('Festival gift collected');
+  await expect(page.locator('#play-city-economy-coins')).toHaveText('2,400');
+  await expect(panel.getByRole('button',{name:/Celebrate Snowglow Evening.*claim seasonal gift/i})).toBeDisabled();
+
+  const save=await page.evaluate(()=>{
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    return raw?JSON.parse(raw) as {inventory:{items:Record<string,number>;harvestedNodes:string[]}}:null;
+  });
+  expect(save?.inventory.items).toEqual({petal:1,glass_bead:1});
+  expect(save?.inventory.harvestedNodes).toContain('nexus-city:festival:2026-12-20:snowglow');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
+});
