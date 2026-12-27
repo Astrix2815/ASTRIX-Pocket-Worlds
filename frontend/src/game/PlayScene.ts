@@ -15,6 +15,7 @@ import {
   type AvatarDirection,
   type AvatarPosition
 } from '../core/world-avatar';
+import { KeyboardTapTracker } from '../core/keyboard-tap';
 import {
   createDefaultPlayerProfile,
   getSavedPlayerPosition,
@@ -237,6 +238,7 @@ export class PlayScene extends Phaser.Scene {
   private movementAccumulatorMs = 0;
   private walkAnimationAccumulatorMs = 0;
   private heldDirections = new Set<AvatarDirection>();
+  private keyboardTaps = new KeyboardTapTracker();
   private heldRun = false;
   private walkFrame = 0;
   private facing: ActorFacingDirection = 'down';
@@ -955,6 +957,7 @@ export class PlayScene extends Phaser.Scene {
     const direction = this.directionForKey(key);
     if (direction) {
       event.preventDefault();
+      if (!event.repeat) this.keyboardTaps.press(direction, this.position);
       this.heldDirections.add(direction);
       return;
     }
@@ -971,11 +974,14 @@ export class PlayScene extends Phaser.Scene {
   private onKeyUp = (event: KeyboardEvent): void => {
     if (event.key.toLowerCase() === 'shift') this.heldRun = false;
     const direction = this.directionForKey(event.key);
-    if (direction) this.heldDirections.delete(direction);
+    if (!direction) return;
+    this.heldDirections.delete(direction);
+    if (this.keyboardTaps.release(direction, this.position)) this.move(direction);
   };
 
   private clearHeldDirections = (): void => {
     this.heldDirections.clear();
+    this.keyboardTaps.clear();
     this.heldRun = false;
     if (this.walkFrame !== 0) {
       this.walkFrame = 0;
@@ -3318,6 +3324,7 @@ export class PlayScene extends Phaser.Scene {
     this.input.keyboard?.off('keydown', this.onKeyDown);
     this.input.keyboard?.off('keyup', this.onKeyUp);
     this.heldDirections.clear();
+    this.keyboardTaps.clear();
     window.removeEventListener('astrix:play-move', this.onPlayMove);
     window.removeEventListener('astrix:play-move-start', this.onPlayMoveStart);
     window.removeEventListener('astrix:play-move-stop', this.onPlayMoveStop);
