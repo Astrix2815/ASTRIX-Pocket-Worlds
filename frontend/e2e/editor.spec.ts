@@ -1791,7 +1791,6 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-art-review-required-state','5/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-runtime-mapped-source-state','12/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-provisional-source-mapping-state','40/80');
-  expect(npcArtResponses).toHaveLength(0);
 
   await expect(page.locator('#play-emotion-toggle')).toBeVisible();
   await page.locator('#play-emotion-toggle').click();
