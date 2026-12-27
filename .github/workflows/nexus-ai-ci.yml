@@ -8,6 +8,8 @@ on:
       - "ai/nexus-ai-*"
     paths:
       - "services/nexus-ai/**"
+      - "scripts/start-nexus-ai-local.ps1"
+      - "scripts/stop-nexus-ai-local.ps1"
       - ".github/workflows/nexus-ai-ci.yml"
   pull_request:
     branches:
@@ -16,6 +18,8 @@ on:
       - "ai/nexus-ai-*"
     paths:
       - "services/nexus-ai/**"
+      - "scripts/start-nexus-ai-local.ps1"
+      - "scripts/stop-nexus-ai-local.ps1"
       - ".github/workflows/nexus-ai-ci.yml"
   workflow_dispatch:
 
@@ -45,3 +49,26 @@ jobs:
       - name: Run tests
         working-directory: services/nexus-ai
         run: python -m pytest -q
+
+  powershell-launcher-syntax:
+    name: Nexus local relay PowerShell syntax
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Parse local relay launcher
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          $scriptPath = Join-Path $PWD "scripts/start-nexus-ai-local.ps1"
+          $null = [System.Management.Automation.Language.Parser]::ParseFile(
+            $scriptPath,
+            [ref]$tokens,
+            [ref]$errors
+          )
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            exit 1
+          }
+          Write-Host "PowerShell launcher syntax is valid."
