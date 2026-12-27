@@ -108,3 +108,37 @@ export function migrateLegacyFarmState(inventory: InventoryState): LegacyFarmMig
     }
   };
 }
+
+export function parseFarmState(serialized: string): FarmState {
+  if (serialized.length > 32 * 1024) throw new RangeError('Farm data exceeds the 32 KB safety limit.');
+  let parsed: unknown;
+  try { parsed = JSON.parse(serialized); }
+  catch { throw new Error('Farm data contains invalid JSON.'); }
+  if (!isValidFarmState(parsed)) throw new Error('Farm data is invalid or unsupported.');
+  const planter = parsed.planters[NEXUS_CITY_GARDEN_PLANTER_ID];
+  return {
+    schemaVersion: FARM_SCHEMA_VERSION,
+    planters: planter ? {
+      [NEXUS_CITY_GARDEN_PLANTER_ID]: {
+        cropId: NEXUS_CITY_GARDEN_CROP_ID,
+        plantedDay: planter.plantedDay,
+        wateredDays: [...planter.wateredDays]
+      }
+    } : {}
+  };
+}
+
+export function serializeFarmState(farm: FarmState): string {
+  if (!isValidFarmState(farm)) throw new Error('Cannot save an invalid farm state.');
+  const planter = farm.planters[NEXUS_CITY_GARDEN_PLANTER_ID];
+  return JSON.stringify({
+    schemaVersion: FARM_SCHEMA_VERSION,
+    planters: planter ? {
+      [NEXUS_CITY_GARDEN_PLANTER_ID]: {
+        cropId: NEXUS_CITY_GARDEN_CROP_ID,
+        plantedDay: planter.plantedDay,
+        wateredDays: [...planter.wateredDays]
+      }
+    } : {}
+  });
+}
