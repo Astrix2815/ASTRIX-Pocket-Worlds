@@ -112,6 +112,69 @@ function isBackgroundPixel(data: Uint8ClampedArray, offset: number, paper: reado
   return brightness>=145&&chroma<=82&&dr*dr+dg*dg+db*db<=108*108;
 }
 
+/**
+ * PixAI finished-building sheets use clean white paper, while the architecture
+ * itself contains large ivory/limestone surfaces. The broader Magnific cream
+ * threshold above can erase those connected pale surfaces, so PixAI crops use
+ * a deliberately narrow near-white key.
+ */
+export function isPixAiPaperPixel(
+  data:Uint8ClampedArray,
+  offset:number,
+  paper:readonly [number,number,number]
+):boolean{
+  const r=data[offset]??0,g=data[offset+1]??0,b=data[offset+2]??0;
+  const brightness=r*0.299+g*0.587+b*0.114;
+  const chroma=Math.max(r,g,b)-Math.min(r,g,b);
+  const dr=r-paper[0],dg=g-paper[1],db=b-paper[2];
+  return Math.min(r,g,b)>=246&&brightness>=247&&chroma<=18&&
+    dr*dr+dg*dg+db*db<=42*42;
+}
+
+export function removePixAiPaperBorderPixels(
+  data:Uint8ClampedArray,
+  width:number,
+  height:number,
+  paper:readonly [number,number,number]=[255,255,255]
+):void{
+  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||
+     data.length<width*height*4)throw new RangeError('Invalid PixAI image pixel buffer.');
+  const visited=new Uint8Array(width*height),stack=new Int32Array(width*height);
+  let top=0;
+  const push=(index:number):void=>{
+    if(visited[index]||(data[index*4+3]??0)<=0||!isPixAiPaperPixel(data,index*4,paper))return;
+    visited[index]=1;stack[top++]=index;
+  };
+  for(let x=0;x<width;x++){push(x);push((height-1)*width+x);}
+  for(let y=0;y<height;y++){push(y*width);push(y*width+width-1);}
+  while(top){
+    const index=stack[--top]!,x=index%width,y=Math.floor(index/width);
+    data[index*4+3]=0;
+    if(x>0)push(index-1);
+    if(x+1<width)push(index+1);
+    if(y>0)push(index-width);
+    if(y+1<height)push(index+width);
+  }
+}
+
+function removePixAiWhiteBorder(context:CanvasRenderingContext2D,width:number,height:number):void{
+  const image=context.getImageData(0,0,width,height);
+  const paper=samplePaperColor(image.data,width,height);
+  removePixAiPaperBorderPixels(image.data,width,height,paper);
+  context.putImageData(image,0,0);
+}
+
+function getCanvasAlphaCoverage(source:CanvasImageSource&{width:number;height:number}):number{
+  const canvas=source as HTMLCanvasElement;
+  if(typeof canvas.getContext!=='function')return 0;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  if(!context||source.width<=0||source.height<=0)return 0;
+  const data=context.getImageData(0,0,source.width,source.height).data;
+  let visible=0;
+  for(let offset=3;offset<data.length;offset+=4)if((data[offset]??0)>16)visible++;
+  return Number((visible/(source.width*source.height)).toFixed(4));
+}
+
 /** Border-connected flood fill preserves enclosed pale material and removes the sampled paper stock. */
 function removeWhiteBorder(context: CanvasRenderingContext2D, width: number, height: number): void {
   const image=context.getImageData(0,0,width,height), data=image.data;
@@ -450,7 +513,9 @@ function makeCrop(source:CanvasImageSource&{width:number;height:number},quadrant
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
   context.drawImage(source,x,y,width,height,0,0,width,height);
-  removeWhiteBorder(context,width,height);
+  // Keep near-white architecture intact on PixAI; its clean paper stock is
+  // distinguishable from ivory stone by a much tighter border-only key.
+  removePixAiWhiteBorder(context,width,height);
   return trimAlpha(canvas);
 }
 
@@ -612,6 +677,7 @@ export function getNexusCityNatureTextureKey(decorationId:string):string {
 /** Called only in Nexus Play Mode after its eight source atlases have loaded. */
 export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   let count=0;
+  const buildingAlphaCoverage:Record<string,number>={};
   for(const item of NEXUS_CITY_BUILDING_SPRITES){
     const key=getNexusCityBuildingTextureKey(item.id)!;
     if(scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
@@ -625,6 +691,13 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     if(!canvas)continue;
     scene.textures.addCanvas(key,canvas);count++;
   }
+  for(const item of NEXUS_CITY_BUILDING_SPRITES){
+    const key=getNexusCityBuildingTextureKey(item.id)!;
+    if(!scene.textures.exists(key))continue;
+    const rendered=scene.textures.get(key).getSourceImage() as CanvasImageSource&{width:number;height:number};
+    buildingAlphaCoverage[item.id]=getCanvasAlphaCoverage(rendered);
+  }
+  document.documentElement.dataset.nexusCityBuildingArtCoverage=JSON.stringify(buildingAlphaCoverage);
   let modularComponentCount=0;
   for(let i=0;i<4;i++){
     const sourceKey='nexus-city-modular-buildings-'+i, targetKey='nexus-city-modular-transparent-'+i;
