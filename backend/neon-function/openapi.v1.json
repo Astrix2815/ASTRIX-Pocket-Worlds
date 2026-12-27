@@ -1749,6 +1749,48 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "buildingId",
+              "interactionId",
+              "festivalId"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "city-festival"
+              },
+              "buildingId": {
+                "type": "string",
+                "enum": [
+                  "city-building-greenhouse-02",
+                  "city-building-observatory-09",
+                  "city-building-market-workshop-05",
+                  "city-building-riverside-inn-13"
+                ]
+              },
+              "interactionId": {
+                "type": "string",
+                "enum": [
+                  "seed-box",
+                  "telescope",
+                  "counter",
+                  "hearth"
+                ]
+              },
+              "festivalId": {
+                "type": "string",
+                "enum": [
+                  "bloomlight",
+                  "starfall",
+                  "harvest",
+                  "snowglow"
+                ]
+              }
+            }
           }
         ]
       },
