@@ -999,7 +999,7 @@ test('gathers world resources into the separate player save, keeps nodes one-tim
       worldContainsPlayerInventory: workspace.worlds.some((world) => Object.prototype.hasOwnProperty.call(world, 'inventory'))
     };
   });
-  expect(persisted?.save.schemaVersion).toBe(4);
+  expect(persisted?.save.schemaVersion).toBe(5);
   expect(persisted?.save.inventory.items).toMatchObject({ wood: 1, leaf: 1 });
   expect(persisted?.save.inventory.harvestedNodes).toContain('e2e-inventory-world/e2e-resource-node');
   expect(persisted?.worldContainsPlayerInventory).toBe(false);
@@ -1322,7 +1322,7 @@ test('mini-map opens and estate purchase, materials and house construction persi
       )
     };
   });
-  expect(persisted?.save.schemaVersion).toBe(4);
+  expect(persisted?.save.schemaVersion).toBe(5);
   expect(persisted?.save.estate.ownedPlots).toContain('lot-northwest');
   expect(persisted?.save.estate.buildings).toContainEqual({
     plotId: 'lot-northwest',
