@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getPlayHudInventoryLayout } from './play-hud';
+import { getPlayHudInventoryLayout } from './play-hud-layout';
 
 describe('Play Mode inventory HUD layout', () => {
   it('keeps all six phone inventory markers on the left, clear of the right-side D-pad', () => {
