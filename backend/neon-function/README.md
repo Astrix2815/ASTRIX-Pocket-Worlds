@@ -50,23 +50,32 @@ history.
 - `GET /api/v1/assets/:id` and `DELETE /api/v1/assets/:id`
 - `GET /api/v1/player-save` and `PUT /api/v1/player-save`
 
-### Player Save v5 (Draft feature branch)
+### Player Save v5 and v6 (Draft feature branches)
 
-Draft PR #112 adds Player Save v5 to the feature branch based on the garden-planter
-work. v5 adds a separately validated Farm v1 section; stable planter IDs, crop IDs,
-the planted town day and watered town days live there rather than in the bounded
-512-entry `inventory.harvestedNodes` history.
+Draft PR #112 adds Player Save v5 with a separately validated Farm v1 section.
+Stable planter IDs, crop IDs, the planted town day and watered town days live in
+Farm v1 rather than in the bounded 512-entry `inventory.harvestedNodes` history.
 
 The v4-to-v5 migration is deterministic and lossless for all recorded legacy crop
 markers: it keeps unrelated inventory history, items, estate, profile, NPC bonds,
 Storybook and conversation memory, and moves only the legacy planter markers to
-Farm v1. Online crop actions require v5 and are server-authored, owner-scoped and
-guarded by the existing expected save version. A stale device receives a conflict
-instead of overwriting farm state or receiving duplicate harvest rewards.
+Farm v1. Online crop actions require v5 or later and are server-authored,
+owner-scoped and guarded by the expected save version.
 
-This is source/CI work only. It has not been merged, deployed to Neon Production,
-or applied to a hosted player save. Do not run a production migration or deploy the
-Function as part of this Draft PR.
+Draft PR #114 builds on Farm v5 and adds Player Save v6 with a validated
+WorldClock v1 section. Its first migration from v5 initializes the simulated
+instant from the v5 document's last saved `updatedAt`, then persists that instant
+independently so closing the game does not advance town time. The fixed UTC+07:00
+calendar runs at one in-game minute per active real second (24 active minutes per
+town day), pauses when the game is hidden/closed, and supports a deliberate
+sleep-to-06:00-next-day action. The current PR adds the pure clock core and v6
+save/backend validation; full PlayScene/NPC/crop/shop/festival integration and
+server-authoritative daily reward actions remain follow-up work before the clock
+is activated in the game.
+
+Both are source/CI Draft branches only. Neither has been merged, deployed to
+Neon Production, or applied to any hosted player save. Do not run a production
+migration or deploy the Function as part of these Draft PRs.
 - `GET /api/v1/moderation/identity` (register/retrieve the authenticated player's opaque public ID)
 - `GET|POST|DELETE /api/v1/moderation/blocks`
 - `POST /api/v1/moderation/reports`

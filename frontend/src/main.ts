@@ -159,6 +159,66 @@ const multiverseLobbyButton = document.querySelector<HTMLButtonElement>('#multiv
 const playHud = document.querySelector<HTMLElement>('#play-hud');
 const playStatus = document.querySelector<HTMLElement>('#play-status');
 const playWorldAtmosphere = document.querySelector<HTMLElement>('#play-world-atmosphere');
+const playWorldClockTools = document.querySelector<HTMLElement>('#play-world-clock-tools');
+const playWorldClockLabel = document.querySelector<HTMLElement>('#play-world-clock-label');
+const playWorldClockSleep = document.querySelector<HTMLButtonElement>('#play-world-clock-sleep');
+let latestWorldClockMs: number | null = null;
+let latestWorldClockEconomySource: 'live' | 'simulation' = 'simulation';
+let currentCityEconomy: {buildingId:string;interactionId:string;title:string;interactionTitle:string}|null=null;
+function cityEconomyHourBucket(date: Date): string {
+  return new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 13);
+}
+const WORLD_CLOCK_UI_COPY: Record<AppLanguage, { townTime: string; sleep: string }> = {
+  en: { townTime: 'Town time', sleep: 'Sleep until morning' },
+  vi: { townTime: 'Giờ trong thị trấn', sleep: 'Ngủ đến sáng' },
+  ja: { townTime: '町の時刻', sleep: '朝まで眠る' },
+  'zh-CN': { townTime: '城镇时间', sleep: '睡到早晨' },
+  hi: { townTime: 'शहर का समय', sleep: 'सुबह तक सोएँ' },
+  ko: { townTime: '마을 시간', sleep: '아침까지 자기' }
+};
+function renderWorldClockUi(): void {
+  const copy = WORLD_CLOCK_UI_COPY[appLanguage];
+  if (playWorldClockSleep) playWorldClockSleep.textContent = copy.sleep;
+  if (playWorldClockLabel && latestWorldClockMs !== null) {
+    const town = new Date(latestWorldClockMs + 7 * 60 * 60 * 1000);
+    const date = town.toISOString().slice(0, 10);
+    const time = String(town.getUTCHours()).padStart(2, '0') + ':' +
+      String(town.getUTCMinutes()).padStart(2, '0');
+    playWorldClockLabel.textContent = copy.townTime + ' · ' + date + ' · ' + time;
+  }
+}
+window.addEventListener('astrix:world-clock', (event) => {
+  const detail = (event as CustomEvent<{
+    worldTimeMs: number;
+    economyTimeSource?: 'live' | 'simulation';
+  }>).detail;
+  if (!detail || !Number.isSafeInteger(detail.worldTimeMs)) return;
+
+  const previousSource = latestWorldClockEconomySource;
+  const previousDate = previousSource === 'live'
+    ? new Date()
+    : latestWorldClockMs === null ? null : new Date(latestWorldClockMs);
+  const nextSource = detail.economyTimeSource === 'live' ? 'live' : 'simulation';
+  const nextDate = nextSource === 'live' ? new Date() : new Date(detail.worldTimeMs);
+  const economyHourChanged = previousSource !== nextSource ||
+    previousDate === null ||
+    cityEconomyHourBucket(previousDate) !== cityEconomyHourBucket(nextDate);
+
+  latestWorldClockMs = detail.worldTimeMs;
+  latestWorldClockEconomySource = nextSource;
+  renderWorldClockUi();
+
+  // A clock tick happens every real second. Rebuilding the panel on every tick
+  // erases the last service result before the player can read it. Refresh only
+  // when the effective UTC+7 service hour changes (or the clock source changes).
+  if (currentCityEconomy && playCityEconomyPanel &&
+      !playCityEconomyPanel.hidden && economyHourChanged) {
+    renderCityEconomyPanel(playCityEconomyStatus?.textContent ?? undefined);
+  }
+});
+playWorldClockSleep?.addEventListener('click', () => {
+  dispatch('astrix:world-clock-sleep', true);
+});
 const playInventoryToggle = document.querySelector<HTMLButtonElement>('#play-inventory-toggle');
 const playInventoryPanel = document.querySelector<HTMLElement>('#play-inventory-panel');
 const playInventoryTitle = document.querySelector<HTMLElement>('#play-inventory-title');
@@ -215,7 +275,6 @@ const playOwnerLoadReports = document.querySelector<HTMLButtonElement>('#play-ow
 const playOwnerReportStatus = document.querySelector<HTMLElement>('#play-owner-report-status');
 const playOwnerReportList = document.querySelector<HTMLElement>('#play-owner-report-list');
 let currentEstatePlotId: string | null = null;
-let currentCityEconomy: {buildingId:string;interactionId:string;title:string;interactionTitle:string}|null=null;
 let latestMiniMap: {
   width: number;
   height: number;
@@ -1012,6 +1071,7 @@ playVoiceLeave?.addEventListener('click', () => {
 
 window.addEventListener('astrix:play-lobby-state', (event) => {
   const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
+  if (playWorldClockTools) playWorldClockTools.hidden = !active;
   if (playVoiceSection) {
     playVoiceSection.hidden = !active;
     if (active && playVoiceSection instanceof HTMLDetailsElement) playVoiceSection.open = false;
@@ -1056,6 +1116,7 @@ appLanguageSelect?.addEventListener('change', () => {
   }
   refreshPlayerName();
   refreshWorldAtmosphereLabel();
+  renderWorldClockUi();
   renderInventory();
   if (currentEstatePlotId) renderEstatePanel();
   if (currentCityEconomy) renderCityEconomyPanel();
@@ -2142,9 +2203,12 @@ window.addEventListener('astrix:play-map', (event) => {
 function renderCityEconomyPanel(message?:string):void{
   if(!playCityEconomyPanel||!currentCityEconomy)return;
   const save=readPlayerSave(window.localStorage);
+  const economyNow = latestWorldClockEconomySource === 'simulation' && latestWorldClockMs !== null
+    ? new Date(latestWorldClockMs)
+    : new Date();
   const offers=getNexusCityEconomyOffers(
     currentCityEconomy.buildingId,currentCityEconomy.interactionId,
-    save.inventory,save.estate.coins,appLanguage,new Date(),save.farm
+    save.inventory,save.estate.coins,appLanguage,economyNow,save.farm
   );
   if(playCityEconomyTitle)playCityEconomyTitle.textContent=currentCityEconomy.title;
   if(playCityEconomySubtitle)playCityEconomySubtitle.textContent=currentCityEconomy.interactionTitle;

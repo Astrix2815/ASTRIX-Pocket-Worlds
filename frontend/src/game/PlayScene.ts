@@ -24,6 +24,7 @@ import {
   type PlayerProfile
 } from '../core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
+import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, sleepUntilNextTownMorning, tickWorldClock, type WorldClockState } from '../core/world-clock';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
 import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
@@ -31,7 +32,7 @@ import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { drawAstrixPlayerPixelCharacter } from './player-character-art';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
-import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
+import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
@@ -219,6 +220,7 @@ export class PlayScene extends Phaser.Scene {
   private avatarImage?: Phaser.GameObjects.Image;
   private avatarTextureKey?: string;
   private profile: PlayerProfile = createDefaultPlayerProfile();
+  private worldClock: WorldClockState = createDefaultWorldClock();
   private dialogueProgress = new Map<string, number>();
   private atmosphereTimer?: Phaser.Time.TimerEvent;
   private currentAtmosphere?: WorldAtmosphere;
@@ -296,6 +298,11 @@ export class PlayScene extends Phaser.Scene {
     // Keep simulation movement ephemeral: NPCs can wander in Play Mode without
     // mutating the saved editor document or creating accidental save changes.
     this.world = copyWorldForPlay(data.world);
+    try {
+      this.worldClock = setWorldClockPaused(readPlayerSave(window.localStorage).worldClock, document.hidden);
+    } catch {
+      this.worldClock = setWorldClockPaused(createDefaultWorldClock(), document.hidden);
+    }
     this.npcDecorationsById.clear();
     this.npcIndoorResidents.clear();
     document.documentElement.dataset.nexusIndoorResidentCount='0';
@@ -379,9 +386,7 @@ export class PlayScene extends Phaser.Scene {
     this.hudInventoryRefreshMs = 0;
     try { this.playHud.updateInventory(readPlayerSave(window.localStorage).inventory); } catch { /* Preserve a readable empty HUD if a save is unavailable. */ }
 
-    this.currentAtmosphere = this.world.id === 'astrix-multiverse-lobby'
-      ? getNexusWorldAtmosphere(new Date(), this.world.id)
-      : getWorldAtmosphere(new Date(), this.world.id);
+    this.currentAtmosphere = getNexusWorldAtmosphere(this.getSimulationDate(), this.world.id);
     if (this.world.id === 'astrix-multiverse-lobby') registerNexusCityArtTextures(this);
     registerNpcCharacterArtTextures(this, this.pendingNpcCharacterIds);
     this.drawWorld();
@@ -414,6 +419,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-emotion', this.onPlayEmotion);
     window.addEventListener('astrix:play-npc-interaction', this.onPlayNpcInteraction);
     window.addEventListener('astrix:play-language', this.onPlayLanguage);
+    window.addEventListener('astrix:world-clock-sleep', this.onWorldClockSleep);
     window.addEventListener('astrix:play-exit', this.onPlayExit);
     window.addEventListener('astrix:lobby-players', this.onLobbyPlayers);
     window.addEventListener('astrix:lobby-player-joined', this.onLobbyPlayerJoined);
@@ -423,6 +429,12 @@ export class PlayScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
 
     dispatchWindowEvent('astrix:play-lobby-state', { active: this.world.id === 'astrix-multiverse-lobby' });
+    dispatchWindowEvent('astrix:world-clock', {
+      worldTimeMs: this.worldClock.worldTimeMs,
+      townDate: getWorldClockTownDate(this.worldClock),
+      minuteOfDay: getWorldClockMinuteOfDay(this.worldClock),
+      economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation'
+    });
     dispatchWindowEvent('astrix:play-state', { active: true });
     this.emitPosition();
     this.checkOwnerAccess();
@@ -447,9 +459,56 @@ export class PlayScene extends Phaser.Scene {
   }
 
 
+
+  private getSimulationDate(): Date {
+    return getWorldClockDate(this.worldClock);
+  }
+
+  private onWorldClockSleep = (): void => {
+    if (this.isShuttingDown || this.world.id !== 'astrix-multiverse-lobby') return;
+    this.worldClock = sleepUntilNextTownMorning(this.worldClock);
+    this.persistWorldClock();
+    this.updateWorldAtmosphere();
+    dispatchWindowEvent('astrix:play-interaction', {
+      message: translateNexusCityCopy('You rested until morning. A new town day is ready.', this.npcLanguage)
+    });
+  };
+
+  private advanceWorldClock(elapsedRealMs: number): void {
+    if (document.hidden || this.worldClock.paused) return;
+    const previousWorldTime = this.worldClock.worldTimeMs;
+    this.worldClock = tickWorldClock(this.worldClock, elapsedRealMs);
+    if (this.worldClock.worldTimeMs !== previousWorldTime) {
+      this.persistWorldClock();
+    }
+  }
+
+  private persistWorldClock(): void {
+    try {
+      const save = readPlayerSave(window.localStorage);
+      if (save.worldClock.worldTimeMs === this.worldClock.worldTimeMs &&
+          save.worldClock.realMsRemainder === this.worldClock.realMsRemainder &&
+          save.worldClock.paused === this.worldClock.paused) {
+        return;
+      }
+      writePlayerSave(window.localStorage, {
+        ...save,
+        worldClock: this.worldClock
+      });
+      dispatchWindowEvent('astrix:world-clock', {
+        worldTimeMs: this.worldClock.worldTimeMs,
+        townDate: getWorldClockDate(this.worldClock).toISOString(),
+        economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation'
+      });
+    } catch {
+      // Keep the in-memory clock moving; the next tick or visibility transition retries persistence.
+    }
+  }
+
   /** Fixed 60 Hz player simulation with interpolated, pixel-aligned presentation. */
   override update(_time: number, delta: number): void {
     if (this.isShuttingDown) return;
+    this.advanceWorldClock(delta);
     this.updateRemotePlayerMotion(delta);
 
     const clock = consumeFixedSteps(this.movementAccumulatorMs, delta);
@@ -687,8 +746,8 @@ export class PlayScene extends Phaser.Scene {
           const created = await cloudClient.put(0, localSave);
           expectedVersion = created.version;
         } else {
-          // parsePlayerSave migrates v2-v4 documents to the current in-memory v5
-          // shape, including moving v4 planter markers into the farm section.
+          // parsePlayerSave migrates v2-v5 documents to the current in-memory v6
+          // shape, including moving v4 planter markers into Farm v1 and adding WorldClock.
           // Read the raw server version so the migration is committed before actions.
           const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
           const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
@@ -707,10 +766,10 @@ export class PlayScene extends Phaser.Scene {
           if (localEconomy !== cloudEconomy) {
             throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
           }
-          if (rawCloudVersion !== 5 || serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
-            // A v2-v4 cloud save needs a versioned schema upgrade even when its
+          if (rawCloudVersion !== 6 || serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
+            // A v2-v5 cloud save needs a versioned schema upgrade even when its
             // migrated in-memory contents already match localStorage. The backend
-            // verifies that v4 planter markers moved into Farm v1 without loss.
+            // verifies that existing Farm v1 and economy data remain unchanged.
             const synchronized = await cloudClient.put(remote.version, localSave);
             expectedVersion = synchronized.version;
           }
@@ -751,7 +810,7 @@ export class PlayScene extends Phaser.Scene {
         let actionResult:EstateActionResult|NexusCityEconomyResult;
         if(detail.action==='city-gather'||detail.action==='city-buy-stock'||
            detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'){
-          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,new Date(),localSave.farm);
+          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,this.getSimulationDate(),localSave.farm);
         }else if(detail.action==='buy-plot'&&detail.plotId){
           actionResult=buyEstatePlot(localSave.estate,localSave.inventory,detail.plotId);
         }else if(detail.action==='buy-material'&&detail.materialId&&detail.plotId){
@@ -876,9 +935,7 @@ export class PlayScene extends Phaser.Scene {
 
   private updateWorldAtmosphere = (): void => {
     const previousSeason=this.currentAtmosphere?.season;
-    const next = this.world.id === 'astrix-multiverse-lobby'
-      ? getNexusWorldAtmosphere(new Date(), this.world.id)
-      : getWorldAtmosphere(new Date(), this.world.id);
+    const next = getNexusWorldAtmosphere(this.getSimulationDate(), this.world.id);
     const changed = !this.currentAtmosphere ||
       this.currentAtmosphere.dayPart !== next.dayPart ||
       this.currentAtmosphere.weather !== next.weather ||
@@ -998,6 +1055,8 @@ export class PlayScene extends Phaser.Scene {
 
   private onVisibilityChange = (): void => {
     if (document.hidden) this.clearHeldDirections();
+    this.worldClock = setWorldClockPaused(this.worldClock, document.hidden);
+    this.persistWorldClock();
   };
 
   private onPlayMoveStart = (event: Event): void => {
@@ -1403,7 +1462,7 @@ export class PlayScene extends Phaser.Scene {
     if (target.type === 'house') {
       const interiorKey=getNexusCityInteriorTextureKey(target.id);
       if(interiorKey&&this.textures.exists(interiorKey)){
-        const businessHours=getNexusCityBusinessHours(target.id,new Date());
+        const businessHours=getNexusCityBusinessHours(target.id,this.getSimulationDate());
         if(businessHours&&!businessHours.open){
           const formatClock=(hour:number)=>String(hour).padStart(2,'0')+':00';
           dispatchWindowEvent('astrix:play-interaction',{
@@ -1484,7 +1543,7 @@ export class PlayScene extends Phaser.Scene {
       const dialogue = this.npcLanguage === 'en' || this.npcLanguage === 'vi'
         ? getWorldCharacterDialogue(characterId)
         : getNpcLocalizedDialogue(characterId, this.npcLanguage);
-      const lines = [...dialogue, getNpcAmbientDialogue(characterId, this.world.id, new Date(), this.npcLanguage)];
+      const lines = [...dialogue, getNpcAmbientDialogue(characterId, this.world.id, this.getSimulationDate(), this.npcLanguage)];
       const step = this.dialogueProgress.get(target.id) ?? 0;
       const lineIndex = step % lines.length;
       this.dialogueProgress.set(target.id, step + 1);
@@ -1663,7 +1722,7 @@ export class PlayScene extends Phaser.Scene {
       const buildingId=this.nexusInteriorLayout.buildingId;
       const save=readPlayerSave(window.localStorage);
       const offers=getNexusCityEconomyOffers(
-        buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,new Date(),save.farm
+        buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,this.getSimulationDate(),save.farm
       );
       if(offers.length>0){
         dispatchWindowEvent('astrix:city-economy-open',{
@@ -2161,7 +2220,7 @@ export class PlayScene extends Phaser.Scene {
         this.npcNextBlinkAt.set(decoration.id, this.time.now + 3_000 + (this.hashNpcId(decoration.id) % 2_001));
       }
       if (this.world.id === 'astrix-multiverse-lobby') {
-        const routine = getNexusNpcRoutine(characterId, new Date());
+        const routine = getNexusNpcRoutine(characterId, this.getSimulationDate());
         const routineAction = routine?.action ?? '';
         this.npcRoutineActions.set(decoration.id, this.getRoutineVisualAction(routineAction));
         this.npcRoutineMoodActions.set(decoration.id, routineAction);
@@ -2353,7 +2412,7 @@ export class PlayScene extends Phaser.Scene {
     if (!residents.length) return;
 
     const isNexusCity = this.world.id === 'astrix-multiverse-lobby' && this.world.width >= 120 && this.world.height >= 120;
-    const now = new Date();
+    const now = this.getSimulationDate();
     const clock = this.time.now;
     const start = this.npcWanderCursor % residents.length;
     let checked = 0;
@@ -3303,6 +3362,8 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private removeWindowListeners = (): void => {
+    this.worldClock = setWorldClockPaused(this.worldClock, true);
+    this.persistWorldClock();
     this.isShuttingDown = true;
     this.scale.off(Phaser.Scale.Events.RESIZE, this.handleViewportResize, this);
     this.atmosphereTimer?.remove(false);
@@ -3344,6 +3405,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:play-emotion', this.onPlayEmotion);
     window.removeEventListener('astrix:play-npc-interaction', this.onPlayNpcInteraction);
     window.removeEventListener('astrix:play-language', this.onPlayLanguage);
+    window.removeEventListener('astrix:world-clock-sleep', this.onWorldClockSleep);
     window.removeEventListener('astrix:play-exit', this.onPlayExit);
     window.removeEventListener('astrix:lobby-players', this.onLobbyPlayers);
     window.removeEventListener('astrix:lobby-player-joined', this.onLobbyPlayerJoined);
