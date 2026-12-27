@@ -140,7 +140,9 @@ function isMemory(value: unknown): value is NpcChatMemory {
       typeof (item as Record<string, unknown>).text === 'string' &&
       ((item as Record<string, unknown>).text as string).length <= NPC_CHAT_MAX_MESSAGE_LENGTH) &&
     (memory.sharedMoments === undefined || (Array.isArray(memory.sharedMoments) &&
-      memory.sharedMoments.length <= 12 && memory.sharedMoments.every((moment) => moment === 'picnic' || moment === 'stargazing' || moment === 'photo')));
+      memory.sharedMoments.length <= 12 && memory.sharedMoments.every((moment) =>
+        moment === 'picnic' || moment === 'stargazing' || moment === 'photo' ||
+        moment === 'stroll' || moment === 'tea-date' || moment === 'dance')));
 }
 
 export function isValidNpcChatSave(value: unknown): value is NpcChatSave {
@@ -781,7 +783,7 @@ export function getNpcEmoteResponse(friendId: string, emote: NpcEmote, language:
     : friend.name + ' ' + english[emote];
 }
 
-export type NpcHangoutKind = 'picnic' | 'stargazing' | 'photo';
+export type NpcHangoutKind = 'picnic' | 'stargazing' | 'photo' | 'stroll' | 'tea-date' | 'dance';
 
 function hangoutReply(friendId: string, kind: NpcHangoutKind, language: NpcChatLanguage): string {
   const friend = getWorldCharacter(friendId);
@@ -798,13 +800,53 @@ function hangoutReply(friendId: string, kind: NpcHangoutKind, language: NpcChatL
     photo: {
       en: ['I hope that photo keeps this little moment safe. We look like we belong in this world.', 'Wait, take one more! I blinked in the first one. Well, I think I did.'],
       vi: ['Mong bức ảnh đó sẽ giữ lại khoảnh khắc nhỏ này. Trông chúng ta như thuộc về thế giới này vậy.', 'Khoan, chụp thêm tấm nữa đi! Hình như tấm đầu mình chớp mắt mất rồi.']
+    },
+    stroll: {
+      en: ['I like wandering beside you. We do not need a destination to make a good memory.', 'Let us take the longer path next time. I always notice something new with you.'],
+      vi: ['Mình thích đi dạo bên bạn. Chẳng cần điểm đến cụ thể để tạo nên một kỷ niệm đẹp.', 'Lần sau mình đi đường vòng nhé. Đi cùng bạn lúc nào mình cũng thấy điều mới mẻ.']
+    },
+    'tea-date': {
+      en: ['This little tea date is lovely. I could stay here and talk with you for ages.', 'The tea is warm, the seat is cozy, and the company is even better.'],
+      vi: ['Buổi hẹn trà nhỏ này thật dễ chịu. Mình có thể ngồi đây trò chuyện với bạn thật lâu.', 'Trà ấm, chỗ ngồi thoải mái, còn người đi cùng thì tuyệt hơn nữa.']
+    },
+    dance: {
+      en: ['That was fun! I may have missed a beat, but I am glad we danced together.', 'One more song? I promise my next dance move will be slightly less surprising.'],
+      vi: ['Vui quá! Mình có thể nhảy lệch một nhịp, nhưng rất vui vì được nhảy cùng bạn.', 'Thêm một bài nữa nhé? Mình hứa động tác tiếp theo sẽ bớt bất ngờ hơn một chút.']
     }
   };
   const international: Record<InternationalLanguage, Record<NpcHangoutKind, string>> = {
-    ja: { picnic: '一緒にゆっくり座って話せてうれしかったよ。また行こうね。', stargazing: '一緒に星を見られてよかった。小さな星座に二人で名前をつけよう。', photo: 'この写真が今日の思い出を残してくれるといいな。' },
-    'zh-CN': { picnic: '今天的野餐真开心。一起分享的点心总是更美味，下次再来吧。', stargazing: '和你一起看星星真好。我们给那片小小的星座起个名字吧。', photo: '希望这张照片能留住今天这个温暖的小瞬间。' },
-    hi: { picnic: 'आज साथ बैठकर बातें करना बहुत अच्छा लगा। अगली बार फिर पिकनिक करेंगे।', stargazing: 'तुम्हारे साथ तारों को देखना अच्छा लगा। चलो उस छोटे तारामंडल का नाम साथ रखें।', photo: 'उम्मीद है यह तस्वीर आज के प्यारे पल को सँभालकर रखेगी।' },
-    ko: { picnic: '서두르지 않고 함께 앉아 이야기해서 정말 좋았어. 다음에도 또 하자.', stargazing: '너와 함께 별을 보니 참 좋았어. 작은 별자리에 우리만의 이름을 붙이자.', photo: '이 사진이 오늘의 따뜻한 순간을 오래 간직해 줬으면 좋겠어.' }
+    ja: {
+      picnic: '一緒にゆっくり座って話せてうれしかったよ。また行こうね。',
+      stargazing: '一緒に星を見られてよかった。小さな星座に二人で名前をつけよう。',
+      photo: 'この写真が今日の思い出を残してくれるといいな。',
+      stroll: '一緒に散歩できてうれしかった。行き先を決めない時間もいいね。',
+      'tea-date': '一緒にお茶を楽しめてよかった。ここでずっと話していたいな。',
+      dance: '一緒に踊れて楽しかった。次はもう少し上手に踊れるかな。'
+    },
+    'zh-CN': {
+      picnic: '今天的野餐真开心。一起分享的点心总是更美味，下次再来吧。',
+      stargazing: '和你一起看星星真好。我们给那片小小的星座起个名字吧。',
+      photo: '希望这张照片能留住今天这个温暖的小瞬间。',
+      stroll: '和你一起散步很开心。不必有目的地，慢慢走也很好。',
+      'tea-date': '这次茶约会真舒服。我还想和你在这里聊很久。',
+      dance: '一起跳舞真开心。下次我一定能跟上节拍！'
+    },
+    hi: {
+      picnic: 'आज साथ बैठकर बातें करना बहुत अच्छा लगा। अगली बार फिर पिकनिक करेंगे。',
+      stargazing: 'तुम्हारे साथ तारों को देखना अच्छा लगा। चलो उस छोटे तारामंडल का नाम साथ रखें。',
+      photo: 'उम्मीद है यह तस्वीर आज के प्यारे पल को सँभालकर रखेगी。',
+      stroll: 'तुम्हारे साथ टहलना अच्छा लगा। बिना मंज़िल के भी रास्ता खास बन जाता है。',
+      'tea-date': 'तुम्हारे साथ चाय पर बैठना बहुत अच्छा लगा। मैं और देर बातें करना चाहूँगा।',
+      dance: 'साथ नाचना बहुत मज़ेदार था। अगली बार मैं ताल ज़रूर पकड़ लूँगा!'
+    },
+    ko: {
+      picnic: '서두르지 않고 함께 앉아 이야기해서 정말 좋았어. 다음에도 또 하자.',
+      stargazing: '너와 함께 별을 보니 참 좋았어. 작은 별자리에 우리만의 이름을 붙이자.',
+      photo: '이 사진이 오늘의 따뜻한 순간을 오래 간직해 줬으면 좋겠어.',
+      stroll: '너와 함께 산책해서 좋았어. 목적지 없이 천천히 걷는 것도 참 좋네.',
+      'tea-date': '함께 차를 마셔서 정말 좋았어. 여기서 오래 이야기하고 싶어.',
+      dance: '함께 춤춰서 즐거웠어. 다음에는 박자를 더 잘 맞춰 볼게!'
+    }
   };
   if (language !== 'en' && language !== 'vi') return friend.name + ': ' + international[language][kind];
   const selection = replies[kind][language];
@@ -824,12 +866,12 @@ export function shareNpcHangout(
   const rapport = Math.min(20, previous.rapport + (repeated ? 0 : 2));
   const response = hangoutReply(friendId, kind, language);
   const activityLabels: Record<AppLanguage, Record<NpcHangoutKind, string>> = {
-    en: { picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together' },
-    vi: { picnic: 'cùng đi picnic', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau' },
-    ja: { picnic: '一緒にピクニックに行った', stargazing: '一緒に星を眺めた', photo: '一緒に写真を撮った' },
-    'zh-CN': { picnic: '一起野餐', stargazing: '一起看星星', photo: '一起拍了照片' },
-    hi: { picnic: 'साथ में पिकनिक मनाई', stargazing: 'साथ में तारे देखे', photo: 'साथ में तस्वीर ली' },
-    ko: { picnic: '함께 소풍을 갔어', stargazing: '함께 별을 봤어', photo: '함께 사진을 찍었어' }
+    en: { picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together', stroll: 'went for a relaxed walk together', 'tea-date': 'shared a cozy tea date', dance: 'danced together' },
+    vi: { picnic: 'cùng đi picnic', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau', stroll: 'cùng đi dạo thong thả', 'tea-date': 'cùng hẹn hò uống trà', dance: 'cùng nhảy với nhau' },
+    ja: { picnic: '一緒にピクニックに行った', stargazing: '一緒に星を眺めた', photo: '一緒に写真を撮った', stroll: '一緒にのんびり散歩した', 'tea-date': '一緒にお茶デートをした', dance: '一緒に踊った' },
+    'zh-CN': { picnic: '一起野餐', stargazing: '一起看星星', photo: '一起拍了照片', stroll: '一起悠闲地散步', 'tea-date': '一起喝茶约会', dance: '一起跳舞' },
+    hi: { picnic: 'साथ में पिकनिक मनाई', stargazing: 'साथ में तारे देखे', photo: 'साथ में तस्वीर ली', stroll: 'साथ में आराम से टहले', 'tea-date': 'साथ में चाय पर डेट की', dance: 'साथ में नाचे' },
+    ko: { picnic: '함께 소풍을 갔어', stargazing: '함께 별을 봤어', photo: '함께 사진을 찍었어', stroll: '함께 여유롭게 산책했어', 'tea-date': '함께 차 데이트를 했어', dance: '함께 춤췄어' }
   };
   const activityLabel = activityLabels[language][kind];
   const memory: NpcChatMemory = {
