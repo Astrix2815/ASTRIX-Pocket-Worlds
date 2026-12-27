@@ -186,6 +186,13 @@ const COPY:Readonly<Record<string,LocalizedCopy>>=Object.freeze({
   'Make room in your bag before buying more materials.':['Hãy dọn chỗ trong túi trước khi mua thêm nguyên liệu.','素材を購入する前にバッグに空きを作ってください。','购买更多材料前请先腾出背包空间。','और सामग्री खरीदने से पहले बैग में जगह बनाएँ।','재료를 더 구매하기 전에 가방 공간을 비우세요.'],
   'Choose a valid market item to sell.':['Hãy chọn vật phẩm bán hợp lệ.','有効な売却商品を選んでください。','请选择有效的出售物品。','बेचने के लिए सही वस्तु चुनें।','판매할 유효한 상품을 선택하세요.'],
   'You do not have all the materials for this order.':['Bạn chưa có đủ nguyên liệu cho đơn hàng này.','この依頼に必要な素材が足りません。','你没有完成订单所需的全部材料。','इस ऑर्डर के लिए सभी सामग्री आपके पास नहीं है।','이 의뢰에 필요한 재료가 모두 없습니다.'],
+  'Celebrate {festival} · claim seasonal gift':['Tham gia {festival} · nhận quà theo mùa','{festival}を祝う · 季節の贈り物を受け取る','庆祝{festival} · 领取季节礼物','{festival} मनाएँ · मौसमी उपहार लें','{festival} 축하하기 · 계절 선물 받기'],
+  'Today’s festival gift has already been claimed.':['Hôm nay bạn đã nhận quà lễ hội rồi.','本日の祭りの贈り物は受け取り済みです。','今天的节庆礼物已经领取。','आज का उत्सव उपहार पहले ही लिया जा चुका है।','오늘 축제 선물은 이미 받았습니다.'],
+  'Festival gift · {items}':['Quà lễ hội · {items}','祭りの贈り物 · {items}','节庆礼物 · {items}','उत्सव उपहार · {items}','축제 선물 · {items}'],
+  'This seasonal festival service is not available here.':['Dịch vụ lễ hội này không có tại đây.','この場所では季節祭のサービスを利用できません。','这里没有这项季节庆典服务。','यहाँ यह मौसमी उत्सव सेवा उपलब्ध नहीं है।','이곳에서는 계절 축제 서비스를 이용할 수 없습니다.'],
+  'This festival activity is not open right now.':['Hoạt động lễ hội hiện chưa mở.','この祭りの催しは現在開催時間外です。','这项节庆活动目前尚未开放。','यह उत्सव गतिविधि अभी खुली नहीं है।','이 축제 활동은 현재 운영 시간이 아닙니다.'],
+  'Make room in your bag before claiming the festival gift.':['Hãy dọn chỗ trong túi trước khi nhận quà lễ hội.','祭りの贈り物を受け取る前にバッグに空きを作ってください。','领取节庆礼物前请先腾出背包空间。','उत्सव उपहार लेने से पहले बैग में जगह बनाएँ।','축제 선물을 받기 전에 가방 공간을 비우세요.'],
+  'Festival gift collected. Enjoy the town celebration.':['Đã nhận quà lễ hội. Chúc bạn tận hưởng ngày hội của thị trấn.','祭りの贈り物を受け取りました。町のお祝いを楽しんでください。','已领取节庆礼物。祝你享受城镇庆典。','उत्सव उपहार मिल गया। नगर के समारोह का आनंद लें।','축제 선물을 받았습니다. 마을 축제를 즐기세요.']
   'Your coin balance is at its limit.':['Số xu của bạn đã đạt giới hạn.','コイン残高が上限に達しています。','你的金币余额已达到上限。','आपके सिक्कों की संख्या सीमा तक पहुँच गई है।','코인 잔액이 한도에 도달했습니다.'],
   'Choose a town service.':['Chọn một dịch vụ của thị trấn.','町のサービスを選んでください。','选择一项城镇服务。','नगर की सेवा चुनें।','마을 서비스를 선택하세요.'],
   'There are no services at this station.':['Trạm này hiện không có dịch vụ.','この施設では現在利用できるサービスがありません。','这个站点目前没有可用服务。','इस स्थान पर अभी कोई सेवा उपलब्ध नहीं है。','이 장소에는 현재 이용 가능한 서비스가 없습니다.'],
