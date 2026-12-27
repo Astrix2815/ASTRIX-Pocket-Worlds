@@ -1513,18 +1513,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(atlasResponses.map((item) => item.status)).toEqual(Array(17).fill(200));
   await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBeGreaterThan(0);
   expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(17);
-  // Nexus City must not load the cropped/quantized NPC source sheets as runtime
-  // character art. The 80 residents are drawn from native reference-guided
-  // 16×32 pixel profiles in PlayScene; the source panels stay reference-only.
-  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','native-reference-redraw');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-verified-reference-source-state','12/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-supplemental-reference-source-state','16/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-reference-art-review-required-state','5/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-runtime-mapped-source-state','12/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-provisional-source-mapping-state','40/80');
+  // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
     // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
     // The source art is displayed as-is for review; this does not generate or
