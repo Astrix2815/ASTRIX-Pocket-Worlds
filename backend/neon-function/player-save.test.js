@@ -630,3 +630,131 @@ test("allows a v2-to-v4 migration only with server-defined default inventory and
   assert.equal((await response.json()).version, 3);
   assert.equal(database.statements.length, 2);
 });
+
+
+test("server authorizes daily Nexus City gathering and rejects a second harvest that town day", async () => {
+  const database = fakeDatabase([
+    [{ document: starterPlayerSave(), version: 1 }],
+    [{ version: 2, updated_at: "2026-12-27T09:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { action: "city-gather", buildingId: "city-building-greenhouse-02", interactionId: "seedling" },
+    reward: { coins: 999999999, items: { glass_bead: 99 } }
+  }, "signed-token", "/api/v1/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2026-12-27T09:00:00.000Z")
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.save.inventory.items.leaf, 1);
+  assert.equal(payload.save.inventory.items.petal, 1);
+  assert.equal(payload.save.inventory.items.glass_bead, undefined);
+  assert.deepEqual(payload.save.inventory.harvestedNodes, [
+    "nexus-city:gather:2026-12-27:city-building-greenhouse-02:seedling"
+  ]);
+  assert.equal(payload.save.estate.coins, 2400);
+  assert.equal(database.statements.length, 2);
+
+  const duplicateDatabase = fakeDatabase([[{ document: payload.save, version: 2 }]]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 2,
+    action: { action: "city-gather", buildingId: "city-building-greenhouse-02", interactionId: "seedling" }
+  }, "signed-token", "/api/v1/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: duplicateDatabase.createSql,
+    now: () => new Date("2026-12-27T16:30:00.000Z")
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal((await duplicate.json()).code, "CITY_GATHER_ALREADY_COLLECTED");
+  assert.equal(duplicateDatabase.statements.length, 1);
+});
+
+test("online Nexus City market purchases use server prices and require the exact market counter", async () => {
+  const database = fakeDatabase([
+    [{ document: starterPlayerSave(), version: 4 }],
+    [{ version: 5, updated_at: "2026-12-27T09:01:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 4,
+    action: {
+      action: "city-buy-stock", buildingId: "city-building-market-workshop-05",
+      interactionId: "counter", materialId: "wood", packs: 1, price: 0
+    },
+    coins: 2000000000
+  }, "signed-token", "/api/v1/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2026-12-27T09:01:00.000Z")
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.save.estate.coins, 2392);
+  assert.equal(payload.save.inventory.items.wood, 10);
+
+  const forgedDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const forged = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: {
+      action: "city-buy-stock", buildingId: "city-building-observatory-09",
+      interactionId: "telescope", materialId: "wood", packs: 1
+    }
+  }, "signed-token", "/api/v1/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: forgedDatabase.createSql
+  });
+  assert.equal(forged.status, 400);
+  assert.equal((await forged.json()).code, "INVALID_CITY_PURCHASE");
+  assert.equal(forgedDatabase.statements.length, 1);
+});
+
+test("online Nexus City sales and daily orders consume exact server-held inventory", async () => {
+  const saleSave = starterPlayerSave();
+  saleSave.inventory.items.wood = 10;
+  const saleDatabase = fakeDatabase([
+    [{ document: saleSave, version: 7 }],
+    [{ version: 8, updated_at: "2026-12-27T09:02:00.000Z" }]
+  ]);
+  const sale = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 7,
+    action: {
+      action: "city-sell-stock", buildingId: "city-building-market-workshop-05",
+      interactionId: "ledger", materialId: "wood"
+    }
+  }, "signed-token", "/api/v1/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: saleDatabase.createSql,
+    now: () => new Date("2026-12-27T09:02:00.000Z")
+  });
+  const salePayload = await sale.json();
+  assert.equal(sale.status, 200);
+  assert.equal(salePayload.save.estate.coins, 2404);
+  assert.equal(salePayload.save.inventory.items.wood, undefined);
+
+  const orderSave = starterPlayerSave();
+  orderSave.inventory.items = { wood: 8, thread: 2 };
+  const orderDatabase = fakeDatabase([
+    [{ document: orderSave, version: 10 }],
+    [{ version: 11, updated_at: "2026-12-27T09:03:00.000Z" }]
+  ]);
+  const order = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 10,
+    action: {
+      action: "city-order", buildingId: "city-building-artisan-guild-08",
+      interactionId: "guild-board", orderId: "guildhall-supply-delivery",
+      reward: 1000000, requirements: {}
+    }
+  }, "signed-token", "/api/v1/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: orderDatabase.createSql,
+    now: () => new Date("2026-12-27T09:03:00.000Z")
+  });
+  const orderPayload = await order.json();
+  assert.equal(order.status, 200);
+  assert.equal(orderPayload.save.estate.coins, 2490);
+  assert.deepEqual(orderPayload.save.inventory.items, {});
+  assert.ok(orderPayload.save.inventory.harvestedNodes.includes(
+    "nexus-city:order:2026-12-27:guildhall-supply-delivery"
+  ));
+});
