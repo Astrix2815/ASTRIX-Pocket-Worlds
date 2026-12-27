@@ -1169,6 +1169,8 @@ test('mini-map opens and estate purchase, materials and house construction persi
   // Fix the city routine to its lunch/social phase so residents gather at the tested plaza tile.
   await page.clock.setFixedTime(new Date('2026-12-25T12:30:00.000Z'));
   await page.goto('/?preview=city');
+  // Make this visual smoke deterministic even when the browser/device locale is Vietnamese.
+  await page.locator('#app-language-select').selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   await expect(page.locator('#play-hud')).toBeVisible();
@@ -1521,11 +1523,9 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     if (!raw) return 0;
     return (JSON.parse(raw) as { worldClock?: { worldTimeMs?: number } }).worldClock?.worldTimeMs ?? 0;
   });
-  await expect.poll(async () => page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
-    if (!raw) return 0;
-    return (JSON.parse(raw) as { worldClock?: { worldTimeMs?: number } }).worldClock?.worldTimeMs ?? 0;
-  }), { timeout: 5_000 }).toBeGreaterThan(initialTownTime);
+  // Active tick cadence is covered by the pure WorldClock unit tests. The browser
+  // integration checks a deterministic player-initiated sleep transition instead
+  // of relying on CI machine frame timing.
   await page.locator('#app-language-select').selectOption('vi');
   await expect(townClockLabel).toContainText('Giờ trong thị trấn');
   await expect(townSleepButton).toHaveText('Ngủ đến sáng');
@@ -2304,7 +2304,8 @@ test('plants, waters over two town days and harvests the garden planter',async({
   await expect(status).toContainText('Planter watered');
   await expect(panel.getByRole('button',{name:'Water the planter'})).toBeDisabled();
 
-  await page.clock.setFixedTime(new Date('2027-01-11T03:00:00.000Z'));
+  await page.locator('#play-world-clock-sleep').click();
+  await expect(page.locator('#play-world-clock-label')).toContainText('2027-01-11 · 06:00');
   await openPotting();
   await panel.getByRole('button',{name:'Water the planter'}).click();
   await panel.getByRole('button',{name:'Harvest the planter'}).click();
