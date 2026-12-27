@@ -158,8 +158,22 @@ describe('offline NPC conversation', () => {
     const stargazing = shareNpcHangout(repeated.save, 'npc_mochi', 'stargazing', 'vi');
     expect(stargazing.rapport).toBe(4);
     expect(stargazing.response).toContain('Mochi');
-    const restored = parseNpcChatSave(serializeNpcChatSave(stargazing.save));
-    expect(getNpcChatMemory(restored, 'npc_mochi').sharedMoments).toEqual(['picnic', 'stargazing']);
+    const stroll = shareNpcHangout(stargazing.save, 'npc_mochi', 'stroll', 'vi');
+    expect(stroll.rapport).toBe(6);
+    expect(stroll.response).toContain('Mochi');
+    const teaDate = shareNpcHangout(stroll.save, 'npc_mochi', 'tea-date', 'en');
+    expect(teaDate.rapport).toBe(8);
+    expect(teaDate.response).toContain('tea date');
+    const dance = shareNpcHangout(teaDate.save, 'npc_mochi', 'dance', 'en');
+    expect(dance.rapport).toBe(10);
+    expect(dance.response).toContain('danced');
+    const repeatedStroll = shareNpcHangout(dance.save, 'npc_mochi', 'stroll', 'en');
+    expect(repeatedStroll.rapport).toBe(10);
+    expect(repeatedStroll.repeated).toBe(true);
+    const restored = parseNpcChatSave(serializeNpcChatSave(repeatedStroll.save));
+    expect(getNpcChatMemory(restored, 'npc_mochi').sharedMoments).toEqual([
+      'picnic', 'stargazing', 'stroll', 'tea-date', 'dance'
+    ]);
   });
 
   it('changes ambient dialogue with the hour, season and weather of the personal world', () => {

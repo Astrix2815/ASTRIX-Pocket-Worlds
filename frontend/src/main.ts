@@ -1300,7 +1300,10 @@ function renderNpcChat(friendId: string): void {
   const hangoutLabels: Record<string, string> = {
     picnic: translate('◉ Picnic', language),
     stargazing: translate('✦ Stargaze', language),
-    photo: translate('▣ Save photo', language)
+    photo: translate('▣ Save photo', language),
+    stroll: ({ en: '↗ Stroll together', vi: '↗ Đi dạo cùng nhau', ja: '↗ 一緒に散歩', 'zh-CN': '↗ 一起散步', hi: '↗ साथ टहलें', ko: '↗ 함께 산책' })[language],
+    'tea-date': ({ en: '☕ Tea date', vi: '☕ Hẹn hò uống trà', ja: '☕ お茶デート', 'zh-CN': '☕ 茶约会', hi: '☕ चाय की डेट', ko: '☕ 차 데이트' })[language],
+    dance: ({ en: '♪ Dance together', vi: '♪ Nhảy cùng nhau', ja: '♪ 一緒に踊る', 'zh-CN': '♪ 一起跳舞', hi: '♪ साथ नाचें', ko: '♪ 함께 춤추기' })[language]
   };
   document.querySelectorAll<HTMLButtonElement>('[data-npc-hangout]').forEach((button) => {
     const kind = button.dataset.npcHangout ?? '';
@@ -1470,14 +1473,31 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-han
   button.addEventListener('click', () => {
     if (!currentFriendId) return;
     const kind = button.dataset.npcHangout;
-    if (kind !== 'picnic' && kind !== 'stargazing' && kind !== 'photo') return;
+    if (kind !== 'picnic' && kind !== 'stargazing' && kind !== 'photo' &&
+        kind !== 'stroll' && kind !== 'tea-date' && kind !== 'dance') return;
     try {
+      const friendId = currentFriendId;
       const language = npcChatLanguagePreference;
-      if (kind === 'photo' && !downloadPlayPhoto()) return;
-      const result = shareNpcHangout(npcChatSave, currentFriendId, kind, language);
-      persistNpcChatSave(result.save);
-      renderNpcChat(currentFriendId);
-      if (playStatus) playStatus.textContent = result.response + (result.repeated ? (language === 'vi' ? ' Mình vẫn vui vì được đi cùng bạn lần nữa!' : ' I still love spending time with you again!') : '');
+      if (kind === 'photo') {
+        if (!downloadPlayPhoto()) return;
+        const result = shareNpcHangout(npcChatSave, friendId, kind, language);
+        persistNpcChatSave(result.save);
+        renderNpcChat(friendId);
+        if (playStatus) playStatus.textContent = result.response +
+          (result.repeated ? (language === 'vi' ? ' Mình vẫn vui vì được đi cùng bạn lần nữa!' : ' I still love spending time with you again!') : '');
+        return;
+      }
+      const sceneAction: Record<Exclude<typeof kind, 'photo'>, string> = {
+        picnic: 'picnic',
+        stargazing: 'stargazing',
+        stroll: 'stroll-together',
+        'tea-date': 'tea-date',
+        dance: 'dance-together'
+      };
+      dispatch('astrix:play-npc-interaction', sceneAction[kind]);
+      // PlayScene owns the animation and writes the shared moment exactly once.
+      try { npcChatSave = readPlayerSave(window.localStorage).npcChat; } catch { /* Keep the last valid in-memory save. */ }
+      renderNpcChat(friendId);
     } catch (error) {
       if (playStatus) playStatus.textContent = error instanceof Error ? error.message : 'Could not start this shared moment.';
     }
