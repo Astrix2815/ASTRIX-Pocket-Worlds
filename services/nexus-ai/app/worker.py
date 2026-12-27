@@ -57,7 +57,11 @@ def is_transient_gemini_failure(error: BaseException) -> bool:
         current = current.__cause__ or current.__context__
 
     message = " ".join(fragments)
-    return any(
+    is_gemini_provider_error = any(
+        marker in message
+        for marker in ("gemini", "vertex_ai", "vertexai", "google")
+    )
+    is_transient = any(
         marker in message
         for marker in (
             "429",
@@ -71,6 +75,7 @@ def is_transient_gemini_failure(error: BaseException) -> bool:
             "midstreamfallbackerror",
         )
     )
+    return is_gemini_provider_error and is_transient
 
 
 async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, Any]:
