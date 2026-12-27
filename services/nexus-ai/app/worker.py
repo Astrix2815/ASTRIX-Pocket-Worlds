@@ -37,10 +37,45 @@ def specialist_called_by_event(event: Any) -> str | None:
     return SPECIALIST_TOOL_NAMES.get(tool_name)
 
 
+def is_transient_gemini_failure(error: BaseException) -> bool:
+    """Recognize temporary Gemini capacity/rate failures without masking other bugs."""
+    fragments: list[str] = []
+    current: BaseException | None = error
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        fragments.append(str(current).lower())
+        for attribute in ("status_code", "status", "code"):
+            value = getattr(current, attribute, None)
+            if value is not None:
+                fragments.append(str(value).lower())
+        response = getattr(current, "response", None)
+        response_status = getattr(response, "status_code", None)
+        if response_status is not None:
+            fragments.append(str(response_status).lower())
+        current = current.__cause__ or current.__context__
+
+    message = " ".join(fragments)
+    return any(
+        marker in message
+        for marker in (
+            "429",
+            "503",
+            "resource_exhausted",
+            "rate limit",
+            "rate_limit",
+            "overloaded",
+            "temporarily unavailable",
+            "service unavailable",
+            "midstreamfallbackerror",
+        )
+    )
+
+
 async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, Any]:
     from agents import Runner, set_tracing_disabled
 
-    from .agents import build_agents
+    from .agents import build_agents, build_qwen_fallback_supervisor
 
     research_agent, engineering_agent, qa_reviewer_agent, supervisor = build_agents(settings)
     if supervisor is None:
@@ -49,11 +84,11 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
     specialists_consulted: set[str] = set()
 
     prompt = (
-        "USER TASK:\n"
+        "USER TASK:\\n"
         + job["task"]
-        + "\n\nSUPPLIED SOURCE / PROJECT CONTEXT:\n"
+        + "\\n\\nSUPPLIED SOURCE / PROJECT CONTEXT:\\n"
         + (job["context"] or "(No source context supplied.)")
-        + "\n\nConsult Gemini research and Qwen engineering before substantial implementation. "
+        + "\\n\\nConsult Gemini research and Qwen engineering before substantial implementation. "
         "For implementation tasks, inspect the repository using the available "
         "GitHub tools before proposing edits. Make changes only on a new ai/* "
         "branch from the task's requested main or feat/* base branch, commit there, and open a draft pull request against that same base. Never merge, deploy, "
@@ -64,30 +99,64 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
     )
 
     set_tracing_disabled(True)
-    streamed = Runner.run_streamed(
-        supervisor,
-        prompt,
-        max_turns=settings.agent_max_turns,
-    )
-    async for event in streamed.stream_events():
-        # Consuming every event is required for streamed LiteLLM model calls,
-        # including nested specialist-tool runs. Track only tools that the
-        # supervisor actually invoked, not merely agents that were configured.
-        specialist = specialist_called_by_event(event)
-        if specialist:
-            specialists_consulted.add(specialist)
-    if not streamed.is_complete or streamed.final_output is None:
-        raise RuntimeError("The Agents SDK run ended without a final result.")
+
+    async def execute(agent: Any) -> str:
+        streamed = Runner.run_streamed(
+            agent,
+            prompt,
+            max_turns=settings.agent_max_turns,
+        )
+        async for event in streamed.stream_events():
+            # Consume nested specialist calls and record only tools actually invoked.
+            specialist = specialist_called_by_event(event)
+            if specialist:
+                specialists_consulted.add(specialist)
+        if not streamed.is_complete or streamed.final_output is None:
+            raise RuntimeError("The Agents SDK run ended without a final result.")
+        return str(streamed.final_output)
+
+    actual_supervisor = settings.effective_supervisor_model
+    try:
+        result_text = await execute(supervisor)
+    except Exception as primary_error:
+        # Gemini remains first choice. Retry only transient capacity/rate errors;
+        # then fall back to the already configured local Qwen relay, never paid GPT.
+        can_fallback = (
+            actual_supervisor.startswith("gemini/")
+            and settings.ollama_enabled
+            and is_transient_gemini_failure(primary_error)
+        )
+        if not can_fallback:
+            raise
+
+        logger.warning(
+            "Gemini supervisor temporarily unavailable; retrying once before Qwen fallback (%s)",
+            type(primary_error).__name__,
+        )
+        try:
+            await asyncio.sleep(1)
+            result_text = await execute(supervisor)
+        except Exception as retry_error:
+            if not is_transient_gemini_failure(retry_error):
+                raise
+            fallback = build_qwen_fallback_supervisor(settings, qa_reviewer_agent)
+            if fallback is None:
+                raise
+            logger.warning(
+                "Gemini supervisor retry failed; switching to local Qwen supervisor (%s)",
+                type(retry_error).__name__,
+            )
+            result_text = await execute(fallback)
+            actual_supervisor = f"ollama_chat/{settings.ollama_model}"
 
     return {
-        "result": str(streamed.final_output),
-        "supervisor": settings.effective_supervisor_model,
+        "result": result_text,
+        "supervisor": actual_supervisor,
         "specialists_consulted": [
             specialist for specialist in SPECIALIST_ORDER
             if specialist in specialists_consulted
         ],
     }
-
 
 async def _heartbeat(
     pool: Any, task_id: str, worker_id: str, lost_lease: asyncio.Event
