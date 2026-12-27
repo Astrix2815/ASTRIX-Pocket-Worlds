@@ -1,0 +1,315 @@
+import type { AppLanguage } from './language';
+import { getInventoryItemCopy, addInventoryItem, removeInventoryItem, getInventorySlotCount, INVENTORY_SLOT_CAPACITY, INVENTORY_STACK_LIMIT, INVENTORY_ITEMS, isValidInventoryState, type InventoryItemId, type InventoryState, type ResourceDrop } from './inventory';
+import { ESTATE_MATERIALS, isValidEstateState, type EstateMaterialId, type EstateState } from './estate';
+import { NEXUS_CITY_UTC_OFFSET_MINUTES } from './nexus-city-life';
+import { translateNexusCityCopy } from './nexus-city-localization';
+
+export type NexusCityEconomyAction =
+  | { action:'city-gather'; buildingId:string; interactionId:string }
+  | { action:'city-buy-stock'; buildingId:string; interactionId:string; materialId:EstateMaterialId; packs:number }
+  | { action:'city-sell-stock'; buildingId:string; interactionId:string; materialId:EstateMaterialId }
+  | { action:'city-order'; buildingId:string; interactionId:string; orderId:string };
+
+export interface NexusCityEconomyOffer {
+  id:string;
+  label:string;
+  description:string;
+  enabled:boolean;
+  action:NexusCityEconomyAction;
+}
+
+export type NexusCityEconomyResult =
+  | {ok:true;estate:EstateState;inventory:InventoryState;message:string}
+  | {ok:false;estate:EstateState;inventory:InventoryState;code:string;message:string};
+
+const DAILY_GATHER_DROPS:Readonly<Record<string,Readonly<Record<string,readonly ResourceDrop[]>>>>=Object.freeze({
+  'city-building-greenhouse-02':Object.freeze({
+    seedling:[{itemId:'leaf',amount:1},{itemId:'petal',amount:1}],
+    watering:[{itemId:'leaf',amount:1}],
+    'seed-box':[{itemId:'seed',amount:2}]
+  }),
+  'city-building-garden-house-19':Object.freeze({
+    potting:[{itemId:'seed',amount:2}],
+    sunroom:[{itemId:'petal',amount:2}],
+    watering:[{itemId:'leaf',amount:1}]
+  }),
+  'city-building-forest-cabin-17':Object.freeze({
+    herbs:[{itemId:'leaf',amount:2}]
+  }),
+  'city-building-forest-cabin-18':Object.freeze({
+    'drying-rack':[{itemId:'leaf',amount:2}],
+    'herbal-shelf':[{itemId:'petal',amount:1},{itemId:'leaf',amount:1}],
+    mortar:[{itemId:'leaf',amount:1}]
+  }),
+  'city-building-market-workshop-06':Object.freeze({
+    parts:[{itemId:'wood',amount:2},{itemId:'glass_bead',amount:1}]
+  }),
+  'city-building-riverside-inn-15':Object.freeze({
+    'rope-rack':[{itemId:'thread',amount:1},{itemId:'wood',amount:1}]
+  }),
+  'city-building-cottage-20':Object.freeze({
+    keepsake:[{itemId:'glass_bead',amount:1}]
+  })
+});
+
+interface CityOrder {
+  id:string;
+  buildingId:string;
+  interactionId:string;
+  title:string;
+  requirements:Readonly<Partial<Record<InventoryItemId,number>>>;
+  reward:number;
+}
+
+export const NEXUS_CITY_ORDERS:readonly CityOrder[]=Object.freeze([
+  {
+    id:'bakery-morning-batch',
+    buildingId:'city-building-market-workshop-07',
+    interactionId:'oven',
+    title:'Morning bakery order',
+    requirements:{leaf:4,petal:2},
+    reward:42
+  },
+  {
+    id:'guildhall-supply-delivery',
+    buildingId:'city-building-artisan-guild-08',
+    interactionId:'guild-board',
+    title:'Guild supply delivery',
+    requirements:{wood:8,thread:2},
+    reward:90
+  },
+  {
+    id:'clocktower-gear-repair',
+    buildingId:'city-building-observatory-10',
+    interactionId:'gear-wall',
+    title:'Clocktower gear repair',
+    requirements:{wood:5,glass_bead:2},
+    reward:65
+  },
+  {
+    id:'willowbank-evening-supper',
+    buildingId:'city-building-riverside-inn-13',
+    interactionId:'dining',
+    title:'Willowbank supper order',
+    requirements:{leaf:3,petal:2},
+    reward:38
+  }
+]);
+
+const MATERIAL_IDS=new Set<InventoryItemId>(INVENTORY_ITEMS.map(item=>item.id));
+const COIN_LIMIT=2_000_000_000;
+
+export function getNexusCityDayKey(date=new Date()):string{
+  if(!Number.isFinite(date.getTime()))throw new RangeError('A valid city date is required.');
+  return new Date(date.getTime()+NEXUS_CITY_UTC_OFFSET_MINUTES*60_000).toISOString().slice(0,10);
+}
+
+function appendDailyKey(inventory:InventoryState,key:string):InventoryState{
+  return {...inventory,harvestedNodes:[...inventory.harvestedNodes.filter(item=>item!==key),key].slice(-512)};
+}
+
+function dailyGatherKey(buildingId:string,interactionId:string,date:Date):string{
+  return 'nexus-city:gather:'+getNexusCityDayKey(date)+':'+buildingId+':'+interactionId;
+}
+
+function dailyOrderKey(orderId:string,date:Date):string{
+  return 'nexus-city:order:'+getNexusCityDayKey(date)+':'+orderId;
+}
+
+function isMarketBuyStation(buildingId:string,interactionId:string):boolean{
+  return buildingId==='city-building-market-workshop-05'&&interactionId==='counter';
+}
+
+function isMarketSellStation(buildingId:string,interactionId:string):boolean{
+  return buildingId==='city-building-market-workshop-05'&&interactionId==='ledger';
+}
+
+function orderFor(buildingId:string,interactionId:string,orderId:string):CityOrder|undefined{
+  return NEXUS_CITY_ORDERS.find(item=>item.id===orderId&&item.buildingId===buildingId&&item.interactionId===interactionId);
+}
+
+function formatRequirements(requirements:Readonly<Partial<Record<InventoryItemId,number>>>,language:AppLanguage):string{
+  return Object.entries(requirements).map(([id,amount])=>
+    getInventoryItemCopy(id as InventoryItemId,language).name+' ×'+amount
+  ).join(' · ');
+}
+
+function canAddDrops(inventory:InventoryState,drops:readonly ResourceDrop[]):boolean{
+  let next=inventory;
+  for(const drop of drops){
+    const result=addInventoryItem(next,drop.itemId,drop.amount);
+    if(result.remaining>0)return false;
+    next=result.inventory;
+  }
+  return true;
+}
+
+export function getNexusCityEconomyOffers(
+  buildingId:string,
+  interactionId:string,
+  inventory:InventoryState,
+  coins:number,
+  language:AppLanguage,
+  now=new Date()
+):NexusCityEconomyOffer[]{
+  const offers:NexusCityEconomyOffer[]=[];
+  const gatherDrops=DAILY_GATHER_DROPS[buildingId]?.[interactionId];
+  if(gatherDrops){
+    const key=dailyGatherKey(buildingId,interactionId,now);
+    const already=inventory.harvestedNodes.includes(key);
+    const summary=gatherDrops.map(drop=>getInventoryItemCopy(drop.itemId,language).name+' ×'+drop.amount).join(' · ');
+    offers.push({
+      id:'gather',
+      label:translateNexusCityCopy('Gather today’s materials',language),
+      description:already
+        ? translateNexusCityCopy('You have already gathered from this spot today.',language)
+        : translateNexusCityCopy('Available once per town day · {items}',language,{items:summary}),
+      enabled:!already&&canAddDrops(inventory,gatherDrops),
+      action:{action:'city-gather',buildingId,interactionId}
+    });
+  }
+
+  if(isMarketBuyStation(buildingId,interactionId)){
+    for(const material of ESTATE_MATERIALS){
+      const added=addInventoryItem(inventory,material.id,material.pack);
+      const affordable=coins>=material.price;
+      const fits=added.remaining===0;
+      const name=getInventoryItemCopy(material.id,language).name;
+      offers.push({
+        id:'buy-'+material.id,
+        label:translateNexusCityCopy('Buy {quantity} {item} · {price} coins',language,{
+          quantity:material.pack,item:name,price:material.price
+        }),
+        description:translateNexusCityCopy(
+          !affordable?'Not enough coins.':!fits?'Your bag is full.':'One market pack · stored in your Pocket Inventory.',
+          language
+        ),
+        enabled:affordable&&fits,
+        action:{action:'city-buy-stock',buildingId,interactionId,materialId:material.id,packs:1}
+      });
+    }
+  }
+
+  if(isMarketSellStation(buildingId,interactionId)){
+    for(const material of ESTATE_MATERIALS){
+      const canSell=(inventory.items[material.id]??0)>=material.pack;
+      const salePrice=Math.floor(material.price/2);
+      offers.push({
+        id:'sell-'+material.id,
+        label:translateNexusCityCopy('Sell {quantity} {item} · {price} coins',language,{
+          quantity:material.pack,item:getInventoryItemCopy(material.id,language).name,price:salePrice
+        }),
+        description:translateNexusCityCopy(
+          canSell?'Town buy-back · one full pack.':'You do not have a full pack to sell.',
+          language
+        ),
+        enabled:canSell,
+        action:{action:'city-sell-stock',buildingId,interactionId,materialId:material.id}
+      });
+    }
+  }
+
+  const order=NEXUS_CITY_ORDERS.find(item=>item.buildingId===buildingId&&item.interactionId===interactionId);
+  if(order){
+    const already=inventory.harvestedNodes.includes(dailyOrderKey(order.id,now));
+    const enough=Object.entries(order.requirements).every(([id,amount])=>
+      (inventory.items[id as InventoryItemId]??0)>=(amount??0)
+    );
+    offers.push({
+      id:'order-'+order.id,
+      label:translateNexusCityCopy('Complete {order} · reward {reward} coins',language,{
+        order:translateNexusCityCopy(order.title,language),reward:order.reward
+      }),
+      description:translateNexusCityCopy(
+        already?'This order is already complete for today.':enough?'Requires {items}.':'Not enough materials yet · needs {items}.',
+        language,{items:formatRequirements(order.requirements,language)}
+      ),
+      enabled:!already&&enough,
+      action:{action:'city-order',buildingId,interactionId,orderId:order.id}
+    });
+  }
+  return offers;
+}
+
+function fail(state:EstateState,inventory:InventoryState,code:string,message:string):NexusCityEconomyResult{
+  return {ok:false,estate:state,inventory,code,message};
+}
+
+export function applyNexusCityEconomyAction(
+  estate:EstateState,
+  inventory:InventoryState,
+  action:NexusCityEconomyAction,
+  now=new Date()
+):NexusCityEconomyResult{
+  if(!isValidEstateState(estate)||!isValidInventoryState(inventory)||!action||
+     typeof action!=='object'||!Number.isFinite(now.getTime())){
+    return fail(estate,inventory,'INVALID_CITY_ECONOMY_ACTION','This town service request is invalid.');
+  }
+  if(action.action==='city-gather'){
+    const drops=DAILY_GATHER_DROPS[action.buildingId]?.[action.interactionId];
+    if(!drops)return fail(estate,inventory,'CITY_GATHER_NOT_FOUND','This gathering spot is not available.');
+    const key=dailyGatherKey(action.buildingId,action.interactionId,now);
+    if(inventory.harvestedNodes.includes(key))return fail(estate,inventory,'CITY_GATHER_ALREADY_COLLECTED','You have already gathered from this spot today.');
+    let next=inventory;
+    for(const drop of drops){
+      const added=addInventoryItem(next,drop.itemId,drop.amount);
+      if(added.remaining>0)return fail(estate,inventory,'INVENTORY_FULL','Your bag is full. Make room before gathering here.');
+      next=added.inventory;
+    }
+    return {
+      ok:true,estate,
+      inventory:appendDailyKey(next,key),
+      message:'Gathering complete. Your materials are in your Pocket Inventory.'
+    };
+  }
+  if(action.action==='city-buy-stock'){
+    if(!isMarketBuyStation(action.buildingId,action.interactionId)||
+       !MATERIAL_IDS.has(action.materialId)||!Number.isInteger(action.packs)||action.packs<1||action.packs>20){
+      return fail(estate,inventory,'INVALID_CITY_PURCHASE','Choose a valid market item and pack quantity.');
+    }
+    const material=ESTATE_MATERIALS.find(item=>item.id===action.materialId)!;
+    const cost=material.price*action.packs;
+    if(estate.coins<cost)return fail(estate,inventory,'NOT_ENOUGH_COINS','You need more coins for this market order.');
+    const added=addInventoryItem(inventory,action.materialId,material.pack*action.packs);
+    if(added.remaining>0)return fail(estate,inventory,'INVENTORY_FULL','Make room in your bag before buying more materials.');
+    return {
+      ok:true,estate:{...estate,coins:estate.coins-cost},
+      inventory:added.inventory,
+      message:'Market purchase complete. Your materials are in your Pocket Inventory.'
+    };
+  }
+  if(action.action==='city-sell-stock'){
+    if(!isMarketSellStation(action.buildingId,action.interactionId)||!MATERIAL_IDS.has(action.materialId)){
+      return fail(estate,inventory,'INVALID_CITY_SALE','Choose a valid market item to sell.');
+    }
+    const material=ESTATE_MATERIALS.find(item=>item.id===action.materialId)!;
+    const removed=removeInventoryItem(inventory,action.materialId,material.pack);
+    if(removed.removed!==material.pack)return fail(estate,inventory,'NOT_ENOUGH_MATERIALS','You do not have a full pack to sell.');
+    const proceeds=Math.floor(material.price/2);
+    if(estate.coins>2_000_000_000-proceeds)return fail(estate,inventory,'COIN_LIMIT_REACHED','Your coin balance is at its limit.');
+    return {
+      ok:true,estate:{...estate,coins:estate.coins+proceeds},
+      inventory:removed.inventory,
+      message:'Market sale complete. Coins were added to your wallet.'
+    };
+  }
+  if(action.action==='city-order'){
+    const order=orderFor(action.buildingId,action.interactionId,action.orderId);
+    if(!order)return fail(estate,inventory,'CITY_ORDER_NOT_FOUND','This town order is not available here.');
+    const key=dailyOrderKey(order.id,now);
+    if(inventory.harvestedNodes.includes(key))return fail(estate,inventory,'CITY_ORDER_ALREADY_COMPLETE','This order is already complete for today.');
+    let next=inventory;
+    for(const [itemId,amount] of Object.entries(order.requirements)){
+      const removed=removeInventoryItem(next,itemId as InventoryItemId,amount??0);
+      if(removed.removed!==(amount??0))return fail(estate,inventory,'NOT_ENOUGH_MATERIALS','You do not have all the materials for this order.');
+      next=removed.inventory;
+    }
+    if(estate.coins>2_000_000_000-order.reward)return fail(estate,inventory,'COIN_LIMIT_REACHED','Your coin balance is at its limit.');
+    return {
+      ok:true,estate:{...estate,coins:estate.coins+order.reward},
+      inventory:appendDailyKey(next,key),
+      message:'Town order fulfilled. Your reward was added to your wallet.'
+    };
+  }
+  return fail(estate,inventory,'INVALID_CITY_ECONOMY_ACTION','This town service request is invalid.');
+}
