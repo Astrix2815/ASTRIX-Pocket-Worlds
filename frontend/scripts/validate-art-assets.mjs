@@ -31,7 +31,7 @@ function resolvePublicAsset(urlPath, label) {
     fail(label + ': expected an absolute /images/... public path');
     return null;
   }
-  const resolved = path.resolve(publicRoot, urlPath.replace(/^\\/+/, ''));
+  const resolved = path.resolve(publicRoot, urlPath.replace(/^\/+/, ''));
   const relative = path.relative(publicRoot, resolved);
   if (relative.startsWith('..') || path.isAbsolute(relative)) {
     fail(label + ': path escapes the public asset directory');
@@ -54,12 +54,9 @@ function unique(values) {
   return new Set(values).size === values.length;
 }
 
-const buildingManifestPath = 'public/images/nexus-city/buildings/manifest.json';
-const sourceManifestPath = 'public/images/nexus-city/source-atlases/source-manifest.json';
-const npcReportPath = 'public/images/npc-character-sprites/npc-art-build-report.json';
-const buildingManifest = await readJson(buildingManifestPath);
-const sourceManifest = await readJson(sourceManifestPath);
-const npcReport = await readJson(npcReportPath);
+const buildingManifest = await readJson('public/images/nexus-city/buildings/manifest.json');
+const sourceManifest = await readJson('public/images/nexus-city/source-atlases/source-manifest.json');
+const npcReport = await readJson('public/images/npc-character-sprites/npc-art-build-report.json');
 
 if (buildingManifest) {
   const assets = buildingManifest.assets;
@@ -75,7 +72,7 @@ if (buildingManifest) {
         fail('Building ' + (asset.id || '<unknown>') + ' must explicitly declare its runtime-generated output kind.');
       }
       const source = asset.source;
-      if (!source || !source.file || !/^\\d+x\\d+$/.test(source.layout || '')) {
+      if (!source || !source.file || !/^\d+x\d+$/.test(source.layout || '')) {
         fail('Building ' + asset.id + ' has no valid source atlas layout.');
         continue;
       }
@@ -111,7 +108,7 @@ if (sourceManifest) {
     const runtimeSource = await readFile(path.join(frontendRoot, 'src/game/nexus-building-sprites.ts'), 'utf8').catch(() => '');
     if (!runtimeSource) fail('Could not read nexus-building-sprites.ts.');
     const declaredRuntimePaths = new Set(
-      [...runtimeSource.matchAll(/file:\\s*'([^']+)'/g)].map((match) => match[1])
+      [...runtimeSource.matchAll(/file:\s*'([^']+)'/g)].map((match) => match[1])
     );
     for (const file of runtimePaths) {
       if (!declaredRuntimePaths.has(file)) {
