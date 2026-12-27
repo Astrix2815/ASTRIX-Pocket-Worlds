@@ -67,7 +67,10 @@ export function createWorldClockAtTownDate(
   }
 
   const [year, month, day] = townDate.split('-').map(Number);
-  const townWallTime = Date.UTC(year!, month! - 1, day!, hour, minute, 0, 0);
+  const townWallTimeDate = new Date(0);
+  townWallTimeDate.setUTCFullYear(year!, month! - 1, day!);
+  townWallTimeDate.setUTCHours(hour, minute, 0, 0);
+  const townWallTime = townWallTimeDate.getTime();
   return {
     schemaVersion: WORLD_CLOCK_SCHEMA_VERSION,
     worldTimeMs: townWallTime - NEXUS_CITY_UTC_OFFSET_MINUTES * 60_000,
