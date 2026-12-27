@@ -43,13 +43,13 @@ describe('Nexus City daily interior economy',()=>{
       'nexus-city:gather:2026-12-27:city-building-greenhouse-02:seedling'
     ]);
     const duplicate=applyNexusCityEconomyAction(
-      result.estate,result.inventory,
+      result.state,result.inventory,
       {action:'city-gather',buildingId:'city-building-greenhouse-02',interactionId:'seedling'},
       new Date('2026-12-27T16:30:00.000Z')
     );
     expect(duplicate).toMatchObject({ok:false,code:'CITY_GATHER_ALREADY_COLLECTED'});
     const tomorrow=applyNexusCityEconomyAction(
-      result.estate,result.inventory,
+      result.state,result.inventory,
       {action:'city-gather',buildingId:'city-building-greenhouse-02',interactionId:'seedling'},
       new Date('2026-12-27T17:00:00.000Z')
     );
@@ -64,7 +64,7 @@ describe('Nexus City daily interior economy',()=>{
       NOW
     );
     expect(result).toMatchObject({ok:false,code:'CITY_GATHER_NOT_FOUND'});
-    expect(result.estate).toBe(estate);
+    expect(result.state).toBe(estate);
     expect(result.inventory).toBe(inventory);
   });
 
@@ -89,7 +89,7 @@ describe('Nexus City daily interior economy',()=>{
     );
     expect(result.ok).toBe(true);
     if(!result.ok)return;
-    expect(result.estate.coins).toBe(2392);
+    expect(result.state.coins).toBe(2392);
     expect(result.inventory.items.wood).toBe(10);
   });
 
@@ -123,10 +123,10 @@ describe('Nexus City daily interior economy',()=>{
     );
     expect(first.ok).toBe(true);
     if(!first.ok)return;
-    expect(first.estate.coins).toBe(2442);
+    expect(first.state.coins).toBe(2442);
     expect(first.inventory.items).toEqual({});
     const again=applyNexusCityEconomyAction(
-      first.estate,first.inventory,
+      first.state,first.inventory,
       {action:'city-order',buildingId:'city-building-market-workshop-07',interactionId:'oven',orderId:'bakery-morning-batch'},
       new Date('2026-12-27T16:45:00.000Z')
     );
