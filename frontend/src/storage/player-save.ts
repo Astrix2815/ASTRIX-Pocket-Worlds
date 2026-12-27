@@ -398,7 +398,8 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     npcChat: npcChat.value,
     inventory: createDefaultInventory(),
     estate: createDefaultEstateState(),
-    farm: createDefaultFarmState()
+    farm: createDefaultFarmState(),
+    worldClock: createDefaultWorldClock()
   };
   try {
     preserveMalformedCurrentSave(storage);
