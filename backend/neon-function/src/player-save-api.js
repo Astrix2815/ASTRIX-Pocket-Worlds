@@ -178,7 +178,8 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
   }
 
   if (currentVersion === 5 || currentVersion === 6) {
-    if (nextVersion !== 6 ||
+    if ((currentVersion === 5 && nextVersion !== 5 && nextVersion !== 6) ||
+        (currentVersion === 6 && nextVersion !== 6) ||
         !sameJsonValue(currentDocument.estate, nextDocument.estate) ||
         !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
         !sameJsonValue(currentDocument.farm, nextDocument.farm)) {
@@ -218,11 +219,11 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
   }
 
   if (currentVersion === 3) {
-    // v3 already has inventory. v4 adds the default estate; v5 also adds an
-    // empty farm. Inventory must be preserved byte-for-byte.
+    // v3 already has inventory. v4 adds the default estate; v5 adds Farm v1;
+    // v6 adds only the clock. Inventory must be preserved byte-for-byte.
     if (!sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
         (nextVersion >= 4 && !sameJsonValue(nextDocument.estate, DEFAULT_PLAYER_ESTATE)) ||
-        (nextVersion === 5 && !sameJsonValue(nextDocument.farm, DEFAULT_PLAYER_FARM))) {
+        (nextVersion >= 5 && !sameJsonValue(nextDocument.farm, DEFAULT_PLAYER_FARM))) {
       return {
         ok: false,
         code: "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH",
@@ -233,10 +234,10 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
   }
 
   if (currentVersion === 2) {
-    // v2 predates inventory. Only server-defined defaults may be added.
+    // v2 predates inventory. Only server-defined inventory, estate and farm defaults may be added; v6 adds its validated clock.
     if ((nextVersion >= 3 && !sameJsonValue(nextDocument.inventory, DEFAULT_PLAYER_INVENTORY)) ||
         (nextVersion >= 4 && !sameJsonValue(nextDocument.estate, DEFAULT_PLAYER_ESTATE)) ||
-        (nextVersion === 5 && !sameJsonValue(nextDocument.farm, DEFAULT_PLAYER_FARM))) {
+        (nextVersion >= 5 && !sameJsonValue(nextDocument.farm, DEFAULT_PLAYER_FARM))) {
       return {
         ok: false,
         code: "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH",
