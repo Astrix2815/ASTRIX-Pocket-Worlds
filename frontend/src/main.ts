@@ -1712,8 +1712,8 @@ function showAdventureMessage(message: string): void {
   if (playDialogueLine) playDialogueLine.textContent = localized;
 }
 
-function applyQuestProgress(action: QuestAction, targetFriendId?: string): void {
-  const result = recordQuestProgress(friendAdventureState, action, targetFriendId);
+function applyQuestProgress(action: QuestAction, targetId?: string): void {
+  const result = recordQuestProgress(friendAdventureState, action, targetId);
   if (!result.changed) return;
   if (persistFriendAdventureState(result.state)) {
     showAdventureMessage(result.message);
@@ -2405,8 +2405,9 @@ window.addEventListener('astrix:play-interaction', (event) => {
     if (playStoryEntry) playStoryEntry.hidden = true;
     if (playStoryPicker) playStoryPicker.hidden = true;
     if (playStoryView) playStoryView.hidden = true;
-    if (detail?.type === 'tree' || detail?.type === 'flower' || detail?.type === 'house') {
-      applyQuestProgress(detail.type);
+    if ((detail?.type === 'tree' || detail?.type === 'flower' || detail?.type === 'house') && detail.id) {
+      const targetId = detail.worldId ? detail.worldId + ':' + detail.id : detail.id;
+      applyQuestProgress(detail.type, targetId);
     }
   }
 });

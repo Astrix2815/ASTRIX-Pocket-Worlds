@@ -1,7 +1,7 @@
 import { isWorldCharacterId, WORLD_CHARACTERS, type WorldCharacterId } from './world-characters';
 
 export const FRIEND_ADVENTURE_STORAGE_KEY = 'astrix-pocket-worlds:friend-adventures:v1';
-export const FRIEND_ADVENTURE_SCHEMA_VERSION = 2 as const;
+export const FRIEND_ADVENTURE_SCHEMA_VERSION = 3 as const;
 export const MAX_FRIEND_SEEDS = 10000;
 export const MAX_FRIEND_BOND = 20;
 
@@ -64,6 +64,8 @@ export interface ActiveFriendQuest {
   questId: string;
   friendId: WorldCharacterId;
   progress: number;
+  /** Stable world object / resident IDs already counted for this request. */
+  visitedTargetIds: string[];
 }
 
 export interface FriendAdventureState {
@@ -200,6 +202,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isSafeQuestTargetId(value: unknown): value is string {
+  return typeof value === 'string' && value.length >= 1 && value.length <= 180 &&
+    value.trim() === value &&
+    !Array.from(value).some((character) => {
+      const code = character.charCodeAt(0);
+      return code < 32 || code === 127;
+    });
+}
+
 export function isValidFriendAdventureState(value: unknown): value is FriendAdventureState {
   if (!isRecord(value) || value.schemaVersion !== FRIEND_ADVENTURE_SCHEMA_VERSION) return false;
   if (!Number.isInteger(value.seeds) || (value.seeds as number) < 0 || (value.seeds as number) > MAX_FRIEND_SEEDS) return false;
@@ -214,9 +225,16 @@ export function isValidFriendAdventureState(value: unknown): value is FriendAdve
     if (!isRecord(value.activeQuest) || typeof value.activeQuest.friendId !== 'string' ||
         !isWorldCharacterId(value.activeQuest.friendId) || typeof value.activeQuest.questId !== 'string') return false;
     const quest = questById.get(value.activeQuest.questId);
+    const visited = value.activeQuest.visitedTargetIds;
     if (!quest || quest.friendId !== value.activeQuest.friendId ||
         !Number.isInteger(value.activeQuest.progress) || (value.activeQuest.progress as number) < 0 ||
-        (value.activeQuest.progress as number) > quest.goal || completed.includes(quest.id)) return false;
+        (value.activeQuest.progress as number) > quest.goal || completed.includes(quest.id) ||
+        !Array.isArray(visited) || visited.length > quest.goal ||
+        !visited.every(isSafeQuestTargetId) || new Set(visited).size !== visited.length ||
+        (value.activeQuest.progress as number) < visited.length) return false;
+    if (quest.target === 'walk' && visited.length !== 0) return false;
+    if (quest.target === 'friend' &&
+        visited.some((id) => !isWorldCharacterId(id) || id === quest.friendId)) return false;
   }
 
   if (!isRecord(value.friendship)) return false;
@@ -245,20 +263,19 @@ export function parseFriendAdventureState(serialized: string): FriendAdventureSt
   }
   if (!isRecord(parsed)) throw new Error('Friend progress is invalid or unsupported.');
 
-  if (parsed.schemaVersion === 1) {
+  if (parsed.schemaVersion === 1 || parsed.schemaVersion === 2) {
+    const legacyVersion = parsed.schemaVersion;
     if (!Number.isInteger(parsed.seeds) || (parsed.seeds as number) < 0 || (parsed.seeds as number) > MAX_FRIEND_SEEDS ||
         !Number.isInteger(parsed.giftsGiven) || (parsed.giftsGiven as number) < 0 || (parsed.giftsGiven as number) > 10000 ||
         !Array.isArray(parsed.completedQuestIds) || !isRecord(parsed.friendship) || !isRecord(parsed.repliesUsed)) {
       throw new Error('Legacy friend progress is invalid.');
     }
-
     const friendshipEntries = Object.entries(parsed.friendship);
     if (friendshipEntries.length > WORLD_CHARACTERS.length ||
         !friendshipEntries.every(([id, bond]) => isWorldCharacterId(id) && Number.isInteger(bond) &&
           (bond as number) >= 0 && (bond as number) <= MAX_FRIEND_BOND)) {
       throw new Error('Legacy friendship data is invalid.');
     }
-
     const allowedReplies = new Set<FriendReplyId>(['listen', 'cheer', 'joke']);
     const replyEntries = Object.entries(parsed.repliesUsed);
     if (replyEntries.length > WORLD_CHARACTERS.length ||
@@ -267,21 +284,38 @@ export function parseFriendAdventureState(serialized: string): FriendAdventureSt
           new Set(replies).size === replies.length)) {
       throw new Error('Legacy reply data is invalid.');
     }
-
     const legacyCompleted = parsed.completedQuestIds as unknown[];
-    const completedQuestIds = [...new Set(legacyCompleted.filter((id): id is string => typeof id === 'string' && questById.has(id)))];
+    if (legacyVersion === 2 &&
+        (!legacyCompleted.every((id) => typeof id === 'string' && questById.has(id)) ||
+         new Set(legacyCompleted).size !== legacyCompleted.length)) {
+      throw new Error('Version 2 completed friend quests are invalid.');
+    }
+    // v1 historically filtered entries unknown to the installed quest catalog.
+    const completedQuestIds = legacyVersion === 1
+      ? [...new Set(legacyCompleted.filter((id): id is string => typeof id === 'string' && questById.has(id)))]
+      : [...legacyCompleted as string[]];
+
     let activeQuest: ActiveFriendQuest | null = null;
-    if (isRecord(parsed.activeQuest) && typeof parsed.activeQuest.questId === 'string' &&
-        typeof parsed.activeQuest.friendId === 'string' && Number.isInteger(parsed.activeQuest.progress)) {
-      const oldQuest = questById.get(parsed.activeQuest.questId);
-      if (oldQuest && oldQuest.friendId === parsed.activeQuest.friendId &&
-          (parsed.activeQuest.progress as number) >= 0 && (parsed.activeQuest.progress as number) <= oldQuest.goal &&
-          !completedQuestIds.includes(oldQuest.id)) {
-        activeQuest = {
-          questId: oldQuest.id,
-          friendId: oldQuest.friendId,
-          progress: parsed.activeQuest.progress as number
-        };
+    if (parsed.activeQuest !== null) {
+      if (isRecord(parsed.activeQuest) && typeof parsed.activeQuest.questId === 'string' &&
+          typeof parsed.activeQuest.friendId === 'string' && Number.isInteger(parsed.activeQuest.progress)) {
+        const oldQuest = questById.get(parsed.activeQuest.questId);
+        if (oldQuest && oldQuest.friendId === parsed.activeQuest.friendId &&
+            (parsed.activeQuest.progress as number) >= 0 && (parsed.activeQuest.progress as number) <= oldQuest.goal &&
+            !completedQuestIds.includes(oldQuest.id)) {
+          activeQuest = {
+            questId: oldQuest.id,
+            friendId: oldQuest.friendId,
+            progress: parsed.activeQuest.progress as number,
+            // Old versions did not record IDs. Preserve existing progress and
+            // deduplicate all objectives completed after this migration.
+            visitedTargetIds: []
+          };
+        } else if (legacyVersion === 2) {
+          throw new Error('Version 2 active friend quest is invalid.');
+        }
+      } else if (legacyVersion === 2) {
+        throw new Error('Version 2 active friend quest is invalid.');
       }
     }
 
@@ -301,7 +335,9 @@ export function parseFriendAdventureState(serialized: string): FriendAdventureSt
   if (!isValidFriendAdventureState(parsed)) throw new Error('Friend progress is invalid or unsupported.');
   return {
     ...parsed,
-    activeQuest: parsed.activeQuest ? { ...parsed.activeQuest } : null,
+    activeQuest: parsed.activeQuest
+      ? { ...parsed.activeQuest, visitedTargetIds: [...parsed.activeQuest.visitedTargetIds] }
+      : null,
     completedQuestIds: [...parsed.completedQuestIds],
     friendship: { ...parsed.friendship },
     repliesUsed: Object.fromEntries(Object.entries(parsed.repliesUsed).map(([id, replies]) => [id, [...replies]]))
@@ -326,7 +362,7 @@ export function startFriendQuest(
   if (state.completedQuestIds.includes(quest.id)) return { state, changed: false, message: 'You have already completed this friend’s request.' };
   if (state.activeQuest) return { state, changed: false, message: 'Finish your current request before accepting another.' };
   return {
-    state: { ...state, activeQuest: { questId: quest.id, friendId: quest.friendId, progress: 0 } },
+    state: { ...state, activeQuest: { questId: quest.id, friendId: quest.friendId, progress: 0, visitedTargetIds: [] } },
     changed: true,
     message: quest.friendName + ' shared a request: ' + quest.objectiveLabel + '.'
   };
@@ -335,17 +371,33 @@ export function startFriendQuest(
 export function recordQuestProgress(
   state: FriendAdventureState,
   action: QuestAction,
-  targetFriendId?: string
+  targetId?: string
 ): { state: FriendAdventureState; changed: boolean; readyToTurnIn: boolean; message: string } {
   const active = state.activeQuest;
   const quest = active ? questById.get(active.questId) : undefined;
-  if (!active || !quest || quest.target !== action ||
-      (action === 'friend' && (!targetFriendId || targetFriendId === quest.friendId)) ||
-      active.progress >= quest.goal) {
+  if (!active || !quest || quest.target !== action || active.progress >= quest.goal) {
     return { state, changed: false, readyToTurnIn: Boolean(active && quest && active.progress >= quest.goal), message: '' };
   }
+  if (action === 'walk') {
+    if (active.visitedTargetIds.length > 0) {
+      return { state, changed: false, readyToTurnIn: false, message: '' };
+    }
+  } else {
+    if (!isSafeQuestTargetId(targetId)) {
+      return { state, changed: false, readyToTurnIn: false, message: '' };
+    }
+    if (action === 'friend' && (!isWorldCharacterId(targetId) || targetId === quest.friendId)) {
+      return { state, changed: false, readyToTurnIn: false, message: '' };
+    }
+    if (active.visitedTargetIds.includes(targetId)) {
+      return { state, changed: false, readyToTurnIn: false, message: '' };
+    }
+  }
   const progress = Math.min(quest.goal, active.progress + 1);
-  const next = { ...state, activeQuest: { ...active, progress } };
+  const visitedTargetIds = action === 'walk'
+    ? active.visitedTargetIds
+    : [...active.visitedTargetIds, targetId as string];
+  const next = { ...state, activeQuest: { ...active, progress, visitedTargetIds } };
   const readyToTurnIn = progress >= quest.goal;
   return {
     state: next,

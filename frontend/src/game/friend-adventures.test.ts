@@ -62,7 +62,7 @@ describe('friend adventures', () => {
       giftsGiven: 3
     };
     const migrated = parseFriendAdventureState(JSON.stringify(legacy));
-    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.schemaVersion).toBe(3);
     expect(migrated.activeQuest).toBeNull();
     expect(migrated.completedQuestIds).toEqual(['quest-npc_mira']);
     expect(migrated.friendship).toMatchObject({ npc_fable: 4, npc_mira: 2 });
@@ -85,13 +85,71 @@ describe('friend adventures', () => {
     expect(migrated.activeQuest).toEqual({
       questId: 'quest-npc_fern',
       friendId: 'npc_fern',
-      progress: 0
+      progress: 0,
+      visitedTargetIds: []
     });
     expect(getFriendQuest('npc_fern')).toMatchObject({
       target: 'house',
       goal: 1,
       reward: 9
     });
+  });
+
+  it('migrates v2 active progress without discarding friendship or rewards', () => {
+    const legacy = {
+      schemaVersion: 2,
+      seeds: 7,
+      activeQuest: { questId: 'quest-npc_mira', friendId: 'npc_mira', progress: 1 },
+      completedQuestIds: ['quest-npc_pip'],
+      friendship: { npc_mira: 5, npc_pip: 3 },
+      repliesUsed: { npc_mira: ['listen'] },
+      giftsGiven: 4
+    };
+    const migrated = parseFriendAdventureState(JSON.stringify(legacy));
+    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.activeQuest).toEqual({
+      questId: 'quest-npc_mira',
+      friendId: 'npc_mira',
+      progress: 1,
+      visitedTargetIds: []
+    });
+    expect(migrated.seeds).toBe(7);
+    expect(migrated.completedQuestIds).toEqual(['quest-npc_pip']);
+    expect(migrated.friendship).toMatchObject({ npc_mira: 5, npc_pip: 3 });
+    expect(migrated.repliesUsed).toMatchObject({ npc_mira: ['listen'] });
+    expect(migrated.giftsGiven).toBe(4);
+  });
+
+  it('counts distinct residents rather than repeated conversations', () => {
+    const quest = FRIEND_QUESTS.find((entry) => entry.target === 'friend' && entry.goal >= 2);
+    if (!quest) throw new Error('A multi-friend quest is required.');
+    const visitors = FRIEND_PROFILES.map((profile) => profile.id).filter((id) => id !== quest.friendId);
+    const first = visitors[0];
+    const second = visitors[1];
+    let state = startFriendQuest(createDefaultFriendAdventureState(), quest.friendId).state;
+    const firstVisit = recordQuestProgress(state, 'friend', first);
+    expect(firstVisit.changed).toBe(true);
+    state = firstVisit.state;
+    const repeatVisit = recordQuestProgress(state, 'friend', first);
+    expect(repeatVisit.changed).toBe(false);
+    expect(repeatVisit.state.activeQuest?.progress).toBe(1);
+    const secondVisit = recordQuestProgress(state, 'friend', second);
+    expect(secondVisit.changed).toBe(true);
+    expect(secondVisit.state.activeQuest?.progress).toBe(2);
+  });
+
+  it('rejects unsafe or duplicated target IDs in an active quest', () => {
+    const active = startFriendQuest(createDefaultFriendAdventureState(), 'npc_mira').state.activeQuest;
+    if (!active) throw new Error('Active tree quest missing.');
+    const blank = createDefaultFriendAdventureState();
+    expect(isValidFriendAdventureState({
+      ...blank,
+      activeQuest: { ...active, progress: 2, visitedTargetIds: ['same-tree', 'same-tree'] }
+    })).toBe(false);
+    expect(isValidFriendAdventureState({
+      ...blank,
+      activeQuest: { ...active, progress: 1, visitedTargetIds: [''] }
+    })).toBe(false);
   });
 
   it('allows one active request and only counts matching exploration actions', () => {
@@ -102,9 +160,12 @@ describe('friend adventures', () => {
 
     const wrongAction = recordQuestProgress(accepted.state, 'flower');
     expect(wrongAction.changed).toBe(false);
-    const firstTree = recordQuestProgress(accepted.state, 'tree');
+    const firstTree = recordQuestProgress(accepted.state, 'tree', 'city-tree-west');
     expect(firstTree.state.activeQuest?.progress).toBe(1);
-    const secondTree = recordQuestProgress(firstTree.state, 'tree');
+    const repeatedTree = recordQuestProgress(firstTree.state, 'tree', 'city-tree-west');
+    expect(repeatedTree.changed).toBe(false);
+    expect(repeatedTree.state.activeQuest?.progress).toBe(1);
+    const secondTree = recordQuestProgress(firstTree.state, 'tree', 'city-tree-east');
     expect(secondTree.readyToTurnIn).toBe(true);
     expect(secondTree.state.activeQuest?.progress).toBe(2);
 
@@ -114,8 +175,8 @@ describe('friend adventures', () => {
 
   it('turns in a completed request for seeds and friendship', () => {
     let state = startFriendQuest(createDefaultFriendAdventureState(), 'npc_mira').state;
-    state = recordQuestProgress(state, 'tree').state;
-    state = recordQuestProgress(state, 'tree').state;
+    state = recordQuestProgress(state, 'tree', 'tree-a').state;
+    state = recordQuestProgress(state, 'tree', 'tree-b').state;
     const result = turnInFriendQuest(state, 'npc_mira');
     expect(result.changed).toBe(true);
     expect(result.state.activeQuest).toBeNull();

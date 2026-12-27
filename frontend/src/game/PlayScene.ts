@@ -1701,7 +1701,11 @@ export class PlayScene extends Phaser.Scene {
       ((layout.bounds.maxX-layout.bounds.minX)/layout.bounds.step+1)*
       ((layout.bounds.maxY-layout.bounds.minY)/layout.bounds.step+1)-layout.blocked.length
     );
+    // Entering a valid home interior counts as a unique house visit objective.
+    // No worldId is attached, so this does not grant a gatherable inventory drop.
     dispatchWindowEvent('astrix:play-interaction',{
+      id: buildingId,
+      type: 'house',
       message:translateNexusCityCopy(
         'Entered {title}. Move around the room, press E near furniture to interact, and use Esc to return to Nexus City.',
         this.npcLanguage,
