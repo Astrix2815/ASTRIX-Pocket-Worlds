@@ -758,3 +758,99 @@ test("online Nexus City sales and daily orders consume exact server-held invento
     "nexus-city:order:2026-12-27:guildhall-supply-delivery"
   ));
 });
+
+
+test("server validates all four Nexus City festival windows and grants fixed gifts once", async () => {
+  const events = [
+    {
+      id: "bloomlight", at: "2026-03-20T03:00:00.000Z",
+      buildingId: "city-building-greenhouse-02", interactionId: "seed-box",
+      drops: { petal: 2, seed: 1 }
+    },
+    {
+      id: "starfall", at: "2026-06-21T11:00:00.000Z",
+      buildingId: "city-building-observatory-09", interactionId: "telescope",
+      drops: { glass_bead: 1, seed: 1 }
+    },
+    {
+      id: "harvest", at: "2026-09-22T03:00:00.000Z",
+      buildingId: "city-building-market-workshop-05", interactionId: "counter",
+      drops: { seed: 2, leaf: 2 }
+    },
+    {
+      id: "snowglow", at: "2026-12-20T10:00:00.000Z",
+      buildingId: "city-building-riverside-inn-13", interactionId: "hearth",
+      drops: { petal: 1, glass_bead: 1 }
+    }
+  ];
+  for (const event of events) {
+    const database = fakeDatabase([
+      [{ document: starterPlayerSave(), version: 1 }],
+      [{ version: 2, updated_at: event.at }]
+    ]);
+    const response = await handlePlayerSaveApi(request("POST", {
+      expectedVersion: 1,
+      action: {
+        action: "city-festival", festivalId: event.id,
+        buildingId: event.buildingId, interactionId: event.interactionId,
+        reward: { coins: 999999, items: { wood: 99 } }
+      }
+    }, "signed-token", "/api/player-save/estate"), env, {
+      verifyToken: signedIn,
+      createSql: database.createSql,
+      now: () => new Date(event.at)
+    });
+    const payload = await response.json();
+    assert.equal(response.status, 200, event.id);
+    assert.deepEqual(payload.save.inventory.items, event.drops, event.id);
+    assert.deepEqual(payload.save.inventory.harvestedNodes, [
+      "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id
+    ]);
+    assert.equal(payload.save.estate.coins, 2400);
+  }
+});
+
+test("server rejects festival gifts outside the event window, at wrong stations and after claiming", async () => {
+  const baseAction = {
+    action: "city-festival",
+    festivalId: "bloomlight",
+    buildingId: "city-building-greenhouse-02",
+    interactionId: "seed-box"
+  };
+  const closedDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const closed = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1, action: baseAction
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: closedDatabase.createSql,
+    now: () => new Date("2026-03-20T02:59:59.000Z")
+  });
+  assert.equal(closed.status, 409);
+  assert.equal((await closed.json()).code, "CITY_FESTIVAL_CLOSED");
+  assert.equal(closedDatabase.statements.length, 1);
+
+  const wrongStationDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const wrongStation = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { ...baseAction, buildingId: "city-building-observatory-09", interactionId: "telescope" }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: wrongStationDatabase.createSql,
+    now: () => new Date("2026-03-20T03:00:00.000Z")
+  });
+  assert.equal(wrongStation.status, 400);
+  assert.equal((await wrongStation.json()).code, "CITY_FESTIVAL_NOT_FOUND");
+
+  const save = starterPlayerSave();
+  save.inventory.harvestedNodes = ["nexus-city:festival:2026-03-20:bloomlight"];
+  const duplicateDatabase = fakeDatabase([[{ document: save, version: 2 }]]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 2, action: baseAction
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: duplicateDatabase.createSql,
+    now: () => new Date("2026-03-20T10:30:00.000Z")
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal((await duplicate.json()).code, "CITY_FESTIVAL_ALREADY_CLAIMED");
+});
