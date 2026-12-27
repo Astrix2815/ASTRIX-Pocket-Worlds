@@ -103,7 +103,7 @@ describe('Nexus City daily interior economy',()=>{
     );
     expect(sale.ok).toBe(true);
     if(!sale.ok)return;
-    expect(sale.estate.coins).toBe(2404);
+    expect(sale.state.coins).toBe(2404);
     expect(sale.inventory.items.wood).toBeUndefined();
     const partial=applyNexusCityEconomyAction(
       estate,{...inventory,items:{wood:9}},
