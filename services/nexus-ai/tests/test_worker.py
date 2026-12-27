@@ -7,6 +7,7 @@ from agents import Runner
 
 from app import worker
 from app.config import Settings
+from app.github_tools import GitHubClient
 
 
 def settings(**changes):
@@ -282,3 +283,80 @@ def test_run_agent_task_skips_gemini_retry_when_provider_retry_delay_exceeds_inl
     assert calls == ["gemini-supervisor", "qwen-fallback-supervisor"]
     assert result["supervisor"] == "ollama_chat/qwen3.5:4b"
     assert result["specialists_consulted"] == []
+
+
+def run_with_failing_gemini(monkeypatch, writes_on_attempt):
+    """Run a task whose Gemini supervisor always 503s, writing on the given attempt."""
+    attempts = []
+    client = GitHubClient(settings(github_token="test-token", github_write_enabled=True))
+
+    async def fake_request(method, path, **_kwargs):
+        if method == "GET":
+            return {"object": {"sha": "abc"}}
+        # A write whose response is lost may still have applied on GitHub.
+        raise RuntimeError("connection lost")
+
+    client.request = fake_request
+
+    class Result:
+        is_complete = True
+        final_output = "done"
+
+        def __init__(self, supervisor):
+            self.supervisor = supervisor
+
+        async def stream_events(self):
+            if self.supervisor != "gemini-supervisor":
+                return
+            if len(attempts) == writes_on_attempt:
+                # Tools execute in child tasks, as in the Agents SDK.
+                with pytest.raises(RuntimeError, match="connection lost"):
+                    await asyncio.create_task(client.create_branch("ai/example", "main"))
+            raise RuntimeError("Gemini HTTP 503 service unavailable")
+            yield
+
+    def fake_run_streamed(supervisor, _prompt, *, max_turns):
+        attempts.append(supervisor)
+        return Result(supervisor)
+
+    async def no_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr(Runner, "run_streamed", staticmethod(fake_run_streamed))
+    monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
+    monkeypatch.setattr(
+        "app.agents.build_agents",
+        lambda _settings: (object(), object(), object(), "gemini-supervisor"),
+    )
+    monkeypatch.setattr(
+        "app.agents.build_qwen_fallback_supervisor",
+        lambda _settings, _qa: "qwen-fallback-supervisor",
+    )
+    monkeypatch.setattr(worker.asyncio, "sleep", no_sleep)
+
+    async def run():
+        return await worker.run_agent_task(settings(), {"task": "Fix", "context": ""})
+
+    return attempts, run
+
+
+@pytest.mark.parametrize("writes_on_attempt", [1, 2])
+def test_run_agent_task_never_replays_after_a_github_write(monkeypatch, writes_on_attempt):
+    attempts, run = run_with_failing_gemini(monkeypatch, writes_on_attempt)
+
+    with pytest.raises(RuntimeError, match="503"):
+        asyncio.run(run())
+
+    assert attempts == ["gemini-supervisor"] * writes_on_attempt
+
+
+def test_github_writes_of_one_task_do_not_block_the_next(monkeypatch):
+    attempts, run = run_with_failing_gemini(monkeypatch, writes_on_attempt=1)
+    with pytest.raises(RuntimeError, match="503"):
+        asyncio.run(run())
+
+    attempts, run = run_with_failing_gemini(monkeypatch, writes_on_attempt=0)
+    result = asyncio.run(run())
+
+    assert attempts[-1] == "qwen-fallback-supervisor"
+    assert result["result"] == "done"

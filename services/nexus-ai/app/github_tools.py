@@ -1,5 +1,6 @@
 import base64
 import re
+from contextvars import ContextVar
 from urllib.parse import quote
 
 import httpx
@@ -34,6 +35,19 @@ PROTECTED_FILENAMES = {
     ".nvmrc",
 }
 PROTECTED_SUFFIXES = {".sql", ".yml", ".yaml", ".toml"}
+
+# The worker sets a fresh list per task. Tool calls run in asyncio tasks that copy
+# the context but share the list, so it sees every write that may have landed.
+github_write_log: ContextVar[list[str] | None] = ContextVar(
+    "nexus_github_write_log", default=None
+)
+
+
+def record_github_write(operation: str) -> None:
+    """Note a write just before it is sent; a failed request may still have applied."""
+    log = github_write_log.get()
+    if log is not None:
+        log.append(operation)
 
 
 def valid_ai_branch(branch_name: str) -> bool:
@@ -157,6 +171,7 @@ class GitHubClient:
             "GET",
             f"/repos/{ALLOWED_REPOSITORY}/git/ref/heads/{quote(selected_base, safe='/')}",
         )
+        record_github_write("create_branch")
         created = await self.request(
             "POST",
             f"/repos/{ALLOWED_REPOSITORY}/git/refs",
@@ -209,6 +224,7 @@ class GitHubClient:
         }
         if current and current.get("sha"):
             payload["sha"] = current["sha"]
+        record_github_write("commit_file")
         response = await self.request(
             "PUT",
             f"/repos/{ALLOWED_REPOSITORY}/contents/{encoded}",
@@ -234,6 +250,7 @@ class GitHubClient:
         selected_base = (base_branch or self.settings.github_base_branch).strip()
         if not valid_base_branch(selected_base):
             raise ValueError("PR base must be main or an existing feat/* branch.")
+        record_github_write("open_pull_request")
         response = await self.request(
             "POST",
             f"/repos/{ALLOWED_REPOSITORY}/pulls",
