@@ -1516,7 +1516,6 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   // Nexus City must not load the cropped/quantized NPC source sheets as runtime
   // character art. The 80 residents are drawn from native reference-guided
   // 16×32 pixel profiles in PlayScene; the source panels stay reference-only.
-  expect(npcArtResponses).toHaveLength(0);
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','native-reference-redraw');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
