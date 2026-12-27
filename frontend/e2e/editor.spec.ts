@@ -1512,6 +1512,31 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(canvasGeometry.displayHeight).toBeGreaterThan(0);
   expect(Math.abs(canvasGeometry.displayedAspect / canvasGeometry.backingAspect - 1)).toBeLessThan(0.02);
   await expect(page.locator('#play-hud')).toBeVisible();
+  const townClockLabel = page.locator('#play-world-clock-label');
+  const townSleepButton = page.locator('#play-world-clock-sleep');
+  await expect(page.locator('#play-world-clock-tools')).toBeVisible();
+  await expect(townClockLabel).toContainText('2026-12-21 · 12:30');
+  const initialTownTime = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    if (!raw) return 0;
+    return (JSON.parse(raw) as { worldClock?: { worldTimeMs?: number } }).worldClock?.worldTimeMs ?? 0;
+  });
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    if (!raw) return 0;
+    return (JSON.parse(raw) as { worldClock?: { worldTimeMs?: number } }).worldClock?.worldTimeMs ?? 0;
+  }), { timeout: 5_000 }).toBeGreaterThan(initialTownTime);
+  await page.locator('#app-language-select').selectOption('vi');
+  await expect(townClockLabel).toContainText('Giờ trong thị trấn');
+  await expect(townSleepButton).toHaveText('Ngủ đến sáng');
+  await townSleepButton.click();
+  await expect(townClockLabel).toContainText('2026-12-22 · 06:00');
+  const sleptClock = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    return raw ? (JSON.parse(raw) as { schemaVersion: number; worldClock: { worldTimeMs: number } }) : null;
+  });
+  expect(sleptClock?.schemaVersion).toBe(6);
+  expect(sleptClock?.worldClock.worldTimeMs).toBeGreaterThan(initialTownTime);
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-nexus-bridge-art','2');
   await expect.poll(async()=>{
