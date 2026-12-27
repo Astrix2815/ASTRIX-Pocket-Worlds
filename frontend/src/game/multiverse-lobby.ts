@@ -1,6 +1,5 @@
 import { createWorld, type DecorationType, type PlacedDecoration, type WorldDocument } from '../core/world';
 import type { CityFixtureType } from './world-art';
-import { createWorld, type DecorationType, type WorldDocument } from '../core/world';
 import { getNexusCityResidentPositions } from './nexus-city-life';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
