@@ -31,14 +31,19 @@ function Invoke-NexusRelayModelSmokeTest {
     $Headers = @{ Authorization = "Bearer $Token" }
     $Body = @{
         model = $Model
-        messages = @(@{ role = "user"; content = "Reply with the single word OK." })
+        messages = @(@{ role = "user"; content = "Reply with exactly OK." })
         stream = $false
-        options = @{ temperature = 0; num_predict = 8 }
+        think = $false
+        options = @{ temperature = 0; num_predict = 128 }
     } | ConvertTo-Json -Depth 6 -Compress
     $Response = Invoke-RestMethod -Uri "$($BaseUrl.TrimEnd('/'))/api/chat" -Method Post -Headers $Headers -ContentType "application/json" -Body $Body -TimeoutSec 300
     $Content = [string]$Response.message.content
     if ([string]::IsNullOrWhiteSpace($Content)) {
-        throw "$Model returned an empty inference response through the relay."
+        $ThinkingLength = [string]$Response.message.thinking
+        throw "$Model returned empty message.content through the relay (thinking length: $($ThinkingLength.Length), done: $($Response.done), reason: $($Response.done_reason))."
+    }
+    if ($Response.done -ne $true) {
+        throw "$Model returned content but did not complete the relay smoke test."
     }
     return $Content.Trim()
 }
@@ -52,8 +57,8 @@ function Stop-NexusOwnedProcess {
     if ($ProcessId -le 0) { return }
     $Process = Get-CimInstance Win32_Process -Filter "ProcessId = $ProcessId" -ErrorAction SilentlyContinue
     if (-not $Process) { return }
-    if ($Process.CommandLine -notmatch $ExpectedCommandLine) {
-        throw "PID $ProcessId is not the expected $Description process. Refusing to stop it."
+    if ([string]::IsNullOrWhiteSpace([string]$Process.CommandLine) -or $Process.CommandLine -notmatch $ExpectedCommandLine) {
+        throw "PID $ProcessId cannot be verified as the expected $Description process. Refusing to stop it."
     }
     Stop-Process -Id $ProcessId -Force -ErrorAction Stop
 }
