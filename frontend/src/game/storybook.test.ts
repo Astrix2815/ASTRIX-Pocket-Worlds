@@ -47,6 +47,7 @@ describe('multiverse storybook', () => {
   });
 
   it('fully localizes all fifteen multiverse stories across all six supported languages',()=>{
+    expect(CROSS_GAME_STORIES).toHaveLength(15);
     expect(APP_LANGUAGES).toEqual(['en','vi','ja','zh-CN','hi','ko']);
     for(const language of APP_LANGUAGES){
       for(const story of CROSS_GAME_STORIES){
