@@ -84,11 +84,11 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
     specialists_consulted: set[str] = set()
 
     prompt = (
-        "USER TASK:\\n"
+        "USER TASK:\n"
         + job["task"]
-        + "\\n\\nSUPPLIED SOURCE / PROJECT CONTEXT:\\n"
+        + "\n\nSUPPLIED SOURCE / PROJECT CONTEXT:\n"
         + (job["context"] or "(No source context supplied.)")
-        + "\\n\\nConsult Gemini research and Qwen engineering before substantial implementation. "
+        + "\n\nConsult Gemini research and Qwen engineering before substantial implementation. "
         "For implementation tasks, inspect the repository using the available "
         "GitHub tools before proposing edits. Make changes only on a new ai/* "
         "branch from the task's requested main or feat/* base branch, commit there, and open a draft pull request against that same base. Never merge, deploy, "
@@ -157,6 +157,7 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
             if specialist in specialists_consulted
         ],
     }
+
 
 async def _heartbeat(
     pool: Any, task_id: str, worker_id: str, lost_lease: asyncio.Event
