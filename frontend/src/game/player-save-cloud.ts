@@ -13,7 +13,11 @@ export interface CloudPlayerSaveWriteResult {
 export type PlayerEstateCloudAction =
   | { action: "buy-plot"; plotId: string }
   | { action: "buy-material"; plotId: string; materialId: "wood" | "leaf" | "petal" | "seed" | "thread" | "glass_bead"; packs?: number }
-  | { action: "build-house"; plotId: string; style: "cottage" | "townhouse" | "observatory" | "forest-cabin" | "garden-house" };
+  | { action: "build-house"; plotId: string; style: "cottage" | "townhouse" | "observatory" | "forest-cabin" | "garden-house" }
+  | { action: "city-gather"; buildingId: string; interactionId: string }
+  | { action: "city-buy-stock"; buildingId: string; interactionId: string; materialId: "wood" | "leaf" | "petal" | "seed" | "thread" | "glass_bead"; packs?: number }
+  | { action: "city-sell-stock"; buildingId: string; interactionId: string; materialId: "wood" | "leaf" | "petal" | "seed" | "thread" | "glass_bead" }
+  | { action: "city-order"; buildingId: string; interactionId: string; orderId: string };
 
 export interface CloudPlayerEstateResult<TSave = unknown> {
   ok: true;
@@ -100,7 +104,7 @@ export class PlayerSaveCloudClient {
       throw new RangeError("Player save version is invalid for an online estate action.");
     }
     if (!action || typeof action !== "object" ||
-        !["buy-plot", "buy-material", "build-house"].includes(action.action)) {
+        !["buy-plot", "buy-material", "build-house", "city-gather", "city-buy-stock", "city-sell-stock", "city-order"].includes(action.action)) {
       throw new RangeError("Online estate action is invalid.");
     }
     const payload = await this.request<CloudPlayerEstateResult<TSave>>(
