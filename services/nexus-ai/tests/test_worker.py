@@ -144,3 +144,80 @@ def test_run_agent_task_rejects_incomplete_stream(monkeypatch):
 
     with pytest.raises(RuntimeError, match="without a final result"):
         asyncio.run(run())
+
+
+
+def test_run_agent_task_falls_back_to_qwen_after_transient_gemini_failures(monkeypatch):
+    calls = {"supervisors": []}
+
+    class FallbackResult:
+        is_complete = True
+        final_output = "Qwen completed the task and Gemma reviewed it."
+
+        async def stream_events(self):
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_independent_qa_review")),
+            )
+
+    def fake_run_streamed(supervisor, _prompt, *, max_turns):
+        calls["supervisors"].append(supervisor)
+        if supervisor == "gemini-supervisor":
+            raise RuntimeError("Gemini HTTP 503 service unavailable")
+        return FallbackResult()
+
+    async def no_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr(Runner, "run_streamed", staticmethod(fake_run_streamed))
+    monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
+    monkeypatch.setattr(
+        "app.agents.build_agents",
+        lambda _settings: (object(), object(), object(), "gemini-supervisor"),
+    )
+    monkeypatch.setattr(
+        "app.agents.build_qwen_fallback_supervisor",
+        lambda _settings, _qa: "qwen-fallback-supervisor",
+    )
+    monkeypatch.setattr(worker.asyncio, "sleep", no_sleep)
+
+    result = asyncio.run(worker.run_agent_task(
+        settings(),
+        {"task": "Improve NPC schedules", "context": "Relevant source"},
+    ))
+
+    assert calls["supervisors"] == [
+        "gemini-supervisor",
+        "gemini-supervisor",
+        "qwen-fallback-supervisor",
+    ]
+    assert result["supervisor"] == "ollama_chat/qwen3.5:4b"
+    assert result["specialists_consulted"] == ["independent_qa_review"]
+
+
+def test_run_agent_task_does_not_fallback_for_non_transient_gemini_error(monkeypatch):
+    calls = []
+
+    def fake_run_streamed(supervisor, _prompt, *, max_turns):
+        calls.append(supervisor)
+        raise RuntimeError("Invalid task configuration")
+
+    monkeypatch.setattr(Runner, "run_streamed", staticmethod(fake_run_streamed))
+    monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
+    monkeypatch.setattr(
+        "app.agents.build_agents",
+        lambda _settings: (object(), object(), object(), "gemini-supervisor"),
+    )
+    monkeypatch.setattr(
+        "app.agents.build_qwen_fallback_supervisor",
+        lambda *_args: pytest.fail("Qwen fallback must not mask non-transient errors"),
+    )
+
+    with pytest.raises(RuntimeError, match="Invalid task configuration"):
+        asyncio.run(worker.run_agent_task(
+            settings(),
+            {"task": "Review config", "context": ""},
+        ))
+
+    assert calls == ["gemini-supervisor"]
