@@ -28,9 +28,18 @@ def _decode_specialists(value: Any) -> list[str]:
     return value if isinstance(value, list) else []
 
 
+def _decode_write_operations(value: Any) -> list[str]:
+    return [
+        item[:80]
+        for item in _decode_specialists(value)
+        if isinstance(item, str)
+    ][:32]
+
+
 def task_record_to_dict(row: asyncpg.Record | dict[str, Any]) -> dict[str, Any]:
     item = dict(row)
     item["specialists_consulted"] = _decode_specialists(item.get("specialists_consulted", []))
+    item["github_write_operations"] = _decode_write_operations(item.get("github_write_operations", []))
     item["id"] = str(item["id"])
     return item
 
@@ -94,9 +103,52 @@ async def get_task(
     return task_record_to_dict(row) if row else None
 
 
+async def mark_github_write_attempted(
+    pool: asyncpg.Pool, task_id: str, worker_id: str, operation: str
+) -> bool:
+    """Persist a write-intent checkpoint before sending a GitHub mutation."""
+    row = await pool.fetchrow(
+        """
+        UPDATE public.nexus_ai_tasks
+        SET github_write_attempted_at = COALESCE(github_write_attempted_at, now()),
+            github_write_operations = CASE
+                WHEN jsonb_array_length(github_write_operations) < 32
+                THEN github_write_operations || jsonb_build_array($3::text)
+                ELSE github_write_operations
+            END,
+            updated_at = now()
+        WHERE id = $1 AND status = 'running' AND lease_owner = $2
+        RETURNING id
+        """,
+        UUID(task_id),
+        worker_id,
+        operation[:80],
+    )
+    return row is not None
+
+
 async def claim_next_task(
     pool: asyncpg.Pool, worker_id: str
 ) -> dict[str, Any] | None:
+    # A task with a durable GitHub-write marker is never automatically replayed.
+    # The first write may have succeeded even if the worker died before receiving
+    # its response or before it could mark the task complete.
+    await pool.execute(
+        """
+        UPDATE public.nexus_ai_tasks
+        SET status = 'failed',
+            progress = 'Manual inspection required after a GitHub write attempt',
+            error_code = 'GITHUB_WRITE_RECOVERY_REQUIRED',
+            error_message = 'A worker stopped after a GitHub write attempt. Inspect the ai/* branch, commit and draft PR before manually retrying.',
+            completed_at = now(),
+            updated_at = now(),
+            lease_owner = NULL,
+            lease_expires_at = NULL
+        WHERE status = 'running'
+          AND lease_expires_at < now()
+          AND github_write_attempted_at IS NOT NULL
+        """
+    )
     await pool.execute(
         """
         UPDATE public.nexus_ai_tasks
@@ -111,6 +163,7 @@ async def claim_next_task(
         WHERE status = 'running'
           AND lease_expires_at < now()
           AND attempts >= $1
+          AND github_write_attempted_at IS NULL
         """,
         MAX_ATTEMPTS,
     )
@@ -120,6 +173,7 @@ async def claim_next_task(
             SELECT id
             FROM public.nexus_ai_tasks
             WHERE attempts < $2
+              AND github_write_attempted_at IS NULL
               AND (
                 status = 'queued'
                 OR (status = 'running' AND lease_expires_at < now())
@@ -206,9 +260,18 @@ async def fail_task(
         """
         UPDATE public.nexus_ai_tasks
         SET status = 'failed',
-            progress = 'Failed',
-            error_code = $3,
-            error_message = $4,
+            progress = CASE
+                WHEN github_write_attempted_at IS NULL THEN 'Failed'
+                ELSE 'Manual inspection required after a GitHub write attempt'
+            END,
+            error_code = CASE
+                WHEN github_write_attempted_at IS NULL THEN $3
+                ELSE 'GITHUB_WRITE_RECOVERY_REQUIRED'
+            END,
+            error_message = CASE
+                WHEN github_write_attempted_at IS NULL THEN $4
+                ELSE 'The task stopped after a GitHub write attempt. Inspect the ai/* branch, commit and draft PR before manually retrying.'
+            END,
             lease_owner = NULL,
             lease_expires_at = NULL,
             completed_at = now(),

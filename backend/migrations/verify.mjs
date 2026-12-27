@@ -15,6 +15,13 @@ function hasTransactionEnvelope(source) {
   return /COMMIT\s*;\s*(?:--[^\r\n]*(?:\r?\n|$)\s*)*$/i.test(body);
 }
 
+function hasNexusAiWriteCheckpoints(source) {
+  const normalized = source.replace(/\s+/g, " ");
+  return /ADD COLUMN github_write_attempted_at timestamptz/i.test(normalized) &&
+    normalized.includes("ADD COLUMN github_write_operations jsonb NOT NULL DEFAULT '[]'::jsonb") &&
+    /CREATE INDEX nexus_ai_tasks_write_recovery_idx/i.test(normalized);
+}
+
 function hasRestrictedModerationGrants(source) {
   const normalized = source.replace(/\s+/g, " ");
   const required = [
@@ -58,6 +65,10 @@ export function verifyMigrations(directory = MIGRATIONS_DIRECTORY) {
     if (migrations[index].filename === "0006_moderation_review.sql" &&
         !hasRestrictedModerationGrants(source)) {
       throw new Error("0006_moderation_review.sql must revoke broad API-role privileges and limit report updates to review columns.");
+    }
+    if (migrations[index].filename === "0008_nexus_ai_write_checkpoints.sql" &&
+        !hasNexusAiWriteCheckpoints(source)) {
+      throw new Error("0008_nexus_ai_write_checkpoints.sql must add durable GitHub write markers, bounded operation history and a recovery index.");
     }
   }
 

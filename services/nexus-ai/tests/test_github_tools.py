@@ -1,7 +1,10 @@
+import asyncio
 from dataclasses import replace
 
+import pytest
+
 from app.config import Settings
-from app.github_tools import build_github_tools, valid_ai_branch, valid_base_branch, valid_write_path
+from app.github_tools import GitHubClient, build_github_tools, valid_ai_branch, valid_base_branch, valid_write_path
 
 
 def settings(**changes):
@@ -86,3 +89,10 @@ def test_repository_write_scope_excludes_secrets_and_infrastructure():
     assert not valid_write_path("server/voice/Dockerfile")
     assert not valid_write_path("services/nexus-ai/requirements.txt")
     assert not valid_write_path(".env")
+
+
+
+def test_create_branch_requires_explicit_write_enablement():
+    client = GitHubClient(settings(github_token="test-token", github_write_enabled=False))
+    with pytest.raises(RuntimeError, match="write tools are disabled"):
+        asyncio.run(client.create_branch("ai/safe-branch", "main"))

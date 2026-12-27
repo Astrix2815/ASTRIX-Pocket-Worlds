@@ -27,9 +27,17 @@ paid OpenAI is never enabled by this fallback.
 ## Retry and fallback safety
 
 A run that has already attempted a GitHub write (branch, commit or draft PR) is
-never replayed by the Gemini retry or the Qwen fallback. The task fails instead,
-so check the repository for partial `ai/*` work before resubmitting it. This does
-not cover a task reclaimed after a worker crash (expired lease).
+never replayed by the Gemini retry or the Qwen fallback. Before each GitHub
+mutation, the worker also records a durable write-intent checkpoint on the task
+row. If the worker crashes or its lease expires after that checkpoint, the task
+is failed with `GITHUB_WRITE_RECOVERY_REQUIRED` instead of being reclaimed.
+Inspect the `ai/*` branch, commit and draft PR before manually retrying it.
+
+The checkpoint requires migration `0008_nexus_ai_write_checkpoints.sql`.
+It is source-only until that migration is reviewed and applied; do not deploy
+the updated worker before the matching schema is present. A checkpoint is
+written before the remote request, so a crash in the tiny gap before the request
+may conservatively require inspection even when GitHub received no write.
 
 ## Environment
 

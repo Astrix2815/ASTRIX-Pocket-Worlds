@@ -1,5 +1,6 @@
 import base64
 import re
+from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 from urllib.parse import quote
 
@@ -41,10 +42,16 @@ PROTECTED_SUFFIXES = {".sql", ".yml", ".yaml", ".toml"}
 github_write_log: ContextVar[list[str] | None] = ContextVar(
     "nexus_github_write_log", default=None
 )
+github_write_checkpoint: ContextVar[Callable[[str], Awaitable[None]] | None] = ContextVar(
+    "nexus_github_write_checkpoint", default=None
+)
 
 
-def record_github_write(operation: str) -> None:
-    """Note a write just before it is sent; a failed request may still have applied."""
+async def record_github_write(operation: str) -> None:
+    """Durably checkpoint a write before sending it; the request may apply without a response."""
+    checkpoint = github_write_checkpoint.get()
+    if checkpoint is not None:
+        await checkpoint(operation)
     log = github_write_log.get()
     if log is not None:
         log.append(operation)
@@ -162,6 +169,8 @@ class GitHubClient:
         return content[:90000]
 
     async def create_branch(self, branch_name: str, base_branch: str | None = None) -> str:
+        if not self.settings.github_write_enabled:
+            raise RuntimeError("GitHub write tools are disabled.")
         if not valid_ai_branch(branch_name):
             raise ValueError("Branch names must use the ai/<short-description> format.")
         selected_base = (base_branch or self.settings.github_base_branch).strip()
@@ -171,7 +180,7 @@ class GitHubClient:
             "GET",
             f"/repos/{ALLOWED_REPOSITORY}/git/ref/heads/{quote(selected_base, safe='/')}",
         )
-        record_github_write("create_branch")
+        await record_github_write("create_branch")
         created = await self.request(
             "POST",
             f"/repos/{ALLOWED_REPOSITORY}/git/refs",
@@ -224,7 +233,7 @@ class GitHubClient:
         }
         if current and current.get("sha"):
             payload["sha"] = current["sha"]
-        record_github_write("commit_file")
+        await record_github_write("commit_file")
         response = await self.request(
             "PUT",
             f"/repos/{ALLOWED_REPOSITORY}/contents/{encoded}",
@@ -250,7 +259,7 @@ class GitHubClient:
         selected_base = (base_branch or self.settings.github_base_branch).strip()
         if not valid_base_branch(selected_base):
             raise ValueError("PR base must be main or an existing feat/* branch.")
-        record_github_write("open_pull_request")
+        await record_github_write("open_pull_request")
         response = await self.request(
             "POST",
             f"/repos/{ALLOWED_REPOSITORY}/pulls",
