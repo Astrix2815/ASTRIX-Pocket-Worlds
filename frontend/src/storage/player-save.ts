@@ -36,7 +36,6 @@ import {
 } from '../game/estate';
 import {
   createDefaultFarmState,
-  isValidFarmState,
   migrateLegacyFarmState,
   parseFarmState,
   serializeFarmState,
@@ -249,7 +248,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     const current = storage.getItem(PLAYER_SAVE_STORAGE_KEY);
     if (current !== null) return parsePlayerSave(current);
   } catch {
-    // Preserve a malformed v3 save before any later write replaces it.
+    // Preserve a malformed current save before any later write replaces it.
   }
 
   // v4 is the latest legacy envelope with estate and the original planter.
@@ -288,7 +287,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV3));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V3_STORAGE_KEY); } catch { /* The v4 save is already committed. */ }
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V3_STORAGE_KEY); } catch { /* The v5 save is already committed. */ }
       removeValidLegacyPlayerKeys(storage);
       return migratedV3;
     } catch {
@@ -312,7 +311,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV2));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY); } catch { /* The v4 save is already committed. */ }
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY); } catch { /* The v5 save is already committed. */ }
       removeValidLegacyPlayerKeys(storage);
       return migratedV2;
     } catch {
