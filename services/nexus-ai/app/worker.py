@@ -96,7 +96,25 @@ def gemini_retry_delay_seconds(error: BaseException) -> float | None:
 GEMINI_MAX_INLINE_RETRY_DELAY_SECONDS = 30
 
 
-async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, Any]:
+async def run_agent_task(
+    settings: Settings,
+    job: dict[str, Any],
+    *,
+    before_github_write: Callable[[str], Awaitable[None]] | None = None,
+) -> dict[str, Any]:
+    from .github_tools import github_write_checkpoint, github_write_log
+
+    writes: list[str] = []
+    log_token = github_write_log.set(writes)
+    checkpoint_token = github_write_checkpoint.set(before_github_write)
+    try:
+        return await _run_agent_task(settings, job)
+    finally:
+        github_write_checkpoint.reset(checkpoint_token)
+        github_write_log.reset(log_token)
+
+
+async def _run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, Any]:
     from agents import Runner, set_tracing_disabled
 
     from .agents import build_agents, build_qwen_fallback_supervisor
@@ -107,9 +125,10 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
         raise RuntimeError("No AI supervisor is configured.")
 
     specialists_consulted: set[str] = set()
-    # Replaying after a GitHub write could duplicate a branch, commit or PR.
-    github_writes: list[str] = []
-    github_write_log.set(github_writes)
+    # This task-local list is set by run_agent_task and shared with child tool tasks.
+    github_writes = github_write_log.get()
+    if github_writes is None:
+        github_writes = []
 
     prompt = (
         "USER TASK:\n"
@@ -231,7 +250,16 @@ async def process_job(
     )
     try:
         async with asyncio.timeout(settings.task_timeout_seconds):
-            execution = asyncio.create_task(run_agent_task(settings, job))
+            async def before_github_write(operation: str) -> None:
+                marked = await task_store.mark_github_write_attempted(
+                    pool, job["id"], worker_id, operation
+                )
+                if not marked:
+                    raise RuntimeError("The task lease was lost before a GitHub write could start.")
+
+            execution = asyncio.create_task(
+                run_agent_task(settings, job, before_github_write=before_github_write)
+            )
             lease_watch = asyncio.create_task(lost_lease.wait())
             done, pending = await asyncio.wait(
                 {execution, lease_watch}, return_when=asyncio.FIRST_COMPLETED

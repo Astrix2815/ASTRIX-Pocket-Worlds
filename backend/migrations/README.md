@@ -47,12 +47,10 @@ password for the role through the Neon SQL editor and configure the pooled
 connection string as `NEXUS_AI_DATABASE_URL` on the separate Railway Nexus AI
 Gateway service. Do not use the database owner URL in the Gateway.
 
+## Durable GitHub write recovery (0008)
 
-## Nexus AI task storage (0007)
-
-Migration `0007_nexus_ai_tasks.sql` adds the durable, owner-scoped Nexus AI job
-table and a dedicated `nexus_ai_worker` NOLOGIN role. The role can access only
-the task table. After the migration is reviewed and applied, set a unique
-password for the role through the Neon SQL editor and configure the pooled
-connection string as `NEXUS_AI_DATABASE_URL` on the separate Railway Nexus AI
-Gateway service. Do not use the database owner URL in the Gateway.
+Migration `0008_nexus_ai_write_checkpoints.sql` adds a timestamp and bounded
+operation history to each task. The worker records intent before each GitHub
+mutation. If a worker lease expires after a write attempt, the task is failed
+for manual repository inspection instead of being replayed. This migration is
+additive and must be applied before deploying the matching Gateway code.
