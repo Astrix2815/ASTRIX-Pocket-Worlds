@@ -6,7 +6,7 @@ import { translateNexusCityCopy } from './nexus-city-localization';
 
 export type NexusCityEconomyAction =
   | { action:'city-gather'; buildingId:string; interactionId:string }
-  | { action:'city-buy-stock'; buildingId:string; interactionId:string; materialId:EstateMaterialId; packs:number }
+  | { action:'city-buy-stock'; buildingId:string; interactionId:string; materialId:EstateMaterialId; packs?:number }
   | { action:'city-sell-stock'; buildingId:string; interactionId:string; materialId:EstateMaterialId }
   | { action:'city-order'; buildingId:string; interactionId:string; orderId:string };
 
@@ -22,33 +22,35 @@ export type NexusCityEconomyResult =
   | {ok:true;state:EstateState;inventory:InventoryState;message:string}
   | {ok:false;state:EstateState;inventory:InventoryState;code:string;message:string};
 
+const resourceDrops=(...items:ResourceDrop[]):readonly ResourceDrop[]=>Object.freeze(items);
+
 const DAILY_GATHER_DROPS:Readonly<Record<string,Readonly<Record<string,readonly ResourceDrop[]>>>>=Object.freeze({
   'city-building-greenhouse-02':Object.freeze({
-    seedling:[{itemId:'leaf',amount:1},{itemId:'petal',amount:1}],
-    watering:[{itemId:'leaf',amount:1}],
-    'seed-box':[{itemId:'seed',amount:2}]
+    seedling:resourceDrops({itemId:'leaf',amount:1},{itemId:'petal',amount:1}),
+    watering:resourceDrops({itemId:'leaf',amount:1}),
+    'seed-box':resourceDrops({itemId:'seed',amount:2})
   }),
   'city-building-garden-house-19':Object.freeze({
-    potting:[{itemId:'seed',amount:2}],
-    sunroom:[{itemId:'petal',amount:2}],
+    potting:resourceDrops({itemId:'seed',amount:2}),
+    sunroom:resourceDrops({itemId:'petal',amount:2}),
     watering:[{itemId:'leaf',amount:1}]
   }),
   'city-building-forest-cabin-17':Object.freeze({
-    herbs:[{itemId:'leaf',amount:2}]
+    herbs:resourceDrops({itemId:'leaf',amount:2})
   }),
   'city-building-forest-cabin-18':Object.freeze({
-    'drying-rack':[{itemId:'leaf',amount:2}],
-    'herbal-shelf':[{itemId:'petal',amount:1},{itemId:'leaf',amount:1}],
-    mortar:[{itemId:'leaf',amount:1}]
+    'drying-rack':resourceDrops({itemId:'leaf',amount:2}),
+    'herbal-shelf':resourceDrops({itemId:'petal',amount:1},{itemId:'leaf',amount:1}),
+    mortar:resourceDrops({itemId:'leaf',amount:1})
   }),
   'city-building-market-workshop-06':Object.freeze({
-    parts:[{itemId:'wood',amount:2},{itemId:'glass_bead',amount:1}]
+    parts:resourceDrops({itemId:'wood',amount:2},{itemId:'glass_bead',amount:1})
   }),
   'city-building-riverside-inn-15':Object.freeze({
-    'rope-rack':[{itemId:'thread',amount:1},{itemId:'wood',amount:1}]
+    'rope-rack':resourceDrops({itemId:'thread',amount:1},{itemId:'wood',amount:1})
   }),
   'city-building-cottage-20':Object.freeze({
-    keepsake:[{itemId:'glass_bead',amount:1}]
+    keepsake:resourceDrops({itemId:'glass_bead',amount:1})
   })
 });
 
@@ -264,13 +266,14 @@ export function applyNexusCityEconomyAction(
   }
   if(action.action==='city-buy-stock'){
     if(!isMarketBuyStation(action.buildingId,action.interactionId)||
-       !MATERIAL_IDS.has(action.materialId)||!Number.isInteger(action.packs)||action.packs<1||action.packs>20){
+       !MATERIAL_IDS.has(action.materialId)||!Number.isInteger(action.packs??1)||(action.packs??1)<1||(action.packs??1)>20){
       return fail(estate,inventory,'INVALID_CITY_PURCHASE','Choose a valid market item and pack quantity.');
     }
     const material=ESTATE_MATERIALS.find(item=>item.id===action.materialId)!;
-    const cost=material.price*action.packs;
+    const packs=action.packs??1;
+    const cost=material.price*packs;
     if(estate.coins<cost)return fail(estate,inventory,'NOT_ENOUGH_COINS','You need more coins for this market order.');
-    const added=addInventoryItem(inventory,action.materialId,material.pack*action.packs);
+    const added=addInventoryItem(inventory,action.materialId,material.pack*packs);
     if(added.remaining>0)return fail(estate,inventory,'INVENTORY_FULL','Make room in your bag before buying more materials.');
     return {
       ok:true,state:{...estate,coins:estate.coins-cost},
@@ -286,7 +289,7 @@ export function applyNexusCityEconomyAction(
     const removed=removeInventoryItem(inventory,action.materialId,material.pack);
     if(removed.removed!==material.pack)return fail(estate,inventory,'NOT_ENOUGH_MATERIALS','You do not have a full pack to sell.');
     const proceeds=Math.floor(material.price/2);
-    if(estate.coins>2_000_000_000-proceeds)return fail(estate,inventory,'COIN_LIMIT_REACHED','Your coin balance is at its limit.');
+    if(estate.coins>COIN_LIMIT-proceeds)return fail(estate,inventory,'COIN_LIMIT_REACHED','Your coin balance is at its limit.');
     return {
       ok:true,state:{...estate,coins:estate.coins+proceeds},
       inventory:removed.inventory,
@@ -304,7 +307,7 @@ export function applyNexusCityEconomyAction(
       if(removed.removed!==(amount??0))return fail(estate,inventory,'NOT_ENOUGH_MATERIALS','You do not have all the materials for this order.');
       next=removed.inventory;
     }
-    if(estate.coins>2_000_000_000-order.reward)return fail(estate,inventory,'COIN_LIMIT_REACHED','Your coin balance is at its limit.');
+    if(estate.coins>COIN_LIMIT-order.reward)return fail(estate,inventory,'COIN_LIMIT_REACHED','Your coin balance is at its limit.');
     return {
       ok:true,state:{...estate,coins:estate.coins+order.reward},
       inventory:appendDailyKey(next,key),
