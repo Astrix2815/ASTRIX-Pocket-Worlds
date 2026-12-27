@@ -76,3 +76,23 @@ This is a source-role audit, not a claim that the full-resolution crop is visual
 - The Nexus City fixture renderer supports atlas-backed tree silhouettes using the seven isolated nature textures. Each tree is anchored at the ground line, depth-sorted by its logical tile and culled with extended top bounds for its canopy.
 - The current Whispering Woods grove has 24 visual-only tree fixtures in four rows. Unit tests ensure all seven nature variants appear and that fixture cells remain unique; no new collision or save-data entries are introduced.
 - House interiors use the 13-cell interior atlas already registered for building families. The player enters a bounded 256×192 room-local navigation space, moves with keyboard or touch, and exits with E/Escape. Room-local movement never writes to the 120×120 city position or persistence layer.
+
+
+### Owner visual-review queue — building source semantics
+
+The CI contact sheet was inspected against the individual building briefs. The mapping currently proves unique atlas-cell usage and stable runtime IDs; it does **not** prove that every silhouette matches its intended building role. Keep the current IDs and cells unchanged until the original source prompts or an owner-approved remap are available.
+
+The following cells need explicit close-up/source-prompt review because the contact sheet does not clearly demonstrate the defining architectural feature in the brief:
+
+| Stable building ID | Current Magnific cell | Required visual check |
+|---|---:|---|
+| `city-building-market-workshop-05` | 16 | Confirm this reads as a public market hall with several distinct selling bays, not a generic waterfront stall. |
+| `city-building-market-workshop-07` | 17 | Confirm the bakery has a clear oven/chimney identity and a readable bread display. |
+| `city-building-observatory-11` | 15 | Confirm this is the broad, layered Moon Archive rather than another dome/observatory silhouette. |
+| `city-building-artisan-guild-12` | 27 | Confirm the long glazed gallery facade and paired roof lanterns are present. |
+| `city-building-cottage-14` | 33 | Confirm the bell-curved roof and upturned eaves required for Willow Cottage. |
+| `city-building-forest-cabin-17` | 25 | Confirm the steep full-height A-frame roof is unmistakable. |
+| `city-building-forest-cabin-18` | 46 | Confirm the attached herb-drying lean-to is part of the building silhouette. |
+| `city-building-garden-house-19` | 43 | Confirm the curved glazed conservatory wing is a major silhouette feature. |
+
+This is a review queue, not an assertion that the cells are definitively wrong. Do not silently borrow a different building's cell, change a stable building ID, or change collision footprints based only on a small contact-sheet thumbnail.
