@@ -2080,14 +2080,14 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('#play-city-economy-status')).toContainText('Gathering complete');
 
   await openCityService('city-building-market-workshop-05','counter','Market Hall','Shop counter');
-  const woodPurchase=cityService.getByRole('button',{name:/Buy 10 Wood.*8 coins/i});
+  const woodPurchase=cityService.getByRole('button',{name:/Buy 10 Meadow wood.*8 coins/i});
   await expect(woodPurchase).toBeEnabled();
   await woodPurchase.click();
   await expect(page.locator('#play-city-economy-coins')).toHaveText('2,392');
   await expect(page.locator('#play-city-economy-status')).toContainText('Market purchase complete');
 
   await openCityService('city-building-market-workshop-05','ledger','Market Hall','Shop ledger');
-  const woodSale=cityService.getByRole('button',{name:/Sell 10 Wood.*4 coins/i});
+  const woodSale=cityService.getByRole('button',{name:/Sell 10 Meadow wood.*4 coins/i});
   await expect(woodSale).toBeEnabled();
   await woodSale.click();
   await expect(page.locator('#play-city-economy-coins')).toHaveText('2,396');
