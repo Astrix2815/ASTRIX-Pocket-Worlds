@@ -3,6 +3,7 @@ import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERS
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
+import { isValidWorldDocument } from '../core/world';
 import { getNexusCityNatureTextureKey } from './nexus-building-sprites';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
@@ -15,6 +16,7 @@ describe('offline Multiverse gateway destination previews',()=>{
       const world=createMultiverseDestinationWorld(id);
       expect(world, id+' destination should exist').not.toBeNull();
       expect(world!.id).toBe(definition.worldId);
+      expect(isValidWorldDocument(world!)).toBe(true);
       expect(world!.name).toBe(definition.name);
       expect(world!.schemaVersion).toBe(1);
       expect(world!.width).toBe(64);
