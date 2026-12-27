@@ -575,6 +575,37 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 
 /* Each personal world keeps its own lightweight daily sky and local clock. */
 .play-world-atmosphere { color:#d5e3c6 !important; font-size:9px !important; letter-spacing:.02em; }
+.play-world-clock-tools {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:6px;
+  padding:6px 8px;
+  border:1px solid rgba(170,203,145,.22);
+  border-radius:9px;
+  background:rgba(24,39,29,.78);
+}
+.play-world-clock-tools small { color:#e1edcd !important; font-size:10px !important; font-variant-numeric:tabular-nums; }
+.play-world-clock-tools button {
+  min-height:28px;
+  border:1px solid rgba(213,236,185,.38);
+  border-radius:7px;
+  padding:4px 9px;
+  color:#f0f5e9;
+  background:#314d38;
+  font:inherit;
+  font-size:9px;
+  font-weight:700;
+  cursor:pointer;
+}
+.play-world-clock-tools button:hover { border-color:rgba(213,236,185,.72); background:#3c5c43; }
+.play-world-clock-tools[hidden] { display:none !important; }
+@media (max-width:560px) {
+  .play-world-clock-tools { gap:5px; padding:5px 7px; }
+  .play-world-clock-tools button { min-height:32px; font-size:10px; }
+}
+
 .play-atmosphere-overlay { position:absolute; inset:0; z-index:2; pointer-events:none; opacity:1; transition:background-color .8s ease, opacity .8s ease; }
 .play-atmosphere-overlay[hidden] { display:none !important; }
 .play-atmosphere-overlay[data-time="dawn"] { background:linear-gradient(180deg,rgba(255,190,135,.16),rgba(255,220,170,.04) 48%,transparent); }
