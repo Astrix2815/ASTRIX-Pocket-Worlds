@@ -49,6 +49,24 @@ history.
 - `GET /api/v1/assets` and `POST /api/v1/assets` (raw PNG/JPEG/WebP bytes)
 - `GET /api/v1/assets/:id` and `DELETE /api/v1/assets/:id`
 - `GET /api/v1/player-save` and `PUT /api/v1/player-save`
+
+### Player Save v5 (Draft feature branch)
+
+Draft PR #107 adds Player Save v5 to the feature branch based on the garden-planter
+work. v5 adds a separately validated Farm v1 section; stable planter IDs, crop IDs,
+the planted town day and watered town days live there rather than in the bounded
+512-entry `inventory.harvestedNodes` history.
+
+The v4-to-v5 migration is deterministic and lossless for all recorded legacy crop
+markers: it keeps unrelated inventory history, items, estate, profile, NPC bonds,
+Storybook and conversation memory, and moves only the legacy planter markers to
+Farm v1. Online crop actions require v5 and are server-authored, owner-scoped and
+guarded by the existing expected save version. A stale device receives a conflict
+instead of overwriting farm state or receiving duplicate harvest rewards.
+
+This is source/CI work only. It has not been merged, deployed to Neon Production,
+or applied to a hosted player save. Do not run a production migration or deploy the
+Function as part of this Draft PR.
 - `GET /api/v1/moderation/identity` (register/retrieve the authenticated player's opaque public ID)
 - `GET|POST|DELETE /api/v1/moderation/blocks`
 - `POST /api/v1/moderation/reports`
