@@ -24,7 +24,7 @@ import {
   type PlayerProfile
 } from '../core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
-import { createDefaultWorldClock, getWorldClockDate, setWorldClockPaused, tickWorldClock, type WorldClockState } from '../core/world-clock';
+import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, sleepUntilNextTownMorning, tickWorldClock, type WorldClockState } from '../core/world-clock';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
 import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
@@ -419,6 +419,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-emotion', this.onPlayEmotion);
     window.addEventListener('astrix:play-npc-interaction', this.onPlayNpcInteraction);
     window.addEventListener('astrix:play-language', this.onPlayLanguage);
+    window.addEventListener('astrix:world-clock-sleep', this.onWorldClockSleep);
     window.addEventListener('astrix:play-exit', this.onPlayExit);
     window.addEventListener('astrix:lobby-players', this.onLobbyPlayers);
     window.addEventListener('astrix:lobby-player-joined', this.onLobbyPlayerJoined);
@@ -428,6 +429,11 @@ export class PlayScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.removeWindowListeners);
 
     dispatchWindowEvent('astrix:play-lobby-state', { active: this.world.id === 'astrix-multiverse-lobby' });
+    dispatchWindowEvent('astrix:world-clock', {
+      worldTimeMs: this.worldClock.worldTimeMs,
+      townDate: getWorldClockTownDate(this.worldClock),
+      minuteOfDay: getWorldClockMinuteOfDay(this.worldClock)
+    });
     dispatchWindowEvent('astrix:play-state', { active: true });
     this.emitPosition();
     this.checkOwnerAccess();
@@ -456,6 +462,16 @@ export class PlayScene extends Phaser.Scene {
   private getSimulationDate(): Date {
     return getWorldClockDate(this.worldClock);
   }
+
+  private onWorldClockSleep = (): void => {
+    if (this.isShuttingDown || this.world.id !== 'astrix-multiverse-lobby') return;
+    this.worldClock = sleepUntilNextTownMorning(this.worldClock);
+    this.persistWorldClock();
+    this.updateWorldAtmosphere();
+    dispatchWindowEvent('astrix:play-interaction', {
+      message: translateNexusCityCopy('You rested until morning. A new town day is ready.', this.npcLanguage)
+    });
+  };
 
   private advanceWorldClock(elapsedRealMs: number): void {
     if (document.hidden || this.worldClock.paused) return;
@@ -3387,6 +3403,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:play-emotion', this.onPlayEmotion);
     window.removeEventListener('astrix:play-npc-interaction', this.onPlayNpcInteraction);
     window.removeEventListener('astrix:play-language', this.onPlayLanguage);
+    window.removeEventListener('astrix:world-clock-sleep', this.onWorldClockSleep);
     window.removeEventListener('astrix:play-exit', this.onPlayExit);
     window.removeEventListener('astrix:lobby-players', this.onLobbyPlayers);
     window.removeEventListener('astrix:lobby-player-joined', this.onLobbyPlayerJoined);
