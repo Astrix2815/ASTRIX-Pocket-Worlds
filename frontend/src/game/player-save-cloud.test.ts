@@ -118,6 +118,42 @@ describe("PlayerSaveCloudClient", () => {
     expect(result.save.estate.coins).toBe(1950);
   });
 
+
+  it("sends server-authored city-gather actions through the versioned economy endpoint", async () => {
+    const nextSave={...save,schemaVersion:4,inventory:{schemaVersion:1,items:{leaf:1,petal:1},harvestedNodes:[
+      "nexus-city:gather:2026-12-27:city-building-greenhouse-02:seedling"
+    ]},estate:{schemaVersion:1,coins:2400,ownedPlots:[],buildings:[]}};
+    const fetcher=vi.fn(async(input:RequestInfo|URL,init?:RequestInit)=>{
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save/estate");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion:3,
+        action:{action:"city-gather",buildingId:"city-building-greenhouse-02",interactionId:"seedling"}
+      });
+      return response({ok:true,save:nextSave,version:4,updatedAt:"2026-12-27T09:00:00.000Z",message:"Gathering complete."});
+    });
+    const client=new PlayerSaveCloudClient("https://cloud.example",async()=>"token",fetcher);
+    const result=await client.performEstateAction<typeof nextSave>(3,{
+      action:"city-gather",buildingId:"city-building-greenhouse-02",interactionId:"seedling"
+    });
+    expect(result.version).toBe(4);
+    expect(result.save.inventory.items).toEqual({leaf:1,petal:1});
+  });
+
+  it("supports fixed city orders without allowing a client-supplied reward", async () => {
+    const fetcher=vi.fn(async(_input:RequestInfo|URL,init?:RequestInit)=>{
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion:4,
+        action:{action:"city-order",buildingId:"city-building-artisan-guild-08",interactionId:"guild-board",orderId:"guildhall-supply-delivery"}
+      });
+      return response({ok:true,save:{...save,schemaVersion:4,estate:{schemaVersion:1,coins:2490,ownedPlots:[],buildings:[]}},version:5,updatedAt:"2026-12-27T09:00:00.000Z",message:"Town order fulfilled."});
+    });
+    const client=new PlayerSaveCloudClient("https://cloud.example",async()=>"token",fetcher);
+    await client.performEstateAction(4,{
+      action:"city-order",buildingId:"city-building-artisan-guild-08",interactionId:"guild-board",orderId:"guildhall-supply-delivery"
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("surfaces stale online estate versions without retrying or changing the save", async () => {
     const fetcher = vi.fn(async () => response({
       error: "A newer Player Save already exists.",

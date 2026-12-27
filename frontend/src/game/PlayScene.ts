@@ -60,11 +60,10 @@ import {
   getEstatePlot,
   serializeEstateState,
   type EstateActionResult,
-  type EstateMaterialId,
-  type HouseStyle
 } from './estate';
 import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigured } from './auth-client';
 import type { PlayerEstateCloudAction } from './player-save-cloud';
+import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityEconomyAction, type NexusCityEconomyResult } from './nexus-city-economy';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
@@ -630,28 +629,16 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private onEstateAction = (event: Event): void => {
-    const detail = (event as CustomEvent<{
-      action: 'buy-plot' | 'buy-material' | 'build-house';
-      plotId?: string;
-      materialId?: EstateMaterialId;
-      packs?: number;
-      style?: HouseStyle;
-    }>).detail;
-    if (!detail) return;
+    const detail = (event as CustomEvent<PlayerEstateCloudAction>).detail;
+    if (!detail || typeof detail.action !== 'string') return;
     void this.performEstateAction(detail);
   };
 
-  private async performEstateAction(detail: {
-    action: 'buy-plot' | 'buy-material' | 'build-house';
-    plotId?: string;
-    materialId?: EstateMaterialId;
-    packs?: number;
-    style?: HouseStyle;
-  }): Promise<void> {
+  private async performEstateAction(detail:PlayerEstateCloudAction):Promise<void>{
     let onlineTransactionCommitted = false;
     try {
       const localSave = readPlayerSave(window.localStorage);
-      let result: EstateActionResult;
+      let result: EstateActionResult | NexusCityEconomyResult;
 
       if (isOnlineAccountConfigured()) {
         // Online purchases must be decided by Neon, never by browser-held coins.
@@ -693,20 +680,20 @@ export class PlayScene extends Phaser.Scene {
           }
         }
 
-        let action: PlayerEstateCloudAction;
-        if (detail.action === 'buy-plot' && detail.plotId) {
-          action = { action: 'buy-plot', plotId: detail.plotId };
-        } else if (detail.action === 'buy-material' && detail.plotId && detail.materialId) {
-          action = {
-            action: 'buy-material',
-            plotId: detail.plotId,
-            materialId: detail.materialId,
-            packs: detail.packs ?? 1
-          };
-        } else if (detail.action === 'build-house' && detail.plotId && detail.style) {
-          action = { action: 'build-house', plotId: detail.plotId, style: detail.style };
-        } else {
-          throw new Error('Choose a valid estate action.');
+        let action:PlayerEstateCloudAction;
+        if(detail.action==='buy-plot'&&detail.plotId){
+          action={action:'buy-plot',plotId:detail.plotId};
+        }else if(detail.action==='buy-material'&&detail.plotId&&detail.materialId){
+          action={action:'buy-material',plotId:detail.plotId,materialId:detail.materialId,packs:detail.packs??1};
+        }else if(detail.action==='build-house'&&detail.plotId&&detail.style){
+          action={action:'build-house',plotId:detail.plotId,style:detail.style};
+        }else if(
+          detail.action==='city-gather'||detail.action==='city-buy-stock'||
+          detail.action==='city-sell-stock'||detail.action==='city-order'
+        ){
+          action=detail;
+        }else{
+          throw new Error('Choose a valid town service action.');
         }
 
         // Commit the recovery snapshot before the irreversible server transaction.
@@ -724,15 +711,18 @@ export class PlayScene extends Phaser.Scene {
         };
       } else {
         // Offline Preview/Play remains playable, but never claims to be cloud-secure.
-        let actionResult: EstateActionResult;
-        if (detail.action === 'buy-plot' && detail.plotId) {
-          actionResult = buyEstatePlot(localSave.estate, localSave.inventory, detail.plotId);
-        } else if (detail.action === 'buy-material' && detail.materialId && detail.plotId) {
-          actionResult = buyEstateMaterial(localSave.estate, localSave.inventory, detail.materialId, detail.packs ?? 1);
-        } else if (detail.action === 'build-house' && detail.plotId && detail.style) {
-          actionResult = buildEstateHouse(localSave.estate, localSave.inventory, detail.plotId, detail.style);
-        } else {
-          throw new Error('Choose a valid estate action.');
+        let actionResult:EstateActionResult|NexusCityEconomyResult;
+        if(detail.action==='city-gather'||detail.action==='city-buy-stock'||
+           detail.action==='city-sell-stock'||detail.action==='city-order'){
+          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,new Date());
+        }else if(detail.action==='buy-plot'&&detail.plotId){
+          actionResult=buyEstatePlot(localSave.estate,localSave.inventory,detail.plotId);
+        }else if(detail.action==='buy-material'&&detail.materialId&&detail.plotId){
+          actionResult=buyEstateMaterial(localSave.estate,localSave.inventory,detail.materialId,detail.packs??1);
+        }else if(detail.action==='build-house'&&detail.plotId&&detail.style){
+          actionResult=buildEstateHouse(localSave.estate,localSave.inventory,detail.plotId,detail.style);
+        }else{
+          throw new Error('Choose a valid estate or town service action.');
         }
         if (actionResult.ok) {
           updatePlayerSave(window.localStorage, { estate: actionResult.state, inventory: actionResult.inventory });
@@ -740,7 +730,7 @@ export class PlayScene extends Phaser.Scene {
         result = actionResult;
       }
 
-      if (result.ok && detail.action === 'build-house' && detail.plotId) {
+      if(result.ok&&detail.action==='build-house'){
         const plot = getEstatePlot(detail.plotId);
         const building = result.state.buildings.find((item) => item.plotId === detail.plotId);
         if (plot && building && !this.world.decorations.some((item) => item.id === 'estate-house-' + building.style + '-' + detail.plotId)) {
@@ -765,27 +755,42 @@ export class PlayScene extends Phaser.Scene {
         }
       }
 
-      dispatchWindowEvent('astrix:play-interaction', { message: result.message });
-      dispatchWindowEvent('astrix:estate-result', {
-        ok: result.ok,
-        message: result.message,
-        ...(detail.plotId ? { plotId: detail.plotId } : {}),
-        ...(!result.ok ? { code: result.code } : {}),
-        estate: result.state,
-        inventory: result.inventory
-      });
-    } catch (error) {
-      const message = onlineTransactionCommitted
-        ? 'The online purchase already completed on the server, but this browser could not refresh its local copy. Do not repeat the purchase; use Download cloud Player Save to reconcile.'
-        : error instanceof Error
-          ? error.message
-          : 'The estate update could not be saved. Your previous Player Save was preserved.';
-      dispatchWindowEvent('astrix:play-interaction', { message });
-      dispatchWindowEvent('astrix:estate-result', {
-        ok: false,
-        message,
-        ...(detail.plotId ? { plotId: detail.plotId } : {})
-      });
+      dispatchWindowEvent('astrix:play-interaction',{message:translateNexusCityCopy(result.message,this.npcLanguage)});
+      if(detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'){
+        dispatchWindowEvent('astrix:city-economy-result',{
+          ok:result.ok,
+          message:translateNexusCityCopy(result.message,this.npcLanguage),
+          buildingId:detail.buildingId,
+          interactionId:detail.interactionId,
+          ...(result.ok?{}:{code:result.code}),
+          estate:result.state,
+          inventory:result.inventory
+        });
+      }else{
+        dispatchWindowEvent('astrix:estate-result',{
+          ok:result.ok,
+          message:result.message,
+          ...('plotId' in detail?{plotId:detail.plotId}:{}),
+          ...(!result.ok?{code:result.code}:{}),
+          estate:result.state,
+          inventory:result.inventory
+        });
+      }
+    }catch(error){
+      const isCityAction=detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order';
+      const message=onlineTransactionCommitted
+        ? 'The online transaction already completed on the server, but this browser could not refresh its local copy. Do not repeat it; use Download cloud Player Save to reconcile.'
+        : error instanceof Error?error.message
+          :'The economy update could not be saved. Your previous Player Save was preserved.';
+      dispatchWindowEvent('astrix:play-interaction',{message:translateNexusCityCopy(message,this.npcLanguage)});
+      if(isCityAction){
+        dispatchWindowEvent('astrix:city-economy-result',{
+          ok:false,message:translateNexusCityCopy(message,this.npcLanguage),
+          buildingId:detail.buildingId,interactionId:detail.interactionId
+        });
+      }else{
+        dispatchWindowEvent('astrix:estate-result',{ok:false,message});
+      }
     }
   }
 
@@ -1587,6 +1592,22 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     document.documentElement.dataset.nexusInteriorLastAction=action.kind==='interact'?action.id:'none';
+    if(action.kind==='interact'){
+      const buildingId=this.nexusInteriorLayout.buildingId;
+      const save=readPlayerSave(window.localStorage);
+      const offers=getNexusCityEconomyOffers(
+        buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,new Date()
+      );
+      if(offers.length>0){
+        dispatchWindowEvent('astrix:city-economy-open',{
+          buildingId,interactionId:action.id,title:this.nexusInteriorLayout.title,interactionTitle:action.label
+        });
+        dispatchWindowEvent('astrix:play-interaction',{
+          message:translateNexusCityCopy('Use the town service panel to complete this action.',this.npcLanguage)
+        });
+        return;
+      }
+    }
     dispatchWindowEvent('astrix:play-interaction',{
       message:action.kind==='interact'
         ? action.label+'. '+action.message

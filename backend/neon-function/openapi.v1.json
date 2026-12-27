@@ -1596,6 +1596,159 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "buildingId",
+              "interactionId"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "city-gather"
+              },
+              "buildingId": {
+                "type": "string",
+                "enum": [
+                  "city-building-greenhouse-02",
+                  "city-building-garden-house-19",
+                  "city-building-forest-cabin-17",
+                  "city-building-forest-cabin-18",
+                  "city-building-market-workshop-06",
+                  "city-building-riverside-inn-15",
+                  "city-building-cottage-20",
+                  "city-building-market-workshop-05",
+                  "city-building-market-workshop-07",
+                  "city-building-artisan-guild-08",
+                  "city-building-observatory-10",
+                  "city-building-riverside-inn-13"
+                ]
+              },
+              "interactionId": {
+                "type": "string",
+                "maxLength": 40
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "buildingId",
+              "interactionId",
+              "materialId"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "city-buy-stock"
+              },
+              "buildingId": {
+                "type": "string",
+                "enum": [
+                  "city-building-market-workshop-05"
+                ]
+              },
+              "interactionId": {
+                "const": "counter"
+              },
+              "materialId": {
+                "type": "string",
+                "enum": [
+                  "wood",
+                  "leaf",
+                  "petal",
+                  "seed",
+                  "thread",
+                  "glass_bead"
+                ]
+              },
+              "packs": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "default": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "buildingId",
+              "interactionId",
+              "materialId"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "city-sell-stock"
+              },
+              "buildingId": {
+                "type": "string",
+                "enum": [
+                  "city-building-market-workshop-05"
+                ]
+              },
+              "interactionId": {
+                "const": "ledger"
+              },
+              "materialId": {
+                "type": "string",
+                "enum": [
+                  "wood",
+                  "leaf",
+                  "petal",
+                  "seed",
+                  "thread",
+                  "glass_bead"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "buildingId",
+              "interactionId",
+              "orderId"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "city-order"
+              },
+              "buildingId": {
+                "type": "string",
+                "enum": [
+                  "city-building-market-workshop-07",
+                  "city-building-artisan-guild-08",
+                  "city-building-observatory-10",
+                  "city-building-riverside-inn-13"
+                ]
+              },
+              "interactionId": {
+                "type": "string",
+                "enum": [
+                  "oven",
+                  "guild-board",
+                  "gear-wall",
+                  "dining"
+                ]
+              },
+              "orderId": {
+                "type": "string",
+                "enum": [
+                  "bakery-morning-batch",
+                  "guildhall-supply-delivery",
+                  "clocktower-gear-repair",
+                  "willowbank-evening-supper"
+                ]
+              }
+            }
           }
         ]
       },

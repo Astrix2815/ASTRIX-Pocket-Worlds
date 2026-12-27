@@ -26,7 +26,8 @@ import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
-import { translateNexusGatewaySubtitle } from './game/nexus-city-localization';
+import { translateNexusCityCopy, translateNexusGatewaySubtitle } from './game/nexus-city-localization';
+import { getNexusCityEconomyOffers } from './game/nexus-city-economy';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
 import type { PlayerModerationReport, PlayerModerationReviewStatus, PlayerModerationStatus, PlayerReportReason } from './game/player-safety';
 import { ESTATE_MATERIALS, ESTATE_PLOTS, getEstateUiCopy } from './game/estate';
@@ -178,11 +179,15 @@ const playNearbyKey = document.querySelector<HTMLElement>('#play-nearby-key');
 const playNearbyAction = document.querySelector<HTMLElement>('#play-nearby-action');
 const playNearbyName = document.querySelector<HTMLElement>('#play-nearby-name');
 const playEstatePanel = document.querySelector<HTMLElement>('#play-estate-panel');
-// The homestead UI must not inherit canvas-wrap overflow, Phaser pointer layers,
-// or editor stacking contexts. Keep the interactive panel at the document root.
-if (playEstatePanel && playEstatePanel.parentElement !== document.body) {
-  document.body.appendChild(playEstatePanel);
-}
+const playCityEconomyPanel = document.querySelector<HTMLElement>('#play-city-economy-panel');
+if (playEstatePanel && playEstatePanel.parentElement !== document.body) document.body.appendChild(playEstatePanel);
+if (playCityEconomyPanel && playCityEconomyPanel.parentElement !== document.body) document.body.appendChild(playCityEconomyPanel);
+const playCityEconomyTitle = document.querySelector<HTMLElement>('#play-city-economy-title');
+const playCityEconomySubtitle = document.querySelector<HTMLElement>('#play-city-economy-subtitle');
+const playCityEconomyCoins = document.querySelector<HTMLElement>('#play-city-economy-coins');
+const playCityEconomyStatus = document.querySelector<HTMLElement>('#play-city-economy-status');
+const playCityEconomyOptions = document.querySelector<HTMLElement>('#play-city-economy-options');
+const playCityEconomyClose = document.querySelector<HTMLButtonElement>('#play-city-economy-close');
 const playEstateTitle = document.querySelector<HTMLElement>('#play-estate-title');
 const playEstateCoinsLabel = document.querySelector<HTMLElement>('#play-estate-coins-label');
 const playEstateMaterialHeading = document.querySelector<HTMLElement>('#play-estate-material-heading');
@@ -210,6 +215,7 @@ const playOwnerLoadReports = document.querySelector<HTMLButtonElement>('#play-ow
 const playOwnerReportStatus = document.querySelector<HTMLElement>('#play-owner-report-status');
 const playOwnerReportList = document.querySelector<HTMLElement>('#play-owner-report-list');
 let currentEstatePlotId: string | null = null;
+let currentCityEconomy: {buildingId:string;interactionId:string;title:string;interactionTitle:string}|null=null;
 let latestMiniMap: {
   width: number;
   height: number;
@@ -1052,6 +1058,7 @@ appLanguageSelect?.addEventListener('change', () => {
   refreshWorldAtmosphereLabel();
   renderInventory();
   if (currentEstatePlotId) renderEstatePanel();
+  if (currentCityEconomy) renderCityEconomyPanel();
   setVoiceStatus(voiceStatusMessage, voiceStatusState);
   refreshStorybookUi();
   refreshLobbyPresenceUi();
@@ -2037,10 +2044,12 @@ window.addEventListener('astrix:play-state', (event) => {
   });
   if (!active) {
     if (playEstatePanel) playEstatePanel.hidden = true;
+    if (playCityEconomyPanel) playCityEconomyPanel.hidden = true;
     if (playNearbyPrompt) playNearbyPrompt.hidden = true;
     if (playOwnerWidget) playOwnerWidget.hidden = true;
     if (playOwnerPanel) playOwnerPanel.hidden = true;
     currentEstatePlotId = null;
+    currentCityEconomy = null;
   }
   if (active && playStatus) {
     playStatus.textContent = 'Explore your world · WASD / arrows to move · E to interact';
@@ -2128,10 +2137,85 @@ window.addEventListener('astrix:play-map', (event) => {
   if (playMinimapPanel && !playMinimapPanel.hidden) renderMiniMap();
 });
 
+function renderCityEconomyPanel(message?:string):void{
+  if(!playCityEconomyPanel||!currentCityEconomy)return;
+  const save=readPlayerSave(window.localStorage);
+  const offers=getNexusCityEconomyOffers(
+    currentCityEconomy.buildingId,currentCityEconomy.interactionId,
+    save.inventory,save.estate.coins,appLanguage
+  );
+  if(playCityEconomyTitle)playCityEconomyTitle.textContent=currentCityEconomy.title;
+  if(playCityEconomySubtitle)playCityEconomySubtitle.textContent=currentCityEconomy.interactionTitle;
+  if(playCityEconomyCoins)playCityEconomyCoins.textContent=save.estate.coins.toLocaleString();
+  if(playCityEconomyStatus)playCityEconomyStatus.textContent=message??translateNexusCityCopy('Choose a town service.',appLanguage);
+  if(!playCityEconomyOptions)return;
+  playCityEconomyOptions.replaceChildren();
+  if(offers.length===0){
+    const empty=document.createElement('p');
+    empty.className='play-city-economy-empty';
+    empty.textContent=translateNexusCityCopy('There are no services at this station.',appLanguage);
+    playCityEconomyOptions.append(empty);
+    return;
+  }
+  for(const offer of offers){
+    const card=document.createElement('article');
+    card.className='play-city-economy-option';
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=offer.label;
+    button.disabled=!offer.enabled;
+    button.addEventListener('click',()=>{
+      if(button.disabled)return;
+      button.disabled=true;
+      if(playCityEconomyStatus)playCityEconomyStatus.textContent=translateNexusCityCopy('Processing town service…',appLanguage);
+      dispatch('astrix:estate-action',offer.action);
+    });
+    const description=document.createElement('small');
+    description.textContent=offer.description;
+    card.append(button,description);
+    playCityEconomyOptions.append(card);
+  }
+}
+
+playCityEconomyClose?.addEventListener('click',()=>{
+  currentCityEconomy=null;
+  if(playCityEconomyPanel)playCityEconomyPanel.hidden=true;
+});
+
+window.addEventListener('astrix:city-economy-open',(event)=>{
+  const detail=(event as CustomEvent<{
+    buildingId:string;interactionId:string;title:string;interactionTitle:string
+  }>).detail;
+  if(!detail||typeof detail.buildingId!=='string'||typeof detail.interactionId!=='string'||
+     typeof detail.title!=='string'||typeof detail.interactionTitle!=='string')return;
+  currentCityEconomy={...detail};
+  currentEstatePlotId=null;
+  if(playEstatePanel)playEstatePanel.hidden=true;
+  if(playCityEconomyPanel)playCityEconomyPanel.hidden=false;
+  renderCityEconomyPanel();
+});
+
+window.addEventListener('astrix:city-economy-result',(event)=>{
+  const detail=(event as CustomEvent<{
+    ok:boolean;message:string;buildingId:string;interactionId:string;inventory?:InventoryState
+  }>).detail;
+  if(!detail)return;
+  if(detail.inventory){
+    inventoryState=detail.inventory;
+    renderInventory();
+  }
+  if(currentCityEconomy&&currentCityEconomy.buildingId===detail.buildingId&&
+     currentCityEconomy.interactionId===detail.interactionId){
+    renderCityEconomyPanel(detail.message);
+  }
+});
+
 window.addEventListener('astrix:estate-open', (event) => {
   const detail = (event as CustomEvent<{ plotId?: string; plot?: { size?: string } }>).detail;
   if (!detail?.plotId || !ESTATE_PLOTS.some((plot) => plot.id === detail.plotId)) return;
   currentEstatePlotId = detail.plotId;
+  currentCityEconomy = null;
+  if (playCityEconomyPanel) playCityEconomyPanel.hidden = true;
   if (playEstatePanel) playEstatePanel.hidden = false;
   renderEstatePanel();
 });
