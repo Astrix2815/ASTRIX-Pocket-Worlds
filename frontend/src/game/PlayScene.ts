@@ -33,7 +33,7 @@ import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteR
 import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
-import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
+import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
@@ -2261,7 +2261,7 @@ export class PlayScene extends Phaser.Scene {
         }
         const nextStep = (this.npcWanderSteps.get(npc.id) ?? 0) + 1;
         this.npcWanderSteps.set(npc.id, nextStep);
-        npcNavigationGrid ??= createAvatarWalkabilityGrid(this.world);
+        npcNavigationGrid ??= createNpcNavigationGrid(this.world, this.npcIndoorResidents);
         const destination = getNpcStepTowardTarget(
           this.world,
           npc,
