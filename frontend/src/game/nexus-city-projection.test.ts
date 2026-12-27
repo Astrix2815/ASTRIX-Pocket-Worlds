@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import {
+  NEXUS_2_5D_STYLE,
+  NEXUS_ISO_BASE_GRASS_COLOR,
+  drawNexusIsoBuildingFoundation,
+  drawNexusIsoGroundShadow,
+  drawNexusIsoTileCliffs,
+  drawNexusIsoTileTop,
+  getNexusCityElevationLevel,
+  getNexusIsoTerrainColor,
+  getNexusIsoTerrainPatchSeed,
+  getNexusIsoChunkBounds,
+  getNexusIsoWorldBounds,
+  nexusGridToIso,
+  nexusIsoDepth,
+  nexusWorldToIso
+} from './nexus-city-projection';
+
+describe('Nexus City soft-isometric projection', () => {
+  it('locks the render plane to 64×32 diamonds while preserving the 32px logic cell', () => {
+    expect(NEXUS_2_5D_STYLE.tileWidth).toBe(64);
+    expect(NEXUS_2_5D_STYLE.tileHeight).toBe(32);
+    expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
+    expect(NEXUS_2_5D_STYLE.pixelStep).toBe(2);
+    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(18);
+    expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
+  });
+
+  it('projects adjacent logical cells onto 2:1 diamond axes', () => {
+    const origin = nexusGridToIso(0, 0, 0, 120);
+    const east = nexusGridToIso(1, 0, 0, 120);
+    const south = nexusGridToIso(0, 1, 0, 120);
+    expect(origin).toEqual({ x: 3840, y: 0 });
+    expect(east.x - origin.x).toBe(32);
+    expect(east.y - origin.y).toBe(16);
+    expect(south.x - origin.x).toBe(-32);
+    expect(south.y - origin.y).toBe(16);
+  });
+
+  it('raises the districts in the display layer without raising water or the logical map', () => {
+    expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(2);
+    expect(getNexusCityElevationLevel(92, 20, 'stone')).toBe(1);
+    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBeCloseTo(1, 1);
+    expect(getNexusCityElevationLevel(65, 20, 'stone')).toBeCloseTo(1, 1);
+    expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(1);
+    expect(getNexusCityElevationLevel(60, 60, 'stone')).toBe(0);
+    expect(getNexusCityElevationLevel(0, 0, 'grass')).toBe(0);
+    expect(getNexusCityElevationLevel(100, 20, 'water')).toBe(0);
+    const low = nexusGridToIso(100, 20, 0);
+    const raised = nexusGridToIso(100, 20, 2);
+    expect(low.x).toBe(raised.x);
+    expect(low.y - raised.y).toBe(36);
+    const halfHeight = nexusGridToIso(100, 20, 0.5);
+    expect(low.y - halfHeight.y).toBe(8);
+  });
+
+  it('uses two discrete visual terraces without sub-pixel cliff faces', () => {
+    const outer = getNexusCityElevationLevel(108, 20, 'grass');
+    const inner = getNexusCityElevationLevel(104, 20, 'grass');
+    expect(outer).toBe(1);
+    expect(inner).toBe(2);
+    expect(Number.isInteger(outer)).toBe(true);
+    expect(Number.isInteger(inner)).toBe(true);
+    expect(getNexusCityElevationLevel(100,20,'water')).toBe(0);
+  });
+
+  it('projects old 32px world coordinates while retaining the original cell centre', () => {
+    const elevation = getNexusCityElevationLevel(60, 60, 'grass');
+    const point = nexusWorldToIso(60.5 * 32, 60.5 * 32);
+    expect(point).toEqual(nexusGridToIso(60.5, 60.5, elevation, 120));
+    expect(nexusIsoDepth(60.5 * 32, 60.5 * 32)).toBe(1936);
+  });
+
+  it('creates display-space camera and chunk bounds large enough for the isometric world', () => {
+    const world = getNexusIsoWorldBounds(120, 120);
+    expect(world.width).toBe(120 * 64);
+    expect(world.height).toBeGreaterThan(120 * 32);
+    expect(world.y).toBeLessThan(0);
+    const chunk = getNexusIsoChunkBounds(16, 16, 16, 16, 120);
+    expect(chunk.width).toBeGreaterThan(16 * 32);
+    expect(chunk.height).toBeGreaterThan(16 * 16);
+  });
+
+  it('changes meadow, path and water material palettes across all four seasons',()=>{
+    for(const season of ['spring','summer','autumn','winter'] as const){
+      expect(getNexusIsoTerrainColor('grass',1,season)).toBeDefined();
+      expect(getNexusIsoTerrainColor('stone',2,season)).toBeDefined();
+      expect(getNexusIsoTerrainColor('water',3,season)).toBeDefined();
+    }
+    expect(getNexusIsoTerrainColor('grass',1,'spring')).not.toBe(getNexusIsoTerrainColor('grass',1,'summer'));
+    expect(getNexusIsoTerrainColor('grass',1,'autumn')).not.toBe(getNexusIsoTerrainColor('grass',1,'summer'));
+    expect(getNexusIsoTerrainColor('grass',1,'winter')).not.toBe(getNexusIsoTerrainColor('grass',1,'summer'));
+    expect(getNexusIsoTerrainColor('stone',2,'winter')).not.toBe(getNexusIsoTerrainColor('stone',2,'summer'));
+    expect(getNexusIsoTerrainColor('water',3,'autumn')).not.toBe(getNexusIsoTerrainColor('water',3,'summer'));
+  });
+
+  it('renders winter meadows as snow-covered terrain rather than muted summer grass',()=>{
+    const winter=getNexusIsoTerrainColor('grass',2,'winter');
+    const summer=getNexusIsoTerrainColor('grass',2,'summer');
+    const luminance=(color:number)=>0.2126*((color>>>16)&255)+0.7152*((color>>>8)&255)+0.0722*(color&255);
+    expect(winter).toBe(0xd9e3df);
+    expect(luminance(winter)).toBeGreaterThan(luminance(summer)+70);
+    expect(getNexusIsoTerrainColor('sand',2,'winter')).not.toBe(getNexusIsoTerrainColor('sand',2,'summer'));
+  });
+
+  it('clusters grass and sand colour over broad material patches instead of alternating every tile',()=>{
+    expect(getNexusIsoTerrainPatchSeed('grass',0,0)).toBe(getNexusIsoTerrainPatchSeed('grass',5,5));
+    expect(getNexusIsoTerrainPatchSeed('grass',6,0)).not.toBe(getNexusIsoTerrainPatchSeed('grass',0,0));
+    expect(getNexusIsoTerrainPatchSeed('sand',0,0)).toBe(getNexusIsoTerrainPatchSeed('sand',2,2));
+    expect(getNexusIsoTerrainPatchSeed('sand',3,0)).not.toBe(getNexusIsoTerrainPatchSeed('sand',0,0));
+    expect(getNexusIsoTerrainPatchSeed('stone',0,0)).not.toBe(getNexusIsoTerrainPatchSeed('stone',1,0));
+  });
+
+  it('keeps the canvas base matched to the meadow palette', () => {
+    expect(NEXUS_ISO_BASE_GRASS_COLOR).toBe(0x6d9758);
+  });
+
+  it('adds a narrow material transition only where a neighbouring tile changes', () => {
+    const record = () => {
+      const rects: Array<[number,number,number,number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x:number,y:number,width:number,height:number) => rects.push([x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      return { graphics, rects };
+    };
+    const plain = record();
+    const blended = record();
+    drawNexusIsoTileTop(plain.graphics,640,320,'grass',20,20);
+    drawNexusIsoTileTop(blended.graphics,640,320,'grass',20,20,{north:'sand'});
+    expect(blended.rects.length).toBeGreaterThan(plain.rects.length);
+  });
+
+  it('draws contact shadows as four crisp pixel-snapped rows', () => {
+    const rects: Array<[number,number,number,number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x:number,y:number,width:number,height:number) => rects.push([x,y,width,height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawNexusIsoGroundShadow(graphics,0,0,24,8,0x263a35,0.32);
+    expect(rects).toHaveLength(4);
+    expect(rects[0]![2]).toBeLessThan(rects[1]![2]);
+    expect(rects[3]![2]).toBeLessThan(rects[2]![2]);
+    expect(rects.every(([x,y,width,height]) =>
+      [x,y,width,height].every(value => Number.isInteger(value) && value % 2 === 0)
+    )).toBe(true);
+  });
+
+  it('draws diamond tops, visible contour faces and a grounded building doorstep on the 2px grid', () => {
+    const rects: Array<[number, number, number, number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x: number, y: number, width: number, height: number) => rects.push([x, y, width, height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+
+    drawNexusIsoTileTop(graphics, 640, 320, 'grass', 20, 20);
+    drawNexusIsoTileCliffs(graphics, 20, 20, 'grass', 'water', 'water', 120);
+    drawNexusIsoBuildingFoundation(graphics, 20, 20, 5, 5, 1, 120);
+
+    expect(rects.length).toBeGreaterThan(40);
+    // The final six rectangles are the doorstep/contact shadow, not a large raised plinth.
+    expect(rects.slice(-6).every(([, , width]) => width <= 52)).toBe(true);
+    expect(rects.every(([x, y, width, height]) =>
+      [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)
+    )).toBe(true);
+  });
+});

@@ -1,0 +1,36 @@
+# Nexus City NPC and building raster-art integration
+
+## Canonical resident roster and source provenance
+
+- The canonical world roster remains **80 NPCs**. Named source images update artwork for existing identities; they do not add resident records.
+- The 72 numbered PNGs, eight dedicated named PNGs, 16 named JPEG reference sheets and 20 separate Magnific NPC sheets remain preserved as their original source sets.
+- The Magnific NPC sheets use their own turnaround/action-expression extraction path. They are not a second roster.
+- Numbered-sheet-to-roster mappings remain provisional wherever there is no dedicated name/prompt match. Nine identity-role mismatches are explicitly marked for owner review; five legacy JPEG references also remain approximate.
+
+## Runtime behavior
+
+- All **80/80** canonical residents have registered 128×128 WebP runtime rigs, 26 frames and a shared bottom-foot pivot at **(64,116)**.
+- Runtime art availability is separate from authored animation completeness. The build report records authored emotion/action frames and same-character fallbacks per resident.
+- Desktop/mobile E2E checks the 80 unique sprite URLs and saves a contact sheet showing the showcase, front and action frame for every NPC.
+- Original uploaded art is preserved. The build creates pixel-quantized runtime copies; it does not overwrite source images.
+- Existing NPC IDs, schedules, dialogue, home/work/social anchors, player save data and collision rules are unchanged.
+
+## Nexus City building artwork status
+
+- All **20 stable building IDs** now have runtime-generated raster textures: **11 selected PixAI quadrants + nine selected Magnific building-atlas cells**.
+- The nine Magnific cells were selected for roles that the PixAI sheets did not depict well: glasshouse (28), dome observatory (6), clocktower (49), inn (39), curved-roof cottage (30), A-frame cabin (26), herbalist cabin (37), sunroom garden house (43) and woodland cottage (22).
+- Four PixAI modular-component atlases remain registered as reusable transparent textures. The generic Magnific NPC-action sheet remains reference-only because its villagers do not match the ASTRIX resident identities.
+- The 20 buildings are **runtime-generated Phaser textures extracted from source atlases**, not 20 standalone PNG files committed to the building folder.
+- Unit tests enforce 20 unique source-cell assignments. Desktop Preview exports `nexus-city-building-contact-sheet.png` so each source cell can be reviewed next to its stable building ID. Ground-anchor, crop-edge and gameplay-scale appearance still require final visual sign-off.
+
+## Preserved world contract
+
+The 120×120 city, 32px collision/navigation grid, spawn (65,65), 80 NPC IDs, nine gateway IDs, four estate plots, save schema, estate ownership and inventory persistence are unchanged. No Production merge or deployment is included.
+
+
+## Magnific source-panel extraction correction
+
+- Magnific source sheets are not a fixed 10-panel lower grid. The builder now selects the best detected 5–8 panel layout for the lower row and records the chosen panel count on each resident.
+- The old vertical split that divided real poses into ten fragments is removed. Head/bust panels are considered for transparent emotion overlays; a panel becomes an action only when its silhouette is sufficiently tall and the 128px rig validation retains the body/foot area.
+- Ambiguous or portrait-only lower panels are not promoted into action frames. Missing slots continue to use the same character's own front/action frame and are reported as fallbacks.
+- E2E stores npc-art-build-report.json and nexus-city-magnific-26-frame-audit.png alongside the city screenshots, allowing every compiled frame to be reviewed against the source-layout metadata.

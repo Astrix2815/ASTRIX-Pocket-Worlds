@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { getWorldCharacterDialogue, WORLD_CHARACTERS } from './world-characters';
+import { getWorldCharacterDialogue, WORLD_CHARACTERS, WORLD_CHARACTER_PIXEL_SIZE } from './world-characters';
+import { quantizePixelColor } from './pixel-art-palette';
+import { ASTRIX_PLAYER_PIXEL_CHARACTER, drawAstrixPlayerPixelCharacter } from './player-character-art';
+import { getFineVoxelCharacterStyleIndices } from './fine-voxel-character';
 
 describe('world character conversations', () => {
+  it('locks procedural avatars to the shared 16×32 native sprite grid', () => {
+    expect(WORLD_CHARACTER_PIXEL_SIZE).toEqual({
+      width: 16, height: 32, headHeight: 14, pivotX: 8, pivotY: 31,
+      grid: 1, displayScale: 2, displayWidth: 16, displayHeight: 32
+    });
+  });
+
   it('gives every friend a personal greeting and more than one follow-up', () => {
     expect(WORLD_CHARACTERS).toHaveLength(80);
     for (const friend of WORLD_CHARACTERS) {
@@ -141,7 +151,7 @@ describe('anime chibi pixel sprite renderer', () => {
     expect(JSON.stringify(results[0]?.rectangles)).not.toBe(JSON.stringify(results[4]?.rectangles));
     expect(JSON.stringify(results[0]?.rectangles)).not.toBe(JSON.stringify(results[5]?.rectangles));
     const winter = render('idle', true);
-    expect(winter.colors).toContain(0xdce5ec);
+    expect(winter.colors).toContain(quantizePixelColor(0xdce5ec));
   });
 
   it('uses all sixteen authored outfit, hair and accessory variants across the 80-resident roster', async () => {
@@ -181,7 +191,7 @@ describe('anime chibi pixel sprite renderer', () => {
 
   it('renders every resident with integer-aligned square pixel clusters only', async () => {
     const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
-    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 128, height: 128, headHeight: 56, pivotX: 64, pivotY: 116, displayScale: 0.25, displayWidth: 32, displayHeight: 46, grid: 1 });
+    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 16, height: 32, headHeight: 14, pivotX: 8, pivotY: 31, displayScale: 2, displayWidth: 16, displayHeight: 32, grid: 1 });
     for (const friend of WORLD_CHARACTERS) {
       const rectangles: Array<[number, number, number, number]> = [];
       const colors: number[] = [];
@@ -194,17 +204,17 @@ describe('anime chibi pixel sprite renderer', () => {
       drawPixelCharacter(graphics, 32, 32, friend.id);
       expect(rectangles.length).toBeGreaterThan(150);
       expect(rectangles.some(([, , width, height]) => width === 1 || height === 1)).toBe(true);
-      expect(colors.some((color) => color === 0x2a2233 || color === 0x3a2921)).toBe(true);
+      expect(colors.some((color) => color === quantizePixelColor(0x2a2233) || color === quantizePixelColor(0x3a2921))).toBe(true);
       const minX = Math.min(...rectangles.map(([x]) => x));
       const maxX = Math.max(...rectangles.map(([x, , width]) => x + width));
       const minY = Math.min(...rectangles.map(([, y]) => y));
       const maxY = Math.max(...rectangles.map(([, y, , height]) => y + height));
-      expect(maxX - minX).toBeLessThanOrEqual(32);
-      expect(maxY - minY).toBeLessThanOrEqual(47);
-      expect(maxX - minX).toBeGreaterThanOrEqual(18);
+      expect(maxX - minX).toBeLessThanOrEqual(16);
+      expect(maxY - minY).toBeLessThanOrEqual(32);
+      expect(maxX - minX).toBeGreaterThanOrEqual(8);
       // Petite is intentionally shorter; keep a visible body while the dedicated
       // archetype test verifies its height stays below Standard and Tall.
-      expect(maxY - minY).toBeGreaterThanOrEqual(34);
+      expect(maxY - minY).toBeGreaterThanOrEqual(24);
       for (const [x, y, width, height] of rectangles) {
         expect(Number.isInteger(x)).toBe(true);
         expect(Number.isInteger(y)).toBe(true);
@@ -213,6 +223,50 @@ describe('anime chibi pixel sprite renderer', () => {
         expect(width).toBeGreaterThan(0);
         expect(height).toBeGreaterThan(0);
       }
+    }
+  });
+});
+
+describe('original ASTRIX astral player pixel character', () => {
+  it('uses a silver-haired cyber palette and a deliberate visor-ready silhouette', () => {
+    expect(ASTRIX_PLAYER_PIXEL_CHARACTER.palette).toMatchObject({
+      hair: 0xc9cedb, outfit: 0x25283f, trim: 0x9b7bff, accent: 0x55c8e8
+    });
+    expect(getFineVoxelCharacterStyleIndices(ASTRIX_PLAYER_PIXEL_CHARACTER.id)).toMatchObject({
+      hair: 12, outfit: 4, accessory: 2
+    });
+  });
+
+  it('draws a front-facing cyan-violet visor using snapped pixel rectangles', () => {
+    const rectangles: Array<[number, number, number, number]> = [];
+    const colors: number[] = [];
+    const graphics = {
+      fillStyle: (color: number) => colors.push(color),
+      fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+
+    drawAstrixPlayerPixelCharacter(graphics, 64, 96, 0, 'down', { action: 'idle' });
+    expect(colors).toContain(quantizePixelColor(0x55c8e8));
+    expect(colors).toContain(quantizePixelColor(0x9b7bff));
+    expect(rectangles.length).toBeGreaterThan(150);
+    expect(rectangles.every((rect) => rect.every(Number.isInteger))).toBe(true);
+  });
+
+  it('keeps eight directional poses on the shared native character footprint', () => {
+    for (const facing of ['down', 'down-left', 'left', 'up-left', 'up', 'up-right', 'right', 'down-right'] as const) {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawAstrixPlayerPixelCharacter(graphics, 64, 96, 1, facing, { action: 'walk', frame: 1 });
+      const minX = Math.min(...rectangles.map(([x]) => x));
+      const maxX = Math.max(...rectangles.map(([x, , width]) => x + width));
+      const minY = Math.min(...rectangles.map(([, y]) => y));
+      const maxY = Math.max(...rectangles.map(([, y, , height]) => y + height));
+      expect(maxX - minX).toBeLessThanOrEqual(16);
+      expect(maxY - minY).toBeLessThanOrEqual(32);
+      expect(rectangles.every((rect) => rect.every(Number.isInteger))).toBe(true);
     }
   });
 });

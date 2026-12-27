@@ -3,10 +3,10 @@ import type { ActorFacingDirection } from './actor-motion';
 import { drawFineVoxelCharacter, type CharacterBodyBase, type FineVoxelCharacterPose } from './fine-voxel-character';
 
 export const WORLD_CHARACTERS = [
-  { id: 'npc_mira', name: 'Mira', role: 'The little guide', greeting: 'Hi, traveler! Every tiny corner of this world can become a lovely adventure. Shall we explore together?', palette: { skin: 0xf1c6a5, hair: 0x76508e, outfit: 0x8b79c8, trim: 0xf3d18a, accent: 0xf4d66e } },
-  { id: 'npc_pip', name: 'Pip', role: 'The curious tinkerer', greeting: 'Pip here! I collect shiny buttons, lost screws and very important pebbles. Have you found anything interesting?', palette: { skin: 0xe9bd91, hair: 0x5b493c, outfit: 0x64b99c, trim: 0xdaf1c9, accent: 0xe5f4a0 } },
-  { id: 'npc_mochi', name: 'Mochi', role: 'The sweet baker', greeting: 'Welcome! I was just making berry buns. They are a little lopsided, but extra fluffy. Want one?', palette: { skin: 0xf5d1b8, hair: 0x9a5b48, outfit: 0xe98f9e, trim: 0xffe0b7, accent: 0x9d6bba } },
-  { id: 'npc_lumi', name: 'Lumi', role: 'The stargazer', greeting: 'Look up when the sky turns dark. I think every star is a tiny window into another world.', palette: { skin: 0xe9c9bd, hair: 0x557ba9, outfit: 0x6ba9d2, trim: 0xd9edff, accent: 0xf8e58b } },
+  { id: 'npc_mira', name: 'Mira', role: 'The little guide', greeting: 'Hi, traveler! Every tiny corner of this world can become a lovely adventure. Shall we explore together?', palette: { skin: 0xf1c6a5, hair: 0x9a7048, outfit: 0x79523a, trim: 0xd9b66f, accent: 0x318b85 } },
+  { id: 'npc_pip', name: 'Pip', role: 'The curious tinkerer', greeting: 'Pip here! I collect shiny buttons, lost screws and very important pebbles. Have you found anything interesting?', palette: { skin: 0xe9bd91, hair: 0x704a34, outfit: 0x947b58, trim: 0xe9ddc8, accent: 0x557d9c } },
+  { id: 'npc_mochi', name: 'Mochi', role: 'The sweet baker', greeting: 'Welcome! I was just making berry buns. They are a little lopsided, but extra fluffy. Want one?', palette: { skin: 0xf5d1b8, hair: 0xd78f9d, outfit: 0xe98f9e, trim: 0xffe9d5, accent: 0xc65d68 } },
+  { id: 'npc_lumi', name: 'Lumi', role: 'The stargazer', greeting: 'Look up when the sky turns dark. I think every star is a tiny window into another world.', palette: { skin: 0xe9c9bd, hair: 0xa9a6c4, outfit: 0x293b67, trim: 0xd9c68c, accent: 0x8f80c5 } },
   { id: 'npc_fern', name: 'Fern', role: 'The garden keeper', greeting: 'Shhh... the seedlings are waking up. Give them a little water and a kind word. It helps more than you think.', palette: { skin: 0xe5bd94, hair: 0x496b45, outfit: 0x79a96d, trim: 0xd8e8aa, accent: 0xf0d47a } },
   { id: 'npc_bram', name: 'Bram', role: 'The gentle helper', greeting: 'Hey, little buddy. If you need a hand moving rocks or building a bridge, just ask. I am stronger than I look!', palette: { skin: 0xc98e69, hair: 0x51433c, outfit: 0xc47c53, trim: 0xf0c58e, accent: 0x6e9b8a } },
   { id: 'npc_nori', name: 'Nori', role: 'The river courier', greeting: 'I know every little stream around here. Follow the blue stones if you ever need to find your way home!', palette: { skin: 0xf0c9aa, hair: 0x345b78, outfit: 0x4e9fbd, trim: 0xd6f2f7, accent: 0x9be4ed } },
@@ -36,7 +36,7 @@ export const WORLD_CHARACTERS = [
   { id: 'npc_lilac', name: 'Lilac', role: 'The dream gardener', greeting: 'Plant a kind thought and see what blooms tomorrow.', palette: { skin: 0xf0c9aa, hair: 0x3b6681, outfit: 0x55aac6, trim: 0xd6f2f7, accent: 0x9be4ed } },
   { id: 'npc_oreo', name: 'Oreo', role: 'The midnight baker', greeting: 'The secret ingredient is always a little patience. And maybe chocolate.', palette: { skin: 0xf5dfc9, hair: 0xbdb2a9, outfit: 0xf0eee2, trim: 0xffffff, accent: 0xb8d5e8 } },
   { id: 'npc_moonie', name: 'Moonie', role: 'The moon rabbit', greeting: 'I hop from crater to crater collecting quiet moments.', palette: { skin: 0xf0c49e, hair: 0xa15c37, outfit: 0xed9556, trim: 0xffd18d, accent: 0x4d382e } },
-  { id: 'npc_rusty', name: 'Rusty', role: 'The clockwork mechanic', greeting: 'A loose gear is not broken forever. Sometimes it just needs a friend.', palette: { skin: 0x9bc99a, hair: 0x408762, outfit: 0x6fb881, trim: 0xc9edaa, accent: 0xf1d96d } },
+  { id: 'npc_rusty', name: 'Rusty', role: 'The clockwork mechanic', greeting: 'A loose gear is not broken forever. Sometimes it just needs a friend.', palette: { skin: 0xe7bd98, hair: 0x408762, outfit: 0x6b936e, trim: 0xd9cfb7, accent: 0xc49a59 } },
   { id: 'npc_poppy', name: 'Poppy', role: 'The cheerful mail carrier', greeting: 'A letter can make someone feel close, even from a world away.', palette: { skin: 0xd9e3ee, hair: 0x89a3ce, outfit: 0x92a9d9, trim: 0xe8f4ff, accent: 0xf4f3b0 } },
   { id: 'npc_sprinkles', name: 'Sprinkles', role: 'The party planner', greeting: 'I brought confetti! We can celebrate the tiniest victories too.', palette: { skin: 0xf4c99e, hair: 0xd8963e, outfit: 0xf7c85e, trim: 0xffe7a6, accent: 0xfff5d1 } },
   { id: 'npc_kiwi', name: 'Kiwi', role: 'The forest fruit fan', greeting: 'Green on the outside, bright on the inside. That is how I like my adventures.', palette: { skin: 0xf1c6a5, hair: 0x8466a0, outfit: 0x998fda, trim: 0xf3d18a, accent: 0xf4d66e } },
@@ -260,15 +260,15 @@ export function getWorldCharacterDialogue(id: string): readonly string[] {
 
 /** 128px character source canvas with a foot pivot; runtime display is about 32×46px. */
 export const WORLD_CHARACTER_PIXEL_SIZE = Object.freeze({
-  width: 128,
-  height: 128,
-  headHeight: 56,
-  pivotX: 64,
-  pivotY: 116,
+  width: 16,
+  height: 32,
+  headHeight: 14,
+  pivotX: 8,
+  pivotY: 31,
   grid: 1,
-  displayScale: 0.25,
-  displayWidth: 32,
-  displayHeight: 46
+  displayScale: 2,
+  displayWidth: 16,
+  displayHeight: 32
 } as const);
 
 /**

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, MULTIVERSE_GATEWAYS } from './multiverse-lobby';
+import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
-import { isAvatarCellWalkable } from '../core/world-avatar';
+import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
+import { getNexusCityNatureTextureKey } from './nexus-building-sprites';
+import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
 describe('Nexus City world template', () => {
   it('builds a 120×120 schema-v1 city and keeps all nine gateway IDs', () => {
@@ -16,6 +18,62 @@ describe('Nexus City world template', () => {
     expect(world.decorations.filter((item) => item.type === 'portal')).toHaveLength(9);
   });
 
+  it('defines six walkable Preview destinations without changing map scale or spawn',()=>{
+    const world=createMultiverseLobbyWorld();
+    expect(NEXUS_CITY_PREVIEW_DISTRICTS).toHaveLength(6);
+    expect(new Set(NEXUS_CITY_PREVIEW_DISTRICTS.map((d)=>d.id)).size).toBe(6);
+    for(const district of NEXUS_CITY_PREVIEW_DISTRICTS){
+      expect(district.x).toBeGreaterThanOrEqual(0);
+      expect(district.x).toBeLessThan(world.width);
+      expect(district.y).toBeGreaterThanOrEqual(0);
+      expect(district.y).toBeLessThan(world.height);
+      expect(isAvatarCellWalkable(world,{x:district.x,y:district.y})).toBe(true);
+    }
+    expect(NEXUS_CITY_PREVIEW_DISTRICTS[0]).toMatchObject({id:'central-atrium',x:61,y:50});
+    expect(NEXUS_CITY_SPAWN).toEqual({x:65,y:65});
+  });
+
+  it('places exactly the twenty individually authored architecture IDs in Nexus City', () => {
+    const world = createMultiverseLobbyWorld();
+    const buildings = world.decorations
+      .filter((item) => item.id.startsWith('city-building-'))
+      .map((item) => item.id)
+      .sort();
+    const blueprints = NEXUS_BUILDING_BLUEPRINTS.map((item) => item.id).sort();
+    expect(buildings).toHaveLength(20);
+    expect(buildings).toEqual(blueprints);
+  });
+
+  it('keeps the civic atrium open and distributes all twenty buildings into coherent district clusters',()=>{
+    const world=createMultiverseLobbyWorld();
+    const buildings=world.decorations.filter((item)=>item.id.startsWith('city-building-'));
+    const blueprintById=new Map(NEXUS_BUILDING_BLUEPRINTS.map((item)=>[item.id,item]));
+    const rectangles=buildings.map((item)=>{
+      const blueprint=blueprintById.get(item.id);
+      if(!blueprint)throw new Error('Missing building blueprint: '+item.id);
+      return {id:item.id,x:item.x,y:item.y,width:blueprint.footprint[0],height:blueprint.footprint[1]};
+    });
+    for(let first=0;first<rectangles.length;first++){
+      for(let second=first+1;second<rectangles.length;second++){
+        const a=rectangles[first]!,b=rectangles[second]!;
+        const overlaps=a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
+        expect(overlaps, a.id+' overlaps '+b.id).toBe(false);
+      }
+    }
+    // The first playable camera is deliberately a plaza, not a house facade.
+    const central=rectangles.filter((rect)=>rect.x<82&&rect.x+rect.width>40&&rect.y<82&&rect.y+rect.height>40);
+    expect(central).toHaveLength(0);
+    const market=rectangles.filter((rect)=>['05','06','07','08'].some(suffix=>rect.id.endsWith('-'+suffix)));
+    const meadow=rectangles.filter((rect)=>rect.id.includes('cottage')||rect.id.includes('greenhouse')||rect.id.includes('townhouse'));
+    const observatory=rectangles.filter((rect)=>rect.id.includes('observatory'));
+    expect(market).toHaveLength(4);
+    expect(observatory).toHaveLength(3);
+    expect(meadow.length).toBeGreaterThanOrEqual(4);
+    const fountain=NEXUS_CITY_FIXTURES.find((fixture)=>fixture.id==='city-fountain');
+    expect(fountain).toMatchObject({x:60,y:60});
+    expect(rectangles.some((rect)=>fountain!.x>=rect.x&&fountain!.x<rect.x+rect.width&&fountain!.y>=rect.y&&fountain!.y<rect.y+rect.height)).toBe(false);
+  });
+
   it('includes all six authored architectural families in the shared static city template', () => {
     const world = createMultiverseLobbyWorld();
     const buildings = world.decorations.filter((item) => item.id.startsWith('city-building-')).map((item) => item.id);
@@ -23,6 +81,86 @@ describe('Nexus City world template', () => {
       expect(buildings.some((id) => id.includes(style))).toBe(true);
     }
     expect(buildings).toHaveLength(20);
+  });
+
+  it('adds district footpaths and wayfinding without changing map scale or resident walkability', () => {
+    const world = createMultiverseLobbyWorld();
+    expect(world.width).toBe(120);
+    expect(world.height).toBe(120);
+    // The plaza and observatory have compact paved courts; the surrounding
+    // garden stays green and the market/realm connectors remain narrow.
+    expect(world.tiles[60]?.[60]).toBe('stone');
+    expect(world.tiles[20]?.[100]).toBe('stone');
+    expect(world.tiles[18]?.[70]).toBe('sand');
+    expect(world.tiles[32]?.[95]).toBe('sand');
+    expect(world.tiles[43]?.[37]).toBe('sand');
+    expect(world.tiles[92]?.[40]).toBe('water');
+    expect(world.tiles[92]?.[80]).toBe('water');
+    expect(world.tiles[90]?.[60]).toBe('water');
+    expect(world.tiles[28]?.[20]).not.toBe('stone');
+    const terrainCounts = world.tiles.flat().reduce((counts, tile) => {
+      counts[tile] += 1;
+      return counts;
+    }, { grass: 0, sand: 0, stone: 0, water: 0 });
+    expect(terrainCounts.grass / (world.width * world.height)).toBeGreaterThan(0.82);
+    expect(terrainCounts.sand / (world.width * world.height)).toBeLessThan(0.08);
+    expect(terrainCounts.stone / (world.width * world.height)).toBeLessThan(0.06);
+    expect(terrainCounts.water).toBeGreaterThan(500);
+    expect(world.tiles[20]?.[82]).toBe('grass');
+    expect(world.tiles[103]?.[11]).toBe('water');
+    expect(world.tiles[102]?.[8]).toBe('water');
+    expect(world.tiles[98]?.[14]).not.toBe('water');
+    expect(world.tiles[108]?.[14]).not.toBe('water');
+    expect(world.tiles[101]?.[13]).toBe('stone');
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.endsWith('district-sign'))).toHaveLength(4);
+    expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'flower-bed')).toBe(true);
+    expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'shrub')).toBe(true);
+    expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'reeds')).toBe(true);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='waterfall')).toHaveLength(2);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='fence')).toHaveLength(4);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='bridge')).toHaveLength(2);
+    const addedGardenFixtureIds=new Set([
+      'atrium-northwest-blossoms','atrium-northeast-planter','atrium-southwest-shrub','atrium-southeast-flowers',
+      'meadow-west-herb-planter','meadow-east-flower-border','meadow-west-shrub-border','meadow-east-stone-garden',
+      'market-west-north-flowers','market-east-north-planter','market-west-south-shrub','market-east-south-rock',
+      'observatory-west-star-garden','observatory-east-star-planter','observatory-west-south-rock','observatory-east-south-shrub',
+      'riverside-west-north-reeds','riverside-east-north-flowers','riverside-west-south-rock','riverside-east-south-shrub',
+      'woods-west-clearing-rock','woods-south-moonflower-bed','woods-north-clearing-shrub','woods-east-approach-planter'
+    ]);
+    const addedGardenClusters=NEXUS_CITY_FIXTURES.filter((fixture)=>addedGardenFixtureIds.has(fixture.id));
+    expect(addedGardenClusters).toHaveLength(24);
+    expect(addedGardenClusters.map((fixture)=>fixture.id).sort()).toEqual([...addedGardenFixtureIds].sort());
+    expect(new Set(addedGardenClusters.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(24);
+    // These are visual-only Phaser fixtures, not saved WorldDocument decorations,
+    // so they enrich the scene without changing pathfinding or player/NPC collision.
+    expect(world.decorations.some((item)=>addedGardenFixtureIds.has(item.id))).toBe(false);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(3);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
+    const groveTrees=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='tree');
+    expect(groveTrees).toHaveLength(24);
+    expect(groveTrees.every((fixture)=>fixture.id.startsWith('woods-tree-'))).toBe(true);
+    expect(groveTrees.every((fixture)=>fixture.x>=88&&fixture.x<=112&&fixture.y>=76&&fixture.y<=88)).toBe(true);
+    expect(new Set(groveTrees.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(24);
+    expect(new Set(groveTrees.map((fixture)=>getNexusCityNatureTextureKey(fixture.id))).size).toBe(7);
+    expect(world.decorations.some((item)=>groveTrees.some((fixture)=>fixture.id===item.id))).toBe(false);
+
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.startsWith('observatory-crystal-'))).toHaveLength(4);
+    expect(NEXUS_CITY_FIXTURES.find((fixture) => fixture.id === 'observatory-orrery')).toMatchObject({x:100,y:20});
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.startsWith('observatory-crystal-')).map(({x,y})=>[x,y])).toEqual([[88,14],[112,14],[88,26],[112,26]]);
+    expect(new Set(NEXUS_CITY_FIXTURES.map((fixture) => fixture.id)).size).toBe(NEXUS_CITY_FIXTURES.length);
+    expect(new Set(NEXUS_CITY_FIXTURES.map((fixture) => fixture.x+','+fixture.y)).size).toBe(NEXUS_CITY_FIXTURES.length);
+    for (const fixture of NEXUS_CITY_FIXTURES) {
+      expect(fixture.x).toBeGreaterThanOrEqual(0);
+      expect(fixture.x).toBeLessThan(120);
+      expect(fixture.y).toBeGreaterThanOrEqual(0);
+      expect(fixture.y).toBeLessThan(120);
+    }
+    const residents = world.decorations.filter((item) => item.id.startsWith('city-resident-'));
+    const staticWorld = { ...world, decorations: world.decorations.filter((item) => !item.id.startsWith('city-resident-')) };
+    for (const resident of residents) {
+      expect(isAvatarCellWalkable(staticWorld, { x: resident.x, y: resident.y })).toBe(true);
+    }
   });
 
   it('keeps estate blueprint coordinates aligned with the four actual Nexus land plots', () => {
@@ -44,6 +182,48 @@ describe('Nexus City world template', () => {
     expect(new Set(residents.map((item) => item.type)).size).toBe(80);
     expect(new Set(residents.map((item) => item.type))).toEqual(new Set(NEXUS_CITY_RESIDENT_IDS));
     expect(new Set(residents.map((item) => item.id)).size).toBe(80);
+  });
+
+  it('keeps all residents, gateways and estate plots reachable from the central spawn', () => {
+    const world = createMultiverseLobbyWorld();
+    const grid = createAvatarWalkabilityGrid(world);
+    const visited = new Uint8Array(world.width * world.height);
+    const queue: Array<{ x: number; y: number }> = [NEXUS_CITY_SPAWN];
+    const directions = [
+      { x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }
+    ] as const;
+    const indexOf = (x: number, y: number) => y * world.width + x;
+    expect(isAvatarCellWalkableInGrid(grid, NEXUS_CITY_SPAWN)).toBe(true);
+    visited[indexOf(NEXUS_CITY_SPAWN.x, NEXUS_CITY_SPAWN.y)] = 1;
+
+    for (let cursor = 0; cursor < queue.length; cursor += 1) {
+      const current = queue[cursor]!;
+      for (const direction of directions) {
+        const next = { x: current.x + direction.x, y: current.y + direction.y };
+        if (next.x < 0 || next.y < 0 || next.x >= world.width || next.y >= world.height) continue;
+        const index = indexOf(next.x, next.y);
+        if (visited[index] || !isAvatarCellWalkableInGrid(grid, next)) continue;
+        visited[index] = 1;
+        queue.push(next);
+      }
+    }
+
+    const canApproach = (target: { x: number; y: number }): boolean =>
+      directions.some((direction) => {
+        const x = target.x + direction.x;
+        const y = target.y + direction.y;
+        return x >= 0 && y >= 0 && x < world.width && y < world.height &&
+          visited[indexOf(x, y)] === 1;
+      });
+    const residents = world.decorations.filter((item) => item.id.startsWith('city-resident-'));
+    const portals = world.decorations.filter((item) => item.type === 'portal');
+    const plots = world.decorations.filter((item) => item.type === 'land-plot');
+    expect(residents).toHaveLength(80);
+    expect(portals).toHaveLength(9);
+    expect(plots).toHaveLength(4);
+    for (const target of [...residents, ...portals, ...plots]) {
+      expect(canApproach(target), 'no walkable path reaches ' + target.id).toBe(true);
+    }
   });
 
   it('keeps existing home plot ids and gives every resident a clear, walkable anchor', () => {

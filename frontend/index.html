@@ -195,6 +195,20 @@
                 <span id="play-nearby-action">Talk</span>
                 <strong id="play-nearby-name">Mira</strong>
               </button>
+              <div id="play-npc-actions" class="play-npc-actions" hidden aria-label="NPC social interactions">
+                <button type="button" data-npc-interaction="wave" aria-label="Wave to character">👋</button>
+                <button type="button" data-npc-interaction="high-five" aria-label="High-five character">🙌</button>
+                <button type="button" data-npc-interaction="hug" aria-label="Hug character">💗</button>
+                <button type="button" data-npc-interaction="dance" aria-label="Dance with character">♪</button>
+                <button type="button" data-npc-interaction="compliment" aria-label="Compliment character">✨</button>
+                <button type="button" data-npc-interaction="picnic" aria-label="Share a picnic">🧺</button>
+                <button type="button" data-npc-interaction="stargazing" aria-label="Go stargazing together">🌌</button>
+                <button type="button" data-npc-interaction="sit-together" aria-label="Sit together">🪑</button>
+                <button type="button" data-npc-interaction="work-together" aria-label="Work together">🛠️</button>
+                <button type="button" data-npc-interaction="joke" aria-label="Tell a joke">😂</button>
+                <button type="button" data-npc-interaction="story" aria-label="Hear a story">📖</button>
+                <button type="button" data-npc-interaction="details" aria-label="View character details"><span>🔎</span><span>Details</span></button>
+              </div>
               
               <div class="play-hud-copy">
                 <strong>Explore mode</strong>
@@ -320,11 +334,11 @@
                   <a id="play-story-source" class="play-story-source" target="_blank" rel="noreferrer">Read the official character introduction</a>
                   <small class="play-story-disclaimer">An original Pocket Worlds retelling inspired by the linked public character profile. Not official game dialogue or canon.</small>
                 </section>
-                <section id="play-lobby-presence" class="play-lobby-presence" hidden aria-label="Central Lobby">
-                  <div class="play-voice-heading">
+                <details id="play-lobby-presence" class="play-lobby-presence" hidden aria-label="Central Lobby">
+                  <summary class="play-voice-heading">
                     <strong>Central Lobby</strong>
                     <small id="play-lobby-count">1 / 32</small>
-                  </div>
+                  </summary>
                   <small id="play-lobby-status" class="play-voice-status" role="status" aria-live="polite">Online lobby is not configured yet.</small>
                   <label class="play-voice-room-label" for="play-lobby-room-code">Lobby room code
                     <input id="play-lobby-room-code" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Room code" value="central-atrium" />
@@ -355,12 +369,12 @@
                   <small class="play-voice-network-note">Each room supports up to 32 players. Use the same code to meet friends; a new code opens a separate room.</small>
                   <div id="play-lobby-players" class="play-voice-participants" aria-label="Players in this lobby"></div>
                   <small class="play-voice-network-note">Central Lobby presence only shares your display name and location in this room.</small>
-                </section>
-                <section id="play-voice-chat" class="play-voice-chat" hidden aria-label="Voice chat">
-                  <div class="play-voice-heading">
+                </details>
+                <details id="play-voice-chat" class="play-voice-chat" hidden aria-label="Voice chat">
+                  <summary class="play-voice-heading">
                     <strong>Voice Plaza</strong>
                     <small id="play-voice-room-count">0 / 8</small>
-                  </div>
+                  </summary>
                   <p class="play-voice-description">Join the same room code as your friends. Audio is peer-to-peer; this service only connects the calls.</p>
                   <label class="play-voice-room-label" for="play-voice-room-code">Voice room code
                     <input id="play-voice-room-code" type="text" maxlength="32" autocomplete="off" spellcheck="false" value="central-atrium" />
@@ -373,15 +387,28 @@
                   <small id="play-voice-status" class="play-voice-status" role="status" aria-live="polite">Voice is not configured yet.</small>
                   <div id="play-voice-participants" class="play-voice-participants" aria-label="Players in voice room"></div>
                   <small class="play-voice-network-note">Small room: up to eight players. Some networks need TURN support.</small>
-                </section>
+                </details>
                 <small id="play-player-name">Playing as Wanderer</small>
                 <small id="play-position">Position —</small>
                 <div class="play-social-emotes" aria-label="Social emotes">
-                  <button type="button" data-play-emote="wave">👋 Wave</button>
-                  <button type="button" data-play-emote="heart">♡ Heart</button>
-                  <button type="button" data-play-emote="dance">♪ Dance</button>
-                  <button type="button" data-play-emote="cheer">✦ Cheer</button>
+                  <button type="button" data-play-emote="wave">👋 <span>Wave</span></button>
+                  <button type="button" data-play-emote="heart">♡ <span>Heart</span></button>
+                  <button type="button" data-play-emote="dance">♪ <span>Dance</span></button>
+                  <button type="button" data-play-emote="cheer">✦ <span>Cheer</span></button>
                 </div>
+                <section class="play-emotion-picker" aria-label="Character emotions">
+                  <button id="play-emotion-toggle" type="button" aria-expanded="false" aria-controls="play-emotion-options">😊 <span>Mood</span></button>
+                  <div id="play-emotion-options" class="play-emotion-options" hidden>
+                    <button type="button" data-play-emotion="neutral" aria-label="Neutral mood">😐</button>
+                    <button type="button" data-play-emotion="happy" aria-label="Happy mood">😊</button>
+                    <button type="button" data-play-emotion="excited" aria-label="Excited mood">🤩</button>
+                    <button type="button" data-play-emotion="sad" aria-label="Sad mood">😢</button>
+                    <button type="button" data-play-emotion="surprised" aria-label="Surprised mood">😲</button>
+                    <button type="button" data-play-emotion="angry" aria-label="Angry mood">😠</button>
+                    <button type="button" data-play-emotion="curious" aria-label="Curious mood">🤔</button>
+                    <button type="button" data-play-emotion="sleepy" aria-label="Sleepy mood">😴</button>
+                  </div>
+                </section>
               </div>
               <div class="play-touch-controls" aria-label="Touch movement controls">
                 <button type="button" data-play-move="up" aria-label="Move up">▲</button>
@@ -448,7 +475,7 @@
         <aside class="asset-sidebar panel" aria-label="Asset library">
           <div class="asset-heading">
             <div><span class="eyebrow">BUILD YOUR WORLD</span><h2>Asset library</h2></div>
-            <span class="asset-count">73</span>
+            <span class="asset-count">89</span>
           </div>
           <div class="asset-tabs" role="group" aria-label="Asset category">
             <button class="asset-tab asset-tab-active" type="button" data-category="terrain" aria-pressed="true">Terrain</button>
@@ -456,7 +483,7 @@
             <button class="asset-tab" type="button" data-category="characters" aria-pressed="false">Friends</button>
             <button class="asset-tab" type="button" data-category="buildings" aria-pressed="false">Build</button>
           </div>
-          <label class="friend-search" id="friend-search-wrap" hidden><span>Find a friend</span><input id="friend-search" type="search" placeholder="Search 64 characters..." autocomplete="off" aria-label="Search characters" /></label>
+          <label class="friend-search" id="friend-search-wrap" hidden><span>Find a friend</span><input id="friend-search" type="search" placeholder="Search 80 characters..." autocomplete="off" aria-label="Search characters" /></label>
           <div class="asset-grid" id="asset-grid" role="group" aria-label="Available assets">
             <button class="asset-card asset-card-active" type="button" data-asset-kind="tile" data-asset-id="grass" aria-pressed="true"><span class="asset-preview preview-grass" aria-hidden="true"></span><span>Grass</span></button>
             <button class="asset-card" type="button" data-asset-kind="tile" data-asset-id="water" aria-pressed="false"><span class="asset-preview preview-water" aria-hidden="true"></span><span>Water</span></button>

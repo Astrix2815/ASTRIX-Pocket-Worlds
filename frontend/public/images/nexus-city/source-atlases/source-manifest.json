@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "world": "ASTRIX Nexus City",
+  "artStyle": {
+    "camera": "2.5D isometric 3/4",
+    "groundDiamond": "64x32",
+    "logicalTile": 32,
+    "sourcePixelStep": 2,
+    "lighting": "upper-left"
+  },
+  "assets": [
+    {
+      "id": "pixai-complete-00",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
+      "role": "complete-building-atlas",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-complete-01",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-1.png",
+      "role": "complete-building-atlas",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-complete-02",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png",
+      "role": "complete-building-atlas",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-complete-03",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png",
+      "role": "complete-building-atlas",
+      "runtimeLoaded": true
+    },
+    {
+      "id": "pixai-modules-00",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-0.png",
+      "role": "modular-building-parts",
+      "runtimeLoaded": true,
+      "reviewStatus": "individual-transparent-components-cropped-and-quantized",
+      "runtimeIntegration": "White-background flood fill separates individual doors, stained-glass windows, pillars, archways, roof details and clockwork pieces. Each detected component is alpha-trimmed, scaled to a consistent small prop bound and quantized to the shared 32-colour ASTRIX palette. Components are registered as stable nexus-city-module-{sheet}-{index} textures for facade/landmark composition."
+    },
+    {
+      "id": "pixai-modules-01",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-1.png",
+      "role": "modular-building-parts",
+      "runtimeLoaded": true,
+      "reviewStatus": "individual-transparent-components-cropped-and-quantized",
+      "runtimeIntegration": "White-background flood fill separates individual doors, stained-glass windows, pillars, archways, roof details and clockwork pieces. Each detected component is alpha-trimmed, scaled to a consistent small prop bound and quantized to the shared 32-colour ASTRIX palette. Components are registered as stable nexus-city-module-{sheet}-{index} textures for facade/landmark composition."
+    },
+    {
+      "id": "pixai-modules-02",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-2.png",
+      "role": "modular-building-parts",
+      "runtimeLoaded": true,
+      "reviewStatus": "individual-transparent-components-cropped-and-quantized",
+      "runtimeIntegration": "White-background flood fill separates individual doors, stained-glass windows, pillars, archways, roof details and clockwork pieces. Each detected component is alpha-trimmed, scaled to a consistent small prop bound and quantized to the shared 32-colour ASTRIX palette. Components are registered as stable nexus-city-module-{sheet}-{index} textures for facade/landmark composition."
+    },
+    {
+      "id": "pixai-modules-03",
+      "path": "/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-3.png",
+      "role": "modular-building-parts",
+      "runtimeLoaded": true,
+      "reviewStatus": "individual-transparent-components-cropped-and-quantized",
+      "runtimeIntegration": "White-background flood fill separates individual doors, stained-glass windows, pillars, archways, roof details and clockwork pieces. Each detected component is alpha-trimmed, scaled to a consistent small prop bound and quantized to the shared 32-colour ASTRIX palette. Components are registered as stable nexus-city-module-{sheet}-{index} textures for facade/landmark composition."
+    },
+    {
+      "id": "gemini-city-atlas-01",
+      "path": "/images/nexus-city/source-atlases/gemini-city-atlas-01.png",
+      "role": "seasonal-environment-effects-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "visual-audited-and-runtime-cropped-as-seasonal-ambient-effects",
+      "provider": "Gemini",
+      "runtimeIntegration": "Inspected 2,688×1,512 source: a 6×9 dark-background sheet of flower growth/petals, butterflies, sunlight, fireflies, water ripples, autumn leaves, wind/acorns, snow/lightning and cloud/aurora/star effects. The 54 cells are cropped with black-background removal and palette quantization; six low-alpha weather/season sprites are placed around the district gardens."
+    },
+    {
+      "id": "gemini-city-atlas-02",
+      "path": "/images/nexus-city/source-atlases/gemini-city-atlas-02.png",
+      "role": "game-ui-icons-and-panels-reference-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "visual-audited-ui-sheet-not-city-terrain",
+      "provider": "Gemini",
+      "runtimeIntegration": "Inspected 2,688×1,512 source: a UI/icon sheet with multiverse app icons, currencies, item frames, progress bars, tabs, buttons, navigation controls, map/weather cards and decorative borders. Kept as a design reference; not loaded as world terrain or forced over the existing ASTRIX HUD."
+    },
+    {
+      "id": "magnific-district-concept",
+      "path": "/images/nexus-city/source-atlases/magnific/district-concept.jpg",
+      "role": "regional-composition-and-biome-reference",
+      "runtimeLoaded": false,
+      "reviewStatus": "visual-audited-composition-reference",
+      "provider": "Magnific",
+      "creationId": "gObpb6wSXO",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "Inspected a 16-bit district overview combining market town, forest gardens, observatory, river/bridge, snowy highland and volcanic biome. Used for district composition only; it is a full map concept, not a tile sheet to paste into the playable map."
+    },
+    {
+      "id": "magnific-props-nature",
+      "path": "/images/nexus-city/source-atlases/magnific/props-nature.jpg",
+      "role": "nature-and-decoration-source-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-seven-isolated-tree-sprites",
+      "provider": "Magnific",
+      "creationId": "gObpb4gSXO",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "Seven separate upper-row tree crops use sampled warm-paper border removal, alpha trimming and shared palette quantization."
+    },
+    {
+      "id": "magnific-buildings",
+      "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+      "role": "additional-building-source-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "nine role-matched cells cropped for distinctive buildings",
+      "provider": "Magnific",
+      "creationId": "CqX6X5kEEy",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "Nine individually selected cells from the 10×5 architecture atlas supply the observatory dome, clocktower, inn, curved-roof cottage, A-frame cabin, herbalist cabin, garden house and forest cottage, plus the greenhouse. Each cell is isolated, alpha-trimmed and quantized to the shared ASTRIX pixel palette."
+    },
+    {
+      "id": "magnific-ground-tiles",
+      "path": "/images/nexus-city/source-atlases/magnific/ground-tiles.jpg",
+      "role": "terrain-and-ground-source-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "45 cells cropped; two source rock props used at district landmarks",
+      "provider": "Magnific",
+      "creationId": "CqX6Xq5EEy",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "The 9×5 raised-block source is cropped and quantized. Two individual stone-pile cells are used for rock fixtures; raised side-face blocks are intentionally not stamped on the repeating 64×32 ground grid."
+    },
+    {
+      "id": "magnific-paths",
+      "path": "/images/nexus-city/source-atlases/magnific/paths.jpg",
+      "role": "road-and-path-source-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "112 cells cropped; fence/railing row now placed on four meadow plot boundaries",
+      "provider": "Magnific",
+      "creationId": "VXZxAwnMMU",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "The 14×8 atlas is individually cropped and palette-quantized. Its final row provides four short fence runs around the meadow plot edge; roads remain generated from continuous terrain paths rather than using raised blocks as repeated tiles."
+    },
+    {
+      "id": "magnific-elevation-water",
+      "path": "/images/nexus-city/source-atlases/magnific/elevation-waterfalls-bridges.jpg",
+      "role": "elevation-waterfall-bridge-source-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "32 cells cropped; two bridge decks and two waterfall props used in Riverside",
+      "provider": "Magnific",
+      "creationId": "lJqD5mKgv9",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "The 8×4 sheet is cropped and quantized. Two bridge deck variants and two waterfall source cells are placed on the actual creek crossings and cascades; remaining raised banks and ramp modules remain available for orientation-aware placement."
+    },
+    {
+      "id": "magnific-vfx",
+      "path": "/images/nexus-city/source-atlases/magnific/vfx-effects.jpg",
+      "role": "environmental-effect-source-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
+      "provider": "Magnific",
+      "creationId": "Sy5ekgGUb8",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "28 source cells in a 7×4 grid are cropped with charcoal-background removal and palette quantization; portal fixtures use the original purple-gold ring effect."
+    },
+    {
+      "id": "magnific-npc-actions",
+      "path": "/images/nexus-city/source-atlases/magnific/npc-actions.jpg",
+      "role": "generic-fantasy-townfolk-action-reference",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-audited-identity-mismatch-not-used-as-existing-roster",
+      "provider": "Magnific",
+      "creationId": "CqX6oddEEy",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "Inspected 21 generic rustic townsfolk poses (farmer, cook, miner, musician, gardener and other villagers). They do not match the 80 ASTRIX resident identities/costumes, so they are reference-only and must not replace character-specific poses."
+    },
+    {
+      "id": "magnific-biomes",
+      "path": "/images/nexus-city/source-atlases/magnific/biome-tiles.jpg",
+      "role": "biome-transition-source-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "cropped-and-registered; biome-prop-usage-held-after-visual-review",
+      "provider": "Magnific",
+      "creationId": "s7HMbhPl8e",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "120 cells from the inspected 15×8 grid are cropped and palette-quantized. They remain reusable biome block variants; they are not used as flower/shrub sprites because those source cells are miniature raised terrain blocks, not isolated foliage."
+    },
+    {
+      "id": "magnific-store-interiors",
+      "path": "/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg",
+      "role": "future-interior-source-atlas",
+      "runtimeLoaded": true,
+      "reviewStatus": "runtime-loaded-and-family-mapped-to-interior-previews",
+      "provider": "Magnific",
+      "creationId": "lJqD5C4gv9",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "13 interior-room cells in a 5×3 grid are background-extracted and pixel-quantized. Market/workshop, riverside inn, artisan guild, observatory, greenhouse/garden house and residential buildings each open their matching room preview on interaction; remaining cells are loose props reserved for later dressing."
+    }
+  ]
+}

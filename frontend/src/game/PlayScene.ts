@@ -2,11 +2,13 @@ import Phaser from 'phaser';
 import {
   isValidWorldDocument,
   type DecorationType,
+  type PlacedDecoration,
   type WorldDocument
 } from '../core/world';
 import {
   createAvatarWalkabilityGrid,
   findAvatarSpawn,
+  hasAvatarExit,
   findNearbyDecoration,
   isAvatarCellWalkable,
   moveAvatar,
@@ -26,16 +28,28 @@ import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
-import { getNpcAmbientDialogue, getNpcEmoteResponse, getNpcLocalizedDialogue, type NpcChatLanguage, type NpcEmote } from './npc-chat';
+import { drawAstrixPlayerPixelCharacter } from './player-character-art';
+import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
-import type { CharacterActionState, FineVoxelCharacterPose } from './fine-voxel-character';
+import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
 import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
-import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
-import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, type ActorFacingDirection } from './actor-motion';
+import { getNexusCityCameraZoom } from './nexus-city-camera';
+import { drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
+import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_ANCHOR_Y, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
+import {
+  getNexusInteriorAction,
+  getNexusInteriorLayout,
+  moveNexusInteriorPosition,
+  type NexusInteriorLayout
+} from './nexus-city-interiors';
+import { getNexusBuildingFootprint } from './nexus-building-art';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
   buyEstateMaterial,
@@ -51,7 +65,10 @@ import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigu
 import type { PlayerEstateCloudAction } from './player-save-cloud';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
-
+// Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
+const WORLD_CHARACTER_PIXEL_SCALE = 2;
+const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
+const NEXUS_NPC_INTERACTION_RANGE = 4;
 
 interface PlaySceneData {
   world?: unknown;
@@ -68,10 +85,12 @@ interface TerrainRenderChunk {
 interface RemotePlayerVisual {
   container: Phaser.GameObjects.Container;
   graphic: Phaser.GameObjects.Graphics;
+  shadow: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
   characterId: string;
   targetX: number;
   targetY: number;
+  depth: number;
   facing: ActorFacingDirection;
   walkFrame: number;
   lastFrameAt: number;
@@ -116,18 +135,53 @@ function copyWorldForPlay(world: WorldDocument): WorldDocument {
   };
 }
 
+function npcArtFacesLeft(facing: ActorFacingDirection): boolean {
+  return npcCharacterArtFacesLeft(facing);
+}
+
+/** Keep non-Nexus sprite-sheet worlds compatible with the native Nexus action set. */
+function toSpriteSheetNpcAction(action:CharacterActionState):NpcCharacterAction{
+  switch(action){
+    case 'read':
+    case 'garden':
+    case 'cook':
+    case 'fish':
+      return 'work_craft';
+    case 'stargaze':
+    case 'celebrate':
+      return 'emote';
+    default:
+      return action;
+  }
+}
+
 export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
   private position!: AvatarPosition;
+  private worldTerrainBaseGraphic?: Phaser.GameObjects.Graphics;
   private worldTerrainChunks: TerrainRenderChunk[] = [];
+  private worldTerrainSideChunks: TerrainRenderChunk[] = [];
+  private nexusAmbientSprites: Phaser.GameObjects.Image[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
+  private pendingNexusCityAssets = false;
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
+  private cityFixtureImages = new Map<string, Phaser.GameObjects.Image>();
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private npcShadowGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private npcActorImages = new Map<string, Phaser.GameObjects.Sprite>();
+  private npcEmotionImages = new Map<string, Phaser.GameObjects.Sprite>();
+  private npcEmotionStates = new Map<string, NpcCharacterEmotion>();
+  private npcEmotionTimers = new Map<string, Phaser.Time.TimerEvent>();
+  private npcDetailPanels = new Map<string, Phaser.GameObjects.Container>();
+  private npcDetailTimers = new Map<string, Phaser.Time.TimerEvent>();
+  private pendingNpcCharacterIds: string[] = [];
   private npcNameLabels = new Map<string, Phaser.GameObjects.Text>();
   private npcLifeBubbleLabels = new Map<string, Phaser.GameObjects.Text>();
   private npcLifeBubbleTimers = new Map<string, Phaser.Time.TimerEvent>();
   private npcRoutineLastEmoteAt = new Map<string, number>();
   private npcRoutineActions = new Map<string, CharacterActionState>();
+  private npcRoutineMoodActions = new Map<string, string>();
   private npcActionOverrides = new Map<string, { action: CharacterActionState; expiresAt: number }>();
   private npcPoseSignatures = new Map<string, string>();
   private npcNextBlinkAt = new Map<string, number>();
@@ -136,10 +190,24 @@ export class PlayScene extends Phaser.Scene {
   private npcBarkCooldowns = new Map<string, number>();
   private npcSocialPauseUntil = new Map<string, number>();
   private npcActorContainers = new Map<string, Phaser.GameObjects.Container>();
+  /** Residents who have reached home and are sleeping inside, not in the street. */
+  private npcIndoorResidents = new Set<string>();
   private npcFacings = new Map<string, ActorFacingDirection>();
   private nearbyPromptKey = '';
+  private nexusInteriorOverlay?: Phaser.GameObjects.Container;
+  private nexusInteriorPlayer?: Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
+  private nexusInteriorPosition?: {x:number;y:number};
+  private nexusInteriorLayout?: NexusInteriorLayout;
+  private nexusInteriorRoomScale = 1;
+  private nexusInteriorUsesDefaultAvatar = false;
+  private nexusInteriorFacing: AvatarDirection = 'down';
+  private nexusInteriorWalkTimer?: Phaser.Time.TimerEvent;
+  private nexusInteriorRestoreVisibility?: {
+    avatarImage:boolean;avatarGraphics:boolean;avatarShadowGraphics:boolean;avatarNameLabel:boolean;playerEmoteLabel:boolean;
+  };
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
+  private avatarShadowGraphics?: Phaser.GameObjects.Graphics;
   private avatarNameLabel?: Phaser.GameObjects.Text;
   private playHud?: PlayHud;
   private hudInventoryRefreshMs = 0;
@@ -150,6 +218,7 @@ export class PlayScene extends Phaser.Scene {
   private atmosphereTimer?: Phaser.Time.TimerEvent;
   private currentAtmosphere?: WorldAtmosphere;
   private npcIdleTimer?: Phaser.Time.TimerEvent;
+  private npcDecorationsById = new Map<string, PlacedDecoration>();
   private npcHomePositions = new Map<string, AvatarPosition>();
   private npcPreviousPositions = new Map<string, AvatarPosition>();
   private npcWanderSteps = new Map<string, number>();
@@ -165,6 +234,7 @@ export class PlayScene extends Phaser.Scene {
   private movementAccumulatorMs = 0;
   private walkAnimationAccumulatorMs = 0;
   private heldDirections = new Set<AvatarDirection>();
+  private heldRun = false;
   private walkFrame = 0;
   private facing: ActorFacingDirection = 'down';
   private lastPlayerMovedAt = 0;
@@ -174,9 +244,37 @@ export class PlayScene extends Phaser.Scene {
   private playerEmote: NpcEmote | null = null;
   private playerLastVisualAction: CharacterActionState = 'idle';
   private playerEmoteLabel?: Phaser.GameObjects.Text;
+  private playerEmoteBubbleTimer?: Phaser.Time.TimerEvent;
 
   constructor() {
     super({ key: 'PlayScene' });
+  }
+
+  init(data: PlaySceneData = {}): void {
+    const candidate = data.world;
+    this.pendingNexusCityAssets = typeof candidate === 'object' && candidate !== null &&
+      'id' in candidate && candidate.id === 'astrix-multiverse-lobby';
+    const rawWorld = candidate as { decorations?: unknown[] } | null;
+    const decorations = Array.isArray(rawWorld?.decorations) ? rawWorld.decorations : [];
+    // Nexus source sheets are design references only. Do not load their
+    // extracted/cropped frames into the playable city; the city draws every
+    // resident from the native 16×32 pixel renderer and identity profile.
+    this.pendingNpcCharacterIds = this.pendingNexusCityAssets ? [] : [...new Set(decorations.flatMap((item) => {
+      if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
+      const id = item.type === 'npc' ? 'npc_mira' : item.type;
+      return getNpcCharacterArtTextureKey(id) ? [id] : [];
+    }))];
+  }
+
+  preload(): void {
+    if (this.pendingNexusCityAssets) {
+      for (const source of NEXUS_CITY_ATLAS_SOURCES) {
+        if (!this.textures.exists(source.key)) this.load.image(source.key, source.file);
+      }
+    }
+    for (const source of getNpcCharacterArtSources(this.pendingNpcCharacterIds)) {
+      if (!this.textures.exists(source.key)) this.load.image(source.key, source.file);
+    }
   }
 
   create(data: PlaySceneData = {}): void {
@@ -193,6 +291,9 @@ export class PlayScene extends Phaser.Scene {
     // Keep simulation movement ephemeral: NPCs can wander in Play Mode without
     // mutating the saved editor document or creating accidental save changes.
     this.world = copyWorldForPlay(data.world);
+    this.npcDecorationsById.clear();
+    this.npcIndoorResidents.clear();
+    document.documentElement.dataset.nexusIndoorResidentCount='0';
     this.npcHomePositions.clear();
     this.npcPreviousPositions.clear();
     this.npcWanderSteps.clear();
@@ -206,18 +307,32 @@ export class PlayScene extends Phaser.Scene {
     this.npcPlayerReactionAt.clear();
     this.npcBarkCooldowns.clear();
     this.npcSocialPauseUntil.clear();
+    this.npcRoutineMoodActions.clear();
+    this.npcEmotionStates.clear();
+    for (const timer of this.npcEmotionTimers.values()) timer.remove(false);
+    this.npcEmotionTimers.clear();
     for (const timer of this.npcLifeBubbleTimers.values()) timer.remove(false);
     this.npcLifeBubbleTimers.clear();
     this.npcLifeBubbleLabels.clear();
     for (const container of this.npcActorContainers.values()) container.destroy(true);
     this.npcActorContainers.clear();
+    this.npcIndoorResidents.clear();
+    document.documentElement.dataset.nexusIndoorResidentCount='0';
     this.npcGraphics.clear();
+    this.npcShadowGraphics.clear();
+    for (const timer of this.npcDetailTimers.values()) timer.remove(false);
+    this.npcDetailTimers.clear();
+    this.npcDetailPanels.clear();
+    document.documentElement.dataset.npcDetailsState='closed';
+    this.npcActorImages.clear();
+    this.npcEmotionImages.clear();
     this.npcNameLabels.clear();
     this.npcWanderCursor = 0;
     this.miniMapIsOpen = false;
     this.lastMiniMapEmitAt = Number.NEGATIVE_INFINITY;
     for (const decoration of this.world.decorations) {
       if (!isNpcDecoration(decoration)) continue;
+      this.npcDecorationsById.set(decoration.id, decoration);
       this.npcHomePositions.set(decoration.id, { x: decoration.x, y: decoration.y });
       this.npcPreviousPositions.set(decoration.id, { x: decoration.x, y: decoration.y });
       this.npcWanderSteps.set(decoration.id, 0);
@@ -225,9 +340,11 @@ export class PlayScene extends Phaser.Scene {
     this.profile = this.loadPlayerProfile();
     this.applySavedEstateBuildings();
     const savedPosition = getSavedPlayerPosition(this.profile, this.world);
-    const safeSpawn = this.world.id === 'astrix-multiverse-lobby' ? NEXUS_CITY_SPAWN : findAvatarSpawn(this.world);
-    this.position = savedPosition && isAvatarCellWalkable(this.world, savedPosition) ? savedPosition : safeSpawn;
-    if (!isAvatarCellWalkable(this.world, this.position)) this.position = findAvatarSpawn(this.world);
+    const safeSpawn = this.world.id === 'astrix-multiverse-lobby' && hasAvatarExit(this.world, NEXUS_CITY_SPAWN)
+      ? NEXUS_CITY_SPAWN
+      : findAvatarSpawn(this.world);
+    this.position = savedPosition && hasAvatarExit(this.world, savedPosition) ? savedPosition : safeSpawn;
+    if (!hasAvatarExit(this.world, this.position)) this.position = findAvatarSpawn(this.world);
     this.lastPlayerMovedAt = this.time.now;
     this.playerNextBlinkAt = this.time.now + 3_000 + (this.hashNpcId(this.profile.displayName) % 2_001);
     this.runtimeX = (this.position.x + 0.5) * TILE_SIZE;
@@ -238,6 +355,10 @@ export class PlayScene extends Phaser.Scene {
     this.renderY = this.runtimeY;
     this.movementAccumulatorMs = 0;
     this.walkAnimationAccumulatorMs = 0;
+    if (this.usesNexusIsoProjection()) {
+      this.avatarShadowGraphics = this.add.graphics();
+      drawNexusIsoGroundShadow(this.avatarShadowGraphics,0,0,28,10,0x263a35,0.34);
+    }
     this.avatarGraphics = this.add.graphics().setDepth(2);
     this.avatarNameLabel = this.add.text(0, 0, this.profile.displayName, {
       fontFamily: 'monospace', fontSize: '10px', color: '#fff4cf',
@@ -256,11 +377,17 @@ export class PlayScene extends Phaser.Scene {
     this.currentAtmosphere = this.world.id === 'astrix-multiverse-lobby'
       ? getNexusWorldAtmosphere(new Date(), this.world.id)
       : getWorldAtmosphere(new Date(), this.world.id);
+    if (this.world.id === 'astrix-multiverse-lobby') registerNexusCityArtTextures(this);
+    registerNpcCharacterArtTextures(this, this.pendingNpcCharacterIds);
     this.drawWorld();
     this.drawNpcCharacters();
     this.drawAvatar();
     this.persistPlayerPosition();
     void this.loadPlayerAvatar();
+    if (this.world.id === 'astrix-multiverse-lobby') {
+      this.cameras.main.setZoom(getNexusCityCameraZoom(this.scale.displaySize.width));
+      this.scale.on(Phaser.Scale.Events.RESIZE, this.handleViewportResize, this);
+    }
     this.updateCameraBounds();
     this.centerCamera();
     this.updateWorldRenderVisibility();
@@ -279,6 +406,8 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:estate-action', this.onEstateAction);
     window.addEventListener('astrix:play-interact', this.onPlayInteract);
     window.addEventListener('astrix:play-emote', this.onPlayEmote);
+    window.addEventListener('astrix:play-emotion', this.onPlayEmotion);
+    window.addEventListener('astrix:play-npc-interaction', this.onPlayNpcInteraction);
     window.addEventListener('astrix:play-language', this.onPlayLanguage);
     window.addEventListener('astrix:play-exit', this.onPlayExit);
     window.addEventListener('astrix:lobby-players', this.onLobbyPlayers);
@@ -335,6 +464,8 @@ export class PlayScene extends Phaser.Scene {
 
   /** One deterministic player/collision/animation step. */
   private simulatePlayerStep(stepMs: number): void {
+    // The city actor is frozen while a separate walkable room is open.
+    if(this.nexusInteriorOverlay)return;
     let dx = 0;
     let dy = 0;
     if (this.heldDirections.has('left')) dx -= 1;
@@ -353,7 +484,10 @@ export class PlayScene extends Phaser.Scene {
     dy /= length;
     this.facing = resolveFacingDirection(dx, dy);
 
-    const step = 126 * stepMs / 1000;
+    const speed = this.heldRun
+      ? WORLD_MOVEMENT_STYLE.runSpeedPixelsPerSecond
+      : WORLD_MOVEMENT_STYLE.walkSpeedPixelsPerSecond;
+    const step = speed * stepMs / 1000;
     let nextX = Math.max(
       TILE_SIZE * 0.5,
       Math.min(this.world.width * TILE_SIZE - TILE_SIZE * 0.5, this.runtimeX + dx * step)
@@ -398,9 +532,12 @@ export class PlayScene extends Phaser.Scene {
     }
 
     this.walkAnimationAccumulatorMs += stepMs;
-    if (this.walkAnimationAccumulatorMs >= 125) {
+    const frameInterval = this.heldRun
+      ? WORLD_MOVEMENT_STYLE.runFrameIntervalMs
+      : WORLD_MOVEMENT_STYLE.walkFrameIntervalMs;
+    if (this.walkAnimationAccumulatorMs >= frameInterval) {
       this.walkFrame = this.walkFrame % 4 + 1;
-      this.walkAnimationAccumulatorMs %= 125;
+      this.walkAnimationAccumulatorMs %= frameInterval;
     }
   }
 
@@ -424,30 +561,46 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  private findNearbyNpc(maxDistance=NEXUS_NPC_INTERACTION_RANGE):PlacedDecoration|undefined{
+    return this.world.decorations
+      .filter((npc)=>isNpcDecoration(npc)&&!this.npcIndoorResidents.has(npc.id))
+      .map((npc)=>({npc,distance:Math.abs(npc.x-this.position.x)+Math.abs(npc.y-this.position.y)}))
+      .filter((entry)=>entry.distance<=maxDistance)
+      .sort((left,right)=>left.distance-right.distance||left.npc.id.localeCompare(right.npc.id))[0]?.npc;
+  }
+
   private emitNearbyPrompt(): void {
-    const target = findNearbyDecoration(this.world, this.position, 2);
-    if (!target) {
-      if (this.nearbyPromptKey) {
-        this.nearbyPromptKey = '';
-        dispatchWindowEvent('astrix:play-nearby', null);
+    // A resident always wins over benches, signs, portals and foliage. The
+    // prompt and social tray therefore describe the same character on touch.
+    const nearbyNpc=this.findNearbyNpc();
+    const target=nearbyNpc??this.findNearbyInteractionTarget(2);
+    if(!target){
+      if(this.nearbyPromptKey){
+        this.nearbyPromptKey='';
+        delete document.documentElement.dataset.nearbyInteractionType;
+        delete document.documentElement.dataset.nearbyInteractionId;
+        dispatchWindowEvent('astrix:play-nearby',null);
       }
       return;
     }
-    const isNpc = target.type === 'npc' || isWorldCharacterId(target.type);
-    const name = isNpc
-      ? getWorldCharacter(target.type === 'npc' ? 'npc_mira' : target.type).name
-      : target.type === 'land-plot' ? 'Empty homestead'
-        : target.type === 'portal' ? MULTIVERSE_GATEWAYS.find((item) => target.id.endsWith(item.id))?.title ?? 'Gateway'
-          : target.type === 'house' ? 'Home'
-            : target.type === 'tree' ? 'Tree' : 'Flower';
-    const action = isNpc ? 'Talk'
-      : target.type === 'land-plot' ? 'Buy land'
-        : target.type === 'portal' ? 'Explore'
-          : target.type === 'tree' || target.type === 'flower' ? 'Gather' : 'Inspect';
-    const key = target.id + ':' + action;
-    if (key === this.nearbyPromptKey) return;
-    this.nearbyPromptKey = key;
-    dispatchWindowEvent('astrix:play-nearby', { id: target.id, name, action, key: 'E' });
+    const isNpc=isNpcDecoration(target);
+    const name=isNpc
+      ? getWorldCharacter(target.type==='npc'?'npc_mira':target.type).name
+      : target.type==='land-plot'?'Empty homestead'
+        : target.type==='portal'?MULTIVERSE_GATEWAYS.find((item)=>target.id.endsWith(item.id))?.title??'Gateway'
+          : target.type==='house'?'Home'
+            : target.type==='tree'?'Tree':'Flower';
+    const action=isNpc?'Talk'
+      : target.type==='land-plot'?'Buy land'
+        : target.type==='portal'?'Explore'
+          : target.type==='tree'||target.type==='flower'?'Gather':'Inspect';
+    const key=target.id+':'+action;
+    document.documentElement.dataset.nearbyInteractionType=isNpc?'npc':target.type;
+    document.documentElement.dataset.nearbyInteractionId=target.id;
+    this.nearbyPromptKey=key;
+    // Re-emit even when the same NPC remains selected. Other UI panels can
+    // close/reopen while residents move independently of the player.
+    dispatchWindowEvent('astrix:play-nearby',{id:target.id,name,action,key:'E',isNpc});
   }
 
   private applySavedEstateBuildings(): void {
@@ -644,7 +797,38 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  private refreshNexusCityAmbientEffects():void{
+    for(const sprite of this.nexusAmbientSprites)sprite.destroy();
+    this.nexusAmbientSprites=[];
+    if(!this.usesNexusIsoProjection()||!this.currentAtmosphere)return;
+    const textureKeys=getNexusCityWeatherEffectTextureKeys(
+      this.currentAtmosphere.season,this.currentAtmosphere.weather,this.currentAtmosphere.dayPart
+    );
+    const anchors= this.currentAtmosphere.season==='winter'
+      ? [{x:14,y:38},{x:32,y:48},{x:36,y:88},{x:98,y:82},{x:106,y:106},{x:88,y:46}]
+      : this.currentAtmosphere.season==='autumn'
+        ? [{x:12,y:36},{x:34,y:44},{x:38,y:84},{x:94,y:84},{x:108,y:104},{x:84,y:48}]
+        : [{x:12,y:36},{x:34,y:44},{x:38,y:84},{x:94,y:84},{x:108,y:104},{x:84,y:48}];
+    const alpha=this.currentAtmosphere.weather==='drizzle'?0.18
+      :this.currentAtmosphere.dayPart==='night'?0.38:0.24;
+    for(let index=0;index<anchors.length;index++){
+      const anchor=anchors[index]!,textureKey=textureKeys[index%textureKeys.length];
+      if(!textureKey||!this.textures.exists(textureKey))continue;
+      const worldX=(anchor.x+0.5)*TILE_SIZE,worldY=(anchor.y+0.5)*TILE_SIZE;
+      const point=this.getWorldRenderPoint(worldX,worldY);
+      const sprite=this.add.image(point.x,point.y-12,textureKey)
+        .setOrigin(0.5,0.5).setDisplaySize(76,44).setAlpha(alpha)
+        .setDepth(this.getWorldRenderDepth(worldX,worldY)+0.25);
+      this.nexusAmbientSprites.push(sprite);
+      this.tweens.add({
+        targets:sprite,y:point.y-18,duration:2_800+(index%3)*450,
+        yoyo:true,repeat:-1,ease:'Sine.InOut'
+      });
+    }
+  }
+
   private updateWorldAtmosphere = (): void => {
+    const previousSeason=this.currentAtmosphere?.season;
     const next = this.world.id === 'astrix-multiverse-lobby'
       ? getNexusWorldAtmosphere(new Date(), this.world.id)
       : getWorldAtmosphere(new Date(), this.world.id);
@@ -652,23 +836,40 @@ export class PlayScene extends Phaser.Scene {
       this.currentAtmosphere.dayPart !== next.dayPart ||
       this.currentAtmosphere.weather !== next.weather ||
       this.currentAtmosphere.season !== next.season;
+    const seasonChanged=previousSeason!==undefined&&previousSeason!==next.season;
     this.currentAtmosphere = next;
     dispatchWindowEvent('astrix:play-atmosphere', { ...next, worldId: this.world.id });
-    if (!changed) return;
+    if (!changed) {
+      if(this.world.id==='astrix-multiverse-lobby')this.refreshNexusCityAmbientEffects();
+      return;
+    }
+    if(seasonChanged&&this.usesNexusIsoProjection()){
+      // Seasonal terrain is a display layer. Rebuild only static map art when
+      // the shared season changes; navigation, saved tiles and collision stay flat.
+      this.drawWorld();
+      this.updateWorldRenderVisibility();
+    }
+    if(this.world.id==='astrix-multiverse-lobby')this.refreshNexusCityAmbientEffects();
 
-    // Repaint only roof/window graphics; the 120×120 terrain remains untouched.
+    // Repaint seasonal terrain and roof/window graphics; navigation and saved tiles remain untouched.
     for (const decoration of this.world.decorations) {
       if (decoration.type !== 'house') continue;
+      const sprite = this.worldDecorationImages.get(decoration.id);
+      if (sprite) {
+        if (next.weather === 'drizzle') sprite.setTint(0xd3dce5);
+        else if (next.dayPart === 'night') sprite.setTint(0xc9c7e4);
+        else sprite.setTint(0xffffff);
+        continue;
+      }
       const graphic = this.worldDecorationGraphics.get(decoration.id);
       if (!graphic) continue;
       graphic.clear();
-      drawWorldDecoration(
-        graphic, decoration.type,
-        (decoration.x + 0.5) * TILE_SIZE,
-        (decoration.y + 0.5) * TILE_SIZE,
-        decoration.id,
-        next
-      );
+      const anchor = this.getDecorationGroundAnchor(decoration);
+      const point = this.getWorldRenderPoint(anchor.x, anchor.y);
+      const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
+      drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, next);
+      const depthAnchor = foundationAnchor ?? anchor;
+      graphic.setDepth(this.getWorldRenderDepth(depthAnchor.x, depthAnchor.y) + 2);
     }
     this.updateNpcVisualAnimations();
   };
@@ -690,6 +891,29 @@ export class PlayScene extends Phaser.Scene {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
 
     const key = event.key.toLowerCase();
+    if(this.nexusInteriorOverlay){
+      if(key==='escape'){
+        event.preventDefault();
+        this.closeNexusCityInterior();
+        return;
+      }
+      if(key==='e'||key==='enter'){
+        event.preventDefault();
+        this.interactNexusCityInterior();
+        return;
+      }
+      const interiorDirection=this.directionForKey(key);
+      if(interiorDirection){
+        event.preventDefault();
+        if(!event.repeat)this.moveNexusCityInterior(interiorDirection);
+      }
+      return;
+    }
+    if (key === 'shift') {
+      event.preventDefault();
+      this.heldRun = true;
+      return;
+    }
     const direction = this.directionForKey(key);
     if (direction) {
       event.preventDefault();
@@ -707,12 +931,14 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
+    if (event.key.toLowerCase() === 'shift') this.heldRun = false;
     const direction = this.directionForKey(event.key);
     if (direction) this.heldDirections.delete(direction);
   };
 
   private clearHeldDirections = (): void => {
     this.heldDirections.clear();
+    this.heldRun = false;
     if (this.walkFrame !== 0) {
       this.walkFrame = 0;
       if (!this.isShuttingDown) this.drawAvatar();
@@ -726,6 +952,12 @@ export class PlayScene extends Phaser.Scene {
   private onPlayMoveStart = (event: Event): void => {
     const direction = (event as CustomEvent<AvatarDirection>).detail;
     if (direction !== 'up' && direction !== 'down' && direction !== 'left' && direction !== 'right') return;
+    // A room has its own bounded movement grid and never changes the saved city
+    // coordinates. A tap advances one interior step; city movement remains held.
+    if(this.nexusInteriorOverlay){
+      this.moveNexusCityInterior(direction);
+      return;
+    }
     // Start with an immediate grid step so pointer/touch holds respond without
     // waiting for the next RAF simulation tick. Continue smoothly while held.
     if (!this.heldDirections.has(direction)) this.move(direction);
@@ -747,6 +979,10 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private onPlayInteract = (): void => {
+    if(this.nexusInteriorOverlay){
+      this.interactNexusCityInterior();
+      return;
+    }
     this.interact();
   };
 
@@ -759,13 +995,7 @@ export class PlayScene extends Phaser.Scene {
     this.drawAvatar();
     this.showPlayerEmoteBubble(icons[emote], 1_800);
 
-    const target = this.world.decorations
-      .filter(isNpcDecoration)
-      .filter((npc) => Math.abs(npc.x - this.position.x) + Math.abs(npc.y - this.position.y) <= 3)
-      .sort((left, right) =>
-        (Math.abs(left.x - this.position.x) + Math.abs(left.y - this.position.y)) -
-        (Math.abs(right.x - this.position.x) + Math.abs(right.y - this.position.y))
-      )[0];
+    const target=this.findNearbyNpc();
     if (target) {
       const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
       const character = getWorldCharacter(characterId);
@@ -773,6 +1003,7 @@ export class PlayScene extends Phaser.Scene {
       this.time.delayedCall(400, () => {
         if (this.isShuttingDown) return;
         this.setNpcAction(target.id, emote === 'wave' ? 'wave' : 'emote', 1_200);
+        this.showNpcEmotion(target.id,emote === 'wave' || emote === 'heart' ? 'happy' : 'excited',1_800);
         this.showNpcLifeBubble(target.id, icons[emote], 1_800);
       });
       dispatchWindowEvent('astrix:play-interaction', {
@@ -797,6 +1028,251 @@ export class PlayScene extends Phaser.Scene {
     dispatchWindowEvent('astrix:play-interaction', { message: messages[emote] });
   };
 
+  private onPlayEmotion = (event: Event): void => {
+    const emotion = (event as CustomEvent<NpcCharacterEmotion>).detail;
+    if (!['neutral','happy','excited','sad','surprised','angry','curious','sleepy'].includes(emotion)) return;
+    const icons: Record<NpcCharacterEmotion,string> = {
+      neutral:'😐',happy:'😊',excited:'🤩',sad:'😢',surprised:'😲',angry:'😠',curious:'🤔',sleepy:'😴'
+    };
+    this.showPlayerEmoteBubble(icons[emotion],2_200);
+    const target=this.findNearbyNpc();
+    const noTarget:Record<NpcChatLanguage,string>={
+      en:'You shared how you are feeling.',vi:'Bạn đã thể hiện cảm xúc của mình.',
+      ja:'今の気持ちを表現しました。','zh-CN':'你表达了此刻的心情。',
+      hi:'आपने अपनी भावना साझा की।',ko:'지금 느끼는 감정을 표현했어요.'
+    };
+    if(!target){
+      dispatchWindowEvent('astrix:play-interaction',{message:noTarget[this.npcLanguage]});
+      return;
+    }
+    const id=target.type==='npc'?'npc_mira':target.type;
+    const character=getWorldCharacter(id);
+    const response:Record<NpcCharacterEmotion,NpcCharacterEmotion>={
+      neutral:'curious',happy:'happy',excited:'excited',sad:'happy',
+      surprised:'curious',angry:'curious',curious:'excited',sleepy:'happy'
+    };
+    this.faceNpcAt(target,this.position);
+    this.showNpcEmotion(target.id,response[emotion],2_500);
+    this.setNpcAction(target.id,emotion==='excited'?'emote':'chat_npc',1_500);
+    const replies:Record<NpcChatLanguage,Record<NpcCharacterEmotion,string>>={
+      en:{
+        neutral:'smiles and waits to hear more.',happy:'shares your happiness.',
+        excited:'matches your excitement!',sad:'offers a gentle, reassuring smile.',
+        surprised:'looks surprised, then laughs softly.',angry:'listens patiently and tries to understand.',
+        curious:'tilts their head, curious to hear more.',sleepy:'smiles and hopes you get some rest.'
+      },
+      vi:{
+        neutral:'mỉm cười và chờ bạn kể thêm.',happy:'vui vẻ chia sẻ niềm vui cùng bạn.',
+        excited:'hào hứng đáp lại năng lượng của bạn!',sad:'dịu dàng an ủi bạn.',
+        surprised:'ngạc nhiên rồi bật cười nhẹ.',angry:'kiên nhẫn lắng nghe và cố thấu hiểu.',
+        curious:'nghiêng đầu tò mò muốn nghe thêm.',sleepy:'mỉm cười rồi chúc bạn nghỉ ngơi nhé.'
+      },
+      ja:{
+        neutral:'微笑みながら、もっと話してくれるのを待っています。',
+        happy:'あなたの喜びを一緒に分かち合います。',
+        excited:'あなたのわくわくした気持ちに応えてくれます！',
+        sad:'そっと寄り添うように微笑みます。',
+        surprised:'驚いたあと、やさしく笑います。',
+        angry:'落ち着いて話を聞き、気持ちを理解しようとします。',
+        curious:'首をかしげて、もっと知りたそうにしています。',
+        sleepy:'微笑みながら、ゆっくり休んでねと伝えます。'
+      },
+      'zh-CN':{
+        neutral:'微笑着等你继续分享。',
+        happy:'和你一起分享这份快乐。',
+        excited:'也被你的热情感染了！',
+        sad:'温柔地安慰你。',
+        surprised:'先是惊讶，随后轻轻笑了。',
+        angry:'耐心倾听，努力理解你的心情。',
+        curious:'好奇地歪着头，想听你多说一些。',
+        sleepy:'微笑着，希望你能好好休息。'
+      },
+      hi:{
+        neutral:'मुस्कुराकर आपकी बात सुनने का इंतज़ार करता है।',
+        happy:'आपकी खुशी में शामिल होकर मुस्कुराता है।',
+        excited:'आपके उत्साह का जोश से जवाब देता है!',
+        sad:'प्यार से आपको दिलासा देता है।',
+        surprised:'पहले चौंकता है, फिर धीरे से हँसता है।',
+        angry:'धैर्य से सुनता है और आपकी बात समझने की कोशिश करता है।',
+        curious:'सिर तिरछा करके और जानना चाहता है।',
+        sleepy:'मुस्कुराकर आपको आराम करने की शुभकामना देता है।'
+      },
+      ko:{
+        neutral:'미소 지으며 이야기를 더 들려주길 기다려요.',
+        happy:'당신의 기쁨을 함께 나눠요.',
+        excited:'당신의 들뜬 기분에 맞춰 신나게 반응해요!',
+        sad:'따뜻한 미소로 다정하게 위로해요.',
+        surprised:'깜짝 놀랐다가 부드럽게 웃어요.',
+        angry:'차분히 듣고 당신의 마음을 이해하려고 해요.',
+        curious:'고개를 갸웃하며 더 듣고 싶어 해요.',
+        sleepy:'미소 지으며 푹 쉬라고 말해요.'
+      }
+    };
+    dispatchWindowEvent('astrix:play-interaction',{
+      id:target.id,type:target.type,worldId:this.world.id,
+      position:{x:target.x,y:target.y},speaker:character.name,role:character.role,
+      lineNumber:1,lineCount:1,message:character.name+' '+replies[this.npcLanguage][emotion]
+    });
+  };
+
+  private onPlayNpcInteraction = (event: Event): void => {
+    const action = (event as CustomEvent<string>).detail;
+    const actions: Record<string, {
+      pose: CharacterActionState;
+      emotion: NpcCharacterEmotion;
+      icon: string;
+      duration: number;
+      hangout?: NpcHangoutKind;
+      prompt?: string;
+      response?: Partial<Record<NpcChatLanguage, string>>;
+    }> = {
+      wave: { pose: 'wave', emotion: 'happy', icon: '👋', duration: 1_600, prompt: 'I waved to you.' },
+      'high-five': {
+        pose: 'emote', emotion: 'excited', icon: '🙌', duration: 1_600, prompt: 'I gave you a high-five.',
+        response: {
+          en: 'reaches up and returns your high-five with a bright smile!',
+          vi: 'giơ tay lên đập tay với bạn thật vui vẻ!',
+          ja: '嬉しそうに手を上げてハイタッチを返します！',
+          'zh-CN': '开心地举起手和你击掌！',
+          hi: 'खुशी से हाथ उठाकर तुम्हें हाई-फाइव देता है!',
+          ko: '환하게 웃으며 손을 들어 하이파이브해요!'
+        }
+      },
+      hug: {
+        pose: 'chat_npc', emotion: 'happy', icon: '💗', duration: 2_000, prompt: 'I gave you a warm hug.',
+        response: {
+          en: 'gives you a soft, warm hug and stays close for a moment.',
+          vi: 'trao cho bạn một cái ôm ấm áp rồi nán lại bên bạn một chút.',
+          ja: '優しくぎゅっと抱きしめて、少しそばにいてくれます。',
+          'zh-CN': '轻轻给你一个温暖的拥抱，并陪在你身边片刻。',
+          hi: 'प्यार से गले लगाकर कुछ पल तुम्हारे पास ठहरता है।',
+          ko: '따뜻하게 꼭 안아 주고 잠시 곁에 머물러요.'
+        }
+      },
+      dance: { pose: 'emote', emotion: 'excited', icon: '♪', duration: 2_000, prompt: 'I danced with you.' },
+      compliment: {
+        pose: 'chat_npc', emotion: 'happy', icon: '✨', duration: 1_800, prompt: 'I gave you a kind compliment.',
+        response: {
+          en: 'smiles brightly at your kind words and shares a compliment in return.',
+          vi: 'mỉm cười rạng rỡ trước lời khen và cũng dành cho bạn một lời dễ thương.',
+          ja: '優しい言葉にぱっと笑顔になり、あなたにも褒め言葉を返します。',
+          'zh-CN': '听到你的称赞后灿烂地笑了，也回赠你一句夸奖。',
+          hi: 'तुम्हारी तारीफ़ सुनकर खिल उठता है और तुम्हें भी एक प्यारी बात कहता है।',
+          ko: '칭찬을 듣고 환하게 웃으며 당신에게도 다정한 칭찬을 건네요.'
+        }
+      },
+      details: { pose: 'chat_npc', emotion: 'curious', icon: '🔎', duration: 3_600 },
+      picnic: { pose: 'sit', emotion: 'happy', icon: '🧺', duration: 2_800, hangout: 'picnic' },
+      stargazing: { pose: 'sit', emotion: 'excited', icon: '🌌', duration: 3_200, hangout: 'stargazing' },
+      'sit-together': {
+        pose: 'sit', emotion: 'happy', icon: '🪑', duration: 2_800, prompt: 'Let us sit together for a quiet moment.',
+        response: {
+          en: 'That sounds lovely. Let us sit here and enjoy a little peace together.',
+          vi: 'Nghe thật hay. Chúng ta ngồi đây và tận hưởng chút yên bình cùng nhau nhé.',
+          ja: 'いいね。ここに座って、一緒に静かな時間を楽しもう。',
+          'zh-CN': '听起来不错。我们坐在这里，一起享受片刻宁静吧。',
+          hi: 'यह अच्छा रहेगा। चलो यहाँ बैठकर कुछ शांत पल साथ बिताएँ।',
+          ko: '좋아. 여기 앉아서 잠시 조용한 시간을 함께 보내자.'
+        }
+      },
+      'work-together': {
+        pose: 'work_craft', emotion: 'curious', icon: '🛠️', duration: 2_800, prompt: 'Let us make something small together.',
+        response: {
+          en: 'Let us make something together. I can help with the first step!',
+          vi: 'Cùng làm một món gì đó nhỏ nhé. Mình sẽ giúp bạn từ bước đầu tiên!',
+          ja: '一緒に小さなものを作ろう。最初の一歩は私が手伝うよ！',
+          'zh-CN': '我们一起做点小东西吧！第一步我来帮你。',
+          hi: 'चलो साथ मिलकर कुछ छोटा-सा बनाते हैं। पहले कदम में मैं मदद करूँगा!',
+          ko: '우리 함께 작은 걸 만들어 보자. 첫 단계는 내가 도와줄게!'
+        }
+      },
+      joke: { pose: 'emote', emotion: 'excited', icon: '😂', duration: 2_400, prompt: 'Tell me a joke.' },
+      story: { pose: 'chat_npc', emotion: 'curious', icon: '📖', duration: 3_000, prompt: 'Tell me a story about this quiet place.' }
+    };
+    const selected = actions[action];
+    if (!selected) return;
+
+    const target = this.findNearbyNpc() ?? findNearbyDecoration(this.world, this.position, 2);
+    const approach: Record<NpcChatLanguage, string> = {
+      en: 'Move closer to a character first.',
+      vi: 'Hãy đến gần một nhân vật trước nhé.',
+      ja: 'まずキャラクターに近づいてください。',
+      'zh-CN': '请先靠近一位角色。',
+      hi: 'पहले किसी किरदार के पास जाएँ।',
+      ko: '먼저 캐릭터에게 가까이 다가가 주세요.'
+    };
+    if (!target || !(target.type === 'npc' || isWorldCharacterId(target.type))) {
+      dispatchWindowEvent('astrix:play-interaction', { message: approach[this.npcLanguage] });
+      return;
+    }
+
+    const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
+    const character = getWorldCharacter(characterId);
+    this.faceNpcAt(target, this.position);
+    this.facing = resolveFacingDirection(target.x - this.position.x, target.y - this.position.y);
+    const playerEmote: NpcEmote = action === 'wave' ? 'wave'
+      : action === 'dance' || action === 'stargazing' ? 'dance'
+        : action === 'hug' || action === 'compliment' || action === 'picnic' ? 'heart' : 'cheer';
+    this.playerEmote = playerEmote;
+    this.playerEmoteUntil = this.time.now + Math.min(selected.duration,1_400);
+    this.drawAvatar();
+    this.showPlayerEmoteBubble(selected.icon,selected.duration);
+    this.setNpcAction(target.id, selected.pose, selected.duration);
+    this.showNpcEmotion(target.id, selected.emotion, selected.duration);
+    this.showNpcLifeBubble(target.id, selected.icon, selected.duration);
+    if (action === 'details') this.showNpcDetails(target.id, selected.duration);
+
+    let message: string;
+    if (selected.hangout) {
+      const currentSave = readPlayerSave(window.localStorage);
+      const hangout = shareNpcHangout(currentSave.npcChat, characterId, selected.hangout, this.npcLanguage);
+      updatePlayerSave(window.localStorage, { npcChat: hangout.save });
+      const relationshipEmotion = getNpcCharacterRapportEmotion(hangout.rapport);
+      if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
+      message = hangout.response + ' · ' + getNpcRapportLabel(hangout.rapport, this.npcLanguage);
+    } else if (action === 'details') {
+      const details: Record<NpcChatLanguage, string> = {
+        en: 'shows you a few favourite details from their outfit and keepsakes.',
+        vi: 'khoe với bạn vài chi tiết yêu thích trên trang phục và món đồ kỷ niệm.',
+        ja: 'お気に入りの服の飾りや大切な小物を見せてくれます。',
+        'zh-CN': '向你展示服装上的小巧细节和珍藏的小物件。',
+        hi: 'अपने पहनावे और पसंदीदा छोटी चीज़ों की खास बातें दिखाता है।',
+        ko: '옷의 장식과 소중한 소지품의 작은 디테일을 보여 줘요.'
+      };
+      message = character.name + ' ' + details[this.npcLanguage];
+    } else {
+      const currentSave = readPlayerSave(window.localStorage);
+      const previousMemory = getNpcChatMemory(currentSave.npcChat, characterId);
+      const replyOverride = selected.response?.[this.npcLanguage]
+        ?? (action === 'wave' || action === 'dance' ? getNpcEmoteResponse(characterId, action, this.npcLanguage) : undefined);
+      const turn = buildNpcChatTurn(
+        characterId,
+        selected.prompt ?? 'I enjoyed spending time with you.',
+        previousMemory,
+        this.world.id,
+        replyOverride,
+        this.npcLanguage
+      );
+      const nextChat = withNpcChatMemory(currentSave.npcChat, characterId, turn.memory);
+      updatePlayerSave(window.localStorage, { npcChat: nextChat });
+      const relationshipEmotion = getNpcCharacterRapportEmotion(turn.memory.rapport);
+      if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
+      message = turn.reply + ' · ' + getNpcRapportLabel(turn.memory.rapport, this.npcLanguage);
+    }
+
+    dispatchWindowEvent('astrix:play-interaction', {
+      id: target.id,
+      type: target.type,
+      worldId: this.world.id,
+      position: { x: target.x, y: target.y },
+      speaker: character.name,
+      role: character.role,
+      lineNumber: 1,
+      lineCount: 1,
+      message
+    });
+  };
+
   private onPlayLanguage = (event: Event): void => {
     const language = (event as CustomEvent<NpcChatLanguage>).detail;
     if (isAppLanguage(language)) {
@@ -810,6 +1286,10 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private move(direction: AvatarDirection): void {
+    if(this.nexusInteriorOverlay){
+      this.moveNexusCityInterior(direction);
+      return;
+    }
     const next = moveAvatar(this.world, this.position, direction);
     if (next.x === this.position.x && next.y === this.position.y) return;
     this.facing = resolveFacingDirection(next.x - this.position.x, next.y - this.position.y);
@@ -830,15 +1310,47 @@ export class PlayScene extends Phaser.Scene {
     this.emitPosition();
   }
 
+  private findNearbyInteractionTarget(maxDistance=2):PlacedDecoration|undefined{
+    const candidates=this.world.decorations.map((decoration)=>{
+      const footprint=decoration.type==='house'?getNexusBuildingFootprint(decoration.id):undefined;
+      const distanceX=footprint
+        ? Math.max(decoration.x-this.position.x,0,this.position.x-(decoration.x+footprint[0]-1))
+        : Math.abs(decoration.x-this.position.x);
+      const distanceY=footprint
+        ? Math.max(decoration.y-this.position.y,0,this.position.y-(decoration.y+footprint[1]-1))
+        : Math.abs(decoration.y-this.position.y);
+      return {decoration,distance:distanceX+distanceY};
+    }).filter((item)=>item.distance<=maxDistance);
+    candidates.sort((a,b)=>a.distance-b.distance||
+      Number(!isNpcDecoration(a.decoration))-Number(!isNpcDecoration(b.decoration))||
+      a.decoration.id.localeCompare(b.decoration.id));
+    return candidates[0]?.decoration;
+  }
+
   private interact(): void {
-    // NPCs can take one or two idle steps away from their home tile. Keep
-    // interactions forgiving so a resident remains approachable after a short wander.
-    const target = findNearbyDecoration(this.world, this.position, 2);
+    if(this.nexusInteriorOverlay){this.closeNexusCityInterior();return;}
+    // Residents can wander from their home tile; measure buildings from their
+    // footprint edge so entrances remain reachable regardless of house size.
+    const target = this.findNearbyNpc() ?? this.findNearbyInteractionTarget(2);
     if (!target) {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'There is nothing close enough to interact with.'
       });
       return;
+    }
+    if (target.type === 'house') {
+      const interiorKey=getNexusCityInteriorTextureKey(target.id);
+      if(interiorKey&&this.textures.exists(interiorKey)){
+        const businessHours=getNexusCityBusinessHours(target.id,new Date());
+        if(businessHours&&!businessHours.open){
+          dispatchWindowEvent('astrix:play-interaction',{
+            message:'This place is closed right now. '+businessHours.message
+          });
+          return;
+        }
+        this.openNexusCityInterior(target.id,interiorKey);
+        return;
+      }
     }
     if (target.type === 'land-plot') {
       const save = readPlayerSave(window.localStorage);
@@ -878,6 +1390,7 @@ export class PlayScene extends Phaser.Scene {
       const character = getWorldCharacter(characterId);
       this.faceNpcAt(target, this.position);
       this.setNpcAction(target.id, 'chat_npc', 4_500);
+      this.showNpcEmotion(target.id,'curious',2_600);
       const dialogue = this.npcLanguage === 'en' || this.npcLanguage === 'vi'
         ? getWorldCharacterDialogue(characterId)
         : getNpcLocalizedDialogue(characterId, this.npcLanguage);
@@ -906,83 +1419,494 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  /** Create compact native 16×32 ASTRIX frames so the room avatar is not a tiny 16px mark inside a 128px transparent canvas. */
+  private getNexusInteriorDefaultPlayerTexture(facing:AvatarDirection,walkFrame=0):string{
+    const frame=Math.max(0,Math.min(4,Math.floor(walkFrame)));
+    const key='astrix-nexus-room-player-'+facing+'-'+frame;
+    if(this.textures.exists(key))return key;
+    const graphics=this.add.graphics();
+    drawAstrixPlayerPixelCharacter(
+      graphics,8,32,frame,facing,
+      {action:frame===0?'idle':'walk',frame}
+    );
+    graphics.generateTexture(key,16,32);
+    graphics.destroy();
+    return key;
+  }
+
+  private openNexusCityInterior(buildingId:string,textureKey:string):void{
+    this.closeNexusCityInterior();
+    this.clearHeldDirections();
+    const width=this.scale.width;
+    const height=this.scale.height;
+    const panelWidth=Math.min(width-24,920);
+    const layout=getNexusInteriorLayout(buildingId);
+    if(!layout){
+      dispatchWindowEvent('astrix:play-interaction',{message:'This building interior is not available yet.'});
+      return;
+    }
+    // Use the authored building name instead of exposing an internal ID/family slug.
+    const title=layout.title;
+    const roomWidth=Math.min(panelWidth-32,760);
+    const maxRoomHeight=Math.max(180,Math.min(460,height-170));
+    const roomScale=Math.min(roomWidth/256,maxRoomHeight/192);
+    const renderedRoomWidth=256*roomScale;
+    const renderedRoomHeight=192*roomScale;
+    const panelHeight=Math.min(height-24,Math.ceil(renderedRoomHeight)+112);
+    const backdrop=this.add.rectangle(0,0,panelWidth,panelHeight,0x10111b,0.97)
+      .setStrokeStyle(3,0x9b7bff,0.9);
+    const roomOffsetY=12;
+    const room=this.add.image(0,roomOffsetY,textureKey).setDisplaySize(renderedRoomWidth,renderedRoomHeight);
+    // Each building has its own walk grid, furniture blockers and action points.
+    const initialPosition={...layout.spawn};
+    this.nexusInteriorLayout=layout;
+    this.nexusInteriorUsesDefaultAvatar=!(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey));
+    const roomActorScale=this.nexusInteriorUsesDefaultAvatar
+      ? roomScale*NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE
+      : roomScale*0.3;
+    let actor:Phaser.GameObjects.Image|Phaser.GameObjects.Sprite|undefined;
+    this.nexusInteriorFacing='down';
+    if(!this.nexusInteriorUsesDefaultAvatar&&this.avatarTextureKey){
+      actor=this.add.image(0,0,this.avatarTextureKey)
+        .setOrigin(0.5,0.92)
+        .setScale(roomActorScale);
+    }else{
+      // A true 16×32 texture has no 112px transparent border. One world tile
+      // now produces a readable, foot-anchored avatar on both desktop and phone.
+      const roomPlayerTexture=this.getNexusInteriorDefaultPlayerTexture('down',0);
+      actor=this.add.image(0,0,roomPlayerTexture)
+        .setOrigin(0.5,1)
+        .setScale(roomActorScale);
+    }
+    actor?.setPosition(
+      (initialPosition.x-128)*roomScale,
+      (initialPosition.y-96)*roomScale+roomOffsetY
+    ).setDepth(4);
+    const roomFloorBottom=roomOffsetY+renderedRoomHeight/2;
+    const door=this.add.rectangle(0,roomFloorBottom-14,42,8,0xd8b454,0.9)
+      .setStrokeStyle(2,0xffe6a8,0.85).setDepth(3)
+      .setInteractive({useHandCursor:true});
+    door.on('pointerdown',()=>this.closeNexusCityInterior());
+    const doorLabel=this.add.text(0,roomFloorBottom-30,'EXIT',{
+      fontFamily:'monospace',fontSize:'9px',fontStyle:'bold',color:'#fff0bd'
+    }).setOrigin(0.5).setDepth(4);
+    const heading=this.add.text(0,-panelHeight/2+26,title,{
+      fontFamily:'Trebuchet MS, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#f3f1ff'
+    }).setOrigin(0.5).setDepth(5);
+    const noteCopy=width<560?'MOVE: D-PAD · E: USE · ESC: EXIT':'WASD / ARROWS / D-PAD TO WALK · E: INTERACT · ESC: EXIT';
+    const note=this.add.text(0,panelHeight/2-22,noteCopy,{
+      fontFamily:'Trebuchet MS, sans-serif',fontSize:width<560?'11px':'13px',
+      color:'#c9c5e5',align:'center',wordWrap:{width:panelWidth-32}
+    }).setOrigin(0.5).setDepth(5);
+    const close=this.add.text(panelWidth/2-26,-panelHeight/2+25,'×',{
+      fontFamily:'Trebuchet MS, sans-serif',fontSize:'30px',fontStyle:'bold',color:'#f3f1ff',
+      backgroundColor:'#292642',padding:{left:8,right:8,top:1,bottom:3}
+    }).setOrigin(0.5).setDepth(6).setInteractive({useHandCursor:true});
+    close.on('pointerdown',()=>this.closeNexusCityInterior());
+    const roomObjects:Phaser.GameObjects.GameObject[]=[backdrop,room,door,doorLabel,heading,note,close];
+    if(actor)roomObjects.splice(4,0,actor);
+    const roomUiScale=1/Math.max(0.5,this.cameras.main.zoom);
+    this.nexusInteriorOverlay=this.add.container(width/2,height/2,roomObjects)
+      .setScrollFactor(0).setDepth(100_000).setScale(roomUiScale);
+    this.nexusInteriorPlayer=actor;
+    this.nexusInteriorPosition=initialPosition;
+    this.nexusInteriorRoomScale=roomScale;
+    this.nexusInteriorRestoreVisibility={
+      avatarImage:Boolean(this.avatarImage?.visible),
+      avatarGraphics:Boolean(this.avatarGraphics?.visible),
+      avatarShadowGraphics:Boolean(this.avatarShadowGraphics?.visible),
+      avatarNameLabel:Boolean(this.avatarNameLabel?.visible),
+      playerEmoteLabel:Boolean(this.playerEmoteLabel?.visible)
+    };
+    this.avatarImage?.setVisible(false);
+    this.avatarGraphics?.setVisible(false);
+    this.avatarShadowGraphics?.setVisible(false);
+    this.avatarNameLabel?.setVisible(false);
+    this.playerEmoteLabel?.setVisible(false);
+    document.documentElement.dataset.nexusInterior=buildingId;
+    document.documentElement.dataset.nexusInteriorAvatar=this.avatarTextureKey?'custom':'astrix-default';
+    document.documentElement.dataset.nexusInteriorActorWidth=String(Math.round((this.nexusInteriorUsesDefaultAvatar?16:128)*roomActorScale));
+    document.documentElement.dataset.nexusInteriorActorHeight=String(Math.round((this.nexusInteriorUsesDefaultAvatar?32:128)*roomActorScale));
+    document.documentElement.dataset.nexusInteriorFacing='down';
+    document.documentElement.dataset.nexusInteriorWalkFrame='0';
+    document.documentElement.dataset.nexusInteriorUiScale=String(roomUiScale);
+    document.documentElement.dataset.nexusInteriorRoomWidth=String(Math.round(renderedRoomWidth));
+    document.documentElement.dataset.nexusInteriorRoomHeight=String(Math.round(renderedRoomHeight));
+    document.documentElement.dataset.nexusInteriorPanelHeight=String(Math.round(panelHeight));
+    document.documentElement.dataset.nexusInteriorX=String(initialPosition.x);
+    document.documentElement.dataset.nexusInteriorY=String(initialPosition.y);
+    document.documentElement.dataset.nexusInteriorKind=layout.kind;
+    document.documentElement.dataset.nexusInteriorWalkableCells=String(
+      ((layout.bounds.maxX-layout.bounds.minX)/layout.bounds.step+1)*
+      ((layout.bounds.maxY-layout.bounds.minY)/layout.bounds.step+1)-layout.blocked.length
+    );
+    dispatchWindowEvent('astrix:play-interaction',{
+      message:'Entered '+title+'. Move around the room, press E near furniture to interact, and use Esc to return to Nexus City.'
+    });
+  }
+
+  private interactNexusCityInterior():void{
+    if(!this.nexusInteriorPosition||!this.nexusInteriorLayout)return;
+    const action=getNexusInteriorAction(this.nexusInteriorPosition,this.nexusInteriorLayout);
+    if(action.kind==='exit'){
+      dispatchWindowEvent('astrix:play-interaction',{message:action.message});
+      this.closeNexusCityInterior();
+      return;
+    }
+    document.documentElement.dataset.nexusInteriorLastAction=action.kind==='interact'?action.id:'none';
+    dispatchWindowEvent('astrix:play-interaction',{
+      message:action.kind==='interact' ? action.label+'. '+action.message : action.message
+    });
+  }
+
+  private moveNexusCityInterior(direction:AvatarDirection):void{
+    if(!this.nexusInteriorOverlay||!this.nexusInteriorPosition||!this.nexusInteriorLayout)return;
+    const current=this.nexusInteriorPosition;
+    const next=moveNexusInteriorPosition(current,direction,this.nexusInteriorLayout);
+    if(next.x===current.x&&next.y===current.y)return;
+    this.nexusInteriorPosition=next;
+    document.documentElement.dataset.nexusInteriorX=String(next.x);
+    document.documentElement.dataset.nexusInteriorY=String(next.y);
+    const actor=this.nexusInteriorPlayer;
+    if(!actor||!actor.scene)return;
+    actor.setPosition((next.x-128)*this.nexusInteriorRoomScale,(next.y-96)*this.nexusInteriorRoomScale+12);
+    this.nexusInteriorFacing=direction;
+    document.documentElement.dataset.nexusInteriorFacing=direction;
+    if(this.nexusInteriorUsesDefaultAvatar){
+      const walkFrame=1+(Math.floor(this.time.now/140)%4);
+      document.documentElement.dataset.nexusInteriorWalkFrame=String(walkFrame);
+      actor.setFlipX(false).setTexture(this.getNexusInteriorDefaultPlayerTexture(direction,walkFrame));
+      this.nexusInteriorWalkTimer?.remove(false);
+      this.nexusInteriorWalkTimer=this.time.delayedCall(180,()=>{
+        if(this.nexusInteriorOverlay&&actor.scene){
+          actor.setTexture(this.getNexusInteriorDefaultPlayerTexture(this.nexusInteriorFacing,0));
+          document.documentElement.dataset.nexusInteriorWalkFrame='0';
+        }
+      });
+    }else{
+      actor.setFlipX(direction==='left');
+    }
+  }
+
+  private closeNexusCityInterior():void{
+    this.nexusInteriorWalkTimer?.remove(false);
+    this.nexusInteriorWalkTimer=undefined;
+    this.nexusInteriorUsesDefaultAvatar=false;
+    this.nexusInteriorFacing='down';
+    this.nexusInteriorOverlay?.destroy(true);
+    this.nexusInteriorOverlay=undefined;
+    this.nexusInteriorPlayer=undefined;
+    this.nexusInteriorPosition=undefined;
+    this.nexusInteriorLayout=undefined;
+    const restore=this.nexusInteriorRestoreVisibility;
+    if(restore){
+      this.avatarImage?.setVisible(restore.avatarImage);
+      this.avatarGraphics?.setVisible(restore.avatarGraphics);
+      this.avatarShadowGraphics?.setVisible(restore.avatarShadowGraphics);
+      this.avatarNameLabel?.setVisible(restore.avatarNameLabel);
+      this.playerEmoteLabel?.setVisible(restore.playerEmoteLabel);
+    }
+    this.nexusInteriorRestoreVisibility=undefined;
+    delete document.documentElement.dataset.nexusInterior;
+    delete document.documentElement.dataset.nexusInteriorKind;
+    delete document.documentElement.dataset.nexusInteriorWalkableCells;
+    delete document.documentElement.dataset.nexusInteriorLastAction;
+    delete document.documentElement.dataset.nexusInteriorAvatar;
+    delete document.documentElement.dataset.nexusInteriorActorWidth;
+    delete document.documentElement.dataset.nexusInteriorActorHeight;
+    delete document.documentElement.dataset.nexusInteriorFacing;
+    delete document.documentElement.dataset.nexusInteriorWalkFrame;
+    delete document.documentElement.dataset.nexusInteriorUiScale;
+    delete document.documentElement.dataset.nexusInteriorRoomWidth;
+    delete document.documentElement.dataset.nexusInteriorRoomHeight;
+    delete document.documentElement.dataset.nexusInteriorPanelHeight;
+    delete document.documentElement.dataset.nexusInteriorX;
+    delete document.documentElement.dataset.nexusInteriorY;
+    this.clearHeldDirections();
+  }
+
   private exitToBuild(): void {
     this.scene.start('WorldScene');
+  }
+
+  private usesNexusIsoProjection(): boolean {
+    return this.world.id === 'astrix-multiverse-lobby';
+  }
+
+  private getWorldRenderPoint(worldX: number, worldY: number): { x: number; y: number } {
+    return this.usesNexusIsoProjection()
+      ? nexusWorldToIso(worldX, worldY, this.world.tiles, this.world.height)
+      : { x: worldX, y: worldY };
+  }
+
+  private getWorldRenderDepth(worldX: number, worldY: number): number {
+    return this.usesNexusIsoProjection() ? nexusIsoDepth(worldX, worldY) : worldY;
+  }
+
+  private getDecorationGroundAnchor(decoration: WorldDocument['decorations'][number]): { x: number; y: number } {
+    // Portals are wall-mounted entrances: their visual foot sits on the south/front edge of its tile.
+    if (this.usesNexusIsoProjection() && decoration.type === 'portal') {
+      return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 1) * TILE_SIZE };
+    }
+    return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 0.5) * TILE_SIZE };
+  }
+
+  /** Draw the raised diamond plinth under the four procedural fallback buildings. */
+  private drawNexusProceduralBuildingFoundation(
+    graphics: Phaser.GameObjects.Graphics, decoration: WorldDocument['decorations'][number]
+  ): { x: number; y: number } | undefined {
+    if (!this.usesNexusIsoProjection()) return undefined;
+    if (decoration.type === 'portal') {
+      const cellX = decoration.x;
+      const cellY = decoration.y;
+      const elevation = getNexusCityElevationLevel(cellX, cellY, this.world.tiles[cellY]?.[cellX]);
+      drawNexusIsoBuildingFoundation(graphics, cellX, cellY, 1, 1, elevation, this.world.height);
+      return { x: (cellX + 0.5) * TILE_SIZE, y: (cellY + 1) * TILE_SIZE };
+    }
+    if (decoration.type !== 'house') return undefined;
+    const footprint = getNexusBuildingFootprint(decoration.id);
+    if (!footprint) return undefined;
+    const centerCellX = Math.floor(decoration.x + footprint[0] / 2);
+    const centerCellY = Math.max(0, Math.floor(decoration.y + footprint[1] / 2));
+    const elevation = getNexusCityElevationLevel(centerCellX, centerCellY, this.world.tiles[centerCellY]?.[centerCellX]);
+    drawNexusIsoBuildingFoundation(graphics, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height);
+    return { x: (decoration.x + footprint[0] / 2) * TILE_SIZE, y: (decoration.y + footprint[1]) * TILE_SIZE };
+  }
+  private drawNexusPortalAura(
+    decoration:WorldDocument['decorations'][number],
+    anchor:{x:number;y:number},
+    point:{x:number;y:number}
+  ):void{
+    const textureKey=getNexusCityDecorationTextureKey('portal',decoration.id);
+    if(!textureKey||!this.textures.exists(textureKey))return;
+    // The original pavilion remains the readable architectural silhouette.
+    // This independent ring texture is a subtle layer behind its doorway.
+    const aura=this.add.image(point.x,point.y-50,textureKey)
+      .setOrigin(0.5,0.5).setDisplaySize(46,34).setAlpha(0.38)
+      .setDepth(nexusIsoDepth(anchor.x,anchor.y)+1.6);
+    this.worldDecorationImages.set(decoration.id,aura);
+  }
+
+  private drawNexusNatureSprite(decoration: WorldDocument['decorations'][number]): boolean {
+    if(decoration.type==='portal')return false;
+    const anchor = this.getDecorationGroundAnchor(decoration);
+    const ground = this.getWorldRenderPoint(anchor.x, anchor.y);
+    let textureKey:string|undefined;
+    let targetWidth=72,targetHeight=64;
+    if(decoration.type==='tree'){
+      textureKey=getNexusCityNatureTextureKey(decoration.id);
+      targetHeight=112*Math.max(0.85,Math.min(1.12,decoration.scale||1));
+      targetWidth=72;
+    }else{
+      // Fixture IDs extend the saved decoration vocabulary; use a narrow string
+      // adapter here rather than widening the persisted world schema.
+      const decorationType=decoration.type as string;
+      textureKey=getNexusCityDecorationTextureKey(decorationType,decoration.id);
+      if(decorationType==='bridge'){targetWidth=112;targetHeight=76;}
+      else if(decorationType==='portal'){targetWidth=76;targetHeight=76;}
+      else if(decorationType==='flower-bed'||decorationType==='planter'||decorationType==='flower'){targetWidth=72;targetHeight=54;}
+      else if(decorationType==='shrub'||decorationType==='bush'){targetWidth=72;targetHeight=64;}
+      else if(decorationType==='reeds'){targetWidth=72;targetHeight=70;}
+      else if(decorationType==='rock'){targetWidth=72;targetHeight=56;}
+      else if(decorationType==='fence'){targetWidth=72;targetHeight=52;}
+    }
+    if(!textureKey||!this.textures.exists(textureKey))return false;
+    const source = this.textures.get(textureKey).getSourceImage() as { width:number; height:number };
+    if (source.width <= 0 || source.height <= 0) return false;
+
+    // Ground every tall nature/fixture sprite with a small pixel-oval shadow.
+    // Keep it in the decoration graphics map so camera culling hides the shadow
+    // at exactly the same time as its matching image.
+    const decorationKind=decoration.type as string;
+    const shadowWidth=decorationKind==='tree'?48
+      :decorationKind==='bridge'?72
+      :decorationKind==='fence'?36
+      :decorationKind==='rock'?22
+      :decorationKind==='flower-bed'||decorationKind==='planter'||decorationKind==='flower'?28
+      :32;
+    const shadowHeight=decorationKind==='tree'?12:8;
+    const shadow=this.add.graphics();
+    drawNexusIsoGroundShadow(shadow,0,0,shadowWidth,shadowHeight,0x263a35,decorationKind==='tree'?0.30:0.26);
+    shadow.setPosition(ground.x,ground.y+1).setDepth(nexusIsoDepth(anchor.x,anchor.y)+1.2);
+    this.worldDecorationGraphics.set(decoration.id,shadow);
+
+    const sprite=this.add.image(ground.x,ground.y,textureKey)
+      .setOrigin(0.5,1).setDisplaySize(targetWidth,targetHeight)
+      .setDepth(nexusIsoDepth(anchor.x,anchor.y)+2);
+    this.worldDecorationImages.set(decoration.id,sprite);
+    return true;
+  }
+
+  private drawNexusBuildingSprite(decoration: WorldDocument['decorations'][number]): boolean {
+    const textureKey = getNexusCityBuildingTextureKey(decoration.id);
+    const footprint = getNexusBuildingFootprint(decoration.id);
+    if (decoration.type !== 'house' || !textureKey || !footprint || !this.textures.exists(textureKey)) return false;
+    const source = this.textures.get(textureKey).getSourceImage() as { width: number; height: number };
+    if (source.width <= 0 || source.height <= 0) return false;
+
+    const anchorGridX = decoration.x + footprint[0] / 2;
+    const anchorGridY = decoration.y + footprint[1];
+    const anchorCellX = Math.max(0, Math.min(this.world.width - 1, Math.floor(anchorGridX)));
+    const anchorCellY = Math.max(0, Math.min(this.world.height - 1, Math.floor(anchorGridY - 0.01)));
+    const elevation = getNexusCityElevationLevel(
+      anchorCellX, anchorCellY, this.world.tiles[anchorCellY]?.[anchorCellX]
+    );
+    const foundation = this.add.graphics();
+    const ground = drawNexusIsoBuildingFoundation(
+      foundation, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height
+    );
+    const groundWorldX = anchorGridX * TILE_SIZE;
+    const groundWorldY = anchorGridY * TILE_SIZE;
+    foundation.setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 0.5);
+    this.worldDecorationGraphics.set(decoration.id, foundation);
+
+    const targetWidth = (footprint[0] + footprint[1]) * 32 + 24;
+    const targetHeight = (footprint[0] + footprint[1]) * 16 + 144;
+    const scale = Math.min(targetWidth / source.width, targetHeight / source.height);
+    const sprite = this.add.image(ground.x, ground.y, textureKey)
+      .setOrigin(0.5, 1)
+      .setScale(scale)
+      .setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 2);
+    this.worldDecorationImages.set(decoration.id, sprite);
+    return true;
   }
 
   private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
     const previous = this.worldDecorationGraphics.get(decoration.id);
     previous?.destroy();
-    const centerX = (decoration.x + 0.5) * TILE_SIZE;
-    const centerY = (decoration.y + 0.5) * TILE_SIZE;
+    this.worldDecorationGraphics.delete(decoration.id);
+    const previousImage = this.worldDecorationImages.get(decoration.id);
+    previousImage?.destroy();
+    this.worldDecorationImages.delete(decoration.id);
+    if (this.usesNexusIsoProjection() && this.drawNexusNatureSprite(decoration)) return;
+    const anchor = this.getDecorationGroundAnchor(decoration);
+    const point = this.getWorldRenderPoint(anchor.x, anchor.y);
+    if(this.usesNexusIsoProjection()&&decoration.type==='portal')this.drawNexusPortalAura(decoration,anchor,point);
     const graphic = this.add.graphics();
-    drawWorldDecoration(
-      graphic, decoration.type, centerX, centerY, decoration.id, this.currentAtmosphere
-    );
-    graphic.setDepth(centerY + 2);
+    const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
+    drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere);
+    const depthAnchor = foundationAnchor ?? anchor;
+    graphic.setDepth(this.getWorldRenderDepth(depthAnchor.x, depthAnchor.y) + 2);
     this.worldDecorationGraphics.set(decoration.id, graphic);
   }
 
   private drawWorld(): void {
+    const isoProjection = this.usesNexusIsoProjection();
+    this.worldTerrainBaseGraphic?.destroy();
+    this.worldTerrainBaseGraphic=undefined;
+    for(const sprite of this.nexusAmbientSprites)sprite.destroy();
+    this.nexusAmbientSprites=[];
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
     this.worldTerrainChunks = [];
+    for (const chunk of this.worldTerrainSideChunks) chunk.graphic.destroy();
+    this.worldTerrainSideChunks = [];
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
+    for (const image of this.worldDecorationImages.values()) image.destroy();
+    this.worldDecorationImages.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();
     this.cityFixtureGraphics = [];
+    for (const image of this.cityFixtureImages.values()) image.destroy();
+    this.cityFixtureImages.clear();
+
+    if(isoProjection){
+      const base=this.add.graphics().setDepth(-2);
+      base.fillStyle(NEXUS_ISO_BASE_GRASS_COLOR,1);
+      const corners=[
+        nexusGridToIso(0,0,0,this.world.height),
+        nexusGridToIso(this.world.width,0,0,this.world.height),
+        nexusGridToIso(this.world.width,this.world.height,0,this.world.height),
+        nexusGridToIso(0,this.world.height,0,this.world.height)
+      ].map(point=>new Phaser.Math.Vector2(point.x,point.y));
+      base.fillPoints(corners,true);
+      this.worldTerrainBaseGraphic=base;
+    }
 
     for (const bounds of getWorldTerrainChunkBounds(this.world.width, this.world.height)) {
       const graphic = this.add.graphics()
-        .setPosition(bounds.startX * TILE_SIZE, bounds.startY * TILE_SIZE)
+        .setPosition(isoProjection ? 0 : bounds.startX * TILE_SIZE, isoProjection ? 0 : bounds.startY * TILE_SIZE)
         .setDepth(0);
+      const sideGraphic = isoProjection ? this.add.graphics().setDepth(1) : undefined;
       for (let localY = 0; localY < bounds.height; localY += 1) {
         const y = bounds.startY + localY;
         for (let localX = 0; localX < bounds.width; localX += 1) {
           const x = bounds.startX + localX;
+          const tile = this.world.tiles[y]?.[x] ?? 'grass';
           const neighbours = {
             north: y > 0 ? this.world.tiles[y - 1]?.[x] : undefined,
             east: x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined,
             south: y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined,
             west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
           };
-          drawWorldTile(
-            graphic,
-            localX * TILE_SIZE,
-            localY * TILE_SIZE,
-            this.world.tiles[y][x],
-            x,
-            y,
-            neighbours
-          );
+          if (isoProjection) {
+            const elevation = getNexusCityElevationLevel(x, y, tile);
+            const center = nexusGridToIso(x + 0.5, y + 0.5, elevation, this.world.height);
+            const season=this.currentAtmosphere?.season??'summer';
+            drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season);
+            // Keep tall modular props separate from the continuous ground surface.
+            if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, neighbours.east, neighbours.south, this.world.height, this.currentAtmosphere?.season??'summer');
+          } else {
+            drawWorldTile(graphic, localX * TILE_SIZE, localY * TILE_SIZE, tile, x, y, neighbours);
+          }
         }
       }
       this.worldTerrainChunks.push({ graphic, ...bounds });
+      if (sideGraphic) this.worldTerrainSideChunks.push({ graphic: sideGraphic, ...bounds });
     }
 
-    // Each prop has its own ground-anchor depth so residents can pass in front
-    // of foreground trees/buildings and naturally tuck behind structures to the north.
+    // Props and buildings use their projected ground anchors; art remains upright.
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) continue;
-      const centerX = (decoration.x + 0.5) * TILE_SIZE;
-      const centerY = (decoration.y + 0.5) * TILE_SIZE;
+      const anchor = this.getDecorationGroundAnchor(decoration);
+      if (isoProjection && this.drawNexusBuildingSprite(decoration)) continue;
+      if (isoProjection && this.drawNexusNatureSprite(decoration)) continue;
+      const point = this.getWorldRenderPoint(anchor.x, anchor.y);
+      if(isoProjection&&decoration.type==='portal')this.drawNexusPortalAura(decoration,anchor,point);
       const graphic = this.add.graphics();
-      drawWorldDecoration(graphic, decoration.type, centerX, centerY, decoration.id, this.currentAtmosphere);
-      graphic.setDepth(centerY + 2);
+      const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
+      drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere);
+      const depthAnchor = foundationAnchor ?? anchor;
+      graphic.setDepth(this.getWorldRenderDepth(depthAnchor.x, depthAnchor.y) + 2);
       this.worldDecorationGraphics.set(decoration.id, graphic);
     }
 
-    if (this.world.id === 'astrix-multiverse-lobby') {
+    if (isoProjection) {
       for (const fixture of NEXUS_CITY_FIXTURES) {
-        const centerX = (fixture.x + 0.5) * TILE_SIZE;
-        const centerY = (fixture.y + 0.5) * TILE_SIZE;
+        const worldX = (fixture.x + 0.5) * TILE_SIZE;
+        const worldY = (fixture.y + 0.5) * TILE_SIZE;
+        const point = this.getWorldRenderPoint(worldX, worldY);
         const graphic = this.add.graphics();
-        drawCityFixture(graphic, fixture.type, centerX, centerY, fixture.id);
-        graphic.setDepth(centerY + 1.25);
+        const fixtureTextureKey=fixture.type==='tree'
+          ? getNexusCityNatureTextureKey(fixture.id)
+          : (fixture.type==='bridge'||fixture.type==='waterfall'||
+             fixture.type==='fence'||fixture.type==='rock')
+            ? getNexusCityDecorationTextureKey(fixture.type,fixture.id)
+            : undefined;
+        const hasFixtureArt=Boolean(fixtureTextureKey&&this.textures.exists(fixtureTextureKey));
+        if(!hasFixtureArt)drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
+        graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(!hasFixtureArt);
         this.cityFixtureGraphics.push(graphic);
+        if(hasFixtureArt&&fixtureTextureKey){
+          const isBridge=fixture.type==='bridge';
+          const isWaterfall=fixture.type==='waterfall';
+          const isFence=fixture.type==='fence';
+          const isTree=fixture.type==='tree';
+          const displayWidth=isTree?86:isBridge?104:isWaterfall?88:isFence?78:66;
+          const displayHeight=isTree?124:isBridge?76:isWaterfall?78:isFence?48:54;
+          const offsetY=isTree?4:isBridge?12:isWaterfall?10:isFence?5:3;
+          const originY=isTree?0.96:isBridge?0.82:isWaterfall?0.84:isFence?0.92:1;
+          const sprite=this.add.image(point.x,point.y+offsetY,fixtureTextureKey)
+            .setOrigin(0.5,originY)
+            .setDisplaySize(displayWidth,displayHeight)
+            .setDepth(this.getWorldRenderDepth(worldX,worldY)+1.6);
+          this.cityFixtureImages.set(fixture.id,sprite);
+        }
       }
+      document.documentElement.dataset.nexusBridgeArt=String(
+        NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='bridge'&&this.cityFixtureImages.has(fixture.id)).length
+      );
     }
   }
-
   /**
    * Phaser 4 Graphics has no Size component, so its command buffer is not
    * camera-culled automatically. Apply explicit camera visibility to static
@@ -991,43 +1915,46 @@ export class PlayScene extends Phaser.Scene {
   private updateWorldRenderVisibility(): void {
     if (this.isShuttingDown) return;
     const view = this.cameras.main.worldView;
-    const intersects = (
-      left: number,
-      top: number,
-      right: number,
-      bottom: number,
-      padding = 0
-    ): boolean => right >= view.x - padding &&
-      left <= view.right + padding &&
-      bottom >= view.y - padding &&
-      top <= view.bottom + padding;
+    const isoProjection = this.usesNexusIsoProjection();
+    const intersects = (left: number, top: number, right: number, bottom: number, padding = 0): boolean =>
+      right >= view.x - padding && left <= view.right + padding &&
+      bottom >= view.y - padding && top <= view.bottom + padding;
 
-    for (const chunk of this.worldTerrainChunks) {
-      const left = chunk.startX * TILE_SIZE;
-      const top = chunk.startY * TILE_SIZE;
-      const right = left + chunk.width * TILE_SIZE;
-      const bottom = top + chunk.height * TILE_SIZE;
-      const visible = intersects(left, top, right, bottom, TILE_SIZE);
+    const updateChunkVisibility = (chunk: TerrainRenderChunk): void => {
+      const bounds = isoProjection
+        ? getNexusIsoChunkBounds(chunk.startX, chunk.startY, chunk.width, chunk.height, this.world.height)
+        : {
+            x: chunk.startX * TILE_SIZE, y: chunk.startY * TILE_SIZE,
+            width: chunk.width * TILE_SIZE, height: chunk.height * TILE_SIZE
+          };
+      const visible = intersects(bounds.x, bounds.y, bounds.x + bounds.width, bounds.y + bounds.height, TILE_SIZE);
       if (chunk.graphic.visible !== visible) chunk.graphic.setVisible(visible);
-    }
+    };
+    for (const chunk of this.worldTerrainChunks) updateChunkVisibility(chunk);
+    for (const chunk of this.worldTerrainSideChunks) updateChunkVisibility(chunk);
 
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) {
         const container = this.npcActorContainers.get(decoration.id);
         if (!container) continue;
-        const centerX = (decoration.x + 0.5) * TILE_SIZE;
-        const centerY = (decoration.y + 0.5) * TILE_SIZE;
-        const visible = intersects(centerX, centerY, centerX, centerY, TILE_SIZE * 4);
+        const visible = !this.npcIndoorResidents.has(decoration.id) && intersects(container.x - 8, container.y - 80, container.x + 8, container.y + 8, TILE_SIZE * 3);
         if (container.visible !== visible) container.setVisible(visible);
+        continue;
+      }
+      const anchor = this.getDecorationGroundAnchor(decoration);
+      const point = this.getWorldRenderPoint(anchor.x, anchor.y);
+      const image = this.worldDecorationImages.get(decoration.id);
+      if (image) {
+        const visible = intersects(point.x - TILE_SIZE * 6, point.y - TILE_SIZE * 8, point.x + TILE_SIZE * 6, point.y + TILE_SIZE, TILE_SIZE * 2);
+        if (image.visible !== visible) image.setVisible(visible);
+        const foundation = this.worldDecorationGraphics.get(decoration.id);
+        if (foundation && foundation.visible !== visible) foundation.setVisible(visible);
         continue;
       }
       const graphic = this.worldDecorationGraphics.get(decoration.id);
       if (!graphic) continue;
-      const centerX = (decoration.x + 0.5) * TILE_SIZE;
-      const centerY = (decoration.y + 0.5) * TILE_SIZE;
-      const padding = decoration.type === 'house' || decoration.type === 'land-plot'
-        ? TILE_SIZE * 7 : TILE_SIZE * 3;
-      const visible = intersects(centerX, centerY, centerX, centerY, padding);
+      const padding = decoration.type === 'house' || decoration.type === 'land-plot' ? TILE_SIZE * 8 : TILE_SIZE * 3;
+      const visible = intersects(point.x, point.y - padding, point.x, point.y + TILE_SIZE, padding);
       if (graphic.visible !== visible) graphic.setVisible(visible);
     }
 
@@ -1035,10 +1962,22 @@ export class PlayScene extends Phaser.Scene {
       const fixture = NEXUS_CITY_FIXTURES[index];
       const graphic = this.cityFixtureGraphics[index];
       if (!fixture || !graphic) continue;
-      const centerX = (fixture.x + 0.5) * TILE_SIZE;
-      const centerY = (fixture.y + 0.5) * TILE_SIZE;
-      const visible = intersects(centerX, centerY, centerX, centerY, TILE_SIZE * 6);
-      if (graphic.visible !== visible) graphic.setVisible(visible);
+      const worldX = (fixture.x + 0.5) * TILE_SIZE;
+      const worldY = (fixture.y + 0.5) * TILE_SIZE;
+      const point = this.getWorldRenderPoint(worldX, worldY);
+      const visible = intersects(point.x, point.y - TILE_SIZE * 4, point.x, point.y + TILE_SIZE, TILE_SIZE * 5);
+      const showVector=visible&&!this.cityFixtureImages.has(fixture.id);
+      if (graphic.visible !== showVector) graphic.setVisible(showVector);
+    }
+    for(const [fixtureId,image] of this.cityFixtureImages){
+      const fixture=NEXUS_CITY_FIXTURES.find(item=>item.id===fixtureId);
+      if(!fixture)continue;
+      const worldX=(fixture.x+0.5)*TILE_SIZE;
+      const worldY=(fixture.y+0.5)*TILE_SIZE;
+      const point=this.getWorldRenderPoint(worldX,worldY);
+      const topPadding=fixture.type==='tree'?TILE_SIZE*6:96;
+      const visible=intersects(point.x-64,point.y-topPadding,point.x+64,point.y+TILE_SIZE,TILE_SIZE*5);
+      if(image.visible!==visible)image.setVisible(visible);
     }
   }
 
@@ -1052,37 +1991,108 @@ export class PlayScene extends Phaser.Scene {
         graphic = this.add.graphics();
         this.npcGraphics.set(decoration.id, graphic);
       }
-      const centerX = (decoration.x + 0.5) * TILE_SIZE;
-      const centerY = (decoration.y + 0.5) * TILE_SIZE;
+      const logicalCenterX = (decoration.x + 0.5) * TILE_SIZE;
+      const logicalCenterY = (decoration.y + 0.5) * TILE_SIZE;
+      const projectedCenter = this.getWorldRenderPoint(logicalCenterX, logicalCenterY);
+      const centerX = projectedCenter.x;
+      const centerY = projectedCenter.y;
+      const groundDepth = this.getWorldRenderDepth(logicalCenterX, logicalCenterY);
       const characterId = decoration.type === 'npc' ? 'npc_mira' : decoration.type;
       const character = getWorldCharacter(characterId);
+      const textureKey = getNpcCharacterArtTextureKey(characterId);
+      let actorImage = this.npcActorImages.get(decoration.id);
+      let shadowGraphic = this.npcShadowGraphics.get(decoration.id);
+      if (!shadowGraphic || !shadowGraphic.scene) {
+        shadowGraphic = this.add.graphics();
+        if (this.usesNexusIsoProjection()) drawNexusIsoGroundShadow(shadowGraphic,0,2,24,8,0x263a35,0.34);
+        this.npcShadowGraphics.set(decoration.id,shadowGraphic);
+      }
+
+      if (textureKey && this.textures.exists(textureKey)) {
+        if (!actorImage || !actorImage.scene) {
+          actorImage = this.add.sprite(0, 0, textureKey, getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
+            .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
+            .setScale(getNpcCharacterArtRenderScale())
+            .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
+          this.npcActorImages.set(decoration.id, actorImage);
+        } else {
+          if (actorImage.texture.key !== textureKey) actorImage.setTexture(textureKey);
+          actorImage
+            .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
+            .setScale(getNpcCharacterArtRenderScale())
+            .setFrame(getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
+            .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
+            .setPosition(0, 0);
+        }
+        graphic.clear().setVisible(false);
+      } else {
+        if (actorImage) {
+          actorImage.destroy();
+          this.npcActorImages.delete(decoration.id);
+          actorImage = undefined;
+        }
+        graphic.setVisible(true);
+      }
+
       if (!this.npcNextBlinkAt.has(decoration.id)) {
         this.npcNextBlinkAt.set(decoration.id, this.time.now + 3_000 + (this.hashNpcId(decoration.id) % 2_001));
       }
       if (this.world.id === 'astrix-multiverse-lobby') {
         const routine = getNexusNpcRoutine(characterId, new Date());
-        this.npcRoutineActions.set(decoration.id, this.getRoutineVisualAction(routine?.action ?? ''));
+        const routineAction = routine?.action ?? '';
+        this.npcRoutineActions.set(decoration.id, this.getRoutineVisualAction(routineAction));
+        this.npcRoutineMoodActions.set(decoration.id, routineAction);
+        this.npcEmotionStates.set(decoration.id, getNpcCharacterRoutineEmotion(routineAction));
+        if(routine&&shouldHideNpcForIndoorSleep(routine,decoration))this.npcIndoorResidents.add(decoration.id);
+        else this.npcIndoorResidents.delete(decoration.id);
       } else {
         this.npcRoutineActions.set(decoration.id, 'idle');
+        this.npcRoutineMoodActions.set(decoration.id, '');
+        this.npcEmotionStates.set(decoration.id, 'neutral');
+        this.npcIndoorResidents.delete(decoration.id);
       }
+
+      const currentEmotion=this.npcEmotionStates.get(decoration.id) ?? 'neutral';
+      const authoredEmotionFrame=getNpcCharacterAuthoredEmotionFrameIndex(characterId,currentEmotion);
+      let emotionImage=this.npcEmotionImages.get(decoration.id);
+      if(textureKey&&this.textures.exists(textureKey)&&authoredEmotionFrame!==undefined){
+        if(!emotionImage||!emotionImage.scene){
+          emotionImage=this.add.sprite(0,NPC_CHARACTER_ART_EMOTION_ANCHOR_Y,textureKey,authoredEmotionFrame)
+            .setOrigin(0.5,0)
+            .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+            .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
+          this.npcEmotionImages.set(decoration.id,emotionImage);
+        }else{
+          emotionImage.setTexture(textureKey)
+            .setFrame(authoredEmotionFrame)
+            .setOrigin(0.5,0)
+            .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+            .setPosition(0,NPC_CHARACTER_ART_EMOTION_ANCHOR_Y)
+            .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
+            .setVisible(true);
+        }
+      }else if(emotionImage){
+        emotionImage.setVisible(false);
+      }
+
       let label = this.npcNameLabels.get(decoration.id);
       if (!label || !label.scene) {
-        label = this.add.text(0, -58, character.name, {
+        label = this.add.text(0, -92, character.name, {
           fontFamily: 'monospace',
           fontSize: '9px',
           color: '#f7f3ff',
           backgroundColor: '#17192b',
           padding: { x: 4, y: 2 },
           align: 'center'
-        }).setOrigin(0.5, 1);
+        }).setOrigin(0.5, 1).setVisible(false);
         this.npcNameLabels.set(decoration.id, label);
       } else {
-        label.setText(character.name).setPosition(0, -52);
+        label.setText(character.name).setPosition(0, -88);
       }
 
       let bubble = this.npcLifeBubbleLabels.get(decoration.id);
       if (!bubble || !bubble.scene) {
-        bubble = this.add.text(0, -70, '', {
+        bubble = this.add.text(0, -112, '', {
           fontFamily: 'sans-serif',
           fontSize: '9px',
           color: '#2a2233',
@@ -1095,50 +2105,117 @@ export class PlayScene extends Phaser.Scene {
         }).setOrigin(0.5, 1).setVisible(false);
         this.npcLifeBubbleLabels.set(decoration.id, bubble);
       }
+
+
       let container = this.npcActorContainers.get(decoration.id);
       if (!container || !container.scene) {
-        container = this.add.container(centerX, centerY, [graphic, label, bubble]);
+        const children: Phaser.GameObjects.GameObject[] = [shadowGraphic,graphic];
+        if (actorImage) children.push(actorImage);
+        if (emotionImage) children.push(emotionImage);
+        children.push(label,bubble);
+        container = this.add.container(centerX, centerY, children);
         this.npcActorContainers.set(decoration.id, container);
       } else {
         container.setPosition(centerX, centerY);
+        if (!container.list.includes(shadowGraphic)) container.addAt(shadowGraphic,0);
+        if (actorImage && !container.list.includes(actorImage)) container.add(actorImage);
+        if (emotionImage && !container.list.includes(emotionImage)) container.add(emotionImage);
       }
-      graphic.setPosition(0, 0).clear();
-      drawPixelCharacter(
-        graphic, 0, 0, characterId, 0,
-        this.npcFacings.get(decoration.id) ?? 'down',
-        this.getNpcPose(decoration.id)
-      );
-      label.setPosition(0, -52);
-      bubble.setPosition(0, -70);
-      container.setDepth(centerY + 2);
+
+      if (actorImage) {
+        this.renderNpcCharacter(decoration.id, 0);
+        actorImage.setPosition(0, 0);
+      } else {
+        graphic.setPosition(0, 0).setVisible(true).clear();
+        drawPixelCharacter(
+          graphic, 0, 0, characterId, 0,
+          this.npcFacings.get(decoration.id) ?? 'down',
+          this.getNpcPose(decoration.id)
+        );
+      }
+      label.setPosition(0, -88);
+      bubble.setPosition(0, -112);
+      container.setDepth(groundDepth + 2).setVisible(!this.npcIndoorResidents.has(decoration.id));
     }
 
     for (const [id, container] of this.npcActorContainers) {
       if (activeIds.has(id)) continue;
       container.destroy(true);
       this.npcActorContainers.delete(id);
+      this.npcIndoorResidents.delete(id);
       this.npcGraphics.delete(id);
+      this.npcActorImages.delete(id);
+      this.npcShadowGraphics.delete(id);
+      this.npcEmotionImages.delete(id);
+      this.npcEmotionTimers.get(id)?.remove(false);
+      this.npcEmotionTimers.delete(id);
+      this.npcEmotionStates.delete(id);
+      this.npcRoutineMoodActions.delete(id);
+      this.npcDetailTimers.get(id)?.remove(false);
+      this.npcDetailTimers.delete(id);
+      // The parent actor container was destroyed above; its detail panel is
+      // already destroyed as a child, so only release the lookup here.
+      this.npcDetailPanels.delete(id);
       this.npcNameLabels.delete(id);
       this.npcLifeBubbleLabels.delete(id);
       this.npcLifeBubbleTimers.get(id)?.remove(false);
       this.npcLifeBubbleTimers.delete(id);
     }
+    const totalNpcCount = this.npcDecorationsById.size;
+    // Count actually rendered residents, not source-sheet URLs or extracted
+    // textures. Nexus uses reference-guided native pixel drawing; other worlds
+    // keep their existing sprite-sheet renderer.
+    document.documentElement.dataset.npcArtState = getNpcCharacterArtCoverage(
+      this.pendingNexusCityAssets ? [...this.npcGraphics.keys()] : [...this.npcActorImages.keys()],
+      totalNpcCount
+    );
+    document.documentElement.dataset.npcArtMode = this.pendingNexusCityAssets
+      ? 'native-reference-redraw'
+      : 'sprite-sheet';
+    document.documentElement.dataset.npcReferenceProfileState = this.pendingNexusCityAssets
+      ? NEXUS_REFERENCE_GUIDED_CHARACTER_IDS.length + '/80'
+      : 'not-applicable';
+    document.documentElement.dataset.npcNativeIdentityRedrawState = this.pendingNexusCityAssets
+      ? NEXUS_NATIVE_IDENTITY_REDRAW_IDS.length + '/80'
+      : 'not-applicable';
+    document.documentElement.dataset.npcVerifiedReferenceSourceState = this.pendingNexusCityAssets
+      ? NEXUS_VERIFIED_REFERENCE_SOURCE_IDS.length + '/80'
+      : 'not-applicable';
+    document.documentElement.dataset.npcSupplementalReferenceSourceState = this.pendingNexusCityAssets
+      ? NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS.length + '/80'
+      : 'not-applicable';
+    document.documentElement.dataset.npcReferenceArtReviewRequiredState = this.pendingNexusCityAssets
+      ? NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.length + '/80'
+      : 'not-applicable';
+    document.documentElement.dataset.npcRuntimeMappedSourceState = this.pendingNexusCityAssets
+      ? NEXUS_RUNTIME_MAPPED_SOURCE_IDS.length + '/80'
+      : 'not-applicable';
+    document.documentElement.dataset.npcProvisionalSourceMappingState = this.pendingNexusCityAssets
+      ? NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS.length + '/80'
+      : 'not-applicable';
+    document.documentElement.dataset.nexusIndoorResidentCount=String(this.npcIndoorResidents.size);
     this.updateNpcNameLabels();
   }
-
   private updateNpcNameLabels(): void {
-    for (const decoration of this.world.decorations) {
-      if (!isNpcDecoration(decoration)) continue;
-      const label = this.npcNameLabels.get(decoration.id);
-      if (!label) continue;
-      const distance = Math.abs(decoration.x - this.position.x) + Math.abs(decoration.y - this.position.y);
-      label.setVisible(distance <= 7);
+    for (const [id, label] of this.npcNameLabels) {
+      const container = this.npcActorContainers.get(id);
+      if (!container || !container.scene || !label.scene) continue;
+      label.setPosition(0, -88);
+      const npc = this.npcDecorationsById.get(id);
+      const logicalX = npc ? (npc.x + 0.5) * TILE_SIZE : container.x;
+      const logicalY = npc ? (npc.y + 0.5) * TILE_SIZE : container.y;
+      const gridDistance = npc
+        ? Math.max(Math.abs(npc.x - this.position.x), Math.abs(npc.y - this.position.y))
+        : Number.POSITIVE_INFINITY;
+      // Names appear when a visitor approaches, not as 80 floating labels across the map.
+      label.setVisible(gridDistance <= 4);
+      container.setDepth(this.getWorldRenderDepth(logicalX, logicalY) + 2);
     }
   }
 
   private updateNpcIdleRoutines = (): void => {
     if (this.isShuttingDown) return;
-    const residents = this.world.decorations.filter(isNpcDecoration);
+    const residents = [...this.npcDecorationsById.values()];
     if (!residents.length) return;
 
     const isNexusCity = this.world.id === 'astrix-multiverse-lobby' && this.world.width >= 120 && this.world.height >= 120;
@@ -1160,6 +2237,22 @@ export class PlayScene extends Phaser.Scene {
         const routine = getNexusNpcRoutine(characterId, now);
         if (!routine) continue;
         this.npcRoutineActions.set(npc.id, this.getRoutineVisualAction(routine.action));
+        if (this.npcRoutineMoodActions.get(npc.id) !== routine.action) {
+          this.npcRoutineMoodActions.set(npc.id,routine.action);
+          this.showNpcEmotion(npc.id,getNpcCharacterRoutineEmotion(routine.action),3_800);
+        }
+        const indoors=shouldHideNpcForIndoorSleep(routine,npc);
+        if(indoors){
+          this.npcIndoorResidents.add(npc.id);
+          this.npcActorContainers.get(npc.id)?.setVisible(false);
+          document.documentElement.dataset.nexusIndoorResidentCount=String(this.npcIndoorResidents.size);
+          continue;
+        }
+        const wasIndoors=this.npcIndoorResidents.delete(npc.id);
+        if(wasIndoors){
+          this.npcActorContainers.get(npc.id)?.setVisible(true);
+          document.documentElement.dataset.nexusIndoorResidentCount=String(this.npcIndoorResidents.size);
+        }
         if (routine.emote && emotesShown < 4 &&
             clock - (this.npcRoutineLastEmoteAt.get(npc.id) ?? -10_000) >= 8_000) {
           this.showNpcLifeBubble(npc.id, routine.emote, 1_650);
@@ -1205,6 +2298,10 @@ export class PlayScene extends Phaser.Scene {
       this.updateNpcNameLabels();
       this.playHud?.refreshWorldActors();
     }
+    // NPCs move independently while the player may stand still. Refresh the
+    // social prompt after each routine tick so the mobile action tray appears
+    // as soon as a resident enters interaction range.
+    this.emitNearbyPrompt();
   };
 
   private hashNpcId(value: string): number {
@@ -1219,12 +2316,16 @@ export class PlayScene extends Phaser.Scene {
   private getRoutineVisualAction(action: string): CharacterActionState {
     if (action === 'sleep_inside') return 'sleep';
     if (action === 'eat_and_chat' || action === 'sit_and_chat' ||
-        action === 'stargaze' || action === 'seek_warmth') return 'sit';
-    if (action === 'water_plants' || action === 'tend_garden' ||
-        action === 'prepare_or_serve' || action === 'use_telescope' ||
-        action === 'fish_or_deliver' || action === 'craft_or_repair' ||
-        action === 'read_or_write' || action === 'gather_and_explore' ||
-        action === 'help_neighbors') return 'work_craft';
+        action === 'seek_warmth') return 'sit';
+    if (action === 'stargaze' || action === 'use_telescope') return 'stargaze';
+    if (action === 'read_or_write') return 'read';
+    if (action === 'water_plants' || action === 'tend_garden') return 'garden';
+    if (action === 'prepare_or_serve') return 'cook';
+    if (action === 'fish_or_deliver') return 'fish';
+    if (action === 'craft_or_repair') return 'work_craft';
+    if (action === 'gather_and_explore') return 'walk';
+    if (action === 'celebrate') return 'celebrate';
+    if (action === 'help_neighbors') return 'wave';
     return 'idle';
   }
 
@@ -1238,6 +2339,7 @@ export class PlayScene extends Phaser.Scene {
       this.currentAtmosphere.weather === 'cloudy' && this.currentAtmosphere.season === 'winter';
     return {
       action,
+      emotion: this.npcEmotionStates.get(npcId) ?? 'neutral',
       frame,
       blink: (this.npcBlinkUntil.get(npcId) ?? 0) > now,
       winter: coldAfternoon
@@ -1245,18 +2347,46 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private renderNpcCharacter(npcId: string, frame = 0): void {
-    const npc = this.world.decorations.find((item) => item.id === npcId && isNpcDecoration(item));
+    const npc = this.npcDecorationsById.get(npcId);
     const graphic = this.npcGraphics.get(npcId);
     if (!npc || !graphic) return;
+    const facing = this.npcFacings.get(npcId) ?? 'down';
+    const actorImage = this.npcActorImages.get(npcId);
+    const action = this.npcActionOverrides.get(npcId)?.action ?? this.npcRoutineActions.get(npcId) ?? 'idle';
+    const container = this.npcActorContainers.get(npcId);
+    const walking = action === 'walk' || Boolean(container && this.tweens.isTweening(container));
     const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
-    graphic.clear();
-    drawPixelCharacter(
-      graphic, 0, 0, characterId, frame,
-      this.npcFacings.get(npcId) ?? 'down',
-      this.getNpcPose(npcId, frame)
-    );
+    if (actorImage) {
+      actorImage.setVisible(true).setFrame(
+        walking ? getNpcCharacterArtMotionFrameIndex(facing,'walk',frame)
+          : getNpcCharacterArtFrameIndex(facing,toSpriteSheetNpcAction(action))
+      ).setFlipX(false).setPosition(0,0);
+      graphic.clear().setVisible(false);
+    } else {
+      graphic.setVisible(true).clear();
+      drawPixelCharacter(graphic,0,0,characterId,frame,facing,this.getNpcPose(npcId,frame));
+    }
+    this.updateNpcEmotionFace(npcId,0);
   }
-
+  private updateNpcEmotionFace(npcId:string,bob=0):void{
+    const image=this.npcEmotionImages.get(npcId);
+    if(!image?.scene)return;
+    const npc=this.npcDecorationsById.get(npcId);
+    const characterId=npc?.type==='npc'?'npc_mira':npc?.type;
+    const emotion=this.npcEmotionStates.get(npcId)??'neutral';
+    const frame=characterId?getNpcCharacterAuthoredEmotionFrameIndex(characterId,emotion):undefined;
+    if(frame===undefined){image.setVisible(false);return;}
+    const facing=this.npcFacings.get(npcId)??'down';
+    const action=this.npcActionOverrides.get(npcId)?.action??this.npcRoutineActions.get(npcId)??'idle';
+    const frontalAction=['wave','emote','sit','sleep','work_craft','chat_npc'].includes(action);
+    const frontFacing=facing==='down'||facing==='down-left'||facing==='down-right';
+    image.setFrame(frame)
+      .setOrigin(0.5,0)
+      .setPosition(0,NPC_CHARACTER_ART_EMOTION_ANCHOR_Y+bob)
+      .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+      .setFlipX(npcArtFacesLeft(facing))
+      .setVisible(frontalAction||frontFacing);
+  }
   private setNpcAction(npcId: string, action: CharacterActionState, duration = 1_200): void {
     this.npcActionOverrides.set(npcId, { action, expiresAt: this.time.now + duration });
     this.npcPoseSignatures.delete(npcId);
@@ -1284,8 +2414,8 @@ export class PlayScene extends Phaser.Scene {
     const viewBottom = view.bottom + cullMargin;
     for (const [npcId, graphic] of this.npcGraphics) {
       const container = this.npcActorContainers.get(npcId);
-      if (!container || !container.scene || !graphic.scene) continue;
-      // Daily routines and movement continue for all residents. Only skip
+      if (!container || !container.scene || !graphic.scene || this.npcIndoorResidents.has(npcId)) continue;
+      // Daily routines and movement continue for all residents; sleeping actors stay hidden indoors. Only skip
       // cosmetic breathing/blink/frame drawing outside the camera viewport.
       if (container.x < viewLeft || container.x > viewRight ||
           container.y < viewTop || container.y > viewBottom) continue;
@@ -1306,22 +2436,20 @@ export class PlayScene extends Phaser.Scene {
       const blinking = (this.npcBlinkUntil.get(npcId) ?? 0) > now;
       const isTweening = this.tweens.isTweening(container);
       const frame = getNpcVisualAnimationFrame(npcId, now, action, isTweening);
-      const pose: FineVoxelCharacterPose = { action, frame, blink: blinking, winter: coldAfternoon };
-      const signature = [action, frame, blinking ? 'blink' : 'open', coldAfternoon ? 'winter' : 'clear'].join('|');
-      if (this.npcPoseSignatures.get(npcId) !== signature && !isTweening) {
-        const npc = this.world.decorations.find((item) => item.id === npcId && isNpcDecoration(item));
-        if (npc) {
-          const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
-          graphic.clear();
-          drawPixelCharacter(graphic, 0, 0, characterId, action === 'walk' ? frame : 0,
-            this.npcFacings.get(npcId) ?? 'down', pose);
-          this.npcPoseSignatures.set(npcId, signature);
-        }
+      const signature = [action, frame, this.npcFacings.get(npcId) ?? 'down', blinking ? 'blink' : 'open',
+        this.npcEmotionStates.get(npcId) ?? 'neutral', coldAfternoon ? 'winter' : 'clear'].join('|');
+      const actorImage = this.npcActorImages.get(npcId);
+      const poseChanged = this.npcPoseSignatures.get(npcId) !== signature;
+      if (poseChanged || isTweening) {
+        this.renderNpcCharacter(npcId, frame);
+        if (poseChanged && action === 'sleep') this.showNpcEmotion(npcId,'sleepy',2_200);
+        this.npcPoseSignatures.set(npcId, signature);
       }
       const breathing = action === 'idle' || action === 'sit' || action === 'work_craft';
-      const bob = breathing ? Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5 : 0;
-      const verticalScale = breathing ? 1 + Math.max(0, Math.sin(now / 650)) * 0.02 : 1;
-      graphic.setPosition(0, bob).setScale(1, verticalScale);
+      const bob = breathing ? Math.round(Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5) : 0;
+      if (actorImage?.visible) actorImage.setPosition(0, action === 'walk' ? 0 : bob).setScale(NPC_CHARACTER_ART_DISPLAY_SCALE);
+      this.updateNpcEmotionFace(npcId,action==='walk'?0:bob);
+      if (graphic.visible) graphic.setPosition(0, bob).setScale(WORLD_CHARACTER_PIXEL_SCALE);
     }
   }
 
@@ -1341,13 +2469,15 @@ export class PlayScene extends Phaser.Scene {
       : this.walkFrame > 0 ? 'walk' : 'idle';
     if (action !== this.playerLastVisualAction) this.drawAvatar();
     const breathing = action === 'idle';
-    const bob = breathing ? Math.sin(now / 650) * 1.5 : 0;
-    const scale = breathing ? 1 + Math.max(0, Math.sin(now / 650)) * 0.02 : 1;
-    const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
+    const bob = breathing ? Math.round(Math.sin(now / 650) * 1.5) : 0;
+    const renderPosition = this.usesNexusIsoProjection()
+      ? this.getWorldRenderPoint(this.renderX,this.renderY)
+      : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
+    const avatarScale = WORLD_CHARACTER_PIXEL_SCALE;
     this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY + bob)
-      .setScale(1, scale);
+      .setScale(avatarScale);
   }
 
   private tryNpcPlayerGreeting(
@@ -1356,15 +2486,103 @@ export class PlayScene extends Phaser.Scene {
   ): void {
     if (clock - this.lastPlayerMovedAt < 1_000) return;
     for (const npc of residents) {
+      if(this.npcIndoorResidents.has(npc.id))continue;
       const distance = Math.hypot(npc.x - this.position.x, npc.y - this.position.y);
       if (distance > 2.5) continue;
       if ((this.npcPlayerReactionAt.get(npc.id) ?? 0) > clock) continue;
       this.npcPlayerReactionAt.set(npc.id, clock + 45_000);
       this.faceNpcAt(npc, this.position);
       this.setNpcAction(npc.id, 'wave', 1_200);
+      this.showNpcEmotion(npc.id,'happy',1_800);
       this.showNpcLifeBubble(npc.id, '👋', 1_800);
       return;
     }
+  }
+
+  private showNpcDetails(npcId: string, duration = 3_600): void {
+    const npc=this.npcDecorationsById.get(npcId);
+    const actor=this.npcActorContainers.get(npcId);
+    const characterId=npc?.type==='npc'?'npc_mira':npc?.type;
+    const textureKey=characterId?getNpcCharacterArtTextureKey(characterId):undefined;
+    if(!npc||!actor||this.npcIndoorResidents.has(npcId)||!textureKey||!this.textures.exists(textureKey)||this.isShuttingDown)return;
+
+    this.npcDetailTimers.get(npcId)?.remove(false);
+    this.npcDetailPanels.get(npcId)?.destroy(true);
+
+    const background=this.add.graphics();
+    background.fillStyle(0x141b2b,0.97).fillRect(-69,-22,138,44);
+    background.lineStyle(2,0x9b7bff,0.82).strokeRect(-69,-22,138,44);
+    const children:Phaser.GameObjects.GameObject[]=[background];
+    for(let index=0;index<4;index+=1){
+      const x=-48+index*32;
+      const tile=this.add.graphics();
+      tile.fillStyle(0x242b40,0.96).fillRect(x-14,-16,28,32);
+      tile.lineStyle(1,0x7c79a6,0.62).strokeRect(x-14,-16,28,32);
+      const detail=this.add.image(x,0,textureKey,NPC_CHARACTER_ART_FRAME.detailsStart+index)
+        .setOrigin(0.5,0.5).setScale(0.22);
+      children.push(tile,detail);
+    }
+    const panel=this.add.container(0,-145,children).setAlpha(0).setScale(0.78);
+    actor.add(panel);
+    this.npcDetailPanels.set(npcId,panel);
+    document.documentElement.dataset.npcDetailsState='open';
+    this.tweens.add({targets:panel,alpha:1,scale:1,duration:190,ease:'Back.easeOut'});
+
+    const timer=this.time.delayedCall(duration,()=>{
+      this.npcDetailTimers.delete(npcId);
+      this.tweens.add({
+        targets:panel,alpha:0,scale:0.78,duration:180,ease:'Quad.easeIn',
+        onComplete:()=>{
+          if(panel.scene)panel.destroy(true);
+          this.npcDetailPanels.delete(npcId);
+          document.documentElement.dataset.npcDetailsState=this.npcDetailPanels.size?'open':'closed';
+        }
+      });
+    });
+    this.npcDetailTimers.set(npcId,timer);
+  }
+
+  private showNpcEmotion(npcId: string, emotion: NpcCharacterEmotion, duration = 2_200): void {
+    this.npcEmotionStates.set(npcId,emotion);
+    if(this.isShuttingDown)return;
+    this.npcEmotionTimers.get(npcId)?.remove(false);
+    this.npcEmotionTimers.delete(npcId);
+    const npc=this.npcDecorationsById.get(npcId);
+    const characterId=npc?.type==='npc'?'npc_mira':npc?.type;
+    const frame=characterId?getNpcCharacterAuthoredEmotionFrameIndex(characterId,emotion):undefined;
+    const image=this.npcEmotionImages.get(npcId);
+    if(emotion==='neutral'){
+      if(image?.scene)this.tweens.killTweensOf(image);
+      this.renderNpcCharacter(npcId);
+      image?.setAlpha(1).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE);
+      return;
+    }
+    if(frame!==undefined&&image?.scene){
+      this.tweens.killTweensOf(image);
+      this.renderNpcCharacter(npcId);
+      image.setFrame(frame).setAlpha(0.62).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE*0.9);
+      this.tweens.add({
+        targets:image,alpha:1,scale:NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE,
+        duration:150,ease:'Quad.easeOut'
+      });
+    }else{
+      const icons:Record<NpcCharacterEmotion,string>={
+        neutral:'',happy:'♥',excited:'✨',sad:'💧',
+        surprised:'!',angry:'💢',curious:'?',sleepy:'Zz'
+      };
+      const icon=icons[emotion];
+      if(icon)this.showNpcLifeBubble(npcId,icon,Math.min(duration,2_200));
+    }
+    const timer=this.time.delayedCall(duration,()=>{
+      this.npcEmotionTimers.delete(npcId);
+      if(this.isShuttingDown)return;
+      const routineEmotion=getNpcCharacterRoutineEmotion(this.npcRoutineMoodActions.get(npcId)??'');
+      this.npcEmotionStates.set(npcId,routineEmotion);
+      this.renderNpcCharacter(npcId);
+      const face=this.npcEmotionImages.get(npcId);
+      if(face?.scene)face.setAlpha(1).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE);
+    });
+    this.npcEmotionTimers.set(npcId,timer);
   }
 
   private showNpcLifeBubble(npcId: string, message: string, duration = 2_400): void {
@@ -1401,7 +2619,9 @@ export class PlayScene extends Phaser.Scene {
   private showPlayerEmoteBubble(icon: string, duration = 1_800): void {
     const bubble = this.playerEmoteLabel;
     if (!bubble || this.isShuttingDown) return;
+    this.playerEmoteBubbleTimer?.remove(false);
     this.tweens.killTweensOf(bubble);
+    document.documentElement.dataset.playerEmoteIcon = icon;
     bubble.setText(icon).setVisible(true).setAlpha(0).setScale(0);
     this.tweens.add({
       targets: bubble,
@@ -1413,7 +2633,8 @@ export class PlayScene extends Phaser.Scene {
         if (bubble.scene) bubble.setScale(1);
       }
     });
-    this.time.delayedCall(duration, () => {
+    this.playerEmoteBubbleTimer = this.time.delayedCall(duration, () => {
+      this.playerEmoteBubbleTimer = undefined;
       if (!bubble.scene || this.isShuttingDown) return;
       this.tweens.add({
         targets: bubble,
@@ -1421,7 +2642,10 @@ export class PlayScene extends Phaser.Scene {
         alpha: 0,
         duration: 160,
         ease: 'Quad.easeIn',
-        onComplete: () => bubble.setVisible(false).setText('')
+        onComplete: () => {
+          bubble.setVisible(false).setText('');
+          if (document.documentElement.dataset.playerEmoteIcon === icon) delete document.documentElement.dataset.playerEmoteIcon;
+        }
       });
     });
   }
@@ -1434,10 +2658,10 @@ export class PlayScene extends Phaser.Scene {
     if (clock < 1_000) return;
     for (let left = 0; left < residents.length; left += 1) {
       const first = residents[left];
-      if (!first) continue;
+      if (!first||this.npcIndoorResidents.has(first.id)) continue;
       for (let right = left + 1; right < residents.length; right += 1) {
         const second = residents[right];
-        if (!second) continue;
+        if (!second||this.npcIndoorResidents.has(second.id)) continue;
         const distance = Math.abs(first.x - second.x) + Math.abs(first.y - second.y);
         if (distance > 2) continue;
         const firstId = first.type === 'npc' ? 'npc_mira' : first.type;
@@ -1455,6 +2679,8 @@ export class PlayScene extends Phaser.Scene {
         this.faceNpcToward(second, first);
         this.setNpcAction(first.id, 'chat_npc', 4_000);
         this.setNpcAction(second.id, 'chat_npc', 4_000);
+        this.showNpcEmotion(first.id,'happy',2_000);
+        this.showNpcEmotion(second.id,'curious',2_000);
         const exchange = getNexusAmbientExchange(firstId, secondId, date, this.world.id, this.npcLanguage);
         const firstLine = stripNexusAmbientSpeaker(exchange[0]);
         const secondLine = stripNexusAmbientSpeaker(exchange[1]);
@@ -1502,42 +2728,58 @@ export class PlayScene extends Phaser.Scene {
     const previousPosition = { x: npc.x, y: npc.y };
     this.npcActionOverrides.set(npc.id, { action: 'walk', expiresAt: this.time.now + 650 });
     this.npcPoseSignatures.delete(npc.id);
-    const targetX = (destination.x + 0.5) * TILE_SIZE;
-    const targetY = (destination.y + 0.5) * TILE_SIZE;
+    const targetWorldX = (destination.x + 0.5) * TILE_SIZE;
+    const targetWorldY = (destination.y + 0.5) * TILE_SIZE;
+    const targetPoint = this.getWorldRenderPoint(targetWorldX, targetWorldY);
+    const targetX = targetPoint.x;
+    const targetY = targetPoint.y;
+    const targetDepth = this.getWorldRenderDepth(targetWorldX, targetWorldY);
+    const startWorldX = (npc.x + 0.5) * TILE_SIZE;
+    const startWorldY = (npc.y + 0.5) * TILE_SIZE;
+    const startDepth = this.getWorldRenderDepth(startWorldX, startWorldY);
+    const walkStartedAt = this.time.now;
     const facing = resolveFacingDirection(destination.x - npc.x, destination.y - npc.y);
     this.npcFacings.set(npc.id, facing);
     const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
     const character = getWorldCharacter(characterId);
+    const actorImage = this.npcActorImages.get(npc.id);
     this.tweens.killTweensOf(container);
-    graphic.clear();
-    drawPixelCharacter(graphic, 0, 0, characterId, 1, facing, { action: 'walk', frame: 1 });
-    let frame = 2;
-    const walkTimer = this.time.addEvent({
-      delay: 100,
-      repeat: 5,
-      callback: () => {
-        graphic.clear();
-        drawPixelCharacter(graphic, 0, 0, characterId, frame, facing, { action: 'walk', frame: frame++ });
-      }
-    });
+    let walkTimer: Phaser.Time.TimerEvent | undefined;
+    if (actorImage) {
+      actorImage.setFlipX(npcArtFacesLeft(facing)).setPosition(0, 0);
+    } else {
+      graphic.setVisible(true).clear();
+      drawPixelCharacter(graphic, 0, 0, characterId, 1, facing, { action: 'walk', frame: 1 });
+      let frame = 2;
+      walkTimer = this.time.addEvent({
+        delay: 100,
+        repeat: 5,
+        callback: () => {
+          graphic.clear();
+          drawPixelCharacter(graphic, 0, 0, characterId, frame, facing, { action: 'walk', frame: frame++ });
+        }
+      });
+    }
     this.tweens.add({
       targets: container,
       x: targetX,
       y: targetY,
       duration: 600,
       ease: 'Linear',
-      onUpdate: () => container.setDepth(container.y + 2),
+      onUpdate: () => {
+        const progress = Math.min(1, Math.max(0, (this.time.now - walkStartedAt) / 600));
+        container.setDepth(startDepth + (targetDepth - startDepth) * progress + 2);
+      },
       onComplete: () => {
-        walkTimer.remove(false);
+        walkTimer?.remove(false);
         this.npcPreviousPositions.set(npc.id, previousPosition);
         npc.x = destination.x;
         npc.y = destination.y;
         this.npcActionOverrides.delete(npc.id);
         this.npcPoseSignatures.delete(npc.id);
-        graphic.clear();
-        drawPixelCharacter(graphic, 0, 0, characterId, 0, facing, this.getNpcPose(npc.id));
-        label.setText(character.name).setPosition(0, -52);
-        container.setPosition(targetX, targetY).setDepth(targetY + 2);
+        this.renderNpcCharacter(npc.id);
+        label.setText(character.name).setPosition(0, -88);
+        container.setPosition(targetX, targetY).setDepth(targetDepth + 2);
         this.updateNpcNameLabels();
         this.emitMiniMap();
         this.emitNearbyPrompt();
@@ -1597,12 +2839,17 @@ export class PlayScene extends Phaser.Scene {
         !Number.isInteger(player.x) || !Number.isInteger(player.y) ||
         player.x < 0 || player.x >= this.world.width || player.y < 0 || player.y >= this.world.height) return;
 
-    const centerX = (player.x + 0.5) * TILE_SIZE;
-    const centerY = (player.y + 0.5) * TILE_SIZE;
+    const logicalX = (player.x + 0.5) * TILE_SIZE;
+    const logicalY = (player.y + 0.5) * TILE_SIZE;
+    const projected = this.getWorldRenderPoint(logicalX, logicalY);
+    const centerX = projected.x;
+    const centerY = projected.y;
     let visual = this.remotePlayers.get(player.id);
     if (!visual) {
       const graphic = this.add.graphics();
-      const label = this.add.text(0, -28, player.displayName, {
+      const shadow = this.add.graphics();
+      drawNexusIsoGroundShadow(shadow,0,2,24,8,0x263a35,0.34);
+      const label = this.add.text(0, -96, player.displayName, {
         fontFamily: 'monospace',
         fontSize: '8px',
         color: '#f7f3ff',
@@ -1610,8 +2857,8 @@ export class PlayScene extends Phaser.Scene {
         padding: { x: 3, y: 2 },
         align: 'center'
       }).setOrigin(0.5, 1);
-      const container = this.add.container(centerX, centerY, [graphic, label]);
-      visual = { container, graphic, label, characterId: 'npc_mira', targetX: centerX, targetY: centerY, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
+      const container = this.add.container(centerX, centerY, [shadow, graphic, label]);
+      visual = { container, graphic, shadow, label, characterId: 'npc_mira', targetX: centerX, targetY: centerY, depth: this.getWorldRenderDepth(logicalX, logicalY) + 2.5, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
       this.remotePlayers.set(player.id, visual);
     } else {
       // WebSocket messages arrive in order. Retarget the render transform and
@@ -1623,6 +2870,7 @@ export class PlayScene extends Phaser.Scene {
       }
       visual.targetX = centerX;
       visual.targetY = centerY;
+      visual.depth = this.getWorldRenderDepth(logicalX, logicalY) + 2.5;
     }
     let hash = 0;
     for (let index = 0; index < player.id.length; index += 1) {
@@ -1632,7 +2880,8 @@ export class PlayScene extends Phaser.Scene {
     visual.characterId = resident.id;
     visual.graphic.clear();
     drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
-    visual.container.setDepth(centerY + 2.5);
+    visual.graphic.setScale(WORLD_CHARACTER_PIXEL_SCALE);
+    visual.container.setDepth(this.getWorldRenderDepth(logicalX, logicalY) + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
         !visual.label.text.startsWith('♪') && !visual.label.text.startsWith('✦')) {
@@ -1647,7 +2896,7 @@ export class PlayScene extends Phaser.Scene {
       const moving = Math.hypot(target.x - current.x, target.y - current.y) > 0.5;
       const smoothed = dampMotionPoint(current, target, delta);
       const aligned = alignMotionPointToPixel(smoothed);
-      visual.container.setPosition(aligned.x, aligned.y).setDepth(aligned.y + 2.5);
+      visual.container.setPosition(aligned.x, aligned.y).setDepth(visual.depth);
 
       if (moving && this.time.now - visual.lastFrameAt >= 125) {
         visual.walkFrame = visual.walkFrame % 4 + 1;
@@ -1662,6 +2911,7 @@ export class PlayScene extends Phaser.Scene {
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
         drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing);
+        visual.graphic.setScale(WORLD_CHARACTER_PIXEL_SCALE);
       }
     }
   }
@@ -1699,39 +2949,57 @@ export class PlayScene extends Phaser.Scene {
       blink: this.playerBlinkUntil > now,
       winter: coldAfternoon
     };
-    drawPixelCharacter(this.avatarGraphics, centerX, centerY, 'npc_mira', this.walkFrame, this.facing, pose);
+    drawAstrixPlayerPixelCharacter(this.avatarGraphics, centerX, centerY, this.walkFrame, this.facing, pose);
     this.playerLastVisualAction = action;
     this.avatarGraphics.setVisible(true);
+    this.avatarGraphics.setScale(WORLD_CHARACTER_PIXEL_SCALE);
     this.positionAvatarVisual();
   }
 
   /** Move the existing art without rebuilding its pixel geometry every render frame. */
   private positionAvatarVisual(): void {
-    const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
+    const renderPosition = this.usesNexusIsoProjection()
+      ? this.getWorldRenderPoint(this.renderX, this.renderY)
+      : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
+    const renderDepth = this.getWorldRenderDepth(this.renderX, this.renderY);
+    this.avatarShadowGraphics?.setPosition(renderPosition.x,renderPosition.y+2)
+      .setDepth(renderDepth+1.5).setVisible(this.usesNexusIsoProjection() && !this.nexusInteriorOverlay);
     if (this.avatarImage) {
-      this.avatarImage.setPosition(renderPosition.x, renderPosition.y)
-        .setDepth(renderPosition.y + 3).setVisible(true);
+      this.avatarImage.setPosition(renderPosition.x, renderPosition.y).setDepth(renderDepth + 3).setVisible(true);
     } else if (this.avatarGraphics) {
       const centerX = (this.position.x + 0.5) * TILE_SIZE;
       const centerY = (this.position.y + 0.5) * TILE_SIZE;
       this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY)
-        .setDepth(renderPosition.y + 3).setVisible(true);
+        .setDepth(renderDepth + 3).setVisible(true);
     }
-    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(renderPosition.x, renderPosition.y - 52)
-      .setDepth(renderPosition.y + 4).setVisible(true);
-    this.playerEmoteLabel?.setPosition(renderPosition.x, renderPosition.y - 72)
-      .setDepth(renderPosition.y + 5);
-    this.playHud?.updatePlayerPosition(renderPosition.x, renderPosition.y);
+    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(
+      renderPosition.x,
+      renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 100 : 52)
+    )
+      .setDepth(renderDepth + 4).setVisible(true);
+    this.playerEmoteLabel?.setPosition(
+      renderPosition.x,
+      renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 124 : 72)
+    )
+      .setDepth(renderDepth + 5);
+    this.playHud?.updatePlayerPosition(this.renderX, this.renderY);
     this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
   }
 
   private centerCamera(): void {
-    const renderPosition = alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
+    const renderPosition = this.usesNexusIsoProjection()
+      ? this.getWorldRenderPoint(this.renderX, this.renderY)
+      : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
   }
 
   private updateCameraBounds(): void {
     const camera = this.cameras.main;
+    if (this.usesNexusIsoProjection()) {
+      const isoBounds = getNexusIsoWorldBounds(this.world.width, this.world.height);
+      camera.setBounds(isoBounds.x, isoBounds.y, isoBounds.width, isoBounds.height);
+      return;
+    }
     const bounds = getCenteredWorldBounds(
       this.world.width * TILE_SIZE,
       this.world.height * TILE_SIZE,
@@ -1789,19 +3057,30 @@ export class PlayScene extends Phaser.Scene {
 
       const bitmap = await createImageBitmap(record.editedBlob ?? record.blob);
       if (this.isShuttingDown) { bitmap.close(); return; }
+      const isNexusCity = this.world.id === 'astrix-multiverse-lobby';
       const canvas = document.createElement('canvas');
-      canvas.width = 64;
-      canvas.height = 64;
-      const context = canvas.getContext('2d');
+      canvas.width = isNexusCity ? NPC_CHARACTER_ART_RIG_SIZE : 64;
+      canvas.height = isNexusCity ? NPC_CHARACTER_ART_RIG_SIZE : 64;
+      const context = canvas.getContext('2d', { willReadFrequently: isNexusCity });
       if (!context) {
         bitmap.close();
         throw new Error('Could not create the avatar texture.');
       }
-      const scale = Math.min(56 / bitmap.width, 56 / bitmap.height);
-      const width = Math.max(1, Math.round(bitmap.width * scale));
-      const height = Math.max(1, Math.round(bitmap.height * scale));
-      context.clearRect(0, 0, 64, 64);
-      context.drawImage(bitmap, Math.round((64 - width) / 2), Math.round((64 - height) / 2), width, height);
+      if (isNexusCity) {
+        // Preserve the user's original artwork and its full colour. Only the runtime
+        // copy is fitted to the common 128×128 foot-pivot rig.
+        const scale = Math.min(104 / bitmap.width, 108 / bitmap.height);
+        const width = Math.max(1,Math.round(bitmap.width*scale));
+        const height = Math.max(1,Math.round(bitmap.height*scale));
+        context.imageSmoothingEnabled = true;
+        context.drawImage(bitmap,Math.floor((128-width)/2),116-height,width,height);
+      } else {
+        const scale = Math.min(56 / bitmap.width, 56 / bitmap.height);
+        const width = Math.max(1, Math.round(bitmap.width * scale));
+        const height = Math.max(1, Math.round(bitmap.height * scale));
+        context.clearRect(0, 0, 64, 64);
+        context.drawImage(bitmap, Math.round((64 - width) / 2), Math.round((64 - height) / 2), width, height);
+      }
       bitmap.close();
 
       const textureKey = 'astrix-player-avatar-' + Math.random().toString(36).slice(2);
@@ -1812,7 +3091,13 @@ export class PlayScene extends Phaser.Scene {
         (this.position.x + 0.5) * TILE_SIZE,
         (this.position.y + 0.5) * TILE_SIZE,
         textureKey
-      ).setDisplaySize(30, 30).setDepth(2);
+      );
+      if (isNexusCity) {
+        this.avatarImage.setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
+          .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE).setDepth(2);
+      } else {
+        this.avatarImage.setDisplaySize(30, 30).setDepth(2);
+      }
       this.avatarGraphics.setVisible(false);
       dispatchWindowEvent('astrix:play-avatar-state', { loaded: true, selected: true });
     } catch {
@@ -1833,12 +3118,23 @@ export class PlayScene extends Phaser.Scene {
     this.emitNearbyPrompt();
   }
 
+  private handleViewportResize = (): void => {
+    if (this.isShuttingDown || this.world.id !== 'astrix-multiverse-lobby') return;
+    // displaySize is measured in CSS pixels; gameSize remains the 1024×768
+    // logical canvas and would incorrectly classify a phone as desktop.
+    this.cameras.main.setZoom(getNexusCityCameraZoom(this.scale.displaySize.width));
+    this.updateCameraBounds();
+    this.centerCamera();
+  };
+
   private removeWindowListeners = (): void => {
     this.isShuttingDown = true;
+    this.scale.off(Phaser.Scale.Events.RESIZE, this.handleViewportResize, this);
     this.atmosphereTimer?.remove(false);
     this.atmosphereTimer = undefined;
     this.npcIdleTimer?.remove(false);
     this.npcIdleTimer = undefined;
+    this.npcDecorationsById.clear();
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
     this.npcRoutineLastEmoteAt.clear();
@@ -1850,6 +3146,10 @@ export class PlayScene extends Phaser.Scene {
     this.npcPlayerReactionAt.clear();
     this.npcBarkCooldowns.clear();
     this.npcSocialPauseUntil.clear();
+    this.npcRoutineMoodActions.clear();
+    this.npcEmotionStates.clear();
+    for (const timer of this.npcEmotionTimers.values()) timer.remove(false);
+    this.npcEmotionTimers.clear();
     for (const timer of this.npcLifeBubbleTimers.values()) timer.remove(false);
     this.npcLifeBubbleTimers.clear();
     this.npcFacings.clear();
@@ -1865,6 +3165,8 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:estate-action', this.onEstateAction);
     window.removeEventListener('astrix:play-interact', this.onPlayInteract);
     window.removeEventListener('astrix:play-emote', this.onPlayEmote);
+    window.removeEventListener('astrix:play-emotion', this.onPlayEmotion);
+    window.removeEventListener('astrix:play-npc-interaction', this.onPlayNpcInteraction);
     window.removeEventListener('astrix:play-language', this.onPlayLanguage);
     window.removeEventListener('astrix:play-exit', this.onPlayExit);
     window.removeEventListener('astrix:lobby-players', this.onLobbyPlayers);
@@ -1872,27 +3174,54 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:lobby-player-moved', this.onLobbyPlayerMoved);
     window.removeEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
     window.removeEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
+    this.closeNexusCityInterior();
+    for(const sprite of this.nexusAmbientSprites)sprite.destroy();
+    this.nexusAmbientSprites=[];
     this.clearRemotePlayers();
     this.playHud?.destroy();
     this.playHud = undefined;
     this.avatarNameLabel?.destroy();
     this.avatarNameLabel = undefined;
+    this.worldTerrainBaseGraphic?.destroy();
+    this.worldTerrainBaseGraphic=undefined;
+    for (const chunk of this.worldTerrainSideChunks) chunk.graphic.destroy();
+    this.worldTerrainSideChunks=[];
     this.playerEmoteLabel?.destroy();
     this.playerEmoteLabel = undefined;
+    this.avatarShadowGraphics?.destroy();
+    this.avatarShadowGraphics=undefined;
     for (const container of this.npcActorContainers.values()) container.destroy(true);
     this.npcActorContainers.clear();
     this.npcGraphics.clear();
+    this.npcShadowGraphics.clear();
+    this.npcActorImages.clear();
+    this.npcEmotionImages.clear();
     this.npcNameLabels.clear();
     this.npcLifeBubbleLabels.clear();
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
     this.worldTerrainChunks = [];
     for (const graphic of this.worldDecorationGraphics.values()) graphic.destroy();
     this.worldDecorationGraphics.clear();
+    for (const image of this.worldDecorationImages.values()) image.destroy();
+    this.worldDecorationImages.clear();
     for (const graphic of this.cityFixtureGraphics) graphic.destroy();
     this.cityFixtureGraphics = [];
+    for (const image of this.cityFixtureImages.values()) image.destroy();
+    this.cityFixtureImages.clear();
+    delete document.documentElement.dataset.nexusBridgeArt;
     if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {
       this.textures.remove(this.avatarTextureKey);
     }
+    delete document.documentElement.dataset.npcArtState;
+    delete document.documentElement.dataset.npcReferenceProfileState;
+    delete document.documentElement.dataset.npcNativeIdentityRedrawState;
+    delete document.documentElement.dataset.npcVerifiedReferenceSourceState;
+    delete document.documentElement.dataset.npcSupplementalReferenceSourceState;
+    delete document.documentElement.dataset.npcReferenceArtReviewRequiredState;
+    delete document.documentElement.dataset.npcRuntimeMappedSourceState;
+    delete document.documentElement.dataset.npcProvisionalSourceMappingState;
+    delete document.documentElement.dataset.nearbyInteractionType;
+    delete document.documentElement.dataset.nearbyInteractionId;
     dispatchWindowEvent('astrix:play-lobby-state', { active: false });
     dispatchWindowEvent('astrix:play-state', { active: false });
   };

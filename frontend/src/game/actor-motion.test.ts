@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection } from './actor-motion';
+import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE } from './actor-motion';
+
+describe('shared world movement tuning', () => {
+  it('uses cozy-sim walk/run speeds and integer-pixel animation timing', () => {
+    expect(WORLD_MOVEMENT_STYLE.walkSpeedPixelsPerSecond / 32).toBe(3);
+    expect(WORLD_MOVEMENT_STYLE.runSpeedPixelsPerSecond / 32).toBe(4.5);
+    expect(WORLD_MOVEMENT_STYLE.walkFrameIntervalMs).toBe(125);
+    expect(WORLD_MOVEMENT_STYLE.runFrameIntervalMs).toBe(100);
+  });
+});
 
 describe('remote actor motion presentation', () => {
   it('moves toward a target without overshooting or reversing', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld } from './world';
-import { createAvatarWalkabilityGrid, findAvatarSpawn, isAvatarCellWalkable, isAvatarCellWalkableInGrid, moveAvatar } from './world-avatar';
+import { createAvatarWalkabilityGrid, findAvatarSpawn, hasAvatarExit, isAvatarCellWalkable, isAvatarCellWalkableInGrid, moveAvatar } from './world-avatar';
 import { createMultiverseLobbyWorld, NEXUS_CITY_SPAWN } from '../game/multiverse-lobby';
 
 describe('avatar navigation', () => {
@@ -30,11 +30,82 @@ describe('avatar navigation', () => {
     }
   });
 
+  it('keeps a walkable route from the Central Atrium to all five outer districts', () => {
+    const world = createMultiverseLobbyWorld();
+    const grid = createAvatarWalkabilityGrid(world);
+    const targets = [
+      { x: 65, y: 20 },  // Market Street
+      { x: 20, y: 20 },  // Meadow Homes
+      { x: 20, y: 100 }, // Riverside District
+      { x: 100, y: 100 }, // Whispering Woods
+      { x: 100, y: 20 }  // Observatory Hill
+    ];
+    const directions = [
+      { x: 0, y: -1 }, { x: 1, y: 0 },
+      { x: 0, y: 1 }, { x: -1, y: 0 }
+    ];
+
+    for (const target of targets) {
+      const queue: Array<{ x: number; y: number }> = [{ ...NEXUS_CITY_SPAWN }];
+      const visited = new Set([NEXUS_CITY_SPAWN.y * grid.width + NEXUS_CITY_SPAWN.x]);
+      let cursor = 0;
+      let reached = false;
+      while (cursor < queue.length) {
+        const current = queue[cursor++];
+        if (!current) continue;
+        if (current.x === target.x && current.y === target.y) {
+          reached = true;
+          break;
+        }
+        for (const direction of directions) {
+          const next = { x: current.x + direction.x, y: current.y + direction.y };
+          const key = next.y * grid.width + next.x;
+          if (visited.has(key) || !isAvatarCellWalkableInGrid(grid, next)) continue;
+          visited.add(key);
+          queue.push(next);
+        }
+      }
+      expect(reached, 'Riverside and each district should connect to the central walk network: ' +
+        target.x + ',' + target.y).toBe(true);
+    }
+  });
+
+  it('allows the player to cross only at the two authored Nexus river bridges', () => {
+    const world = createMultiverseLobbyWorld();
+    const grid = createAvatarWalkabilityGrid(world);
+    for (const crossing of [{ x: 40, y: 92 }, { x: 80, y: 92 }]) {
+      expect(world.tiles[crossing.y]?.[crossing.x]).toBe('water');
+      expect(isAvatarCellWalkable(world, crossing)).toBe(true);
+      expect(isAvatarCellWalkableInGrid(grid, crossing)).toBe(true);
+    }
+    expect(isAvatarCellWalkable(world, { x: 39, y: 92 })).toBe(false);
+    expect(isAvatarCellWalkable(world, { x: 81, y: 92 })).toBe(false);
+    expect(isAvatarCellWalkableInGrid(grid, { x: 39, y: 92 })).toBe(false);
+    expect(isAvatarCellWalkableInGrid(grid, { x: 81, y: 92 })).toBe(false);
+  });
+
   it('finds a non-water spawn when the world centre is a lake', () => {
     const world = createWorld({ id: 'lake-world', width: 5, height: 5 });
     world.tiles[2]![2] = 'water';
     const spawn = findAvatarSpawn(world);
     expect(world.tiles[spawn.y]?.[spawn.x]).not.toBe('water');
+  });
+
+  it('chooses a spawn with at least one free cardinal exit instead of trapping the player', () => {
+    const world = createWorld({ id: 'boxed-spawn-world', width: 5, height: 5 });
+    world.decorations.push(
+      { id: 'north-wall', type: 'tree', x: 2, y: 1, rotation: 0, scale: 1 },
+      { id: 'east-wall', type: 'tree', x: 3, y: 2, rotation: 0, scale: 1 },
+      { id: 'south-wall', type: 'tree', x: 2, y: 3, rotation: 0, scale: 1 },
+      { id: 'west-wall', type: 'tree', x: 1, y: 2, rotation: 0, scale: 1 }
+    );
+    const boxedCenter = { x: 2, y: 2 };
+    expect(isAvatarCellWalkable(world, boxedCenter)).toBe(true);
+    expect(hasAvatarExit(world, boxedCenter)).toBe(false);
+
+    const spawn = findAvatarSpawn(world);
+    expect(spawn).not.toEqual(boxedCenter);
+    expect(hasAvatarExit(world, spawn)).toBe(true);
   });
 
   it('does not allow the player to step onto water or occupied decorations', () => {

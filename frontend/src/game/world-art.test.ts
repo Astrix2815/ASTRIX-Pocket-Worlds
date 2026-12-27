@@ -1,19 +1,130 @@
 import { describe, expect, it } from 'vitest';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TERRAIN_CHUNK_SIZE, drawWorldDecoration, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds } from './world-art';
+import { quantizePixelColor } from './pixel-art-palette';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds } from './world-art';
 
-describe('ASTRIX Nexus City pixel art direction', () => {
-  it('keeps the shared terrain grid while preserving the 128px source chibi scale and compact 32px runtime width', () => {
+describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
+  it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {
     expect(WORLD_ART_STYLE.tileSize).toBe(32);
-    expect(WORLD_ART_STYLE.characterWidth).toBe(128);
-    expect(WORLD_ART_STYLE.characterHeight).toBe(128);
-    expect(WORLD_ART_STYLE.characterHeight).toBeGreaterThan(WORLD_ART_STYLE.tileSize);
-    expect(WORLD_ART_STYLE.id).toBe('astrix-nexus-sculpted-fine-voxel');
-    expect(WORLD_ART_STYLE.camera).toBe('top-down-with-depth-sorted-city');
-    expect(WORLD_ART_STYLE.buildingProjection).toBe('three-quarter-oblique');
-    expect(WORLD_ART_STYLE.sourceTileSize).toBe(64);
-    expect(WORLD_ART_STYLE.renderScale).toBe(0.5);
-    expect(WORLD_ART_STYLE.characterPivotX).toBe(64);
-    expect(WORLD_ART_STYLE.characterPivotY).toBe(116);
+    expect(WORLD_ART_STYLE.sourceTileSize).toBe(16);
+    expect(WORLD_ART_STYLE.renderScale).toBe(2);
+    expect(WORLD_ART_STYLE.characterWidth).toBe(16);
+    expect(WORLD_ART_STYLE.characterHeight).toBe(32);
+    expect(WORLD_ART_STYLE.characterHeight).toBe(WORLD_ART_STYLE.tileSize);
+    expect(WORLD_ART_STYLE.id).toBe('astrix-cozy-16bit-pixel');
+    expect(WORLD_ART_STYLE.camera).toBe('soft-isometric-2-to-1');
+    expect(WORLD_ART_STYLE.buildingProjection).toBe('isometric-pixel-art-with-front-side-faces');
+    expect(WORLD_ART_STYLE.worldProjection).toBe('isometric-2.5d-64x32');
+    expect(WORLD_ART_STYLE.renderTileWidth).toBe(64);
+    expect(WORLD_ART_STYLE.renderTileHeight).toBe(32);
+    expect(WORLD_ART_STYLE.depthSortAnchor).toBe('projected-ground-contact');
+    expect(WORLD_ART_STYLE.elevationStepPx).toBe(18);
+    expect(WORLD_ART_STYLE.maximumVisualElevationPx).toBe(36);
+    expect(WORLD_ART_STYLE.structureSideFacePx).toBe(12);
+    expect(WORLD_ART_STYLE.tileBevelPx).toBe(2);
+    expect(WORLD_ART_STYLE.lighting).toMatchObject({
+      direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8, shadowAlpha: 0.18
+    });
+    expect(WORLD_ART_STYLE.pixelStep).toBe(2);
+    expect(WORLD_ART_STYLE.characterPivotX).toBe(8);
+    expect(WORLD_ART_STYLE.characterPivotY).toBe(31);
+  });
+
+  it('renders terrain and nature props with pixel blocks only, never native vector curves or strokes', () => {
+    const calls = { rects: 0, ellipses: 0, rounded: 0, lines: 0 };
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: () => { calls.rects += 1; },
+      fillEllipse: () => { calls.ellipses += 1; },
+      fillRoundedRect: () => { calls.rounded += 1; },
+      lineStyle: () => { calls.lines += 1; },
+      lineBetween: () => { calls.lines += 1; }
+    } as unknown as import('phaser').GameObjects.Graphics;
+
+    drawWorldTile(graphics, 0, 0, 'grass', 2, 3);
+    drawWorldTile(graphics, 32, 0, 'stone', 3, 3);
+    drawWorldDecoration(graphics, 'tree', 96, 96, 'city-tree-pixel-test');
+    drawWorldDecoration(graphics, 'flower', 128, 96, 'city-flower-pixel-test');
+    drawCityFixture(graphics, 'shrub', 160, 96, 'pixel-shrub');
+    drawCityFixture(graphics, 'flower-bed', 192, 96, 'pixel-flower-bed');
+    drawCityFixture(graphics, 'astral-orrery', 240, 96, 'pixel-astral-orrery');
+    drawCityFixture(graphics, 'bridge', 264, 96, 'pixel-bridge-2.5d');
+    drawCityFixture(graphics, 'market-stall', 288, 96, 'pixel-market-stall');
+
+    expect(calls.rects).toBeGreaterThan(140);
+    expect(calls.ellipses).toBe(0);
+    expect(calls.rounded).toBe(0);
+    expect(calls.lines).toBe(0);
+  });
+
+  it('renders large layered grove crowns taller than a player sprite', () => {
+    const rectangles: Array<[number,number,number,number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x:number,y:number,width:number,height:number) => rectangles.push([x,y,width,height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawWorldDecoration(graphics,'tree',128,160,'large-oak-test');
+    const minX=Math.min(...rectangles.map(([x])=>x));
+    const maxX=Math.max(...rectangles.map(([x,,w])=>x+w));
+    const minY=Math.min(...rectangles.map(([,y])=>y));
+    const maxY=Math.max(...rectangles.map(([,y,,h])=>y+h));
+    expect(maxX-minX).toBeGreaterThanOrEqual(70);
+    expect(maxY-minY).toBeGreaterThanOrEqual(78);
+    expect(rectangles.every(rect=>rect.every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
+  });
+
+  it('builds a 2.5D diamond bridge deck with a pixel-snapped front fascia and abutments', () => {
+    const rectangles: Array<[number, number, number, number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height]),
+      fillEllipse: () => undefined,
+      fillRoundedRect: () => undefined,
+      lineStyle: () => undefined,
+      lineBetween: () => undefined
+    } as unknown as import('phaser').GameObjects.Graphics;
+
+    drawCityFixture(graphics, 'bridge', 128, 96, 'bridge-depth-check');
+    expect(rectangles.length).toBeGreaterThan(35);
+    const minX = Math.min(...rectangles.map(([x]) => x));
+    const maxX = Math.max(...rectangles.map(([x,,width]) => x + width));
+    const minY = Math.min(...rectangles.map(([,y]) => y));
+    const maxY = Math.max(...rectangles.map(([,y,,height]) => y + height));
+    expect(maxX-minX).toBeGreaterThanOrEqual(62);
+    expect(maxY-minY).toBeGreaterThanOrEqual(34);
+    expect(rectangles.every(([x, y, width, height]) =>
+      [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)
+    )).toBe(true);
+  });
+
+  it('renders a full-height pixel gateway pavilion with stone pillars and a grounded threshold', () => {
+    const rectangles: Array<[number, number, number, number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+
+    drawWorldDecoration(graphics, 'portal', 128, 112, 'gateway-pavilion-test');
+    const minX = Math.min(...rectangles.map(([x]) => x));
+    const maxX = Math.max(...rectangles.map(([x, , width]) => x + width));
+    const minY = Math.min(...rectangles.map(([, y]) => y));
+    const maxY = Math.max(...rectangles.map(([, y, , height]) => y + height));
+    expect(rectangles.length).toBeGreaterThan(40);
+    expect(maxX - minX).toBeGreaterThanOrEqual(60);
+    expect(112 - minY).toBeGreaterThanOrEqual(90);
+    expect(maxY).toBeGreaterThan(120);
+    expect(rectangles.every((rect) => rect.every((value) => Number.isInteger(value) && value % 2 === 0))).toBe(true);
+  });
+
+  it('keeps house foundations at ground contact instead of drawing a large raised slab', async () => {
+    const { drawNexusIsoBuildingFoundation } = await import('./nexus-city-projection');
+    const rectangles: Array<[number,number,number,number]> = [];
+    const graphics = {
+      fillStyle: () => undefined,
+      fillRect: (x:number,y:number,w:number,h:number) => rectangles.push([x,y,w,h])
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawNexusIsoBuildingFoundation(graphics,20,20,7,7,1,120);
+    expect(rectangles.length).toBeLessThanOrEqual(8);
+    expect(Math.max(...rectangles.map(([, ,w])=>w))).toBeLessThanOrEqual(52);
   });
 
   it('partitions the 120x120 Nexus terrain into camera-cullable 16x16 chunks without gaps', () => {
@@ -76,33 +187,48 @@ describe('ASTRIX Nexus City pixel art direction', () => {
   it('renders warm-lit windows and a separate winter snow pass from world atmosphere', async () => {
     const { getWorldAtmosphere } = await import('./world-atmosphere');
     const render = (atmosphere: ReturnType<typeof getWorldAtmosphere>) => {
-      const fills: Array<{ color: number; alpha: number; rect: [number,number,number,number] }> = [];
+      const fills: Array<{ color: number; alpha: number; kind: string }> = [];
+      const strokes: Array<{ color: number; alpha: number }> = [];
       let activeColor = 0;
       let activeAlpha = 1;
+      const record = (kind: string) => fills.push({ color: activeColor, alpha: activeAlpha, kind });
       const graphics = {
         fillStyle: (color: number, alpha = 1) => { activeColor = color; activeAlpha = alpha; },
-        fillRect: (x: number, y: number, width: number, height: number) => {
-          fills.push({ color: activeColor, alpha: activeAlpha, rect: [x,y,width,height] });
-        }
+        fillRect: () => record('rect'),
+        fillEllipse: () => record('ellipse'),
+        fillRoundedRect: () => record('rounded'),
+        lineStyle: (_width: number, color: number, alpha = 1) => { strokes.push({ color, alpha }); },
+        lineBetween: () => undefined,
+        beginPath: () => undefined,
+        moveTo: () => undefined,
+        lineTo: () => undefined,
+        closePath: () => undefined,
+        fillPath: () => record('polygon'),
+        strokePath: () => undefined
       } as unknown as import('phaser').GameObjects.Graphics;
       drawWorldDecoration(graphics, 'house', 160, 160, 'city-building-cottage-01', atmosphere);
-      return fills;
+      return { fills, strokes };
     };
     const cold = render(getWorldAtmosphere(new Date(2026, 11, 24, 14, 0), 'astrix-multiverse-lobby'));
     const warm = render(getWorldAtmosphere(new Date(2026, 3, 24, 14, 0), 'astrix-multiverse-lobby'));
-    const hasSnow = cold.some((fill) => fill.color === 0xdce5ec);
-    const hasWarmWindow = cold.some((fill) => fill.color === 0xf5d487 && fill.alpha === 0.85);
-    expect(hasSnow).toBe(true);
-    expect(hasWarmWindow).toBe(true);
-    expect(cold.length).toBeGreaterThan(warm.length);
+    expect(cold.fills.some((fill) => fill.color === quantizePixelColor(0xe8eff0))).toBe(true);
+    expect(cold.fills.some((fill) => fill.color === quantizePixelColor(0xffd58e) && fill.alpha === 0.9)).toBe(true);
+    expect(cold.fills.length + cold.strokes.length).toBeGreaterThan(warm.fills.length + warm.strokes.length);
   });
 
   it('renders large, detailed houses and full-size residential plot boundaries', () => {
     const render = (type: 'house' | 'land-plot', identity: string) => {
       const rectangles: Array<[number, number, number, number]> = [];
+      const addBounds = (x: number, y: number, width: number, height: number): void => {
+        rectangles.push([Math.round(x), Math.round(y), Math.round(width), Math.round(height)]);
+      };
       const graphics = {
         fillStyle: () => undefined,
-        fillRect: (x: number, y: number, width: number, height: number) => rectangles.push([x, y, width, height])
+        fillRect: addBounds,
+        fillEllipse: (x: number, y: number, width: number, height: number) => addBounds(x - width / 2, y - height / 2, width, height),
+        fillRoundedRect: addBounds,
+        lineStyle: () => undefined,
+        lineBetween: () => undefined
       } as unknown as import('phaser').GameObjects.Graphics;
       drawWorldDecoration(graphics, type as never, 160, 160, identity);
       return rectangles;
@@ -118,7 +244,7 @@ describe('ASTRIX Nexus City pixel art direction', () => {
     });
     expect(new Set(silhouetteBounds).size).toBeGreaterThanOrEqual(4);
     for (const rectangles of styleDraws) {
-      expect(rectangles.length).toBeGreaterThan(160);
+      expect(rectangles.length).toBeGreaterThan(120);
       const minX = Math.min(...rectangles.map((rect) => rect[0]));
       const maxX = Math.max(...rectangles.map((rect) => rect[0] + rect[2]));
       const minY = Math.min(...rectangles.map((rect) => rect[1]));

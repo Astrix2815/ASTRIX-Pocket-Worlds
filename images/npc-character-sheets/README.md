@@ -1,0 +1,39 @@
+# NPC Character Sheets — Production Source Library
+
+This folder is the preserved source library for the canonical 80 ASTRIX residents. The runtime keeps the existing resident IDs, dialogue, schedules, home/work anchors and save data; source-image availability is not treated as proof that every likeness or every animation frame is owner-approved.
+
+## Source inventory
+
+- **72 numbered PNG sheets** are preserved as the original production source library.
+- **Eight dedicated named PNG sheets** (Marsh, Tinsel, Ginger, Peko, Sol, Mistral, Peri and Emberly) override their provisional numbered-sheet matches and bind to those existing NPC IDs.
+- **Sixteen named JPEG review sheets** are retained as legacy visual references for the remaining residents. Berry, Bram, Puddle, Sprout and Wisp keep explicit approximation/review notes.
+- **Twenty separate Magnific NPC sheets** live in `images/npc-magnific-sheets/`. They use their own multi-view/action-expression extraction path; they are not treated as another set of 20 NPC records.
+
+## Numbered-sheet mapping
+
+- Sheets 01–09 and 14–20 are mapped to the first sixteen canonical identities. Sheets 10–13 remain unassigned alternates.
+- Sheets 21–60 are provisionally paired in roster order with Kiwi through Emberly. This is a role/name near-match, not a verified likeness mapping.
+- The eight dedicated named PNG files replace provisional numbered-sheet matches for the eight residents listed above.
+- Sheets 61–72 remain unassigned alternates. Do not attach them to a resident by sequence guess.
+
+The nine explicit mapping-review IDs are `npc_aster`, `npc_velvet`, `npc_saffron`, `npc_orbit`, `npc_thistle`, `npc_cinder`, `npc_postmark`, `npc_echo` and `npc_fennel`. Their source-sheet themes visibly differ from the current roster roles; keep their review notes until the owner confirms the intended likeness.
+
+## Runtime art contract
+
+- Every canonical resident has a registered **128×128 WebP runtime rig** with **26 frames** and a shared bottom-foot pivot at **(64,116)**.
+- The rig uses the shared ASTRIX pixel palette and two-pixel source-art grammar. Pixelated runtime copies are built from source images; uploaded originals remain unchanged.
+- Directional views, expression overlays, action poses and detail panels occupy stable frame slots. Missing authored slots are filled with a same-character fallback and recorded in the generated `npc-art-build-report.json`; a fallback must never be reported as a unique source pose.
+- The actor is rendered using the common foot anchor and pixel-snapped Phaser placement. The visual scale is an in-game tuning value, not a change to the 32×32 navigation/collision cell.
+
+## Verification and review
+
+The production build checks source dimensions, background removal, transparent bounds, palette reduction and foot alignment. The desktop/mobile Preview also checks that all **80 unique NPC sprite URLs** load and saves a contact sheet comparing the showcase, front-view and action frames. CI reports authored expression/action counts and lists incomplete source frames separately.
+
+Before sign-off, review the contact sheet against `frontend/src/game/world-characters.ts` and the individual source sheets. Verify face/hair/outfit, species, height archetype, action identity and that no pose contains a second character or detached prop. Do not claim 80/80 likeness verification from the URL coverage check alone.
+
+See `production-source-manifest.json`, `frontend/src/game/npc-character-art.ts` and `docs/art-direction/nexus-city-npc-raster-integration.md` for source-to-ID mapping and review status.
+
+
+## Magnific multi-view extraction safeguards
+
+Magnific sheets use per-sheet 5–8 panel lower-row detection; the build no longer assumes that every board contains ten lower cells. Portrait panels feed the emotion lane, while action slots require a tall full-character silhouette and a successful foot-rig validation. Missing or ambiguous source panels are recorded as same-character fallbacks rather than accepted as unique animation frames. Review the CI artifact nexus-city-magnific-26-frame-audit.png with npc-art-build-report.json before approving all 20 Magnific sheets.

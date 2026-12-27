@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "node scripts/build-npc-sprites.mjs && vite --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
-    "build": "vite build",
+    "build": "node scripts/build-npc-sprites.mjs && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "e2e": "playwright test --config playwright.config.ts",
     "test:ai-model": "node scripts/ai-model-smoke.mjs"
@@ -22,7 +22,8 @@
     "typescript": "7.1.2",
     "vite": "8.4.4",
     "vitest": "5.1.2",
-    "@playwright/test": "1.66.1"
+    "@playwright/test": "1.66.1",
+    "sharp": "^0.34.5"
   },
   "packageManager": "npm@11.21.3"
 }

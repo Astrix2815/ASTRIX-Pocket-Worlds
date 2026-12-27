@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { quantizePixelColor } from './pixel-art-palette';
 import type { WorldDocument } from '../core/world';
 import { INVENTORY_ITEMS, type InventoryState } from './inventory';
 import { getSavedAppLanguage, type AppLanguage } from './language';
@@ -31,6 +32,7 @@ export class PlayHud {
   private readonly inventoryIcons: Phaser.GameObjects.Text[] = [];
   private readonly inventoryCounts: Phaser.GameObjects.Text[] = [];
   private readonly world: WorldDocument;
+  private readonly showWorldMap: boolean;
   private readonly mapX = 22;
   private readonly mapY = 43;
   private readonly mapScale: number;
@@ -44,27 +46,35 @@ export class PlayHud {
 
   constructor(private readonly scene: Phaser.Scene, world: WorldDocument) {
     this.world = world;
+    this.showWorldMap = world.id !== 'astrix-multiverse-lobby';
     this.language = getSavedAppLanguage();
+    document.documentElement.dataset.nexusPhaserMap = this.showWorldMap ? 'visible' : 'hidden';
     this.mapScale = Math.min(1.8, 120 / world.width, 88 / world.height);
     this.mapWidth = world.width * this.mapScale;
     this.mapHeight = world.height * this.mapScale;
-    this.panel = scene.add.graphics().setScrollFactor(0).setDepth(10000);
-    this.map = scene.add.graphics().setScrollFactor(0).setDepth(10001);
-    this.markers = scene.add.graphics().setScrollFactor(0).setDepth(10002);
-    this.playerMarker = scene.add.graphics().setScrollFactor(0).setDepth(10004);
+    this.panel = scene.add.graphics().setScrollFactor(0).setDepth(10000).setVisible(this.showWorldMap);
+    this.map = scene.add.graphics().setScrollFactor(0).setDepth(10001).setVisible(this.showWorldMap);
+    this.markers = scene.add.graphics().setScrollFactor(0).setDepth(10002).setVisible(this.showWorldMap);
+    this.playerMarker = scene.add.graphics().setScrollFactor(0).setDepth(10004).setVisible(this.showWorldMap);
     this.title = scene.add.text(20, 15, world.name, {
       fontFamily: 'monospace', fontSize: '11px', color: '#f5f1ff',
       fontStyle: 'bold', stroke: '#17182a', strokeThickness: 2
-    }).setScrollFactor(0).setDepth(10003);
+    }).setScrollFactor(0).setDepth(10003).setVisible(this.showWorldMap);
     this.district = scene.add.text(20, 28, 'Central Plaza', {
       fontFamily: 'monospace', fontSize: '8px', color: '#b9c8e9'
-    }).setScrollFactor(0).setDepth(10003);
+    }).setScrollFactor(0).setDepth(10003).setVisible(this.showWorldMap);
 
-    this.panel.fillStyle(0x101322, 0.9).fillRect(10, 10, 144, 130);
-    this.panel.lineStyle(1, 0x8f83c8, 0.8).strokeRect(10, 10, 144, 130);
-    this.map.fillStyle(0x1a2430, 1).fillRect(this.mapX - 2, this.mapY - 2, this.mapWidth + 4, this.mapHeight + 4);
-    this.drawTerrain();
-    this.drawDecorations();
+    if (this.showWorldMap) {
+      this.panel.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(10, 10, 144, 130);
+    this.panel.fillStyle(quantizePixelColor(0x8f83c8), 0.9);
+    this.panel.fillRect(10, 10, 144, 2);
+    this.panel.fillRect(10, 138, 144, 2);
+    this.panel.fillRect(10, 10, 2, 130);
+    this.panel.fillRect(152, 10, 2, 130);
+    this.map.fillStyle(quantizePixelColor(0x1a2430), 1).fillRect(this.mapX - 2, this.mapY - 2, this.mapWidth + 4, this.mapHeight + 4);
+      this.drawTerrain();
+      this.drawDecorations();
+    }
     this.createInventoryCorners();
     this.scene.scale.on(Phaser.Scale.Events.RESIZE, this.layoutInventory, this);
   }
@@ -75,8 +85,10 @@ export class PlayHud {
     const x = this.mapX + Math.max(0, Math.min(this.world.width - 1, this.lastWorldX)) * this.mapScale;
     const y = this.mapY + Math.max(0, Math.min(this.world.height - 1, this.lastWorldY)) * this.mapScale;
     this.playerMarker.clear();
-    this.playerMarker.fillStyle(0xffe17d, 1).fillCircle(x, y, 3.5);
-    this.playerMarker.lineStyle(1, 0x241f38, 1).strokeCircle(x, y, 4.5);
+    const markerX = Math.round(x / 2) * 2;
+    const markerY = Math.round(y / 2) * 2;
+    this.playerMarker.fillStyle(quantizePixelColor(0x241f38), 1).fillRect(markerX - 4, markerY - 4, 8, 8);
+    this.playerMarker.fillStyle(quantizePixelColor(0xffe17d), 1).fillRect(markerX - 2, markerY - 2, 4, 4);
     const district = this.getDistrictName(worldX / 32, worldY / 32);
     if (district !== this.lastDistrict) {
       this.lastDistrict = district;
@@ -91,6 +103,7 @@ export class PlayHud {
   }
 
   refreshWorldActors(): void {
+    if (!this.showWorldMap) return;
     const now = this.scene.time.now;
     if (now - this.lastWorldActorsRefreshAt < 3_000) return;
     this.lastWorldActorsRefreshAt = now;
@@ -106,6 +119,7 @@ export class PlayHud {
   }
 
   destroy(): void {
+    if (document.documentElement.dataset.nexusPhaserMap === (this.showWorldMap ? 'visible' : 'hidden')) delete document.documentElement.dataset.nexusPhaserMap;
     this.scene.scale.off(Phaser.Scale.Events.RESIZE, this.layoutInventory, this);
     this.panel.destroy();
     this.map.destroy();
@@ -123,7 +137,7 @@ export class PlayHud {
     for (let y = 0; y < this.world.height; y += 1) {
       for (let x = 0; x < this.world.width; x += 1) {
         const tile = this.world.tiles[y]?.[x] ?? 'grass';
-        this.map.fillStyle(TILE_COLORS[tile] ?? TILE_COLORS.grass, 1);
+        this.map.fillStyle(quantizePixelColor(TILE_COLORS[tile] ?? TILE_COLORS.grass), 1);
         this.map.fillRect(this.mapX + x * this.mapScale, this.mapY + y * this.mapScale,
           Math.ceil(this.mapScale), Math.ceil(this.mapScale));
       }
@@ -140,7 +154,7 @@ export class PlayHud {
           : item.type.startsWith('npc_') || item.type === 'npc' ? 0xffe17d
             : item.type === 'tree' ? 0x2e624b
               : item.type === 'land-plot' ? 0x8fd3c4 : 0xf2d8a7;
-      this.markers.fillStyle(color, 1).fillRect(x - 1, y - 1, 2, 2);
+      this.markers.fillStyle(quantizePixelColor(color), 1).fillRect(Math.round(x), Math.round(y), 2, 2);
     }
   }
 
@@ -173,8 +187,13 @@ export class PlayHud {
       const sideIndex = index < 3 ? index : index - 3;
       const x = index < 3 ? leftStart + sideIndex * (slot + gap) : rightStart + sideIndex * (slot + gap);
       const panel = this.inventoryPanels[index];
-      panel?.clear().fillStyle(0x101322, 0.9).fillRect(x, bottom, slot, slot)
-        .lineStyle(1, 0x8f83c8, 0.85).strokeRect(x, bottom, slot, slot);
+      const frame = panel?.clear();
+      frame?.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(x, bottom, slot, slot);
+      frame?.fillStyle(quantizePixelColor(0x8f83c8), 0.9);
+      frame?.fillRect(x, bottom, slot, 2);
+      frame?.fillRect(x, bottom + slot - 2, slot, 2);
+      frame?.fillRect(x, bottom, 2, slot);
+      frame?.fillRect(x + slot - 2, bottom, 2, slot);
       this.inventoryIcons[index]?.setPosition(x + slot / 2, bottom + 5);
       this.inventoryCounts[index]?.setPosition(x + slot - 3, bottom + slot - 3);
     }

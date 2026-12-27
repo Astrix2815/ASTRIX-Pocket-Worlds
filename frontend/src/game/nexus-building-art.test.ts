@@ -1,0 +1,143 @@
+import { describe, expect, it } from 'vitest';
+import {
+  NEXUS_BUILDING_BLUEPRINTS,
+  drawNexusBuilding,
+  getNexusBuildingBlueprint
+} from './nexus-building-art';
+import { drawWorldDecoration } from './world-art';
+
+const EXPECTED_IDS = [
+  'city-building-cottage-01',
+  'city-building-greenhouse-02',
+  'city-building-townhouse-03',
+  'city-building-cottage-04',
+  'city-building-market-workshop-05',
+  'city-building-market-workshop-06',
+  'city-building-market-workshop-07',
+  'city-building-artisan-guild-08',
+  'city-building-observatory-09',
+  'city-building-observatory-10',
+  'city-building-observatory-11',
+  'city-building-artisan-guild-12',
+  'city-building-riverside-inn-13',
+  'city-building-cottage-14',
+  'city-building-riverside-inn-15',
+  'city-building-townhouse-16',
+  'city-building-forest-cabin-17',
+  'city-building-forest-cabin-18',
+  'city-building-garden-house-19',
+  'city-building-cottage-20'
+] as const;
+
+function createGraphicsRecorder() {
+  const calls: Array<{ kind: string; args: number[] }> = [];
+  let activePath: number[] = [];
+  const record = (kind: string, ...args: number[]) => calls.push({ kind, args });
+  const graphics = {
+    fillStyle: () => undefined,
+    fillRect: (...args: number[]) => record('rect', ...args),
+    fillRoundedRect: (...args: number[]) => record('rounded', ...args),
+    fillEllipse: (...args: number[]) => record('ellipse', ...args),
+    lineStyle: (...args: number[]) => record('line-style', ...args),
+    lineBetween: (...args: number[]) => record('line', ...args),
+    beginPath: () => { activePath = []; record('begin-path'); },
+    moveTo: (x: number, y: number) => { activePath.push(x, y); record('move', x, y); },
+    lineTo: (x: number, y: number) => { activePath.push(x, y); record('path-line', x, y); },
+    closePath: () => record('close-path'),
+    fillPath: () => record('fill-path', ...activePath),
+    strokePath: () => record('stroke-path', ...activePath)
+  } as unknown as import('phaser').GameObjects.Graphics;
+  return { graphics, calls };
+}
+
+describe('Nexus City authored architecture', () => {
+  it('defines all twenty static city buildings as unique, stable blueprints', () => {
+    expect(NEXUS_BUILDING_BLUEPRINTS.map((item) => item.id)).toEqual(EXPECTED_IDS);
+    expect(new Set(NEXUS_BUILDING_BLUEPRINTS.map((item) => item.name)).size).toBe(20);
+    expect(new Set(NEXUS_BUILDING_BLUEPRINTS.map((item) => item.family)).size).toBe(20);
+    expect(new Set(NEXUS_BUILDING_BLUEPRINTS.map((item) => item.silhouette)).size).toBe(20);
+    for (const item of NEXUS_BUILDING_BLUEPRINTS) {
+      expect(item.signature.length).toBeGreaterThanOrEqual(4);
+      expect(item.footprint[0]).toBeGreaterThanOrEqual(4);
+      expect(item.footprint[0]).toBeLessThanOrEqual(7);
+      expect(item.footprint[1]).toBeGreaterThanOrEqual(4);
+      expect(item.footprint[1]).toBeLessThanOrEqual(7);
+      expect(getNexusBuildingBlueprint(item.id)).toBe(item);
+    }
+    expect(getNexusBuildingBlueprint('estate-house-cottage-lot-northwest')).toBeUndefined();
+  });
+
+  it('matches the established world-avatar collision footprint for every static building ID', () => {
+    const collisionFootprint = (id: string): readonly [number, number] => {
+      if (id.includes('observatory')) return [7, 7];
+      if (id.includes('riverside-inn')) return [6, 5];
+      if (id.includes('townhouse')) return [5, 6];
+      if (id.includes('greenhouse') || id.includes('garden-house') || id.includes('artisan-guild')) return [5, 5];
+      if (id.includes('market-workshop')) return [5, 4];
+      if (id.includes('cottage') || id.includes('forest-cabin')) return [4, 4];
+      return [3, 3];
+    };
+    for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {
+      expect(blueprint.footprint).toEqual(collisionFootprint(blueprint.id));
+    }
+  });
+
+  it('renders every building with layered geometry, fine material lines and architectural openings', () => {
+    const fingerprints = new Set<string>();
+    for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {
+      const { graphics, calls } = createGraphicsRecorder();
+      drawNexusBuilding(graphics, 320, 320, blueprint.id);
+      const count = (kind: string) => calls.filter((call) => call.kind === kind).length;
+      expect(count('rect')).toBeGreaterThan(150);
+      expect(count('rounded') + count('ellipse') + count('line') + count('fill-path')).toBe(0);
+      for (const call of calls) {
+        for (const value of call.args) expect(Number.isFinite(value)).toBe(true);
+      }
+      fingerprints.add(calls.map((call) => call.kind + ':' + call.args.join(',')).join('|'));
+    }
+    expect(fingerprints.size).toBe(20);
+  });
+
+  it('routes each static city-building identity through its dedicated architecture renderer', () => {
+    const fingerprints = new Set<string>();
+    for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {
+      const { graphics, calls } = createGraphicsRecorder();
+      drawWorldDecoration(graphics, 'house', 320, 320, blueprint.id);
+      expect(calls.filter((call) => call.kind === 'rect').length).toBeGreaterThan(150);
+      expect(calls.some((call) => ['fill-path', 'line', 'ellipse', 'rounded'].includes(call.kind))).toBe(false);
+      fingerprints.add(calls.map((call) => call.kind + ':' + call.args.join(',')).join('|'));
+    }
+    expect(fingerprints.size).toBe(20);
+  });
+
+  it('keeps building art within a bounded visual overhang of its collision footprint', () => {
+    for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {
+      const { graphics, calls } = createGraphicsRecorder();
+      drawNexusBuilding(graphics, 512, 512, blueprint.id);
+      const points = calls.flatMap((call) => call.args);
+      expect(points.length).toBeGreaterThan(100);
+      expect(points.every(Number.isFinite)).toBe(true);
+      const xs: number[] = [];
+      const ys: number[] = [];
+      for (const call of calls) {
+        if (['rect', 'rounded'].includes(call.kind) && call.args.length >= 4) {
+          const [x, y, width, height] = call.args;
+          xs.push(x!, x! + width!);
+          ys.push(y!, y! + height!);
+        } else if (call.kind === 'ellipse' && call.args.length >= 4) {
+          const [x, y, width, height] = call.args;
+          xs.push(x! - width! / 2, x! + width! / 2);
+          ys.push(y! - height! / 2, y! + height! / 2);
+        } else if (call.kind === 'line' && call.args.length >= 4) {
+          xs.push(call.args[0]!, call.args[2]!);
+          ys.push(call.args[1]!, call.args[3]!);
+        } else if (['move', 'path-line'].includes(call.kind)) {
+          xs.push(call.args[0]!);
+          ys.push(call.args[1]!);
+        }
+      }
+      expect(Math.max(...xs) - Math.min(...xs), blueprint.id + ' width envelope').toBeLessThanOrEqual(blueprint.footprint[0] * 32 + 60);
+      expect(Math.max(...ys) - Math.min(...ys), blueprint.id + ' height envelope').toBeLessThanOrEqual(blueprint.footprint[1] * 32 + 60);
+    }
+  });
+});

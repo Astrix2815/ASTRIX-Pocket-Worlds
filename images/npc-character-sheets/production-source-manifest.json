@@ -1,0 +1,590 @@
+{
+  "schemaVersion": 1,
+  "collection": "ASTRIX Pocket Worlds NPC production-sheet sources",
+  "sourceDirectory": "images/",
+  "sourceCount": 80,
+  "confirmedMappings": [
+    {
+      "id": "npc_mira",
+      "name": "Mira",
+      "sourceFile": "npc-magnific-sheets/npc_mira.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_pip",
+      "name": "Pip",
+      "sourceFile": "npc-magnific-sheets/npc_pip.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_mochi",
+      "name": "Mochi",
+      "sourceFile": "npc-magnific-sheets/npc_mochi.jpg",
+      "bodyArchetype": "petite",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_lumi",
+      "name": "Lumi",
+      "sourceFile": "npc-magnific-sheets/npc_lumi.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_comet",
+      "name": "Comet",
+      "sourceFile": "npc_sheet_05_input_file_4.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_maple",
+      "name": "Maple",
+      "sourceFile": "npc_sheet_06_input_file_5.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_cocoa",
+      "name": "Cocoa",
+      "sourceFile": "npc_sheet_07_input_file_6.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_daisy",
+      "name": "Daisy",
+      "sourceFile": "npc_sheet_08_input_file_7.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_socks",
+      "name": "Socks",
+      "sourceFile": "npc_sheet_09_input_file_8.png",
+      "bodyArchetype": "petite",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_marsh",
+      "name": "Marsh",
+      "sourceFile": "npc_marsh-character-sheet.png",
+      "bodyArchetype": "standard",
+      "status": "named-dedicated-source"
+    },
+    {
+      "id": "npc_tinsel",
+      "name": "Tinsel",
+      "sourceFile": "npc_tinsel-character-sheet.png",
+      "bodyArchetype": "tall",
+      "status": "named-dedicated-source"
+    },
+    {
+      "id": "npc_ginger",
+      "name": "Ginger",
+      "sourceFile": "npc_ginger-character-sheet.png",
+      "bodyArchetype": "standard",
+      "status": "named-dedicated-source"
+    },
+    {
+      "id": "npc_peko",
+      "name": "Peko",
+      "sourceFile": "npc_peko-character-sheet.png",
+      "bodyArchetype": "standard",
+      "status": "named-dedicated-source"
+    },
+    {
+      "id": "npc_soda",
+      "name": "Soda",
+      "sourceFile": "npc_sheet_14_input_file_13.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_lilac",
+      "name": "Lilac",
+      "sourceFile": "npc_sheet_15_input_file_14.png",
+      "bodyArchetype": "petite",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_oreo",
+      "name": "Oreo",
+      "sourceFile": "npc_sheet_16_input_file_15.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_moonie",
+      "name": "Moonie",
+      "sourceFile": "npc_sheet_17_input_file_16.png",
+      "bodyArchetype": "petite",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_rusty",
+      "name": "Rusty",
+      "sourceFile": "npc_sheet_18_input_file_17.png",
+      "bodyArchetype": "tall",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_poppy",
+      "name": "Poppy",
+      "sourceFile": "npc_sheet_19_input_file_18.png",
+      "bodyArchetype": "standard",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_sprinkles",
+      "name": "Sprinkles",
+      "sourceFile": "npc_sheet_20_input_file_19.png",
+      "bodyArchetype": "petite",
+      "status": "runtime-mapped"
+    },
+    {
+      "id": "npc_kiwi",
+      "name": "Kiwi",
+      "sourceFile": "npc_sheet_21_input_file_20.png",
+      "bodyArchetype": "petite",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_snowdrop",
+      "name": "Snowdrop",
+      "sourceFile": "npc_sheet_22_input_file_21.png",
+      "bodyArchetype": "petite",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_taffy",
+      "name": "Taffy",
+      "sourceFile": "npc_sheet_23_input_file_22.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_rocket",
+      "name": "Rocket",
+      "sourceFile": "npc_sheet_24_input_file_23.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_mint",
+      "name": "Mint",
+      "sourceFile": "npc_sheet_25_input_file_24.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_doodle",
+      "name": "Doodle",
+      "sourceFile": "npc_sheet_26_input_file_25.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_pancake",
+      "name": "Pancake",
+      "sourceFile": "npc_sheet_27_input_file_26.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_ripple",
+      "name": "Ripple",
+      "sourceFile": "npc_sheet_28_input_file_27.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_fable",
+      "name": "Fable",
+      "sourceFile": "npc_sheet_29_input_file_28.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_coral",
+      "name": "Coral",
+      "sourceFile": "npc_sheet_30_input_file_29.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_waffle",
+      "name": "Waffle",
+      "sourceFile": "npc_sheet_31_input_file_30.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_finch",
+      "name": "Finch",
+      "sourceFile": "npc_sheet_32_input_file_31.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_ember",
+      "name": "Ember",
+      "sourceFile": "npc_sheet_33_input_file_32.png",
+      "bodyArchetype": "tall",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_mallow",
+      "name": "Mallow",
+      "sourceFile": "npc_sheet_34_input_file_33.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_sushi",
+      "name": "Sushi",
+      "sourceFile": "npc_sheet_35_input_file_34.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_tulip",
+      "name": "Tulip",
+      "sourceFile": "npc_sheet_36_input_file_35.png",
+      "bodyArchetype": "petite",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_zuzu",
+      "name": "Zuzu",
+      "sourceFile": "npc_sheet_37_input_file_36.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_bean",
+      "name": "Bean",
+      "sourceFile": "npc_sheet_38_input_file_37.png",
+      "bodyArchetype": "petite",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_captain",
+      "name": "Captain",
+      "sourceFile": "npc_sheet_39_input_file_38.png",
+      "bodyArchetype": "tall",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_locket",
+      "name": "Locket",
+      "sourceFile": "npc_sheet_40_input_file_39.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_fizz",
+      "name": "Fizz",
+      "sourceFile": "npc_sheet_41_input_file_40.png",
+      "bodyArchetype": "tall",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_sable",
+      "name": "Sable",
+      "sourceFile": "npc_sheet_42_input_file_41.png",
+      "bodyArchetype": "tall",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_momo",
+      "name": "Momo",
+      "sourceFile": "npc_sheet_43_input_file_42.png",
+      "bodyArchetype": "petite",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_peep",
+      "name": "Peep",
+      "sourceFile": "npc_sheet_44_input_file_43.png",
+      "bodyArchetype": "petite",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_acorn",
+      "name": "Acorn",
+      "sourceFile": "npc_sheet_45_input_file_44.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_moth",
+      "name": "Moth",
+      "sourceFile": "npc_sheet_46_input_file_45.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_bloop",
+      "name": "Bloop",
+      "sourceFile": "npc_sheet_47_input_file_46.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_kumo",
+      "name": "Kumo",
+      "sourceFile": "npc_sheet_48_input_file_47.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_aster",
+      "name": "Aster",
+      "sourceFile": "npc_sheet_49_input_file_48.png",
+      "bodyArchetype": "petite",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_velvet",
+      "name": "Velvet",
+      "sourceFile": "npc_sheet_50_input_file_49.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_saffron",
+      "name": "Saffron",
+      "sourceFile": "npc_sheet_51_input_file_50.png",
+      "bodyArchetype": "tall",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_quill",
+      "name": "Quill",
+      "sourceFile": "npc_sheet_52_input_file_51.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_iris",
+      "name": "Iris",
+      "sourceFile": "npc_sheet_53_input_file_52.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_orbit",
+      "name": "Orbit",
+      "sourceFile": "npc_sheet_54_input_file_53.png",
+      "bodyArchetype": "tall",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_marina",
+      "name": "Marina",
+      "sourceFile": "npc_sheet_55_input_file_54.png",
+      "bodyArchetype": "tall",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_thistle",
+      "name": "Thistle",
+      "sourceFile": "npc_sheet_56_input_file_55.png",
+      "bodyArchetype": "tall",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_cinder",
+      "name": "Cinder",
+      "sourceFile": "npc_sheet_57_input_file_56.png",
+      "bodyArchetype": "tall",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_postmark",
+      "name": "Postmark",
+      "sourceFile": "npc_sheet_58_input_file_57.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_echo",
+      "name": "Echo",
+      "sourceFile": "npc_sheet_59_input_file_58.png",
+      "bodyArchetype": "standard",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_fennel",
+      "name": "Fennel",
+      "sourceFile": "npc_sheet_60_input_file_59.png",
+      "bodyArchetype": "tall",
+      "status": "provisional-order-role-match"
+    },
+    {
+      "id": "npc_sol",
+      "name": "Sol",
+      "sourceFile": "npc_sol-character-sheet.png",
+      "bodyArchetype": "tall",
+      "status": "named-dedicated-source"
+    },
+    {
+      "id": "npc_mistral",
+      "name": "Mistral",
+      "sourceFile": "npc_mistral-character-sheet.png",
+      "bodyArchetype": "tall",
+      "status": "named-dedicated-source"
+    },
+    {
+      "id": "npc_peri",
+      "name": "Peri",
+      "sourceFile": "npc_peri-character-sheet.png",
+      "bodyArchetype": "standard",
+      "status": "named-dedicated-source"
+    },
+    {
+      "id": "npc_emberly",
+      "name": "Emberly",
+      "sourceFile": "npc_emberly-character-sheet.png",
+      "bodyArchetype": "standard",
+      "status": "named-dedicated-source"
+    }
+  ],
+  "unmappedCount": 16,
+  "mappingPolicy": "Sheets 01–09 and 14–60 remain paired with their roster residents (56 numbered sources total after the eight named overrides). The eight owner-added per-character PNG sheets map directly to npc_marsh, npc_tinsel, npc_ginger, npc_peko, npc_sol, npc_mistral, npc_peri and npc_emberly, replacing provisional order-based matches. Numbered sheets 10–13 and 61–72 remain preserved as 16 unassigned alternates. The eight named sources are exact ID/name matches; generated sprite crops still require visual confirmation in Preview. Four canonical roster mappings (Mira, Pip, Mochi, Lumi) now prefer their named Magnific sheets. Sixteen supplemental legacy character sheets (Fern, Bram, Nori, Tofu, Kiko, Puddle, Wisp, Sunny, Biscuit, Pebble, Berry, Clover, Miso, Button, Sprout and Bubbles) are preserved as named Magnific sources and mapped only where their canonical IDs exist in the legacy runtime roster.",
+  "unmappedSourceFiles": [
+    "npc_sheet_10_input_file_9.png",
+    "npc_sheet_11_input_file_10.png",
+    "npc_sheet_12_input_file_11.png",
+    "npc_sheet_13_input_file_12.png",
+    "npc_sheet_61_input_file_60.png",
+    "npc_sheet_62_input_file_61.png",
+    "npc_sheet_63_input_file_62.png",
+    "npc_sheet_64_input_file_63.png",
+    "npc_sheet_65_input_file_64.png",
+    "npc_sheet_66_input_file_65.png",
+    "npc_sheet_67_input_file_66.png",
+    "npc_sheet_68_input_file_67.png",
+    "npc_sheet_69_input_file_68.png",
+    "npc_sheet_70_input_file_69.png",
+    "npc_sheet_71_input_file_70.png",
+    "npc_sheet_72_input_file_71.png"
+  ],
+  "supplementalMagnificMappings": [
+    {
+      "id": "npc_fern",
+      "name": "Fern",
+      "sourceFile": "npc-magnific-sheets/npc_fern.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_bram",
+      "name": "Bram",
+      "sourceFile": "npc-magnific-sheets/npc_bram.jpg",
+      "bodyArchetype": "tall",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_nori",
+      "name": "Nori",
+      "sourceFile": "npc-magnific-sheets/npc_nori.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_tofu",
+      "name": "Tofu",
+      "sourceFile": "npc-magnific-sheets/npc_tofu.jpg",
+      "bodyArchetype": "petite",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_kiko",
+      "name": "Kiko",
+      "sourceFile": "npc-magnific-sheets/npc_kiko.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_puddle",
+      "name": "Puddle",
+      "sourceFile": "npc-magnific-sheets/npc_puddle.jpg",
+      "bodyArchetype": "petite",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_wisp",
+      "name": "Wisp",
+      "sourceFile": "npc-magnific-sheets/npc_wisp.jpg",
+      "bodyArchetype": "petite",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_sunny",
+      "name": "Sunny",
+      "sourceFile": "npc-magnific-sheets/npc_sunny.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_biscuit",
+      "name": "Biscuit",
+      "sourceFile": "npc-magnific-sheets/npc_biscuit.jpg",
+      "bodyArchetype": "tall",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_pebble",
+      "name": "Pebble",
+      "sourceFile": "npc-magnific-sheets/npc_pebble.jpg",
+      "bodyArchetype": "petite",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_berry",
+      "name": "Berry",
+      "sourceFile": "npc-magnific-sheets/npc_berry.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_clover",
+      "name": "Clover",
+      "sourceFile": "npc-magnific-sheets/npc_clover.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_miso",
+      "name": "Miso",
+      "sourceFile": "npc-magnific-sheets/npc_miso.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_button",
+      "name": "Button",
+      "sourceFile": "npc-magnific-sheets/npc_button.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_sprout",
+      "name": "Sprout",
+      "sourceFile": "npc-magnific-sheets/npc_sprout.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    },
+    {
+      "id": "npc_bubbles",
+      "name": "Bubbles",
+      "sourceFile": "npc-magnific-sheets/npc_bubbles.jpg",
+      "bodyArchetype": "standard",
+      "status": "magnific-reviewed-source"
+    }
+  ]
+}
