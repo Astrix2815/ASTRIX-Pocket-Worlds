@@ -153,18 +153,20 @@ describe('Nexus City source-art integration',()=>{
     const manifest=JSON.parse(readFileSync(
       new URL('../../public/images/nexus-city/buildings/manifest.json',import.meta.url),
       'utf8'
-    )) as {assets:Array<{id:string;source:{file:string;cellIndex:number;layout:string}}>};
+    )) as {assets:Array<{id:string;source:{file:string;quadrant?:number;cellIndex?:number;layout:string}}>};
     const atlasFiles=new Map(NEXUS_CITY_ATLAS_SOURCES.map(source=>[source.key,source.file]));
     const expected=NEXUS_CITY_BUILDING_SPRITES.map(item=>({
       id:item.id,
       file:atlasFiles.get(item.atlasKey),
-      cellIndex:item.cellIndex??item.quadrant,
+      ...(item.cellIndex!==undefined?{cellIndex:item.cellIndex}:{quadrant:item.quadrant}),
       layout:item.cellIndex===undefined?'2x2':'10x5'
     }));
     const actual=manifest.assets.map(item=>({
       id:item.id,
       file:item.source.file,
-      cellIndex:item.source.cellIndex,
+      ...(item.source.cellIndex!==undefined
+        ? {cellIndex:item.source.cellIndex}
+        : {quadrant:item.source.quadrant}),
       layout:item.source.layout
     }));
     expect(manifest.assets).toHaveLength(20);
