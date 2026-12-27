@@ -1509,6 +1509,17 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('#play-hud')).toBeVisible();
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-nexus-bridge-art','2');
+  await expect.poll(async()=>{
+    const raw=await page.locator('html').getAttribute('data-nexus-city-building-art-coverage');
+    if(!raw)return 0;
+    try{return Object.keys(JSON.parse(raw) as Record<string,number>).length;}catch{return 0;}
+  },{timeout:20_000}).toBe(20);
+  const buildingAlphaCoverage=JSON.parse(
+    (await page.locator('html').getAttribute('data-nexus-city-building-art-coverage'))??'{}'
+  ) as Record<string,number>;
+  for(const [buildingId,coverage] of Object.entries(buildingAlphaCoverage)){
+    expect(coverage,buildingId+' must retain visible source artwork after background removal').toBeGreaterThan(0.05);
+  }
   await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(17);
   expect(atlasResponses.map((item) => item.status)).toEqual(Array(17).fill(200));
   await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBeGreaterThan(0);
