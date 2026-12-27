@@ -186,12 +186,12 @@ export class PlayHud {
       const { x, y, slot } = placement;
       const panel = this.inventoryPanels[index];
       const frame = panel?.clear();
-      frame?.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(x, bottom, slot, slot);
+      frame?.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(x, y, slot, slot);
       frame?.fillStyle(quantizePixelColor(0x8f83c8), 0.9);
-      frame?.fillRect(x, bottom, slot, 2);
-      frame?.fillRect(x, bottom + slot - 2, slot, 2);
-      frame?.fillRect(x, bottom, 2, slot);
-      frame?.fillRect(x + slot - 2, bottom, 2, slot);
+      frame?.fillRect(x, y, slot, 2);
+      frame?.fillRect(x, y + slot - 2, slot, 2);
+      frame?.fillRect(x, y, 2, slot);
+      frame?.fillRect(x + slot - 2, y, 2, slot);
       this.inventoryIcons[index]?.setPosition(x + slot / 2, y + 5);
       this.inventoryCounts[index]?.setPosition(x + slot - 3, y + slot - 3);
     }
