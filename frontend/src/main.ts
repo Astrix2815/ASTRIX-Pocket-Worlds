@@ -27,7 +27,7 @@ import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from '
 import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { translateNexusCityCopy, translateNexusGatewaySubtitle } from './game/nexus-city-localization';
-import { getNexusCityEconomyOffers, type NexusCityEconomyAction } from './game/nexus-city-economy';
+import { getNexusCityEconomyOffers } from './game/nexus-city-economy';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
 import type { PlayerModerationReport, PlayerModerationReviewStatus, PlayerModerationStatus, PlayerReportReason } from './game/player-safety';
 import { ESTATE_MATERIALS, ESTATE_PLOTS, getEstateUiCopy } from './game/estate';
