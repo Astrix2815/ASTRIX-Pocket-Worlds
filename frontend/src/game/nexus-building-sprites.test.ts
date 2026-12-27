@@ -1,8 +1,48 @@
 import {describe,expect,it} from 'vitest';
+import {isPixAiPaperPixel,removePixAiPaperBorderPixels} from './nexus-building-sprites';
 import {readFileSync} from 'node:fs';
 import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
+
+describe('PixAI white-paper removal preserves pale architecture',()=>{
+  it('removes border-connected pure white paper but preserves enclosed ivory masonry',()=>{
+    const width=7,height=7;
+    const pixels=new Uint8ClampedArray(width*height*4);
+    for(let i=0;i<width*height;i++){
+      pixels[i*4]=255;pixels[i*4+1]=255;pixels[i*4+2]=255;pixels[i*4+3]=255;
+    }
+    // Enclosed warm limestone/wall pixels are deliberately brighter than the
+    // Magnific paper threshold, but are not PixAI white paper.
+    for(let y=2;y<=4;y++)for(let x=2;x<=4;x++){
+      const offset=(y*width+x)*4;
+      pixels[offset]=238;pixels[offset+1]=228;pixels[offset+2]=210;pixels[offset+3]=255;
+    }
+    // Give the miniature facade a dark outline so its pale face is enclosed.
+    for(let x=1;x<=5;x++){
+      for(const y of [1,5]){
+        const offset=(y*width+x)*4;
+        pixels[offset]=72;pixels[offset+1]=60;pixels[offset+2]=52;pixels[offset+3]=255;
+      }
+    }
+    for(let y=1;y<=5;y++){
+      for(const x of [1,5]){
+        const offset=(y*width+x)*4;
+        pixels[offset]=72;pixels[offset+1]=60;pixels[offset+2]=52;pixels[offset+3]=255;
+      }
+    }
+    removePixAiPaperBorderPixels(pixels,width,height,[255,255,255]);
+    expect(pixels[3]).toBe(0);
+    expect(pixels[(3*width+3)*4+3]).toBe(255);
+    expect(isPixAiPaperPixel(new Uint8ClampedArray([238,228,210,255]),0,[255,255,255])).toBe(false);
+    expect(isPixAiPaperPixel(new Uint8ClampedArray([255,255,255,255]),0,[255,255,255])).toBe(true);
+  });
+
+  it('rejects invalid pixel-buffer dimensions instead of silently cropping an empty source',()=>{
+    expect(()=>removePixAiPaperBorderPixels(new Uint8ClampedArray(4),2,2)).toThrow(RangeError);
+    expect(()=>removePixAiPaperBorderPixels(new Uint8ClampedArray(16),-1,1)).toThrow(RangeError);
+  });
+});
 
 describe('Nexus City source-art integration',()=>{
   it('uses the same fixed 32-colour palette across world, NPC and building art',()=>{
