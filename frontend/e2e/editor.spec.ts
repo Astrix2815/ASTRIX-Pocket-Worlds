@@ -2306,7 +2306,9 @@ test('plants, waters over two town days and harvests the garden planter',async({
 
   await page.locator('#play-world-clock-sleep').click();
   await expect(page.locator('#play-world-clock-label')).toContainText('2027-01-11 · 06:00');
-  await openPotting();
+  // The open service panel must react to the simulated day change without
+  // requiring the player to close and reopen the building interaction.
+  await expect(panel.getByRole('button',{name:'Water the planter'})).toBeEnabled();
   await panel.getByRole('button',{name:'Water the planter'}).click();
   await panel.getByRole('button',{name:'Harvest the planter'}).click();
   await expect(status).toContainText('Harvest complete');
