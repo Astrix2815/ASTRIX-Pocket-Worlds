@@ -86,7 +86,7 @@ def gemini_retry_delay_seconds(error: BaseException) -> float | None:
     while current is not None and id(current) not in seen:
         seen.add(id(current))
         message = str(current)
-        match = re.search(r"retryDelay"?\s*:\s*"? (\d+(?:\.\d+)?)s".replace(" ", ""), message, re.IGNORECASE)
+        match = re.search(r"""retryDelay["']?\s*:\s*["']?(\d+(?:\.\d+)?)s""", message, re.IGNORECASE)
         if match:
             return float(match.group(1))
         current = current.__cause__ or current.__context__
