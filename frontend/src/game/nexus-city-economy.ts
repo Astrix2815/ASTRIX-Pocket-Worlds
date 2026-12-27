@@ -1,5 +1,5 @@
 import type { AppLanguage } from './language';
-import { getInventoryItemCopy, addInventoryItem, removeInventoryItem, getInventorySlotCount, INVENTORY_SLOT_CAPACITY, INVENTORY_STACK_LIMIT, INVENTORY_ITEMS, isValidInventoryState, type InventoryItemId, type InventoryState, type ResourceDrop } from './inventory';
+import { getInventoryItemCopy, addInventoryItem, removeInventoryItem, INVENTORY_ITEMS, isValidInventoryState, type InventoryItemId, type InventoryState, type ResourceDrop } from './inventory';
 import { ESTATE_MATERIALS, isValidEstateState, type EstateMaterialId, type EstateState } from './estate';
 import { NEXUS_CITY_UTC_OFFSET_MINUTES } from './nexus-city-life';
 import { translateNexusCityCopy } from './nexus-city-localization';
