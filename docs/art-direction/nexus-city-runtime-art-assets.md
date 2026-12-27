@@ -86,11 +86,13 @@ The following cells need explicit close-up/source-prompt review because the cont
 
 | Stable building ID | Current Magnific cell | Required visual check |
 |---|---:|---|
+| `city-building-artisan-guild-08` | PixAI 0/q3 | Candidate towered guildhall; verify the belfry/bell and guild-crest features. |
 | `city-building-market-workshop-05` | Magnific 47 | Candidate storefront with produce emblem; verify that it reads as a public market hall at gameplay zoom. |
 | `city-building-market-workshop-07` | Magnific 41 | Candidate striped-awning bakery/shop; verify oven/chimney and bread-display identity. |
 | `city-building-observatory-11` | PixAI 0/q1 | Candidate civic/archive facade; verify moon-archive identity and that it remains distinct from the dome observatory. |
 | `city-building-artisan-guild-12` | Magnific 43 | Candidate glazed display facade; verify the long gallery mass and two roof lanterns. |
 | `city-building-cottage-14` | Magnific 27 | Candidate leafy cottage with attached vines; verify bell-curved roof and upturned eaves. |
+| `city-building-townhouse-16` | Magnific 36 | Candidate two-storey corner house; verify the paired gables, projecting bay and wraparound balcony. |
 | `city-building-forest-cabin-17` | Magnific 25 | Candidate steep-gable cabin; verify that the roof reads as a full-height A-frame. |
 | `city-building-forest-cabin-18` | Magnific 37 | Candidate green-roof house with side structure/lantern; verify attached herb-drying lean-to. |
 | `city-building-garden-house-19` | Magnific 48 | Candidate green garden cottage; verify curved glazed conservatory wing. |
