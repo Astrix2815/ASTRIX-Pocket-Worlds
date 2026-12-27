@@ -1,10 +1,65 @@
 import { describe, expect, it } from 'vitest';
-import { createMultiverseLobbyWorld, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
+import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
 import { getNexusCityNatureTextureKey } from './nexus-building-sprites';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
+
+describe('offline Multiverse gateway destination previews',()=>{
+  it('provides five stable, valid, original offline destination worlds',()=>{
+    expect(MULTIVERSE_DESTINATION_IDS).toEqual(['genshin','hsr','zzz','wuwa','endfield']);
+    expect(new Set(MULTIVERSE_DESTINATION_IDS.map(id=>MULTIVERSE_DESTINATIONS[id].worldId)).size).toBe(5);
+    for(const id of MULTIVERSE_DESTINATION_IDS){
+      const definition=MULTIVERSE_DESTINATIONS[id];
+      const world=createMultiverseDestinationWorld(id);
+      expect(world, id+' destination should exist').not.toBeNull();
+      expect(world!.id).toBe(definition.worldId);
+      expect(world!.name).toBe(definition.name);
+      expect(world!.schemaVersion).toBe(1);
+      expect(world!.width).toBe(64);
+      expect(world!.height).toBe(48);
+      expect(world!.decorations.filter(item=>item.type==='portal').map(item=>item.id))
+        .toEqual(['multiverse-return-to-nexus-city']);
+      expect(world!.decorations.filter(item=>item.id.startsWith('destination-'+id+'-npc_'))).toHaveLength(4);
+      expect(isAvatarCellWalkable(world!,{x:32,y:24})).toBe(true);
+      expect(isAvatarCellWalkable(world!,{x:32,y:31})).toBe(true);
+    }
+  });
+
+  it('keeps the five destinations visually distinct while retaining a common walkable return path',()=>{
+    const worlds=MULTIVERSE_DESTINATION_IDS.map(id=>createMultiverseDestinationWorld(id)!);
+    const terrainFingerprints=worlds.map(world=>world.tiles.map(row=>row.join(',')).join(';'));
+    expect(new Set(terrainFingerprints).size).toBe(5);
+    for(const world of worlds){
+      const visited=new Set<string>(['32:24']);
+      const queue=[{x:32,y:24}];
+      for(let cursor=0;cursor<queue.length;cursor++){
+        const current=queue[cursor]!;
+        for(const next of [
+          {x:current.x,y:current.y-1},{x:current.x+1,y:current.y},
+          {x:current.x,y:current.y+1},{x:current.x-1,y:current.y}
+        ]){
+          const key=next.x+':'+next.y;
+          if(visited.has(key)||!isAvatarCellWalkable(world,next))continue;
+          visited.add(key);queue.push(next);
+        }
+      }
+      expect(visited.has('32:31'),world.id+' return gateway must be reachable from spawn').toBe(true);
+    }
+  });
+
+  it('rejects unknown game gateway ids rather than creating a fake destination',()=>{
+    expect(createMultiverseDestinationWorld('community')).toBeNull();
+    expect(createMultiverseDestinationWorld('voice')).toBeNull();
+    expect(createMultiverseDestinationWorld('not-a-game')).toBeNull();
+  });
+
+  it('marks only the five locally playable game gateways plus the existing Storybook preview as ready',()=>{
+    const ready=MULTIVERSE_GATEWAYS.filter(item=>item.destinationReady).map(item=>item.id).sort();
+    expect(ready).toEqual(['endfield','genshin','hsr','storybook','wuwa','zzz'].sort());
+  });
+});
 
 describe('Nexus City world template', () => {
   it('builds a 120×120 schema-v1 city and keeps all nine gateway IDs', () => {
