@@ -103,5 +103,17 @@ describe('deterministic Nexus WorldClock', () => {
     expect(() => createWorldClockAtTownDate('2027-02-29')).toThrow();
     expect(() => parseWorldClock('{"schemaVersion":1,"worldTimeMs":0,"realMsRemainder":0,"paused":false,"extra":1}')).toThrow();
     expect(() => tickWorldClock(createWorldClockAtTownDate('2027-01-01'), -1)).toThrow();
+    expect(() => tickWorldClock({
+      schemaVersion: 1,
+      worldTimeMs: 8_640_000_000_000_000,
+      realMsRemainder: 999,
+      paused: false
+    }, 1)).toThrow(/supported calendar range/);
+    expect(() => parseWorldClock(JSON.stringify({
+      schemaVersion: 1,
+      worldTimeMs: 8_640_000_000_000_001,
+      realMsRemainder: 0,
+      paused: false
+    }))).toThrow(/invalid or unsupported/);
   });
 });
