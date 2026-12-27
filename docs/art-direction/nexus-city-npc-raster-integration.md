@@ -11,7 +11,7 @@
 
 - All **80/80** canonical residents have registered 128×128 WebP runtime rigs, 26 frames and a shared bottom-foot pivot at **(64,116)**.
 - Runtime art availability is separate from authored animation completeness. The build report records authored emotion/action frames and same-character fallbacks per resident.
-- Desktop/mobile E2E checks the 80 unique sprite URLs and saves a contact sheet showing the showcase, front and action frame for every NPC.
+- CI compiles and audits 80 unique source/rig pairs and saves contact sheets for original source sheets and compiled frames. Nexus City loads only its 23 approved NPC source rigs; other residents retain the native renderer until their mapping/art review is cleared.
 - Original uploaded art is preserved. The build creates pixel-quantized runtime copies; it does not overwrite source images.
 - Existing NPC IDs, schedules, dialogue, home/work/social anchors, player save data and collision rules are unchanged.
 
