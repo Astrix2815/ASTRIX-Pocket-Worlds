@@ -26,6 +26,7 @@ import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
+import { translateNexusGatewaySubtitle } from './game/nexus-city-localization';
 import { getAuthClient, getCloudWorldsClient, getFreshAccessToken, getPlayerAssetsClient, getPlayerSaveCloudClient, getPlayerSafetyClient, getConfiguredSocialProviders, isAuthConfigured, isOnlineAccountConfigured, isSocialProviderConfigured, signInWithSocialProvider } from './game/auth-client';
 import type { PlayerModerationReport, PlayerModerationReviewStatus, PlayerModerationStatus, PlayerReportReason } from './game/player-safety';
 import { ESTATE_MATERIALS, ESTATE_PLOTS, getEstateUiCopy } from './game/estate';
@@ -2066,6 +2067,7 @@ window.addEventListener('astrix:lobby-gateway', (event) => {
   const detail = (event as CustomEvent<{ id: string; title: string; subtitle: string; destinationReady: boolean }>).detail;
   if (!detail || !playStatus) return;
   const language = appLanguage;
+  const localizedSubtitle=translateNexusGatewaySubtitle(detail.id,detail.subtitle,language);
   if (detail.id === 'voice') {
     if (playVoiceSection) {
       playVoiceSection.hidden = false;
@@ -2075,7 +2077,7 @@ window.addEventListener('astrix:lobby-gateway', (event) => {
     const message = voiceClient
       ? translate('Voice Plaza is ready. Tap Join voice to connect to other players in this room.', language)
       : translate('Voice is not configured yet.', language);
-    playStatus.textContent = detail.title + ' · ' + detail.subtitle + ' ' + message;
+    playStatus.textContent = detail.title + ' · ' + localizedSubtitle + ' ' + message;
     setVoiceStatus(voiceClient
       ? translate('Voice Plaza is ready. Tap Join voice to connect to other players in this room.', language)
       : translate('Voice is not configured yet.', language), voiceClient ? 'idle' : 'error');
@@ -2084,7 +2086,7 @@ window.addEventListener('astrix:lobby-gateway', (event) => {
   const message = detail.destinationReady
     ? translate('This Storybook entrance is a local preview. Shared multiplayer travel is not connected yet.', language)
     : translate('Gateway preview only. This destination world is not connected yet.', language);
-  playStatus.textContent = detail.title + ' · ' + detail.subtitle + ' ' + message;
+  playStatus.textContent = detail.title + ' · ' + localizedSubtitle + ' ' + message;
 });
 
 window.addEventListener('astrix:play-atmosphere', (event) => {
