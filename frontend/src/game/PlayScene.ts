@@ -687,8 +687,8 @@ export class PlayScene extends Phaser.Scene {
           const created = await cloudClient.put(0, localSave);
           expectedVersion = created.version;
         } else {
-          // parsePlayerSave migrates v2-v4 documents to the current in-memory v5
-          // shape, including moving v4 planter markers into the farm section.
+          // parsePlayerSave migrates v2-v5 documents to the current in-memory v6
+          // shape, including moving v4 planter markers into Farm v1 and adding WorldClock.
           // Read the raw server version so the migration is committed before actions.
           const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
           const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
@@ -707,10 +707,10 @@ export class PlayScene extends Phaser.Scene {
           if (localEconomy !== cloudEconomy) {
             throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
           }
-          if (rawCloudVersion !== 5 || serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
-            // A v2-v4 cloud save needs a versioned schema upgrade even when its
+          if (rawCloudVersion !== 6 || serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
+            // A v2-v5 cloud save needs a versioned schema upgrade even when its
             // migrated in-memory contents already match localStorage. The backend
-            // verifies that v4 planter markers moved into Farm v1 without loss.
+            // verifies that existing Farm v1 and economy data remain unchanged.
             const synchronized = await cloudClient.put(remote.version, localSave);
             expectedVersion = synchronized.version;
           }
