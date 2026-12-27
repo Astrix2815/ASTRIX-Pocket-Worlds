@@ -96,12 +96,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 16,
+        "cellIndex": 47,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-market-workshop-05",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing CI contact sheet; source-prompt and gameplay-zoom approval still pending"
     },
     {
       "id": "city-building-market-workshop-06",
@@ -132,12 +132,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 17,
+        "cellIndex": 41,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-market-workshop-07",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing CI contact sheet; source-prompt and gameplay-zoom approval still pending"
     },
     {
       "id": "city-building-artisan-guild-08",
@@ -149,13 +149,13 @@
       },
       "status": "runtime-atlas-derived",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 7,
-        "layout": "10x5"
+        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
+        "cellIndex": 3,
+        "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-artisan-guild-08",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing source contact sheet; verify defining architectural features at gameplay zoom before final approval"
     },
     {
       "id": "city-building-observatory-09",
@@ -203,13 +203,13 @@
       },
       "status": "runtime-atlas-derived",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 15,
-        "layout": "10x5"
+        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
+        "cellIndex": 1,
+        "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-observatory-11",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing CI contact sheet; source-prompt and gameplay-zoom approval still pending"
     },
     {
       "id": "city-building-artisan-guild-12",
@@ -222,12 +222,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 27,
+        "cellIndex": 43,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-artisan-guild-12",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing CI contact sheet; source-prompt and gameplay-zoom approval still pending"
     },
     {
       "id": "city-building-riverside-inn-13",
@@ -258,12 +258,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 33,
+        "cellIndex": 27,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-cottage-14",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing CI contact sheet; source-prompt and gameplay-zoom approval still pending"
     },
     {
       "id": "city-building-riverside-inn-15",
@@ -294,12 +294,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 41,
+        "cellIndex": 36,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-townhouse-16",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing source contact sheet; verify defining architectural features at gameplay zoom before final approval"
     },
     {
       "id": "city-building-forest-cabin-17",
@@ -317,7 +317,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-forest-cabin-17",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing CI contact sheet; source-prompt and gameplay-zoom approval still pending"
     },
     {
       "id": "city-building-forest-cabin-18",
@@ -330,12 +330,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 46,
+        "cellIndex": 37,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-forest-cabin-18",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing CI contact sheet; source-prompt and gameplay-zoom approval still pending"
     },
     {
       "id": "city-building-garden-house-19",
@@ -348,12 +348,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 43,
+        "cellIndex": 48,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-garden-house-19",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing CI contact sheet; source-prompt and gameplay-zoom approval still pending"
     },
     {
       "id": "city-building-cottage-20",
@@ -412,16 +412,16 @@
     "originalPixAIAtlases": 8,
     "pixAICompletedBuildingAtlases": 4,
     "pixAIModularComponentAtlases": 4,
-    "pixAICompletedBuildingQuadrants": 0,
+    "pixAICompletedBuildingQuadrants": 2,
     "magnificBuildingAtlasCells": 50,
-    "magnificSpecialtyBuildingCellsUsed": 20,
+    "magnificSpecialtyBuildingCellsUsed": 18,
     "runtimeBuildingSprites": 20,
     "standaloneBuildingPngExports": 0,
-    "unassignedPixAICompletedBuildingQuadrants": 16
+    "unassignedPixAICompletedBuildingQuadrants": 14
   },
   "backgroundRemoval": "adaptive border-connected warm-paper flood fill per source cell; enclosed plaster and stone remain preserved",
   "proceduralSpecialtyFallbacks": [],
   "componentAtlasesAreRegisteredAsTransparentTextures": true,
-  "assetDelivery": "All 20 buildings use unique runtime-generated textures from the shared Magnific 10x5 isometric pixel-art atlas. Original PixAI atlases remain preserved and available for modular source components.",
-  "visualReviewNote": "All twenty building IDs use unique cells from one Magnific isometric pixel-art source family. Workshop, guild and cabin roles were re-matched to visually corresponding source cells. Runtime extraction enforces a 2px source grid and preserves bottom-centre ground anchors."
+  "assetDelivery": "All 20 stable building IDs use unique runtime-generated textures from the existing repository artwork: 18 selected Magnific 10x5 cells plus two complete-building quadrants from the original PixAI atlas. No replacement art was generated. Candidate visual matching is tracked separately from final gameplay-zoom/source-prompt approval.",
+  "visualReviewNote": "The CI contact sheets were used to correct clear role mismatches and avoid duplicate dome/cottage assignments. The eight rows marked candidate-match remain subject to source-prompt and normal gameplay-zoom review. Unique source slots prove non-duplication only; they do not by themselves certify building identity or final art quality."
 }

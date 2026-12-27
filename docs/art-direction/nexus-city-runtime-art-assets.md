@@ -5,7 +5,7 @@ The eight original PixAI files remain intact in `images/build/` and are exposed 
 - Four `2092839781952793032-*.png` sheets each contain four finished buildings. Their sixteen 2×2 quadrants become independent Phaser textures keyed by stable city-building IDs.
 - Four `2092832707994616112-*.png` sheets contain modular architectural parts (doors, windows, roofs, columns, stained glass and clockwork). They are loaded and registered as transparent reusable component atlases, not misrepresented as completed building sprites.
 - White background removal uses a border-connected flood fill; enclosed pale stone and plaster are preserved. Each finished crop is trimmed and displayed from a bottom-center ground anchor.
-- The current runtime maps **all 20 stable building IDs to 20 unique cells in the single Magnific 10×5 atlas** at `magnific/buildings.jpg`. The exact `cellIndex` values are recorded in `frontend/public/images/nexus-city/buildings/manifest.json` and mirrored by `NEXUS_CITY_BUILDING_SPRITE_ASSIGNMENTS`; the runtime validator rejects duplicate source cells. `NEXUS_CITY_PROCEDURAL_SPECIALTIES` is empty. These are runtime-generated Phaser canvas textures, not 20 separate PNG files committed to `buildings/`. The four complete PixAI sheets and four PixAI modular sheets remain registered source assets, but the current manifest does not assign any of their cells to the 20 stable building IDs. Unique-cell coverage does not prove that each source's architecture matches its building brief; close-up semantic and crop review is still required.
+- The current runtime maps all **20 stable building IDs to unique existing source slots**: 18 Magnific 10×5 cells plus two quadrants from PixAI completed-building atlas 0 (Artisan Guildhall and Moon Archive). The other three complete PixAI sheets remain available in the source registry; all four modular sheets remain component atlases. The renderer crops these sources into Phaser canvas textures at runtime, not standalone committed PNGs. Stable IDs and footprints are unchanged. Candidate matching is not final approval; source-prompt and gameplay-zoom review remains required for the eight flagged buildings.
 - Atlas loading is limited to Nexus City Play Mode. IDs, footprints, map grid, NPCs, gates and estate plots stay unchanged. Missing/failed atlas images are surfaced by the Preview checks; runtime texture assignment is tracked by the stable building ID.
 
 ## True 2.5D / soft-isometric pixel-art runtime contract
@@ -30,7 +30,7 @@ Nexus City uses a **2:1 isometric display projection** (64×32 visual diamonds) 
 
 ### 3. Buildings, roofs and depth
 
-- All twenty stable building IDs currently resolve to unique raster cells from the Magnific 10×5 building atlas declared in the runtime manifest. The PixAI full-building and modular atlases are registered source assets, not current building-ID assignments. Raster buildings are upright facade/roof sprites, placed on an isometric diamond foundation sized to their logical footprint. Preserve the stable IDs and verify each source cell against the building brief before marking the match approved.
+- All twenty stable building IDs resolve to unique raster sources in the runtime manifest: eighteen Magnific 10×5 cells and two 2×2 quadrants from PixAI complete-building atlas 0. Runtime crop mode is inferred from `source.layout`; all buildings remain upright and retain their existing isometric ground anchors. Preserve IDs and footprints. The contact-sheet remaps are candidate matches, not final approval.
 - Foundation target: diamond footprint aligned to the 64×32 grid, 12px vertical front thickness, 2px light rim, and up to three 2px step lips at the front entrance.
 - Houses must read as roof plane + wall/facade plane + visible side plane + foundation. The roof stays pixel-art; do not use smooth vector gradients or unpixelated HD overlays.
 - Gateway portals render as small architectural pavilions: a one-cell diamond plinth, stone threshold, paired pillars, lintel, projecting pixel canopy and recessed violet/cyan doorway. Their logical interaction cells and IDs are unchanged.
@@ -66,7 +66,7 @@ Nexus City uses a **2:1 isometric display projection** (64×32 visual diamonds) 
 
 ### Building-source assignment audit
 
-The current registry and manifest assign all **20 building IDs to unique cells in the Magnific 10×5 `buildings.jpg` atlas**. There are no PixAI building-cell assignments in the current mapping. The selected cell indices are 0, 28, 35, 31, 16, 24, 17, 7, 6, 49, 15, 27, 39, 33, 18, 41, 25, 46, 43 and 44, in building-manifest order. The PixAI full-building and modular atlases remain registered source assets for the wider art pipeline, but they are not included in the current 20-building assignment. This documents the actual mapping; it does not certify semantic likeness, crop cleanliness or final visual approval.
+The current registry and manifest use eighteen unique cells from the Magnific 10×5 `buildings.jpg` atlas and two quadrants from the first completed PixAI building atlas. The selected Magnific cells are 0, 28, 35, 31, 47, 24, 41, 6, 49, 43, 39, 27, 18, 36, 25, 37, 48 and 44; PixAI quadrants 3 and 1 supply the guildhall and Moon Archive. All 20 source slots are unique. These are evidence-led candidate matches from the repository's existing source artwork; they still need gameplay-zoom and source-prompt sign-off.
 
 This is a source-role audit, not a claim that the full-resolution crop is visually approved at gameplay zoom. The E2E contact sheet labels each stable building ID beside its source cell, and unit tests lock the unique mapping.
 
@@ -86,13 +86,15 @@ The following cells need explicit close-up/source-prompt review because the cont
 
 | Stable building ID | Current Magnific cell | Required visual check |
 |---|---:|---|
-| `city-building-market-workshop-05` | 16 | Confirm this reads as a public market hall with several distinct selling bays, not a generic waterfront stall. |
-| `city-building-market-workshop-07` | 17 | Confirm the bakery has a clear oven/chimney identity and a readable bread display. |
-| `city-building-observatory-11` | 15 | Confirm this is the broad, layered Moon Archive rather than another dome/observatory silhouette. |
-| `city-building-artisan-guild-12` | 27 | Confirm the long glazed gallery facade and paired roof lanterns are present. |
-| `city-building-cottage-14` | 33 | Confirm the bell-curved roof and upturned eaves required for Willow Cottage. |
-| `city-building-forest-cabin-17` | 25 | Confirm the steep full-height A-frame roof is unmistakable. |
-| `city-building-forest-cabin-18` | 46 | Confirm the attached herb-drying lean-to is part of the building silhouette. |
-| `city-building-garden-house-19` | 43 | Confirm the curved glazed conservatory wing is a major silhouette feature. |
+| `city-building-artisan-guild-08` | PixAI 0/q3 | Candidate towered guildhall; verify the belfry/bell and guild-crest features. |
+| `city-building-market-workshop-05` | Magnific 47 | Candidate storefront with produce emblem; verify that it reads as a public market hall at gameplay zoom. |
+| `city-building-market-workshop-07` | Magnific 41 | Candidate striped-awning bakery/shop; verify oven/chimney and bread-display identity. |
+| `city-building-observatory-11` | PixAI 0/q1 | Candidate civic/archive facade; verify moon-archive identity and that it remains distinct from the dome observatory. |
+| `city-building-artisan-guild-12` | Magnific 43 | Candidate glazed display facade; verify the long gallery mass and two roof lanterns. |
+| `city-building-cottage-14` | Magnific 27 | Candidate leafy cottage with attached vines; verify bell-curved roof and upturned eaves. |
+| `city-building-townhouse-16` | Magnific 36 | Candidate two-storey corner house; verify the paired gables, projecting bay and wraparound balcony. |
+| `city-building-forest-cabin-17` | Magnific 25 | Candidate steep-gable cabin; verify that the roof reads as a full-height A-frame. |
+| `city-building-forest-cabin-18` | Magnific 37 | Candidate green-roof house with side structure/lantern; verify attached herb-drying lean-to. |
+| `city-building-garden-house-19` | Magnific 48 | Candidate green garden cottage; verify curved glazed conservatory wing. |
 
 This is a review queue, not an assertion that the cells are definitively wrong. Do not silently borrow a different building's cell, change a stable building ID, or change collision footprints based only on a small contact-sheet thumbnail.
