@@ -22,19 +22,19 @@ The CI #1902 visual preview exposed four concrete problems in the playable map:
 
 ## Source atlas inventory and handling
 
-- The existing eight PixAI source atlases remain the authoritative building sources. The current renderer now maps all 20 stable building IDs to runtime-generated raster textures: 11 selected quadrants from the four completed PixAI sheets and nine role-matched cells from the Magnific building atlas. No procedural specialty fallback is registered. The source-to-ID mapping has been visually audited against the source atlases; crop edges, palette and ground-anchor quality still require the generated contact sheet and gameplay close-up review.
+- The eight PixAI source atlases remain preserved building sources: four full-building 2×2 sheets (16 candidate complete sprites) and four modular component sheets. The current runtime manifest maps all 20 stable building IDs to 20 unique cells in the Magnific 10×5 `buildings.jpg` atlas; the PixAI cells are not currently assigned to those IDs. Unique-cell coverage is verified, but semantic building-role approval remains pending for the eight rows listed in `nexus-city-runtime-art-assets.md`. Do not remap IDs or cells without source-prompt/owner review.
 - Two user-provided Gemini PNGs from the root-level upload commit are preserved byte-for-byte under `frontend/public/images/nexus-city/source-atlases/` as supplemental source files.
 - Gemini atlas 01 is visually audited and runtime-cropped as seasonal ambient VFX. Gemini atlas 02 is a UI/icon reference sheet and stays out of terrain/NPC rendering until individual UI glyphs are selected and checked.
 - The 80 canonical NPC sprite sheets and their compiled runtime sprite atlases are not replaced by generic atlas characters.
 
 ## Runtime validation
 
-The current city preview E2E checks 17 runtime source-atlas responses, all 80 unique NPC sprite responses, all six districts, pixel-rendering behavior, building/NPC coverage, and the 12 social actions. The 20 NPC Magnific sheets are source inputs; missing expression/action cells are reported separately from same-character fallbacks. Unit tests additionally enforce the grass-dominant layout and district reachability.
+The current city preview E2E checks 17 runtime source-atlas responses, 23 approved NPC source-rig responses (HTTP 200), 57 native-fallback residents, all six districts, pixel-rendering behavior, building/NPC coverage, and the 12 social actions. All 80 original NPC sheets and compiled 26-frame WebP rigs are preserved and audited in CI contact sheets; only 23 identities with exact or review-cleared source mappings are loaded into Nexus City. Five flagged sheets, 12 numbered mappings awaiting owner confirmation, and 40 provisional mappings remain on the native renderer. Missing authored expression/action cells remain distinct from same-character fallback frames.
 
 
 ## Building atlas reassignment
 
-The building source assignment has now been checked against the actual atlas imagery. The current 20 runtime sprites use 11 PixAI quadrants and nine distinct Magnific building cells; repeated or role-mismatched source assignments are rejected by unit tests and the desktop Preview exports `nexus-city-building-contact-sheet.png`. Magnific cells provide the distinct dome observatory, clocktower, inn, curved cottage, A-frame, herbalist cabin, sunroom and woodland-cottage silhouettes, while the PixAI sheets retain the larger facades and civic landmarks. This is still runtime atlas extraction, not 20 committed standalone PNG files.
+The current 20 runtime sprites use 20 unique Magnific building-atlas cells and are extracted at runtime, not committed as 20 standalone PNG files. CI exports `nexus-city-building-contact-sheet.png`, all 16 existing PixAI full-building quadrants, and all 50 Magnific source cells so semantic mapping can be checked side by side. The eight uncertain building roles remain explicitly marked for source-prompt/owner review; the catalog does not auto-approve or silently reassign any source.
 
 
 ## Added woodland and walkable interiors
