@@ -20,6 +20,35 @@ const TILE_COLORS: Record<string, number> = {
   sand: 0xc4a978
 };
 
+export interface PlayHudInventoryPlacement {
+  x: number;
+  y: number;
+  slot: number;
+}
+
+/**
+ * Keep the six inventory markers away from the mobile D-pad. Desktop retains
+ * the mirrored corner groups; phones stack both groups on the left in two rows.
+ */
+export function getPlayHudInventoryLayout(width: number, height: number): PlayHudInventoryPlacement[] {
+  const mobile = width <= 620;
+  const slot = mobile ? 28 : 34;
+  const gap = mobile ? 3 : 4;
+  const bottom = height - 12 - slot;
+  const leftStart = 12;
+  const rightStart = Math.max(12, width - 12 - (slot * 3 + gap * 2));
+
+  return INVENTORY_ITEMS.map((_, index) => {
+    const column = index % 3;
+    const group = index < 3 ? 0 : 1;
+    const row = mobile ? Math.floor(index / 3) : 0;
+    const x = mobile
+      ? leftStart + column * (slot + gap)
+      : (group === 0 ? leftStart : rightStart) + column * (slot + gap);
+    return { x, y: bottom - row * (slot + gap), slot };
+  });
+}
+
 /** Screen-space minimap and corner inventory HUD for Play Mode. */
 export class PlayHud {
   private readonly panel: Phaser.GameObjects.Graphics;
@@ -176,16 +205,13 @@ export class PlayHud {
   }
 
   private layoutInventory = (): void => {
-    const height = this.scene.scale.height || 720;
     const width = this.scene.scale.width || 1280;
-    const slot = 34;
-    const gap = 4;
-    const bottom = height - 12 - slot;
-    const leftStart = 12;
-    const rightStart = Math.max(12, width - 12 - (slot * 3 + gap * 2));
+    const height = this.scene.scale.height || 720;
+    const placements = getPlayHudInventoryLayout(width, height);
     for (let index = 0; index < INVENTORY_ITEMS.length; index += 1) {
-      const sideIndex = index < 3 ? index : index - 3;
-      const x = index < 3 ? leftStart + sideIndex * (slot + gap) : rightStart + sideIndex * (slot + gap);
+      const placement = placements[index];
+      if (!placement) continue;
+      const { x, y, slot } = placement;
       const panel = this.inventoryPanels[index];
       const frame = panel?.clear();
       frame?.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(x, bottom, slot, slot);
@@ -194,8 +220,8 @@ export class PlayHud {
       frame?.fillRect(x, bottom + slot - 2, slot, 2);
       frame?.fillRect(x, bottom, 2, slot);
       frame?.fillRect(x + slot - 2, bottom, 2, slot);
-      this.inventoryIcons[index]?.setPosition(x + slot / 2, bottom + 5);
-      this.inventoryCounts[index]?.setPosition(x + slot - 3, bottom + slot - 3);
+      this.inventoryIcons[index]?.setPosition(x + slot / 2, y + 5);
+      this.inventoryCounts[index]?.setPosition(x + slot - 3, y + slot - 3);
     }
   };
 
