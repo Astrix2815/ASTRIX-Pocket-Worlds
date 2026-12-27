@@ -2044,10 +2044,12 @@ window.addEventListener('astrix:play-state', (event) => {
   });
   if (!active) {
     if (playEstatePanel) playEstatePanel.hidden = true;
+    if (playCityEconomyPanel) playCityEconomyPanel.hidden = true;
     if (playNearbyPrompt) playNearbyPrompt.hidden = true;
     if (playOwnerWidget) playOwnerWidget.hidden = true;
     if (playOwnerPanel) playOwnerPanel.hidden = true;
     currentEstatePlotId = null;
+    currentCityEconomy = null;
   }
   if (active && playStatus) {
     playStatus.textContent = 'Explore your world · WASD / arrows to move · E to interact';
@@ -2212,6 +2214,8 @@ window.addEventListener('astrix:estate-open', (event) => {
   const detail = (event as CustomEvent<{ plotId?: string; plot?: { size?: string } }>).detail;
   if (!detail?.plotId || !ESTATE_PLOTS.some((plot) => plot.id === detail.plotId)) return;
   currentEstatePlotId = detail.plotId;
+  currentCityEconomy = null;
+  if (playCityEconomyPanel) playCityEconomyPanel.hidden = true;
   if (playEstatePanel) playEstatePanel.hidden = false;
   renderEstatePanel();
 });
