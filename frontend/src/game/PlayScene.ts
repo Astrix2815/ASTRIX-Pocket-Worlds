@@ -430,7 +430,7 @@ export class PlayScene extends Phaser.Scene {
       dispatchWindowEvent('astrix:play-interaction',{
         message:translateNexusCityCopy(
           'Entered {world}, a local preview world. Explore the paths and use the return gate to travel back to Nexus City.',
-          this.npcLanguage,{world:data.arrivalWorldName}
+          this.npcLanguage,{world:translateNexusCityCopy(data.arrivalWorldName,this.npcLanguage)}
         )
       });
     }else if(data.returnedToNexusCity){
