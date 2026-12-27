@@ -101,10 +101,10 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
 
     set_tracing_disabled(True)
 
-    async def execute(agent: Any) -> str:
+    async def execute(agent: Any, task_prompt: str = prompt) -> str:
         streamed = Runner.run_streamed(
             agent,
-            prompt,
+            task_prompt,
             max_turns=settings.agent_max_turns,
         )
         async for event in streamed.stream_events():
@@ -147,7 +147,12 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
                 "Gemini supervisor retry failed; switching to local Qwen supervisor (%s)",
                 type(retry_error).__name__,
             )
-            result_text = await execute(fallback)
+            fallback_prompt = prompt.replace(
+                "Consult Gemini research and Qwen engineering before substantial implementation. ",
+                "Gemini is unavailable. You are the local Qwen fallback supervisor and must "
+                "perform the engineering work directly; do not attempt to call Gemini or yourself. ",
+            )
+            result_text = await execute(fallback, fallback_prompt)
             actual_supervisor = f"ollama_chat/{settings.ollama_model}"
 
     return {
