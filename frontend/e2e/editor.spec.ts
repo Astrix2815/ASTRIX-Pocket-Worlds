@@ -1343,6 +1343,8 @@ test('multiverse central lobby opens and returns safely on desktop and mobile', 
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   await expect(page.locator('#play-hud')).toBeVisible();
   await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
+  await expect(page.locator('#play-player-name')).toBeVisible();
+  await expect(page.locator('#play-position')).toBeVisible();
   await expect(page.locator('#play-position')).not.toBeEmpty();
 
   await page.keyboard.press('Escape');
@@ -1473,6 +1475,9 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   // Rendering the full 120×120 city plus its raster atlas textures is heavier
   // on the desktop Chromium runner than the smaller editor smoke tests.
   test.setTimeout(180_000);
+  // Nexus City uses UTC+7. Freeze at Monday lunch so the central residents
+  // occupy their authored social stations and business-hour tests stay stable.
+  await page.clock.setFixedTime(new Date('2026-12-21T05:30:00.000Z'));
   const pageErrors: string[] = [];
   const atlasResponses: Array<{ url: string; status: number }> = [];
   const npcArtResponses: Array<{ url: string; status: number }> = [];
@@ -2107,10 +2112,10 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await page.locator('#play-city-economy-close').click();
   await expect(cityService).toBeHidden();
 
-  // The central atrium has a resident cluster. Stand on a nearby open tile rather
-  // than an NPC's home cell so a wandering resident cannot occupy the test goal.
-  // Residents from the central district gather near the south edge of the atrium.
-  await moveNexusPreviewTo(page,60,66);
+  // The fixed Monday 12:30 city clock places regular-shift resident npc_poppy
+  // at the central social station (60,66). Stand on the adjacent open tile so
+  // the NPC remains interactable without sharing the same cell.
+  await moveNexusPreviewTo(page,60,65);
   await expect(page.locator('html')).toHaveAttribute('data-nearby-interaction-type','npc',{timeout:12_000});
   await expect(page.locator('#play-npc-actions')).toBeVisible({timeout:12_000});
   await expect(page.locator('#play-nearby-prompt')).toBeVisible();
@@ -2186,4 +2191,66 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
   expect(save?.inventory.items).toEqual({petal:1,glass_bead:1});
   expect(save?.inventory.harvestedNodes).toContain('nexus-city:festival:2026-12-20:snowglow');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
+});
+
+
+test('travels through a game gateway and restores independent city and destination positions',async({page})=>{
+  test.setTimeout(150_000);
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready','true');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
+  await expect(page.locator('#play-position')).toBeVisible();
+
+  const seeded=await page.evaluate(()=>{
+    const key='astrix-pocket-worlds:player-save:v4';
+    const raw=window.localStorage.getItem(key);
+    if(!raw)throw new Error('Preview did not initialise Player Save v4.');
+    const save=JSON.parse(raw) as {profile:{worldPositions:Record<string,{x:number;y:number}>}};
+    save.profile.worldPositions['astrix-multiverse-lobby']={x:51,y:48};
+    window.localStorage.setItem(key,JSON.stringify(save));
+    return save.profile.worldPositions['astrix-multiverse-lobby'];
+  });
+  expect(seeded).toEqual({x:51,y:48});
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
+  await expect(page.locator('#play-position')).toHaveText('Position 52, 49');
+
+  // The Genshin portal is one tile away. A nearby resident is three tiles away,
+  // so the closer portal wins while ordinary nearby NPC interactions stay intact.
+  await page.keyboard.press('e');
+  await expect(page.locator('#play-status')).toContainText('Entered Windward Isles');
+  await expect(page.locator('#play-position')).toHaveText('Position 33, 25');
+
+  // Walk down the clear central path until adjacent to the return gate at 32,31.
+  for(let step=0;step<8;step++){
+    const value=await page.locator('#play-position').textContent()??'';
+    const match=value.match(/Position\s+(\d+),\s+(\d+)/);
+    if(!match)throw new Error('Destination position is not visible: '+value);
+    const y=Number(match[2])-1;
+    if(y>=30)break;
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(async()=>{
+      const next=await page.locator('#play-position').textContent()??'';
+      const nextMatch=next.match(/Position\s+(\d+),\s+(\d+)/);
+      return nextMatch?Number(nextMatch[2])-1:-1;
+    },{timeout:1_500}).toBeGreaterThan(y);
+  }
+  await expect(page.locator('#play-position')).toHaveText('Position 33, 31');
+  await page.keyboard.press('e');
+  await expect(page.locator('#play-status')).toContainText('Returned to Nexus City');
+  await expect(page.locator('#play-position')).toHaveText('Position 52, 49');
+
+  const saved=await page.evaluate(()=>{
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v4');
+    if(!raw)throw new Error('Player Save v4 disappeared after gateway travel.');
+    const value=JSON.parse(raw) as {profile:{worldPositions:Record<string,{x:number;y:number}>}};
+    return {
+      city:value.profile.worldPositions['astrix-multiverse-lobby'],
+      destination:value.profile.worldPositions['astrix-destination-genshin']
+    };
+  });
+  expect(saved).toEqual({
+    city:{x:51,y:48},
+    destination:{x:32,y:30}
+  });
 });

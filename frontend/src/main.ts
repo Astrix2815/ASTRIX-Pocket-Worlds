@@ -2093,7 +2093,9 @@ window.addEventListener('astrix:lobby-gateway', (event) => {
     return;
   }
   const message = detail.destinationReady
-    ? translate('This Storybook entrance is a local preview. Shared multiplayer travel is not connected yet.', language)
+    ? detail.id==='storybook'
+      ? translate('This Storybook entrance is a local preview. Shared multiplayer travel is not connected yet.', language)
+      : translateNexusCityCopy('This local ASTRIX world preview is playable offline. Shared multiplayer travel is not connected yet.',language)
     : translate('Gateway preview only. This destination world is not connected yet.', language);
   playStatus.textContent = detail.title + ' · ' + localizedSubtitle + ' ' + message;
 });

@@ -1594,8 +1594,8 @@ html[data-preview-mode="city"] .play-hud-copy {
   box-shadow:0 14px 36px rgba(4,5,17,.36);
   backdrop-filter:blur(12px);
 }
-html[data-preview-mode="city"] #play-player-name,
-html[data-preview-mode="city"] #play-position,
+/* Keep the player's identity and live coordinates visible in the city HUD.
+   Only the optional social-emote tray is suppressed in compact Preview mode. */
 html[data-preview-mode="city"] .play-social-emotes { display:none !important; }
 html[data-preview-mode="city"] #play-status {
   display:-webkit-box;
