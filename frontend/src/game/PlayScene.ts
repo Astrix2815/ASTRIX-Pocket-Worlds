@@ -31,7 +31,7 @@ import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWor
 import { drawAstrixPlayerPixelCharacter } from './player-character-art';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { getWorldAtmosphere, type WorldAtmosphere } from './world-atmosphere';
-import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
+import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
@@ -256,10 +256,9 @@ export class PlayScene extends Phaser.Scene {
       'id' in candidate && candidate.id === 'astrix-multiverse-lobby';
     const rawWorld = candidate as { decorations?: unknown[] } | null;
     const decorations = Array.isArray(rawWorld?.decorations) ? rawWorld.decorations : [];
-    // Nexus source sheets are design references only. Do not load their
-    // extracted/cropped frames into the playable city; the city draws every
-    // resident from the native 16×32 pixel renderer and identity profile.
-    this.pendingNpcCharacterIds = this.pendingNexusCityAssets ? [] : [...new Set(decorations.flatMap((item) => {
+    // Load only exact or review-cleared source rigs in Nexus City. Any
+    // resident without an approved source keeps the native identity renderer.
+    this.pendingNpcCharacterIds = this.pendingNexusCityAssets ? [...NEXUS_PLAYABLE_SOURCE_ART_IDS] : [...new Set(decorations.flatMap((item) => {
       if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
       const id = item.type === 'npc' ? 'npc_mira' : item.type;
       return getNpcCharacterArtTextureKey(id) ? [id] : [];
@@ -2162,6 +2161,8 @@ export class PlayScene extends Phaser.Scene {
       this.npcLifeBubbleTimers.delete(id);
     }
     const totalNpcCount = this.npcDecorationsById.size;
+    const sourceRigCount=this.pendingNexusCityAssets?this.npcActorImages.size:0;
+    const nativeFallbackCount=this.pendingNexusCityAssets?Math.max(0,totalNpcCount-sourceRigCount):0;
     // Count actually rendered residents, not source-sheet URLs or extracted
     // textures. Nexus uses reference-guided native pixel drawing; other worlds
     // keep their existing sprite-sheet renderer.
@@ -2170,8 +2171,14 @@ export class PlayScene extends Phaser.Scene {
       totalNpcCount
     );
     document.documentElement.dataset.npcArtMode = this.pendingNexusCityAssets
-      ? 'native-reference-redraw'
+      ? 'mixed-reviewed-source-rigs'
       : 'sprite-sheet';
+    document.documentElement.dataset.npcSourceArtState = this.pendingNexusCityAssets
+      ? sourceRigCount + '/' + totalNpcCount
+      : 'not-applicable';
+    document.documentElement.dataset.npcNativeFallbackState = this.pendingNexusCityAssets
+      ? nativeFallbackCount + '/' + totalNpcCount
+      : 'not-applicable';
     document.documentElement.dataset.npcReferenceProfileState = this.pendingNexusCityAssets
       ? NEXUS_REFERENCE_GUIDED_CHARACTER_IDS.length + '/80'
       : 'not-applicable';
