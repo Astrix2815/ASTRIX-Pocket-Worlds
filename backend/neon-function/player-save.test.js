@@ -641,7 +641,7 @@ test("server authorizes daily Nexus City gathering and rejects a second harvest 
     expectedVersion: 1,
     action: { action: "city-gather", buildingId: "city-building-greenhouse-02", interactionId: "seedling" },
     reward: { coins: 999999999, items: { glass_bead: 99 } }
-  }, "signed-token", "/api/v1/player-save/estate"), env, {
+  }, "signed-token", "/api/player-save/estate"), env, {
     verifyToken: signedIn,
     createSql: database.createSql,
     now: () => new Date("2026-12-27T09:00:00.000Z")
@@ -661,7 +661,7 @@ test("server authorizes daily Nexus City gathering and rejects a second harvest 
   const duplicate = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 2,
     action: { action: "city-gather", buildingId: "city-building-greenhouse-02", interactionId: "seedling" }
-  }, "signed-token", "/api/v1/player-save/estate"), env, {
+  }, "signed-token", "/api/player-save/estate"), env, {
     verifyToken: signedIn,
     createSql: duplicateDatabase.createSql,
     now: () => new Date("2026-12-27T16:30:00.000Z")
@@ -683,7 +683,7 @@ test("online Nexus City market purchases use server prices and require the exact
       interactionId: "counter", materialId: "wood", packs: 1, price: 0
     },
     coins: 2000000000
-  }, "signed-token", "/api/v1/player-save/estate"), env, {
+  }, "signed-token", "/api/player-save/estate"), env, {
     verifyToken: signedIn,
     createSql: database.createSql,
     now: () => new Date("2026-12-27T09:01:00.000Z")
@@ -700,7 +700,7 @@ test("online Nexus City market purchases use server prices and require the exact
       action: "city-buy-stock", buildingId: "city-building-observatory-09",
       interactionId: "telescope", materialId: "wood", packs: 1
     }
-  }, "signed-token", "/api/v1/player-save/estate"), env, {
+  }, "signed-token", "/api/player-save/estate"), env, {
     verifyToken: signedIn,
     createSql: forgedDatabase.createSql
   });
@@ -722,7 +722,7 @@ test("online Nexus City sales and daily orders consume exact server-held invento
       action: "city-sell-stock", buildingId: "city-building-market-workshop-05",
       interactionId: "ledger", materialId: "wood"
     }
-  }, "signed-token", "/api/v1/player-save/estate"), env, {
+  }, "signed-token", "/api/player-save/estate"), env, {
     verifyToken: signedIn,
     createSql: saleDatabase.createSql,
     now: () => new Date("2026-12-27T09:02:00.000Z")
@@ -745,7 +745,7 @@ test("online Nexus City sales and daily orders consume exact server-held invento
       interactionId: "guild-board", orderId: "guildhall-supply-delivery",
       reward: 1000000, requirements: {}
     }
-  }, "signed-token", "/api/v1/player-save/estate"), env, {
+  }, "signed-token", "/api/player-save/estate"), env, {
     verifyToken: signedIn,
     createSql: orderDatabase.createSql,
     now: () => new Date("2026-12-27T09:03:00.000Z")
