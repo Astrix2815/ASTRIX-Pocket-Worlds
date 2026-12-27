@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import { basename, resolve } from 'node:path';
+import sharp from 'sharp';
 import {
   createAvatarWalkabilityGrid,
   isAvatarCellWalkableInGrid,
@@ -1524,6 +1527,95 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-npc-runtime-mapped-source-state','12/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-provisional-source-mapping-state','40/80');
   if(testInfo.project.name==='desktop-chromium'){
+    // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
+    // The source art is displayed as-is for review; this does not generate or
+    // alter character artwork, and no provisional mapping is auto-approved.
+    const npcReportPath=resolve(process.cwd(),'public/images/npc-character-sprites/npc-art-build-report.json');
+    const npcReport=JSON.parse(await readFile(npcReportPath,'utf8')) as {
+      characters:Array<{
+        id:string;sourceFile:string;sourceTier:string;sourceLayout?:string;
+        directionsFound:number;expressionsFound:number;actionsFound:number;
+        fallbackEmotionFrames:number[];fallbackActionFrames:number[];
+      }>;
+    };
+    expect(npcReport.characters).toHaveLength(80);
+    const xmlSafe=(value:string):string=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const npcSourceCells:Buffer[]=[];
+    for(let start=0;start<npcReport.characters.length;start+=8){
+      const batch=await Promise.all(npcReport.characters.slice(start,start+8).map(async(character)=>{
+        const sourcePath=resolve(process.cwd(),'..','images',character.sourceFile);
+        const thumbnail=await sharp(sourcePath).resize(192,122,{
+          fit:'contain',background:{r:32,g:34,b:56,alpha:1}
+        }).png().toBuffer();
+        const label=Buffer.from(
+          '<svg width="210" height="60" xmlns="http://www.w3.org/2000/svg">'+
+          '<rect width="210" height="60" fill="#202238"/>'+
+          '<text x="8" y="14" fill="#f3f1ff" font-size="11" font-family="monospace">'+xmlSafe(character.id)+'</text>'+
+          '<text x="8" y="28" fill="#a7a9c2" font-size="9" font-family="monospace">'+xmlSafe(basename(character.sourceFile)+' · '+character.sourceTier)+'</text>'+
+          '<text x="8" y="42" fill="#d7d2ef" font-size="9" font-family="monospace">views '+character.directionsFound+' · expressions '+character.expressionsFound+'/8 · actions '+character.actionsFound+'/8</text>'+
+          '<text x="8" y="55" fill="#c5a5ff" font-size="9" font-family="monospace">fallback E/A '+character.fallbackEmotionFrames.length+'/'+character.fallbackActionFrames.length+'</text>'+
+          '</svg>'
+        );
+        return sharp({
+          create:{width:210,height:184,channels:4,background:{r:32,g:34,b:56,alpha:1}}
+        }).composite([{input:thumbnail,left:9,top:4},{input:label,left:0,top:124}]).png().toBuffer();
+      }));
+      npcSourceCells.push(...batch);
+    }
+    const npcSourceColumns=10,npcSourceCellWidth=210,npcSourceCellHeight=184;
+    const npcSourceLayers=npcSourceCells.map((input,index)=>({
+      input,left:(index%npcSourceColumns)*npcSourceCellWidth,
+      top:Math.floor(index/npcSourceColumns)*npcSourceCellHeight
+    }));
+    await sharp({
+      create:{
+        width:npcSourceColumns*npcSourceCellWidth,
+        height:Math.ceil(npcSourceCells.length/npcSourceColumns)*npcSourceCellHeight,
+        channels:4,background:{r:16,g:17,b:27,alpha:1}
+      }
+    }).composite(npcSourceLayers).png().toFile(testInfo.outputPath('nexus-city-npc-source-contact-sheet.png'));
+
+    // Preview the compiled source-derived runtime rigs beside their showcase,
+    // front and walk frames. Nexus City currently uses the native fallback;
+    // this sheet lets us judge the existing rig output before considering it.
+    const npcRigCells:Buffer[]=[];
+    for(let start=0;start<npcReport.characters.length;start+=8){
+      const batch=await Promise.all(npcReport.characters.slice(start,start+8).map(async(character)=>{
+        const spritePath=resolve(process.cwd(),'public/images/npc-character-sprites',character.id+'-production.webp');
+        const thumbnails=await Promise.all([0,1,15].map(frame=>sharp(spritePath)
+          .extract({left:frame*128,top:0,width:128,height:128})
+          .resize(64,64,{kernel:'nearest'}).png().toBuffer()));
+        const labels=Buffer.from(
+          '<svg width="240" height="40" xmlns="http://www.w3.org/2000/svg">'+
+          '<rect width="240" height="40" fill="#202238"/>'+
+          '<text x="8" y="15" fill="#f3f1ff" font-size="11" font-family="monospace">'+xmlSafe(character.id)+'</text>'+
+          '<text x="8" y="30" fill="#a7a9c2" font-size="9" font-family="monospace">showcase · front · walk</text>'+
+          '</svg>'
+        );
+        return sharp({
+          create:{width:240,height:112,channels:4,background:{r:32,g:34,b:56,alpha:1}}
+        }).composite([
+          {input:labels,left:0,top:0},
+          {input:thumbnails[0]!,left:12,top:43},
+          {input:thumbnails[1]!,left:88,top:43},
+          {input:thumbnails[2]!,left:164,top:43}
+        ]).png().toBuffer();
+      }));
+      npcRigCells.push(...batch);
+    }
+    const npcRigColumns=8,npcRigCellWidth=240,npcRigCellHeight=112;
+    const npcRigLayers=npcRigCells.map((input,index)=>({
+      input,left:(index%npcRigColumns)*npcRigCellWidth,
+      top:Math.floor(index/npcRigColumns)*npcRigCellHeight
+    }));
+    await sharp({
+      create:{
+        width:npcRigColumns*npcRigCellWidth,
+        height:Math.ceil(npcRigCells.length/npcRigColumns)*npcRigCellHeight,
+        channels:4,background:{r:16,g:17,b:27,alpha:1}
+      }
+    }).composite(npcRigLayers).png().toFile(testInfo.outputPath('nexus-city-npc-compiled-rig-contact-sheet.png'));
+
     // Keep a visual audit of every building ID against its actual source cell.
     // A 20/20 URL count alone cannot reveal a wrong atlas-to-building assignment.
     const buildingManifestResponse=await page.request.get('/images/nexus-city/buildings/manifest.json');
