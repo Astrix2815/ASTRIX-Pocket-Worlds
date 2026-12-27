@@ -9,6 +9,75 @@ $RelayPort = 11435
 $RelayUrl = "http://127.0.0.1:$RelayPort"
 $OllamaUrl = if ($env:OLLAMA_LOCAL_URL) { $env:OLLAMA_LOCAL_URL.TrimEnd("/") } else { "http://127.0.0.1:11434" }
 
+function Test-NexusRelayEndpoint {
+    param([Parameter(Mandatory)][string]$BaseUrl)
+    for ($Attempt = 0; $Attempt -lt 15; $Attempt++) {
+        try {
+            Invoke-WebRequest -Uri "$($BaseUrl.TrimEnd('/'))/api/chat" -Method Post -ContentType "application/json" -Body "{}" -TimeoutSec 5 -ErrorAction Stop | Out-Null
+        } catch {
+            if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 401) { return $true }
+        }
+        Start-Sleep -Seconds 2
+    }
+    return $false
+}
+
+function Invoke-NexusRelayModelSmokeTest {
+    param(
+        [Parameter(Mandatory)][string]$BaseUrl,
+        [Parameter(Mandatory)][string]$Model,
+        [Parameter(Mandatory)][string]$Token
+    )
+    $Headers = @{ Authorization = "Bearer $Token" }
+    $Body = @{
+        model = $Model
+        messages = @(@{ role = "user"; content = "Reply with exactly OK." })
+        stream = $false
+        think = $false
+        options = @{ temperature = 0; num_predict = 128 }
+    } | ConvertTo-Json -Depth 6 -Compress
+    $Response = Invoke-RestMethod -Uri "$($BaseUrl.TrimEnd('/'))/api/chat" -Method Post -Headers $Headers -ContentType "application/json" -Body $Body -TimeoutSec 300
+    $Content = [string]$Response.message.content
+    if ([string]::IsNullOrWhiteSpace($Content)) {
+        $ThinkingLength = [string]$Response.message.thinking
+        throw "$Model returned empty message.content through the relay (thinking length: $($ThinkingLength.Length), done: $($Response.done), reason: $($Response.done_reason))."
+    }
+    if ($Response.done -ne $true) {
+        throw "$Model returned content but did not complete the relay smoke test."
+    }
+    return $Content.Trim()
+}
+
+function Test-NexusRelayShowEndpoint {
+    param(
+        [Parameter(Mandatory)][string]$BaseUrl,
+        [Parameter(Mandatory)][string]$Model,
+        [Parameter(Mandatory)][string]$Token
+    )
+    $Headers = @{ Authorization = "Bearer $Token" }
+    $Body = @{ model = $Model } | ConvertTo-Json -Compress
+    $Response = Invoke-RestMethod -Uri "$($BaseUrl.TrimEnd('/'))/api/show" -Method Post -Headers $Headers -ContentType "application/json" -Body $Body -TimeoutSec 45
+    if (-not $Response -or -not ($Response.PSObject.Properties.Name -contains "details")) {
+        throw "$Model /api/show returned no Ollama model metadata."
+    }
+    return $Response
+}
+
+function Stop-NexusOwnedProcess {
+    param(
+        [Parameter(Mandatory)][int]$ProcessId,
+        [Parameter(Mandatory)][string]$ExpectedCommandLine,
+        [Parameter(Mandatory)][string]$Description
+    )
+    if ($ProcessId -le 0) { return }
+    $Process = Get-CimInstance Win32_Process -Filter "ProcessId = $ProcessId" -ErrorAction SilentlyContinue
+    if (-not $Process) { return }
+    if ([string]::IsNullOrWhiteSpace([string]$Process.CommandLine) -or $Process.CommandLine -notmatch $ExpectedCommandLine) {
+        throw "PID $ProcessId cannot be verified as the expected $Description process. Refusing to stop it."
+    }
+    Stop-Process -Id $ProcessId -Force -ErrorAction Stop
+}
+
 New-Item -ItemType Directory -Force -Path $StateDir, $LogDir | Out-Null
 
 $PythonCandidates = @(
@@ -66,20 +135,36 @@ if (-not $Token -or $Token.Length -lt 32) {
 $env:OLLAMA_RELAY_TOKEN = $Token
 $env:OLLAMA_LOCAL_URL = $OllamaUrl
 
-# Reuse an already-running relay/tunnel when this launcher has a live state file.
+# Reuse an existing tunnel only after successful Qwen and Gemma inference.
 if (Test-Path $StatePath) {
-    try {
-        $Old = Get-Content $StatePath -Raw | ConvertFrom-Json
-        $RelayProc = Get-Process -Id ([int]$Old.RelayPid) -ErrorAction SilentlyContinue
-        $TunnelProc = Get-Process -Id ([int]$Old.TunnelPid) -ErrorAction SilentlyContinue
-        if ($RelayProc -and $TunnelProc) {
-            Write-Host "Nexus local relay is already running."
-            Write-Host "Tunnel URL: $($Old.TunnelUrl)"
-            Write-Host "OLLAMA_API_KEY: $Token"
-            Write-Host "Set Railway variables: OLLAMA_BASE_URL, OLLAMA_API_KEY, OLLAMA_MODEL=qwen3.5:4b, OLLAMA_QA_MODEL=gemma3:4b"
+    $Old = Get-Content $StatePath -Raw | ConvertFrom-Json
+    $OldUrl = [string]$Old.TunnelUrl
+    $OldRelayPid = [int]$Old.RelayPid
+    $OldTunnelPid = [int]$Old.TunnelPid
+    $RelayProc = Get-Process -Id $OldRelayPid -ErrorAction SilentlyContinue
+    $TunnelProc = Get-Process -Id $OldTunnelPid -ErrorAction SilentlyContinue
+    if ($RelayProc -and $TunnelProc -and $OldUrl -match "^https://[a-z0-9-]+\.trycloudflare\.com$") {
+        try {
+            if (-not (Test-NexusRelayEndpoint -BaseUrl $OldUrl)) { throw "Existing Cloudflare URL cannot reach the local relay." }
+            $null = Test-NexusRelayShowEndpoint -BaseUrl $OldUrl -Model "qwen3.5:4b" -Token $Token
+            Write-Host "Qwen qwen3.5:4b metadata: PASS"
+            $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $OldUrl -Model "qwen3.5:4b" -Token $Token
+            Write-Host "Qwen qwen3.5:4b inference: PASS"
+            $null = Test-NexusRelayShowEndpoint -BaseUrl $OldUrl -Model "gemma3:4b" -Token $Token
+            Write-Host "Gemma gemma3:4b metadata: PASS"
+            $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $OldUrl -Model "gemma3:4b" -Token $Token
+            Write-Host "Gemma gemma3:4b inference: PASS"
+            Write-Host "Nexus local relay and Cloudflare tunnel are already healthy."
+            Write-Host "Tunnel URL: $OldUrl"
             exit 0
+        } catch {
+            Write-Warning "Existing relay failed verification; replacing only the recorded Nexus processes."
         }
-    } catch {}
+    }
+    Stop-NexusOwnedProcess -ProcessId $OldRelayPid -ExpectedCommandLine "uvicorn.*app\.ollama_relay:app" -Description "Nexus relay"
+    Stop-NexusOwnedProcess -ProcessId $OldTunnelPid -ExpectedCommandLine "cloudflared(\.exe)?.*tunnel.*127\.0\.0\.1:11435" -Description "Cloudflare tunnel"
+    Remove-Item $StatePath -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 2
 }
 
 $RelayOut = Join-Path $LogDir "relay.out.log"
@@ -131,6 +216,27 @@ if (-not $TunnelUrl) {
     throw "Cloudflare Quick Tunnel did not provide a URL. Check $TunnelErr"
 }
 
+# Do not persist a tunnel until both local models answer through the public URL.
+if (-not (Test-NexusRelayEndpoint -BaseUrl $TunnelUrl)) {
+    Stop-Process -Id $Relay.Id -Force -ErrorAction SilentlyContinue
+    if (-not $Tunnel.HasExited) { Stop-Process -Id $Tunnel.Id -Force -ErrorAction SilentlyContinue }
+    throw "Cloudflare issued a URL, but the authenticated local relay did not become reachable. Check $TunnelErr."
+}
+try {
+    $null = Test-NexusRelayShowEndpoint -BaseUrl $TunnelUrl -Model "qwen3.5:4b" -Token $Token
+    Write-Host "Qwen qwen3.5:4b metadata: PASS"
+    $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $TunnelUrl -Model "qwen3.5:4b" -Token $Token
+    Write-Host "Qwen qwen3.5:4b inference: PASS"
+    $null = Test-NexusRelayShowEndpoint -BaseUrl $TunnelUrl -Model "gemma3:4b" -Token $Token
+    Write-Host "Gemma gemma3:4b metadata: PASS"
+    $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $TunnelUrl -Model "gemma3:4b" -Token $Token
+    Write-Host "Gemma gemma3:4b inference: PASS"
+} catch {
+    Stop-Process -Id $Relay.Id -Force -ErrorAction SilentlyContinue
+    if (-not $Tunnel.HasExited) { Stop-Process -Id $Tunnel.Id -Force -ErrorAction SilentlyContinue }
+    throw "A local model failed the public relay smoke test: $($_.Exception.Message). Check Ollama and logs under $LogDir."
+}
+
 @{
     RelayPid = $Relay.Id
     TunnelPid = $Tunnel.Id
@@ -144,7 +250,9 @@ Write-Host "You can close this PowerShell window; the relay and tunnel processes
 Write-Host ""
 Write-Host "Copy these Railway variables:"
 Write-Host "OLLAMA_BASE_URL=$TunnelUrl"
-Write-Host "OLLAMA_API_KEY=$Token"
+Write-Host "OLLAMA_API_KEY remains stored in the Windows User variable OLLAMA_RELAY_TOKEN."
+Write-Host "Read the secret locally only when updating Railway from the User environment variable."
+Write-Host "Do not paste the token into chat or commit it to Git."
 Write-Host "OLLAMA_MODEL=qwen3.5:4b"
 Write-Host "OLLAMA_QA_MODEL=gemma3:4b"
 Write-Host ""
