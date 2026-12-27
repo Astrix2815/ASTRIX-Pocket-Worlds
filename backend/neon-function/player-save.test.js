@@ -14,7 +14,7 @@ const env = {
 };
 const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
 
-function playerSave(schemaVersion = 5) {
+function playerSave(schemaVersion = 6) {
   return {
     schemaVersion,
     updatedAt: "2026-12-23T00:00:00.000Z",
@@ -25,17 +25,20 @@ function playerSave(schemaVersion = 5) {
     ...(schemaVersion >= 3
       ? { inventory: { schemaVersion: 1, items: { wood: 3, leaf: 2 }, harvestedNodes: ["meadow/tree-1"] } }
       : {}),
-    ...(schemaVersion === 4 || schemaVersion === 5
+    ...(schemaVersion >= 4
       ? { estate: { schemaVersion: 1, coins: 2400, ownedPlots: [], buildings: [] } }
       : {}),
-    ...(schemaVersion === 5
+    ...(schemaVersion >= 5
       ? { farm: { schemaVersion: 1, planters: {} } }
+      : {}),
+    ...(schemaVersion >= 6
+      ? { worldClock: { schemaVersion: 1, worldTimeMs: Date.parse('2026-12-27T14:00:00.000Z'), realMsRemainder: 0, paused: false } }
       : {})
   };
 }
 
 function starterPlayerSave() {
-  const save = playerSave(5);
+  const save = playerSave(6);
   save.inventory = { schemaVersion: 1, items: {}, harvestedNodes: [] };
   return save;
 }
@@ -68,13 +71,17 @@ function request(method, body, token = "signed-token", path = "/api/player-save"
   });
 }
 
-test("validates legacy v2/v3/v4 and complete v5 estate and farm documents", () => {
+test("validates legacy v2/v3/v4/v5 and complete v6 estate, farm and WorldClock documents", () => {
   assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(3)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(4)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(5)).ok, true);
+  assert.equal(validatePlayerSaveDocument(playerSave(6)).ok, true);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(5), farm: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(5), farm: { schemaVersion: 1, planters: { invalid: {} } } }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(6), worldClock: undefined }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(6), worldClock: { schemaVersion: 1, worldTimeMs: 0, realMsRemainder: 1000, paused: false } }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(6), worldClock: { schemaVersion: 1, worldTimeMs: 0, realMsRemainder: 0, paused: false, inject: true } }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(), estate: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({
     ...playerSave(),
@@ -536,7 +543,7 @@ test("uses a compare-and-swap version guard when two devices purchase at once", 
 });
 
 
-test("generic v5 uploads cannot change server-managed estate, inventory or farm", async () => {
+test("generic v6 uploads cannot change server-managed estate, inventory or farm", async () => {
   const current = playerSave();
   const forged = playerSave();
   forged.estate.coins = 2_000_000_000;
