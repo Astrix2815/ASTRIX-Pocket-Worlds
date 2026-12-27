@@ -221,7 +221,6 @@ export class PlayScene extends Phaser.Scene {
   private avatarTextureKey?: string;
   private profile: PlayerProfile = createDefaultPlayerProfile();
   private worldClock: WorldClockState = createDefaultWorldClock();
-  private lastWorldClockPersistedAt = 0;
   private dialogueProgress = new Map<string, number>();
   private atmosphereTimer?: Phaser.Time.TimerEvent;
   private currentAtmosphere?: WorldAtmosphere;
@@ -304,7 +303,6 @@ export class PlayScene extends Phaser.Scene {
     } catch {
       this.worldClock = setWorldClockPaused(createDefaultWorldClock(), document.hidden);
     }
-    this.lastWorldClockPersistedAt = this.worldClock.worldTimeMs;
     this.npcDecorationsById.clear();
     this.npcIndoorResidents.clear();
     document.documentElement.dataset.nexusIndoorResidentCount='0';
@@ -480,7 +478,6 @@ export class PlayScene extends Phaser.Scene {
         ...save,
         worldClock: this.worldClock
       });
-      this.lastWorldClockPersistedAt = this.worldClock.worldTimeMs;
       dispatchWindowEvent('astrix:world-clock', {
         worldTimeMs: this.worldClock.worldTimeMs,
         townDate: getWorldClockDate(this.worldClock).toISOString()
