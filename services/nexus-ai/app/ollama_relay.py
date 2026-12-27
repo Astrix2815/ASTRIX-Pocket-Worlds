@@ -18,8 +18,7 @@ def valid_bearer(authorization: str | None, expected: str) -> bool:
                 hmac.compare_digest(supplied, expected))
 
 
-@app.post("/api/chat")
-async def relay_ollama_chat(request: Request):
+def _require_relay_bearer(request: Request) -> None:
     expected = os.getenv("OLLAMA_RELAY_TOKEN", "").strip()
     if len(expected) < MIN_TOKEN_LENGTH:
         raise HTTPException(
@@ -33,6 +32,8 @@ async def relay_ollama_chat(request: Request):
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+
+async def _read_bounded_body(request: Request) -> bytes:
     content_length = request.headers.get("content-length")
     if content_length:
         try:
@@ -52,6 +53,13 @@ async def relay_ollama_chat(request: Request):
     body = b"".join(chunks)
     if not body:
         raise HTTPException(status_code=400, detail="Request body is empty.")
+    return body
+
+
+@app.post("/api/chat")
+async def relay_ollama_chat(request: Request):
+    _require_relay_bearer(request)
+    body = await _read_bounded_body(request)
 
     client = httpx.AsyncClient(timeout=httpx.Timeout(connect=5, read=600, write=30, pool=5))
     try:
@@ -86,4 +94,31 @@ async def relay_ollama_chat(request: Request):
         stream_response(),
         status_code=upstream.status_code,
         media_type=upstream.headers.get("content-type", "application/x-ndjson"),
+    )
+
+
+@app.post("/api/show")
+async def relay_ollama_show(request: Request):
+    """Proxy Ollama model metadata checks through the same authenticated relay."""
+    _require_relay_bearer(request)
+    body = await _read_bounded_body(request)
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(connect=5, read=30, write=30, pool=5)
+        ) as client:
+            upstream = await client.post(
+                OLLAMA_LOCAL_URL + "/api/show",
+                content=body,
+                headers={"content-type": "application/json", "accept": "application/json"},
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail="Local Ollama is unavailable.") from exc
+
+    # Return Ollama's status and body so missing models remain distinguishable
+    # from a broken relay. Never forward the relay's bearer token upstream.
+    return Response(
+        content=upstream.content,
+        status_code=upstream.status_code,
+        media_type=upstream.headers.get("content-type", "application/json"),
     )
