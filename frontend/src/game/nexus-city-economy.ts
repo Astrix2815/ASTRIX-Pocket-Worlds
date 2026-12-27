@@ -3,6 +3,13 @@ import { getInventoryItemCopy, addInventoryItem, removeInventoryItem, INVENTORY_
 import { ESTATE_MATERIALS, isValidEstateState, type EstateMaterialId, type EstateState } from './estate';
 import { getNexusCityFestival, NEXUS_CITY_UTC_OFFSET_MINUTES, type NexusCityFestivalId } from './nexus-city-life';
 import { translateNexusCityCopy } from './nexus-city-localization';
+import {
+  createDefaultFarmState,
+  isValidFarmState,
+  NEXUS_CITY_GARDEN_CROP_ID,
+  NEXUS_CITY_GARDEN_PLANTER_ID,
+  type FarmState
+} from './farm-state';
 
 export type NexusCityEconomyAction =
   | { action:'city-gather'; buildingId:string; interactionId:string }
@@ -23,10 +30,6 @@ export const NEXUS_CITY_PLANTER=Object.freeze({
     {itemId:'petal',amount:3},{itemId:'leaf',amount:2},{itemId:'seed',amount:1}
   ] as readonly ResourceDrop[])
 });
-const PLANTED_KEY='nexus-city:crop:planted:garden-planter';
-const WATERED_PREFIX='nexus-city:crop:watered:';
-const WATERED_SUFFIX=':garden-planter';
-
 export interface NexusCityPlanterState {
   planted:boolean;
   wateredDays:number;
@@ -34,51 +37,62 @@ export interface NexusCityPlanterState {
   ready:boolean;
 }
 
-function isWateredKey(key:string):boolean{
-  return key.startsWith(WATERED_PREFIX)&&key.endsWith(WATERED_SUFFIX);
-}
-
-export function getNexusCityPlanterState(inventory:InventoryState,now=new Date()):NexusCityPlanterState{
-  const planted=inventory.harvestedNodes.includes(PLANTED_KEY);
-  const wateredDays=planted?inventory.harvestedNodes.filter(isWateredKey).length:0;
+export function getNexusCityPlanterState(farm:FarmState,now=new Date()):NexusCityPlanterState{
+  const planter=farm.planters[NEXUS_CITY_GARDEN_PLANTER_ID];
+  const wateredDays=planter?.wateredDays.length??0;
   return {
-    planted,wateredDays,
-    wateredToday:planted&&inventory.harvestedNodes.includes(WATERED_PREFIX+getNexusCityDayKey(now)+WATERED_SUFFIX),
+    planted:Boolean(planter),
+    wateredDays,
+    wateredToday:Boolean(planter?.wateredDays.includes(getNexusCityDayKey(now))),
     ready:wateredDays>=NEXUS_CITY_PLANTER.waterDays
   };
 }
 
-function withoutCropKeys(inventory:InventoryState):InventoryState{
-  return {...inventory,harvestedNodes:inventory.harvestedNodes.filter(key=>key!==PLANTED_KEY&&!isWateredKey(key))};
-}
-
 function applyPlanterStep(
-  estate:EstateState,inventory:InventoryState,step:NexusCityCropStep,now:Date
+  estate:EstateState,inventory:InventoryState,farm:FarmState,step:NexusCityCropStep,now:Date
 ):NexusCityEconomyResult{
-  const planter=getNexusCityPlanterState(inventory,now);
+  const planter=getNexusCityPlanterState(farm,now);
+  const day=getNexusCityDayKey(now);
   if(step==='plant'){
-    if(planter.planted)return fail(estate,inventory,'CITY_PLANTER_OCCUPIED','Something is already growing in this planter.');
+    if(planter.planted)return fail(estate,inventory,'CITY_PLANTER_OCCUPIED','Something is already growing in this planter.',farm);
     const removed=removeInventoryItem(inventory,'seed',1);
-    if(removed.removed!==1)return fail(estate,inventory,'NOT_ENOUGH_MATERIALS','You need one seed to plant.');
-    return {ok:true,state:estate,inventory:appendDailyKey(withoutCropKeys(removed.inventory),PLANTED_KEY),
-      message:'Seed planted. Water it on two town days.'};
+    if(removed.removed!==1)return fail(estate,inventory,'NOT_ENOUGH_MATERIALS','You need one seed to plant.',farm);
+    return {
+      ok:true,state:estate,inventory:removed.inventory,
+      farm:{...farm,planters:{...farm.planters,[NEXUS_CITY_GARDEN_PLANTER_ID]:{
+        cropId:NEXUS_CITY_GARDEN_CROP_ID,plantedDay:day,wateredDays:[]
+      }}},
+      message:'Seed planted. Water it on two town days.'
+    };
   }
-  if(!planter.planted)return fail(estate,inventory,'CITY_PLANTER_EMPTY','Nothing is planted here yet.');
+  if(!planter.planted||!farm.planters[NEXUS_CITY_GARDEN_PLANTER_ID]){
+    return fail(estate,inventory,'CITY_PLANTER_EMPTY','Nothing is planted here yet.',farm);
+  }
+  const current=farm.planters[NEXUS_CITY_GARDEN_PLANTER_ID];
   if(step==='water'){
-    if(planter.ready)return fail(estate,inventory,'CITY_CROP_READY','The crop is ready to harvest.');
-    if(planter.wateredToday)return fail(estate,inventory,'CITY_CROP_ALREADY_WATERED','You have already watered this planter today.');
-    // Re-append the planted key so it stays newer than unrelated daily keys.
-    const watered=appendDailyKey(appendDailyKey(inventory,PLANTED_KEY),WATERED_PREFIX+getNexusCityDayKey(now)+WATERED_SUFFIX);
-    return {ok:true,state:estate,inventory:watered,message:'Planter watered.'};
+    if(planter.ready)return fail(estate,inventory,'CITY_CROP_READY','The crop is ready to harvest.',farm);
+    if(planter.wateredToday)return fail(estate,inventory,'CITY_CROP_ALREADY_WATERED','You have already watered this planter today.',farm);
+    const wateredDays=[...current.wateredDays,day].sort();
+    return {
+      ok:true,state:estate,inventory,
+      farm:{...farm,planters:{...farm.planters,[NEXUS_CITY_GARDEN_PLANTER_ID]:{...current,wateredDays}}},
+      message:'Planter watered.'
+    };
   }
-  if(!planter.ready)return fail(estate,inventory,'CITY_CROP_NOT_READY','This crop is still growing.');
+  if(!planter.ready)return fail(estate,inventory,'CITY_CROP_NOT_READY','This crop is still growing.',farm);
   let next=inventory;
   for(const drop of NEXUS_CITY_PLANTER.harvest){
     const added=addInventoryItem(next,drop.itemId,drop.amount);
-    if(added.remaining>0)return fail(estate,inventory,'INVENTORY_FULL','Make room in your bag before harvesting.');
+    if(added.remaining>0)return fail(estate,inventory,'INVENTORY_FULL','Make room in your bag before harvesting.',farm);
     next=added.inventory;
   }
-  return {ok:true,state:estate,inventory:withoutCropKeys(next),message:'Harvest complete. The planter is free again.'};
+  const planters={...farm.planters};
+  delete planters[NEXUS_CITY_GARDEN_PLANTER_ID];
+  return {
+    ok:true,state:estate,inventory:next,
+    farm:{schemaVersion:farm.schemaVersion,planters},
+    message:'Harvest complete. The planter is free again.'
+  };
 }
 
 export interface NexusCityEconomyOffer {
@@ -90,8 +104,8 @@ export interface NexusCityEconomyOffer {
 }
 
 export type NexusCityEconomyResult =
-  | {ok:true;state:EstateState;inventory:InventoryState;message:string}
-  | {ok:false;state:EstateState;inventory:InventoryState;code:string;message:string};
+  | {ok:true;state:EstateState;inventory:InventoryState;farm?:FarmState;message:string}
+  | {ok:false;state:EstateState;inventory:InventoryState;farm?:FarmState;code:string;message:string};
 
 const resourceDrops=(...items:ResourceDrop[]):readonly ResourceDrop[]=>Object.freeze(items);
 
@@ -259,7 +273,8 @@ export function getNexusCityEconomyOffers(
   inventory:InventoryState,
   coins:number,
   language:AppLanguage,
-  now=new Date()
+  now=new Date(),
+  farm:FarmState=createDefaultFarmState()
 ):NexusCityEconomyOffer[]{
   const offers:NexusCityEconomyOffer[]=[];
   const gatherDrops=DAILY_GATHER_DROPS[buildingId]?.[interactionId];
@@ -319,7 +334,7 @@ export function getNexusCityEconomyOffers(
   }
 
   if(buildingId===NEXUS_CITY_PLANTER.buildingId&&interactionId===NEXUS_CITY_PLANTER.interactionId){
-    const planter=getNexusCityPlanterState(inventory,now);
+    const planter=getNexusCityPlanterState(farm,now);
     const harvest=NEXUS_CITY_PLANTER.harvest;
     const step:NexusCityCropStep=!planter.planted?'plant':planter.ready?'harvest':'water';
     const hasSeed=(inventory.items.seed??0)>=1;
@@ -385,17 +400,18 @@ export function getNexusCityEconomyOffers(
   return offers;
 }
 
-function fail(state:EstateState,inventory:InventoryState,code:string,message:string):NexusCityEconomyResult{
-  return {ok:false,state,inventory,code,message};
+function fail(state:EstateState,inventory:InventoryState,code:string,message:string,farm?:FarmState):NexusCityEconomyResult{
+  return {ok:false,state,inventory,...(farm?{farm}:{}),code,message};
 }
 
 export function applyNexusCityEconomyAction(
   estate:EstateState,
   inventory:InventoryState,
   action:NexusCityEconomyAction,
-  now=new Date()
+  now=new Date(),
+  farm:FarmState=createDefaultFarmState()
 ):NexusCityEconomyResult{
-  if(!isValidEstateState(estate)||!isValidInventoryState(inventory)||!action||
+  if(!isValidEstateState(estate)||!isValidInventoryState(inventory)||!isValidFarmState(farm)||!action||
      typeof action!=='object'||!Number.isFinite(now.getTime())){
     return fail(estate,inventory,'INVALID_CITY_ECONOMY_ACTION','This town service request is invalid.');
   }
@@ -494,7 +510,7 @@ export function applyNexusCityEconomyAction(
        (action.step!=='plant'&&action.step!=='water'&&action.step!=='harvest')){
       return fail(estate,inventory,'CITY_PLANTER_NOT_FOUND','This planter is not available.');
     }
-    return applyPlanterStep(estate,inventory,action.step,now);
+    return applyPlanterStep(estate,inventory,farm,action.step,now);
   }
   return fail(estate,inventory,'INVALID_CITY_ECONOMY_ACTION','This town service request is invalid.');
 }
