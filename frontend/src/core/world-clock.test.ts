@@ -99,6 +99,7 @@ describe('deterministic Nexus WorldClock', () => {
   it('rejects impossible calendar dates and malformed clock data', () => {
     expect(isCanonicalTownDate('2027-02-29')).toBe(false);
     expect(isCanonicalTownDate('2028-02-29')).toBe(true);
+    expect(getWorldClockTownDate(createWorldClockAtTownDate('0001-01-01'))).toBe('0001-01-01');
     expect(() => createWorldClockAtTownDate('2027-02-29')).toThrow();
     expect(() => parseWorldClock('{"schemaVersion":1,"worldTimeMs":0,"realMsRemainder":0,"paused":false,"extra":1}')).toThrow();
     expect(() => tickWorldClock(createWorldClockAtTownDate('2027-01-01'), -1)).toThrow();
