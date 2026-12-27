@@ -11,7 +11,7 @@ const LANGUAGE_SLOT:Partial<Record<AppLanguage,number>>=Object.freeze({
 const COPY:Readonly<Record<string,LocalizedCopy>>=Object.freeze({
   'Meadow Cottage':['Nhà Đồng Cỏ','メドウ・コテージ','草 meadow 小屋','घास के मैदान का कॉटेज','초원 코티지'],
   'Glasshouse Conservatory':['Nhà Kính Vườn Thực Vật','ガラス温室','玻璃温室','काँच का वनस्पति गृह','유리 온실'],
-  'Meadow Rowhouse':['Nhà Phố Đồng Cỏ','メドウ・ロウハウス','草 meadow 联排屋','घास के मैदान का रो-हाउस','초원 연립주택'],
+  'Meadow Rowhouse':['Nhà Phố Đồng Cỏ','メドウ・ロウハウス','草地联排屋','घास के मैदान का रो-हाउस','초원 연립주택'],
   'Riverside Cottage':['Nhà Ven Sông','川辺のコテージ','河畔小屋','नदी किनारे का कॉटेज','강변 코티지'],
   'Market Hall':['Nhà Chợ','マーケットホール','集市大厅','बाज़ार भवन','시장 회관'],
   'Clockwork Workshop':['Xưởng Đồng Hồ Cơ Khí','時計仕掛け工房','发条工坊','घड़ी机制 कार्यशाला','태엽 공방'],
@@ -188,7 +188,7 @@ export function localizeNexusInteriorLayout(
 }
 
 export function translateNexusGatewaySubtitle(
-  gatewayId:string,
+  _gatewayId:string,
   subtitle:string,
   language:AppLanguage
 ):string{
