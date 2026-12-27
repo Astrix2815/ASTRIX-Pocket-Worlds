@@ -770,8 +770,7 @@ export class PlayScene extends Phaser.Scene {
         dispatchWindowEvent('astrix:estate-result',{
           ok:result.ok,
           message:result.message,
-          ...(detail.action!=='buy-plot'&&detail.action!=='buy-material'&&detail.action!=='build-house'?{}:
-            detail.action==='buy-plot'||detail.action==='buy-material'||detail.action==='build-house'?{plotId:detail.plotId}:{}),
+          ...('plotId' in detail?{plotId:detail.plotId}:{}),
           ...(!result.ok?{code:result.code}:{}),
           estate:result.state,
           inventory:result.inventory
