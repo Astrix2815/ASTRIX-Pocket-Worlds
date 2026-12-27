@@ -54,6 +54,10 @@ function unique(values) {
   return new Set(values).size === values.length;
 }
 
+function isSafeAssetId(value) {
+  return typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+}
+
 const buildingManifest = await readJson('public/images/nexus-city/buildings/manifest.json');
 const sourceManifest = await readJson('public/images/nexus-city/source-atlases/source-manifest.json');
 const npcReport = await readJson('public/images/npc-character-sprites/npc-art-build-report.json');
@@ -68,6 +72,9 @@ if (buildingManifest) {
       fail('Building source atlas cells must be unique; duplicate cells cause visually repeated buildings.');
     }
     for (const asset of assets) {
+      if (!isSafeAssetId(asset.id)) {
+        fail('Building ID must be a safe lowercase slug: ' + String(asset.id));
+      }
       if (!asset.id || !asset.file || asset.outputKind !== 'runtime-generated-canvas-texture') {
         fail('Building ' + (asset.id || '<unknown>') + ' must explicitly declare its runtime-generated output kind.');
       }
@@ -99,6 +106,9 @@ if (sourceManifest) {
     if (!unique(assets.map((asset) => asset.id))) fail('Source-atlas IDs must be unique.');
     const runtimePaths = new Set();
     for (const asset of assets) {
+      if (!isSafeAssetId(asset.id)) {
+        fail('Source-atlas ID must be a safe lowercase slug: ' + String(asset.id));
+      }
       const file = resolvePublicAsset(asset.path, 'Source atlas ' + (asset.id || '<unknown>'));
       if (!file) continue;
       await inspectImage(file, 'Source atlas ' + asset.id);
@@ -133,6 +143,10 @@ if (npcReport) {
   } else {
     if (!unique(characters.map((character) => character.id))) fail('NPC generated character IDs must be unique.');
     for (const character of characters) {
+      if (!isSafeAssetId(character.id)) {
+        fail('NPC ID must be a safe lowercase slug: ' + String(character.id));
+        continue;
+      }
       if (character.frameCount !== 26 || character.runtimeEmotionFramesPopulated !== true || character.runtimeActionFramesPopulated !== true) {
         fail('NPC ' + character.id + ' has an incomplete runtime frame contract.');
       }
