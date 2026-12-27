@@ -33,7 +33,7 @@ const DAILY_GATHER_DROPS:Readonly<Record<string,Readonly<Record<string,readonly 
   'city-building-garden-house-19':Object.freeze({
     potting:resourceDrops({itemId:'seed',amount:2}),
     sunroom:resourceDrops({itemId:'petal',amount:2}),
-    watering:[{itemId:'leaf',amount:1}]
+    watering:resourceDrops({itemId:'leaf',amount:1})
   }),
   'city-building-forest-cabin-17':Object.freeze({
     herbs:resourceDrops({itemId:'leaf',amount:2})
