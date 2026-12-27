@@ -30,6 +30,21 @@ function Invoke-NexusRelayModelSmokeTest {
     return $Content.Trim()
 }
 
+function Test-NexusRelayEndpoint {
+    param([Parameter(Mandatory)][string]$BaseUrl)
+    for ($Attempt = 0; $Attempt -lt 15; $Attempt++) {
+        try {
+            Invoke-WebRequest -Uri "$($BaseUrl.TrimEnd('/'))/api/chat" -Method Post -ContentType "application/json" -Body "{}" -TimeoutSec 5 -ErrorAction Stop | Out-Null
+        } catch {
+            if ($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 401) {
+                return $true
+            }
+        }
+        Start-Sleep -Seconds 2
+    }
+    return $false
+}
+
 function Stop-NexusOwnedProcess {
     param(
         [Parameter(Mandatory)][int]$ProcessId,
@@ -161,8 +176,11 @@ if (-not $TunnelUrl) {
     throw "Cloudflare Quick Tunnel did not provide a URL. Check $TunnelErr"
 }
 
-# A Quick Tunnel URL is not proof that the remote relay works: verify both models end-to-end.
+# A Quick Tunnel URL is not proof that the remote relay works: verify it, then both models.
 try {
+    if (-not (Test-NexusRelayEndpoint -BaseUrl $TunnelUrl)) {
+        throw "Cloudflare issued a URL, but the relay API did not become reachable."
+    }
     $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $TunnelUrl -Model "qwen3.5:4b" -Token $Token
     Write-Host "Qwen qwen3.5:4b inference: PASS"
     $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $TunnelUrl -Model "gemma3:4b" -Token $Token
@@ -196,6 +214,9 @@ Write-Host "Logs:  $LogDir"
 Write-Host "After Windows restarts, run this script again. Quick Tunnel URLs can change."
 ) {
             try {
+                if (-not (Test-NexusRelayEndpoint -BaseUrl $OldUrl)) {
+                    throw "The existing Cloudflare URL does not reach the authenticated local relay."
+                }
                 $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $OldUrl -Model "qwen3.5:4b" -Token $Token
                 $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $OldUrl -Model "gemma3:4b" -Token $Token
                 Write-Host "Nexus local relay and Cloudflare tunnel are already healthy."
