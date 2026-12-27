@@ -1775,10 +1775,15 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await lobbyDetails.locator('summary').click();
   await expect(lobbyDetails).not.toHaveAttribute('open');
 
-  // The Nexus runtime is intentionally reference-redraw only: source-sheet
-  // atlases are not requested as character sprites and no generated crop atlas
-  // is used to satisfy resident coverage. Verify the actual renderer mode.
-  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','native-reference-redraw');
+  // Nexus loads only the exact/review-cleared source rigs. Unverified and
+  // flagged residents remain on the native identity renderer; both paths must
+  // cover the full canonical roster without borrowing another resident's art.
+  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(23);
+  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(23).fill(200));
+  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(23);
+  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','23/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','57/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
