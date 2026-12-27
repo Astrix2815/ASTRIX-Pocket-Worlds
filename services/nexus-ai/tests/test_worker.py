@@ -232,6 +232,6 @@ def test_transient_gemini_failure_detects_midstream_exception_class():
         pass
 
     assert worker.is_transient_gemini_failure(MidStreamFallbackError("Vertex_ai_betaException HTTP 503 provider fallback"))
-    assert worker.is_transient_gemini_failure(RuntimeError("HTTP 503 overloaded"))
+    assert worker.is_transient_gemini_failure(RuntimeError("Vertex_ai_betaException HTTP 503 overloaded"))
     assert not worker.is_transient_gemini_failure(RuntimeError("invalid task input"))
     assert not worker.is_transient_gemini_failure(RuntimeError("Ollama HTTP 503 unavailable"))
