@@ -1269,7 +1269,7 @@
           },
           "inventory": {
             "type": "object",
-            "description": "Required for schemaVersion 3 and 4; server-managed for online accounts."
+            "description": "Required for schemaVersion 3, 4 and 5; server-managed for online accounts."
           },
           "estate": {
             "type": "object",
