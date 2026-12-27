@@ -150,7 +150,7 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
-        "cellIndex": 3,
+        "quadrant": 3,
         "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-artisan-guild-08",
@@ -204,7 +204,7 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
-        "cellIndex": 1,
+        "quadrant": 1,
         "layout": "2x2"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-observatory-11",
