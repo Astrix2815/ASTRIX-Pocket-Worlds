@@ -1475,6 +1475,9 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   // Rendering the full 120×120 city plus its raster atlas textures is heavier
   // on the desktop Chromium runner than the smaller editor smoke tests.
   test.setTimeout(180_000);
+  // Nexus City uses UTC+7. Freeze at Monday lunch so the central residents
+  // occupy their authored social stations and business-hour tests stay stable.
+  await page.clock.setFixedTime(new Date('2026-12-21T05:30:00.000Z'));
   const pageErrors: string[] = [];
   const atlasResponses: Array<{ url: string; status: number }> = [];
   const npcArtResponses: Array<{ url: string; status: number }> = [];
@@ -2109,10 +2112,10 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await page.locator('#play-city-economy-close').click();
   await expect(cityService).toBeHidden();
 
-  // The central atrium has a resident cluster. Stand on a nearby open tile rather
-  // than an NPC's home cell so a wandering resident cannot occupy the test goal.
-  // Residents from the central district gather near the south edge of the atrium.
-  await moveNexusPreviewTo(page,60,66);
+  // The fixed Monday 12:30 city clock places regular-shift resident npc_poppy
+  // at the central social station (60,66). Stand on the adjacent open tile so
+  // the NPC remains interactable without sharing the same cell.
+  await moveNexusPreviewTo(page,60,65);
   await expect(page.locator('html')).toHaveAttribute('data-nearby-interaction-type','npc',{timeout:12_000});
   await expect(page.locator('#play-npc-actions')).toBeVisible({timeout:12_000});
   await expect(page.locator('#play-nearby-prompt')).toBeVisible();
