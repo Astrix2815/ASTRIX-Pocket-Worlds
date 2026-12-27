@@ -40,12 +40,14 @@ import { getNexusCityCameraZoom } from './nexus-city-camera';
 import { drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
+import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
   getNexusInteriorLayout,
+  isNexusInteriorWalkable,
   moveNexusInteriorPosition,
   type NexusInteriorLayout
 } from './nexus-city-interiors';
@@ -1275,8 +1277,19 @@ export class PlayScene extends Phaser.Scene {
   private onPlayLanguage = (event: Event): void => {
     const language = (event as CustomEvent<NpcChatLanguage>).detail;
     if (isAppLanguage(language)) {
+      const openBuildingId=this.nexusInteriorLayout?.buildingId;
+      const roomPosition=this.nexusInteriorPosition?{...this.nexusInteriorPosition}:undefined;
       this.npcLanguage = language;
       this.playHud?.setLanguage(language);
+      // Rebuild an open interior in the newly selected language without
+      // resetting the player's local room position or changing city saves.
+      if(openBuildingId&&this.nexusInteriorOverlay){
+        const textureKey=getNexusCityInteriorTextureKey(openBuildingId);
+        if(textureKey&&this.textures.exists(textureKey)){
+          this.closeNexusCityInterior();
+          this.openNexusCityInterior(openBuildingId,textureKey,roomPosition);
+        }
+      }
     }
   };
 
@@ -1342,8 +1355,14 @@ export class PlayScene extends Phaser.Scene {
       if(interiorKey&&this.textures.exists(interiorKey)){
         const businessHours=getNexusCityBusinessHours(target.id,new Date());
         if(businessHours&&!businessHours.open){
+          const formatClock=(hour:number)=>String(hour).padStart(2,'0')+':00';
           dispatchWindowEvent('astrix:play-interaction',{
-            message:'This place is closed right now. '+businessHours.message
+            message:translateNexusCityCopy('This place is closed right now.',this.npcLanguage)+' '+
+              translateNexusCityCopy(businessHours.message,this.npcLanguage,{
+                time:formatClock(businessHours.closesAt),
+                opensAt:formatClock(businessHours.opensAt),
+                closesAt:formatClock(businessHours.closesAt)
+              })
           });
           return;
         }
@@ -1433,18 +1452,22 @@ export class PlayScene extends Phaser.Scene {
     return key;
   }
 
-  private openNexusCityInterior(buildingId:string,textureKey:string):void{
+  private openNexusCityInterior(buildingId:string,textureKey:string,restorePosition?:AvatarPosition):void{
     this.closeNexusCityInterior();
     this.clearHeldDirections();
     const width=this.scale.width;
     const height=this.scale.height;
     const panelWidth=Math.min(width-24,920);
-    const layout=getNexusInteriorLayout(buildingId);
-    if(!layout){
-      dispatchWindowEvent('astrix:play-interaction',{message:'This building interior is not available yet.'});
+    const sourceLayout=getNexusInteriorLayout(buildingId);
+    if(!sourceLayout){
+      dispatchWindowEvent('astrix:play-interaction',{
+        message:translateNexusCityCopy('This building interior is not available yet.',this.npcLanguage)
+      });
       return;
     }
-    // Use the authored building name instead of exposing an internal ID/family slug.
+    const layout=localizeNexusInteriorLayout(sourceLayout,this.npcLanguage);
+    // Translate only display copy; geometry, IDs and saved world coordinates
+    // remain the canonical values from the source layout.
     const title=layout.title;
     const roomWidth=Math.min(panelWidth-32,760);
     const maxRoomHeight=Math.max(180,Math.min(460,height-170));
@@ -1457,7 +1480,9 @@ export class PlayScene extends Phaser.Scene {
     const roomOffsetY=12;
     const room=this.add.image(0,roomOffsetY,textureKey).setDisplaySize(renderedRoomWidth,renderedRoomHeight);
     // Each building has its own walk grid, furniture blockers and action points.
-    const initialPosition={...layout.spawn};
+    const initialPosition=restorePosition&&isNexusInteriorWalkable(restorePosition,layout)
+      ? {...restorePosition}
+      : {...layout.spawn};
     this.nexusInteriorLayout=layout;
     this.nexusInteriorUsesDefaultAvatar=!(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey));
     const roomActorScale=this.nexusInteriorUsesDefaultAvatar
@@ -1486,13 +1511,16 @@ export class PlayScene extends Phaser.Scene {
       .setStrokeStyle(2,0xffe6a8,0.85).setDepth(3)
       .setInteractive({useHandCursor:true});
     door.on('pointerdown',()=>this.closeNexusCityInterior());
-    const doorLabel=this.add.text(0,roomFloorBottom-30,'EXIT',{
+    const doorLabel=this.add.text(0,roomFloorBottom-30,translateNexusCityCopy('EXIT',this.npcLanguage),{
       fontFamily:'monospace',fontSize:'9px',fontStyle:'bold',color:'#fff0bd'
     }).setOrigin(0.5).setDepth(4);
     const heading=this.add.text(0,-panelHeight/2+26,title,{
       fontFamily:'Trebuchet MS, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#f3f1ff'
     }).setOrigin(0.5).setDepth(5);
-    const noteCopy=width<560?'MOVE: D-PAD · E: USE · ESC: EXIT':'WASD / ARROWS / D-PAD TO WALK · E: INTERACT · ESC: EXIT';
+    const noteCopy=translateNexusCityCopy(
+      width<560?'MOVE: D-PAD · E: USE · ESC: EXIT':'WASD / ARROWS / D-PAD TO WALK · E: INTERACT · ESC: EXIT',
+      this.npcLanguage
+    );
     const note=this.add.text(0,panelHeight/2-22,noteCopy,{
       fontFamily:'Trebuchet MS, sans-serif',fontSize:width<560?'11px':'13px',
       color:'#c9c5e5',align:'center',wordWrap:{width:panelWidth-32}
@@ -1540,7 +1568,11 @@ export class PlayScene extends Phaser.Scene {
       ((layout.bounds.maxY-layout.bounds.minY)/layout.bounds.step+1)-layout.blocked.length
     );
     dispatchWindowEvent('astrix:play-interaction',{
-      message:'Entered '+title+'. Move around the room, press E near furniture to interact, and use Esc to return to Nexus City.'
+      message:translateNexusCityCopy(
+        'Entered {title}. Move around the room, press E near furniture to interact, and use Esc to return to Nexus City.',
+        this.npcLanguage,
+        {title}
+      )
     });
   }
 
@@ -1548,13 +1580,17 @@ export class PlayScene extends Phaser.Scene {
     if(!this.nexusInteriorPosition||!this.nexusInteriorLayout)return;
     const action=getNexusInteriorAction(this.nexusInteriorPosition,this.nexusInteriorLayout);
     if(action.kind==='exit'){
-      dispatchWindowEvent('astrix:play-interaction',{message:action.message});
+      dispatchWindowEvent('astrix:play-interaction',{
+        message:translateNexusCityCopy(action.message,this.npcLanguage)
+      });
       this.closeNexusCityInterior();
       return;
     }
     document.documentElement.dataset.nexusInteriorLastAction=action.kind==='interact'?action.id:'none';
     dispatchWindowEvent('astrix:play-interaction',{
-      message:action.kind==='interact' ? action.label+'. '+action.message : action.message
+      message:action.kind==='interact'
+        ? action.label+'. '+action.message
+        : translateNexusCityCopy(action.message,this.npcLanguage)
     });
   }
 
