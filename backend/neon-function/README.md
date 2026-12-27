@@ -52,7 +52,7 @@ history.
 
 ### Player Save v5 (Draft feature branch)
 
-Draft PR #107 adds Player Save v5 to the feature branch based on the garden-planter
+Draft PR #112 adds Player Save v5 to the feature branch based on the garden-planter
 work. v5 adds a separately validated Farm v1 section; stable planter IDs, crop IDs,
 the planted town day and watered town days live there rather than in the bounded
 512-entry `inventory.harvestedNodes` history.
