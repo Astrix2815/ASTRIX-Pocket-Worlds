@@ -41,7 +41,7 @@ import { drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoT
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
-import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN } from './multiverse-lobby';
+import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
@@ -73,6 +73,8 @@ const NEXUS_NPC_INTERACTION_RANGE = 4;
 
 interface PlaySceneData {
   world?: unknown;
+  arrivalWorldName?:string;
+  returnedToNexusCity?:boolean;
 }
 
 interface TerrainRenderChunk {
@@ -424,6 +426,21 @@ export class PlayScene extends Phaser.Scene {
     dispatchWindowEvent('astrix:play-interaction', {
       message: 'Explore your world. Use WASD or arrow keys to move; press E near an object to interact.'
     });
+    if(data.arrivalWorldName){
+      dispatchWindowEvent('astrix:play-interaction',{
+        message:translateNexusCityCopy(
+          'Entered {world}, a local preview world. Explore the paths and use the return gate to travel back to Nexus City.',
+          this.npcLanguage,{world:data.arrivalWorldName}
+        )
+      });
+    }else if(data.returnedToNexusCity){
+      dispatchWindowEvent('astrix:play-interaction',{
+        message:translateNexusCityCopy(
+          'Returned to Nexus City. Your position in each destination is saved separately.',
+          this.npcLanguage
+        )
+      });
+    }
   }
 
 
@@ -1385,25 +1402,47 @@ export class PlayScene extends Phaser.Scene {
       });
       return;
     }
-    if (target.type === 'portal') {
-      const gatewayId = target.id.replace(/^lobby-portal-/, '');
-      const gateway = MULTIVERSE_GATEWAYS.find((item) => item.id === gatewayId);
-      if (gateway) {
-        if (gateway.id === 'storybook') {
-          dispatchWindowEvent('astrix:lobby-open-storybook', true);
+    if(target.type==='portal'){
+      if(target.id==='multiverse-return-to-nexus-city'){
+        this.persistPlayerPosition();
+        this.scene.start('PlayScene',{
+          world:createMultiverseLobbyWorld(),
+          returnedToNexusCity:true
+        });
+        return;
+      }
+      const gatewayId=target.id.replace(/^lobby-portal-/,'');
+      const gateway=MULTIVERSE_GATEWAYS.find(item=>item.id===gatewayId);
+      if(gateway){
+        if(gateway.id==='storybook'){
+          dispatchWindowEvent('astrix:lobby-open-storybook',true);
+          return;
         }
-        const status = gateway.destinationReady
-          ? 'This area is part of the local prototype. Its complete multiplayer destination is not connected yet.'
-          : gateway.id === 'voice'
-            ? 'Voice Plaza is a preview. Real-time voice requires the shared multiplayer and voice service to be configured.'
+        if(isMultiverseDestinationId(gateway.id)){
+          const destination=createMultiverseDestinationWorld(gateway.id);
+          if(destination){
+            this.persistPlayerPosition();
+            dispatchWindowEvent('astrix:lobby-gateway',{
+              id:gateway.id,title:gateway.title,subtitle:gateway.subtitle,zone:gateway.zone,
+              destinationReady:true,
+              message:gateway.title+' · local ASTRIX exploration preview'
+            });
+            this.scene.start('PlayScene',{
+              world:destination,
+              arrivalWorldName:destination.name
+            });
+            return;
+          }
+        }
+        const status=gateway.id==='voice'
+          ? 'Voice Plaza is a preview. Real-time voice requires the shared multiplayer and voice service to be configured.'
+          : gateway.destinationReady
+            ? 'This area is part of the local prototype. Its complete multiplayer destination is not connected yet.'
             : 'Gateway preview only. The destination world has not been connected yet.';
-        dispatchWindowEvent('astrix:lobby-gateway', {
-          id: gateway.id,
-          title: gateway.title,
-          subtitle: gateway.subtitle,
-          zone: gateway.zone,
-          destinationReady: gateway.destinationReady,
-          message: gateway.title + ' · ' + gateway.subtitle + ' ' + status
+        dispatchWindowEvent('astrix:lobby-gateway',{
+          id:gateway.id,title:gateway.title,subtitle:gateway.subtitle,zone:gateway.zone,
+          destinationReady:gateway.destinationReady,
+          message:gateway.title+' · '+gateway.subtitle+' '+status
         });
         return;
       }
