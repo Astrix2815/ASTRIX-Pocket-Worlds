@@ -232,9 +232,21 @@ describe('Nexus City source-art integration',()=>{
     for(const blueprint of NEXUS_BUILDING_BLUEPRINTS)expect(getNexusCityBuildingArtMode(blueprint.id)).toBeDefined();
     expect(getNexusCityBuildingArtMode('unknown-building')).toBeUndefined();
   });
-  it('resolves all specialty silhouettes to their own atlas cells',()=>{
+  it('resolves all specialty silhouettes to their own raster source slots',()=>{
     for(const id of ['city-building-greenhouse-02','city-building-cottage-14','city-building-forest-cabin-17','city-building-forest-cabin-18']){
-      expect(getNexusCityBuildingSpriteAssignment(id)?.cellIndex).toBeDefined();
+      const assignment=getNexusCityBuildingSpriteAssignment(id);
+      expect(assignment?.cellIndex).toBeDefined();
+      expect(assignment?.atlasKey).toBe('nexus-city-magnific-buildings-grid');
+      expect(getNexusCityBuildingArtMode(id)).toBe('raster');
+    }
+    for(const [id,quadrant] of [
+      ['city-building-artisan-guild-08',3],
+      ['city-building-observatory-11',1]
+    ] as const){
+      const assignment=getNexusCityBuildingSpriteAssignment(id);
+      expect(assignment?.cellIndex).toBeUndefined();
+      expect(assignment?.quadrant).toBe(quadrant);
+      expect(assignment?.atlasKey).toBe('nexus-city-full-buildings-0');
       expect(getNexusCityBuildingArtMode(id)).toBe('raster');
     }
     expect(NEXUS_CITY_PROCEDURAL_SPECIALTIES).toHaveLength(0);
