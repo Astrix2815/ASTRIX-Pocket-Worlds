@@ -6,6 +6,7 @@ import {
   LEGACY_PLAYER_SAVE_V1_STORAGE_KEY,
   LEGACY_PLAYER_SAVE_V2_STORAGE_KEY,
   LEGACY_PLAYER_SAVE_V3_STORAGE_KEY,
+  LEGACY_PLAYER_SAVE_V4_STORAGE_KEY,
   LEGACY_STORYBOOK_STORAGE_KEY,
   CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY,
   PLAYER_SAVE_STORAGE_KEY,
@@ -25,6 +26,7 @@ import { createDefaultStorybookProgress } from '../src/game/storybook';
 import { createDefaultNpcChatSave } from '../src/game/npc-chat';
 import { addInventoryItem, createDefaultInventory } from '../src/game/inventory';
 import { createDefaultEstateState } from '../src/game/estate';
+import { createDefaultFarmState } from '../src/game/farm-state';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -48,14 +50,15 @@ describe('versioned player save document', () => {
     const npcChat = createDefaultNpcChatSave();
     const inventory = addInventoryItem(createDefaultInventory(), 'wood', 7).inventory;
     const serialized = serializePlayerSave({
-      schemaVersion: 4,
+      schemaVersion: 5,
       updatedAt: '2026-12-22T00:00:00.000Z',
       profile,
       friendAdventure,
       storybook,
       npcChat,
       inventory,
-      estate: createDefaultEstateState()
+      estate: createDefaultEstateState(),
+      farm: createDefaultFarmState()
     });
     const parsed = parsePlayerSave(serialized);
     expect(parsed.profile).toEqual(profile);
@@ -88,7 +91,52 @@ describe('versioned player save document', () => {
     expect(storage.getItem(LEGACY_NPC_CHAT_STORAGE_KEY)).toBeNull();
   });
 
-  it('migrates v3 inventory and progress into v4 without resetting existing items', () => {
+  it('moves active v4 planter progress into Farm v1 and frees harvest-history capacity', () => {
+    const legacyInventory = {
+      ...addInventoryItem(createDefaultInventory(), 'seed', 2).inventory,
+      harvestedNodes: [
+        'nexus-city:gather:2027-01-10:city-building-greenhouse-02:seedling',
+        'nexus-city:crop:planted:garden-planter',
+        'nexus-city:crop:watered:2027-01-10:garden-planter',
+        'nexus-city:gather:2027-01-11:city-building-forest-cabin-17:herbs',
+        'nexus-city:crop:watered:2027-01-11:garden-planter'
+      ]
+    };
+    const legacy = {
+      schemaVersion: 4,
+      updatedAt: '2027-01-11T18:00:00.000Z',
+      profile: withPlayerDisplayName(createDefaultPlayerProfile(), 'V4 Gardener'),
+      friendAdventure: { ...createDefaultFriendAdventureState(), seeds: 14 },
+      storybook: { ...createDefaultStorybookProgress(), storiesHeard: 9 },
+      npcChat: createDefaultNpcChatSave(),
+      inventory: legacyInventory,
+      estate: { ...createDefaultEstateState(), coins: 1990 }
+    };
+    const storage = memoryStorage({
+      [LEGACY_PLAYER_SAVE_V4_STORAGE_KEY]: JSON.stringify(legacy)
+    });
+
+    const migrated = readPlayerSave(storage);
+    expect(migrated.schemaVersion).toBe(5);
+    expect(migrated.profile.displayName).toBe('V4 Gardener');
+    expect(migrated.friendAdventure.seeds).toBe(14);
+    expect(migrated.storybook.storiesHeard).toBe(9);
+    expect(migrated.estate.coins).toBe(1990);
+    expect(migrated.inventory.items).toEqual({ seed: 2 });
+    expect(migrated.inventory.harvestedNodes).toEqual([
+      'nexus-city:gather:2027-01-10:city-building-greenhouse-02:seedling',
+      'nexus-city:gather:2027-01-11:city-building-forest-cabin-17:herbs'
+    ]);
+    expect(migrated.farm.planters['garden-planter']).toEqual({
+      cropId: 'sunroom-petal',
+      plantedDay: '2027-01-10',
+      wateredDays: ['2027-01-10', '2027-01-11']
+    });
+    expect(storage.getItem(PLAYER_SAVE_STORAGE_KEY)).not.toBeNull();
+    expect(storage.getItem(LEGACY_PLAYER_SAVE_V4_STORAGE_KEY)).toBeNull();
+  });
+
+  it('migrates v3 inventory and progress into v5 without resetting existing items', () => {
     const inventory = addInventoryItem(createDefaultInventory(), 'wood', 27).inventory;
     const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'V3 Builder');
     const v3 = {
@@ -102,7 +150,7 @@ describe('versioned player save document', () => {
     };
     const storage = memoryStorage({ [LEGACY_PLAYER_SAVE_V3_STORAGE_KEY]: JSON.stringify(v3) });
     const migrated = readPlayerSave(storage);
-    expect(migrated.schemaVersion).toBe(4);
+    expect(migrated.schemaVersion).toBe(5);
     expect(migrated.profile.displayName).toBe('V3 Builder');
     expect(migrated.friendAdventure.seeds).toBe(31);
     expect(migrated.storybook.storiesHeard).toBe(7);
@@ -112,7 +160,7 @@ describe('versioned player save document', () => {
     expect(storage.getItem(LEGACY_PLAYER_SAVE_V3_STORAGE_KEY)).toBeNull();
   });
 
-  it('migrates the complete v2 player save into v4 without losing progress', () => {
+  it('migrates the complete v2 player save into v5 without losing progress', () => {
     const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'V2 Mira');
     const friendAdventure = { ...createDefaultFriendAdventureState(), seeds: 23 };
     const storybook = { ...createDefaultStorybookProgress(), storiesHeard: 4 };
@@ -130,7 +178,7 @@ describe('versioned player save document', () => {
 
     const migrated = readPlayerSave(storage);
 
-    expect(migrated.schemaVersion).toBe(4);
+    expect(migrated.schemaVersion).toBe(5);
     expect(migrated.profile.displayName).toBe('V2 Mira');
     expect(migrated.friendAdventure.seeds).toBe(23);
     expect(migrated.storybook.storiesHeard).toBe(4);
@@ -183,7 +231,7 @@ describe('versioned player save document', () => {
 
     const save = readPlayerSave(storage);
 
-    expect(save.schemaVersion).toBe(4);
+    expect(save.schemaVersion).toBe(5);
     expect(storage.getItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY)).toBe(malformed);
     expect(() => parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '')).not.toThrow();
   });
@@ -246,7 +294,7 @@ describe('versioned player save document', () => {
 
   it('rejects unsupported versions, invalid nested data and oversized documents', () => {
     const valid = readPlayerSave(memoryStorage());
-    expect(() => parsePlayerSave(JSON.stringify({ ...valid, schemaVersion: 5 }))).toThrow(/invalid or unsupported/);
+    expect(() => parsePlayerSave(JSON.stringify({ ...valid, schemaVersion: 6 }))).toThrow(/invalid or unsupported/);
     expect(() => parsePlayerSave(JSON.stringify({ ...valid, friendAdventure: { schemaVersion: 2, seeds: -1 } }))).toThrow();
     expect(() => parsePlayerSave('x'.repeat(512 * 1024 + 1))).toThrow(/512 KB/);
   });

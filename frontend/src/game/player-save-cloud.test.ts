@@ -90,8 +90,9 @@ describe("PlayerSaveCloudClient", () => {
   it("executes an online estate transaction with the authenticated version and action only", async () => {
     const nextSave = {
       ...save,
-      schemaVersion: 4,
-      estate: { schemaVersion: 1, coins: 1950, ownedPlots: ["lot-northwest"], buildings: [] }
+      schemaVersion: 5,
+      estate: { schemaVersion: 1, coins: 1950, ownedPlots: ["lot-northwest"], buildings: [] },
+      farm: { schemaVersion: 1, planters: {} }
     };
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(String(input)).toBe("https://cloud.example/api/v1/player-save/estate");
@@ -120,9 +121,9 @@ describe("PlayerSaveCloudClient", () => {
 
 
   it("sends server-authored city-gather actions through the versioned economy endpoint", async () => {
-    const nextSave={...save,schemaVersion:4,inventory:{schemaVersion:1,items:{leaf:1,petal:1},harvestedNodes:[
+    const nextSave={...save,schemaVersion:5,inventory:{schemaVersion:1,items:{leaf:1,petal:1},harvestedNodes:[
       "nexus-city:gather:2026-12-27:city-building-greenhouse-02:seedling"
-    ]},estate:{schemaVersion:1,coins:2400,ownedPlots:[],buildings:[]}};
+    ]},estate:{schemaVersion:1,coins:2400,ownedPlots:[],buildings:[]},farm:{schemaVersion:1,planters:{}}};
     const fetcher=vi.fn(async(input:RequestInfo|URL,init?:RequestInit)=>{
       expect(String(input)).toBe("https://cloud.example/api/v1/player-save/estate");
       expect(JSON.parse(String(init?.body))).toEqual({
@@ -145,7 +146,7 @@ describe("PlayerSaveCloudClient", () => {
         expectedVersion:4,
         action:{action:"city-order",buildingId:"city-building-artisan-guild-08",interactionId:"guild-board",orderId:"guildhall-supply-delivery"}
       });
-      return response({ok:true,save:{...save,schemaVersion:4,estate:{schemaVersion:1,coins:2490,ownedPlots:[],buildings:[]}},version:5,updatedAt:"2026-12-27T09:00:00.000Z",message:"Town order fulfilled."});
+      return response({ok:true,save:{...save,schemaVersion:5,estate:{schemaVersion:1,coins:2490,ownedPlots:[],buildings:[]},farm:{schemaVersion:1,planters:{}}},version:5,updatedAt:"2026-12-27T09:00:00.000Z",message:"Town order fulfilled."});
     });
     const client=new PlayerSaveCloudClient("https://cloud.example",async()=>"token",fetcher);
     await client.performEstateAction(4,{
@@ -155,9 +156,9 @@ describe("PlayerSaveCloudClient", () => {
   });
 
   it("sends a typed seasonal festival claim without allowing client rewards", async () => {
-    const nextSave={...save,schemaVersion:4,inventory:{schemaVersion:1,items:{petal:2,seed:1},harvestedNodes:[
+    const nextSave={...save,schemaVersion:5,inventory:{schemaVersion:1,items:{petal:2,seed:1},harvestedNodes:[
       "nexus-city:festival:2026-03-20:bloomlight"
-    ]},estate:{schemaVersion:1,coins:2400,ownedPlots:[],buildings:[]}};
+    ]},estate:{schemaVersion:1,coins:2400,ownedPlots:[],buildings:[]},farm:{schemaVersion:1,planters:{}}};
     const fetcher=vi.fn(async(_input:RequestInfo|URL,init?:RequestInit)=>{
       expect(JSON.parse(String(init?.body))).toEqual({
         expectedVersion:5,

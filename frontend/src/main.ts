@@ -2144,7 +2144,7 @@ function renderCityEconomyPanel(message?:string):void{
   const save=readPlayerSave(window.localStorage);
   const offers=getNexusCityEconomyOffers(
     currentCityEconomy.buildingId,currentCityEconomy.interactionId,
-    save.inventory,save.estate.coins,appLanguage
+    save.inventory,save.estate.coins,appLanguage,new Date(),save.farm
   );
   if(playCityEconomyTitle)playCityEconomyTitle.textContent=currentCityEconomy.title;
   if(playCityEconomySubtitle)playCityEconomySubtitle.textContent=currentCityEconomy.interactionTitle;

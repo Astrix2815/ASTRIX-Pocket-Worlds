@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   handlePlayerSaveApi,
+  applyPlayerEstateAction,
   MAX_PLAYER_SAVE_BYTES,
   validatePlayerSaveDocument
 } from "./src/player-save-api.js";
@@ -13,7 +14,7 @@ const env = {
 };
 const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
 
-function playerSave(schemaVersion = 4) {
+function playerSave(schemaVersion = 5) {
   return {
     schemaVersion,
     updatedAt: "2026-12-23T00:00:00.000Z",
@@ -24,14 +25,17 @@ function playerSave(schemaVersion = 4) {
     ...(schemaVersion >= 3
       ? { inventory: { schemaVersion: 1, items: { wood: 3, leaf: 2 }, harvestedNodes: ["meadow/tree-1"] } }
       : {}),
-    ...(schemaVersion === 4
+    ...(schemaVersion === 4 || schemaVersion === 5
       ? { estate: { schemaVersion: 1, coins: 2400, ownedPlots: [], buildings: [] } }
+      : {}),
+    ...(schemaVersion === 5
+      ? { farm: { schemaVersion: 1, planters: {} } }
       : {})
   };
 }
 
 function starterPlayerSave() {
-  const save = playerSave(4);
+  const save = playerSave(5);
   save.inventory = { schemaVersion: 1, items: {}, harvestedNodes: [] };
   return save;
 }
@@ -64,10 +68,13 @@ function request(method, body, token = "signed-token", path = "/api/player-save"
   });
 }
 
-test("validates legacy v2/v3 and complete v4 estate documents", () => {
+test("validates legacy v2/v3/v4 and complete v5 estate and farm documents", () => {
   assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(3)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(4)).ok, true);
+  assert.equal(validatePlayerSaveDocument(playerSave(5)).ok, true);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(5), farm: undefined }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(5), farm: { schemaVersion: 1, planters: { invalid: {} } } }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(), estate: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({
     ...playerSave(),
@@ -529,7 +536,7 @@ test("uses a compare-and-swap version guard when two devices purchase at once", 
 });
 
 
-test("generic v4 uploads cannot change server-managed estate or inventory", async () => {
+test("generic v5 uploads cannot change server-managed estate, inventory or farm", async () => {
   const current = playerSave();
   const forged = playerSave();
   forged.estate.coins = 2_000_000_000;
@@ -551,9 +558,9 @@ test("generic v4 uploads cannot change server-managed estate or inventory", asyn
 });
 
 
-test("allows a v3-to-v4 cloud migration only when inventory is preserved and estate starts at defaults", async () => {
+test("allows a v3-to-v5 cloud migration only when inventory is preserved and estate and farm start at defaults", async () => {
   const legacy = playerSave(3);
-  const migrated = playerSave(4);
+  const migrated = playerSave(5);
   const database = fakeDatabase([
     [{ document: legacy, version: 5 }],
     [{ version: 6, updated_at: "2026-12-24T06:00:00.000Z" }]
@@ -571,9 +578,88 @@ test("allows a v3-to-v4 cloud migration only when inventory is preserved and est
   assert.deepEqual(database.statements[1].values.slice(1), ["verified-user-42", 5]);
 });
 
-test("rejects economy changes during a v3-to-v4 migration", async () => {
+test("allows a v4-to-v5 migration only when all surviving planter progress is moved into Farm v1", async () => {
+  const legacy = playerSave(4);
+  legacy.inventory.items = { seed: 2, wood: 9 };
+  legacy.inventory.harvestedNodes = [
+    "nexus-city:gather:2027-01-10:city-building-greenhouse-02:seedling",
+    "nexus-city:crop:planted:garden-planter",
+    "nexus-city:crop:watered:2027-01-10:garden-planter",
+    "nexus-city:gather:2027-01-11:city-building-forest-cabin-17:herbs"
+  ];
+  const migrated = {
+    ...legacy,
+    schemaVersion: 5,
+    inventory: {
+      ...legacy.inventory,
+      harvestedNodes: [
+        "nexus-city:gather:2027-01-10:city-building-greenhouse-02:seedling",
+        "nexus-city:gather:2027-01-11:city-building-forest-cabin-17:herbs"
+      ]
+    },
+    farm: {
+      schemaVersion: 1,
+      planters: {
+        "garden-planter": {
+          cropId: "sunroom-petal",
+          plantedDay: "2027-01-10",
+          wateredDays: ["2027-01-10"]
+        }
+      }
+    }
+  };
+  const database = fakeDatabase([
+    [{ document: legacy, version: 12 }],
+    [{ version: 13, updated_at: "2027-01-12T00:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 12, document: migrated
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, 13);
+  assert.equal(database.statements.length, 2);
+});
+
+test("rejects a v4-to-v5 migration that drops or invents crop progress or inventory", async () => {
+  const legacy = playerSave(4);
+  legacy.inventory.harvestedNodes = [
+    "nexus-city:crop:planted:garden-planter",
+    "nexus-city:crop:watered:2027-01-10:garden-planter"
+  ];
+  const forged = {
+    ...legacy,
+    schemaVersion: 5,
+    farm: {
+      schemaVersion: 1,
+      planters: {
+        "garden-planter": {
+          cropId: "sunroom-petal",
+          plantedDay: "2027-01-10",
+          wateredDays: []
+        }
+      }
+    },
+    inventory: { ...legacy.inventory, harvestedNodes: [] }
+  };
+  forged.inventory.items = { petal: 99 };
+  const database = fakeDatabase([[{ document: legacy, version: 4 }]]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 4, document: forged
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH");
+  assert.equal(database.statements.length, 1);
+});
+
+test("rejects economy changes during a v3-to-v5 migration", async () => {
   const legacy = playerSave(3);
-  const forged = playerSave(4);
+  const forged = playerSave(5);
   forged.estate.coins = 2_000_000_000;
   forged.inventory.items.wood = 99;
   const database = fakeDatabase([[
@@ -591,13 +677,13 @@ test("rejects economy changes during a v3-to-v4 migration", async () => {
   assert.equal(database.statements.length, 1);
 });
 
-test("rejects schema downgrade from a v4 cloud save", async () => {
+test("rejects schema downgrade from a v5 cloud save", async () => {
   const database = fakeDatabase([[
-    { document: playerSave(4), version: 10 }
+    { document: playerSave(5), version: 10 }
   ]]);
   const response = await handlePlayerSaveApi(request("PUT", {
     expectedVersion: 10,
-    document: playerSave(3)
+    document: playerSave(4)
   }), env, {
     verifyToken: signedIn,
     createSql: database.createSql
@@ -607,13 +693,14 @@ test("rejects schema downgrade from a v4 cloud save", async () => {
   assert.equal(database.statements.length, 1);
 });
 
-test("allows a v2-to-v4 migration only with server-defined default inventory and estate", async () => {
+test("allows a v2-to-v5 migration only with server-defined default inventory, estate and farm", async () => {
   const legacy = playerSave(2);
   const migrated = {
     ...legacy,
-    schemaVersion: 4,
+    schemaVersion: 5,
     inventory: { schemaVersion: 1, items: {}, harvestedNodes: [] },
-    estate: { schemaVersion: 1, coins: 2400, ownedPlots: [], buildings: [] }
+    estate: { schemaVersion: 1, coins: 2400, ownedPlots: [], buildings: [] },
+    farm: { schemaVersion: 1, planters: {} }
   };
   const database = fakeDatabase([
     [{ document: legacy, version: 2 }],
@@ -955,7 +1042,7 @@ async function runPlanterStep(document, step, at) {
   return { status: response.status, payload: await response.json() };
 }
 
-test("server grows the garden planter over two UTC+7 town days with server-fixed yields", async () => {
+test("server grows the garden planter in Farm v1 over two UTC+7 town days", async () => {
   let save = starterPlayerSave();
   save.inventory.items = { seed: 1 };
   const steps = [
@@ -971,17 +1058,74 @@ test("server grows the garden planter over two UTC+7 town days with server-fixed
   }
   assert.deepEqual(save.inventory.items, { petal: 3, leaf: 2, seed: 1 });
   assert.deepEqual(save.inventory.harvestedNodes, []);
+  assert.deepEqual(save.farm.planters, {});
 });
 
-test("server rejects planter shortcuts: no seed, same-day watering and early harvest", async () => {
+test("server crop transitions remain intact after more than 512 unrelated daily claims", () => {
+  let save = starterPlayerSave();
+  save.inventory.items = { seed: 1 };
+  const start = new Date("2027-01-10T02:00:00.000Z");
+  const plant = applyPlayerEstateAction(save, planterAction("plant"), start);
+  assert.equal(plant.ok, true);
+  save = plant.document;
+  const firstWater = applyPlayerEstateAction(save, planterAction("water"), start);
+  assert.equal(firstWater.ok, true);
+  save = firstWater.document;
+
+  for (let index = 0; index < 600; index += 1) {
+    const at = new Date(start.getTime() + (index + 1) * 86_400_000);
+    const gather = applyPlayerEstateAction(save, {
+      action: "city-gather",
+      buildingId: "city-building-greenhouse-02",
+      interactionId: "seedling"
+    }, at);
+    assert.equal(gather.ok, true, "gather event " + index);
+    save = gather.document;
+    // The test models the player spending the drops so inventory capacity is
+    // not what limits the history-overflow regression.
+    save.inventory.items = {};
+  }
+  assert.equal(save.inventory.harvestedNodes.length, 512);
+  assert.equal(save.farm.planters["garden-planter"].wateredDays.length, 1);
+
+  const secondWaterAt = new Date(start.getTime() + 601 * 86_400_000);
+  const secondWater = applyPlayerEstateAction(save, planterAction("water"), secondWaterAt);
+  assert.equal(secondWater.ok, true);
+  save = secondWater.document;
+
+  for (let index = 0; index < 600; index += 1) {
+    const at = new Date(secondWaterAt.getTime() + (index + 1) * 86_400_000);
+    const gather = applyPlayerEstateAction(save, {
+      action: "city-gather",
+      buildingId: "city-building-greenhouse-02",
+      interactionId: "seedling"
+    }, at);
+    assert.equal(gather.ok, true, "ready crop gather event " + index);
+    save = gather.document;
+    save.inventory.items = {};
+  }
+  assert.equal(save.inventory.harvestedNodes.length, 512);
+  assert.equal(save.farm.planters["garden-planter"].wateredDays.length, 2);
+
+  const harvest = applyPlayerEstateAction(
+    save, planterAction("harvest"), new Date(secondWaterAt.getTime() + 601 * 86_400_000)
+  );
+  assert.equal(harvest.ok, true);
+  assert.deepEqual(harvest.document.inventory.items, { petal: 3, leaf: 2, seed: 1 });
+  assert.deepEqual(harvest.document.farm.planters, {});
+  assert.equal(harvest.document.inventory.harvestedNodes.length, 512);
+});
+
+test("server rejects planter shortcuts and stale-device duplicate actions", async () => {
   const empty = await runPlanterStep(starterPlayerSave(), "plant", "2027-01-10T02:00:00.000Z");
   assert.equal(empty.payload.code, "NOT_ENOUGH_MATERIALS");
 
   const save = starterPlayerSave();
-  save.inventory.harvestedNodes = [
-    "nexus-city:crop:planted:garden-planter",
-    "nexus-city:crop:watered:2027-01-10:garden-planter"
-  ];
+  save.farm.planters["garden-planter"] = {
+    cropId: "sunroom-petal",
+    plantedDay: "2027-01-10",
+    wateredDays: ["2027-01-10"]
+  };
   const again = await runPlanterStep(save, "water", "2027-01-10T16:59:00.000Z");
   assert.equal(again.payload.code, "CITY_CROP_ALREADY_WATERED");
   const early = await runPlanterStep(save, "harvest", "2027-01-10T16:59:00.000Z");
@@ -989,4 +1133,15 @@ test("server rejects planter shortcuts: no seed, same-day watering and early har
   const unknown = await runPlanterStep(save, "fertilise", "2027-01-10T16:59:00.000Z");
   assert.equal(unknown.status, 400);
   assert.equal(unknown.payload.code, "CITY_PLANTER_NOT_FOUND");
+
+  const staleDatabase = fakeDatabase([[{ document: save, version: 9 }]]);
+  const stale = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 8, action: planterAction("water")
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: staleDatabase.createSql
+  });
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json()).code, "VERSION_CONFLICT");
+  assert.equal(staleDatabase.statements.length, 1);
 });

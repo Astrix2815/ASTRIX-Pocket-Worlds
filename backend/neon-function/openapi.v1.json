@@ -1232,7 +1232,7 @@
       },
       "PlayerSaveDocument": {
         "type": "object",
-        "description": "Player Save v2, v3 or v4. v3 adds inventory v1; v4 adds estate v1. Maximum serialized size 512 KiB.",
+        "description": "Player Save v2 through v5. v3 adds inventory v1; v4 adds estate v1; v5 adds a separately validated Farm v1 section. Maximum serialized size 512 KiB.",
         "required": [
           "schemaVersion",
           "updatedAt",
@@ -1247,7 +1247,8 @@
             "enum": [
               2,
               3,
-              4
+              4,
+              5
             ]
           },
           "updatedAt": {
@@ -1268,11 +1269,15 @@
           },
           "inventory": {
             "type": "object",
-            "description": "Required for schemaVersion 3 and 4; server-managed for online accounts."
+            "description": "Required for schemaVersion 3, 4 and 5; server-managed for online accounts."
           },
           "estate": {
             "type": "object",
-            "description": "Required for schemaVersion 4; server-managed for online accounts."
+            "description": "Required for schemaVersion 4 and 5; server-managed for online accounts."
+          },
+          "farm": {
+            "type": "object",
+            "description": "Required for schemaVersion 5. Farm v1 stores stable planter IDs, crop IDs, planted town day and watered town days; the server owns online transitions."
           }
         }
       },

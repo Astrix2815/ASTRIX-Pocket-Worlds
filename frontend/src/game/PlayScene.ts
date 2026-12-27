@@ -64,6 +64,7 @@ import {
 } from './estate';
 import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigured } from './auth-client';
 import type { PlayerEstateCloudAction } from './player-save-cloud';
+import { serializeFarmState } from './farm-state';
 import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityEconomyAction, type NexusCityEconomyResult } from './nexus-city-economy';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
@@ -686,29 +687,30 @@ export class PlayScene extends Phaser.Scene {
           const created = await cloudClient.put(0, localSave);
           expectedVersion = created.version;
         } else {
-          // parsePlayerSave migrates v2/v3 documents to the current in-memory v4
-          // shape. Read the raw server version first so a legacy cloud document
-          // is actually upgraded on the server before an online purchase.
+          // parsePlayerSave migrates v2-v4 documents to the current in-memory v5
+          // shape, including moving v4 planter markers into the farm section.
+          // Read the raw server version so the migration is committed before actions.
           const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
           const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
           // Compare schema-normalized JSON, not object insertion order: Neon
           // jsonb may return keys in a different order than browser localStorage.
           const localEconomy = JSON.stringify({
             estate: serializeEstateState(localSave.estate),
-            inventory: serializeInventoryState(localSave.inventory)
+            inventory: serializeInventoryState(localSave.inventory),
+            farm: serializeFarmState(localSave.farm)
           });
           const cloudEconomy = JSON.stringify({
             estate: serializeEstateState(cloudSave.estate),
-            inventory: serializeInventoryState(cloudSave.inventory)
+            inventory: serializeInventoryState(cloudSave.inventory),
+            farm: serializeFarmState(cloudSave.farm)
           });
           if (localEconomy !== cloudEconomy) {
             throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
           }
-          if (rawCloudVersion !== 4 || serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
-            // A v2/v3 cloud save needs a versioned schema upgrade even when its
-            // migrated in-memory contents already match localStorage. Ordinary
-            // profile/story/chat progress can also sync here, but the backend
-            // validates the v2/v3 -> v4 economy migration before committing it.
+          if (rawCloudVersion !== 5 || serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
+            // A v2-v4 cloud save needs a versioned schema upgrade even when its
+            // migrated in-memory contents already match localStorage. The backend
+            // verifies that v4 planter markers moved into Farm v1 without loss.
             const synchronized = await cloudClient.put(remote.version, localSave);
             expectedVersion = synchronized.version;
           }
@@ -741,6 +743,7 @@ export class PlayScene extends Phaser.Scene {
           ok: true,
           state: nextSave.estate,
           inventory: nextSave.inventory,
+          farm: nextSave.farm,
           message: committed.message
         };
       } else {
@@ -748,7 +751,7 @@ export class PlayScene extends Phaser.Scene {
         let actionResult:EstateActionResult|NexusCityEconomyResult;
         if(detail.action==='city-gather'||detail.action==='city-buy-stock'||
            detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'){
-          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,new Date());
+          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,new Date(),localSave.farm);
         }else if(detail.action==='buy-plot'&&detail.plotId){
           actionResult=buyEstatePlot(localSave.estate,localSave.inventory,detail.plotId);
         }else if(detail.action==='buy-material'&&detail.materialId&&detail.plotId){
@@ -759,7 +762,11 @@ export class PlayScene extends Phaser.Scene {
           throw new Error('Choose a valid estate or town service action.');
         }
         if (actionResult.ok) {
-          updatePlayerSave(window.localStorage, { estate: actionResult.state, inventory: actionResult.inventory });
+          updatePlayerSave(window.localStorage, {
+            estate: actionResult.state,
+            inventory: actionResult.inventory,
+            farm: ('farm' in actionResult && actionResult.farm) ? actionResult.farm : localSave.farm
+          });
         }
         result = actionResult;
       }
@@ -1656,7 +1663,7 @@ export class PlayScene extends Phaser.Scene {
       const buildingId=this.nexusInteriorLayout.buildingId;
       const save=readPlayerSave(window.localStorage);
       const offers=getNexusCityEconomyOffers(
-        buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,new Date()
+        buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,new Date(),save.farm
       );
       if(offers.length>0){
         dispatchWindowEvent('astrix:city-economy-open',{
