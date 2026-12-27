@@ -2152,7 +2152,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
 });
 
 
-test('claims the Snowglow gift only during the UTC+7 festival window on desktop and mobile', async ({page},testInfo)=>{
+test('claims the Snowglow gift only during the UTC+7 festival window on desktop and mobile', async ({page})=>{
   test.setTimeout(120_000);
   await page.clock.setFixedTime(new Date('2026-12-20T10:30:00.000Z'));
   await page.addInitScript(()=>{
