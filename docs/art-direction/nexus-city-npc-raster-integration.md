@@ -23,6 +23,13 @@
 - No source is reassigned across NPC IDs. NPC names, IDs, species/profile flags, schedules, dialogue, home/work/social anchors, pathfinding, map coordinates and Player Save remain unchanged.
 - The browser test checks that exactly 23 reviewed WebP rig URLs load successfully, that 57 residents remain on native fallback, and that the full roster still renders 80/80 on desktop and mobile.
 
+### Nexus City source-rig display scale — 27 December 2026
+
+- The 23 approved source rigs use a city-only display scale of **0.56**, with the existing foot pivot (64,116) preserved. The native reference-drawn resident silhouette is approximately 28px tall at 2× (56px); the source rig's authored hair-to-foot region is approximately 102px, which renders at about 57px at this scale.
+- The source-rig head/emotion overlay is anchored using the same city scale (-64.96px from the foot pivot), so face overlays remain attached after resizing.
+- The general NPC source scale of 0.78 remains unchanged for player avatars and non-Nexus worlds. Native fallback characters, actor containers, name-label positions, world coordinates, and foot-contact anchors are not changed.
+- CI asserts the city-specific scale and runs the full desktop/mobile Playwright suite. The latest validated scale commit passed all four CI jobs and the new district screenshots were visually reviewed.
+
 ## Nexus City building artwork status
 
 - All **20 stable building IDs** now have runtime-generated raster textures: **11 selected PixAI quadrants + nine selected Magnific building-atlas cells**.
