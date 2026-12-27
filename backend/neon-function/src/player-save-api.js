@@ -515,10 +515,6 @@ function appendCityDailyKey(inventory, key) {
     .slice(-MAX_PLAYER_SAVE_HARVESTS);
 }
 
-function isCityWateredKey(key) {
-  return key.startsWith(CITY_WATERED_PREFIX) && key.endsWith(CITY_WATERED_SUFFIX);
-}
-
 /** Mutates the server-loaded draft farm/inventory only after a valid step. */
 function applyCityPlanterStep(farm, inventory, step, now) {
   const planter = farm.planters[CITY_GARDEN_PLANTER_ID];
