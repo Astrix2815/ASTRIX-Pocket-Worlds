@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createWorld } from '../core/world';
-import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
+import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
 
 function createNpcWorld() {
   const world = createWorld({ id: 'npc-routine-test', width: 12, height: 12 });
@@ -170,4 +170,25 @@ describe('NPC resident routines', () => {
     expect(next).not.toEqual({x:6,y:5});
     expect(next).not.toEqual({x:6,y:6});
   });
+
+  it('does not let an indoor sleeping resident block the outdoor NPC route', () => {
+    const world = createNpcWorld();
+    world.decorations.push({
+      id: 'sleeping-resident',
+      type: 'npc_pebble',
+      x: 7,
+      y: 6,
+      rotation: 0,
+      scale: 1,
+      locked: false
+    });
+
+    const occupiedGrid = createNpcNavigationGrid(world, new Set());
+    const sleepingGrid = createNpcNavigationGrid(world, new Set(['sleeping-resident']));
+
+    expect(isAvatarCellWalkableInGrid(occupiedGrid, { x: 7, y: 6 })).toBe(false);
+    expect(isAvatarCellWalkableInGrid(sleepingGrid, { x: 7, y: 6 })).toBe(true);
+    expect(world.decorations.some((item) => item.id === 'sleeping-resident')).toBe(true);
+  });
+
 });

@@ -1979,17 +1979,29 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-em
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-move]')) {
   let suppressSyntheticClick = false;
+  let pointerUpReceived = false;
   const direction = button.dataset.playMove;
   if (direction !== 'up' && direction !== 'down' && direction !== 'left' && direction !== 'right') continue;
   button.addEventListener('pointerdown', (event) => {
     event.preventDefault();
+    // A physical press moves immediately. Keep its follow-up click suppressed
+    // until click itself arrives; releasing pointer capture can fire
+    // lostpointercapture before click and must not consume this guard.
     suppressSyntheticClick = true;
+    pointerUpReceived = false;
     try { button.setPointerCapture(event.pointerId); } catch { /* Pointer capture is optional. */ }
     dispatch('astrix:play-move-start', direction);
   });
   const stop = (event: PointerEvent) => {
     event.preventDefault();
-    if (event.type !== 'pointerup') suppressSyntheticClick = false;
+    if (event.type === 'pointerup') {
+      pointerUpReceived = true;
+    } else if (event.type === 'pointercancel') {
+      suppressSyntheticClick = false;
+      pointerUpReceived = false;
+    } else if (event.type === 'lostpointercapture' && !pointerUpReceived) {
+      suppressSyntheticClick = false;
+    }
     dispatch('astrix:play-move-stop', direction);
   };
   button.addEventListener('pointerup', stop);
@@ -1998,8 +2010,11 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-mo
   button.addEventListener('click', (event) => {
     if (suppressSyntheticClick && event.detail > 0) {
       suppressSyntheticClick = false;
+      pointerUpReceived = false;
       return;
     }
+    suppressSyntheticClick = false;
+    pointerUpReceived = false;
     dispatch('astrix:play-move', direction);
   });
 }
