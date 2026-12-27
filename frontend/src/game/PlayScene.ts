@@ -2979,9 +2979,9 @@ export class PlayScene extends Phaser.Scene {
       blink: this.playerBlinkUntil > now,
       winter: coldAfternoon
     };
-    // Keep the character geometry local to its Graphics object. Drawing at
-    // world coordinates and then applying a negative world offset makes its
-    // local bounds grow with travel distance and can trigger Phaser culling.
+    // Keep the character geometry local to its Graphics object. Scaling a
+    // Graphics object that contains world-space vertices also scales the
+    // world offset, pushing the avatar away as the player travels.
     drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
     this.playerLastVisualAction = action;
     this.avatarGraphics.setVisible(true);
