@@ -1878,7 +1878,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     const sourceResponses=await Promise.all(existingSourceAtlases.map(item=>page.request.get(item.path)));
     expect(sourceResponses.every(response=>response.status()===200)).toBe(true);
     const sourceOverview=await page.evaluate(async(items)=>{
-      const columns=3,cellWidth=600,cellHeight=340,padding=18;
+      const columns=3,cellWidth=600,cellHeight=340;
       const canvas=document.createElement('canvas');
       canvas.width=columns*cellWidth;
       canvas.height=Math.ceil(items.length/columns)*cellHeight;
@@ -1950,7 +1950,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     // Contact sheet of all 50 existing Magnific building-atlas cells, indexed from 0.
     const magnificBuildingCells=await page.evaluate(async(path)=>{
       const image=new Image();image.src=path;await image.decode();
-      const columns=10,rows=5,cellWidth=176,cellHeight=170;
+      const columns=10,rows=5,cellWidth=176,cellHeight=170,padding=8;
       const canvas=document.createElement('canvas');canvas.width=columns*cellWidth;canvas.height=rows*cellHeight;
       const context=canvas.getContext('2d');if(!context)throw new Error('Could not create Magnific building-cell sheet.');
       context.fillStyle='#10111b';context.fillRect(0,0,canvas.width,canvas.height);context.imageSmoothingEnabled=false;
