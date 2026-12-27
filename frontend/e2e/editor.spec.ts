@@ -2056,6 +2056,57 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
   await expect(page.locator('#play-position')).toHaveText(cityPositionBeforeRoom??'');
 
+  // Verify that Nexus City service panels run the offline transaction path in
+  // Preview: gather once, buy/sell existing material packs, and fulfil a fixed
+  // daily order without changing the Player Save schema.
+  const openCityService=async(buildingId:string,interactionId:string,title:string,interactionTitle:string)=>{
+    await page.evaluate((detail)=>window.dispatchEvent(new CustomEvent('astrix:city-economy-open',{detail})),{
+      buildingId,interactionId,title,interactionTitle
+    });
+    await expect(page.locator('#play-city-economy-panel')).toBeVisible();
+  };
+  const cityService=page.locator('#play-city-economy-panel');
+  await openCityService('city-building-greenhouse-02','seedling','Glasshouse Conservatory','Seedling beds');
+  await cityService.getByRole('button',{name:/Gather today.s materials/i}).click();
+  await expect(page.locator('#play-city-economy-status')).toContainText('Gathering complete');
+  await expect(cityService.getByRole('button',{name:/Gather today.s materials/i})).toBeDisabled();
+
+  await openCityService('city-building-forest-cabin-17','herbs','Pinecrest A-Frame','Forest herbs');
+  await cityService.getByRole('button',{name:/Gather today.s materials/i}).click();
+  await expect(page.locator('#play-city-economy-status')).toContainText('Gathering complete');
+
+  await openCityService('city-building-forest-cabin-18','herbal-shelf','Herbalist Cabin','Herbal shelf');
+  await cityService.getByRole('button',{name:/Gather today.s materials/i}).click();
+  await expect(page.locator('#play-city-economy-status')).toContainText('Gathering complete');
+
+  await openCityService('city-building-market-workshop-05','counter','Market Hall','Shop counter');
+  const woodPurchase=cityService.getByRole('button',{name:/Buy 10 Wood.*8 coins/i});
+  await expect(woodPurchase).toBeEnabled();
+  await woodPurchase.click();
+  await expect(page.locator('#play-city-economy-coins')).toHaveText('2,392');
+  await expect(page.locator('#play-city-economy-status')).toContainText('Market purchase complete');
+
+  await openCityService('city-building-market-workshop-05','ledger','Market Hall','Shop ledger');
+  const woodSale=cityService.getByRole('button',{name:/Sell 10 Wood.*4 coins/i});
+  await expect(woodSale).toBeEnabled();
+  await woodSale.click();
+  await expect(page.locator('#play-city-economy-coins')).toHaveText('2,396');
+  await expect(page.locator('#play-city-economy-status')).toContainText('Market sale complete');
+
+  await openCityService('city-building-market-workshop-07','oven','Village Bakery','Bread oven');
+  const bakeryOrder=cityService.getByRole('button',{name:/Complete Morning bakery order.*42 coins/i});
+  await expect(bakeryOrder).toBeEnabled();
+  await bakeryOrder.click();
+  await expect(page.locator('#play-city-economy-coins')).toHaveText('2,438');
+  await expect(page.locator('#play-city-economy-status')).toContainText('Town order fulfilled');
+  await expect(bakeryOrder).toBeDisabled();
+
+  await openCityService('city-building-greenhouse-02','seedling','Glasshouse Conservatory','Seedling beds');
+  await expect(cityService.getByRole('button',{name:/Gather today.s materials/i})).toBeDisabled();
+  await expect(cityService).toContainText('already gathered from this spot today');
+  await page.locator('#play-city-economy-close').click();
+  await expect(cityService).toBeHidden();
+
   // The central atrium has a resident cluster. Stand on a nearby open tile rather
   // than an NPC's home cell so a wandering resident cannot occupy the test goal.
   // Residents from the central district gather near the south edge of the atrium.
