@@ -765,7 +765,7 @@ export class PlayScene extends Phaser.Scene {
           updatePlayerSave(window.localStorage, {
             estate: actionResult.state,
             inventory: actionResult.inventory,
-            farm: actionResult.farm ?? localSave.farm
+            farm: ('farm' in actionResult && actionResult.farm) ? actionResult.farm : localSave.farm
           });
         }
         result = actionResult;
