@@ -2961,8 +2961,6 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private drawAvatar(): void {
-    const centerX = (this.position.x + 0.5) * TILE_SIZE;
-    const centerY = (this.position.y + 0.5) * TILE_SIZE;
     if (this.avatarImage) {
       this.avatarGraphics.setVisible(false);
       this.positionAvatarVisual();
@@ -2981,7 +2979,10 @@ export class PlayScene extends Phaser.Scene {
       blink: this.playerBlinkUntil > now,
       winter: coldAfternoon
     };
-    drawAstrixPlayerPixelCharacter(this.avatarGraphics, centerX, centerY, this.walkFrame, this.facing, pose);
+    // Keep the character geometry local to its Graphics object. Drawing at
+    // world coordinates and then applying a negative world offset makes its
+    // local bounds grow with travel distance and can trigger Phaser culling.
+    drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
     this.playerLastVisualAction = action;
     this.avatarGraphics.setVisible(true);
     this.avatarGraphics.setScale(WORLD_CHARACTER_PIXEL_SCALE);
@@ -2999,9 +3000,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.avatarImage) {
       this.avatarImage.setPosition(renderPosition.x, renderPosition.y).setDepth(renderDepth + 3).setVisible(true);
     } else if (this.avatarGraphics) {
-      const centerX = (this.position.x + 0.5) * TILE_SIZE;
-      const centerY = (this.position.y + 0.5) * TILE_SIZE;
-      this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY)
+      this.avatarGraphics.setPosition(renderPosition.x, renderPosition.y)
         .setDepth(renderDepth + 3).setVisible(true);
     }
     this.avatarNameLabel?.setText(this.profile.displayName).setPosition(
