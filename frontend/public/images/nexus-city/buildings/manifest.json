@@ -155,7 +155,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-artisan-guild-08",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing source contact sheet; verify defining architectural features at gameplay zoom before final approval"
     },
     {
       "id": "city-building-observatory-09",
@@ -299,7 +299,7 @@
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-townhouse-16",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "shared Magnific isometric pixel-art atlas; 2px pixel grid and bottom-ground anchor enforced"
+      "visualReviewStatus": "candidate match selected from existing source contact sheet; verify defining architectural features at gameplay zoom before final approval"
     },
     {
       "id": "city-building-forest-cabin-17",
