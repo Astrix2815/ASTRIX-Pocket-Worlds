@@ -330,6 +330,28 @@ const CITY_ORDERS = Object.freeze({
     requirements: { leaf: 3, petal: 2 }, reward: 38
   }
 });
+const CITY_FESTIVALS = Object.freeze({
+  bloomlight: {
+    month: 3, day: 20, startHour: 10, endHour: 18,
+    buildingId: "city-building-greenhouse-02", interactionId: "seed-box",
+    drops: [{ itemId: "petal", amount: 2 }, { itemId: "seed", amount: 1 }]
+  },
+  starfall: {
+    month: 6, day: 21, startHour: 18, endHour: 23,
+    buildingId: "city-building-observatory-09", interactionId: "telescope",
+    drops: [{ itemId: "glass_bead", amount: 1 }, { itemId: "seed", amount: 1 }]
+  },
+  harvest: {
+    month: 9, day: 22, startHour: 10, endHour: 18,
+    buildingId: "city-building-market-workshop-05", interactionId: "counter",
+    drops: [{ itemId: "seed", amount: 2 }, { itemId: "leaf", amount: 2 }]
+  },
+  snowglow: {
+    month: 12, day: 20, startHour: 17, endHour: 22,
+    buildingId: "city-building-riverside-inn-13", interactionId: "hearth",
+    drops: [{ itemId: "petal", amount: 1 }, { itemId: "glass_bead", amount: 1 }]
+  }
+});
 const CITY_MARKET_STATION = "city-building-market-workshop-05";
 const CITY_COIN_LIMIT = 2_000_000_000;
 const CITY_UTC_OFFSET_MINUTES = 420;
@@ -550,6 +572,35 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     estate.coins += order.reward;
     next.inventory.items = candidateItems;
     appendCityDailyKey(next.inventory, key);
+  } else if (action.action === "city-festival") {
+    const festivalId = typeof action.festivalId === "string" &&
+      Object.prototype.hasOwnProperty.call(CITY_FESTIVALS, action.festivalId)
+      ? action.festivalId
+      : undefined;
+    const festival = festivalId ? CITY_FESTIVALS[festivalId] : undefined;
+    if (!festival || action.buildingId !== festival.buildingId || action.interactionId !== festival.interactionId) {
+      return estateFailure("CITY_FESTIVAL_NOT_FOUND", "This seasonal festival service is not available here.", 400);
+    }
+    const cityTime = new Date(now.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000);
+    const month = cityTime.getUTCMonth() + 1;
+    const day = cityTime.getUTCDate();
+    const hour = cityTime.getUTCHours() + cityTime.getUTCMinutes() / 60;
+    if (month !== festival.month || day !== festival.day ||
+        hour < festival.startHour || hour >= festival.endHour) {
+      return estateFailure("CITY_FESTIVAL_CLOSED", "This festival activity is not open right now.");
+    }
+    const key = "nexus-city:festival:" + cityDayKey(now) + ":" + festivalId;
+    if (next.inventory.harvestedNodes.includes(key)) {
+      return estateFailure("CITY_FESTIVAL_ALREADY_CLAIMED", "Today’s festival gift has already been claimed.");
+    }
+    const candidateItems = { ...items };
+    for (const drop of festival.drops) {
+      if (!addCityInventoryItem(candidateItems, drop.itemId, drop.amount)) {
+        return estateFailure("INVENTORY_FULL", "Make room in your bag before claiming the festival gift.");
+      }
+    }
+    next.inventory.items = candidateItems;
+    appendCityDailyKey(next.inventory, key);
   } else {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
   }
@@ -569,7 +620,8 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
       "city-gather": "Gathering complete. Your materials are in your Pocket Inventory.",
       "city-buy-stock": "Market purchase complete. Your materials are in your Pocket Inventory.",
       "city-sell-stock": "Market sale complete. Coins were added to your wallet.",
-      "city-order": "Town order fulfilled. Your reward was added to your wallet."
+      "city-order": "Town order fulfilled. Your reward was added to your wallet.",
+      "city-festival": "Festival gift collected. Enjoy the town celebration."
     })[action.action]
   };
 }
