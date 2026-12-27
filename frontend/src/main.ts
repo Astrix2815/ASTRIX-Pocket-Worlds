@@ -159,6 +159,38 @@ const multiverseLobbyButton = document.querySelector<HTMLButtonElement>('#multiv
 const playHud = document.querySelector<HTMLElement>('#play-hud');
 const playStatus = document.querySelector<HTMLElement>('#play-status');
 const playWorldAtmosphere = document.querySelector<HTMLElement>('#play-world-atmosphere');
+const playWorldClockTools = document.querySelector<HTMLElement>('#play-world-clock-tools');
+const playWorldClockLabel = document.querySelector<HTMLElement>('#play-world-clock-label');
+const playWorldClockSleep = document.querySelector<HTMLButtonElement>('#play-world-clock-sleep');
+let latestWorldClockMs: number | null = null;
+const WORLD_CLOCK_UI_COPY: Record<AppLanguage, { townTime: string; sleep: string }> = {
+  en: { townTime: 'Town time', sleep: 'Sleep until morning' },
+  vi: { townTime: 'Giờ trong thị trấn', sleep: 'Ngủ đến sáng' },
+  ja: { townTime: '町の時刻', sleep: '朝まで眠る' },
+  'zh-CN': { townTime: '城镇时间', sleep: '睡到早晨' },
+  hi: { townTime: 'शहर का समय', sleep: 'सुबह तक सोएँ' },
+  ko: { townTime: '마을 시간', sleep: '아침까지 자기' }
+};
+function renderWorldClockUi(): void {
+  const copy = WORLD_CLOCK_UI_COPY[appLanguage];
+  if (playWorldClockSleep) playWorldClockSleep.textContent = copy.sleep;
+  if (playWorldClockLabel && latestWorldClockMs !== null) {
+    const town = new Date(latestWorldClockMs + 7 * 60 * 60 * 1000);
+    const date = town.toISOString().slice(0, 10);
+    const time = String(town.getUTCHours()).padStart(2, '0') + ':' +
+      String(town.getUTCMinutes()).padStart(2, '0');
+    playWorldClockLabel.textContent = copy.townTime + ' · ' + date + ' · ' + time;
+  }
+}
+window.addEventListener('astrix:world-clock', (event) => {
+  const detail = (event as CustomEvent<{ worldTimeMs: number }>).detail;
+  if (!detail || !Number.isSafeInteger(detail.worldTimeMs)) return;
+  latestWorldClockMs = detail.worldTimeMs;
+  renderWorldClockUi();
+});
+playWorldClockSleep?.addEventListener('click', () => {
+  dispatch('astrix:world-clock-sleep', true);
+});
 const playInventoryToggle = document.querySelector<HTMLButtonElement>('#play-inventory-toggle');
 const playInventoryPanel = document.querySelector<HTMLElement>('#play-inventory-panel');
 const playInventoryTitle = document.querySelector<HTMLElement>('#play-inventory-title');
@@ -1012,6 +1044,7 @@ playVoiceLeave?.addEventListener('click', () => {
 
 window.addEventListener('astrix:play-lobby-state', (event) => {
   const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
+  if (playWorldClockTools) playWorldClockTools.hidden = !active;
   if (playVoiceSection) {
     playVoiceSection.hidden = !active;
     if (active && playVoiceSection instanceof HTMLDetailsElement) playVoiceSection.open = false;
@@ -1056,6 +1089,7 @@ appLanguageSelect?.addEventListener('change', () => {
   }
   refreshPlayerName();
   refreshWorldAtmosphereLabel();
+  renderWorldClockUi();
   renderInventory();
   if (currentEstatePlotId) renderEstatePanel();
   if (currentCityEconomy) renderCityEconomyPanel();
