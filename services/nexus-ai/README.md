@@ -139,19 +139,27 @@ scripts so the PowerShell window can be closed after startup.
    powershell -ExecutionPolicy Bypass -File .\\scripts\\start-nexus-ai-local.ps1
    ```
 
-   The script checks that Ollama is running, creates a high-entropy relay
-   token if needed, stores it in the current Windows user's environment,
-   starts the authenticated relay and Cloudflare Quick Tunnel as hidden
-   background processes, waits for the HTTPS URL, and prints the three
-   Railway variables. You can close the PowerShell window after it reports
-   success; both background processes continue running.
+   The script checks that Ollama is running and both models are installed,
+   creates a high-entropy relay token if needed, and stores it in the current
+   Windows user's environment. It starts the authenticated relay and
+   Cloudflare Quick Tunnel as hidden background processes, then sends a short
+   non-streaming inference through the public tunnel to both Qwen and Gemma.
+   It reports success only when both responses are non-empty. On later runs
+   it re-tests an existing tunnel instead of trusting process IDs alone, and
+   safely replaces only the recorded Nexus relay processes if the tunnel is
+   stale. You can close the PowerShell window after successful startup; both
+   background processes continue running while the PC stays awake.
 
-4. In the separate Railway Nexus AI Gateway service, set the values printed
-   by the script:
+4. In the separate Railway Nexus AI Gateway service, set:
    - `OLLAMA_BASE_URL` = generated HTTPS Quick Tunnel URL
-   - `OLLAMA_API_KEY` = generated relay token
+   - `OLLAMA_API_KEY` = the Windows User variable `OLLAMA_RELAY_TOKEN`
    - `OLLAMA_MODEL` = `qwen3.5:4b`
    - `OLLAMA_QA_MODEL` = `gemma3:4b`
+
+   The launcher does not print the relay secret. To read it locally only when
+   updating Railway, run
+   `[Environment]::GetEnvironmentVariable("OLLAMA_RELAY_TOKEN", "User")`.
+   Never paste the token into chat or commit it to Git.
 
 5. To stop the relay and tunnel later, run:
 
