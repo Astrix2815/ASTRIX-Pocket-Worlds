@@ -5,7 +5,7 @@ The eight original PixAI files remain intact in `images/build/` and are exposed 
 - Four `2092839781952793032-*.png` sheets each contain four finished buildings. Their sixteen 2×2 quadrants become independent Phaser textures keyed by stable city-building IDs.
 - Four `2092832707994616112-*.png` sheets contain modular architectural parts (doors, windows, roofs, columns, stained glass and clockwork). They are loaded and registered as transparent reusable component atlases, not misrepresented as completed building sprites.
 - White background removal uses a border-connected flood fill; enclosed pale stone and plaster are preserved. Each finished crop is trimmed and displayed from a bottom-center ground anchor.
-- The current runtime maps **all 20 stable building IDs to raster atlas-derived textures**: 16 PixAI quadrants plus four cells from `magnific/buildings.jpg` for Glasshouse Conservatory, Willow Cottage, Pinecrest A-Frame and Herbalist Cabin. `NEXUS_CITY_PROCEDURAL_SPECIALTIES` is empty. These are runtime-generated Phaser canvas textures, not 20 separate PNG files committed to `buildings/`; source-cell identity, crop edges and appearance still require close-up visual sign-off.
+- The current runtime maps **all 20 stable building IDs to 20 unique cells in the single Magnific 10×5 atlas** at `magnific/buildings.jpg`. The exact `cellIndex` values are recorded in `frontend/public/images/nexus-city/buildings/manifest.json` and mirrored by `NEXUS_CITY_BUILDING_SPRITE_ASSIGNMENTS`; the runtime validator rejects duplicate source cells. `NEXUS_CITY_PROCEDURAL_SPECIALTIES` is empty. These are runtime-generated Phaser canvas textures, not 20 separate PNG files committed to `buildings/`. The four complete PixAI sheets and four PixAI modular sheets remain registered source assets, but the current manifest does not assign any of their cells to the 20 stable building IDs. Unique-cell coverage does not prove that each source's architecture matches its building brief; close-up semantic and crop review is still required.
 - Atlas loading is limited to Nexus City Play Mode. IDs, footprints, map grid, NPCs, gates and estate plots stay unchanged. Missing/failed atlas images are surfaced by the Preview checks; runtime texture assignment is tracked by the stable building ID.
 
 ## True 2.5D / soft-isometric pixel-art runtime contract
@@ -30,7 +30,7 @@ Nexus City uses a **2:1 isometric display projection** (64×32 visual diamonds) 
 
 ### 3. Buildings, roofs and depth
 
-- All twenty stable building IDs and the original owner-supplied building artwork remain in use. Raster buildings are upright facade/roof sprites, placed on an isometric diamond foundation sized to their logical footprint.
+- All twenty stable building IDs currently resolve to unique raster cells from the Magnific 10×5 building atlas declared in the runtime manifest. The PixAI full-building and modular atlases are registered source assets, not current building-ID assignments. Raster buildings are upright facade/roof sprites, placed on an isometric diamond foundation sized to their logical footprint. Preserve the stable IDs and verify each source cell against the building brief before marking the match approved.
 - Foundation target: diamond footprint aligned to the 64×32 grid, 12px vertical front thickness, 2px light rim, and up to three 2px step lips at the front entrance.
 - Houses must read as roof plane + wall/facade plane + visible side plane + foundation. The roof stays pixel-art; do not use smooth vector gradients or unpixelated HD overlays.
 - Gateway portals render as small architectural pavilions: a one-cell diamond plinth, stone threshold, paired pillars, lintel, projecting pixel canopy and recessed violet/cyan doorway. Their logical interaction cells and IDs are unchanged.
@@ -66,7 +66,7 @@ Nexus City uses a **2:1 isometric display projection** (64×32 visual diamonds) 
 
 ### Building-source assignment audit
 
-The earlier atlas-to-building assignment has been corrected after directly inspecting the four PixAI finished-building sheets and the Magnific 10×5 building sheet. The current 20-ID assignment uses **11 selected PixAI quadrants and 9 selected Magnific cells**. In particular, the Magnific sheet now supplies the dome observatory (cell 6), clocktower (49), inn (39), curved-roof cottage (30), A-frame cabin (26), herbalist cabin (37), sunroom garden house (43), forest cottage (22), and glasshouse conservatory (28). The unused PixAI cells remain source assets and are not falsely marked as used.
+The current registry and manifest assign all **20 building IDs to unique cells in the Magnific 10×5 `buildings.jpg` atlas**. There are no PixAI building-cell assignments in the current mapping. The selected cell indices are 0, 28, 35, 31, 16, 24, 17, 7, 6, 49, 15, 27, 39, 33, 18, 41, 25, 46, 43 and 44, in building-manifest order. The PixAI full-building and modular atlases remain registered source assets for the wider art pipeline, but they are not included in the current 20-building assignment. This documents the actual mapping; it does not certify semantic likeness, crop cleanliness or final visual approval.
 
 This is a source-role audit, not a claim that the full-resolution crop is visually approved at gameplay zoom. The E2E contact sheet labels each stable building ID beside its source cell, and unit tests lock the unique mapping.
 
@@ -76,3 +76,23 @@ This is a source-role audit, not a claim that the full-resolution crop is visual
 - The Nexus City fixture renderer supports atlas-backed tree silhouettes using the seven isolated nature textures. Each tree is anchored at the ground line, depth-sorted by its logical tile and culled with extended top bounds for its canopy.
 - The current Whispering Woods grove has 24 visual-only tree fixtures in four rows. Unit tests ensure all seven nature variants appear and that fixture cells remain unique; no new collision or save-data entries are introduced.
 - House interiors use the 13-cell interior atlas already registered for building families. The player enters a bounded 256×192 room-local navigation space, moves with keyboard or touch, and exits with E/Escape. Room-local movement never writes to the 120×120 city position or persistence layer.
+
+
+### Owner visual-review queue — building source semantics
+
+The CI contact sheet was inspected against the individual building briefs. The mapping currently proves unique atlas-cell usage and stable runtime IDs; it does **not** prove that every silhouette matches its intended building role. Keep the current IDs and cells unchanged until the original source prompts or an owner-approved remap are available.
+
+The following cells need explicit close-up/source-prompt review because the contact sheet does not clearly demonstrate the defining architectural feature in the brief:
+
+| Stable building ID | Current Magnific cell | Required visual check |
+|---|---:|---|
+| `city-building-market-workshop-05` | 16 | Confirm this reads as a public market hall with several distinct selling bays, not a generic waterfront stall. |
+| `city-building-market-workshop-07` | 17 | Confirm the bakery has a clear oven/chimney identity and a readable bread display. |
+| `city-building-observatory-11` | 15 | Confirm this is the broad, layered Moon Archive rather than another dome/observatory silhouette. |
+| `city-building-artisan-guild-12` | 27 | Confirm the long glazed gallery facade and paired roof lanterns are present. |
+| `city-building-cottage-14` | 33 | Confirm the bell-curved roof and upturned eaves required for Willow Cottage. |
+| `city-building-forest-cabin-17` | 25 | Confirm the steep full-height A-frame roof is unmistakable. |
+| `city-building-forest-cabin-18` | 46 | Confirm the attached herb-drying lean-to is part of the building silhouette. |
+| `city-building-garden-house-19` | 43 | Confirm the curved glazed conservatory wing is a major silhouette feature. |
+
+This is a review queue, not an assertion that the cells are definitively wrong. Do not silently borrow a different building's cell, change a stable building ID, or change collision footprints based only on a small contact-sheet thumbnail.

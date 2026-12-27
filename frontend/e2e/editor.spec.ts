@@ -1488,6 +1488,21 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
+  // Keep the CSS display ratio aligned with the renderer backing buffer.
+  // A forced 100% width/height can stretch pixel-art actors on portrait screens.
+  const canvasGeometry = await page.locator('#game-canvas canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      backingAspect: canvas.width / canvas.height,
+      displayedAspect: rect.width / rect.height,
+      displayWidth: rect.width,
+      displayHeight: rect.height
+    };
+  });
+  expect(canvasGeometry.backingAspect).toBeGreaterThan(0);
+  expect(canvasGeometry.displayWidth).toBeGreaterThan(0);
+  expect(canvasGeometry.displayHeight).toBeGreaterThan(0);
+  expect(Math.abs(canvasGeometry.displayedAspect / canvasGeometry.backingAspect - 1)).toBeLessThan(0.02);
   await expect(page.locator('#play-hud')).toBeVisible();
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-nexus-bridge-art','2');
