@@ -1,5 +1,6 @@
 import { createWorld, type DecorationType, type PlacedDecoration, type WorldDocument } from '../core/world';
 import type { CityFixtureType } from './world-art';
+import { createWorld, type DecorationType, type WorldDocument } from '../core/world';
 import { getNexusCityResidentPositions } from './nexus-city-life';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
@@ -40,11 +41,11 @@ export const NEXUS_CITY_PREVIEW_DISTRICTS:readonly NexusCityPreviewDistrict[]=Ob
 ]);
 
 export const MULTIVERSE_GATEWAYS: readonly LobbyGateway[] = [
-  { id: 'genshin', title: 'Genshin Impact', subtitle: 'A world of wind, stars and wandering', zone: 'game', destinationReady: false, x: 52, y: 48 },
-  { id: 'hsr', title: 'Honkai: Star Rail', subtitle: 'A railway between distant worlds', zone: 'game', destinationReady: false, x: 60, y: 48 },
-  { id: 'zzz', title: 'Zenless Zone Zero', subtitle: 'A city full of neon and hidden paths', zone: 'game', destinationReady: false, x: 68, y: 48 },
-  { id: 'wuwa', title: 'Wuthering Waves', subtitle: 'A quiet horizon after the echoes', zone: 'game', destinationReady: false, x: 52, y: 60 },
-  { id: 'endfield', title: 'Arknights: Endfield', subtitle: 'A frontier waiting to be explored', zone: 'game', destinationReady: false, x: 68, y: 60 },
+  { id: 'genshin', title: 'Genshin Impact', subtitle: 'A world of wind, stars and wandering', zone: 'game', destinationReady: true, x: 52, y: 48 },
+  { id: 'hsr', title: 'Honkai: Star Rail', subtitle: 'A railway between distant worlds', zone: 'game', destinationReady: true, x: 60, y: 48 },
+  { id: 'zzz', title: 'Zenless Zone Zero', subtitle: 'A city full of neon and hidden paths', zone: 'game', destinationReady: true, x: 68, y: 48 },
+  { id: 'wuwa', title: 'Wuthering Waves', subtitle: 'A quiet horizon after the echoes', zone: 'game', destinationReady: true, x: 52, y: 60 },
+  { id: 'endfield', title: 'Arknights: Endfield', subtitle: 'A frontier waiting to be explored', zone: 'game', destinationReady: true, x: 68, y: 60 },
   { id: 'storybook', title: 'Multiverse Storybook', subtitle: 'Stories shared across the worlds', zone: 'social', destinationReady: true, x: 52, y: 72 },
   { id: 'community', title: 'Community Commons', subtitle: 'Meet, wave and spend time together', zone: 'social', destinationReady: false, x: 60, y: 72 },
   { id: 'voice', title: 'Voice Plaza', subtitle: 'A place for real-time conversations', zone: 'social', destinationReady: false, x: 68, y: 72 },
@@ -450,3 +451,131 @@ export function createMultiverseLobbyWorld(): WorldDocument {
 
   return world;
 }
+
+
+export const MULTIVERSE_DESTINATION_IDS = ['genshin','hsr','zzz','wuwa','endfield'] as const;
+export type MultiverseDestinationId = (typeof MULTIVERSE_DESTINATION_IDS)[number];
+
+export interface MultiverseDestinationDefinition {
+  id:MultiverseDestinationId;
+  worldId:string;
+  name:string;
+  description:string;
+  primaryNpcIds:readonly DecorationType[];
+}
+
+export const MULTIVERSE_DESTINATIONS:Readonly<Record<MultiverseDestinationId,MultiverseDestinationDefinition>>=Object.freeze({
+  genshin:{
+    id:'genshin',worldId:'astrix-destination-genshin',name:'Windward Isles',
+    description:'A breezy archipelago of gardens, waterfalls and ancient stone paths.',
+    primaryNpcIds:['npc_mira','npc_lumi','npc_fern','npc_pip']
+  },
+  hsr:{
+    id:'hsr',worldId:'astrix-destination-hsr',name:'Astral Transit Garden',
+    description:'A quiet starport garden with a long rail promenade and observatory terrace.',
+    primaryNpcIds:['npc_comet','npc_moonie','npc_sol','npc_orbit']
+  },
+  zzz:{
+    id:'zzz',worldId:'astrix-destination-zzz',name:'Neon Echo District',
+    description:'A compact night-market quarter with bright plazas and tucked-away gardens.',
+    primaryNpcIds:['npc_echo','npc_soda','npc_momo','npc_fizz']
+  },
+  wuwa:{
+    id:'wuwa',worldId:'astrix-destination-wuwa',name:'Echoing Tide Reach',
+    description:'A coastal meadow where winding waterways meet quiet ruins.',
+    primaryNpcIds:['npc_marina','npc_mistral','npc_nori','npc_ripple']
+  },
+  endfield:{
+    id:'endfield',worldId:'astrix-destination-endfield',name:'Frostglass Frontier',
+    description:'A remote green frontier with a weather station and mineral terraces.',
+    primaryNpcIds:['npc_thistle','npc_aster','npc_cinder','npc_maple']
+  }
+});
+
+export function isMultiverseDestinationId(value:string):value is MultiverseDestinationId{
+  return (MULTIVERSE_DESTINATION_IDS as readonly string[]).includes(value);
+}
+
+/**
+ * Original, offline-only destination previews. They deliberately do not embed
+ * licensed game maps, character art or external service data; each is a small
+ * ASTRIX-authored exploration space behind its named gateway.
+ */
+export function createMultiverseDestinationWorld(gatewayId:string):WorldDocument|null{
+  if(!isMultiverseDestinationId(gatewayId))return null;
+  const definition=MULTIVERSE_DESTINATIONS[gatewayId];
+  const world=createWorld({id:definition.worldId,name:definition.name,width:64,height:48});
+  paintRect(world,0,0,64,48,'grass');
+  // A narrow water boundary gives every preview a clear, readable edge.
+  paintRect(world,0,0,64,1,'water');
+  paintRect(world,0,47,64,1,'water');
+  paintRect(world,0,0,1,48,'water');
+  paintRect(world,63,0,1,48,'water');
+  paintSplinePath(world,[[4,24],[14,22],[24,24],[32,24],[42,22],[52,24],[60,22]],2,'sand');
+  paintEllipse(world,32,24,6,4,'stone');
+
+  switch(gatewayId){
+    case 'genshin':
+      paintEllipse(world,49,12,8,9,'water');
+      paintEllipse(world,49,12,5,6,'stone');
+      paintSplinePath(world,[[5,10],[16,14],[25,18],[32,24],[44,28],[58,35]],1,'stone');
+      paintEllipse(world,12,34,9,5,'sand');
+      break;
+    case 'hsr':
+      paintSplinePath(world,[[4,12],[18,12],[32,12],[46,12],[60,12]],3,'stone');
+      paintSplinePath(world,[[6,12],[18,16],[32,16],[46,16],[58,12]],1,'sand');
+      paintEllipse(world,32,12,8,4,'stone');
+      paintEllipse(world,52,34,8,6,'water');
+      break;
+    case 'zzz':
+      paintRect(world,6,6,52,36,'stone');
+      paintRect(world,10,10,44,28,'sand');
+      paintEllipse(world,32,24,9,6,'stone');
+      paintSplinePath(world,[[4,24],[16,24],[32,24],[48,24],[60,24]],2,'sand');
+      paintEllipse(world,12,12,5,4,'grass');
+      paintEllipse(world,52,36,5,4,'grass');
+      break;
+    case 'wuwa':
+      paintEllipse(world,12,24,8,17,'water');
+      paintSplinePath(world,[[12,5],[18,12],[20,20],[28,26],[38,30],[50,34],[60,40]],2,'water');
+      paintEllipse(world,44,13,10,7,'sand');
+      paintEllipse(world,44,13,6,4,'stone');
+      break;
+    case 'endfield':
+      paintRect(world,8,6,48,36,'sand');
+      paintEllipse(world,32,24,12,8,'grass');
+      paintSplinePath(world,[[4,24],[16,24],[24,24],[32,24],[44,24],[60,24]],2,'stone');
+      paintEllipse(world,50,12,7,6,'water');
+      paintEllipse(world,12,36,7,5,'water');
+      break;
+  }
+
+  const buildingSpots:ReadonlyArray<readonly [string,number,number]>=[
+    ['north-cabin',12,9],['east-workshop',50,9],['west-cottage',11,36],['south-hall',51,36]
+  ];
+  for(const [id,x,y] of buildingSpots)addDecoration(world,'destination-'+gatewayId+'-'+id,'house',x,y);
+
+  const trees:ReadonlyArray<readonly [number,number]>=[
+    [5,7],[7,15],[6,34],[18,7],[24,7],[40,7],[57,7],[57,17],
+    [57,34],[44,40],[27,40],[5,40]
+  ];
+  trees.forEach(([x,y],index)=>addDecoration(world,'destination-'+gatewayId+'-tree-'+index,'tree',x,y));
+
+  const flowers:ReadonlyArray<readonly [number,number]>=[
+    [17,9],[20,36],[42,9],[47,39],[24,30],[40,30],[9,26],[55,26]
+  ];
+  flowers.forEach(([x,y],index)=>addDecoration(world,'destination-'+gatewayId+'-flower-'+index,'flower',x,y));
+
+  const residentPositions:ReadonlyArray<readonly [number,number]>=[
+    [20,18],[44,18],[20,32],[44,32]
+  ];
+  definition.primaryNpcIds.forEach((npcId,index)=>{
+    const [x,y]=residentPositions[index]!;
+    addDecoration(world,'destination-'+gatewayId+'-'+npcId,npcId,x,y);
+  });
+
+  // The return gate is always beside the central path and uses a stable ID.
+  addDecoration(world,'multiverse-return-to-nexus-city','portal',32,31);
+  return world;
+}
+
