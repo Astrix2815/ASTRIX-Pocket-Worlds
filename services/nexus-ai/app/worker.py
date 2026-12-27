@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import socket
 import uuid
 from collections.abc import Awaitable, Callable
@@ -78,6 +79,23 @@ def is_transient_gemini_failure(error: BaseException) -> bool:
     return is_gemini_provider_error and is_transient
 
 
+def gemini_retry_delay_seconds(error: BaseException) -> float | None:
+    """Return Google's explicit retry delay when present in the exception chain."""
+    current: BaseException | None = error
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        message = str(current)
+        match = re.search(r'retryDelay["']?\s*:\s*["']?(\d+(?:\.\d+)?)s', message, re.IGNORECASE)
+        if match:
+            return float(match.group(1))
+        current = current.__cause__ or current.__context__
+    return None
+
+
+GEMINI_MAX_INLINE_RETRY_DELAY_SECONDS = 30
+
+
 async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, Any]:
     from agents import Runner, set_tracing_disabled
 
@@ -125,8 +143,8 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
     try:
         result_text = await execute(supervisor)
     except Exception as primary_error:
-        # Gemini remains first choice. Retry only transient capacity/rate errors;
-        # then fall back to the already configured local Qwen relay, never paid GPT.
+        # Gemini remains first choice. Respect an explicit long provider retry
+        # delay instead of spending another request against an exhausted quota.
         can_fallback = (
             actual_supervisor.startswith("gemini/")
             and settings.ollama_enabled
@@ -135,22 +153,35 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
         if not can_fallback:
             raise
 
-        logger.warning(
-            "Gemini supervisor temporarily unavailable; retrying once before Qwen fallback (%s)",
-            type(primary_error).__name__,
-        )
-        try:
-            await asyncio.sleep(1)
-            result_text = await execute(supervisor)
-        except Exception as retry_error:
-            if not is_transient_gemini_failure(retry_error):
-                raise
+        fallback_error = primary_error
+        retry_delay = gemini_retry_delay_seconds(primary_error)
+        if retry_delay is None or retry_delay <= GEMINI_MAX_INLINE_RETRY_DELAY_SECONDS:
+            logger.warning(
+                "Gemini supervisor temporarily unavailable; retrying once before Qwen fallback (%s)",
+                type(primary_error).__name__,
+            )
+            try:
+                await asyncio.sleep(1)
+                result_text = await execute(supervisor)
+                fallback_error = None
+            except Exception as retry_error:
+                if not is_transient_gemini_failure(retry_error):
+                    raise
+                fallback_error = retry_error
+        else:
+            logger.warning(
+                "Skipping Gemini retry because the provider requested %.0f seconds; using local Qwen fallback (%s)",
+                retry_delay,
+                type(primary_error).__name__,
+            )
+
+        if fallback_error is not None:
             fallback = build_qwen_fallback_supervisor(settings, qa_reviewer_agent)
             if fallback is None:
-                raise
+                raise fallback_error
             logger.warning(
-                "Gemini supervisor retry failed; switching to local Qwen supervisor (%s)",
-                type(retry_error).__name__,
+                "Gemini supervisor unavailable; switching to local Qwen supervisor (%s)",
+                type(fallback_error).__name__,
             )
             fallback_prompt = prompt.replace(
                 "Consult Gemini research and Qwen engineering before substantial implementation. ",
