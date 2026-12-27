@@ -48,6 +48,21 @@ function Invoke-NexusRelayModelSmokeTest {
     return $Content.Trim()
 }
 
+function Test-NexusRelayShowEndpoint {
+    param(
+        [Parameter(Mandatory)][string]$BaseUrl,
+        [Parameter(Mandatory)][string]$Model,
+        [Parameter(Mandatory)][string]$Token
+    )
+    $Headers = @{ Authorization = "Bearer $Token" }
+    $Body = @{ model = $Model } | ConvertTo-Json -Compress
+    $Response = Invoke-RestMethod -Uri "$($BaseUrl.TrimEnd('/'))/api/show" -Method Post -Headers $Headers -ContentType "application/json" -Body $Body -TimeoutSec 45
+    if (-not $Response -or -not ($Response.PSObject.Properties.Name -contains "details")) {
+        throw "$Model /api/show returned no Ollama model metadata."
+    }
+    return $Response
+}
+
 function Stop-NexusOwnedProcess {
     param(
         [Parameter(Mandatory)][int]$ProcessId,
@@ -131,8 +146,12 @@ if (Test-Path $StatePath) {
     if ($RelayProc -and $TunnelProc -and $OldUrl -match "^https://[a-z0-9-]+\.trycloudflare\.com$") {
         try {
             if (-not (Test-NexusRelayEndpoint -BaseUrl $OldUrl)) { throw "Existing Cloudflare URL cannot reach the local relay." }
+            $null = Test-NexusRelayShowEndpoint -BaseUrl $OldUrl -Model "qwen3.5:4b" -Token $Token
+            Write-Host "Qwen qwen3.5:4b metadata: PASS"
             $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $OldUrl -Model "qwen3.5:4b" -Token $Token
             Write-Host "Qwen qwen3.5:4b inference: PASS"
+            $null = Test-NexusRelayShowEndpoint -BaseUrl $OldUrl -Model "gemma3:4b" -Token $Token
+            Write-Host "Gemma gemma3:4b metadata: PASS"
             $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $OldUrl -Model "gemma3:4b" -Token $Token
             Write-Host "Gemma gemma3:4b inference: PASS"
             Write-Host "Nexus local relay and Cloudflare tunnel are already healthy."
@@ -204,8 +223,12 @@ if (-not (Test-NexusRelayEndpoint -BaseUrl $TunnelUrl)) {
     throw "Cloudflare issued a URL, but the authenticated local relay did not become reachable. Check $TunnelErr."
 }
 try {
+    $null = Test-NexusRelayShowEndpoint -BaseUrl $TunnelUrl -Model "qwen3.5:4b" -Token $Token
+    Write-Host "Qwen qwen3.5:4b metadata: PASS"
     $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $TunnelUrl -Model "qwen3.5:4b" -Token $Token
     Write-Host "Qwen qwen3.5:4b inference: PASS"
+    $null = Test-NexusRelayShowEndpoint -BaseUrl $TunnelUrl -Model "gemma3:4b" -Token $Token
+    Write-Host "Gemma gemma3:4b metadata: PASS"
     $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $TunnelUrl -Model "gemma3:4b" -Token $Token
     Write-Host "Gemma gemma3:4b inference: PASS"
 } catch {
