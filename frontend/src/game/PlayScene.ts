@@ -586,11 +586,26 @@ export class PlayScene extends Phaser.Scene {
       .sort((left,right)=>left.distance-right.distance||left.npc.id.localeCompare(right.npc.id))[0]?.npc;
   }
 
+  /**
+   * NPCs retain the normal conversation priority, but a portal directly under
+   * the player's approach path must remain usable when a resident is nearby.
+   * A closer resident still wins, preserving the existing social interaction.
+   */
+  private findPreferredNearbyTarget():PlacedDecoration|undefined{
+    const npc=this.findNearbyNpc();
+    const object=this.findNearbyInteractionTarget(2);
+    if(npc&&object?.type==='portal'){
+      const npcDistance=Math.abs(npc.x-this.position.x)+Math.abs(npc.y-this.position.y);
+      const portalDistance=Math.abs(object.x-this.position.x)+Math.abs(object.y-this.position.y);
+      if(portalDistance<npcDistance)return object;
+    }
+    return npc??object;
+  }
+
   private emitNearbyPrompt(): void {
     // A resident always wins over benches, signs, portals and foliage. The
     // prompt and social tray therefore describe the same character on touch.
-    const nearbyNpc=this.findNearbyNpc();
-    const target=nearbyNpc??this.findNearbyInteractionTarget(2);
+    const target=this.findPreferredNearbyTarget();
     if(!target){
       if(this.nearbyPromptKey){
         this.nearbyPromptKey='';
@@ -1365,7 +1380,7 @@ export class PlayScene extends Phaser.Scene {
     if(this.nexusInteriorOverlay){this.closeNexusCityInterior();return;}
     // Residents can wander from their home tile; measure buildings from their
     // footprint edge so entrances remain reachable regardless of house size.
-    const target = this.findNearbyNpc() ?? this.findNearbyInteractionTarget(2);
+    const target = this.findPreferredNearbyTarget();
     if (!target) {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'There is nothing close enough to interact with.'
