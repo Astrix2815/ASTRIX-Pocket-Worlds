@@ -123,7 +123,7 @@ if (Test-Path $StatePath) {
     $OldTunnelPid = [int]$Old.TunnelPid
     $RelayProc = Get-Process -Id $OldRelayPid -ErrorAction SilentlyContinue
     $TunnelProc = Get-Process -Id $OldTunnelPid -ErrorAction SilentlyContinue
-    if ($RelayProc -and $TunnelProc -and $OldUrl -match "^https://[a-z0-9-]+\\.trycloudflare\\.com$") {
+    if ($RelayProc -and $TunnelProc -and $OldUrl -match "^https://[a-z0-9-]+\.trycloudflare\.com$") {
         try {
             if (-not (Test-NexusRelayEndpoint -BaseUrl $OldUrl)) { throw "Existing Cloudflare URL cannot reach the local relay." }
             $null = Invoke-NexusRelayModelSmokeTest -BaseUrl $OldUrl -Model "qwen3.5:4b" -Token $Token
@@ -137,7 +137,7 @@ if (Test-Path $StatePath) {
             Write-Warning "Existing relay failed verification; replacing only the recorded Nexus processes."
         }
     }
-    Stop-NexusOwnedProcess -ProcessId $OldRelayPid -ExpectedCommandLine "uvicorn.*app\\.ollama_relay:app" -Description "Nexus relay"
+    Stop-NexusOwnedProcess -ProcessId $OldRelayPid -ExpectedCommandLine "uvicorn.*app\.ollama_relay:app" -Description "Nexus relay"
     Stop-NexusOwnedProcess -ProcessId $OldTunnelPid -ExpectedCommandLine "cloudflared(\.exe)?.*tunnel.*127\.0\.0\.1:11435" -Description "Cloudflare tunnel"
     Remove-Item $StatePath -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
