@@ -23,6 +23,8 @@ export interface FineVoxelCharacterPose {
 export interface FineVoxelCharacter {
   id: string;
   bodyBase?: CharacterBodyBase;
+  /** Explicit appearance styles are used by player-owned characters; NPCs keep authored ID overrides. */
+  style?: FineVoxelCharacterStyleIndices;
   palette: {
     skin: number;
     hair: number;
@@ -316,6 +318,28 @@ export function getFineVoxelCharacterStyleIndices(id: string): FineVoxelCharacte
   };
 }
 
+export function isValidFineVoxelCharacterStyleIndices(value: unknown): value is FineVoxelCharacterStyleIndices {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  const keys = ['hair', 'outfit', 'accessory', 'eye', 'head'];
+  return Object.keys(candidate).length === keys.length &&
+    keys.every((key) => Object.prototype.hasOwnProperty.call(candidate, key)) &&
+    Number.isSafeInteger(candidate.hair) && (candidate.hair as number) >= 0 && (candidate.hair as number) < 16 &&
+    Number.isSafeInteger(candidate.outfit) && (candidate.outfit as number) >= 0 && (candidate.outfit as number) < 16 &&
+    Number.isSafeInteger(candidate.accessory) && (candidate.accessory as number) >= 0 && (candidate.accessory as number) < 16 &&
+    Number.isSafeInteger(candidate.eye) && (candidate.eye as number) >= 0 && (candidate.eye as number) < 4 &&
+    Number.isSafeInteger(candidate.head) && (candidate.head as number) >= 0 && (candidate.head as number) < 8;
+}
+
+/** Explicit valid styles are honored; otherwise the stable ID-based NPC/default design is retained. */
+export function resolveFineVoxelCharacterStyleIndices(
+  character: Pick<FineVoxelCharacter, 'id' | 'style'>
+): FineVoxelCharacterStyleIndices {
+  return character.style && isValidFineVoxelCharacterStyleIndices(character.style)
+    ? { ...character.style }
+    : getFineVoxelCharacterStyleIndices(character.id);
+}
+
 /**
  * Procedural pixel character model.
  * Compact 64-unit authoring profiles are projected into a 16×32 native sprite
@@ -333,7 +357,7 @@ export function drawFineVoxelCharacter(
 ): void {
   const p = character.palette;
   const idHash = hashIdentity(character.id);
-  const styleIndices = getFineVoxelCharacterStyleIndices(character.id);
+  const styleIndices = resolveFineVoxelCharacterStyleIndices(character);
   const bodyBase = character.bodyBase ?? 'standard';
   const bodyScaleY = bodyBase === 'petite' ? 0.84 : bodyBase === 'tall' ? 1.14 : 1;
   const headScale = bodyBase === 'petite' ? 0.76 : bodyBase === 'tall' ? 0.68 : 0.72;
