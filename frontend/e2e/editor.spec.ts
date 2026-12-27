@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
+import { basename, resolve } from 'node:path';
+import sharp from 'sharp';
 import {
   createAvatarWalkabilityGrid,
   isAvatarCellWalkableInGrid,
@@ -1510,20 +1513,97 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(atlasResponses.map((item) => item.status)).toEqual(Array(17).fill(200));
   await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBeGreaterThan(0);
   expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(17);
-  // Nexus City must not load the cropped/quantized NPC source sheets as runtime
-  // character art. The 80 residents are drawn from native reference-guided
-  // 16×32 pixel profiles in PlayScene; the source panels stay reference-only.
-  expect(npcArtResponses).toHaveLength(0);
-  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','native-reference-redraw');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-verified-reference-source-state','12/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-supplemental-reference-source-state','16/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-reference-art-review-required-state','5/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-runtime-mapped-source-state','12/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-provisional-source-mapping-state','40/80');
+  // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
+    // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
+    // The source art is displayed as-is for review; this does not generate or
+    // alter character artwork, and no provisional mapping is auto-approved.
+    const npcReportPath=resolve(process.cwd(),'public/images/npc-character-sprites/npc-art-build-report.json');
+    const npcReport=JSON.parse(await readFile(npcReportPath,'utf8')) as {
+      characters:Array<{
+        id:string;sourceFile:string;sourceTier:string;sourceLayout?:string;
+        directionsFound:number;expressionsFound:number;actionsFound:number;
+        fallbackEmotionFrames:number[];fallbackActionFrames:number[];
+      }>;
+    };
+    expect(npcReport.characters).toHaveLength(80);
+    const xmlSafe=(value:string):string=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const npcSourceCells:Buffer[]=[];
+    for(let start=0;start<npcReport.characters.length;start+=8){
+      const batch=await Promise.all(npcReport.characters.slice(start,start+8).map(async(character)=>{
+        const sourcePath=resolve(process.cwd(),'..','images',character.sourceFile);
+        const thumbnail=await sharp(sourcePath).resize(192,122,{
+          fit:'contain',background:{r:32,g:34,b:56,alpha:1}
+        }).png().toBuffer();
+        const label=Buffer.from(
+          '<svg width="210" height="60" xmlns="http://www.w3.org/2000/svg">'+
+          '<rect width="210" height="60" fill="#202238"/>'+
+          '<text x="8" y="14" fill="#f3f1ff" font-size="11" font-family="monospace">'+xmlSafe(character.id)+'</text>'+
+          '<text x="8" y="28" fill="#a7a9c2" font-size="9" font-family="monospace">'+xmlSafe(basename(character.sourceFile)+' · '+character.sourceTier)+'</text>'+
+          '<text x="8" y="42" fill="#d7d2ef" font-size="9" font-family="monospace">views '+character.directionsFound+' · expressions '+character.expressionsFound+'/8 · actions '+character.actionsFound+'/8</text>'+
+          '<text x="8" y="55" fill="#c5a5ff" font-size="9" font-family="monospace">fallback E/A '+character.fallbackEmotionFrames.length+'/'+character.fallbackActionFrames.length+'</text>'+
+          '</svg>'
+        );
+        return sharp({
+          create:{width:210,height:184,channels:4,background:{r:32,g:34,b:56,alpha:1}}
+        }).composite([{input:thumbnail,left:9,top:4},{input:label,left:0,top:124}]).png().toBuffer();
+      }));
+      npcSourceCells.push(...batch);
+    }
+    const npcSourceColumns=10,npcSourceCellWidth=210,npcSourceCellHeight=184;
+    const npcSourceLayers=npcSourceCells.map((input,index)=>({
+      input,left:(index%npcSourceColumns)*npcSourceCellWidth,
+      top:Math.floor(index/npcSourceColumns)*npcSourceCellHeight
+    }));
+    await sharp({
+      create:{
+        width:npcSourceColumns*npcSourceCellWidth,
+        height:Math.ceil(npcSourceCells.length/npcSourceColumns)*npcSourceCellHeight,
+        channels:4,background:{r:16,g:17,b:27,alpha:1}
+      }
+    }).composite(npcSourceLayers).png().toFile(testInfo.outputPath('nexus-city-npc-source-contact-sheet.png'));
+
+    // Preview the compiled source-derived runtime rigs beside their showcase,
+    // front and walk frames. Nexus City currently uses the native fallback;
+    // this sheet lets us judge the existing rig output before considering it.
+    const npcRigCells:Buffer[]=[];
+    for(let start=0;start<npcReport.characters.length;start+=8){
+      const batch=await Promise.all(npcReport.characters.slice(start,start+8).map(async(character)=>{
+        const spritePath=resolve(process.cwd(),'public/images/npc-character-sprites',character.id+'-production.webp');
+        const thumbnails=await Promise.all([0,1,15].map(frame=>sharp(spritePath)
+          .extract({left:frame*128,top:0,width:128,height:128})
+          .resize(64,64,{kernel:'nearest'}).png().toBuffer()));
+        const labels=Buffer.from(
+          '<svg width="240" height="40" xmlns="http://www.w3.org/2000/svg">'+
+          '<rect width="240" height="40" fill="#202238"/>'+
+          '<text x="8" y="15" fill="#f3f1ff" font-size="11" font-family="monospace">'+xmlSafe(character.id)+'</text>'+
+          '<text x="8" y="30" fill="#a7a9c2" font-size="9" font-family="monospace">showcase · front · walk</text>'+
+          '</svg>'
+        );
+        return sharp({
+          create:{width:240,height:112,channels:4,background:{r:32,g:34,b:56,alpha:1}}
+        }).composite([
+          {input:labels,left:0,top:0},
+          {input:thumbnails[0]!,left:12,top:43},
+          {input:thumbnails[1]!,left:88,top:43},
+          {input:thumbnails[2]!,left:164,top:43}
+        ]).png().toBuffer();
+      }));
+      npcRigCells.push(...batch);
+    }
+    const npcRigColumns=8,npcRigCellWidth=240,npcRigCellHeight=112;
+    const npcRigLayers=npcRigCells.map((input,index)=>({
+      input,left:(index%npcRigColumns)*npcRigCellWidth,
+      top:Math.floor(index/npcRigColumns)*npcRigCellHeight
+    }));
+    await sharp({
+      create:{
+        width:npcRigColumns*npcRigCellWidth,
+        height:Math.ceil(npcRigCells.length/npcRigColumns)*npcRigCellHeight,
+        channels:4,background:{r:16,g:17,b:27,alpha:1}
+      }
+    }).composite(npcRigLayers).png().toFile(testInfo.outputPath('nexus-city-npc-compiled-rig-contact-sheet.png'));
+
     // Keep a visual audit of every building ID against its actual source cell.
     // A 20/20 URL count alone cannot reveal a wrong atlas-to-building assignment.
     const buildingManifestResponse=await page.request.get('/images/nexus-city/buildings/manifest.json');
@@ -1683,10 +1763,16 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await lobbyDetails.locator('summary').click();
   await expect(lobbyDetails).not.toHaveAttribute('open');
 
-  // The Nexus runtime is intentionally reference-redraw only: source-sheet
-  // atlases are not requested as character sprites and no generated crop atlas
-  // is used to satisfy resident coverage. Verify the actual renderer mode.
-  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','native-reference-redraw');
+  // Nexus loads only the exact/review-cleared source rigs. Unverified and
+  // flagged residents remain on the native identity renderer; both paths must
+  // cover the full canonical roster without borrowing another resident's art.
+  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(23);
+  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(23).fill(200));
+  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(23);
+  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','23/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','57/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.56');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
@@ -1695,7 +1781,6 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-art-review-required-state','5/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-runtime-mapped-source-state','12/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-provisional-source-mapping-state','40/80');
-  expect(npcArtResponses).toHaveLength(0);
 
   await expect(page.locator('#play-emotion-toggle')).toBeVisible();
   await page.locator('#play-emotion-toggle').click();
@@ -1757,6 +1842,124 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       });
     }
     await page.locator('#nexus-atlas-source-review').evaluate(element=>element.remove());
+  }
+
+  // Build a visual index of the artwork already stored in this repository.
+  // These sheets expose source boundaries and candidate cells; they do not create,
+  // edit, or replace any artwork and must never be used to remap IDs automatically.
+  if(testInfo.project.name==='desktop-chromium'){
+    const existingSourceAtlases=[
+      {id:'pixai-complete-0',path:'/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png',layout:'2×2 completed buildings',columns:2,rows:2},
+      {id:'pixai-complete-1',path:'/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-1.png',layout:'2×2 completed buildings',columns:2,rows:2},
+      {id:'pixai-complete-2',path:'/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png',layout:'2×2 completed buildings',columns:2,rows:2},
+      {id:'pixai-complete-3',path:'/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png',layout:'2×2 completed buildings',columns:2,rows:2},
+      {id:'pixai-modules-0',path:'/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-0.png',layout:'modular architecture parts'},
+      {id:'pixai-modules-1',path:'/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-1.png',layout:'modular architecture parts'},
+      {id:'pixai-modules-2',path:'/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-2.png',layout:'modular architecture parts'},
+      {id:'pixai-modules-3',path:'/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-3.png',layout:'modular architecture parts'},
+      {id:'magnific-buildings',path:'/images/nexus-city/source-atlases/magnific/buildings.jpg',layout:'10×5 building cells',columns:10,rows:5},
+      {id:'magnific-nature',path:'/images/nexus-city/source-atlases/magnific/props-nature.jpg',layout:'nature silhouettes'},
+      {id:'magnific-ground',path:'/images/nexus-city/source-atlases/magnific/ground-tiles.jpg',layout:'9×5 ground tiles',columns:9,rows:5},
+      {id:'magnific-paths',path:'/images/nexus-city/source-atlases/magnific/paths.jpg',layout:'14×8 path tiles',columns:14,rows:8},
+      {id:'magnific-elevation',path:'/images/nexus-city/source-atlases/magnific/elevation-waterfalls-bridges.jpg',layout:'8×4 elevation tiles',columns:8,rows:4},
+      {id:'magnific-biomes',path:'/images/nexus-city/source-atlases/magnific/biome-tiles.jpg',layout:'15×8 biome tiles',columns:15,rows:8},
+      {id:'magnific-vfx',path:'/images/nexus-city/source-atlases/magnific/vfx-effects.jpg',layout:'7×4 VFX cells',columns:7,rows:4},
+      {id:'magnific-interiors',path:'/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg',layout:'5×3 interior cells',columns:5,rows:3},
+      {id:'gemini-weather-01',path:'/images/nexus-city/source-atlases/gemini-city-atlas-01.png',layout:'6×9 seasonal effects',columns:6,rows:9},
+      {id:'gemini-ui-02',path:'/images/nexus-city/source-atlases/gemini-city-atlas-02.png',layout:'UI and icon reference'}
+    ];
+    const sourceResponses=await Promise.all(existingSourceAtlases.map(item=>page.request.get(item.path)));
+    expect(sourceResponses.every(response=>response.status()===200)).toBe(true);
+    const sourceOverview=await page.evaluate(async(items)=>{
+      const columns=3,cellWidth=600,cellHeight=340;
+      const canvas=document.createElement('canvas');
+      canvas.width=columns*cellWidth;
+      canvas.height=Math.ceil(items.length/columns)*cellHeight;
+      const context=canvas.getContext('2d');
+      if(!context)throw new Error('Could not create existing source-art overview.');
+      context.fillStyle='#10111b';context.fillRect(0,0,canvas.width,canvas.height);
+      for(let index=0;index<items.length;index++){
+        const item=items[index]!;
+        const image=new Image();image.src=item.path;await image.decode();
+        const x=(index%columns)*cellWidth,y=Math.floor(index/columns)*cellHeight;
+        context.fillStyle='#202238';context.fillRect(x+4,y+4,cellWidth-8,cellHeight-8);
+        context.fillStyle='#f3f1ff';context.font='bold 15px monospace';
+        context.fillText(item.id,x+14,y+25,cellWidth-28);
+        context.fillStyle='#a7a9c2';context.font='11px monospace';
+        context.fillText(item.layout+' · '+image.naturalWidth+'×'+image.naturalHeight,x+14,y+43,cellWidth-28);
+        const maxWidth=cellWidth-32,maxHeight=cellHeight-68;
+        const scale=Math.min(maxWidth/image.naturalWidth,maxHeight/image.naturalHeight);
+        const drawWidth=image.naturalWidth*scale,drawHeight=image.naturalHeight*scale;
+        const drawX=x+(cellWidth-drawWidth)/2,drawY=y+54+(maxHeight-drawHeight)/2;
+        context.imageSmoothingEnabled=false;
+        context.drawImage(image,drawX,drawY,drawWidth,drawHeight);
+        if(item.columns&&item.rows){
+          context.save();
+          context.strokeStyle='rgba(255,235,150,.9)';context.lineWidth=1;
+          for(let column=0;column<=item.columns;column++){
+            const gx=drawX+drawWidth*column/item.columns;
+            context.beginPath();context.moveTo(gx,drawY);context.lineTo(gx,drawY+drawHeight);context.stroke();
+          }
+          for(let row=0;row<=item.rows;row++){
+            const gy=drawY+drawHeight*row/item.rows;
+            context.beginPath();context.moveTo(drawX,gy);context.lineTo(drawX+drawWidth,gy);context.stroke();
+          }
+          context.restore();
+        }
+      }
+      return canvas.toDataURL('image/png');
+    },existingSourceAtlases);
+    await writeFile(testInfo.outputPath('nexus-city-existing-source-atlas-overview.png'),Buffer.from(sourceOverview.split(',')[1]??'','base64'));
+
+    // Contact sheet of every existing PixAI finished-building quadrant (4 atlases × 4 cells).
+    const pixaiBuildingCells=await page.evaluate(async(items)=>{
+      const cells:Array<{id:string;quadrant:number;image:HTMLImageElement;sx:number;sy:number;sw:number;sh:number}>=[];
+      for(const item of items){
+        const image=new Image();image.src=item.path;await image.decode();
+        const sw=image.naturalWidth/2,sh=image.naturalHeight/2;
+        for(let quadrant=0;quadrant<4;quadrant++){
+          cells.push({id:item.id,quadrant,image,sx:(quadrant%2)*sw,sy:Math.floor(quadrant/2)*sh,sw,sh});
+        }
+      }
+      const columns=4,cellWidth=280,cellHeight=250;
+      const canvas=document.createElement('canvas');canvas.width=columns*cellWidth;canvas.height=Math.ceil(cells.length/columns)*cellHeight;
+      const context=canvas.getContext('2d');if(!context)throw new Error('Could not create PixAI building-cell sheet.');
+      context.fillStyle='#10111b';context.fillRect(0,0,canvas.width,canvas.height);context.imageSmoothingEnabled=false;
+      cells.forEach((cell,index)=>{
+        const x=(index%columns)*cellWidth,y=Math.floor(index/columns)*cellHeight;
+        context.fillStyle='#262a3e';context.fillRect(x+3,y+3,cellWidth-6,cellHeight-6);
+        const maxWidth=cellWidth-20,maxHeight=cellHeight-52,scale=Math.min(maxWidth/cell.sw,maxHeight/cell.sh);
+        const w=cell.sw*scale,h=cell.sh*scale;
+        context.drawImage(cell.image,cell.sx,cell.sy,cell.sw,cell.sh,x+(cellWidth-w)/2,y+8+(maxHeight-h)/2,w,h);
+        context.fillStyle='#f3f1ff';context.font='11px monospace';
+        context.fillText(cell.id+' · q'+cell.quadrant,x+8,y+cellHeight-28,cellWidth-16);
+        context.fillStyle='#a7a9c2';context.font='9px monospace';
+        context.fillText('original source quadrant',x+8,y+cellHeight-14,cellWidth-16);
+      });
+      return canvas.toDataURL('image/png');
+    },existingSourceAtlases.filter(item=>item.id.startsWith('pixai-complete-')));
+    await writeFile(testInfo.outputPath('nexus-city-pixai-existing-building-cells.png'),Buffer.from(pixaiBuildingCells.split(',')[1]??'','base64'));
+
+    // Contact sheet of all 50 existing Magnific building-atlas cells, indexed from 0.
+    const magnificBuildingCells=await page.evaluate(async(path)=>{
+      const image=new Image();image.src=path;await image.decode();
+      const columns=10,rows=5,cellWidth=176,cellHeight=170,padding=8;
+      const canvas=document.createElement('canvas');canvas.width=columns*cellWidth;canvas.height=rows*cellHeight;
+      const context=canvas.getContext('2d');if(!context)throw new Error('Could not create Magnific building-cell sheet.');
+      context.fillStyle='#10111b';context.fillRect(0,0,canvas.width,canvas.height);context.imageSmoothingEnabled=false;
+      for(let index=0;index<columns*rows;index++){
+        const column=index%columns,row=Math.floor(index/columns);
+        const sx=column*image.naturalWidth/columns,sy=row*image.naturalHeight/rows;
+        const sw=image.naturalWidth/columns,sh=image.naturalHeight/rows;
+        const x=column*cellWidth,y=row*cellHeight;
+        context.fillStyle='#262a3e';context.fillRect(x+2,y+2,cellWidth-4,cellHeight-4);
+        context.drawImage(image,sx,sy,sw,sh,x+padding,y+padding,cellWidth-padding*2,cellHeight-34);
+        context.fillStyle='#f3f1ff';context.font='12px monospace';
+        context.fillText('Magnific cell '+String(index).padStart(2,'0'),x+padding,y+cellHeight-15,cellWidth-padding*2);
+      }
+      return canvas.toDataURL('image/png');
+    },'/images/nexus-city/source-atlases/magnific/buildings.jpg');
+    await writeFile(testInfo.outputPath('nexus-city-magnific-existing-building-cells.png'),Buffer.from(magnificBuildingCells.split(',')[1]??'','base64'));
   }
 
   // Capture each district at a real playable camera position, not just the spawn tile.

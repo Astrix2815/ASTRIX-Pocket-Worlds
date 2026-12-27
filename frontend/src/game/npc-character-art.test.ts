@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_CHARACTERS } from './world-characters';
+import { NEXUS_PLAYABLE_SOURCE_ART_IDS } from './fine-voxel-character';
 import {
   NPC_CHARACTER_ART_FOOT_PIVOT,
+  NPC_CHARACTER_ART_DISPLAY_SCALE,
+  NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE,
+  getNpcCharacterArtEmotionAnchorY,
   NPC_CHARACTER_ART_RIG_SIZE,
   NPC_CHARACTER_ART_FRAME_WIDTH,
   NPC_CHARACTER_ART_FRAME_COUNT,
@@ -45,6 +49,22 @@ describe('NPC character-sheet runtime art', () => {
     expect(eligible).toHaveLength(80);
     expect(flagged).toHaveLength(0);
     expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(80);
+  });
+
+  it('restricts Nexus City source-rig loading to the exact 23 approved prebuilt identities',()=>{
+    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(23);
+    for(const id of NEXUS_PLAYABLE_SOURCE_ART_IDS){
+      const sheet=getNpcCharacterArtSheet(id);
+      expect(sheet?.id).toBe(id);
+      expect(sheet?.prebuiltRig).toBe(true);
+      expect(sheet?.runtimePreviewEligible).toBe(true);
+      expect(sheet?.reviewNote,id+' must not carry an unresolved identity/art-review note').toBeUndefined();
+      expect(getNpcCharacterArtSources([id])).toEqual([expect.objectContaining({
+        id,
+        file:'/images/npc-character-sprites/'+id+'-production.webp',
+        prebuiltRig:true
+      })]);
+    }
   });
 
   it('loads only the requested, mapped NPC files and exposes stable texture keys', () => {
@@ -117,6 +137,15 @@ describe('NPC character-sheet runtime art', () => {
     expect(NPC_CHARACTER_ART_FRAME.front).toBe(1);
     expect(NPC_CHARACTER_ART_FRAME.back).toBe(5);
     expect(NPC_CHARACTER_ART_FRAME.detailsStart).toBe(22);
+  });
+
+  it('scales Nexus City source rigs to the native 56px resident height without changing other worlds',()=>{
+    expect(NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.78,5);
+    expect(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.56,5);
+    expect(NPC_CHARACTER_ART_FOOT_PIVOT.y-14).toBe(102);
+    expect((NPC_CHARACTER_ART_FOOT_PIVOT.y-14)*NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(57.12,2);
+    expect(getNpcCharacterArtEmotionAnchorY()).toBeCloseTo(-90.48,2);
+    expect(getNpcCharacterArtEmotionAnchorY(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)).toBeCloseTo(-64.96,2);
   });
 
   it('maps all eight authored emotions to their exact atlas frames', () => {

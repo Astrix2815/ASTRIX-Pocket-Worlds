@@ -10,7 +10,8 @@ import {
   NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS,
   NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS,
   NEXUS_RUNTIME_MAPPED_SOURCE_IDS,
-  NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS
+  NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS,
+  NEXUS_PLAYABLE_SOURCE_ART_IDS
 } from './fine-voxel-character';
 
 describe('Nexus native reference-guided pixel character designs', () => {
@@ -61,6 +62,22 @@ describe('Nexus native reference-guided pixel character designs', () => {
     expect(NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.every(id=>supplemental.has(id))).toBe(true);
     for(const id of ['npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_sol','npc_mistral','npc_peri','npc_emberly']){
       expect(exact.has(id),id+' is backed by its dedicated named production sheet').toBe(true);
+    }
+  });
+
+  it('enables only exact or review-cleared NPC source rigs in Nexus City',()=>{
+    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(23);
+    expect(new Set(NEXUS_PLAYABLE_SOURCE_ART_IDS).size).toBe(23);
+    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toEqual([
+      ...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
+      ...NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS.filter(id=>!NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.includes(id))
+    ]);
+    for(const id of NEXUS_PLAYABLE_SOURCE_ART_IDS){
+      expect(NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS,id+' must not be under art review').not.toContain(id);
+      expect(NEXUS_RUNTIME_MAPPED_SOURCE_IDS,id+' must not use an unverified numbered mapping').not.toContain(id);
+      expect(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS,id+' must not use a provisional mapping').not.toContain(id);
+      expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' must exist in the canonical roster').toBe(true);
+      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must retain a native fallback').toContain(id);
     }
   });
 

@@ -26,9 +26,17 @@ export const NPC_CHARACTER_ART_RIG_SIZE = 128;
 export const NPC_CHARACTER_ART_FRAME_COUNT = 26;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
+/** Nexus City's native fallback renderer is about 28px tall at 2× (56px). The authored
+ * 128px source rig occupies roughly 102px between hair and foot pivot, so 0.56 keeps
+ * both renderer paths at the same playable height without shrinking player avatars. */
+export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = 0.56;
 /** Head-only crops use an independent head anchor instead of the shared foot pivot. */
 export const NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE = 0.42;
-export const NPC_CHARACTER_ART_EMOTION_ANCHOR_Y = -NPC_CHARACTER_ART_FOOT_PIVOT.y * NPC_CHARACTER_ART_DISPLAY_SCALE;
+export function getNpcCharacterArtEmotionAnchorY(displayScale = NPC_CHARACTER_ART_DISPLAY_SCALE): number {
+  const safeScale = Number.isFinite(displayScale) ? Math.max(0.1, Math.min(2, displayScale)) : NPC_CHARACTER_ART_DISPLAY_SCALE;
+  return -NPC_CHARACTER_ART_FOOT_PIVOT.y * safeScale;
+}
+export const NPC_CHARACTER_ART_EMOTION_ANCHOR_Y = getNpcCharacterArtEmotionAnchorY();
 
 export const NPC_CHARACTER_ART_FRAME = Object.freeze({
   showcase: 0,
