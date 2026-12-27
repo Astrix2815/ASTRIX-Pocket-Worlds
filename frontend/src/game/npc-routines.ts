@@ -86,6 +86,23 @@ export function getNpcWanderDestination(
  * NPC decorations, buildings, water and the local player are treated as
  * occupied; the function never mutates the shared WorldDocument.
  */
+
+/**
+ * Build a resident pathing snapshot that ignores people who are asleep indoors.
+ * Their decorations remain in the world document for save/render consistency,
+ * but an invisible resident must not reserve a street tile.
+ */
+export function createNpcNavigationGrid(
+  world: WorldDocument,
+  indoorResidentIds: ReadonlySet<string>
+): AvatarWalkabilityGrid {
+  if (indoorResidentIds.size === 0) return createAvatarWalkabilityGrid(world);
+  return createAvatarWalkabilityGrid({
+    ...world,
+    decorations: world.decorations.filter((decoration) => !indoorResidentIds.has(decoration.id))
+  });
+}
+
 export function getNpcStepTowardTarget(
   world: WorldDocument,
   npc: PlacedDecoration,

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { quantizePixelColor } from './pixel-art-palette';
 import type { WorldDocument } from '../core/world';
 import { INVENTORY_ITEMS, type InventoryState } from './inventory';
+import { getPlayHudInventoryLayout } from './play-hud-layout';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 
 const DISTRICT_COPY: Record<AppLanguage, Record<'canopy' | 'lakeside' | 'garden' | 'market' | 'plaza' | 'old', string>> = {
@@ -176,26 +177,23 @@ export class PlayHud {
   }
 
   private layoutInventory = (): void => {
-    const height = this.scene.scale.height || 720;
     const width = this.scene.scale.width || 1280;
-    const slot = 34;
-    const gap = 4;
-    const bottom = height - 12 - slot;
-    const leftStart = 12;
-    const rightStart = Math.max(12, width - 12 - (slot * 3 + gap * 2));
+    const height = this.scene.scale.height || 720;
+    const placements = getPlayHudInventoryLayout(width, height);
     for (let index = 0; index < INVENTORY_ITEMS.length; index += 1) {
-      const sideIndex = index < 3 ? index : index - 3;
-      const x = index < 3 ? leftStart + sideIndex * (slot + gap) : rightStart + sideIndex * (slot + gap);
+      const placement = placements[index];
+      if (!placement) continue;
+      const { x, y, slot } = placement;
       const panel = this.inventoryPanels[index];
       const frame = panel?.clear();
-      frame?.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(x, bottom, slot, slot);
+      frame?.fillStyle(quantizePixelColor(0x101322), 0.96).fillRect(x, y, slot, slot);
       frame?.fillStyle(quantizePixelColor(0x8f83c8), 0.9);
-      frame?.fillRect(x, bottom, slot, 2);
-      frame?.fillRect(x, bottom + slot - 2, slot, 2);
-      frame?.fillRect(x, bottom, 2, slot);
-      frame?.fillRect(x + slot - 2, bottom, 2, slot);
-      this.inventoryIcons[index]?.setPosition(x + slot / 2, bottom + 5);
-      this.inventoryCounts[index]?.setPosition(x + slot - 3, bottom + slot - 3);
+      frame?.fillRect(x, y, slot, 2);
+      frame?.fillRect(x, y + slot - 2, slot, 2);
+      frame?.fillRect(x, y, 2, slot);
+      frame?.fillRect(x + slot - 2, y, 2, slot);
+      this.inventoryIcons[index]?.setPosition(x + slot / 2, y + 5);
+      this.inventoryCounts[index]?.setPosition(x + slot - 3, y + slot - 3);
     }
   };
 

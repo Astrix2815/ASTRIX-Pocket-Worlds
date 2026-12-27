@@ -8,10 +8,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
-    "build": "node scripts/build-npc-sprites.mjs && vite build",
+    "build": "node scripts/build-npc-sprites.mjs && node scripts/validate-art-assets.mjs && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "e2e": "playwright test --config playwright.config.ts",
-    "test:ai-model": "node scripts/ai-model-smoke.mjs"
+    "test:ai-model": "node scripts/ai-model-smoke.mjs",
+    "art:validate": "node scripts/validate-art-assets.mjs"
   },
   "dependencies": {
     "phaser": "4.3.0",
