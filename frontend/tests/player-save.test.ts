@@ -28,6 +28,7 @@ import { createDefaultNpcChatSave } from '../src/game/npc-chat';
 import { addInventoryItem, createDefaultInventory } from '../src/game/inventory';
 import { createDefaultEstateState } from '../src/game/estate';
 import { createDefaultFarmState } from '../src/game/farm-state';
+import { createDefaultWorldClock } from '../src/core/world-clock';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -59,7 +60,8 @@ describe('versioned player save document', () => {
       npcChat,
       inventory,
       estate: createDefaultEstateState(),
-      farm: createDefaultFarmState()
+      farm: createDefaultFarmState(),
+      worldClock: createDefaultWorldClock(new Date('2026-12-22T00:00:00.000Z'))
     });
     const parsed = parsePlayerSave(serialized);
     expect(parsed.profile).toEqual(profile);
