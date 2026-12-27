@@ -578,6 +578,85 @@ test("allows a v3-to-v5 cloud migration only when inventory is preserved and est
   assert.deepEqual(database.statements[1].values.slice(1), ["verified-user-42", 5]);
 });
 
+test("allows a v4-to-v5 migration only when all surviving planter progress is moved into Farm v1", async () => {
+  const legacy = playerSave(4);
+  legacy.inventory.items = { seed: 2, wood: 9 };
+  legacy.inventory.harvestedNodes = [
+    "nexus-city:gather:2027-01-10:city-building-greenhouse-02:seedling",
+    "nexus-city:crop:planted:garden-planter",
+    "nexus-city:crop:watered:2027-01-10:garden-planter",
+    "nexus-city:gather:2027-01-11:city-building-forest-cabin-17:herbs"
+  ];
+  const migrated = {
+    ...legacy,
+    schemaVersion: 5,
+    inventory: {
+      ...legacy.inventory,
+      harvestedNodes: [
+        "nexus-city:gather:2027-01-10:city-building-greenhouse-02:seedling",
+        "nexus-city:gather:2027-01-11:city-building-forest-cabin-17:herbs"
+      ]
+    },
+    farm: {
+      schemaVersion: 1,
+      planters: {
+        "garden-planter": {
+          cropId: "sunroom-petal",
+          plantedDay: "2027-01-10",
+          wateredDays: ["2027-01-10"]
+        }
+      }
+    }
+  };
+  const database = fakeDatabase([
+    [{ document: legacy, version: 12 }],
+    [{ version: 13, updated_at: "2027-01-12T00:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 12, document: migrated
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, 13);
+  assert.equal(database.statements.length, 2);
+});
+
+test("rejects a v4-to-v5 migration that drops or invents crop progress or inventory", async () => {
+  const legacy = playerSave(4);
+  legacy.inventory.harvestedNodes = [
+    "nexus-city:crop:planted:garden-planter",
+    "nexus-city:crop:watered:2027-01-10:garden-planter"
+  ];
+  const forged = {
+    ...legacy,
+    schemaVersion: 5,
+    farm: {
+      schemaVersion: 1,
+      planters: {
+        "garden-planter": {
+          cropId: "sunroom-petal",
+          plantedDay: "2027-01-10",
+          wateredDays: []
+        }
+      }
+    },
+    inventory: { ...legacy.inventory, harvestedNodes: [] }
+  };
+  forged.inventory.items = { petal: 99 };
+  const database = fakeDatabase([[{ document: legacy, version: 4 }]]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 4, document: forged
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH");
+  assert.equal(database.statements.length, 1);
+});
+
 test("rejects economy changes during a v3-to-v5 migration", async () => {
   const legacy = playerSave(3);
   const forged = playerSave(5);
