@@ -3,6 +3,7 @@ import { WORLD_CHARACTERS } from './world-characters';
 import { NEXUS_PLAYABLE_SOURCE_ART_IDS } from './fine-voxel-character';
 import {
   NPC_CHARACTER_ART_FOOT_PIVOT,
+  NPC_CHARACTER_ART_DISPLAY_SCALE,
   NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE,
   getNpcCharacterArtEmotionAnchorY,
   NPC_CHARACTER_ART_RIG_SIZE,
