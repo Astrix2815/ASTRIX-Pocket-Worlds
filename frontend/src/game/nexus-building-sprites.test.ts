@@ -122,7 +122,7 @@ describe('Nexus City source-art integration',()=>{
       expect(getNexusCityBuildingTextureKey(item.id)).toBe('nexus-city-sprite-'+item.id);
     }
   });
-  it('keeps the visually reviewed house-role assignments distinct across the shared atlas',()=>{
+  it('keeps the audited house-role source-cell assignments distinct across the shared atlas',()=>{
     const assignments=new Map(NEXUS_CITY_BUILDING_SPRITES.map(item=>[item.id,item.cellIndex]));
     const expected:Record<string,number>={
       'city-building-cottage-01':0,'city-building-greenhouse-02':28,
