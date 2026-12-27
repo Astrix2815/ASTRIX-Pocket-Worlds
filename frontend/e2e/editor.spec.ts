@@ -1343,6 +1343,8 @@ test('multiverse central lobby opens and returns safely on desktop and mobile', 
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   await expect(page.locator('#play-hud')).toBeVisible();
   await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
+  await expect(page.locator('#play-player-name')).toBeVisible();
+  await expect(page.locator('#play-position')).toBeVisible();
   await expect(page.locator('#play-position')).not.toBeEmpty();
 
   await page.keyboard.press('Escape');
