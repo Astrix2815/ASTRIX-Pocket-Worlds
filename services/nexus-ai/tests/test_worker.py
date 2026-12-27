@@ -148,7 +148,7 @@ def test_run_agent_task_rejects_incomplete_stream(monkeypatch):
 
 
 def test_run_agent_task_falls_back_to_qwen_after_transient_gemini_failures(monkeypatch):
-    calls = {"supervisors": []}
+    calls = {"supervisors": [], "prompts": []}
 
     class FallbackResult:
         is_complete = True
@@ -163,6 +163,7 @@ def test_run_agent_task_falls_back_to_qwen_after_transient_gemini_failures(monke
 
     def fake_run_streamed(supervisor, _prompt, *, max_turns):
         calls["supervisors"].append(supervisor)
+        calls["prompts"].append(_prompt)
         if supervisor == "gemini-supervisor":
             raise RuntimeError("Gemini HTTP 503 service unavailable")
         return FallbackResult()
@@ -194,6 +195,8 @@ def test_run_agent_task_falls_back_to_qwen_after_transient_gemini_failures(monke
     ]
     assert result["supervisor"] == "ollama_chat/qwen3.5:4b"
     assert result["specialists_consulted"] == ["independent_qa_review"]
+    assert "Gemini is unavailable" in calls["prompts"][2]
+    assert "do not attempt to call Gemini or yourself" in calls["prompts"][2]
 
 
 def test_run_agent_task_does_not_fallback_for_non_transient_gemini_error(monkeypatch):
