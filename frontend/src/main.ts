@@ -187,6 +187,12 @@ window.addEventListener('astrix:world-clock', (event) => {
   if (!detail || !Number.isSafeInteger(detail.worldTimeMs)) return;
   latestWorldClockMs = detail.worldTimeMs;
   renderWorldClockUi();
+  // Keep open town-service panels synchronized with the same simulated clock
+  // used by PlayScene. In particular, sleeping into a new town day must unlock
+  // daily watering/gathering without consulting the device wall clock.
+  if (currentCityEconomy && playCityEconomyPanel && !playCityEconomyPanel.hidden) {
+    renderCityEconomyPanel();
+  }
 });
 playWorldClockSleep?.addEventListener('click', () => {
   dispatch('astrix:world-clock-sleep', true);
@@ -2178,7 +2184,8 @@ function renderCityEconomyPanel(message?:string):void{
   const save=readPlayerSave(window.localStorage);
   const offers=getNexusCityEconomyOffers(
     currentCityEconomy.buildingId,currentCityEconomy.interactionId,
-    save.inventory,save.estate.coins,appLanguage,new Date(),save.farm
+    save.inventory,save.estate.coins,appLanguage,
+    new Date(latestWorldClockMs ?? Date.now()),save.farm
   );
   if(playCityEconomyTitle)playCityEconomyTitle.textContent=currentCityEconomy.title;
   if(playCityEconomySubtitle)playCityEconomySubtitle.textContent=currentCityEconomy.interactionTitle;
