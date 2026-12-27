@@ -173,7 +173,7 @@ const COPY:Readonly<Record<string,LocalizedCopy>>=Object.freeze({
   'Not enough materials yet · needs {items}.':['Chưa đủ nguyên liệu · cần {items}.','素材が足りません · 必要：{items}。','材料不足 · 需要：{items}。','अभी सामग्री कम है · चाहिए {items}।','재료가 부족합니다 · 필요: {items}.'],
   'Morning bakery order':['Đơn bánh buổi sáng','朝のパン屋の依頼','清晨面包订单','सुबह की बेकरी का ऑर्डर','아침 빵집 의뢰'],
   'Guild supply delivery':['Giao vật tư cho hội quán','ギルドへの資材配達','公会物资配送','गिल्ड सामग्री की डिलीवरी','길드 보급품 배달'],
-  'Clocktower gear repair':['Sửa bánh răng tháp đồng hồ','時計塔の歯車修理','钟楼齿轮维修','घंटाघर के गियर की维修','시계탑 톱니 수리'],
+  'Clocktower gear repair':['Sửa bánh răng tháp đồng hồ','時計塔の歯車修理','钟楼齿轮维修','घंटाघर के गियर की मरम्मत','시계탑 톱니 수리'],
   'Willowbank supper order':['Đơn bữa tối Willowbank','ウィローバンクの夕食依頼','柳岸旅馆晚餐订单','विलोबैंक रात्रिभोज का ऑर्डर','윌로뱅크 저녁 식사 의뢰'],
   'Gathering complete. Your materials are in your Pocket Inventory.':['Đã thu thập. Nguyên liệu đã được thêm vào túi đồ.','収集しました。素材はポケットバッグに入りました。','收集完成。材料已存入随身背包。','सामग्री मिल गई। वे आपकी इन्वेंटरी में रख दी गई हैं।','수집 완료. 재료가 주머니 가방에 들어갔습니다.'],
   'Market purchase complete. Your materials are in your Pocket Inventory.':['Đã mua hàng. Nguyên liệu đã được thêm vào túi đồ.','購入しました。素材はポケットバッグに入りました。','购买完成。材料已存入随身背包。','खरीद पूरी हुई। सामग्री आपकी इन्वेंटरी में रख दी गई है।','구매 완료. 재료가 주머니 가방에 들어갔습니다.'],
@@ -185,9 +185,12 @@ const COPY:Readonly<Record<string,LocalizedCopy>>=Object.freeze({
   'You need more coins for this market order.':['Bạn cần thêm xu cho đơn mua này.','この市場注文にはコインが足りません。','这笔市场订单需要更多金币。','इस बाज़ार ऑर्डर के लिए और सिक्के चाहिए।','이 시장 주문에는 코인이 더 필요합니다.'],
   'Make room in your bag before buying more materials.':['Hãy dọn chỗ trong túi trước khi mua thêm nguyên liệu.','素材を購入する前にバッグに空きを作ってください。','购买更多材料前请先腾出背包空间。','और सामग्री खरीदने से पहले बैग में जगह बनाएँ।','재료를 더 구매하기 전에 가방 공간을 비우세요.'],
   'Choose a valid market item to sell.':['Hãy chọn vật phẩm bán hợp lệ.','有効な売却商品を選んでください。','请选择有效的出售物品。','बेचने के लिए सही वस्तु चुनें।','판매할 유효한 상품을 선택하세요.'],
-  'You do not have a full pack to sell.':['Bạn chưa có đủ một gói nguyên liệu để bán.','売却する素材が1セット分ありません。','你没有足够的一整包材料可出售。','बेचने के लिए आपके पास पूरा सामग्री पैक नहीं है।','판매할 재료 한 묶음이 충분하지 않습니다.'],
   'You do not have all the materials for this order.':['Bạn chưa có đủ nguyên liệu cho đơn hàng này.','この依頼に必要な素材が足りません。','你没有完成订单所需的全部材料。','इस ऑर्डर के लिए सभी सामग्री आपके पास नहीं है।','이 의뢰에 필요한 재료가 모두 없습니다.'],
   'Your coin balance is at its limit.':['Số xu của bạn đã đạt giới hạn.','コイン残高が上限に達しています。','你的金币余额已达到上限。','आपके सिक्कों की संख्या सीमा तक पहुँच गई है।','코인 잔액이 한도에 도달했습니다.']
+  'Choose a town service.':['Chọn một dịch vụ của thị trấn.','町のサービスを選んでください。','选择一项城镇服务。','नगर की सेवा चुनें।','마을 서비스를 선택하세요.'],
+  'There are no services at this station.':['Trạm này hiện không có dịch vụ.','この施設では現在利用できるサービスがありません。','这个站点目前没有可用服务。','इस स्थान पर अभी कोई सेवा उपलब्ध नहीं है。','이 장소에는 현재 이용 가능한 서비스가 없습니다.'],
+  'Processing town service…':['Đang xử lý dịch vụ thị trấn…','町のサービスを処理しています…','正在处理城镇服务…','नगर की सेवा संसाधित हो रही है…','마을 서비스를 처리하고 있습니다…'],
+  'Use the town service panel to complete this action.':['Dùng bảng dịch vụ thị trấn để hoàn tất thao tác.','町のサービスパネルでこの操作を完了してください。','请使用城镇服务面板完成此操作。','इस काम को पूरा करने के लिए नगर सेवा पैनल का उपयोग करें।','마을 서비스 패널에서 이 작업을 완료하세요.']
 });
 
 export const NEXUS_CITY_LOCALIZATION_KEYS:readonly string[]=Object.freeze(Object.keys(COPY));
