@@ -63,7 +63,7 @@ import {
 } from './estate';
 import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigured } from './auth-client';
 import type { PlayerEstateCloudAction } from './player-save-cloud';
-import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityEconomyResult } from './nexus-city-economy';
+import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityEconomyAction, type NexusCityEconomyResult } from './nexus-city-economy';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
@@ -714,7 +714,7 @@ export class PlayScene extends Phaser.Scene {
         let actionResult:EstateActionResult|NexusCityEconomyResult;
         if(detail.action==='city-gather'||detail.action==='city-buy-stock'||
            detail.action==='city-sell-stock'||detail.action==='city-order'){
-          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail,new Date());
+          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,new Date());
         }else if(detail.action==='buy-plot'&&detail.plotId){
           actionResult=buyEstatePlot(localSave.estate,localSave.inventory,detail.plotId);
         }else if(detail.action==='buy-material'&&detail.materialId&&detail.plotId){
