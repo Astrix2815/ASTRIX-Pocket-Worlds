@@ -186,7 +186,7 @@ const COPY:Readonly<Record<string,LocalizedCopy>>=Object.freeze({
   'Make room in your bag before buying more materials.':['Hãy dọn chỗ trong túi trước khi mua thêm nguyên liệu.','素材を購入する前にバッグに空きを作ってください。','购买更多材料前请先腾出背包空间。','और सामग्री खरीदने से पहले बैग में जगह बनाएँ।','재료를 더 구매하기 전에 가방 공간을 비우세요.'],
   'Choose a valid market item to sell.':['Hãy chọn vật phẩm bán hợp lệ.','有効な売却商品を選んでください。','请选择有效的出售物品。','बेचने के लिए सही वस्तु चुनें।','판매할 유효한 상품을 선택하세요.'],
   'You do not have all the materials for this order.':['Bạn chưa có đủ nguyên liệu cho đơn hàng này.','この依頼に必要な素材が足りません。','你没有完成订单所需的全部材料。','इस ऑर्डर के लिए सभी सामग्री आपके पास नहीं है।','이 의뢰에 필요한 재료가 모두 없습니다.'],
-  'Your coin balance is at its limit.':['Số xu của bạn đã đạt giới hạn.','コイン残高が上限に達しています。','你的金币余额已达到上限。','आपके सिक्कों की संख्या सीमा तक पहुँच गई है।','코인 잔액이 한도에 도달했습니다.']
+  'Your coin balance is at its limit.':['Số xu của bạn đã đạt giới hạn.','コイン残高が上限に達しています。','你的金币余额已达到上限。','आपके सिक्कों की संख्या सीमा तक पहुँच गई है।','코인 잔액이 한도에 도달했습니다.'],
   'Choose a town service.':['Chọn một dịch vụ của thị trấn.','町のサービスを選んでください。','选择一项城镇服务。','नगर की सेवा चुनें।','마을 서비스를 선택하세요.'],
   'There are no services at this station.':['Trạm này hiện không có dịch vụ.','この施設では現在利用できるサービスがありません。','这个站点目前没有可用服务。','इस स्थान पर अभी कोई सेवा उपलब्ध नहीं है。','이 장소에는 현재 이용 가능한 서비스가 없습니다.'],
   'Processing town service…':['Đang xử lý dịch vụ thị trấn…','町のサービスを処理しています…','正在处理城镇服务…','नगर की सेवा संसाधित हो रही है…','마을 서비스를 처리하고 있습니다…'],
