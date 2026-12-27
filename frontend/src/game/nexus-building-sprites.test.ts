@@ -118,8 +118,8 @@ describe('Nexus City source-art integration',()=>{
     const expected=NEXUS_CITY_BUILDING_SPRITES.map(item=>({
       id:item.id,
       file:atlasFiles.get(item.atlasKey),
-      cellIndex:item.cellIndex,
-      layout:'10x5'
+      cellIndex:item.cellIndex??item.quadrant,
+      layout:item.cellIndex===undefined?'2x2':'10x5'
     }));
     const actual=manifest.assets.map(item=>({
       id:item.id,
@@ -130,36 +130,60 @@ describe('Nexus City source-art integration',()=>{
     expect(manifest.assets).toHaveLength(20);
     expect(actual).toEqual(expected);
   });
-  it('maps all twenty stable building IDs to unique cells in the shared isometric pixel-art atlas',()=>{
+  it('maps all twenty stable building IDs to unique source cells or complete-building quadrants',()=>{
     expect(NEXUS_CITY_BUILDING_SPRITES).toHaveLength(20);
     expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.id)).size).toBe(20);
-    expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.cellIndex)).size).toBe(20);
+    const sourceSlots=NEXUS_CITY_BUILDING_SPRITES.map(item=>
+      item.atlasKey+'#'+(item.cellIndex===undefined?'quadrant:'+item.quadrant:'cell:'+item.cellIndex)
+    );
+    expect(new Set(sourceSlots).size).toBe(20);
     for(const item of NEXUS_CITY_BUILDING_SPRITES){
-      expect(item.atlasKey).toBe('nexus-city-magnific-buildings-grid');
-      expect(item.cellIndex).toBeGreaterThanOrEqual(0);
-      expect(item.cellIndex).toBeLessThan(50);
-      expect(item.quadrant).toBe(0);
+      const source=NEXUS_CITY_ATLAS_SOURCES.find(entry=>entry.key===item.atlasKey);
+      expect(source).toBeDefined();
+      if(item.cellIndex===undefined){
+        expect(source?.kind).toBe('complete');
+        expect(item.quadrant).toBeGreaterThanOrEqual(0);
+        expect(item.quadrant).toBeLessThan(4);
+      }else{
+        expect(source?.kind).toBe('buildings-grid');
+        expect(item.cellIndex).toBeGreaterThanOrEqual(0);
+        expect(item.cellIndex).toBeLessThan(50);
+        expect(item.quadrant).toBe(0);
+      }
       expect(NEXUS_BUILDING_BLUEPRINTS.some(x=>x.id===item.id)).toBe(true);
       expect(getNexusCityBuildingSpriteAssignment(item.id)).toEqual(item);
       expect(getNexusCityBuildingTextureKey(item.id)).toBe('nexus-city-sprite-'+item.id);
     }
   });
-  it('keeps the audited house-role source-cell assignments distinct across the shared atlas',()=>{
-    const assignments=new Map(NEXUS_CITY_BUILDING_SPRITES.map(item=>[item.id,item.cellIndex]));
-    const expected:Record<string,number>={
-      'city-building-cottage-01':0,'city-building-greenhouse-02':28,
-      'city-building-townhouse-03':35,'city-building-cottage-04':31,
-      'city-building-market-workshop-05':16,'city-building-market-workshop-06':24,
-      'city-building-market-workshop-07':17,'city-building-artisan-guild-08':7,
-      'city-building-observatory-09':6,'city-building-observatory-10':49,
-      'city-building-observatory-11':15,'city-building-artisan-guild-12':27,
-      'city-building-riverside-inn-13':39,'city-building-cottage-14':33,
-      'city-building-riverside-inn-15':18,'city-building-townhouse-16':41,
-      'city-building-forest-cabin-17':25,'city-building-forest-cabin-18':46,
-      'city-building-garden-house-19':43,'city-building-cottage-20':44
+  it('keeps the reviewed source-file and cell assignments stable and distinct',()=>{
+    const assignments=new Map(NEXUS_CITY_BUILDING_SPRITES.map(item=>[
+      item.id,
+      item.atlasKey+'#'+(item.cellIndex===undefined?'quadrant:'+item.quadrant:'cell:'+item.cellIndex)
+    ]));
+    const expected:Record<string,string>={
+      'city-building-cottage-01':'nexus-city-magnific-buildings-grid#cell:0',
+      'city-building-greenhouse-02':'nexus-city-magnific-buildings-grid#cell:28',
+      'city-building-townhouse-03':'nexus-city-magnific-buildings-grid#cell:35',
+      'city-building-cottage-04':'nexus-city-magnific-buildings-grid#cell:31',
+      'city-building-market-workshop-05':'nexus-city-magnific-buildings-grid#cell:47',
+      'city-building-market-workshop-06':'nexus-city-magnific-buildings-grid#cell:24',
+      'city-building-market-workshop-07':'nexus-city-magnific-buildings-grid#cell:41',
+      'city-building-artisan-guild-08':'nexus-city-full-buildings-0#quadrant:3',
+      'city-building-observatory-09':'nexus-city-magnific-buildings-grid#cell:6',
+      'city-building-observatory-10':'nexus-city-magnific-buildings-grid#cell:49',
+      'city-building-observatory-11':'nexus-city-full-buildings-0#quadrant:1',
+      'city-building-artisan-guild-12':'nexus-city-magnific-buildings-grid#cell:43',
+      'city-building-riverside-inn-13':'nexus-city-magnific-buildings-grid#cell:39',
+      'city-building-cottage-14':'nexus-city-magnific-buildings-grid#cell:27',
+      'city-building-riverside-inn-15':'nexus-city-magnific-buildings-grid#cell:18',
+      'city-building-townhouse-16':'nexus-city-magnific-buildings-grid#cell:36',
+      'city-building-forest-cabin-17':'nexus-city-magnific-buildings-grid#cell:25',
+      'city-building-forest-cabin-18':'nexus-city-magnific-buildings-grid#cell:37',
+      'city-building-garden-house-19':'nexus-city-magnific-buildings-grid#cell:48',
+      'city-building-cottage-20':'nexus-city-magnific-buildings-grid#cell:44'
     };
     expect(Object.keys(expected)).toHaveLength(20);
-    for(const [id,cell] of Object.entries(expected))expect(assignments.get(id)).toBe(cell);
+    for(const [id,slot] of Object.entries(expected))expect(assignments.get(id)).toBe(slot);
   });
   it('reports all twenty authored building identities as raster art',()=>{
     expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:20,procedural:0,covered:20});
