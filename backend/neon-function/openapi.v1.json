@@ -1232,7 +1232,7 @@
       },
       "PlayerSaveDocument": {
         "type": "object",
-        "description": "Player Save v2 through v5. v3 adds inventory v1; v4 adds estate v1; v5 adds a separately validated Farm v1 section. Maximum serialized size 512 KiB.",
+        "description": "Player Save v2 through v6. v3 adds inventory v1; v4 adds estate v1; v5 adds Farm v1; v6 adds a validated deterministic Nexus WorldClock v1. Maximum serialized size 512 KiB.",
         "required": [
           "schemaVersion",
           "updatedAt",
@@ -1248,7 +1248,8 @@
               2,
               3,
               4,
-              5
+              5,
+              6
             ]
           },
           "updatedAt": {
@@ -1269,17 +1270,66 @@
           },
           "inventory": {
             "type": "object",
-            "description": "Required for schemaVersion 3, 4 and 5; server-managed for online accounts."
+            "description": "Required for schemaVersion 3 through 6; server-managed for online accounts."
           },
           "estate": {
             "type": "object",
-            "description": "Required for schemaVersion 4 and 5; server-managed for online accounts."
+            "description": "Required for schemaVersion 4 through 6; server-managed for online accounts."
           },
           "farm": {
             "type": "object",
-            "description": "Required for schemaVersion 5. Farm v1 stores stable planter IDs, crop IDs, planted town day and watered town days; the server owns online transitions."
+            "description": "Required for schemaVersion 5 and 6. Farm v1 stores stable planter IDs, crop IDs, planted town day and watered town days; the server owns online transitions."
+          },
+          "worldClock": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Required for schemaVersion 6. WorldClock v1 stores a simulated UTC instant and fractional real-time tick remainder. The game calendar always projects to UTC+07:00; offline time does not advance.",
+            "required": [
+              "schemaVersion",
+              "worldTimeMs",
+              "realMsRemainder",
+              "paused"
+            ],
+            "properties": {
+              "schemaVersion": {
+                "type": "integer",
+                "const": 1
+              },
+              "worldTimeMs": {
+                "type": "integer",
+                "minimum": -8640000000000000,
+                "maximum": 8640000000000000
+              },
+              "realMsRemainder": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 999
+              },
+              "paused": {
+                "type": "boolean"
+              }
+            }
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "schemaVersion": {
+                  "const": 6
+                }
+              },
+              "required": [
+                "schemaVersion"
+              ]
+            },
+            "then": {
+              "required": [
+                "worldClock"
+              ]
+            }
+          }
+        ]
       },
       "PlayerSaveSnapshot": {
         "type": "object",
