@@ -473,9 +473,6 @@ const CITY_PLANTER = Object.freeze({
   waterDays: 2,
   harvest: [{ itemId: "petal", amount: 3 }, { itemId: "leaf", amount: 2 }, { itemId: "seed", amount: 1 }]
 });
-const CITY_PLANTED_KEY = "nexus-city:crop:planted:garden-planter";
-const CITY_WATERED_PREFIX = "nexus-city:crop:watered:";
-const CITY_WATERED_SUFFIX = ":garden-planter";
 const CITY_MARKET_STATION = "city-building-market-workshop-05";
 const CITY_COIN_LIMIT = 2_000_000_000;
 const CITY_UTC_OFFSET_MINUTES = 420;
@@ -522,34 +519,41 @@ function isCityWateredKey(key) {
   return key.startsWith(CITY_WATERED_PREFIX) && key.endsWith(CITY_WATERED_SUFFIX);
 }
 
-/** Mutates the draft inventory only when the step succeeds; returns a failure otherwise. */
-function applyCityPlanterStep(inventory, step, now) {
-  const nodes = inventory.harvestedNodes;
-  const planted = nodes.includes(CITY_PLANTED_KEY);
-  const ready = planted && nodes.filter(isCityWateredKey).length >= CITY_PLANTER.waterDays;
-  const withoutCrop = nodes.filter((key) => key !== CITY_PLANTED_KEY && !isCityWateredKey(key));
+/** Mutates the server-loaded draft farm/inventory only after a valid step. */
+function applyCityPlanterStep(farm, inventory, step, now) {
+  const planter = farm.planters[CITY_GARDEN_PLANTER_ID];
+  const planted = Boolean(planter);
+  const ready = planted && planter.wateredDays.length >= CITY_PLANTER.waterDays;
+  const today = cityDayKey(now);
   const items = { ...inventory.items };
+
   if (step === "plant") {
     if (planted) return estateFailure("CITY_PLANTER_OCCUPIED", "Something is already growing in this planter.");
     if (!removeCityInventoryItem(items, "seed", 1)) {
       return estateFailure("NOT_ENOUGH_MATERIALS", "You need one seed to plant.");
     }
     inventory.items = items;
-    inventory.harvestedNodes = withoutCrop;
-    appendCityDailyKey(inventory, CITY_PLANTED_KEY);
+    farm.planters[CITY_GARDEN_PLANTER_ID] = {
+      cropId: CITY_GARDEN_CROP_ID,
+      plantedDay: today,
+      wateredDays: []
+    };
     return null;
   }
-  if (!planted) return estateFailure("CITY_PLANTER_EMPTY", "Nothing is planted here yet.");
+
+  if (!planter) return estateFailure("CITY_PLANTER_EMPTY", "Nothing is planted here yet.");
   if (step === "water") {
     if (ready) return estateFailure("CITY_CROP_READY", "The crop is ready to harvest.");
-    const today = CITY_WATERED_PREFIX + cityDayKey(now) + CITY_WATERED_SUFFIX;
-    if (nodes.includes(today)) {
+    if (planter.wateredDays.includes(today)) {
       return estateFailure("CITY_CROP_ALREADY_WATERED", "You have already watered this planter today.");
     }
-    appendCityDailyKey(inventory, CITY_PLANTED_KEY);
-    appendCityDailyKey(inventory, today);
+    farm.planters[CITY_GARDEN_PLANTER_ID] = {
+      ...planter,
+      wateredDays: [...planter.wateredDays, today].sort()
+    };
     return null;
   }
+
   if (!ready) return estateFailure("CITY_CROP_NOT_READY", "This crop is still growing.");
   for (const drop of CITY_PLANTER.harvest) {
     if (!addCityInventoryItem(items, drop.itemId, drop.amount)) {
@@ -557,7 +561,7 @@ function applyCityPlanterStep(inventory, step, now) {
     }
   }
   inventory.items = items;
-  inventory.harvestedNodes = withoutCrop;
+  delete farm.planters[CITY_GARDEN_PLANTER_ID];
   return null;
 }
 
@@ -566,13 +570,13 @@ function estateFailure(code, message, status = 409) {
 }
 
 /**
- * Apply a player-owned estate transaction to a server-loaded Player Save.
- * The browser never supplies balances, owned plots, or resulting inventory.
+ * Apply a player-owned estate/city transaction to a server-loaded Player Save v5.
+ * The browser never supplies balances, farm progress, yields, or resulting inventory.
  */
 export function applyPlayerEstateAction(document, action, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
-  if (!validated.ok || document.schemaVersion !== 4) {
-    return estateFailure("PLAYER_SAVE_UPGRADE_REQUIRED", "Upgrade your Player Save to v4 before using online estate purchases.", 409);
+  if (!validated.ok || document.schemaVersion !== 5) {
+    return estateFailure("PLAYER_SAVE_UPGRADE_REQUIRED", "Upgrade your Player Save to v5 before using online city and estate actions.", 409);
   }
   if (!isPlainObject(action) || typeof action.action !== "string") {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
@@ -773,7 +777,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
         !["plant", "water", "harvest"].includes(action.step)) {
       return estateFailure("CITY_PLANTER_NOT_FOUND", "This planter is not available.", 400);
     }
-    const failure = applyCityPlanterStep(next.inventory, action.step, now);
+    const failure = applyCityPlanterStep(next.farm, next.inventory, action.step, now);
     if (failure) return failure;
   } else {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
