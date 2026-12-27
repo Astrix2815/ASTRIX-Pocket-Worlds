@@ -24,6 +24,13 @@ specialist. The completed task records the model that actually supervised it.
 Non-transient errors are surfaced rather than silently retried or masked, and
 paid OpenAI is never enabled by this fallback.
 
+## Retry and fallback safety
+
+A run that has already attempted a GitHub write (branch, commit or draft PR) is
+never replayed by the Gemini retry or the Qwen fallback. The task fails instead,
+so check the repository for partial `ai/*` work before resubmitting it. This does
+not cover a task reclaimed after a worker crash (expired lease).
+
 ## Environment
 
 Set these in the Railway service variables (never commit secrets):

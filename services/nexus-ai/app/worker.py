@@ -100,12 +100,16 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
     from agents import Runner, set_tracing_disabled
 
     from .agents import build_agents, build_qwen_fallback_supervisor
+    from .github_tools import github_write_log
 
     research_agent, engineering_agent, qa_reviewer_agent, supervisor = build_agents(settings)
     if supervisor is None:
         raise RuntimeError("No AI supervisor is configured.")
 
     specialists_consulted: set[str] = set()
+    # Replaying after a GitHub write could duplicate a branch, commit or PR.
+    github_writes: list[str] = []
+    github_write_log.set(github_writes)
 
     prompt = (
         "USER TASK:\n"
@@ -146,11 +150,17 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
         # Gemini remains first choice. Respect an explicit long provider retry
         # delay instead of spending another request against an exhausted quota.
         can_fallback = (
-            actual_supervisor.startswith("gemini/")
+            not github_writes
+            and actual_supervisor.startswith("gemini/")
             and settings.ollama_enabled
             and is_transient_gemini_failure(primary_error)
         )
         if not can_fallback:
+            if github_writes:
+                logger.warning(
+                    "Not replaying the task: GitHub writes were already attempted (%s)",
+                    ", ".join(github_writes),
+                )
             raise
 
         fallback_error = primary_error
@@ -165,7 +175,7 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
                 result_text = await execute(supervisor)
                 fallback_error = None
             except Exception as retry_error:
-                if not is_transient_gemini_failure(retry_error):
+                if github_writes or not is_transient_gemini_failure(retry_error):
                     raise
                 fallback_error = retry_error
         else:
