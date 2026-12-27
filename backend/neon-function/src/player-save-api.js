@@ -469,8 +469,9 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
   } else if (action.action === "city-gather") {
     const buildingId = action.buildingId;
     const interactionId = action.interactionId;
-    const drops = typeof buildingId === "string" && typeof interactionId === "string"
-      ? CITY_GATHER_DROPS[buildingId]?.[interactionId]
+    const drops = typeof buildingId === "string" && typeof interactionId === "string" &&
+      Object.prototype.hasOwnProperty.call(CITY_GATHER_DROPS, buildingId)
+      ? CITY_GATHER_DROPS[buildingId][interactionId]
       : undefined;
     if (!drops) {
       return estateFailure("CITY_GATHER_NOT_FOUND", "This gathering spot is not available.", 400);
@@ -526,7 +527,10 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     estate.coins += proceeds;
     next.inventory.items = candidateItems;
   } else if (action.action === "city-order") {
-    const order = typeof action.orderId === "string" ? CITY_ORDERS[action.orderId] : undefined;
+    const order = typeof action.orderId === "string" &&
+      Object.prototype.hasOwnProperty.call(CITY_ORDERS, action.orderId)
+      ? CITY_ORDERS[action.orderId]
+      : undefined;
     if (!order || order.buildingId !== action.buildingId || order.interactionId !== action.interactionId) {
       return estateFailure("CITY_ORDER_NOT_FOUND", "This town order is not available here.", 400);
     }
