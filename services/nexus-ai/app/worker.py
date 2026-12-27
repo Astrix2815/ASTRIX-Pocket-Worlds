@@ -44,6 +44,7 @@ def is_transient_gemini_failure(error: BaseException) -> bool:
     seen: set[int] = set()
     while current is not None and id(current) not in seen:
         seen.add(id(current))
+        fragments.append(type(current).__name__.lower())
         fragments.append(str(current).lower())
         for attribute in ("status_code", "status", "code"):
             value = getattr(current, attribute, None)
