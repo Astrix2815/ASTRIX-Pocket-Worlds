@@ -235,3 +235,50 @@ def test_transient_gemini_failure_detects_midstream_exception_class():
     assert worker.is_transient_gemini_failure(RuntimeError("Vertex_ai_betaException HTTP 503 overloaded"))
     assert not worker.is_transient_gemini_failure(RuntimeError("invalid task input"))
     assert not worker.is_transient_gemini_failure(RuntimeError("Ollama HTTP 503 unavailable"))
+
+
+def test_gemini_retry_delay_seconds_extracts_google_retry_info():
+    error = RuntimeError('Vertex_ai_betaException HTTP 429 {"retryDelay": "13764s"}')
+    assert worker.gemini_retry_delay_seconds(error) == 13764.0
+    assert worker.gemini_retry_delay_seconds(RuntimeError("Gemini HTTP 429")) is None
+
+
+def test_run_agent_task_skips_gemini_retry_when_provider_retry_delay_exceeds_inline_window(monkeypatch):
+    calls = []
+
+    class FallbackResult:
+        is_complete = True
+        final_output = "Qwen completed the task."
+
+        async def stream_events(self):
+            yield SimpleNamespace(type="raw_response_event", data=object())
+
+    def fake_run_streamed(supervisor, _prompt, *, max_turns):
+        calls.append(supervisor)
+        if supervisor == "gemini-supervisor":
+            raise RuntimeError('Vertex_ai_betaException HTTP 429 {"retryDelay": "13764s"}')
+        return FallbackResult()
+
+    async def unexpected_sleep(_seconds):
+        raise AssertionError("A long Google retry delay must skip the immediate Gemini retry.")
+
+    monkeypatch.setattr(Runner, "run_streamed", staticmethod(fake_run_streamed))
+    monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
+    monkeypatch.setattr(
+        "app.agents.build_agents",
+        lambda _settings: (object(), object(), object(), "gemini-supervisor"),
+    )
+    monkeypatch.setattr(
+        "app.agents.build_qwen_fallback_supervisor",
+        lambda _settings, _qa: "qwen-fallback-supervisor",
+    )
+    monkeypatch.setattr(worker.asyncio, "sleep", unexpected_sleep)
+
+    result = asyncio.run(worker.run_agent_task(
+        settings(),
+        {"task": "Inspect Gemini quota fallback", "context": "Daily free-tier quota exhausted."},
+    ))
+
+    assert calls == ["gemini-supervisor", "qwen-fallback-supervisor"]
+    assert result["supervisor"] == "ollama_chat/qwen3.5:4b"
+    assert result["specialists_consulted"] == []
