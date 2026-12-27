@@ -123,6 +123,22 @@ function migrateLegacyFarmState(inventory) {
   };
 }
 
+function isValidWorldClockState(value) {
+  if (!isPlainObject(value) ||
+      Object.keys(value).some((key) =>
+        key !== "schemaVersion" && key !== "worldTimeMs" &&
+        key !== "realMsRemainder" && key !== "paused") ||
+      value.schemaVersion !== 1 ||
+      !Number.isSafeInteger(value.worldTimeMs) ||
+      Math.abs(value.worldTimeMs) > 8_640_000_000_000_000 ||
+      !Number.isSafeInteger(value.realMsRemainder) ||
+      value.realMsRemainder < 0 || value.realMsRemainder >= 1_000 ||
+      typeof value.paused !== "boolean") {
+    return false;
+  }
+  return true;
+}
+
 function validateInitialPlayerSaveEconomy(document) {
   if (document.schemaVersion === 2) return { ok: true };
   if (document.schemaVersion === 3 &&
@@ -134,7 +150,7 @@ function validateInitialPlayerSaveEconomy(document) {
       sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE)) {
     return { ok: true };
   }
-  if (document.schemaVersion === 5 &&
+  if ((document.schemaVersion === 5 || document.schemaVersion === 6) &&
       sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY) &&
       sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE) &&
       sameJsonValue(document.farm, DEFAULT_PLAYER_FARM)) {
@@ -161,8 +177,8 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
     };
   }
 
-  if (currentVersion === 5) {
-    if (nextVersion !== 5 ||
+  if (currentVersion === 5 || currentVersion === 6) {
+    if (nextVersion !== 6 ||
         !sameJsonValue(currentDocument.estate, nextDocument.estate) ||
         !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
         !sameJsonValue(currentDocument.farm, nextDocument.farm)) {
@@ -181,7 +197,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         sameJsonValue(currentDocument.inventory, nextDocument.inventory)) {
       return { ok: true };
     }
-    if (nextVersion === 5) {
+    if (nextVersion === 5 || nextVersion === 6) {
       const migration = migrateLegacyFarmState(currentDocument.inventory);
       if (!sameJsonValue(currentDocument.estate, nextDocument.estate) ||
           !sameJsonValue(migration.inventory, nextDocument.inventory) ||
@@ -189,7 +205,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         return {
           ok: false,
           code: "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH",
-          message: "A v4 to v5 migration may only move the existing planter markers from harvest history into Farm v1. It cannot change inventory or estate rewards."
+          message: "A v4 migration may only move existing planter markers from harvest history into Farm v1 and add the WorldClock section. It cannot change inventory or estate rewards."
         };
       }
       return { ok: true };
@@ -233,7 +249,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
 
 export function validatePlayerSaveDocument(value) {
   if (!isPlainObject(value)) return { ok: false, message: "Player save must be a JSON object." };
-  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5) {
+  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6) {
     return { ok: false, message: "Player save schema version is not supported." };
   }
   if (typeof value.updatedAt !== "string" || !Number.isFinite(Date.parse(value.updatedAt))) {
@@ -272,7 +288,7 @@ export function validatePlayerSaveDocument(value) {
     }
   }
 
-  if (value.schemaVersion === 4 || value.schemaVersion === 5) {
+  if (value.schemaVersion === 4 || value.schemaVersion === 5 || value.schemaVersion === 6) {
     const estate = value.estate;
     const validPlotIds = new Set(["lot-northwest", "lot-northeast", "lot-southwest", "lot-southeast"]);
     const validHouseStyles = new Set(["cottage", "townhouse", "observatory", "forest-cabin", "garden-house"]);
@@ -296,8 +312,12 @@ export function validatePlayerSaveDocument(value) {
     }
   }
 
-  if (value.schemaVersion === 5 && !isValidFarmState(value.farm)) {
+  if ((value.schemaVersion === 5 || value.schemaVersion === 6) && !isValidFarmState(value.farm)) {
     return { ok: false, message: "Player farm state is invalid." };
+  }
+
+  if (value.schemaVersion === 6 && !isValidWorldClockState(value.worldClock)) {
+    return { ok: false, message: "Player WorldClock state is invalid." };
   }
 
   let serialized;
@@ -571,8 +591,8 @@ function estateFailure(code, message, status = 409) {
  */
 export function applyPlayerEstateAction(document, action, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
-  if (!validated.ok || document.schemaVersion !== 5) {
-    return estateFailure("PLAYER_SAVE_UPGRADE_REQUIRED", "Upgrade your Player Save to v5 before using online city and estate actions.", 409);
+  if (!validated.ok || (document.schemaVersion !== 5 && document.schemaVersion !== 6)) {
+    return estateFailure("PLAYER_SAVE_UPGRADE_REQUIRED", "Upgrade your Player Save to v5 or v6 before using online city and estate actions.", 409);
   }
   if (!isPlainObject(action) || typeof action.action !== "string") {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
