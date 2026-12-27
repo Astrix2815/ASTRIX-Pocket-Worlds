@@ -60,8 +60,6 @@ import {
   getEstatePlot,
   serializeEstateState,
   type EstateActionResult,
-  type EstateMaterialId,
-  type HouseStyle
 } from './estate';
 import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigured } from './auth-client';
 import type { PlayerEstateCloudAction } from './player-save-cloud';
