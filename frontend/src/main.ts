@@ -163,6 +163,11 @@ const playWorldClockTools = document.querySelector<HTMLElement>('#play-world-clo
 const playWorldClockLabel = document.querySelector<HTMLElement>('#play-world-clock-label');
 const playWorldClockSleep = document.querySelector<HTMLButtonElement>('#play-world-clock-sleep');
 let latestWorldClockMs: number | null = null;
+let latestWorldClockEconomySource: 'live' | 'simulation' = 'simulation';
+let currentCityEconomy: {buildingId:string;interactionId:string;title:string;interactionTitle:string}|null=null;
+function cityEconomyHourBucket(date: Date): string {
+  return new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 13);
+}
 const WORLD_CLOCK_UI_COPY: Record<AppLanguage, { townTime: string; sleep: string }> = {
   en: { townTime: 'Town time', sleep: 'Sleep until morning' },
   vi: { townTime: 'Giờ trong thị trấn', sleep: 'Ngủ đến sáng' },
@@ -183,15 +188,32 @@ function renderWorldClockUi(): void {
   }
 }
 window.addEventListener('astrix:world-clock', (event) => {
-  const detail = (event as CustomEvent<{ worldTimeMs: number }>).detail;
+  const detail = (event as CustomEvent<{
+    worldTimeMs: number;
+    economyTimeSource?: 'live' | 'simulation';
+  }>).detail;
   if (!detail || !Number.isSafeInteger(detail.worldTimeMs)) return;
+
+  const previousSource = latestWorldClockEconomySource;
+  const previousDate = previousSource === 'live'
+    ? new Date()
+    : latestWorldClockMs === null ? null : new Date(latestWorldClockMs);
+  const nextSource = detail.economyTimeSource === 'live' ? 'live' : 'simulation';
+  const nextDate = nextSource === 'live' ? new Date() : new Date(detail.worldTimeMs);
+  const economyHourChanged = previousSource !== nextSource ||
+    previousDate === null ||
+    cityEconomyHourBucket(previousDate) !== cityEconomyHourBucket(nextDate);
+
   latestWorldClockMs = detail.worldTimeMs;
+  latestWorldClockEconomySource = nextSource;
   renderWorldClockUi();
-  // Keep open town-service panels synchronized with the same simulated clock
-  // used by PlayScene. In particular, sleeping into a new town day must unlock
-  // daily watering/gathering without consulting the device wall clock.
-  if (currentCityEconomy && playCityEconomyPanel && !playCityEconomyPanel.hidden) {
-    renderCityEconomyPanel();
+
+  // A clock tick happens every real second. Rebuilding the panel on every tick
+  // erases the last service result before the player can read it. Refresh only
+  // when the effective UTC+7 service hour changes (or the clock source changes).
+  if (currentCityEconomy && playCityEconomyPanel &&
+      !playCityEconomyPanel.hidden && economyHourChanged) {
+    renderCityEconomyPanel(playCityEconomyStatus?.textContent ?? undefined);
   }
 });
 playWorldClockSleep?.addEventListener('click', () => {
@@ -253,7 +275,6 @@ const playOwnerLoadReports = document.querySelector<HTMLButtonElement>('#play-ow
 const playOwnerReportStatus = document.querySelector<HTMLElement>('#play-owner-report-status');
 const playOwnerReportList = document.querySelector<HTMLElement>('#play-owner-report-list');
 let currentEstatePlotId: string | null = null;
-let currentCityEconomy: {buildingId:string;interactionId:string;title:string;interactionTitle:string}|null=null;
 let latestMiniMap: {
   width: number;
   height: number;
@@ -2182,10 +2203,12 @@ window.addEventListener('astrix:play-map', (event) => {
 function renderCityEconomyPanel(message?:string):void{
   if(!playCityEconomyPanel||!currentCityEconomy)return;
   const save=readPlayerSave(window.localStorage);
+  const economyNow = latestWorldClockEconomySource === 'simulation' && latestWorldClockMs !== null
+    ? new Date(latestWorldClockMs)
+    : new Date();
   const offers=getNexusCityEconomyOffers(
     currentCityEconomy.buildingId,currentCityEconomy.interactionId,
-    save.inventory,save.estate.coins,appLanguage,
-    new Date(latestWorldClockMs ?? Date.now()),save.farm
+    save.inventory,save.estate.coins,appLanguage,economyNow,save.farm
   );
   if(playCityEconomyTitle)playCityEconomyTitle.textContent=currentCityEconomy.title;
   if(playCityEconomySubtitle)playCityEconomySubtitle.textContent=currentCityEconomy.interactionTitle;

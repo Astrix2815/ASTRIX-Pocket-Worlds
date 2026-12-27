@@ -432,7 +432,8 @@ export class PlayScene extends Phaser.Scene {
     dispatchWindowEvent('astrix:world-clock', {
       worldTimeMs: this.worldClock.worldTimeMs,
       townDate: getWorldClockTownDate(this.worldClock),
-      minuteOfDay: getWorldClockMinuteOfDay(this.worldClock)
+      minuteOfDay: getWorldClockMinuteOfDay(this.worldClock),
+      economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation'
     });
     dispatchWindowEvent('astrix:play-state', { active: true });
     this.emitPosition();
@@ -496,7 +497,8 @@ export class PlayScene extends Phaser.Scene {
       });
       dispatchWindowEvent('astrix:world-clock', {
         worldTimeMs: this.worldClock.worldTimeMs,
-        townDate: getWorldClockDate(this.worldClock).toISOString()
+        townDate: getWorldClockDate(this.worldClock).toISOString(),
+        economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation'
       });
     } catch {
       // Keep the in-memory clock moving; the next tick or visibility transition retries persistence.
