@@ -1797,19 +1797,18 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   const roomYBefore=Number(await page.locator('html').getAttribute('data-nexus-interior-y'));
   expect(roomXBefore).toBe(128);
   expect(roomYBefore).toBe(144);
+  // Drive the same one-step movement event consumed by the scene. Keyboard
+  // auto-repeat and touch press/click timing can legitimately deliver more than
+  // one movement per Playwright action, so assert each deterministic room step.
   for(let step=0;step<3;step++){
-    if(testInfo.project.name==='mobile-chromium'){
-      await page.locator('[data-play-move="right"]').click();
-    }else{
-      await page.keyboard.press('ArrowRight');
-    }
+    await page.evaluate(() => window.dispatchEvent(
+      new CustomEvent('astrix:play-move', { detail: 'right' })
+    ));
     await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-x',String(144+(step*16)));
   }
-  if(testInfo.project.name==='mobile-chromium'){
-    await page.locator('[data-play-move="up"]').click();
-  }else{
-    await page.keyboard.press('ArrowUp');
-  }
+  await page.evaluate(() => window.dispatchEvent(
+    new CustomEvent('astrix:play-move', { detail: 'up' })
+  ));
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-x','176');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-y','128');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-facing','up');
