@@ -25,7 +25,8 @@ describe('offline Multiverse gateway destination previews',()=>{
         .toEqual(['multiverse-return-to-nexus-city']);
       expect(world!.decorations.filter(item=>item.id.startsWith('destination-'+id+'-npc_'))).toHaveLength(4);
       expect(isAvatarCellWalkable(world!,{x:32,y:24})).toBe(true);
-      expect(isAvatarCellWalkable(world!,{x:32,y:31})).toBe(true);
+      expect(isAvatarCellWalkable(world!,{x:32,y:30})).toBe(true);
+      expect(world!.decorations.find(item=>item.id==='multiverse-return-to-nexus-city')).toMatchObject({x:32,y:31,type:'portal'});
     }
   });
 
@@ -47,7 +48,7 @@ describe('offline Multiverse gateway destination previews',()=>{
           visited.add(key);queue.push(next);
         }
       }
-      expect(visited.has('32:31'),world.id+' return gateway must be reachable from spawn').toBe(true);
+      expect(visited.has('32:30'),world.id+' adjacent return-gateway interaction tile must be reachable from spawn').toBe(true);
     }
   });
 
