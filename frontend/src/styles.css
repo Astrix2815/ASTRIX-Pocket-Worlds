@@ -2155,3 +2155,50 @@ html[data-preview-mode="city"] .play-minimap-widget {
     right:8px !important;
   }
 }
+
+
+/* Nexus City service window shares the compact, mobile-safe estate overlay. */
+.play-city-economy-panel {
+  width: min(380px, calc(100vw - 20px));
+}
+.play-city-economy-options {
+  display: grid;
+  gap: 8px;
+}
+.play-city-economy-option {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid rgba(167, 169, 194, .2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .035);
+}
+.play-city-economy-option button {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid rgba(85, 200, 232, .38);
+  border-radius: 8px;
+  color: #f3f1ff;
+  background: linear-gradient(120deg, rgba(89, 70, 141, .88), rgba(39, 86, 106, .88));
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+.play-city-economy-option button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.play-city-economy-option small {
+  color: #a7a9c2;
+  font-size: 10px;
+  line-height: 1.45;
+}
+.play-city-economy-options .play-city-economy-empty {
+  margin: 0;
+  color: #a7a9c2;
+  font-size: 11px;
+}
