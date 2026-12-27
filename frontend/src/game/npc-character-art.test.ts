@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_CHARACTERS } from './world-characters';
+import { NEXUS_PLAYABLE_SOURCE_ART_IDS } from './fine-voxel-character';
 import {
   NPC_CHARACTER_ART_FOOT_PIVOT,
   NPC_CHARACTER_ART_RIG_SIZE,
@@ -45,6 +46,22 @@ describe('NPC character-sheet runtime art', () => {
     expect(eligible).toHaveLength(80);
     expect(flagged).toHaveLength(0);
     expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(80);
+  });
+
+  it('restricts Nexus City source-rig loading to the exact 23 approved prebuilt identities',()=>{
+    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(23);
+    for(const id of NEXUS_PLAYABLE_SOURCE_ART_IDS){
+      const sheet=getNpcCharacterArtSheet(id);
+      expect(sheet?.id).toBe(id);
+      expect(sheet?.prebuiltRig).toBe(true);
+      expect(sheet?.runtimePreviewEligible).toBe(true);
+      expect(sheet?.reviewNote,id+' must not carry an unresolved identity/art-review note').toBeUndefined();
+      expect(getNpcCharacterArtSources([id])).toEqual([expect.objectContaining({
+        id,
+        file:'/images/npc-character-sprites/'+id+'-production.webp',
+        prebuiltRig:true
+      })]);
+    }
   });
 
   it('loads only the requested, mapped NPC files and exposes stable texture keys', () => {
