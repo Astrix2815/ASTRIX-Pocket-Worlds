@@ -1649,11 +1649,14 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
       assets.forEach((item,index)=>{
         const source=loaded.get(item.source.file);
         if(!source)throw new Error('Missing source atlas: '+item.source.file);
-        const sourceWidth=item.source.cellIndex!==undefined?Math.floor(source.width/10):Math.floor(source.width/2);
-        const sourceHeight=item.source.cellIndex!==undefined?Math.floor(source.height/5):Math.floor(source.height/2);
-        const sourceIndex=item.source.cellIndex??item.source.quadrant??0;
-        const sourceX=item.source.cellIndex!==undefined?(sourceIndex%10)*sourceWidth:(sourceIndex%2)*sourceWidth;
-        const sourceY=item.source.cellIndex!==undefined?Math.floor(sourceIndex/10)*sourceHeight:Math.floor(sourceIndex/2)*sourceHeight;
+        // The manifest's declared layout is authoritative. A PixAI quadrant
+        // has a quadrant field, never a Magnific 10×5 cellIndex.
+        const isGrid=item.source.layout==='10x5';
+        const sourceWidth=isGrid?Math.floor(source.width/10):Math.floor(source.width/2);
+        const sourceHeight=isGrid?Math.floor(source.height/5):Math.floor(source.height/2);
+        const sourceIndex=isGrid?(item.source.cellIndex??0):(item.source.quadrant??0);
+        const sourceX=isGrid?(sourceIndex%10)*sourceWidth:(sourceIndex%2)*sourceWidth;
+        const sourceY=isGrid?Math.floor(sourceIndex/10)*sourceHeight:Math.floor(sourceIndex/2)*sourceHeight;
         const x=(index%columns)*cellWidth,y=Math.floor(index/columns)*cellHeight;
         context.fillStyle='#262a3e';context.fillRect(x+2,y+2,cellWidth-4,cellHeight-4);
         // Source cells are shown uncropped to expose accidental neighbours,
