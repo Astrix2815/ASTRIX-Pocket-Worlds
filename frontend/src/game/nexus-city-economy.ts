@@ -1,14 +1,15 @@
 import type { AppLanguage } from './language';
 import { getInventoryItemCopy, addInventoryItem, removeInventoryItem, INVENTORY_ITEMS, isValidInventoryState, type InventoryItemId, type InventoryState, type ResourceDrop } from './inventory';
 import { ESTATE_MATERIALS, isValidEstateState, type EstateMaterialId, type EstateState } from './estate';
-import { NEXUS_CITY_UTC_OFFSET_MINUTES } from './nexus-city-life';
+import { getNexusCityFestival, NEXUS_CITY_UTC_OFFSET_MINUTES, type NexusCityFestivalId } from './nexus-city-life';
 import { translateNexusCityCopy } from './nexus-city-localization';
 
 export type NexusCityEconomyAction =
   | { action:'city-gather'; buildingId:string; interactionId:string }
   | { action:'city-buy-stock'; buildingId:string; interactionId:string; materialId:EstateMaterialId; packs?:number }
   | { action:'city-sell-stock'; buildingId:string; interactionId:string; materialId:EstateMaterialId }
-  | { action:'city-order'; buildingId:string; interactionId:string; orderId:string };
+  | { action:'city-order'; buildingId:string; interactionId:string; orderId:string }
+  | { action:'city-festival'; buildingId:string; interactionId:string; festivalId:NexusCityFestivalId };
 
 export interface NexusCityEconomyOffer {
   id:string;
@@ -63,6 +64,22 @@ interface CityOrder {
   reward:number;
 }
 
+export interface NexusCityFestivalService {
+  id:NexusCityFestivalId;
+  buildingId:string;
+  interactionId:string;
+  startHour:number;
+  endHour:number;
+  drops:readonly ResourceDrop[];
+}
+
+export const NEXUS_CITY_FESTIVAL_SERVICES:readonly NexusCityFestivalService[]=Object.freeze([
+  {id:'bloomlight',buildingId:'city-building-greenhouse-02',interactionId:'seed-box',startHour:10,endHour:18,drops:resourceDrops({itemId:'petal',amount:2},{itemId:'seed',amount:1})},
+  {id:'starfall',buildingId:'city-building-observatory-09',interactionId:'telescope',startHour:18,endHour:23,drops:resourceDrops({itemId:'glass_bead',amount:1},{itemId:'seed',amount:1})},
+  {id:'harvest',buildingId:'city-building-market-workshop-05',interactionId:'counter',startHour:10,endHour:18,drops:resourceDrops({itemId:'seed',amount:2},{itemId:'leaf',amount:2})},
+  {id:'snowglow',buildingId:'city-building-riverside-inn-13',interactionId:'hearth',startHour:17,endHour:22,drops:resourceDrops({itemId:'petal',amount:1},{itemId:'glass_bead',amount:1})}
+]);
+
 export const NEXUS_CITY_ORDERS:readonly CityOrder[]=Object.freeze([
   {
     id:'bakery-morning-batch',
@@ -116,6 +133,26 @@ function dailyGatherKey(buildingId:string,interactionId:string,date:Date):string
 
 function dailyOrderKey(orderId:string,date:Date):string{
   return 'nexus-city:order:'+getNexusCityDayKey(date)+':'+orderId;
+}
+
+function festivalDailyKey(festivalId:NexusCityFestivalId,date:Date):string{
+  return 'nexus-city:festival:'+getNexusCityDayKey(date)+':'+festivalId;
+}
+
+function activeFestivalForStation(buildingId:string,interactionId:string,now:Date):{
+  festivalId:NexusCityFestivalId;
+  name:string;
+  drops:readonly ResourceDrop[];
+}|undefined{
+  const festival=getNexusCityFestival(now);
+  if(!festival)return undefined;
+  const service=NEXUS_CITY_FESTIVAL_SERVICES.find(item=>item.id===festival.id&&
+    item.buildingId===buildingId&&item.interactionId===interactionId);
+  if(!service)return undefined;
+  const local=new Date(now.getTime()+NEXUS_CITY_UTC_OFFSET_MINUTES*60_000);
+  const hour=local.getUTCHours()+local.getUTCMinutes()/60;
+  if(hour<service.startHour||hour>=service.endHour)return undefined;
+  return {festivalId:service.id,name:festival.name,drops:service.drops};
 }
 
 function isMarketBuyStation(buildingId:string,interactionId:string):boolean{
@@ -209,6 +246,26 @@ export function getNexusCityEconomyOffers(
         action:{action:'city-sell-stock',buildingId,interactionId,materialId:material.id}
       });
     }
+  }
+
+  const activeFestival=activeFestivalForStation(buildingId,interactionId,now);
+  if(activeFestival){
+    const key=festivalDailyKey(activeFestival.festivalId,now);
+    const already=inventory.harvestedNodes.includes(key);
+    const summary=activeFestival.drops.map(drop=>
+      getInventoryItemCopy(drop.itemId,language).name+' ×'+drop.amount
+    ).join(' · ');
+    offers.push({
+      id:'festival-'+activeFestival.festivalId,
+      label:translateNexusCityCopy('Celebrate {festival} · claim seasonal gift',language,{
+        festival:translateNexusCityCopy(activeFestival.name,language)
+      }),
+      description:already
+        ? translateNexusCityCopy('Today’s festival gift has already been claimed.',language)
+        : translateNexusCityCopy('Festival gift · {items}',language,{items:summary}),
+      enabled:!already&&canAddDrops(inventory,activeFestival.drops),
+      action:{action:'city-festival',buildingId,interactionId,festivalId:activeFestival.festivalId}
+    });
   }
 
   const order=NEXUS_CITY_ORDERS.find(item=>item.buildingId===buildingId&&item.interactionId===interactionId);
@@ -312,6 +369,29 @@ export function applyNexusCityEconomyAction(
       ok:true,state:{...estate,coins:estate.coins+order.reward},
       inventory:appendDailyKey(next,key),
       message:'Town order fulfilled. Your reward was added to your wallet.'
+    };
+  }
+  if(action.action==='city-festival'){
+    const service=NEXUS_CITY_FESTIVAL_SERVICES.find(item=>item.id===action.festivalId&&
+      item.buildingId===action.buildingId&&item.interactionId===action.interactionId);
+    const activeFestival=activeFestivalForStation(action.buildingId,action.interactionId,now);
+    if(!service)return fail(estate,inventory,'CITY_FESTIVAL_NOT_FOUND','This seasonal festival service is not available here.');
+    if(!activeFestival||activeFestival.festivalId!==action.festivalId){
+      return fail(estate,inventory,'CITY_FESTIVAL_CLOSED','This festival activity is not open right now.');
+    }
+    const key=festivalDailyKey(action.festivalId,now);
+    if(inventory.harvestedNodes.includes(key)){
+      return fail(estate,inventory,'CITY_FESTIVAL_ALREADY_CLAIMED','Today’s festival gift has already been claimed.');
+    }
+    let next=inventory;
+    for(const drop of service.drops){
+      const added=addInventoryItem(next,drop.itemId,drop.amount);
+      if(added.remaining>0)return fail(estate,inventory,'INVENTORY_FULL','Make room in your bag before claiming the festival gift.');
+      next=added.inventory;
+    }
+    return {
+      ok:true,state:estate,inventory:appendDailyKey(next,key),
+      message:'Festival gift collected. Enjoy the town celebration.'
     };
   }
   return fail(estate,inventory,'INVALID_CITY_ECONOMY_ACTION','This town service request is invalid.');
