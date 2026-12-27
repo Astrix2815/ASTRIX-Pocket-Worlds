@@ -3,6 +3,7 @@ import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERS
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
+import { isWorldCharacterId } from './world-characters';
 import { isValidWorldDocument } from '../core/world';
 import { getNexusCityNatureTextureKey } from './nexus-building-sprites';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
@@ -27,6 +28,17 @@ describe('offline Multiverse gateway destination previews',()=>{
       expect(isAvatarCellWalkable(world!,{x:32,y:24})).toBe(true);
       expect(isAvatarCellWalkable(world!,{x:32,y:30})).toBe(true);
       expect(world!.decorations.find(item=>item.id==='multiverse-return-to-nexus-city')).toMatchObject({x:32,y:31,type:'portal'});
+    }
+  });
+
+  it('uses only canonical resident IDs from the 80-character roster',()=>{
+    for(const id of MULTIVERSE_DESTINATION_IDS){
+      const residents=MULTIVERSE_DESTINATIONS[id].primaryNpcIds;
+      expect(residents).toHaveLength(4);
+      expect(new Set(residents).size).toBe(4);
+      for(const residentId of residents){
+        expect(isWorldCharacterId(residentId),id+' has unknown resident '+residentId).toBe(true);
+      }
     }
   });
 
