@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createWorld } from '../core/world';
-import { getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
+import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
 
 function createNpcWorld() {
   const world = createWorld({ id: 'npc-routine-test', width: 12, height: 12 });
