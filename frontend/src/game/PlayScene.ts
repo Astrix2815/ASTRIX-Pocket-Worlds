@@ -1208,6 +1208,9 @@ export class PlayScene extends Phaser.Scene {
       details: { pose: 'chat_npc', emotion: 'curious', icon: '🔎', duration: 3_600 },
       picnic: { pose: 'sit', emotion: 'happy', icon: '🧺', duration: 2_800, hangout: 'picnic' },
       stargazing: { pose: 'sit', emotion: 'excited', icon: '🌌', duration: 3_200, hangout: 'stargazing' },
+      'stroll-together': { pose: 'walk', emotion: 'happy', icon: '🚶', duration: 3_200, hangout: 'stroll' },
+      'tea-date': { pose: 'sit', emotion: 'happy', icon: '☕', duration: 3_400, hangout: 'tea-date' },
+      'dance-together': { pose: 'emote', emotion: 'excited', icon: '💃', duration: 2_800, hangout: 'dance' },
       'sit-together': {
         pose: 'sit', emotion: 'happy', icon: '🪑', duration: 2_800, prompt: 'Let us sit together for a quiet moment.',
         response: {
@@ -1255,7 +1258,7 @@ export class PlayScene extends Phaser.Scene {
     this.faceNpcAt(target, this.position);
     this.facing = resolveFacingDirection(target.x - this.position.x, target.y - this.position.y);
     const playerEmote: NpcEmote = action === 'wave' ? 'wave'
-      : action === 'dance' || action === 'stargazing' ? 'dance'
+      : action === 'dance' || action === 'stargazing' || action === 'dance-together' ? 'dance'
         : action === 'hug' || action === 'compliment' || action === 'picnic' ? 'heart' : 'cheer';
     this.playerEmote = playerEmote;
     this.playerEmoteUntil = this.time.now + Math.min(selected.duration,1_400);
