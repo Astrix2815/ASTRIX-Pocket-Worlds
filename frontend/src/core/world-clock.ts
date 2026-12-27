@@ -12,6 +12,8 @@ export const NEXUS_CITY_UTC_OFFSET_MINUTES = 7 * 60;
 export const WORLD_CLOCK_REAL_MS_PER_GAME_MINUTE = 1_000;
 export const WORLD_CLOCK_GAME_MS_PER_REAL_SECOND = 60_000;
 export const WORLD_CLOCK_REAL_MS_PER_GAME_DAY = 24 * 60 * 1_000;
+/** ECMAScript Date's supported epoch-millisecond interval. */
+export const WORLD_CLOCK_MAX_DATE_MS = 8_640_000_000_000_000;
 /** Prevent one delayed animation frame from jumping the town clock forward. */
 export const WORLD_CLOCK_MAX_REAL_TICK_MS = 250;
 export const WORLD_CLOCK_START_HOUR = 8;
@@ -43,6 +45,7 @@ export function isValidWorldClockState(value: unknown): value is WorldClockState
   if (!isPlainRecord(value) ||
       value.schemaVersion !== WORLD_CLOCK_SCHEMA_VERSION ||
       !Number.isSafeInteger(value.worldTimeMs) ||
+      Math.abs(value.worldTimeMs as number) > WORLD_CLOCK_MAX_DATE_MS ||
       !Number.isSafeInteger(value.realMsRemainder) ||
       (value.realMsRemainder as number) < 0 ||
       (value.realMsRemainder as number) >= WORLD_CLOCK_REAL_MS_PER_GAME_MINUTE ||
@@ -175,11 +178,12 @@ export function tickWorldClock(clock: WorldClockState, elapsedRealMs: number): W
   const realMsRemainder = accumulatedRealMs % 1_000;
   if (elapsedWholeSeconds === 0 && realMsRemainder === clock.realMsRemainder) return clock;
 
-  return {
-    ...clock,
-    worldTimeMs: clock.worldTimeMs + elapsedWholeSeconds * WORLD_CLOCK_GAME_MS_PER_REAL_SECOND,
-    realMsRemainder
-  };
+  const worldTimeMs = clock.worldTimeMs +
+    elapsedWholeSeconds * WORLD_CLOCK_GAME_MS_PER_REAL_SECOND;
+  if (!Number.isSafeInteger(worldTimeMs) || Math.abs(worldTimeMs) > WORLD_CLOCK_MAX_DATE_MS) {
+    throw new RangeError('World clock advanced outside the supported calendar range.');
+  }
+  return { ...clock, worldTimeMs, realMsRemainder };
 }
 
 /** Player-initiated sleep advances to 06:00 on the next town-calendar day. */
