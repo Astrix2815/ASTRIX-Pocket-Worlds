@@ -46,6 +46,82 @@ const DEFAULT_PLAYER_ESTATE = Object.freeze({
   ownedPlots: Object.freeze([]),
   buildings: Object.freeze([])
 });
+const FARM_SCHEMA_VERSION = 1;
+const CITY_GARDEN_PLANTER_ID = "garden-planter";
+const CITY_GARDEN_CROP_ID = "sunroom-petal";
+const LEGACY_CITY_PLANTED_KEY = "nexus-city:crop:planted:garden-planter";
+const LEGACY_CITY_WATERED_PREFIX = "nexus-city:crop:watered:";
+const LEGACY_CITY_WATERED_SUFFIX = ":garden-planter";
+const DEFAULT_PLAYER_FARM = Object.freeze({
+  schemaVersion: FARM_SCHEMA_VERSION,
+  planters: Object.freeze({})
+});
+
+function isCanonicalFarmDay(value) {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function isValidFarmState(value) {
+  if (!isPlainObject(value) || value.schemaVersion !== FARM_SCHEMA_VERSION ||
+      !isPlainObject(value.planters) ||
+      Object.keys(value).some((key) => key !== "schemaVersion" && key !== "planters") ||
+      Object.keys(value.planters).some((key) => key !== CITY_GARDEN_PLANTER_ID)) {
+    return false;
+  }
+  const planter = value.planters[CITY_GARDEN_PLANTER_ID];
+  if (planter === undefined) return true;
+  if (!isPlainObject(planter) || planter.cropId !== CITY_GARDEN_CROP_ID ||
+      !(planter.plantedDay === null || isCanonicalFarmDay(planter.plantedDay)) ||
+      !Array.isArray(planter.wateredDays) || planter.wateredDays.length > 2 ||
+      Object.keys(planter).some((key) =>
+        key !== "cropId" && key !== "plantedDay" && key !== "wateredDays")) {
+    return false;
+  }
+  const days = planter.wateredDays;
+  if (!days.every(isCanonicalFarmDay) || new Set(days).size !== days.length) return false;
+  for (let index = 1; index < days.length; index += 1) {
+    if (days[index - 1] >= days[index]) return false;
+  }
+  if (planter.plantedDay !== null && days.some((day) => day < planter.plantedDay)) return false;
+  return true;
+}
+
+function legacyCityWateredDay(key) {
+  if (!key.startsWith(LEGACY_CITY_WATERED_PREFIX) || !key.endsWith(LEGACY_CITY_WATERED_SUFFIX)) return null;
+  const day = key.slice(LEGACY_CITY_WATERED_PREFIX.length, -LEGACY_CITY_WATERED_SUFFIX.length);
+  return isCanonicalFarmDay(day) ? day : null;
+}
+
+function migrateLegacyFarmState(inventory) {
+  const wateredDays = [...new Set(inventory.harvestedNodes
+    .map(legacyCityWateredDay)
+    .filter((day) => day !== null))].sort().slice(0, 2);
+  const hasPlantMarker = inventory.harvestedNodes.includes(LEGACY_CITY_PLANTED_KEY);
+  const hasCrop = hasPlantMarker || wateredDays.length > 0;
+  const farm = hasCrop
+    ? {
+        schemaVersion: FARM_SCHEMA_VERSION,
+        planters: {
+          [CITY_GARDEN_PLANTER_ID]: {
+            cropId: CITY_GARDEN_CROP_ID,
+            plantedDay: wateredDays[0] ?? null,
+            wateredDays
+          }
+        }
+      }
+    : DEFAULT_PLAYER_FARM;
+  const remainingNodes = inventory.harvestedNodes.filter((key) =>
+    key !== LEGACY_CITY_PLANTED_KEY && legacyCityWateredDay(key) === null);
+  return {
+    farm,
+    inventory: {
+      ...inventory,
+      harvestedNodes: remainingNodes.slice(-MAX_PLAYER_SAVE_HARVESTS)
+    }
+  };
+}
 
 function validateInitialPlayerSaveEconomy(document) {
   if (document.schemaVersion === 2) return { ok: true };
@@ -56,6 +132,12 @@ function validateInitialPlayerSaveEconomy(document) {
   if (document.schemaVersion === 4 &&
       sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY) &&
       sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE)) {
+    return { ok: true };
+  }
+  if (document.schemaVersion === 5 &&
+      sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY) &&
+      sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE) &&
+      sameJsonValue(document.farm, DEFAULT_PLAYER_FARM)) {
     return { ok: true };
   }
   return {
@@ -79,42 +161,70 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
     };
   }
 
-  if (currentVersion === 4) {
-    if (nextVersion !== 4 ||
+  if (currentVersion === 5) {
+    if (nextVersion !== 5 ||
         !sameJsonValue(currentDocument.estate, nextDocument.estate) ||
-        !sameJsonValue(currentDocument.inventory, nextDocument.inventory)) {
+        !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
+        !sameJsonValue(currentDocument.farm, nextDocument.farm)) {
       return {
         ok: false,
         code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
-        message: "Online estate and inventory changes must use the game transaction endpoints. The server copy was not changed."
+        message: "Online inventory, estate and farm changes must use the server-authored game transaction endpoint. The server copy was not changed."
       };
     }
     return { ok: true };
   }
 
+  if (currentVersion === 4) {
+    if (nextVersion === 4 &&
+        sameJsonValue(currentDocument.estate, nextDocument.estate) &&
+        sameJsonValue(currentDocument.inventory, nextDocument.inventory)) {
+      return { ok: true };
+    }
+    if (nextVersion === 5) {
+      const migration = migrateLegacyFarmState(currentDocument.inventory);
+      if (!sameJsonValue(currentDocument.estate, nextDocument.estate) ||
+          !sameJsonValue(migration.inventory, nextDocument.inventory) ||
+          !sameJsonValue(migration.farm, nextDocument.farm)) {
+        return {
+          ok: false,
+          code: "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH",
+          message: "A v4 to v5 migration may only move the existing planter markers from harvest history into Farm v1. It cannot change inventory or estate rewards."
+        };
+      }
+      return { ok: true };
+    }
+    return {
+      ok: false,
+      code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
+      message: "Online estate and inventory changes must use the game transaction endpoints. The server copy was not changed."
+    };
+  }
+
   if (currentVersion === 3) {
-    // v3 already has inventory. A v4 migration may add only the default estate
-    // and must retain the existing inventory byte-for-byte after JSONB ordering.
+    // v3 already has inventory. v4 adds the default estate; v5 also adds an
+    // empty farm. Inventory must be preserved byte-for-byte.
     if (!sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
-        (nextVersion === 4 && !sameJsonValue(nextDocument.estate, DEFAULT_PLAYER_ESTATE))) {
+        (nextVersion >= 4 && !sameJsonValue(nextDocument.estate, DEFAULT_PLAYER_ESTATE)) ||
+        (nextVersion === 5 && !sameJsonValue(nextDocument.farm, DEFAULT_PLAYER_FARM))) {
       return {
         ok: false,
         code: "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH",
-        message: "The v3 to v4 cloud migration may preserve existing inventory and add only the default estate. Economy changes require a verified game transaction."
+        message: "A v3 migration may preserve inventory and add only default estate and farm sections. Economy changes require a verified game transaction."
       };
     }
     return { ok: true };
   }
 
   if (currentVersion === 2) {
-    // v2 has no inventory. Upgrade it only with the server-defined empty
-    // inventory and, for v4, the default starting estate.
+    // v2 predates inventory. Only server-defined defaults may be added.
     if ((nextVersion >= 3 && !sameJsonValue(nextDocument.inventory, DEFAULT_PLAYER_INVENTORY)) ||
-        (nextVersion === 4 && !sameJsonValue(nextDocument.estate, DEFAULT_PLAYER_ESTATE))) {
+        (nextVersion >= 4 && !sameJsonValue(nextDocument.estate, DEFAULT_PLAYER_ESTATE)) ||
+        (nextVersion === 5 && !sameJsonValue(nextDocument.farm, DEFAULT_PLAYER_FARM))) {
       return {
         ok: false,
         code: "PLAYER_SAVE_MIGRATION_ECONOMY_MISMATCH",
-        message: "A v2 cloud migration may add only the default inventory and estate. Existing online economy values cannot be imported from a client."
+        message: "A v2 migration may add only the server-defined default inventory, estate and farm. Existing online economy values cannot be imported from a client."
       };
     }
   }
@@ -123,7 +233,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
 
 export function validatePlayerSaveDocument(value) {
   if (!isPlainObject(value)) return { ok: false, message: "Player save must be a JSON object." };
-  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4) {
+  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5) {
     return { ok: false, message: "Player save schema version is not supported." };
   }
   if (typeof value.updatedAt !== "string" || !Number.isFinite(Date.parse(value.updatedAt))) {
@@ -162,7 +272,7 @@ export function validatePlayerSaveDocument(value) {
     }
   }
 
-  if (value.schemaVersion === 4) {
+  if (value.schemaVersion === 4 || value.schemaVersion === 5) {
     const estate = value.estate;
     const validPlotIds = new Set(["lot-northwest", "lot-northeast", "lot-southwest", "lot-southeast"]);
     const validHouseStyles = new Set(["cottage", "townhouse", "observatory", "forest-cabin", "garden-house"]);
@@ -184,6 +294,10 @@ export function validatePlayerSaveDocument(value) {
       }
       builtPlots.add(building.plotId);
     }
+  }
+
+  if (value.schemaVersion === 5 && !isValidFarmState(value.farm)) {
+    return { ok: false, message: "Player farm state is invalid." };
   }
 
   let serialized;
