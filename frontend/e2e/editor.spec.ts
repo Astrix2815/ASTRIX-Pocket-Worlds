@@ -1496,6 +1496,10 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
 
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  // Direct Preview must not inherit the previous user's/browser language.
+  // Use the application control so DOM and Phaser copy switch together.
+  await page.locator('#app-language-select').selectOption('en');
+  await expect(page.locator('#play-mode-button')).toHaveText('Back to Build');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
   // Keep the CSS display ratio aligned with the renderer backing buffer.
@@ -1531,6 +1535,10 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(townSleepButton).toHaveText('Ngủ đến sáng');
   await townSleepButton.click();
   await expect(townClockLabel).toContainText('2026-12-22 · 06:00');
+  // The remainder of this smoke test asserts English HUD/lobby copy.
+  await page.locator('#app-language-select').selectOption('en');
+  await expect(townClockLabel).toContainText('Town time');
+  await expect(townSleepButton).toHaveText('Sleep until morning');
   const sleptClock = await page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
     return raw ? (JSON.parse(raw) as { schemaVersion: number; worldClock: { worldTimeMs: number } }) : null;
