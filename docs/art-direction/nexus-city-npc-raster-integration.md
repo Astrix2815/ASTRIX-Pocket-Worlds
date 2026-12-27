@@ -15,6 +15,14 @@
 - Original uploaded art is preserved. The build creates pixel-quantized runtime copies; it does not overwrite source images.
 - Existing NPC IDs, schedules, dialogue, home/work/social anchors, player save data and collision rules are unchanged.
 
+## Nexus City NPC source-rig rollout — 27 December 2026
+
+- Nexus City now loads **23/80** prebuilt NPC WebP rigs: the 12 exact named/canonical source associations plus 11 supplemental Magnific sheets with no outstanding identity/art-review flag.
+- The remaining **57/80** residents continue to use their native identity renderer: five supplemental sheets with known review notes, 12 numbered-sheet mappings not yet owner-verified, and 40 provisional order/role matches.
+- The four earliest named Magnific rigs remain exact identity matches, but their source sheets do not contain every authored expression/action frame. Missing slots use the same resident's fallback frames; the build report continues to distinguish authored frames from fallbacks.
+- No source is reassigned across NPC IDs. NPC names, IDs, species/profile flags, schedules, dialogue, home/work/social anchors, pathfinding, map coordinates and Player Save remain unchanged.
+- The browser test checks that exactly 23 reviewed WebP rig URLs load successfully, that 57 residents remain on native fallback, and that the full roster still renders 80/80 on desktop and mobile.
+
 ## Nexus City building artwork status
 
 - All **20 stable building IDs** now have runtime-generated raster textures: **11 selected PixAI quadrants + nine selected Magnific building-atlas cells**.
