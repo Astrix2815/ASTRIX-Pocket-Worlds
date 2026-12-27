@@ -221,3 +221,13 @@ def test_run_agent_task_does_not_fallback_for_non_transient_gemini_error(monkeyp
         ))
 
     assert calls == ["gemini-supervisor"]
+
+
+
+def test_transient_gemini_failure_detects_midstream_exception_class():
+    class MidStreamFallbackError(Exception):
+        pass
+
+    assert worker.is_transient_gemini_failure(MidStreamFallbackError("provider fallback"))
+    assert worker.is_transient_gemini_failure(RuntimeError("HTTP 503 overloaded"))
+    assert not worker.is_transient_gemini_failure(RuntimeError("invalid task input"))
