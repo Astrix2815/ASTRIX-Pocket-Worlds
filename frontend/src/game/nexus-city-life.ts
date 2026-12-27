@@ -95,12 +95,11 @@ export function getNexusCityBusinessHours(buildingId:string,date:Date):NexusCity
   const hour=local.getUTCHours()+local.getUTCMinutes()/60;
   const closed=hours.closedWeekdays.includes(weekday);
   const open=!closed&&hour>=hours.opensAt&&hour<hours.closesAt;
-  const format=(value:number)=>String(value).padStart(2,'0')+':00';
   const message=open
-    ? 'Open until '+format(hours.closesAt)+'.'
+    ? 'Open until {time}.'
     : closed
       ? 'Closed for the day. The next opening day follows the town calendar.'
-      : 'Closed now. Opens at '+format(hours.opensAt)+' and closes at '+format(hours.closesAt)+'.';
+      : 'Closed now. Opens at {opensAt} and closes at {closesAt}.';
   return {buildingId,open,opensAt:hours.opensAt,closesAt:hours.closesAt,weekday,message};
 }
 
