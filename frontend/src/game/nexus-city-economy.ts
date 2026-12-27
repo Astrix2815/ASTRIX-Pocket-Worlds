@@ -19,8 +19,8 @@ export interface NexusCityEconomyOffer {
 }
 
 export type NexusCityEconomyResult =
-  | {ok:true;estate:EstateState;inventory:InventoryState;message:string}
-  | {ok:false;estate:EstateState;inventory:InventoryState;code:string;message:string};
+  | {ok:true;state:EstateState;inventory:InventoryState;message:string}
+  | {ok:false;state:EstateState;inventory:InventoryState;code:string;message:string};
 
 const DAILY_GATHER_DROPS:Readonly<Record<string,Readonly<Record<string,readonly ResourceDrop[]>>>>=Object.freeze({
   'city-building-greenhouse-02':Object.freeze({
@@ -232,7 +232,7 @@ export function getNexusCityEconomyOffers(
 }
 
 function fail(state:EstateState,inventory:InventoryState,code:string,message:string):NexusCityEconomyResult{
-  return {ok:false,estate:state,inventory,code,message};
+  return {ok:false,state,inventory,code,message};
 }
 
 export function applyNexusCityEconomyAction(
@@ -257,7 +257,7 @@ export function applyNexusCityEconomyAction(
       next=added.inventory;
     }
     return {
-      ok:true,estate,
+      ok:true,state:estate,
       inventory:appendDailyKey(next,key),
       message:'Gathering complete. Your materials are in your Pocket Inventory.'
     };
@@ -273,7 +273,7 @@ export function applyNexusCityEconomyAction(
     const added=addInventoryItem(inventory,action.materialId,material.pack*action.packs);
     if(added.remaining>0)return fail(estate,inventory,'INVENTORY_FULL','Make room in your bag before buying more materials.');
     return {
-      ok:true,estate:{...estate,coins:estate.coins-cost},
+      ok:true,state:{...estate,coins:estate.coins-cost},
       inventory:added.inventory,
       message:'Market purchase complete. Your materials are in your Pocket Inventory.'
     };
@@ -288,7 +288,7 @@ export function applyNexusCityEconomyAction(
     const proceeds=Math.floor(material.price/2);
     if(estate.coins>2_000_000_000-proceeds)return fail(estate,inventory,'COIN_LIMIT_REACHED','Your coin balance is at its limit.');
     return {
-      ok:true,estate:{...estate,coins:estate.coins+proceeds},
+      ok:true,state:{...estate,coins:estate.coins+proceeds},
       inventory:removed.inventory,
       message:'Market sale complete. Coins were added to your wallet.'
     };
@@ -306,7 +306,7 @@ export function applyNexusCityEconomyAction(
     }
     if(estate.coins>2_000_000_000-order.reward)return fail(estate,inventory,'COIN_LIMIT_REACHED','Your coin balance is at its limit.');
     return {
-      ok:true,estate:{...estate,coins:estate.coins+order.reward},
+      ok:true,state:{...estate,coins:estate.coins+order.reward},
       inventory:appendDailyKey(next,key),
       message:'Town order fulfilled. Your reward was added to your wallet.'
     };
