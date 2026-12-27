@@ -185,7 +185,9 @@ Write-Host "You can close this PowerShell window; the relay and tunnel processes
 Write-Host ""
 Write-Host "Copy these Railway variables:"
 Write-Host "OLLAMA_BASE_URL=$TunnelUrl"
-Write-Host "OLLAMA_API_KEY=$Token"
+Write-Host "OLLAMA_API_KEY remains stored in the Windows User variable OLLAMA_RELAY_TOKEN."
+Write-Host 'Read it locally only when updating Railway: [Environment]::GetEnvironmentVariable("OLLAMA_RELAY_TOKEN", "User")'
+Write-Host "Do not paste the token into chat or commit it to Git."
 Write-Host "OLLAMA_MODEL=qwen3.5:4b"
 Write-Host "OLLAMA_QA_MODEL=gemma3:4b"
 Write-Host ""
@@ -277,7 +279,9 @@ Write-Host "You can close this PowerShell window; the relay and tunnel processes
 Write-Host ""
 Write-Host "Copy these Railway variables:"
 Write-Host "OLLAMA_BASE_URL=$TunnelUrl"
-Write-Host "OLLAMA_API_KEY=$Token"
+Write-Host "OLLAMA_API_KEY remains stored in the Windows User variable OLLAMA_RELAY_TOKEN."
+Write-Host 'Read it locally only when updating Railway: [Environment]::GetEnvironmentVariable("OLLAMA_RELAY_TOKEN", "User")'
+Write-Host "Do not paste the token into chat or commit it to Git."
 Write-Host "OLLAMA_MODEL=qwen3.5:4b"
 Write-Host "OLLAMA_QA_MODEL=gemma3:4b"
 Write-Host ""
