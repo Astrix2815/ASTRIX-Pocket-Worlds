@@ -1791,6 +1791,38 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "action",
+              "buildingId",
+              "interactionId",
+              "step"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "city-crop"
+              },
+              "buildingId": {
+                "type": "string",
+                "enum": [
+                  "city-building-garden-house-19"
+                ]
+              },
+              "interactionId": {
+                "const": "potting"
+              },
+              "step": {
+                "type": "string",
+                "enum": [
+                  "plant",
+                  "water",
+                  "harvest"
+                ]
+              }
+            }
           }
         ]
       },

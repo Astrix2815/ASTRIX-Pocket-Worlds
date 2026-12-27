@@ -934,3 +934,59 @@ test("server rejects festival claims outside their window, at the wrong station 
   assert.equal(duplicate.status, 409);
   assert.equal((await duplicate.json()).code, "CITY_FESTIVAL_ALREADY_CLAIMED");
 });
+
+const planterAction = (step) => ({
+  action: "city-crop", step,
+  buildingId: "city-building-garden-house-19", interactionId: "potting"
+});
+
+async function runPlanterStep(document, step, at) {
+  const database = fakeDatabase([
+    [{ document, version: 1 }],
+    [{ version: 2, updated_at: at }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1, action: planterAction(step)
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date(at)
+  });
+  return { status: response.status, payload: await response.json() };
+}
+
+test("server grows the garden planter over two UTC+7 town days with server-fixed yields", async () => {
+  let save = starterPlayerSave();
+  save.inventory.items = { seed: 1 };
+  const steps = [
+    ["plant", "2027-01-10T02:00:00.000Z"],
+    ["water", "2027-01-10T02:00:00.000Z"],
+    ["water", "2027-01-10T17:00:00.000Z"],
+    ["harvest", "2027-01-10T17:00:00.000Z"]
+  ];
+  for (const [step, at] of steps) {
+    const { status, payload } = await runPlanterStep(save, step, at);
+    assert.equal(status, 200, step);
+    save = payload.save;
+  }
+  assert.deepEqual(save.inventory.items, { petal: 3, leaf: 2, seed: 1 });
+  assert.deepEqual(save.inventory.harvestedNodes, []);
+});
+
+test("server rejects planter shortcuts: no seed, same-day watering and early harvest", async () => {
+  const empty = await runPlanterStep(starterPlayerSave(), "plant", "2027-01-10T02:00:00.000Z");
+  assert.equal(empty.payload.code, "NOT_ENOUGH_MATERIALS");
+
+  const save = starterPlayerSave();
+  save.inventory.harvestedNodes = [
+    "nexus-city:crop:planted:garden-planter",
+    "nexus-city:crop:watered:2027-01-10:garden-planter"
+  ];
+  const again = await runPlanterStep(save, "water", "2027-01-10T16:59:00.000Z");
+  assert.equal(again.payload.code, "CITY_CROP_ALREADY_WATERED");
+  const early = await runPlanterStep(save, "harvest", "2027-01-10T16:59:00.000Z");
+  assert.equal(early.payload.code, "CITY_CROP_NOT_READY");
+  const unknown = await runPlanterStep(save, "fertilise", "2027-01-10T16:59:00.000Z");
+  assert.equal(unknown.status, 400);
+  assert.equal(unknown.payload.code, "CITY_PLANTER_NOT_FOUND");
+});
