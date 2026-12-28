@@ -106,15 +106,11 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityGroundTextureKey('water',30,22)).toMatch(/^nexus-city-ground-\d+$/);
     expect(getNexusCityDecorationTextureKey('bridge','river-bridge-west')).toMatch(/^nexus-city-elevation-(21|29)$/);
     expect(getNexusCityDecorationTextureKey('bridge','river-bridge-east')).toMatch(/^nexus-city-elevation-(21|29)$/);
-    expect(getNexusCityDecorationTextureKey('portal','lobby-portal-hsr')).toBe('nexus-city-ai-gate-1');
-    expect(getNexusCityDecorationTextureKey('portal','lobby-portal-genshin')).toBe('nexus-city-ai-gate-0');
-    expect(getNexusCityDecorationTextureKey('portal','lobby-portal-endfield')).toBe('nexus-city-ai-gate-4');
-    expect(getNexusCityDecorationTextureKey('portal','lobby-portal-wuwa')).toBe('nexus-city-ai-gate-3');
-    expect(getNexusCityDecorationTextureKey('portal','lobby-portal-storybook')).toBe('nexus-city-ai-gate-5');
-    expect(getNexusCityDecorationTextureKey('portal','lobby-portal-community')).toBe('nexus-city-ai-gate-secondary-0');
-    expect(getNexusCityDecorationTextureKey('portal','lobby-portal-voice')).toBe('nexus-city-ai-gate-secondary-1');
-    expect(getNexusCityDecorationTextureKey('portal','lobby-portal-creator')).toBe('nexus-city-ai-gate-secondary-2');
-    expect(getNexusCityDecorationTextureKey('portal','legacy-portal')).toBe('nexus-city-vfx-2');
+    // All nine gateways now use the hand-authored Phaser pixel-art renderer;
+    // generated atlas silhouettes remain source references only.
+    for (const id of ['hsr','genshin','endfield','wuwa','storybook','community','voice','creator','legacy']) {
+      expect(getNexusCityDecorationTextureKey('portal',`lobby-portal-${id}`)).toBeUndefined();
+    }
     expect(getNexusCityDecorationTextureKey('fountain','city-fountain')).toBe('nexus-city-ai-prop-0');
     expect(getNexusCityDecorationTextureKey('bench','atrium-bench-west')).toBe('nexus-city-ai-prop-1');
     expect(getNexusCityDecorationTextureKey('lamp','atrium-lamp-nw')).toBe('nexus-city-ai-prop-2');
