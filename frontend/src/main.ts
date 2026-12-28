@@ -1672,10 +1672,14 @@ function persistFriendAdventureState(next: typeof friendAdventureState): boolean
       const previousBond = Math.max(previousFriendBond, previousMemory.rapport);
       const unifiedBond = Math.min(20, previousBond + friendshipGain);
       nextFriendship = syncFriendshipBond(next, currentFriendId, unifiedBond).state;
-      nextChat = withNpcChatMemory(npcChatSave, currentFriendId, {
-        ...previousMemory,
-        rapport: unifiedBond
-      });
+      // Do not create an empty NPC conversation just because a player
+      // accepted a quest or changed another Friend Adventure field.
+      if (unifiedBond !== previousMemory.rapport) {
+        nextChat = withNpcChatMemory(npcChatSave, currentFriendId, {
+          ...previousMemory,
+          rapport: unifiedBond
+        });
+      }
     }
     updatePlayerSave(window.localStorage, {
       friendAdventure: nextFriendship,
