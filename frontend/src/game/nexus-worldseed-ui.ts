@@ -6,7 +6,6 @@ import {
 import {
   WORLDSEED_SPECIES,
   WORLDSEED_HYBRIDS,
-  createWorldseedGarden,
   crossbreedWorldseed,
   getWorldseedGrowthStage,
   plantWorldseed,
@@ -18,8 +17,8 @@ import {
   createDefaultWorldseedGardenSave,
   parseWorldseedGardenSave,
   serializeWorldseedGardenSave,
-  WORLDSEED_WORLDSEED_JOURNAL_LIMIT,
-  WORLDSEED_WORLDSEED_PLOT_IDS,
+  WORLDSEED_JOURNAL_LIMIT,
+  WORLDSEED_PLOT_IDS,
   type WorldseedGardenSave
 } from './nexus-worldseed';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
