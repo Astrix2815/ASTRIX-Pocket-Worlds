@@ -16,6 +16,7 @@ import {
   parseNpcChatSave,
   serializeNpcChatSave,
   shareNpcHangout,
+  findNpcHangoutTarget,
   withNpcChatMemory
 } from './npc-chat';
 
@@ -144,6 +145,22 @@ describe('offline NPC conversation', () => {
     expect(new Set([first.reply, second.reply, third.reply]).size).toBeGreaterThan(1);
     expect(third.memory.rapport).toBeGreaterThan(0);
     expect(third.rapportLabel).not.toBe('New hello');
+  });
+
+  it('keeps hangout interactions bound to the selected nearby resident', () => {
+    const candidates = [
+      { id: 'npc-fable-near', type: 'npc_fable', x: 1, y: 0 },
+      { id: 'npc-mochi-selected', type: 'npc_mochi', x: 3, y: 0 },
+      { id: 'npc-pip-hidden', type: 'npc_pip', x: 0, y: 0 }
+    ];
+    expect(findNpcHangoutTarget(candidates, 'npc_mochi', { x: 0, y: 0 }, 4))
+      .toBe(candidates[1]);
+    expect(findNpcHangoutTarget(candidates, 'npc_pip', { x: 0, y: 0 }, 4, new Set(['npc-pip-hidden'])))
+      .toBeNull();
+    expect(findNpcHangoutTarget(candidates, 'npc_mochi', { x: 0, y: 0 }, 2))
+      .toBeNull();
+    expect(findNpcHangoutTarget(candidates, 'not-a-friend', { x: 0, y: 0 }, 4))
+      .toBeNull();
   });
 
   it('remembers shared hangouts and increases rapport once per activity type', () => {
