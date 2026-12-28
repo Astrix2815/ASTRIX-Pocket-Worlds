@@ -133,11 +133,11 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
         raise RuntimeError("No AI supervisor is configured.")
 
     prompt = (
-        "USER TASK:\\n"
+        "USER TASK:\n"
         + job["task"]
-        + "\\n\\nSUPPLIED SOURCE / PROJECT CONTEXT:\\n"
+        + "\n\nSUPPLIED SOURCE / PROJECT CONTEXT:\n"
         + (job["context"] or "(No source context supplied.)")
-        + "\\n\\nConsult Gemini research and Qwen engineering before substantial implementation. "
+        + "\n\nConsult Gemini research and Qwen engineering before substantial implementation. "
         "For implementation tasks, inspect the repository using the available "
         "GitHub tools before proposing edits. Make changes only on a new ai/* "
         "branch from the task's requested main or feat/* base branch, commit there, and open a draft pull request against that same base. Never merge, deploy, "
@@ -176,7 +176,7 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
 
         fallback_prompt = (
             prompt
-            + "\\n\\nFALLBACK MODE: Gemini is unavailable because its Free Tier daily request quota "
+            + "\n\nFALLBACK MODE: Gemini is unavailable because its Free Tier daily request quota "
             "was exhausted. You are the local Qwen supervisor. Do not call Gemini or any paid provider. "
             "Use the configured local Gemma reviewer for independent QA."
         )
