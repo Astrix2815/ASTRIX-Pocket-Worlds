@@ -138,6 +138,36 @@ describe('Nexus City soft-isometric projection', () => {
     expect(blended.rects.length).toBeGreaterThan(plain.rects.length);
   });
 
+  it('bridges diagonal packed-earth neighbours so paths do not touch only at diamond tips',()=>{
+    const render=(neighbours:{northEast?:'sand';southEast?:'sand';southWest?:'sand';northWest?:'sand'})=>{
+      const rects:Array<[number,number,number,number]>=[];
+      const graphics={
+        fillStyle:()=>undefined,
+        fillRect:(x:number,y:number,width:number,height:number)=>rects.push([x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawNexusIsoTileTop(graphics,640,320,'sand',20,20,neighbours);
+      return rects;
+    };
+    const plain=render({});
+    const northEast=render({northEast:'sand'});
+    const southWest=render({southWest:'sand'});
+    const northWest=render({northWest:'sand'});
+    const southEast=render({southEast:'sand'});
+    const extents=(rects:Array<[number,number,number,number]>)=>({
+      left:Math.min(...rects.map(([x])=>x)),
+      right:Math.max(...rects.map(([x,,width])=>x+width)),
+      top:Math.min(...rects.map(([,y])=>y)),
+      bottom:Math.max(...rects.map(([,y,,height])=>y+height))
+    });
+    const base=extents(plain);
+    expect(extents(northEast).right).toBeGreaterThan(base.right);
+    expect(extents(southWest).left).toBeLessThan(base.left);
+    expect(extents(northWest).top).toBeLessThan(base.top);
+    expect(extents(southEast).bottom).toBeGreaterThan(base.bottom);
+    expect(render({northEast:'sand'}).length).toBeGreaterThan(plain.length);
+    expect(render({northEast:'sand'})).toEqual(render({northEast:'sand'}));
+  });
+
   it('draws contact shadows as four crisp pixel-snapped rows', () => {
     const rects: Array<[number,number,number,number]> = [];
     const graphics = {
