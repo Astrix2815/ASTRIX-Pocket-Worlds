@@ -26,6 +26,7 @@ import {
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
 import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, sleepUntilNextTownMorning, tickWorldClock, type WorldClockState } from '../core/world-clock';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
+import { recordFriendHangoutBond } from './friend-adventures';
 import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
@@ -1339,7 +1340,11 @@ export class PlayScene extends Phaser.Scene {
     if (selected.hangout) {
       const currentSave = readPlayerSave(window.localStorage);
       const hangout = shareNpcHangout(currentSave.npcChat, characterId, selected.hangout, this.npcLanguage);
-      updatePlayerSave(window.localStorage, { npcChat: hangout.save });
+      const friendship = recordFriendHangoutBond(currentSave.friendAdventure, characterId, hangout.repeated);
+      updatePlayerSave(window.localStorage, {
+        npcChat: hangout.save,
+        ...(friendship.changed ? { friendAdventure: friendship.state } : {})
+      });
       const relationshipEmotion = getNpcCharacterRapportEmotion(hangout.rapport);
       if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
       message = hangout.response + ' · ' + getNpcRapportLabel(hangout.rapport, this.npcLanguage);
