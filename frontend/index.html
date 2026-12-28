@@ -658,6 +658,26 @@
         <p class="account-privacy-note">Do not share your password. ASTRIX stores your account session with Neon Auth; world documents are stored separately from your login credentials.</p>
       </div>
     </dialog>
+    <dialog id="play-worldseed-dialog" class="play-worldseed-dialog" aria-labelledby="play-worldseed-title">
+      <div class="play-worldseed-shell">
+        <header class="play-worldseed-heading">
+          <div>
+            <span class="eyebrow">NEXUS CITY · GLASSHOUSE CONSERVATORY</span>
+            <h2 id="play-worldseed-title">Worldseed Garden</h2>
+            <p id="play-worldseed-season">Current season · spring</p>
+          </div>
+          <button id="play-worldseed-close" class="play-estate-close" type="button" aria-label="Close garden">×</button>
+        </header>
+        <p id="play-worldseed-status" class="play-worldseed-status" role="status" aria-live="polite">Care for seasonal plants and discover new hybrid blooms.</p>
+        <section class="play-worldseed-controls" aria-label="Seed selection">
+          <div id="play-worldseed-seed-select"></div>
+          <div id="play-worldseed-parent-selects"></div>
+        </section>
+        <section id="play-worldseed-plots" class="play-worldseed-plots" aria-label="Garden plots"></section>
+        <section id="play-worldseed-journal" class="play-worldseed-journal" aria-label="Harvest journal"></section>
+        <p class="play-worldseed-footnote">Garden progress is separate from Farm v1 and Pocket Inventory. Harvest records stay in this device’s garden journal; they do not grant coins or cloud inventory items.</p>
+      </div>
+    </dialog>
     <dialog id="play-museum-dialog" class="play-museum-dialog" aria-labelledby="play-museum-title">
       <div class="play-museum-shell">
         <header class="play-museum-heading">
@@ -694,6 +714,7 @@
     <script type="module" src="/src/game/nexus-city-daily-board-ui.ts"></script>
     <script type="module" src="/src/game/nexus-city-town-calendar-ui.ts"></script>
     <script type="module" src="/src/game/nexus-world-life-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-worldseed-ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
