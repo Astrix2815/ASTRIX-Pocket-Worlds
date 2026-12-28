@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_PLAYER_CHARACTERS,
   createPlayerCharacterId,
+  getPlayerCharacterAppearanceCacheKey,
   confirmPlayerCharacterDraft,
   isValidPlayerCharacter,
   isValidPlayerCharacterCollection,
@@ -35,6 +36,39 @@ function sampleDraft() {
 }
 
 describe('player-owned character domain model', () => {
+  it('invalidates interior texture keys when a saved character appearance changes', () => {
+    const draft = parsePlayerCharacterDraft(JSON.stringify(sampleDraft()));
+    const id = createPlayerCharacterId(new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7]));
+    const character = confirmPlayerCharacterDraft(draft, id);
+    const originalKey = getPlayerCharacterAppearanceCacheKey(character);
+
+    expect(getPlayerCharacterAppearanceCacheKey({
+      ...character,
+      appearance: { ...character.appearance, palette: { ...character.appearance.palette } }
+    })).toBe(originalKey);
+
+    expect(getPlayerCharacterAppearanceCacheKey({
+      ...character,
+      appearance: {
+        ...character.appearance,
+        palette: { ...character.appearance.palette, hair: character.appearance.palette.hair ^ 0x010101 }
+      }
+    })).not.toBe(originalKey);
+
+    expect(getPlayerCharacterAppearanceCacheKey({
+      ...character,
+      appearance: {
+        ...character.appearance,
+        style: { ...character.appearance.style, outfit: (character.appearance.style.outfit + 1) % 16 }
+      }
+    })).not.toBe(originalKey);
+
+    expect(getPlayerCharacterAppearanceCacheKey({
+      ...character,
+      appearance: { ...character.appearance, bodyBase: 'tall' }
+    })).not.toBe(originalKey);
+  });
+
   it('creates a stable player-only ID from exactly eight injected bytes', () => {
     expect(createPlayerCharacterId(new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7])))
       .toBe('player_character_0001020304050607');
