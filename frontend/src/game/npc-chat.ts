@@ -464,6 +464,10 @@ function internationalReply(
   friendId: string
 ): string {
   if (intent === 'story') return storyReply(playerText, friendId, language);
+  if (intent === 'memory') {
+    const sharedMoment = sharedMomentMemoryReply(friendId, memory, language);
+    if (sharedMoment) return sharedMoment;
+  }
   let line = INTERNATIONAL_CHAT[language][intent];
   const knownLike = memory.playerLikes[0];
   if (intent === 'identity') line = line.replace('{name}', friend.name);
@@ -516,10 +520,13 @@ function responseFor(
         : 'I enjoy being ' + friend.role.toLowerCase() + ' and having chats that do not need to rush. I also like hearing about the things you care about.';
     case 'story':
       return storyReply(text, friendId, language);
-    case 'memory':
+    case 'memory': {
+      const sharedMoment = sharedMomentMemoryReply(friendId, memory, language);
+      if (sharedMoment) return sharedMoment;
       return language === 'vi'
         ? (knownLike ? 'Mình nhớ bạn từng nói là thích ' + knownLike + '. Mình đang giữ lại những điều nhỏ nhỏ như vậy để lần sau mình nói chuyện tiếp nhé.' : 'Mình đang nhớ những chủ đề mình đã nói cùng nhau, nhưng bạn chưa kể nhiều về sở thích của mình. Bạn thích điều gì nhất?')
         : (knownLike ? 'I remember you said you like ' + knownLike + '. I keep little details like that so we can pick up our chat next time.' : 'I remember the topics we have chatted about, but you have not told me much about your interests yet. What do you enjoy most?');
+    }
     case 'feelings': {
       const sad = /\b(sad|lonely|buon|co don|that vong)\b/.test(normalized);
       const tired = /\b(tired|met|exhausted|chan)\b/.test(normalized);
@@ -806,6 +813,47 @@ export function getNpcEmoteResponse(friendId: string, emote: NpcEmote, language:
 
 export type NpcHangoutKind = 'picnic' | 'stargazing' | 'photo' | 'stroll' | 'tea-date' | 'dance';
 
+const HANGOUT_ACTIVITY_LABELS: Record<AppLanguage, Record<NpcHangoutKind, string>> = {
+  en: { picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together', stroll: 'went for a relaxed walk together', 'tea-date': 'shared a cozy tea date', dance: 'danced together' },
+  vi: { picnic: 'đi picnic cùng nhau', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau', stroll: 'đi dạo thong thả cùng nhau', 'tea-date': 'cùng hẹn hò uống trà', dance: 'cùng nhảy với nhau' },
+  ja: { picnic: '一緒にピクニックに行った', stargazing: '一緒に星を眺めた', photo: '一緒に写真を撮った', stroll: '一緒にのんびり散歩した', 'tea-date': '一緒にお茶デートをした', dance: '一緒に踊った' },
+  'zh-CN': { picnic: '一起野餐', stargazing: '一起看星星', photo: '一起拍了照片', stroll: '一起悠闲地散步', 'tea-date': '一起喝茶约会', dance: '一起跳舞' },
+  hi: { picnic: 'साथ में पिकनिक मनाई', stargazing: 'साथ में तारे देखे', photo: 'साथ में तस्वीर ली', stroll: 'साथ में आराम से टहले', 'tea-date': 'साथ में चाय पर डेट की', dance: 'साथ में नाचे' },
+  ko: { picnic: '함께 소풍을 갔어', stargazing: '함께 별을 봤어', photo: '함께 사진을 찍었어', stroll: '함께 여유롭게 산책했어', 'tea-date': '함께 차 데이트를 했어', dance: '함께 춤췄어' }
+};
+
+const HANGOUT_MEMORY_SENTENCES: Record<AppLanguage, (activity: string) => string> = {
+  en: (activity) => 'We ' + activity + '.',
+  vi: (activity) => 'Chúng ta đã ' + activity + '.',
+  ja: (activity) => 'あのとき、私たちは' + activity + 'ね。',
+  'zh-CN': (activity) => '我们' + activity + '了。',
+  hi: (activity) => 'हमने ' + activity + '।',
+  ko: (activity) => '우리는 ' + activity + '.'
+};
+
+function sharedMomentMemoryReply(
+  friendId: string,
+  memory: NpcChatMemory,
+  language: AppLanguage
+): string | null {
+  const latest = [...(memory.sharedMoments ?? [])].reverse().find((value): value is NpcHangoutKind =>
+    value === 'picnic' || value === 'stargazing' || value === 'photo' ||
+    value === 'stroll' || value === 'tea-date' || value === 'dance'
+  );
+  if (!latest) return null;
+  const friend = getWorldCharacter(friendId);
+  const activity = HANGOUT_ACTIVITY_LABELS[language][latest];
+  const replies: Record<AppLanguage, (value: string) => string> = {
+    en: (value) => 'I remember we ' + value + '. That was a lovely moment to share.',
+    vi: (value) => 'Mình nhớ lần đó chúng ta ' + value + '. Có bạn bên cạnh thật vui.',
+    ja: (value) => 'あのとき、私たちは' + value + 'ね。楽しい思い出だよ。',
+    'zh-CN': (value) => '我还记得我们' + value + '，那段时光很开心。',
+    hi: (value) => 'मुझे याद है कि हमने ' + value + '। वह समय बहुत अच्छा था।',
+    ko: (value) => '그때 우리가 ' + value + '。 참 즐거운 추억이야.'
+  };
+  return friend.name + ': ' + replies[language](activity);
+}
+
 function hangoutReply(friendId: string, kind: NpcHangoutKind, language: NpcChatLanguage): string {
   const friend = getWorldCharacter(friendId);
   const persona = personaFor(friendId);
@@ -886,22 +934,14 @@ export function shareNpcHangout(
   const repeated = (previous.sharedMoments ?? []).includes(kind);
   const rapport = Math.min(20, previous.rapport + (repeated ? 0 : 2));
   const response = hangoutReply(friendId, kind, language);
-  const activityLabels: Record<AppLanguage, Record<NpcHangoutKind, string>> = {
-    en: { picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together', stroll: 'went for a relaxed walk together', 'tea-date': 'shared a cozy tea date', dance: 'danced together' },
-    vi: { picnic: 'cùng đi picnic', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau', stroll: 'cùng đi dạo thong thả', 'tea-date': 'cùng hẹn hò uống trà', dance: 'cùng nhảy với nhau' },
-    ja: { picnic: '一緒にピクニックに行った', stargazing: '一緒に星を眺めた', photo: '一緒に写真を撮った', stroll: '一緒にのんびり散歩した', 'tea-date': '一緒にお茶デートをした', dance: '一緒に踊った' },
-    'zh-CN': { picnic: '一起野餐', stargazing: '一起看星星', photo: '一起拍了照片', stroll: '一起悠闲地散步', 'tea-date': '一起喝茶约会', dance: '一起跳舞' },
-    hi: { picnic: 'साथ में पिकनिक मनाई', stargazing: 'साथ में तारे देखे', photo: 'साथ में तस्वीर ली', stroll: 'साथ में आराम से टहले', 'tea-date': 'साथ में चाय पर डेट की', dance: 'साथ में नाचे' },
-    ko: { picnic: '함께 소풍을 갔어', stargazing: '함께 별을 봤어', photo: '함께 사진을 찍었어', stroll: '함께 여유롭게 산책했어', 'tea-date': '함께 차 데이트를 했어', dance: '함께 춤췄어' }
-  };
-  const activityLabel = activityLabels[language][kind];
+  const activityLabel = HANGOUT_ACTIVITY_LABELS[language][kind];
   const memory: NpcChatMemory = {
     ...previous,
     messageCount: Math.min(100000, previous.messageCount + 1),
     rapport,
     recentMessages: [
       ...previous.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
-      { role: 'player' as const, text: language === 'vi' ? 'Chúng ta ' + activityLabel + '.' : 'We ' + activityLabel + '.' },
+      { role: 'player' as const, text: HANGOUT_MEMORY_SENTENCES[language](activityLabel) },
       { role: 'npc' as const, text: response }
     ].slice(-MAX_SAVED_MESSAGES_PER_NPC),
     sharedMoments: [...(previous.sharedMoments ?? []), ...(repeated ? [] : [kind])].slice(-12)
