@@ -186,6 +186,37 @@ describe('offline NPC conversation', () => {
     }
   });
 
+  it('lets NPC greetings and farewells grow with rapport in all six supported languages', () => {
+    const cases = [
+      { language: 'en', greeting: 'Hello!', farewell: 'Goodbye!', goodFriend: 'saved a little time', closePal: 'looking forward' },
+      { language: 'vi', greeting: 'Chào bạn!', farewell: 'Tạm biệt nhé!', goodFriend: 'để dành chút thời gian', closePal: 'mong đến ngày gặp lại' },
+      { language: 'ja', greeting: 'こんにちは', farewell: 'さようなら', goodFriend: '時間を取っておいた', closePal: 'また会えるのを楽しみに' },
+      { language: 'zh-CN', greeting: '你好', farewell: '再见', goodFriend: '留出了一点时间', closePal: '期待再次见到你' },
+      { language: 'hi', greeting: 'नमस्ते', farewell: 'अलविदा', goodFriend: 'थोड़ा समय बचाकर', closePal: 'फिर मिलने का इंतज़ार' },
+      { language: 'ko', greeting: '안녕', farewell: '잘 가', goodFriend: '시간을 남겨 뒀어', closePal: '다시 만날 날을 기다릴게' }
+    ] as const;
+
+    for (const item of cases) {
+      const goodFriendMemory = { ...createDefaultNpcChatMemory(), messageCount: 2, rapport: 7 };
+      const goodFriend = buildNpcChatTurn(
+        'npc_mochi', item.greeting, goodFriendMemory, 'little-meadow', undefined, item.language
+      );
+      expect(goodFriend.language).toBe(item.language);
+      expect(goodFriend.intent).toBe('greeting');
+      expect(goodFriend.memory.rapport).toBe(8);
+      expect(goodFriend.reply).toContain(item.goodFriend);
+
+      const closePalMemory = { ...createDefaultNpcChatMemory(), messageCount: 2, rapport: 13 };
+      const closePal = buildNpcChatTurn(
+        'npc_mochi', item.farewell, closePalMemory, 'little-meadow', undefined, item.language
+      );
+      expect(closePal.language).toBe(item.language);
+      expect(closePal.intent).toBe('farewell');
+      expect(closePal.memory.rapport).toBe(14);
+      expect(closePal.reply).toContain(item.closePal);
+    }
+  });
+
   it('keeps context for short follow-up messages instead of restarting the conversation', () => {
     const first = buildNpcChatTurn('npc_fable', 'Tell me a story about a lost star.');
     const followup = buildNpcChatTurn('npc_fable', 'Tell me more.', first.memory);
