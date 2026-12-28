@@ -1970,13 +1970,6 @@ export class PlayScene extends Phaser.Scene {
       footprintSpan*TILE_SIZE/2+144
     );
     if(!Number.isFinite(scale)||scale<=0)return false;
-    this.add.image(
-      point.x,
-      point.y+getNexusCityBuildingGroundOffset(footprint[1]),
-      textureKey
-    ).setOrigin(0.5,1)
-      .setScale(scale)
-      .setDepth(this.getWorldRenderDepth(depthAnchor.x,depthAnchor.y)+2);
     const image=this.add.image(
       point.x,
       point.y+getNexusCityBuildingGroundOffset(footprint[1]),
