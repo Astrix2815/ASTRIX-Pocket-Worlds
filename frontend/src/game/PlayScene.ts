@@ -73,9 +73,9 @@ import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityE
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
-const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = 3.6;
-const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -126;
-const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -162;
+const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = 3.9;
+const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -136;
+const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -174;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 const NEXUS_NPC_INTERACTION_RANGE = 4;
 
