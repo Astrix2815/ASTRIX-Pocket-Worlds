@@ -1985,7 +1985,11 @@ export class PlayScene extends Phaser.Scene {
             north: y > 0 ? this.world.tiles[y - 1]?.[x] : undefined,
             east: x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined,
             south: y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined,
-            west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
+            west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined,
+            northEast: y > 0 && x + 1 < this.world.width ? this.world.tiles[y - 1]?.[x + 1] : undefined,
+            southEast: y + 1 < this.world.height && x + 1 < this.world.width ? this.world.tiles[y + 1]?.[x + 1] : undefined,
+            southWest: y + 1 < this.world.height && x > 0 ? this.world.tiles[y + 1]?.[x - 1] : undefined,
+            northWest: y > 0 && x > 0 ? this.world.tiles[y - 1]?.[x - 1] : undefined
           };
           if (isoProjection) {
             const elevation = getNexusCityElevationLevel(x, y, tile);
