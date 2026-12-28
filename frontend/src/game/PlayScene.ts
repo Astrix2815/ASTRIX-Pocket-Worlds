@@ -1985,38 +1985,12 @@ export class PlayScene extends Phaser.Scene {
     return true;
   }
 
-  private drawNexusBuildingSprite(decoration: WorldDocument['decorations'][number]): boolean {
-    const textureKey = getNexusCityBuildingTextureKey(decoration.id);
-    const footprint = getNexusBuildingFootprint(decoration.id);
-    if (decoration.type !== 'house' || !textureKey || !footprint || !this.textures.exists(textureKey)) return false;
-    const source = this.textures.get(textureKey).getSourceImage() as { width: number; height: number };
-    if (source.width <= 0 || source.height <= 0) return false;
-
-    const anchorGridX = decoration.x + footprint[0] / 2;
-    const anchorGridY = decoration.y + footprint[1];
-    const anchorCellX = Math.max(0, Math.min(this.world.width - 1, Math.floor(anchorGridX)));
-    const anchorCellY = Math.max(0, Math.min(this.world.height - 1, Math.floor(anchorGridY - 0.01)));
-    const elevation = getNexusCityElevationLevel(
-      anchorCellX, anchorCellY, this.world.tiles[anchorCellY]?.[anchorCellX]
-    );
-    const foundation = this.add.graphics();
-    const ground = drawNexusIsoBuildingFoundation(
-      foundation, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height
-    );
-    const groundWorldX = anchorGridX * TILE_SIZE;
-    const groundWorldY = anchorGridY * TILE_SIZE;
-    foundation.setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 0.5);
-    this.worldDecorationGraphics.set(decoration.id, foundation);
-
-    const targetWidth = (footprint[0] + footprint[1]) * 32 + 24;
-    const targetHeight = (footprint[0] + footprint[1]) * 16 + 144;
-    const scale = getNexusCityBuildingDisplayScale(source.width, source.height, targetWidth, targetHeight);
-    const sprite = this.add.image(ground.x, ground.y, textureKey)
-      .setOrigin(0.5, 1)
-      .setScale(scale)
-      .setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 2);
-    this.worldDecorationImages.set(decoration.id, sprite);
-    return true;
+  private drawNexusBuildingSprite(_decoration: WorldDocument['decorations'][number]): boolean {
+    // Nexus landmarks are rendered by drawNexusBuilding in world-art.ts using
+    // the twenty hand-authored family blueprints. The raster atlas remains in
+    // the repository as a visual reference, but its repeated silhouettes and
+    // crop variation must not override the authored in-code architecture.
+    return false;
   }
 
   private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
