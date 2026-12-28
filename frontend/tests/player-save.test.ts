@@ -119,6 +119,77 @@ describe('versioned player save document', () => {
       .toEqual(migrated.worldClock);
   });
 
+
+  it('migrates Player Save v6 to v7 without losing the clock, farm or other progress', () => {
+    const updatedAt = '2026-12-27T14:00:00.000Z';
+    const worldClock = createDefaultWorldClock(new Date(updatedAt));
+    const farm = {
+      ...createDefaultFarmState(),
+      planters: {
+        'garden-planter': {
+          cropId: 'sunroom-petal' as const,
+          plantedDay: '2026-12-27',
+          wateredDays: ['2026-12-27']
+        }
+      }
+    };
+    const v6 = {
+      schemaVersion: 6,
+      updatedAt,
+      profile: withPlayerDisplayName(createDefaultPlayerProfile(), 'Saved Explorer'),
+      friendAdventure: { ...createDefaultFriendAdventureState(), seeds: 23 },
+      storybook: { ...createDefaultStorybookProgress(), storiesHeard: 7 },
+      npcChat: createDefaultNpcChatSave(),
+      inventory: addInventoryItem(createDefaultInventory(), 'wood', 21).inventory,
+      estate: { ...createDefaultEstateState(), coins: 1730 },
+      farm,
+      worldClock
+    };
+    const storage = memoryStorage({ [LEGACY_PLAYER_SAVE_V6_STORAGE_KEY]: JSON.stringify(v6) });
+    const migrated = readPlayerSave(storage);
+
+    expect(migrated.schemaVersion).toBe(7);
+    expect(migrated.profile.displayName).toBe('Saved Explorer');
+    expect(migrated.friendAdventure.seeds).toBe(23);
+    expect(migrated.storybook.storiesHeard).toBe(7);
+    expect(migrated.inventory.items.wood).toBe(21);
+    expect(migrated.estate.coins).toBe(1730);
+    expect(migrated.farm).toEqual(farm);
+    expect(migrated.worldClock).toEqual(worldClock);
+    expect(migrated.playerCharacters).toEqual(createDefaultPlayerCharacterCollection());
+    expect(migrated.activePlayerCharacterId).toBeNull();
+    expect(storage.getItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY)).toBeNull();
+  });
+
+  it('round-trips player-owned character data and rejects a dangling active ID', () => {
+    const draft = parsePlayerCharacterDraft(JSON.stringify({
+      schemaVersion: 1,
+      name: 'Mây',
+      concept: 'A gentle cloud fox who likes tea.',
+      appearance: {
+        bodyBase: 'petite',
+        palette: { skin: 0xf1c6a5, hair: 0x9a80b4, outfit: 0x77b89a, trim: 0xf3d59a, accent: 0x8b79b5 },
+        style: { hair: 12, outfit: 5, accessory: 9, eye: 3, head: 7 }
+      },
+      personality: { traits: ['gentle'], hobbies: ['tea'], likes: ['gardens'], dislikes: [] }
+    }));
+    const id = createPlayerCharacterId(new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7]));
+    const character = confirmPlayerCharacterDraft(draft, id);
+    const initial = readPlayerSave(memoryStorage());
+    const saved = {
+      ...initial,
+      playerCharacters: { schemaVersion: 1 as const, characters: [character] },
+      activePlayerCharacterId: id
+    };
+    const parsed = parsePlayerSave(serializePlayerSave(saved));
+    expect(parsed.playerCharacters.characters[0]).toEqual(character);
+    expect(parsed.activePlayerCharacterId).toBe(id);
+    expect(() => serializePlayerSave({
+      ...saved,
+      activePlayerCharacterId: 'player_character_ffffffffffffffff'
+    })).toThrow(/Active player character/);
+  });
+
   it('migrates all legacy player-owned stores into one save and only then removes old keys', () => {
     const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'Legacy Mira');
     const friendAdventure = { ...createDefaultFriendAdventureState(), seeds: 6 };
