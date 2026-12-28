@@ -31,7 +31,7 @@ import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { drawAstrixPlayerPixelCharacter } from './player-character-art';
-import type { PlayerCharacter } from './player-character';
+import { getPlayerCharacterAppearanceCacheKey, type PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
@@ -1580,7 +1580,7 @@ export class PlayScene extends Phaser.Scene {
   private getNexusInteriorDefaultPlayerTexture(facing:AvatarDirection,walkFrame=0):string{
     const frame=Math.max(0,Math.min(4,Math.floor(walkFrame)));
     const character=this.activePlayerCharacter;
-    const identity=character?.id??'default';
+    const identity=character?getPlayerCharacterAppearanceCacheKey(character):'default';
     const key='astrix-nexus-room-player-'+identity+'-'+facing+'-'+frame;
     if(this.textures.exists(key))return key;
     const graphics=this.add.graphics();
