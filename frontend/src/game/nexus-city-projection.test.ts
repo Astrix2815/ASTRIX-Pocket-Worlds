@@ -107,6 +107,26 @@ describe('Nexus City soft-isometric projection', () => {
     expect(getNexusIsoTerrainColor('sand',2,'winter')).not.toBe(getNexusIsoTerrainColor('sand',2,'summer'));
   });
 
+  it('keeps winter snow as sparse readable drifts instead of dense white flecks',()=>{
+    const snowColors=new Set([0xe4eee6,0xf2f6f0,0xd4e3d8,0xeaf1ec,0xf7faf5,0xdce7e2,0xe7efeb]);
+    let currentColor=0;
+    const snowRects:Array<[number,number,number,number]>= [];
+    for(let y=0;y<40;y++){
+      for(let x=0;x<40;x++){
+        const graphics={
+          fillStyle:(color:number)=>{currentColor=color;},
+          fillRect:(left:number,top:number,width:number,height:number)=>{
+            if(snowColors.has(currentColor))snowRects.push([left,top,width,height]);
+          }
+        } as unknown as import('phaser').GameObjects.Graphics;
+        drawNexusIsoTileTop(graphics,640+x*64,320+y*32,'grass',x,y,undefined,'winter');
+      }
+    }
+    expect(snowRects.length).toBeGreaterThan(0);
+    expect(snowRects.length).toBeLessThan(100);
+    expect(snowRects.every(([, ,width,height])=>width>=4&&height>=2&&width%2===0&&height%2===0)).toBe(true);
+  });
+
   it('keeps grass one continuous seasonal meadow colour while clustering harder materials',()=>{
     expect(getNexusIsoTerrainPatchSeed('grass',0,0)).toBe(0);
     expect(getNexusIsoTerrainPatchSeed('grass',3,3)).toBe(0);
