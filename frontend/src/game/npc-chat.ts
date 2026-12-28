@@ -1135,9 +1135,15 @@ export function shareNpcHangout(
 
 export function clearNpcChatConversation(save: NpcChatSave, friendId: string): NpcChatSave {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
-  const conversations = { ...save.conversations };
-  delete conversations[friendId];
-  return { schemaVersion: NPC_CHAT_SCHEMA_VERSION, conversations };
+  const previous = getNpcChatMemory(save, friendId);
+  // Clearing the visible transcript is not a breakup or a memory reset:
+  // keep relationship progress, player preferences and shared activities.
+  return withNpcChatMemory(save, friendId, {
+    ...previous,
+    lastIntent: null,
+    recentIntents: [],
+    recentMessages: []
+  });
 }
 
 export function getNpcChatMemory(save: NpcChatSave, friendId: string): NpcChatMemory {
