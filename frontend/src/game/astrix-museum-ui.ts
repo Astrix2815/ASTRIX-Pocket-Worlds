@@ -69,6 +69,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   let selectedRoom = ASTRIX_MUSEUM_GALLERIES[0]?.id ?? '';
   let selectedCurio: string | null = null;
   let busy = false;
+  let needsDiscordLink = false;
 
   const setStatus = (message: string, isError = false) => {
     ui.status.textContent = message;
@@ -185,6 +186,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       const previous = loadLayout(fresh);
       state = reconcileAstrixMuseumGallery(previous, fresh);
       snapshot = fresh;
+      needsDiscordLink = false;
       selectedCurio = null;
       if (!ASTRIX_MUSEUM_GALLERIES.some((gallery) => gallery.id === selectedRoom)) {
         selectedRoom = ASTRIX_MUSEUM_GALLERIES[0]?.id ?? '';
@@ -201,12 +203,12 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       ui.pedestals.replaceChildren();
       const message = error instanceof Error ? error.message : 'The ASTRIX Museum could not be reached.';
       setStatus(message, true);
-      const requiresLink = /link Discord|Discord account|discord.*required|sign in/i.test(message);
-      ui.link.hidden = !requiresLink;
+      needsDiscordLink = /link.*Discord|Discord account/i.test(message);
+      ui.link.hidden = !needsDiscordLink;
       ui.account.textContent = 'Connect your Pocket Worlds account to your ASTRIX Discord account.';
     } finally {
       setBusy(false);
-      ui.link.hidden = Boolean(snapshot);
+      ui.link.hidden = !needsDiscordLink;
     }
   };
 
@@ -221,6 +223,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     setStatus('Opening Discord account linking…');
     try {
       await linkDiscordAccount();
+      setBusy(false);
       setStatus('Discord account linked. Refreshing the Museum…');
       await loadSnapshot();
     } catch (error) {
