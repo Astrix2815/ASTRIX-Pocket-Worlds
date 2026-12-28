@@ -378,6 +378,61 @@ test("does not recreate a cloud save deleted after the client last synchronized"
   assert.ok(database.statements[0].text.includes("SELECT document, version FROM pocket_player_saves"));
 });
 
+test("migrates v7 cloud saves to v8 while preserving online economy and player-character state", async () => {
+  const current = playerSave(7);
+  const next = playerSave(8);
+  const database = fakeDatabase([[
+    { document: current, version: 7 }
+  ], [{
+    version: 8,
+    updated_at: "2026-12-29T04:00:00.000Z"
+  }]]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 7,
+    document: next
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, 8);
+  assert.equal(database.statements.length, 2);
+  assert.deepEqual(database.statements[1].values, [
+    JSON.stringify(next),
+    "verified-user-42",
+    7
+  ]);
+});
+
+test("accepts bounded garden history without granting inventory or coins on first cloud sync", async () => {
+  const initial = starterPlayerSave();
+  initial.worldseedGarden.garden.plots["worldseed-bed-01"] = {
+    id: "worldseed-bed-01",
+    speciesId: "lumen-petal",
+    plantedAt: "2027-03-20T08:00:00.000Z",
+    lastWateredAt: "2027-03-20T08:00:00.000Z",
+    growthMinutesAccrued: 0
+  };
+  initial.worldseedGarden.journal = [{
+    speciesId: "glass-daisy",
+    harvestedAt: "2027-03-20T09:00:00.000Z",
+    count: 1
+  }];
+  const database = fakeDatabase([[{ version: 1, updated_at: "2026-12-29T04:00:00.000Z" }]]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 0,
+    document: initial
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).version, 1);
+  assert.equal(database.statements.length, 1);
+  assert.equal(initial.inventory.items.wood, undefined);
+  assert.equal(initial.estate.coins, 2400);
+});
+
 test("rejects bad versions, malformed data and oversized save documents before SQL writes", async () => {
   const database = fakeDatabase([]);
   const invalidVersion = await handlePlayerSaveApi(request("PUT", {
