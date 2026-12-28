@@ -50,7 +50,7 @@ describe('offline NPC conversation', () => {
   });
 
   it('persists NPC replies longer than the player input limit without rejecting the conversation', () => {
-    const longReply = 'A patient little story about this world and its friends. '.repeat(8);
+    const longReply = 'A patient little story about this world and its friends. '.repeat(8).trim();
     expect(longReply.length).toBeGreaterThan(NPC_CHAT_MAX_MESSAGE_LENGTH);
     expect(longReply.length).toBeLessThanOrEqual(700);
     const turn = buildNpcChatTurn(
