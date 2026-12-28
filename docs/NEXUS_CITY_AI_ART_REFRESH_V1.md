@@ -17,7 +17,7 @@ Generated with Magnific Auto on 2026-12-28. All six image-generation operations 
 - The six-gateway atlas and supplementary Community/Voice/Creator atlas are cropped by the runtime and mapped to existing destination IDs.
 - The flat road atlas is cropped, horizontally expanded to exact 2:1 and palette-quantized as 64×32 top-surface tiles on existing sand/stone cells; world grid, save schema and navigation are unchanged.
 - The terrain and NPC cast sheets are not loaded into runtime: the generated terrain includes raised side faces, while the cast sheet contains still poses rather than animation rigs.
-- The generated NPC cast sheet is a static design/reference sheet. It is **not** a 26-frame walking/animation rig and must not silently replace the existing animated NPC rigs. Use it as a visual direction and develop proper consistent per-resident rigs before replacing runtime identities.
+- The generated NPC cast sheet is a static design/reference sheet. It is **not** a 26-frame walking/animation rig and must not silently replace the existing animated NPC rigs. The existing build script compiles the canonical 80 individual source sheets into 128×128, 26-frame WebP rigs before the app starts.
 - The current saved world grid, NPC IDs, player saves, navigation and destination IDs must remain unchanged.
 - Validate gateway cell boundaries, transparent background removal and sprite anchoring in desktop and mobile browser tests before treating the runtime art as production-ready.
 - The earlier raised-block terrain atlas remains reference-only. The separate flat 2:1 road atlas is the only generated terrain sheet used for live path overlays.
@@ -28,3 +28,11 @@ Generated with Magnific Auto on 2026-12-28. All six image-generation operations 
 - `city-props-atlas.jpg`: Magnific Auto 4×4 atlas with sixteen original city fixtures: fountain, bench, lantern, market stall, planter, flower bed, shrub, reeds, district sign, banner, café table, notice board, celestial orrery, astral crystal, star lantern and flower cart.
 - The runtime crops sixteen individual cells with checkerboard-aware border-connected alpha extraction, trimming and shared-palette quantization. The 16 prop cells now cover all runtime fixture types, including cafe tables, a notice board and a flower cart.
 - Four additive visual-only fixtures (two cafe tables, one notice board and one flower cart) fill the market/atrium districts. Existing fixture IDs and coordinates are preserved; no collision, navigation, save schema or player/world data changes.
+
+
+## Resident readability and source-art expansion — v3
+
+- Nexus City source-rig display scale is increased from 0.78× to 0.92×. Native identity-drawn residents and the player fallback are increased from 3× to 3.6×; name and life-bubble anchors move upward to remain clear. Other worlds retain their existing scale.
+- Twelve numbered resident sheets (Comet, Maple, Cocoa, Daisy, Socks, Soda, Lilac, Oreo, Moonie, Rusty, Poppy and Sprinkles) were visually cross-checked against the canonical names, role-related props and primary palette. They are enabled for this preview only; owner sign-off remains pending.
+- Nexus City now uses 35/80 source-rig residents; the remaining 45/80 keep identity-safe native rendering (40 provisional pairings and five sheets with unresolved art/identity notes remain disabled).
+- All canonical NPC IDs, positions, navigation, routines, save data and the 26-frame animation contract are preserved.
