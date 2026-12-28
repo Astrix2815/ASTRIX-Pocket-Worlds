@@ -43,7 +43,7 @@ export function getNexusCityBuildingDisplayScale(
   return Math.min(targetWidth/sourceWidth,targetHeight/sourceHeight)*NEXUS_CITY_BUILDING_DISPLAY_SCALE;
 }
 
-/** Each building uses one unique cell from the shared 10×5 isometric pixel-art atlas. */
+/** All twenty building identities use unique, visually reviewed cells from one coherent Magnific 10×5 pixel-art atlas. */
 export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssignment[] = Object.freeze([
   { id: 'city-building-cottage-01', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 0 },
   { id: 'city-building-greenhouse-02', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 28 },
@@ -56,7 +56,7 @@ export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssign
   { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 33 },
   { id: 'city-building-observatory-09', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 6 },
   { id: 'city-building-observatory-10', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 49 },
-  { id: 'city-building-observatory-11', atlasKey: 'nexus-city-full-buildings-0', quadrant: 1 },
+  { id: 'city-building-observatory-11', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 21 },
   { id: 'city-building-artisan-guild-12', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 43 },
   { id: 'city-building-riverside-inn-13', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 39 },
   { id: 'city-building-cottage-14', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 27 },
