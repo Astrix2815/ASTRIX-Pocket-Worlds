@@ -151,15 +151,14 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityBuildingGroundOffset(0)).toBe(0);
     expect(getNexusCityBuildingGroundOffset(-1)).toBe(0);
   });
-  it('keeps the checked-in building manifest synchronized with runtime atlas assignments',()=>{
+  it('keeps archived Magnific source-cell provenance synchronized with the building manifest',()=>{
     const manifest=JSON.parse(readFileSync(
       new URL('../../public/images/nexus-city/buildings/manifest.json',import.meta.url),
       'utf8'
     )) as {assets:Array<{id:string;source:{file:string;quadrant?:number;cellIndex?:number;layout:string}}>};
-    const atlasFiles=new Map(NEXUS_CITY_ATLAS_SOURCES.map(source=>[source.key,source.file]));
     const expected=NEXUS_CITY_BUILDING_SPRITES.map(item=>({
       id:item.id,
-      file:atlasFiles.get(item.atlasKey),
+      file:'/images/nexus-city/source-atlases/magnific/buildings.jpg',
       ...(item.cellIndex!==undefined?{cellIndex:item.cellIndex}:{quadrant:item.quadrant}),
       layout:item.cellIndex===undefined?'2x2':'10x5'
     }));
@@ -173,8 +172,10 @@ describe('Nexus City source-art integration',()=>{
     }));
     expect(manifest.assets).toHaveLength(20);
     expect(actual).toEqual(expected);
+    expect(manifest.assets.every(item=>item.status==='runtime-code-drawn')).toBe(true);
+    expect(manifest.assets.every(item=>item.outputKind==='phaser-graphics-code-blueprint')).toBe(true);
   });
-  it('maps all twenty stable building IDs to unique cells in the shared Magnific building atlas',()=>{
+  it('retains twenty unique archived building-source cells but disables raster runtime textures',()=>{
     expect(NEXUS_CITY_BUILDING_SPRITES).toHaveLength(20);
     expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.id)).size).toBe(20);
     const sourceSlots=NEXUS_CITY_BUILDING_SPRITES.map(item=>
@@ -182,23 +183,15 @@ describe('Nexus City source-art integration',()=>{
     );
     expect(new Set(sourceSlots).size).toBe(20);
     expect(NEXUS_CITY_BUILDING_SPRITES.every(item=>item.atlasKey==='nexus-city-magnific-buildings-grid'&&item.cellIndex!==undefined)).toBe(true);
+    expect(NEXUS_CITY_ATLAS_SOURCES.some(source=>source.key==='nexus-city-magnific-buildings-grid')).toBe(false);
     for(const item of NEXUS_CITY_BUILDING_SPRITES){
-      const source=NEXUS_CITY_ATLAS_SOURCES.find(entry=>entry.key===item.atlasKey);
-      expect(source).toBeDefined();
-      if(item.cellIndex===undefined){
-        expect(source?.kind).toBe('complete');
-        expect(item.quadrant).toBeGreaterThanOrEqual(0);
-        expect(item.quadrant).toBeLessThan(4);
-      }else{
-        expect(source?.kind).toBe('buildings-grid');
-        expect(item.cellIndex).toBeGreaterThanOrEqual(0);
-        expect(item.cellIndex).toBeLessThan(50);
-        expect(item.quadrant).toBe(0);
-      }
       expect(NEXUS_BUILDING_BLUEPRINTS.some(x=>x.id===item.id)).toBe(true);
       expect(getNexusCityBuildingSpriteAssignment(item.id)).toEqual(item);
-      expect(getNexusCityBuildingTextureKey(item.id)).toBe('nexus-city-sprite-'+item.id);
+      expect(getNexusCityBuildingTextureKey(item.id)).toBeUndefined();
+      expect(getNexusCityBuildingArtMode(item.id)).toBe('code');
     }
+    expect(getNexusCityBuildingSpriteAssignment('unknown-building')).toBeUndefined();
+    expect(getNexusCityBuildingTextureKey('unknown-building')).toBeUndefined();
   });
   it('keeps the reviewed source-file and cell assignments stable and distinct',()=>{
     const assignments=new Map(NEXUS_CITY_BUILDING_SPRITES.map(item=>[
@@ -230,26 +223,26 @@ describe('Nexus City source-art integration',()=>{
     expect(Object.keys(expected)).toHaveLength(20);
     for(const [id,slot] of Object.entries(expected))expect(assignments.get(id)).toBe(slot);
   });
-  it('reports all twenty authored building identities as raster art',()=>{
-    expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:20,procedural:0,covered:20});
-    for(const blueprint of NEXUS_BUILDING_BLUEPRINTS)expect(getNexusCityBuildingArtMode(blueprint.id)).toBeDefined();
+  it('reports all twenty authored building identities as hand-authored code art',()=>{
+    expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,code:20,archivedSource:20,covered:20});
+    for(const blueprint of NEXUS_BUILDING_BLUEPRINTS)expect(getNexusCityBuildingArtMode(blueprint.id)).toBe('code');
     expect(getNexusCityBuildingArtMode('unknown-building')).toBeUndefined();
   });
-  it('resolves all specialty silhouettes to their own raster source slots',()=>{
+  it('retains specialty-source provenance while routing every landmark through the code renderer',()=>{
     for(const id of ['city-building-greenhouse-02','city-building-cottage-14','city-building-forest-cabin-17','city-building-forest-cabin-18']){
       const assignment=getNexusCityBuildingSpriteAssignment(id);
       expect(assignment?.cellIndex).toBeDefined();
       expect(assignment?.atlasKey).toBe('nexus-city-magnific-buildings-grid');
-      expect(getNexusCityBuildingArtMode(id)).toBe('raster');
+      expect(getNexusCityBuildingArtMode(id)).toBe('code');
     }
     const guildhall=getNexusCityBuildingSpriteAssignment('city-building-artisan-guild-08');
     expect(guildhall?.atlasKey).toBe('nexus-city-magnific-buildings-grid');
     expect(guildhall?.cellIndex).toBe(33);
-    expect(getNexusCityBuildingArtMode('city-building-artisan-guild-08')).toBe('raster');
+    expect(getNexusCityBuildingArtMode('city-building-artisan-guild-08')).toBe('code');
     const moonArchive=getNexusCityBuildingSpriteAssignment('city-building-observatory-11');
     expect(moonArchive?.atlasKey).toBe('nexus-city-magnific-buildings-grid');
     expect(moonArchive?.cellIndex).toBe(21);
-    expect(getNexusCityBuildingArtMode('city-building-observatory-11')).toBe('raster');
+    expect(getNexusCityBuildingArtMode('city-building-observatory-11')).toBe('code');
     expect(NEXUS_CITY_PROCEDURAL_SPECIALTIES).toHaveLength(0);
     expect(new Set(NEXUS_CITY_PROCEDURAL_SPECIALTIES).size).toBe(0);
     for(const id of NEXUS_CITY_PROCEDURAL_SPECIALTIES){
