@@ -163,7 +163,7 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
   const inventory = candidate.schemaVersion === 2
     ? createDefaultInventory()
     : parseInventoryState(JSON.stringify(candidate.inventory));
-  const estate = candidate.schemaVersion === 4 || candidate.schemaVersion === 5 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION
+  const estate = candidate.schemaVersion === 4 || candidate.schemaVersion === 5 || candidate.schemaVersion === 6 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION
     ? parseEstateState(JSON.stringify(candidate.estate))
     : createDefaultEstateState();
   const migratedFarm = candidate.schemaVersion === 4
