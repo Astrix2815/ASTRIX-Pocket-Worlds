@@ -507,6 +507,7 @@ describe('public Central Lobby presence', () => {
     const code = 'b'.repeat(64);
     const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
     await client.join('Mira', 24, 18, 'friends-room', code);
+    expect(client.joinedWithPrivateInvitation).toBe(true);
     expect(MockLobbyWebSocket.instances[0]?.sent.find(message => message.type === 'join'))
       .toMatchObject({ roomId: 'friends-room', invitationCode: code });
 
@@ -516,6 +517,7 @@ describe('public Central Lobby presence', () => {
     expect(MockLobbyWebSocket.instances[1]?.sent.find(message => message.type === 'join'))
       .toMatchObject({ roomId: 'friends-room', invitationCode: code });
     client.leave();
+    expect(client.joinedWithPrivateInvitation).toBe(false);
   });
 
   it('validates invitation codes before opening a WebSocket', async () => {
