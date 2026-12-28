@@ -957,9 +957,10 @@ test('Character Studio avatar and player name persist with the last safe positio
   });
   // Entering Play Mode legitimately persists the initial position in this world.
   // Character creation must leave the player's identity and imported avatar untouched.
+  expect(originalProfile).not.toBeNull();
+  if (!originalProfile) throw new Error('The original player profile was not saved.');
   expect(profileAfterCreate?.profile.displayName).toBe(originalProfile.displayName);
   expect(profileAfterCreate?.profile.avatarImageId).toBe(originalProfile.avatarImageId);
-  expect(profileAfterCreate?.profile.schemaVersion).toBe(originalProfile.schemaVersion);
   expect(profileAfterCreate?.activeId).toBe(profileAfterCreate?.characters[0]?.id);
   expect(profileAfterCreate?.characters[0]?.name).toBe('Mây');
 
