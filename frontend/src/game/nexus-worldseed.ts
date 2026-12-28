@@ -42,7 +42,7 @@ export function createWorldseedGarden(plotIds: readonly string[]): WorldseedGard
       plotIds.some((id) => !id || id.length > 96)) throw new TypeError('Invalid Worldseed plot IDs');
   return { schemaVersion: WORLDSEED_SCHEMA_VERSION, plots: Object.fromEntries(plotIds.map((id) => [id, {
     id, speciesId: null, plantedAt: null, lastWateredAt: null, growthMinutesAccrued: 0
-  }])), unlockedSpecies: ['lumen-petal', 'glass-daisy'] };
+  }])), unlockedSpecies: ['lumen-petal', 'moon-bloom', 'resonance-vine', 'stardust-orchid', 'glass-daisy'] };
 }
 export function plantWorldseed(state: WorldseedGardenState, plotId: string, speciesId: string, plantedAt: string, season: WorldClockSeason): WorldseedGardenState {
   const plot = state.plots[plotId];
