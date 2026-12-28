@@ -13,7 +13,6 @@ const TEXT:Readonly<Record<AppLanguage,{
  hi:{title:'को-ऑप मीटअप',count:n=>'इस लॉबी में '+n+' खिलाड़ी',connect:'पहले Central Lobby से जुड़ें।',activity:'समूह गतिविधि चुनें',invite:'निजी मीटअप आमंत्रण बनाएँ',copy:'मीटअप विवरण कॉपी करें',created:'निजी आमंत्रण बन गया। इसे अधिकतम 7 दोस्तों के साथ साझा करें।',failed:'मीटअप आमंत्रण नहीं बन सका।',noInvite:'दोस्तों को बुलाने के लिए निजी आमंत्रण बनाएँ।',expires:'आमंत्रण समाप्ति',note:'आमंत्रण खिलाड़ियों को एक लॉबी में लाता है। सभी को वही गतिविधि चुननी होगी। साझा उद्देश्य, सिंक प्रगति और को-ऑप पुरस्कार अभी लागू नहीं हैं; कोई पुरस्कार नहीं मिलता।',names:{'festival-parade':'फेस्टिवल परेड','garden-tending':'कम्युनिटी गार्डन','photo-expedition':'फोटो अभियान','scavenger-relay':'खोज रिले','arcade-party':'Astral Arcade पार्टी','community-cleanup':'कम्युनिटी सफ़ाई'}},
  ko:{title:'협동 모임',count:n=>'로비 플레이어 '+n+'명',connect:'먼저 Central Lobby에 연결하세요.',activity:'그룹 활동 선택',invite:'비공개 모임 초대 만들기',copy:'모임 정보 복사',created:'비공개 초대를 만들었습니다. 최대 7명의 친구와 공유하세요.',failed:'모임 초대를 만들 수 없습니다.',noInvite:'친구를 초대하려면 비공개 초대를 만드세요.',expires:'초대 만료',note:'초대를 통해 같은 로비에 모일 수 있습니다. 모든 플레이어가 같은 활동을 직접 선택해야 합니다. 공유 목표, 동기화 진행도, 협동 보상은 아직 구현되지 않았으며 보상은 지급되지 않습니다.',names:{'festival-parade':'축제 퍼레이드','garden-tending':'커뮤니티 정원','photo-expedition':'사진 탐험','scavenger-relay':'수집 릴레이','arcade-party':'Astral Arcade 파티','community-cleanup':'커뮤니티 정화'}}
 };
-function item<K extends keyof HTMLElementTagNameMap>(tag:K,cls:string,text:string):HTMLElementTagNameMap[K]{const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;}
 const dialog=document.querySelector<HTMLDialogElement>('#play-coop-dialog');
 const title=document.querySelector<HTMLElement>('#coop-title');
 const count=document.querySelector<HTMLElement>('#coop-player-count');
@@ -93,7 +92,7 @@ window.addEventListener('astrix:coop-invite-result',(event)=>{
     !Number.isFinite(detail.expiresAt))return;
  activeInvite={activityId:detail.activityId as NexusCoopActivityId,code:detail.code,roomId:detail.roomId,expiresAt:detail.expiresAt as number};
  const copy=TEXT[language()];
- if(invitePreview)invitePreview.textContent='Room '+activeInvite.roomId+' · '+copy.expires+': '+new Date(activeInvite.expiresAt).toLocaleString();
+ if(invitePreview)invitePreview.textContent='Room '+activeInvite.roomId+' · Invite code: '+activeInvite.code+' · '+copy.expires+': '+new Date(activeInvite.expiresAt).toLocaleString();
  setStatus(copy.created);render();
 });
 window.addEventListener('astrix:play-language',()=>{if(dialog?.open)render();});
