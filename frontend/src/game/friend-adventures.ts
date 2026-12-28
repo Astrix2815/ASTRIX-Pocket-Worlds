@@ -359,6 +359,25 @@ function withBond(state: FriendAdventureState, friendId: string, amount: number)
   return { ...state.friendship, [friendId]: Math.min(MAX_FRIEND_BOND, (state.friendship[friendId] ?? 0) + amount) };
 }
 
+/**
+ * Reward a distinct shared activity in the persistent friendship meter.
+ * NPC chat rapport owns the repeated-activity check; this helper keeps the
+ * separate quest/gift UI in sync without changing the saved schema.
+ */
+export function recordFriendHangoutBond(
+  state: FriendAdventureState,
+  friendId: string,
+  repeated: boolean
+): { state: FriendAdventureState; changed: boolean } {
+  if (repeated || !getFriendProfile(friendId)) return { state, changed: false };
+  const currentBond = state.friendship[friendId] ?? 0;
+  if (currentBond >= MAX_FRIEND_BOND) return { state, changed: false };
+  return {
+    state: { ...state, friendship: withBond(state, friendId, 2) },
+    changed: true
+  };
+}
+
 export function startFriendQuest(
   state: FriendAdventureState,
   friendId: string
