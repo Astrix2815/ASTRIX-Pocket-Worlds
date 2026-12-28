@@ -842,7 +842,7 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await page.locator('#play-npc-chat-send').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('blueberry pie');
   const bondsAfterChat = await page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem('astrix-pocket-worlds:player-save:v7') ?? '{}');
+    const save = JSON.parse(localStorage.getItem('astrix-pocket-worlds:player-save:v8') ?? '{}');
     return {
       friendship: save.friendAdventure?.friendship?.npc_mira ?? 0,
       rapport: save.npcChat?.conversations?.npc_mira?.rapport ?? 0
