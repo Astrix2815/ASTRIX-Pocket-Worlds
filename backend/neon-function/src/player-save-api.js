@@ -218,7 +218,9 @@ const WORLDSEED_HYBRID_RECIPES = Object.freeze({
   "echo-orchid": ["resonance-vine", "stardust-orchid"]
 });
 function isValidWorldseedTimestamp(value) {
-  return typeof value === "string" && value.length <= 40 && Number.isFinite(Date.parse(value));
+  if (typeof value !== "string" || value.length > 40) return false;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === value;
 }
 function isValidWorldseedGarden(value) {
   if (!hasExactPlayerCharacterKeys(value, ["schemaVersion", "garden", "journal"]) ||
@@ -228,9 +230,10 @@ function isValidWorldseedGarden(value) {
       !Array.isArray(value.garden.unlockedSpecies) || !Array.isArray(value.journal) ||
       value.journal.length > 128) return false;
   const unlocked = value.garden.unlockedSpecies;
+  const requiredStarterSpecies = ["lumen-petal", "moon-bloom", "resonance-vine", "stardust-orchid", "glass-daisy"];
   if (unlocked.length > WORLDSEED_SPECIES_IDS.size ||
       !unlocked.every((id) => typeof id === "string" && WORLDSEED_SPECIES_IDS.has(id)) ||
-      new Set(unlocked).size !== unlocked.length) return false;
+      !requiredStarterSpecies.every((id) => unlocked.includes(id)) || new Set(unlocked).size !== unlocked.length) return false;
   const plotKeys = Object.keys(value.garden.plots);
   if (plotKeys.length !== WORLDSEED_PLOT_IDS.size ||
       !plotKeys.every((id) => WORLDSEED_PLOT_IDS.has(id))) return false;
