@@ -720,7 +720,6 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   document.documentElement.dataset.nexusCityBuildingRenderer='hand-authored-blueprints';
   document.documentElement.dataset.nexusCityGatewayRenderer='hand-authored-pixel';
   document.documentElement.dataset.nexusCityFixtureRenderer='hand-authored-pixel';
-  document.documentElement.dataset.nexusCityCodeTreeArt='8/8';
   for(const item of NEXUS_CITY_BUILDING_SPRITES){
     const key=getNexusCityBuildingTextureKey(item.id)!;
     if(scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
@@ -799,7 +798,6 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   // The remaining generated atlases are intentionally reference-only. The
   // corresponding live elements are painted by drawCityFixture and
   // drawWorldDecoration so every district shares one crisp 2px pixel style.
-  document.documentElement.dataset.nexusCityCodeGatewayArt='9/9';
   document.documentElement.dataset.nexusCityCodeFixtureArt='phaser-pixel';
   return count;
 }
