@@ -45,7 +45,7 @@ import { drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoT
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
-import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
+import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityPathTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
@@ -1920,6 +1920,10 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private drawNexusNatureSprite(decoration: WorldDocument['decorations'][number]): boolean {
+    // Preserve the legacy decoration records/IDs, but skip redundant tree renders
+    // where the newer eight-tree woods perimeter already supplies the artwork.
+    if(this.pendingNexusCityAssets&&decoration.type==='tree'&&
+      NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS.some(([x,y])=>x===decoration.x&&y===decoration.y))return true;
     const anchor = this.getDecorationGroundAnchor(decoration);
     const ground = this.getWorldRenderPoint(anchor.x, anchor.y);
     if(decoration.type==='portal'){
@@ -1938,8 +1942,8 @@ export class PlayScene extends Phaser.Scene {
     let targetWidth=72,targetHeight=64;
     if(decoration.type==='tree'){
       textureKey=getNexusCityNatureTextureKey(decoration.id);
-      targetHeight=112*Math.max(0.85,Math.min(1.12,decoration.scale||1));
-      targetWidth=72;
+      targetHeight=90*Math.max(0.85,Math.min(1.12,decoration.scale||1));
+      targetWidth=60;
     }else{
       // Fixture IDs extend the saved decoration vocabulary; use a narrow string
       // adapter here rather than widening the persisted world schema.
@@ -1961,7 +1965,7 @@ export class PlayScene extends Phaser.Scene {
     // Keep it in the decoration graphics map so camera culling hides the shadow
     // at exactly the same time as its matching image.
     const decorationKind=decoration.type as string;
-    const shadowWidth=decorationKind==='tree'?48
+    const shadowWidth=decorationKind==='tree'?40
       :decorationKind==='bridge'?72
       :decorationKind==='fence'?36
       :decorationKind==='rock'?22

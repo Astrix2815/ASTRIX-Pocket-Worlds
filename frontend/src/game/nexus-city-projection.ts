@@ -242,7 +242,7 @@ function terrainColor(tile:TileType,seed:number,season:NexusIsoSeason='summer'):
  * colour is clustered. Stone retains per-cell variation for readable pavers.
  */
 export function getNexusIsoTerrainPatchSeed(tile:TileType,cellX:number,cellY:number):number{
-  const patchSize=tile==='grass'?6:tile==='sand'?3:1;
+  const patchSize=tile==='grass'?6:tile==='sand'?3:tile==='stone'?3:1;
   return hashCell(Math.floor(cellX/patchSize),Math.floor(cellY/patchSize));
 }
 
@@ -332,18 +332,18 @@ export function drawNexusIsoTileTop(
   }
 
   if (tile === 'stone') {
-    // Three uneven flagstone faces, each with a light rim and darker grout.
+    // Two broad, softly lit flagstones keep large civic courts readable
+    // without the old dense checker-like grout on every diamond.
     const pavers = [
-      { x:centerX-21+(seed%4)*2, y:centerY-5, w:12, h:4 },
-      { x:centerX-3, y:centerY-9+(seed%3)*2, w:16, h:4 },
-      { x:centerX+9, y:centerY+3+(seed%2)*2, w:12, h:4 }
+      { x:centerX-18+(seed%3)*2, y:centerY-4, w:14, h:4 },
+      { x:centerX+6, y:centerY+3+(seed%2)*2, w:12, h:4 }
     ];
     for (const paver of pavers) {
-      pixel(graphics, 0x6d796f, paver.x, paver.y+paver.h-2, paver.w, 2, 0.62);
-      pixel(graphics, 0xb9bca7, paver.x+2, paver.y, Math.max(4,paver.w-4), 2, 0.78);
-      pixel(graphics, 0x9ba595, paver.x, paver.y+2, paver.w, 2, 0.82);
+      pixel(graphics, 0x829084, paver.x, paver.y+paver.h-2, paver.w, 2, 0.34);
+      pixel(graphics, 0xc2cbb9, paver.x+2, paver.y, Math.max(4,paver.w-4), 2, 0.46);
+      pixel(graphics, 0xa8b39f, paver.x, paver.y+2, paver.w, 2, 0.44);
     }
-    if ((seed & 7) === 3) pixel(graphics, 0xc7c7ad, centerX-18, centerY+5, 4, 2, 0.5);
+    if ((seed & 15) === 3) pixel(graphics, 0xd4d4bd, centerX-18, centerY+5, 4, 2, 0.28);
   } else if (tile === 'sand') {
     const grains = [
       [centerX-18+(seed&7)*2,centerY-2],

@@ -43,3 +43,10 @@ Generated with Magnific Auto on 2026-12-28. All six image-generation operations 
 - Replaced overlapping auto-detected nature-atlas strips with six isolated source crops from the six standalone first-row tree silhouettes. Each tree sprite is trimmed and alpha-keyed independently; the runtime reports all six tree variants loaded.
 - Replaced the dense 24-tree block with eight well-spaced, visual-only perimeter trees around the woods clearing. Tree display size is reduced to 68×100px; no path, navigation, collision, saved decoration or resident position changes.
 - Mobile Nexus City HUD width is capped at 170px and expanded content at 190px. Daily activity cards use tighter spacing and smaller secondary copy; the full suggestions remain scrollable. Browser E2E asserts the mobile HUD bounds and all six tree textures.
+
+
+## Final city foliage and paving balance — v5
+
+- The existing `city-tree-*` world-decoration IDs and positions are preserved. Fifteen dense/overlapping legacy tree anchors are now hidden only by the Nexus City renderer; the newer eight perimeter trees remain the visible forest framing. Remaining legacy tree sprites are smaller (60×90px).
+- The Market Street stone forecourt is reduced from a 5.5×3.2 to a 4.1×2.35 tile ellipse. Stone base colours are clustered in 3×3 groups and each tile uses two lower-contrast paver faces instead of three bright/dark marks, reducing the grey checkerboard effect.
+- Navigation, saved world decoration records, NPC IDs, gateway IDs and all player save fields remain unchanged.

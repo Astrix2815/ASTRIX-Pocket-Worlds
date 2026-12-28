@@ -21,6 +21,13 @@ export interface LobbyCityFixture {
 }
 
 export const NEXUS_CITY_SIZE = Object.freeze({ width: 120, height: 120, tileSize: 32 });
+
+/** Legacy saved tree anchors now visually covered by the newer spaced woods perimeter. */
+export const NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS: readonly (readonly [number,number])[] = Object.freeze([
+  [84,42],[82,78],[90,78],[114,78],[86,64],
+  [84,90],[116,90],[82,116],[116,116],[82,82],
+  [114,82],[94,72],[108,72],[82,100],[114,104]
+]);
 export const NEXUS_CITY_SPAWN = Object.freeze({ x: 65, y: 65 });
 
 export interface NexusCityPreviewDistrict {
@@ -352,7 +359,8 @@ export function createMultiverseLobbyWorld(): WorldDocument {
 
   // Compact civic courts: the plaza, market forecourt and observatory terrace.
   paintEllipse(world, 60, 60, 6.2, 5.0, 'stone');
-  paintEllipse(world, 60, 20, 5.5, 3.2, 'stone');
+  // Smaller, calmer market forecourt; the old broad stone ellipse read as a dark checkerboard block.
+  paintEllipse(world, 60, 20, 4.1, 2.35, 'stone');
   paintEllipse(world, 100, 20, 6.0, 6.0, 'stone');
   paintEllipse(world, 20, 100, 6.0, 3.4, 'sand');
 

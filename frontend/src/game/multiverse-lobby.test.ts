@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
+import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
@@ -86,6 +86,20 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_SPAWN).toEqual({ x: 65, y: 65 });
     expect(MULTIVERSE_GATEWAYS).toHaveLength(9);
     expect(world.decorations.filter((item) => item.type === 'portal')).toHaveLength(9);
+  });
+
+  it('thins overlapping legacy tree art without deleting saved world decorations',()=>{
+    expect(NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS).toHaveLength(15);
+    expect(new Set(NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS.map(([x,y])=>x+','+y)).size).toBe(15);
+    for(const [x,y] of NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS){
+      expect(NEXUS_CITY_FIXTURES.some(fixture=>fixture.type==='tree'&&fixture.x===x&&fixture.y===y)).toBe(false);
+    }
+    const world=createMultiverseLobbyWorld();
+    const legacyTrees=world.decorations.filter(item=>item.type==='tree');
+    expect(legacyTrees.length).toBeGreaterThan(0);
+    for(const tree of legacyTrees){
+      expect(tree.id).toMatch(/^city-tree-\\d+$/);
+    }
   });
 
   it('defines six walkable Preview destinations without changing map scale or spawn',()=>{
