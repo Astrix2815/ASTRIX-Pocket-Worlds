@@ -962,6 +962,12 @@ test('Character Studio avatar and player name persist with the last safe positio
     }).playerCharacters;
   });
   expect(afterDelete).toEqual({ schemaVersion: 1, characters: [], selectedCharacterId: null });
+  const retainedAvatar = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
+    if (!raw) return null;
+    return (JSON.parse(raw) as { profile: { avatarImageId: string | null } }).profile.avatarImageId;
+  });
+  expect(retainedAvatar).toBeTruthy();
   await page.locator('#player-character-close').click();
 });
 
@@ -1040,7 +1046,7 @@ test('gathers world resources into the separate player save, keeps nodes one-tim
       worldContainsPlayerInventory: workspace.worlds.some((world) => Object.prototype.hasOwnProperty.call(world, 'inventory'))
     };
   });
-  expect(persisted?.save.schemaVersion).toBe(6);
+  expect(persisted?.save.schemaVersion).toBe(7);
   expect(persisted?.save.inventory.items).toMatchObject({ wood: 1, leaf: 1 });
   expect(persisted?.save.inventory.harvestedNodes).toContain('e2e-inventory-world/e2e-resource-node');
   expect(persisted?.worldContainsPlayerInventory).toBe(false);
@@ -1365,7 +1371,7 @@ test('mini-map opens and estate purchase, materials and house construction persi
       )
     };
   });
-  expect(persisted?.save.schemaVersion).toBe(6);
+  expect(persisted?.save.schemaVersion).toBe(7);
   expect(persisted?.save.estate.ownedPlots).toContain('lot-northwest');
   expect(persisted?.save.estate.buildings).toContainEqual({
     plotId: 'lot-northwest',
