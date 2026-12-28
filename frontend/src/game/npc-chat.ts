@@ -690,7 +690,6 @@ function responseFor(
         ? 'Mình nghe đây. Hôm nay bạn đang cảm thấy thế nào?'
         : 'I am listening. What has today been feeling like for you?';
     }
-    case 'weather': return weatherReply(worldId, worldDate, language);
     case 'world':
       return language === 'vi'
         ? choose(['Hay mình cùng trang trí một góc nhỏ thành nơi picnic nhé? Mình thích những chỗ có chỗ ngồi, cây và hoa.', 'Ta có thể đi dạo quanh hồ, tìm một góc đẹp rồi xây thứ gì đó ở đó.', 'Mình vote làm một căn nhà nhỏ có ban công, vườn và một chiếc ghế ngắm trời.'], memory.messageCount)
