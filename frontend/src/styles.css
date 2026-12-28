@@ -2348,3 +2348,74 @@ html[data-preview-mode="city"] .play-minimap-widget {
 .play-npc-hangouts .play-npc-date-invite { border-color:rgba(241,154,190,.45); color:#ffe1ed; background:#55364a; }
 .play-npc-hangouts .play-npc-date-invite:hover { background:#70435d; }
 .play-npc-hangouts .play-npc-date-invite:disabled { opacity:.8; cursor:default; }
+
+
+/* Upcoming town calendar and open-panel HUD sizing. */
+.play-town-calendar-widget {
+  display: grid;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid rgba(85, 200, 232, .28);
+  border-radius: 9px;
+  background: rgba(23, 29, 47, .9);
+}
+.play-town-calendar-widget[hidden],
+.play-town-calendar-panel[hidden] { display: none !important; }
+.play-town-calendar-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  padding: 3px 4px;
+  border: 0;
+  color: #eaf8ff;
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+.play-town-calendar-toggle:hover { color: #a8e7f8; }
+.play-town-calendar-chevron { color: #91c9db; font-size: 14px; transition: transform .16s ease; }
+.play-town-calendar-toggle[aria-expanded="true"] .play-town-calendar-chevron { transform: rotate(180deg); }
+.play-town-calendar-panel { display: grid; gap: 7px; }
+.play-town-calendar-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.play-town-calendar-heading strong { color: #f0f8ff; font-size: 11px; }
+.play-town-calendar-heading small { color: #9fb5c9; font-size: 8px; font-variant-numeric: tabular-nums; }
+#play-town-calendar-subtitle { margin: 0; color: #b5c6d6; font-size: 9px; line-height: 1.4; }
+.play-town-calendar-events { display: grid; gap: 5px; }
+.play-town-calendar-event {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid rgba(167, 190, 211, .18);
+  border-radius: 7px;
+  background: rgba(29, 39, 59, .9);
+}
+.play-town-calendar-event-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; }
+.play-town-calendar-event-title { min-width: 0; color: #eff7ff; font-size: 9px; line-height: 1.35; }
+.play-town-calendar-type { flex: 0 0 auto; color: #9edcf0; font-size: 7px; font-weight: 800; letter-spacing: .035em; text-transform: uppercase; }
+.play-town-calendar-type-birthday { color: #f0b6d2; }
+.play-town-calendar-event-description { margin: 0; color: #bac8d8; font-size: 8px; line-height: 1.4; }
+.play-town-calendar-event-meta { color: #a5dff0; font-size: 8px; line-height: 1.35; }
+.play-town-calendar-event-location { color: #91a8bd; font-size: 8px; }
+.play-town-calendar-empty { margin: 0; padding: 8px; border: 1px dashed rgba(167, 190, 211, .25); border-radius: 7px; color: #b5c6d6; font-size: 9px; line-height: 1.45; }
+.play-town-calendar-note { color: #8fa4b8; font-size: 8px; line-height: 1.4; }
+.play-town-calendar-widget .play-town-calendar-toggle { min-height: 34px; }
+html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
+html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
+  max-height: min(58dvh, 520px);
+}
+@media (max-width: 620px) {
+  .play-town-calendar-widget { padding: 6px; }
+  .play-town-calendar-toggle { min-height: 34px; font-size: 10px; }
+  .play-town-calendar-event { padding: 7px; }
+  html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
+  html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
+    max-height: min(58dvh, 480px);
+  }
+}
