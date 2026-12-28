@@ -31,9 +31,10 @@ import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { drawAstrixPlayerPixelCharacter } from './player-character-art';
+import type { PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
-import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
+import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
@@ -220,6 +221,7 @@ export class PlayScene extends Phaser.Scene {
   private avatarImage?: Phaser.GameObjects.Image;
   private avatarTextureKey?: string;
   private profile: PlayerProfile = createDefaultPlayerProfile();
+  private activePlayerCharacter: PlayerCharacter | null = null;
   private worldClock: WorldClockState = createDefaultWorldClock();
   private dialogueProgress = new Map<string, number>();
   private atmosphereTimer?: Phaser.Time.TimerEvent;
@@ -289,6 +291,7 @@ export class PlayScene extends Phaser.Scene {
     this.npcLanguage = getSavedAppLanguage();
     this.avatarImage = undefined;
     this.avatarTextureKey = undefined;
+    this.activePlayerCharacter = null;
     if (!isValidWorldDocument(data?.world)) {
       dispatchWindowEvent('astrix:world-status', { message: 'Could not open Play Mode: the active world is invalid.' });
       this.scene.start('WorldScene');
@@ -1573,16 +1576,27 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
-  /** Create compact native 16×32 ASTRIX frames so the room avatar is not a tiny 16px mark inside a 128px transparent canvas. */
+  /** Create compact native 16×32 player frames for the city interior. */
   private getNexusInteriorDefaultPlayerTexture(facing:AvatarDirection,walkFrame=0):string{
     const frame=Math.max(0,Math.min(4,Math.floor(walkFrame)));
-    const key='astrix-nexus-room-player-'+facing+'-'+frame;
+    const character=this.activePlayerCharacter;
+    const identity=character?.id??'default';
+    const key='astrix-nexus-room-player-'+identity+'-'+facing+'-'+frame;
     if(this.textures.exists(key))return key;
     const graphics=this.add.graphics();
-    drawAstrixPlayerPixelCharacter(
-      graphics,8,32,frame,facing,
-      {action:frame===0?'idle':'walk',frame}
-    );
+    if(character){
+      drawFineVoxelCharacter(graphics,8,32,{
+        id:character.id,
+        bodyBase:character.appearance.bodyBase,
+        style:character.appearance.style,
+        palette:character.appearance.palette
+      },frame,facing,{emotion:'neutral'});
+    }else{
+      drawAstrixPlayerPixelCharacter(
+        graphics,8,32,frame,facing,
+        {action:frame===0?'idle':'walk',frame}
+      );
+    }
     graphics.generateTexture(key,16,32);
     graphics.destroy();
     return key;
@@ -1687,7 +1701,9 @@ export class PlayScene extends Phaser.Scene {
     this.avatarNameLabel?.setVisible(false);
     this.playerEmoteLabel?.setVisible(false);
     document.documentElement.dataset.nexusInterior=buildingId;
-    document.documentElement.dataset.nexusInteriorAvatar=this.avatarTextureKey?'custom':'astrix-default';
+    document.documentElement.dataset.nexusInteriorAvatar=this.activePlayerCharacter
+      ? 'player-character'
+      : this.avatarTextureKey?'custom':'astrix-default';
     document.documentElement.dataset.nexusInteriorActorWidth=String(Math.round((this.nexusInteriorUsesDefaultAvatar?16:128)*roomActorScale));
     document.documentElement.dataset.nexusInteriorActorHeight=String(Math.round((this.nexusInteriorUsesDefaultAvatar?32:128)*roomActorScale));
     document.documentElement.dataset.nexusInteriorFacing='down';
@@ -3194,10 +3210,25 @@ export class PlayScene extends Phaser.Scene {
     // Keep the character geometry local to its Graphics object. Scaling a
     // Graphics object that contains world-space vertices also scales the
     // world offset, pushing the avatar away as the player travels.
-    drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
+    if (this.activePlayerCharacter) {
+      const character = this.activePlayerCharacter;
+      drawFineVoxelCharacter(this.avatarGraphics, 0, 0, {
+        id: character.id,
+        bodyBase: character.appearance.bodyBase,
+        style: character.appearance.style,
+        palette: character.appearance.palette
+      }, this.walkFrame, this.facing, pose);
+      // The fine-voxel renderer outputs a 16×28 native sprite; 3× gives a
+      // readable 48×84 foot-anchored player on both desktop and phone.
+      this.avatarGraphics.setScale(3);
+      document.documentElement.dataset.playerCharacterId = character.id;
+    } else {
+      drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
+      this.avatarGraphics.setScale(WORLD_CHARACTER_PIXEL_SCALE);
+      document.documentElement.dataset.playerCharacterId = '';
+    }
     this.playerLastVisualAction = action;
     this.avatarGraphics.setVisible(true);
-    this.avatarGraphics.setScale(WORLD_CHARACTER_PIXEL_SCALE);
     this.positionAvatarVisual();
   }
 
@@ -3215,7 +3246,7 @@ export class PlayScene extends Phaser.Scene {
       this.avatarGraphics.setPosition(renderPosition.x, renderPosition.y)
         .setDepth(renderDepth + 3).setVisible(true);
     }
-    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(
+    this.avatarNameLabel?.setText(this.activePlayerCharacter?.name ?? this.profile.displayName).setPosition(
       renderPosition.x,
       renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 100 : 52)
     )
@@ -3255,8 +3286,15 @@ export class PlayScene extends Phaser.Scene {
 
   private loadPlayerProfile(): PlayerProfile {
     try {
-      return readPlayerSave(window.localStorage).profile;
+      const save = readPlayerSave(window.localStorage);
+      this.activePlayerCharacter = save.playerCharacters.characters.find(
+        (character) => character.id === save.activePlayerCharacterId
+      ) ?? null;
+      document.documentElement.dataset.playerCharacterId = this.activePlayerCharacter?.id ?? '';
+      return save.profile;
     } catch {
+      this.activePlayerCharacter = null;
+      document.documentElement.dataset.playerCharacterId = '';
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'Player save could not be read. This session will use a temporary profile.'
       });
@@ -3268,7 +3306,10 @@ export class PlayScene extends Phaser.Scene {
     try {
       this.profile = withPlayerPosition(this.profile, this.world.id, this.position);
       updatePlayerSave(window.localStorage, { profile: this.profile });
-      dispatchWindowEvent('astrix:play-profile-state', { displayName: this.profile.displayName });
+      dispatchWindowEvent('astrix:play-profile-state', {
+        displayName: this.profile.displayName,
+        characterName: this.activePlayerCharacter?.name ?? null
+      });
     } catch {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'Your position could not be saved in this browser. Export your world as a backup.'
@@ -3278,7 +3319,15 @@ export class PlayScene extends Phaser.Scene {
 
   private async loadPlayerAvatar(): Promise<void> {
     const imageId = this.profile.avatarImageId;
-    dispatchWindowEvent('astrix:play-profile-state', { displayName: this.profile.displayName });
+    dispatchWindowEvent('astrix:play-profile-state', {
+        displayName: this.profile.displayName,
+        characterName: this.activePlayerCharacter?.name ?? null
+      });
+    if (this.activePlayerCharacter) {
+      // A procedural Player Character takes precedence over an imported PNG avatar.
+      dispatchWindowEvent('astrix:play-avatar-state', { loaded: true, selected: true });
+      return;
+    }
     if (!imageId) {
       dispatchWindowEvent('astrix:play-avatar-state', { loaded: false, selected: false });
       return;
