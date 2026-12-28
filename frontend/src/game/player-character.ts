@@ -445,6 +445,31 @@ export function serializePlayerCharacterCollection(collection: PlayerCharacterCo
 }
 
 
+/**
+ * Key rendered character textures by the full appearance, not only by stable ID.
+ * Editing a saved character must invalidate its cached interior sprite.
+ */
+export function getPlayerCharacterAppearanceCacheKey(
+  character: Pick<PlayerCharacter, 'id' | 'appearance'>
+): string {
+  const { bodyBase, palette, style } = character.appearance;
+  return [
+    character.id,
+    bodyBase,
+    palette.skin.toString(16),
+    palette.hair.toString(16),
+    palette.outfit.toString(16),
+    palette.trim.toString(16),
+    palette.accent.toString(16),
+    style.hair,
+    style.outfit,
+    style.accessory,
+    style.eye,
+    style.head
+  ].join('-');
+}
+
+
 export function createDefaultPlayerCharacterCollection(): PlayerCharacterCollection {
   return { schemaVersion: PLAYER_CHARACTER_COLLECTION_SCHEMA_VERSION, characters: [] };
 }
