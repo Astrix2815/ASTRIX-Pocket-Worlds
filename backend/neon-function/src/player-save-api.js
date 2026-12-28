@@ -210,12 +210,16 @@ function isValidPlayerCharacter(value) {
 }
 
 function isValidPlayerCharacterCollection(value) {
-  if (!hasExactKeys(value, ["schemaVersion", "characters"]) ||
+  if (!hasExactKeys(value, ["schemaVersion", "characters"], ["selectedCharacterId"]) ||
       value.schemaVersion !== 1 || !Array.isArray(value.characters) ||
       value.characters.length > 3 || !value.characters.every(isValidPlayerCharacter)) {
     return false;
   }
-  return new Set(value.characters.map((character) => character.id)).size === value.characters.length;
+  const ids = value.characters.map((character) => character.id);
+  if (new Set(ids).size !== ids.length) return false;
+  const selectedCharacterId = value.selectedCharacterId ?? null;
+  return selectedCharacterId === null ||
+    (typeof selectedCharacterId === "string" && ids.includes(selectedCharacterId));
 }
 
 
