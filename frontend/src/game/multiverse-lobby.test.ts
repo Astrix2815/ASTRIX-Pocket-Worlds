@@ -97,8 +97,15 @@ describe('Nexus City world template', () => {
     expect(isNexusCityLegacyTreeDecorationId('woods-tree-01')).toBe(false);
     expect(isNexusCityLegacyTreeDecorationId('destination-hsr-tree-01')).toBe(false);
     const groveTrees=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='tree');
-    expect(groveTrees).toHaveLength(8);
-    expect(new Set(groveTrees.map(fixture=>fixture.id)).size).toBe(8);
+    expect(groveTrees).toHaveLength(18);
+    expect(new Set(groveTrees.map(fixture=>fixture.id)).size).toBe(18);
+    const inDistrict=(predicate:(fixture:typeof groveTrees[number])=>boolean)=>groveTrees.some(predicate);
+    expect(inDistrict(fixture=>fixture.x<40&&fixture.y<40),'Meadow Homes canopy').toBe(true);
+    expect(inDistrict(fixture=>fixture.x>=38&&fixture.x<=82&&fixture.y<40),'Market Street canopy').toBe(true);
+    expect(inDistrict(fixture=>fixture.x>=38&&fixture.x<=82&&fixture.y>=40&&fixture.y<82),'Central Atrium canopy').toBe(true);
+    expect(inDistrict(fixture=>fixture.x>=82&&fixture.y<82),'Observatory Hill canopy').toBe(true);
+    expect(inDistrict(fixture=>fixture.x<40&&fixture.y>=82),'Riverside canopy').toBe(true);
+    expect(inDistrict(fixture=>fixture.x>=80&&fixture.y>=68),'Whispering Woods canopy').toBe(true);
     // Suppression is render-only: all legacy world records remain available to saves.
     expect(world.decorations.filter(item=>item.type==='tree')).toHaveLength(legacyTrees.length);
   });

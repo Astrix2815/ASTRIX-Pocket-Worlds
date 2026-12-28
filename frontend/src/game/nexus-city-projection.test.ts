@@ -7,6 +7,7 @@ import {
   drawNexusIsoTileCliffs,
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
+  isNexusCityOpenSandSurface,
   getNexusIsoTerrainColor,
   getNexusIsoTerrainPatchSeed,
   getNexusIsoChunkBounds,
@@ -39,12 +40,13 @@ describe('Nexus City soft-isometric projection', () => {
     expect(south.y - origin.y).toBe(16);
   });
 
-  it('raises the districts in the display layer without raising water or the logical map', () => {
+  it('raises only Observatory Hill and leaves the five town districts on level ground', () => {
     expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(2);
-    expect(getNexusCityElevationLevel(92, 20, 'stone')).toBe(1);
-    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBeCloseTo(1, 1);
-    expect(getNexusCityElevationLevel(65, 20, 'stone')).toBeCloseTo(1, 1);
-    expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(1);
+    expect(getNexusCityElevationLevel(108, 20, 'stone')).toBe(1);
+    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(0);
+    expect(getNexusCityElevationLevel(65, 20, 'stone')).toBe(0);
+    expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(0);
+    expect(getNexusCityElevationLevel(20, 100, 'sand')).toBe(0);
     expect(getNexusCityElevationLevel(60, 60, 'stone')).toBe(0);
     expect(getNexusCityElevationLevel(0, 0, 'grass')).toBe(0);
     expect(getNexusCityElevationLevel(100, 20, 'water')).toBe(0);
@@ -56,14 +58,43 @@ describe('Nexus City soft-isometric projection', () => {
     expect(low.y - halfHeight.y).toBe(8);
   });
 
-  it('uses two discrete visual terraces without sub-pixel cliff faces', () => {
-    const outer = getNexusCityElevationLevel(108, 20, 'grass');
-    const inner = getNexusCityElevationLevel(104, 20, 'grass');
+  it('uses one compact two-tier Observatory terrace instead of six wide contour bands', () => {
+    const outer = getNexusCityElevationLevel(110, 20, 'grass');
+    const inner = getNexusCityElevationLevel(103, 20, 'grass');
     expect(outer).toBe(1);
     expect(inner).toBe(2);
+    expect(getNexusCityElevationLevel(113,20,'grass')).toBe(0);
     expect(Number.isInteger(outer)).toBe(true);
     expect(Number.isInteger(inner)).toBe(true);
     expect(getNexusCityElevationLevel(100,20,'water')).toBe(0);
+  });
+
+  it('keeps only the Riverside courtyard and pond lip as open sand surfaces',()=>{
+    expect(isNexusCityOpenSandSurface(20,100)).toBe(true);
+    expect(isNexusCityOpenSandSurface(8,94)).toBe(true);
+    expect(isNexusCityOpenSandSurface(8,102)).toBe(false);
+    expect(isNexusCityOpenSandSurface(32,100)).toBe(false);
+    expect(isNexusCityOpenSandSurface(60,20)).toBe(false);
+  });
+
+  it('renders ordinary packed-earth paths as slim ribbons over the meadow diamond',()=>{
+    let activeColor=0;
+    const pathColor=getNexusIsoTerrainColor('sand',getNexusIsoTerrainPatchSeed('sand',20,20),'summer');
+    const pathRects:Array<[number,number,number,number]>=[];
+    const graphics={
+      fillStyle:(color:number)=>{activeColor=color;},
+      fillRect:(x:number,y:number,width:number,height:number)=>{
+        if(activeColor===pathColor)pathRects.push([x,y,width,height]);
+      }
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawNexusIsoTileTop(graphics,640,320,'sand',20,20);
+    const minX=Math.min(...pathRects.map(([x])=>x));
+    const maxX=Math.max(...pathRects.map(([x,,width])=>x+width));
+    const minY=Math.min(...pathRects.map(([,y])=>y));
+    const maxY=Math.max(...pathRects.map(([,y,,height])=>y+height));
+    expect(pathRects.length).toBeGreaterThan(0);
+    expect(maxX-minX).toBeLessThanOrEqual(30);
+    expect(maxY-minY).toBeLessThanOrEqual(16);
   });
 
   it('projects old 32px world coordinates while retaining the original cell centre', () => {

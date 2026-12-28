@@ -1947,7 +1947,7 @@ export class PlayScene extends Phaser.Scene {
       const portalCount=this.world.decorations.filter(item=>item.type==='portal').length;
       const codeTreeCount=NEXUS_CITY_FIXTURES.filter(item=>item.type==='tree').length;
       document.documentElement.dataset.nexusCityCodeGatewayArt=portalCount+'/'+MULTIVERSE_GATEWAYS.length;
-      document.documentElement.dataset.nexusCityCodeTreeArt=codeTreeCount+'/8';
+      document.documentElement.dataset.nexusCityCodeTreeArt=codeTreeCount+'/18';
     }
     this.worldTerrainBaseGraphic?.destroy();
     this.worldTerrainBaseGraphic=undefined;
@@ -2102,7 +2102,8 @@ export class PlayScene extends Phaser.Scene {
       const worldX = (fixture.x + 0.5) * TILE_SIZE;
       const worldY = (fixture.y + 0.5) * TILE_SIZE;
       const point = this.getWorldRenderPoint(worldX, worldY);
-      const visible = intersects(point.x, point.y - TILE_SIZE * 4, point.x, point.y + TILE_SIZE, TILE_SIZE * 5);
+      const topPadding=fixture.type==='tree'?TILE_SIZE*7:TILE_SIZE*4;
+      const visible = intersects(point.x, point.y - topPadding, point.x, point.y + TILE_SIZE, TILE_SIZE * 5);
       const showVector=visible&&!this.cityFixtureImages.has(fixture.id);
       if (graphic.visible !== showVector) graphic.setVisible(showVector);
     }
