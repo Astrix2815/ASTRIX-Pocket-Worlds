@@ -98,7 +98,7 @@ describe('Nexus City world template', () => {
     const legacyTrees=world.decorations.filter(item=>item.type==='tree');
     expect(legacyTrees.length).toBeGreaterThan(0);
     for(const tree of legacyTrees){
-      expect(tree.id).toMatch(/^city-tree-\\d+$/);
+      expect(tree.id).toMatch(/^city-tree-\d+$/);
     }
   });
 
