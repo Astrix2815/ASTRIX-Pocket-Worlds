@@ -32,3 +32,6 @@ The owner asked for existing artwork to be corrected directly in code rather tha
 
 
 - **2026-12-28 shoreline and plaza pass:** Observatory and Central Atrium stone pads now retain smaller display-only cores with wider planted grass margins; Riverside's open sand court is reduced to a compact center. Water/land boundaries use an 8px muted pixel transition lip while other material seams remain 4px. Unit tests assert the display-only masks and original sand/stone map cells remain walkable; no map tile, movement, collision, save or resident data is edited.
+
+
+- **Continuous route overlay pass:** 15 shared pedestrian route splines and the Riverside creek now use the same waypoint source for map rasterization and display rendering. The display renderer samples Catmull–Rom curves and splits strokes wherever the underlying tile is no longer sand/water, so paths cannot paint over stone courts or authored surfaces. Logical tile paths, bridges, collision and saves remain unchanged.
