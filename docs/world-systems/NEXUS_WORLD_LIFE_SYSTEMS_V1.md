@@ -30,7 +30,7 @@ NPC event attendance is a deterministic schedule overlay. It filters residents b
 
 The new Worldseed Garden opens from the Glasshouse Conservatory and Sunroom Garden House. It has six fixed plots, season-filtered starter seeds, planting, watering, growth stages, harvest and a private garden journal. Hybrid breeding requires parent species that the player has actually harvested and follows the canonical hybrid recipe registry.
 
-Garden state is stored separately on the current device with strict validation and size limits. Harvests do not grant Pocket Inventory items or coins. Farm v1 and the old single-planter save contract remain unchanged; a lossless cloud migration is still required before this can become account-wide.
+Garden state and a bounded 128-entry harvest journal are stored in Player Save v8 with strict validation and size limits. The v7 migration imports the previous `astrix:nexus-worldseed-garden:v1` record only after validation and removes it only after the unified save is committed. The existing Cloud Save Sync can now transfer the garden between devices. Harvests remain journal-only and do not grant Pocket Inventory items, coins or AP. Farm v1 and its old single-planter contract remain unchanged.
 
 ## Creator Studio
 
@@ -58,7 +58,7 @@ The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, sho
 ## Security and persistence boundaries
 
 - Client-only activity progress, Garden, Creator Studio and gallery layouts do not grant account-wide rewards.
-- No new data is written to the existing player-save schema.
+- Player Save v8 adds only the bounded Worldseed garden section; no Neon database migration is required because the cloud save is a validated JSON document.
 - No changes are made to Farm v1, ASTRIX Bot ownership, Bot AP, production Neon data, Cloudflare Durable Objects or deployment configuration.
 - Museum snapshots are read-only and server-signature verified.
 - Co-op invite credentials are created by the existing lobby server; no client-generated invite tokens are trusted.
@@ -68,14 +68,6 @@ The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, sho
 
 The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Central Lobby meetup UI, Curio Museum UI and official Discord Arcade launcher.
 
-Latest validation on the current Pocket Worlds head:
-- TypeScript typecheck: passed.
-- Frontend unit tests: passed.
-- Pinned MODNet CPU inference: passed.
-- Production frontend build: passed.
-- Neon Function API and ordered migration tests: passed.
-- Voice signaling tests: passed.
-- Cloudflare protocol/config tests: passed; repository-root deploy-layout validation was still running at the time of this update.
-- Desktop/mobile browser smoke tests and visual screenshot review were still running at the time of this update.
+PR #145 established the baseline checks for the stacked world-life work. Player Save v8 adds new frontend, backend API and migration tests; the exact-head CI for this follow-up PR must pass, including desktop/mobile smoke and screenshot review, before it can be considered merge-ready.
 
 Do not merge or deploy until the complete latest CI run, desktop/mobile smoke tests and screenshot review have passed. The feature is still a draft and the remaining gaps above are explicit.
