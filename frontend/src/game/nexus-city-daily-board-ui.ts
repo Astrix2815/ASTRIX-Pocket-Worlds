@@ -160,13 +160,19 @@ toggle?.addEventListener('click', () => {
 
 window.addEventListener('astrix:play-lobby-state', (event) => {
   const detail = (event as CustomEvent<{ active?: unknown }>).detail;
-  lobbyActive = detail?.active === true;
+  const nextLobbyActive = detail?.active === true;
+  if (nextLobbyActive !== lobbyActive) {
+    // A new scene emits its lobby state before its first clock snapshot.
+    // Drop the previous scene's time so the board never flashes yesterday's world.
+    latestClock = null;
+    lastRenderKey = '';
+  }
+  lobbyActive = nextLobbyActive;
   if (!lobbyActive && root) {
     root.hidden = true;
     panelOpen = false;
     if (panel) panel.hidden = true;
     toggle?.setAttribute('aria-expanded', 'false');
-    lastRenderKey = '';
     return;
   }
   renderDailyBoard(true);
@@ -176,6 +182,8 @@ window.addEventListener('astrix:play-state', (event) => {
   const detail = (event as CustomEvent<{ active?: unknown }>).detail;
   if (detail?.active === false) {
     lobbyActive = false;
+    latestClock = null;
+    lastRenderKey = '';
     if (root) root.hidden = true;
     panelOpen = false;
     if (panel) panel.hidden = true;
