@@ -10,6 +10,7 @@ import {
   type AvatarPosition
 } from '../src/core/world-avatar';
 import { createMultiverseLobbyWorld, NEXUS_CITY_PREVIEW_DISTRICTS } from '../src/game/multiverse-lobby';
+import { getNexusCityCameraZoom } from '../src/game/nexus-city-camera';
 
 const NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid(createMultiverseLobbyWorld());
 const NEXUS_CITY_TEST_DIRECTIONS: readonly { direction: AvatarDirection; dx: number; dy: number }[] = [
@@ -2433,7 +2434,9 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   }
 
   const interiorUiScale=Number(await page.locator('html').getAttribute('data-nexus-interior-ui-scale'));
-  expect(interiorUiScale).toBeCloseTo(testInfo.project.name==='mobile-chromium'?2:1,2);
+  // Interior UI is inverse-scaled against the responsive world camera so its
+  // CSS-pixel footprint stays stable on both desktop and mobile viewports.
+  expect(interiorUiScale).toBeCloseTo(1/getNexusCityCameraZoom(viewport.width),2);
   const renderedRoomWidth=Number(await page.locator('html').getAttribute('data-nexus-interior-room-width'));
   const renderedRoomHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-room-height'));
   const renderedPanelHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-panel-height'));
