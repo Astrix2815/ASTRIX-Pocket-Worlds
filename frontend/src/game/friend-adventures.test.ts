@@ -11,6 +11,7 @@ import {
   giveFriendGift,
   isValidFriendAdventureState,
   parseFriendAdventureState,
+  syncFriendshipBond,
   recordQuestProgress,
   serializeFriendAdventureState,
   startFriendQuest,
@@ -18,6 +19,25 @@ import {
 } from './friend-adventures';
 
 describe('friend adventures', () => {
+  it('reconciles both legacy relationship counters without downgrading progress', () => {
+    const initial = createDefaultFriendAdventureState();
+    const chatAhead = syncFriendshipBond(initial, 'npc_mira', 9);
+    expect(chatAhead.changed).toBe(true);
+    expect(chatAhead.state.friendship.npc_mira).toBe(9);
+
+    const friendshipAhead = syncFriendshipBond(chatAhead.state, 'npc_mira', 5);
+    expect(friendshipAhead.changed).toBe(false);
+    expect(friendshipAhead.state).toBe(chatAhead.state);
+
+    const capped = syncFriendshipBond(initial, 'npc_mira', 99);
+    expect(capped.changed).toBe(true);
+    expect(capped.state.friendship.npc_mira).toBe(20);
+
+    const unknown = syncFriendshipBond(initial, 'not-a-resident', 8);
+    expect(unknown.changed).toBe(false);
+    expect(unknown.state).toBe(initial);
+  });
+
   it('creates one distinct quest per quest-giving friend', () => {
     expect(FRIEND_QUESTS).toHaveLength(24);
     expect(QUEST_GIVER_IDS).toHaveLength(24);

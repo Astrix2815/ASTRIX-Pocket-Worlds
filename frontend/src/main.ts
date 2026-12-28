@@ -16,7 +16,7 @@ import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveChar
 import { createDefaultPlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave } from './storage/player-save';
 import { backupPlayerSaveBeforeCloudReplace } from './storage/player-save-backup';
-import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
+import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, syncFriendshipBond, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, type CrossGameStory } from './game/storybook';
 import { getLocalizedStory } from './game/storybook-localization';
 import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
@@ -1128,8 +1128,26 @@ appLanguageSelect?.addEventListener('change', () => {
 
 function persistNpcChatSave(next: typeof npcChatSave): boolean {
   try {
-    updatePlayerSave(window.localStorage, { npcChat: next });
-    npcChatSave = next;
+    let nextChat = next;
+    let nextFriendship = friendAdventureState;
+    if (currentFriendId && getFriendProfile(currentFriendId)) {
+      const previousChatBond = getNpcChatMemory(npcChatSave, currentFriendId).rapport;
+      const nextMemory = getNpcChatMemory(next, currentFriendId);
+      const previousBond = Math.max(
+        previousChatBond,
+        friendAdventureState.friendship[currentFriendId] ?? 0
+      );
+      const chatGain = Math.max(0, nextMemory.rapport - previousChatBond);
+      const unifiedBond = Math.min(20, previousBond + chatGain);
+      nextChat = withNpcChatMemory(next, currentFriendId, { ...nextMemory, rapport: unifiedBond });
+      nextFriendship = syncFriendshipBond(friendAdventureState, currentFriendId, unifiedBond).state;
+    }
+    updatePlayerSave(window.localStorage, {
+      npcChat: nextChat,
+      friendAdventure: nextFriendship
+    });
+    npcChatSave = nextChat;
+    friendAdventureState = nextFriendship;
     return true;
   } catch {
     npcChatSave = next;
@@ -1644,13 +1662,55 @@ let friendAdventureState = readFriendAdventureState();
 
 function persistFriendAdventureState(next: typeof friendAdventureState): boolean {
   try {
-    updatePlayerSave(window.localStorage, { friendAdventure: next });
-    friendAdventureState = next;
+    let nextFriendship = next;
+    let nextChat = npcChatSave;
+    if (currentFriendId && getFriendProfile(currentFriendId)) {
+      const previousFriendBond = friendAdventureState.friendship[currentFriendId] ?? 0;
+      const nextFriendBond = next.friendship[currentFriendId] ?? 0;
+      const friendshipGain = Math.max(0, nextFriendBond - previousFriendBond);
+      const previousMemory = getNpcChatMemory(npcChatSave, currentFriendId);
+      const previousBond = Math.max(previousFriendBond, previousMemory.rapport);
+      const unifiedBond = Math.min(20, previousBond + friendshipGain);
+      nextFriendship = syncFriendshipBond(next, currentFriendId, unifiedBond).state;
+      // Do not create an empty NPC conversation just because a player
+      // accepted a quest or changed another Friend Adventure field.
+      if (unifiedBond !== previousMemory.rapport) {
+        nextChat = withNpcChatMemory(npcChatSave, currentFriendId, {
+          ...previousMemory,
+          rapport: unifiedBond
+        });
+      }
+    }
+    updatePlayerSave(window.localStorage, {
+      friendAdventure: nextFriendship,
+      npcChat: nextChat
+    });
+    friendAdventureState = nextFriendship;
+    npcChatSave = nextChat;
     if (currentFriendId) renderFriendAdventure(currentFriendId);
     return true;
   } catch {
     if (playStatus) playStatus.textContent = 'Friend progress could not be saved in this browser. Export a backup before clearing site data.';
     return false;
+  }
+}
+
+function reconcileResidentBond(friendId: string): void {
+  if (!getFriendProfile(friendId)) return;
+  const memory = getNpcChatMemory(npcChatSave, friendId);
+  const unifiedBond = Math.max(memory.rapport, friendAdventureState.friendship[friendId] ?? 0);
+  const friendship = syncFriendshipBond(friendAdventureState, friendId, unifiedBond);
+  if (!friendship.changed && memory.rapport === unifiedBond) return;
+  const nextChat = withNpcChatMemory(npcChatSave, friendId, { ...memory, rapport: unifiedBond });
+  try {
+    updatePlayerSave(window.localStorage, {
+      friendAdventure: friendship.state,
+      npcChat: nextChat
+    });
+    friendAdventureState = friendship.state;
+    npcChatSave = nextChat;
+  } catch {
+    if (playStatus) playStatus.textContent = 'Relationship progress is available for this session, but could not be saved on this device.';
   }
 }
 
@@ -2398,6 +2458,10 @@ window.addEventListener('astrix:play-interaction', (event) => {
     if (playStoryView) playStoryView.hidden = true;
     if (isStoryteller && playStorybookCount) updateStorybookCount();
     if (currentFriendId) {
+      const latestSave = readPlayerSave(window.localStorage);
+      npcChatSave = latestSave.npcChat;
+      friendAdventureState = latestSave.friendAdventure;
+      reconcileResidentBond(currentFriendId);
       applyQuestProgress('friend', currentFriendId);
       if (detail.hangoutKind) applyQuestProgress('hangout', currentFriendId);
       renderFriendAdventure(currentFriendId);

@@ -359,6 +359,28 @@ function withBond(state: FriendAdventureState, friendId: string, amount: number)
   return { ...state.friendship, [friendId]: Math.min(MAX_FRIEND_BOND, (state.friendship[friendId] ?? 0) + amount) };
 }
 
+/**
+ * Reconcile the legacy Friend Adventure and NPC chat counters without losing
+ * progress. Callers pass the higher observed score; this helper is monotonic
+ * and clamps the shared relationship level to the existing 0..20 range.
+ */
+export function syncFriendshipBond(
+  state: FriendAdventureState,
+  friendId: string,
+  observedBond: number
+): { state: FriendAdventureState; changed: boolean } {
+  if (!getFriendProfile(friendId) || !Number.isFinite(observedBond)) {
+    return { state, changed: false };
+  }
+  const currentBond = state.friendship[friendId] ?? 0;
+  const nextBond = Math.max(currentBond, Math.min(MAX_FRIEND_BOND, Math.max(0, Math.floor(observedBond))));
+  if (nextBond === currentBond) return { state, changed: false };
+  return {
+    state: { ...state, friendship: { ...state.friendship, [friendId]: nextBond } },
+    changed: true
+  };
+}
+
 export function startFriendQuest(
   state: FriendAdventureState,
   friendId: string
