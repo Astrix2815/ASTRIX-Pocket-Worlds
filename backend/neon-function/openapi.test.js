@@ -29,6 +29,20 @@ test("publishes an OpenAPI 3.1 contract for the supported v1 routes", () => {
   }
 });
 
+test("documents Player Save v7 and its bounded player-owned character collection", () => {
+  const save = contract.components.schemas.PlayerSaveDocument;
+  assert.ok(save.properties.schemaVersion.enum.includes(7));
+  assert.equal(save.properties.playerCharacters.$ref, "#/components/schemas/PlayerCharacterCollection");
+  assert.deepEqual(
+    contract.components.schemas.PlayerCharacterCollection.properties.characters.maxItems,
+    3
+  );
+  assert.equal(
+    contract.components.schemas.PlayerCharacter.properties.id.pattern,
+    "^player_character_[0-9a-f]{16}$"
+  );
+});
+
 test("documents authentication on every cloud-data operation and unique operation IDs", () => {
   const operationIds = [];
   for (const [route, pathItem] of Object.entries(contract.paths)) {
