@@ -1936,6 +1936,10 @@ export class PlayScene extends Phaser.Scene {
       document.documentElement.dataset.nexusCityLegacyTreeArtSuppressed=String(
         this.world.decorations.filter(item=>item.type==='tree'&&isNexusCityLegacyTreeDecorationId(item.id)).length
       );
+      const portalCount=this.world.decorations.filter(item=>item.type==='portal').length;
+      const codeTreeCount=NEXUS_CITY_FIXTURES.filter(item=>item.type==='tree').length;
+      document.documentElement.dataset.nexusCityCodeGatewayArt=portalCount+'/'+MULTIVERSE_GATEWAYS.length;
+      document.documentElement.dataset.nexusCityCodeTreeArt=codeTreeCount+'/8';
     }
     this.worldTerrainBaseGraphic?.destroy();
     this.worldTerrainBaseGraphic=undefined;
