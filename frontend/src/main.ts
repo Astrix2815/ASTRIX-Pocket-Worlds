@@ -1351,6 +1351,9 @@ async function sendNpcChatMessage(value: string): Promise<void> {
   if (!currentFriendId || !playNpcChatInput || npcChatBusy) return;
   const friendId = currentFriendId;
   const worldId = currentWorldId;
+  const simulationDate = worldId === 'astrix-multiverse-lobby' && latestWorldClockMs !== null
+    ? new Date(latestWorldClockMs)
+    : new Date();
   const message = value.trim().slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
   if (!message) return;
   const language = detectNpcChatLanguage(message, appLanguage);
@@ -1372,7 +1375,7 @@ async function sendNpcChatMessage(value: string): Promise<void> {
         playNpcAiStatus.dataset.state = 'loading';
       }
       try {
-        replyOverride = await generateNpcLocalAiReply(friendId, message, memoryAtSend, worldId, language);
+        replyOverride = await generateNpcLocalAiReply(friendId, message, memoryAtSend, worldId, language, simulationDate);
       } catch (error) {
         localAiFailed = true;
         npcLocalAiEnabled = false;
@@ -1383,7 +1386,7 @@ async function sendNpcChatMessage(value: string): Promise<void> {
     }
     // Read again after generation: hangouts or other local actions may have updated this NPC's memory.
     const latestMemory = getNpcChatMemory(npcChatSave, friendId);
-    const turn = buildNpcChatTurn(friendId, message, latestMemory, worldId, replyOverride, language);
+    const turn = buildNpcChatTurn(friendId, message, latestMemory, worldId, replyOverride, language, simulationDate);
     const next = withNpcChatMemory(npcChatSave, friendId, turn.memory);
     persistNpcChatSave(next);
     npcChatLanguagePreference = turn.language;
