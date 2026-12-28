@@ -665,6 +665,14 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
   background:linear-gradient(135deg,#49366e,#2b5365);
 }
 html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none; }
+/* Keep the editor grid inside the desktop viewport. The asset sidebar is
+   independently scrollable, so adding Character Studio must never stretch
+   the Phaser canvas or move world-space input targets. */
+@media (min-width:621px) {
+  .app-shell { height:100vh; height:100dvh; min-height:0; overflow:hidden; }
+  .workspace { min-height:0; }
+}
+
 @media (max-width:620px) {
   #multiverse-lobby-button { flex:0 0 64px; min-width:64px; min-height:30px; padding:0 5px; font-size:8px; white-space:nowrap; }
 }
