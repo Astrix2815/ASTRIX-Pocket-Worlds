@@ -65,6 +65,11 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'market-stall-b', type: 'market-stall', x: 72, y: 8 },
   { id: 'market-stall-c', type: 'market-stall', x: 48, y: 34 },
   { id: 'market-stall-d', type: 'market-stall', x: 72, y: 34 },
+  // The unused cells in the sixteen-piece art sheet now become lived-in market props.
+  { id: 'market-cafe-table-west', type: 'cafe-table', x: 56, y: 28 },
+  { id: 'market-cafe-table-east', type: 'cafe-table', x: 64, y: 28 },
+  { id: 'market-flower-cart', type: 'flower-cart', x: 40, y: 24 },
+  { id: 'atrium-notice-board', type: 'notice-board', x: 48, y: 84 },
   { id: 'meadow-planter-a', type: 'planter', x: 8, y: 34 },
   { id: 'meadow-planter-b', type: 'planter', x: 32, y: 34 },
   { id: 'river-bridge-west', type: 'bridge', x: 40, y: 92 },
