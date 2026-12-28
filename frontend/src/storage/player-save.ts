@@ -401,7 +401,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       const migratedV5: PlayerSaveDocument = {
         ...legacyV5,
         schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
         worldseedGarden: readLegacyWorldseedGarden(storage, legacyV5.worldseedGarden)
       };
       preserveMalformedCurrentSave(storage);
@@ -424,7 +424,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       const migratedV4: PlayerSaveDocument = {
         ...legacyV4,
         schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
         worldseedGarden: readLegacyWorldseedGarden(storage, legacyV4.worldseedGarden)
       };
       preserveMalformedCurrentSave(storage);
@@ -447,7 +447,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         ...legacyV3,
         schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
         updatedAt: new Date().toISOString(),
-        farm: createDefaultFarmState()
+        farm: createDefaultFarmState(),
         worldseedGarden: readLegacyWorldseedGarden(storage, legacyV3.worldseedGarden)
       };
       preserveMalformedCurrentSave(storage);
@@ -472,7 +472,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         inventory: createDefaultInventory(),
         estate: createDefaultEstateState(),
         farm: createDefaultFarmState(),
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
         worldseedGarden: readLegacyWorldseedGarden(storage, legacyV2.worldseedGarden)
       };
       preserveMalformedCurrentSave(storage);
