@@ -18,8 +18,9 @@ describe('Worldseed Garden', () => {
   it('supports hybrid recipes without overwriting the parent plots', () => {
     let state = createWorldseedGarden(['plot-a', 'plot-b', 'plot-c']);
     state = { ...state, unlockedSpecies: ['lumen-petal', 'moon-bloom'] };
-    const hybrid = crossbreedWorldseed(state, 'plot-c', 'lumen-petal', 'moon-bloom');
+    const hybrid = crossbreedWorldseed(state, 'plot-c', 'lumen-petal', 'moon-bloom', '2027-03-20T12:00:00Z');
     expect(hybrid.plots['plot-c']?.speciesId).toBe('aurora-bloom');
+    expect(getWorldseedGrowthStage(hybrid.plots['plot-c']!, '2027-03-20T13:00:00Z')).toBe('seed');
     expect(hybrid.plots['plot-a']).toEqual(state.plots['plot-a']);
   });
   it('rejects duplicate/oversized plot definitions', () => {
