@@ -139,6 +139,72 @@ function isValidWorldClockState(value) {
   return true;
 }
 
+const PLAYER_CHARACTER_ID_PATTERN = /^player_character_[0-9a-f]{16}$/;
+const PLAYER_CHARACTER_STYLE_LIMITS = Object.freeze({
+  hair: 16, outfit: 16, accessory: 16, eye: 4, head: 8
+});
+const PLAYER_CHARACTER_FORMATTING = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
+const PLAYER_CHARACTER_MARKUP_OR_URL = /<\/?[a-z][^>]*>|(?:javascript|data|https?):\s*\/\/|www\./iu;
+
+function hasExactPlayerCharacterKeys(value, required) {
+  return isPlainObject(value) &&
+    Object.keys(value).length === required.length &&
+    required.every((key) => Object.prototype.hasOwnProperty.call(value, key));
+}
+
+function isSafePlayerCharacterText(value, maximum, required = false) {
+  if (typeof value !== "string") return false;
+  const normalized = value.normalize("NFC");
+  const length = Array.from(normalized).length;
+  return length <= maximum &&
+    (!required || normalized.trim().length > 0) &&
+    !PLAYER_CHARACTER_FORMATTING.test(normalized) &&
+    !PLAYER_CHARACTER_MARKUP_OR_URL.test(normalized);
+}
+
+function isValidPlayerCharacter(value) {
+  if (!hasExactPlayerCharacterKeys(value, [
+    "schemaVersion", "id", "name", "bio", "concept", "appearance",
+    "personality", "background", "greeting"
+  ]) || value.schemaVersion !== 1 ||
+      typeof value.id !== "string" || !PLAYER_CHARACTER_ID_PATTERN.test(value.id) ||
+      !isSafePlayerCharacterText(value.name, 24, true) ||
+      !isSafePlayerCharacterText(value.bio, 240) ||
+      !isSafePlayerCharacterText(value.concept, 1_000, true) ||
+      !isSafePlayerCharacterText(value.background, 240) ||
+      !isSafePlayerCharacterText(value.greeting, 160)) {
+    return false;
+  }
+
+  const appearance = value.appearance;
+  if (!hasExactPlayerCharacterKeys(appearance, ["bodyBase", "palette", "style"]) ||
+      !["standard", "petite", "tall"].includes(appearance.bodyBase)) return false;
+  const palette = appearance.palette;
+  if (!hasExactPlayerCharacterKeys(palette, ["skin", "hair", "outfit", "trim", "accent"]) ||
+      !Object.values(palette).every((colour) =>
+        Number.isSafeInteger(colour) && colour >= 0 && colour <= 0xffffff)) return false;
+  const style = appearance.style;
+  if (!hasExactPlayerCharacterKeys(style, ["hair", "outfit", "accessory", "eye", "head"]) ||
+      !Object.entries(PLAYER_CHARACTER_STYLE_LIMITS).every(([key, limit]) =>
+        Number.isSafeInteger(style[key]) && style[key] >= 0 && style[key] < limit)) return false;
+
+  const personality = value.personality;
+  if (!hasExactPlayerCharacterKeys(personality, ["traits", "hobbies", "likes", "dislikes"])) return false;
+  const limits = { traits: 6, hobbies: 8, likes: 8, dislikes: 8 };
+  return Object.entries(limits).every(([key, maximum]) =>
+    Array.isArray(personality[key]) && personality[key].length <= maximum &&
+    personality[key].every((item) => isSafePlayerCharacterText(item, 40, true)));
+}
+
+function isValidPlayerCharacterCollection(value, activeId) {
+  if (!hasExactPlayerCharacterKeys(value, ["schemaVersion", "characters"]) ||
+      value.schemaVersion !== 1 || !Array.isArray(value.characters) ||
+      value.characters.length > 3 || !value.characters.every(isValidPlayerCharacter)) return false;
+  const ids = value.characters.map((character) => character.id);
+  if (new Set(ids).size !== ids.length) return false;
+  return activeId === null || (typeof activeId === "string" && ids.includes(activeId));
+}
+
 function validateInitialPlayerSaveEconomy(document) {
   if (document.schemaVersion === 2) return { ok: true };
   if (document.schemaVersion === 3 &&
@@ -150,7 +216,7 @@ function validateInitialPlayerSaveEconomy(document) {
       sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE)) {
     return { ok: true };
   }
-  if ((document.schemaVersion === 5 || document.schemaVersion === 6) &&
+  if ((document.schemaVersion === 5 || document.schemaVersion === 6 || document.schemaVersion === 7) &&
       sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY) &&
       sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE) &&
       sameJsonValue(document.farm, DEFAULT_PLAYER_FARM)) {
@@ -177,12 +243,13 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
     };
   }
 
-  if (currentVersion === 5 || currentVersion === 6) {
-    if ((currentVersion === 5 && nextVersion !== 5 && nextVersion !== 6) ||
-        (currentVersion === 6 && nextVersion !== 6) ||
+  if (currentVersion === 5 || currentVersion === 6 || currentVersion === 7) {
+    const allowedNextVersions = currentVersion === 5 ? [5, 6, 7] : currentVersion === 6 ? [6, 7] : [7];
+    if (!allowedNextVersions.includes(nextVersion) ||
         !sameJsonValue(currentDocument.estate, nextDocument.estate) ||
         !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
-        !sameJsonValue(currentDocument.farm, nextDocument.farm)) {
+        !sameJsonValue(currentDocument.farm, nextDocument.farm) ||
+        (currentVersion === 6 && nextVersion === 7 && !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock))) {
       return {
         ok: false,
         code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
@@ -198,7 +265,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         sameJsonValue(currentDocument.inventory, nextDocument.inventory)) {
       return { ok: true };
     }
-    if (nextVersion === 5 || nextVersion === 6) {
+    if (nextVersion === 5 || nextVersion === 6 || nextVersion === 7) {
       const migration = migrateLegacyFarmState(currentDocument.inventory);
       if (!sameJsonValue(currentDocument.estate, nextDocument.estate) ||
           !sameJsonValue(migration.inventory, nextDocument.inventory) ||
@@ -250,7 +317,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
 
 export function validatePlayerSaveDocument(value) {
   if (!isPlainObject(value)) return { ok: false, message: "Player save must be a JSON object." };
-  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6) {
+  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6 && value.schemaVersion !== 7) {
     return { ok: false, message: "Player save schema version is not supported." };
   }
   if (typeof value.updatedAt !== "string" || !Number.isFinite(Date.parse(value.updatedAt))) {
@@ -289,7 +356,7 @@ export function validatePlayerSaveDocument(value) {
     }
   }
 
-  if (value.schemaVersion === 4 || value.schemaVersion === 5 || value.schemaVersion === 6) {
+  if (value.schemaVersion === 4 || value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7) {
     const estate = value.estate;
     const validPlotIds = new Set(["lot-northwest", "lot-northeast", "lot-southwest", "lot-southeast"]);
     const validHouseStyles = new Set(["cottage", "townhouse", "observatory", "forest-cabin", "garden-house"]);
@@ -313,12 +380,17 @@ export function validatePlayerSaveDocument(value) {
     }
   }
 
-  if ((value.schemaVersion === 5 || value.schemaVersion === 6) && !isValidFarmState(value.farm)) {
+  if ((value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7) && !isValidFarmState(value.farm)) {
     return { ok: false, message: "Player farm state is invalid." };
   }
 
-  if (value.schemaVersion === 6 && !isValidWorldClockState(value.worldClock)) {
+  if ((value.schemaVersion === 6 || value.schemaVersion === 7) && !isValidWorldClockState(value.worldClock)) {
     return { ok: false, message: "Player WorldClock state is invalid." };
+  }
+
+  if (value.schemaVersion === 7 &&
+      !isValidPlayerCharacterCollection(value.playerCharacters, value.activePlayerCharacterId)) {
+    return { ok: false, message: "Player-owned character collection or active character is invalid." };
   }
 
   let serialized;
@@ -592,8 +664,8 @@ function estateFailure(code, message, status = 409) {
  */
 export function applyPlayerEstateAction(document, action, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
-  if (!validated.ok || (document.schemaVersion !== 5 && document.schemaVersion !== 6)) {
-    return estateFailure("PLAYER_SAVE_UPGRADE_REQUIRED", "Upgrade your Player Save to v5 or v6 before using online city and estate actions.", 409);
+  if (!validated.ok || (document.schemaVersion !== 5 && document.schemaVersion !== 6 && document.schemaVersion !== 7)) {
+    return estateFailure("PLAYER_SAVE_UPGRADE_REQUIRED", "Upgrade your Player Save to v5 or later before using online city and estate actions.", 409);
   }
   if (!isPlainObject(action) || typeof action.action !== "string") {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);

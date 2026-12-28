@@ -4,6 +4,8 @@ import {
   drawFineVoxelCharacter,
   getFineVoxelCharacterCreatureTrait,
   getFineVoxelCharacterStyleIndices,
+  isValidFineVoxelCharacterStyleIndices,
+  resolveFineVoxelCharacterStyleIndices,
   NEXUS_REFERENCE_GUIDED_CHARACTER_IDS,
   NEXUS_NATIVE_IDENTITY_REDRAW_IDS,
   NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
@@ -96,6 +98,24 @@ describe('Nexus native reference-guided pixel character designs', () => {
     for(const id of supplementalMagnificIds){
       expect(NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS,id+' must be in the supplemental Magnific group').toContain(id);
     }
+  });
+
+
+  it('uses explicit player-owned appearance styles without changing authored NPC styles', () => {
+    const styles = { hair: 12, outfit: 5, accessory: 9, eye: 3, head: 7 };
+    expect(isValidFineVoxelCharacterStyleIndices(styles)).toBe(true);
+    expect(resolveFineVoxelCharacterStyleIndices({
+      id: 'player_character_0001020304050607',
+      style: styles
+    })).toEqual(styles);
+
+    const expectedNpcStyle = getFineVoxelCharacterStyleIndices('npc_mira');
+    expect(resolveFineVoxelCharacterStyleIndices({ id: 'npc_mira' })).toEqual(expectedNpcStyle);
+    expect(isValidFineVoxelCharacterStyleIndices({ ...styles, hair: 16 })).toBe(false);
+    expect(resolveFineVoxelCharacterStyleIndices({
+      id: 'player_character_0001020304050607',
+      style: { ...styles, head: 8 }
+    })).toEqual(getFineVoxelCharacterStyleIndices('player_character_0001020304050607'));
   });
 
   it('uses explicit creature silhouettes for animal and spirit residents', () => {
