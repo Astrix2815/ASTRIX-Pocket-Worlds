@@ -50,7 +50,7 @@ history.
 - `GET /api/v1/assets/:id` and `DELETE /api/v1/assets/:id`
 - `GET /api/v1/player-save` and `PUT /api/v1/player-save`
 
-### Player Save v5 and v6 (Draft feature branches)
+### Player Save v5, v6 and v7 (Draft feature branches)
 
 Draft PR #112 adds Player Save v5 with a separately validated Farm v1 section.
 Stable planter IDs, crop IDs, the planted town day and watered town days live in
@@ -72,6 +72,14 @@ sleep-to-06:00-next-day action. The current PR adds the pure clock core and v6
 save/backend validation; full PlayScene/NPC/crop/shop/festival integration and
 server-authoritative daily reward actions remain follow-up work before the clock
 is activated in the game.
+
+Draft PR #115 adds Player Save v7 with a bounded collection of up to three
+player-owned characters. Each character has a dedicated `player_character_*`
+ID namespace and validated text, palette, appearance and personality fields.
+The v6-to-v7 migration adds an empty collection while preserving the existing
+WorldClock, farm, inventory, estate, profile, friendship and NPC memory. Neon
+validates this collection and continues to keep online inventory, estate and
+farm transitions server-managed.
 
 Both are source/CI Draft branches only. Neither has been merged, deployed to
 Neon Production, or applied to any hosted player save. Do not run a production
