@@ -305,6 +305,30 @@ describe('offline NPC conversation', () => {
     }
   });
 
+  it('remembers the first special date in all six supported languages', () => {
+    const expected = {
+      en: 'first special date together',
+      vi: 'buổi hẹn hò đặc biệt đầu tiên',
+      ja: '初めての特別なデート',
+      'zh-CN': '第一次特别约会',
+      hi: 'पहली खास डेट',
+      ko: '첫 특별한 데이트'
+    } as const;
+    for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const memory = { ...createDefaultNpcChatMemory(), rapport: 16, sharedMoments: ['tea-date', 'special-date'] };
+      const turn = buildNpcChatTurn(
+        'npc_mira',
+        'Do you remember our first special date?',
+        memory,
+        'little-meadow',
+        undefined,
+        language
+      );
+      expect(turn.intent).toBe('memory');
+      expect(turn.reply).toContain(expected[language]);
+    }
+  });
+
   it('localizes the dating relationship label in all six supported languages', () => {
     const labels = {
       en: 'Dating',
