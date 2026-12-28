@@ -371,6 +371,7 @@ function storyReply(text: string, friendId: string, language: NpcChatLanguage): 
     }
     return INTERNATIONAL_CHAT[language].story;
   }
+  if (language !== 'en' && language !== 'vi') return INTERNATIONAL_CHAT[language].story;
   if (friendId === 'npc_fable' || friendId === 'npc_maple' || friendId === 'npc_ember' || friendId === 'npc_locket') {
     return language === 'vi'
       ? 'Được chứ. Bạn muốn nghe chuyện phiêu lưu, hài hước, bí ẩn hay một câu chuyện ấm áp về tình bạn?'
@@ -458,8 +459,11 @@ function internationalReply(
   friend: ReturnType<typeof getWorldCharacter>,
   intent: NpcChatIntent,
   language: InternationalLanguage,
-  memory: NpcChatMemory
+  memory: NpcChatMemory,
+  playerText: string,
+  friendId: string
 ): string {
+  if (intent === 'story') return storyReply(playerText, friendId, language);
   let line = INTERNATIONAL_CHAT[language][intent];
   const knownLike = memory.playerLikes[0];
   if (intent === 'identity') line = line.replace('{name}', friend.name);
@@ -490,7 +494,7 @@ function responseFor(
   const knownLike = memory.playerLikes[0];
 
   if (language !== 'en' && language !== 'vi') {
-    return internationalReply(friend, intent, language, memory);
+    return internationalReply(friend, intent, language, memory, text, friendId);
   }
 
   switch (intent) {
