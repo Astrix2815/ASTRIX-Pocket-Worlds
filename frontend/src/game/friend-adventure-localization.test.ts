@@ -25,7 +25,7 @@ describe('six-language friend adventures', () => {
   });
 
   it('localizes social hangout requests in all six supported languages', () => {
-    const quest = getFriendQuest('npc_acorn');
+    const quest = getFriendQuest('npc_aster');
     expect(quest).toMatchObject({ target: 'hangout', goal: 2 });
     if (!quest) return;
     for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
