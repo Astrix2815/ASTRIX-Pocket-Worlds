@@ -11,7 +11,7 @@ import {
   giveFriendGift,
   isValidFriendAdventureState,
   parseFriendAdventureState,
-  recordFriendHangoutBond,
+  syncFriendshipBond,
   recordQuestProgress,
   serializeFriendAdventureState,
   startFriendQuest,
@@ -19,24 +19,21 @@ import {
 } from './friend-adventures';
 
 describe('friend adventures', () => {
-  it('rewards a distinct shared hangout once and respects the friendship cap', () => {
+  it('reconciles both legacy relationship counters without downgrading progress', () => {
     const initial = createDefaultFriendAdventureState();
-    const first = recordFriendHangoutBond(initial, 'npc_mira', false);
-    expect(first.changed).toBe(true);
-    expect(first.state.friendship.npc_mira).toBe(2);
+    const chatAhead = syncFriendshipBond(initial, 'npc_mira', 9);
+    expect(chatAhead.changed).toBe(true);
+    expect(chatAhead.state.friendship.npc_mira).toBe(9);
 
-    const repeated = recordFriendHangoutBond(first.state, 'npc_mira', true);
-    expect(repeated.changed).toBe(false);
-    expect(repeated.state).toBe(first.state);
+    const friendshipAhead = syncFriendshipBond(chatAhead.state, 'npc_mira', 5);
+    expect(friendshipAhead.changed).toBe(false);
+    expect(friendshipAhead.state).toBe(chatAhead.state);
 
-    const capped = recordFriendHangoutBond({
-      ...first.state,
-      friendship: { ...first.state.friendship, npc_mira: 20 }
-    }, 'npc_mira', false);
-    expect(capped.changed).toBe(false);
+    const capped = syncFriendshipBond(initial, 'npc_mira', 99);
+    expect(capped.changed).toBe(true);
     expect(capped.state.friendship.npc_mira).toBe(20);
 
-    const unknown = recordFriendHangoutBond(initial, 'not-a-resident', false);
+    const unknown = syncFriendshipBond(initial, 'not-a-resident', 8);
     expect(unknown.changed).toBe(false);
     expect(unknown.state).toBe(initial);
   });
