@@ -210,7 +210,7 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('provides a broad, unique relationship network across the six town districts',()=>{
-    expect(NEXUS_NPC_RELATIONSHIP_COUNT).toBe(46);
+    expect(NEXUS_NPC_RELATIONSHIP_COUNT).toBe(49);
     const residents=new Set(NEXUS_CITY_RESIDENT_IDS);
     const representativePairs=[
       ['npc_daisy','npc_socks','friend'],
@@ -219,7 +219,10 @@ describe('Nexus City resident template and free daily routines', () => {
       ['npc_puddle','npc_ripple','friend'],
       ['npc_maple','npc_lilac','friend'],
       ['npc_comet','npc_orbit','coworker'],
-      ['npc_moth','npc_saffron','coworker']
+      ['npc_moth','npc_saffron','coworker'],
+      ['npc_clover','npc_rocket','friend'],
+      ['npc_momo','npc_postmark','coworker'],
+      ['npc_velvet','npc_button','coworker']
     ] as const;
     for(const [left,right,kind] of representativePairs){
       expect(residents.has(left),left+' must be in the 80-resident roster').toBe(true);
@@ -227,6 +230,11 @@ describe('Nexus City resident template and free daily routines', () => {
       expect(left).not.toBe(right);
       expect(getNexusNpcRelationship(left,right)).toBe(kind);
       expect(getNexusNpcRelationship(right,left)).toBe(kind);
+    }
+    for (const residentId of NEXUS_CITY_RESIDENT_IDS) {
+      expect(NEXUS_CITY_RESIDENT_IDS.some((otherId) =>
+        otherId !== residentId && getNexusNpcRelationship(residentId, otherId) !== null
+      ), residentId + ' must have at least one authored social connection').toBe(true);
     }
   });
 
@@ -275,6 +283,34 @@ describe('Nexus City resident template and free daily routines', () => {
       expect(lines[1]).toContain('Pip:');
       expect(lines.every((line) => line.trim().length > 10)).toBe(true);
     }
+  });
+
+  it('uses relationship-specific ambient replies for friends, coworkers and friendly rivals in all six languages', () => {
+    const date = new Date(Date.UTC(2026, 11, 24, 7, 0));
+    for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const friend = getNexusAmbientExchange('npc_mira', 'npc_pip', date, 'astrix-multiverse-lobby', language);
+      const coworker = getNexusAmbientExchange('npc_mochi', 'npc_miso', date, 'astrix-multiverse-lobby', language);
+      const rival = getNexusAmbientExchange('npc_ginger', 'npc_cinder', date, 'astrix-multiverse-lobby', language);
+      const replies = [friend[1], coworker[1], rival[1]];
+
+      expect(friend[0]).toContain('Mira:');
+      expect(coworker[0]).toContain('Mochi:');
+      expect(rival[0]).toContain('Ginger:');
+      expect(replies.every((line) => line.trim().length > 15)).toBe(true);
+      expect(new Set(replies).size).toBe(3);
+    }
+  });
+
+  it('keeps the weather-aware opening while tailoring the reply to the pair relationship', () => {
+    const date = new Date(Date.UTC(2026, 11, 24, 7, 0));
+    const condition = getNexusBarkCondition(date, 'astrix-multiverse-lobby');
+    expect(condition).toMatchObject({ season: 'winter', weather: 'cloudy' });
+    const friend = getNexusAmbientExchange('npc_mira', 'npc_pip', date, 'astrix-multiverse-lobby', 'en');
+    const coworker = getNexusAmbientExchange('npc_mochi', 'npc_miso', date, 'astrix-multiverse-lobby', 'en');
+
+    expect(friend[0]).toContain('cloudy winter sky');
+    expect(friend[1]).toContain('clearer night');
+    expect(coworker[1]).toContain('next project');
   });
 
   it('derives a deterministic ambient context from world date and season', () => {
