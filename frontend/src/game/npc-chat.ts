@@ -1101,14 +1101,15 @@ export function getNpcEmoteResponse(friendId: string, emote: NpcEmote, language:
 }
 
 export type NpcHangoutKind = 'picnic' | 'stargazing' | 'photo' | 'stroll' | 'tea-date' | 'dance';
+type NpcSharedMomentKind = NpcHangoutKind | 'special-date';
 
-const HANGOUT_ACTIVITY_LABELS: Record<AppLanguage, Record<NpcHangoutKind, string>> = {
-  en: { picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together', stroll: 'went for a relaxed walk together', 'tea-date': 'shared a cozy tea date', dance: 'danced together' },
-  vi: { picnic: 'đi picnic cùng nhau', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau', stroll: 'đi dạo thong thả cùng nhau', 'tea-date': 'cùng hẹn hò uống trà', dance: 'cùng nhảy với nhau' },
-  ja: { picnic: '一緒にピクニックに行った', stargazing: '一緒に星を眺めた', photo: '一緒に写真を撮った', stroll: '一緒にのんびり散歩した', 'tea-date': '一緒にお茶デートをした', dance: '一緒に踊った' },
-  'zh-CN': { picnic: '一起野餐', stargazing: '一起看星星', photo: '一起拍了照片', stroll: '一起悠闲地散步', 'tea-date': '一起喝茶约会', dance: '一起跳舞' },
-  hi: { picnic: 'साथ में पिकनिक मनाई', stargazing: 'साथ में तारे देखे', photo: 'साथ में तस्वीर ली', stroll: 'साथ में आराम से टहले', 'tea-date': 'साथ में चाय पर डेट की', dance: 'साथ में नाचे' },
-  ko: { picnic: '함께 소풍을 갔어', stargazing: '함께 별을 봤어', photo: '함께 사진을 찍었어', stroll: '함께 여유롭게 산책했어', 'tea-date': '함께 차 데이트를 했어', dance: '함께 춤췄어' }
+const HANGOUT_ACTIVITY_LABELS: Record<AppLanguage, Record<NpcSharedMomentKind, string>> = {
+  en: { picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together', stroll: 'went for a relaxed walk together', 'tea-date': 'shared a cozy tea date', dance: 'danced together', 'special-date': 'went on our first special date together' },
+  vi: { picnic: 'đi picnic cùng nhau', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau', stroll: 'đi dạo thong thả cùng nhau', 'tea-date': 'cùng hẹn hò uống trà', dance: 'cùng nhảy với nhau', 'special-date': 'cùng có buổi hẹn hò đặc biệt đầu tiên' },
+  ja: { picnic: '一緒にピクニックに行った', stargazing: '一緒に星を眺めた', photo: '一緒に写真を撮った', stroll: '一緒にのんびり散歩した', 'tea-date': '一緒にお茶デートをした', dance: '一緒に踊った', 'special-date': '一緒に初めての特別なデートをした' },
+  'zh-CN': { picnic: '一起野餐', stargazing: '一起看星星', photo: '一起拍了照片', stroll: '一起悠闲地散步', 'tea-date': '一起喝茶约会', dance: '一起跳舞', 'special-date': '一起度过了第一次特别约会' },
+  hi: { picnic: 'साथ में पिकनिक मनाई', stargazing: 'साथ में तारे देखे', photo: 'साथ में तस्वीर ली', stroll: 'साथ में आराम से टहले', 'tea-date': 'साथ में चाय पर डेट की', dance: 'साथ में नाचे', 'special-date': 'साथ में पहली खास डेट पर गए' },
+  ko: { picnic: '함께 소풍을 갔어', stargazing: '함께 별을 봤어', photo: '함께 사진을 찍었어', stroll: '함께 여유롭게 산책했어', 'tea-date': '함께 차 데이트를 했어', dance: '함께 춤췄어', 'special-date': '함께 첫 특별한 데이트를 했어' }
 };
 
 const HANGOUT_MEMORY_SENTENCES: Record<AppLanguage, (activity: string) => string> = {
@@ -1125,9 +1126,9 @@ function sharedMomentMemoryReply(
   memory: NpcChatMemory,
   language: AppLanguage
 ): string | null {
-  const latest = [...(memory.sharedMoments ?? [])].reverse().find((value): value is NpcHangoutKind =>
+  const latest = [...(memory.sharedMoments ?? [])].reverse().find((value): value is NpcSharedMomentKind =>
     value === 'picnic' || value === 'stargazing' || value === 'photo' ||
-    value === 'stroll' || value === 'tea-date' || value === 'dance'
+    value === 'stroll' || value === 'tea-date' || value === 'dance' || value === 'special-date'
   );
   if (!latest) return null;
   const friend = getWorldCharacter(friendId);
