@@ -128,3 +128,8 @@ The earlier atlas review above records what was loaded before the owner requeste
 - Only Gemini seasonal atmosphere and Magnific interior preview atlases are loaded in Play Mode. Other source atlases remain in the repository for provenance and contact-sheet review.
 - Resident artwork is intentionally not blanket-replaced: the existing 20 character sheets remain identity references and the 26-frame rigs stay intact. 35 reviewed source rigs are enlarged to 1.12×; 45 residents retain native identity rendering. Puddle, Sprout, Wisp, Bram and Berry remain flagged rather than being silently remapped.
 - The world, building/NPC/gateway IDs, footprints, positions, estate plots, player saves, navigation and multiplayer contracts remain unchanged. PR #144 remains Draft with no merge or production deployment.
+
+
+## Runtime source-crop activation — 2026-12-29
+
+The existing coherent 16-bit Magnific building atlas is now the primary visual source for all 20 stable city building IDs. The existing seven complete first-row tree cells from the generated nature atlas are live across the eighteen fixed district tree fixtures. Both are individually cropped, border-keyed and quantized through the existing 32-colour / 2px renderer. The incomplete nature props, mixed gateway sheets, and incompatible terrain/path atlases remain reference-only. Hand-authored building and tree renderers remain fallback paths. No stable IDs, positions, tile data, pathfinding, player saves or multiplayer contracts are changed.
