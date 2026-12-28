@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
+import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES } from './nexus-city-spline-paths';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
 import { isWorldCharacterId } from './world-characters';
@@ -86,6 +87,19 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_SPAWN).toEqual({ x: 65, y: 65 });
     expect(MULTIVERSE_GATEWAYS).toHaveLength(9);
     expect(world.decorations.filter((item) => item.type === 'portal')).toHaveLength(9);
+  });
+
+  it('keeps all smooth city routes anchored to the original walkable tile map',()=>{
+    const world=createMultiverseLobbyWorld();
+    expect(NEXUS_CITY_SAND_ROUTES).toHaveLength(15);
+    expect(NEXUS_CITY_RIVER_ROUTE).toHaveLength(13);
+    for(const [x,y] of NEXUS_CITY_SAND_ROUTES.flat()){
+      expect(world.tiles[y]?.[x]).toBe('sand');
+      expect(isAvatarCellWalkable(world,{x,y})).toBe(true);
+    }
+    for(const [x,y] of NEXUS_CITY_RIVER_ROUTE){
+      expect(world.tiles[y]?.[x]).toBe('water');
+    }
   });
 
   it('keeps display-trimmed courtyard and plaza cells in the original world map and walkability grid',()=>{
