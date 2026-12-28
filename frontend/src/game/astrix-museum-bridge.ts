@@ -144,9 +144,15 @@ export class AstrixMuseumBridgeClient {
       credentials: 'include',
       signal
     });
-    if (!response.ok) throw new Error(response.status === 401 || response.status === 403
-      ? 'Sign in with your ASTRIX Discord account to connect the Museum'
-      : 'ASTRIX Museum bridge request failed');
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error('Sign in to Pocket Worlds before connecting the ASTRIX Museum.');
+      }
+      if (response.status === 409) {
+        throw new Error('Link your ASTRIX Discord account to Pocket Worlds to load owned Curios.');
+      }
+      throw new Error('ASTRIX Museum bridge request failed');
+    }
     return parseAstrixMuseumSnapshot(await response.json());
   }
 }
