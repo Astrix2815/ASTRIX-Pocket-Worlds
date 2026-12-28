@@ -14,7 +14,7 @@ const env = {
 };
 const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
 
-function playerSave(schemaVersion = 6) {
+function playerSave(schemaVersion = 7) {
   return {
     schemaVersion,
     updatedAt: "2026-12-23T00:00:00.000Z",
@@ -33,12 +33,33 @@ function playerSave(schemaVersion = 6) {
       : {}),
     ...(schemaVersion >= 6
       ? { worldClock: { schemaVersion: 1, worldTimeMs: Date.parse('2026-12-27T14:00:00.000Z'), realMsRemainder: 0, paused: false } }
+      : {}),
+    ...(schemaVersion >= 7
+      ? { playerCharacters: { schemaVersion: 1, characters: [] } }
       : {})
   };
 }
 
+function samplePlayerCharacter() {
+  return {
+    schemaVersion: 1,
+    id: "player_character_0001020304050607",
+    name: "Mây",
+    bio: "",
+    concept: "A gentle cloud fox.",
+    appearance: {
+      bodyBase: "petite",
+      palette: { skin: 0xf1c6a5, hair: 0x9a80b4, outfit: 0x77b89a, trim: 0xf3d59a, accent: 0x8b79b5 },
+      style: { hair: 12, outfit: 5, accessory: 9, eye: 3, head: 7 }
+    },
+    personality: { traits: ["gentle"], hobbies: ["sketching"], likes: ["mint tea"], dislikes: [] },
+    background: "",
+    greeting: "Hello!"
+  };
+}
+
 function starterPlayerSave() {
-  const save = playerSave(6);
+  const save = playerSave(7);
   save.inventory = { schemaVersion: 1, items: {}, harvestedNodes: [] };
   return save;
 }
@@ -77,6 +98,32 @@ test("validates legacy v2/v3/v4/v5 and complete v6 estate, farm and WorldClock d
   assert.equal(validatePlayerSaveDocument(playerSave(4)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(5)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(6)).ok, true);
+  assert.equal(validatePlayerSaveDocument(playerSave(7)).ok, true);
+  const invalidIdSave = playerSave(7);
+  invalidIdSave.playerCharacters.characters = [{ ...samplePlayerCharacter(), id: "npc_mira" }];
+  assert.equal(validatePlayerSaveDocument(invalidIdSave).ok, false);
+  const invalidExtraFieldSave = playerSave(7);
+  invalidExtraFieldSave.playerCharacters.characters = [{ ...samplePlayerCharacter(), isAdmin: true }];
+  assert.equal(validatePlayerSaveDocument(invalidExtraFieldSave).ok, false);
+  const duplicateCharactersSave = playerSave(7);
+  duplicateCharactersSave.playerCharacters.characters = [
+    samplePlayerCharacter(),
+    samplePlayerCharacter()
+  ];
+  assert.equal(validatePlayerSaveDocument(duplicateCharactersSave).ok, false);
+  const tooManyCharactersSave = playerSave(7);
+  tooManyCharactersSave.playerCharacters.characters = [
+    samplePlayerCharacter(),
+    { ...samplePlayerCharacter(), id: "player_character_1111111111111111" },
+    { ...samplePlayerCharacter(), id: "player_character_2222222222222222" },
+    { ...samplePlayerCharacter(), id: "player_character_3333333333333333" }
+  ];
+  assert.equal(validatePlayerSaveDocument(tooManyCharactersSave).ok, false);
+  const unsafeCharacterTextSave = playerSave(7);
+  unsafeCharacterTextSave.playerCharacters.characters = [
+    { ...samplePlayerCharacter(), concept: "<script>alert(1)</script>" }
+  ];
+  assert.equal(validatePlayerSaveDocument(unsafeCharacterTextSave).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(5), farm: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(5), farm: { schemaVersion: 1, planters: { invalid: {} } } }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(6), worldClock: undefined }).ok, false);
@@ -543,7 +590,60 @@ test("uses a compare-and-swap version guard when two devices purchase at once", 
 });
 
 
-test("generic v6 uploads cannot change server-managed estate, inventory or farm", async () => {
+test("allows a v6-to-v7 migration with player-owned characters and no economy changes", async () => {
+  const legacy = playerSave(6);
+  const migrated = playerSave(7);
+  migrated.playerCharacters.characters = [samplePlayerCharacter()];
+  const database = fakeDatabase([
+    [{ document: legacy, version: 14 }],
+    [{ version: 15, updated_at: "2026-12-27T15:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 14,
+    document: migrated
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.version, 15);
+  assert.deepEqual(payload.save.playerCharacters.characters, [samplePlayerCharacter()]);
+  assert.deepEqual(database.statements[1].values[0], JSON.stringify(migrated));
+});
+
+test("allows v7 player character edits without allowing economy edits", async () => {
+  const current = playerSave(7);
+  const updated = playerSave(7);
+  updated.playerCharacters.characters = [samplePlayerCharacter()];
+  const database = fakeDatabase([
+    [{ document: current, version: 21 }],
+    [{ version: 22, updated_at: "2026-12-27T16:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 21,
+    document: updated
+  }), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, 22);
+
+  const forgedEconomy = { ...updated, estate: { ...updated.estate, coins: updated.estate.coins + 1 } };
+  const rejectedDatabase = fakeDatabase([[{ document: updated, version: 22 }]]);
+  const rejected = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 22,
+    document: forgedEconomy
+  }), env, {
+    verifyToken: signedIn,
+    createSql: rejectedDatabase.createSql
+  });
+  assert.equal(rejected.status, 409);
+  assert.equal((await rejected.json()).code, "PLAYER_SAVE_ECONOMY_SERVER_MANAGED");
+});
+
+test("generic v7 uploads cannot change server-managed estate, inventory or farm", async () => {
   const current = playerSave();
   const forged = playerSave();
   forged.estate.coins = 2_000_000_000;
