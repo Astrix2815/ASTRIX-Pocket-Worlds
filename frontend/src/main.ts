@@ -1978,9 +1978,14 @@ function renderPlayerCharacterManager(): void {
   const selectedId = collection.selectedCharacterId ?? '';
   const options = [
     new Option(translate('Use default / imported avatar', appLanguage), ''),
-    ...collection.characters.map((character) =>
-      new Option(character.name + ' · ' + translate(character.appearance.bodyBase, appLanguage), character.id)
-    )
+    ...collection.characters.map((character) => {
+      const bodyLabel = character.appearance.bodyBase === 'petite'
+        ? translate('Petite', appLanguage)
+        : character.appearance.bodyBase === 'tall'
+          ? translate('Tall', appLanguage)
+          : translate('Standard', appLanguage);
+      return new Option(character.name + ' · ' + bodyLabel, character.id);
+    })
   ];
   playerCharacterSelect.replaceChildren(...options);
   playerCharacterSelect.value = selectedId;
