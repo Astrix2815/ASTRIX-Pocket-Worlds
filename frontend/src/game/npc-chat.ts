@@ -266,10 +266,21 @@ function findIntentFromNormalized(normalized: string): NpcChatIntent {
   );
   if (storyMentioned) return 'story';
 
-  // Some scripts are written without spaces. A short greeting such as
-  // "你好" is therefore contained in "你好吗"; prefer the most specific
-  // (longest) phrase so mood questions are not swallowed as greetings.
   const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'memory', 'likes', 'story', 'weather', 'feelings', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
+  const matchedIntents = ordered.flatMap((intent) =>
+    INTENT_KEYWORDS[intent]
+      .filter((keyword) => containsPhrase(normalized, keyword))
+      .map(() => intent)
+  );
+  if (!matchedIntents.length) return 'curiosity';
+
+  // CJK, Hangul and Devanagari commonly omit spaces between words. A short
+  // greeting such as "你好" can occur inside "你好吗", so choose the most
+  // specific phrase only for those scripts. Latin-script conversations keep
+  // the historic intent priority (e.g. greeting + a preference in one message).
+  const usesNoSpaceScript = /[\u3000-\u9fff\uac00-\ud7af\u0900-\u097f]/u.test(normalized);
+  if (!usesNoSpaceScript) return matchedIntents[0];
+
   const matches = ordered.flatMap((intent, priority) =>
     INTENT_KEYWORDS[intent]
       .filter((keyword) => containsPhrase(normalized, keyword))
