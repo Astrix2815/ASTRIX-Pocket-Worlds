@@ -51,7 +51,7 @@ export interface NexusDailyActivityBoard {
 }
 
 interface ActivityTemplate {
-  id: NexusDailyActivityId;
+  id: CoreActivityId;
   category: NexusDailyActivityCategory;
   goal: number;
   targetResident?: boolean;
