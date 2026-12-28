@@ -3,6 +3,7 @@ import {
   NEXUS_2_5D_STYLE,
   NEXUS_ISO_BASE_GRASS_COLOR,
   drawNexusIsoBuildingFoundation,
+  drawNexusIsoAmbientEffect,
   drawNexusIsoGroundShadow,
   drawNexusIsoTileCliffs,
   drawNexusIsoTileTop,
@@ -75,6 +76,32 @@ describe('Nexus City soft-isometric projection', () => {
     expect(isNexusCityOpenSandSurface(8,102)).toBe(false);
     expect(isNexusCityOpenSandSurface(32,100)).toBe(false);
     expect(isNexusCityOpenSandSurface(60,20)).toBe(false);
+  });
+
+  it('keeps seasonal ambience as small local pixel clusters rather than long streak overlays',()=>{
+    const effects=[
+      'spring-petal','summer-mote','autumn-leaf','winter-snow',
+      'drizzle-drop','mist-puff','night-star'
+    ] as const;
+    for(const [index,effect] of effects.entries()){
+      let activeAlpha=0;
+      const rects:Array<[number,number,number,number]>= [];
+      const graphics={
+        fillStyle:(_color:number,alpha=1)=>{activeAlpha=alpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>{
+          rects.push([x,y,width,height]);
+          expect(activeAlpha).toBeGreaterThan(0);
+          expect(activeAlpha).toBeLessThanOrEqual(1);
+        }
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawNexusIsoAmbientEffect(graphics,100,100,effect,index,0.42);
+      expect(rects.length).toBeGreaterThanOrEqual(4);
+      expect(rects.length).toBeLessThanOrEqual(8);
+      expect(rects.every(([, ,width,height])=>width<=12&&height<=12)).toBe(true);
+      const xs=rects.map(([x])=>x),ys=rects.map(([,y])=>y);
+      expect(Math.max(...xs)-Math.min(...xs)).toBeLessThanOrEqual(20);
+      expect(Math.max(...ys)-Math.min(...ys)).toBeLessThanOrEqual(14);
+    }
   });
 
   it('renders ordinary packed-earth paths as slim ribbons over the meadow diamond',()=>{
