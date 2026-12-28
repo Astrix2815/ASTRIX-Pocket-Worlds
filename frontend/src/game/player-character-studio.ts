@@ -1,4 +1,3 @@
-import { withPlayerAvatar, withPlayerDisplayName } from '../core/player-profile';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { drawFineVoxelCharacter } from './fine-voxel-character';
 import { confirmPlayerCharacterDraft, createPlayerCharacterId, parsePlayerCharacterDraft, type PlayerCharacter } from './player-character';
@@ -273,13 +272,11 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
       }
       const characters = previous.filter((entry) => entry.id !== id).concat(character);
       const activeId = current.activePlayerCharacterId ?? id;
-      const profile = activeId === id
-        ? withPlayerAvatar(withPlayerDisplayName(current.profile, character.name), null)
-        : current.profile;
+      // Player identity and uploaded avatar are separate from a playable character.
+      // Never overwrite either while saving or selecting a character.
       updatePlayerSave(window.localStorage, {
         playerCharacters: { schemaVersion: 1, characters },
-        activePlayerCharacterId: activeId,
-        profile
+        activePlayerCharacterId: activeId
       });
       resetForm();
       renderCards();
@@ -304,8 +301,7 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
       }
       if (button.dataset.action === 'use') {
         updatePlayerSave(window.localStorage, {
-          activePlayerCharacterId: character.id,
-          profile: withPlayerAvatar(withPlayerDisplayName(current.profile, character.name), null)
+          activePlayerCharacterId: character.id
         });
         renderCards();
         setStatus('selected');
@@ -317,8 +313,7 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
         const removingActive = current.activePlayerCharacterId === character.id;
         updatePlayerSave(window.localStorage, {
           playerCharacters: { schemaVersion: 1, characters },
-          activePlayerCharacterId: removingActive ? null : current.activePlayerCharacterId,
-          ...(removingActive ? { profile: withPlayerAvatar(withPlayerDisplayName(current.profile, 'Wanderer'), null) } : {})
+          activePlayerCharacterId: removingActive ? null : current.activePlayerCharacterId
         });
         if (editingId === character.id) resetForm();
         renderCards();
