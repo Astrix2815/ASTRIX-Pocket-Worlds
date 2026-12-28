@@ -69,6 +69,13 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
       <p class="player-character-description" data-copy="description"></p>
       <div id="player-character-cards" class="player-character-cards" aria-live="polite"></div>
       <form id="player-character-form" class="player-character-form">
+        <div class="player-character-live-preview">
+          <canvas id="player-character-live-canvas" width="48" height="96" aria-label="Live character preview"></canvas>
+          <div class="player-character-live-copy">
+            <strong id="player-character-preview-label"></strong>
+            <small id="player-character-preview-hint"></small>
+          </div>
+        </div>
         <label class="player-character-field"><span data-copy="name"></span><input name="name" type="text" maxlength="24" required autocomplete="off" /></label>
         <label class="player-character-field"><span data-copy="concept"></span><textarea name="concept" maxlength="1000" rows="2" required></textarea><small data-copy="conceptHint"></small></label>
         <label class="player-character-field"><span data-copy="bio"></span><textarea name="bio" maxlength="240" rows="2"></textarea></label>
@@ -114,6 +121,9 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
   const count = query<HTMLSpanElement>('#player-character-count');
   const status = query<HTMLParagraphElement>('#player-character-status');
   const saveButton = query<HTMLButtonElement>('#player-character-save');
+  const livePreview = query<HTMLCanvasElement>('#player-character-live-canvas');
+  const previewLabel = query<HTMLElement>('#player-character-preview-label');
+  const previewHint = query<HTMLElement>('#player-character-preview-hint');
   const cancelButton = query<HTMLButtonElement>('#player-character-cancel');
   let editingId: string | null = null;
 
@@ -126,6 +136,47 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
   };
   const t = (key: typeof KEYS[number]): string => copy(getLanguage(), key);
 
+  const previewCopy: Record<AppLanguage, { label: string; hint: string }> = {
+    en: { label: 'Live preview', hint: 'Changes appear here as you customize your character.' },
+    vi: { label: 'Xem trước trực tiếp', hint: 'Ngoại hình sẽ cập nhật ngay khi bạn tùy chỉnh.' },
+    ja: { label: 'ライブプレビュー', hint: 'カスタマイズすると、ここにすぐ反映されます。' },
+    'zh-CN': { label: '实时预览', hint: '自定义角色时，外观会立即在此更新。' },
+    hi: { label: 'लाइव पूर्वावलोकन', hint: 'बदलाव करते ही पात्र यहाँ अपडेट होगा।' },
+    ko: { label: '실시간 미리보기', hint: '캐릭터를 꾸미면 모습이 바로 여기에 반영됩니다.' }
+  };
+  function updateLivePreview(): void {
+    try {
+      const palette = {
+        skin: rgb(field('skin').value),
+        hair: rgb(field('hairColour').value),
+        outfit: rgb(field('outfitColour').value),
+        trim: rgb(field('trim').value),
+        accent: rgb(field('accent').value)
+      };
+      const draft = parsePlayerCharacterDraft(JSON.stringify({
+        schemaVersion: 1,
+        name: String(field('name').value).trim() || 'Preview',
+        concept: String(field('concept').value).trim() || 'Preview character',
+        appearance: {
+          bodyBase: field('bodyBase').value,
+          palette,
+          style: {
+            hair: Number(field('hair').value),
+            outfit: Number(field('outfit').value),
+            accessory: Number(field('accessory').value),
+            eye: Number(field('eye').value),
+            head: Number(field('head').value)
+          }
+        }
+      }));
+      const previewCharacter = confirmPlayerCharacterDraft(draft, 'player_character_0000000000000000');
+      renderPreview(livePreview, previewCharacter);
+      livePreview.setAttribute('aria-label', (String(field('name').value).trim() || 'Preview') + ' live character preview');
+    } catch {
+      // Keep the last valid preview visible while a player edits an incomplete field.
+    }
+  }
+
   for (const [name, max] of Object.entries({ hair: 16, outfit: 16, accessory: 16, eye: 4, head: 8 })) {
     const select = field(name) as HTMLSelectElement;
     for (let index = 0; index < max; index += 1) {
@@ -137,6 +188,9 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
   }
 
   function applyCopy(): void {
+    const translatedPreview = previewCopy[getLanguage()];
+    previewLabel.textContent = translatedPreview.label;
+    previewHint.textContent = translatedPreview.hint;
     for (const node of container.querySelectorAll<HTMLElement>('[data-copy]')) {
       const key = node.dataset.copy as typeof KEYS[number] | undefined;
       if (key) node.textContent = t(key);
@@ -203,6 +257,7 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
     for (const name of ['hair','outfit','accessory','eye','head']) field(name).value = '0';
     cancelButton.hidden = true;
     saveButton.textContent = t('create');
+    updateLivePreview();
   }
   function fillForm(character: PlayerCharacter): void {
     editingId = character.id;
@@ -224,6 +279,7 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
     field('outfitColour').value = hex(character.appearance.palette.outfit);
     field('trim').value = hex(character.appearance.palette.trim);
     field('accent').value = hex(character.appearance.palette.accent);
+    updateLivePreview();
     cancelButton.hidden = false;
     saveButton.textContent = t('save');
     field('name').focus();
@@ -325,6 +381,8 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
   });
 
   form.addEventListener('submit', saveCharacter);
+  form.addEventListener('input', updateLivePreview);
+  form.addEventListener('change', updateLivePreview);
   cancelButton.addEventListener('click', () => {
     resetForm();
     renderCards();
@@ -337,6 +395,7 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
   window.addEventListener('astrix:play-language', () => {
     applyCopy();
     renderCards();
+    updateLivePreview();
   });
   applyCopy();
   resetForm();
