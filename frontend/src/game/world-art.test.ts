@@ -138,6 +138,31 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(rectangles.every((rect) => rect.every((value) => Number.isInteger(value) && value % 2 === 0))).toBe(true);
   });
 
+  it('draws nine geometrically distinct destination gateways with one grounded pixel anchor',()=>{
+    const ids=['genshin','hsr','zzz','wuwa','endfield','storybook','community','voice','creator'];
+    const signatures:string[]=[];
+    for(const id of ids){
+      let activeColor=0;
+      const rectangles:Array<[number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(color:number)=>{activeColor=color;},
+        fillRect:(x:number,y:number,width:number,height:number)=>rectangles.push([activeColor,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldDecoration(graphics,'portal',128,112,'lobby-portal-'+id);
+      const minY=Math.min(...rectangles.map(([, ,y])=>y));
+      const maxY=Math.max(...rectangles.map(([, ,y,,height])=>y+height));
+      const minX=Math.min(...rectangles.map(([,x])=>x));
+      const maxX=Math.max(...rectangles.map(([,x,,width])=>x+width));
+      expect(rectangles.length,id+' must contain authored pixel geometry').toBeGreaterThan(40);
+      expect(maxX-minX,id+' must keep a full entrance silhouette').toBeGreaterThanOrEqual(60);
+      expect(112-minY,id+' must be tall enough to read as a gateway').toBeGreaterThanOrEqual(90);
+      expect(maxY,id+' must meet the ground contact line').toBeGreaterThan(120);
+      expect(rectangles.every(([,x,y,width,height])=>[x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
+      signatures.push(rectangles.map(([,x,y,width,height])=>[x,y,width,height].join(':')).join('|'));
+    }
+    expect(new Set(signatures).size).toBe(9);
+  });
+
   it('keeps house foundations at ground contact instead of drawing a large raised slab', async () => {
     const { drawNexusIsoBuildingFoundation } = await import('./nexus-city-projection');
     const rectangles: Array<[number,number,number,number]> = [];

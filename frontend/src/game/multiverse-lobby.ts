@@ -208,7 +208,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-tree-05',type:'tree',x:80,y:96 },
   { id:'woods-tree-06',type:'tree',x:116,y:96 },
   { id:'woods-tree-07',type:'tree',x:88,y:108 },
-  { id:'woods-tree-08',type:'tree',x:108,y:108 },
+  { id:'woods-tree-08',type:'tree',x:104,y:112 },
   // A light canopy layer in the other districts breaks up long green corridors.
   // These fixtures are visual-only and do not move residents or building footprints.
   { id:'meadow-tree-west-edge',type:'tree',x:2,y:24 },
@@ -218,7 +218,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'atrium-tree-west-edge',type:'tree',x:38,y:52 },
   { id:'atrium-tree-east-edge',type:'tree',x:82,y:52 },
   { id:'observatory-tree-west-approach',type:'tree',x:82,y:56 },
-  { id:'observatory-tree-east-approach',type:'tree',x:118,y:56 },
+  { id:'observatory-tree-east-approach',type:'tree',x:114,y:68 },
   { id:'riverside-tree-west-bank',type:'tree',x:2,y:96 },
   { id:'riverside-tree-west-south-bank',type:'tree',x:2,y:108 }
 ] as const;

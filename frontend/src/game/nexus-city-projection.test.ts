@@ -93,8 +93,8 @@ describe('Nexus City soft-isometric projection', () => {
     const minY=Math.min(...pathRects.map(([,y])=>y));
     const maxY=Math.max(...pathRects.map(([,y,,height])=>y+height));
     expect(pathRects.length).toBeGreaterThan(0);
-    expect(maxX-minX).toBeLessThanOrEqual(30);
-    expect(maxY-minY).toBeLessThanOrEqual(16);
+    expect(maxX-minX).toBeLessThanOrEqual(18);
+    expect(maxY-minY).toBeLessThanOrEqual(12);
   });
 
   it('projects old 32px world coordinates while retaining the original cell centre', () => {

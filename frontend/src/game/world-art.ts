@@ -315,6 +315,249 @@ export function drawWorldTile(
   drawAutoTileEdges(graphics, x, y, tile, neighbours);
 }
 
+/**
+ * The nine Nexus gateways use different architectural silhouettes while
+ * sharing one 2px pixel grammar, upper-left light and grounded foot anchor.
+ */
+function drawNexusGateway(
+  graphics: Phaser.GameObjects.Graphics,
+  cx: number,
+  cy: number,
+  identity: string
+): boolean {
+  const shadow=0x293b3c;
+  const dark=0x292d39;
+
+  if(identity.includes('genshin')){
+    // Living-tree arch, branch crown and mossy roots.
+    oval(graphics,shadow,cx+2,cy+15,64,12,0.25);
+    pixel(graphics,0x76543b,cx-31,cy+6,62,7);
+    pixel(graphics,0xb58a5a,cx-27,cy+5,54,3);
+    stroke(graphics,0x493d32,8,cx-28,cy+7,cx-31,cy-34,0.98);
+    stroke(graphics,0x6a8548,6,cx-31,cy-34,cx-24,cy-72,0.98);
+    stroke(graphics,0x493d32,6,cx-24,cy-72,cx-5,cy-94,0.98);
+    stroke(graphics,0x493d32,8,cx+28,cy+7,cx+31,cy-34,0.98);
+    stroke(graphics,0x6a8548,6,cx+31,cy-34,cx+24,cy-72,0.98);
+    stroke(graphics,0x493d32,6,cx+24,cy-72,cx+5,cy-94,0.98);
+    stroke(graphics,0x6a8548,4,cx-5,cy-94,cx,cy-100,0.98);
+    stroke(graphics,0x6a8548,4,cx+5,cy-94,cx,cy-100,0.98);
+    oval(graphics,0x315c40,cx-24,cy-83,28,24,0.98);
+    oval(graphics,0x47794c,cx-9,cy-100,28,25,0.98);
+    oval(graphics,0x5d9251,cx+12,cy-84,26,24,0.98);
+    oval(graphics,0x8fba68,cx-13,cy-104,16,12,0.95);
+    oval(graphics,0xa5c875,cx+5,cy-99,16,12,0.95);
+    pixel(graphics,0xe9e3a4,cx-3,cy-111,6,5);
+    pixel(graphics,0x243f39,cx-13,cy-56,26,58);
+    pixel(graphics,0x367b5b,cx-9,cy-52,3,48,0.92);
+    pixel(graphics,0x8fbd73,cx+6,cy-49,3,44,0.9);
+    for(const [x,y] of [[-39,-7],[-35,-13],[34,-6],[39,-13],[-18,4],[20,5]] as const)
+      pixel(graphics,0x8fbd73,cx+x,cy+y,4,4,0.94);
+    pixel(graphics,0xe8d7b6,cx-2,cy-23,4,3,0.9);
+    return true;
+  }
+
+  if(identity.includes('hsr')){
+    // Suspended orbital ring, narrow transit pylons and signal core.
+    oval(graphics,shadow,cx,cy+15,62,12,0.24);
+    pixel(graphics,0x3a5061,cx-28,cy+7,56,7);
+    pixel(graphics,0x9bb9c1,cx-25,cy+5,50,3);
+    const ring:ReadonlyArray<readonly [number,number,number,number]>=[
+      [-34,-82,-24,-101],[-24,-101,-8,-111],[-8,-111,12,-111],
+      [12,-111,29,-98],[29,-98,36,-78],[36,-78,25,-61]
+    ];
+    for(const [x1,y1,x2,y2] of ring)stroke(graphics,0x304c6a,8,cx+x1,cy+y1,cx+x2,cy+y2,0.98);
+    for(const [x1,y1,x2,y2] of ring)stroke(graphics,0x87c9e2,3,cx+x1,cy+y1,cx+x2,cy+y2,0.98);
+    pixel(graphics,0xb9e8ff,cx-4,cy-116,8,4);
+    pixel(graphics,0xf0e0a5,cx-2,cy-121,4,4);
+    pixel(graphics,0x385774,cx-27,cy-62,5,66);
+    pixel(graphics,0x385774,cx+22,cy-62,5,66);
+    pixel(graphics,0x69c5ec,cx-25,cy-58,2,56);
+    pixel(graphics,0x69c5ec,cx+23,cy-58,2,56);
+    pixel(graphics,dark,cx-12,cy-53,24,57);
+    pixel(graphics,0x3d5e9f,cx-8,cy-48,3,47);
+    pixel(graphics,0xb9e8ff,cx+5,cy-48,3,47);
+    stroke(graphics,0x87c9e2,3,cx-43,cy-30,cx-33,cy-20,0.9);
+    stroke(graphics,0x87c9e2,3,cx+43,cy-30,cx+33,cy-20,0.9);
+    pixel(graphics,0xf0e0a5,cx-2,cy+9,4,3);
+    return true;
+  }
+
+  if(identity.includes('zzz')){
+    // Urban checkpoint, illuminated signage and angular braces.
+    oval(graphics,shadow,cx+2,cy+14,66,12,0.26);
+    pixel(graphics,0x463e42,cx-34,cy+7,68,8);
+    pixel(graphics,0x9d765b,cx-30,cy+5,60,3);
+    pixel(graphics,0x252c36,cx-34,cy-108,68,23);
+    pixel(graphics,0x4b4c57,cx-30,cy-104,60,15);
+    pixel(graphics,0xf1a44d,cx-27,cy-101,54,3);
+    pixel(graphics,0xffd08a,cx-19,cy-94,38,2);
+    pixel(graphics,0x87503c,cx-35,cy-83,9,73);
+    pixel(graphics,0x87503c,cx+26,cy-83,9,73);
+    stroke(graphics,0xf1a44d,4,cx-34,cy-80,cx-46,cy-50,0.98);
+    stroke(graphics,0xf1a44d,4,cx+34,cy-80,cx+46,cy-50,0.98);
+    stroke(graphics,0x342f3c,6,cx-46,cy-50,cx-39,cy-8,0.98);
+    stroke(graphics,0x342f3c,6,cx+46,cy-50,cx+39,cy-8,0.98);
+    pixel(graphics,dark,cx-16,cy-67,32,61);
+    pixel(graphics,0x87503c,cx-11,cy-61,5,50);
+    pixel(graphics,0xf1a44d,cx+7,cy-61,3,50);
+    pixel(graphics,0xffd08a,cx-3,cy-48,6,3);
+    for(let bar=0;bar<4;bar++)
+      pixel(graphics,bar%2?0xffd08a:0xf1a44d,cx-25+bar*16,cy-87,7,3);
+    pixel(graphics,0xffd08a,cx-2,cy-116,4,4);
+    return true;
+  }
+
+  if(identity.includes('wuwa')){
+    // Wind-carved arch with open, flowing wave fins.
+    oval(graphics,shadow,cx,cy+14,64,12,0.23);
+    pixel(graphics,0x465d5d,cx-30,cy+7,60,7);
+    pixel(graphics,0x9eb7a6,cx-25,cy+4,50,3);
+    stroke(graphics,0x315665,8,cx-28,cy+5,cx-37,cy-31,0.96);
+    stroke(graphics,0x54a9a5,4,cx-37,cy-31,cx-48,cy-63,0.96);
+    stroke(graphics,0x54a9a5,4,cx-48,cy-63,cx-36,cy-94,0.96);
+    stroke(graphics,0xe0edc3,3,cx-36,cy-94,cx-13,cy-105,0.94);
+    stroke(graphics,0x315665,8,cx+28,cy+5,cx+37,cy-31,0.96);
+    stroke(graphics,0x54a9a5,4,cx+37,cy-31,cx+48,cy-63,0.96);
+    stroke(graphics,0x54a9a5,4,cx+48,cy-63,cx+36,cy-94,0.96);
+    stroke(graphics,0xe0edc3,3,cx+36,cy-94,cx+13,cy-105,0.94);
+    stroke(graphics,0x3b6574,4,cx-18,cy-83,cx-28,cy-62,0.92);
+    stroke(graphics,0x3b6574,4,cx+18,cy-83,cx+28,cy-62,0.92);
+    pixel(graphics,0x203e4d,cx-11,cy-52,22,57);
+    pixel(graphics,0x54bdb6,cx-6,cy-47,3,47);
+    pixel(graphics,0xb2e5dc,cx+4,cy-44,3,43);
+    oval(graphics,0xb2e5dc,cx-54,cy-72,8,8,0.96);
+    oval(graphics,0xe0edc3,cx+46,cy-72,8,8,0.96);
+    pixel(graphics,0xe0edc3,cx-2,cy-112,4,4);
+    return true;
+  }
+
+  if(identity.includes('endfield')){
+    // Industrial gantry, cross-braced truss and bolted signal core.
+    oval(graphics,shadow,cx+2,cy+15,64,12,0.25);
+    pixel(graphics,0x4b4e5c,cx-33,cy+7,66,8);
+    pixel(graphics,0x9b9a91,cx-29,cy+5,58,3);
+    pixel(graphics,0x454a78,cx-32,cy-103,8,108);
+    pixel(graphics,0x454a78,cx+24,cy-103,8,108);
+    pixel(graphics,0x9aa8d8,cx-28,cy-98,3,96);
+    pixel(graphics,0x9aa8d8,cx+25,cy-98,3,96);
+    pixel(graphics,0x343849,cx-35,cy-112,70,12);
+    pixel(graphics,0x8f9edc,cx-29,cy-108,58,4);
+    stroke(graphics,0x6d79a2,5,cx-24,cy-91,cx+24,cy-61,0.98);
+    stroke(graphics,0x6d79a2,5,cx+24,cy-91,cx-24,cy-61,0.98);
+    stroke(graphics,0x6d79a2,4,cx-24,cy-53,cx+24,cy-23,0.98);
+    stroke(graphics,0x6d79a2,4,cx+24,cy-53,cx-24,cy-23,0.98);
+    pixel(graphics,dark,cx-13,cy-55,26,57);
+    pixel(graphics,0x454a78,cx-8,cy-49,4,45);
+    pixel(graphics,0xcad5fa,cx+5,cy-48,3,44);
+    for(const x of [-30,28])for(const y of [-91,-34,0])
+      pixel(graphics,0xd4d9e9,cx+x,cy+y,4,4);
+    pixel(graphics,0x8f9edc,cx-5,cy-120,10,7);
+    pixel(graphics,0xd4d9e9,cx-2,cy-126,4,6);
+    return true;
+  }
+
+  if(identity.includes('storybook')){
+    // Timber story-gate with a steep gable, door panels and hanging lanterns.
+    oval(graphics,shadow,cx+2,cy+15,66,12,0.25);
+    pixel(graphics,0x76513a,cx-34,cy+7,68,8);
+    pixel(graphics,0xb27b4c,cx-30,cy+5,60,3);
+    stroke(graphics,0x4c362d,8,cx-32,cy-2,cx-32,cy-70,0.98);
+    stroke(graphics,0x9a6846,4,cx-28,cy-4,cx-28,cy-67,0.98);
+    stroke(graphics,0x4c362d,8,cx+32,cy-2,cx+32,cy-70,0.98);
+    stroke(graphics,0x9a6846,4,cx+28,cy-4,cx+28,cy-67,0.98);
+    stroke(graphics,0x4c362d,8,cx-40,cy-69,cx,cy-113,0.98);
+    stroke(graphics,0x4c362d,8,cx,cy-113,cx+40,cy-69,0.98);
+    stroke(graphics,0xc18a5a,3,cx-34,cy-70,cx,cy-105,0.96);
+    stroke(graphics,0xc18a5a,3,cx,cy-105,cx+34,cy-70,0.96);
+    pixel(graphics,0x342c2b,cx-23,cy-62,46,59);
+    pixel(graphics,0x885744,cx-18,cy-57,36,51);
+    pixel(graphics,0xf7ddb0,cx-13,cy-51,26,43);
+    pixel(graphics,0x704a34,cx-2,cy-47,4,38);
+    pixel(graphics,0xe2aa6b,cx-45,cy-79,8,13);
+    pixel(graphics,0xe2aa6b,cx+37,cy-79,8,13);
+    oval(graphics,0xffdca0,cx-41,cy-81,5,6,0.98);
+    oval(graphics,0xffdca0,cx+41,cy-81,5,6,0.98);
+    pixel(graphics,0x885744,cx-5,cy-119,10,8);
+    return true;
+  }
+
+  if(identity.includes('community')){
+    // Flower-braided hedge arch, intentionally organic and open.
+    oval(graphics,shadow,cx,cy+14,66,12,0.22);
+    pixel(graphics,0x6a553c,cx-31,cy+7,62,7);
+    pixel(graphics,0x96a06c,cx-27,cy+5,54,3);
+    for(const [x,y,w,h] of [
+      [-31,-37,24,34],[-31,-67,22,32],[-22,-91,24,22],
+      [8,-91,24,22],[20,-67,22,32],[8,-37,24,34]
+    ] as const){
+      oval(graphics,0x315d3e,cx+x,cy+y,w,h,0.98);
+      oval(graphics,0x6d9859,cx+x+5,cy+y+4,w-10,h-10,0.98);
+    }
+    oval(graphics,0x477a49,cx,cy-101,30,22,0.98);
+    oval(graphics,0x8fbd73,cx-12,cy-100,18,14,0.96);
+    oval(graphics,0xa9ce7d,cx+7,cy-96,17,13,0.96);
+    pixel(graphics,dark,cx-13,cy-51,26,56);
+    pixel(graphics,0x477a49,cx-9,cy-46,3,45);
+    pixel(graphics,0x6d9859,cx+6,cy-43,3,42);
+    for(const [x,y,color] of [
+      [-31,-79,0xd4ed9e],[-17,-105,0xf4e4ae],[11,-111,0xf0d7e1],
+      [29,-84,0xd4ed9e],[-39,-28,0xf4e4ae],[37,-31,0xf0d7e1]
+    ] as const){
+      pixel(graphics,color,cx+x,cy+y,6,6,0.98);
+      pixel(graphics,0xffe9b3,cx+x+2,cy+y+2,2,2,1);
+    }
+    return true;
+  }
+
+  if(identity.includes('voice')){
+    // Waveform sound-gate built from tuned vertical bars and sound arcs.
+    oval(graphics,shadow,cx,cy+14,64,12,0.23);
+    pixel(graphics,0x4d425e,cx-31,cy+7,62,7);
+    pixel(graphics,0xc5abd8,cx-27,cy+5,54,3);
+    const heights=[22,38,55,74,94,74,55,38,22];
+    for(let index=0;index<heights.length;index++){
+      const x=cx-28+index*7,h=heights[index]!;
+      pixel(graphics,index%2?0x6c518e:0xba95e8,x,cy-h,4,h+4,0.97);
+      pixel(graphics,0xe6d2ff,x+1,cy-h+3,2,Math.max(4,h-8),0.94);
+    }
+    pixel(graphics,dark,cx-12,cy-48,24,53);
+    pixel(graphics,0x6c518e,cx-8,cy-43,3,42);
+    pixel(graphics,0xe6d2ff,cx+5,cy-39,3,38);
+    for(const [y,width] of [[-107,36],[-96,48],[-84,58]] as const){
+      stroke(graphics,0xba95e8,2,cx-width/2,cy+y,cx-width/2+6,cy+y-4,0.84);
+      stroke(graphics,0xba95e8,2,cx+width/2-6,cy+y-4,cx+width/2,cy+y,0.84);
+    }
+    pixel(graphics,0xe8e9ff,cx-2,cy-119,4,4);
+    return true;
+  }
+
+  if(identity.includes('creator')){
+    // Artist's canvas gate with easel legs, palette and raised brush.
+    oval(graphics,shadow,cx,cy+14,64,12,0.23);
+    pixel(graphics,0x554d62,cx-31,cy+7,62,7);
+    pixel(graphics,0xc09a9a,cx-27,cy+5,54,3);
+    pixel(graphics,0x493a4c,cx-27,cy-103,54,93);
+    pixel(graphics,0x8e5269,cx-22,cy-98,44,83);
+    pixel(graphics,0xf3edbd,cx-17,cy-93,34,72);
+    pixel(graphics,0x282c3c,cx-12,cy-86,24,58);
+    pixel(graphics,0xe28ca9,cx-8,cy-80,4,45);
+    pixel(graphics,0xffd1db,cx+5,cy-77,3,39);
+    stroke(graphics,0x8e5269,5,cx-23,cy-9,cx-39,cy+8,0.98);
+    stroke(graphics,0x8e5269,5,cx+23,cy-9,cx+39,cy+8,0.98);
+    stroke(graphics,0x8e5269,4,cx,cy-10,cx,cy+14,0.98);
+    oval(graphics,0xe28ca9,cx-39,cy-65,24,28,0.98);
+    oval(graphics,0xf3edbd,cx-38,cy-68,16,20,0.98);
+    for(const [x,y,color] of [
+      [-45,-71,0xe28ca9],[-32,-78,0x8e5269],[-25,-62,0xffd1db],[-46,-54,0xba95e8]
+    ] as const)pixel(graphics,color,cx+x,cy+y,4,4,0.98);
+    stroke(graphics,0x8e5269,4,cx+30,cy-83,cx+45,cy-111,0.98);
+    pixel(graphics,0xffd1db,cx+42,cy-114,6,6);
+    pixel(graphics,0xf3edbd,cx-3,cy-113,6,5);
+    return true;
+  }
+  return false;
+}
+
 /** Draw a resident structure or nature prop using stepped, identity-stable pixels. */
 export function drawWorldDecoration(
   graphics: Phaser.GameObjects.Graphics,
@@ -327,7 +570,7 @@ export function drawWorldDecoration(
   const cx = Math.round(centerX);
   const cy = Math.round(centerY);
   const seed = hashCell(Math.floor(cx / 32), Math.floor(cy / 32), hashText(identity));
-  const explicitTreeVariant = /^woods-tree-(\\d+)$/.exec(identity);
+  const explicitTreeVariant = /^woods-tree-(\d+)$/.exec(identity);
   const variant = type === 'house'
     ? identity.includes('observatory') ? 6
       : identity.includes('riverside-inn') || identity.includes('city-building-inn') ? 5
@@ -496,8 +739,10 @@ export function drawWorldDecoration(
   }
 
   if (type === 'portal') {
-    // Each destination has its own portal light signature, so the nine gates
-    // read as different worlds instead of repeated violet kiosks.
+    // Named destinations use nine separate authored silhouettes. Unknown
+    // legacy entrances retain the generic compatibility painter below.
+    if(drawNexusGateway(graphics,cx,cy,identity))return;
+    // Fallback light signature for unnamed legacy portals.
     const portalColors: readonly [number,number,number,number] =
       identity.includes('genshin') ? [0x87c86d,0x3f774d,0xccefa9,0xe9e3a4]
       : identity.includes('hsr') ? [0x69c5ec,0x3d5e9f,0xb9e8ff,0xf0e0a5]

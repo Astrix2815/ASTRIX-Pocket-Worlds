@@ -369,13 +369,13 @@ export function drawNexusIsoTileTop(
       // A slim centre lozenge plus short links produces a readable pedestrian
       // trail while leaving grass visible around it at normal gameplay zoom.
       pixelPolygon(graphics, [
-        {x:centerX-13,y:centerY},
-        {x:centerX,y:centerY-7},
-        {x:centerX+13,y:centerY},
-        {x:centerX,y:centerY+7}
+        {x:centerX-7,y:centerY},
+        {x:centerX,y:centerY-4},
+        {x:centerX+7,y:centerY},
+        {x:centerX,y:centerY+4}
       ], pathBase, 0.98);
 
-      const ribbonTo = (endX:number,endY:number,halfWidth=6):void => {
+      const ribbonTo = (endX:number,endY:number,halfWidth=3.5):void => {
         const dx=endX-centerX,dy=endY-centerY;
         const length=Math.hypot(dx,dy);
         if(length<1)return;
@@ -390,15 +390,15 @@ export function drawNexusIsoTileTop(
       };
 
       // Cardinal neighbours meet along diamond-edge midpoints.
-      if(neighbours?.north==='sand')ribbonTo(centerX+16,centerY-8,6);
-      if(neighbours?.east==='sand')ribbonTo(centerX+16,centerY+8,6);
-      if(neighbours?.south==='sand')ribbonTo(centerX-16,centerY+8,6);
-      if(neighbours?.west==='sand')ribbonTo(centerX-16,centerY-8,6);
+      if(neighbours?.north==='sand')ribbonTo(centerX+16,centerY-8,3.5);
+      if(neighbours?.east==='sand')ribbonTo(centerX+16,centerY+8,3.5);
+      if(neighbours?.south==='sand')ribbonTo(centerX-16,centerY+8,3.5);
+      if(neighbours?.west==='sand')ribbonTo(centerX-16,centerY-8,3.5);
       // Diagonal neighbours meet at a single tip; keep these connectors slimmer.
-      if(neighbours?.northEast==='sand')ribbonTo(centerX+32,centerY,5);
-      if(neighbours?.southWest==='sand')ribbonTo(centerX-32,centerY,5);
-      if(neighbours?.northWest==='sand')ribbonTo(centerX,centerY-16,5);
-      if(neighbours?.southEast==='sand')ribbonTo(centerX,centerY+16,5);
+      if(neighbours?.northEast==='sand')ribbonTo(centerX+32,centerY,3);
+      if(neighbours?.southWest==='sand')ribbonTo(centerX-32,centerY,3);
+      if(neighbours?.northWest==='sand')ribbonTo(centerX,centerY-16,3);
+      if(neighbours?.southEast==='sand')ribbonTo(centerX,centerY+16,3);
 
       pixel(graphics,0xe9d5ad,centerX-5,centerY-2,6,2,0.42);
       if((seed&3)===1)pixel(graphics,0xb18c60,centerX+4,centerY+3,2,2,0.38);
