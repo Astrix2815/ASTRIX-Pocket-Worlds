@@ -63,6 +63,10 @@ export interface PlayerCharacterCollection {
   characters: PlayerCharacter[];
 }
 
+export function createDefaultPlayerCharacterCollection(): PlayerCharacterCollection {
+  return { schemaVersion: PLAYER_CHARACTER_COLLECTION_SCHEMA_VERSION, characters: [] };
+}
+
 const PLAYER_CHARACTER_ID_PATTERN = /^player_character_[0-9a-f]{16}$/;
 const BODY_BASES = new Set<CharacterBodyBase>(['standard', 'petite', 'tall']);
 const STYLE_LIMITS = {
