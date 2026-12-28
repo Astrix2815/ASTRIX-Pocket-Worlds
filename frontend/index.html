@@ -657,6 +657,39 @@
         <p class="account-privacy-note">Do not share your password. ASTRIX stores your account session with Neon Auth; world documents are stored separately from your login credentials.</p>
       </div>
     </dialog>
+    <dialog id="play-museum-dialog" class="play-museum-dialog" aria-labelledby="play-museum-title">
+      <div class="play-museum-shell">
+        <header class="play-museum-heading">
+          <div>
+            <span class="eyebrow">NEXUS CITY · MOON ARCHIVE</span>
+            <h2 id="play-museum-title">ASTRIX Curio Museum</h2>
+            <p id="play-museum-account">Link your ASTRIX Discord collection to begin.</p>
+          </div>
+          <button id="play-museum-close" class="play-estate-close" type="button" aria-label="Close Museum">×</button>
+        </header>
+        <p id="play-museum-status" class="play-museum-status" role="status" aria-live="polite">Your exhibits are a display of Curios you already own in ASTRIX. Arranging them never changes your Bot inventory.</p>
+        <div class="play-museum-toolbar">
+          <button id="play-museum-refresh" class="button button-quiet" type="button">Sync collection</button>
+          <button id="play-museum-link-discord" class="button button-primary" type="button" hidden>Link Discord account</button>
+        </div>
+        <section class="play-museum-section" aria-label="Museum galleries">
+          <h3>Galleries</h3>
+          <div id="play-museum-rooms" class="play-museum-rooms"></div>
+        </section>
+        <div class="play-museum-columns">
+          <section class="play-museum-section" aria-label="Owned Curios">
+            <h3>Owned Curios</h3>
+            <p class="play-museum-help">Choose a Curio, then place it on an empty pedestal in its matching gallery.</p>
+            <div id="play-museum-owned" class="play-museum-owned"></div>
+          </section>
+          <section class="play-museum-section" aria-label="Exhibition pedestals">
+            <h3>Exhibition</h3>
+            <div id="play-museum-pedestals" class="play-museum-pedestals"></div>
+          </section>
+        </div>
+        <p class="play-museum-footnote">Only canonical ASTRIX Curios appear here. Characters and Armaments remain in the Multiverse Index. Display positions are saved locally for this linked account.</p>
+      </div>
+    </dialog>
     <script type="module" src="/src/game/nexus-city-daily-board-ui.ts"></script>
     <script type="module" src="/src/game/nexus-city-town-calendar-ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
