@@ -7,6 +7,7 @@ import {
   LEGACY_PLAYER_SAVE_V2_STORAGE_KEY,
   LEGACY_PLAYER_SAVE_V3_STORAGE_KEY,
   LEGACY_PLAYER_SAVE_V4_STORAGE_KEY,
+  LEGACY_PLAYER_SAVE_V6_STORAGE_KEY,
   LEGACY_PLAYER_SAVE_V5_STORAGE_KEY,
   LEGACY_STORYBOOK_STORAGE_KEY,
   CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY,
@@ -52,7 +53,7 @@ describe('versioned player save document', () => {
     const npcChat = createDefaultNpcChatSave();
     const inventory = addInventoryItem(createDefaultInventory(), 'wood', 7).inventory;
     const serialized = serializePlayerSave({
-      schemaVersion: 6,
+      schemaVersion: 7,
       updatedAt: '2026-12-22T00:00:00.000Z',
       profile,
       friendAdventure,
@@ -61,7 +62,8 @@ describe('versioned player save document', () => {
       inventory,
       estate: createDefaultEstateState(),
       farm: createDefaultFarmState(),
-      worldClock: createDefaultWorldClock(new Date('2026-12-22T00:00:00.000Z'))
+      worldClock: createDefaultWorldClock(new Date('2026-12-22T00:00:00.000Z')),
+      playerCharacters: { schemaVersion: 1, characters: [] }
     });
     const parsed = parsePlayerSave(serialized);
     expect(parsed.profile).toEqual(profile);
@@ -72,7 +74,35 @@ describe('versioned player save document', () => {
   });
 
 
-  it('migrates an existing v5 Farm save to v6 without offline clock catch-up', () => {
+  it('migrates a v6 save to v7 without changing farm, economy, WorldClock or friendship progress', () => {
+    const v6 = {
+      schemaVersion: 6,
+      updatedAt: '2026-12-27T14:00:00.000Z',
+      profile: withPlayerDisplayName(createDefaultPlayerProfile(), 'Clock Keeper'),
+      friendAdventure: { ...createDefaultFriendAdventureState(), seeds: 29 },
+      storybook: { ...createDefaultStorybookProgress(), storiesHeard: 8 },
+      npcChat: createDefaultNpcChatSave(),
+      inventory: addInventoryItem(createDefaultInventory(), 'wood', 9).inventory,
+      estate: { ...createDefaultEstateState(), coins: 1875 },
+      farm: createDefaultFarmState(),
+      worldClock: createDefaultWorldClock(new Date('2026-12-26T19:45:00.000Z'))
+    };
+    const storage = memoryStorage({
+      [LEGACY_PLAYER_SAVE_V6_STORAGE_KEY]: JSON.stringify(v6)
+    });
+    const migrated = readPlayerSave(storage);
+    expect(migrated.schemaVersion).toBe(7);
+    expect(migrated.worldClock).toEqual(v6.worldClock);
+    expect(migrated.farm).toEqual(v6.farm);
+    expect(migrated.inventory).toEqual(v6.inventory);
+    expect(migrated.estate.coins).toBe(1875);
+    expect(migrated.friendAdventure.seeds).toBe(29);
+    expect(migrated.playerCharacters).toEqual({ schemaVersion: 1, characters: [] });
+    expect(storage.getItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY)).toBeNull();
+    expect(JSON.parse(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? 'null').schemaVersion).toBe(7);
+  });
+
+  it('migrates an existing v5 Farm save to v7 without offline clock catch-up', () => {
     const updatedAt = '2026-12-27T14:00:00.000Z';
     const farm = {
       ...createDefaultFarmState(),
@@ -101,7 +131,7 @@ describe('versioned player save document', () => {
 
     const migrated = readPlayerSave(storage);
 
-    expect(migrated.schemaVersion).toBe(6);
+    expect(migrated.schemaVersion).toBe(7);
     expect(migrated.updatedAt).not.toBe(updatedAt);
     expect(migrated.worldClock.worldTimeMs).toBe(Date.parse(updatedAt));
     expect(migrated.worldClock.realMsRemainder).toBe(0);
@@ -183,7 +213,7 @@ describe('versioned player save document', () => {
     expect(storage.getItem(LEGACY_PLAYER_SAVE_V4_STORAGE_KEY)).toBeNull();
   });
 
-  it('migrates v3 inventory and progress into v6 without resetting existing items', () => {
+  it('migrates v3 inventory and progress into v7 without resetting existing items', () => {
     const inventory = addInventoryItem(createDefaultInventory(), 'wood', 27).inventory;
     const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'V3 Builder');
     const v3 = {
@@ -207,7 +237,7 @@ describe('versioned player save document', () => {
     expect(storage.getItem(LEGACY_PLAYER_SAVE_V3_STORAGE_KEY)).toBeNull();
   });
 
-  it('migrates the complete v2 player save into v6 without losing progress', () => {
+  it('migrates the complete v2 player save into v7 without losing progress', () => {
     const profile = withPlayerDisplayName(createDefaultPlayerProfile(), 'V2 Mira');
     const friendAdventure = { ...createDefaultFriendAdventureState(), seeds: 23 };
     const storybook = { ...createDefaultStorybookProgress(), storiesHeard: 4 };
@@ -278,7 +308,7 @@ describe('versioned player save document', () => {
 
     const save = readPlayerSave(storage);
 
-    expect(save.schemaVersion).toBe(6);
+    expect(save.schemaVersion).toBe(7);
     expect(storage.getItem(CORRUPT_PLAYER_SAVE_RECOVERY_STORAGE_KEY)).toBe(malformed);
     expect(() => parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '')).not.toThrow();
   });
@@ -341,7 +371,12 @@ describe('versioned player save document', () => {
 
   it('rejects unsupported versions, invalid nested data and oversized documents', () => {
     const valid = readPlayerSave(memoryStorage());
-    expect(() => parsePlayerSave(JSON.stringify({ ...valid, schemaVersion: 7 }))).toThrow(/invalid or unsupported/);
+    expect(() => parsePlayerSave(JSON.stringify({ ...valid, playerCharacters: undefined }))).toThrow();
+    expect(() => parsePlayerSave(JSON.stringify({
+      ...valid,
+      playerCharacters: { schemaVersion: 1, characters: [{ id: 'npc_mira' }] }
+    }))).toThrow();
+    expect(() => parsePlayerSave(JSON.stringify({ ...valid, schemaVersion: 8 }))).toThrow(/invalid or unsupported/);
     expect(() => parsePlayerSave(JSON.stringify({ ...valid, friendAdventure: { schemaVersion: 2, seeds: -1 } }))).toThrow();
     expect(() => parsePlayerSave('x'.repeat(512 * 1024 + 1))).toThrow(/512 KB/);
   });
