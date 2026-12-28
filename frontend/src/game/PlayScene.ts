@@ -1160,7 +1160,12 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private onPlayNpcInteraction = (event: Event): void => {
-    const action = (event as CustomEvent<string>).detail;
+    const detail = (event as CustomEvent<string | { action: string; characterId?: string }>).detail;
+    const action = typeof detail === 'string' ? detail : detail?.action;
+    const requestedCharacterId = typeof detail === 'object' && detail !== null
+      ? detail.characterId ?? null
+      : null;
+    if (requestedCharacterId && !isWorldCharacterId(requestedCharacterId)) return;
     const actions: Record<string, {
       pose: CharacterActionState;
       emotion: NpcCharacterEmotion;
@@ -1239,7 +1244,14 @@ export class PlayScene extends Phaser.Scene {
     const selected = actions[action];
     if (!selected) return;
 
-    const target = this.findNearbyNpc() ?? findNearbyDecoration(this.world, this.position, 2);
+    const target = requestedCharacterId
+      ? this.world.decorations.find((npc) => {
+        if (!isNpcDecoration(npc) || this.npcIndoorResidents.has(npc.id)) return false;
+        const npcCharacterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
+        const distance = Math.abs(npc.x - this.position.x) + Math.abs(npc.y - this.position.y);
+        return npcCharacterId === requestedCharacterId && distance <= NEXUS_NPC_INTERACTION_RANGE;
+      })
+      : this.findNearbyNpc() ?? findNearbyDecoration(this.world, this.position, 2);
     const approach: Record<NpcChatLanguage, string> = {
       en: 'Move closer to a character first.',
       vi: 'Hãy đến gần một nhân vật trước nhé.',
