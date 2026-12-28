@@ -217,6 +217,87 @@ describe('offline NPC conversation', () => {
     }
   });
 
+  it('recognizes common NPC chat intents in Japanese, Chinese, Hindi and Korean', () => {
+    const cases = {
+      ja: {
+        identity: 'あなたは誰？',
+        mood: '元気？',
+        likes: '何が好き？',
+        story: '物語を聞かせて',
+        memory: '私を覚えてる？',
+        feelings: '寂しい',
+        weather: '今日の天気は？',
+        world: 'どこへ行こう？',
+        joke: '冗談を言って',
+        thanks: 'ありがとう',
+        farewell: 'さようなら',
+        followup: 'どうして？',
+        correction: 'そうじゃなくて'
+      },
+      'zh-CN': {
+        identity: '你是谁？',
+        mood: '你好吗？',
+        likes: '你喜欢什么？',
+        story: '讲个故事',
+        memory: '你还记得我吗？',
+        feelings: '我很难过',
+        weather: '今天天气怎么样？',
+        world: '我们去哪探索？',
+        joke: '讲个笑话',
+        thanks: '谢谢',
+        farewell: '再见',
+        followup: '为什么？',
+        correction: '我的意思是'
+      },
+      hi: {
+        identity: 'तुम कौन हो?',
+        mood: 'तुम कैसे हो?',
+        likes: 'तुम्हें क्या पसंद है?',
+        story: 'कहानी सुनाओ',
+        memory: 'तुम्हें क्या याद है?',
+        feelings: 'मैं उदास हूँ',
+        weather: 'आज मौसम कैसा है?',
+        world: 'कहाँ चलें?',
+        joke: 'चुटकुला सुनाओ',
+        thanks: 'धन्यवाद',
+        farewell: 'अलविदा',
+        followup: 'क्यों?',
+        correction: 'मेरा मतलब'
+      },
+      ko: {
+        identity: '너는 누구야?',
+        mood: '어떻게 지내?',
+        likes: '뭐 좋아해?',
+        story: '이야기해 줘',
+        memory: '나 기억해?',
+        feelings: '나 외로워',
+        weather: '오늘 날씨 어때?',
+        world: '어디 갈까?',
+        joke: '농담해 줘',
+        thanks: '고마워',
+        farewell: '잘 가',
+        followup: '왜?',
+        correction: '내 말은'
+      }
+    } as const;
+
+    for (const [language, messages] of Object.entries(cases)) {
+      for (const [intent, message] of Object.entries(messages)) {
+        const turn = buildNpcChatTurn(
+          'npc_mochi',
+          message,
+          createDefaultNpcChatMemory(),
+          'little-meadow',
+          undefined,
+          language as 'ja' | 'zh-CN' | 'hi' | 'ko'
+        );
+        expect(turn.language, language + ': ' + message).toBe(language);
+        expect(turn.intent, language + ': ' + message).toBe(intent);
+        expect(turn.reply.trim().length).toBeGreaterThan(5);
+      }
+    }
+  });
+
   it('keeps context for short follow-up messages instead of restarting the conversation', () => {
     const first = buildNpcChatTurn('npc_fable', 'Tell me a story about a lost star.');
     const followup = buildNpcChatTurn('npc_fable', 'Tell me more.', first.memory);
