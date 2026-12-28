@@ -33,6 +33,8 @@ const copyButton=document.querySelector<HTMLButtonElement>('#astrix-arcade-copy-
 const note=document.querySelector<HTMLElement>('#astrix-arcade-note');
 const status=document.querySelector<HTMLElement>('#astrix-arcade-status');
 const close=document.querySelector<HTMLButtonElement>('#astrix-arcade-close');
+const gameLabel=document.querySelector<HTMLLabelElement>('#astrix-arcade-game')?.parentElement;
+const difficultyLabel=document.querySelector<HTMLLabelElement>('#astrix-arcade-difficulty')?.parentElement;
 function render():void{
  const copy=COPY[getSavedAppLanguage()];
  if(title)title.textContent=copy.title;
@@ -48,6 +50,8 @@ function render():void{
   difficultySelect.replaceChildren(...DIFFICULTIES.map(difficulty=>option(difficulty,copy.difficulties[difficulty])));
   if(DIFFICULTIES.includes(current))difficultySelect.value=current;
  }
+ if(gameLabel?.firstChild)gameLabel.firstChild.textContent=copy.game;
+ if(difficultyLabel?.firstChild)difficultyLabel.firstChild.textContent=copy.difficulty;
  if(openLink)openLink.textContent=copy.open;
  if(copyButton)copyButton.textContent=copy.copy;
 }
@@ -61,7 +65,7 @@ copyButton?.addEventListener('click',async()=>{
   await navigator.clipboard.writeText(ASTRIX_ARCADE_COMMAND);
   if(status)status.textContent=COPY[getSavedAppLanguage()].copied;
  }catch{
-  if(status)status.textContent='Clipboard access is unavailable. Use the /arcade command shown above.';
+  if(status)status.textContent='Clipboard access is unavailable. Type /arcade in Discord.';
  }
 });
 close?.addEventListener('click',()=>dialog?.close());
