@@ -11,6 +11,7 @@ import {
   giveFriendGift,
   isValidFriendAdventureState,
   parseFriendAdventureState,
+  recordFriendHangoutBond,
   recordQuestProgress,
   serializeFriendAdventureState,
   startFriendQuest,
@@ -18,6 +19,28 @@ import {
 } from './friend-adventures';
 
 describe('friend adventures', () => {
+  it('rewards a distinct shared hangout once and respects the friendship cap', () => {
+    const initial = createDefaultFriendAdventureState();
+    const first = recordFriendHangoutBond(initial, 'npc_mira', false);
+    expect(first.changed).toBe(true);
+    expect(first.state.friendship.npc_mira).toBe(2);
+
+    const repeated = recordFriendHangoutBond(first.state, 'npc_mira', true);
+    expect(repeated.changed).toBe(false);
+    expect(repeated.state).toBe(first.state);
+
+    const capped = recordFriendHangoutBond({
+      ...first.state,
+      friendship: { ...first.state.friendship, npc_mira: 20 }
+    }, 'npc_mira', false);
+    expect(capped.changed).toBe(false);
+    expect(capped.state.friendship.npc_mira).toBe(20);
+
+    const unknown = recordFriendHangoutBond(initial, 'not-a-resident', false);
+    expect(unknown.changed).toBe(false);
+    expect(unknown.state).toBe(initial);
+  });
+
   it('creates one distinct quest per quest-giving friend', () => {
     expect(FRIEND_QUESTS).toHaveLength(24);
     expect(QUEST_GIVER_IDS).toHaveLength(24);
