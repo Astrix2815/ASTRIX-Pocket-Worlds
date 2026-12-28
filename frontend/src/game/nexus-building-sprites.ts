@@ -522,13 +522,6 @@ function registerWideIsoDiamondAtlas(scene:Phaser.Scene,sourceKey:string,targetP
   return count;
 }
 
-function stableCellHash(x:number,y:number):number{
-  let hash=2166136261;
-  hash=Math.imul(hash^Math.floor(x),16777619);
-  hash=Math.imul(hash^Math.floor(y),16777619);
-  return hash>>>0;
-}
-
 /** All live ground surfaces are drawn on the isometric diamond in code. */
 export function getNexusCityGroundTextureKey(_tile:'grass'|'sand'|'stone'|'water',_x:number,_y:number):undefined{
   return undefined;
