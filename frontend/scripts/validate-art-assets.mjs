@@ -82,8 +82,9 @@ if (buildingManifest) {
       if (!isSafeAssetId(asset.id)) fail('Building ID must be a safe lowercase slug: ' + String(asset.id));
       const isRasterTexture = asset.outputKind === 'runtime-generated-canvas-texture';
       const isCodeBlueprint = asset.outputKind === 'phaser-graphics-code-blueprint';
-      if (!asset.id || (!isRasterTexture && !isCodeBlueprint) || (isRasterTexture && !asset.file)) {
-        fail('Building ' + (asset.id || '<unknown>') + ' must declare a supported raster-texture or Phaser code-blueprint output kind.');
+      const isSourceCrop = asset.outputKind === 'phaser-runtime-source-crop';
+      if (!asset.id || (!isRasterTexture && !isCodeBlueprint && !isSourceCrop) || (isRasterTexture && !asset.file)) {
+        fail('Building ' + (asset.id || '<unknown>') + ' must declare a supported runtime raster, source-cropped or Phaser code-blueprint output kind.');
       }
       if (isCodeBlueprint) {
         if (asset.status !== 'runtime-code-drawn' || asset.renderer !== 'drawNexusBuilding' || asset.runtimeTextureKey !== null) {
@@ -92,6 +93,15 @@ if (buildingManifest) {
         const blueprintSource = await readFile(path.join(frontendRoot, 'src/game/nexus-building-art.ts'), 'utf8').catch(() => '');
         if (!blueprintSource || !blueprintSource.includes("id: '" + asset.id + "'")) {
           fail('Building ' + asset.id + ' has no matching hand-authored NexusBuildingBlueprint.');
+        }
+      }
+      if (isSourceCrop) {
+        if (asset.status !== 'runtime-source-cropped' || asset.renderer !== 'registerNexusCityArtTextures' || asset.runtimeTextureKey !== 'nexus-city-building-' + asset.id) {
+          fail('Building ' + asset.id + ' must declare its stable source-cropped runtime texture key and loader.');
+        }
+        const spriteSource = await readFile(path.join(frontendRoot, 'src/game/nexus-building-sprites.ts'), 'utf8').catch(() => '');
+        if (!spriteSource || !spriteSource.includes("id: '" + asset.id + "'") || !spriteSource.includes('function makeGridCrop') || !spriteSource.includes('registerNexusCityArtTextures')) {
+          fail('Building ' + asset.id + ' has no matching stable source-cell crop and runtime texture loader.');
         }
       }
       const source = asset.source;
