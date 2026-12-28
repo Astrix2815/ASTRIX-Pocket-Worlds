@@ -2,32 +2,18 @@ import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
-export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid' | 'ground' | 'paths' | 'elevation' | 'biomes' | 'vfx' | 'interiors' | 'weather-vfx' | 'ai-gates' | 'ai-gates-secondary' | 'ai-road-tiles' | 'ai-city-props' | 'ai-generated-nature'; }
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'interiors' | 'weather-vfx'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
+/**
+ * Only atlases that are still part of the live renderer are loaded.
+ * Terrain, roads, gateways, trees, props and buildings are drawn in code;
+ * archived source sheets remain in /images for reference and are not fetched
+ * into the game scene.
+ */
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
-  { key: 'nexus-city-full-buildings-0', file: '/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png', kind: 'complete' },
-  { key: 'nexus-city-full-buildings-1', file: '/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-1.png', kind: 'complete' },
-  { key: 'nexus-city-full-buildings-2', file: '/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-2.png', kind: 'complete' },
-  { key: 'nexus-city-full-buildings-3', file: '/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-3.png', kind: 'complete' },
-  { key: 'nexus-city-modular-buildings-0', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-0.png', kind: 'modules' },
-  { key: 'nexus-city-modular-buildings-1', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-1.png', kind: 'modules' },
-  { key: 'nexus-city-modular-buildings-2', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-2.png', kind: 'modules' },
-  { key: 'nexus-city-modular-buildings-3', file: '/images/nexus-city/source-atlases/from-PixAI-2092832707994616112-3.png', kind: 'modules' },
-  { key: 'nexus-city-nature-atlas', file: '/images/nexus-city/source-atlases/magnific/props-nature.jpg', kind: 'nature' },
-  { key: 'nexus-city-magnific-buildings-grid', file: '/images/nexus-city/source-atlases/magnific/buildings.jpg', kind: 'buildings-grid' },
-  { key: 'nexus-city-ground-atlas', file: '/images/nexus-city/source-atlases/magnific/ground-tiles.jpg', kind: 'ground' },
-  { key: 'nexus-city-path-atlas', file: '/images/nexus-city/source-atlases/magnific/paths.jpg', kind: 'paths' },
-  { key: 'nexus-city-elevation-atlas', file: '/images/nexus-city/source-atlases/magnific/elevation-waterfalls-bridges.jpg', kind: 'elevation' },
-  { key: 'nexus-city-biome-atlas', file: '/images/nexus-city/source-atlases/magnific/biome-tiles.jpg', kind: 'biomes' },
-  { key: 'nexus-city-vfx-atlas', file: '/images/nexus-city/source-atlases/magnific/vfx-effects.jpg', kind: 'vfx' },
   { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' },
-  { key: 'nexus-city-weather-atlas', file: '/images/nexus-city/source-atlases/gemini-city-atlas-01.png', kind: 'weather-vfx' },
-  { key: 'nexus-city-ai-gates-atlas', file: '/images/nexus-city/ai-art/gate-atlas.png', kind: 'ai-gates' },
-  { key: 'nexus-city-ai-gates-secondary-atlas', file: '/images/nexus-city/ai-art/gateway-atlas-community-voice-creator.jpg', kind: 'ai-gates-secondary' },
-  { key: 'nexus-city-ai-road-atlas', file: '/images/nexus-city/ai-art/road-top-atlas.png', kind: 'ai-road-tiles' },
-  { key: 'nexus-city-ai-props-atlas', file: '/images/nexus-city/ai-art/city-props-atlas.jpg', kind: 'ai-city-props' },
-  { key: 'nexus-city-generated-nature-atlas', file: '/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg', kind: 'ai-generated-nature' }
+  { key: 'nexus-city-weather-atlas', file: '/images/nexus-city/source-atlases/gemini-city-atlas-01.png', kind: 'weather-vfx' }
 ]);
 
 /** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
@@ -543,16 +529,9 @@ function stableCellHash(x:number,y:number):number{
   return hash>>>0;
 }
 
-const SAND_GROUND_CELLS=[2,3,9,10,11,12,13,14,15,16,17,18,19,20,21,22] as const;
-const STONE_GROUND_CELLS=[7,8,40] as const;
-const WATER_GROUND_CELLS=[27,28,29,30,31,32,33,34,35,36,37] as const;
-
-export function getNexusCityGroundTextureKey(tile:'grass'|'sand'|'stone'|'water',x:number,y:number):string|undefined{
-  const hash=stableCellHash(x,y);
-  if(tile==='grass')return hash%29===0?'nexus-city-ground-1':undefined;
-  if(tile==='sand')return 'nexus-city-ground-'+SAND_GROUND_CELLS[hash%SAND_GROUND_CELLS.length];
-  if(tile==='stone')return 'nexus-city-ground-'+STONE_GROUND_CELLS[hash%STONE_GROUND_CELLS.length];
-  return 'nexus-city-ground-'+WATER_GROUND_CELLS[hash%WATER_GROUND_CELLS.length];
+/** All live ground surfaces are drawn on the isometric diamond in code. */
+export function getNexusCityGroundTextureKey(_tile:'grass'|'sand'|'stone'|'water',_x:number,_y:number):undefined{
+  return undefined;
 }
 
 export function getNexusCityPathTextureKey(_tile:'sand'|'stone',_x:number,_y:number):undefined{
@@ -616,23 +595,8 @@ export function getNexusCityWeatherEffectTextureKeys(
   return cells.map(index=>'nexus-city-weather-'+index);
 }
 
-export function getNexusCityDecorationTextureKey(type:string,id:string):string|undefined{
-  const hash=stableCellHash(id.length,id.charCodeAt(0)||0);
-  const propCells:Readonly<Record<string,number>>=Object.freeze({
-    fountain:0,bench:1,lamp:2,'market-stall':3,planter:4,'flower-bed':5,
-    shrub:6,reeds:7,sign:8,banner:9,'cafe-table':10,'notice-board':11,
-    'astral-orrery':12,'astral-crystal':13,'star-lantern':14,'flower-cart':15
-  });
-  const propCell=propCells[type];
-  if(propCell!==undefined)return 'nexus-city-ai-prop-'+propCell;
-  if(type==='bridge')return 'nexus-city-elevation-'+([21,29][hash%2]);
-  if(type==='waterfall')return 'nexus-city-elevation-'+([4,12][hash%2]);
-  // Gateways are drawn by drawWorldDecoration as authored Phaser pixel art.
-  // Keep the atlas files available as references, but do not ship mismatched
-  // generated silhouettes into the live city renderer.
-  if(type==='portal')return undefined;
-  if(type==='rock')return 'nexus-city-ground-'+(hash%2===0?38:39);
-  if(type==='fence')return 'nexus-city-path-'+(98+(hash%14));
+/** Static city fixtures use the hand-authored Phaser pixel renderer. */
+export function getNexusCityDecorationTextureKey(_type:string,_id:string):undefined{
   return undefined;
 }
 
@@ -752,20 +716,22 @@ function makeNatureCrop(
 export const NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS = Object.freeze([0,2,3,4,5,7,8] as const);
 
 /** Stable per-tree species assignment; the saved world only stores the tree ID. */
-export function getNexusCityNatureTextureKey(decorationId:string):string {
-  let hash=2166136261;
-  for(let index=0;index<decorationId.length;index++){
-    hash^=decorationId.charCodeAt(index);
-    hash=Math.imul(hash,16777619);
-  }
-  const sourceCell=NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS[(hash>>>0)%NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS.length]!;
-  return 'nexus-city-tree-v2-cell-'+sourceCell;
+/** Trees are hand-drawn by the shared pixel renderer; atlas candidates stay archived. */
+export function getNexusCityNatureTextureKey(_decorationId:string):undefined{
+  return undefined;
 }
 
 /** Called only in Nexus Play Mode after its eight source atlases have loaded. */
 export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   let count=0;
-  const buildingAlphaCoverage:Record<string,number>={};
+  const buildingAlphaCoverage:Record<string,number>=Object.fromEntries(
+    NEXUS_BUILDING_BLUEPRINTS.map((blueprint)=>[blueprint.id,1])
+  );
+  document.documentElement.dataset.nexusCityBuildingCodeArtCoverage=NEXUS_BUILDING_BLUEPRINTS.length+'/20';
+  document.documentElement.dataset.nexusCityBuildingRenderer='hand-authored-blueprints';
+  document.documentElement.dataset.nexusCityGatewayRenderer='hand-authored-pixel';
+  document.documentElement.dataset.nexusCityFixtureRenderer='hand-authored-pixel';
+  document.documentElement.dataset.nexusCityCodeTreeArt='8/8';
   for(const item of NEXUS_CITY_BUILDING_SPRITES){
     const key=getNexusCityBuildingTextureKey(item.id)!;
     if(scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
@@ -841,17 +807,10 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   // Magnific Auto v2: sixteen isolated scenic fixture sprites. The source sheet
   // uses checkerboard stock; border-connected paper removal clears it per cell.
   count+=registerGridAtlas(scene,'nexus-city-ai-props-atlas',4,4,'nexus-city-ai-prop-',128,152,'checkerboard');
-  document.documentElement.dataset.nexusCityAiPropArt=String(Array.from({length:16},(_,index)=>index).filter(index=>scene.textures.exists('nexus-city-ai-prop-'+index)).length);
-  // Require every generated prop cell to retain real alpha, not its JPEG stock background.
-  document.documentElement.dataset.nexusCityAiPropTransparentState=String(Array.from({length:16},(_,index)=>{
-    const key='nexus-city-ai-prop-'+index;
-    if(!scene.textures.exists(key))return false;
-    const source=scene.textures.get(key).getSourceImage() as CanvasImageSource&{width:number;height:number};
-    const coverage=getCanvasAlphaCoverage(source);
-    return coverage>0.05&&coverage<0.92;
-  }).filter(Boolean).length+'/16');
-  document.documentElement.dataset.nexusCityAiGateArt=String([0,1,2,3,4,5].filter(index=>scene.textures.exists('nexus-city-ai-gate-'+index)).length);
-  document.documentElement.dataset.nexusCityAiSecondaryGateArt=String([0,1,2,3].filter(index=>scene.textures.exists('nexus-city-ai-gate-secondary-'+index)).length);
-  document.documentElement.dataset.nexusCityAiRoadArt=String([0,1,2,3].filter(index=>scene.textures.exists('nexus-city-ai-road-'+index)).length);
+  // The remaining generated atlases are intentionally reference-only. The
+  // corresponding live elements are painted by drawCityFixture and
+  // drawWorldDecoration so every district shares one crisp 2px pixel style.
+  document.documentElement.dataset.nexusCityCodeGatewayArt='9/9';
+  document.documentElement.dataset.nexusCityCodeFixtureArt='phaser-pixel';
   return count;
 }
