@@ -626,6 +626,9 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 .play-npc-hangouts small { width:100%; color:#cad8bf; font-size:9px; }
 .play-npc-hangouts button { min-height:28px; border:1px solid rgba(193,207,170,.27); border-radius:8px; padding:4px 8px; color:#e5eddb; background:#2e4131; font:inherit; font-size:9px; cursor:pointer; }
 .play-npc-hangouts button:hover { background:#496747; }
+.play-npc-hangouts .play-npc-date-invite { border-color:rgba(241,154,190,.45); color:#ffe1ed; background:#55364a; }
+.play-npc-hangouts .play-npc-date-invite:hover { background:#70435d; }
+.play-npc-hangouts .play-npc-date-invite:disabled { opacity:.8; cursor:default; }
 @media (max-width:560px) { .play-npc-hangouts button { min-height:32px; font-size:10px; } }
 
 .play-npc-chat-heading #play-npc-chat-clear { min-height:24px; border:1px solid rgba(185,211,170,.22); border-radius:6px; padding:3px 7px; color:#c8d4c2; background:rgba(30,43,32,.75); font:inherit; font-size:8px; cursor:pointer; }
