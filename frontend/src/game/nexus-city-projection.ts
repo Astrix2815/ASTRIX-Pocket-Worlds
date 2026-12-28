@@ -313,6 +313,88 @@ export function drawNexusIsoGroundShadow(
   }
 }
 
+/** Small, local seasonal accents; deliberately no long atlas streaks or full-screen overlays. */
+export type NexusIsoAmbientEffect =
+  | 'spring-petal'
+  | 'summer-mote'
+  | 'autumn-leaf'
+  | 'winter-snow'
+  | 'drizzle-drop'
+  | 'mist-puff'
+  | 'night-star';
+
+export function drawNexusIsoAmbientEffect(
+  graphics: Phaser.GameObjects.Graphics,
+  centerX: number,
+  centerY: number,
+  effect: NexusIsoAmbientEffect,
+  variant = 0,
+  opacity = 0.42
+): void {
+  if (![centerX, centerY, variant, opacity].every(Number.isFinite)) return;
+  const alpha = Math.max(0, Math.min(1, opacity));
+  if (alpha <= 0) return;
+  const drift = (Math.floor(Math.abs(variant)) % 3) * STEP;
+  const rect = (color: number, x: number, y: number, width = STEP, height = STEP, strength = 1): void => {
+    pixel(graphics, color, centerX + x + drift, centerY + y, width, height, alpha * strength);
+  };
+
+  switch (effect) {
+    case 'spring-petal':
+      rect(0xe6a5b4, -4, -4, 4, 2);
+      rect(0xf1b8c0, 2, -4, 4, 2);
+      rect(0xd98d9f, -2, 0, 4, 2);
+      rect(0xf4c8c7, -4, 4, 4, 2);
+      rect(0xffdc9a, 0, -1, 2, 2);
+      rect(0x7eaa68, 4, 4, 4, 2, 0.8);
+      break;
+    case 'summer-mote':
+      rect(0xffd77b, -6, -2, 2, 2, 0.72);
+      rect(0xfff0b0, -4, -2, 2, 2);
+      rect(0xf2c66e, 4, -4, 2, 2, 0.72);
+      rect(0xffe59a, 4, 2, 2, 2);
+      rect(0xe9b95d, -2, 4, 2, 2, 0.68);
+      break;
+    case 'autumn-leaf':
+      rect(0xc76f36, -8, -2, 6, 4);
+      rect(0xe29a45, -6, -4, 4, 2);
+      rect(0xf0bf67, -2, 0, 4, 2);
+      rect(0x9f5937, -2, 2, 4, 2, 0.82);
+      rect(0xd9823c, 4, -4, 6, 4);
+      rect(0xf0b65b, 6, -2, 4, 2);
+      rect(0x8d5738, 8, 0, 2, 4, 0.8);
+      break;
+    case 'winter-snow':
+      rect(0xd9eef0, -2, -6, 2, 12, 0.92);
+      rect(0xd9eef0, -6, -2, 12, 2, 0.92);
+      rect(0xf4fbf8, -2, -2, 4, 4);
+      rect(0xb9dce3, 6, 4, 2, 2, 0.84);
+      rect(0xf4fbf8, -8, 4, 2, 2, 0.82);
+      break;
+    case 'drizzle-drop':
+      rect(0x7eb9cc, -6, -4, 2, 4, 0.68);
+      rect(0xc4e5ea, -6, -6, 2, 2, 0.84);
+      rect(0x6fa9bf, 0, 0, 2, 4, 0.72);
+      rect(0xc4e5ea, 0, -2, 2, 2, 0.88);
+      rect(0x7eb9cc, 6, -2, 2, 4, 0.68);
+      rect(0xc4e5ea, 6, -4, 2, 2, 0.84);
+      break;
+    case 'mist-puff':
+      rect(0xa7c5c7, -8, 0, 8, 2, 0.42);
+      rect(0xc0d7d5, -4, -2, 8, 2, 0.5);
+      rect(0x91b7bc, 2, 2, 6, 2, 0.36);
+      rect(0xd3e1d9, -2, 4, 4, 2, 0.3);
+      break;
+    case 'night-star':
+      rect(0xe2dcff, -2, -6, 2, 12, 0.84);
+      rect(0xe2dcff, -6, -2, 12, 2, 0.84);
+      rect(0xffffff, -2, -2, 4, 4);
+      rect(0x9b9bd5, 8, 4, 2, 2, 0.74);
+      rect(0xc9d8ee, -8, 6, 2, 2, 0.72);
+      break;
+  }
+}
+
 export function drawNexusIsoTileTop(
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
