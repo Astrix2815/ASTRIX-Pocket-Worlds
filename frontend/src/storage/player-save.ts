@@ -269,6 +269,16 @@ function readLegacyValue<T>(
   }
 }
 
+function readLegacyWorldseedGarden(
+  storage: PlayerSaveStorage,
+  fallback: WorldseedGardenSave
+): WorldseedGardenSave {
+  const raw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
+  if (raw === null) return fallback;
+  try { return parseWorldseedGardenSave(raw); }
+  catch { return fallback; }
+}
+
 function parseLegacyPlayerSaveV1Profile(serialized: string): PlayerProfile {
   const value: unknown = JSON.parse(serialized);
   if (!value || typeof value !== 'object' || (value as Record<string, unknown>).schemaVersion !== 1) {
@@ -337,9 +347,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     try {
       const legacyV7 = parsePlayerSave(legacyV7Raw);
       const legacyGardenRaw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
-      const worldseedGarden = legacyGardenRaw !== null
-        ? parseWorldseedGardenSave(legacyGardenRaw)
-        : legacyV7.worldseedGarden;
+      const worldseedGarden = readLegacyWorldseedGarden(storage, legacyV7.worldseedGarden);
       const migratedV7: PlayerSaveDocument = {
         ...legacyV7,
         schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
@@ -350,7 +358,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV7));
       try { storage.removeItem(LEGACY_PLAYER_SAVE_V7_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
       if (legacyGardenRaw !== null) {
-        try { storage.removeItem(WORLDSEED_GARDEN_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
+        try { parseWorldseedGardenSave(legacyGardenRaw); storage.removeItem(WORLDSEED_GARDEN_STORAGE_KEY); } catch { /* Preserve malformed legacy bytes. */ }
       }
       removeValidLegacyPlayerKeys(storage);
       return migratedV7;
@@ -371,11 +379,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         updatedAt: new Date().toISOString(),
         playerCharacters: createDefaultPlayerCharacterCollection(),
         activePlayerCharacterId: null,
-        worldseedGarden: (() => {
-          const raw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
-          try { return raw ? parseWorldseedGardenSave(raw) : createDefaultWorldseedGardenSave(); }
-          catch { return createDefaultWorldseedGardenSave(); }
-        })()
+        worldseedGarden: readLegacyWorldseedGarden(storage, legacyV6.worldseedGarden)
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV6));
@@ -398,6 +402,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         ...legacyV5,
         schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
         updatedAt: new Date().toISOString()
+        worldseedGarden: readLegacyWorldseedGarden(storage, legacyV5.worldseedGarden)
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV5));
@@ -420,6 +425,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         ...legacyV4,
         schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
         updatedAt: new Date().toISOString()
+        worldseedGarden: readLegacyWorldseedGarden(storage, legacyV4.worldseedGarden)
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV4));
@@ -442,6 +448,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
         updatedAt: new Date().toISOString(),
         farm: createDefaultFarmState()
+        worldseedGarden: readLegacyWorldseedGarden(storage, legacyV3.worldseedGarden)
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV3));
@@ -466,6 +473,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         estate: createDefaultEstateState(),
         farm: createDefaultFarmState(),
         updatedAt: new Date().toISOString()
+        worldseedGarden: readLegacyWorldseedGarden(storage, legacyV2.worldseedGarden)
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV2));
@@ -525,11 +533,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     worldClock: createDefaultWorldClock(),
     playerCharacters: createDefaultPlayerCharacterCollection(),
     activePlayerCharacterId: null,
-    worldseedGarden: (() => {
-      const raw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
-      try { return raw ? parseWorldseedGardenSave(raw) : createDefaultWorldseedGardenSave(); }
-      catch { return createDefaultWorldseedGardenSave(); }
-    })()
+    worldseedGarden: readLegacyWorldseedGarden(storage, createDefaultWorldseedGardenSave())
   };
   try {
     preserveMalformedCurrentSave(storage);
