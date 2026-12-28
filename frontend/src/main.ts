@@ -906,6 +906,50 @@ playLobbyMakePublic?.addEventListener('click', () => {
     setLobbyPresenceStatus(error instanceof Error ? error.message : 'Could not make the lobby public.', 'error');
   }).finally(refreshLobbyPresenceControls);
 });
+window.addEventListener('astrix:coop-refresh', () => {
+  dispatch('astrix:coop-lobby-state', {
+    connected: Boolean(lobbyPresenceClient?.isConnected),
+    playerCount: lobbyPresenceClient?.players.length ?? 0
+  });
+});
+window.addEventListener('astrix:coop-create-invite', (event) => {
+  const detail = (event as CustomEvent<{ activityId?: unknown }>).detail;
+  const activityId = detail?.activityId;
+  const allowedActivities = new Set([
+    'festival-parade', 'garden-tending', 'photo-expedition',
+    'scavenger-relay', 'arcade-party', 'community-cleanup'
+  ]);
+  const client = lobbyPresenceClient;
+  const reject = (message: string) => dispatch('astrix:coop-invite-result', { error: message });
+  if (typeof activityId !== 'string' || !allowedActivities.has(activityId)) {
+    reject('Choose a valid group activity.');
+    return;
+  }
+  if (!client?.isConnected) {
+    reject('Join the online Central Lobby before creating a co-op meetup.');
+    return;
+  }
+  // The first invitation changes a public room to private and disconnects
+  // guests who joined without an invitation. Never do that unexpectedly.
+  if (!activeLobbyInviteCode && client.players.length > 1) {
+    reject('This room already has guests. Create a new private room before inviting a co-op group, so existing players are not disconnected.');
+    return;
+  }
+  void client.createInvite({ ttlSeconds: 6 * 60 * 60, maxUses: 7 }).then((invite) => {
+    activeLobbyInviteCode = invite.code;
+    if (playLobbyCreatedInvite) playLobbyCreatedInvite.value = invite.code;
+    setLobbyPresenceStatus('Private co-op meetup invitation created.', 'ready');
+    dispatch('astrix:coop-invite-result', {
+      activityId,
+      code: invite.code,
+      roomId: invite.roomId,
+      expiresAt: invite.expiresAt
+    });
+  }).catch((error: unknown) => {
+    reject(error instanceof Error ? error.message : 'Could not create a co-op meetup invitation.');
+  });
+});
+
 playLobbyLeave?.addEventListener('click', () => {
   lobbyPresenceClient?.leave();
   lobbyPresenceClient = null;
