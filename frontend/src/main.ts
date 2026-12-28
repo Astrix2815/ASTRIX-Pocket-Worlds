@@ -22,6 +22,7 @@ import { getLocalizedStory } from './game/storybook-localization';
 import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
+import { mountPlayerCharacterStudio } from './game/player-character-studio';
 import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
@@ -85,6 +86,7 @@ if (appLanguageSelect) {
   appLanguageSelect.value = appLanguage;
 }
 applyAppLanguage(appLanguage);
+mountPlayerCharacterStudio(document.querySelector<HTMLElement>('#player-character-studio'), () => appLanguage);
 const languageObserver = new MutationObserver((records) => {
   if (appLanguage === 'en') return;
   for (const record of records) {
