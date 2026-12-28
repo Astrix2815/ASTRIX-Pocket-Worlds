@@ -203,6 +203,9 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       ui.pedestals.replaceChildren();
       const message = error instanceof Error ? error.message : 'The ASTRIX Museum could not be reached.';
       setStatus(message, true);
+      if (/sign in to Pocket Worlds/i.test(message)) {
+        document.querySelector<HTMLDialogElement>('#account-dialog')?.showModal();
+      }
       needsDiscordLink = /link.*Discord|Discord account/i.test(message);
       ui.link.hidden = !needsDiscordLink;
       ui.account.textContent = 'Connect your Pocket Worlds account to your ASTRIX Discord account.';
