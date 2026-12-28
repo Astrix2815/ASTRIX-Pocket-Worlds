@@ -184,6 +184,10 @@ describe('Nexus City soft-isometric projection', () => {
     expect(extents(southWest).left).toBeLessThan(base.left);
     expect(extents(northWest).top).toBeLessThan(base.top);
     expect(extents(southEast).bottom).toBeGreaterThan(base.bottom);
+    const horizontalBridge=extents(northEast.slice(plain.length));
+    const verticalBridge=extents(northWest.slice(plain.length));
+    expect(horizontalBridge.right-horizontalBridge.left).toBeGreaterThan(horizontalBridge.bottom-horizontalBridge.top);
+    expect(verticalBridge.bottom-verticalBridge.top).toBeGreaterThan(verticalBridge.right-verticalBridge.left);
     expect(render({northEast:'sand'}).length).toBeGreaterThan(plain.length);
     expect(render({northEast:'sand'})).toEqual(render({northEast:'sand'}));
   });
