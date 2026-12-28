@@ -53,7 +53,7 @@ export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssign
   { id: 'city-building-market-workshop-05', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 47 },
   { id: 'city-building-market-workshop-06', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 24 },
   { id: 'city-building-market-workshop-07', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 41 },
-  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 16 },
+  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 33 },
   { id: 'city-building-observatory-09', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 6 },
   { id: 'city-building-observatory-10', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 49 },
   { id: 'city-building-observatory-11', atlasKey: 'nexus-city-full-buildings-0', quadrant: 1 },

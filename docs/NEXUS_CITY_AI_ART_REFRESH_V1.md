@@ -65,3 +65,8 @@ Generated with Magnific Auto on 2026-12-28. All six image-generation operations 
 - Artisan Guildhall 08 now uses the warmer workshop/building from Magnific Buildings cell 16 instead of the dark PixAI Gothic castle quadrant. The building's stable ID, 5×5 footprint, location, collisions and world/save records are unchanged.
 - All Nexus City building raster sprites now render at 0.84× the previous fit scale. This reduces landmark overlap with paths and residents while keeping the enlarged city camera and character scale intact; no other world is affected.
 - Added unit and browser assertions for the scale factor and synchronized the building manifest. This change still requires fresh desktop/mobile screenshot review on the new CI head.
+
+
+### Source-cell verification follow-up — v7.1
+
+- A full-size review of the Magnific contact sheet showed cell 16 is a water-wheel/machinery cluster rather than a civic hall. The Guildhall assignment was corrected to unused cell 33, a compact stone-and-timber two-storey building. No stable map or save data changed.

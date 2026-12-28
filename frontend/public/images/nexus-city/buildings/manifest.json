@@ -150,12 +150,12 @@
       "status": "runtime-atlas-derived",
       "source": {
         "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 16,
+        "cellIndex": 33,
         "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-artisan-guild-08",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "replaced the overly dark Gothic castle candidate with the warmer artisan-workshop source cell 16; gameplay screenshot validation pending"
+      "visualReviewStatus": "replaced the Gothic castle candidate with the stone-and-timber civic hall source cell 33; gameplay screenshot validation pending"
     },
     {
       "id": "city-building-observatory-09",

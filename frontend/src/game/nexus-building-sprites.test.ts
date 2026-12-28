@@ -249,7 +249,7 @@ describe('Nexus City source-art integration',()=>{
       'city-building-market-workshop-05':'nexus-city-magnific-buildings-grid#cell:47',
       'city-building-market-workshop-06':'nexus-city-magnific-buildings-grid#cell:24',
       'city-building-market-workshop-07':'nexus-city-magnific-buildings-grid#cell:41',
-      'city-building-artisan-guild-08':'nexus-city-magnific-buildings-grid#cell:16',
+      'city-building-artisan-guild-08':'nexus-city-magnific-buildings-grid#cell:33',
       'city-building-observatory-09':'nexus-city-magnific-buildings-grid#cell:6',
       'city-building-observatory-10':'nexus-city-magnific-buildings-grid#cell:49',
       'city-building-observatory-11':'nexus-city-full-buildings-0#quadrant:1',
@@ -280,7 +280,7 @@ describe('Nexus City source-art integration',()=>{
     }
     const guildhall=getNexusCityBuildingSpriteAssignment('city-building-artisan-guild-08');
     expect(guildhall?.atlasKey).toBe('nexus-city-magnific-buildings-grid');
-    expect(guildhall?.cellIndex).toBe(16);
+    expect(guildhall?.cellIndex).toBe(33);
     expect(getNexusCityBuildingArtMode('city-building-artisan-guild-08')).toBe('raster');
     for(const [id,quadrant] of [
       ['city-building-observatory-11',1]
