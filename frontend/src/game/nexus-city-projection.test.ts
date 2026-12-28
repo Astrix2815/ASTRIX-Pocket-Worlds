@@ -107,7 +107,7 @@ describe('Nexus City soft-isometric projection', () => {
 
   it('renders rounded natural dirt-path joins without changing the one-cell ground footprint',()=>{
     let activeColor=0;
-    const pathColor=getNexusIsoPathColor(0,'summer');
+    const pathColor=getNexusIsoPathColor(2,'summer');
     const pathRects:Array<[number,number,number,number]>=[];
     const graphics={
       fillStyle:(color:number)=>{activeColor=color;},
