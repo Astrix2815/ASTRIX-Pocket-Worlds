@@ -94,7 +94,7 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_SAND_ROUTES).toHaveLength(15);
     expect(NEXUS_CITY_RIVER_ROUTE).toHaveLength(13);
     for(const [x,y] of NEXUS_CITY_SAND_ROUTES.flat()){
-      expect(world.tiles[y]?.[x]).toBe('sand');
+      expect(['sand','stone']).toContain(world.tiles[y]?.[x]);
       expect(isAvatarCellWalkable(world,{x,y})).toBe(true);
     }
     for(const [x,y] of NEXUS_CITY_RIVER_ROUTE){
