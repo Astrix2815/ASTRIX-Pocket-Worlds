@@ -210,7 +210,7 @@ describe('Nexus City resident template and free daily routines', () => {
   });
 
   it('provides a broad, unique relationship network across the six town districts',()=>{
-    expect(NEXUS_NPC_RELATIONSHIP_COUNT).toBe(46);
+    expect(NEXUS_NPC_RELATIONSHIP_COUNT).toBe(49);
     const residents=new Set(NEXUS_CITY_RESIDENT_IDS);
     const representativePairs=[
       ['npc_daisy','npc_socks','friend'],
@@ -219,7 +219,10 @@ describe('Nexus City resident template and free daily routines', () => {
       ['npc_puddle','npc_ripple','friend'],
       ['npc_maple','npc_lilac','friend'],
       ['npc_comet','npc_orbit','coworker'],
-      ['npc_moth','npc_saffron','coworker']
+      ['npc_moth','npc_saffron','coworker'],
+      ['npc_clover','npc_rocket','friend'],
+      ['npc_momo','npc_postmark','coworker'],
+      ['npc_velvet','npc_button','coworker']
     ] as const;
     for(const [left,right,kind] of representativePairs){
       expect(residents.has(left),left+' must be in the 80-resident roster').toBe(true);
@@ -227,6 +230,11 @@ describe('Nexus City resident template and free daily routines', () => {
       expect(left).not.toBe(right);
       expect(getNexusNpcRelationship(left,right)).toBe(kind);
       expect(getNexusNpcRelationship(right,left)).toBe(kind);
+    }
+    for (const residentId of NEXUS_CITY_RESIDENT_IDS) {
+      expect(NEXUS_CITY_RESIDENT_IDS.some((otherId) =>
+        otherId !== residentId && getNexusNpcRelationship(residentId, otherId) !== null
+      ), residentId + ' must have at least one authored social connection').toBe(true);
     }
   });
 
