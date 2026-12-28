@@ -83,7 +83,7 @@ window.addEventListener('astrix:coop-lobby-state',(event)=>{
  if(dialog?.open)render();
 });
 window.addEventListener('astrix:coop-invite-result',(event)=>{
- const detail=(event as CustomEvent<{activityId?:unknown;code?:unknown;roomId?:unknown;expiresAt?:unknown;error?:unknown}>).detail;
+ const detail=(event as CustomEvent<{activityId?:unknown;code?:unknown;roomId?:unknown;expiresAt?:unknown;errorCode?:unknown}>).detail;
  if(typeof detail?.error==='string'){
   activeInvite=null;setStatus(detail.error,true);render();return;
  }
