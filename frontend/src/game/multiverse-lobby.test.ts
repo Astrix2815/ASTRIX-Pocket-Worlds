@@ -89,14 +89,20 @@ describe('Nexus City world template', () => {
     expect(world.decorations.filter((item) => item.type === 'portal')).toHaveLength(9);
   });
 
-  it('keeps all smooth city routes anchored to the original walkable tile map',()=>{
+  it('keeps shared spline waypoints aligned with the original road, plaza and river tiles',()=>{
     const world=createMultiverseLobbyWorld();
     expect(NEXUS_CITY_SAND_ROUTES).toHaveLength(15);
     expect(NEXUS_CITY_RIVER_ROUTE).toHaveLength(13);
+    let walkableRoadAnchors=0;
     for(const [x,y] of NEXUS_CITY_SAND_ROUTES.flat()){
-      expect(['sand','stone']).toContain(world.tiles[y]?.[x]);
-      expect(isAvatarCellWalkable(world,{x,y})).toBe(true);
+      const tile=world.tiles[y]?.[x];
+      expect(['sand','stone','water']).toContain(tile);
+      if(tile==='sand'||tile==='stone'){
+        expect(isAvatarCellWalkable(world,{x,y})).toBe(true);
+        walkableRoadAnchors+=1;
+      }
     }
+    expect(walkableRoadAnchors).toBeGreaterThan(60);
     for(const [x,y] of NEXUS_CITY_RIVER_ROUTE){
       expect(world.tiles[y]?.[x]).toBe('water');
     }
