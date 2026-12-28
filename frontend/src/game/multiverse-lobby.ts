@@ -199,7 +199,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-south-moonflower-bed',type:'flower-bed',x:100,y:116 },
   { id:'woods-north-clearing-shrub',type:'shrub',x:100,y:80 },
   { id:'woods-east-approach-planter',type:'planter',x:116,y:100 },
-  // Eight well-spaced atlas trees frame the woods clearing without covering paths.
+  // Eight well-spaced hand-authored pixel trees frame the woods clearing without covering paths.
   // These remain visual-only decorations and do not create collision or navigation blockers.
   { id:'woods-tree-01',type:'tree',x:88,y:68 },
   { id:'woods-tree-02',type:'tree',x:108,y:68 },
