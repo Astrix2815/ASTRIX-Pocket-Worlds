@@ -248,7 +248,23 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
   return { ok: true };
 }
 
-export function validatePlayerSaveDocument(value) {
+export /**
+ * Time-sensitive town actions must use the player's persisted simulation clock.
+ * Older save envelopes without WorldClock retain the server-time fallback.
+ */
+export function getPlayerSaveActionDate(document, fallbackDate = new Date()) {
+  const fallback = fallbackDate instanceof Date && Number.isFinite(fallbackDate.getTime())
+    ? fallbackDate
+    : new Date();
+  if (isPlainObject(document) &&
+      Number.isInteger(document.schemaVersion) && document.schemaVersion >= 6 &&
+      isValidWorldClockState(document.worldClock)) {
+    return new Date(document.worldClock.worldTimeMs);
+  }
+  return fallback;
+}
+
+function validatePlayerSaveDocument(value) {
   if (!isPlainObject(value)) return { ok: false, message: "Player save must be a JSON object." };
   if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6) {
     return { ok: false, message: "Player save schema version is not supported." };
@@ -863,7 +879,11 @@ async function handlePlayerEstateAction(request, sql, ownerId, dependencies = {}
     }, 409);
   }
 
-  const applied = applyPlayerEstateAction(rows[0].document, body.action, dependencies.now?.() ?? new Date());
+  const applied = applyPlayerEstateAction(
+      rows[0].document,
+      body.action,
+      getPlayerSaveActionDate(rows[0].document, dependencies.now?.() ?? new Date())
+    );
   if (!applied.ok) {
     return json({ error: applied.message, code: applied.code }, applied.status);
   }
