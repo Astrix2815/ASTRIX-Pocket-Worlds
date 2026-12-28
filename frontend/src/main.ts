@@ -1494,7 +1494,10 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-han
         'tea-date': 'tea-date',
         dance: 'dance-together'
       };
-      dispatch('astrix:play-npc-interaction', sceneAction[kind]);
+      dispatch('astrix:play-npc-interaction', {
+        action: sceneAction[kind],
+        characterId: friendId
+      });
       // PlayScene owns the animation and writes the shared moment exactly once.
       try { npcChatSave = readPlayerSave(window.localStorage).npcChat; } catch { /* Keep the last valid in-memory save. */ }
       renderNpcChat(friendId);
