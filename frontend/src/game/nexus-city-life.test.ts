@@ -260,6 +260,14 @@ describe('Nexus City resident template and free daily routines', () => {
     expect(getNexusNpcRoutine('npc_fern',date)?.phase).toBe('lunch');
   });
 
+  it('keeps Nexus City atmosphere on the explicit UTC+7 calendar at day and season boundaries', () => {
+    // 19:30 UTC on March 7 is 02:30 on March 8 in Nexus City.
+    const date = new Date(Date.UTC(2026, 2, 7, 19, 30));
+    const atmosphere = getNexusWorldAtmosphere(date, 'astrix-multiverse-lobby');
+    expect(atmosphere.dayPart).toBe('night');
+    expect(atmosphere.season).toBe('spring');
+  });
+
   it('uses a shared UTC weather and day-part context across clients', () => {
     const atmosphere = getNexusWorldAtmosphere(new Date(Date.UTC(2026, 11, 24, 7, 0)), 'astrix-multiverse-lobby');
     expect(atmosphere.dayPart).toBe('afternoon');

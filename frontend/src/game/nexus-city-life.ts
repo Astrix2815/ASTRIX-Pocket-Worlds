@@ -620,18 +620,11 @@ function toNexusCityDate(date:Date):Date {
   return new Date(date.getTime()+NEXUS_CITY_UTC_OFFSET_MINUTES*60_000);
 }
 
-function toSharedWorldClock(date: Date): Date {
-  // Convert the shared UTC+7 wall-clock fields into a Date whose local getters
-  // match those fields, because the shared atmosphere renderer uses getHours().
-  const cityDate=toNexusCityDate(date);
-  return new Date(
-    cityDate.getUTCFullYear(),cityDate.getUTCMonth(),cityDate.getUTCDate(),
-    cityDate.getUTCHours(),cityDate.getUTCMinutes(),0,0
-  );
-}
-
 export function getNexusWorldAtmosphere(date: Date, worldId: string) {
-  return getWorldAtmosphere(toSharedWorldClock(date), worldId);
+  // Nexus City dates are represented as UTC instants shifted by +07:00.
+  // Read those UTC fields directly so host timezone and DST rules cannot
+  // reinterpret a simulated town hour. Personal worlds keep local clock mode.
+  return getWorldAtmosphere(toNexusCityDate(date), worldId, 'utc');
 }
 
 function barkCondition(date: Date, worldId: string): BarkCondition {
