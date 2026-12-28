@@ -219,25 +219,25 @@
       "id": "magnific-ai-terrain-atlas",
       "path": "/images/nexus-city/ai-art/terrain-atlas.png",
       "role": "terrain-road-and-bridge-tiles-atlas",
-      "runtimeLoaded": true,
+      "runtimeLoaded": false,
       "provider": "Magnific",
       "creationId": "lJqscJDgv9",
       "width": 1024,
       "height": 1024,
-      "reviewStatus": "AI-generated-transparent-sixteen-cell terrain atlas; use only cells mapped to compatible existing tile types",
-      "runtimeIntegration": "The 4×4 atlas is cropped into 16 separate 64×48 textures; selected path cells overlay existing sand/stone paths without changing logical terrain or navigation."
+      "reviewStatus": "AI-generated 4×4 raised tile/block atlas retained as a style/material reference; its side walls and cell aspect do not match the live flat 64×32 ground grid.",
+      "runtimeIntegration": "Reference-only. Do not stamp these raised tiles onto every sand/stone cell; doing so creates a repeated block pattern. A true flat 2:1 tile atlas is required before runtime terrain integration."
     },
     {
       "id": "magnific-ai-npc-cast-reference",
       "path": "/images/nexus-city/ai-art/npc-cast-atlas.png",
       "role": "cozy-resident-cast-design-reference",
-      "runtimeLoaded": true,
+      "runtimeLoaded": false,
       "provider": "Magnific",
       "creationId": "s7HLWJjl8e",
       "width": 1216,
       "height": 832,
-      "reviewStatus": "AI-generated six-character static reference sheet; not an animation rig and not a replacement for the 80 stable resident identities",
-      "runtimeIntegration": "Six isolated reference sprites are registered for future review. Existing 26-frame resident rigs remain the only live animated NPC source."
+      "reviewStatus": "AI-generated six-character static cast reference sheet; not an animation rig and not a replacement for the 80 stable resident identities.",
+      "runtimeIntegration": "Reference-only. Use for visual direction when creating identity-consistent animated rigs; existing 26-frame resident rigs remain the only live animated NPC source."
     }
   ]
 }
