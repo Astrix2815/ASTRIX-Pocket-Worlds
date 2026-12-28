@@ -203,7 +203,7 @@ function isInsideEllipse(cellX:number,cellY:number,cx:number,cy:number,rx:number
 /** Display-only grass fringe outside the smaller Riverside court; logical sand stays walkable. */
 export function isNexusCityRiversideCourtTrimCell(cellX:number,cellY:number):boolean{
   return isInsideEllipse(cellX,cellY,20,100,4.8,2.8)&&
-    !isInsideEllipse(cellX,cellY,20,100,4.0,2.2);
+    !isInsideEllipse(cellX,cellY,20,100,3.8,2.2);
 }
 
 /** Display-only planted margins soften the oversized Observatory and Atrium stone pads. */
