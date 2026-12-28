@@ -332,10 +332,11 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintRect(world, 0, 0, 2, 120, 'water');
   paintRect(world, 118, 0, 2, 120, 'water');
 
-  // The two civic avenues are broad enough to read as continuous walkable roads
-  // in the 64×32 isometric projection instead of one-cell zigzag ribbons.
-  paintSplinePath(world, [[60,2],[58,14],[60,27],[59,40],[60,52],[60,60],[62,73],[59,87],[61,103],[60,118]], 2, 'sand');
-  paintSplinePath(world, [[2,60],[15,58],[29,60],[43,62],[60,60],[76,58],[90,60],[104,62],[118,60]], 2, 'sand');
+  // Main avenues stay one logical cell wide. The 64×32 isometric projection
+  // gives them a readable two-plane visual width without turning districts into
+  // broad orange bands; branch paths use the same narrow pedestrian scale.
+  paintSplinePath(world, [[60,2],[58,14],[60,27],[59,40],[60,52],[60,60],[62,73],[59,87],[61,103],[60,118]], 1, 'sand');
+  paintSplinePath(world, [[2,60],[15,58],[29,60],[43,62],[60,60],[76,58],[90,60],[104,62],[118,60]], 1, 'sand');
 
   // Branch paths make each district reachable without filling its garden clearing.
   paintSplinePath(world, [[20,2],[22,13],[20,24],[26,34],[37,43],[48,52],[60,60]], 1, 'sand');
@@ -356,10 +357,10 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintSplinePath(world, [[86,82],[81,87],[79,94],[81,101],[86,106]], 1, 'sand');
 
   // Compact civic courts: the plaza, market forecourt and observatory terrace.
-  paintEllipse(world, 60, 60, 6.2, 5.0, 'stone');
-  // Smaller, calmer market forecourt; the old broad stone ellipse read as a dark checkerboard block.
-  paintEllipse(world, 60, 20, 4.1, 2.35, 'stone');
-  paintEllipse(world, 100, 20, 6.0, 6.0, 'stone');
+  paintEllipse(world, 60, 60, 5.5, 4.6, 'stone');
+  // Compact market court leaves room for planted edges and clear storefront approaches.
+  paintEllipse(world, 60, 20, 3.5, 2.0, 'stone');
+  paintEllipse(world, 100, 20, 5.2, 5.2, 'stone');
   paintEllipse(world, 20, 100, 6.0, 3.4, 'sand');
 
   // Riverside pond with a pale stone lip; its eastern edge stays clear of the
