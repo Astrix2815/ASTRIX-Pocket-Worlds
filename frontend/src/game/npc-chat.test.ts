@@ -251,6 +251,13 @@ describe('offline NPC conversation', () => {
     expect(locked.save).toBe(tea.save);
     expect(locked.response).toContain('Mira');
 
+    const highBondWithoutTea = withNpcChatMemory(createDefaultNpcChatSave(), 'npc_mira', {
+      ...createDefaultNpcChatMemory(),
+      rapport: 14
+    });
+    expect(canInviteNpcOnSpecialDate(getNpcChatMemory(highBondWithoutTea, 'npc_mira'))).toBe(false);
+    expect(inviteNpcOnSpecialDate(highBondWithoutTea, 'npc_mira', 'en').changed).toBe(false);
+
     const readyMemory = { ...afterTea, rapport: 14 };
     const readySave = withNpcChatMemory(tea.save, 'npc_mira', readyMemory);
     expect(canInviteNpcOnSpecialDate(getNpcChatMemory(readySave, 'npc_mira'))).toBe(true);
@@ -277,6 +284,25 @@ describe('offline NPC conversation', () => {
     expect(repeated.changed).toBe(false);
     expect(repeated.save).toBe(invited.save);
     expect(repeated.rapport).toBe(16);
+  });
+
+  it('localizes accepted special-date invitations in all six supported languages', () => {
+    const expected = {
+      en: 'first special date',
+      vi: 'buổi hẹn hò đặc biệt đầu tiên',
+      ja: '初めての特別なデート',
+      'zh-CN': '第一次特别约会',
+      hi: 'पहली खास डेट',
+      ko: '첫 특별한 데이트'
+    } as const;
+    for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const memory = { ...createDefaultNpcChatMemory(), rapport: 14, sharedMoments: ['tea-date'] };
+      const save = withNpcChatMemory(createDefaultNpcChatSave(), 'npc_mira', memory);
+      const invitation = inviteNpcOnSpecialDate(save, 'npc_mira', language);
+      expect(invitation.changed).toBe(true);
+      expect(invitation.response).toContain(expected[language]);
+      expect(isNpcDating(getNpcChatMemory(invitation.save, 'npc_mira'))).toBe(true);
+    }
   });
 
   it('localizes the dating relationship label in all six supported languages', () => {
