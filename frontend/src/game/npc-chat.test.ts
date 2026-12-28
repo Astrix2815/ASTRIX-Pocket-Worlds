@@ -32,6 +32,36 @@ describe('offline NPC conversation', () => {
     }
   });
 
+  it('retains a conversation memory for every resident in the authored NPC roster', async () => {
+    const { WORLD_CHARACTERS } = await import('./world-characters');
+    let save = createDefaultNpcChatSave();
+    for (const friend of WORLD_CHARACTERS) {
+      save = withNpcChatMemory(save, friend.id, {
+        ...createDefaultNpcChatMemory(),
+        messageCount: 1,
+        recentMessages: [
+          { role: 'player', text: 'Hello!' },
+          { role: 'npc', text: 'It is lovely to see you today.' }
+        ]
+      });
+    }
+    const restored = parseNpcChatSave(serializeNpcChatSave(save));
+    expect(Object.keys(restored.conversations)).toHaveLength(WORLD_CHARACTERS.length);
+  });
+
+  it('persists NPC replies longer than the player input limit without rejecting the conversation', () => {
+    const longReply = 'A patient little story about this world and its friends. '.repeat(8);
+    expect(longReply.length).toBeGreaterThan(NPC_CHAT_MAX_MESSAGE_LENGTH);
+    expect(longReply.length).toBeLessThanOrEqual(700);
+    const turn = buildNpcChatTurn(
+      'npc_fable', 'Tell me a story.', createDefaultNpcChatMemory(),
+      'little-meadow', longReply
+    );
+    const save = withNpcChatMemory(createDefaultNpcChatSave(), 'npc_fable', turn.memory);
+    const restored = parseNpcChatSave(serializeNpcChatSave(save));
+    expect(getNpcChatMemory(restored, 'npc_fable').recentMessages.at(-1)?.text).toBe(longReply);
+  });
+
   it('responds in Vietnamese and remembers a simple preference locally', () => {
     const first = buildNpcChatTurn('npc_mochi', 'Chào bạn, mình thích bánh dâu nhé!');
     expect(first.language).toBe('vi');
