@@ -1,10 +1,13 @@
 # Nexus City building artwork
 
-All twenty Nexus City landmarks are rendered at runtime with Phaser Graphics through drawNexusBuilding and the twenty unique blueprints in frontend/src/game/nexus-building-art.ts.
+All twenty stable Nexus City building IDs now use individually selected cells from the existing Magnific 10×5 isometric building atlas as their primary runtime art.
 
-The original Magnific 10×5 building atlas and its 20 selected source-cell coordinates are preserved as archived design provenance in manifest.json and source-atlases/. They are not loaded or displayed in Play Mode.
+At Play Mode startup, each cell is cropped inward using its stable cellIndex, border-connected paper is removed without keying enclosed pale masonry, and the result is pixel-quantized to the shared 32-colour palette and 2px step. The transparent canvas is registered as nexus-city-building-{id} and placed with a footprint-aware ground anchor.
 
-- 20 stable building IDs; 20 distinct blueprint silhouettes.
+- 20 stable building IDs mapped to 20 unique source cells.
+- 20 hand-authored NexusBuildingBlueprint designs remain as safe runtime fallbacks if a source image cannot be loaded or cropped.
 - Existing footprints, positions, interior assignments and collision remain unchanged.
-- Live geometry uses the shared 2px pixel step, 32-colour palette, ground contact and upper-left lighting.
-- No standalone runtime PNGs are generated; the artwork is painted in code.
+- Building art shares the 64×32 isometric projection, 2px pixel step, 32-colour palette, ground contact and upper-left lighting.
+- No standalone PNG exports are required; transparent textures are generated from the reviewed source atlas at runtime.
+
+The exact source-cell mapping and runtime texture keys are recorded in manifest.json; the original atlas remains at ../source-atlases/magnific/buildings.jpg.
