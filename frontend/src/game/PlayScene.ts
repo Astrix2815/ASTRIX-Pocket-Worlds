@@ -1713,7 +1713,9 @@ export class PlayScene extends Phaser.Scene {
     this.avatarNameLabel?.setVisible(false);
     this.playerEmoteLabel?.setVisible(false);
     document.documentElement.dataset.nexusInterior=buildingId;
-    document.documentElement.dataset.nexusInteriorAvatar=this.avatarTextureKey?'custom':'astrix-default';
+    document.documentElement.dataset.nexusInteriorAvatar=this.activePlayerCharacter
+      ? 'player-character'
+      : this.avatarTextureKey?'custom':'astrix-default';
     document.documentElement.dataset.nexusInteriorActorWidth=String(Math.round((this.nexusInteriorUsesDefaultAvatar?16:128)*roomActorScale));
     document.documentElement.dataset.nexusInteriorActorHeight=String(Math.round((this.nexusInteriorUsesDefaultAvatar?32:128)*roomActorScale));
     document.documentElement.dataset.nexusInteriorFacing='down';
