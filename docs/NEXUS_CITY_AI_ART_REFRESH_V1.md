@@ -26,5 +26,5 @@ Generated with Magnific Auto on 2026-12-28. All six image-generation operations 
 ## Scenic fixture props — v2
 
 - `city-props-atlas.jpg`: Magnific Auto 4×4 atlas with sixteen original city fixtures: fountain, bench, lantern, market stall, planter, flower bed, shrub, reeds, district sign, banner, café table, notice board, celestial orrery, astral crystal, star lantern and flower cart.
-- The runtime crops sixteen individual cells with border-connected paper removal and shared-palette quantization. These sprites replace the procedural fallback for matching static fixture types.
-- Existing fixture coordinates/IDs, collision, navigation and saved player/world data are unchanged. The atlas is visual-only.
+- The runtime crops sixteen individual cells with checkerboard-aware border-connected alpha extraction, trimming and shared-palette quantization. The 16 prop cells now cover all runtime fixture types, including cafe tables, a notice board and a flower cart.
+- Four additive visual-only fixtures (two cafe tables, one notice board and one flower cart) fill the market/atrium districts. Existing fixture IDs and coordinates are preserved; no collision, navigation, save schema or player/world data changes.
