@@ -26,7 +26,7 @@ import {
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
 import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, sleepUntilNextTownMorning, tickWorldClock, type WorldClockState } from '../core/world-clock';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
-import { recordFriendHangoutBond } from './friend-adventures';
+import { syncFriendshipBond } from './friend-adventures';
 import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
@@ -1339,11 +1339,19 @@ export class PlayScene extends Phaser.Scene {
     let message: string;
     if (selected.hangout) {
       const currentSave = readPlayerSave(window.localStorage);
-      const hangout = shareNpcHangout(currentSave.npcChat, characterId, selected.hangout, this.npcLanguage);
-      const friendship = recordFriendHangoutBond(currentSave.friendAdventure, characterId, hangout.repeated);
+      const previousMemory = getNpcChatMemory(currentSave.npcChat, characterId);
+      const startingBond = Math.max(
+        previousMemory.rapport,
+        currentSave.friendAdventure.friendship[characterId] ?? 0
+      );
+      const alignedChat = startingBond === previousMemory.rapport
+        ? currentSave.npcChat
+        : withNpcChatMemory(currentSave.npcChat, characterId, { ...previousMemory, rapport: startingBond });
+      const hangout = shareNpcHangout(alignedChat, characterId, selected.hangout, this.npcLanguage);
+      const friendship = syncFriendshipBond(currentSave.friendAdventure, characterId, hangout.rapport);
       updatePlayerSave(window.localStorage, {
         npcChat: hangout.save,
-        ...(friendship.changed ? { friendAdventure: friendship.state } : {})
+        friendAdventure: friendship.state
       });
       const relationshipEmotion = getNpcCharacterRapportEmotion(hangout.rapport);
       if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
@@ -1361,19 +1369,27 @@ export class PlayScene extends Phaser.Scene {
     } else {
       const currentSave = readPlayerSave(window.localStorage);
       const previousMemory = getNpcChatMemory(currentSave.npcChat, characterId);
+      const startingBond = Math.max(
+        previousMemory.rapport,
+        currentSave.friendAdventure.friendship[characterId] ?? 0
+      );
+      const alignedMemory = startingBond === previousMemory.rapport
+        ? previousMemory
+        : { ...previousMemory, rapport: startingBond };
       const replyOverride = selected.response?.[this.npcLanguage]
         ?? (action === 'wave' || action === 'dance' ? getNpcEmoteResponse(characterId, action, this.npcLanguage) : undefined);
       const turn = buildNpcChatTurn(
         characterId,
         selected.prompt ?? 'I enjoyed spending time with you.',
-        previousMemory,
+        alignedMemory,
         this.world.id,
         replyOverride,
         this.npcLanguage,
         this.world.id === 'astrix-multiverse-lobby' ? this.getSimulationDate() : undefined
       );
       const nextChat = withNpcChatMemory(currentSave.npcChat, characterId, turn.memory);
-      updatePlayerSave(window.localStorage, { npcChat: nextChat });
+      const friendship = syncFriendshipBond(currentSave.friendAdventure, characterId, turn.memory.rapport);
+      updatePlayerSave(window.localStorage, { npcChat: nextChat, friendAdventure: friendship.state });
       const relationshipEmotion = getNpcCharacterRapportEmotion(turn.memory.rapport);
       if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
       message = turn.reply + ' · ' + getNpcRapportLabel(turn.memory.rapport, this.npcLanguage);
