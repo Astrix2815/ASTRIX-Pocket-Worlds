@@ -2233,8 +2233,6 @@ html[data-preview-mode="city"] .play-minimap-widget {
   color: #a7a9c2;
   font-size: 11px;
 }
-
-/* Player-owned Character Manager styles. */
 .player-character-dialog {
   width: min(540px, calc(100vw - 24px));
   max-width: 540px;
