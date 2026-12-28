@@ -411,6 +411,7 @@
                   <div id="play-lobby-players" class="play-voice-participants" aria-label="Players in this lobby"></div>
                   <small class="play-voice-network-note">Central Lobby presence only shares your display name and location in this room.</small>
                   <button id="play-coop-open" class="button button-primary" type="button">Open co-op activities · 2–8 players</button>
+                  <button id="play-astrix-arcade-open" class="button button-quiet" type="button">Open Astral Arcade in Discord</button>
                 </details>
                 <details id="play-voice-chat" class="play-voice-chat" hidden aria-label="Voice chat">
                   <summary class="play-voice-heading">
@@ -659,6 +660,33 @@
         <p class="account-privacy-note">Do not share your password. ASTRIX stores your account session with Neon Auth; world documents are stored separately from your login credentials.</p>
       </div>
     </dialog>
+    <dialog id="play-astrix-arcade-dialog" class="play-astrix-arcade-dialog" aria-labelledby="astrix-arcade-title">
+      <div class="play-astrix-arcade-shell">
+        <header class="play-astrix-arcade-heading">
+          <div><span class="eyebrow">NEXUS CITY · ASTRAL ARCADE GATE</span><h2 id="astrix-arcade-title">Astral Arcade</h2></div>
+          <button id="astrix-arcade-close" class="play-estate-close" type="button" aria-label="Close Astral Arcade launcher">×</button>
+        </header>
+        <p id="astrix-arcade-intro" class="play-astrix-arcade-intro"></p>
+        <div class="play-astrix-arcade-selects">
+          <label>Game<select id="astrix-arcade-game">
+            <option value="memory">Astral Paradox</option><option value="cipher">Astral Cipher</option>
+            <option value="expedition">Geode Fracture Protocol</option><option value="raid">Astral Raid</option>
+          </select></label>
+          <label>Difficulty<select id="astrix-arcade-difficulty">
+            <option value="initiate">Initiate</option><option value="adept">Adept</option>
+            <option value="expert">Expert</option><option value="master">Master</option>
+            <option value="nightmare">Nightmare</option><option value="impossible">Impossible</option>
+          </select></label>
+        </div>
+        <div class="play-astrix-arcade-actions">
+          <a id="astrix-arcade-open-bot" class="button button-primary" target="_blank" rel="noopener noreferrer" href="https://discord.com/users/916666884201189376">Open ASTRIX Bot profile</a>
+          <button id="astrix-arcade-copy-command" class="button button-quiet" type="button">Copy /arcade command</button>
+        </div>
+        <p class="play-astrix-arcade-command">Command: <code>/arcade</code></p>
+        <p id="astrix-arcade-status" class="play-astrix-arcade-status" role="status" aria-live="polite"></p>
+        <p id="astrix-arcade-note" class="play-astrix-arcade-note">This launcher does not create web sessions, scores or rewards.</p>
+      </div>
+    </dialog>
     <dialog id="play-coop-dialog" class="play-coop-dialog" aria-labelledby="coop-title">
       <div class="play-coop-shell">
         <header class="play-coop-heading">
@@ -778,6 +806,7 @@
     <script type="module" src="/src/game/nexus-worldseed-ui.ts"></script>
     <script type="module" src="/src/game/nexus-creator-studio-ui.ts"></script>
     <script type="module" src="/src/game/nexus-coop-ui.ts"></script>
+    <script type="module" src="/src/game/astrix-arcade-launcher-ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
