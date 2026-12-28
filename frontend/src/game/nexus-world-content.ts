@@ -298,8 +298,7 @@ export function getNexusDailyActivitySet(
   const candidates = getNexusWorldPack(worldId).activityIds
     .map((id) => getNexusWorldActivity(id))
     .filter((activity) =>
-      (!activity.seasons || activity.seasons.includes(atmosphere.season)) &&
-      (!activity.dayParts || activity.dayParts.includes(atmosphere.dayPart)) &&
+      (!activity.seasons || activity.seasons.includes(view.season)) &&
       (!activity.weather || activity.weather.includes(atmosphere.weather))
     );
 
@@ -317,6 +316,22 @@ export function getNexusDailyActivitySet(
     if (selected && !result.some((item) => item.id === selected.id)) result.push(selected);
   }
   return result;
+}
+
+/** Checks the current realm instant, including season, weather and day part. */
+export function isNexusWorldActivityAvailable(
+  clock: WorldClockState,
+  activityId: NexusWorldActivityId,
+  worldId: NexusWorldId = 'nexus-city',
+  districtId?: string
+): boolean {
+  const activity = getNexusWorldActivity(activityId);
+  const view = getNexusWorldClockView(clock, worldId);
+  const atmosphere = getWorldAtmosphere(new Date(view.worldTimeMs), worldId, 'utc');
+  return (!activity.seasons || activity.seasons.includes(view.season)) &&
+    (!activity.dayParts || activity.dayParts.includes(view.dayPart)) &&
+    (!activity.weather || activity.weather.includes(atmosphere.weather)) &&
+    (!districtId || !activity.districts || activity.districts.includes(districtId));
 }
 
 function hash(value: string): number {
