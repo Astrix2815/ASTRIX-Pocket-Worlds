@@ -10,6 +10,7 @@ import {
   getNexusCityElevationLevel,
   isNexusCityOpenSandSurface,
   getNexusIsoTerrainColor,
+  getNexusIsoPathColor,
   getNexusIsoTerrainPatchSeed,
   getNexusIsoChunkBounds,
   getNexusIsoWorldBounds,
@@ -104,9 +105,9 @@ describe('Nexus City soft-isometric projection', () => {
     }
   });
 
-  it('renders ordinary packed-earth paths as slim ribbons over the meadow diamond',()=>{
+  it('renders rounded natural dirt-path joins without changing the one-cell ground footprint',()=>{
     let activeColor=0;
-    const pathColor=getNexusIsoTerrainColor('sand',getNexusIsoTerrainPatchSeed('sand',20,20),'summer');
+    const pathColor=getNexusIsoPathColor(0,'summer');
     const pathRects:Array<[number,number,number,number]>=[];
     const graphics={
       fillStyle:(color:number)=>{activeColor=color;},
@@ -122,6 +123,12 @@ describe('Nexus City soft-isometric projection', () => {
     expect(pathRects.length).toBeGreaterThan(0);
     expect(maxX-minX).toBeLessThanOrEqual(14);
     expect(maxY-minY).toBeLessThanOrEqual(8);
+    for(const season of ['spring','summer','autumn','winter'] as const){
+      expect(getNexusIsoPathColor(0,season)).toBeDefined();
+    }
+    expect(getNexusIsoPathColor(0,'spring')).not.toBe(getNexusIsoPathColor(0,'summer'));
+    expect(getNexusIsoPathColor(0,'autumn')).not.toBe(getNexusIsoPathColor(0,'summer'));
+    expect(getNexusIsoPathColor(0,'winter')).not.toBe(getNexusIsoPathColor(0,'summer'));
   });
 
   it('projects old 32px world coordinates while retaining the original cell centre', () => {
