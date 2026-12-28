@@ -1778,6 +1778,17 @@ export class PlayScene extends Phaser.Scene {
         });
         return;
       }
+      if(buildingId==='city-building-greenhouse-02'||buildingId==='city-building-garden-house-19'){
+        dispatchWindowEvent('astrix:worldseed-open',{
+          buildingId,
+          interactionId:action.id,
+          worldTimeMs:this.worldClock.worldTimeMs
+        });
+        dispatchWindowEvent('astrix:play-interaction',{
+          message:translateNexusCityCopy('The Worldseed Garden is ready for seasonal planting.',this.npcLanguage)
+        });
+        return;
+      }
       const save=readPlayerSave(window.localStorage);
       const offers=getNexusCityEconomyOffers(
         buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,this.getSimulationDate(),save.farm
