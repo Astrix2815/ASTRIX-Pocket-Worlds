@@ -1,3 +1,4 @@
+import { getPlayerSaveActionDate } from './src/player-save-api.js';
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -70,6 +71,33 @@ function request(method, body, token = "signed-token", path = "/api/player-save"
     body: body === undefined ? undefined : JSON.stringify(body)
   });
 }
+
+test("uses the saved WorldClock instant for time-sensitive town actions", () => {
+  const fallback = new Date("2026-12-28T12:00:00.000Z");
+  const simulatedInstant = Date.parse("2026-02-20T03:30:00.000Z");
+  const save = {
+    schemaVersion: 6,
+    worldClock: {
+      schemaVersion: 1,
+      worldTimeMs: simulatedInstant,
+      realMsRemainder: 375,
+      paused: false
+    }
+  };
+
+  assert.deepEqual(getPlayerSaveActionDate(save, fallback), new Date(simulatedInstant));
+  assert.deepEqual(
+    getPlayerSaveActionDate({ ...save, schemaVersion: 5 }, fallback),
+    fallback
+  );
+  assert.deepEqual(
+    getPlayerSaveActionDate({
+      ...save,
+      worldClock: { ...save.worldClock, worldTimeMs: Number.MAX_SAFE_INTEGER * 1_000 }
+    }, fallback),
+    fallback
+  );
+});
 
 test("validates legacy v2/v3/v4/v5 and complete v6 estate, farm and WorldClock documents", () => {
   assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
