@@ -96,8 +96,10 @@ describe('Nexus City source-art integration',()=>{
     // Meadow overlays are intentionally sparse; this coordinate has no extra patch.
     expect(getNexusCityGroundTextureKey('grass',1,1)).toBeUndefined();
     expect(getNexusCityGroundTextureKey('sand',30,22)).toMatch(/^nexus-city-ground-\d+$/);
-    expect(getNexusCityPathTextureKey('sand',30,22)).toMatch(/^nexus-city-ai-road-[01]$/);
-    expect(getNexusCityPathTextureKey('stone',30,22)).toMatch(/^nexus-city-ai-road-[23]$/);
+    expect(getNexusCityPathTextureKey('sand',30,22)).toBe('nexus-city-ai-road-0');
+    expect(getNexusCityPathTextureKey('sand',42,14)).toBe('nexus-city-ai-road-0');
+    expect(getNexusCityPathTextureKey('stone',30,22)).toBe('nexus-city-ai-road-2');
+    expect(getNexusCityPathTextureKey('stone',42,14)).toBe('nexus-city-ai-road-2');
     expect(getNexusCityGroundTextureKey('stone',30,22)).toMatch(/^nexus-city-ground-\d+$/);
     expect(getNexusCityGroundTextureKey('water',30,22)).toMatch(/^nexus-city-ground-\d+$/);
     expect(getNexusCityDecorationTextureKey('bridge','river-bridge-west')).toMatch(/^nexus-city-elevation-(21|29)$/);
