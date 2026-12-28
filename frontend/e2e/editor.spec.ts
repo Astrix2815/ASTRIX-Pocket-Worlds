@@ -902,7 +902,14 @@ test('Character Studio avatar and player name persist with the last safe positio
     if (!raw) return null;
     const save = JSON.parse(raw) as {
       schemaVersion: number;
-      playerCharacters: { characters: Array<{ id: string; name: string }>; selectedCharacterId: string | null };
+      playerCharacters: {
+        characters: Array<{
+          id: string;
+          name: string;
+          appearance: { palette: { hair: number; outfit: number } };
+        }>;
+        selectedCharacterId: string | null;
+      };
     };
     return {
       schemaVersion: save.schemaVersion,
