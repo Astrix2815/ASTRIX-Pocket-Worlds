@@ -966,6 +966,15 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-player-character-id', saved?.activeId ?? '');
   await expect(page.locator('#play-player-name')).toHaveText('Playing as Mây');
+
+  // Direct Nexus City Preview loads the same selected character from Player Save.
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
+  await expect(page.locator('html')).toHaveAttribute('data-player-character-id', saved?.activeId ?? '');
+  await moveNexusPreviewTo(page, 10, 6);
+  if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-avatar', 'player-character');
 });
 
 test('offers all 80 distinct pixel friends and preserves a placed friend in the world document', async ({ page }) => {
