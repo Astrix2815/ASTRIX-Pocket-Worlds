@@ -233,6 +233,10 @@ function getTownDayOrdinal(townDate: string): number {
   return Math.floor(timestamp / 86_400_000);
 }
 
+function positiveModulo(value: number, divisor: number): number {
+  return ((value % divisor) + divisor) % divisor;
+}
+
 function selectDailyTemplate(
   templates: readonly ActivityTemplate[],
   townDate: string,
@@ -240,7 +244,7 @@ function selectDailyTemplate(
 ): ActivityTemplate {
   const ordinal = getTownDayOrdinal(townDate);
   const offset = stableHash('nexus-daily-' + category) % templates.length;
-  return templates[(ordinal + offset) % templates.length]!;
+  return templates[positiveModulo(ordinal + offset, templates.length)]!;
 }
 
 function buildActivity(
@@ -250,7 +254,10 @@ function buildActivity(
 ): NexusDailyActivity {
   const copy = COPY[language].activities[template.id];
   const targetNpcId = template.targetResident
-    ? NEXUS_CITY_RESIDENT_IDS[(getTownDayOrdinal(townDate) + stableHash(template.id)) % NEXUS_CITY_RESIDENT_IDS.length]
+    ? NEXUS_CITY_RESIDENT_IDS[positiveModulo(
+        getTownDayOrdinal(townDate) + stableHash(template.id),
+        NEXUS_CITY_RESIDENT_IDS.length
+      )]
     : undefined;
   const targetNpcName = targetNpcId ? getWorldCharacter(targetNpcId).name : undefined;
   return {
