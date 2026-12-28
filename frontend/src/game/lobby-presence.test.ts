@@ -199,6 +199,7 @@ describe('public Central Lobby presence', () => {
     expect(client.isConnected).toBe(false);
     await client.join('Mira', 24, 18);
     expect(client.isConnected).toBe(true);
+    expect(client.joinedWithPrivateInvitation).toBe(false);
     expect(client.players).toEqual([
       { id: 'local-player', displayName: 'Mira', x: 24, y: 18, self: true },
       { id: 'remote-player', displayName: 'Pip', x: 20, y: 18 }
