@@ -1,25 +1,28 @@
 # Nexus City — hand-authored code-art pass (2026-12-28)
 
-This pass deliberately avoids new image-generation jobs and paid image services. It converts the most visibly repeated map elements to deterministic Phaser pixel art while keeping the existing 120×120 world and saved records intact.
+The owner asked for existing artwork to be corrected directly in code rather than commissioning another Magnific/fal generation batch. This pass uses the original art repository as reference material and switches the complete outdoor runtime layer to deterministic Phaser pixel art.
 
-## Live runtime rendering changes
+## Live renderer
 
-- **20 buildings:** the live Nexus City house path now falls through to `drawNexusBuilding`, which selects one of the twenty authored building blueprints in `nexus-building-art.ts`. Each blueprint has its own family silhouette, palette, roofline and signature details. The generated building atlas remains archived as a reference and is no longer allowed to replace those code-authored landmarks at runtime.
-- **9 gateways:** the live portal path now uses `drawWorldDecoration` and its hand-authored Phaser pixel drawing. Destination-specific architectural accents distinguish Genshin, HSR, ZZZ, Wuthering Waves, Endfield, Storybook, Community, Voice and Creator. The existing portal IDs, portal anchors and world coordinates are unchanged.
-- **Roads:** the repeated generated road-top atlas is no longer overlaid on every path tile. Sand/stone surfaces remain on the existing 64×32 isometric ground diamonds; packed-earth wear, sparse pebbles and small grass-edge intrusions are drawn deterministically in `drawNexusIsoTileTop`. This avoids the stamped brick-ribbon appearance while preserving tile type, collision and navigation.
-- **Existing props and trees:** the reviewed 16-prop atlas and six independently cropped nature sprites remain available; no new image generation is required for this pass.
-- **NPCs:** existing canonical character sheets and the 26-frame runtime rigs remain untouched. The six-character static concept atlas is not used as an animation replacement.
+- **Buildings:** all 20 stable building IDs use their dedicated NexusBuildingBlueprint in nexus-building-art.ts. Every blueprint has a distinct family, silhouette, palette and four-plus signature details. The Magnific 10×5 cell mapping is retained only as source provenance; no building atlas texture is loaded or displayed.
+- **Gateways:** all nine existing destinations are drawn by drawWorldDecoration using stable gateway IDs. The architecture accents distinguish Genshin, HSR, ZZZ, Wuthering Waves, Endfield, Storybook, Community, Voice and Creator. The atlas family is archived and never used as the runtime silhouette.
+- **Terrain and roads:** drawNexusIsoTileTop paints grass, packed earth, stone and water directly on the 64×32 ground diamond. Organic one-cell routes, pebbles, small wear marks and soft grass verges are deterministic per world cell. No road atlas is repeated over the live map.
+- **Trees:** drawWorldDecoration renders eight distinct, deterministic Woods species. Each has its own canopy silhouette/palette, trunk/branches, light and species accents. Legacy city-tree-* records remain saved but are suppressed in Nexus City only; the eight woods-tree-* fixtures are visual-only and do not add collision.
+- **Props and bridges:** every NEXUS_CITY_FIXTURES item is drawn through drawCityFixture in the same 2px pixel grammar (fountains, benches, lamps, stalls, planters, flowers, reeds, signs, banners, café furniture, notice board, orrery, crystals, star lamps, flower cart, rocks, fences, bridges and waterfalls).
+- **Only two atlases load in Play Mode:** Gemini city atlas 01 for seasonal atmosphere and Magnific general-store interiors for interior preview plates. All PixAI/Magnific/Gemini outdoor source sheets and the new 2026-12-28 batch remain archived in the repo as review/contact-sheet references only.
+- **Residents:** the 20 older character sheets remain identity references, not runtime sprites. Keep the 128×128/26-frame rig and pivot (64,116). Only 35 reviewed source rigs load at 1.12× in Nexus City; the remaining 45/80 stay on the native identity renderer. Puddle, Sprout, Wisp, Bram and Berry remain flagged for source-art review; no cross-character borrowing or silent remapping.
 
-## Compatibility invariants
+## Visual and world invariants
 
-- Preserve the 120×120 world, schema v1, 32px navigation/collision grid and 64×32 isometric projection.
-- Preserve all 80 resident IDs, positions, homes, schedules and animation rig contracts.
-- Preserve all nine gateway IDs/anchors, 20 building IDs/footprints, four estate plot IDs, player saves and multiplayer state.
-- No production deployment, merge, save migration, database mutation or secret change is part of this art pass.
+- Preserve the 120×120 world, schema v1, 32px navigation/collision grid, 64×32 isometric projection, fixed 32-colour palette and 2px pixel step.
+- Preserve all 80 resident IDs/positions/homes/schedules/dialogue, nine gateway IDs/anchors, 20 building IDs/footprints, four estate plot IDs and all player saves/multiplayer state.
+- The world remains a cozy social-life town with six readable districts, connected walkable paths, open green spaces, river/bridges, everyday resident activities and a useful compact minimap.
+- No paid generation, new AI service, production deployment, merge, save migration, database mutation or secret change is part of this art pass.
 
-## Validation
+## Validation state
 
-- Unit assertions were updated so road atlas overlays and gateway atlas silhouettes are not selected as live runtime art.
-- The 20 building blueprints remain covered by the existing building-art unit tests.
-- The exact-head GitHub Actions result must be checked after the final commit. A green result from an earlier head is not evidence for this pass.
-- Desktop and mobile screenshots still require visual review for roof/facade readability, gateway framing, road edge softness, NPC/building overlap and HUD bounds.
+- Unit coverage verifies 20 unique building blueprints, nine gateway IDs, eight different code-drawn tree silhouettes, atlas gating and the shared pixel grid.
+- Play Mode loads only the two declared live atlases; the archived building/gateway/road/nature/prop sheets are not fetched by the runtime.
+- E2E asserts 20/20 code-drawn buildings, 9/9 gateways, 8/8 tree variants, the code fixture renderer, 35/80 source rigs plus 45/80 native fallbacks, and desktop/mobile rendering.
+- A green run from an earlier commit is not validation of the latest head. Check exact-head CI and fresh desktop/mobile screenshots before marking this work complete.
+- PR #144 remains Draft. Do not merge or deploy production without the owner's explicit approval.
