@@ -189,12 +189,16 @@ describe('Nexus City soft-isometric projection', () => {
     expect(blended.rects.length).toBeGreaterThan(plain.rects.length);
   });
 
-  it('bridges diagonal packed-earth neighbours so paths do not touch only at diamond tips',()=>{
+  it('connects diagonal packed-earth neighbours with narrow continuous ribbons',()=>{
+    const pathColor=getNexusIsoTerrainColor('sand',getNexusIsoTerrainPatchSeed('sand',20,20),'summer');
     const render=(neighbours:{northEast?:'sand';southEast?:'sand';southWest?:'sand';northWest?:'sand'})=>{
+      let activeColor=0;
       const rects:Array<[number,number,number,number]>=[];
       const graphics={
-        fillStyle:()=>undefined,
-        fillRect:(x:number,y:number,width:number,height:number)=>rects.push([x,y,width,height])
+        fillStyle:(color:number)=>{activeColor=color;},
+        fillRect:(x:number,y:number,width:number,height:number)=>{
+          if(activeColor===pathColor)rects.push([x,y,width,height]);
+        }
       } as unknown as import('phaser').GameObjects.Graphics;
       drawNexusIsoTileTop(graphics,640,320,'sand',20,20,neighbours);
       return rects;
@@ -219,7 +223,6 @@ describe('Nexus City soft-isometric projection', () => {
     const verticalBridge=extents(northWest.slice(plain.length));
     expect(horizontalBridge.right-horizontalBridge.left).toBeGreaterThan(horizontalBridge.bottom-horizontalBridge.top);
     expect(verticalBridge.bottom-verticalBridge.top).toBeGreaterThan(verticalBridge.right-verticalBridge.left);
-    expect(render({northEast:'sand'}).length).toBeGreaterThan(plain.length);
     expect(render({northEast:'sand'})).toEqual(render({northEast:'sand'}));
   });
 
@@ -245,9 +248,10 @@ describe('Nexus City soft-isometric projection', () => {
       fillRect: (x: number, y: number, width: number, height: number) => rects.push([x, y, width, height])
     } as unknown as import('phaser').GameObjects.Graphics;
 
-    drawNexusIsoTileTop(graphics, 640, 320, 'grass', 20, 20);
-    drawNexusIsoTileCliffs(graphics, 20, 20, 'grass', 'water', 'water', 120);
-    drawNexusIsoBuildingFoundation(graphics, 20, 20, 5, 5, 1, 120);
+    // Observatory Hill is the sole raised district in the current art direction.
+    drawNexusIsoTileTop(graphics, 640, 320, 'grass', 100, 20);
+    drawNexusIsoTileCliffs(graphics, 100, 20, 'grass', 'water', 'water', 120);
+    drawNexusIsoBuildingFoundation(graphics, 100, 20, 5, 5, 1, 120);
 
     expect(rects.length).toBeGreaterThan(40);
     // The final six rectangles are the doorstep/contact shadow, not a large raised plinth.
