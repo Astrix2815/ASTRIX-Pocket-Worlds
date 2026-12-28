@@ -2133,23 +2133,33 @@ export class PlayScene extends Phaser.Scene {
         const graphic = this.add.graphics();
         const fixtureTextureKey=fixture.type==='tree'
           ? getNexusCityNatureTextureKey(fixture.id)
-          : (fixture.type==='bridge'||fixture.type==='waterfall'||
-             fixture.type==='fence'||fixture.type==='rock')
-            ? getNexusCityDecorationTextureKey(fixture.type,fixture.id)
-            : undefined;
+          : getNexusCityDecorationTextureKey(fixture.type,fixture.id);
         const hasFixtureArt=Boolean(fixtureTextureKey&&this.textures.exists(fixtureTextureKey));
         if(!hasFixtureArt)drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
         graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(!hasFixtureArt);
         this.cityFixtureGraphics.push(graphic);
         if(hasFixtureArt&&fixtureTextureKey){
-          const isBridge=fixture.type==='bridge';
-          const isWaterfall=fixture.type==='waterfall';
-          const isFence=fixture.type==='fence';
-          const isTree=fixture.type==='tree';
-          const displayWidth=isTree?86:isBridge?104:isWaterfall?88:isFence?78:66;
-          const displayHeight=isTree?124:isBridge?76:isWaterfall?78:isFence?48:54;
-          const offsetY=isTree?4:isBridge?12:isWaterfall?10:isFence?5:3;
-          const originY=isTree?0.96:isBridge?0.82:isWaterfall?0.84:isFence?0.92:1;
+          const fixtureDisplay={
+            tree:{width:86,height:124,offsetY:4,originY:0.96},
+            bridge:{width:104,height:76,offsetY:12,originY:0.82},
+            waterfall:{width:88,height:78,offsetY:10,originY:0.84},
+            fence:{width:78,height:48,offsetY:5,originY:0.92},
+            rock:{width:72,height:56,offsetY:3,originY:1},
+            fountain:{width:112,height:100,offsetY:4,originY:1},
+            bench:{width:88,height:72,offsetY:3,originY:1},
+            lamp:{width:54,height:108,offsetY:3,originY:1},
+            'market-stall':{width:124,height:110,offsetY:4,originY:1},
+            planter:{width:82,height:92,offsetY:3,originY:1},
+            'flower-bed':{width:112,height:70,offsetY:3,originY:1},
+            shrub:{width:88,height:82,offsetY:3,originY:1},
+            reeds:{width:78,height:96,offsetY:3,originY:1},
+            sign:{width:82,height:112,offsetY:3,originY:1},
+            banner:{width:82,height:116,offsetY:3,originY:1},
+            'astral-orrery':{width:108,height:116,offsetY:4,originY:1},
+            'astral-crystal':{width:76,height:96,offsetY:3,originY:1},
+            'star-lantern':{width:64,height:106,offsetY:3,originY:1}
+          }[fixture.type];
+          const {width:displayWidth,height:displayHeight,offsetY,originY}=fixtureDisplay;
           const sprite=this.add.image(point.x,point.y+offsetY,fixtureTextureKey)
             .setOrigin(0.5,originY)
             .setDisplaySize(displayWidth,displayHeight)

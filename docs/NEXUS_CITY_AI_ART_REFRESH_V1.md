@@ -22,3 +22,9 @@ Generated with Magnific Auto on 2026-12-28. All six image-generation operations 
 - Validate gateway cell boundaries, transparent background removal and sprite anchoring in desktop and mobile browser tests before treating the runtime art as production-ready.
 - The earlier raised-block terrain atlas remains reference-only. The separate flat 2:1 road atlas is the only generated terrain sheet used for live path overlays.
 - This branch is based on the standalone Nexus City experiment PR #143 head `ce428ae86f07ce8e30210935c381cc1cc6340c85`; it is deliberately separate from concurrent feature branches. No merge or production deployment is performed here.
+
+## Scenic fixture props — v2
+
+- `city-props-atlas.jpg`: Magnific Auto 4×4 atlas with sixteen original city fixtures: fountain, bench, lantern, market stall, planter, flower bed, shrub, reeds, district sign, banner, café table, notice board, celestial orrery, astral crystal, star lantern and flower cart.
+- The runtime crops sixteen individual cells with border-connected paper removal and shared-palette quantization. These sprites replace the procedural fallback for matching static fixture types.
+- Existing fixture coordinates/IDs, collision, navigation and saved player/world data are unchanged. The atlas is visual-only.

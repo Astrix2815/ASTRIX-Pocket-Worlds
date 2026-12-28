@@ -262,6 +262,18 @@
       "height": 1024,
       "reviewStatus": "Four isolated gateway designs on checkerboard stock; the runtime removes border-connected paper/checkerboard during cell crop.",
       "runtimeIntegration": "Cells 0–2 map to existing Community, Voice and Creator portal IDs; cell 3 is reserved for future seasonal use. Existing world/gateway IDs and portal anchors are unchanged."
+    },
+    {
+      "id": "magnific-ai-city-props",
+      "path": "/images/nexus-city/ai-art/city-props-atlas.jpg",
+      "role": "city-fixture-prop-sprite-atlas",
+      "runtimeLoaded": true,
+      "provider": "Magnific",
+      "creationId": "1lC140hr4r",
+      "width": 1024,
+      "height": 1024,
+      "reviewStatus": "AI-generated 4×4 sheet of sixteen scenic props. Checkerboard stock and grid separators are removed from border-connected cells during atlas cropping.",
+      "runtimeIntegration": "Sixteen cells are cropped and palette-quantized for the fountain, bench, lamp, market stall, planter, flower bed, shrub, reeds, district sign, banner, orrery, crystal and star-lantern fixture types. Static fixture positions and IDs are unchanged."
     }
   ]
 }

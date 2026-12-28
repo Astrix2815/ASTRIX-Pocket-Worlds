@@ -50,7 +50,7 @@ describe('Nexus City source-art integration',()=>{
     expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
   });
   it('keeps the eight original PixAI sheets and runtime Magnific nature/building atlases',()=>{
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(20);
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(21);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='complete')).toHaveLength(4);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='modules')).toHaveLength(4);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='nature')).toHaveLength(1);
@@ -65,12 +65,14 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-gates')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-gates-secondary')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-road-tiles')).toHaveLength(1);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-city-props')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-nature-atlas'&&x.file.endsWith('/magnific/props-nature.jpg'))).toBe(true);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-magnific-buildings-grid'&&x.file.endsWith('/magnific/buildings.jpg'))).toBe(true);
     expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-[0-6]$/);
-    expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(20);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>!['ai-gates','ai-gates-secondary','ai-road-tiles'].includes(x.kind)).every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>['ai-gates','ai-gates-secondary','ai-road-tiles'].includes(x.kind)).every(x=>x.file.startsWith('/images/nexus-city/ai-art/'))).toBe(true);
+    expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(21);
+    expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-ai-props-atlas'&&x.file.endsWith('/ai-art/city-props-atlas.jpg'))).toBe(true);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>!['ai-gates','ai-gates-secondary','ai-road-tiles','ai-city-props'].includes(x.kind)).every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>['ai-gates','ai-gates-secondary','ai-road-tiles','ai-city-props'].includes(x.kind)).every(x=>x.file.startsWith('/images/nexus-city/ai-art/'))).toBe(true);
   });
   it('rounds fractional atlas cells inward without cumulative row/column drift or neighbour bleed',()=>{
     // The Magnific building sheet uses fractional 204.8px cells (2048×1024 / 10×5).
@@ -109,8 +111,20 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityDecorationTextureKey('portal','lobby-portal-voice')).toBe('nexus-city-ai-gate-secondary-1');
     expect(getNexusCityDecorationTextureKey('portal','lobby-portal-creator')).toBe('nexus-city-ai-gate-secondary-2');
     expect(getNexusCityDecorationTextureKey('portal','legacy-portal')).toBe('nexus-city-vfx-2');
-    expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toBeUndefined();
-    expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toBeUndefined();
+    expect(getNexusCityDecorationTextureKey('fountain','city-fountain')).toBe('nexus-city-ai-prop-0');
+    expect(getNexusCityDecorationTextureKey('bench','atrium-bench-west')).toBe('nexus-city-ai-prop-1');
+    expect(getNexusCityDecorationTextureKey('lamp','atrium-lamp-nw')).toBe('nexus-city-ai-prop-2');
+    expect(getNexusCityDecorationTextureKey('market-stall','market-stall-a')).toBe('nexus-city-ai-prop-3');
+    expect(getNexusCityDecorationTextureKey('planter','meadow-planter-a')).toBe('nexus-city-ai-prop-4');
+    expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toBe('nexus-city-ai-prop-5');
+    expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toBe('nexus-city-ai-prop-6');
+    expect(getNexusCityDecorationTextureKey('reeds','riverside-reeds-west')).toBe('nexus-city-ai-prop-7');
+    expect(getNexusCityDecorationTextureKey('sign','observatory-sign')).toMatch(/^nexus-city-ai-prop-(8|11)$/);
+    expect(getNexusCityDecorationTextureKey('banner','market-entry-banner-west')).toBe('nexus-city-ai-prop-9');
+    expect(getNexusCityDecorationTextureKey('astral-orrery','observatory-orrery')).toBe('nexus-city-ai-prop-12');
+    expect(getNexusCityDecorationTextureKey('astral-crystal','observatory-crystal-northwest')).toBe('nexus-city-ai-prop-13');
+    expect(getNexusCityDecorationTextureKey('star-lantern','market-star-lantern')).toBe('nexus-city-ai-prop-14');
+    expect(getNexusCityDecorationTextureKey('flower-cart','market-flower-cart')).toBe('nexus-city-ai-prop-15');
     expect(getNexusCityDecorationTextureKey('rock','stone-pile')).toMatch(/^nexus-city-ground-(38|39)$/);
     expect(getNexusCityDecorationTextureKey('waterfall','river-west-waterfall')).toMatch(/^nexus-city-elevation-(4|12)$/);
     expect(getNexusCityDecorationTextureKey('fence','garden-boundary')).toMatch(/^nexus-city-path-(9[8-9]|10[0-9]|11[0-1])$/);
