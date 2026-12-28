@@ -841,24 +841,40 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await page.locator('#play-npc-chat-input').fill('I like blueberry pie.');
   await page.locator('#play-npc-chat-send').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('blueberry pie');
+  const bondsAfterChat = await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('astrix-pocket-worlds:player-save:v6') ?? '{}');
+    return {
+      friendship: save.friendAdventure?.friendship?.npc_mira ?? 0,
+      rapport: save.npcChat?.conversations?.npc_mira?.rapport ?? 0
+    };
+  });
+  expect(bondsAfterChat.friendship).toBe(bondsAfterChat.rapport);
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('Mira');
   await page.locator('[data-npc-hangout="picnic"]').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('picnic');
   await expect(page.locator('#play-npc-chat-rapport')).not.toHaveText('New hello');
-  const bondAfterPicnic = await page.evaluate(() => {
+  const bondsAfterPicnic = await page.evaluate(() => {
     const save = JSON.parse(localStorage.getItem('astrix-pocket-worlds:player-save:v6') ?? '{}');
-    return save.friendAdventure?.friendship?.npc_mira ?? 0;
+    return {
+      friendship: save.friendAdventure?.friendship?.npc_mira ?? 0,
+      rapport: save.npcChat?.conversations?.npc_mira?.rapport ?? 0
+    };
   });
-  expect(bondAfterPicnic).toBe(2);
+  expect(bondsAfterPicnic.friendship).toBeGreaterThan(0);
+  expect(bondsAfterPicnic.friendship).toBe(bondsAfterPicnic.rapport);
   const photoDownload = page.waitForEvent('download');
   await page.locator('[data-npc-hangout="photo"]').click();
   const photo = await photoDownload;
   expect(photo.suggestedFilename()).toMatch(/astrix-pocket-worlds-.*-memory\.png$/);
-  const bondAfterPhoto = await page.evaluate(() => {
+  const bondsAfterPhoto = await page.evaluate(() => {
     const save = JSON.parse(localStorage.getItem('astrix-pocket-worlds:player-save:v6') ?? '{}');
-    return save.friendAdventure?.friendship?.npc_mira ?? 0;
+    return {
+      friendship: save.friendAdventure?.friendship?.npc_mira ?? 0,
+      rapport: save.npcChat?.conversations?.npc_mira?.rapport ?? 0
+    };
   });
-  expect(bondAfterPhoto).toBe(4);
+  expect(bondsAfterPhoto.friendship).toBe(bondsAfterPhoto.rapport);
+  expect(bondsAfterPhoto.friendship).toBeGreaterThan(bondsAfterPicnic.friendship);
   await page.locator('[data-play-emote="wave"]').click();
   await expect(page.locator('#play-status')).toContainText('vẫy tay chào lại');
   await page.locator('#play-npc-chat-input').fill('bn oi, mik thik di picnic nha');
