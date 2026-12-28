@@ -277,6 +277,34 @@ describe('Nexus City resident template and free daily routines', () => {
     }
   });
 
+  it('uses relationship-specific ambient replies for friends, coworkers and friendly rivals in all six languages', () => {
+    const date = new Date(Date.UTC(2026, 11, 24, 7, 0));
+    for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const friend = getNexusAmbientExchange('npc_mira', 'npc_pip', date, 'astrix-multiverse-lobby', language);
+      const coworker = getNexusAmbientExchange('npc_mochi', 'npc_miso', date, 'astrix-multiverse-lobby', language);
+      const rival = getNexusAmbientExchange('npc_ginger', 'npc_cinder', date, 'astrix-multiverse-lobby', language);
+      const replies = [friend[1], coworker[1], rival[1]];
+
+      expect(friend[0]).toContain('Mira:');
+      expect(coworker[0]).toContain('Mochi:');
+      expect(rival[0]).toContain('Ginger:');
+      expect(replies.every((line) => line.trim().length > 15)).toBe(true);
+      expect(new Set(replies).size).toBe(3);
+    }
+  });
+
+  it('keeps the weather-aware opening while tailoring the reply to the pair relationship', () => {
+    const date = new Date(Date.UTC(2026, 11, 24, 7, 0));
+    const condition = getNexusBarkCondition(date, 'astrix-multiverse-lobby');
+    expect(condition).toMatchObject({ season: 'winter', weather: 'cloudy' });
+    const friend = getNexusAmbientExchange('npc_mira', 'npc_pip', date, 'astrix-multiverse-lobby', 'en');
+    const coworker = getNexusAmbientExchange('npc_mochi', 'npc_miso', date, 'astrix-multiverse-lobby', 'en');
+
+    expect(friend[0]).toContain('cloudy winter sky');
+    expect(friend[1]).toContain('clearer night');
+    expect(coworker[1]).toContain('next project');
+  });
+
   it('derives a deterministic ambient context from world date and season', () => {
     const condition = getNexusBarkCondition(new Date(Date.UTC(2026, 11, 24, 11, 0)),'astrix-multiverse-lobby');
     expect(condition.season).toBe('winter');
