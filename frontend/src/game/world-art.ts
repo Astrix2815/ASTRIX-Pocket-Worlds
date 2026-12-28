@@ -528,6 +528,74 @@ export function drawWorldDecoration(
       pixel(graphics,portalHighlight,cx-2,cy-110,4,8);pixel(graphics,portalAccent,cx-7,cy-106,14,3);
       pixel(graphics,portalSpark,cx+8,cy-103,4,4);
     }
+
+    // Hand-authored architectural silhouettes make every destination readable
+    // even when generated gateway atlases are unavailable. These accents are
+    // deliberately drawn in the shared 2px pixel grammar and stay inside the
+    // existing portal footprint/anchor.
+    if(identity.includes('genshin')){
+      // Leaf-and-stone arch: paired branches and a small canopy crest.
+      stroke(graphics,0x426b4a,4,cx-34,cy-48,cx-43,cy-72,0.98);
+      stroke(graphics,0x6f9b5d,3,cx-43,cy-72,cx-31,cy-91,0.98);
+      stroke(graphics,0x426b4a,4,cx+34,cy-48,cx+43,cy-72,0.98);
+      stroke(graphics,0x6f9b5d,3,cx+43,cy-72,cx+31,cy-91,0.98);
+      pixel(graphics,0x9fc77b,cx-37,cy-80,8,4);pixel(graphics,0x9fc77b,cx+29,cy-80,8,4);
+      pixel(graphics,0xe9e3a4,cx-3,cy-113,6,5);
+    }else if(identity.includes('hsr')){
+      // Astral rail: suspended orbit ring, twin signal pylons and star cap.
+      stroke(graphics,0x9bdcf0,3,cx-38,cy-86,cx-22,cy-106,0.96);
+      stroke(graphics,0x9bdcf0,3,cx-22,cy-106,cx+22,cy-106,0.96);
+      stroke(graphics,0x9bdcf0,3,cx+22,cy-106,cx+38,cy-86,0.96);
+      pixel(graphics,0xf0e0a5,cx-4,cy-116,8,4);
+      pixel(graphics,0x69c5ec,cx-42,cy-69,4,18);pixel(graphics,0x69c5ec,cx+38,cy-69,4,18);
+    }else if(identity.includes('zzz')){
+      // Compact city portal with a signboard and angled illuminated braces.
+      pixel(graphics,0x342f3c,cx-38,cy-100,76,16);
+      pixel(graphics,0xf1a44d,cx-32,cy-96,64,3);
+      pixel(graphics,0xffd08a,cx-23,cy-91,46,3);
+      stroke(graphics,0xf1a44d,3,cx-36,cy-58,cx-48,cy-83,0.95);
+      stroke(graphics,0xf1a44d,3,cx+36,cy-58,cx+48,cy-83,0.95);
+      pixel(graphics,0x87503c,cx-44,cy-82,6,12);pixel(graphics,0x87503c,cx+38,cy-82,6,12);
+    }else if(identity.includes('wuwa')){
+      // Wind-carved stone with two flowing ribbon fins.
+      stroke(graphics,0xb2e5dc,3,cx-36,cy-42,cx-53,cy-65,0.88);
+      stroke(graphics,0xe0edc3,3,cx-53,cy-65,cx-42,cy-92,0.94);
+      stroke(graphics,0xb2e5dc,3,cx+36,cy-42,cx+53,cy-65,0.88);
+      stroke(graphics,0xe0edc3,3,cx+53,cy-65,cx+42,cy-92,0.94);
+      pixel(graphics,0x54bdb6,cx-50,cy-68,5,5);pixel(graphics,0x54bdb6,cx+45,cy-68,5,5);
+    }else if(identity.includes('endfield')){
+      // Industrial frame: bolted corner braces and a faceted signal crystal.
+      stroke(graphics,0x9aa8d8,4,cx-34,cy-58,cx-45,cy-83,0.96);
+      stroke(graphics,0x9aa8d8,4,cx+34,cy-58,cx+45,cy-83,0.96);
+      pixel(graphics,0x454a78,cx-48,cy-87,10,8);pixel(graphics,0x454a78,cx+38,cy-87,10,8);
+      pixel(graphics,0xcad5fa,cx-4,cy-119,8,6);pixel(graphics,0x8f9edc,cx-2,cy-125,4,6);
+      pixel(graphics,0xd4d9e9,cx-1,cy-123,2,3);
+    }else if(identity.includes('storybook')){
+      // Warm timber gable, hanging pennants and a carved wooden threshold.
+      stroke(graphics,0x704a34,5,cx-38,cy-78,cx,cy-111,0.98);
+      stroke(graphics,0x704a34,5,cx,cy-111,cx+38,cy-78,0.98);
+      pixel(graphics,0xf7ddb0,cx-31,cy-77,8,10);pixel(graphics,0xf7ddb0,cx+23,cy-77,8,10);
+      pixel(graphics,0xe2aa6b,cx-26,cy-66,4,10);pixel(graphics,0xe2aa6b,cx+22,cy-66,4,10);
+      pixel(graphics,0x885744,cx-30,cy+18,60,4);
+    }else if(identity.includes('community')){
+      // A welcoming garden arch with a flower wreath.
+      oval(graphics,0x6d9859,cx,cy-99,26,18,0.82);
+      pixel(graphics,0xd4ed9e,cx-14,cy-103,6,6);pixel(graphics,0xf4e4ae,cx+8,cy-105,6,6);
+      pixel(graphics,0x8fbd73,cx-42,cy-40,10,6);pixel(graphics,0x8fbd73,cx+32,cy-40,10,6);
+    }else if(identity.includes('voice')){
+      // Sound pavilion with an unmistakable rising/falling waveform crest.
+      for(let bar=0;bar<9;bar++){
+        const height=[8,14,20,28,18,26,16,12,7][bar]!;
+        pixel(graphics,0xe6d2ff,cx-28+bar*7,cy-102-height,3,height,0.96);
+      }
+      pixel(graphics,0xba95e8,cx-34,cy-104,68,3);
+    }else if(identity.includes('creator')){
+      // Maker's arch: crossed stylus and a small palette-shaped crown.
+      stroke(graphics,0xffd1db,4,cx-18,cy-94,cx+18,cy-116,0.96);
+      stroke(graphics,0x8e5269,3,cx-15,cy-91,cx+21,cy-113,0.96);
+      pixel(graphics,0xf3edbd,cx-31,cy-105,10,8);pixel(graphics,0xf3edbd,cx+21,cy-105,10,8);
+      pixel(graphics,0xe28ca9,cx-2,cy-118,4,6);
+    }
     return;
   }
 
