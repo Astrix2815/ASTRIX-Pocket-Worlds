@@ -221,7 +221,7 @@ describe('offline NPC conversation', () => {
     const cases = {
       ja: {
         identity: 'あなたは誰？',
-        mood: '元気？',
+        mood: '元気ですか？',
         likes: '何が好き？',
         story: '物語を聞かせて',
         memory: '私を覚えてる？',
