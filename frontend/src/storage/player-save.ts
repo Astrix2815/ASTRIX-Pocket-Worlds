@@ -48,8 +48,16 @@ import {
   serializePlayerCharacterCollection,
   type PlayerCharacterCollection
 } from '../game/player-character';
+import {
+  createDefaultWorldseedGardenSave,
+  parseWorldseedGardenSave,
+  serializeWorldseedGardenSave,
+  WORLDSEED_GARDEN_STORAGE_KEY,
+  type WorldseedGardenSave
+} from '../game/nexus-worldseed';
 
-export const PLAYER_SAVE_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v7';
+export const PLAYER_SAVE_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v8';
+export const LEGACY_PLAYER_SAVE_V7_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v7';
 export const LEGACY_PLAYER_SAVE_V6_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v6';
 export const LEGACY_PLAYER_SAVE_V5_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v5';
 export const LEGACY_PLAYER_SAVE_V4_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v4';
@@ -61,7 +69,7 @@ export const LEGACY_PLAYER_PROFILE_STORAGE_KEY = 'astrix-pocket-worlds:player-pr
 export const LEGACY_FRIEND_ADVENTURE_STORAGE_KEY = 'astrix-pocket-worlds:friend-adventures:v1';
 export const LEGACY_STORYBOOK_STORAGE_KEY = 'astrix-pocket-worlds:storybook:v1';
 export const LEGACY_NPC_CHAT_STORAGE_KEY = 'astrix-pocket-worlds:npc-chat:v1';
-export const PLAYER_SAVE_SCHEMA_VERSION = 7 as const;
+export const PLAYER_SAVE_SCHEMA_VERSION = 8 as const;
 export const MAX_PLAYER_SAVE_BYTES = 512 * 1024;
 
 export interface PlayerSaveDocument {
@@ -77,9 +85,10 @@ export interface PlayerSaveDocument {
   worldClock: WorldClockState;
   playerCharacters: PlayerCharacterCollection;
   activePlayerCharacterId: string | null;
+  worldseedGarden: WorldseedGardenSave;
 }
 
-type PlayerSavePatch = Partial<Pick<PlayerSaveDocument, 'profile' | 'friendAdventure' | 'storybook' | 'npcChat' | 'inventory' | 'estate' | 'farm' | 'worldClock' | 'playerCharacters' | 'activePlayerCharacterId'>>;
+type PlayerSavePatch = Partial<Pick<PlayerSaveDocument, 'profile' | 'friendAdventure' | 'storybook' | 'npcChat' | 'inventory' | 'estate' | 'farm' | 'worldClock' | 'playerCharacters' | 'activePlayerCharacterId' | 'worldseedGarden'>>;
 type PlayerSaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export function createDefaultPlayerSave(now = new Date()): PlayerSaveDocument {
@@ -95,7 +104,8 @@ export function createDefaultPlayerSave(now = new Date()): PlayerSaveDocument {
     farm: createDefaultFarmState(),
     worldClock: createDefaultWorldClock(now),
     playerCharacters: createDefaultPlayerCharacterCollection(),
-    activePlayerCharacterId: null
+    activePlayerCharacterId: null,
+    worldseedGarden: createDefaultWorldseedGardenSave()
   };
 }
 
@@ -116,7 +126,8 @@ export function serializePlayerSave(save: PlayerSaveDocument): string {
     farm: parseFarmState(serializeFarmState(save.farm)),
     worldClock: parseWorldClock(serializeWorldClock(save.worldClock)),
     playerCharacters: parsePlayerCharacterCollection(serializePlayerCharacterCollection(save.playerCharacters)),
-    activePlayerCharacterId: save.activePlayerCharacterId
+    activePlayerCharacterId: save.activePlayerCharacterId,
+    worldseedGarden: parseWorldseedGardenSave(serializeWorldseedGardenSave(save.worldseedGarden))
   };
   if (normalized.activePlayerCharacterId !== null &&
       !normalized.playerCharacters.characters.some((character) => character.id === normalized.activePlayerCharacterId)) {
@@ -143,7 +154,7 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
     throw new Error('Player save document is invalid.');
   }
   const candidate = value as Record<string, unknown>;
-  if (![2, 3, 4, 5, 6, PLAYER_SAVE_SCHEMA_VERSION].includes(candidate.schemaVersion as number) ||
+  if (![2, 3, 4, 5, 6, 7, PLAYER_SAVE_SCHEMA_VERSION].includes(candidate.schemaVersion as number) ||
       typeof candidate.updatedAt !== 'string' ||
       !Number.isFinite(Date.parse(candidate.updatedAt)) ||
       typeof candidate.profile !== 'object' || candidate.profile === null ||
@@ -158,6 +169,8 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
         (typeof candidate.farm !== 'object' || candidate.farm === null)) ||
       (((candidate.schemaVersion as number) >= 6) &&
         (typeof candidate.worldClock !== 'object' || candidate.worldClock === null)) ||
+      (candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION &&
+        (typeof candidate.worldseedGarden !== 'object' || candidate.worldseedGarden === null)) ||
       (candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION &&
         (typeof candidate.playerCharacters !== 'object' || candidate.playerCharacters === null ||
          !(candidate.activePlayerCharacterId === null || typeof candidate.activePlayerCharacterId === 'string')))) {
@@ -190,6 +203,9 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
   const activePlayerCharacterId = (candidate.schemaVersion as number) >= 7
     ? candidate.activePlayerCharacterId as string | null
     : null;
+  const worldseedGarden = candidate.schemaVersion >= 8
+    ? parseWorldseedGardenSave(JSON.stringify(candidate.worldseedGarden))
+    : createDefaultWorldseedGardenSave();
   if (activePlayerCharacterId !== null &&
       !playerCharacters.characters.some((character) => character.id === activePlayerCharacterId)) {
     throw new Error('Player save active character does not exist in its collection.');
@@ -205,13 +221,14 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
     // v2 predates inventory; v3 predates estate; v4 stores planter markers in
     // bounded harvest history. v4 migration moves those markers into Farm v1.
     // v5 has Farm v1; v6 adds the UTC+7 deterministic simulation clock;
-    // v7 adds a bounded player-owned character collection without changing NPC identities.
+    // v7 adds player-owned characters; v8 adds a portable Worldseed garden without granting inventory.
     inventory: normalizedInventory,
     estate,
     farm,
     worldClock,
     playerCharacters,
-    activePlayerCharacterId
+    activePlayerCharacterId,
+    worldseedGarden
   };
 }
 
@@ -262,6 +279,7 @@ function parseLegacyPlayerSaveV1Profile(serialized: string): PlayerProfile {
 
 function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
   const validators: Array<{ key: string; validate: (serialized: string) => unknown }> = [
+    { key: LEGACY_PLAYER_SAVE_V7_STORAGE_KEY, validate: parsePlayerSave },
     { key: LEGACY_PLAYER_SAVE_V6_STORAGE_KEY, validate: parsePlayerSave },
     { key: LEGACY_PLAYER_SAVE_V5_STORAGE_KEY, validate: parsePlayerSave },
     { key: LEGACY_PLAYER_SAVE_V4_STORAGE_KEY, validate: parsePlayerSave },
@@ -271,7 +289,8 @@ function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
     { key: LEGACY_PLAYER_PROFILE_STORAGE_KEY, validate: parsePlayerProfile },
     { key: LEGACY_FRIEND_ADVENTURE_STORAGE_KEY, validate: parseFriendAdventureState },
     { key: LEGACY_STORYBOOK_STORAGE_KEY, validate: parseStorybookProgress },
-    { key: LEGACY_NPC_CHAT_STORAGE_KEY, validate: parseNpcChatSave }
+    { key: LEGACY_NPC_CHAT_STORAGE_KEY, validate: parseNpcChatSave },
+    { key: WORLDSEED_GARDEN_STORAGE_KEY, validate: parseWorldseedGardenSave }
   ];
   for (const entry of validators) {
     const raw = storage.getItem(entry.key);
@@ -293,13 +312,55 @@ function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
 export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
   try {
     const current = storage.getItem(PLAYER_SAVE_STORAGE_KEY);
-    if (current !== null) return parsePlayerSave(current);
+    if (current !== null) {
+      const parsed = parsePlayerSave(current);
+      const legacyGardenRaw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
+      if (legacyGardenRaw !== null &&
+          JSON.stringify(parsed.worldseedGarden) === JSON.stringify(createDefaultWorldseedGardenSave())) {
+        try {
+          const legacyGarden = parseWorldseedGardenSave(legacyGardenRaw);
+          const migrated = { ...parsed, worldseedGarden: legacyGarden };
+          storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migrated));
+          try { storage.removeItem(WORLDSEED_GARDEN_STORAGE_KEY); } catch { /* Unified save already committed. */ }
+          return migrated;
+        } catch { /* Preserve malformed legacy garden bytes for recovery. */ }
+      }
+      return parsed;
+    }
   } catch {
     // Preserve a malformed current save before any later write replaces it.
   }
 
+  // v7 adds the player-owned character collection. v8 adds a bounded Worldseed garden save.
+  const legacyV7Raw = storage.getItem(LEGACY_PLAYER_SAVE_V7_STORAGE_KEY);
+  if (legacyV7Raw !== null) {
+    try {
+      const legacyV7 = parsePlayerSave(legacyV7Raw);
+      const legacyGardenRaw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
+      const worldseedGarden = legacyGardenRaw !== null
+        ? parseWorldseedGardenSave(legacyGardenRaw)
+        : legacyV7.worldseedGarden;
+      const migratedV7: PlayerSaveDocument = {
+        ...legacyV7,
+        schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
+        updatedAt: new Date().toISOString(),
+        worldseedGarden
+      };
+      preserveMalformedCurrentSave(storage);
+      storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV7));
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V7_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
+      if (legacyGardenRaw !== null) {
+        try { storage.removeItem(WORLDSEED_GARDEN_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
+      }
+      removeValidLegacyPlayerKeys(storage);
+      return migratedV7;
+    } catch {
+      // Keep unsupported or malformed v7/garden bytes untouched for recovery.
+    }
+  }
+
   // v6 is the latest legacy envelope with the deterministic UTC+7 WorldClock.
-  // v7 adds an empty player-owned collection by default; all existing data is preserved.
+  // v7 adds player-owned characters; v8 adds Worldseed garden persistence.
   const legacyV6Raw = storage.getItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY);
   if (legacyV6Raw !== null) {
     try {
@@ -309,7 +370,12 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
         updatedAt: new Date().toISOString(),
         playerCharacters: createDefaultPlayerCharacterCollection(),
-        activePlayerCharacterId: null
+        activePlayerCharacterId: null,
+        worldseedGarden: (() => {
+          const raw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
+          try { return raw ? parseWorldseedGardenSave(raw) : createDefaultWorldseedGardenSave(); }
+          catch { return createDefaultWorldseedGardenSave(); }
+        })()
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV6));
@@ -458,7 +524,12 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     farm: createDefaultFarmState(),
     worldClock: createDefaultWorldClock(),
     playerCharacters: createDefaultPlayerCharacterCollection(),
-    activePlayerCharacterId: null
+    activePlayerCharacterId: null,
+    worldseedGarden: (() => {
+      const raw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
+      try { return raw ? parseWorldseedGardenSave(raw) : createDefaultWorldseedGardenSave(); }
+      catch { return createDefaultWorldseedGardenSave(); }
+    })()
   };
   try {
     preserveMalformedCurrentSave(storage);
