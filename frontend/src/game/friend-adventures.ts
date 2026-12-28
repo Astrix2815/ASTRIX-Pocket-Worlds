@@ -22,7 +22,7 @@ export const QUEST_GIVER_IDS = [
   'npc_mira', 'npc_pip', 'npc_mochi', 'npc_fern', 'npc_bram',
   'npc_nori', 'npc_kiko', 'npc_puddle', 'npc_sunny', 'npc_biscuit',
   'npc_clover', 'npc_miso', 'npc_button', 'npc_sprout', 'npc_rusty',
-  'npc_poppy', 'npc_momo', 'npc_peep', 'npc_rocket', 'npc_mint', 'npc_acorn', 'npc_moth', 'npc_bloop', 'npc_kumo'
+  'npc_poppy', 'npc_momo', 'npc_peep', 'npc_rocket', 'npc_mint', 'npc_aster', 'npc_velvet', 'npc_saffron', 'npc_quill'
 ] as const satisfies readonly WorldCharacterId[];
 
 export interface FriendProfile {
