@@ -133,13 +133,40 @@ describe('versioned player save document', () => {
         }
       }
     };
+    const friendAdventure = {
+      ...createDefaultFriendAdventureState(),
+      seeds: 23,
+      activeQuest: {
+        questId: 'quest-npc_aster',
+        friendId: 'npc_aster',
+        progress: 1,
+        visitedTargetIds: ['npc_pip']
+      }
+    };
+    const npcChat = {
+      ...createDefaultNpcChatSave(),
+      conversations: {
+        npc_pip: {
+          messageCount: 3,
+          rapport: 4,
+          lastIntent: 'mood' as const,
+          recentIntents: ['greeting', 'mood'] as const,
+          playerLikes: ['mint tea'],
+          recentMessages: [
+            { role: 'player' as const, text: 'I love mint tea.' },
+            { role: 'npc' as const, text: 'I will remember that.' }
+          ],
+          sharedMoments: ['picnic', 'stargazing'] as const
+        }
+      }
+    };
     const v6 = {
       schemaVersion: 6,
       updatedAt,
       profile: withPlayerDisplayName(createDefaultPlayerProfile(), 'Saved Explorer'),
-      friendAdventure: { ...createDefaultFriendAdventureState(), seeds: 23 },
+      friendAdventure,
       storybook: { ...createDefaultStorybookProgress(), storiesHeard: 7 },
-      npcChat: createDefaultNpcChatSave(),
+      npcChat,
       inventory: addInventoryItem(createDefaultInventory(), 'wood', 21).inventory,
       estate: { ...createDefaultEstateState(), coins: 1730 },
       farm,
@@ -150,7 +177,15 @@ describe('versioned player save document', () => {
 
     expect(migrated.schemaVersion).toBe(7);
     expect(migrated.profile.displayName).toBe('Saved Explorer');
-    expect(migrated.friendAdventure.seeds).toBe(23);
+    expect(migrated.friendAdventure).toEqual(friendAdventure);
+    expect(migrated.friendAdventure.activeQuest).toEqual({
+      questId: 'quest-npc_aster',
+      friendId: 'npc_aster',
+      progress: 1,
+      visitedTargetIds: ['npc_pip']
+    });
+    expect(migrated.npcChat).toEqual(npcChat);
+    expect(migrated.npcChat.conversations.npc_pip.sharedMoments).toEqual(['picnic', 'stargazing']);
     expect(migrated.storybook.storiesHeard).toBe(7);
     expect(migrated.inventory.items.wood).toBe(21);
     expect(migrated.estate.coins).toBe(1730);
