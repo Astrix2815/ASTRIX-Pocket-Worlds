@@ -133,10 +133,11 @@ window.addEventListener('astrix:play-position', (event) => {
   lastPosition = next;
 });
 window.addEventListener('astrix:play-interaction', (event) => {
-  const detail = (event as CustomEvent<{ speaker?: unknown; friendId?: unknown; type?: unknown }>).detail;
+  const detail = (event as CustomEvent<{ speaker?: unknown; friendId?: unknown; id?: unknown; type?: unknown }>).detail;
   if (!lobbyActive || typeof detail?.speaker !== 'string') return;
   const residentId = typeof detail.friendId === 'string' ? detail.friendId
-    : typeof detail.type === 'string' ? detail.type : detail.speaker;
+    : typeof detail.id === 'string' ? detail.id
+      : typeof detail.type === 'string' ? detail.type : detail.speaker;
   if (!/^[a-z0-9_-]{2,64}$/i.test(residentId)) return;
   const date = currentDate() ?? '';
   record('greet-resident', residentId, 'greet:' + date + ':' + residentId);
