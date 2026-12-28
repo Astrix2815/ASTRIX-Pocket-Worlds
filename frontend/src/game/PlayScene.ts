@@ -46,7 +46,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, isNexusCityLegacyTreeDecorationId, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, NEXUS_CITY_BUILDING_DISPLAY_SCALE, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityPathTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
@@ -173,7 +173,6 @@ export class PlayScene extends Phaser.Scene {
   private worldTerrainChunks: TerrainRenderChunk[] = [];
   private worldTerrainSideChunks: TerrainRenderChunk[] = [];
   private nexusAmbientSprites: Phaser.GameObjects.Image[] = [];
-  private nexusPathSprites: Phaser.GameObjects.Image[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
   private pendingNexusCityAssets = false;
@@ -1904,93 +1903,13 @@ export class PlayScene extends Phaser.Scene {
     drawNexusIsoBuildingFoundation(graphics, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height);
     return { x: (decoration.x + footprint[0] / 2) * TILE_SIZE, y: (decoration.y + footprint[1]) * TILE_SIZE };
   }
-  private drawNexusPortalAura(
-    decoration:WorldDocument['decorations'][number],
-    anchor:{x:number;y:number},
-    point:{x:number;y:number}
-  ):void{
-    const textureKey=getNexusCityDecorationTextureKey('portal',decoration.id);
-    if(!textureKey||!this.textures.exists(textureKey))return;
-    // The original pavilion remains the readable architectural silhouette.
-    // This independent ring texture is a subtle layer behind its doorway.
-    const aura=this.add.image(point.x,point.y-50,textureKey)
-      .setOrigin(0.5,0.5).setDisplaySize(46,34).setAlpha(0.38)
-      .setDepth(nexusIsoDepth(anchor.x,anchor.y)+1.6);
-    this.worldDecorationImages.set(decoration.id,aura);
-  }
-
   private drawNexusNatureSprite(decoration: WorldDocument['decorations'][number]): boolean {
-    // Keep every city-tree-* record in the world/save, but don't render the old
-    // clustered tree layer. The eight spaced atlas trees are drawn separately
-    // from NEXUS_CITY_FIXTURES and are the only Nexus grove silhouettes now.
-    if(this.pendingNexusCityAssets&&decoration.type==='tree'&&
-      isNexusCityLegacyTreeDecorationId(decoration.id))return true;
-    const anchor = this.getDecorationGroundAnchor(decoration);
-    const ground = this.getWorldRenderPoint(anchor.x, anchor.y);
-    if(decoration.type==='portal'){
-      const textureKey=getNexusCityDecorationTextureKey('portal',decoration.id);
-      if(!textureKey||!this.textures.exists(textureKey))return false;
-      // Give each destination its own full-height gateway sprite and keep the
-      // visual foot anchored to the existing portal tile's south/front edge.
-      const gateway=this.add.image(ground.x,ground.y,textureKey)
-        .setOrigin(0.5,1)
-        .setDisplaySize(112,132)
-        .setDepth(nexusIsoDepth(anchor.x,anchor.y)+2);
-      this.worldDecorationImages.set(decoration.id,gateway);
-      return true;
-    }
-    let textureKey:string|undefined;
-    let targetWidth=72,targetHeight=64;
-    if(decoration.type==='tree'){
-      textureKey=getNexusCityNatureTextureKey(decoration.id);
-      targetHeight=90*Math.max(0.85,Math.min(1.12,decoration.scale||1));
-      targetWidth=60;
-    }else{
-      // Fixture IDs extend the saved decoration vocabulary; use a narrow string
-      // adapter here rather than widening the persisted world schema.
-      const decorationType=decoration.type as string;
-      textureKey=getNexusCityDecorationTextureKey(decorationType,decoration.id);
-      if(decorationType==='bridge'){targetWidth=112;targetHeight=76;}
-      else if(decorationType==='portal'){targetWidth=76;targetHeight=76;}
-      else if(decorationType==='flower-bed'||decorationType==='planter'||decorationType==='flower'){targetWidth=72;targetHeight=54;}
-      else if(decorationType==='shrub'||decorationType==='bush'){targetWidth=72;targetHeight=64;}
-      else if(decorationType==='reeds'){targetWidth=72;targetHeight=70;}
-      else if(decorationType==='rock'){targetWidth=72;targetHeight=56;}
-      else if(decorationType==='fence'){targetWidth=72;targetHeight=52;}
-    }
-    if(!textureKey||!this.textures.exists(textureKey))return false;
-    const source = this.textures.get(textureKey).getSourceImage() as { width:number; height:number };
-    if (source.width <= 0 || source.height <= 0) return false;
-
-    // Ground every tall nature/fixture sprite with a small pixel-oval shadow.
-    // Keep it in the decoration graphics map so camera culling hides the shadow
-    // at exactly the same time as its matching image.
-    const decorationKind=decoration.type as string;
-    const shadowWidth=decorationKind==='tree'?40
-      :decorationKind==='bridge'?72
-      :decorationKind==='fence'?36
-      :decorationKind==='rock'?22
-      :decorationKind==='flower-bed'||decorationKind==='planter'||decorationKind==='flower'?28
-      :32;
-    const shadowHeight=decorationKind==='tree'?12:8;
-    const shadow=this.add.graphics();
-    drawNexusIsoGroundShadow(shadow,0,0,shadowWidth,shadowHeight,0x263a35,decorationKind==='tree'?0.30:0.26);
-    shadow.setPosition(ground.x,ground.y+1).setDepth(nexusIsoDepth(anchor.x,anchor.y)+1.2);
-    this.worldDecorationGraphics.set(decoration.id,shadow);
-
-    const sprite=this.add.image(ground.x,ground.y,textureKey)
-      .setOrigin(0.5,1).setDisplaySize(targetWidth,targetHeight)
-      .setDepth(nexusIsoDepth(anchor.x,anchor.y)+2);
-    this.worldDecorationImages.set(decoration.id,sprite);
-    return true;
-  }
-
-  private drawNexusBuildingSprite(_decoration: WorldDocument['decorations'][number]): boolean {
-    // Nexus landmarks are rendered by drawNexusBuilding in world-art.ts using
-    // the twenty hand-authored family blueprints. The raster atlas remains in
-    // the repository as a visual reference, but its repeated silhouettes and
-    // crop variation must not override the authored in-code architecture.
-    return false;
+    // The legacy tree records remain in the world/save for compatibility, but
+    // Nexus City no longer renders their overlapping clustered art. The
+    // current eight woods trees and every fixture are painted below by
+    // drawCityFixture; buildings and gateways use drawWorldDecoration.
+    return this.pendingNexusCityAssets && decoration.type === 'tree' &&
+      isNexusCityLegacyTreeDecorationId(decoration.id);
   }
 
   private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
@@ -2003,7 +1922,6 @@ export class PlayScene extends Phaser.Scene {
     if (this.usesNexusIsoProjection() && this.drawNexusNatureSprite(decoration)) return;
     const anchor = this.getDecorationGroundAnchor(decoration);
     const point = this.getWorldRenderPoint(anchor.x, anchor.y);
-    if(this.usesNexusIsoProjection()&&decoration.type==='portal')this.drawNexusPortalAura(decoration,anchor,point);
     const graphic = this.add.graphics();
     const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
     drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere);
@@ -2018,14 +1936,11 @@ export class PlayScene extends Phaser.Scene {
       document.documentElement.dataset.nexusCityLegacyTreeArtSuppressed=String(
         this.world.decorations.filter(item=>item.type==='tree'&&isNexusCityLegacyTreeDecorationId(item.id)).length
       );
-      document.documentElement.dataset.nexusCityBuildingDisplayScale=String(NEXUS_CITY_BUILDING_DISPLAY_SCALE);
     }
     this.worldTerrainBaseGraphic?.destroy();
     this.worldTerrainBaseGraphic=undefined;
     for(const sprite of this.nexusAmbientSprites)sprite.destroy();
     this.nexusAmbientSprites=[];
-    for(const sprite of this.nexusPathSprites)sprite.destroy();
-    this.nexusPathSprites=[];
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
     this.worldTerrainChunks = [];
     for (const chunk of this.worldTerrainSideChunks) chunk.graphic.destroy();
@@ -2073,16 +1988,6 @@ export class PlayScene extends Phaser.Scene {
             const center = nexusGridToIso(x + 0.5, y + 0.5, elevation, this.world.height);
             const season=this.currentAtmosphere?.season??'summer';
             drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season);
-            if(tile==='sand'||tile==='stone'){
-              const pathTextureKey=getNexusCityPathTextureKey(tile,x,y);
-              if(pathTextureKey&&this.textures.exists(pathTextureKey)){
-                const pathSprite=this.add.image(center.x,center.y,pathTextureKey)
-                  .setOrigin(0.5,0.5)
-                  .setDisplaySize(64,32)
-                  .setDepth(0.5);
-                this.nexusPathSprites.push(pathSprite);
-              }
-            }
             // Keep tall modular props separate from the continuous ground surface.
             if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, neighbours.east, neighbours.south, this.world.height, this.currentAtmosphere?.season??'summer');
           } else {
@@ -2098,10 +2003,8 @@ export class PlayScene extends Phaser.Scene {
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) continue;
       const anchor = this.getDecorationGroundAnchor(decoration);
-      if (isoProjection && this.drawNexusBuildingSprite(decoration)) continue;
       if (isoProjection && this.drawNexusNatureSprite(decoration)) continue;
       const point = this.getWorldRenderPoint(anchor.x, anchor.y);
-      if(isoProjection&&decoration.type==='portal')this.drawNexusPortalAura(decoration,anchor,point);
       const graphic = this.add.graphics();
       const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
       drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere);
@@ -2111,52 +2014,18 @@ export class PlayScene extends Phaser.Scene {
     }
 
     if (isoProjection) {
+      document.documentElement.dataset.nexusCityCodeFixtureArt=String(NEXUS_CITY_FIXTURES.length);
       for (const fixture of NEXUS_CITY_FIXTURES) {
         const worldX = (fixture.x + 0.5) * TILE_SIZE;
         const worldY = (fixture.y + 0.5) * TILE_SIZE;
         const point = this.getWorldRenderPoint(worldX, worldY);
         const graphic = this.add.graphics();
-        const fixtureTextureKey=fixture.type==='tree'
-          ? getNexusCityNatureTextureKey(fixture.id)
-          : getNexusCityDecorationTextureKey(fixture.type,fixture.id);
-        const hasFixtureArt=Boolean(fixtureTextureKey&&this.textures.exists(fixtureTextureKey));
-        if(!hasFixtureArt)drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
-        graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(!hasFixtureArt);
+        drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
+        graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(true);
         this.cityFixtureGraphics.push(graphic);
-        if(hasFixtureArt&&fixtureTextureKey){
-          const fixtureDisplay={
-            tree:{width:68,height:100,offsetY:3,originY:0.96},
-            bridge:{width:104,height:76,offsetY:12,originY:0.82},
-            waterfall:{width:88,height:78,offsetY:10,originY:0.84},
-            fence:{width:78,height:48,offsetY:5,originY:0.92},
-            rock:{width:72,height:56,offsetY:3,originY:1},
-            fountain:{width:112,height:100,offsetY:4,originY:1},
-            bench:{width:88,height:72,offsetY:3,originY:1},
-            lamp:{width:54,height:108,offsetY:3,originY:1},
-            'market-stall':{width:124,height:110,offsetY:4,originY:1},
-            planter:{width:82,height:92,offsetY:3,originY:1},
-            'flower-bed':{width:112,height:70,offsetY:3,originY:1},
-            shrub:{width:88,height:82,offsetY:3,originY:1},
-            reeds:{width:78,height:96,offsetY:3,originY:1},
-            sign:{width:82,height:112,offsetY:3,originY:1},
-            banner:{width:82,height:116,offsetY:3,originY:1},
-            'astral-orrery':{width:108,height:116,offsetY:4,originY:1},
-            'astral-crystal':{width:76,height:96,offsetY:3,originY:1},
-            'star-lantern':{width:64,height:106,offsetY:3,originY:1},
-            'cafe-table':{width:104,height:82,offsetY:3,originY:1},
-            'notice-board':{width:82,height:110,offsetY:3,originY:1},
-            'flower-cart':{width:108,height:98,offsetY:3,originY:1}
-          }[fixture.type];
-          const {width:displayWidth,height:displayHeight,offsetY,originY}=fixtureDisplay;
-          const sprite=this.add.image(point.x,point.y+offsetY,fixtureTextureKey)
-            .setOrigin(0.5,originY)
-            .setDisplaySize(displayWidth,displayHeight)
-            .setDepth(this.getWorldRenderDepth(worldX,worldY)+1.6);
-          this.cityFixtureImages.set(fixture.id,sprite);
-        }
       }
       document.documentElement.dataset.nexusBridgeArt=String(
-        NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='bridge'&&this.cityFixtureImages.has(fixture.id)).length
+        NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='bridge').length
       );
     }
   }
@@ -2185,11 +2054,6 @@ export class PlayScene extends Phaser.Scene {
     };
     for (const chunk of this.worldTerrainChunks) updateChunkVisibility(chunk);
     for (const chunk of this.worldTerrainSideChunks) updateChunkVisibility(chunk);
-    for(const sprite of this.nexusPathSprites){
-      const visible=intersects(sprite.x-34,sprite.y-18,sprite.x+34,sprite.y+18,TILE_SIZE);
-      if(sprite.visible!==visible)sprite.setVisible(visible);
-    }
-
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) {
         const container = this.npcActorContainers.get(decoration.id);
@@ -3543,8 +3407,6 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:lobby-player-left', this.onLobbyPlayerLeft);
     window.removeEventListener('astrix:lobby-player-emote', this.onLobbyPlayerEmote);
     this.closeNexusCityInterior();
-    for(const sprite of this.nexusPathSprites)sprite.destroy();
-    this.nexusPathSprites=[];
     for(const sprite of this.nexusAmbientSprites)sprite.destroy();
     this.nexusAmbientSprites=[];
     this.clearRemotePlayers();
