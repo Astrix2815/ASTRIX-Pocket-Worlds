@@ -2075,7 +2075,7 @@ export class PlayScene extends Phaser.Scene {
             drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season);
             if(tile==='sand'||tile==='stone'){
               const pathTextureKey=getNexusCityPathTextureKey(tile,x,y);
-              if(this.textures.exists(pathTextureKey)){
+              if(pathTextureKey&&this.textures.exists(pathTextureKey)){
                 const pathSprite=this.add.image(center.x,center.y,pathTextureKey)
                   .setOrigin(0.5,0.5)
                   .setDisplaySize(64,32)
