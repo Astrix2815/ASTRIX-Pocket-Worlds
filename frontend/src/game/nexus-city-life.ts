@@ -473,7 +473,7 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
     action='celebrate';
     emote='✦';
     if(atmosphere.weather==='drizzle')target=info.district.warmPoint;
-  }else if(birthdayToday&&hour>=6&&hour<22){
+  }else if(birthdayToday&&phase!=='home'&&phase!=='sleep'){
     // Birthdays are a personal, all-day town event; sleeping residents still
     // follow their normal night routine and wake to the celebration.
     phase='community';
