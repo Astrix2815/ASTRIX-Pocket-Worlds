@@ -47,7 +47,7 @@ import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, isNexusCityLegacyTreeDecorationId, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
 import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityBuildingPixelCanvasSize, getNexusCityBuildingDisplayScale, getNexusCityBuildingGroundOffset, getNexusCityNatureTextureKey, getNexusCityInteriorTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityBuildingPixelCanvasSize, getNexusCityBuildingDisplayScale, getNexusCityBuildingGroundOffset, getNexusCityNatureTextureKey, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
@@ -2149,11 +2149,13 @@ export class PlayScene extends Phaser.Scene {
         const worldY = (fixture.y + 0.5) * TILE_SIZE;
         const point = this.getWorldRenderPoint(worldX, worldY);
         const graphic = this.add.graphics();
-        const treeTextureKey=fixture.type==='tree'?getNexusCityNatureTextureKey(fixture.id):undefined;
-        if(treeTextureKey&&this.textures.exists(treeTextureKey)){
-          const image=this.add.image(point.x,point.y+31,treeTextureKey)
+        const fixtureTextureKey=getNexusCityFixtureTextureKey(fixture.id,fixture.type);
+        if(fixtureTextureKey&&this.textures.exists(fixtureTextureKey)){
+          const isTree=fixture.type==='tree';
+          const spriteScale=isTree?1.12:(fixture.type==='market-stall'||fixture.type==='flower-cart'?1.14:1.08);
+          const image=this.add.image(point.x,point.y+31,fixtureTextureKey)
             .setOrigin(0.5,1)
-            .setScale(1.12)
+            .setScale(spriteScale)
             .setDepth(this.getWorldRenderDepth(worldX,worldY)+1.5);
           this.cityFixtureImages.set(fixture.id,image);
           graphic.setDepth(this.getWorldRenderDepth(worldX,worldY)+1.5).setVisible(false);
@@ -2164,7 +2166,10 @@ export class PlayScene extends Phaser.Scene {
         this.cityFixtureGraphics.push(graphic);
       }
       document.documentElement.dataset.nexusCityRasterTreeArt=String(
-        NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='tree'&&getNexusCityNatureTextureKey(fixture.id)&&this.textures.exists(getNexusCityNatureTextureKey(fixture.id)!)).length+'/18'
+        NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='tree'&&this.cityFixtureImages.has(fixture.id)).length+'/18'
+      );
+      document.documentElement.dataset.nexusCityRasterPropArt=String(
+        NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type!=='tree'&&this.cityFixtureImages.has(fixture.id)).length
       );
       document.documentElement.dataset.nexusBridgeArt=String(
         NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='bridge').length
@@ -2239,7 +2244,7 @@ export class PlayScene extends Phaser.Scene {
       const worldX=(fixture.x+0.5)*TILE_SIZE;
       const worldY=(fixture.y+0.5)*TILE_SIZE;
       const point=this.getWorldRenderPoint(worldX,worldY);
-      const topPadding=fixture.type==='tree'?TILE_SIZE*6:96;
+      const topPadding=fixture.type==='tree'?TILE_SIZE*6:128;
       const visible=intersects(point.x-64,point.y-topPadding,point.x+64,point.y+TILE_SIZE,TILE_SIZE*5);
       if(image.visible!==visible)image.setVisible(visible);
     }

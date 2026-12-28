@@ -43,3 +43,11 @@ The owner asked for existing artwork to be corrected directly in code rather tha
 - Re-enabled seven complete tree silhouettes from the reviewed 9×4 nature atlas. They are assigned deterministically to the existing eighteen tree fixture IDs across all six districts. Incomplete props, checkerboard source sheets and mixed-style gateways remain archived.
 - Each building retains its hand-authored blueprint as a safe fallback if an atlas texture fails to register. Ground foundations and camera/depth anchors are preserved; fixture IDs, world geometry and player save data are unchanged.
 - Browser checks assert 20/20 building source sprites and 18/18 tree sprites alongside route, resident, mobile and desktop coverage.
+
+
+## 2026-12-29 furniture and district-prop source integration
+
+- Activated fourteen complete, isolated prop cells from the already loaded 9×4 nature sheet: bench, tea table, lantern, market stall, cart, roofed sign, planter, shrub, rock garden, three reeds variants, star lantern and two crystal variants.
+- These source crops are deterministically assigned to 98 existing visual-only fixture IDs. All fixture coordinates, tile types, collision, resident positions, gateway anchors and saved world data remain unchanged.
+- Prop crops use the shared 32-colour palette and 2px pixel step; code-drawn versions remain the fallback when a source crop is missing.
+- Desktop/mobile browser checks require all fourteen prop source crops and all ninety-eight mapped fixture images to be present.

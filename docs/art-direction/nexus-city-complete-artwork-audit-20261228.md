@@ -133,3 +133,8 @@ The earlier atlas review above records what was loaded before the owner requeste
 ## Runtime source-crop activation — 2026-12-29
 
 The existing coherent 16-bit Magnific building atlas is now the primary visual source for all 20 stable city building IDs. The existing seven complete first-row tree cells from the generated nature atlas are live across the eighteen fixed district tree fixtures. Both are individually cropped, border-keyed and quantized through the existing 32-colour / 2px renderer. The incomplete nature props, mixed gateway sheets, and incompatible terrain/path atlases remain reference-only. Hand-authored building and tree renderers remain fallback paths. No stable IDs, positions, tile data, pathfinding, player saves or multiplayer contracts are changed.
+
+
+## Furniture and district-prop activation — 2026-12-29
+
+Fourteen complete cells from the reviewed 9×4 nature/props source sheet now provide individual 2px-grid runtime sprites for 98 existing visual-only furniture, market, garden, riverside and observatory fixtures. The seven existing tree variants still cover eighteen tree fixtures. Incomplete/composite cells and mixed terrain/gateway sheets remain archived. No world tile, walkability, fixture coordinate, building footprint, resident identity or save data is changed.

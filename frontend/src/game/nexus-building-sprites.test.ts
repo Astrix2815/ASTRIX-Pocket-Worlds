@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {isPixAiPaperPixel,removePixAiPaperBorderPixels} from './nexus-building-sprites';
 import {readFileSync} from 'node:fs';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityPropTextureKey,getNexusCityFixtureTextureKey,NEXUS_CITY_PROP_ART_SOURCE_CELLS,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -61,6 +61,22 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityNatureTextureKey('woods-tree-08')).toBe('nexus-city-tree-v2-cell-0');
     expect(getNexusCityNatureTextureKey('unknown-tree-id')).toBeUndefined();
     expect(getNexusCityPathTextureKey('sand',10,10)).toBeUndefined();
+  });
+  it('maps reviewed furniture, market and garden prop cells to stable fixture art',()=>{
+    expect(NEXUS_CITY_PROP_ART_SOURCE_CELLS).toEqual([17,18,20,21,22,23,24,25,28,30,31,32,33,35]);
+    expect(getNexusCityPropTextureKey('atrium-bench-west','bench')).toBe('nexus-city-prop-v2-cell-18');
+    expect(getNexusCityPropTextureKey('market-stall-a','market-stall')).toBe('nexus-city-prop-v2-cell-28');
+    expect(getNexusCityPropTextureKey('market-cafe-table-west','cafe-table')).toBe('nexus-city-prop-v2-cell-22');
+    expect(getNexusCityPropTextureKey('market-flower-cart','flower-cart')).toBe('nexus-city-prop-v2-cell-33');
+    expect(getNexusCityPropTextureKey('atrium-notice-board','notice-board')).toBe('nexus-city-prop-v2-cell-31');
+    expect(getNexusCityPropTextureKey('meadow-planter-a','planter')).toBe('nexus-city-prop-v2-cell-20');
+    expect(getNexusCityPropTextureKey('observatory-forecourt-rock','rock')).toBe('nexus-city-prop-v2-cell-24');
+    expect(['nexus-city-prop-v2-cell-21','nexus-city-prop-v2-cell-25','nexus-city-prop-v2-cell-30'])
+      .toContain(getNexusCityPropTextureKey('riverside-reeds-west','reeds'));
+    expect(['nexus-city-prop-v2-cell-32','nexus-city-prop-v2-cell-35'])
+      .toContain(getNexusCityPropTextureKey('observatory-crystal-northwest','astral-crystal'));
+    expect(getNexusCityFixtureTextureKey('woods-tree-01','tree')).toBe('nexus-city-tree-v2-cell-0');
+    expect(getNexusCityFixtureTextureKey('unknown-fixture','waterfall')).toBeUndefined();
   });
   it('rounds fractional atlas cells inward without cumulative row/column drift or neighbour bleed',()=>{
     // The Magnific building sheet uses fractional 204.8px cells (2048×1024 / 10×5).

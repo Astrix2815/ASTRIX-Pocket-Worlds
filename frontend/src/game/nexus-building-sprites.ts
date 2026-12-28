@@ -706,6 +706,47 @@ function makeNatureCrop(
 /** Complete, individually reviewed tree cells from the 2026-12-28 Magnific nature atlas. */
 export const NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS = Object.freeze([0,2,3,4,5,7,8] as const);
 
+const NEXUS_CITY_PROP_SOURCE_CELLS_BY_TYPE:Readonly<Record<string,readonly number[]>>=Object.freeze({
+  bench:[18],
+  lamp:[23],
+  'market-stall':[28],
+  'cafe-table':[22],
+  'flower-cart':[33],
+  'notice-board':[31],
+  sign:[31],
+  planter:[20],
+  shrub:[17],
+  rock:[24],
+  reeds:[21,25,30],
+  'astral-crystal':[32,35],
+  'star-lantern':[26]
+});
+
+export const NEXUS_CITY_PROP_ART_SOURCE_CELLS:readonly number[]=Object.freeze(
+  [...new Set(Object.values(NEXUS_CITY_PROP_SOURCE_CELLS_BY_TYPE).flat())].sort((a,b)=>a-b)
+);
+
+function getStableAtlasChoice(id:string,count:number):number {
+  let hash=2166136261;
+  for(let index=0;index<id.length;index+=1){
+    hash^=id.charCodeAt(index);
+    hash=Math.imul(hash,16777619);
+  }
+  return (hash>>>0)%count;
+}
+
+export function getNexusCityPropTextureKey(fixtureId:string,fixtureType:string):string|undefined {
+  const sourceCells=NEXUS_CITY_PROP_SOURCE_CELLS_BY_TYPE[fixtureType];
+  if(!sourceCells?.length)return undefined;
+  const sourceCell=sourceCells[getStableAtlasChoice(fixtureId,sourceCells.length)];
+  return sourceCell===undefined?undefined:'nexus-city-prop-v2-cell-'+sourceCell;
+}
+
+export function getNexusCityFixtureTextureKey(fixtureId:string,fixtureType:string):string|undefined {
+  if(fixtureType==='tree')return getNexusCityNatureTextureKey(fixtureId);
+  return getNexusCityPropTextureKey(fixtureId,fixtureType);
+}
+
 /** Stable per-tree species assignment; the saved world only stores the tree ID. */
 
 /** Called only in Nexus Play Mode after its eight source atlases have loaded. */
@@ -779,6 +820,12 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   count+=registerSelectedGridAtlas(scene,'nexus-city-generated-nature-atlas',NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS,9,4,'nexus-city-tree-v2-cell-',72,112,'paper');
   document.documentElement.dataset.nexusCityTreeArtV2=String(
     NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS.filter(index=>scene.textures.exists('nexus-city-tree-v2-cell-'+index)).length+'/7'
+  );
+  // Fourteen clean furniture, market, garden and landmark cells from the same
+  // reviewed sheet cover ninety-eight existing visual-only fixture positions.
+  count+=registerSelectedGridAtlas(scene,'nexus-city-generated-nature-atlas',NEXUS_CITY_PROP_ART_SOURCE_CELLS,9,4,'nexus-city-prop-v2-cell-',96,112,'paper');
+  document.documentElement.dataset.nexusCityPropArtV2=String(
+    NEXUS_CITY_PROP_ART_SOURCE_CELLS.filter(index=>scene.textures.exists('nexus-city-prop-v2-cell-'+index)).length+'/14'
   );
   // Additional environment sheets are cut into individual 2px-grid sprites.
   count+=registerGridAtlas(scene,'nexus-city-ground-atlas',9,5,'nexus-city-ground-',64,48,'paper');
