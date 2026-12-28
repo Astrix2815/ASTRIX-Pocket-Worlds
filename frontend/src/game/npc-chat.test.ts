@@ -18,6 +18,8 @@ import {
   shareNpcHangout,
   withNpcChatMemory
 } from './npc-chat';
+import { CROSS_GAME_STORIES } from './storybook';
+import { getLocalizedStory } from './storybook-localization';
 
 describe('offline NPC conversation', () => {
   it('lets every named friend reply without requiring an API or an external service', async () => {
@@ -128,6 +130,28 @@ describe('offline NPC conversation', () => {
     expect(turn.intent).toBe('story');
     expect(turn.reply).toContain('Zhongli');
     expect(turn.reply).toContain('Genshin Impact');
+  });
+
+  it('uses the existing Storybook translation when NPCs answer a cross-game story question in all six languages', () => {
+    const story = CROSS_GAME_STORIES.find((item) => item.id === 'genshin-zhongli');
+    expect(story).toBeDefined();
+    if (!story) return;
+
+    for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const localized = getLocalizedStory(story, language);
+      const turn = buildNpcChatTurn(
+        'npc_fable',
+        'Tell me a story about Zhongli.',
+        createDefaultNpcChatMemory(),
+        'little-meadow',
+        undefined,
+        language
+      );
+      expect(turn.language).toBe(language);
+      expect(turn.intent).toBe('story');
+      expect(turn.reply).toContain('Zhongli');
+      expect(turn.reply).toContain(localized.subtitle);
+    }
   });
 
   it('keeps context for short follow-up messages instead of restarting the conversation', () => {

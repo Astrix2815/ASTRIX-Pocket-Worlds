@@ -1,4 +1,5 @@
 import { CROSS_GAME_STORIES } from './storybook';
+import { getLocalizedStory, hasLocalizedStory } from './storybook-localization';
 import { getWorldAtmosphere } from './world-atmosphere';
 import { getWorldCharacter, getWorldCharacterDialogue, WORLD_CHARACTERS } from './world-characters';
 import type { AppLanguage } from './language';
@@ -350,10 +351,27 @@ function storyReply(text: string, friendId: string, language: NpcChatLanguage): 
     normalized.includes(story.game.toLowerCase())
   );
   if (matched) {
-    return language === 'vi'
-      ? 'Mình có biết một câu chuyện nhỏ về ' + matched.character + ' trong ' + matched.game + ': ' + matched.subtitle + '. Bạn có thể hỏi mình về điều bạn tò mò, hoặc mở Storybook để nghe bản kể đầy đủ.'
-      : 'I know a little tale about ' + matched.character + ' from ' + matched.game + ': ' + matched.subtitle + '. Ask me what you are curious about, or open the Storybook for the full retelling.';
+    if (hasLocalizedStory(matched.id, language)) {
+      const localized = getLocalizedStory(matched, language);
+      const introductions: Record<AppLanguage, (character: string, game: string, subtitle: string) => string> = {
+        en: (character, game, subtitle) => 'I know a little tale about ' + character + ' from ' + game + ': ' + subtitle + '. Ask me what you are curious about, or open the Storybook for the full retelling.',
+        vi: (character, game, subtitle) => 'Mình có biết một câu chuyện nhỏ về ' + character + ' trong ' + game + ': ' + subtitle + '. Bạn có thể hỏi mình về điều bạn tò mò, hoặc mở Storybook để nghe bản kể đầy đủ.',
+        ja: (character, game, subtitle) => game + 'の' + character + 'について小さなお話を知っているよ。「' + subtitle + '」だよ。気になることを聞いてね。続きはストーリーブックでも読めるよ。',
+        'zh-CN': (character, game, subtitle) => '我知道一个关于' + game + '中' + character + '的小故事：' + subtitle + '。你可以继续问我感兴趣的部分，也可以打开故事书听完整版本。',
+        hi: (character, game, subtitle) => game + ' के ' + character + ' की एक छोटी कहानी मुझे पता है: ' + subtitle + '। तुम जो जानना चाहते हो पूछ सकते हो, या पूरी कहानी के लिए Storybook खोल सकते हो。',
+        ko: (character, game, subtitle) => game + '의 ' + character + '에 관한 작은 이야기를 알고 있어: ' + subtitle + '。궁금한 점을 물어보거나 스토리북에서 전체 이야기를 읽어 봐。'
+      };
+      return introductions[language](matched.character, matched.game, localized.subtitle);
+    }
+    if (language === 'en') {
+      return 'I know ' + matched.character + ' has a story in the Storybook. Ask me what you are curious about, or open the Storybook for the full retelling.';
+    }
+    if (language === 'vi') {
+      return 'Mình biết ' + matched.character + ' có câu chuyện trong Storybook. Bạn cứ hỏi điều mình tò mò, hoặc mở Storybook để nghe bản kể đầy đủ nhé.';
+    }
+    return INTERNATIONAL_CHAT[language].story;
   }
+  if (language !== 'en' && language !== 'vi') return INTERNATIONAL_CHAT[language].story;
   if (friendId === 'npc_fable' || friendId === 'npc_maple' || friendId === 'npc_ember' || friendId === 'npc_locket') {
     return language === 'vi'
       ? 'Được chứ. Bạn muốn nghe chuyện phiêu lưu, hài hước, bí ẩn hay một câu chuyện ấm áp về tình bạn?'
@@ -441,8 +459,11 @@ function internationalReply(
   friend: ReturnType<typeof getWorldCharacter>,
   intent: NpcChatIntent,
   language: InternationalLanguage,
-  memory: NpcChatMemory
+  memory: NpcChatMemory,
+  playerText: string,
+  friendId: string
 ): string {
+  if (intent === 'story') return storyReply(playerText, friendId, language);
   let line = INTERNATIONAL_CHAT[language][intent];
   const knownLike = memory.playerLikes[0];
   if (intent === 'identity') line = line.replace('{name}', friend.name);
@@ -473,7 +494,7 @@ function responseFor(
   const knownLike = memory.playerLikes[0];
 
   if (language !== 'en' && language !== 'vi') {
-    return internationalReply(friend, intent, language, memory);
+    return internationalReply(friend, intent, language, memory, text, friendId);
   }
 
   switch (intent) {
