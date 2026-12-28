@@ -831,7 +831,7 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
 
   await page.locator('#play-npc-chat-clear').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('Chào hỏi, hỏi điều bạn tò mò');
-  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v6'));
+  const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v7'));
   expect(savedChat).not.toBeNull();
   expect(JSON.parse(savedChat ?? '{}').npcChat.conversations).not.toHaveProperty('npc_mira');
   await page.reload();
@@ -868,15 +868,38 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.getByRole('button', { name: 'Use as player avatar' }).click();
 
   const selectedAvatar = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     return raw ? (JSON.parse(raw) as { profile: { avatarImageId: string | null; displayName: string } }).profile : null;
   });
   expect(selectedAvatar?.avatarImageId).toBeTruthy();
 
-  const renameDialog = page.waitForEvent('dialog').then((dialog) => dialog.accept('Mira'));
   await page.locator('#player-name-button').click();
-  await renameDialog;
+  await expect(page.locator('#player-character-dialog')).toBeVisible();
+  await page.locator('#player-display-name').fill('Mira');
+  await page.locator('#player-display-name-save').click();
   await expect(page.locator('#player-name-button')).toHaveText('Player: Mira');
+
+  await page.locator('#player-character-name').fill('Mira the Garden Fox');
+  await page.locator('#player-character-concept').fill('A friendly garden fox who enjoys tea and quiet walks.');
+  await page.locator('#player-character-body').selectOption('petite');
+  await page.locator('#player-character-create').click();
+  await expect(page.locator('#player-character-status')).toHaveText('Character saved.');
+  const createdCharacterId = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
+    if (!raw) return null;
+    const save = JSON.parse(raw) as {
+      schemaVersion: number;
+      playerCharacters: { characters: Array<{ id: string; name: string }>; selectedCharacterId: string | null };
+    };
+    expect(save.schemaVersion).toBe(7);
+    expect(save.playerCharacters.characters).toHaveLength(1);
+    expect(save.playerCharacters.characters[0]?.name).toBe('Mira the Garden Fox');
+    expect(save.playerCharacters.selectedCharacterId).toBe(save.playerCharacters.characters[0]?.id);
+    return save.playerCharacters.selectedCharacterId;
+  });
+  expect(createdCharacterId).toMatch(/^player_character_[0-9a-f]{16}$/);
+  await page.locator('#player-character-close').click();
+  await expect(page.locator('#player-character-dialog')).toBeHidden();
 
   await page.locator('#play-mode-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
@@ -885,7 +908,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const beforeMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
@@ -904,7 +927,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const afterMove = await page.evaluate(() => {
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
-    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const profileRaw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     if (!workspaceRaw || !profileRaw) return null;
     const workspace = JSON.parse(workspaceRaw) as { activeWorldId: string };
     const save = JSON.parse(profileRaw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
@@ -922,6 +945,24 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.locator('#play-mode-button').click();
   await expect(page.locator('#play-position')).toHaveText(savedPositionText);
   await expect(page.locator('html')).toHaveAttribute('data-avatar-loaded', 'true');
+
+  // Delete the selected custom character and keep the imported artwork in its
+  // separate Character Library record.
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
+  await page.locator('#player-name-button').click();
+  await page.locator('#player-character-select').selectOption(createdCharacterId ?? '');
+  await page.locator('#player-character-delete').click();
+  await expect(page.locator('#player-character-status')).toHaveText('Character removed.');
+  const afterDelete = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
+    if (!raw) return null;
+    return (JSON.parse(raw) as {
+      playerCharacters: { schemaVersion: number; characters: unknown[]; selectedCharacterId: string | null };
+    }).playerCharacters;
+  });
+  expect(afterDelete).toEqual({ schemaVersion: 1, characters: [], selectedCharacterId: null });
+  await page.locator('#player-character-close').click();
 });
 
 
@@ -989,7 +1030,7 @@ test('gathers world resources into the separate player save, keeps nodes one-tim
   await expect(page.locator('#play-inventory-items')).toContainText('Lá non');
 
   const persisted = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
     if (!raw || !workspaceRaw) return null;
     const save = JSON.parse(raw) as { schemaVersion: number; inventory: { items: Record<string, number>; harvestedNodes: string[] } };
@@ -1087,7 +1128,7 @@ test('storytellers can tell cross-game character stories without assigning a que
   await expect(page.locator('#play-story-entry')).toBeVisible();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     return raw ? (JSON.parse(raw) as { storybook: { schemaVersion: number; completedStoryIds: string[]; storiesHeard: number } }).storybook : null;
   });
   expect(saved).toMatchObject({
@@ -1135,7 +1176,7 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
   await expect(page.locator('[data-friend-reply="listen"]')).toBeDisabled();
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     return raw ? (JSON.parse(raw) as { friendAdventure: { activeQuest: { friendId: string; progress: number } | null; friendship: Record<string, number>; seeds: number } }).friendAdventure : null;
   });
   expect(saved).toMatchObject({
@@ -1146,7 +1187,7 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
 });
 
 
-test('mini-map opens and estate purchase, materials and house construction persist in Player Save v6', async ({ page }) => {
+test('mini-map opens and estate purchase, materials and house construction persist in Player Save v7', async ({ page }) => {
   // This integration test drives a fresh 80-resident city, four real material
   // transactions, construction, and a persisted-save read on both viewports.
   // Keep the desktop runner's slower full-window renderer from cutting it off.
@@ -1306,7 +1347,7 @@ test('mini-map opens and estate purchase, materials and house construction persi
   await expect(page.locator('#play-estate-build-button')).toBeDisabled();
 
   const persisted = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     const workspaceRaw = localStorage.getItem('astrix-pocket-worlds:workspace:v1');
     if (!raw || !workspaceRaw) return null;
     const save = JSON.parse(raw) as {
@@ -1523,7 +1564,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('#play-world-clock-tools')).toBeVisible();
   await expect(townClockLabel).toContainText('2026-12-21 · 12:30');
   const initialTownTime = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     if (!raw) return 0;
     return (JSON.parse(raw) as { worldClock?: { worldTimeMs?: number } }).worldClock?.worldTimeMs ?? 0;
   });
@@ -1540,10 +1581,10 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(townClockLabel).toContainText('Town time');
   await expect(townSleepButton).toHaveText('Sleep until morning');
   const sleptClock = await page.evaluate(() => {
-    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     return raw ? (JSON.parse(raw) as { schemaVersion: number; worldClock: { worldTimeMs: number } }) : null;
   });
-  expect(sleptClock?.schemaVersion).toBe(6);
+  expect(sleptClock?.schemaVersion).toBe(7);
   expect(sleptClock?.worldClock.worldTimeMs).toBeGreaterThan(initialTownTime);
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-nexus-bridge-art','2');
@@ -2162,7 +2203,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('#play-status')).not.toHaveText('Explore your world.');
   await page.locator('[data-npc-interaction="picnic"]').click();
   const picnicSave = await page.evaluate(() => {
-    const raw = window.localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw = window.localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     return raw ? JSON.parse(raw) as { npcChat?: { conversations?: Record<string,{rapport?:number;sharedMoments?:string[]}> } } : {};
   });
   const picnicMemories = Object.values(picnicSave.npcChat?.conversations ?? {});
@@ -2170,7 +2211,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(picnicMemories.some((memory) => (memory.rapport ?? 0) >= 2)).toBe(true);
   await page.locator('[data-npc-interaction="stargazing"]').click();
   const stargazingSave = await page.evaluate(() => {
-    const raw = window.localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw = window.localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     return raw ? JSON.parse(raw) as { npcChat?: { conversations?: Record<string,{rapport?:number;sharedMoments?:string[]}> } } : {};
   });
   expect(Object.values(stargazingSave.npcChat?.conversations ?? {}).some((memory) => memory.sharedMoments?.includes('stargazing'))).toBe(true);
@@ -2218,7 +2259,7 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
   await expect(panel.getByRole('button',{name:/Celebrate Snowglow Evening.*claim seasonal gift/i})).toBeDisabled();
 
   const save=await page.evaluate(()=>{
-    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     return raw?JSON.parse(raw) as {inventory:{items:Record<string,number>;harvestedNodes:string[]}}:null;
   });
   expect(save?.inventory.items).toEqual({petal:1,glass_bead:1});
@@ -2235,9 +2276,9 @@ test('travels through a game gateway and restores independent city and destinati
   await expect(page.locator('#play-position')).toBeVisible();
 
   const seeded=await page.evaluate(()=>{
-    const key='astrix-pocket-worlds:player-save:v6';
+    const key='astrix-pocket-worlds:player-save:v7';
     const raw=window.localStorage.getItem(key);
-    if(!raw)throw new Error('Preview did not initialise Player Save v6.');
+    if(!raw)throw new Error('Preview did not initialise Player Save v7.');
     const save=JSON.parse(raw) as {profile:{worldPositions:Record<string,{x:number;y:number}>}};
     save.profile.worldPositions['astrix-multiverse-lobby']={x:51,y:48};
     window.localStorage.setItem(key,JSON.stringify(save));
@@ -2274,8 +2315,8 @@ test('travels through a game gateway and restores independent city and destinati
   await expect(page.locator('#play-position')).toHaveText('Position 52, 49');
 
   const saved=await page.evaluate(()=>{
-    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v6');
-    if(!raw)throw new Error('Player Save v6 disappeared after gateway travel.');
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v7');
+    if(!raw)throw new Error('Player Save v7 disappeared after gateway travel.');
     const value=JSON.parse(raw) as {profile:{worldPositions:Record<string,{x:number;y:number}>}};
     return {
       city:value.profile.worldPositions['astrix-multiverse-lobby'],
@@ -2323,7 +2364,7 @@ test('plants, waters over two town days and harvests the garden planter',async({
   await expect(panel.getByRole('button',{name:'Plant a seed'})).toBeEnabled();
 
   const saved=await page.evaluate(()=>{
-    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     return raw?JSON.parse(raw) as {
       inventory:{items:Record<string,number>;harvestedNodes:string[]};
       farm:{planters:Record<string,unknown>}
