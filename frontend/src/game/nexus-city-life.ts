@@ -37,6 +37,16 @@ export interface NexusCityFestival {
   district:NexusDistrictId;
   description:string;
 }
+
+export interface NexusNpcBirthday {
+  residentId: string;
+  name: string;
+  district: NexusDistrictId;
+  month: number;
+  day: number;
+  /** One-based day in a non-leap town year, useful for stable sorting. */
+  dayOfYear: number;
+}
 export interface NexusCityBusinessHours {
   buildingId:string;
   open:boolean;
@@ -57,6 +67,8 @@ export interface NexusNpcRoutine {
   emote: string | null;
   target: NexusCityPoint;
   festival?:NexusCityFestivalId;
+  /** Present on the resident's UTC+7 birthday, even during an overlapping festival. */
+  birthday?: true;
 }
 
 const NEXUS_CITY_FESTIVALS:readonly NexusCityFestival[] = Object.freeze([
@@ -290,6 +302,54 @@ function stableHash(value: string): number {
   return hash >>> 0;
 }
 
+const TOWN_BIRTHDAY_MONTH_LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
+
+/**
+ * Give every stable resident a repeatable annual birthday without adding save
+ * fields or tying the date to the host device's timezone. The fixed 365-day
+ * town calendar keeps the date consistent across leap and non-leap years.
+ */
+export function getNexusNpcBirthday(npcId: string): NexusNpcBirthday | null {
+  const resident = districtByNpc.get(npcId);
+  if (!resident) return null;
+
+  const dayOfYear = (stableHash('nexus-city-birthday:' + npcId) % 365) + 1;
+  let remaining = dayOfYear;
+  let month = 1;
+  for (const monthLength of TOWN_BIRTHDAY_MONTH_LENGTHS) {
+    if (remaining <= monthLength) break;
+    remaining -= monthLength;
+    month += 1;
+  }
+
+  return {
+    residentId: npcId,
+    name: getWorldCharacter(npcId).name,
+    district: resident.district.id,
+    month,
+    day: remaining,
+    dayOfYear
+  };
+}
+
+export function getNexusCityBirthdaysOnDate(date: Date): NexusNpcBirthday[] {
+  const townDate = toNexusCityDate(date);
+  const month = townDate.getUTCMonth() + 1;
+  const day = townDate.getUTCDate();
+  return NEXUS_CITY_RESIDENT_IDS.flatMap((npcId) => {
+    const birthday = getNexusNpcBirthday(npcId);
+    return birthday && birthday.month === month && birthday.day === day ? [birthday] : [];
+  });
+}
+
+function isNexusNpcBirthdayOnDate(npcId: string, date: Date): boolean {
+  const birthday = getNexusNpcBirthday(npcId);
+  if (!birthday) return false;
+  const townDate = toNexusCityDate(date);
+  return birthday.month === townDate.getUTCMonth() + 1 &&
+    birthday.day === townDate.getUTCDate();
+}
+
 type NexusNpcShift = 'early' | 'regular' | 'late';
 const SHIFT_PROFILES:ReadonlyArray<{id:NexusNpcShift;start:number;lunch:number;end:number}>=Object.freeze([
   {id:'regular',start:8,lunch:12,end:17},
@@ -365,6 +425,7 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
   const hour=cityDate.getUTCHours()+cityDate.getUTCMinutes()/60;
   const dayOfWeek=cityDate.getUTCDay();
   const isRestDay=dayOfWeek===profile.restDay;
+  const birthdayToday=isNexusNpcBirthdayOnDate(npcId,date);
   const {shift,restDay,weeklyOutingDay,workPoint,socialPoint,outingPoint}=profile;
   let phase:NexusNpcRoutine['phase'];
   let target:NexusCityPoint;
@@ -412,6 +473,14 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
     action='celebrate';
     emote='✦';
     if(atmosphere.weather==='drizzle')target=info.district.warmPoint;
+  }else if(birthdayToday&&hour>=6&&hour<22){
+    // Birthdays are a personal, all-day town event; sleeping residents still
+    // follow their normal night routine and wake to the celebration.
+    phase='community';
+    target=info.district.socialPoints[info.district.residentIds.indexOf(npcId)]??socialPoint;
+    action='celebrate';
+    emote='🎂';
+    if(atmosphere.weather==='drizzle')target=info.district.warmPoint;
   }else if(needsShelter&&(phase==='work'||phase==='outing')){
     action='seek_warmth';
     target=info.district.warmPoint;
@@ -433,7 +502,8 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
     action,
     emote:actionEmotes[action]??emote,
     target:{...target},
-    ...(festivalActive&&festival?{festival:festival.id}:{})
+    ...(festivalActive&&festival?{festival:festival.id}:{}),
+    ...(birthdayToday?{birthday:true as const}:{})
   };
 }
 
@@ -639,6 +709,33 @@ export function stripNexusAmbientSpeaker(line: string): string {
   return line.replace(/^[^:]+:\s*/, '');
 }
 
+const BIRTHDAY_AMBIENT_LINES: Readonly<Record<AppLanguage, { self: string; wish: string }>> = {
+  en: {
+    self: "It's my birthday today. I hope we can make a little memory together.",
+    wish: 'Happy birthday! I hope today brings you a little extra joy.'
+  },
+  vi: {
+    self: 'Hôm nay là sinh nhật mình. Mong chúng ta sẽ cùng tạo thêm một kỷ niệm đẹp nhé.',
+    wish: 'Chúc mừng sinh nhật nhé! Mong hôm nay mang đến cho bạn thật nhiều niềm vui.'
+  },
+  ja: {
+    self: '今日は私の誕生日なんだ。一緒に小さな思い出を作れたらうれしいな。',
+    wish: '誕生日おめでとう！今日が素敵な一日になりますように。'
+  },
+  'zh-CN': {
+    self: '今天是我的生日。希望我们能一起留下一个美好的小回忆。',
+    wish: '生日快乐！愿今天为你带来更多快乐。'
+  },
+  hi: {
+    self: 'आज मेरा जन्मदिन है। उम्मीद है हम साथ में एक प्यारी याद बनाएँगे।',
+    wish: 'जन्मदिन की शुभकामनाएँ! आज का दिन तुम्हारे लिए खुशियाँ लाए।'
+  },
+  ko: {
+    self: '오늘은 내 생일이야. 우리 함께 작은 추억을 만들면 좋겠어.',
+    wish: '생일 축하해! 오늘 하루에 기쁜 일이 가득하길 바라.'
+  }
+};
+
 export function getNexusAmbientExchange(
   firstNpcId: string,
   secondNpcId: string,
@@ -647,11 +744,24 @@ export function getNexusAmbientExchange(
   language: AppLanguage
 ): BarkPair {
   const condition = barkCondition(date, worldId);
-  const [first, fallbackSecond] = BARKS[language][condition];
+  const [firstFallback, secondFallback] = BARKS[language][condition];
   const relationship = getNexusNpcRelationship(firstNpcId, secondNpcId);
-  const second = relationship
-    ? RELATIONSHIP_BARKS[language][relationship][condition]
-    : fallbackSecond;
+  const firstHasBirthday = isNexusNpcBirthdayOnDate(firstNpcId, date);
+  const secondHasBirthday = isNexusNpcBirthdayOnDate(secondNpcId, date);
+
+  const first = firstHasBirthday
+    ? BIRTHDAY_AMBIENT_LINES[language].self
+    : secondHasBirthday
+      ? BIRTHDAY_AMBIENT_LINES[language].wish
+      : firstFallback;
+  const second = secondHasBirthday
+    ? BIRTHDAY_AMBIENT_LINES[language].self
+    : firstHasBirthday
+      ? BIRTHDAY_AMBIENT_LINES[language].wish
+      : relationship
+        ? RELATIONSHIP_BARKS[language][relationship][condition]
+        : secondFallback;
+
   return [
     getWorldCharacter(firstNpcId).name + ': ' + first,
     getWorldCharacter(secondNpcId).name + ': ' + second
