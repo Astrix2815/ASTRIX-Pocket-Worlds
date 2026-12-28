@@ -143,12 +143,8 @@ const PLAYER_CHARACTER_ID_PATTERN = /^player_character_[0-9a-f]{16}$/;
 const PLAYER_CHARACTER_STYLE_LIMITS = Object.freeze({
   hair: 16, outfit: 16, accessory: 16, eye: 4, head: 8
 });
-const PLAYER_CHARACTER_FORMATTING = /[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f-\\u009f\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/u;
-const PLAYER_CHARACTER_MARKUP_OR_URL = /<\\/?[a-z][^>]*>|(?:javascript|data|https?):\\s*\\/\\//iu;
-const DEFAULT_PLAYER_CHARACTERS = Object.freeze({
-  schemaVersion: 1,
-  characters: Object.freeze([])
-});
+const PLAYER_CHARACTER_FORMATTING = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
+const PLAYER_CHARACTER_MARKUP_OR_URL = /<\/?[a-z][^>]*>|(?:javascript|data|https?):\s*\/\//iu;
 
 function hasExactPlayerCharacterKeys(value, required) {
   return isPlainObject(value) &&
