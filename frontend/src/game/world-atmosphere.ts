@@ -24,17 +24,25 @@ function stableHash(value: string): number {
   return hash >>> 0;
 }
 
-export function getWorldAtmosphere(date: Date, worldId: string): WorldAtmosphere {
-  const hour = date.getHours();
+export type WorldAtmosphereClock = 'local' | 'utc';
+
+export function getWorldAtmosphere(
+  date: Date,
+  worldId: string,
+  clock: WorldAtmosphereClock = 'local'
+): WorldAtmosphere {
+  const hour = clock === 'utc' ? date.getUTCHours() : date.getHours();
   const dayPart: WorldDayPart = hour >= 5 && hour < 8 ? 'dawn'
     : hour >= 8 && hour < 12 ? 'morning'
     : hour >= 12 && hour < 17 ? 'afternoon'
     : hour >= 17 && hour < 20 ? 'evening' : 'night';
-  const month = date.getMonth();
+  const month = clock === 'utc' ? date.getUTCMonth() : date.getMonth();
   const season: WorldSeason = month >= 2 && month <= 4 ? 'spring'
     : month >= 5 && month <= 7 ? 'summer'
     : month >= 8 && month <= 10 ? 'autumn' : 'winter';
-  const dateKey = date.getFullYear() + '-' + (month + 1) + '-' + date.getDate();
+  const year = clock === 'utc' ? date.getUTCFullYear() : date.getFullYear();
+  const dayOfMonth = clock === 'utc' ? date.getUTCDate() : date.getDate();
+  const dateKey = year + '-' + (month + 1) + '-' + dayOfMonth;
   const weatherIndex = stableHash(worldId + '|' + dateKey) % WEATHER_SEQUENCE.length;
   const weather = WEATHER_SEQUENCE[weatherIndex] ?? 'sunny';
   const timeLabels: Record<WorldDayPart, string> = {
