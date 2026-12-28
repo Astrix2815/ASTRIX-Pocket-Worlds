@@ -327,6 +327,7 @@ export function drawWorldDecoration(
   const cx = Math.round(centerX);
   const cy = Math.round(centerY);
   const seed = hashCell(Math.floor(cx / 32), Math.floor(cy / 32), hashText(identity));
+  const explicitTreeVariant = /^woods-tree-(\\d+)$/.exec(identity);
   const variant = type === 'house'
     ? identity.includes('observatory') ? 6
       : identity.includes('riverside-inn') || identity.includes('city-building-inn') ? 5
@@ -336,61 +337,115 @@ export function drawWorldDecoration(
             : identity.includes('greenhouse') || identity.includes('garden-house') ? 4
               : identity.includes('forest-cabin') ? 2
                 : identity.includes('cottage') ? 0 : seed % 8
-    : seed % 4;
+    : type === 'tree'
+      ? explicitTreeVariant ? (Number(explicitTreeVariant[1]) - 1) % 8 : seed % 8
+      : seed % 4;  if (type === 'tree') {
+    // Eight distinct code-drawn tree silhouettes replace mismatched smooth
+    // atlas crops. Every crown uses the shared 2px pixel grammar, upper-left
+    // highlights and grounded foot shadow as the buildings and residents.
+    const palettes = [
+      { shade:0x315b3e, base:0x5c8b50, light:0xa8c879, bark:0x684a36, barkLight:0x9b7049, accent:0x477b49 },
+      { shade:0x244f3d, base:0x397451, light:0x78ad72, bark:0x654b35, barkLight:0x9a7650, accent:0x315f46 },
+      { shade:0x915f71, base:0xd18d91, light:0xf0b6a7, bark:0x74513e, barkLight:0xb17d58, accent:0xf2c0b6 },
+      { shade:0x75492f, base:0xa56d43, light:0xe0a55e, bark:0x64432f, barkLight:0xa8784b, accent:0xe5c278 },
+      { shade:0x315d59, base:0x548f7b, light:0x9ac7a4, bark:0x66503b, barkLight:0xa27a52, accent:0xc7dfaa },
+      { shade:0x754a6e, base:0xb878a0, light:0xe6b6c9, bark:0x70503e, barkLight:0xb18a62, accent:0xf1d2c9 },
+      { shade:0x6b6334, base:0xb49a43, light:0xe5c86d, bark:0x66472f, barkLight:0xa87b43, accent:0xffe19a },
+      { shade:0x263f4d, base:0x3d6570, light:0x84aeb0, bark:0x594638, barkLight:0x96724e, accent:0xb7d8c8 }
+    ] as const;
+    const silhouettes = [
+      [20,36,52,68,78,82,76,64,46,26],
+      [12,24,38,50,60,66,64,56,44,28,14],
+      [18,36,56,74,84,86,78,64,46,24],
+      [16,32,48,66,78,80,74,60,42,22],
+      [26,42,58,72,80,78,68,54,38],
+      [18,34,52,70,80,78,68,52,34],
+      [22,40,58,76,86,84,74,58,38,18],
+      [14,28,44,60,72,76,70,58,42,24]
+    ] as const;
+    const palette=palettes[variant]??palettes[0];
+    const rows=silhouettes[variant]??silhouettes[0];
+    const pine=variant===1||variant===7;
+    const rowHeight=6;
+    const canopyTop=cy-rows.length*rowHeight-11;
+    const crownHeight=rows.length*rowHeight;
+    const maxWidth=Math.max(...rows);
 
-  if (type === 'tree') {
-    // Tall, layered grove silhouettes: the crown rises well above a 32px
-    // character, with broken side boughs, readable bark and irregular edges.
-    const foliage = [0x5c8b50, 0x316d4d, 0xd18d91, 0xa56d43][variant] ?? 0x5c8b50;
-    const foliageShade = [0x315b3e, 0x244f3d, 0x9c6673, 0x75492f][variant] ?? 0x315b3e;
-    const canopyLight = [0xa8c879, 0x70a56a, 0xf0b6a7, 0xe0a55e][variant] ?? 0xa8c879;
-    const pine = variant === 1;
-    const rows = pine ? [18,26,38,50,60,66,64,56,44,28] : variant === 2
-      ? [28,42,56,66,70,66,58,46,32]
-      : [22,38,54,66,70,66,58,48,34];
-    const rowHeight = 6;
-    const canopyTop = cy - (rows.length * rowHeight) - 5;
+    // Ground contact, trunk and branch structure keep the canopy anchored.
+    oval(graphics,0x304b3a,cx+2,cy+31,Math.max(48,maxWidth-4),16,0.28);
+    pixel(graphics,palette.bark,cx-8,cy-20,16,48);
+    pixel(graphics,palette.barkLight,cx-4,cy-18,4,38,0.94);
+    pixel(graphics,0x49392f,cx-13,cy+24,26,7,0.96);
+    stroke(graphics,0x49392f,4,cx-3,cy-13,cx-22,cy-37,0.82);
+    stroke(graphics,0x49392f,4,cx+3,cy-10,cx+22,cy-34,0.82);
 
-    pixel(graphics,0x304b3a,cx-30,cy+27,60,10,0.28);
-    pixel(graphics,0x684a36,cx-7,cy-7,14,36);
-    pixel(graphics,0x9b7049,cx-3,cy-5,4,28,0.92);
-    pixel(graphics,0x49392f,cx-12,cy+24,24,6);
+    // Rounded masses sit behind stepped leaf clusters to soften the perimeter.
+    oval(graphics,palette.shade,cx,canopyTop+crownHeight*0.53,maxWidth+24,crownHeight+22,0.96);
+    if(variant===4){
+      oval(graphics,palette.base,cx-27,canopyTop+crownHeight*0.55,34,crownHeight*0.72,0.98);
+      oval(graphics,palette.base,cx+28,canopyTop+crownHeight*0.58,36,crownHeight*0.75,0.98);
+    }else{
+      oval(graphics,palette.base,cx-22,canopyTop+crownHeight*0.48,Math.max(30,maxWidth*0.62),crownHeight*0.62,0.98);
+      oval(graphics,palette.base,cx+24,canopyTop+crownHeight*0.5,Math.max(30,maxWidth*0.58),crownHeight*0.6,0.98);
+    }
 
     rows.forEach((width,row)=>{
       const y=canopyTop+row*rowHeight;
-      const inset=(seed>>(row*2))&3;
-      const rowWidth=Math.max(12,width-(row===0||row===rows.length-1?inset*2:inset));
+      const edgeInset=(seed>>(row*2))&3;
+      const taper=row===0||row===rows.length-1?edgeInset*3:edgeInset;
+      const rowWidth=Math.max(10,width-taper*2);
       const left=cx-Math.floor(rowWidth/2);
-      pixel(graphics,foliageShade,left-4,y+2,rowWidth+8,rowHeight,0.98);
-      pixel(graphics,foliage,left,y,rowWidth,rowHeight,1);
-      if(row<=Math.floor(rows.length*0.62)){
-        pixel(graphics,canopyLight,left+4,y,Math.max(6,Math.floor(rowWidth*0.34)),2,0.88);
+      pixel(graphics,palette.shade,left-4,y+2,rowWidth+8,rowHeight,0.98);
+      pixel(graphics,palette.base,left,y,rowWidth,rowHeight-2,0.99);
+      if(row<=Math.floor(rows.length*0.58)){
+        const highlightWidth=Math.max(6,Math.floor(rowWidth*0.36));
+        pixel(graphics,palette.light,left+4+((seed>>(row%8))&3)*2,y,highlightWidth,2,0.88);
       }
-      if(!pine&&row>1&&row<rows.length-1&&(seed>>row)%3===0){
-        pixel(graphics,foliageShade,left+rowWidth-12,y+2,8,2,0.82);
+      if(!pine&&row>1&&row<rows.length-2&&(seed>>(row+5))%3===0){
+        pixel(graphics,palette.shade,left+rowWidth-12,y+2,8,2,0.78);
       }
     });
 
-    // Offset foliage masses break the otherwise regular stacked canopy.
-    pixel(graphics,foliageShade,cx-36,cy-30,16,18,0.98);
-    pixel(graphics,foliage,cx-34,cy-36,16,16,1);
-    pixel(graphics,canopyLight,cx-32,cy-34,8,6,0.9);
-    pixel(graphics,foliageShade,cx+20,cy-25,16,18,0.98);
-    pixel(graphics,foliage,cx+22,cy-32,16,16,1);
-    pixel(graphics,canopyLight,cx+24,cy-30,8,6,0.88);
-    pixel(graphics,0x477b49,cx-12,cy-8,12,6,0.84);
-    pixel(graphics,0x3f7044,cx+7,cy-5,12,6,0.82);
+    // Side boughs and foliage pockets create a broken, organic crown outline.
+    const clusters=[
+      [-36,-28,22,20],[-29,-46,20,18],[-9,-58,20,18],
+      [13,-54,22,18],[31,-38,22,20],[35,-14,18,18],
+      [-37,-10,18,18],[-18,-4,20,16],[8,-7,22,16]
+    ] as const;
+    for(let index=0;index<clusters.length;index++){
+      const [ox,oy,w,h]=clusters[index]!;
+      if(pine&&index%2===1)continue;
+      const drift=((seed>>>(index*2))&3)-1;
+      oval(graphics,palette.base,cx+ox+drift*2,cy+oy,w,h,0.96);
+      if(index%2===0){
+        pixel(graphics,palette.light,cx+ox+4,cy+oy+2,Math.max(4,w/2),2,0.88);
+      }
+    }
 
-    if(variant===2||(seed&7)===0){
-      for(let bloom=0;bloom<7;bloom++){
-        const bx=cx-28+((seed>>>(bloom*3))%28)+(bloom%2)*18;
-        const by=canopyTop+7+((seed>>>(bloom*4+1))%Math.max(10,rows.length*4));
-        pixel(graphics,variant===2?0xf2c0b6:0xe4bd82,bx,by,4,4,0.96);
+    // Willow boughs hang downward; blossom and autumn species get restrained accents.
+    if(variant===4){
+      for(let branch=0;branch<5;branch++){
+        const side=branch%2===0?-1:1;
+        const startX=cx+side*(24+Math.floor(branch/2)*7);
+        stroke(graphics,palette.shade,3,startX,cy-25,startX+side*5,cy+17-(branch%2)*5,0.92);
+        pixel(graphics,palette.light,startX+side*3,cy+5-(branch%2)*4,4,4,0.86);
+      }
+    }else if(variant===2||variant===5){
+      for(let bloom=0;bloom<11;bloom++){
+        const bx=cx-30+((seed>>>(bloom*2))%30)+(bloom%2)*18;
+        const by=canopyTop+8+((seed>>>(bloom*3+1))%Math.max(10,rows.length*5));
+        pixel(graphics,palette.accent,bx,by,4,4,0.96);
         pixel(graphics,0xffe8c1,bx+2,by,2,2,0.98);
       }
-    } else if(variant===3) {
-      pixel(graphics,0xe5c278,cx-18,cy-22,4,4,0.95);
-      pixel(graphics,0xd28a50,cx+14,cy-12,4,4,0.95);
+    }else if(variant===3||variant===6){
+      for(let leaf=0;leaf<9;leaf++){
+        const lx=cx-28+((seed>>>(leaf*2))%30)+(leaf%2)*14;
+        const ly=canopyTop+10+((seed>>>(leaf*3+2))%Math.max(10,rows.length*5));
+        pixel(graphics,palette.accent,lx,ly,4,2,0.94);
+      }
+    }else{
+      pixel(graphics,palette.accent,cx-18,canopyTop+13,6,4,0.88);
+      pixel(graphics,palette.light,cx+16,canopyTop+25,8,4,0.84);
     }
     return;
   }
