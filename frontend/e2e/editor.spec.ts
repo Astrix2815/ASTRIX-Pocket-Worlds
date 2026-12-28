@@ -1882,6 +1882,18 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(canvasGeometry.displayHeight).toBeGreaterThan(0);
   expect(Math.abs(canvasGeometry.displayedAspect / canvasGeometry.backingAspect - 1)).toBeLessThan(0.02);
   await expect(page.locator('#play-hud')).toBeVisible();
+  const dailyBoard = page.locator('#play-daily-board-widget');
+  const dailyBoardToggle = page.locator('#play-daily-board-toggle');
+  const dailyBoardPanel = page.locator('#play-daily-board-panel');
+  const dailyBoardCards = page.locator('#play-daily-board-activities .play-daily-board-card');
+  const dailyBoardDate = page.locator('#play-daily-board-date');
+  await expect(dailyBoard).toBeVisible();
+  await expect(dailyBoardToggle).toHaveText('📋 Daily ideas');
+  await dailyBoardToggle.click();
+  await expect(dailyBoardPanel).toBeVisible();
+  await expect.poll(() => dailyBoardCards.count()).toBeGreaterThanOrEqual(3);
+  await expect(dailyBoardDate).toHaveText('2026-12-21');
+  await expect(page.locator('#play-daily-board-note')).toContainText('Suggestions only');
   const townClockLabel = page.locator('#play-world-clock-label');
   const townSleepButton = page.locator('#play-world-clock-sleep');
   await expect(page.locator('#play-world-clock-tools')).toBeVisible();
@@ -1897,12 +1909,16 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await page.locator('#app-language-select').selectOption('vi');
   await expect(townClockLabel).toContainText('Giờ trong thị trấn');
   await expect(townSleepButton).toHaveText('Ngủ đến sáng');
+  await expect(dailyBoardToggle).toHaveText('📋 Hoạt động hôm nay');
+  await expect(page.locator('#play-daily-board-note')).toContainText('gợi ý hoạt động');
   await townSleepButton.click();
   await expect(townClockLabel).toContainText('2026-12-22 · 06:00');
+  await expect(dailyBoardDate).toHaveText('2026-12-22');
   // The remainder of this smoke test asserts English HUD/lobby copy.
   await page.locator('#app-language-select').selectOption('en');
   await expect(townClockLabel).toContainText('Town time');
   await expect(townSleepButton).toHaveText('Sleep until morning');
+  await expect(dailyBoardToggle).toHaveText('📋 Daily ideas');
   const sleptClock = await page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     return raw ? (JSON.parse(raw) as { schemaVersion: number; worldClock: { worldTimeMs: number } }) : null;
@@ -2550,6 +2566,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
   await expect(page.locator('html')).not.toHaveAttribute('data-preview-mode', 'city');
   await expect(page.locator('.editor-toolbar')).toBeVisible();
+  await expect(dailyBoard).toBeHidden();
   expect(pageErrors).toEqual([]);
 });
 
