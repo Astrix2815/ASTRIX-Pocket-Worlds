@@ -76,7 +76,7 @@ jobs:
           cp -a dist/. experiment-package/www/
           cp ../preview/serve.mjs ../preview/Start-NexusCity-Test.ps1 ../preview/README.md experiment-package/
           node --check ../preview/serve.mjs
-          ASTRIX_PREVIEW_PORT=4179 node ../preview/serve.mjs > /tmp/astrix-preview.log 2>&1 &
+          ASTRIX_PREVIEW_PORT=4179 node experiment-package/serve.mjs > /tmp/astrix-preview.log 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           ready=0
