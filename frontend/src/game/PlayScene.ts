@@ -73,9 +73,9 @@ import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityE
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
-const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = 3;
-const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -108;
-const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -140;
+const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = 3.6;
+const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -126;
+const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -162;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 const NEXUS_NPC_INTERACTION_RANGE = 4;
 
@@ -3301,9 +3301,8 @@ export class PlayScene extends Phaser.Scene {
         style: character.appearance.style,
         palette: character.appearance.palette
       }, this.walkFrame, this.facing, pose);
-      // The fine-voxel renderer outputs a 16×28 native sprite; 3× gives a
-      // readable 48×84 foot-anchored player on both desktop and phone.
-      this.avatarGraphics.setScale(3);
+      // Keep the player's fine-voxel avatar aligned with Nexus City's enlarged NPC pixel scale.
+      this.avatarGraphics.setScale(this.getNativeCharacterPixelScale());
       document.documentElement.dataset.playerCharacterId = character.id;
     } else {
       drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
