@@ -2201,10 +2201,12 @@ window.addEventListener('astrix:play-atmosphere', (event) => {
 });
 
 window.addEventListener('astrix:play-profile-state', (event) => {
-  const detail = (event as CustomEvent<{ displayName: string }>).detail;
+  const detail = (event as CustomEvent<{ displayName: string; characterName?: string | null }>).detail;
   if (detail?.displayName) {
     if (playerNameButton) playerNameButton.textContent = translate('Player: {name}', appLanguage, { name: detail.displayName });
-    if (playPlayerName) playPlayerName.textContent = translate('Playing as {name}', appLanguage, { name: detail.displayName });
+    if (playPlayerName) playPlayerName.textContent = translate('Playing as {name}', appLanguage, {
+      name: detail.characterName ?? detail.displayName
+    });
   }
 });
 window.addEventListener('astrix:play-avatar-state', (event) => {
