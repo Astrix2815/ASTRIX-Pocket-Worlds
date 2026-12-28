@@ -601,16 +601,10 @@ export function getNexusCityDecorationTextureKey(type:string,id:string):string|u
   if(propCell!==undefined)return 'nexus-city-ai-prop-'+propCell;
   if(type==='bridge')return 'nexus-city-elevation-'+([21,29][hash%2]);
   if(type==='waterfall')return 'nexus-city-elevation-'+([4,12][hash%2]);
-  if(type==='portal'){
-    const gatewayId=id.replace(/^lobby-portal-/,'');
-    const gatewayCell:Readonly<Record<string,number>>=Object.freeze({
-      genshin:0,hsr:1,zzz:2,wuwa:3,endfield:4,storybook:5,
-      community:6,voice:7,creator:8
-    });
-    const cell=gatewayCell[gatewayId];
-    if(cell===undefined)return 'nexus-city-vfx-2';
-    return cell<6?'nexus-city-ai-gate-'+cell:'nexus-city-ai-gate-secondary-'+(cell-6);
-  }
+  // Gateways are drawn by drawWorldDecoration as authored Phaser pixel art.
+  // Keep the atlas files available as references, but do not ship mismatched
+  // generated silhouettes into the live city renderer.
+  if(type==='portal')return undefined;
   if(type==='rock')return 'nexus-city-ground-'+(hash%2===0?38:39);
   if(type==='fence')return 'nexus-city-path-'+(98+(hash%14));
   return undefined;
