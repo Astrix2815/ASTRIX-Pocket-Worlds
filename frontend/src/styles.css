@@ -2601,3 +2601,23 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 .play-coop-footnote { margin:0; padding-top:9px; border-top:1px solid rgba(167,169,194,.14); color:#a7a9c2; font-size:9px; line-height:1.5; }
 #play-coop-open { width:100%; margin-top:8px; font-size:10px; }
 @media(max-width:540px) { .play-coop-actions { grid-template-columns:1fr; } .play-coop-shell { padding:14px; } }
+
+
+/* Official ASTRIX Bot Arcade hand-off — real sessions stay in Discord. */
+.play-astrix-arcade-dialog { width:min(620px,calc(100vw - 24px)); max-width:620px; padding:0; overflow:hidden; border:1px solid rgba(155,123,255,.48); border-radius:17px; color:#f3f1ff; background:linear-gradient(145deg,#191b2b,#101522 72%,#18182d); box-shadow:0 28px 90px rgba(0,0,0,.62); }
+.play-astrix-arcade-dialog::backdrop { background:rgba(5,7,16,.76); backdrop-filter:blur(5px); }
+.play-astrix-arcade-shell { display:grid; gap:13px; padding:18px; }
+.play-astrix-arcade-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.play-astrix-arcade-heading h2 { margin:4px 0; color:#f3f1ff; font-size:22px; }
+.play-astrix-arcade-intro,.play-astrix-arcade-note { margin:0; color:#a7a9c2; font-size:10px; line-height:1.55; }
+.play-astrix-arcade-selects { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.play-astrix-arcade-selects label { display:grid; gap:6px; color:#a7a9c2; font-size:10px; }
+.play-astrix-arcade-selects select { min-width:0; width:100%; padding:9px; border:1px solid rgba(167,169,194,.25); border-radius:9px; color:#f3f1ff; background:#202238; font:inherit; font-size:11px; }
+.play-astrix-arcade-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.play-astrix-arcade-actions > * { width:100%; display:flex; justify-content:center; align-items:center; min-height:38px; box-sizing:border-box; font-size:10px; text-align:center; text-decoration:none; }
+.play-astrix-arcade-command { margin:0; color:#a7dce8; font-size:10px; }
+.play-astrix-arcade-command code { padding:4px 7px; border:1px solid rgba(85,200,232,.2); border-radius:6px; background:rgba(85,200,232,.07); }
+.play-astrix-arcade-status { margin:0; color:#cceff7; font-size:10px; line-height:1.5; }
+.play-astrix-arcade-note { padding-top:9px; border-top:1px solid rgba(167,169,194,.14); }
+#play-astrix-arcade-open { width:100%; margin-top:8px; font-size:10px; }
+@media(max-width:520px) { .play-astrix-arcade-shell { padding:14px; } .play-astrix-arcade-selects,.play-astrix-arcade-actions { grid-template-columns:1fr; } }
