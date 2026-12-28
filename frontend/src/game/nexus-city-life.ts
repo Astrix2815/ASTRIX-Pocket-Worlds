@@ -242,7 +242,11 @@ const RELATIONSHIPS: readonly (readonly [string, string, NexusNpcRelationship])[
   ['npc_ember','npc_mallow','friend'],
   ['npc_moth','npc_saffron','coworker'],
   ['npc_peep','npc_finch','friend'],
-  ['npc_kumo','npc_kiwi','friend']
+  ['npc_kumo','npc_kiwi','friend'],
+  // Additional residents whose role-based bonds should be visible in town.
+  ['npc_clover','npc_rocket','friend'],
+  ['npc_momo','npc_postmark','coworker'],
+  ['npc_velvet','npc_button','coworker']
 ] as const;
 
 export const NEXUS_NPC_RELATIONSHIP_COUNT=RELATIONSHIPS.length;
