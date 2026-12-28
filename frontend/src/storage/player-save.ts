@@ -36,6 +36,12 @@ import {
 } from '../game/estate';
 import { createDefaultWorldClock, parseWorldClock, serializeWorldClock, type WorldClockState } from '../core/world-clock';
 import {
+  createDefaultPlayerCharacterCollection,
+  parsePlayerCharacterCollection,
+  serializePlayerCharacterCollection,
+  type PlayerCharacterCollection
+} from '../game/player-character';
+import {
   createDefaultFarmState,
   migrateLegacyFarmState,
   parseFarmState,
@@ -43,7 +49,8 @@ import {
   type FarmState
 } from '../game/farm-state';
 
-export const PLAYER_SAVE_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v6';
+export const PLAYER_SAVE_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v7';
+export const LEGACY_PLAYER_SAVE_V6_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v6';
 export const LEGACY_PLAYER_SAVE_V5_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v5';
 export const LEGACY_PLAYER_SAVE_V4_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v4';
 export const LEGACY_PLAYER_SAVE_V3_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v3';
@@ -54,7 +61,7 @@ export const LEGACY_PLAYER_PROFILE_STORAGE_KEY = 'astrix-pocket-worlds:player-pr
 export const LEGACY_FRIEND_ADVENTURE_STORAGE_KEY = 'astrix-pocket-worlds:friend-adventures:v1';
 export const LEGACY_STORYBOOK_STORAGE_KEY = 'astrix-pocket-worlds:storybook:v1';
 export const LEGACY_NPC_CHAT_STORAGE_KEY = 'astrix-pocket-worlds:npc-chat:v1';
-export const PLAYER_SAVE_SCHEMA_VERSION = 6 as const;
+export const PLAYER_SAVE_SCHEMA_VERSION = 7 as const;
 export const MAX_PLAYER_SAVE_BYTES = 512 * 1024;
 
 export interface PlayerSaveDocument {
@@ -68,9 +75,10 @@ export interface PlayerSaveDocument {
   estate: EstateState;
   farm: FarmState;
   worldClock: WorldClockState;
+  playerCharacters: PlayerCharacterCollection;
 }
 
-type PlayerSavePatch = Partial<Pick<PlayerSaveDocument, 'profile' | 'friendAdventure' | 'storybook' | 'npcChat' | 'inventory' | 'estate' | 'farm' | 'worldClock'>>;
+type PlayerSavePatch = Partial<Pick<PlayerSaveDocument, 'profile' | 'friendAdventure' | 'storybook' | 'npcChat' | 'inventory' | 'estate' | 'farm' | 'worldClock' | 'playerCharacters'>>;
 type PlayerSaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export function createDefaultPlayerSave(now = new Date()): PlayerSaveDocument {
@@ -84,7 +92,8 @@ export function createDefaultPlayerSave(now = new Date()): PlayerSaveDocument {
     inventory: createDefaultInventory(),
     estate: createDefaultEstateState(),
     farm: createDefaultFarmState(),
-    worldClock: createDefaultWorldClock(now)
+    worldClock: createDefaultWorldClock(now),
+    playerCharacters: createDefaultPlayerCharacterCollection()
   };
 }
 
@@ -103,7 +112,8 @@ export function serializePlayerSave(save: PlayerSaveDocument): string {
     inventory: parseInventoryState(serializeInventoryState(save.inventory)),
     estate: parseEstateState(serializeEstateState(save.estate)),
     farm: parseFarmState(serializeFarmState(save.farm)),
-    worldClock: parseWorldClock(serializeWorldClock(save.worldClock))
+    worldClock: parseWorldClock(serializeWorldClock(save.worldClock)),
+    playerCharacters: parsePlayerCharacterCollection(serializePlayerCharacterCollection(save.playerCharacters))
   };
   const serialized = JSON.stringify(normalized);
   if (new TextEncoder().encode(serialized).byteLength > MAX_PLAYER_SAVE_BYTES) {
@@ -126,21 +136,23 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
     throw new Error('Player save document is invalid.');
   }
   const candidate = value as Record<string, unknown>;
-  if (![2, 3, 4, 5, PLAYER_SAVE_SCHEMA_VERSION].includes(candidate.schemaVersion as number) ||
+  if (![2, 3, 4, 5, 6, PLAYER_SAVE_SCHEMA_VERSION].includes(candidate.schemaVersion as number) ||
       typeof candidate.updatedAt !== 'string' ||
       !Number.isFinite(Date.parse(candidate.updatedAt)) ||
       typeof candidate.profile !== 'object' || candidate.profile === null ||
       typeof candidate.friendAdventure !== 'object' || candidate.friendAdventure === null ||
       typeof candidate.storybook !== 'object' || candidate.storybook === null ||
       typeof candidate.npcChat !== 'object' || candidate.npcChat === null ||
-      ((candidate.schemaVersion === 3 || candidate.schemaVersion === 4 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION) &&
+      ((candidate.schemaVersion === 3 || candidate.schemaVersion === 4 || candidate.schemaVersion === 5 || candidate.schemaVersion === 6 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION) &&
         (typeof candidate.inventory !== 'object' || candidate.inventory === null)) ||
-      ((candidate.schemaVersion === 4 || candidate.schemaVersion === 5 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION) &&
+      ((candidate.schemaVersion === 4 || candidate.schemaVersion === 5 || candidate.schemaVersion === 6 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION) &&
         (typeof candidate.estate !== 'object' || candidate.estate === null)) ||
-      ((candidate.schemaVersion === 5 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION) &&
+      ((candidate.schemaVersion === 5 || candidate.schemaVersion === 6 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION) &&
         (typeof candidate.farm !== 'object' || candidate.farm === null)) ||
+      ((candidate.schemaVersion === 6 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION) &&
+        (typeof candidate.worldClock !== 'object' || candidate.worldClock === null)) ||
       (candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION &&
-        (typeof candidate.worldClock !== 'object' || candidate.worldClock === null))) {
+        (typeof candidate.playerCharacters !== 'object' || candidate.playerCharacters === null)) {
     throw new Error('Player save document is invalid or unsupported.');
   }
 
@@ -158,12 +170,15 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
     ? migrateLegacyFarmState(inventory)
     : null;
   const normalizedInventory = migratedFarm?.inventory ?? inventory;
-  const farm = candidate.schemaVersion === 5 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION
+  const farm = candidate.schemaVersion === 5 || candidate.schemaVersion === 6 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION
     ? parseFarmState(JSON.stringify(candidate.farm))
     : migratedFarm?.farm ?? createDefaultFarmState();
-  const worldClock = candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION
+  const worldClock = candidate.schemaVersion === 6 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION
     ? parseWorldClock(JSON.stringify(candidate.worldClock))
     : createDefaultWorldClock(new Date(candidate.updatedAt));
+  const playerCharacters = candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION
+    ? parsePlayerCharacterCollection(JSON.stringify(candidate.playerCharacters))
+    : createDefaultPlayerCharacterCollection();
 
   return {
     schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
@@ -174,11 +189,12 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
     npcChat,
     // v2 predates inventory; v3 predates estate; v4 stores planter markers in
     // bounded harvest history. v4 migration moves those markers into Farm v1.
-    // v5 has Farm v1; v6 adds the UTC+7 deterministic simulation clock.
+    // v5 has Farm v1; v6 adds the UTC+7 clock; v7 adds player-owned characters.
     inventory: normalizedInventory,
     estate,
     farm,
-    worldClock
+    worldClock,
+    playerCharacters
   };
 }
 
@@ -229,6 +245,7 @@ function parseLegacyPlayerSaveV1Profile(serialized: string): PlayerProfile {
 
 function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
   const validators: Array<{ key: string; validate: (serialized: string) => unknown }> = [
+    { key: LEGACY_PLAYER_SAVE_V6_STORAGE_KEY, validate: parsePlayerSave },
     { key: LEGACY_PLAYER_SAVE_V5_STORAGE_KEY, validate: parsePlayerSave },
     { key: LEGACY_PLAYER_SAVE_V4_STORAGE_KEY, validate: parsePlayerSave },
     { key: LEGACY_PLAYER_SAVE_V3_STORAGE_KEY, validate: parsePlayerSave },
@@ -253,8 +270,9 @@ function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
 
 /**
  * Load one player-owned save document. Migrate the former profile, NPC bonds,
- * Storybook progress, NPC conversations, inventory, estate, farm and WorldClock together. Legacy
- * keys are removed only after the complete v6 document has been written successfully.
+ * Storybook progress, NPC conversations, inventory, estate, farm, WorldClock and
+ * player-owned characters together. Legacy keys are removed only after the complete
+ * v7 document has been written successfully.
  */
 export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
   try {
@@ -262,6 +280,28 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     if (current !== null) return parsePlayerSave(current);
   } catch {
     // Preserve a malformed current save before any later write replaces it.
+  }
+
+  // v6 already contains durable Farm v1 and the WorldClock. Add only the new
+  // player-owned character collection; preserve every existing section verbatim.
+  const legacyV6Raw = storage.getItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY);
+  if (legacyV6Raw !== null) {
+    try {
+      const legacyV6 = parsePlayerSave(legacyV6Raw);
+      const migratedV6: PlayerSaveDocument = {
+        ...legacyV6,
+        schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
+        playerCharacters: legacyV6.playerCharacters ?? createDefaultPlayerCharacterCollection(),
+        updatedAt: new Date().toISOString()
+      };
+      preserveMalformedCurrentSave(storage);
+      storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV6));
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY); } catch { /* The v7 save is already committed. */ }
+      removeValidLegacyPlayerKeys(storage);
+      return migratedV6;
+    } catch {
+      // Keep unsupported or malformed v6 bytes untouched for recovery.
+    }
   }
 
   // v5 is the latest legacy envelope with durable Farm v1. Initialize the
@@ -399,7 +439,8 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     inventory: createDefaultInventory(),
     estate: createDefaultEstateState(),
     farm: createDefaultFarmState(),
-    worldClock: createDefaultWorldClock()
+    worldClock: createDefaultWorldClock(),
+    playerCharacters: createDefaultPlayerCharacterCollection()
   };
   try {
     preserveMalformedCurrentSave(storage);
