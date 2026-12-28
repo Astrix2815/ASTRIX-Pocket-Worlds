@@ -24,6 +24,7 @@ Progress is bounded, idempotent and stored locally per town date. It does not gr
 
 Resident gifts, conversation replies and shared hangouts use the same simulated UTC+7 town date as the World Clock:
 - A resident can receive one gift per town day; Star Seeds and friendship are not consumed on a rejected repeat.
+- Each resident has a deterministic favourite, neutral and disliked gift preference: favourites grant +2 friendship, neutral gifts +1, and disliked gifts cost the same seeds but do not reduce existing friendship or grant points.
 - Listen, cheer and joke are each available once per resident per town day. The legacy lifetime reply-history map is preserved during migration rather than used as a permanent lock.
 - Each of the six hangout types can grant its bounded rapport increase once per resident per town day. Shared-moment history remains available to NPC dialogue and relationship milestones.
 - Friend Adventure's inner section migrates v1-v3 to v4 without changing the outer Player Save v7 version or resetting existing friendship, seeds, quest progress, gift totals or conversation history.
