@@ -41,11 +41,12 @@ import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationF
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
-import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
+import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, isNexusCityLegacyTreeDecorationId, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
+import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityInteriorTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
@@ -172,6 +173,7 @@ export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
   private position!: AvatarPosition;
   private worldTerrainBaseGraphic?: Phaser.GameObjects.Graphics;
+  private worldTerrainPathOverlay?: Phaser.GameObjects.Graphics;
   private worldTerrainChunks: TerrainRenderChunk[] = [];
   private worldTerrainSideChunks: TerrainRenderChunk[] = [];
   private nexusAmbientSprites: Phaser.GameObjects.Graphics[] = [];
@@ -1946,6 +1948,47 @@ export class PlayScene extends Phaser.Scene {
     this.worldDecorationGraphics.set(decoration.id, graphic);
   }
 
+  private drawNexusCityPathOverlay(graphics:Phaser.GameObjects.Graphics):void{
+    const season=this.currentAtmosphere?.season??'summer';
+    const trace=(route:typeof NEXUS_CITY_SAND_ROUTES[number],color:number,width:number,alpha:number):void=>{
+      const samples=sampleNexusCitySpline(route,24);
+      if(samples.length<2)return;
+      const points=samples.map(sample=>this.getWorldRenderPoint(
+        (sample.x+0.5)*TILE_SIZE,
+        (sample.y+0.5)*TILE_SIZE
+      ));
+      graphics.lineStyle(width,color,alpha);
+      graphics.beginPath();
+      graphics.moveTo(points[0]!.x,points[0]!.y);
+      for(let index=1;index<points.length;index+=1){
+        const point=points[index]!;
+        graphics.lineTo(point.x,point.y);
+      }
+      graphics.strokePath();
+    };
+    for(const route of NEXUS_CITY_SAND_ROUTES){
+      trace(route,0x665b49,15,0.22);
+      trace(route,getNexusIsoPathColor(2,season),10.5,0.94);
+    }
+    const river=sampleNexusCitySpline(NEXUS_CITY_RIVER_ROUTE,28);
+    if(river.length>1){
+      const points=river.map(sample=>this.getWorldRenderPoint(
+        (sample.x+0.5)*TILE_SIZE,
+        (sample.y+0.5)*TILE_SIZE
+      ));
+      graphics.lineStyle(2.5,0xc3e4d7,0.38);
+      graphics.beginPath();
+      graphics.moveTo(points[0]!.x,points[0]!.y);
+      for(let index=1;index<points.length;index+=1){
+        const point=points[index]!;
+        graphics.lineTo(point.x,point.y);
+      }
+      graphics.strokePath();
+    }
+    document.documentElement.dataset.nexusCitySmoothRoadPaths=String(NEXUS_CITY_SAND_ROUTES.length);
+    document.documentElement.dataset.nexusCitySmoothRiverPaths='1';
+  }
+
   private drawWorld(): void {
     const isoProjection = this.usesNexusIsoProjection();
     if(this.pendingNexusCityAssets){
@@ -1959,6 +2002,8 @@ export class PlayScene extends Phaser.Scene {
     }
     this.worldTerrainBaseGraphic?.destroy();
     this.worldTerrainBaseGraphic=undefined;
+    this.worldTerrainPathOverlay?.destroy();
+    this.worldTerrainPathOverlay=undefined;
     for(const sprite of this.nexusAmbientSprites)sprite.destroy();
     this.nexusAmbientSprites=[];
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
@@ -2021,6 +2066,12 @@ export class PlayScene extends Phaser.Scene {
       }
       this.worldTerrainChunks.push({ graphic, ...bounds });
       if (sideGraphic) this.worldTerrainSideChunks.push({ graphic: sideGraphic, ...bounds });
+    }
+
+    if(isoProjection&&this.world.id==='astrix-multiverse-lobby'){
+      const overlay=this.add.graphics().setDepth(1.15);
+      this.drawNexusCityPathOverlay(overlay);
+      this.worldTerrainPathOverlay=overlay;
     }
 
     // Props and buildings use their projected ground anchors; art remains upright.
@@ -3441,6 +3492,8 @@ export class PlayScene extends Phaser.Scene {
     this.avatarNameLabel = undefined;
     this.worldTerrainBaseGraphic?.destroy();
     this.worldTerrainBaseGraphic=undefined;
+    this.worldTerrainPathOverlay?.destroy();
+    this.worldTerrainPathOverlay=undefined;
     for (const chunk of this.worldTerrainSideChunks) chunk.graphic.destroy();
     this.worldTerrainSideChunks=[];
     this.playerEmoteLabel?.destroy();
