@@ -84,6 +84,8 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityPathFixtureTextureKey('river-waterfall-east','waterfall')).toBe('nexus-city-path-fixture-v2-cell-44');
     expect(getNexusCityFixtureTextureKey('river-bridge-west','bridge')).toBe('nexus-city-path-fixture-v2-cell-23');
     expect(getNexusCityFixtureTextureKey('unknown-fixture','waterfall')).toBeUndefined();
+    expect(getNexusCityPathFixtureTextureKey('unknown-fixture','waterfall')).toBeUndefined();
+    expect(getNexusCityPathFixtureTextureKey('river-bridge-west','waterfall')).toBeUndefined();
   });
   it('rounds fractional atlas cells inward without cumulative row/column drift or neighbour bleed',()=>{
     // The Magnific building sheet uses fractional 204.8px cells (2048×1024 / 10×5).

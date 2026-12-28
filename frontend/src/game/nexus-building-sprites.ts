@@ -745,15 +745,13 @@ export function getNexusCityPropTextureKey(fixtureId:string,fixtureType:string):
 
 export const NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS:readonly number[]=Object.freeze([23,44]);
 
-const NEXUS_CITY_PATH_FIXTURE_CELLS_BY_TYPE:Readonly<Record<string,readonly number[]>>=Object.freeze({
-  bridge:[23],
-  waterfall:[44]
+const NEXUS_CITY_PATH_FIXTURE_ASSIGNMENTS:Readonly<Record<string,Readonly<Record<string,number>>>>=Object.freeze({
+  bridge:Object.freeze({'river-bridge-west':23,'river-bridge-east':23}),
+  waterfall:Object.freeze({'river-waterfall-west':44,'river-waterfall-east':44})
 });
 
 export function getNexusCityPathFixtureTextureKey(fixtureId:string,fixtureType:string):string|undefined {
-  const sourceCells=NEXUS_CITY_PATH_FIXTURE_CELLS_BY_TYPE[fixtureType];
-  if(!sourceCells?.length)return undefined;
-  const sourceCell=sourceCells[getStableAtlasChoice(fixtureId,sourceCells.length)];
+  const sourceCell=NEXUS_CITY_PATH_FIXTURE_ASSIGNMENTS[fixtureType]?.[fixtureId];
   return sourceCell===undefined?undefined:'nexus-city-path-fixture-v2-cell-'+sourceCell;
 }
 
