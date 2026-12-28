@@ -16,7 +16,7 @@ import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveChar
 import { createDefaultPlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave } from './storage/player-save';
 import { backupPlayerSaveBeforeCloudReplace } from './storage/player-save-backup';
-import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
+import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, recordFriendHangoutBond, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, type CrossGameStory } from './game/storybook';
 import { getLocalizedStory } from './game/storybook-localization';
 import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
@@ -1484,7 +1484,9 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-han
       if (kind === 'photo') {
         if (!downloadPlayPhoto()) return;
         const result = shareNpcHangout(npcChatSave, friendId, kind, language);
+        const friendship = recordFriendHangoutBond(friendAdventureState, friendId, result.repeated);
         persistNpcChatSave(result.save);
+        if (friendship.changed) persistFriendAdventureState(friendship.state);
         renderNpcChat(friendId);
         if (playStatus) playStatus.textContent = result.response +
           (result.repeated ? (language === 'vi' ? ' Mình vẫn vui vì được đi cùng bạn lần nữa!' : ' I still love spending time with you again!') : '');
@@ -2398,6 +2400,7 @@ window.addEventListener('astrix:play-interaction', (event) => {
     if (playStoryView) playStoryView.hidden = true;
     if (isStoryteller && playStorybookCount) updateStorybookCount();
     if (currentFriendId) {
+      if (detail.hangoutKind) friendAdventureState = readFriendAdventureState();
       applyQuestProgress('friend', currentFriendId);
       if (detail.hangoutKind) applyQuestProgress('hangout', currentFriendId);
       renderFriendAdventure(currentFriendId);
