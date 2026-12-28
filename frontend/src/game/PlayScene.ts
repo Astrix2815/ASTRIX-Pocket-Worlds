@@ -3246,14 +3246,19 @@ export class PlayScene extends Phaser.Scene {
       this.avatarGraphics.setPosition(renderPosition.x, renderPosition.y)
         .setDepth(renderDepth + 3).setVisible(true);
     }
+    const isMultiverseLobby = this.world.id === 'astrix-multiverse-lobby';
+    // Player-created fine-voxel avatars are 84px tall at runtime (16×28 at 3×),
+    // so keep name tags and emotes above their head instead of inside the sprite.
+    const nameLabelOffset = isMultiverseLobby ? 100 : this.activePlayerCharacter ? 96 : 52;
+    const emoteLabelOffset = isMultiverseLobby ? 124 : this.activePlayerCharacter ? 116 : 72;
     this.avatarNameLabel?.setText(this.activePlayerCharacter?.name ?? this.profile.displayName).setPosition(
       renderPosition.x,
-      renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 100 : 52)
+      renderPosition.y - nameLabelOffset
     )
       .setDepth(renderDepth + 4).setVisible(true);
     this.playerEmoteLabel?.setPosition(
       renderPosition.x,
-      renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 124 : 72)
+      renderPosition.y - emoteLabelOffset
     )
       .setDepth(renderDepth + 5);
     this.playHud?.updatePlayerPosition(this.renderX, this.renderY);
