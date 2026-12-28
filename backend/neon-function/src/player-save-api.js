@@ -253,7 +253,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         !sameJsonValue(currentDocument.estate, nextDocument.estate) ||
         !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
         !sameJsonValue(currentDocument.farm, nextDocument.farm) ||
-        (currentVersion === 6 && !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock))) {
+        (currentVersion === 6 && nextVersion === 7 && !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock))) {
       return {
         ok: false,
         code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
