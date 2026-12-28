@@ -917,20 +917,28 @@ export class PlayScene extends Phaser.Scene {
     const textureKeys=getNexusCityWeatherEffectTextureKeys(
       this.currentAtmosphere.season,this.currentAtmosphere.weather,this.currentAtmosphere.dayPart
     );
-    const anchors= this.currentAtmosphere.season==='winter'
-      ? [{x:14,y:38},{x:32,y:48},{x:36,y:88},{x:98,y:82},{x:106,y:106},{x:88,y:46}]
+    const isWinter=this.currentAtmosphere.season==='winter';
+    // Winter atlas cells contain many tiny sparkles. Keep the seasonal mood,
+    // but use only three small, translucent accents so they do not read as
+    // white noise scattered over the entire meadow.
+    const anchors= isWinter
+      ? [{x:24,y:46},{x:72,y:88},{x:108,y:58}]
       : this.currentAtmosphere.season==='autumn'
         ? [{x:12,y:36},{x:34,y:44},{x:38,y:84},{x:94,y:84},{x:108,y:104},{x:84,y:48}]
         : [{x:12,y:36},{x:34,y:44},{x:38,y:84},{x:94,y:84},{x:108,y:104},{x:84,y:48}];
-    const alpha=this.currentAtmosphere.weather==='drizzle'?0.18
-      :this.currentAtmosphere.dayPart==='night'?0.38:0.24;
+    const alpha=isWinter
+      ? this.currentAtmosphere.weather==='drizzle'?0.07:this.currentAtmosphere.dayPart==='night'?0.13:0.10
+      : this.currentAtmosphere.weather==='drizzle'?0.18
+        :this.currentAtmosphere.dayPart==='night'?0.38:0.24;
+    const ambientWidth=isWinter?48:76;
+    const ambientHeight=isWinter?28:44;
     for(let index=0;index<anchors.length;index++){
       const anchor=anchors[index]!,textureKey=textureKeys[index%textureKeys.length];
       if(!textureKey||!this.textures.exists(textureKey))continue;
       const worldX=(anchor.x+0.5)*TILE_SIZE,worldY=(anchor.y+0.5)*TILE_SIZE;
       const point=this.getWorldRenderPoint(worldX,worldY);
       const sprite=this.add.image(point.x,point.y-12,textureKey)
-        .setOrigin(0.5,0.5).setDisplaySize(76,44).setAlpha(alpha)
+        .setOrigin(0.5,0.5).setDisplaySize(ambientWidth,ambientHeight).setAlpha(alpha)
         .setDepth(this.getWorldRenderDepth(worldX,worldY)+0.25);
       this.nexusAmbientSprites.push(sprite);
       this.tweens.add({
