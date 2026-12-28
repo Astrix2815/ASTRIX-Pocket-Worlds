@@ -1944,7 +1944,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     (await page.locator('html').getAttribute('data-nexus-city-building-art-coverage'))??'{}'
   ) as Record<string,number>;
   for(const [buildingId,coverage] of Object.entries(buildingAlphaCoverage)){
-    expect(coverage,buildingId+' must retain visible source artwork after background removal').toBeGreaterThan(0.05);
+    expect(coverage,buildingId+' must have a registered hand-authored building blueprint').toBeGreaterThan(0.05);
   }
   // Only interior previews and seasonal atmosphere are loaded at runtime;
   // terrain, roads, buildings, gateways, trees and outdoor fixtures are code-drawn.
