@@ -66,6 +66,7 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       chooseReply: '返事を選ぶ',
       chooseReplyAgain: (name) => name + 'には今日すでに同じ返事を伝えたよ。',
       giftAgain: (name) => '今日は' + name + 'にもう贈り物を渡したよ。',
+      calendarUnavailable: '町のカレンダーを確認できません。もう一度試してね。',
       chooseValidGift: '友達と贈り物を選び直してね。',
       needSeeds: (cost) => '贈り物には星の種が' + cost + '個必要だよ。',
       giftLoved: (name, gift, favorite, bond) => name + 'は' + gift + 'を気に入ったよ' + (favorite ? '。特にお気に入り！' : '。') + '友情 +' + bond + '。',
