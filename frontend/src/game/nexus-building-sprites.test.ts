@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {isPixAiPaperPixel,removePixAiPaperBorderPixels} from './nexus-building-sprites';
 import {readFileSync} from 'node:fs';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds,NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -49,34 +49,16 @@ describe('Nexus City source-art integration',()=>{
     expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
     expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
   });
-  it('keeps the eight original PixAI sheets and runtime Magnific nature/building atlases',()=>{
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(22);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='complete')).toHaveLength(4);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='modules')).toHaveLength(4);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='nature')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='buildings-grid')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ground')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='paths')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='elevation')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='biomes')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='vfx')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='interiors')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='weather-vfx')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-gates')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-gates-secondary')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-road-tiles')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-city-props')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-generated-nature')).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-nature-atlas'&&x.file.endsWith('/magnific/props-nature.jpg'))).toBe(true);
-    expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-magnific-buildings-grid'&&x.file.endsWith('/magnific/buildings.jpg'))).toBe(true);
-    expect(NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS).toEqual([0,2,3,4,5,7,8]);
-    expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-v2-cell-(0|2|3|4|5|7|8)$/);
-    const treeVariants=['woods-tree-01','woods-tree-02','woods-tree-03','woods-tree-04','woods-tree-05','woods-tree-06'].map(getNexusCityNatureTextureKey);
-    expect(new Set(treeVariants).size).toBeGreaterThanOrEqual(5);
-    expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(22);
-    expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-ai-props-atlas'&&x.file.endsWith('/ai-art/city-props-atlas.jpg'))).toBe(true);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>!['ai-gates','ai-gates-secondary','ai-road-tiles','ai-city-props'].includes(x.kind)).every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>['ai-gates','ai-gates-secondary','ai-road-tiles','ai-city-props'].includes(x.kind)).every(x=>x.file.startsWith('/images/nexus-city/ai-art/'))).toBe(true);
+  it('loads only the interior and seasonal atlases; all outdoor art is rendered in code',()=>{
+    expect(NEXUS_CITY_ATLAS_SOURCES).toEqual([
+      {key:'nexus-city-interior-atlas',file:'/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg',kind:'interiors'},
+      {key:'nexus-city-weather-atlas',file:'/images/nexus-city/source-atlases/gemini-city-atlas-01.png',kind:'weather-vfx'}
+    ]);
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(2);
+    expect(NEXUS_CITY_ATLAS_SOURCES.every(source=>source.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
+    expect(getNexusCityNatureTextureKey('woods-tree-01')).toBeUndefined();
+    expect(getNexusCityNatureTextureKey('woods-tree-08')).toBeUndefined();
+    expect(getNexusCityPathTextureKey('sand',10,10)).toBeUndefined();
   });
   it('rounds fractional atlas cells inward without cumulative row/column drift or neighbour bleed',()=>{
     // The Magnific building sheet uses fractional 204.8px cells (2048×1024 / 10×5).
@@ -99,41 +81,22 @@ describe('Nexus City source-art integration',()=>{
   it('maps reusable ground cells plus bridge, rock, fence and portal art without stamping raised props onto every tile',()=>{
     // Meadow overlays are intentionally sparse; this coordinate has no extra patch.
     expect(getNexusCityGroundTextureKey('grass',1,1)).toBeUndefined();
-    expect(getNexusCityGroundTextureKey('sand',30,22)).toMatch(/^nexus-city-ground-\d+$/);
-    // Path surfaces are painted in code on the isometric ground diamond;
-    // the repeated four-cell road atlas is no longer a live overlay.
+    // Terrain and all outdoor fixtures stay on the shared hand-authored 2px grid.
+    for (const tile of ['grass','sand','stone','water'] as const) {
+      expect(getNexusCityGroundTextureKey(tile,30,22)).toBeUndefined();
+    }
     expect(getNexusCityPathTextureKey('sand',30,22)).toBeUndefined();
-    expect(getNexusCityPathTextureKey('sand',42,14)).toBeUndefined();
     expect(getNexusCityPathTextureKey('stone',30,22)).toBeUndefined();
-    expect(getNexusCityPathTextureKey('stone',42,14)).toBeUndefined();
-    expect(getNexusCityGroundTextureKey('stone',30,22)).toMatch(/^nexus-city-ground-\d+$/);
-    expect(getNexusCityGroundTextureKey('water',30,22)).toMatch(/^nexus-city-ground-\d+$/);
-    expect(getNexusCityDecorationTextureKey('bridge','river-bridge-west')).toMatch(/^nexus-city-elevation-(21|29)$/);
-    expect(getNexusCityDecorationTextureKey('bridge','river-bridge-east')).toMatch(/^nexus-city-elevation-(21|29)$/);
+    expect(getNexusCityDecorationTextureKey('bridge','river-bridge-west')).toBeUndefined();
+    expect(getNexusCityDecorationTextureKey('waterfall','river-waterfall-west')).toBeUndefined();
     // All nine gateways now use the hand-authored Phaser pixel-art renderer;
     // generated atlas silhouettes remain source references only.
     for (const id of ['hsr','genshin','endfield','wuwa','storybook','community','voice','creator','legacy']) {
       expect(getNexusCityDecorationTextureKey('portal',`lobby-portal-${id}`)).toBeUndefined();
     }
-    expect(getNexusCityDecorationTextureKey('fountain','city-fountain')).toBe('nexus-city-ai-prop-0');
-    expect(getNexusCityDecorationTextureKey('bench','atrium-bench-west')).toBe('nexus-city-ai-prop-1');
-    expect(getNexusCityDecorationTextureKey('lamp','atrium-lamp-nw')).toBe('nexus-city-ai-prop-2');
-    expect(getNexusCityDecorationTextureKey('market-stall','market-stall-a')).toBe('nexus-city-ai-prop-3');
-    expect(getNexusCityDecorationTextureKey('planter','meadow-planter-a')).toBe('nexus-city-ai-prop-4');
-    expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toBe('nexus-city-ai-prop-5');
-    expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toBe('nexus-city-ai-prop-6');
-    expect(getNexusCityDecorationTextureKey('reeds','riverside-reeds-west')).toBe('nexus-city-ai-prop-7');
-    expect(getNexusCityDecorationTextureKey('sign','observatory-sign')).toBe('nexus-city-ai-prop-8');
-    expect(getNexusCityDecorationTextureKey('cafe-table','market-cafe-table-west')).toBe('nexus-city-ai-prop-10');
-    expect(getNexusCityDecorationTextureKey('notice-board','atrium-notice-board')).toBe('nexus-city-ai-prop-11');
-    expect(getNexusCityDecorationTextureKey('banner','market-entry-banner-west')).toBe('nexus-city-ai-prop-9');
-    expect(getNexusCityDecorationTextureKey('astral-orrery','observatory-orrery')).toBe('nexus-city-ai-prop-12');
-    expect(getNexusCityDecorationTextureKey('astral-crystal','observatory-crystal-northwest')).toBe('nexus-city-ai-prop-13');
-    expect(getNexusCityDecorationTextureKey('star-lantern','market-star-lantern')).toBe('nexus-city-ai-prop-14');
-    expect(getNexusCityDecorationTextureKey('flower-cart','market-flower-cart')).toBe('nexus-city-ai-prop-15');
-    expect(getNexusCityDecorationTextureKey('rock','stone-pile')).toMatch(/^nexus-city-ground-(38|39)$/);
-    expect(getNexusCityDecorationTextureKey('waterfall','river-west-waterfall')).toMatch(/^nexus-city-elevation-(4|12)$/);
-    expect(getNexusCityDecorationTextureKey('fence','garden-boundary')).toMatch(/^nexus-city-path-(9[8-9]|10[0-9]|11[0-1])$/);
+    for (const type of ['fountain','bench','lamp','market-stall','planter','flower-bed','shrub','reeds','sign','cafe-table','notice-board','banner','astral-orrery','astral-crystal','star-lantern','flower-cart','rock','waterfall','fence']) {
+      expect(getNexusCityDecorationTextureKey(type,'fixture-test')).toBeUndefined();
+    }
   });
   it('provides stable, namespaced keys for individually isolated PixAI architecture modules',()=>{
     expect(getNexusCityModuleTextureKey(0,0)).toBe('nexus-city-module-0-0');
