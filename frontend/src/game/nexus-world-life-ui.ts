@@ -20,7 +20,7 @@ const COPY: Readonly<Record<AppLanguage, {
   title: string; residents: string; stroll: string; shops: string; discoveries: string;
   completed: string; progress: (current: number, goal: number) => string;
   note: string;
-}> = {
+}>> = {
   en: { title: 'Daily life progress', residents: 'Greet 3 different residents', stroll: 'Walk 10 steps around town', shops: 'Visit 2 different shops', discoveries: 'Collect 3 different finds', completed: 'Complete', progress: (a,b) => a + ' / ' + b, note: 'Progress is saved on this device for the town date. These activities do not grant currency or items yet.' },
   vi: { title: 'Tiến độ đời sống hôm nay', residents: 'Chào hỏi 3 cư dân khác nhau', stroll: 'Đi bộ 10 bước quanh thị trấn', shops: 'Ghé thăm 2 cửa hàng khác nhau', discoveries: 'Thu thập 3 vật phẩm khác nhau', completed: 'Hoàn thành', progress: (a,b) => a + ' / ' + b, note: 'Tiến độ được lưu trên thiết bị theo ngày thị trấn. Hoạt động hiện chưa phát tiền hoặc vật phẩm.' },
   ja: { title: '今日の生活の進み具合', residents: '別々の住民に3回あいさつ', stroll: '街を10歩歩く', shops: '別々のお店を2軒訪れる', discoveries: '異なる発見を3つ集める', completed: '完了', progress: (a,b) => a + ' / ' + b, note: '進行状況は街の日付ごとにこの端末へ保存されます。通貨やアイテムの報酬はまだありません。' },
