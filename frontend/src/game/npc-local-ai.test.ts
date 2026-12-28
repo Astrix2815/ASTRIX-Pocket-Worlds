@@ -37,6 +37,19 @@ describe('on-device NPC AI context', () => {
     expect(messages.some((message) => message.content.includes('Mình thích bánh dâu'))).toBe(true);
   });
 
+  it('describes Nexus City using the explicit UTC+7 simulation instant', () => {
+    const simulationDate = new Date('2026-12-27T17:30:00.000Z');
+    const messages = buildNpcLocalAiMessages(
+      'npc_mira',
+      'How is the weather?',
+      createDefaultNpcChatMemory(),
+      'astrix-multiverse-lobby',
+      'en',
+      simulationDate
+    );
+    expect(messages[0]?.content).toMatch(/Current private world atmosphere: night · .* · winter\./);
+  });
+
   it('keeps only a bounded recent conversation window and caps the current prompt', () => {
     let memory = createDefaultNpcChatMemory();
     for (let index = 0; index < 8; index += 1) {
