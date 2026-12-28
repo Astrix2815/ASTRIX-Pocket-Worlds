@@ -14,7 +14,7 @@ const env = {
 };
 const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
 
-function playerSave(schemaVersion = 6) {
+function playerSave(schemaVersion = 7) {
   return {
     schemaVersion,
     updatedAt: "2026-12-23T00:00:00.000Z",
@@ -33,12 +33,15 @@ function playerSave(schemaVersion = 6) {
       : {}),
     ...(schemaVersion >= 6
       ? { worldClock: { schemaVersion: 1, worldTimeMs: Date.parse('2026-12-27T14:00:00.000Z'), realMsRemainder: 0, paused: false } }
+      : {}),
+    ...(schemaVersion >= 7
+      ? { playerCharacters: { schemaVersion: 1, characters: [] }, activePlayerCharacterId: null }
       : {})
   };
 }
 
 function starterPlayerSave() {
-  const save = playerSave(6);
+  const save = playerSave(7);
   save.inventory = { schemaVersion: 1, items: {}, harvestedNodes: [] };
   return save;
 }
@@ -71,12 +74,16 @@ function request(method, body, token = "signed-token", path = "/api/player-save"
   });
 }
 
-test("validates legacy v2/v3/v4/v5 and complete v6 estate, farm and WorldClock documents", () => {
+test("validates legacy v2-v6 and complete v7 Player Save documents", () => {
   assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(3)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(4)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(5)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(6)).ok, true);
+  assert.equal(validatePlayerSaveDocument(playerSave(7)).ok, true);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(7), playerCharacters: undefined }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(7), activePlayerCharacterId: 'player_character_ffffffffffffffff' }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(7), playerCharacters: { schemaVersion: 1, characters: [{ id: 'npc_mira' }] } }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(5), farm: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(5), farm: { schemaVersion: 1, planters: { invalid: {} } } }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(6), worldClock: undefined }).ok, false);
@@ -120,6 +127,48 @@ test("validates legacy v2/v3/v4/v5 and complete v6 estate, farm and WorldClock d
     inventory: { schemaVersion: 1, items: {}, harvestedNodes: ["duplicate", "duplicate"] }
   }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(), updatedAt: "not-a-date" }).ok, false);
+});
+
+
+test("validates player-owned characters, strict appearance data and the active character reference", () => {
+  const character = {
+    schemaVersion: 1,
+    id: "player_character_0001020304050607",
+    name: "May",
+    bio: "A quiet cloud fox.",
+    concept: "A gentle cloud fox who likes tea.",
+    appearance: {
+      bodyBase: "petite",
+      palette: { skin: 0xf1c6a5, hair: 0x9a80b4, outfit: 0x77b89a, trim: 0xf3d59a, accent: 0x8b79b5 },
+      style: { hair: 12, outfit: 5, accessory: 9, eye: 3, head: 7 }
+    },
+    personality: { traits: ["gentle"], hobbies: ["tea"], likes: ["gardens"], dislikes: [] },
+    background: "",
+    greeting: ""
+  };
+  const save = playerSave(7);
+  save.playerCharacters.characters = [character];
+  save.activePlayerCharacterId = character.id;
+  assert.equal(validatePlayerSaveDocument(save).ok, true);
+
+  assert.equal(validatePlayerSaveDocument({
+    ...save,
+    playerCharacters: { schemaVersion: 1, characters: [character, character] }
+  }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...save,
+    playerCharacters: { schemaVersion: 1, characters: [{ ...character, appearance: {
+      ...character.appearance, style: { ...character.appearance.style, hair: 16 }
+    } }] }
+  }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...save,
+    playerCharacters: { schemaVersion: 1, characters: [{ ...character, concept: "<script>hi</script>" }] }
+  }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...save,
+    playerCharacters: { schemaVersion: 1, characters: [character, character, character, character] }
+  }).ok, false);
 });
 
 test("rejects unsupported authentication and missing configuration without accessing the database", async () => {
@@ -543,7 +592,7 @@ test("uses a compare-and-swap version guard when two devices purchase at once", 
 });
 
 
-test("generic v6 uploads cannot change server-managed estate, inventory or farm", async () => {
+test("generic v7 uploads cannot change server-managed estate, inventory or farm", async () => {
   const current = playerSave();
   const forged = playerSave();
   forged.estate.coins = 2_000_000_000;
@@ -564,6 +613,47 @@ test("generic v6 uploads cannot change server-managed estate, inventory or farm"
   assert.equal(database.statements.length, 1);
 });
 
+
+
+test("allows a v6-to-v7 character-save migration while preserving economy, farm and WorldClock", async () => {
+  const legacy = playerSave(6);
+  legacy.inventory.items.wood = 27;
+  legacy.estate.coins = 1780;
+  const migrated = {
+    ...legacy,
+    schemaVersion: 7,
+    playerCharacters: {
+      schemaVersion: 1,
+      characters: [{
+        schemaVersion: 1,
+        id: "player_character_0001020304050607",
+        name: "May",
+        bio: "",
+        concept: "A gentle cloud fox.",
+        appearance: {
+          bodyBase: "petite",
+          palette: { skin: 0xf1c6a5, hair: 0x9a80b4, outfit: 0x77b89a, trim: 0xf3d59a, accent: 0x8b79b5 },
+          style: { hair: 12, outfit: 5, accessory: 9, eye: 3, head: 7 }
+        },
+        personality: { traits: [], hobbies: [], likes: [], dislikes: [] },
+        background: "",
+        greeting: ""
+      }]
+    },
+    activePlayerCharacterId: "player_character_0001020304050607"
+  };
+  const database = fakeDatabase([
+    [{ document: legacy, version: 14 }],
+    [{ version: 15, updated_at: "2026-12-28T00:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 14, document: migrated
+  }), env, { verifyToken: signedIn, createSql: database.createSql });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, 15);
+  assert.equal(database.statements.length, 2);
+  assert.deepEqual(database.statements[1].values[0], migrated);
+});
 
 test("allows a v3-to-v5 cloud migration only when inventory is preserved and estate and farm start at defaults", async () => {
   const legacy = playerSave(3);
