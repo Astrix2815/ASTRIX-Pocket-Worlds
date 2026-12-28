@@ -199,6 +199,38 @@ function removeWhiteBorder(context: CanvasRenderingContext2D, width: number, hei
   }
   context.putImageData(image,0,0);
 }
+/** Remove JPEG-baked neutral checkerboard stock without erasing enclosed pale prop details. */
+function removeCheckerboardBorder(context:CanvasRenderingContext2D,width:number,height:number):void{
+  const image=context.getImageData(0,0,width,height),data=image.data;
+  const isCheckerPixel=(index:number):boolean=>{
+    const offset=index*4;
+    if((data[offset+3]??0)<=16)return false;
+    const red=data[offset]??0,green=data[offset+1]??0,blue=data[offset+2]??0;
+    const brightness=red*0.299+green*0.587+blue*0.114;
+    const chroma=Math.max(red,green,blue)-Math.min(red,green,blue);
+    // The source JPEG alternates neutral grey squares around RGB 222–243.
+    // Border connectivity protects similarly pale stone/cloth inside each sprite.
+    return brightness>=188&&chroma<=34;
+  };
+  const visited=new Uint8Array(width*height),stack=new Int32Array(width*height);
+  let top=0;
+  const push=(index:number):void=>{
+    if(visited[index]||!isCheckerPixel(index))return;
+    visited[index]=1;stack[top++]=index;
+  };
+  for(let x=0;x<width;x++){push(x);push((height-1)*width+x);}
+  for(let y=0;y<height;y++){push(y*width);push(y*width+width-1);}
+  while(top){
+    const index=stack[--top]!,x=index%width,y=Math.floor(index/width);
+    data[index*4+3]=0;
+    if(x>0)push(index-1);
+    if(x+1<width)push(index+1);
+    if(y>0)push(index-width);
+    if(y+1<height)push(index+width);
+  }
+  context.putImageData(image,0,0);
+}
+
 /** Reduce the illustration to a hard-edged, palette-quantized pixel grid. */
 export const NEXUS_PIXEL_ART_BLOCK_SIZE = 2;
 export const NEXUS_PIXEL_ART_PALETTE_SIZE = ASTRIX_PIXEL_PALETTE.length;
@@ -307,7 +339,7 @@ function makeGridCrop(
   removeWhiteBorder(context,width,height);
   return trimAlpha(canvas);
 }
-type AtlasBackgroundMode='paper'|'black'|'charcoal'|'transparent';
+type AtlasBackgroundMode='paper'|'black'|'charcoal'|'transparent'|'checkerboard';
 
 function removeDarkBorder(context:CanvasRenderingContext2D,width:number,height:number,mode:'black'|'charcoal'):void{
   const image=context.getImageData(0,0,width,height),data=image.data;
@@ -392,6 +424,7 @@ function makeAtlasGridCrop(
   const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
   context.drawImage(source,left,top,width,height,0,0,width,height);
   if(background==='paper')removeWhiteBorder(context,width,height);
+  else if(background==='checkerboard')removeCheckerboardBorder(context,width,height);
   else if(background==='black'||background==='charcoal')removeDarkBorder(context,width,height,background);
   return trimAlpha(canvas);
 }
@@ -481,9 +514,10 @@ export function getNexusCityGroundTextureKey(tile:'grass'|'sand'|'stone'|'water'
   return 'nexus-city-ground-'+WATER_GROUND_CELLS[hash%WATER_GROUND_CELLS.length];
 }
 
-export function getNexusCityPathTextureKey(tile:'sand'|'stone',x:number,y:number):string{
-  const hash=stableCellHash(x,y);
-  const cell=tile==='sand' ? hash%2 : 2+(hash%2);
+export function getNexusCityPathTextureKey(tile:'sand'|'stone',_x:number,_y:number):string{
+  // Keep a stable material per logical terrain type. Randomly alternating the
+  // two variants per cell made the paths read as a checkerboard mosaic.
+  const cell=tile==='sand'?0:2;
   return 'nexus-city-ai-road-'+cell;
 }
 
@@ -799,11 +833,11 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   count+=registerGridAtlas(scene,'nexus-city-weather-atlas',6,9,'nexus-city-weather-',96,64,'black');
   // Magnific Auto v1: isolated transparent sprites from a coherent new city art pass.
   count+=registerGridAtlas(scene,'nexus-city-ai-gates-atlas',3,2,'nexus-city-ai-gate-',128,152,'transparent');
-  count+=registerGridAtlas(scene,'nexus-city-ai-gates-secondary-atlas',2,2,'nexus-city-ai-gate-secondary-',128,152,'paper');
+  count+=registerGridAtlas(scene,'nexus-city-ai-gates-secondary-atlas',2,2,'nexus-city-ai-gate-secondary-',128,152,'checkerboard');
   count+=registerWideIsoDiamondAtlas(scene,'nexus-city-ai-road-atlas','nexus-city-ai-road-');
   // Magnific Auto v2: sixteen isolated scenic fixture sprites. The source sheet
   // uses checkerboard stock; border-connected paper removal clears it per cell.
-  count+=registerGridAtlas(scene,'nexus-city-ai-props-atlas',4,4,'nexus-city-ai-prop-',128,152,'paper');
+  count+=registerGridAtlas(scene,'nexus-city-ai-props-atlas',4,4,'nexus-city-ai-prop-',128,152,'checkerboard');
   document.documentElement.dataset.nexusCityAiPropArt=String(Array.from({length:16},(_,index)=>index).filter(index=>scene.textures.exists('nexus-city-ai-prop-'+index)).length);
   document.documentElement.dataset.nexusCityAiGateArt=String([0,1,2,3,4,5].filter(index=>scene.textures.exists('nexus-city-ai-gate-'+index)).length);
   document.documentElement.dataset.nexusCityAiSecondaryGateArt=String([0,1,2,3].filter(index=>scene.textures.exists('nexus-city-ai-gate-secondary-'+index)).length);
