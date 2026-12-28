@@ -401,20 +401,24 @@ export function drawNexusIsoTileTop(
     // axis perpendicular to travel. This creates a continuous narrow lane,
     // not a round blob or a one-cell-wide dotted chain.
     const connectHorizontalTip=(tipX:number,tipY:number)=>{
+      // This tip joins cells that are 64px apart horizontally, so the bridge
+      // extends along x and keeps a 24px cross-section on y.
       pixelPolygon(graphics,[
-        {x:tipX-12,y:tipY},
-        {x:tipX,y:tipY-24},
-        {x:tipX+12,y:tipY},
-        {x:tipX,y:tipY+24}
+        {x:tipX-24,y:tipY},
+        {x:tipX,y:tipY-12},
+        {x:tipX+24,y:tipY},
+        {x:tipX,y:tipY+12}
       ],pathBase,0.98);
       pixel(graphics,0xe5d0a4,tipX-4,tipY-2,8,2,0.32);
     };
     const connectVerticalTip=(tipX:number,tipY:number)=>{
+      // This tip joins cells that are 32px apart vertically, so the bridge
+      // extends along y and keeps a 24px cross-section on x.
       pixelPolygon(graphics,[
-        {x:tipX,y:tipY-12},
-        {x:tipX+24,y:tipY},
-        {x:tipX,y:tipY+12},
-        {x:tipX-24,y:tipY}
+        {x:tipX,y:tipY-24},
+        {x:tipX+12,y:tipY},
+        {x:tipX,y:tipY+24},
+        {x:tipX-12,y:tipY}
       ],pathBase,0.98);
       pixel(graphics,0xe5d0a4,tipX-4,tipY-2,8,2,0.32);
     };
