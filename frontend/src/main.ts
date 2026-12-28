@@ -935,7 +935,8 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
   }
   // The first invitation changes a public room to private and disconnects
   // guests who joined without an invitation. Never do that unexpectedly.
-  if (!activeLobbyInviteCode && client.players.length > 1) {
+  const roomIsAlreadyPrivate = Boolean(activeLobbyInviteCode || client.joinedWithPrivateInvitation);
+  if (!roomIsAlreadyPrivate && client.players.length > 1) {
     reject('This room already has guests. Create a new private room before inviting a co-op group, so existing players are not disconnected.');
     return;
   }
