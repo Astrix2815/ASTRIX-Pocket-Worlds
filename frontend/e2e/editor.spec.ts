@@ -1884,11 +1884,12 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('#play-hud')).toBeVisible();
   const dailyBoard = page.locator('#play-daily-board-widget');
   const dailyBoardToggle = page.locator('#play-daily-board-toggle');
+  const dailyBoardToggleLabel = page.locator('#play-daily-board-toggle-label');
   const dailyBoardPanel = page.locator('#play-daily-board-panel');
   const dailyBoardCards = page.locator('#play-daily-board-activities .play-daily-board-card');
   const dailyBoardDate = page.locator('#play-daily-board-date');
   await expect(dailyBoard).toBeVisible();
-  await expect(dailyBoardToggle).toHaveText('📋 Daily ideas');
+  await expect(dailyBoardToggleLabel).toHaveText('📋 Daily ideas');
   await dailyBoardToggle.click();
   await expect(dailyBoardPanel).toBeVisible();
   await expect.poll(() => dailyBoardCards.count()).toBeGreaterThanOrEqual(3);
@@ -1909,7 +1910,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await page.locator('#app-language-select').selectOption('vi');
   await expect(townClockLabel).toContainText('Giờ trong thị trấn');
   await expect(townSleepButton).toHaveText('Ngủ đến sáng');
-  await expect(dailyBoardToggle).toHaveText('📋 Hoạt động hôm nay');
+  await expect(dailyBoardToggleLabel).toHaveText('📋 Hoạt động hôm nay');
   await expect(page.locator('#play-daily-board-note')).toContainText('gợi ý hoạt động');
   await townSleepButton.click();
   await expect(townClockLabel).toContainText('2026-12-22 · 06:00');
@@ -1918,7 +1919,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await page.locator('#app-language-select').selectOption('en');
   await expect(townClockLabel).toContainText('Town time');
   await expect(townSleepButton).toHaveText('Sleep until morning');
-  await expect(dailyBoardToggle).toHaveText('📋 Daily ideas');
+  await expect(dailyBoardToggleLabel).toHaveText('📋 Daily ideas');
   const sleptClock = await page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     return raw ? (JSON.parse(raw) as { schemaVersion: number; worldClock: { worldTimeMs: number } }) : null;
