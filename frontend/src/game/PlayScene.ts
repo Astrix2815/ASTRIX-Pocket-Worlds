@@ -1381,6 +1381,7 @@ export class PlayScene extends Phaser.Scene {
       position: { x: target.x, y: target.y },
       speaker: character.name,
       role: character.role,
+      ...(selected.hangout ? { friendId: characterId, hangoutKind: selected.hangout } : {}),
       lineNumber: 1,
       lineCount: 1,
       message
