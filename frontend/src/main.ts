@@ -3823,7 +3823,7 @@ type PlayerSaveCloudCopy = {
 const PLAYER_SAVE_CLOUD_COPY: Record<AppLanguage, PlayerSaveCloudCopy> = {
   en: {
     title: 'PLAYER SAVE · CLOUD SYNC',
-    description: 'Your inventory, profile, bonds, stories and NPC memories. Separate from world files.',
+    description: 'Your inventory, profile, characters, bonds, stories and NPC memories. Separate from world files.',
     refresh: 'Refresh status', upload: 'Upload this device', download: 'Download cloud save',
     signIn: 'Sign in to sync player progress between devices.',
     notConfigured: 'Cloud player saves are not configured for this build.',
@@ -3839,7 +3839,7 @@ const PLAYER_SAVE_CLOUD_COPY: Record<AppLanguage, PlayerSaveCloudCopy> = {
   },
   vi: {
     title: 'TIẾN TRÌNH NGƯỜI CHƠI · ĐỒNG BỘ CLOUD',
-    description: 'Túi đồ, hồ sơ, bond, truyện và ký ức NPC. Được lưu riêng, không trộn vào world.',
+    description: 'Túi đồ, hồ sơ, nhân vật, bond, truyện và ký ức NPC. Được lưu riêng, không trộn vào world.',
     refresh: 'Làm mới trạng thái', upload: 'Tải bản máy này lên', download: 'Tải bản cloud xuống',
     signIn: 'Đăng nhập để đồng bộ tiến trình giữa các thiết bị.',
     notConfigured: 'Bản build này chưa cấu hình cloud save cho người chơi.',
@@ -3855,7 +3855,7 @@ const PLAYER_SAVE_CLOUD_COPY: Record<AppLanguage, PlayerSaveCloudCopy> = {
   },
   ja: {
     title: 'プレイヤーセーブ · クラウド同期',
-    description: 'バッグ、プロフィール、絆、物語、NPCの記憶。ワールドデータとは別に保存。',
+    description: 'バッグ、プロフィール、キャラクター、絆、物語、NPCの記憶。ワールドデータとは別に保存。',
     refresh: '状態を更新', upload: 'この端末からアップロード', download: 'クラウドからダウンロード',
     signIn: '端末間で進行状況を同期するにはログインしてください。',
     notConfigured: 'このビルドではクラウドセーブが設定されていません。',
@@ -3871,7 +3871,7 @@ const PLAYER_SAVE_CLOUD_COPY: Record<AppLanguage, PlayerSaveCloudCopy> = {
   },
   'zh-CN': {
     title: '玩家存档 · 云端同步',
-    description: '背包、个人资料、羁绊、故事与 NPC 记忆。与世界文件分开保存。',
+    description: '背包、个人资料、角色、羁绊、故事与 NPC 记忆。与世界文件分开保存。',
     refresh: '刷新状态', upload: '上传此设备存档', download: '下载云端存档',
     signIn: '登录后即可在不同设备间同步玩家进度。',
     notConfigured: '此版本尚未配置玩家云存档。',
@@ -3887,7 +3887,7 @@ const PLAYER_SAVE_CLOUD_COPY: Record<AppLanguage, PlayerSaveCloudCopy> = {
   },
   hi: {
     title: 'प्लेयर सेव · क्लाउड सिंक',
-    description: 'इन्वेंटरी, प्रोफ़ाइल, बॉन्ड, कहानियाँ और NPC यादें। वर्ल्ड फ़ाइलों से अलग।',
+    description: 'इन्वेंटरी, प्रोफ़ाइल, पात्र, बॉन्ड, कहानियाँ और NPC यादें। वर्ल्ड फ़ाइलों से अलग।',
     refresh: 'स्थिति रीफ़्रेश करें', upload: 'इस डिवाइस से अपलोड', download: 'क्लाउड सेव डाउनलोड',
     signIn: 'डिवाइसों के बीच प्रगति सिंक करने के लिए साइन इन करें।',
     notConfigured: 'इस बिल्ड में क्लाउड प्लेयर सेव कॉन्फ़िगर नहीं है।',
@@ -3903,7 +3903,7 @@ const PLAYER_SAVE_CLOUD_COPY: Record<AppLanguage, PlayerSaveCloudCopy> = {
   },
   ko: {
     title: '플레이어 저장 · 클라우드 동기화',
-    description: '인벤토리, 프로필, 유대, 이야기, NPC 기억을 월드 파일과 별도로 저장합니다.',
+    description: '인벤토리, 프로필, 캐릭터, 유대, 이야기, NPC 기억을 월드 파일과 별도로 저장합니다.',
     refresh: '상태 새로고침', upload: '이 기기에서 업로드', download: '클라우드 저장 다운로드',
     signIn: '기기 간 진행 상황을 동기화하려면 로그인하세요.',
     notConfigured: '이 빌드에는 클라우드 플레이어 저장이 설정되지 않았어요.',
