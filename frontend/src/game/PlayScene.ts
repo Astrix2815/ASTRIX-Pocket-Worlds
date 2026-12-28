@@ -3388,7 +3388,14 @@ export class PlayScene extends Phaser.Scene {
       } else {
         this.avatarImage.setDisplaySize(30, 30).setDepth(2);
       }
-      this.avatarGraphics.setVisible(false);
+      if (this.selectedPlayerCharacter) {
+        // The uploaded artwork remains in Character Library, but the selected
+        // player-owned voxel identity stays visible after the async image load.
+        this.drawAvatar();
+        this.positionAvatarVisual();
+      } else {
+        this.avatarGraphics.setVisible(false);
+      }
       dispatchWindowEvent('astrix:play-avatar-state', { loaded: true, selected: true });
     } catch {
       dispatchWindowEvent('astrix:play-avatar-state', { loaded: false, selected: true });
