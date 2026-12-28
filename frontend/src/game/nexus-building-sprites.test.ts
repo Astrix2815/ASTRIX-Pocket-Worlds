@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {isPixAiPaperPixel,removePixAiPaperBorderPixels} from './nexus-building-sprites';
 import {readFileSync} from 'node:fs';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -49,12 +49,11 @@ describe('Nexus City source-art integration',()=>{
     expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
     expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
   });
-  it('loads only the interior and seasonal atlases; all outdoor art is rendered in code',()=>{
+  it('loads only the interior atlas; outdoor terrain and ambience are rendered in code',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES).toEqual([
-      {key:'nexus-city-interior-atlas',file:'/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg',kind:'interiors'},
-      {key:'nexus-city-weather-atlas',file:'/images/nexus-city/source-atlases/gemini-city-atlas-01.png',kind:'weather-vfx'}
+      {key:'nexus-city-interior-atlas',file:'/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg',kind:'interiors'}
     ]);
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(2);
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.every(source=>source.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
     expect(getNexusCityNatureTextureKey('woods-tree-01')).toBeUndefined();
     expect(getNexusCityNatureTextureKey('woods-tree-08')).toBeUndefined();
@@ -102,23 +101,6 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityModuleTextureKey(0,0)).toBe('nexus-city-module-0-0');
     expect(getNexusCityModuleTextureKey(3,47)).toBe('nexus-city-module-3-47');
     expect(getNexusCityModuleTextureKey(-1,-1)).toBe('nexus-city-module-0-0');
-  });
-  it('maps the audited Gemini seasonal VFX atlas to weather-specific ambient sprite groups',()=>{
-    expect(getNexusCityWeatherEffectTextureKeys('spring','sunny','morning')).toEqual([
-      'nexus-city-weather-0','nexus-city-weather-1','nexus-city-weather-2',
-      'nexus-city-weather-3','nexus-city-weather-4','nexus-city-weather-5'
-    ]);
-    expect(getNexusCityWeatherEffectTextureKeys('summer','sunny','morning')).toEqual([
-      'nexus-city-weather-6','nexus-city-weather-7','nexus-city-weather-8',
-      'nexus-city-weather-9','nexus-city-weather-10','nexus-city-weather-11'
-    ]);
-    expect(getNexusCityWeatherEffectTextureKeys('winter','sunny','morning')).toEqual([
-      'nexus-city-weather-36','nexus-city-weather-37','nexus-city-weather-38',
-      'nexus-city-weather-39','nexus-city-weather-40','nexus-city-weather-41'
-    ]);
-    expect(getNexusCityWeatherEffectTextureKeys('autumn','breezy','evening')[0]).toBe('nexus-city-weather-30');
-    expect(getNexusCityWeatherEffectTextureKeys('winter','drizzle','night')[0]).toBe('nexus-city-weather-24');
-    expect(getNexusCityWeatherEffectTextureKeys('summer','sunny','night')[0]).toBe('nexus-city-weather-18');
   });
   it('assigns role-specific room plates to all twenty authored Nexus City buildings',()=>{
     const expected:Record<string,number>={
