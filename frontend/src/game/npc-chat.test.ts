@@ -51,6 +51,34 @@ describe('offline NPC conversation', () => {
     expect(turn.reply).toMatch(/weather is (sunny|breezy|cloudy|light rain|misty)/i);
   });
 
+  it('uses the saved Nexus City clock and fixed UTC+7 calendar for NPC weather replies', () => {
+    // 17:30 UTC is 00:30 the next day in Nexus City's UTC+7 calendar.
+    const simulationDate = new Date('2026-12-27T17:30:00.000Z');
+    const english = buildNpcChatTurn(
+      'npc_mira',
+      'What is the weather today?',
+      createDefaultNpcChatMemory(),
+      'astrix-multiverse-lobby',
+      undefined,
+      'en',
+      simulationDate
+    );
+    expect(english.intent).toBe('weather');
+    expect(english.reply.toLowerCase()).toContain('night');
+    expect(english.reply.toLowerCase()).toContain('winter');
+
+    const japanese = buildNpcChatTurn(
+      'npc_mira',
+      'What is the weather today?',
+      createDefaultNpcChatMemory(),
+      'astrix-multiverse-lobby',
+      undefined,
+      'ja',
+      simulationDate
+    );
+    expect(japanese.reply).toContain('今夜');
+  });
+
   it('does not confuse Vietnamese words containing the letters “hi” with an English greeting', () => {
     const first = buildNpcChatTurn('npc_mochi', 'Chào bạn, mình thích bánh dâu nhé!');
     const followup = buildNpcChatTurn('npc_mochi', 'Bạn có nhớ mình thích gì không?', first.memory);
