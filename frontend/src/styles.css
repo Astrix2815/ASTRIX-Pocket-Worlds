@@ -2521,3 +2521,38 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 .play-life-progress-row progress::-webkit-progress-value { background: linear-gradient(90deg,#9b7bff,#55c8e8); border-radius: 99px; }
 .play-life-progress-row progress::-moz-progress-bar { background: linear-gradient(90deg,#9b7bff,#55c8e8); border-radius: 99px; }
 .play-life-progress-note { color: #898ca8; font-size: 9px; line-height: 1.45; }
+
+
+/* Worldseed Garden — isolated from existing Farm v1 storage and controls. */
+.play-worldseed-dialog {
+  width:min(860px,calc(100vw - 24px)); max-width:860px;
+  max-height:min(860px,calc(100dvh - 24px)); padding:0; overflow:hidden;
+  border:1px solid rgba(85,200,232,.4); border-radius:18px;
+  color:#f3f1ff; background:linear-gradient(145deg,#191b2b,#101522 70%,#17202d);
+  box-shadow:0 28px 90px rgba(0,0,0,.62);
+}
+.play-worldseed-dialog::backdrop { background:rgba(5,7,16,.76); backdrop-filter:blur(5px); }
+.play-worldseed-shell { display:grid; gap:13px; max-height:min(860px,calc(100dvh - 24px)); overflow:auto; padding:20px; }
+.play-worldseed-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; }
+.play-worldseed-heading h2 { margin:4px 0; color:#f3f1ff; font-size:clamp(19px,3vw,25px); }
+.play-worldseed-heading p,.play-worldseed-footnote { margin:0; color:#a7a9c2; font-size:10px; line-height:1.5; }
+.play-worldseed-status { margin:0; padding:10px 12px; border:1px solid rgba(85,200,232,.24); border-radius:10px; color:#cceff7; background:rgba(85,200,232,.07); font-size:11px; }
+.play-worldseed-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+.play-worldseed-controls > div { display:flex; gap:8px; min-width:0; }
+.worldseed-select-label { display:grid; gap:5px; min-width:0; width:100%; color:#a7a9c2; font-size:9px; }
+.worldseed-select-label select { width:100%; min-width:0; border:1px solid rgba(167,169,194,.25); border-radius:8px; padding:8px; color:#f3f1ff; background:#202238; font:inherit; font-size:10px; }
+.play-worldseed-plots { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+.worldseed-plot-card { display:grid; align-content:start; gap:7px; min-width:0; padding:11px; border:1px solid rgba(155,123,255,.24); border-radius:11px; background:rgba(255,255,255,.035); }
+.worldseed-plot-title { color:#e7e4ff; font-size:11px; }
+.worldseed-plot-detail { min-height:31px; margin:0; color:#a7a9c2; font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+.worldseed-plot-card button { width:100%; min-height:30px; font-size:10px; }
+.play-worldseed-journal { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px; border:1px solid rgba(85,200,232,.18); border-radius:10px; background:rgba(85,200,232,.04); }
+.worldseed-journal-title { color:#e7e4ff; font-size:10px; }
+.worldseed-journal-item,.worldseed-journal-empty { color:#a7dce8; font-size:9px; }
+.play-worldseed-footnote { padding-top:8px; border-top:1px solid rgba(167,169,194,.14); }
+@media(max-width:640px) {
+ .play-worldseed-shell { padding:14px; gap:10px; }
+ .play-worldseed-controls { grid-template-columns:1fr; }
+ .play-worldseed-plots { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .worldseed-plot-card { padding:9px; }
+}
