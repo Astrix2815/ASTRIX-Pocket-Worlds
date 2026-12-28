@@ -28,6 +28,7 @@ interface AdventureCopy {
     chooseGift: string;
     chooseReply: string;
     chooseReplyAgain(friendName: string): string;
+    giftAgain(friendName: string): string;
     chooseValidGift: string;
     needSeeds(cost: number): string;
     giftLoved(friendName: string, gift: string, favorite: boolean, bond: number): string;
@@ -63,7 +64,8 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       turnIn: (seeds) => '報告する · +' + seeds + '個の種',
       chooseGift: '贈り物を選ぶ',
       chooseReply: '返事を選ぶ',
-      chooseReplyAgain: (name) => name + 'には同じ返事をもう伝えたよ。',
+      chooseReplyAgain: (name) => name + 'には今日すでに同じ返事を伝えたよ。',
+      giftAgain: (name) => '今日は' + name + 'にもう贈り物を渡したよ。',
       chooseValidGift: '友達と贈り物を選び直してね。',
       needSeeds: (cost) => '贈り物には星の種が' + cost + '個必要だよ。',
       giftLoved: (name, gift, favorite, bond) => name + 'は' + gift + 'を気に入ったよ' + (favorite ? '。特にお気に入り！' : '。') + '友情 +' + bond + '。',
@@ -101,7 +103,8 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       turnIn: (seeds) => '提交 · +' + seeds + '颗星种',
       chooseGift: '选择礼物',
       chooseReply: '选择回复',
-      chooseReplyAgain: (name) => '你已经对' + name + '说过这种回应了。',
+      chooseReplyAgain: (name) => '你今天已经对' + name + '说过这种回应了。',
+      giftAgain: (name) => '你今天已经送过礼物给' + name + '了。',
       chooseValidGift: '请选择有效的朋友和礼物。',
       needSeeds: (cost) => '赠送这份礼物需要' + cost + '颗星种。',
       giftLoved: (name, gift, favorite, bond) => name + '很喜欢' + gift + (favorite ? '，这正是他最喜欢的礼物之一！' : '。') + '友情 +' + bond + '。',
@@ -139,7 +142,8 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       turnIn: (seeds) => 'जमा करें · +' + seeds + ' स्टार सीड्स',
       chooseGift: 'उपहार चुनें',
       chooseReply: 'जवाब चुनें',
-      chooseReplyAgain: (name) => 'तुम ' + name + ' को ऐसा जवाब पहले ही दे चुके हो।',
+      chooseReplyAgain: (name) => 'तुम आज ' + name + ' को ऐसा जवाब पहले ही दे चुके हो।',
+      giftAgain: (name) => 'तुम आज ' + name + ' को उपहार दे चुके हो।',
       chooseValidGift: 'कृपया सही दोस्त और उपहार चुनें।',
       needSeeds: (cost) => 'यह उपहार देने के लिए ' + cost + ' स्टार सीड्स चाहिए।',
       giftLoved: (name, gift, favorite, bond) => name + ' को ' + gift + ' बहुत पसंद आया' + (favorite ? ' — यह उनके पसंदीदा उपहारों में से एक है!' : '।') + ' दोस्ती +' + bond + '।',
@@ -177,7 +181,8 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       turnIn: (seeds) => '완료 보고 · 별 씨앗 +' + seeds,
       chooseGift: '선물 선택',
       chooseReply: '대답 선택',
-      chooseReplyAgain: (name) => name + '에게 같은 대답을 이미 전했어요.',
+      chooseReplyAgain: (name) => '오늘 ' + name + '에게 같은 대답을 이미 전했어요.',
+      giftAgain: (name) => '오늘은 ' + name + '에게 이미 선물을 줬어요.',
       chooseValidGift: '친구와 선물을 올바르게 선택해 주세요.',
       needSeeds: (cost) => '이 선물을 주려면 별 씨앗 ' + cost + '개가 필요해요.',
       giftLoved: (name, gift, favorite, bond) => name + '이(가) ' + gift + '을(를) 좋아해요' + (favorite ? ' — 특히 가장 좋아하는 선물 중 하나예요!' : '.') + ' 우정 +' + bond + '.',
@@ -217,7 +222,8 @@ const VIETNAMESE_COPY: AdventureCopy = {
     turnIn: (seeds) => 'Báo hoàn thành · +' + seeds + ' Hạt Sao',
     chooseGift: 'Chọn quà tặng',
     chooseReply: 'Chọn cách trả lời',
-    chooseReplyAgain: (name) => 'Bạn đã chia sẻ kiểu phản hồi này với ' + name + ' rồi.',
+    chooseReplyAgain: (name) => 'Hôm nay bạn đã chia sẻ kiểu phản hồi này với ' + name + ' rồi.',
+    giftAgain: (name) => 'Hôm nay bạn đã tặng quà cho ' + name + ' rồi.',
     chooseValidGift: 'Hãy chọn một người bạn và món quà hợp lệ.',
     needSeeds: (cost) => 'Bạn cần ' + cost + ' Hạt Sao để tặng món quà này.',
     giftLoved: (name, gift, favorite, bond) => name + ' rất thích ' + gift + (favorite ? ' — đây là một trong những món quà yêu thích của bạn ấy!' : '.') + ' Tình bạn +' + bond + '.',
@@ -292,6 +298,9 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
 
   const repeatedReply = message.match(/^You have already shared that kind of reply with (.+)\.$/);
   if (repeatedReply?.[1]) return copy.chooseReplyAgain(repeatedReply[1]);
+
+  const repeatedGift = message.match(/^You have already given a gift to (.+) today\\.$/);
+  if (repeatedGift?.[1]) return copy.giftAgain(repeatedGift[1]);
 
   const fixed: Record<string, string> = {
     'This friend has no available request.': copy.noRequest,
