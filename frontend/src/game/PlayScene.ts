@@ -3254,7 +3254,7 @@ export class PlayScene extends Phaser.Scene {
       this.avatarGraphics.setPosition(renderPosition.x, renderPosition.y)
         .setDepth(renderDepth + 3).setVisible(true);
     }
-    this.avatarNameLabel?.setText(this.profile.displayName).setPosition(
+    this.avatarNameLabel?.setText(this.activePlayerCharacter?.name ?? this.profile.displayName).setPosition(
       renderPosition.x,
       renderPosition.y - (this.world.id === 'astrix-multiverse-lobby' ? 100 : 52)
     )
