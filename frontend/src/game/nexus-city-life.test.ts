@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
-import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityFestival, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, NEXUS_CITY_UTC_OFFSET_MINUTES, NEXUS_NPC_RELATIONSHIP_COUNT, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusNpcBirthday, getNexusCityBirthdaysOnDate, getNexusCityFestival, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, NEXUS_CITY_UTC_OFFSET_MINUTES, NEXUS_NPC_RELATIONSHIP_COUNT, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
 
 const CARDINAL_ROUTE_STEPS = [
   {x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}
@@ -319,6 +319,72 @@ describe('Nexus City resident template and free daily routines', () => {
     expect(friend[0]).toContain('cloudy winter sky');
     expect(friend[1]).toContain('clearer night');
     expect(coworker[1]).toContain('next project');
+  });
+
+  it('assigns every stable resident a repeatable birthday on the fixed 365-day town calendar', () => {
+    expect(getNexusNpcBirthday('npc_unknown')).toBeNull();
+    for (const residentId of NEXUS_CITY_RESIDENT_IDS) {
+      const birthday = getNexusNpcBirthday(residentId);
+      expect(birthday, residentId + ' must have a birthday').not.toBeNull();
+      expect(birthday!.month).toBeGreaterThanOrEqual(1);
+      expect(birthday!.month).toBeLessThanOrEqual(12);
+      expect(birthday!.dayOfYear).toBeGreaterThanOrEqual(1);
+      expect(birthday!.dayOfYear).toBeLessThanOrEqual(365);
+      expect(birthday!.day).toBeGreaterThanOrEqual(1);
+      expect(birthday!.day).toBeLessThanOrEqual([31,28,31,30,31,30,31,31,30,31,30,31][birthday!.month-1]!);
+      expect(getNexusNpcBirthday(residentId)).toEqual(birthday);
+    }
+  });
+
+  it('uses the UTC+7 town date at the midnight boundary for the birthday calendar', () => {
+    const birthday = getNexusNpcBirthday('npc_aster')!;
+    const townMidnightUtc = Date.UTC(2026, birthday.month - 1, birthday.day - 1, 17, 0);
+    const beforeMidnight = new Date(townMidnightUtc - 60_000);
+    const onBirthday = new Date(townMidnightUtc);
+    const nextTownDay = new Date(townMidnightUtc + 24 * 60 * 60 * 1_000);
+
+    expect(getNexusCityBirthdaysOnDate(beforeMidnight).some((item) => item.residentId === 'npc_aster')).toBe(false);
+    expect(getNexusCityBirthdaysOnDate(onBirthday).some((item) => item.residentId === 'npc_aster')).toBe(true);
+    expect(getNexusCityBirthdaysOnDate(nextTownDay).some((item) => item.residentId === 'npc_aster')).toBe(false);
+  });
+
+  it('moves awake birthday residents to their own district celebration and leaves their night rest intact', () => {
+    const birthday = getNexusNpcBirthday('npc_aster')!;
+    const noon = new Date(Date.UTC(2026, birthday.month - 1, birthday.day, 5, 0));
+    const night = new Date(Date.UTC(2026, birthday.month - 1, birthday.day, 16, 0));
+    const routine = getNexusNpcRoutine('npc_aster', noon);
+    expect(routine).toMatchObject({
+      birthday: true,
+      phase: 'community',
+      action: 'celebrate',
+      emote: '🎂',
+      district: birthday.district
+    });
+    expect(getNexusNpcRoutine('npc_aster', night)).toMatchObject({
+      birthday: true,
+      phase: 'sleep',
+      action: 'sleep_inside',
+      emote: '☾'
+    });
+  });
+
+  it('localizes birthday ambient exchanges in all six production languages', () => {
+    const birthday = getNexusNpcBirthday('npc_aster')!;
+    const townNoon = new Date(Date.UTC(2026, birthday.month - 1, birthday.day, 5, 0));
+    const expected: Record<'en'|'vi'|'ja'|'zh-CN'|'hi'|'ko', [string,string]> = {
+      en: ['birthday', 'Happy birthday'],
+      vi: ['sinh nhật', 'Chúc mừng sinh nhật'],
+      ja: ['誕生日', '誕生日おめでとう'],
+      'zh-CN': ['生日', '生日快乐'],
+      hi: ['जन्मदिन', 'जन्मदिन की शुभकामनाएँ'],
+      ko: ['생일', '생일 축하해']
+    };
+    for (const language of ['en','vi','ja','zh-CN','hi','ko'] as const) {
+      const [self, wish] = expected[language];
+      const lines = getNexusAmbientExchange('npc_aster','npc_mira',townNoon,'astrix-multiverse-lobby',language);
+      expect(lines[0]).toContain(self);
+      expect(lines[1]).toContain(wish);
+    }
   });
 
   it('derives a deterministic ambient context from world date and season', () => {
