@@ -137,15 +137,15 @@ export class AstrixMuseumBridgeClient {
     private readonly fetcher: AstrixMuseumBridgeFetch
   ) {}
 
-  async getSnapshot(accessToken: string, signal?: AbortSignal): Promise<AstrixMuseumSnapshot> {
+  async getSnapshot(signal?: AbortSignal): Promise<AstrixMuseumSnapshot> {
     if (!nonEmpty(this.baseUrl, 500)) throw new TypeError('Museum bridge is not configured');
-    if (!nonEmpty(accessToken, 4096)) throw new TypeError('A linked account token is required');
-    const response = await this.fetcher(this.baseUrl.replace(/\/+$/, '') + '/v1/museum/snapshot', {
-      headers: { authorization: 'Bearer ' + accessToken, accept: 'application/json' },
+    const response = await this.fetcher(this.baseUrl.replace(/\\/+$/, '') + '/api/pocket-worlds/museum/snapshot', {
+      headers: { accept: 'application/json' },
+      credentials: 'include',
       signal
     });
     if (!response.ok) throw new Error(response.status === 401 || response.status === 403
-      ? 'ASTRIX Museum link expired or unauthorized'
+      ? 'Sign in with your ASTRIX Discord account to connect the Museum'
       : 'ASTRIX Museum bridge request failed');
     return parseAstrixMuseumSnapshot(await response.json());
   }
