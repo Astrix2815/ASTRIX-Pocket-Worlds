@@ -104,3 +104,15 @@ No atlas should be loaded as a full-screen map background or blindly cropped by 
 - No blind atlas slicing; measure actual image dimensions and crop bounds.
 - Validate the rendered city at gameplay zoom on desktop and mobile before declaring visual approval.
 - Keep changes on the current feature branch and PR. Do not merge or deploy without explicit user approval.
+
+
+## Additional visual audit of current live gateway, road and prop atlases
+
+The existing live files were also opened at full atlas scale:
+
+- `gate-atlas.png`: six destinations are individually useful, but the family is visually mixed (flower-covered stone arch, cosmic dome, neon sci-fi doorway, waterfall arch, crystal-studded stone gate and timber shrine). This violates the one-world art grammar. Keep stable destination IDs and anchors, but replace the art as one coordinated six-gateway set after the generation allowance resets.
+- `road-top-atlas.png`: its four flat 2:1 diamonds correctly fit the ground plane and are preferable to raised-block tiles, but only four materials are available. Expand into a coherent set with corners, T/four-way junctions, edge transitions and subtle wear/plant margins. Avoid widening the path footprint.
+- `city-props-atlas.jpg`: the 4×4 sheet has baked checkerboard/cell separators and smoother 3D-like rendering than the pixel-art town direction. Existing border removal and palette quantization are transitional only; replace with clean, individually isolated pixel-art prop sprites.
+- `nexus-city-concept.jpg`: useful composition inspiration (central water feature, market stalls, tree canopy, portal landmarks, river/bridge and generous open grass), but its painterly render is not a runtime sprite atlas.
+
+The new full-town Magnific concept is a stronger pixel-art style target than the older painterly concept. The new terrain/path/building/nature sheets are not automatically production-ready: their cell counts, dividers, cropped edges and silhouette completeness must be measured before runtime use.
