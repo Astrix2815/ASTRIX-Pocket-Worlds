@@ -876,19 +876,44 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   expect(bondsAfterPhoto.friendship).toBe(bondsAfterPhoto.rapport);
   expect(bondsAfterPhoto.friendship).toBeGreaterThan(bondsAfterPicnic.friendship);
 
+  const readNpcRapport = async () => page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
+    const save = raw ? JSON.parse(raw) : {};
+    return save.npcChat?.conversations?.npc_mira?.rapport ?? 0;
+  });
+  let expectedRapport = bondsAfterPhoto.rapport;
+
   // A tea date alone does not unlock the relationship milestone.
   await page.locator('[data-npc-hangout="tea-date"]').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('hẹn hò uống trà');
+  await expect.poll(readNpcRapport).toBe(expectedRapport + 2);
+  expectedRapport += 2;
   await expect(page.locator('[data-npc-date-invite]')).toBeHidden();
-  await page.locator('[data-npc-hangout="stargazing"]').click();
-  await page.locator('[data-npc-hangout="stroll"]').click();
-  await page.locator('[data-npc-hangout="dance"]').click();
 
-  await page.locator('[data-play-emote="wave"]').click();
-  await expect(page.locator('#play-status')).toContainText('vẫy tay chào lại');
-  await page.locator('#play-npc-chat-input').fill('bn oi, mik thik di picnic nha');
+  // Wait for each scene action to persist before starting the next one.
+  await page.locator('[data-npc-hangout="stargazing"]').click();
+  await expect.poll(readNpcRapport).toBe(expectedRapport + 2);
+  expectedRapport += 2;
+  await page.locator('[data-npc-hangout="stroll"]').click();
+  await expect.poll(readNpcRapport).toBe(expectedRapport + 2);
+  expectedRapport += 2;
+  await page.locator('[data-npc-hangout="dance"]').click();
+  await expect.poll(readNpcRapport).toBe(expectedRapport + 2);
+  expectedRapport += 2;
+
+  // Different conversation topics each award their first-discovery bond point.
+  await page.locator('#play-npc-chat-input').fill('hom nay ban the nao?');
   await page.locator('#play-npc-chat-send').click();
-  await expect(page.locator('.play-npc-chat-prompts button').first()).toHaveText('Bạn khỏe không?');
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('hom nay ban the nao?');
+  await expect.poll(readNpcRapport).toBe(expectedRapport + 1);
+  expectedRapport += 1;
+  await page.locator('#play-npc-chat-input').fill('ke minh nghe mot cau chuyen nhe');
+  await page.locator('#play-npc-chat-send').click();
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('ke minh nghe mot cau chuyen nhe');
+  await expect.poll(readNpcRapport).toBe(expectedRapport + 1);
+  expectedRapport += 1;
+  expect(expectedRapport).toBeGreaterThanOrEqual(14);
+
   await page.locator('[data-play-emote="wave"]').click();
   await expect(page.locator('#play-status')).toContainText('vẫy tay chào lại');
   await expect(page.locator('[data-npc-date-invite]')).toBeVisible();
