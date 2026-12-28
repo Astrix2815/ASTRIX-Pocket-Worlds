@@ -34,7 +34,7 @@ Characters, armaments and game relic sets stay in the shared Index in release on
 - `GET /v1/museum/catalog`: return catalogue revision and public item metadata.
 - `POST /v1/integrations/pocket-worlds/unlink`: revoke the link and refresh tokens.
 
-The Bot currently exposes its Museum through Discord commands/views and local catalogue/storage modules; the repository inspection did not find these HTTP bridge routes. The Pocket Worlds adapter therefore validates the contract but deliberately does not claim that a live link already exists. The next Bot-side PR must implement the routes against the actual player storage and verify identity using Discord OAuth. Never accept a Discord user ID supplied by the browser as proof of identity.
+The Bot currently exposes its Museum through Discord commands/views and local catalogue/storage modules; the repository inspection did not find these HTTP bridge routes. A draft Bot-side implementation is now proposed in ASTRIX PR #482. It is not merged or deployed, so the Pocket Worlds adapter deliberately does not claim that a live link already exists. The next Bot-side PR must implement the routes against the actual player storage and verify identity using Discord OAuth. Never accept a Discord user ID supplied by the browser as proof of identity.
 
 ## Astral Arcade experience
 
@@ -76,8 +76,8 @@ Implemented in the Pocket Worlds feature branch:
 - Deterministic NPC attendance overlays for active recurring events.
 
 Not yet implemented / blocked on the Bot-side authenticated service:
-- Discord account-link OAuth callback and token revocation.
-- Live Museum ownership snapshot endpoint and signature verification.
+- Complete Pocket Worlds account-link consent and callback flow. The ASTRIX website proxy exists in draft PR #482, but Pocket Worlds still needs its own safe link UX / backend session handoff.
+- Live Museum sync in Pocket Worlds. The Bot endpoint and website proxy are proposed in draft PR #482 and require review, CI, deployment configuration and end-to-end testing.
 - Live Arcade session/action/result endpoints backed by `museum/arcade_session.py`.
 - Cross-service result claim into `museum/arcade_progression.py`.
 
