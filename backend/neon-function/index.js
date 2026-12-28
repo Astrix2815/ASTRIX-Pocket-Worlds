@@ -101,7 +101,9 @@ export default {
 
     const apiRequest = routed.request;
     const apiPath = new URL(apiRequest.url).pathname;
-    const response = apiPath === "/api/assets" || apiPath.startsWith("/api/assets/")
+    const response = apiPath === "/api/pocket-worlds/museum/snapshot"
+      ? await handleAstrixMuseumApi(apiRequest, process.env)
+      : apiPath === "/api/assets" || apiPath.startsWith("/api/assets/")
       ? await handlePlayerAssetsApi(apiRequest, process.env)
       : apiPath === "/api/player-save" || apiPath === "/api/player-save/estate"
         ? await handlePlayerSaveApi(apiRequest, process.env)
