@@ -1,6 +1,7 @@
 import { CROSS_GAME_STORIES } from './storybook';
 import { getLocalizedStory, hasLocalizedStory } from './storybook-localization';
 import { getWorldAtmosphere } from './world-atmosphere';
+import { NEXUS_CITY_UTC_OFFSET_MINUTES } from '../core/world-clock';
 import { getWorldCharacter, getWorldCharacterDialogue, WORLD_CHARACTERS } from './world-characters';
 import type { AppLanguage } from './language';
 import { translate } from './language';
@@ -534,7 +535,8 @@ function responseFor(
   intent: NpcChatIntent,
   language: NpcChatLanguage,
   memory: NpcChatMemory,
-  worldId: string
+  worldId: string,
+  simulationDate: Date
 ): string {
   const friend = getWorldCharacter(friendId);
   const persona = personaLine(friendId, memory, language === 'vi' ? 'vi' : 'en');
@@ -545,6 +547,9 @@ function responseFor(
   if (relationshipReply) return friend.name + ': ' + relationshipReply;
 
   if (language !== 'en' && language !== 'vi') {
+    if (intent === 'weather') {
+      return getNpcAmbientDialogue(friendId, worldId, simulationDate, language);
+    }
     return internationalReply(friend, intent, language, memory, text, friendId);
   }
 
@@ -596,7 +601,11 @@ function responseFor(
         : 'I am listening. What has today been feeling like for you?';
     }
     case 'weather': {
-      const atmosphere = getWorldAtmosphere(new Date(), worldId);
+      const atmosphere = getWorldAtmosphere(
+        simulationDate,
+        worldId,
+        worldId === 'astrix-multiverse-lobby' ? NEXUS_CITY_UTC_OFFSET_MINUTES : undefined
+      );
       return language === 'vi'
         ? 'Ở thế giới này hiện là ' + atmosphere.dayLabel.toLowerCase() + ', trời ' + atmosphere.weatherLabel.toLowerCase() + ' và đang vào mùa ' + atmosphere.seasonLabel.toLowerCase() + '. Mình thấy thời tiết hôm nay khá hợp để ' + (atmosphere.weather === 'drizzle' ? 'ngồi trú mưa, uống trà và nghe chuyện' : atmosphere.dayPart === 'night' ? 'ngắm trời và đi dạo chậm rãi' : 'đi dạo, chụp ảnh hoặc xây một góc nhỏ ngoài trời') + '.'
         : 'It is ' + atmosphere.dayLabel.toLowerCase() + ' in this world, the weather is ' + atmosphere.weatherLabel.toLowerCase() + ', and the season is ' + atmosphere.seasonLabel.toLowerCase() + '. It feels like a good time to ' + (atmosphere.weather === 'drizzle' ? 'find a cozy spot, sip tea and listen to a story' : atmosphere.dayPart === 'night' ? 'stargaze and take a slow walk' : 'wander, take photos or build a little outdoor nook') + '.';
@@ -662,7 +671,8 @@ export function buildNpcChatTurn(
   previousMemory: NpcChatMemory = createDefaultNpcChatMemory(),
   worldId = 'little-meadow',
   replyOverride?: string,
-  preferredLanguage: NpcChatLanguage = 'en'
+  preferredLanguage: NpcChatLanguage = 'en',
+  simulationDate: Date = new Date()
 ): NpcChatTurn {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
   const message = playerMessage.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
@@ -685,7 +695,7 @@ export function buildNpcChatTurn(
     recentMessages: previousMemory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
     sharedMoments: previousMemory.sharedMoments ?? []
   };
-  const fallbackReply = responseFor(friendId, message, intent, language, baseMemory, worldId);
+  const fallbackReply = responseFor(friendId, message, intent, language, baseMemory, worldId, simulationDate);
   const reply = (replyOverride?.trim() || fallbackReply).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 700);
   const memory: NpcChatMemory = {
     ...baseMemory,
@@ -731,7 +741,11 @@ export function getNpcAmbientDialogue(
   language: NpcChatLanguage = 'en'
 ): string {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
-  const atmosphere = getWorldAtmosphere(date, worldId);
+  const atmosphere = getWorldAtmosphere(
+    date,
+    worldId,
+    worldId === 'astrix-multiverse-lobby' ? NEXUS_CITY_UTC_OFFSET_MINUTES : undefined
+  );
   const persona = personaFor(friendId);
   const friend = getWorldCharacter(friendId);
   if (language !== 'en' && language !== 'vi') {
