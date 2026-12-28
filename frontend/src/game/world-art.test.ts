@@ -72,6 +72,26 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(rectangles.every(rect=>rect.every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
   });
 
+  it('renders eight distinct, pixel-snapped code-drawn tree species for the woods clearing',()=>{
+    const render=(identity:string)=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(nextColor:number,nextAlpha=1)=>{color=nextColor;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldDecoration(graphics,'tree',128,160,identity);
+      return pixels;
+    };
+    const ids=Array.from({length:8},(_,index)=>'woods-tree-'+String(index+1).padStart(2,'0'));
+    const variants=ids.map(render);
+    expect(new Set(variants.map(pixels=>JSON.stringify(pixels))).size).toBe(8);
+    for(const pixels of variants){
+      expect(pixels.length).toBeGreaterThan(90);
+      expect(pixels.every(pixel=>pixel.every(Number.isInteger)&&pixel.slice(1,5).every(value=>value%2===0))).toBe(true);
+    }
+  });
+
   it('builds a 2.5D diamond bridge deck with a pixel-snapped front fascia and abutments', () => {
     const rectangles: Array<[number, number, number, number]> = [];
     const graphics = {
