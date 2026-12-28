@@ -1222,6 +1222,7 @@ test('counts distinct NPC hangouts toward a persistent social request', async ({
 
   // A picnic with Pip advances Aster's request, but repeating Pip cannot farm it.
   await move('right');
+  await move('right');
   await expect(page.locator('[data-npc-interaction="picnic"]')).toBeVisible();
   await page.locator('[data-npc-interaction="picnic"]').click();
   await expect.poll(readProgress).toMatchObject({
