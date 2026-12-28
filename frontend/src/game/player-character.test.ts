@@ -114,11 +114,12 @@ describe('player-owned character domain model', () => {
     );
     const draft = parsePlayerCharacterDraft(JSON.stringify(sampleDraft()));
     const characters = ids.map((id) => confirmPlayerCharacterDraft(draft, id));
-    const collection = { schemaVersion: 1 as const, characters };
+    const collection = { schemaVersion: 1 as const, characters, selectedCharacterId: ids[1] };
     expect(MAX_PLAYER_CHARACTERS).toBe(3);
     expect(isValidPlayerCharacterCollection(collection)).toBe(true);
     expect(parsePlayerCharacterCollection(serializePlayerCharacterCollection(collection)))
       .toEqual(collection);
+    expect(isValidPlayerCharacterCollection({ ...collection, selectedCharacterId: 'npc_mira' })).toBe(false);
 
     expect(isValidPlayerCharacterCollection({
       schemaVersion: 1,
