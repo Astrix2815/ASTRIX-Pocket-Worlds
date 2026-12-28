@@ -137,4 +137,4 @@ The existing coherent 16-bit Magnific building atlas is now the primary visual s
 
 ## Furniture and district-prop activation — 2026-12-29
 
-Fourteen complete cells from the reviewed 9×4 nature/props source sheet now provide individual 2px-grid runtime sprites for 98 existing visual-only furniture, market, garden, riverside and observatory fixtures. The seven existing tree variants still cover eighteen tree fixtures. Incomplete/composite cells and mixed terrain/gateway sheets remain archived. No world tile, walkability, fixture coordinate, building footprint, resident identity or save data is changed.
+Fifteen complete cells from the reviewed 9×4 nature/props source sheet now provide individual 2px-grid runtime sprites for 98 existing visual-only furniture, market, garden, riverside and observatory fixtures. The seven existing tree variants still cover eighteen tree fixtures. Incomplete/composite cells and mixed terrain/gateway sheets remain archived. No world tile, walkability, fixture coordinate, building footprint, resident identity or save data is changed.

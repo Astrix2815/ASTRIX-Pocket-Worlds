@@ -63,7 +63,7 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityPathTextureKey('sand',10,10)).toBeUndefined();
   });
   it('maps reviewed furniture, market and garden prop cells to stable fixture art',()=>{
-    expect(NEXUS_CITY_PROP_ART_SOURCE_CELLS).toEqual([17,18,20,21,22,23,24,25,28,30,31,32,33,35]);
+    expect(NEXUS_CITY_PROP_ART_SOURCE_CELLS).toEqual([17,18,20,21,22,23,24,25,26,28,30,31,32,33,35]);
     expect(getNexusCityPropTextureKey('atrium-bench-west','bench')).toBe('nexus-city-prop-v2-cell-18');
     expect(getNexusCityPropTextureKey('market-stall-a','market-stall')).toBe('nexus-city-prop-v2-cell-28');
     expect(getNexusCityPropTextureKey('market-cafe-table-west','cafe-table')).toBe('nexus-city-prop-v2-cell-22');

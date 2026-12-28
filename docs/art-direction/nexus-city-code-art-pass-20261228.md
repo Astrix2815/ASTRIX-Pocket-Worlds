@@ -47,7 +47,7 @@ The owner asked for existing artwork to be corrected directly in code rather tha
 
 ## 2026-12-29 furniture and district-prop source integration
 
-- Activated fourteen complete, isolated prop cells from the already loaded 9×4 nature sheet: bench, tea table, lantern, market stall, cart, roofed sign, planter, shrub, rock garden, three reeds variants, star lantern and two crystal variants.
+- Activated fifteen complete, isolated prop cells from the already loaded 9×4 nature sheet: bench, tea table, lantern, market stall, cart, roofed sign, planter, shrub, rock garden, three reeds variants, star lantern and two crystal variants.
 - These source crops are deterministically assigned to 98 existing visual-only fixture IDs. All fixture coordinates, tile types, collision, resident positions, gateway anchors and saved world data remain unchanged.
 - Prop crops use the shared 32-colour palette and 2px pixel step; code-drawn versions remain the fallback when a source crop is missing.
-- Desktop/mobile browser checks require all fourteen prop source crops and all ninety-eight mapped fixture images to be present.
+- Desktop/mobile browser checks require all fifteen prop source crops and all ninety-eight mapped fixture images to be present.

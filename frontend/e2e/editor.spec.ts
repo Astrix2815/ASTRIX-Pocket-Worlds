@@ -1974,7 +1974,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(loadedAtlasPaths.some(path=>path.endsWith('/magnific/general-store-interiors.jpg'))).toBe(true);
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-source-crop-count','20');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-tree-art-v2','7/7');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-prop-art-v2','14/14');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-prop-art-v2','15/15');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-prop-art','98');
   // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){

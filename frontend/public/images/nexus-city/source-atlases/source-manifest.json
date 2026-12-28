@@ -356,7 +356,7 @@
     "codeDrawnTreeVariants": 8,
     "codeDrawnOutdoorFixtureRenderer": "drawCityFixture",
     "runtimeNatureTreeSprites": 7,
-    "runtimeNaturePropSprites": 14
+    "runtimeNaturePropSprites": 15
   },
   "liveRuntimeSources": [
     {
@@ -376,7 +376,7 @@
     "buildings": "20/20 unique Magnific building source cells are cropped into runtime textures; hand-authored NexusBuildingBlueprints remain the no-texture fallback.",
     "gateways": "9/9 stable destination gateways",
     "trees": "7/7 reviewed source tree variants are runtime sprites across 18 stable district fixture IDs; the existing eight code silhouettes remain the fallback.",
-    "outdoorFixtures": "NEXUS_CITY_FIXTURES uses seven reviewed tree variants across 18 stable tree IDs and fourteen reviewed prop cells across 98 stable furniture, market, garden, riverside and observatory fixture IDs. Other scenery remains on the shared Phaser pixel renderer.",
+    "outdoorFixtures": "NEXUS_CITY_FIXTURES uses seven reviewed tree variants across 18 stable tree IDs and fifteen reviewed prop cells across 98 stable furniture, market, garden, riverside and observatory fixture IDs. Other scenery remains on the shared Phaser pixel renderer.",
     "terrainAndRoads": "64x32 isometric ground diamonds rendered by drawNexusIsoTileTop",
     "npcRendering": "35 reviewed 128x128 26-frame source rigs at 1.12x; remaining 45/80 on native identity renderer pending review"
   }
