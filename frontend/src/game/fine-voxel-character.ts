@@ -265,6 +265,11 @@ export const NEXUS_RUNTIME_MAPPED_SOURCE_IDS:readonly string[]=Object.freeze([
   'npc_lilac','npc_oreo','npc_moonie','npc_rusty','npc_poppy','npc_sprinkles'
 ]);
 
+/** Twelve numbered sheets visually cross-checked against each resident's canonical role, key props and palette for this preview. Owner sign-off remains pending. */
+export const NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS:readonly string[]=Object.freeze([
+  ...NEXUS_RUNTIME_MAPPED_SOURCE_IDS
+]);
+
 /** These 40 numbered-sheet pairings remain provisional order/role matches. */
 export const NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS:readonly string[]=Object.freeze([
   'npc_kiwi','npc_snowdrop','npc_taffy','npc_rocket','npc_mint','npc_doodle','npc_pancake','npc_ripple',
@@ -277,7 +282,8 @@ export const NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS:readonly string[]=Object.fre
 /** Only exact named sources and supplemental boards without outstanding identity/art flags are enabled in Nexus City. */
 export const NEXUS_PLAYABLE_SOURCE_ART_IDS:readonly string[]=Object.freeze([
   ...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
-  ...NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS.filter(id=>!NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.includes(id))
+  ...NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS.filter(id=>!NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.includes(id)),
+  ...NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS
 ]);
 
 export type FineVoxelCreatureTrait =
