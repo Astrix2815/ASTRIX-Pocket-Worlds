@@ -483,6 +483,51 @@ function internationalReply(
   return friend.name + ': ' + line;
 }
 
+
+type RapportDialogueTier = 'gettingComfy' | 'goodFriends' | 'closePals';
+
+const RAPPORT_DIALOGUE: Record<AppLanguage, Record<RapportDialogueTier, { greeting: string; farewell: string }>> = {
+  en: {
+    gettingComfy: { greeting: 'It is nice to see you again. I hoped we would get to talk a little today.', farewell: 'See you soon. I hope the rest of your day treats you kindly.' },
+    goodFriends: { greeting: 'There you are! I saved a little time for us. What shall we do today?', farewell: 'Already time to go? Let us pick up our little adventures next time.' },
+    closePals: { greeting: 'My day feels brighter now that you are here. I was hoping we would meet again.', farewell: 'I will be looking forward to seeing you again. Take the scenic path home.' }
+  },
+  vi: {
+    gettingComfy: { greeting: 'Gặp lại bạn vui thật đấy. Mình cũng mong hôm nay được trò chuyện với bạn một chút.', farewell: 'Hẹn gặp lại nhé. Mong phần còn lại trong ngày của bạn thật nhẹ nhàng.' },
+    goodFriends: { greeting: 'Bạn đến rồi! Mình đã để dành chút thời gian cho chúng ta. Hôm nay cùng làm gì nhỉ?', farewell: 'Đã đến lúc bạn đi rồi sao? Lần sau mình lại tiếp tục những chuyến dạo chơi nhé.' },
+    closePals: { greeting: 'Ngày của mình vui hơn hẳn khi có bạn ở đây. Mình đã mong chúng ta lại gặp nhau.', farewell: 'Mình sẽ mong đến ngày gặp lại bạn. Trên đường về nhớ thong thả ngắm cảnh nhé.' }
+  },
+  ja: {
+    gettingComfy: { greeting: 'また会えてうれしいよ。今日は少しお話しできたらいいなと思っていたんだ。', farewell: 'またすぐ会おうね。残りの一日も穏やかに過ごせますように。' },
+    goodFriends: { greeting: '来てくれたんだね！一緒に過ごす時間を取っておいたよ。今日は何をしようか？', farewell: 'もう帰る時間なの？また次の小さな冒険を一緒に楽しもうね。' },
+    closePals: { greeting: '君が来てくれて、今日はもっと明るい日になったよ。また会えるのを楽しみにしていたんだ。', farewell: 'また会えるのを楽しみにしているよ。帰り道も景色を楽しんでね。' }
+  },
+  'zh-CN': {
+    gettingComfy: { greeting: '又见到你真好。我今天也一直想着能和你聊一会儿。', farewell: '一会儿再见。希望你接下来的时间也过得轻松愉快。' },
+    goodFriends: { greeting: '你来啦！我特意为我们留出了一点时间。今天想一起做些什么？', farewell: '已经要走了吗？下次我们继续一起探索生活中的小乐趣吧。' },
+    closePals: { greeting: '你来了，我的一天都明亮了起来。我一直期待再次见到你。', farewell: '我很期待再次见到你。回去的路上也慢慢欣赏风景吧。' }
+  },
+  hi: {
+    gettingComfy: { greeting: 'तुमसे फिर मिलकर अच्छा लगा। मैं सोच रहा था कि आज हम थोड़ी देर बातें कर सकें।', farewell: 'जल्द मिलेंगे। उम्मीद है तुम्हारा बाकी दिन भी सुकून से बीतेगा।' },
+    goodFriends: { greeting: 'तुम आ गए! मैंने हमारे लिए थोड़ा समय बचाकर रखा है। आज क्या करें?', farewell: 'क्या अब जाने का समय हो गया? अगली बार अपनी छोटी-छोटी सैर जारी रखेंगे।' },
+    closePals: { greeting: 'तुम्हारे आने से मेरा दिन और उजला हो गया। मैं फिर मिलने की उम्मीद कर रहा था।', farewell: 'मैं फिर मिलने का इंतज़ार करूँगा। घर लौटते समय रास्ते के नज़ारों का आनंद लेना।' }
+  },
+  ko: {
+    gettingComfy: { greeting: '다시 만나서 반가워. 오늘 조금 이야기할 수 있으면 좋겠다고 생각했어.', farewell: '곧 또 보자. 남은 하루도 편안하게 보내길 바라.' },
+    goodFriends: { greeting: '왔구나! 우리 함께 보낼 시간을 남겨 뒀어. 오늘은 뭘 해 볼까?', farewell: '벌써 갈 시간이야? 다음에는 우리 작은 모험을 이어 가자.' },
+    closePals: { greeting: '네가 와서 오늘 하루가 더 밝아졌어. 다시 만날 날을 기다리고 있었거든.', farewell: '다시 만날 날을 기다릴게. 돌아가는 길에도 주변 풍경을 천천히 즐겨.' }
+  }
+};
+
+function rapportDialogue(intent: NpcChatIntent, language: AppLanguage, rapport: number): string | null {
+  if (intent !== 'greeting' && intent !== 'farewell') return null;
+  const tier: RapportDialogueTier | null = rapport >= 14 ? 'closePals'
+    : rapport >= 8 ? 'goodFriends'
+    : rapport >= 4 ? 'gettingComfy' : null;
+  if (!tier) return null;
+  return RAPPORT_DIALOGUE[language][tier][intent];
+}
+
 function responseFor(
   friendId: string,
   text: string,
@@ -496,6 +541,8 @@ function responseFor(
   const normalized = normalizeText(text);
   const next = persona;
   const knownLike = memory.playerLikes[0];
+  const relationshipReply = rapportDialogue(intent, language, memory.rapport);
+  if (relationshipReply) return friend.name + ': ' + relationshipReply;
 
   if (language !== 'en' && language !== 'vi') {
     return internationalReply(friend, intent, language, memory, text, friendId);
