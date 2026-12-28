@@ -528,12 +528,11 @@ export function getNexusCityGroundTextureKey(tile:'grass'|'sand'|'stone'|'water'
   return 'nexus-city-ground-'+WATER_GROUND_CELLS[hash%WATER_GROUND_CELLS.length];
 }
 
-export function getNexusCityPathTextureKey(tile:'sand'|'stone',_x:number,_y:number):string{
-  // Keep a stable material per logical terrain type. Randomly alternating the
-  // two variants per cell made the paths read as a checkerboard mosaic.
-  // Use warm limestone for stone streets; cell 2 is dark slate and read as a grey checkerboard in the Market forecourt.
-  const cell=tile==='sand'?0:1;
-  return 'nexus-city-ai-road-'+cell;
+export function getNexusCityPathTextureKey(_tile:'sand'|'stone',_x:number,_y:number):undefined{
+  // Live road tops are painted by drawNexusIsoTileTop in the shared 2px pixel
+  // grammar. The four-cell generated atlas remains archived as a reference;
+  // repeating its diamonds created a stamped, ribbon-like path surface.
+  return undefined;
 }
 
 /** Select a real room from the inspected interior atlas for each building family. */
