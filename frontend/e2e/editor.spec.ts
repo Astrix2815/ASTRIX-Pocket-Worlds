@@ -1946,10 +1946,12 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   for(const [buildingId,coverage] of Object.entries(buildingAlphaCoverage)){
     expect(coverage,buildingId+' must retain visible source artwork after background removal').toBeGreaterThan(0.05);
   }
-  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(17);
-  expect(atlasResponses.map((item) => item.status)).toEqual(Array(17).fill(200));
-  await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBeGreaterThan(0);
-  expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(17);
+  // Only interior previews and seasonal atmosphere are loaded at runtime;
+  // terrain, roads, buildings, gateways, trees and outdoor fixtures are code-drawn.
+  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(2);
+  expect(atlasResponses.map((item) => item.status)).toEqual(Array(2).fill(200));
+  await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBe(0);
+  expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(2);
   // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
     // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
@@ -2212,15 +2214,16 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
   await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','35/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','45/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','1');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','1.12');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','3.9');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-road-art','4');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-secondary-gate-art','4');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-prop-art','16');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-prop-transparent-state','16/16');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-tree-art','6');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-code-art-coverage','20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer','hand-authored-blueprints');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-gateway-renderer','hand-authored-pixel');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-pixel');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-gateway-art','9/9');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','8/8');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-fixture-art',/^[1-9]\d*$/);
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-legacy-tree-art-suppressed',/^[1-9]\d*$/);
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-display-scale','0.84');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
