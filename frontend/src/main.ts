@@ -2474,6 +2474,11 @@ window.addEventListener('astrix:play-interaction', (event) => {
           getInventoryItemCopy(drop.itemId, appLanguage).name + ' ×' + drop.amount
         ).join(' · ');
         if (playStatus) playStatus.textContent = copy.collected(summary) + (detail.message ? ' · ' + detail.message : '');
+        dispatch('astrix:nexus-world-action', {
+          activityId: 'hidden-object-hunt',
+          targetId,
+          actionId: 'collect:' + targetId
+        });
       }
     } else if (gathered.status === 'already-collected') {
       if (playStatus) playStatus.textContent = copy.alreadyCollected + (detail.message ? ' · ' + detail.message : '');
