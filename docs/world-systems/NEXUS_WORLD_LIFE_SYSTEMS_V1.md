@@ -1,6 +1,6 @@
 # Nexus World Life Systems v1
 
-Scope: code-only expansion for Nexus City living-world systems. The implementation is stacked on the Town Calendar work and does not alter artwork, player-save schemas, production data or current Farm v1 behavior.
+Scope: code-only expansion for Nexus City living-world systems. The implementation is stacked on the Town Calendar work. Player Save v8 adds a bounded Worldseed garden section with a lossless v7 migration; no database migration, production data change, artwork change or Farm v1 change is required.
 
 ## Shared world time and realm profiles
 
