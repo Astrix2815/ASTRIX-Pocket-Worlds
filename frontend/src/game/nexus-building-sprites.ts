@@ -712,7 +712,7 @@ export const NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS = Object.freeze([0,2,3,4,5,7
 export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   let count=0;
   const buildingAlphaCoverage:Record<string,number>=Object.fromEntries(
-    NEXUS_BUILDING_BLUEPRINTS.map((blueprint)=>[blueprint.id,1])
+    NEXUS_BUILDING_BLUEPRINTS.map((blueprint)=>[blueprint.id,0])
   );
   document.documentElement.dataset.nexusCityBuildingSourceArtCoverage=NEXUS_CITY_BUILDING_SPRITES.length+'/20';
   document.documentElement.dataset.nexusCityBuildingRenderer='reviewed-magnific-source-crops';
