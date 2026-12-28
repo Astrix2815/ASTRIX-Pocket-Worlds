@@ -274,18 +274,6 @@
       "height": 800,
       "reviewStatus": "AI-generated 4×4 scenic prop atlas on checkerboard stock; the runtime uses border-connected neutral-background removal and alpha trimming.",
       "runtimeIntegration": "All sixteen cells are cropped and palette-quantized: fountain, bench, lamp, market stall, planter, flower bed, shrub, reeds, district sign, banner, cafe table, notice board, orrery, crystal, star lantern and flower cart. Four new visual-only props (two cafe tables, one notice board and one flower cart) are additive; existing fixture IDs/coordinates remain intact."
-    },
-    {
-      "id": "magnific-20261228-building-atlas-candidate",
-      "path": "https://www.magnific.com/app/creation/ksCseJo16B",
-      "role": "new-building-atlas-review-candidate",
-      "runtimeLoaded": false,
-      "provider": "Magnific",
-      "creationId": "ksCseJo16B",
-      "width": 1344,
-      "height": 768,
-      "reviewStatus": "reviewed; not selected for runtime because output contains visible cell dividers, repeated cottage-like silhouettes, fewer than the requested 20 distinct complete structures, and no reliable 5x4 crop layout",
-      "runtimeIntegration": "Kept as a style/quality comparison only. Do not load into runtime until a clean complete 20-building sheet is generated and individually reviewed."
     }
   ],
   "sourceInventory": {
