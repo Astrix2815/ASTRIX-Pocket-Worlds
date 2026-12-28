@@ -958,6 +958,7 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.locator('#play-mode-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-player-character-id', profileAfterCreate?.activeId ?? '');
   await expect(page.locator('#play-player-name')).toHaveText('Playing as Mây');
+  await expect(page.locator('#player-name-button')).toHaveText('Player: Mira');
 
   await page.locator('#play-mode-button').click();
   const acceptDelete = page.waitForEvent('dialog').then((dialog) => dialog.accept());
