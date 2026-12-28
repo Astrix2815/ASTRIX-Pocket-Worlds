@@ -253,7 +253,6 @@ export function getNexusCityTownCalendar(
 
   const townDate = getWorldClockTownDate(clock);
   const copy = COPY[language];
-  const firstOrdinal = getTownDayOrdinal(townDate);
   const events: NexusTownCalendarEvent[] = [];
 
   for (let offset = 0; offset < days; offset += 1) {
