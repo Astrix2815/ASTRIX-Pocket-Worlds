@@ -237,8 +237,9 @@ function isValidWorldseedGarden(value) {
   for (const id of WORLDSEED_PLOT_IDS) {
     const plot = value.garden.plots[id];
     if (!isPlainObject(plot) ||
-        !["id", "speciesId", "plantedAt", "lastWateredAt", "growthMinutesAccrued", "hybridParents"]
-          .includes("id") || plot.id !== id ||
+        ["id", "speciesId", "plantedAt", "lastWateredAt", "growthMinutesAccrued"]
+          .some((key) => !Object.prototype.hasOwnProperty.call(plot, key)) ||
+        plot.id !== id ||
         Object.keys(plot).some((key) =>
           !["id", "speciesId", "plantedAt", "lastWateredAt", "growthMinutesAccrued", "hybridParents"].includes(key)) ||
         !(plot.speciesId === null || (typeof plot.speciesId === "string" && WORLDSEED_SPECIES_IDS.has(plot.speciesId))) ||
@@ -333,7 +334,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         sameJsonValue(currentDocument.inventory, nextDocument.inventory)) {
       return { ok: true };
     }
-    if (nextVersion === 5 || nextVersion === 6 || nextVersion === 7) {
+    if (nextVersion === 5 || nextVersion === 6 || nextVersion === 7 || nextVersion === 8) {
       const migration = migrateLegacyFarmState(currentDocument.inventory);
       if (!sameJsonValue(currentDocument.estate, nextDocument.estate) ||
           !sameJsonValue(migration.inventory, nextDocument.inventory) ||
