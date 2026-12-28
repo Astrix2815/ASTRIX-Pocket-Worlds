@@ -94,8 +94,8 @@ jobs:
           fi
           grep -qi "astrix" /tmp/astrix-preview-index.html
           asset_path=$(node --input-type=module -e 'import fs from "node:fs"; const html=fs.readFileSync("/tmp/astrix-preview-index.html","utf8"); const match=html.match(/<script[^>]+src="([^"]+\.js)"/i) || html.match(/<link[^>]+href="([^"]+\.css)"/i); if(!match) process.exit(1); process.stdout.write(match[1]);')
-          asset_path="\${asset_path#./}"
-          asset_path="\${asset_path#/}"
+          asset_path="${asset_path#./}"
+          asset_path="${asset_path#/}"
           curl --fail --silent "http://127.0.0.1:4179/$asset_path" -o /tmp/astrix-preview-asset
           test -s /tmp/astrix-preview-asset
           printf '%s\n' "Source commit: $GITHUB_SHA" "CI run: $GITHUB_RUN_NUMBER" > experiment-package/BUILD.txt
