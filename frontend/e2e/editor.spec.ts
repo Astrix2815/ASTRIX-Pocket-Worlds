@@ -1055,7 +1055,11 @@ test('Character Studio avatar and player name persist with the last safe positio
   await expect(liveCanvas).toBeVisible();
   const initialPreview = await liveCanvas.evaluate((canvas) => {
     const context = (canvas as HTMLCanvasElement).getContext('2d');
-    return context ? Array.from(context.getImageData(0, 0, 48, 96).data) : [];
+    if (!context) return 0;
+    const pixels = context.getImageData(0, 0, 48, 96).data;
+    let hash = 2166136261;
+    for (const value of pixels) hash = Math.imul(hash ^ value, 16777619);
+    return hash >>> 0;
   });
   await studio.locator('input[name="name"]').fill('Mây');
   await studio.locator('select[name="bodyBase"]').selectOption('petite');
@@ -1080,7 +1084,7 @@ test('Character Studio avatar and player name persist with the last safe positio
     let hash = 2166136261;
     for (const value of pixels) hash = Math.imul(hash ^ value, 16777619);
     return hash >>> 0;
-  })).not.toBe(initialPreview.join(','));
+  })).not.toBe(initialPreview);
 
   await studio.locator('textarea[name="concept"]').fill('A gentle cloud fox who enjoys quiet gardens.');
   await studio.locator('#player-character-save').click();
