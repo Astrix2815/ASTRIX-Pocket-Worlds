@@ -2211,6 +2211,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-road-art','4');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-secondary-gate-art','4');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-prop-art','16');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-prop-transparent-state','16/16');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
