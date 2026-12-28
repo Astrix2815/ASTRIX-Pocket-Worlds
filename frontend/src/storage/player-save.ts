@@ -150,13 +150,13 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
       typeof candidate.friendAdventure !== 'object' || candidate.friendAdventure === null ||
       typeof candidate.storybook !== 'object' || candidate.storybook === null ||
       typeof candidate.npcChat !== 'object' || candidate.npcChat === null ||
-      ((candidate.schemaVersion >= 3) &&
+      (((candidate.schemaVersion as number) >= 3) &&
         (typeof candidate.inventory !== 'object' || candidate.inventory === null)) ||
-      ((candidate.schemaVersion >= 4) &&
+      (((candidate.schemaVersion as number) >= 4) &&
         (typeof candidate.estate !== 'object' || candidate.estate === null)) ||
-      ((candidate.schemaVersion >= 5) &&
+      (((candidate.schemaVersion as number) >= 5) &&
         (typeof candidate.farm !== 'object' || candidate.farm === null)) ||
-      ((candidate.schemaVersion >= 6) &&
+      (((candidate.schemaVersion as number) >= 6) &&
         (typeof candidate.worldClock !== 'object' || candidate.worldClock === null)) ||
       (candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION &&
         (typeof candidate.playerCharacters !== 'object' || candidate.playerCharacters === null ||
@@ -171,23 +171,23 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
   const inventory = candidate.schemaVersion === 2
     ? createDefaultInventory()
     : parseInventoryState(JSON.stringify(candidate.inventory));
-  const estate = candidate.schemaVersion >= 4
+  const estate = (candidate.schemaVersion as number) >= 4
     ? parseEstateState(JSON.stringify(candidate.estate))
     : createDefaultEstateState();
   const migratedFarm = candidate.schemaVersion === 4
     ? migrateLegacyFarmState(inventory)
     : null;
   const normalizedInventory = migratedFarm?.inventory ?? inventory;
-  const farm = candidate.schemaVersion >= 5
+  const farm = (candidate.schemaVersion as number) >= 5
     ? parseFarmState(JSON.stringify(candidate.farm))
     : migratedFarm?.farm ?? createDefaultFarmState();
-  const worldClock = candidate.schemaVersion >= 6
+  const worldClock = (candidate.schemaVersion as number) >= 6
     ? parseWorldClock(JSON.stringify(candidate.worldClock))
     : createDefaultWorldClock(new Date(candidate.updatedAt));
-  const playerCharacters = candidate.schemaVersion >= 7
+  const playerCharacters = (candidate.schemaVersion as number) >= 7
     ? parsePlayerCharacterCollection(JSON.stringify(candidate.playerCharacters))
     : createDefaultPlayerCharacterCollection();
-  const activePlayerCharacterId = candidate.schemaVersion >= 7
+  const activePlayerCharacterId = (candidate.schemaVersion as number) >= 7
     ? candidate.activePlayerCharacterId as string | null
     : null;
   if (activePlayerCharacterId !== null &&
