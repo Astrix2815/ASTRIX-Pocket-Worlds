@@ -1,0 +1,76 @@
+import type { WorldClockSeason } from '../core/world-clock';
+
+export const WORLDSEED_SCHEMA_VERSION = 1 as const;
+export type WorldseedGrowthStage = 'seed' | 'sprout' | 'budding' | 'flowering' | 'harvestable';
+export interface WorldseedSpecies {
+  id: string;
+  name: string;
+  seasons: readonly WorldClockSeason[];
+  growthMinutes: number;
+  waterEveryMinutes: number;
+  parentSpecies?: readonly [string, string];
+  harvestItemId: string;
+}
+export interface WorldseedPlot {
+  id: string;
+  speciesId: string | null;
+  plantedAt: string | null;
+  lastWateredAt: string | null;
+  growthMinutesAccrued: number;
+  hybridParents?: readonly [string, string];
+}
+export interface WorldseedGardenState {
+  schemaVersion: typeof WORLDSEED_SCHEMA_VERSION;
+  plots: Readonly<Record<string, WorldseedPlot>>;
+  unlockedSpecies: readonly string[];
+}
+export const WORLDSEED_SPECIES: readonly WorldseedSpecies[] = Object.freeze([
+  { id: 'lumen-petal', name: 'Lumen Petal', seasons: ['spring', 'summer'], growthMinutes: 720, waterEveryMinutes: 240, harvestItemId: 'lumen-petal' },
+  { id: 'moon-bloom', name: 'Moon Bloom', seasons: ['autumn', 'winter'], growthMinutes: 1080, waterEveryMinutes: 360, harvestItemId: 'moon-bloom' },
+  { id: 'resonance-vine', name: 'Resonance Vine', seasons: ['summer', 'autumn'], growthMinutes: 1440, waterEveryMinutes: 300, harvestItemId: 'resonance-shard' },
+  { id: 'stardust-orchid', name: 'Stardust Orchid', seasons: ['spring', 'winter'], growthMinutes: 1800, waterEveryMinutes: 420, harvestItemId: 'stardust' },
+  { id: 'glass-daisy', name: 'Glass Daisy', seasons: ['spring', 'summer', 'autumn', 'winter'], growthMinutes: 900, waterEveryMinutes: 300, harvestItemId: 'glass-bead' }
+]);
+export const WORLDSEED_HYBRIDS = Object.freeze([
+  { id: 'aurora-bloom', parents: ['lumen-petal', 'moon-bloom'] as const, result: 'aurora-bloom', harvestItemId: 'aurora-pollen' },
+  { id: 'echo-orchid', parents: ['resonance-vine', 'stardust-orchid'] as const, result: 'echo-orchid', harvestItemId: 'echo-seed' }
+]);
+export function createWorldseedGarden(plotIds: readonly string[]): WorldseedGardenState {
+  if (!plotIds.length || plotIds.length > 64 || new Set(plotIds).size !== plotIds.length ||
+      plotIds.some((id) => !id || id.length > 96)) throw new TypeError('Invalid Worldseed plot IDs');
+  return { schemaVersion: WORLDSEED_SCHEMA_VERSION, plots: Object.fromEntries(plotIds.map((id) => [id, {
+    id, speciesId: null, plantedAt: null, lastWateredAt: null, growthMinutesAccrued: 0
+  }])), unlockedSpecies: ['lumen-petal', 'glass-daisy'] };
+}
+export function plantWorldseed(state: WorldseedGardenState, plotId: string, speciesId: string, plantedAt: string, season: WorldClockSeason): WorldseedGardenState {
+  const plot = state.plots[plotId];
+  const species = WORLDSEED_SPECIES.find((item) => item.id === speciesId);
+  if (!plot || !species || !state.unlockedSpecies.includes(speciesId) || !species.seasons.includes(season) ||
+      plot.speciesId || !Number.isFinite(Date.parse(plantedAt))) throw new RangeError('Worldseed cannot be planted in this plot');
+  return { ...state, plots: { ...state.plots, [plotId]: { ...plot, speciesId, plantedAt, lastWateredAt: plantedAt, growthMinutesAccrued: 0 } } };
+}
+export function waterWorldseed(state: WorldseedGardenState, plotId: string, wateredAt: string): WorldseedGardenState {
+  const plot = state.plots[plotId];
+  if (!plot?.speciesId || !Number.isFinite(Date.parse(wateredAt)) ||
+      (plot.lastWateredAt && Date.parse(wateredAt) < Date.parse(plot.lastWateredAt))) throw new RangeError('Invalid Worldseed watering action');
+  return { ...state, plots: { ...state.plots, [plotId]: { ...plot, lastWateredAt: wateredAt } } };
+}
+export function getWorldseedGrowthStage(plot: WorldseedPlot, now: string): WorldseedGrowthStage {
+  const species = WORLDSEED_SPECIES.find((item) => item.id === plot.speciesId);
+  if (!species || !plot.plantedAt || !Number.isFinite(Date.parse(now))) return 'seed';
+  const minutes = Math.max(0, (Date.parse(now) - Date.parse(plot.plantedAt)) / 60000);
+  const watered = plot.lastWateredAt ? Math.max(0, (Date.parse(now) - Date.parse(plot.lastWateredAt)) / 60000) <= species.waterEveryMinutes : false;
+  const progress = watered ? minutes : Math.min(minutes, species.growthMinutes * 0.35);
+  if (progress >= species.growthMinutes) return 'harvestable';
+  if (progress >= species.growthMinutes * 0.75) return 'flowering';
+  if (progress >= species.growthMinutes * 0.45) return 'budding';
+  if (progress >= species.growthMinutes * 0.15) return 'sprout';
+  return 'seed';
+}
+export function crossbreedWorldseed(state: WorldseedGardenState, plotId: string, firstParent: string, secondParent: string): WorldseedGardenState {
+  const plot = state.plots[plotId];
+  const recipe = WORLDSEED_HYBRIDS.find((item) => item.parents.includes(firstParent as never) && item.parents.includes(secondParent as never));
+  if (!plot || plot.speciesId || !recipe || firstParent === secondParent ||
+      !state.unlockedSpecies.includes(firstParent) || !state.unlockedSpecies.includes(secondParent)) throw new RangeError('Worldseed hybrid recipe is unavailable');
+  return { ...state, plots: { ...state.plots, [plotId]: { ...plot, speciesId: recipe.result, hybridParents: [firstParent, secondParent] } } };
+}
