@@ -2157,7 +2157,10 @@ export class PlayScene extends Phaser.Scene {
             banner:{width:82,height:116,offsetY:3,originY:1},
             'astral-orrery':{width:108,height:116,offsetY:4,originY:1},
             'astral-crystal':{width:76,height:96,offsetY:3,originY:1},
-            'star-lantern':{width:64,height:106,offsetY:3,originY:1}
+            'star-lantern':{width:64,height:106,offsetY:3,originY:1},
+            'cafe-table':{width:104,height:82,offsetY:3,originY:1},
+            'notice-board':{width:82,height:110,offsetY:3,originY:1},
+            'flower-cart':{width:108,height:98,offsetY:3,originY:1}
           }[fixture.type];
           const {width:displayWidth,height:displayHeight,offsetY,originY}=fixtureDisplay;
           const sprite=this.add.image(point.x,point.y+offsetY,fixtureTextureKey)
