@@ -1,25 +1,27 @@
-# ASTRIX Pocket Worlds — Experimental Nexus City build
+# ASTRIX Pocket Worlds — Nexus City experimental build
 
-This is a browser-only test package generated from a validated feature snapshot.
+This browser-only test package is built from the **Draft visual pass in PR #144**.
 
-- Snapshot: PR #142 and its integration base.
-- Source commit: 1bad58ee01b4c7acee7c31e2d38bdb7b4a0f6ecd.
-- This is a Draft feature build, not a Production release.
-- It uses a separate local origin at http://127.0.0.1:4173; browser-local test saves are isolated from the production website's origin.
+- Pull request: [#144 — Nexus City visual readability pass](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/144)
+- Feature branch: `feat/nexus-city-ai-art-overhaul-20261228`
+- Integration base: `feat/nexus-city-experimental-build-20261228`
+- Exact source commit and GitHub Actions run: see `BUILD.txt` in this ZIP.
+- This is an experimental preview, **not a Production release**.
+- It uses the separate local origin `http://127.0.0.1:4173`; browser-local test saves are isolated from the production website's origin.
 
 ## Start on Windows
 
 1. Extract the entire ZIP file to a normal folder.
-2. Open the extracted folder in File Explorer.
-3. Right-click Start-NexusCity-Test.ps1 and choose Run with PowerShell, or open PowerShell in that folder and run:
+2. Make sure Node.js **22.12 or newer** is installed.
+3. Open PowerShell in the extracted folder and run:
 
 ~~~powershell
 .\Start-NexusCity-Test.ps1
 ~~~
 
-4. The browser opens the Nexus City preview. Keep the PowerShell window open; press Enter there to stop the local server.
+The browser opens the Nexus City preview. Keep the PowerShell window open; press Enter there to stop the local server.
 
-Requirements: Node.js 22.12 or newer. The preview server listens on loopback only (127.0.0.1); it is not exposed to the LAN.
+You can also right-click `Start-NexusCity-Test.ps1` in File Explorer and choose **Run with PowerShell**.
 
 To use another local port:
 
@@ -27,38 +29,34 @@ To use another local port:
 .\Start-NexusCity-Test.ps1 -Port 4174
 ~~~
 
+The preview server listens on loopback only (`127.0.0.1`); it is not exposed to the LAN.
+
 ## What this snapshot contains
 
-- The Nexus City expanded world and resident schedule foundations from the existing feature stack.
-- Simulated town clock and UTC+7 calendar, plus seasonal atmosphere and town events.
-- Cozy NPC interaction, relationship memory and the player-initiated special-date milestone included by the integration branch.
-- Resident birthdays and birthday greetings.
-- The deterministic Daily Activity Board and its Play HUD.
-- The upcoming 14-day Town Calendar for birthdays and seasonal festivals.
+- The 120×120 Nexus City map, six districts, 64×32 isometric visual grid and existing 32px movement/collision grid.
+- Twenty stable building IDs, nine distinct destination gateway silhouettes and eighteen visual-only tree fixtures using eight code-drawn tree silhouettes.
+- Narrower pedestrian paths, a smaller Riverside courtyard, a compact two-tier Observatory rise, and softer seasonal ambience (small summer nature accents and winter snowflakes).
+- All 80 canonical resident IDs and positions. Thirty-five reviewed source-art rigs are enabled; the remaining 45 residents retain the identity-safe native renderer rather than being assigned provisional source art.
+- The simulated town clock, UTC+7 calendar, seasonal atmosphere, town events, resident routines, dialogue and relationship memory.
+- Resident birthdays and greetings, the Daily Activity Board, and the 14-day Town Calendar.
 - Six production UI languages: English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean.
-- Responsive desktop/mobile Play HUD work covered by the green CI browser tests.
-- Player Save v7 / Character Studio, including appearance-sensitive interior texture caching, custom-avatar name-tag/emote placement, and six-language cloud-save copy.
+- Responsive desktop/mobile Play HUD and the existing Player Save v7 / Character Studio frontend.
 
 ## Deliberately not enabled in this package
 
-This artifact is a static frontend build with the CI cloud-auth variables blank. Neon sign-in, account cloud saves, online Lobby/Voice and backend mutations are not configured as a live environment here. Do not use it as a production multiplayer test.
+This is a static frontend build with the CI cloud-auth variables blank. Neon sign-in, account cloud saves, online Lobby/Voice and backend mutations are not configured as a live environment here. Do not use it as a production multiplayer test.
 
-The package does not claim to include every open PR in the repository. In particular, these are separate or newer workstreams and are not silently mixed into this snapshot:
-
-- PR #120's additional social hangout-request quest branch.
-- PR #127's Gemini quota to local Qwen/Gemma fallback work.
-- Other parallel Draft branches that have not been integrated and revalidated on this exact snapshot.
-
-The current snapshot also predates 17 newer commits on main. Those include the separate Nexus AI task-service/API foundation and related changes. This preview is therefore a playable Nexus City feature snapshot, not a full integration of every current repository branch.
+The package contains the integration base plus PR #144's feature-branch changes. It does not silently include every other open Draft branch or unmerged parallel workstream.
 
 ## Test suggestions
 
-- Open the Multiverse Central Lobby and enter the Nexus City preview.
-- Walk around the districts and talk to residents; try different topics and shared activities.
+- Open the Multiverse Central Lobby and enter Nexus City.
+- Visit all six districts; inspect gateways, buildings, trees, bridges and paths at normal gameplay zoom.
+- Walk around and talk to residents; try different topics and shared activities.
 - Change language to Vietnamese, Japanese, Simplified Chinese, Hindi or Korean and check the same HUD.
 - Open Daily ideas and Town calendar; check birthday/festival cards and their dates.
-- Try the special-date invitation after building sufficient rapport and sharing a tea date.
 - Test the clock, sleep-to-morning action, indoor/outdoor routines and seasonal atmosphere.
+- Check both desktop and phone-sized viewports.
 
 ## Data and safety
 
