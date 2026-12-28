@@ -1574,13 +1574,21 @@ export class PlayScene extends Phaser.Scene {
   /** Create compact native 16×32 ASTRIX frames so the room avatar is not a tiny 16px mark inside a 128px transparent canvas. */
   private getNexusInteriorDefaultPlayerTexture(facing:AvatarDirection,walkFrame=0):string{
     const frame=Math.max(0,Math.min(4,Math.floor(walkFrame)));
-    const key='astrix-nexus-room-player-'+facing+'-'+frame;
+    const key='astrix-nexus-room-player-'+(this.selectedPlayerCharacter?.id ?? 'default')+'-'+facing+'-'+frame;
     if(this.textures.exists(key))return key;
     const graphics=this.add.graphics();
-    drawAstrixPlayerPixelCharacter(
-      graphics,8,32,frame,facing,
-      {action:frame===0?'idle':'walk',frame}
-    );
+    const pose: FineVoxelCharacterPose = { action:frame===0?'idle':'walk',frame };
+    if(this.selectedPlayerCharacter){
+      const character: FineVoxelCharacter = {
+        id:this.selectedPlayerCharacter.id,
+        bodyBase:this.selectedPlayerCharacter.appearance.bodyBase,
+        palette:{...this.selectedPlayerCharacter.appearance.palette},
+        style:{...this.selectedPlayerCharacter.appearance.style}
+      };
+      drawFineVoxelCharacter(graphics,8,32,character,frame,facing,pose);
+    }else{
+      drawAstrixPlayerPixelCharacter(graphics,8,32,frame,facing,pose);
+    }
     graphics.generateTexture(key,16,32);
     graphics.destroy();
     return key;
@@ -1618,7 +1626,7 @@ export class PlayScene extends Phaser.Scene {
       ? {...restorePosition}
       : {...layout.spawn};
     this.nexusInteriorLayout=layout;
-    this.nexusInteriorUsesDefaultAvatar=!(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey));
+    this.nexusInteriorUsesDefaultAvatar=Boolean(this.selectedPlayerCharacter)||!(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey));
     const roomActorScale=this.nexusInteriorUsesDefaultAvatar
       ? roomScale*NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE
       : roomScale*0.3;
@@ -3284,6 +3292,18 @@ export class PlayScene extends Phaser.Scene {
       );
       this.drawAvatar();
       this.positionAvatarVisual();
+      if(this.nexusInteriorOverlay && this.nexusInteriorPlayer){
+        this.nexusInteriorUsesDefaultAvatar=Boolean(this.selectedPlayerCharacter)||!(this.avatarTextureKey&&this.textures.exists(this.avatarTextureKey));
+        if(this.nexusInteriorUsesDefaultAvatar){
+          this.nexusInteriorPlayer.setScale(this.nexusInteriorRoomScale*NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE)
+            .setTexture(this.getNexusInteriorDefaultPlayerTexture(this.nexusInteriorFacing,0))
+            .setFlipX(false);
+        }else if(this.avatarTextureKey){
+          this.nexusInteriorPlayer.setScale(this.nexusInteriorRoomScale*0.3)
+            .setTexture(this.avatarTextureKey)
+            .setFlipX(this.nexusInteriorFacing==='left');
+        }
+      }
     } catch {
       this.selectedPlayerCharacter = undefined;
       this.drawAvatar();
