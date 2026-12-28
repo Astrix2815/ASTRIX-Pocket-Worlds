@@ -7,6 +7,14 @@ describe('Worldseed Garden', () => {
     expect(planted.plots['plot-a']?.speciesId).toBe('lumen-petal');
     expect(() => plantWorldseed(state, 'plot-a', 'moon-bloom', '2027-03-20T08:00:00Z', 'spring')).toThrow();
   });
+  it('unlocks seasonal starter seeds but keeps hybrid species behind crossbreeding', () => {
+    const state = createWorldseedGarden(['plot-a']);
+    expect(state.unlockedSpecies).toEqual([
+      'lumen-petal', 'moon-bloom', 'resonance-vine', 'stardust-orchid', 'glass-daisy'
+    ]);
+    expect(state.unlockedSpecies).not.toContain('aurora-bloom');
+    expect(state.unlockedSpecies).not.toContain('echo-orchid');
+  });
   it('tracks growth and validates monotonic watering', () => {
     let state = createWorldseedGarden(['plot-a']);
     state = plantWorldseed(state, 'plot-a', 'lumen-petal', '2027-03-20T08:00:00Z', 'spring');
