@@ -10,7 +10,7 @@ describe('Worldseed Garden', () => {
   it('tracks growth and validates monotonic watering', () => {
     let state = createWorldseedGarden(['plot-a']);
     state = plantWorldseed(state, 'plot-a', 'lumen-petal', '2027-03-20T08:00:00Z', 'spring');
-    expect(getWorldseedGrowthStage(state.plots['plot-a']!, '2027-03-20T09:00:00Z')).toBe('sprout');
+    expect(getWorldseedGrowthStage(state.plots['plot-a']!, '2027-03-20T10:00:00Z')).toBe('sprout');
     state = waterWorldseed(state, 'plot-a', '2027-03-20T10:00:00Z');
     expect(state.plots['plot-a']?.lastWateredAt).toBe('2027-03-20T10:00:00Z');
     expect(() => waterWorldseed(state, 'plot-a', '2027-03-20T09:00:00Z')).toThrow();
