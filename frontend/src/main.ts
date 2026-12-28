@@ -485,6 +485,11 @@ const playerCharacterCreateForm = document.querySelector<HTMLFormElement>('#play
 const playerCharacterNameInput = document.querySelector<HTMLInputElement>('#player-character-name');
 const playerCharacterConceptInput = document.querySelector<HTMLTextAreaElement>('#player-character-concept');
 const playerCharacterBodySelect = document.querySelector<HTMLSelectElement>('#player-character-body');
+const playerCharacterSkinColor = document.querySelector<HTMLInputElement>('#player-character-skin-color');
+const playerCharacterHairColor = document.querySelector<HTMLInputElement>('#player-character-hair-color');
+const playerCharacterOutfitColor = document.querySelector<HTMLInputElement>('#player-character-outfit-color');
+const playerCharacterTrimColor = document.querySelector<HTMLInputElement>('#player-character-trim-color');
+const playerCharacterAccentColor = document.querySelector<HTMLInputElement>('#player-character-accent-color');
 const playerCharacterStatus = document.querySelector<HTMLElement>('#player-character-status');
 
 const playFriendQuestStatus = document.querySelector<HTMLElement>('#play-friend-quest-status');
@@ -1996,6 +2001,11 @@ function renderPlayerCharacterManager(): void {
   if (playerCharacterNameInput) playerCharacterNameInput.value = '';
   if (playerCharacterConceptInput) playerCharacterConceptInput.value = '';
   if (playerCharacterBodySelect) playerCharacterBodySelect.value = 'standard';
+  if (playerCharacterSkinColor) playerCharacterSkinColor.value = '#f1c6a5';
+  if (playerCharacterHairColor) playerCharacterHairColor.value = '#654b43';
+  if (playerCharacterOutfitColor) playerCharacterOutfitColor.value = '#6a8f7a';
+  if (playerCharacterTrimColor) playerCharacterTrimColor.value = '#f3d59a';
+  if (playerCharacterAccentColor) playerCharacterAccentColor.value = '#8b79b5';
 }
 
 function openPlayerCharacterManager(): void {
@@ -2079,11 +2089,25 @@ playerCharacterCreateForm?.addEventListener('submit', (event) => {
     const name = playerCharacterNameInput?.value ?? '';
     const concept = playerCharacterConceptInput?.value ?? '';
     const bodyBase = playerCharacterBodySelect?.value ?? 'standard';
+    const readColor = (input: HTMLInputElement | null, fallback: string): number => {
+      const match = /^#?([0-9a-f]{6})$/i.exec(input?.value ?? fallback);
+      if (!match) throw new Error(translate('Please choose valid appearance colors.', appLanguage));
+      return Number.parseInt(match[1]!, 16);
+    };
     const draft = parsePlayerCharacterDraft(JSON.stringify({
       schemaVersion: 1,
       name,
       concept,
-      appearance: { bodyBase }
+      appearance: {
+        bodyBase,
+        palette: {
+          skin: readColor(playerCharacterSkinColor, '#f1c6a5'),
+          hair: readColor(playerCharacterHairColor, '#654b43'),
+          outfit: readColor(playerCharacterOutfitColor, '#6a8f7a'),
+          trim: readColor(playerCharacterTrimColor, '#f3d59a'),
+          accent: readColor(playerCharacterAccentColor, '#8b79b5')
+        }
+      }
     }));
     const randomBytes = new Uint8Array(8);
     window.crypto.getRandomValues(randomBytes);
