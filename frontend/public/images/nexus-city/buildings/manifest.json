@@ -435,13 +435,14 @@
     "pixAICompletedBuildingQuadrants": 2,
     "magnificBuildingAtlasCells": 50,
     "magnificSpecialtyBuildingCellsUsed": 20,
-    "runtimeBuildingSprites": 20,
+    "runtimeBuildingSprites": 0,
     "standaloneBuildingPngExports": 0,
-    "unassignedPixAICompletedBuildingQuadrants": 16
+    "unassignedPixAICompletedBuildingQuadrants": 16,
+    "codeDrawnBuildingBlueprints": 20
   },
   "backgroundRemoval": "adaptive border-connected warm-paper flood fill per source cell; enclosed plaster and stone remain preserved",
   "proceduralSpecialtyFallbacks": [],
-  "componentAtlasesAreRegisteredAsTransparentTextures": true,
-  "assetDelivery": "All 20 stable building IDs use unique runtime-generated textures from the same existing Magnific 10x5 pixel-art architecture atlas. PixAI complete-building sheets remain preserved as source references, but are no longer mixed into the live building cast. Stable IDs and footprints are unchanged.",
-  "visualReviewNote": "The 20 runtime building sprites now share one source atlas, camera and pixel-art rendering language. Unique source slots prove non-duplication only; identity silhouette, scale and overlap still require desktop/mobile gameplay screenshot review."
+  "componentAtlasesAreRegisteredAsTransparentTextures": false,
+  "assetDelivery": "All 20 stable building IDs are painted by unique Phaser Graphics blueprints in nexus-building-art.ts. The 20 Magnific source cells remain archived provenance and contact-sheet references only. No standalone building PNG exports or runtime building textures are generated.",
+  "visualReviewNote": "The live twenty-building cast uses distinct authored code silhouettes. The archived Magnific cell mapping proves source provenance only; final roof/facade scale and building/NPC overlap still require desktop/mobile gameplay screenshot review."
 }
