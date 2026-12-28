@@ -159,6 +159,36 @@ async function seedWorldWithNpc(page: Page, npcId: string): Promise<void> {
   }, npcId);
 }
 
+async function seedWorldWithNpcs(
+  page: Page,
+  residents: Array<{ id: string; x: number; y: number }>
+): Promise<void> {
+  await page.addInitScript((entries) => {
+    const now = new Date().toISOString();
+    const worldId = 'e2e-social-hangout-world';
+    const world = {
+      schemaVersion: 1,
+      id: worldId,
+      name: 'E2E Social Hangout Meadow',
+      width: 32,
+      height: 20,
+      tiles: Array.from({ length: 20 }, () => Array<string>(32).fill('grass')),
+      decorations: entries.map((resident, index) => ({
+        id: 'e2e-hangout-npc-' + index,
+        type: resident.id,
+        x: resident.x,
+        y: resident.y,
+        rotation: 0,
+        scale: 1,
+        locked: false
+      })),
+      updatedAt: now
+    };
+    const workspace = { schemaVersion: 1, activeWorldId: worldId, worlds: [world], updatedAt: now };
+    localStorage.setItem('astrix-pocket-worlds:workspace:v1', JSON.stringify(workspace));
+  }, residents);
+}
+
 async function seedWorldWithDecoration(page: Page, type: 'tree' | 'flower' | 'house'): Promise<void> {
   await page.addInitScript((decorationType) => {
     const now = new Date().toISOString();
@@ -1145,6 +1175,89 @@ test('friends offer persistent quests, favorite gifts and meaningful reply choic
   });
 });
 
+
+test('counts distinct NPC hangouts toward a persistent social request', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await seedWorldWithNpcs(page, [
+    { id: 'npc_aster', x: 15, y: 10 },
+    { id: 'npc_pip', x: 18, y: 10 },
+    { id: 'npc_mira', x: 16, y: 13 }
+  ]);
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#app-language-select').selectOption('en');
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('#play-hud')).toBeVisible();
+
+  const move = async (direction: 'left' | 'right' | 'up' | 'down') => {
+    await page.evaluate((value) => {
+      window.dispatchEvent(new CustomEvent('astrix:play-move', { detail: value }));
+    }, direction);
+    await page.waitForTimeout(60);
+  };
+  const interact = async () => {
+    if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
+    else await page.keyboard.press('e');
+  };
+  const readProgress = async () => page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v6');
+    if (!raw) return null;
+    const save = JSON.parse(raw) as {
+      friendAdventure?: {
+        activeQuest?: { friendId: string; progress: number; visitedTargetIds: string[] } | null;
+      };
+    };
+    return save.friendAdventure?.activeQuest ?? null;
+  });
+
+  // The player starts at 16,10. Aster is one tile left and is the quest giver.
+  await move('left');
+  await interact();
+  await expect(page.locator('#play-dialogue')).toBeVisible();
+  await expect(page.locator('#play-dialogue-speaker')).toContainText('Aster');
+  await expect(page.locator('#play-friend-quest-area')).toBeVisible();
+  await expect(page.locator('#play-friend-quest-status')).toContainText('hang out with 2 different friends');
+  await page.locator('#play-friend-quest-button').click();
+  await expect(page.locator('#play-friend-quest-status')).toContainText('0 / 2');
+
+  // A picnic with Pip advances Aster's request, but repeating Pip cannot farm it.
+  await move('right');
+  await expect(page.locator('[data-npc-interaction="picnic"]')).toBeVisible();
+  await page.locator('[data-npc-interaction="picnic"]').click();
+  await expect.poll(readProgress).toMatchObject({
+    friendId: 'npc_aster',
+    progress: 1,
+    visitedTargetIds: ['npc_pip']
+  });
+  await page.locator('[data-npc-interaction="picnic"]').click();
+  await expect.poll(readProgress).toMatchObject({
+    friendId: 'npc_aster',
+    progress: 1,
+    visitedTargetIds: ['npc_pip']
+  });
+
+  // Stargazing with Mira is a second distinct resident and completes the request.
+  await move('left');
+  await move('down');
+  await move('down');
+  await expect(page.locator('[data-npc-interaction="stargazing"]')).toBeVisible();
+  await page.locator('[data-npc-interaction="stargazing"]').click();
+  await expect.poll(readProgress).toMatchObject({
+    friendId: 'npc_aster',
+    progress: 2,
+    visitedTargetIds: ['npc_pip', 'npc_mira']
+  });
+
+  // Return to Aster to verify the completed objective is shown in the real UI.
+  await move('up');
+  await move('up');
+  await move('left');
+  await interact();
+  await expect(page.locator('#play-friend-quest-status')).toContainText('2 / 2');
+  const saved = await readProgress();
+  expect(saved?.friendId).toBe('npc_aster');
+  expect(saved?.progress).toBe(2);
+});
 
 test('mini-map opens and estate purchase, materials and house construction persist in Player Save v6', async ({ page }) => {
   // This integration test drives a fresh 80-resident city, four real material
