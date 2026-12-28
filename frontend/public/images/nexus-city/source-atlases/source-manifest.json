@@ -258,8 +258,8 @@
       "runtimeLoaded": true,
       "provider": "Magnific",
       "creationId": "8a0oXReIrU",
-      "width": 1024,
-      "height": 1024,
+      "width": 800,
+      "height": 800,
       "reviewStatus": "Four isolated gateway designs on checkerboard stock; the runtime removes border-connected paper/checkerboard during cell crop.",
       "runtimeIntegration": "Cells 0–2 map to existing Community, Voice and Creator portal IDs; cell 3 is reserved for future seasonal use. Existing world/gateway IDs and portal anchors are unchanged."
     },
@@ -270,10 +270,10 @@
       "runtimeLoaded": true,
       "provider": "Magnific",
       "creationId": "1lC140hr4r",
-      "width": 1024,
-      "height": 1024,
-      "reviewStatus": "AI-generated 4×4 sheet of sixteen scenic props. Checkerboard stock and grid separators are removed from border-connected cells during atlas cropping.",
-      "runtimeIntegration": "Sixteen cells are cropped and palette-quantized for the fountain, bench, lamp, market stall, planter, flower bed, shrub, reeds, district sign, banner, orrery, crystal and star-lantern fixture types. Static fixture positions and IDs are unchanged."
+      "width": 800,
+      "height": 800,
+      "reviewStatus": "AI-generated 4×4 scenic prop atlas on checkerboard stock; the runtime uses border-connected neutral-background removal and alpha trimming.",
+      "runtimeIntegration": "All sixteen cells are cropped and palette-quantized: fountain, bench, lamp, market stall, planter, flower bed, shrub, reeds, district sign, banner, cafe table, notice board, orrery, crystal, star lantern and flower cart. Four new visual-only props (two cafe tables, one notice board and one flower cart) are additive; existing fixture IDs/coordinates remain intact."
     }
   ]
 }
