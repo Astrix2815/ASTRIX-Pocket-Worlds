@@ -978,7 +978,11 @@ test('Character Studio avatar and player name persist with the last safe positio
     const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     if (!raw) return null;
     const save = JSON.parse(raw) as {
-      profile: { avatarImageId: string | null; displayName: string };
+      profile: {
+        avatarImageId: string | null;
+        displayName: string;
+        worldPositions: Record<string, { x: number; y: number }>;
+      };
       activePlayerCharacterId: string | null;
       playerCharacters: { characters: unknown[] };
     };
@@ -988,7 +992,10 @@ test('Character Studio avatar and player name persist with the last safe positio
       characterCount: save.playerCharacters.characters.length
     };
   });
-  expect(profileAfterDelete?.profile).toEqual(originalProfile);
+  // Deleting the custom character must not roll back the player's safe world position.
+  expect(profileAfterDelete?.profile.displayName).toBe(originalProfile.displayName);
+  expect(profileAfterDelete?.profile.avatarImageId).toBe(originalProfile.avatarImageId);
+  expect(profileAfterDelete?.profile.worldPositions['local-world']).toEqual(afterMove);
   expect(profileAfterDelete?.activeId).toBeNull();
   expect(profileAfterDelete?.characterCount).toBe(0);
   await expect(page.locator('#character-image-grid')).toContainText('player-avatar.png');
