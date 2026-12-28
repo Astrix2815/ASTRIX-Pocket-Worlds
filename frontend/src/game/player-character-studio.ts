@@ -33,7 +33,7 @@ function newId(): string {
 
 export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage: () => AppLanguage): void {
   if (!root) return;
-  root.innerHTML = \`
+  root.innerHTML = `
     <section class="player-character-studio" aria-labelledby="player-character-title">
       <header class="player-character-heading"><h4 id="player-character-title" data-copy="title"></h4><span id="player-character-count">0 / 3</span></header>
       <p class="player-character-description" data-copy="description"></p>
@@ -63,7 +63,7 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
         </div>
         <p id="player-character-status" class="player-character-status" role="status" aria-live="polite"></p>
       </form>
-    </section>\`;
+    </section>`;
 
   const query = <T extends HTMLElement>(selector: string): T => {
     const result = root.querySelector<T>(selector);
