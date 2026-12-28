@@ -2419,3 +2419,69 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
     max-height: min(58dvh, 480px);
   }
 }
+
+
+/* ASTRIX Curio Museum — accessible, responsive Moon Archive overlay. */
+.play-museum-dialog {
+  width: min(920px, calc(100vw - 24px));
+  max-width: 920px;
+  max-height: min(900px, calc(100dvh - 24px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(155, 123, 255, .52);
+  border-radius: 18px;
+  color: #f3f1ff;
+  background: linear-gradient(145deg, #191b2b, #101522 68%, #171a2b);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .62);
+}
+.play-museum-dialog::backdrop { background: rgba(5, 7, 16, .76); backdrop-filter: blur(5px); }
+.play-museum-shell {
+  display: grid;
+  gap: 14px;
+  max-height: min(900px, calc(100dvh - 24px));
+  overflow: auto;
+  padding: 20px;
+}
+.play-museum-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.play-museum-heading > div { display:grid; gap:5px; min-width:0; }
+.play-museum-heading h2 { margin:0; color:#f3f1ff; font-size:clamp(19px,3vw,25px); }
+.play-museum-heading p, .play-museum-help, .play-museum-footnote {
+  margin:0; color:#a7a9c2; font-size:11px; line-height:1.5;
+}
+.play-museum-status {
+  margin:0; padding:10px 12px; border:1px solid rgba(85,200,232,.25);
+  border-radius:10px; color:#cceff7; background:rgba(85,200,232,.07);
+  font-size:11px; line-height:1.5;
+}
+.play-museum-status[data-state="error"] { color:#ffd7d7; border-color:rgba(255,110,120,.4); background:rgba(255,90,100,.08); }
+.play-museum-toolbar { display:flex; flex-wrap:wrap; gap:8px; }
+.play-museum-section { display:grid; align-content:start; gap:9px; min-width:0; }
+.play-museum-section h3 { margin:0; color:#e7e4ff; font-size:13px; }
+.play-museum-rooms { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.museum-room, .museum-owned-item, .museum-pedestal, .museum-action {
+  min-width:0; padding:9px 10px; border:1px solid rgba(167,169,194,.23);
+  border-radius:9px; color:#e9e8fa; background:rgba(255,255,255,.045);
+  font:inherit; font-size:11px; text-align:left; cursor:pointer;
+}
+.museum-room.is-active, .museum-owned-item.is-selected {
+  border-color:rgba(155,123,255,.8); background:rgba(155,123,255,.16);
+}
+.play-museum-columns { display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap:14px; }
+.play-museum-owned { display:grid; align-content:start; gap:7px; max-height:360px; overflow:auto; }
+.play-museum-owned > span { display:grid; gap:3px; }
+.play-museum-owned small, .museum-pedestal small { color:#a7a9c2; font-size:9px; }
+.museum-empty { margin:0; color:#a7a9c2; font-size:11px; line-height:1.5; }
+.play-museum-pedestals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.museum-pedestal { display:grid; gap:6px; min-height:92px; align-content:start; }
+.museum-pedestal.is-occupied { border-color:rgba(85,200,232,.3); background:rgba(85,200,232,.07); }
+.museum-pedestal > strong { font-size:11px; line-height:1.4; }
+.museum-pedestal .museum-remove { justify-self:start; padding:6px 8px; color:#ffdada; }
+.museum-pedestal:disabled, .museum-action:disabled { opacity:.45; cursor:not-allowed; }
+.play-museum-footnote { padding-top:4px; border-top:1px solid rgba(167,169,194,.14); }
+@media (max-width: 640px) {
+  .play-museum-shell { gap:11px; padding:14px; }
+  .play-museum-columns { grid-template-columns:1fr; }
+  .play-museum-rooms { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .play-museum-pedestals { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .play-museum-heading h2 { font-size:18px; }
+}
