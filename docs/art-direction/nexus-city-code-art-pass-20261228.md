@@ -35,3 +35,11 @@ The owner asked for existing artwork to be corrected directly in code rather tha
 
 
 - **Continuous route overlay pass:** 15 shared pedestrian route splines and the Riverside creek now use the same waypoint source for map rasterization and display rendering. The display renderer samples Catmull–Rom curves and splits strokes wherever the underlying tile is no longer sand/water, so paths cannot paint over stone courts or authored surfaces. Logical tile paths, bridges, collision and saves remain unchanged.
+
+
+## 2026-12-29 source-art runtime integration
+
+- Re-enabled the reviewed Magnific 10×5 architecture atlas for runtime crops: all 20 stable building IDs now load their own unique cell, not the generic procedural blueprint as the primary image. Border-connected warm paper is removed without keying enclosed pale masonry; each crop is quantized to the common 32-colour palette and 2px pixel grid.
+- Re-enabled seven complete tree silhouettes from the reviewed 9×4 nature atlas. They are assigned deterministically to the existing eighteen tree fixture IDs across all six districts. Incomplete props, checkerboard source sheets and mixed-style gateways remain archived.
+- Each building retains its hand-authored blueprint as a safe fallback if an atlas texture fails to register. Ground foundations and camera/depth anchors are preserved; fixture IDs, world geometry and player save data are unchanged.
+- Browser checks assert 20/20 building source sprites and 18/18 tree sprites alongside route, resident, mobile and desktop coverage.
