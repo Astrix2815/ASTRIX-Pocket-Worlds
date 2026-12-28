@@ -734,6 +734,10 @@ function renderLobbyPlayers(players: LobbyPlayer[]): void {
   const displayedPlayerCount = Math.max(1, visiblePlayers.length);
   if (playLobbyCount) playLobbyCount.textContent = displayedPlayerCount + ' / 32';
   dispatch('astrix:lobby-players', visiblePlayers);
+  dispatch('astrix:coop-lobby-state', {
+    connected: Boolean(lobbyPresenceClient?.isConnected),
+    playerCount: lobbyPresenceClient?.players.length ?? 0
+  });
 }
 
 function connectLobbyPresence(
