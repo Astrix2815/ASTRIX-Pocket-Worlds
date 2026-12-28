@@ -1588,16 +1588,27 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
-  /** Create compact native 16×32 ASTRIX frames so the room avatar is not a tiny 16px mark inside a 128px transparent canvas. */
+  /** Create compact native 16×32 player frames for the city interior. */
   private getNexusInteriorDefaultPlayerTexture(facing:AvatarDirection,walkFrame=0):string{
     const frame=Math.max(0,Math.min(4,Math.floor(walkFrame)));
-    const key='astrix-nexus-room-player-'+facing+'-'+frame;
+    const character=this.activePlayerCharacter;
+    const identity=character?.id??'default';
+    const key='astrix-nexus-room-player-'+identity+'-'+facing+'-'+frame;
     if(this.textures.exists(key))return key;
     const graphics=this.add.graphics();
-    drawAstrixPlayerPixelCharacter(
-      graphics,8,32,frame,facing,
-      {action:frame===0?'idle':'walk',frame}
-    );
+    if(character){
+      drawFineVoxelCharacter(graphics,8,32,{
+        id:character.id,
+        bodyBase:character.appearance.bodyBase,
+        style:character.appearance.style,
+        palette:character.appearance.palette
+      },frame,facing,{emotion:'neutral'});
+    }else{
+      drawAstrixPlayerPixelCharacter(
+        graphics,8,32,frame,facing,
+        {action:frame===0?'idle':'walk',frame}
+      );
+    }
     graphics.generateTexture(key,16,32);
     graphics.destroy();
     return key;
