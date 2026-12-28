@@ -2,7 +2,7 @@ import { neon } from "../vendor/neon-serverless-1.2.2.mjs";
 import { verifyManagedAuthToken } from "./auth.js";
 import { run, withRestrictedRole } from "./worlds-api.js";
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}$/i;
 const DISCORD_ID_PATTERN = /^\d{1,24}$/;
 const MAX_BRIDGE_RESPONSE_BYTES = 256 * 1024;
 const CURIO_CATEGORIES = new Set([
@@ -161,7 +161,7 @@ export async function handleAstrixMuseumApi(request, env, dependencies = {}) {
     // tokens or unrelated account fields are granted to the API role.
     const rows = await run(sql,
       'SELECT "accountId" AS discord_user_id FROM neon_auth.account ' +
-      'WHERE "userId" = ?::uuid AND "providerId" = ? ORDER BY "createdAt" ASC LIMIT 2',
+      'WHERE "userId" = ?::uuid AND "providerId" = ? LIMIT 2',
       [authenticated.user.sub, "discord"]);
     if (!rows.length) {
       return json({ error: "Link Discord in your account settings to use the ASTRIX Museum.", code: "DISCORD_ACCOUNT_REQUIRED" }, 409);
