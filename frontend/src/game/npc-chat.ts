@@ -1,6 +1,7 @@
 import { CROSS_GAME_STORIES } from './storybook';
 import { getLocalizedStory, hasLocalizedStory } from './storybook-localization';
 import { getWorldAtmosphere } from './world-atmosphere';
+import { getNexusWorldAtmosphere } from './nexus-city-life';
 import { getWorldCharacter, getWorldCharacterDialogue, WORLD_CHARACTERS } from './world-characters';
 import type { AppLanguage } from './language';
 import { translate } from './language';
@@ -528,13 +529,102 @@ function rapportDialogue(intent: NpcChatIntent, language: AppLanguage, rapport: 
   return RAPPORT_DIALOGUE[language][tier][intent];
 }
 
+type WeatherDayPart = 'dawn' | 'morning' | 'afternoon' | 'evening' | 'night';
+type WeatherSeason = 'spring' | 'summer' | 'autumn' | 'winter';
+type WeatherKind = 'sunny' | 'breezy' | 'cloudy' | 'drizzle' | 'misty';
+
+const WEATHER_REPLY_LABELS: Record<AppLanguage, {
+  day: Record<WeatherDayPart, string>;
+  weather: Record<WeatherKind, string>;
+  season: Record<WeatherSeason, string>;
+  activity: { rain: string; night: string; outdoors: string };
+}> = {
+  en: {
+    day: { dawn: 'dawn', morning: 'morning', afternoon: 'afternoon', evening: 'evening', night: 'night' },
+    weather: { sunny: 'sunny', breezy: 'breezy', cloudy: 'cloudy', drizzle: 'light rain', misty: 'misty' },
+    season: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },
+    activity: { rain: 'find a cozy spot, sip tea and listen to a story', night: 'stargaze and take a slow walk', outdoors: 'wander, take photos or build a little outdoor nook' }
+  },
+  vi: {
+    day: { dawn: 'bình minh', morning: 'buổi sáng', afternoon: 'buổi chiều', evening: 'buổi tối', night: 'đêm' },
+    weather: { sunny: 'nắng đẹp', breezy: 'có gió nhẹ', cloudy: 'nhiều mây', drizzle: 'mưa phùn', misty: 'có sương mờ' },
+    season: { spring: 'mùa xuân', summer: 'mùa hè', autumn: 'mùa thu', winter: 'mùa đông' },
+    activity: { rain: 'tìm một góc ấm áp, uống trà và nghe kể chuyện', night: 'ngắm sao và đi dạo thật chậm', outdoors: 'đi dạo, chụp ảnh hoặc xây một góc nhỏ ngoài trời' }
+  },
+  ja: {
+    day: { dawn: '夜明け', morning: '朝', afternoon: '午後', evening: '夕方', night: '夜' },
+    weather: { sunny: '晴れ', breezy: 'そよ風', cloudy: '曇り', drizzle: '小雨', misty: '霧' },
+    season: { spring: '春', summer: '夏', autumn: '秋', winter: '冬' },
+    activity: { rain: '暖かい場所でお茶を飲みながら物語を聞くこと', night: '星を眺めながらゆっくり散歩すること', outdoors: '散歩や写真撮影、小さな屋外スペース作り' }
+  },
+  'zh-CN': {
+    day: { dawn: '黎明', morning: '早晨', afternoon: '下午', evening: '傍晚', night: '夜晚' },
+    weather: { sunny: '晴朗', breezy: '微风', cloudy: '多云', drizzle: '毛毛雨', misty: '有雾' },
+    season: { spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季' },
+    activity: { rain: '找个温暖的地方喝茶、听故事', night: '一起看星星，慢慢散步', outdoors: '散步、拍照或布置一个小小的户外角落' }
+  },
+  hi: {
+    day: { dawn: 'भोर', morning: 'सुबह', afternoon: 'दोपहर', evening: 'शाम', night: 'रात' },
+    weather: { sunny: 'धूप', breezy: 'हल्की हवा', cloudy: 'बादल', drizzle: 'हल्की बारिश', misty: 'धुंध' },
+    season: { spring: 'बसंत', summer: 'गर्मी', autumn: 'पतझड़', winter: 'सर्दी' },
+    activity: { rain: 'किसी आरामदायक जगह पर चाय पीना और कहानी सुनना', night: 'तारे देखना और धीरे-धीरे टहलना', outdoors: 'घूमना, तस्वीरें लेना या बाहर एक छोटा कोना सजाना' }
+  },
+  ko: {
+    day: { dawn: '새벽', morning: '아침', afternoon: '오후', evening: '저녁', night: '밤' },
+    weather: { sunny: '맑음', breezy: '산들바람', cloudy: '흐림', drizzle: '이슬비', misty: '안개' },
+    season: { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' },
+    activity: { rain: '따뜻한 곳에서 차를 마시며 이야기를 듣기', night: '별을 보며 천천히 산책하기', outdoors: '산책하거나 사진을 찍고 작은 야외 공간 꾸미기' }
+  }
+};
+
+function weatherReply(worldId: string, date: Date, language: NpcChatLanguage): string {
+  const atmosphere = worldId === 'astrix-multiverse-lobby'
+    ? getNexusWorldAtmosphere(date, worldId)
+    : getWorldAtmosphere(date, worldId);
+  const copy = WEATHER_REPLY_LABELS[language];
+  const activity = atmosphere.weather === 'drizzle'
+    ? copy.activity.rain
+    : atmosphere.dayPart === 'night'
+      ? copy.activity.night
+      : copy.activity.outdoors;
+  if (language === 'en') {
+    return 'It is ' + copy.day[atmosphere.dayPart] + ' in this world, the weather is ' +
+      copy.weather[atmosphere.weather] + ', and the season is ' + copy.season[atmosphere.season] +
+      '. It feels like a good time to ' + activity + '.';
+  }
+  if (language === 'vi') {
+    return 'Ở thế giới này hiện là ' + copy.day[atmosphere.dayPart] + ', trời ' +
+      copy.weather[atmosphere.weather] + ' và đang vào ' + copy.season[atmosphere.season] +
+      '. Mình thấy thời tiết hôm nay khá hợp để ' + activity + '.';
+  }
+  if (language === 'ja') {
+    return 'この世界はいま' + copy.day[atmosphere.dayPart] + 'で、空模様は' +
+      copy.weather[atmosphere.weather] + '、季節は' + copy.season[atmosphere.season] +
+      'だよ。' + activity + 'のにぴったりだね。';
+  }
+  if (language === 'zh-CN') {
+    return '这个世界现在是' + copy.day[atmosphere.dayPart] + '，天气' +
+      copy.weather[atmosphere.weather] + '，正值' + copy.season[atmosphere.season] +
+      '。现在很适合' + activity + '。';
+  }
+  if (language === 'hi') {
+    return 'इस दुनिया में अभी ' + copy.day[atmosphere.dayPart] + ' है, मौसम में ' +
+      copy.weather[atmosphere.weather] + ' है और ' + copy.season[atmosphere.season] +
+      ' का मौसम है। अभी ' + activity + ' अच्छा रहेगा।';
+  }
+  return '이 세계는 지금 ' + copy.day[atmosphere.dayPart] + '이고 날씨는 ' +
+    copy.weather[atmosphere.weather] + ', 계절은 ' + copy.season[atmosphere.season] +
+    '이야. 지금은 ' + activity + ' 좋은 때야.';
+}
+
 function responseFor(
   friendId: string,
   text: string,
   intent: NpcChatIntent,
   language: NpcChatLanguage,
   memory: NpcChatMemory,
-  worldId: string
+  worldId: string,
+  worldDate: Date
 ): string {
   const friend = getWorldCharacter(friendId);
   const persona = personaLine(friendId, memory, language === 'vi' ? 'vi' : 'en');
@@ -543,6 +633,8 @@ function responseFor(
   const knownLike = memory.playerLikes[0];
   const relationshipReply = rapportDialogue(intent, language, memory.rapport);
   if (relationshipReply) return friend.name + ': ' + relationshipReply;
+
+  if (intent === 'weather') return weatherReply(worldId, worldDate, language);
 
   if (language !== 'en' && language !== 'vi') {
     return internationalReply(friend, intent, language, memory, text, friendId);
@@ -595,12 +687,7 @@ function responseFor(
         ? 'Mình nghe đây. Hôm nay bạn đang cảm thấy thế nào?'
         : 'I am listening. What has today been feeling like for you?';
     }
-    case 'weather': {
-      const atmosphere = getWorldAtmosphere(new Date(), worldId);
-      return language === 'vi'
-        ? 'Ở thế giới này hiện là ' + atmosphere.dayLabel.toLowerCase() + ', trời ' + atmosphere.weatherLabel.toLowerCase() + ' và đang vào mùa ' + atmosphere.seasonLabel.toLowerCase() + '. Mình thấy thời tiết hôm nay khá hợp để ' + (atmosphere.weather === 'drizzle' ? 'ngồi trú mưa, uống trà và nghe chuyện' : atmosphere.dayPart === 'night' ? 'ngắm trời và đi dạo chậm rãi' : 'đi dạo, chụp ảnh hoặc xây một góc nhỏ ngoài trời') + '.'
-        : 'It is ' + atmosphere.dayLabel.toLowerCase() + ' in this world, the weather is ' + atmosphere.weatherLabel.toLowerCase() + ', and the season is ' + atmosphere.seasonLabel.toLowerCase() + '. It feels like a good time to ' + (atmosphere.weather === 'drizzle' ? 'find a cozy spot, sip tea and listen to a story' : atmosphere.dayPart === 'night' ? 'stargaze and take a slow walk' : 'wander, take photos or build a little outdoor nook') + '.';
-    }
+    case 'weather': return weatherReply(worldId, worldDate, language);
     case 'world':
       return language === 'vi'
         ? choose(['Hay mình cùng trang trí một góc nhỏ thành nơi picnic nhé? Mình thích những chỗ có chỗ ngồi, cây và hoa.', 'Ta có thể đi dạo quanh hồ, tìm một góc đẹp rồi xây thứ gì đó ở đó.', 'Mình vote làm một căn nhà nhỏ có ban công, vườn và một chiếc ghế ngắm trời.'], memory.messageCount)
@@ -662,7 +749,8 @@ export function buildNpcChatTurn(
   previousMemory: NpcChatMemory = createDefaultNpcChatMemory(),
   worldId = 'little-meadow',
   replyOverride?: string,
-  preferredLanguage: NpcChatLanguage = 'en'
+  preferredLanguage: NpcChatLanguage = 'en',
+  worldDate = new Date()
 ): NpcChatTurn {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
   const message = playerMessage.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
@@ -685,7 +773,7 @@ export function buildNpcChatTurn(
     recentMessages: previousMemory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
     sharedMoments: previousMemory.sharedMoments ?? []
   };
-  const fallbackReply = responseFor(friendId, message, intent, language, baseMemory, worldId);
+  const fallbackReply = responseFor(friendId, message, intent, language, baseMemory, worldId, worldDate);
   const reply = (replyOverride?.trim() || fallbackReply).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 700);
   const memory: NpcChatMemory = {
     ...baseMemory,
