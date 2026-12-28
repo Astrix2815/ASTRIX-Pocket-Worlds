@@ -1,0 +1,106 @@
+# Nexus City — complete artwork and visual brief audit (2026-12-28)
+
+## Scope and source inventory
+
+This audit consolidates the user's previously approved direction, the existing artwork in the repository and Magnific project, and the new Magnific batch created on 2026-12-28. It is a development-branch record only; it does not authorize merge or production deployment.
+
+### Existing character artwork — preserve and use as identity references
+
+The Magnific project contains 20 older ASTRIX Pocket Worlds NPC character-sheet artworks, also exported as 1024px review previews under `images/npc-character-sheets/`:
+
+| Stable character ID | Character | Role |
+|---|---|---|
+| npc_mira | Mira | The little guide |
+| npc_pip | Pip | The curious tinkerer |
+| npc_mochi | Mochi | The sweet baker |
+| npc_lumi | Lumi | The stargazer |
+| npc_fern | Fern | The garden keeper |
+| npc_bram | Bram | The gentle helper |
+| npc_nori | Nori | The river courier |
+| npc_tofu | Tofu | The cloud dreamer |
+| npc_kiko | Kiko | The forest scout |
+| npc_puddle | Puddle | The pond pal |
+| npc_wisp | Wisp | The tiny night light |
+| npc_sunny | Sunny | The cheerful gardener |
+| npc_biscuit | Biscuit | The sleepy café pup |
+| npc_pebble | Pebble | The pocket-sized geologist |
+| npc_berry | Berry | The berry picker |
+| npc_clover | Clover | The lucky wanderer |
+| npc_miso | Miso | The noodle chef |
+| npc_button | Button | The tiny tailor |
+| npc_sprout | Sprout | The seedling sprite |
+| npc_bubbles | Bubbles | The bath-time inventor |
+
+These are design sheets, not runtime sprite sheets. Use them as canonical identity/style references when redrawing or completing each resident's own rig; do not crop a whole sheet into an in-game character, borrow another NPC's face/outfit, or remap a stable resident ID. The 128×128 logical rig and foot pivot x=64,y=116 remain unchanged.
+
+Owner-review flags from the existing source manifest remain open:
+- Puddle: species/turnaround/action-pose identity mismatch.
+- Sprout: one action panel appears to include an extra character.
+- Wisp: expression identity drift.
+- Bram: tall body archetype needs verification.
+- Berry: face/costume uniqueness needs review.
+
+The existing 20 previews are not proof that all 80 residents have finished, approved runtime artwork. Preserve the other 60 residents' identities and current fallback/rig behavior until their own approved source art is available.
+
+### Existing building artwork — 20 stable IDs, one shared live style
+
+The repository already has a Magnific 10×5 architecture atlas with 50 distinct source cells. The 20 live building identities now all select unique cells from that one atlas, instead of mixing in the painterly PixAI completed-building quadrant. The original PixAI source sheets remain preserved and the modular component atlases remain available as references.
+
+The 20 stable building identities and footprints in `nexus-building-art.ts` are unchanged. Runtime crop logic, transparent background removal, 2px pixel quantization, bottom-ground anchoring, interior assignments and building world placement remain unchanged. The newly generated building atlas from 2026-12-28 is deliberately not the live source: it has visible cell dividers, repeated cottage-like silhouettes, incomplete requested coverage and an unreliable crop layout.
+
+### New Magnific batch (2026-12-28)
+
+- Entire connected town concept — six-district composition and visual target.
+- Terrain atlas — material reference only; raised side faces do not match the live flat 64×32 ground plane.
+- Paths/bridges atlas — useful design reference, but incomplete/cropped cells prevent blanket runtime use.
+- Building atlas — reviewed and rejected as the live source for the reasons above.
+- Nature/props atlas — useful source candidates, but cropped bottom-row silhouettes must be excluded until clean bounds are verified.
+
+No atlas should be loaded as a full-screen map background or blindly cropped by assumed cell counts. Only verified complete sprites with measured bounds should enter runtime.
+
+## User's complete city direction
+
+### World structure and readability
+
+- Preserve the 120×120 Nexus City world footprint and six readable, connected districts: central atrium/plaza, old-town market, meadow homes, elevated observatory, riverside and whispering woods.
+- Keep the nine destination gateways distinct and legible, with the existing stable gateway IDs and portal anchors. The central gateway plaza should feel like a meaningful social hub, not a row of generic portals.
+- Preserve four estate plots and the existing world/save/navigation records.
+- Roads should be narrow, organic pedestrian routes with believable junctions and small planted verges. Avoid broad orange ribbons, hard grid-road patterns, oversized repeated blocks and checkerboard terrain.
+- Give each district its own landmarks, plants, lighting and ground materials while retaining one consistent 2.5D isometric camera, 2:1 ground projection, 64×32 ground diamond, 32px logical tile, 2px source-pixel step and upper-left light.
+- Make the map feel spacious and explorable: clear grass spaces, varied natural texture, trees with readable silhouettes, rivers with coherent banks and bridges, meaningful vertical elevation, and enough room for residents to move.
+
+### Buildings, gates and environment
+
+- Twenty authored buildings should have visibly distinct silhouettes, roofs, facades and purposes; do not let every house collapse into the same cottage sprite.
+- Keep the observatory, archive, civic hall, market/workshop, inn, boathouse, greenhouse and woodland homes visually identifiable.
+- Gateways should have distinct architecture and restrained astral accents; ordinary town buildings should use warm timber, sandstone, plaster, slate and terracotta rather than glowing fantasy effects everywhere.
+- Nature art should provide multiple tree silhouettes, shrubs, flower beds, reeds, rocks, fences, benches, lanterns and town props with the same camera and scale.
+- Interiors should match the exterior building identity and provide useful social/activity spaces.
+
+### Residents and social-life gameplay
+
+- The city is a cozy social-life world for up to 80 residents, not a combat arena. Keep the experience centered on everyday activities, discovery, interaction and relaxation.
+- Residents need readable full-body presentation, clear silhouettes, recognizable outfits, expressive faces and a larger on-screen presence than the old tiny sprites. Preserve each character's identity, height archetype, home, schedule, dialogue and save key.
+- Daily life should include routines and schedules, chatting, friendship, dating/romance where authored, visits, greetings, shared activities, errands, daily quests, gardening, fishing, cooking, crafting, shopping, music, decorating, collecting and relaxing.
+- NPCs should use the city naturally: sit, read, water plants, tend gardens, fish, cook, sell goods, visit landmarks, use interiors and interact with other residents. Do not turn ordinary social interactions into combat loops.
+- Preserve the 20 existing character sheets as identity references and fix the five flagged review issues before treating those designs as final.
+
+### Time, weather and seasonal life
+
+- Preserve the four-season direction and weather/time-of-day variations.
+- Seasons and weather should alter lighting, foliage, ambient effects, water, flowers and resident routines without changing stable world geometry or saves.
+- Seasonal events should add social activities and collectible experiences, not block ordinary city life.
+
+### Interface and device experience
+
+- Maintain separate desktop and mobile composition; do not force the desktop HUD onto phone layouts.
+- Keep HUDs compact and readable, controls accessible, NPC names/interactions clear, and map/navigation information useful without covering the city.
+- Validate camera framing, building scale, resident scale, text readability and touch controls on both desktop and mobile screenshots.
+
+## Acceptance and safety constraints
+
+- No changes to stable world IDs, player saves, NPC IDs, home coordinates, schedules, dialogue keys, navigation/collision grid or world dimensions as a side effect of artwork work.
+- No unverified NPC-to-sheet remapping and no borrowing art between characters.
+- No blind atlas slicing; measure actual image dimensions and crop bounds.
+- Validate the rendered city at gameplay zoom on desktop and mobile before declaring visual approval.
+- Keep changes on the current feature branch and PR. Do not merge or deploy without explicit user approval.
