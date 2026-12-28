@@ -31,8 +31,8 @@ describe('friend adventures', () => {
   });
 
   it('adds hangout requests for four new residents without changing the original quest givers', () => {
-    expect(QUEST_GIVER_IDS.slice(-4)).toEqual(['npc_acorn', 'npc_moth', 'npc_bloop', 'npc_kumo']);
-    for (const friendId of ['npc_acorn', 'npc_moth', 'npc_bloop', 'npc_kumo']) {
+    expect(QUEST_GIVER_IDS.slice(-4)).toEqual(['npc_aster', 'npc_velvet', 'npc_saffron', 'npc_quill']);
+    for (const friendId of ['npc_aster', 'npc_moth', 'npc_bloop', 'npc_kumo']) {
       expect(getFriendQuest(friendId)).toMatchObject({ friendId, target: 'hangout' });
       expect(getFriendProfile(friendId)).toMatchObject({ id: friendId, offersQuest: true });
     }
@@ -40,14 +40,14 @@ describe('friend adventures', () => {
   });
 
   it('counts hangouts with distinct friends and rejects repeat or self hangouts', () => {
-    const quest = getFriendQuest('npc_acorn');
+    const quest = getFriendQuest('npc_aster');
     if (!quest) throw new Error('Acorn hangout request is missing.');
-    let state = startFriendQuest(createDefaultFriendAdventureState(), 'npc_acorn').state;
+    let state = startFriendQuest(createDefaultFriendAdventureState(), 'npc_aster').state;
     const first = recordQuestProgress(state, 'hangout', 'npc_pip');
     expect(first.changed).toBe(true);
     state = first.state;
     expect(recordQuestProgress(state, 'hangout', 'npc_pip').changed).toBe(false);
-    expect(recordQuestProgress(state, 'hangout', 'npc_acorn').changed).toBe(false);
+    expect(recordQuestProgress(state, 'hangout', 'npc_aster').changed).toBe(false);
     const second = recordQuestProgress(state, 'hangout', 'npc_mira');
     expect(second.changed).toBe(true);
     expect(second.readyToTurnIn).toBe(quest.goal === 2);
