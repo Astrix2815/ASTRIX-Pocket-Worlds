@@ -1364,7 +1364,8 @@ export class PlayScene extends Phaser.Scene {
         previousMemory,
         this.world.id,
         replyOverride,
-        this.npcLanguage
+        this.npcLanguage,
+        this.world.id === 'astrix-multiverse-lobby' ? this.getSimulationDate() : new Date()
       );
       const nextChat = withNpcChatMemory(currentSave.npcChat, characterId, turn.memory);
       updatePlayerSave(window.localStorage, { npcChat: nextChat });
