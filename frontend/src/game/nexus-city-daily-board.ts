@@ -115,7 +115,7 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
     title: 'Hôm nay ở Nexus City',
     subtitle: 'Một vài gợi ý nhẹ nhàng để tận hưởng cuộc sống trong thị trấn.',
     activities: {
-      'greet-resident': { title: (name) => 'Chào hỏi ' + name, description: (name) => 'Tìm ' + name + ' trong thị trấn và gửi một lời chào thân thiện nhé.'' },
+      'greet-resident': { title: (name) => 'Chào hỏi ' + name, description: (name) => 'Tìm ' + name + ' trong thị trấn và gửi một lời chào thân thiện nhé.' },
       'share-hangout': { title: () => 'Dành thời gian bên một người bạn', description: () => 'Chọn một hoạt động thư giãn và tận hưởng chút thời gian bên nhau.' },
       'kind-reply': { title: () => 'Gửi một lời hồi đáp chân thành', description: () => 'Lắng nghe, động viên hoặc chia sẻ một câu đùa nho nhỏ.' },
       'visit-districts': { title: () => 'Khám phá hai khu vực', description: () => 'Dạo quanh hai khu vực khác nhau của Nexus City.' },
