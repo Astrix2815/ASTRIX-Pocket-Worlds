@@ -104,7 +104,7 @@
       "path": "/images/nexus-city/source-atlases/magnific/props-nature.jpg",
       "role": "nature-and-decoration-source-atlas",
       "runtimeLoaded": false,
-      "reviewStatus": "runtime-loaded-seven-isolated-tree-sprites",
+      "reviewStatus": "Archived as a reference only. Its smoother 3D-like props are not loaded; the Woods uses eight original code-drawn silhouettes.",
       "provider": "Magnific",
       "creationId": "gObpb4gSXO",
       "width": 1280,
@@ -116,7 +116,7 @@
       "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
       "role": "additional-building-source-atlas",
       "runtimeLoaded": false,
-      "reviewStatus": "20 unique role-selected cells assigned to the 20 stable runtime building IDs; all live buildings now use the same Magnific 10x5 pixel-art atlas",
+      "reviewStatus": "Twenty unique Magnific cells retained as archival source references. The live city draws all twenty buildings from authored Phaser blueprints instead.",
       "provider": "Magnific",
       "creationId": "CqX6X5kEEy",
       "width": 1280,
@@ -128,7 +128,7 @@
       "path": "/images/nexus-city/source-atlases/magnific/ground-tiles.jpg",
       "role": "terrain-and-ground-source-atlas",
       "runtimeLoaded": false,
-      "reviewStatus": "45 cells cropped; two source rock props used at district landmarks",
+      "reviewStatus": "Archived source material only. Live sand, stone, grass and water are drawn as walkable 64x32 isometric diamonds.",
       "provider": "Magnific",
       "creationId": "CqX6Xq5EEy",
       "width": 1280,
@@ -140,7 +140,7 @@
       "path": "/images/nexus-city/source-atlases/magnific/paths.jpg",
       "role": "road-and-path-source-atlas",
       "runtimeLoaded": false,
-      "reviewStatus": "112 cells cropped; fence/railing row now placed on four meadow plot boundaries",
+      "reviewStatus": "Archived source material only. Organic pedestrian routes are rendered directly by the shared pixel-ground painter; no atlas cell is tiled over a live road.",
       "provider": "Magnific",
       "creationId": "VXZxAwnMMU",
       "width": 1280,
@@ -152,7 +152,7 @@
       "path": "/images/nexus-city/source-atlases/magnific/elevation-waterfalls-bridges.jpg",
       "role": "elevation-waterfall-bridge-source-atlas",
       "runtimeLoaded": false,
-      "reviewStatus": "32 cells cropped; two bridge decks and two waterfall props used in Riverside",
+      "reviewStatus": "Archived source material only. Bridges, waterfalls and retaining details are rendered with the hand-authored pixel fixture painter.",
       "provider": "Magnific",
       "creationId": "lJqD5mKgv9",
       "width": 1280,
@@ -164,7 +164,7 @@
       "path": "/images/nexus-city/source-atlases/magnific/vfx-effects.jpg",
       "role": "environmental-effect-source-atlas",
       "runtimeLoaded": false,
-      "reviewStatus": "runtime-loaded-individually-cropped-pixel-sprites",
+      "reviewStatus": "Archived source material only; no Magnific VFX cells are loaded by Play Mode.",
       "provider": "Magnific",
       "creationId": "Sy5ekgGUb8",
       "width": 1280,
@@ -188,7 +188,7 @@
       "path": "/images/nexus-city/source-atlases/magnific/biome-tiles.jpg",
       "role": "biome-transition-source-atlas",
       "runtimeLoaded": false,
-      "reviewStatus": "cropped-and-registered; biome-prop-usage-held-after-visual-review",
+      "reviewStatus": "Archived source material only; biome transitions use the shared code-drawn terrain renderer.",
       "provider": "Magnific",
       "creationId": "s7HMbhPl8e",
       "width": 1280,
@@ -216,7 +216,7 @@
       "creationId": "rgE1Gs1xtc",
       "width": 1216,
       "height": 832,
-      "reviewStatus": "runtime-loaded with six destination variants, but visually mixed: floral stone arch, space dome, cyber doorway, waterfall gate, crystal door and timber shrine use noticeably different rendering/material styles; replacement needed for one coherent gateway family",
+      "reviewStatus": "Archived as design reference only; all nine gateways use stable-ID-specific code-drawn pixel architecture.",
       "runtimeIntegration": "Archived source/reference only. Live Nexus City outdoor art is drawn in code; this atlas is retained for provenance, future review and source-art contact sheets, but is not requested by the Play Mode renderer."
     },
     {
@@ -252,7 +252,7 @@
       "creationId": "aFevoOBfSh",
       "width": 1024,
       "height": 512,
-      "reviewStatus": "runtime-loaded as four clean flat 2:1 ground overlays; technically matches the walkable plane, but four variants are insufficient for the full road network and material transitions need more variety",
+      "reviewStatus": "Archived as a geometry reference only; it is not overlaid on live ground tiles.",
       "runtimeIntegration": "Archived source/reference only. Live Nexus City outdoor art is drawn in code; this atlas is retained for provenance, future review and source-art contact sheets, but is not requested by the Play Mode renderer."
     },
     {
@@ -264,7 +264,7 @@
       "creationId": "8a0oXReIrU",
       "width": 800,
       "height": 800,
-      "reviewStatus": "Four isolated gateway designs on checkerboard stock; the runtime removes border-connected paper/checkerboard during cell crop.",
+      "reviewStatus": "Archived reference only; Community, Voice and Creator gateways are rendered in code.",
       "runtimeIntegration": "Archived source/reference only. Live Nexus City outdoor art is drawn in code; this atlas is retained for provenance, future review and source-art contact sheets, but is not requested by the Play Mode renderer."
     },
     {
@@ -276,7 +276,7 @@
       "creationId": "1lC140hr4r",
       "width": 800,
       "height": 800,
-      "reviewStatus": "runtime-loaded 4×4 props atlas; visual inspection confirms baked checkerboard/cell separators and smoother 3D-like rendering than the pixel-art city direction; keep as transitional source and replace with clean separated pixel-art props after new batch",
+      "reviewStatus": "Archived reference only; checkerboard and 3D-like prop atlas is no longer loaded. All outdoor fixtures use Phaser pixel primitives.",
       "runtimeIntegration": "Archived source/reference only. Live Nexus City outdoor art is drawn in code; this atlas is retained for provenance, future review and source-art contact sheets, but is not requested by the Play Mode renderer."
     },
     {
@@ -326,14 +326,14 @@
       "runtimeLoaded": false,
       "provider": "Magnific",
       "creationId": "rgugX6vxtc",
-      "reviewStatus": "Visually reviewed; seven complete, distinct tree silhouettes selected from first row; lower-row props include clipped silhouettes.",
+      "reviewStatus": "Seven source silhouettes were considered as references; none are loaded in runtime. Eight distinct Woods silhouettes are hand-drawn in code.",
       "runtimeIntegration": "Archived source/reference only. Live Nexus City outdoor art is drawn in code; this atlas is retained for provenance, future review and source-art contact sheets, but is not requested by the Play Mode renderer."
     }
   ],
   "sourceInventory": {
     "magnificBuildingAtlasCells": 50,
     "magnificSpecialtyBuildingCellsUsed": 20,
-    "runtimeBuildingSprites": 20,
+    "runtimeBuildingSprites": 0,
     "unassignedPixAICompletedBuildingQuadrants": 16,
     "magnificGeneratedNatureTreeCells": [
       0,
@@ -343,7 +343,17 @@
       5,
       7,
       8
-    ]
+    ],
+    "liveRuntimeAtlasCount": 2,
+    "liveRuntimeAtlases": [
+      "gemini-city-atlas-01",
+      "magnific-store-interiors"
+    ],
+    "archivedOutdoorAtlases": 29,
+    "codeDrawnBuildingBlueprints": 20,
+    "codeDrawnGatewayVariants": 9,
+    "codeDrawnTreeVariants": 8,
+    "codeDrawnOutdoorFixtureRenderer": "drawCityFixture"
   },
   "liveRuntimeSources": [
     {
