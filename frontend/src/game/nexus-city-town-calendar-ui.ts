@@ -9,6 +9,7 @@ interface TownCalendarUiCopy {
   toggle: string;
   birthday: string;
   festival: string;
+  gathering: string;
   note: string;
 }
 
@@ -17,36 +18,42 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     toggle: '🗓 Town calendar',
     birthday: 'Birthday',
     festival: 'Festival',
+    gathering: 'Gathering',
     note: 'Dates follow the shared Nexus City UTC+7 town clock.'
   },
   vi: {
     toggle: '🗓 Lịch thị trấn',
     birthday: 'Sinh nhật',
     festival: 'Lễ hội',
+    gathering: 'Hoạt động',
     note: 'Ngày tháng theo đồng hồ chung UTC+7 của Nexus City.'
   },
   ja: {
     toggle: '🗓 街のカレンダー',
     birthday: '誕生日',
     festival: 'お祭り',
+    gathering: 'イベント',
     note: '日付はNexus City共通のUTC+7の街時計に基づきます。'
   },
   'zh-CN': {
     toggle: '🗓 城镇日历',
     birthday: '生日',
     festival: '庆典',
+    gathering: '活动',
     note: '日期遵循Nexus City共用的UTC+7城镇时钟。'
   },
   hi: {
     toggle: '🗓 शहर का कैलेंडर',
     birthday: 'जन्मदिन',
     festival: 'उत्सव',
+    gathering: 'आयोजन',
     note: 'तारीखें Nexus City की साझा UTC+7 नगर घड़ी के अनुसार हैं।'
   },
   ko: {
     toggle: '🗓 마을 달력',
     birthday: '생일',
     festival: '축제',
+    gathering: '모임',
     note: '날짜는 Nexus City 공용 UTC+7 마을 시계를 따릅니다.'
   }
 };
@@ -63,7 +70,8 @@ function createTextElement<K extends keyof HTMLElementTagNameMap>(
 }
 
 function eventTypeLabel(event: NexusTownCalendarEvent, copy: TownCalendarUiCopy): string {
-  return event.type === 'birthday' ? copy.birthday : copy.festival;
+  return event.type === 'birthday' ? copy.birthday
+    : event.type === 'festival' ? copy.festival : copy.gathering;
 }
 
 const root = document.querySelector<HTMLElement>('#play-town-calendar-widget');
