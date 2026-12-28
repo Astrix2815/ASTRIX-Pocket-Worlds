@@ -658,6 +658,41 @@
         <p class="account-privacy-note">Do not share your password. ASTRIX stores your account session with Neon Auth; world documents are stored separately from your login credentials.</p>
       </div>
     </dialog>
+    <dialog id="play-creator-dialog" class="play-creator-dialog" aria-labelledby="creator-dialog-title">
+      <div class="play-creator-shell">
+        <header class="play-creator-heading">
+          <div>
+            <span class="eyebrow">NEXUS CITY · CREATOR GALLERY</span>
+            <h2 id="creator-dialog-title" data-creator-copy="title">Creator Studio</h2>
+            <p id="creator-location"></p>
+          </div>
+          <button id="creator-close" class="play-estate-close" type="button" aria-label="Close Creator Studio">×</button>
+        </header>
+        <p id="creator-status" class="play-creator-status" role="status" aria-live="polite"></p>
+        <div class="play-creator-columns">
+          <section class="play-creator-card">
+            <h3 data-creator-copy="photos">Memory notes</h3>
+            <label><span data-creator-copy="shotTitle">Memory title</span><input id="creator-memory-title" maxlength="64" /></label>
+            <label><span data-creator-copy="caption">Caption / moment</span><textarea id="creator-memory-caption" maxlength="240"></textarea></label>
+            <button id="creator-save-memory" class="button button-primary" type="button" data-creator-copy="saveMemory">Save private memory note</button>
+            <div id="creator-memories" class="play-creator-list"></div>
+          </section>
+          <section class="play-creator-card">
+            <h3 data-creator-copy="clips">Storyboards</h3>
+            <label><span data-creator-copy="clipTitle">Short-clip storyboard</span><input id="creator-clip-title" maxlength="64" placeholder="A day in Nexus City" /></label>
+            <button id="creator-save-clip" class="button button-primary" type="button" data-creator-copy="makeClip">Create storyboard</button>
+            <div id="creator-storyboards" class="play-creator-list"></div>
+          </section>
+          <section class="play-creator-card">
+            <h3 data-creator-copy="looks">Lookbooks</h3>
+            <label><span data-creator-copy="lookbookTitle">Fashion lookbook</span><input id="creator-lookbook-title" maxlength="64" placeholder="My city outfit" /></label>
+            <button id="creator-save-lookbook" class="button button-primary" type="button" data-creator-copy="makeLookbook">Create lookbook</button>
+            <div id="creator-lookbooks" class="play-creator-list"></div>
+          </section>
+        </div>
+        <p class="play-creator-footnote" data-creator-copy="privateNote">Creator records stay private on this device.</p>
+      </div>
+    </dialog>
     <dialog id="play-worldseed-dialog" class="play-worldseed-dialog" aria-labelledby="play-worldseed-title">
       <div class="play-worldseed-shell">
         <header class="play-worldseed-heading">
@@ -715,6 +750,7 @@
     <script type="module" src="/src/game/nexus-city-town-calendar-ui.ts"></script>
     <script type="module" src="/src/game/nexus-world-life-ui.ts"></script>
     <script type="module" src="/src/game/nexus-worldseed-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-creator-studio-ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
