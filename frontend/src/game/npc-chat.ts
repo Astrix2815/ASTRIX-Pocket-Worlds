@@ -120,7 +120,7 @@ function isWorldFriend(id: string): boolean {
 }
 
 function isCanonicalNpcTownDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const timestamp = Date.parse(value + 'T00:00:00.000Z');
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
 }
@@ -505,7 +505,6 @@ export function inviteNpcOnSpecialDate(
     ...previous,
     messageCount: Math.min(100000, previous.messageCount + 1),
     rapport,
-    dailyHangouts: { townDate, kinds: repeated ? [...today.kinds] : [...today.kinds, kind] },
     recentMessages: [
       ...previous.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
       { role: 'player' as const, text: copy.request },
@@ -1254,6 +1253,7 @@ export function shareNpcHangout(
     ...previous,
     messageCount: Math.min(100000, previous.messageCount + 1),
     rapport,
+    dailyHangouts: { townDate, kinds: repeated ? [...today.kinds] : [...today.kinds, kind] },
     recentMessages: [
       ...previous.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
       { role: 'player' as const, text: HANGOUT_MEMORY_SENTENCES[language](activityLabel) },
