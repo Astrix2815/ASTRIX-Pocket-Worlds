@@ -84,7 +84,7 @@ describe('Nexus City soft-isometric projection', () => {
     expect(isNexusCityOpenSandSurface(60,20)).toBe(false);
     expect(isNexusCityCivicPlazaTrimCell(105,20)).toBe(true);
     expect(isNexusCityCivicPlazaTrimCell(100,20)).toBe(false);
-    expect(isNexusCityCivicPlazaTrimCell(64,60)).toBe(true);
+    expect(isNexusCityCivicPlazaTrimCell(64,63)).toBe(true);
     expect(isNexusCityCivicPlazaTrimCell(60,60)).toBe(false);
     expect(isNexusCityCivicPlazaTrimCell(8,102)).toBe(false);
   });
