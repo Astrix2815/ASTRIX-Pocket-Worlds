@@ -195,14 +195,30 @@ function pixelPolygon(
  * The template contains two open sand features: the Riverside courtyard and
  * the narrow sandy lip outside the reflecting pond. Other sand cells are roads.
  */
+function isInsideEllipse(cellX:number,cellY:number,cx:number,cy:number,rx:number,ry:number):boolean{
+  const dx=(cellX-cx)/rx,dy=(cellY-cy)/ry;
+  return dx*dx+dy*dy<=1;
+}
+
+/** Display-only grass fringe outside the smaller Riverside court; logical sand stays walkable. */
+export function isNexusCityRiversideCourtTrimCell(cellX:number,cellY:number):boolean{
+  return isInsideEllipse(cellX,cellY,20,100,4.8,2.8)&&
+    !isInsideEllipse(cellX,cellY,20,100,4.0,2.2);
+}
+
+/** Display-only planted margins soften the oversized Observatory and Atrium stone pads. */
+export function isNexusCityCivicPlazaTrimCell(cellX:number,cellY:number):boolean{
+  const observatoryOuter=isInsideEllipse(cellX,cellY,100,20,5.2,5.2);
+  const observatoryCore=isInsideEllipse(cellX,cellY,100,20,4.35,4.35);
+  const atriumOuter=isInsideEllipse(cellX,cellY,60,60,5.5,4.6);
+  const atriumCore=isInsideEllipse(cellX,cellY,60,60,4.7,3.9);
+  return (observatoryOuter&&!observatoryCore)||(atriumOuter&&!atriumCore);
+}
+
 export function isNexusCityOpenSandSurface(cellX:number,cellY:number):boolean{
-  const inEllipse=(cx:number,cy:number,rx:number,ry:number):boolean=>{
-    const dx=(cellX-cx)/rx,dy=(cellY-cy)/ry;
-    return dx*dx+dy*dy<=1;
-  };
-  const riversideCourt=inEllipse(20,100,4.8,2.8);
-  const pondOuter=inEllipse(8.5,102,5.2,8.4);
-  const pondInner=inEllipse(8.5,102,4.4,7.4);
+  const riversideCourt=isInsideEllipse(cellX,cellY,20,100,4.0,2.2);
+  const pondOuter=isInsideEllipse(cellX,cellY,8.5,102,5.2,8.4);
+  const pondInner=isInsideEllipse(cellX,cellY,8.5,102,4.4,7.4);
   return riversideCourt||(pondOuter&&!pondInner);
 }
 
@@ -427,26 +443,31 @@ export function drawNexusIsoTileTop(
     { x: centerX, y: centerY + HALF_H },
     { x: centerX - HALF_W, y: centerY }
   ];
+  const trimmedCourt = tile === 'sand' && isNexusCityRiversideCourtTrimCell(cellX, cellY);
+  const trimmedPlaza = tile === 'stone' && isNexusCityCivicPlazaTrimCell(cellX, cellY);
+  const visualTile: TileType = trimmedCourt || trimmedPlaza ? 'grass' : tile;
   const openSandSurface = tile === 'sand' && isNexusCityOpenSandSurface(cellX, cellY);
-  const narrowSandPath = tile === 'sand' && !openSandSurface;
-  const groundTile: TileType = narrowSandPath ? 'grass' : tile;
+  const narrowSandPath = tile === 'sand' && !openSandSurface && !trimmedCourt;
+  const groundTile: TileType = narrowSandPath ? 'grass' : visualTile;
   const patchSeed = getNexusIsoTerrainPatchSeed(groundTile, cellX, cellY);
   const base = terrainColor(groundTile, patchSeed, season);
   pixelPolygon(graphics, points, base);
-  // Ordinary sand cells become pedestrian ribbons over grass. The two open
-  // Riverside sand surfaces retain their full diamond ground treatment.
-  if (neighbours && !narrowSandPath) drawIsoTerrainTransitions(graphics, points, tile, neighbours, season);
+  // Sand and stone court margins fade into planted meadow while logical map
+  // cells remain untouched and walkable. Ordinary path cells stay narrow ribbons.
+  if (neighbours && !narrowSandPath && !trimmedCourt && !trimmedPlaza) {
+    drawIsoTerrainTransitions(graphics, points, visualTile, neighbours, season);
+  }
 
   // Keep the meadow continuous at play zoom; tile-edge lighting is reserved for
   // harder materials so a visible 64×32 checker pattern does not form on grass.
-  if (tile !== 'grass' && !narrowSandPath) {
-    pixel(graphics, tile === 'water' ? 0x79bdc5 : 0xe2c58d,
-      centerX - 20, centerY - 11, 24, 2, tile === 'water' ? 0.30 : 0.20);
-    pixel(graphics, tile === 'water' ? 0x286a83 : 0x746d60,
-      centerX + 8, centerY + 8, 14, 2, tile === 'water' ? 0.22 : 0.16);
+  if (visualTile !== 'grass' && !narrowSandPath) {
+    pixel(graphics, visualTile === 'water' ? 0x79bdc5 : 0xe2c58d,
+      centerX - 20, centerY - 11, 24, 2, visualTile === 'water' ? 0.30 : 0.20);
+    pixel(graphics, visualTile === 'water' ? 0x286a83 : 0x746d60,
+      centerX + 8, centerY + 8, 14, 2, visualTile === 'water' ? 0.22 : 0.16);
   }
 
-  if (tile === 'stone') {
+  if (visualTile === 'stone') {
     // Two broad, softly lit flagstones keep large civic courts readable
     // without the old dense checker-like grout on every diamond.
     const pavers = [
@@ -459,17 +480,17 @@ export function drawNexusIsoTileTop(
       pixel(graphics, 0xa8b39f, paver.x, paver.y+2, paver.w, 2, 0.44);
     }
     if ((seed & 15) === 3) pixel(graphics, 0xd4d4bd, centerX-18, centerY+5, 4, 2, 0.28);
-  } else if (tile === 'sand') {
+  } else if (visualTile === 'sand') {
     const pathPalette=SEASONAL_PATH_PALETTES[season]??SEASONAL_PATH_PALETTES.summer;
     const pathBase=pathPalette.surface[seed&3]!;
     if (narrowSandPath) {
       // Rounded joins remove the repeated diamond/plank look while retaining
       // the exact one-cell navigation and collision footprint underneath.
       const join=[
-        {x:centerX-6,y:centerY-1},{x:centerX-4,y:centerY-3},
-        {x:centerX+4,y:centerY-3},{x:centerX+6,y:centerY-1},
-        {x:centerX+6,y:centerY+1},{x:centerX+4,y:centerY+3},
-        {x:centerX-4,y:centerY+3},{x:centerX-6,y:centerY+1}
+        {x:centerX-8,y:centerY-1},{x:centerX-6,y:centerY-4},
+        {x:centerX+6,y:centerY-4},{x:centerX+8,y:centerY-1},
+        {x:centerX+8,y:centerY+1},{x:centerX+6,y:centerY+4},
+        {x:centerX-6,y:centerY+4},{x:centerX-8,y:centerY+1}
       ];
       const outerJoin=join.map((point)=>({
         x:centerX+(point.x-centerX)*1.2,
@@ -478,7 +499,7 @@ export function drawNexusIsoTileTop(
       pixelPolygon(graphics,outerJoin,pathPalette.edge,0.28);
       pixelPolygon(graphics,join,pathBase,0.98);
 
-      const ribbonTo = (endX:number,endY:number,halfWidth=3.05):void => {
+      const ribbonTo = (endX:number,endY:number,halfWidth=3.8):void => {
         const dx=endX-centerX,dy=endY-centerY;
         const length=Math.hypot(dx,dy);
         if(length<1)return;
@@ -502,10 +523,10 @@ export function drawNexusIsoTileTop(
       if(neighbours?.east==='sand')ribbonTo(centerX+16,centerY+8);
       if(neighbours?.south==='sand')ribbonTo(centerX-16,centerY+8);
       if(neighbours?.west==='sand')ribbonTo(centerX-16,centerY-8);
-      if(neighbours?.northEast==='sand')ribbonTo(centerX+32,centerY,2.9);
-      if(neighbours?.southWest==='sand')ribbonTo(centerX-32,centerY,2.9);
-      if(neighbours?.northWest==='sand')ribbonTo(centerX,centerY-16,2.9);
-      if(neighbours?.southEast==='sand')ribbonTo(centerX,centerY+16,2.9);
+      if(neighbours?.northEast==='sand')ribbonTo(centerX+32,centerY,3.6);
+      if(neighbours?.southWest==='sand')ribbonTo(centerX-32,centerY,3.6);
+      if(neighbours?.northWest==='sand')ribbonTo(centerX,centerY-16,3.6);
+      if(neighbours?.southEast==='sand')ribbonTo(centerX,centerY+16,3.6);
 
       // A few low-contrast grit pixels break up long uniform strips without
       // turning each 32px logic cell into a visible paving tile.
@@ -526,7 +547,7 @@ export function drawNexusIsoTileTop(
       }
       if((seed&7)===2)pixel(graphics,0xe7d3a5,centerX+14,centerY+1,4,2,0.58);
     }
-  } else if (tile === 'grass') {
+  } else if (visualTile === 'grass') {
     // Sparse clumps, not a repeated tuft on every diamond, keep large meadows calm.
     if ((seed & 3) === 0) {
       const tuftX=centerX-17+((seed>>>3)&15)*2;
