@@ -31,6 +31,8 @@ import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { drawAstrixPlayerPixelCharacter } from './player-character-art';
+import { drawFineVoxelCharacter } from './fine-voxel-character';
+import type { PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, findNpcHangoutTarget, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
@@ -220,6 +222,7 @@ export class PlayScene extends Phaser.Scene {
   private avatarImage?: Phaser.GameObjects.Image;
   private avatarTextureKey?: string;
   private profile: PlayerProfile = createDefaultPlayerProfile();
+  private activePlayerCharacter: PlayerCharacter | null = null;
   private worldClock: WorldClockState = createDefaultWorldClock();
   private dialogueProgress = new Map<string, number>();
   private atmosphereTimer?: Phaser.Time.TimerEvent;
@@ -289,6 +292,7 @@ export class PlayScene extends Phaser.Scene {
     this.npcLanguage = getSavedAppLanguage();
     this.avatarImage = undefined;
     this.avatarTextureKey = undefined;
+    this.activePlayerCharacter = null;
     if (!isValidWorldDocument(data?.world)) {
       dispatchWindowEvent('astrix:world-status', { message: 'Could not open Play Mode: the active world is invalid.' });
       this.scene.start('WorldScene');
@@ -3201,10 +3205,25 @@ export class PlayScene extends Phaser.Scene {
     // Keep the character geometry local to its Graphics object. Scaling a
     // Graphics object that contains world-space vertices also scales the
     // world offset, pushing the avatar away as the player travels.
-    drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
+    if (this.activePlayerCharacter) {
+      const character = this.activePlayerCharacter;
+      drawFineVoxelCharacter(this.avatarGraphics, 0, 0, {
+        id: character.id,
+        bodyBase: character.appearance.bodyBase,
+        style: character.appearance.style,
+        palette: character.appearance.palette
+      }, this.walkFrame, this.facing, pose);
+      // The fine-voxel renderer outputs a 16×28 native sprite; 3× gives a
+      // readable 48×84 foot-anchored player on both desktop and phone.
+      this.avatarGraphics.setScale(3);
+      document.documentElement.dataset.playerCharacterId = character.id;
+    } else {
+      drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
+      this.avatarGraphics.setScale(WORLD_CHARACTER_PIXEL_SCALE);
+      document.documentElement.dataset.playerCharacterId = '';
+    }
     this.playerLastVisualAction = action;
     this.avatarGraphics.setVisible(true);
-    this.avatarGraphics.setScale(WORLD_CHARACTER_PIXEL_SCALE);
     this.positionAvatarVisual();
   }
 
@@ -3262,8 +3281,15 @@ export class PlayScene extends Phaser.Scene {
 
   private loadPlayerProfile(): PlayerProfile {
     try {
-      return readPlayerSave(window.localStorage).profile;
+      const save = readPlayerSave(window.localStorage);
+      this.activePlayerCharacter = save.playerCharacters.characters.find(
+        (character) => character.id === save.activePlayerCharacterId
+      ) ?? null;
+      document.documentElement.dataset.playerCharacterId = this.activePlayerCharacter?.id ?? '';
+      return save.profile;
     } catch {
+      this.activePlayerCharacter = null;
+      document.documentElement.dataset.playerCharacterId = '';
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'Player save could not be read. This session will use a temporary profile.'
       });
@@ -3286,6 +3312,11 @@ export class PlayScene extends Phaser.Scene {
   private async loadPlayerAvatar(): Promise<void> {
     const imageId = this.profile.avatarImageId;
     dispatchWindowEvent('astrix:play-profile-state', { displayName: this.profile.displayName });
+    if (this.activePlayerCharacter) {
+      // A procedural Player Character takes precedence over an imported PNG avatar.
+      dispatchWindowEvent('astrix:play-avatar-state', { loaded: true, selected: true });
+      return;
+    }
     if (!imageId) {
       dispatchWindowEvent('astrix:play-avatar-state', { loaded: false, selected: false });
       return;
