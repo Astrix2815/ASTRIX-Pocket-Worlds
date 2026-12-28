@@ -218,12 +218,12 @@ const SEASONAL_TERRAIN_PALETTES:Readonly<Record<NexusIsoSeason,Readonly<Record<T
     water:[0x356f80,0x3b7887,0x43808c,0x397582]
   },
   winter:{
-    // Winter meadow is snow-covered, not simply a desaturated green lawn.
-    // Keep a cool blue-grey shadow range so paths, grass and ice remain distinct.
-    grass:[0xbecdc9,0xcbd9d5,0xd9e3df,0xb5c5c2],
-    sand:[0xbec9c6,0xcbd4d0,0xd8dfda,0xc1ceca],
-    stone:[0xa5b4b4,0xb1bfbd,0xc0cbc7,0xaab9b8],
-    water:[0x477d94,0x51879b,0x6095a7,0x4b8196]
+    // Keep a living sage meadow under light frost. Snow is a sparse surface
+    // accent, not a full-screen blue-grey wash that erases paths and districts.
+    grass:[0x849f79,0x8da982,0x97b38c,0x7d9872],
+    sand:[0xc6a477,0xcfb184,0xd7ba8d,0xc9a87a],
+    stone:[0x7f8c87,0x89958f,0x94a09a,0x84918b],
+    water:[0x397c93,0x43879c,0x4e91a4,0x3e8297]
   }
 });
 
@@ -242,7 +242,7 @@ function terrainColor(tile:TileType,seed:number,season:NexusIsoSeason='summer'):
  * colour is clustered. Stone retains per-cell variation for readable pavers.
  */
 export function getNexusIsoTerrainPatchSeed(tile:TileType,cellX:number,cellY:number):number{
-  const patchSize=tile==='grass'?6:tile==='sand'?3:tile==='stone'?3:1;
+  const patchSize=tile==='grass'?4:tile==='sand'?3:tile==='stone'?3:1;
   return hashCell(Math.floor(cellX/patchSize),Math.floor(cellY/patchSize));
 }
 
@@ -364,6 +364,12 @@ export function drawNexusIsoTileTop(
       pixel(graphics,0x4c7946,tuftX,tuftY+2,2,4,0.62);
       pixel(graphics,0x82ad61,tuftX+2,tuftY,2,6,0.72);
       pixel(graphics,0xb5d183,tuftX+4,tuftY+2,2,4,0.66);
+    }
+    if(season==='winter'&&(seed&3)===1){
+      const frostX=centerX-16+((seed>>>6)&7)*4;
+      const frostY=centerY-8+((seed>>>10)&5)*2;
+      pixel(graphics,0xe4eee6,frostX,frostY,4,2,0.72);
+      pixel(graphics,0xd4e3d8,frostX+8,frostY+4,2,2,0.68);
     }
     if ((seed & (season==='spring'?15:31)) === 4) {
       const bloomX=centerX+7+((seed>>>12)&3)*2;
