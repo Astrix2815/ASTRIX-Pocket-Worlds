@@ -5,6 +5,7 @@ import {
 } from '../core/world-clock';
 import {
   WORLDSEED_SPECIES,
+  WORLDSEED_HYBRIDS,
   createWorldseedGarden,
   crossbreedWorldseed,
   getWorldseedGrowthStage,
@@ -153,7 +154,12 @@ function render(): void {
   seedSelectRoot.append(seedLabel);
 
   parentSelectRoot.replaceChildren();
-  const parentOptions = saved.garden.unlockedSpecies
+  const validParentIds = new Set(WORLDSEED_HYBRIDS.flatMap((recipe) => [...recipe.parents]));
+  const harvestedParentIds = [...new Set(saved.journal
+    .map((entry) => entry.speciesId).filter((id) => validParentIds.has(id)))];
+  if (!harvestedParentIds.includes(selectedParents[0])) selectedParents[0] = harvestedParentIds[0] ?? '';
+  if (!harvestedParentIds.includes(selectedParents[1])) selectedParents[1] = harvestedParentIds[1] ?? '';
+  const parentOptions = harvestedParentIds
     .map((id) => SPECIES.get(id)).filter((item): item is WorldseedSpecies => Boolean(item))
     .map((species) => ({ id: species.id, name: species.name }));
   const parentA = selectNode(copy.first, parentOptions, selectedParents[0]);
@@ -191,6 +197,7 @@ function render(): void {
       });
       const hybrid = node('button', 'button button-quiet', copy.hybrid);
       hybrid.type = 'button';
+      hybrid.disabled = harvestedParentIds.length < 2 || !selectedParents[0] || !selectedParents[1] || selectedParents[0] === selectedParents[1];
       hybrid.addEventListener('click', () => {
         try {
           saved.garden = crossbreedWorldseed(saved.garden, plotId, selectedParents[0], selectedParents[1], nowIso());
