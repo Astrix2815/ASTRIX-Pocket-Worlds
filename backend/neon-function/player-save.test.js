@@ -608,7 +608,7 @@ test("allows a v6-to-v7 migration with player-owned characters and no economy ch
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(payload.version, 15);
-  assert.deepEqual(payload.save.playerCharacters.characters, [samplePlayerCharacter()]);
+  // PUT confirms the version only; verify the serialized v7 document sent to Neon.
   assert.deepEqual(database.statements[1].values[0], JSON.stringify(migrated));
 });
 
