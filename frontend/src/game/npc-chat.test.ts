@@ -440,13 +440,23 @@ describe('offline NPC conversation', () => {
     expect(() => getNpcEmoteResponse('not-a-friend', 'wave')).toThrow();
   });
 
-  it('clears one NPC conversation without erasing other friends’ memories', () => {
+  it('clears only the visible transcript while preserving that NPC relationship and other friends’ memories', () => {
     const first = buildNpcChatTurn('npc_mira', 'I like gardens.');
     const second = buildNpcChatTurn('npc_fable', 'Tell me a story about stars.');
     let save = withNpcChatMemory(createDefaultNpcChatSave(), 'npc_mira', first.memory);
     save = withNpcChatMemory(save, 'npc_fable', second.memory);
-    const cleared = clearNpcChatConversation(save, 'npc_mira');
-    expect(getNpcChatMemory(cleared, 'npc_mira').recentMessages).toHaveLength(0);
+    const hangout = shareNpcHangout(save, 'npc_mira', 'picnic', 'en');
+    const before = getNpcChatMemory(hangout.save, 'npc_mira');
+    const cleared = clearNpcChatConversation(hangout.save, 'npc_mira');
+    const after = getNpcChatMemory(cleared, 'npc_mira');
+
+    expect(after.recentMessages).toHaveLength(0);
+    expect(after.lastIntent).toBeNull();
+    expect(after.recentIntents).toEqual([]);
+    expect(after.messageCount).toBe(before.messageCount);
+    expect(after.rapport).toBe(before.rapport);
+    expect(after.playerLikes).toEqual(before.playerLikes);
+    expect(after.sharedMoments).toEqual(before.sharedMoments);
     expect(getNpcChatMemory(cleared, 'npc_fable').recentMessages.length).toBeGreaterThan(0);
     expect(() => clearNpcChatConversation(save, 'unknown')).toThrow();
   });
