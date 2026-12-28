@@ -59,9 +59,6 @@ function isIsoDate(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
-function galleryForItem(item: AstrixMuseumOwnedItem): AstrixMuseumGalleryDefinition | undefined {
-  return ASTRIX_MUSEUM_GALLERIES.find((gallery) => gallery.category === item.category);
-}
 
 function validateState(state: AstrixMuseumGalleryState): void {
   if (state.schemaVersion !== ASTRIX_MUSEUM_GALLERY_SCHEMA ||
@@ -69,7 +66,7 @@ function validateState(state: AstrixMuseumGalleryState): void {
       !state.accountLinkId || state.accountLinkId.length > 128 ||
       !state.snapshotId || state.snapshotId.length > 128 ||
       !isIsoDate(state.updatedAt) || !Array.isArray(state.placements) ||
-      state.placements.length > ASTRIX_MUSEUM_GALLIES.length * ASTRIX_MUSEUM_GALLERY_CAPACITY) {
+      state.placements.length > ASTRIX_MUSEUM_GALLERIES.length * ASTRIX_MUSEUM_GALLERY_CAPACITY) {
     throw new TypeError('Invalid ASTRIX Museum gallery state');
   }
   const slots = new Set<string>();
