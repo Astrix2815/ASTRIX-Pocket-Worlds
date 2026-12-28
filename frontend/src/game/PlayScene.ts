@@ -3314,7 +3314,10 @@ export class PlayScene extends Phaser.Scene {
     try {
       this.profile = withPlayerPosition(this.profile, this.world.id, this.position);
       updatePlayerSave(window.localStorage, { profile: this.profile });
-      dispatchWindowEvent('astrix:play-profile-state', { displayName: this.profile.displayName });
+      dispatchWindowEvent('astrix:play-profile-state', {
+        displayName: this.profile.displayName,
+        characterName: this.activePlayerCharacter?.name ?? null
+      });
     } catch {
       dispatchWindowEvent('astrix:play-interaction', {
         message: 'Your position could not be saved in this browser. Export your world as a backup.'
@@ -3324,7 +3327,10 @@ export class PlayScene extends Phaser.Scene {
 
   private async loadPlayerAvatar(): Promise<void> {
     const imageId = this.profile.avatarImageId;
-    dispatchWindowEvent('astrix:play-profile-state', { displayName: this.profile.displayName });
+    dispatchWindowEvent('astrix:play-profile-state', {
+        displayName: this.profile.displayName,
+        characterName: this.activePlayerCharacter?.name ?? null
+      });
     if (this.activePlayerCharacter) {
       // A procedural Player Character takes precedence over an imported PNG avatar.
       dispatchWindowEvent('astrix:play-avatar-state', { loaded: true, selected: true });
