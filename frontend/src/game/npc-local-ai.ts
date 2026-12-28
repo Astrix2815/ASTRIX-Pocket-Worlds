@@ -1,4 +1,5 @@
 import { getWorldAtmosphere } from './world-atmosphere';
+import { NEXUS_CITY_UTC_OFFSET_MINUTES } from '../core/world-clock';
 import { getWorldCharacter } from './world-characters';
 import type { NpcChatLanguage, NpcChatMemory, NpcChatMessage } from './npc-chat';
 
@@ -76,10 +77,15 @@ export function buildNpcLocalAiMessages(
   playerMessage: string,
   memory: NpcChatMemory,
   worldId: string,
-  language: NpcChatLanguage
+  language: NpcChatLanguage,
+  simulationDate: Date = new Date()
 ): NpcLocalAiMessage[] {
   const character = getWorldCharacter(friendId);
-  const atmosphere = getWorldAtmosphere(new Date(), worldId);
+  const atmosphere = getWorldAtmosphere(
+    simulationDate,
+    worldId,
+    worldId === 'astrix-multiverse-lobby' ? NEXUS_CITY_UTC_OFFSET_MINUTES : undefined
+  );
   const tone = describePersona(character.role);
   const knownLikes = memory.playerLikes.slice(0, 5).join(', ') || 'not shared yet';
   const sharedMoments = memory.sharedMoments.join(', ') || 'none yet';
@@ -213,11 +219,12 @@ export async function generateNpcLocalAiReply(
   playerMessage: string,
   memory: NpcChatMemory,
   worldId: string,
-  language: NpcChatLanguage
+  language: NpcChatLanguage,
+  simulationDate: Date = new Date()
 ): Promise<string> {
   if (!engine) throw new Error('Load the on-device AI model before starting a local AI conversation.');
   const activeEngine = engine;
-  const messages = buildNpcLocalAiMessages(friendId, playerMessage, memory, worldId, language);
+  const messages = buildNpcLocalAiMessages(friendId, playerMessage, memory, worldId, language, simulationDate);
   const generate = async (): Promise<string> => {
     const result = await activeEngine.chat.completions.create({
       messages,
