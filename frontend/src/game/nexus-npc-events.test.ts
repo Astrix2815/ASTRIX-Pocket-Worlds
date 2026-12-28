@@ -4,7 +4,7 @@ import { getNexusNpcEventAttendance } from './nexus-npc-events';
 describe('NPC event attendance', () => {
   it('assigns deterministic resident attendance only during active gathering windows', () => {
     const clock = createWorldClockAtTownDate('2026-12-30', 10, 0);
-    const residents = ['npc_mira', 'npc_clover', 'npc_mira', 'INVALID ID'];
+    const residents = ['npc_pip', 'npc_mochi', 'npc_pip', 'INVALID ID'];
     const first = getNexusNpcEventAttendance(clock, residents, 'vi');
     const second = getNexusNpcEventAttendance(clock, residents, 'vi');
     expect(first).toEqual(second);
