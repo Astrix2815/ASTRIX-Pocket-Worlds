@@ -29,7 +29,9 @@ export const WORLDSEED_SPECIES: readonly WorldseedSpecies[] = Object.freeze([
   { id: 'moon-bloom', name: 'Moon Bloom', seasons: ['autumn', 'winter'], growthMinutes: 1080, waterEveryMinutes: 360, harvestItemId: 'moon-bloom' },
   { id: 'resonance-vine', name: 'Resonance Vine', seasons: ['summer', 'autumn'], growthMinutes: 1440, waterEveryMinutes: 300, harvestItemId: 'resonance-shard' },
   { id: 'stardust-orchid', name: 'Stardust Orchid', seasons: ['spring', 'winter'], growthMinutes: 1800, waterEveryMinutes: 420, harvestItemId: 'stardust' },
-  { id: 'glass-daisy', name: 'Glass Daisy', seasons: ['spring', 'summer', 'autumn', 'winter'], growthMinutes: 900, waterEveryMinutes: 300, harvestItemId: 'glass-bead' }
+  { id: 'glass-daisy', name: 'Glass Daisy', seasons: ['spring', 'summer', 'autumn', 'winter'], growthMinutes: 900, waterEveryMinutes: 300, harvestItemId: 'glass-bead' },
+  { id: 'aurora-bloom', name: 'Aurora Bloom', seasons: ['spring', 'summer', 'autumn', 'winter'], growthMinutes: 1500, waterEveryMinutes: 300, harvestItemId: 'aurora-pollen' },
+  { id: 'echo-orchid', name: 'Echo Orchid', seasons: ['spring', 'summer', 'autumn', 'winter'], growthMinutes: 1800, waterEveryMinutes: 360, harvestItemId: 'echo-seed' }
 ]);
 export const WORLDSEED_HYBRIDS = Object.freeze([
   { id: 'aurora-bloom', parents: ['lumen-petal', 'moon-bloom'] as const, result: 'aurora-bloom', harvestItemId: 'aurora-pollen' },
@@ -67,10 +69,10 @@ export function getWorldseedGrowthStage(plot: WorldseedPlot, now: string): World
   if (progress >= species.growthMinutes * 0.15) return 'sprout';
   return 'seed';
 }
-export function crossbreedWorldseed(state: WorldseedGardenState, plotId: string, firstParent: string, secondParent: string): WorldseedGardenState {
+export function crossbreedWorldseed(state: WorldseedGardenState, plotId: string, firstParent: string, secondParent: string, createdAt: string): WorldseedGardenState {
   const plot = state.plots[plotId];
   const recipe = WORLDSEED_HYBRIDS.find((item) => item.parents.includes(firstParent as never) && item.parents.includes(secondParent as never));
-  if (!plot || plot.speciesId || !recipe || firstParent === secondParent ||
+  if (!plot || plot.speciesId || !recipe || !Number.isFinite(Date.parse(createdAt)) || firstParent === secondParent ||
       !state.unlockedSpecies.includes(firstParent) || !state.unlockedSpecies.includes(secondParent)) throw new RangeError('Worldseed hybrid recipe is unavailable');
-  return { ...state, plots: { ...state.plots, [plotId]: { ...plot, speciesId: recipe.result, hybridParents: [firstParent, secondParent] } } };
+  return { ...state, plots: { ...state.plots, [plotId]: { ...plot, speciesId: recipe.result, plantedAt: createdAt, lastWateredAt: createdAt, hybridParents: [firstParent, secondParent] } } };
 }
