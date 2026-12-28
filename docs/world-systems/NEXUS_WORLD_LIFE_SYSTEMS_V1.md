@@ -1,6 +1,6 @@
 # Nexus World Life Systems v1
 
-Scope: code-only expansion for Nexus City living-world systems. The implementation is stacked on the Town Calendar work and does not alter artwork, player-save schemas, production data or current Farm v1 behavior.
+Scope: code-only expansion for Nexus City living-world systems. The implementation is stacked on the Town Calendar work and does not alter artwork, the outer Player Save v7 schema, production data or current Farm v1 behavior. The social cadence follow-up adds a lossless inner Friend Adventure v4 migration and an optional NPC-chat daily stamp.
 
 ## Shared world time and realm profiles
 
