@@ -73,6 +73,21 @@ describe('six-language friend adventures', () => {
     }
   });
 
+  it('localizes daily gift, reply and calendar limit messages in all five additional languages', () => {
+    const messages = [
+      'You have already given a gift to Mira today.',
+      'You have already shared that kind of reply with Mira.',
+      'The town calendar is unavailable. Please try again.'
+    ];
+    for (const language of ['vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      for (const message of messages) {
+        const localized = localizeFriendAdventureMessage(message, language);
+        expect(localized).not.toBe(message);
+        expect(localized).toContain('Mira');
+      }
+    }
+  });
+
   it('preserves unknown backend messages as a safe English fallback', () => {
     expect(localizeFriendAdventureMessage('A new server message', 'ko')).toBe('A new server message');
   });
