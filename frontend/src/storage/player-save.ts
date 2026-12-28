@@ -558,11 +558,18 @@ export function writePlayerSave(
   save: PlayerSaveDocument,
   now = new Date()
 ): PlayerSaveDocument {
-  const next: PlayerSaveDocument = {
+  let next: PlayerSaveDocument = {
     ...save,
     schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
     updatedAt: now.toISOString()
   };
+  const legacyGardenRaw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
+  if (legacyGardenRaw !== null &&
+      JSON.stringify(next.worldseedGarden) === JSON.stringify(createDefaultWorldseedGardenSave())) {
+    try {
+      next = { ...next, worldseedGarden: parseWorldseedGardenSave(legacyGardenRaw) };
+    } catch { /* Preserve malformed standalone garden bytes for recovery. */ }
+  }
   preserveMalformedCurrentSave(storage);
   storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(next));
   removeValidLegacyPlayerKeys(storage);
