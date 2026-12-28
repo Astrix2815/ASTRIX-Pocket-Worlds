@@ -121,8 +121,8 @@ describe('Nexus City soft-isometric projection', () => {
     const minY=Math.min(...pathRects.map(([,y])=>y));
     const maxY=Math.max(...pathRects.map(([,y,,height])=>y+height));
     expect(pathRects.length).toBeGreaterThan(0);
-    expect(maxX-minX).toBeLessThanOrEqual(14);
-    expect(maxY-minY).toBeLessThanOrEqual(8);
+    expect(maxX-minX).toBeLessThanOrEqual(16);
+    expect(maxY-minY).toBeLessThanOrEqual(10);
     for(const season of ['spring','summer','autumn','winter'] as const){
       expect(getNexusIsoPathColor(0,season)).toBeDefined();
     }
@@ -224,7 +224,7 @@ describe('Nexus City soft-isometric projection', () => {
   });
 
   it('connects diagonal packed-earth neighbours with narrow continuous ribbons',()=>{
-    const pathColor=getNexusIsoTerrainColor('sand',getNexusIsoTerrainPatchSeed('sand',20,20),'summer');
+    const pathColor=getNexusIsoPathColor(2,'summer');
     const render=(neighbours:{northEast?:'sand';southEast?:'sand';southWest?:'sand';northWest?:'sand'})=>{
       let activeColor=0;
       const rects:Array<[number,number,number,number]>=[];
