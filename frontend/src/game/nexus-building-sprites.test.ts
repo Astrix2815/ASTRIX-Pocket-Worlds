@@ -211,13 +211,14 @@ describe('Nexus City source-art integration',()=>{
     expect(manifest.assets).toHaveLength(20);
     expect(actual).toEqual(expected);
   });
-  it('maps all twenty stable building IDs to unique source cells or complete-building quadrants',()=>{
+  it('maps all twenty stable building IDs to unique cells in the shared Magnific building atlas',()=>{
     expect(NEXUS_CITY_BUILDING_SPRITES).toHaveLength(20);
     expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.id)).size).toBe(20);
     const sourceSlots=NEXUS_CITY_BUILDING_SPRITES.map(item=>
       item.atlasKey+'#'+(item.cellIndex===undefined?'quadrant:'+item.quadrant:'cell:'+item.cellIndex)
     );
     expect(new Set(sourceSlots).size).toBe(20);
+    expect(NEXUS_CITY_BUILDING_SPRITES.every(item=>item.atlasKey==='nexus-city-magnific-buildings-grid'&&item.cellIndex!==undefined)).toBe(true);
     for(const item of NEXUS_CITY_BUILDING_SPRITES){
       const source=NEXUS_CITY_ATLAS_SOURCES.find(entry=>entry.key===item.atlasKey);
       expect(source).toBeDefined();
