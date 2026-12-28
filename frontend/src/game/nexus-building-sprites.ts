@@ -721,8 +721,8 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   document.documentElement.dataset.nexusCityGatewayRenderer='hand-authored-pixel';
   document.documentElement.dataset.nexusCityFixtureRenderer='hand-authored-pixel';
   for(const item of NEXUS_CITY_BUILDING_SPRITES){
-    const key=getNexusCityBuildingTextureKey(item.id)!;
-    if(scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
+    const key=getNexusCityBuildingTextureKey(item.id);
+    if(!key||scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
     const source=scene.textures.get(item.atlasKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
     const crop=item.cellIndex!==undefined
       ? makeGridCrop(source,item.cellIndex,10,5)
@@ -734,8 +734,8 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     scene.textures.addCanvas(key,canvas);count++;
   }
   for(const item of NEXUS_CITY_BUILDING_SPRITES){
-    const key=getNexusCityBuildingTextureKey(item.id)!;
-    if(!scene.textures.exists(key))continue;
+    const key=getNexusCityBuildingTextureKey(item.id);
+    if(!key||!scene.textures.exists(key))continue;
     const rendered=scene.textures.get(key).getSourceImage() as CanvasImageSource&{width:number;height:number};
     buildingAlphaCoverage[item.id]=getCanvasAlphaCoverage(rendered);
   }
