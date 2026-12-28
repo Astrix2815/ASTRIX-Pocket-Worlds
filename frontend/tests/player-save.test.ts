@@ -83,7 +83,7 @@ describe('versioned player save document', () => {
       estate: createDefaultEstateState(),
       farm: createDefaultFarmState(),
       worldClock: createDefaultWorldClock(new Date('2026-12-22T00:00:00.000Z')),
-      playerCharacters: { schemaVersion: 1, characters: [playerCharacter] }
+      playerCharacters: { schemaVersion: 1, characters: [playerCharacter], selectedCharacterId: playerCharacter.id }
     });
     const parsed = parsePlayerSave(serialized);
     expect(parsed.profile).toEqual(profile);
@@ -92,6 +92,7 @@ describe('versioned player save document', () => {
     expect(parsed.npcChat).toEqual(npcChat);
     expect(parsed.inventory).toEqual(inventory);
     expect(parsed.playerCharacters.characters).toEqual([playerCharacter]);
+    expect(parsed.playerCharacters.selectedCharacterId).toBe(playerCharacter.id);
   });
 
 
@@ -118,7 +119,7 @@ describe('versioned player save document', () => {
     expect(migrated.inventory).toEqual(v6.inventory);
     expect(migrated.estate.coins).toBe(1875);
     expect(migrated.friendAdventure.seeds).toBe(29);
-    expect(migrated.playerCharacters).toEqual({ schemaVersion: 1, characters: [] });
+    expect(migrated.playerCharacters).toEqual({ schemaVersion: 1, characters: [], selectedCharacterId: null });
     expect(storage.getItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY)).toBeNull();
     expect(JSON.parse(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? 'null').schemaVersion).toBe(7);
   });
