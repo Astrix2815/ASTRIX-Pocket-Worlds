@@ -335,7 +335,7 @@ export function drawNexusIsoAmbientEffect(
   const alpha = Math.max(0, Math.min(1, opacity));
   if (alpha <= 0) return;
   const drift = (Math.floor(Math.abs(variant)) % 3) * STEP;
-  const rect = (color: number, x: number, y: number, width = STEP, height = STEP, strength = 1): void => {
+  const rect = (color: number, x: number, y: number, width: number = STEP, height: number = STEP, strength: number = 1): void => {
     pixel(graphics, color, centerX + x + drift, centerY + y, width, height, alpha * strength);
   };
 
