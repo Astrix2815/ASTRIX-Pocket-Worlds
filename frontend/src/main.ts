@@ -33,6 +33,7 @@ import type { PlayerModerationReport, PlayerModerationReviewStatus, PlayerModera
 import { ESTATE_MATERIALS, ESTATE_PLOTS, getEstateUiCopy } from './game/estate';
 import { SOCIAL_AUTH_PROVIDER_OPTIONS, isSocialAuthProvider, type SocialAuthProvider } from './game/auth-providers';
 import type { PlayerCloudAsset } from './game/player-assets';
+import { confirmPlayerCharacterDraft, createPlayerCharacterId, MAX_PLAYER_CHARACTERS, parsePlayerCharacterDraft } from './game/player-character';
 import { CloudWorldApiError } from './game/cloud-worlds';
 import {
   collectWorldObject,
@@ -474,6 +475,17 @@ const playDialogueProgress = document.querySelector<HTMLElement>('#play-dialogue
 const playPosition = document.querySelector<HTMLElement>('#play-position');
 const playPlayerName = document.querySelector<HTMLElement>('#play-player-name');
 const playerNameButton = document.querySelector<HTMLButtonElement>('#player-name-button');
+const playerCharacterDialog = document.querySelector<HTMLDialogElement>('#player-character-dialog');
+const playerCharacterClose = document.querySelector<HTMLButtonElement>('#player-character-close');
+const playerDisplayNameInput = document.querySelector<HTMLInputElement>('#player-display-name');
+const playerDisplayNameSave = document.querySelector<HTMLButtonElement>('#player-display-name-save');
+const playerCharacterSelect = document.querySelector<HTMLSelectElement>('#player-character-select');
+const playerCharacterDelete = document.querySelector<HTMLButtonElement>('#player-character-delete');
+const playerCharacterCreateForm = document.querySelector<HTMLFormElement>('#player-character-create-form');
+const playerCharacterNameInput = document.querySelector<HTMLInputElement>('#player-character-name');
+const playerCharacterConceptInput = document.querySelector<HTMLTextAreaElement>('#player-character-concept');
+const playerCharacterBodySelect = document.querySelector<HTMLSelectElement>('#player-character-body');
+const playerCharacterStatus = document.querySelector<HTMLElement>('#player-character-status');
 
 const playFriendQuestStatus = document.querySelector<HTMLElement>('#play-friend-quest-status');
 const playFriendshipState = document.querySelector<HTMLElement>('#play-friendship-state');
@@ -1955,17 +1967,134 @@ function refreshPlayerName(): void {
 }
 refreshPlayerName();
 
-playerNameButton?.addEventListener('click', () => {
-  const current = readPlayerProfile();
-  const requested = window.prompt('Player name (1–24 characters)', current.displayName);
-  if (requested === null) return;
+function setPlayerCharacterStatus(message: string): void {
+  if (playerCharacterStatus) playerCharacterStatus.textContent = message;
+}
+
+function renderPlayerCharacterManager(): void {
+  if (!playerCharacterSelect) return;
+  const save = readPlayerSave(window.localStorage);
+  const collection = save.playerCharacters;
+  const selectedId = collection.selectedCharacterId ?? '';
+  const options = [
+    new Option(translate('Use default / imported avatar', appLanguage), ''),
+    ...collection.characters.map((character) =>
+      new Option(character.name + ' · ' + translate(character.appearance.bodyBase, appLanguage), character.id)
+    )
+  ];
+  playerCharacterSelect.replaceChildren(...options);
+  playerCharacterSelect.value = selectedId;
+  if (playerCharacterDelete) playerCharacterDelete.disabled = !selectedId;
+  if (playerDisplayNameInput) playerDisplayNameInput.value = save.profile.displayName;
+  const createButton = playerCharacterCreateForm?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (createButton) createButton.disabled = collection.characters.length >= MAX_PLAYER_CHARACTERS;
+  if (playerCharacterNameInput) playerCharacterNameInput.value = '';
+  if (playerCharacterConceptInput) playerCharacterConceptInput.value = '';
+  if (playerCharacterBodySelect) playerCharacterBodySelect.value = 'standard';
+}
+
+function openPlayerCharacterManager(): void {
+  if (!playerCharacterDialog) return;
   try {
-    const updated = withPlayerDisplayName(current, requested);
+    renderPlayerCharacterManager();
+    setPlayerCharacterStatus('');
+    if (!playerCharacterDialog.open) playerCharacterDialog.showModal();
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : 'Player character data could not be loaded.');
+  }
+}
+
+playerNameButton?.addEventListener('click', openPlayerCharacterManager);
+playerCharacterClose?.addEventListener('click', () => playerCharacterDialog?.close());
+playerCharacterDialog?.addEventListener('click', (event) => {
+  if (event.target === playerCharacterDialog) playerCharacterDialog.close();
+});
+
+playerDisplayNameSave?.addEventListener('click', () => {
+  try {
+    const updated = withPlayerDisplayName(readPlayerProfile(), playerDisplayNameInput?.value ?? '');
     writePlayerProfile(updated);
     refreshPlayerName();
     dispatch('astrix:play-profile-state', { displayName: updated.displayName });
+    setPlayerCharacterStatus(translate('Player name saved.', appLanguage));
   } catch (error) {
-    setStatus(error instanceof Error ? error.message : 'Player name could not be saved.');
+    setPlayerCharacterStatus(error instanceof Error ? error.message : translate('Player name could not be saved.', appLanguage));
+  }
+});
+
+playerCharacterSelect?.addEventListener('change', () => {
+  try {
+    const save = readPlayerSave(window.localStorage);
+    const selectedCharacterId = playerCharacterSelect.value || null;
+    const playerCharacters = {
+      ...save.playerCharacters,
+      selectedCharacterId
+    };
+    updatePlayerSave(window.localStorage, { playerCharacters });
+    dispatch('astrix:play-character-state', { selectedCharacterId });
+    setPlayerCharacterStatus(translate(
+      selectedCharacterId ? 'Selected character updated.' : 'Original avatar selected.',
+      appLanguage
+    ));
+    renderPlayerCharacterManager();
+  } catch (error) {
+    setPlayerCharacterStatus(error instanceof Error ? error.message : translate('Character selection could not be saved.', appLanguage));
+    renderPlayerCharacterManager();
+  }
+});
+
+playerCharacterDelete?.addEventListener('click', () => {
+  try {
+    const save = readPlayerSave(window.localStorage);
+    const selectedCharacterId = save.playerCharacters.selectedCharacterId;
+    if (!selectedCharacterId) return;
+    const playerCharacters = {
+      schemaVersion: save.playerCharacters.schemaVersion,
+      characters: save.playerCharacters.characters.filter((character) => character.id !== selectedCharacterId),
+      selectedCharacterId: null
+    };
+    updatePlayerSave(window.localStorage, { playerCharacters });
+    dispatch('astrix:play-character-state', { selectedCharacterId: null });
+    renderPlayerCharacterManager();
+    setPlayerCharacterStatus(translate('Character removed.', appLanguage));
+  } catch (error) {
+    setPlayerCharacterStatus(error instanceof Error ? error.message : translate('Character could not be removed.', appLanguage));
+  }
+});
+
+playerCharacterCreateForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  try {
+    const save = readPlayerSave(window.localStorage);
+    if (save.playerCharacters.characters.length >= MAX_PLAYER_CHARACTERS) {
+      setPlayerCharacterStatus(translate('Character limit reached (3).', appLanguage));
+      renderPlayerCharacterManager();
+      return;
+    }
+    const name = playerCharacterNameInput?.value ?? '';
+    const concept = playerCharacterConceptInput?.value ?? '';
+    const bodyBase = playerCharacterBodySelect?.value ?? 'standard';
+    const draft = parsePlayerCharacterDraft(JSON.stringify({
+      schemaVersion: 1,
+      name,
+      concept,
+      appearance: { bodyBase }
+    }));
+    const randomBytes = new Uint8Array(8);
+    window.crypto.getRandomValues(randomBytes);
+    const id = createPlayerCharacterId(randomBytes);
+    const character = confirmPlayerCharacterDraft(draft, id);
+    const playerCharacters = {
+      schemaVersion: save.playerCharacters.schemaVersion,
+      characters: [...save.playerCharacters.characters, character],
+      selectedCharacterId: character.id
+    };
+    updatePlayerSave(window.localStorage, { playerCharacters });
+    dispatch('astrix:play-character-state', { selectedCharacterId: character.id });
+    renderPlayerCharacterManager();
+    setPlayerCharacterStatus(translate('Character saved.', appLanguage));
+  } catch (error) {
+    setPlayerCharacterStatus(error instanceof Error ? error.message : translate('Character could not be saved.', appLanguage));
   }
 });
 
