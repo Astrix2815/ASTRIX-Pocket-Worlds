@@ -33,11 +33,14 @@ describe('Nexus City daily activity suggestions', () => {
     }
   });
 
-  it('targets a stable resident for the greeting suggestion without changing the resident roster', () => {
-    const clock = createWorldClockAtTownDate('2026-12-28');
-    const board = getNexusCityDailyActivityBoard(clock, 'vi');
-    const greeting = board.activities.find((item) => item.activityId === 'greet-resident');
+  it('targets a stable resident whenever the rotating social suggestion is a greeting', () => {
+    const boardWithGreeting = Array.from({ length: 12 }, (_, index) => {
+      const townDay = new Date(Date.UTC(2026, 11, 28 + index, 8, 0)).toISOString().slice(0, 10);
+      return getNexusCityDailyActivityBoard(createWorldClockAtTownDate(townDay), 'vi');
+    }).find((board) => board.activities.some((item) => item.activityId === 'greet-resident'));
 
+    expect(boardWithGreeting).toBeDefined();
+    const greeting = boardWithGreeting!.activities.find((item) => item.activityId === 'greet-resident');
     expect(greeting).toMatchObject({
       category: 'social',
       goal: 1,
@@ -45,6 +48,12 @@ describe('Nexus City daily activity suggestions', () => {
     });
     expect(greeting?.targetNpcName).toBeTruthy();
     expect(greeting?.title).toContain(greeting?.targetNpcName ?? '---');
+
+    const repeated = getNexusCityDailyActivityBoard(
+      createWorldClockAtTownDate(boardWithGreeting!.townDate),
+      'vi'
+    ).activities.find((item) => item.activityId === 'greet-resident');
+    expect(repeated?.targetNpcId).toBe(greeting?.targetNpcId);
   });
 
   it('adds birthday and festival suggestions only when those events exist on the town date', () => {
