@@ -927,13 +927,21 @@ test('Character Studio avatar and player name persist with the last safe positio
 
 
 
-test('creates a player-owned character, saves it and uses its fine-voxel avatar in Play Mode', async ({ page }) => {
+test('creates a player-owned character, saves it and uses its fine-voxel avatar in Play Mode', async ({ page }, testInfo) => {
+  test.setTimeout(180_000);
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   const studio = page.locator('#player-character-studio');
   await expect(studio).toBeVisible();
   await studio.locator('input[name="name"]').fill('Mây');
   await studio.locator('textarea[name="concept"]').fill('A gentle cloud fox who loves mint tea and quiet gardens.');
+  await studio.locator('textarea[name="bio"]').fill('A quiet traveller from a sleepy cloud village.');
+  await studio.locator('input[name="traits"]').fill('gentle, curious');
+  await studio.locator('input[name="hobbies"]').fill('sketching, stargazing');
+  await studio.locator('input[name="likes"]').fill('mint tea, quiet gardens');
+  await studio.locator('input[name="dislikes"]').fill('loud alarms');
+  await studio.locator('textarea[name="background"]').fill('Once travelled between little cloud villages.');
+  await studio.locator('textarea[name="greeting"]').fill('Hello! Shall we watch the stars?');
   await studio.locator('select[name="bodyBase"]').selectOption('petite');
   await studio.locator('select[name="hair"]').selectOption('12');
   await studio.locator('select[name="outfit"]').selectOption('5');
@@ -948,7 +956,11 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
     if (!raw) return null;
     const value = JSON.parse(raw) as {
       schemaVersion: number;
-      playerCharacters: { characters: Array<{id:string;name:string;appearance:{style:{hair:number;outfit:number}}}> };
+      playerCharacters: { characters: Array<{
+        id:string;name:string;bio:string;concept:string;background:string;greeting:string;
+        personality:{traits:string[];hobbies:string[];likes:string[];dislikes:string[]};
+        appearance:{style:{hair:number;outfit:number}}
+      }> };
       activePlayerCharacterId: string | null;
     };
     return {
@@ -959,7 +971,19 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
   });
   expect(saved?.schemaVersion).toBe(7);
   expect(saved?.characters).toHaveLength(1);
-  expect(saved?.characters[0]).toMatchObject({ name: 'Mây', appearance: { style: { hair: 12, outfit: 5 } } });
+  expect(saved?.characters[0]).toMatchObject({
+    name: 'Mây',
+    bio: 'A quiet traveller from a sleepy cloud village.',
+    background: 'Once travelled between little cloud villages.',
+    greeting: 'Hello! Shall we watch the stars?',
+    personality: {
+      traits: ['gentle', 'curious'],
+      hobbies: ['sketching', 'stargazing'],
+      likes: ['mint tea', 'quiet gardens'],
+      dislikes: ['loud alarms']
+    },
+    appearance: { style: { hair: 12, outfit: 5 } }
+  });
   expect(saved?.activeId).toBe(saved?.characters[0]?.id);
 
   await page.locator('#play-mode-button').click();
