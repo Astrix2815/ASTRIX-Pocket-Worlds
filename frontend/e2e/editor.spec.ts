@@ -922,6 +922,64 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.locator('#play-mode-button').click();
   await expect(page.locator('#play-position')).toHaveText(savedPositionText);
   await expect(page.locator('html')).toHaveAttribute('data-avatar-loaded', 'true');
+
+  const studio = page.locator('#player-character-studio');
+  await expect(studio).toBeVisible();
+  await studio.locator('input[name="name"]').fill('Mây');
+  await studio.locator('textarea[name="concept"]').fill('A gentle cloud fox who enjoys quiet gardens.');
+  await studio.locator('#player-character-save').click();
+  await expect(studio.locator('#player-character-cards')).toContainText('Mây');
+  await expect(studio.locator('#player-character-cards .player-character-active')).toBeVisible();
+
+  const profileAfterCreate = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
+    if (!raw) return null;
+    const save = JSON.parse(raw) as {
+      profile: { avatarImageId: string | null; displayName: string };
+      activePlayerCharacterId: string | null;
+      playerCharacters: { characters: Array<{ id: string; name: string }> };
+    };
+    return {
+      profile: save.profile,
+      activeId: save.activePlayerCharacterId,
+      characters: save.playerCharacters.characters
+    };
+  });
+  expect(profileAfterCreate?.profile).toEqual(selectedAvatar);
+  expect(profileAfterCreate?.activeId).toBe(profileAfterCreate?.characters[0]?.id);
+  expect(profileAfterCreate?.characters[0]?.name).toBe('Mây');
+
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-player-character-id', profileAfterCreate?.activeId ?? '');
+  await expect(page.locator('#play-player-name')).toHaveText('Playing as Mây');
+
+  await page.locator('#play-mode-button').click();
+  const acceptDelete = page.waitForEvent('dialog').then((dialog) => dialog.accept());
+  await studio.locator('button[data-action="delete"]').click();
+  await acceptDelete;
+  await expect(studio.locator('#player-character-cards')).toContainText('No characters yet.');
+  const profileAfterDelete = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
+    if (!raw) return null;
+    const save = JSON.parse(raw) as {
+      profile: { avatarImageId: string | null; displayName: string };
+      activePlayerCharacterId: string | null;
+      playerCharacters: { characters: unknown[] };
+    };
+    return {
+      profile: save.profile,
+      activeId: save.activePlayerCharacterId,
+      characterCount: save.playerCharacters.characters.length
+    };
+  });
+  expect(profileAfterDelete?.profile).toEqual(selectedAvatar);
+  expect(profileAfterDelete?.activeId).toBeNull();
+  expect(profileAfterDelete?.characterCount).toBe(0);
+  await expect(page.locator('#character-image-grid')).toContainText('player-avatar.png');
+
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-avatar-loaded', 'true');
+  await expect(page.locator('#play-player-name')).toHaveText('Playing as Mira');
 });
 
 
