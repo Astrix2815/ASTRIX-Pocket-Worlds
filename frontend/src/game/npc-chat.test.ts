@@ -4,6 +4,9 @@ import {
   detectNpcChatLanguage,
   getNpcChatLanguageFromMemory,
   getNpcRapportLabel,
+  canInviteNpcOnSpecialDate,
+  inviteNpcOnSpecialDate,
+  isNpcDating,
   clearNpcChatConversation,
   getNpcEmoteResponse,
   getNpcAmbientDialogue,
@@ -234,6 +237,109 @@ describe('offline NPC conversation', () => {
       expect(turn.reply).toContain(expected[language]);
       expect(turn.reply).toContain('Mochi');
       expect(memory.sharedMoments).toContain('stargazing');
+    }
+  });
+
+  it('unlocks an optional special date only after a close bond and a shared tea date', () => {
+    const tea = shareNpcHangout(createDefaultNpcChatSave(), 'npc_mira', 'tea-date', 'en');
+    const afterTea = getNpcChatMemory(tea.save, 'npc_mira');
+    expect(afterTea.rapport).toBe(2);
+    expect(canInviteNpcOnSpecialDate(afterTea)).toBe(false);
+
+    const locked = inviteNpcOnSpecialDate(tea.save, 'npc_mira', 'en');
+    expect(locked.changed).toBe(false);
+    expect(locked.save).toBe(tea.save);
+    expect(locked.response).toContain('Mira');
+
+    const highBondWithoutTea = withNpcChatMemory(createDefaultNpcChatSave(), 'npc_mira', {
+      ...createDefaultNpcChatMemory(),
+      rapport: 14
+    });
+    expect(canInviteNpcOnSpecialDate(getNpcChatMemory(highBondWithoutTea, 'npc_mira'))).toBe(false);
+    expect(inviteNpcOnSpecialDate(highBondWithoutTea, 'npc_mira', 'en').changed).toBe(false);
+
+    const readyMemory = { ...afterTea, rapport: 14 };
+    const readySave = withNpcChatMemory(tea.save, 'npc_mira', readyMemory);
+    expect(canInviteNpcOnSpecialDate(getNpcChatMemory(readySave, 'npc_mira'))).toBe(true);
+
+    const invited = inviteNpcOnSpecialDate(readySave, 'npc_mira', 'vi');
+    expect(invited.changed).toBe(true);
+    expect(invited.rapport).toBe(16);
+    expect(invited.response).toContain('buổi hẹn hò đặc biệt đầu tiên');
+    const datingMemory = getNpcChatMemory(invited.save, 'npc_mira');
+    expect(isNpcDating(datingMemory)).toBe(true);
+    expect(datingMemory.sharedMoments).toEqual(expect.arrayContaining(['tea-date', 'special-date']));
+    expect(datingMemory.recentMessages.at(-1)?.text).toContain('buổi hẹn hò đặc biệt đầu tiên');
+    expect(canInviteNpcOnSpecialDate(datingMemory)).toBe(false);
+    expect(getNpcRapportLabel(datingMemory.rapport, 'vi', true)).toBe('Đang hẹn hò');
+
+    const cleared = clearNpcChatConversation(invited.save, 'npc_mira');
+    expect(getNpcChatMemory(cleared, 'npc_mira').recentMessages).toHaveLength(0);
+    expect(isNpcDating(getNpcChatMemory(cleared, 'npc_mira'))).toBe(true);
+
+    const restored = parseNpcChatSave(serializeNpcChatSave(invited.save));
+    expect(isNpcDating(getNpcChatMemory(restored, 'npc_mira'))).toBe(true);
+
+    const repeated = inviteNpcOnSpecialDate(invited.save, 'npc_mira', 'vi');
+    expect(repeated.changed).toBe(false);
+    expect(repeated.save).toBe(invited.save);
+    expect(repeated.rapport).toBe(16);
+  });
+
+  it('localizes accepted special-date invitations in all six supported languages', () => {
+    const expected = {
+      en: 'first special date',
+      vi: 'buổi hẹn hò đặc biệt đầu tiên',
+      ja: '初めての特別なデート',
+      'zh-CN': '第一次特别约会',
+      hi: 'पहली खास डेट',
+      ko: '첫 특별한 데이트'
+    } as const;
+    for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const memory = { ...createDefaultNpcChatMemory(), rapport: 14, sharedMoments: ['tea-date'] };
+      const save = withNpcChatMemory(createDefaultNpcChatSave(), 'npc_mira', memory);
+      const invitation = inviteNpcOnSpecialDate(save, 'npc_mira', language);
+      expect(invitation.changed).toBe(true);
+      expect(invitation.response).toContain(expected[language]);
+      expect(isNpcDating(getNpcChatMemory(invitation.save, 'npc_mira'))).toBe(true);
+    }
+  });
+
+  it('remembers the first special date in all six supported languages', () => {
+    const expected = {
+      en: 'first special date together',
+      vi: 'buổi hẹn hò đặc biệt đầu tiên',
+      ja: '初めての特別なデート',
+      'zh-CN': '第一次特别约会',
+      hi: 'पहली खास डेट',
+      ko: '첫 특별한 데이트'
+    } as const;
+    for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const memory = { ...createDefaultNpcChatMemory(), rapport: 16, sharedMoments: ['tea-date', 'special-date'] };
+      const turn = buildNpcChatTurn(
+        'npc_mira',
+        'Do you remember our first special date?',
+        memory,
+        'little-meadow',
+        undefined,
+        language
+      );
+      expect(turn.intent).toBe('memory');
+      expect(turn.reply).toContain(expected[language]);
+    }
+  });
+
+  it('localizes the dating relationship label in all six supported languages', () => {
+    const labels = {
+      en: 'Dating',
+      vi: 'Đang hẹn hò',
+      ja: '交際中',
+      'zh-CN': '恋爱中',
+      hi: 'डेटिंग',
+      ko: '연애 중'
+    } as const;
+    for (const language of Object.keys(labels) as (keyof typeof labels)[]) {
+      expect(getNpcRapportLabel(20, language, true)).toBe(labels[language]);
     }
   });
 

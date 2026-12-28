@@ -19,7 +19,7 @@ import { backupPlayerSaveBeforeCloudReplace } from './storage/player-save-backup
 import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, syncFriendshipBond, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, type CrossGameStory } from './game/storybook';
 import { getLocalizedStory } from './game/storybook-localization';
-import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
+import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, detectNpcChatLanguage, getNpcRapportLabel, canInviteNpcOnSpecialDate, inviteNpcOnSpecialDate, isNpcDating, getNpcChatMemory, NPC_CHAT_MAX_MESSAGE_LENGTH, shareNpcHangout, withNpcChatMemory } from './game/npc-chat';
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { mountPlayerCharacterStudio } from './game/player-character-studio';
@@ -486,6 +486,7 @@ const playFriendQuestArea = document.querySelector<HTMLElement>('#play-friend-qu
 const playNpcChat = document.querySelector<HTMLElement>('#play-npc-chat');
 const playNpcChatTranscript = document.querySelector<HTMLElement>('#play-npc-chat-transcript');
 const playNpcChatRapport = document.querySelector<HTMLElement>('#play-npc-chat-rapport');
+const playNpcDateInvite = document.querySelector<HTMLButtonElement>('[data-npc-date-invite]');
 const playNpcChatForm = document.querySelector<HTMLFormElement>('#play-npc-chat-form');
 const playNpcChatInput = document.querySelector<HTMLInputElement>('#play-npc-chat-input');
 const playNpcChatClear = document.querySelector<HTMLButtonElement>('#play-npc-chat-clear');
@@ -1263,6 +1264,9 @@ function setNpcChatBusy(busy: boolean): void {
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-chat-prompt]')) {
     button.disabled = busy;
   }
+  if (playNpcDateInvite && !isNpcDating(getNpcChatMemory(npcChatSave, currentFriendId ?? ''))) {
+    playNpcDateInvite.disabled = busy;
+  }
   const language = npcChatLanguagePreference;
   updateNpcLocalAiUi(language);
 }
@@ -1297,7 +1301,21 @@ function renderNpcChat(friendId: string): void {
       playNpcChatTranscript.append(bubble);
     }
   }
-  if (playNpcChatRapport) playNpcChatRapport.textContent = getNpcRapportLabel(memory.rapport, language);
+  const dating = isNpcDating(memory);
+  if (playNpcChatRapport) playNpcChatRapport.textContent = getNpcRapportLabel(memory.rapport, language, dating);
+  if (playNpcDateInvite) {
+    const dateInviteCopy: Record<AppLanguage, { invite: string; dating: string }> = {
+      en: { invite: '♥ Ask for a special date', dating: '♥ Dating' },
+      vi: { invite: '♥ Mời hẹn hò đặc biệt', dating: '♥ Đang hẹn hò' },
+      ja: { invite: '♥ 特別なデートに誘う', dating: '♥ 交際中' },
+      'zh-CN': { invite: '♥ 邀请特别约会', dating: '♥ 恋爱中' },
+      hi: { invite: '♥ खास डेट के लिए पूछें', dating: '♥ डेटिंग' },
+      ko: { invite: '♥ 특별한 데이트 신청', dating: '♥ 연애 중' }
+    };
+    playNpcDateInvite.hidden = !dating && !canInviteNpcOnSpecialDate(memory);
+    playNpcDateInvite.disabled = dating;
+    playNpcDateInvite.textContent = dating ? dateInviteCopy[language].dating : dateInviteCopy[language].invite;
+  }
 
   const promptSets: Record<AppLanguage, Array<{ label: string; prompt: string }>> = {
     en: [{ label: 'How are you?', prompt: 'How are you today?' }, { label: 'Your hobbies', prompt: 'What do you like doing?' }, { label: 'A story', prompt: 'Tell me a story.' }],
@@ -1456,6 +1474,19 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-cha
     if (prompt) void sendNpcChatMessage(prompt);
   });
 }
+
+playNpcDateInvite?.addEventListener('click', () => {
+  if (!currentFriendId || npcChatBusy) return;
+  const friendId = currentFriendId;
+  const result = inviteNpcOnSpecialDate(npcChatSave, friendId, npcChatLanguagePreference);
+  if (result.changed) {
+    persistNpcChatSave(result.save);
+    if (playStatus) playStatus.textContent = result.response;
+  } else if (playStatus) {
+    playStatus.textContent = result.response;
+  }
+  renderNpcChat(friendId);
+});
 
 playNpcAiToggle?.addEventListener('click', () => {
   void toggleNpcLocalAi();
