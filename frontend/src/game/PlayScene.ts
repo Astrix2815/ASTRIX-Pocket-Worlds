@@ -1949,6 +1949,9 @@ export class PlayScene extends Phaser.Scene {
     }
     graphic.setDepth(this.getWorldRenderDepth(depthAnchor.x, depthAnchor.y) + (usesSourceImage?1.5:2));
     this.worldDecorationGraphics.set(decoration.id, graphic);
+    if(this.usesNexusIsoProjection()&&this.world.id==='astrix-multiverse-lobby'){
+      document.documentElement.dataset.nexusCityBuildingRasterSpriteCount=String(this.worldDecorationImages.size);
+    }
   }
 
   private drawNexusBuildingSourceImage(
@@ -1977,9 +1980,6 @@ export class PlayScene extends Phaser.Scene {
     ).setOrigin(0.5,1).setScale(scale)
       .setDepth(this.getWorldRenderDepth(depthAnchor.x,depthAnchor.y)+2);
     this.worldDecorationImages.set(decoration.id,image);
-    document.documentElement.dataset.nexusCityBuildingRasterSpriteCount=String(
-      Number(document.documentElement.dataset.nexusCityBuildingRasterSpriteCount??'0')+1
-    );
     return true;
   }
 
@@ -2137,6 +2137,9 @@ export class PlayScene extends Phaser.Scene {
       }
       graphic.setDepth(this.getWorldRenderDepth(depthAnchor.x, depthAnchor.y) + (usesSourceImage?1.5:2));
       this.worldDecorationGraphics.set(decoration.id, graphic);
+    }
+    if(isoProjection&&this.world.id==='astrix-multiverse-lobby'){
+      document.documentElement.dataset.nexusCityBuildingRasterSpriteCount=String(this.worldDecorationImages.size);
     }
 
     if (isoProjection) {
