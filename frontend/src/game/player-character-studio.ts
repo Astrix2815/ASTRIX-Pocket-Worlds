@@ -264,9 +264,11 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
       if (button.dataset.action === 'delete') {
         if (!window.confirm(t('deleteConfirm'))) return;
         const characters = current.playerCharacters.characters.filter((entry) => entry.id !== character.id);
+        const removingActive = current.activePlayerCharacterId === character.id;
         updatePlayerSave(window.localStorage, {
           playerCharacters: { schemaVersion: 1, characters },
-          activePlayerCharacterId: current.activePlayerCharacterId === character.id ? null : current.activePlayerCharacterId
+          activePlayerCharacterId: removingActive ? null : current.activePlayerCharacterId,
+          ...(removingActive ? { profile: withPlayerAvatar(withPlayerDisplayName(current.profile, 'Wanderer'), null) } : {})
         });
         if (editingId === character.id) resetForm();
         renderCards();
