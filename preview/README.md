@@ -1,28 +1,31 @@
 # ASTRIX Pocket Worlds — Experimental Nexus City build
 
-This is a browser-only test package generated from the validated feature snapshot:
+This is a browser-only test package generated from a validated feature snapshot.
 
 - Snapshot: PR #142 and its integration base.
-- Source commit: \`1bad58ee01b4c7acee7c31e2d38bdb7b4a0f6ecd\`.
+- Source commit: 1bad58ee01b4c7acee7c31e2d38bdb7b4a0f6ecd.
 - This is a Draft feature build, not a Production release.
-- It uses a separate local origin at \`http://127.0.0.1:4173\`; browser-local test saves are isolated from the production website's origin.
+- It uses a separate local origin at http://127.0.0.1:4173; browser-local test saves are isolated from the production website's origin.
 
 ## Start on Windows
 
 1. Extract the entire ZIP file to a normal folder.
 2. Open the extracted folder in File Explorer.
-3. Right-click \`Start-NexusCity-Test.ps1\` and choose **Run with PowerShell**, or open PowerShell in that folder and run:
-   \`\`\`powershell
-   .\\Start-NexusCity-Test.ps1
-   \`\`\`
+3. Right-click Start-NexusCity-Test.ps1 and choose Run with PowerShell, or open PowerShell in that folder and run:
+
+~~~powershell
+.\Start-NexusCity-Test.ps1
+~~~
+
 4. The browser opens the Nexus City preview. Keep the PowerShell window open; press Enter there to stop the local server.
 
 Requirements: Node.js 22.12 or newer. The preview server listens on loopback only (127.0.0.1); it is not exposed to the LAN.
 
 To use another local port:
-\`\`\`powershell
-.\\Start-NexusCity-Test.ps1 -Port 4174
-\`\`\`
+
+~~~powershell
+.\Start-NexusCity-Test.ps1 -Port 4174
+~~~
 
 ## What this snapshot contains
 
@@ -37,7 +40,7 @@ To use another local port:
 
 ## Deliberately not enabled in this package
 
-This artifact is a static frontend build with the CI's cloud-auth variables blank. Neon sign-in, account cloud saves, online Lobby/Voice and backend mutations are not configured as a live environment here. Do not use it as a production multiplayer test.
+This artifact is a static frontend build with the CI cloud-auth variables blank. Neon sign-in, account cloud saves, online Lobby/Voice and backend mutations are not configured as a live environment here. Do not use it as a production multiplayer test.
 
 The package does not claim to include every open PR in the repository. In particular, these are separate or newer workstreams and are not silently mixed into this snapshot:
 
@@ -46,7 +49,7 @@ The package does not claim to include every open PR in the repository. In partic
 - The latest in-progress updates on the separate Player Save v7 branch.
 - Other parallel Draft branches that have not been integrated and revalidated on this exact snapshot.
 
-The current snapshot also predates 17 newer commits on \`main\`. Those include the separate Nexus AI task-service/API foundation and related changes. This preview is therefore a playable Nexus City feature snapshot, not a full integration of every current repository branch.
+The current snapshot also predates 17 newer commits on main. Those include the separate Nexus AI task-service/API foundation and related changes. This preview is therefore a playable Nexus City feature snapshot, not a full integration of every current repository branch.
 
 ## Test suggestions
 
