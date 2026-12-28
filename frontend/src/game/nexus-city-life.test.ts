@@ -112,9 +112,16 @@ describe('Nexus City resident template and free daily routines', () => {
       for(let index=0;index<cityDates.length;index++){
         const localDay=new Date(cityDates[index]!.getTime()+NEXUS_CITY_UTC_OFFSET_MINUTES*60_000).getUTCDay();
         const routine=routines[index]!;
-        // A birthday is an intentional daytime override of both the rest-day
-        // and weekly-outing schedule. Ordinary days must keep their usual phase.
-        if(routine.birthday){
+        // Birthdays preserve home/sleep schedules. Residents already on a
+        // weekly outing celebrate along that route; other awake routines join
+        // the district gathering. Ordinary non-birthday schedules stay intact.
+        if(routine.birthday&&localDay===restDay){
+          expect(routine.phase,resident.id+' birthday rest day').toBe('home');
+        }else if(routine.birthday&&localDay===outingDay){
+          expect(routine.phase,resident.id+' birthday outing').toBe('outing');
+          expect(routine.action,resident.id+' birthday outing action').toBe('celebrate');
+          expect(routine.emote,resident.id+' birthday outing emote').toBe('🎂');
+        }else if(routine.birthday){
           expect(routine.phase,resident.id+' birthday gathering').toBe('community');
           expect(routine.action,resident.id+' birthday action').toBe('celebrate');
           expect(routine.emote,resident.id+' birthday emote').toBe('🎂');
