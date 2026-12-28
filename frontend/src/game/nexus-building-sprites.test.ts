@@ -121,7 +121,9 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityDecorationTextureKey('flower-bed','west-garden')).toBe('nexus-city-ai-prop-5');
     expect(getNexusCityDecorationTextureKey('shrub','woods-edge')).toBe('nexus-city-ai-prop-6');
     expect(getNexusCityDecorationTextureKey('reeds','riverside-reeds-west')).toBe('nexus-city-ai-prop-7');
-    expect(getNexusCityDecorationTextureKey('sign','observatory-sign')).toMatch(/^nexus-city-ai-prop-(8|11)$/);
+    expect(getNexusCityDecorationTextureKey('sign','observatory-sign')).toBe('nexus-city-ai-prop-8');
+    expect(getNexusCityDecorationTextureKey('cafe-table','market-cafe-table-west')).toBe('nexus-city-ai-prop-10');
+    expect(getNexusCityDecorationTextureKey('notice-board','atrium-notice-board')).toBe('nexus-city-ai-prop-11');
     expect(getNexusCityDecorationTextureKey('banner','market-entry-banner-west')).toBe('nexus-city-ai-prop-9');
     expect(getNexusCityDecorationTextureKey('astral-orrery','observatory-orrery')).toBe('nexus-city-ai-prop-12');
     expect(getNexusCityDecorationTextureKey('astral-crystal','observatory-crystal-northwest')).toBe('nexus-city-ai-prop-13');
