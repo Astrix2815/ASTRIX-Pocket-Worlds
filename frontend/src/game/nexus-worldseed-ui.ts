@@ -154,7 +154,7 @@ function render(): void {
   seedSelectRoot.append(seedLabel);
 
   parentSelectRoot.replaceChildren();
-  const validParentIds = new Set(WORLDSEED_HYBRIDS.flatMap((recipe) => [...recipe.parents]));
+  const validParentIds = new Set<string>(WORLDSEED_HYBRIDS.flatMap((recipe) => [...recipe.parents]));
   const harvestedParentIds = [...new Set(saved.journal
     .map((entry) => entry.speciesId).filter((id) => validParentIds.has(id)))];
   if (!harvestedParentIds.includes(selectedParents[0])) selectedParents[0] = harvestedParentIds[0] ?? '';
