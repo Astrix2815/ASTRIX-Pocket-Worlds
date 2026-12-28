@@ -579,7 +579,7 @@ export function getNexusCityDecorationTextureKey(type:string,id:string):string|u
   const hash=stableCellHash(id.length,id.charCodeAt(0)||0);
   const propCells:Readonly<Record<string,number>>=Object.freeze({
     fountain:0,bench:1,lamp:2,'market-stall':3,planter:4,'flower-bed':5,
-    shrub:6,reeds:7,sign:hash%2===0?8:11,banner:9,
+    shrub:6,reeds:7,sign:8,banner:9,'cafe-table':10,'notice-board':11,
     'astral-orrery':12,'astral-crystal':13,'star-lantern':14,'flower-cart':15
   });
   const propCell=propCells[type];
@@ -839,6 +839,14 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   // uses checkerboard stock; border-connected paper removal clears it per cell.
   count+=registerGridAtlas(scene,'nexus-city-ai-props-atlas',4,4,'nexus-city-ai-prop-',128,152,'checkerboard');
   document.documentElement.dataset.nexusCityAiPropArt=String(Array.from({length:16},(_,index)=>index).filter(index=>scene.textures.exists('nexus-city-ai-prop-'+index)).length);
+  // Require every generated prop cell to retain real alpha, not its JPEG stock background.
+  document.documentElement.dataset.nexusCityAiPropTransparentState=String(Array.from({length:16},(_,index)=>{
+    const key='nexus-city-ai-prop-'+index;
+    if(!scene.textures.exists(key))return false;
+    const source=scene.textures.get(key).getSourceImage() as CanvasImageSource&{width:number;height:number};
+    const coverage=getCanvasAlphaCoverage(source);
+    return coverage>0.05&&coverage<0.92;
+  }).filter(Boolean).length+'/16');
   document.documentElement.dataset.nexusCityAiGateArt=String([0,1,2,3,4,5].filter(index=>scene.textures.exists('nexus-city-ai-gate-'+index)).length);
   document.documentElement.dataset.nexusCityAiSecondaryGateArt=String([0,1,2,3].filter(index=>scene.textures.exists('nexus-city-ai-gate-secondary-'+index)).length);
   document.documentElement.dataset.nexusCityAiRoadArt=String([0,1,2,3].filter(index=>scene.textures.exists('nexus-city-ai-road-'+index)).length);
