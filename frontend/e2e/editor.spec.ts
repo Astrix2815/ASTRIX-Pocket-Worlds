@@ -882,6 +882,9 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.locator('#player-character-name').fill('Mira the Garden Fox');
   await page.locator('#player-character-concept').fill('A friendly garden fox who enjoys tea and quiet walks.');
   await page.locator('#player-character-body').selectOption('petite');
+  await page.locator('#player-character-customize').click().catch(() => {});
+  await page.locator('#player-character-hair-color').fill('#cc66aa');
+  await page.locator('#player-character-outfit-color').fill('#5599cc');
   await page.locator('#player-character-create').click();
   await expect(page.locator('#player-character-status')).toHaveText('Character saved.');
   const createdCharacter = await page.evaluate(() => {
@@ -900,6 +903,8 @@ test('Character Studio avatar and player name persist with the last safe positio
   expect(createdCharacter?.schemaVersion).toBe(7);
   expect(createdCharacter?.characters).toHaveLength(1);
   expect(createdCharacter?.characters[0]?.name).toBe('Mira the Garden Fox');
+  expect(createdCharacter?.characters[0]?.appearance.palette.hair).toBe(0xcc66aa);
+  expect(createdCharacter?.characters[0]?.appearance.palette.outfit).toBe(0x5599cc);
   expect(createdCharacter?.selectedCharacterId).toBe(createdCharacter?.characters[0]?.id);
   const createdCharacterId = createdCharacter?.selectedCharacterId ?? null;
   expect(createdCharacterId).toMatch(/^player_character_[0-9a-f]{16}$/);
