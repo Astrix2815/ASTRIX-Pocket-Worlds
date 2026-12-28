@@ -516,6 +516,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
   const npcChat = readLegacyValue(
     storage, LEGACY_NPC_CHAT_STORAGE_KEY, parseNpcChatSave, createDefaultNpcChatSave()
   );
+  const legacyWorldseedGarden = readLegacyWorldseedGarden(storage, createDefaultWorldseedGardenSave());
   if (friendAdventure.migrated) migratedKeys.push(LEGACY_FRIEND_ADVENTURE_STORAGE_KEY);
   if (storybook.migrated) migratedKeys.push(LEGACY_STORYBOOK_STORAGE_KEY);
   if (npcChat.migrated) migratedKeys.push(LEGACY_NPC_CHAT_STORAGE_KEY);
@@ -533,13 +534,18 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     worldClock: createDefaultWorldClock(),
     playerCharacters: createDefaultPlayerCharacterCollection(),
     activePlayerCharacterId: null,
-    worldseedGarden: readLegacyWorldseedGarden(storage, createDefaultWorldseedGardenSave())
+    worldseedGarden: legacyWorldseedGarden
   };
   try {
     preserveMalformedCurrentSave(storage);
     storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migrated));
     for (const key of migratedKeys) {
       try { storage.removeItem(key); } catch { /* The unified save is already safe. */ }
+    }
+    const legacyGardenRaw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
+    if (legacyGardenRaw !== null) {
+      try { parseWorldseedGardenSave(legacyGardenRaw); storage.removeItem(WORLDSEED_GARDEN_STORAGE_KEY); }
+      catch { /* Preserve malformed garden bytes for recovery. */ }
     }
   } catch {
     // Storage quota/privacy mode: retain every legacy key for the next load.
