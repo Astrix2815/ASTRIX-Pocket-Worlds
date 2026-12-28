@@ -186,8 +186,32 @@ export function serializeNpcChatSave(save: NpcChatSave): string {
     ]))
   };
   if (!isValidNpcChatSave(normalized)) throw new Error('Cannot save invalid NPC chat history.');
-  const serialized = JSON.stringify(normalized);
-  if (serialized.length > MAX_CHAT_SAVE_CHARS) throw new RangeError('NPC chat history exceeds the 180 KB safety limit.');
+
+  let serialized = JSON.stringify(normalized);
+  if (serialized.length <= MAX_CHAT_SAVE_CHARS) return serialized;
+
+  // Conversations are kept in least-recently-active order by withNpcChatMemory.
+  // Compact old transcripts first while preserving rapport, preferences,
+  // shared moments and at least the latest line for every resident.
+  const compacted: NpcChatSave = {
+    ...normalized,
+    conversations: { ...normalized.conversations }
+  };
+  for (const friendId of Object.keys(compacted.conversations)) {
+    const memory = compacted.conversations[friendId];
+    if (!memory) continue;
+    let recentMessages = memory.recentMessages;
+    while (serialized.length > MAX_CHAT_SAVE_CHARS && recentMessages.length > 1) {
+      recentMessages = recentMessages.slice(1);
+      compacted.conversations[friendId] = { ...memory, recentMessages };
+      serialized = JSON.stringify(compacted);
+    }
+    if (serialized.length <= MAX_CHAT_SAVE_CHARS) return serialized;
+  }
+
+  if (serialized.length > MAX_CHAT_SAVE_CHARS) {
+    throw new RangeError('NPC chat history exceeds the 180 KB safety limit.');
+  }
   return serialized;
 }
 
@@ -1099,7 +1123,11 @@ export function getNpcChatMemory(save: NpcChatSave, friendId: string): NpcChatMe
 
 export function withNpcChatMemory(save: NpcChatSave, friendId: string, memory: NpcChatMemory): NpcChatSave {
   if (!isWorldFriend(friendId) || !isMemory(memory)) throw new Error('Cannot save invalid NPC conversation.');
-  const conversations = { ...save.conversations, [friendId]: memory };
+  const conversations = { ...save.conversations };
+  // Reinsert the touched NPC at the end so overflow handling can distinguish
+  // least-recently-active conversations from the one the player just used.
+  delete conversations[friendId];
+  conversations[friendId] = memory;
   const entries = Object.entries(conversations);
   if (entries.length > MAX_SAVED_CONVERSATIONS) {
     const [oldest] = entries;
