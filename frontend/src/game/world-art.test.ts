@@ -88,7 +88,10 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(new Set(variants.map(pixels=>JSON.stringify(pixels))).size).toBe(8);
     for(const pixels of variants){
       expect(pixels.length).toBeGreaterThan(90);
-      expect(pixels.every(pixel=>pixel.every(Number.isInteger)&&pixel.slice(1,5).every(value=>value%2===0))).toBe(true);
+      expect(pixels.every(([color,x,y,width,height,alpha])=>
+        Number.isInteger(color)&&[x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)&&
+        Number.isFinite(alpha)&&alpha>=0&&alpha<=1
+      )).toBe(true);
     }
   });
 
