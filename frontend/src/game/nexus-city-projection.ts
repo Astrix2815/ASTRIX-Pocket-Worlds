@@ -216,7 +216,7 @@ export function isNexusCityCivicPlazaTrimCell(cellX:number,cellY:number):boolean
 }
 
 export function isNexusCityOpenSandSurface(cellX:number,cellY:number):boolean{
-  const riversideCourt=isInsideEllipse(cellX,cellY,20,100,4.0,2.2);
+  const riversideCourt=isInsideEllipse(cellX,cellY,20,100,3.8,2.2);
   const pondOuter=isInsideEllipse(cellX,cellY,8.5,102,5.2,8.4);
   const pondInner=isInsideEllipse(cellX,cellY,8.5,102,4.4,7.4);
   return riversideCourt||(pondOuter&&!pondInner);
