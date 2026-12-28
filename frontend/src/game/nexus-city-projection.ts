@@ -355,6 +355,28 @@ export function drawNexusIsoTileTop(
       const [gx,gy]=grains[index]!;
       pixel(graphics,index&1?0xb58e5c:0xf1d8a5,gx,gy,2,2,0.6);
     }
+    // Hand-painted path wear: broken, offset clusters read as packed earth
+    // rather than a tiled brick strip. The marks stay sparse at the 64×32
+    // diamond scale and are stable per world cell.
+    if ((seed & 3) === 1) {
+      pixel(graphics,0xb18c60,centerX-11,centerY+2,4,2,0.34);
+      pixel(graphics,0xe8d4a8,centerX-7,centerY,6,2,0.38);
+      pixel(graphics,0xc3a274,centerX+3,centerY+4,4,2,0.32);
+    }
+    if ((seed & 7) === 5) {
+      pixel(graphics,0xf0dfb8,centerX+10,centerY-4,4,2,0.48);
+      pixel(graphics,0xa9875d,centerX-15,centerY+7,2,2,0.38);
+    }
+    // Tiny grass intrusions soften the path verge without changing the
+    // logical tile edge, collision, or walkable footprint.
+    if (neighbours?.west === 'grass' && (seed & 3) === 0) {
+      pixel(graphics,0x668d50,centerX-25,centerY-1,4,2,0.58);
+      pixel(graphics,0x91b86a,centerX-23,centerY-3,2,2,0.62);
+    }
+    if (neighbours?.east === 'grass' && (seed & 3) === 2) {
+      pixel(graphics,0x668d50,centerX+21,centerY+1,4,2,0.58);
+      pixel(graphics,0x91b86a,centerX+21,centerY-1,2,2,0.62);
+    }
     if ((seed & 7) === 2) pixel(graphics,0xe7d3a5,centerX+14,centerY+1,4,2,0.66);
   } else if (tile === 'grass') {
     // Sparse clumps, not a repeated tuft on every diamond, keep large meadows calm.
