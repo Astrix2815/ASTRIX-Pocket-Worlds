@@ -152,7 +152,7 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
       ((candidate.schemaVersion === 6 || candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION) &&
         (typeof candidate.worldClock !== 'object' || candidate.worldClock === null)) ||
       (candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION &&
-        (typeof candidate.playerCharacters !== 'object' || candidate.playerCharacters === null)) {
+        (typeof candidate.playerCharacters !== 'object' || candidate.playerCharacters === null))) {
     throw new Error('Player save document is invalid or unsupported.');
   }
 
