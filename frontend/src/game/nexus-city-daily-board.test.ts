@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { createWorldClockAtTownDate } from '../core/world-clock';
+import { getNexusCityDailyActivityBoard } from './nexus-city-daily-board';
+
+describe('Nexus City daily activity suggestions', () => {
+  it('creates three varied suggestions with stable IDs from the UTC+7 simulated town day', () => {
+    const morning = createWorldClockAtTownDate('2026-12-28', 8, 0);
+    const evening = createWorldClockAtTownDate('2026-12-28', 21, 30);
+    const first = getNexusCityDailyActivityBoard(morning, 'en');
+    const second = getNexusCityDailyActivityBoard(evening, 'en');
+
+    expect(first).toEqual(second);
+    expect(first.townDate).toBe('2026-12-28');
+    expect(first.activities).toHaveLength(3);
+    expect(first.activities.map((item) => item.category).sort()).toEqual(['cozy', 'explore', 'social']);
+    expect(new Set(first.activities.map((item) => item.id)).size).toBe(3);
+    expect(first.rewardClaimsEnabled).toBe(false);
+  });
+
+  it('rotates suggestions across consecutive simulated town days', () => {
+    const dates = Array.from({ length: 8 }, (_, index) => {
+      const day = new Date(Date.UTC(2027, 0, 1 + index, 8, 0));
+      return day.toISOString().slice(0, 10);
+    });
+    const boards = dates.map((date) =>
+      getNexusCityDailyActivityBoard(createWorldClockAtTownDate(date), 'en')
+    );
+
+    for (let index = 1; index < boards.length; index += 1) {
+      expect(
+        boards[index]!.activities.map((item) => item.activityId)
+      ).not.toEqual(boards[index - 1]!.activities.map((item) => item.activityId));
+    }
+  });
+
+  it('targets a stable resident for the greeting suggestion without changing the resident roster', () => {
+    const clock = createWorldClockAtTownDate('2026-12-28');
+    const board = getNexusCityDailyActivityBoard(clock, 'vi');
+    const greeting = board.activities.find((item) => item.activityId === 'greet-resident');
+
+    expect(greeting).toMatchObject({
+      category: 'social',
+      goal: 1,
+      targetNpcId: expect.stringMatching(/^npc_/)
+    });
+    expect(greeting?.targetNpcName).toBeTruthy();
+    expect(greeting?.title).toContain(greeting?.targetNpcName ?? '---');
+  });
+
+  it('adds birthday and festival suggestions only when those events exist on the town date', () => {
+    const birthdayBoard = getNexusCityDailyActivityBoard(
+      createWorldClockAtTownDate('2026-01-11', 12, 0),
+      'en'
+    );
+    expect(birthdayBoard.activities.some((item) => item.activityId === 'celebrate-birthday')).toBe(true);
+
+    const festivalBoard = getNexusCityDailyActivityBoard(
+      createWorldClockAtTownDate('2026-03-20', 12, 0),
+      'vi'
+    );
+    expect(festivalBoard.activities.some((item) => item.activityId === 'attend-festival')).toBe(true);
+    expect(festivalBoard.activities.some((item) => item.activityId === 'celebrate-birthday')).toBe(true);
+  });
+
+  it('provides complete localized copy in all six production languages', () => {
+    const clock = createWorldClockAtTownDate('2026-12-28');
+    const languages = ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const;
+    for (const language of languages) {
+      const board = getNexusCityDailyActivityBoard(clock, language);
+      expect(board.title.length).toBeGreaterThan(0);
+      expect(board.subtitle.length).toBeGreaterThan(0);
+      expect(board.activities).toHaveLength(3);
+      for (const activity of board.activities) {
+        expect(activity.title.length).toBeGreaterThan(0);
+        expect(activity.description.length).toBeGreaterThan(0);
+        expect(activity.id).toContain(board.townDate);
+      }
+    }
+  });
+
+  it('does not expose client-authored seed or bond rewards', () => {
+    const board = getNexusCityDailyActivityBoard(
+      createWorldClockAtTownDate('2026-12-28'),
+      'en'
+    );
+    for (const activity of board.activities) {
+      expect(activity).not.toHaveProperty('reward');
+      expect(activity).not.toHaveProperty('seeds');
+      expect(activity).not.toHaveProperty('friendship');
+    }
+    expect(board.rewardClaimsEnabled).toBe(false);
+  });
+});
