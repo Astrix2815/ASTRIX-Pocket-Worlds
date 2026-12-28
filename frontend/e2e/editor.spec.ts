@@ -2239,6 +2239,8 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-pixel');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-gateway-art','9/9');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','18/18');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-smooth-road-paths','15');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-smooth-river-paths','1');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-fixture-art',/^[1-9]\d*$/);
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-legacy-tree-art-suppressed',/^[1-9]\d*$/);
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
