@@ -112,8 +112,17 @@ describe('Nexus City resident template and free daily routines', () => {
       for(let index=0;index<cityDates.length;index++){
         const localDay=new Date(cityDates[index]!.getTime()+NEXUS_CITY_UTC_OFFSET_MINUTES*60_000).getUTCDay();
         const routine=routines[index]!;
-        if(localDay===restDay)expect(routine.phase,resident.id+' rest day').toBe('home');
-        else if(localDay===outingDay)expect(routine.phase,resident.id+' weekly outing').toBe('outing');
+        // A birthday is an intentional daytime override of both the rest-day
+        // and weekly-outing schedule. Ordinary days must keep their usual phase.
+        if(routine.birthday){
+          expect(routine.phase,resident.id+' birthday gathering').toBe('community');
+          expect(routine.action,resident.id+' birthday action').toBe('celebrate');
+          expect(routine.emote,resident.id+' birthday emote').toBe('🎂');
+        }else if(localDay===restDay){
+          expect(routine.phase,resident.id+' rest day').toBe('home');
+        }else if(localDay===outingDay){
+          expect(routine.phase,resident.id+' weekly outing').toBe('outing');
+        }
       }
     }
     expect(outingDays.size).toBeGreaterThan(1);
