@@ -50,7 +50,7 @@ Before using this ledger for cloud rewards, add a server-side save/API version a
 
 ## Next implementation slices
 
-- Connect the new recurring agenda to the existing town calendar widget and daily board without expanding the HUD by default.
+- Extend the existing Town Calendar and Daily Board with player-visible event details, sign-up/attendance and event-specific task links, without expanding the HUD by default. Weekly gatherings are now included in the calendar.
 - Add an actual multi-plot Worldseed Garden state, hybrid recipes and resident tending actions; migrate old Farm v1 data losslessly.
 - Add event task completion to the activity ledger and persist it only through the server-validated player-save contract.
 - Add event visitors and NPC attendance as deterministic schedule overlays that preserve all stable resident IDs and current home/work routines.
