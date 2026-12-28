@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('shows the Nexus City daily activity board on desktop and mobile', async ({ page }) => {
+test('shows the Nexus City daily activity board on desktop and mobile', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   await page.clock.setFixedTime(new Date('2026-12-28T05:00:00.000Z'));
 
@@ -28,10 +28,20 @@ test('shows the Nexus City daily activity board on desktop and mobile', async ({
   await expect(cards).toHaveCount(3);
   await expect(page.locator('#play-daily-board-note')).toContainText('Suggestions only');
 
+  await page.screenshot({
+    path: testInfo.outputPath('nexus-city-daily-board-en.png'),
+    animations: 'disabled'
+  });
+
   await page.locator('#app-language-select').selectOption('vi');
   await expect(toggle).toContainText('Hoạt động hôm nay');
   await expect(page.locator('#play-daily-board-title')).toHaveText('Hôm nay ở Nexus City');
   await expect(page.locator('#play-daily-board-note')).toContainText('gợi ý hoạt động');
+
+  await page.screenshot({
+    path: testInfo.outputPath('nexus-city-daily-board-vi.png'),
+    animations: 'disabled'
+  });
   await expect(cards).toHaveCount(3);
 
   await toggle.click();
