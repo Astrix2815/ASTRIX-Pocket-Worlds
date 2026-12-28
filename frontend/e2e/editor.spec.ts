@@ -882,9 +882,19 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.locator('#player-character-name').fill('Mira the Garden Fox');
   await page.locator('#player-character-concept').fill('A friendly garden fox who enjoys tea and quiet walks.');
   await page.locator('#player-character-body').selectOption('petite');
-  await page.locator('#player-character-customize').click().catch(() => {});
-  await page.locator('#player-character-hair-color').fill('#cc66aa');
-  await page.locator('#player-character-outfit-color').fill('#5599cc');
+  await page.locator('#player-character-customize').locator('summary').click();
+  await page.locator('#player-character-hair-color').evaluate((element) => {
+    const input = element as HTMLInputElement;
+    input.value = '#cc66aa';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.locator('#player-character-outfit-color').evaluate((element) => {
+    const input = element as HTMLInputElement;
+    input.value = '#5599cc';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   await page.locator('#player-character-create').click();
   await expect(page.locator('#player-character-status')).toHaveText('Character saved.');
   const createdCharacter = await page.evaluate(() => {
