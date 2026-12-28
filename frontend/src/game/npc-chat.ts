@@ -114,6 +114,33 @@ function isWorldFriend(id: string): boolean {
   return WORLD_CHARACTERS.some((character) => character.id === id);
 }
 
+/** Resolve a hangout to the exact resident whose conversation is open. */
+export interface NpcHangoutTargetCandidate {
+  id: string;
+  type: string;
+  x: number;
+  y: number;
+}
+
+export function findNpcHangoutTarget<T extends NpcHangoutTargetCandidate>(
+  candidates: readonly T[],
+  friendId: string,
+  playerPosition: { x: number; y: number },
+  maxDistance: number,
+  excludedIds: ReadonlySet<string> = new Set()
+): T | null {
+  if (!isWorldFriend(friendId) ||
+      !Number.isFinite(playerPosition.x) || !Number.isFinite(playerPosition.y) ||
+      !Number.isFinite(maxDistance) || maxDistance < 0) return null;
+
+  return candidates.find((candidate) => {
+    if (excludedIds.has(candidate.id)) return false;
+    const candidateFriendId = candidate.type === 'npc' ? 'npc_mira' : candidate.type;
+    const distance = Math.abs(candidate.x - playerPosition.x) + Math.abs(candidate.y - playerPosition.y);
+    return candidateFriendId === friendId && distance <= maxDistance;
+  }) ?? null;
+}
+
 export function createDefaultNpcChatMemory(): NpcChatMemory {
   return { messageCount: 0, rapport: 0, lastIntent: null, recentIntents: [], playerLikes: [], recentMessages: [], sharedMoments: [] };
 }
