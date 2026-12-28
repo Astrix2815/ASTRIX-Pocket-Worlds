@@ -415,6 +415,7 @@ function dailyStateForDate(state: FriendAdventureState, townDate: string): Daily
     : { townDate, repliesUsed: {}, giftedFriendIds: [] };
 }
 
+function withBond(state: FriendAdventureState, friendId: string, amount: number): Record<string, number> {
   return { ...state.friendship, [friendId]: Math.min(MAX_FRIEND_BOND, (state.friendship[friendId] ?? 0) + amount) };
 }
 
