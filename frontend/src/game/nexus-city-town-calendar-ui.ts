@@ -1,5 +1,6 @@
 import {
   getWorldClockTownDate,
+  getWorldClockMinuteOfDay,
   type WorldClockState
 } from '../core/world-clock';
 import { getNexusCityTownCalendar, type NexusTownCalendarEvent } from './nexus-city-town-calendar';
@@ -96,7 +97,8 @@ function renderTownCalendar(force = false): void {
 
   const language = getSavedAppLanguage();
   const townDate = getWorldClockTownDate(latestClock);
-  const renderKey = townDate + '|' + language;
+  const quarterHour = Math.floor(getWorldClockMinuteOfDay(latestClock) / 15);
+  const renderKey = townDate + '|' + language + '|' + quarterHour;
   root.hidden = false;
   if (!force && renderKey === lastRenderKey) return;
 
@@ -150,6 +152,7 @@ toggle?.addEventListener('click', () => {
   panelOpen = !panelOpen;
   if (panel) panel.hidden = !panelOpen;
   toggle?.setAttribute('aria-expanded', String(panelOpen));
+  if (panelOpen) renderTownCalendar(true);
 });
 
 window.addEventListener('astrix:play-lobby-state', (event) => {
