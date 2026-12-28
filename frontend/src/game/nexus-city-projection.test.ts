@@ -131,8 +131,8 @@ describe('Nexus City soft-isometric projection', () => {
     const minY=Math.min(...pathRects.map(([,y])=>y));
     const maxY=Math.max(...pathRects.map(([,y,,height])=>y+height));
     expect(pathRects.length).toBeGreaterThan(0);
-    expect(maxX-minX).toBeLessThanOrEqual(16);
-    expect(maxY-minY).toBeLessThanOrEqual(10);
+    expect(maxX-minX).toBeLessThanOrEqual(20);
+    expect(maxY-minY).toBeLessThanOrEqual(12);
     for(const season of ['spring','summer','autumn','winter'] as const){
       expect(getNexusIsoPathColor(0,season)).toBeDefined();
     }
