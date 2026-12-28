@@ -105,6 +105,7 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       chooseReply: '选择回复',
       chooseReplyAgain: (name) => '你今天已经对' + name + '说过这种回应了。',
       giftAgain: (name) => '你今天已经送过礼物给' + name + '了。',
+      calendarUnavailable: '无法读取城镇日历，请重试。',
       chooseValidGift: '请选择有效的朋友和礼物。',
       needSeeds: (cost) => '赠送这份礼物需要' + cost + '颗星种。',
       giftLoved: (name, gift, favorite, bond) => name + '很喜欢' + gift + (favorite ? '，这正是他最喜欢的礼物之一！' : '。') + '友情 +' + bond + '。',
@@ -144,6 +145,7 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       chooseReply: 'जवाब चुनें',
       chooseReplyAgain: (name) => 'तुम आज ' + name + ' को ऐसा जवाब पहले ही दे चुके हो।',
       giftAgain: (name) => 'तुम आज ' + name + ' को उपहार दे चुके हो।',
+      calendarUnavailable: 'शहर का कैलेंडर उपलब्ध नहीं है। कृपया फिर कोशिश करें।',
       chooseValidGift: 'कृपया सही दोस्त और उपहार चुनें।',
       needSeeds: (cost) => 'यह उपहार देने के लिए ' + cost + ' स्टार सीड्स चाहिए।',
       giftLoved: (name, gift, favorite, bond) => name + ' को ' + gift + ' बहुत पसंद आया' + (favorite ? ' — यह उनके पसंदीदा उपहारों में से एक है!' : '।') + ' दोस्ती +' + bond + '।',
@@ -183,6 +185,7 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       chooseReply: '대답 선택',
       chooseReplyAgain: (name) => '오늘 ' + name + '에게 같은 대답을 이미 전했어요.',
       giftAgain: (name) => '오늘은 ' + name + '에게 이미 선물을 줬어요.',
+      calendarUnavailable: '마을 달력을 불러올 수 없어요. 다시 시도해 주세요.',
       chooseValidGift: '친구와 선물을 올바르게 선택해 주세요.',
       needSeeds: (cost) => '이 선물을 주려면 별 씨앗 ' + cost + '개가 필요해요.',
       giftLoved: (name, gift, favorite, bond) => name + '이(가) ' + gift + '을(를) 좋아해요' + (favorite ? ' — 특히 가장 좋아하는 선물 중 하나예요!' : '.') + ' 우정 +' + bond + '.',
@@ -224,6 +227,7 @@ const VIETNAMESE_COPY: AdventureCopy = {
     chooseReply: 'Chọn cách trả lời',
     chooseReplyAgain: (name) => 'Hôm nay bạn đã chia sẻ kiểu phản hồi này với ' + name + ' rồi.',
     giftAgain: (name) => 'Hôm nay bạn đã tặng quà cho ' + name + ' rồi.',
+    calendarUnavailable: 'Không thể đọc lịch trong thị trấn. Hãy thử lại nhé.',
     chooseValidGift: 'Hãy chọn một người bạn và món quà hợp lệ.',
     needSeeds: (cost) => 'Bạn cần ' + cost + ' Hạt Sao để tặng món quà này.',
     giftLoved: (name, gift, favorite, bond) => name + ' rất thích ' + gift + (favorite ? ' — đây là một trong những món quà yêu thích của bạn ấy!' : '.') + ' Tình bạn +' + bond + '.',
@@ -306,7 +310,8 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
     'This friend has no available request.': copy.noRequest,
     'You have already completed this friend’s request.': copy.alreadyCompleted,
     'Choose a valid friend and gift.': copy.chooseValidGift,
-    'Choose a valid reply.': copy.chooseReply
+    'Choose a valid reply.': copy.chooseReply,
+    'The town calendar is unavailable. Please try again.': copy.calendarUnavailable
   };
   return fixed[message] ?? message;
 }
