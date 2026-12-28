@@ -116,3 +116,15 @@ The existing live files were also opened at full atlas scale:
 - `nexus-city-concept.jpg`: useful composition inspiration (central water feature, market stalls, tree canopy, portal landmarks, river/bridge and generous open grass), but its painterly render is not a runtime sprite atlas.
 
 The new full-town Magnific concept is a stronger pixel-art style target than the older painterly concept. The new terrain/path/building/nature sheets are not automatically production-ready: their cell counts, dividers, cropped edges and silhouette completeness must be measured before runtime use.
+
+## Runtime implementation update — code-drawn outdoor artwork (2026-12-28)
+
+The earlier atlas review above records what was loaded before the owner requested direct in-code artwork changes. The current feature branch now uses a different live renderer:
+
+- Twenty landmark buildings are rendered from twenty distinct hand-authored blueprints in nexus-building-art.ts; archived Magnific building cells are no longer displayed.
+- All nine gateways are drawn by the code pixel renderer with destination-specific architectural accents; mixed-style gateway atlases are archived.
+- Grass, sand, stone, water and organic route surfaces are painted directly on the isometric ground diamonds. The repeated four-cell road atlas is no longer overlaid.
+- Eight tree variants and all outdoor props/fixtures use drawWorldDecoration / drawCityFixture; the old smooth/checkerboard prop and nature atlases are no longer loaded.
+- Only Gemini seasonal atmosphere and Magnific interior preview atlases are loaded in Play Mode. Other source atlases remain in the repository for provenance and contact-sheet review.
+- Resident artwork is intentionally not blanket-replaced: the existing 20 character sheets remain identity references and the 26-frame rigs stay intact. 35 reviewed source rigs are enlarged to 1.12×; 45 residents retain native identity rendering. Puddle, Sprout, Wisp, Bram and Berry remain flagged rather than being silently remapped.
+- The world, building/NPC/gateway IDs, footprints, positions, estate plots, player saves, navigation and multiplayer contracts remain unchanged. PR #144 remains Draft with no merge or production deployment.
