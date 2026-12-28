@@ -103,7 +103,7 @@ memoryButton?.addEventListener('click',()=>{
   if(!caption){showStatus(copy.placeholder,true);return;}
   try{
     const photoId=newId('memory');
-    const photo= {id:photoId,worldId,sceneId,capturedAt,poseId:'standing',outfitId:'current-look',caption:(title?title+' · ':'')+caption,visibility:'private' as const};
+    const photo= {id:photoId,worldId,sceneId,capturedAt,poseId:'standing',outfitId:'current-look',caption:((title?title+' · ':'')+caption).slice(0,240),visibility:'private' as const};
     const withPhoto=addNexusPhoto(state,photo);
     const album=createNexusPhotoAlbum(withPhoto,{
       id:newId('album'),title:title||'Nexus memories',assetIds:[photoId],createdAt:capturedAt,visibility:'private'
@@ -144,9 +144,10 @@ window.addEventListener('astrix:world-clock',(event)=>{
   clock={schemaVersion:1,worldTimeMs:detail.worldTimeMs as number,realMsRemainder:0,paused:false};
 });
 window.addEventListener('astrix:creator-studio-open',(event)=>{
-  const detail=(event as CustomEvent<{worldId?:unknown;sceneId?:unknown}>).detail;
+  const detail=(event as CustomEvent<{worldId?:unknown;sceneId?:unknown;worldTimeMs?:unknown}>).detail;
   if(typeof detail?.worldId==='string'&&/^[a-z0-9_-]{2,64}$/i.test(detail.worldId))worldId=detail.worldId;
   if(typeof detail?.sceneId==='string'&&/^[a-z0-9_-]{2,64}$/i.test(detail.sceneId))sceneId=detail.sceneId;
+  if(Number.isSafeInteger(detail?.worldTimeMs)) clock={schemaVersion:1,worldTimeMs:detail.worldTimeMs as number,realMsRemainder:0,paused:false};
   capturedAt=clock?new Date(clock.worldTimeMs).toISOString():new Date().toISOString();
   state=loadState();
   if(dialog&&!dialog.open)dialog.showModal();
