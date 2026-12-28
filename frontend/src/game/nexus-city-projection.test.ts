@@ -9,6 +9,8 @@ import {
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
   isNexusCityOpenSandSurface,
+  isNexusCityRiversideCourtTrimCell,
+  isNexusCityCivicPlazaTrimCell,
   getNexusIsoTerrainColor,
   getNexusIsoPathColor,
   getNexusIsoTerrainPatchSeed,
@@ -71,12 +73,20 @@ describe('Nexus City soft-isometric projection', () => {
     expect(getNexusCityElevationLevel(100,20,'water')).toBe(0);
   });
 
-  it('keeps only the Riverside courtyard and pond lip as open sand surfaces',()=>{
+  it('keeps the Riverside court compact and feathers civic stone margins into grass without changing tiles',()=>{
     expect(isNexusCityOpenSandSurface(20,100)).toBe(true);
+    expect(isNexusCityOpenSandSurface(24,100)).toBe(false);
+    expect(isNexusCityRiversideCourtTrimCell(24,100)).toBe(true);
+    expect(isNexusCityRiversideCourtTrimCell(20,100)).toBe(false);
     expect(isNexusCityOpenSandSurface(8,94)).toBe(true);
     expect(isNexusCityOpenSandSurface(8,102)).toBe(false);
-    expect(isNexusCityOpenSandSurface(32,100)).toBe(false);
+    expect(isNexusCityRiversideCourtTrimCell(32,100)).toBe(false);
     expect(isNexusCityOpenSandSurface(60,20)).toBe(false);
+    expect(isNexusCityCivicPlazaTrimCell(105,20)).toBe(true);
+    expect(isNexusCityCivicPlazaTrimCell(100,20)).toBe(false);
+    expect(isNexusCityCivicPlazaTrimCell(64,60)).toBe(true);
+    expect(isNexusCityCivicPlazaTrimCell(60,60)).toBe(false);
+    expect(isNexusCityCivicPlazaTrimCell(8,102)).toBe(false);
   });
 
   it('keeps seasonal ambience as small local pixel clusters rather than long streak overlays',()=>{
