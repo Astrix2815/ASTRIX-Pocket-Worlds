@@ -2,6 +2,7 @@ import { createWorld, type DecorationType, type PlacedDecoration, type WorldDocu
 import type { CityFixtureType } from './world-art';
 import { getNexusCityResidentPositions } from './nexus-city-life';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
+import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 
 export interface LobbyGateway {
   id: string;
@@ -298,17 +299,7 @@ function paintSplinePath(
   width: number,
   tile: 'stone' | 'sand' | 'water'
 ): void {
-  if (points.length < 3) { paintPath(world, points, width, tile); return; }
-  const samples: (readonly [number, number])[] = [];
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const p0=points[Math.max(0,index-1)]!,p1=points[index]!,p2=points[index+1]!,p3=points[Math.min(points.length-1,index+2)]!;
-    for (let step=0;step<=12;step++) {
-      if(index>0&&step===0)continue;
-      const t=step/12,t2=t*t,t3=t2*t;
-      const catmull=(a:number,b:number,c:number,d:number)=>0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
-      samples.push([Math.round(catmull(p0[0],p1[0],p2[0],p3[0])),Math.round(catmull(p0[1],p1[1],p2[1],p3[1]))]);
-    }
-  }
+  const samples=sampleNexusCitySpline(points,12).map(({x,y})=>[Math.round(x),Math.round(y)] as const);
   paintPath(world,samples,width,tile);
 }
 
@@ -344,29 +335,10 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintRect(world, 0, 0, 2, 120, 'water');
   paintRect(world, 118, 0, 2, 120, 'water');
 
-  // Main avenues stay one logical cell wide. The 64×32 isometric projection
-  // gives them a readable two-plane visual width without turning districts into
-  // broad orange bands; branch paths use the same narrow pedestrian scale.
-  paintSplinePath(world, [[60,2],[58,14],[60,27],[59,40],[60,52],[60,60],[62,73],[59,87],[61,103],[60,118]], 1, 'sand');
-  paintSplinePath(world, [[2,60],[15,58],[29,60],[43,62],[60,60],[76,58],[90,60],[104,62],[118,60]], 1, 'sand');
-
-  // Branch paths make each district reachable without filling its garden clearing.
-  paintSplinePath(world, [[20,2],[22,13],[20,24],[26,34],[37,43],[48,52],[60,60]], 1, 'sand');
-  paintSplinePath(world, [[44,20],[50,18],[60,20],[70,18],[78,20]], 1, 'sand');
-  paintSplinePath(world, [[100,2],[98,12],[100,22],[95,32],[88,42],[77,52],[60,60]], 1, 'sand');
-  paintSplinePath(world, [[12,108],[22,106],[31,101],[37,96],[40,92],[44,86],[52,74],[60,60]], 1, 'sand');
-  paintSplinePath(world, [[118,108],[106,108],[94,104],[86,98],[80,92],[76,86],[68,76],[60,60]], 1, 'sand');
-
-  // Short neighborhood loops and garden promenades add variety without paving
-  // over resident homes, farm plots or the green spaces between districts.
-  paintSplinePath(world, [[8,32],[14,30],[22,31],[30,30],[36,26]], 1, 'sand');
-  paintSplinePath(world, [[84,32],[92,30],[104,31],[112,28]], 1, 'sand');
-  paintSplinePath(world, [[8,88],[18,90],[30,88],[38,82]], 1, 'sand');
-  paintSplinePath(world, [[84,82],[94,84],[104,86],[114,84]], 1, 'sand');
-  paintSplinePath(world, [[32,40],[37,43],[40,49],[41,56],[45,60]], 1, 'sand');
-  paintSplinePath(world, [[88,40],[83,44],[80,50],[79,56],[75,60]], 1, 'sand');
-  paintSplinePath(world, [[34,82],[39,87],[41,94],[39,101],[34,106]], 1, 'sand');
-  paintSplinePath(world, [[86,82],[81,87],[79,94],[81,101],[86,106]], 1, 'sand');
+  // Main avenues, district branches and garden promenades share one authored
+  // spline source with the continuous isometric road overlay. The map is still
+  // rasterized to the original one-cell-wide walkability paths.
+  for(const route of NEXUS_CITY_SAND_ROUTES)paintSplinePath(world,route,1,'sand');
 
   // Compact civic courts: the plaza, market forecourt and observatory terrace.
   paintEllipse(world, 60, 60, 5.5, 4.6, 'stone');
@@ -385,7 +357,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   // The Riverside pond feeds a continuous one-cell creek through the south
   // greenway. Both bridge fixtures sit directly on water and are the only
   // walkable crossings, so the scenery and collision map describe the same river.
-  paintSplinePath(world, [[8,94],[16,96],[25,96],[34,94],[40,92],[50,90],[60,90],[70,92],[80,92],[90,96],[100,99],[110,98],[118,94]], 1, 'water');
+  paintSplinePath(world,NEXUS_CITY_RIVER_ROUTE,1,'water');
   for (const gateway of MULTIVERSE_GATEWAYS) {
     addDecoration(world, 'lobby-portal-' + gateway.id, 'portal', gateway.x, gateway.y);
   }
