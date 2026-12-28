@@ -875,6 +875,15 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   });
   expect(bondsAfterPhoto.friendship).toBe(bondsAfterPhoto.rapport);
   expect(bondsAfterPhoto.friendship).toBeGreaterThan(bondsAfterPicnic.friendship);
+
+  // A tea date alone does not unlock the relationship milestone.
+  await page.locator('[data-npc-hangout="tea-date"]').click();
+  await expect(page.locator('#play-npc-chat-transcript')).toContainText('hẹn hò uống trà');
+  await expect(page.locator('[data-npc-date-invite]')).toBeHidden();
+  await page.locator('[data-npc-hangout="stargazing"]').click();
+  await page.locator('[data-npc-hangout="stroll"]').click();
+  await page.locator('[data-npc-hangout="dance"]').click();
+
   await page.locator('[data-play-emote="wave"]').click();
   await expect(page.locator('#play-status')).toContainText('vẫy tay chào lại');
   await page.locator('#play-npc-chat-input').fill('bn oi, mik thik di picnic nha');
@@ -882,6 +891,22 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await expect(page.locator('.play-npc-chat-prompts button').first()).toHaveText('Bạn khỏe không?');
   await page.locator('[data-play-emote="wave"]').click();
   await expect(page.locator('#play-status')).toContainText('vẫy tay chào lại');
+  await expect(page.locator('[data-npc-date-invite]')).toBeVisible();
+  await page.locator('[data-npc-date-invite]').click();
+  await expect(page.locator('#play-npc-chat-rapport')).toHaveText('Đang hẹn hò');
+  await expect(page.locator('[data-npc-date-invite]')).toBeDisabled();
+  const datingSave = await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('astrix-pocket-worlds:player-save:v7') ?? '{}');
+    const memory = save.npcChat?.conversations?.npc_mira;
+    return {
+      friendship: save.friendAdventure?.friendship?.npc_mira ?? 0,
+      rapport: memory?.rapport ?? 0,
+      sharedMoments: memory?.sharedMoments ?? []
+    };
+  });
+  expect(datingSave.friendship).toBe(datingSave.rapport);
+  expect(datingSave.sharedMoments).toEqual(expect.arrayContaining(['tea-date', 'special-date']));
+  expect(datingSave.rapport).toBeGreaterThanOrEqual(16);
   await expect(page.locator('#play-world-atmosphere')).not.toBeEmpty();
   await expect(page.locator('#play-atmosphere-overlay')).toBeVisible();
 
@@ -897,7 +922,7 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   });
   expect(clearedMemory.rapport).toBeGreaterThan(0);
   expect(clearedMemory.playerLikes.length).toBeGreaterThan(0);
-  expect(clearedMemory.sharedMoments).toEqual(expect.arrayContaining(['picnic', 'photo']));
+  expect(clearedMemory.sharedMoments).toEqual(expect.arrayContaining(['picnic', 'photo', 'tea-date', 'special-date']));
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('#play-mode-button').click();
@@ -911,6 +936,8 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('astrix:play-interact')));
   await expect(page.locator('#play-npc-chat')).toBeVisible();
   await expect(page.locator('.play-npc-chat-heading > strong')).toHaveText('Trò chuyện tự do');
+  await expect(page.locator('#play-npc-chat-rapport')).toHaveText('Đang hẹn hò');
+  await expect(page.locator('[data-npc-date-invite]')).toBeDisabled();
   await expect(page.locator('.play-npc-chat-prompts button').first()).toHaveText('Bạn khỏe không?');
 });
 
