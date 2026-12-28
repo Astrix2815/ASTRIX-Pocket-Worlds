@@ -32,6 +32,7 @@ interface AdventureCopy {
     chooseValidGift: string;
     needSeeds(cost: number): string;
     giftLoved(friendName: string, gift: string, favorite: boolean, bond: number): string;
+    giftDisliked(friendName: string, gift: string): string;
     reply(friendName: string, kind: 'listen' | 'cheer' | 'joke'): string;
   };
 }
@@ -70,6 +71,7 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       chooseValidGift: '友達と贈り物を選び直してね。',
       needSeeds: (cost) => '贈り物には星の種が' + cost + '個必要だよ。',
       giftLoved: (name, gift, favorite, bond) => name + 'は' + gift + 'を気に入ったよ' + (favorite ? '。特にお気に入り！' : '。') + '友情 +' + bond + '。',
+      giftDisliked: (name, gift) => name + 'は' + gift + 'を気に入らなかったけれど、気持ちはうれしいよ。友情ポイントは増えないよ。',
       reply: (_name, kind) => ({
         listen: '最後まで話を聞いてくれてうれしそうだよ。',
         cheer: '励ましの言葉で、少し元気が出たみたい。',
@@ -110,6 +112,7 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       chooseValidGift: '请选择有效的朋友和礼物。',
       needSeeds: (cost) => '赠送这份礼物需要' + cost + '颗星种。',
       giftLoved: (name, gift, favorite, bond) => name + '很喜欢' + gift + (favorite ? '，这正是他最喜欢的礼物之一！' : '。') + '友情 +' + bond + '。',
+      giftDisliked: (name, gift) => name + '很感谢你的心意，不过' + gift + '不是他喜欢的类型。这次不会增加友情。',
       reply: (_name, kind) => ({
         listen: '你耐心听完了故事，对方很高兴你愿意倾听。',
         cheer: '你送上了鼓励，对方看起来轻松了不少。',
@@ -150,6 +153,7 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       chooseValidGift: 'कृपया सही दोस्त और उपहार चुनें।',
       needSeeds: (cost) => 'यह उपहार देने के लिए ' + cost + ' स्टार सीड्स चाहिए।',
       giftLoved: (name, gift, favorite, bond) => name + ' को ' + gift + ' बहुत पसंद आया' + (favorite ? ' — यह उनके पसंदीदा उपहारों में से एक है!' : '।') + ' दोस्ती +' + bond + '।',
+      giftDisliked: (name, gift) => name + ' तुम्हारे विचार की कद्र करता है, लेकिन ' + gift + ' उनकी पसंद का नहीं है। दोस्ती अंक नहीं बढ़े।',
       reply: (_name, kind) => ({
         listen: 'तुमने उनकी बात पूरी सुनी। उन्हें अच्छा लगा कि तुमने ध्यान दिया।',
         cheer: 'तुम्हारी हौसला-अफ़ज़ाई से वे थोड़ा हल्का महसूस कर रहे हैं।',
@@ -190,6 +194,7 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       chooseValidGift: '친구와 선물을 올바르게 선택해 주세요.',
       needSeeds: (cost) => '이 선물을 주려면 별 씨앗 ' + cost + '개가 필요해요.',
       giftLoved: (name, gift, favorite, bond) => name + '이(가) ' + gift + '을(를) 좋아해요' + (favorite ? ' — 특히 가장 좋아하는 선물 중 하나예요!' : '.') + ' 우정 +' + bond + '.',
+      giftDisliked: (name, gift) => name + '은(는) 마음은 고맙지만 ' + gift + '을(를) 좋아하지 않아요. 우정 포인트는 오르지 않았어요.',
       reply: (_name, kind) => ({
         listen: '이야기를 끝까지 들어 줘서 고마워하는 것 같아요.',
         cheer: '응원 덕분에 한결 마음이 가벼워진 것 같아요.',
@@ -232,6 +237,7 @@ const VIETNAMESE_COPY: AdventureCopy = {
     chooseValidGift: 'Hãy chọn một người bạn và món quà hợp lệ.',
     needSeeds: (cost) => 'Bạn cần ' + cost + ' Hạt Sao để tặng món quà này.',
     giftLoved: (name, gift, favorite, bond) => name + ' rất thích ' + gift + (favorite ? ' — đây là một trong những món quà yêu thích của bạn ấy!' : '.') + ' Tình bạn +' + bond + '.',
+    giftDisliked: (name, gift) => name + ' cảm ơn tấm lòng của bạn, nhưng ' + gift + ' không hợp sở thích. Tình bạn không tăng lần này.',
     reply: (_name, kind) => ({
       listen: 'Bạn đã kiên nhẫn lắng nghe hết câu chuyện. Người bạn ấy rất vui vì được lắng nghe.',
       cheer: 'Bạn đã gửi một lời động viên. Trông người bạn ấy nhẹ nhõm hơn rồi.',
@@ -289,6 +295,11 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
 
   const needSeeds = message.match(/^You need (\d+) Star Seeds to give this gift\.$/);
   if (needSeeds?.[1]) return copy.needSeeds(Number(needSeeds[1]));
+
+  const dislikedGift = message.match(/^(.+) appreciates the thought, but (.+) is not really their thing\\. \\+0 friendship\\.$/);
+  if (dislikedGift?.[1] && dislikedGift[2]) {
+    return copy.giftDisliked(dislikedGift[1], translate(dislikedGift[2], language));
+  }
 
   const loved = message.match(/^(.+) loved the (.+?)( — it is one of their favorites! \+|\. \+)(\d+) friendship\.$/);
   if (loved?.[1] && loved[2] && loved[4]) {
