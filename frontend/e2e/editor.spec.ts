@@ -2233,10 +2233,12 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','45/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','1.12');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','4.32');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-code-art-coverage','20/20');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer','hand-authored-blueprints');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-source-art-coverage','20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer','reviewed-magnific-source-crops');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-raster-sprite-count','20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','18/18');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-gateway-renderer','hand-authored-pixel');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-pixel');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','reviewed-pixel-sprite-trees-plus-code-props');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-gateway-art','9/9');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','18/18');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-smooth-road-paths','15');
