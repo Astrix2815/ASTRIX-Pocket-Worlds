@@ -474,6 +474,137 @@ const BARKS: Record<AppLanguage, Record<BarkCondition, BarkPair>> = {
   }
 };
 
+
+type RelationshipBarkSet = Record<NexusNpcRelationship, Record<BarkCondition, string>>;
+
+/**
+ * Relationship-aware ambient replies keep the existing weather/time opening,
+ * but let authored friends, coworkers and friendly rivals sound different.
+ * The replies remain local and deterministic; no model or network call is used.
+ */
+const RELATIONSHIP_BARKS: Record<AppLanguage, RelationshipBarkSet> = {
+  en: {
+    friend: {
+      rain: 'Let us share an umbrella and find a warm place together.',
+      winterCloud: 'We can save our wishes and watch the stars on a clearer night.',
+      evening: 'I always enjoy winding down with you.',
+      day: 'Shall we explore somewhere new together today?'
+    },
+    coworker: {
+      rain: 'A warm break will help us finish the day together.',
+      winterCloud: 'We can plan our next project while the sky clears.',
+      evening: 'Good work today. Let us leave the rest for tomorrow.',
+      day: 'Our teamwork makes this town a little brighter.'
+    },
+    rival: {
+      rain: 'I bet I can reach the cozy café first. Race you!',
+      winterCloud: 'First to spot a star on the next clear night wins!',
+      evening: 'I challenge you to find the brightest lantern.',
+      day: 'Let us see who discovers something interesting first.'
+    }
+  },
+  vi: {
+    friend: {
+      rain: 'Cùng che ô rồi tìm một góc ấm áp nhé.',
+      winterCloud: 'Để dành điều ước, đêm quang đãng mình lại cùng ngắm sao nhé.',
+      evening: 'Có bạn ở cạnh, buổi tối của mình lúc nào cũng dễ chịu hơn.',
+      day: 'Hôm nay cùng khám phá một nơi mới nhé?'
+    },
+    coworker: {
+      rain: 'Nghỉ ở nơi ấm áp một chút rồi mình cùng làm tiếp nhé.',
+      winterCloud: 'Trong lúc chờ trời quang, mình bàn kế hoạch cho dự án tới nhé.',
+      evening: 'Hôm nay phối hợp tốt lắm. Phần còn lại để ngày mai nhé.',
+      day: 'Làm việc cùng nhau khiến thị trấn vui hơn nhiều.'
+    },
+    rival: {
+      rain: 'Mình cá là sẽ tới quán ấm áp trước. Đua không?',
+      winterCloud: 'Đêm quang tiếp theo, ai tìm thấy sao đầu tiên sẽ thắng!',
+      evening: 'Thử xem ai tìm được chiếc đèn lồng sáng nhất nhé.',
+      day: 'Cùng xem ai khám phá được điều thú vị trước nào!'
+    }
+  },
+  ja: {
+    friend: {
+      rain: '一緒に傘を分け合って、暖かい場所を探そう。',
+      winterCloud: '願いごとは取っておいて、晴れた夜に一緒に星を見よう。',
+      evening: '君と一緒に過ごす夜はいつも心地いいね。',
+      day: '今日は一緒に新しい場所を探検しない？'
+    },
+    coworker: {
+      rain: '暖かい場所で少し休んでから、一緒に続きを頑張ろう。',
+      winterCloud: '空が晴れるまで、次の仕事の計画を立てよう。',
+      evening: '今日はお疲れさま。続きは明日にしよう。',
+      day: '一緒に働くと、この街がもっと明るくなるね。'
+    },
+    rival: {
+      rain: '居心地のいいカフェには私が先に着くよ。競争しよう！',
+      winterCloud: '次に晴れた夜、一番に星を見つけた方が勝ちだよ！',
+      evening: '一番明るいランタンを見つける勝負をしよう。',
+      day: 'どちらが先に面白いものを見つけるか競争しよう！'
+    }
+  },
+  'zh-CN': {
+    friend: {
+      rain: '我们共撑一把伞，去找个温暖的地方吧。',
+      winterCloud: '先把愿望留着，等晴朗的夜晚再一起看星星。',
+      evening: '和你一起慢慢度过夜晚，总是很惬意。',
+      day: '今天要不要一起去探索一个新地方？'
+    },
+    coworker: {
+      rain: '先找个暖和的地方休息一下，再一起完成今天的工作。',
+      winterCloud: '趁天空放晴之前，我们来计划下一个项目吧。',
+      evening: '今天合作得很棒。剩下的工作明天再继续吧。',
+      day: '一起努力，让这座小镇变得更美好。'
+    },
+    rival: {
+      rain: '我肯定先到那家暖和的咖啡馆。来比赛吧！',
+      winterCloud: '下次晴朗的夜晚，谁先找到星星谁就赢！',
+      evening: '来比比谁能找到最明亮的灯笼。',
+      day: '看看我们谁能先发现有趣的东西！'
+    }
+  },
+  hi: {
+    friend: {
+      rain: 'चलो एक छतरी साझा करें और कोई गर्म जगह ढूँढ़ें।',
+      winterCloud: 'अपनी इच्छाएँ बचाकर रखें और साफ़ रात में साथ तारे देखें।',
+      evening: 'तुम्हारे साथ शाम बिताना हमेशा अच्छा लगता है।',
+      day: 'आज साथ मिलकर कोई नई जगह खोजें?'
+    },
+    coworker: {
+      rain: 'पहले किसी गर्म जगह पर थोड़ा आराम करें, फिर काम साथ पूरा करेंगे।',
+      winterCloud: 'आसमान साफ़ होने तक अगले काम की योजना बना लेते हैं।',
+      evening: 'आज हमने अच्छा काम किया। बाकी कल पूरा करेंगे।',
+      day: 'हमारा साथ मिलकर काम करना इस शहर को और खुशनुमा बनाता है।'
+    },
+    rival: {
+      rain: 'मैं आरामदायक कैफ़े पहले पहुँचूँगा। दौड़ लगाएँ?',
+      winterCloud: 'अगली साफ़ रात जो पहले तारा ढूँढ़ेगा, वही जीतेगा!',
+      evening: 'देखते हैं सबसे चमकीली लालटेन कौन ढूँढ़ता है।',
+      day: 'देखें, हममें से पहले कोई मज़ेदार चीज़ कौन खोजता है!'
+    }
+  },
+  ko: {
+    friend: {
+      rain: '우산을 함께 쓰고 따뜻한 곳을 찾아가자.',
+      winterCloud: '소원은 아껴 두었다가 맑은 밤에 함께 별을 보자.',
+      evening: '너와 함께 저녁을 보내면 언제나 마음이 편안해.',
+      day: '오늘은 함께 새로운 곳을 탐험해 볼래?'
+    },
+    coworker: {
+      rain: '따뜻한 곳에서 잠깐 쉬고 함께 일을 마무리하자.',
+      winterCloud: '하늘이 맑아질 때까지 다음 일을 계획해 보자.',
+      evening: '오늘 정말 수고했어. 나머지는 내일 하자.',
+      day: '함께 일하면 이 마을이 조금 더 밝아져.'
+    },
+    rival: {
+      rain: '내가 먼저 아늑한 카페에 도착할 거야. 경주할래?',
+      winterCloud: '다음 맑은 밤에 별을 먼저 찾는 사람이 이기는 거야!',
+      evening: '가장 밝은 등불을 누가 찾는지 겨뤄 보자.',
+      day: '누가 먼저 재미있는 것을 발견하는지 겨뤄 보자!'
+    }
+  }
+};
+
 /**
  * Nexus City uses one shared world timezone (UTC+07:00), independent of the
  * player's device timezone. This keeps all clients in sync and makes the
@@ -518,7 +649,12 @@ export function getNexusAmbientExchange(
   worldId: string,
   language: AppLanguage
 ): BarkPair {
-  const [first, second] = BARKS[language][barkCondition(date, worldId)];
+  const condition = barkCondition(date, worldId);
+  const [first, fallbackSecond] = BARKS[language][condition];
+  const relationship = getNexusNpcRelationship(firstNpcId, secondNpcId);
+  const second = relationship
+    ? RELATIONSHIP_BARKS[language][relationship][condition]
+    : fallbackSecond;
   return [
     getWorldCharacter(firstNpcId).name + ': ' + first,
     getWorldCharacter(secondNpcId).name + ': ' + second
