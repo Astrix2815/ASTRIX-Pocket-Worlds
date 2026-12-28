@@ -33,6 +33,7 @@ import { createDefaultFarmState } from '../src/game/farm-state';
 import { createDefaultWorldClock } from '../src/core/world-clock';
 import { createDefaultPlayerCharacterCollection, confirmPlayerCharacterDraft, createPlayerCharacterId, parsePlayerCharacterDraft } from '../src/game/player-character';
 import { createDefaultWorldseedGardenSave, serializeWorldseedGardenSave, plantWorldseed, WORLDSEED_PLOT_IDS } from '../src/game/nexus-worldseed';
+import { WORLDSEED_GARDEN_STORAGE_KEY } from '../src/game/nexus-worldseed';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -159,6 +160,22 @@ describe('versioned player save document', () => {
     expect(storage.getItem(LEGACY_PLAYER_SAVE_V7_STORAGE_KEY)).toBeNull();
     expect(storage.getItem('astrix:nexus-worldseed-garden:v1')).toBeNull();
     expect(parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '').worldseedGarden).toEqual(plantedGarden);
+  });
+
+  it('preserves a validated standalone garden when a cloud v8 save is still at the default garden', () => {
+    const initial = createDefaultWorldseedGardenSave();
+    const planted = {
+      ...initial,
+      garden: plantWorldseed(initial.garden, WORLDSEED_PLOT_IDS[0], 'lumen-petal', '2027-03-20T08:00:00.000Z', 'spring')
+    };
+    const storage = memoryStorage({
+      [WORLDSEED_GARDEN_STORAGE_KEY]: serializeWorldseedGardenSave(planted)
+    });
+    const cloudDocument = readPlayerSave(memoryStorage());
+    const written = writePlayerSave(storage, cloudDocument, new Date('2026-12-29T12:00:00.000Z'));
+    expect(written.worldseedGarden).toEqual(planted);
+    expect(storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY)).toBeNull();
+    expect(readPlayerSave(storage).worldseedGarden).toEqual(planted);
   });
 
   it('migrates Player Save v6 to v8 without losing the clock, farm or other progress', () => {
