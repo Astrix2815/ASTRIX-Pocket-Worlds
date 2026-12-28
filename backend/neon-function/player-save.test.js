@@ -14,7 +14,25 @@ const env = {
 };
 const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
 
-function playerSave(schemaVersion = 7) {
+function worldseedGarden() {
+  const plotIds = [
+    "worldseed-bed-01", "worldseed-bed-02", "worldseed-bed-03",
+    "worldseed-bed-04", "worldseed-bed-05", "worldseed-bed-06"
+  ];
+  return {
+    schemaVersion: 1,
+    garden: {
+      schemaVersion: 1,
+      plots: Object.fromEntries(plotIds.map((id) => [id, {
+        id, speciesId: null, plantedAt: null, lastWateredAt: null, growthMinutesAccrued: 0
+      }])),
+      unlockedSpecies: ["lumen-petal", "moon-bloom", "resonance-vine", "stardust-orchid", "glass-daisy"]
+    },
+    journal: []
+  };
+}
+
+function playerSave(schemaVersion = 8) {
   return {
     schemaVersion,
     updatedAt: "2026-12-23T00:00:00.000Z",
@@ -36,12 +54,13 @@ function playerSave(schemaVersion = 7) {
       : {}),
     ...(schemaVersion >= 7
       ? { playerCharacters: { schemaVersion: 1, characters: [] }, activePlayerCharacterId: null }
-      : {})
+      : {}),
+    ...(schemaVersion >= 8 ? { worldseedGarden: worldseedGarden() } : {})
   };
 }
 
 function starterPlayerSave() {
-  const save = playerSave(7);
+  const save = playerSave(8);
   save.inventory = { schemaVersion: 1, items: {}, harvestedNodes: [] };
   return save;
 }
@@ -74,13 +93,16 @@ function request(method, body, token = "signed-token", path = "/api/player-save"
   });
 }
 
-test("validates legacy v2-v6 and complete v7 Player Save documents", () => {
+test("validates legacy v2-v7 and complete v8 Player Save documents", () => {
   assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(3)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(4)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(5)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(6)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(7)).ok, true);
+  assert.equal(validatePlayerSaveDocument(playerSave(8)).ok, true);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldseedGarden: { schemaVersion: 1, garden: {}, journal: [] } }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldseedGarden: { ...worldseedGarden(), journal: Array(129).fill({ speciesId: 'lumen-petal', harvestedAt: '2026-12-29T00:00:00.000Z', count: 1 }) } }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), playerCharacters: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), activePlayerCharacterId: 'player_character_ffffffffffffffff' }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), playerCharacters: { schemaVersion: 1, characters: [{ id: 'npc_mira' }] } }).ok, false);
