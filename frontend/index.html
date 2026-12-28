@@ -410,6 +410,7 @@
                   <small class="play-voice-network-note">Each room supports up to 32 players. Use the same code to meet friends; a new code opens a separate room.</small>
                   <div id="play-lobby-players" class="play-voice-participants" aria-label="Players in this lobby"></div>
                   <small class="play-voice-network-note">Central Lobby presence only shares your display name and location in this room.</small>
+                  <button id="play-coop-open" class="button button-primary" type="button">Open co-op activities · 2–8 players</button>
                 </details>
                 <details id="play-voice-chat" class="play-voice-chat" hidden aria-label="Voice chat">
                   <summary class="play-voice-heading">
@@ -658,6 +659,31 @@
         <p class="account-privacy-note">Do not share your password. ASTRIX stores your account session with Neon Auth; world documents are stored separately from your login credentials.</p>
       </div>
     </dialog>
+    <dialog id="play-coop-dialog" class="play-coop-dialog" aria-labelledby="coop-title">
+      <div class="play-coop-shell">
+        <header class="play-coop-heading">
+          <div><span class="eyebrow">NEXUS CITY · CENTRAL LOBBY</span><h2 id="coop-title">Co-op Meetups</h2><p id="coop-player-count">0 players in this lobby</p></div>
+          <button id="coop-close" class="play-estate-close" type="button" aria-label="Close co-op meetups">×</button>
+        </header>
+        <p class="play-coop-status" id="coop-status" role="status" aria-live="polite">Connect to Central Lobby first.</p>
+        <label class="play-coop-activity-label" for="coop-activity-select">Choose a group activity
+          <select id="coop-activity-select">
+            <option value="festival-parade">Festival Parade · 2–8</option>
+            <option value="garden-tending">Community Garden · 2–8</option>
+            <option value="photo-expedition">Photo Expedition · 2–8</option>
+            <option value="scavenger-relay">Scavenger Relay · 2–8</option>
+            <option value="arcade-party">Astral Arcade Party · 2–8</option>
+            <option value="community-cleanup">Community Cleanup · 2–8</option>
+          </select>
+        </label>
+        <div class="play-coop-actions">
+          <button id="coop-create-invite" class="button button-primary" type="button">Create private meetup invite</button>
+          <button id="coop-copy-invite" class="button button-quiet" type="button" disabled>Copy meetup details</button>
+        </div>
+        <p id="coop-invite-preview" class="play-coop-invite-preview"></p>
+        <p class="play-coop-footnote">Invitations bring players into the same lobby, with up to 8 people per meetup and optional voice. Each player must select the same activity. Shared objectives, synchronized progress and co-op rewards are not implemented yet; this board does not grant rewards.</p>
+      </div>
+    </dialog>
     <dialog id="play-creator-dialog" class="play-creator-dialog" aria-labelledby="creator-dialog-title">
       <div class="play-creator-shell">
         <header class="play-creator-heading">
@@ -751,6 +777,7 @@
     <script type="module" src="/src/game/nexus-world-life-ui.ts"></script>
     <script type="module" src="/src/game/nexus-worldseed-ui.ts"></script>
     <script type="module" src="/src/game/nexus-creator-studio-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-coop-ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
