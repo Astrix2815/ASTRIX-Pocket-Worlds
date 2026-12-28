@@ -237,6 +237,21 @@ const SEASONAL_TERRAIN_PALETTES:Readonly<Record<NexusIsoSeason,Readonly<Record<T
   }
 });
 
+const SEASONAL_PATH_PALETTES:Readonly<Record<NexusIsoSeason,Readonly<{
+  surface:readonly [number,number,number,number];
+  edge:number;
+}>>>=Object.freeze({
+  spring:{surface:[0x9e916d,0xa79670,0xae9e75,0x9a8c67],edge:0x6c7853},
+  summer:{surface:[0x9e8a63,0xa48f68,0xab956d,0x98845e],edge:0x6f6b4d},
+  autumn:{surface:[0x9b7958,0xa27e5b,0xa9855f,0x946f4e],edge:0x70563f},
+  winter:{surface:[0xa59b87,0xaea38e,0xb5aa94,0xa19783],edge:0x73766f}
+});
+
+export function getNexusIsoPathColor(seed:number,season:NexusIsoSeason='summer'):number{
+  const palette=SEASONAL_PATH_PALETTES[season]??SEASONAL_PATH_PALETTES.summer;
+  return palette.surface[seed&3]!;
+}
+
 export function getNexusIsoTerrainColor(tile:TileType,seed:number,season:NexusIsoSeason='summer'):number{
   const palette=SEASONAL_TERRAIN_PALETTES[season]??SEASONAL_TERRAIN_PALETTES.summer;
   return palette[tile][seed&3]!;
@@ -445,45 +460,57 @@ export function drawNexusIsoTileTop(
     }
     if ((seed & 15) === 3) pixel(graphics, 0xd4d4bd, centerX-18, centerY+5, 4, 2, 0.28);
   } else if (tile === 'sand') {
-    const pathBase = terrainColor('sand', getNexusIsoTerrainPatchSeed('sand', cellX, cellY), season);
+    const pathPalette=SEASONAL_PATH_PALETTES[season]??SEASONAL_PATH_PALETTES.summer;
+    const pathBase=pathPalette.surface[seed&3]!;
     if (narrowSandPath) {
-      // A slim centre lozenge plus short links produces a readable pedestrian
-      // trail while leaving grass visible around it at normal gameplay zoom.
-      pixelPolygon(graphics, [
-        {x:centerX-6,y:centerY},
-        {x:centerX,y:centerY-3},
-        {x:centerX+6,y:centerY},
-        {x:centerX,y:centerY+3}
-      ], pathBase, 0.98);
+      // Rounded joins remove the repeated diamond/plank look while retaining
+      // the exact one-cell navigation and collision footprint underneath.
+      const join=[
+        {x:centerX-6,y:centerY-1},{x:centerX-4,y:centerY-3},
+        {x:centerX+4,y:centerY-3},{x:centerX+6,y:centerY-1},
+        {x:centerX+6,y:centerY+1},{x:centerX+4,y:centerY+3},
+        {x:centerX-4,y:centerY+3},{x:centerX-6,y:centerY+1}
+      ];
+      const outerJoin=join.map((point)=>({
+        x:centerX+(point.x-centerX)*1.2,
+        y:centerY+(point.y-centerY)*1.35
+      }));
+      pixelPolygon(graphics,outerJoin,pathPalette.edge,0.28);
+      pixelPolygon(graphics,join,pathBase,0.98);
 
-      const ribbonTo = (endX:number,endY:number,halfWidth=2.5):void => {
+      const ribbonTo = (endX:number,endY:number,halfWidth=3.05):void => {
         const dx=endX-centerX,dy=endY-centerY;
         const length=Math.hypot(dx,dy);
         if(length<1)return;
         const nx=-(dy/length)*halfWidth;
         const ny=(dx/length)*halfWidth;
-        pixelPolygon(graphics,[
-          {x:centerX+nx,y:centerY+ny},
-          {x:endX+nx,y:endY+ny},
-          {x:endX-nx,y:endY-ny},
-          {x:centerX-nx,y:centerY-ny}
-        ],pathBase,0.98);
+        const outerNx=-(dy/length)*(halfWidth+1.15);
+        const outerNy=(dx/length)*(halfWidth+1.15);
+        const polygon=(offsetX:number,offsetY:number)=>[
+          {x:centerX+offsetX,y:centerY+offsetY},
+          {x:endX+offsetX,y:endY+offsetY},
+          {x:endX-offsetX,y:endY-offsetY},
+          {x:centerX-offsetX,y:centerY-offsetY}
+        ];
+        pixelPolygon(graphics,polygon(outerNx,outerNy),pathPalette.edge,0.24);
+        pixelPolygon(graphics,polygon(nx,ny),pathBase,0.98);
       };
 
-      // Cardinal neighbours meet along diamond-edge midpoints.
-      if(neighbours?.north==='sand')ribbonTo(centerX+16,centerY-8,2.5);
-      if(neighbours?.east==='sand')ribbonTo(centerX+16,centerY+8,2.5);
-      if(neighbours?.south==='sand')ribbonTo(centerX-16,centerY+8,2.5);
-      if(neighbours?.west==='sand')ribbonTo(centerX-16,centerY-8,2.5);
-      // Diagonal neighbours meet at a single tip; keep these connectors slimmer.
-      if(neighbours?.northEast==='sand')ribbonTo(centerX+32,centerY,2);
-      if(neighbours?.southWest==='sand')ribbonTo(centerX-32,centerY,2);
-      if(neighbours?.northWest==='sand')ribbonTo(centerX,centerY-16,2);
-      if(neighbours?.southEast==='sand')ribbonTo(centerX,centerY+16,2);
+      // Cardinal links receive a soft rounded edge; diagonal links keep the
+      // same visual weight so spline turns do not break into dotted stair-steps.
+      if(neighbours?.north==='sand')ribbonTo(centerX+16,centerY-8);
+      if(neighbours?.east==='sand')ribbonTo(centerX+16,centerY+8);
+      if(neighbours?.south==='sand')ribbonTo(centerX-16,centerY+8);
+      if(neighbours?.west==='sand')ribbonTo(centerX-16,centerY-8);
+      if(neighbours?.northEast==='sand')ribbonTo(centerX+32,centerY,2.9);
+      if(neighbours?.southWest==='sand')ribbonTo(centerX-32,centerY,2.9);
+      if(neighbours?.northWest==='sand')ribbonTo(centerX,centerY-16,2.9);
+      if(neighbours?.southEast==='sand')ribbonTo(centerX,centerY+16,2.9);
 
-      pixel(graphics,0xe9d5ad,centerX-5,centerY-2,6,2,0.42);
-      if((seed&3)===1)pixel(graphics,0xb18c60,centerX+4,centerY+3,2,2,0.38);
-      if((seed&7)===5)pixel(graphics,0xf0dfb8,centerX-8,centerY+1,2,2,0.52);
+      // A few low-contrast grit pixels break up long uniform strips without
+      // turning each 32px logic cell into a visible paving tile.
+      if((seed&7)===1)pixel(graphics,pathPalette.edge,centerX+3,centerY+1,2,2,0.34);
+      if((seed&15)===6)pixel(graphics,0xd1bc92,centerX-4,centerY-1,2,2,0.32);
     } else {
       // The only open sand surfaces are the Riverside courtyard and the shore
       // around its pond. They keep broad ground material and sparse gravel.
