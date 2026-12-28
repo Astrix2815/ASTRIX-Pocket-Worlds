@@ -2361,6 +2361,8 @@ window.addEventListener('astrix:play-interaction', (event) => {
     type?: string;
     id?: string;
     worldId?: string;
+    friendId?: string;
+    hangoutKind?: string;
   }>).detail;
   if (playStatus && detail?.message) {
     playStatus.textContent = detail.speaker ? detail.speaker + ': ' + detail.message : detail.message;
@@ -2388,7 +2390,7 @@ window.addEventListener('astrix:play-interaction', (event) => {
     if (playDialogueRole) playDialogueRole.textContent = detail.role ?? 'Friend';
     if (playDialogueLine) playDialogueLine.textContent = detail.message ?? '';
     if (playDialogueProgress) playDialogueProgress.textContent = (detail.lineNumber ?? 1) + ' / ' + (detail.lineCount ?? 3) + ' · Press E to continue';
-    const friendId = detail.type === 'npc' ? 'npc_mira' : detail.type;
+    const friendId = detail.friendId ?? (detail.type === 'npc' ? 'npc_mira' : detail.type);
     currentFriendId = friendId && getFriendProfile(friendId) ? friendId : null;
     const isStoryteller = Boolean(currentFriendId && canTellStories(currentFriendId));
     if (playStoryEntry) playStoryEntry.hidden = !isStoryteller;
@@ -2397,6 +2399,7 @@ window.addEventListener('astrix:play-interaction', (event) => {
     if (isStoryteller && playStorybookCount) updateStorybookCount();
     if (currentFriendId) {
       applyQuestProgress('friend', currentFriendId);
+      if (detail.hangoutKind) applyQuestProgress('hangout', currentFriendId);
       renderFriendAdventure(currentFriendId);
       renderNpcChat(currentFriendId);
     } else if (playNpcChat) {

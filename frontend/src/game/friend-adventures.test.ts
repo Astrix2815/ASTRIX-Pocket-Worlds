@@ -19,15 +19,39 @@ import {
 
 describe('friend adventures', () => {
   it('creates one distinct quest per quest-giving friend', () => {
-    expect(FRIEND_QUESTS).toHaveLength(20);
-    expect(QUEST_GIVER_IDS).toHaveLength(20);
+    expect(FRIEND_QUESTS).toHaveLength(24);
+    expect(QUEST_GIVER_IDS).toHaveLength(24);
     expect(FRIEND_PROFILES).toHaveLength(80);
-    expect(new Set(FRIEND_QUESTS.map((quest) => quest.id)).size).toBe(20);
-    expect(new Set(FRIEND_QUESTS.map((quest) => quest.friendId)).size).toBe(20);
-    expect(new Set(FRIEND_QUESTS.map((quest) => quest.request)).size).toBe(20);
-    expect(new Set(FRIEND_QUESTS.map((quest) => quest.target)).size).toBe(5);
+    expect(new Set(FRIEND_QUESTS.map((quest) => quest.id)).size).toBe(24);
+    expect(new Set(FRIEND_QUESTS.map((quest) => quest.friendId)).size).toBe(24);
+    expect(new Set(FRIEND_QUESTS.map((quest) => quest.request)).size).toBe(24);
+    expect(new Set(FRIEND_QUESTS.map((quest) => quest.target)).size).toBe(6);
     expect(FRIEND_QUESTS.every((quest) => quest.title.includes(quest.friendName))).toBe(true);
     expect(FRIEND_QUESTS.every((quest) => quest.goal >= 1 && quest.goal <= 10)).toBe(true);
+  });
+
+  it('adds hangout requests for four new residents without changing the original quest givers', () => {
+    expect(QUEST_GIVER_IDS.slice(-4)).toEqual(['npc_aster', 'npc_velvet', 'npc_saffron', 'npc_quill']);
+    for (const friendId of ['npc_aster', 'npc_velvet', 'npc_saffron', 'npc_quill']) {
+      expect(getFriendQuest(friendId)).toMatchObject({ friendId, target: 'hangout' });
+      expect(getFriendProfile(friendId)).toMatchObject({ id: friendId, offersQuest: true });
+    }
+    expect(getFriendQuest('npc_fern')).toMatchObject({ target: 'house', goal: 1, reward: 9 });
+  });
+
+  it('counts hangouts with distinct friends and rejects repeat or self hangouts', () => {
+    const quest = getFriendQuest('npc_aster');
+    if (!quest) throw new Error('Aster hangout request is missing.');
+    let state = startFriendQuest(createDefaultFriendAdventureState(), 'npc_aster').state;
+    const first = recordQuestProgress(state, 'hangout', 'npc_pip');
+    expect(first.changed).toBe(true);
+    state = first.state;
+    expect(recordQuestProgress(state, 'hangout', 'npc_pip').changed).toBe(false);
+    expect(recordQuestProgress(state, 'hangout', 'npc_aster').changed).toBe(false);
+    const second = recordQuestProgress(state, 'hangout', 'npc_mira');
+    expect(second.changed).toBe(true);
+    expect(second.readyToTurnIn).toBe(quest.goal === 2);
+    expect(second.state.activeQuest?.visitedTargetIds).toEqual(['npc_pip', 'npc_mira']);
   });
 
   it('keeps storyteller and conversation-only friends free of quests while preserving their profiles', () => {
