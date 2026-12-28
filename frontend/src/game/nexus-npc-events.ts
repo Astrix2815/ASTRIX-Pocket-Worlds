@@ -2,7 +2,6 @@ import type { WorldClockState } from '../core/world-clock';
 import { getWorldClockMinuteOfDay, getWorldClockTownDate } from '../core/world-clock';
 import { getNexusWorldEvents } from './nexus-world-events';
 import type { AppLanguage } from './language';
-import type { NexusWorldId } from './nexus-world-content';
 
 export interface NexusNpcEventAttendance {
   residentId: string;
@@ -15,12 +14,11 @@ export interface NexusNpcEventAttendance {
 export function getNexusNpcEventAttendance(
   clock: WorldClockState,
   residentIds: readonly string[],
-  worldId: NexusWorldId = 'nexus-city',
   language: AppLanguage = 'en'
 ): readonly NexusNpcEventAttendance[] {
   const date = getWorldClockTownDate(clock);
   const minute = getWorldClockMinuteOfDay(clock);
-  const events = getNexusWorldEvents(clock, 1, language, worldId);
+  const events = getNexusWorldEvents(clock, 1, language);
   const active = events.filter((event) => event.date === date && minute >= event.startMinute && minute < event.endMinute);
   const residents = [...new Set(residentIds)].filter((id) => /^[a-z0-9_-]{2,64}$/i.test(id)).sort();
   return active.flatMap((event) => residents.map((residentId, index) => ({
