@@ -56,6 +56,7 @@ import {
   type NexusInteriorLayout
 } from './nexus-city-interiors';
 import { getNexusBuildingFootprint } from './nexus-building-art';
+import { ASTRIX_MUSEUM_GALLERY_BUILDING_ID } from './astrix-museum-gallery';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
   buyEstateMaterial,
@@ -1766,6 +1767,17 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.nexusInteriorLastAction=action.kind==='interact'?action.id:'none';
     if(action.kind==='interact'){
       const buildingId=this.nexusInteriorLayout.buildingId;
+      if(buildingId===ASTRIX_MUSEUM_GALLERY_BUILDING_ID){
+        dispatchWindowEvent('astrix:museum-open',{
+          buildingId,
+          interactionId:action.id,
+          interactionLabel:action.label
+        });
+        dispatchWindowEvent('astrix:play-interaction',{
+          message:translateNexusCityCopy('The Moon Archive opens its Curio galleries.',this.npcLanguage)
+        });
+        return;
+      }
       const save=readPlayerSave(window.localStorage);
       const offers=getNexusCityEconomyOffers(
         buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,this.getSimulationDate(),save.farm
