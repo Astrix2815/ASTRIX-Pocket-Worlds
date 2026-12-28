@@ -473,14 +473,19 @@ export function getNexusNpcRoutine(npcId:string,date:Date):NexusNpcRoutine|null{
     action='celebrate';
     emote='✦';
     if(atmosphere.weather==='drizzle')target=info.district.warmPoint;
+  }else if(birthdayToday&&phase==='outing'){
+    // Let a resident celebrate while keeping their pre-scheduled weekly route.
+    action='celebrate';
+    emote='🎂';
+    if(needsShelter)target=info.district.warmPoint;
   }else if(birthdayToday&&phase!=='home'&&phase!=='sleep'){
-    // Birthdays are a personal, all-day town event; sleeping residents still
-    // follow their normal night routine and wake to the celebration.
+    // Birthdays are a personal town event, but do not cancel a resident's
+    // rest-at-home or sleep schedule. Active daytime routines join the party.
     phase='community';
     target=info.district.socialPoints[info.district.residentIds.indexOf(npcId)]??socialPoint;
     action='celebrate';
     emote='🎂';
-    if(atmosphere.weather==='drizzle')target=info.district.warmPoint;
+    if(needsShelter)target=info.district.warmPoint;
   }else if(needsShelter&&(phase==='work'||phase==='outing')){
     action='seek_warmth';
     target=info.district.warmPoint;
