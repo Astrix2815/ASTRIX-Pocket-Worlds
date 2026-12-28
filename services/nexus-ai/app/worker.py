@@ -2,6 +2,8 @@ import asyncio
 import logging
 import socket
 import uuid
+
+import httpx
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -23,6 +25,72 @@ SPECIALIST_ORDER = (
 )
 
 
+class GeminiFreeTierQuotaError(RuntimeError):
+    """Gemini's free-tier daily request quota is exhausted."""
+
+
+class LocalQuotaFallbackError(RuntimeError):
+    """Gemini quota is exhausted and the local Qwen/Gemma fallback failed."""
+
+
+def _exception_chain_text(error: BaseException) -> str:
+    parts: list[str] = []
+    pending: list[BaseException] = [error]
+    seen: set[int] = set()
+    while pending and len(seen) < 12:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        parts.append(f"{type(current).__name__}: {current}")
+        for attr in ("__cause__", "__context__", "original_exception"):
+            chained = getattr(current, attr, None)
+            if isinstance(chained, BaseException):
+                pending.append(chained)
+    return " ".join(parts).lower()
+
+
+def is_gemini_free_tier_quota_error(error: BaseException) -> bool:
+    """Match Google's explicit per-day Free Tier quota response, not any 429."""
+    details = _exception_chain_text(error)
+    return (
+        ("429" in details or "resource_exhausted" in details or "ratelimiterror" in details)
+        and (
+            "generate_content_free_tier_requests" in details
+            or ("free tier" in details and "quota" in details)
+        )
+    )
+
+
+async def ollama_relay_has_required_models(settings: Settings) -> bool:
+    """Check relay reachability and both model names before attempting fallback."""
+    if not settings.ollama_enabled or not settings.ollama_qa_enabled:
+        return False
+    try:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(connect=3.0, read=4.0, write=3.0, pool=2.0)
+        ) as client:
+            response = await client.get(
+                settings.ollama_base_url.rstrip("/") + "/health",
+                headers={"Authorization": f"Bearer {settings.ollama_api_key}"},
+            )
+            response.raise_for_status()
+            payload = response.json()
+        if payload.get("status") != "ok":
+            return False
+        available = {
+            str(item.get("name") or item.get("model") or "").split(":")[0]
+            + (":" + str(item.get("name") or item.get("model")).split(":", 1)[1]
+               if ":" in str(item.get("name") or item.get("model")) else "")
+            for item in payload.get("models", [])
+            if isinstance(item, dict)
+        }
+        return settings.ollama_model in available and settings.ollama_qa_model in available
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+        logger.warning("Local Ollama relay readiness check failed; quota fallback was not started.")
+        return False
+
+
 def specialist_called_by_event(event: Any) -> str | None:
     """Return a configured specialist only when its function tool was actually called."""
     if getattr(event, "type", None) != "run_item_stream_event":
@@ -37,23 +105,39 @@ def specialist_called_by_event(event: Any) -> str | None:
     return SPECIALIST_TOOL_NAMES.get(tool_name)
 
 
+async def _run_streamed_agent(
+    supervisor: Any, prompt: str, max_turns: int
+) -> tuple[str, set[str]]:
+    from agents import Runner
+
+    streamed = Runner.run_streamed(supervisor, prompt, max_turns=max_turns)
+    specialists_consulted: set[str] = set()
+    async for event in streamed.stream_events():
+        # Consume every event, including nested specialist runs, and record
+        # only function tools that were actually called.
+        specialist = specialist_called_by_event(event)
+        if specialist:
+            specialists_consulted.add(specialist)
+    if not streamed.is_complete or streamed.final_output is None:
+        raise RuntimeError("The Agents SDK run ended without a final result.")
+    return str(streamed.final_output), specialists_consulted
+
+
 async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, Any]:
-    from agents import Runner, set_tracing_disabled
+    from agents import set_tracing_disabled
 
-    from .agents import build_agents
+    from .agents import build_agents, build_local_quota_fallback_supervisor
 
-    research_agent, engineering_agent, qa_reviewer_agent, supervisor = build_agents(settings)
+    _research_agent, _engineering_agent, _qa_reviewer_agent, supervisor = build_agents(settings)
     if supervisor is None:
         raise RuntimeError("No AI supervisor is configured.")
 
-    specialists_consulted: set[str] = set()
-
     prompt = (
-        "USER TASK:\n"
+        "USER TASK:\\n"
         + job["task"]
-        + "\n\nSUPPLIED SOURCE / PROJECT CONTEXT:\n"
+        + "\\n\\nSUPPLIED SOURCE / PROJECT CONTEXT:\\n"
         + (job["context"] or "(No source context supplied.)")
-        + "\n\nConsult Gemini research and Qwen engineering before substantial implementation. "
+        + "\\n\\nConsult Gemini research and Qwen engineering before substantial implementation. "
         "For implementation tasks, inspect the repository using the available "
         "GitHub tools before proposing edits. Make changes only on a new ai/* "
         "branch from the task's requested main or feat/* base branch, commit there, and open a draft pull request against that same base. Never merge, deploy, "
@@ -64,24 +148,51 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
     )
 
     set_tracing_disabled(True)
-    streamed = Runner.run_streamed(
-        supervisor,
-        prompt,
-        max_turns=settings.agent_max_turns,
-    )
-    async for event in streamed.stream_events():
-        # Consuming every event is required for streamed LiteLLM model calls,
-        # including nested specialist-tool runs. Track only tools that the
-        # supervisor actually invoked, not merely agents that were configured.
-        specialist = specialist_called_by_event(event)
-        if specialist:
-            specialists_consulted.add(specialist)
-    if not streamed.is_complete or streamed.final_output is None:
-        raise RuntimeError("The Agents SDK run ended without a final result.")
+    try:
+        final_output, specialists_consulted = await _run_streamed_agent(
+            supervisor, prompt, settings.agent_max_turns
+        )
+        actual_supervisor = settings.effective_supervisor_model
+    except Exception as primary_error:
+        if (
+            not settings.effective_supervisor_model.startswith("gemini/")
+            or not is_gemini_free_tier_quota_error(primary_error)
+        ):
+            raise
+
+        logger.warning(
+            "Gemini Free Tier daily request quota exhausted; checking local Qwen/Gemma fallback."
+        )
+        if not await ollama_relay_has_required_models(settings):
+            raise GeminiFreeTierQuotaError(
+                "Gemini Free Tier daily request quota is exhausted and the local Qwen/Gemma relay is not reachable with both required models. No paid provider was used."
+            ) from primary_error
+
+        fallback_supervisor = build_local_quota_fallback_supervisor(settings)
+        if fallback_supervisor is None:
+            raise GeminiFreeTierQuotaError(
+                "Gemini Free Tier daily request quota is exhausted and a local Qwen/Gemma fallback is not configured. No paid provider was used."
+            ) from primary_error
+
+        fallback_prompt = (
+            prompt
+            + "\\n\\nFALLBACK MODE: Gemini is unavailable because its Free Tier daily request quota "
+            "was exhausted. You are the local Qwen supervisor. Do not call Gemini or any paid provider. "
+            "Use the configured local Gemma reviewer for independent QA."
+        )
+        try:
+            final_output, specialists_consulted = await _run_streamed_agent(
+                fallback_supervisor, fallback_prompt, settings.agent_max_turns
+            )
+        except Exception as fallback_error:
+            raise LocalQuotaFallbackError(
+                "Gemini Free Tier quota is exhausted and the local Qwen/Gemma fallback failed. Check the local relay, model availability and Gateway logs. No paid provider was used."
+            ) from fallback_error
+        actual_supervisor = f"ollama_chat/{settings.ollama_model} (local quota fallback)"
 
     return {
-        "result": str(streamed.final_output),
-        "supervisor": settings.effective_supervisor_model,
+        "result": final_output,
+        "supervisor": actual_supervisor,
         "specialists_consulted": [
             specialist for specialist in SPECIALIST_ORDER
             if specialist in specialists_consulted
@@ -142,12 +253,27 @@ async def process_job(
         )
     except Exception as exc:
         logger.exception("Nexus AI task %s failed", job["id"])
+        if isinstance(exc, GeminiFreeTierQuotaError):
+            error_code = "GEMINI_FREE_TIER_QUOTA_EXHAUSTED"
+            error_message = (
+                "Gemini Free Tier daily quota is exhausted and local Qwen/Gemma fallback is unavailable. "
+                "No paid provider was used; retry after quota reset or when the local relay is online."
+            )
+        elif isinstance(exc, LocalQuotaFallbackError):
+            error_code = "LOCAL_QUOTA_FALLBACK_FAILED"
+            error_message = (
+                "Gemini Free Tier quota is exhausted and the local Qwen/Gemma fallback failed. "
+                "No paid provider was used; check the relay and model logs."
+            )
+        else:
+            error_code = type(exc).__name__
+            error_message = "The AI task failed. Check the Gateway logs for the sanitized failure class."
         await task_store.fail_task(
             pool,
             task_id=job["id"],
             worker_id=worker_id,
-            error_code=type(exc).__name__,
-            error_message="The AI task failed. Check the Gateway logs for the sanitized failure class.",
+            error_code=error_code,
+            error_message=error_message,
         )
     finally:
         heartbeat_task.cancel()
