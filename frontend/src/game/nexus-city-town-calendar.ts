@@ -154,7 +154,7 @@ const COPY: Readonly<Record<AppLanguage, TownCalendarCopy>> = {
       'central-atrium': '中央中庭',
       'market-street': '集市街',
       'riverside-district': '河畔区',
-      'meadow-homes': '草 Meadow住宅区',
+      'meadow-homes': '草地住宅区',
       'observatory-hill': '观星山丘',
       'whispering-woods': '低语森林'
     }
