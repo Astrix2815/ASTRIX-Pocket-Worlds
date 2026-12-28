@@ -918,9 +918,9 @@ export class PlayScene extends Phaser.Scene {
       this.currentAtmosphere.season,this.currentAtmosphere.weather,this.currentAtmosphere.dayPart
     );
     const isWinter=this.currentAtmosphere.season==='winter';
-    // Winter atlas cells contain many tiny sparkles. Keep the seasonal mood,
-    // but use only three small, translucent accents so they do not read as
-    // white noise scattered over the entire meadow.
+    // Winter uses the isolated snowflake-only atlas row (36–41), not the long
+    // wind-streak row (42–47) that made parallel bands across the meadow.
+    // Keep only three small, translucent accents so snow does not read as noise.
     const anchors= isWinter
       ? [{x:24,y:46},{x:72,y:88},{x:108,y:58}]
       : this.currentAtmosphere.season==='autumn'
