@@ -30,6 +30,7 @@ export interface FriendProfile {
   id: WorldCharacterId;
   name: string;
   favoriteGiftId: FriendGiftId;
+  dislikedGiftId: FriendGiftId;
   offersQuest: boolean;
 }
 
@@ -37,6 +38,7 @@ export const FRIEND_PROFILES: readonly FriendProfile[] = WORLD_CHARACTERS.map((f
   id: friend.id,
   name: friend.name,
   favoriteGiftId: FRIEND_GIFTS[index % FRIEND_GIFTS.length].id,
+  dislikedGiftId: FRIEND_GIFTS[(index + 4) % FRIEND_GIFTS.length].id,
   offersQuest: QUEST_GIVER_IDS.includes(friend.id as (typeof QUEST_GIVER_IDS)[number])
 }));
 
@@ -538,7 +540,8 @@ export function giveFriendGift(
   }
   if (state.seeds < gift.cost) return { state, changed: false, message: 'You need ' + gift.cost + ' Star Seeds to give this gift.' };
   const favorite = profile.favoriteGiftId === gift.id;
-  const bondGain = favorite ? 2 : 1;
+  const disliked = profile.dislikedGiftId === gift.id;
+  const bondGain = favorite ? 2 : disliked ? 0 : 1;
   const next: FriendAdventureState = {
     ...state,
     seeds: state.seeds - gift.cost,
@@ -549,7 +552,9 @@ export function giveFriendGift(
   return {
     state: next,
     changed: true,
-    message: profile.name + ' loved the ' + gift.label + (favorite ? ' — it is one of their favorites! +' : '. +') + bondGain + ' friendship.'
+    message: disliked
+      ? profile.name + ' appreciates the thought, but ' + gift.label + ' is not really their thing. +0 friendship.'
+      : profile.name + ' loved the ' + gift.label + (favorite ? ' — it is one of their favorites! +' : '. +') + bondGain + ' friendship.'
   };
 }
 
