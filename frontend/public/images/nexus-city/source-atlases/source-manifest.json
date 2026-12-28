@@ -73,10 +73,10 @@
       "id": "gemini-city-atlas-01",
       "path": "/images/nexus-city/source-atlases/gemini-city-atlas-01.png",
       "role": "seasonal-environment-effects-atlas",
-      "runtimeLoaded": true,
-      "reviewStatus": "visual-audited-and-runtime-cropped-as-seasonal-ambient-effects",
+      "runtimeLoaded": false,
+      "reviewStatus": "archived-after-visual-audit",
       "provider": "Gemini",
-      "runtimeIntegration": "Live Play Mode source: cropped for seasonal atmosphere or interior preview only."
+      "runtimeIntegration": "Archived source/reference only. Individual cells combine multiple stacked motifs; live seasonal ambience uses small code-drawn pixel clusters to avoid large diagonal streak overlays."
     },
     {
       "id": "gemini-city-atlas-02",
@@ -205,7 +205,7 @@
       "creationId": "lJqD5C4gv9",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "Live Play Mode source: cropped for seasonal atmosphere or interior preview only."
+      "runtimeIntegration": "Live Play Mode source: interior preview plates only."
     },
     {
       "id": "magnific-ai-gate-atlas",
@@ -344,9 +344,8 @@
       7,
       8
     ],
-    "liveRuntimeAtlasCount": 2,
+    "liveRuntimeAtlasCount": 1,
     "liveRuntimeAtlases": [
-      "gemini-city-atlas-01",
       "magnific-store-interiors"
     ],
     "archivedOutdoorAtlases": 29,
@@ -356,10 +355,6 @@
     "codeDrawnOutdoorFixtureRenderer": "drawCityFixture"
   },
   "liveRuntimeSources": [
-    {
-      "path": "/images/nexus-city/source-atlases/gemini-city-atlas-01.png",
-      "role": "seasonal atmosphere and weather VFX"
-    },
     {
       "path": "/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg",
       "role": "interior preview plates"
