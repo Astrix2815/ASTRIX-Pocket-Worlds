@@ -31,7 +31,7 @@ import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { drawAstrixPlayerPixelCharacter } from './player-character-art';
-import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
+import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, findNpcHangoutTarget, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
@@ -1226,7 +1226,12 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private onPlayNpcInteraction = (event: Event): void => {
-    const action = (event as CustomEvent<string>).detail;
+    const detail = (event as CustomEvent<string | { action: string; characterId?: string }>).detail;
+    const action = typeof detail === 'string' ? detail : detail?.action;
+    const requestedCharacterId = typeof detail === 'object' && detail !== null
+      ? detail.characterId ?? null
+      : null;
+    if (requestedCharacterId && !isWorldCharacterId(requestedCharacterId)) return;
     const actions: Record<string, {
       pose: CharacterActionState;
       emotion: NpcCharacterEmotion;
@@ -1274,6 +1279,9 @@ export class PlayScene extends Phaser.Scene {
       details: { pose: 'chat_npc', emotion: 'curious', icon: '🔎', duration: 3_600 },
       picnic: { pose: 'sit', emotion: 'happy', icon: '🧺', duration: 2_800, hangout: 'picnic' },
       stargazing: { pose: 'sit', emotion: 'excited', icon: '🌌', duration: 3_200, hangout: 'stargazing' },
+      'stroll-together': { pose: 'walk', emotion: 'happy', icon: '🚶', duration: 3_200, hangout: 'stroll' },
+      'tea-date': { pose: 'sit', emotion: 'happy', icon: '☕', duration: 3_400, hangout: 'tea-date' },
+      'dance-together': { pose: 'emote', emotion: 'excited', icon: '💃', duration: 2_800, hangout: 'dance' },
       'sit-together': {
         pose: 'sit', emotion: 'happy', icon: '🪑', duration: 2_800, prompt: 'Let us sit together for a quiet moment.',
         response: {
@@ -1302,7 +1310,15 @@ export class PlayScene extends Phaser.Scene {
     const selected = actions[action];
     if (!selected) return;
 
-    const target = this.findNearbyNpc() ?? findNearbyDecoration(this.world, this.position, 2);
+    const target = requestedCharacterId
+      ? findNpcHangoutTarget(
+        this.world.decorations,
+        requestedCharacterId,
+        this.position,
+        NEXUS_NPC_INTERACTION_RANGE,
+        this.npcIndoorResidents
+      ) ?? undefined
+      : this.findNearbyNpc() ?? findNearbyDecoration(this.world, this.position, 2);
     const approach: Record<NpcChatLanguage, string> = {
       en: 'Move closer to a character first.',
       vi: 'Hãy đến gần một nhân vật trước nhé.',
@@ -1321,7 +1337,7 @@ export class PlayScene extends Phaser.Scene {
     this.faceNpcAt(target, this.position);
     this.facing = resolveFacingDirection(target.x - this.position.x, target.y - this.position.y);
     const playerEmote: NpcEmote = action === 'wave' ? 'wave'
-      : action === 'dance' || action === 'stargazing' ? 'dance'
+      : action === 'dance' || action === 'stargazing' || action === 'dance-together' ? 'dance'
         : action === 'hug' || action === 'compliment' || action === 'picnic' ? 'heart' : 'cheer';
     this.playerEmote = playerEmote;
     this.playerEmoteUntil = this.time.now + Math.min(selected.duration,1_400);
