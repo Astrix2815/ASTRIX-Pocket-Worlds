@@ -79,7 +79,7 @@ function validateState(state: AstrixMuseumGalleryState): void {
         typeof placement.galleryId !== 'string' ||
         !Number.isInteger(placement.pedestalIndex) ||
         placement.pedestalIndex < 0 || placement.pedestalIndex >= ASTRIX_MUSEUM_GALLERY_CAPACITY ||
-        !isIsoDate(placement.placedAt) || !isIsoDate(placement.snapshotId ? placement.placedAt : '')) {
+        !isIsoDate(placement.placedAt) || typeof placement.snapshotId !== 'string' || placement.snapshotId.length > 128) {
       throw new TypeError('Invalid ASTRIX Museum pedestal placement');
     }
     const slot = placement.galleryId + ':' + placement.pedestalIndex;
@@ -197,11 +197,10 @@ export function buildAstrixMuseumGalleryViews(
     const roomItems = owned.filter((item) => item.category === definition.category);
     const placedItems = state.placements
       .filter((entry) => entry.galleryId === definition.id)
-      .map((entry) => {
+      .flatMap((entry) => {
         const item = byId.get(entry.canonicalId);
-        return item ? { item, pedestalIndex: entry.pedestalIndex, placedAt: entry.placedAt } : null;
+        return item ? [{ item, pedestalIndex: entry.pedestalIndex, placedAt: entry.placedAt }] : [];
       })
-      .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
       .sort((left, right) => left.pedestalIndex - right.pedestalIndex);
     const occupied = new Set(placedItems.map((entry) => entry.pedestalIndex));
     return {
