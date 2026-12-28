@@ -1,84 +1,88 @@
 # ASTRIX Museum + Astral Arcade integration
 
-## Goal
+## Ownership boundary
 
-Pocket Worlds becomes a physical, social home for a player's existing ASTRIX collection and Arcade activity. ASTRIX Bot remains the system of record. Pocket Worlds does not mint, clone, or infer ownership.
+ASTRIX Bot remains the system of record for Curio ownership, Arcade sessions, AP, rewards and achievements. Pocket Worlds stores only its own exhibit layout and launcher preferences. It never infers Bot ownership or writes to Bot inventory.
 
-## Verified source facts
+## Verified source contracts
 
-Inspected `Astrix2815/ASTRIX` `main`:
-- `museum/catalog.py` defines the original Curio Archive, stable `CUR-001` through `CUR-030` identities, descriptions and artwork resolution.
-- The catalog registry also contains Characters, Armaments and game relic sets for HSR, GI, WUWA, ZZZ and AE.
-- The Museum's original Curio archive is a distinct category; it must not be confused with game relic sets.
-- `museum/activities.py` provides Discord UI flows; `museum/arcade_session.py` owns deterministic encounter/session logic; `museum/arcade_progression.py` owns AP, stats, achievements and seasonal progression.
-- The four canonical Arcade game keys are `memory`, `cipher`, `expedition` and `raid`. The six canonical difficulty tiers are initiate, adept, expert, master, nightmare and impossible.
+- ASTRIX museum/catalog.py owns the original Curio archive with stable IDs CUR-001 through CUR-030.
+- ASTRIX museum/arcade_session.py, museum/activities.py and museum/arcade_discord.py contain the existing session, gameplay and result flows.
+- Canonical Arcade game keys are memory, cipher, expedition, raid; difficulty tiers are initiate, adept, expert, master, nightmare, impossible.
 
-## Museum experience
+## Curio Museum
 
-### First release: Curio Museum
+### Current implementation in Pocket Worlds PR #145
 
-1. Player links ASTRIX account through a one-time Discord OAuth authorization and explicit account confirmation.
-2. Pocket Worlds requests a signed, read-only snapshot from the ASTRIX bridge.
-3. The snapshot contains only the linked account's owned Curios, canonical IDs, quantity, catalogue revision and snapshot ID.
-4. A player chooses an owned Curio and places it on a pedestal in a room. Placement references the stable `ASTRIX:CUR-###` ID and snapshot ID.
-5. Visitors see public display metadata, never private ownership history or Discord account identifiers.
-6. Removing an exhibit only removes the placement; it never removes the Curio from the ASTRIX Bot inventory.
+1. Moon Archive opens the Curio Museum interface.
+2. The player signs in to Pocket Worlds using Neon Managed Auth and links their Discord provider identity via Neon Auth social-account linking.
+3. The Pocket Worlds Neon Function verifies the Managed Auth JWT, resolves the provider account ID from neon_auth.account, and calls the Bot endpoint server-to-server.
+4. The Bot returns a signed, read-only snapshot of the player's completed Curios. The Neon Function verifies HMAC before returning it to the browser.
+5. The UI shows six canonical galleries (one per Curio category), five pedestals each. Only currently owned Curios of the matching category can be placed.
+6. The placement layout is local to Pocket Worlds and keyed by the pseudonymous account link ID. Refresh removes placements for Curios no longer owned; changing account resets the previous layout.
+7. Removing an exhibit changes only the Pocket Worlds layout; ASTRIX inventory is untouched.
 
-Characters, armaments and game relic sets stay in the shared Index in release one. A later explicitly named gallery can display those kinds without silently mixing them into the Curio archive.
+Characters and Armaments are not displayed in this Museum. They remain in their existing Index/collection flows. Public visitor views and shared public display profiles are not yet implemented.
 
-### Required server endpoints (not yet present in the ASTRIX Bot repository)
+### Bot endpoint
 
-- `GET /v1/integrations/pocket-worlds/link/start`: create a short-lived, single-use link challenge.
-- `GET /v1/integrations/pocket-worlds/link/callback`: validate Discord OAuth state, PKCE and explicit account consent; issue a revocable, audience-bound token.
-- `GET /v1/museum/snapshot`: return the signed, bounded owned-Curio snapshot for the authenticated linked account.
-- `GET /v1/museum/catalog`: return catalogue revision and public item metadata.
-- `POST /v1/integrations/pocket-worlds/unlink`: revoke the link and refresh tokens.
+GET /v1/pocket-worlds/museum/snapshot is added in ASTRIX PR #482. It:
+- Requires a private POCKET_WORLDS_BRIDGE_TOKEN of at least 32 characters.
+- Accepts the Discord user ID only through the trusted server-to-server header from Pocket Worlds; a browser header is never trusted.
+- Loads the actual Museum player snapshot read-only.
+- Filters against the canonical Curio registry and completed collection.
+- Returns at most 30 Curios with stable IDs, category, catalogue revision and snapshot ID.
+- Signs the canonical payload with HMAC-SHA256 and pseudonymizes the account ID with HMAC.
 
-The Bot currently exposes its Museum through Discord commands/views and local catalogue/storage modules; the repository inspection did not find these HTTP bridge routes. A draft Bot-side implementation is now proposed in ASTRIX PR #482. It is not merged or deployed, so the Pocket Worlds adapter deliberately does not claim that a live link already exists. The next Bot-side PR must implement the routes against the actual player storage and verify identity using Discord OAuth. Never accept a Discord user ID supplied by the browser as proof of identity.
+Bot PR #482 adds direct unit tests for ownership filtering, canonical categories, signatures, mutation detection and pseudonymous account identity.
 
-## Astral Arcade experience
+### Required server configuration (not performed)
 
-The in-world arcade hall uses the same game identities and difficulty vocabulary as ASTRIX Bot:
-- Memory / Astral Paradox
-- Cipher / Astral Cipher
-- Expedition / Geode Fracture Protocol
-- Raid / Astral Raid
+Set the same high-entropy POCKET_WORLDS_BRIDGE_TOKEN only on:
+- ASTRIX Bot runtime.
+- Pocket Worlds Neon Function runtime.
 
-A session launch includes player identity, venue, world, locale, game, difficulty and an idempotency key. The server returns the canonical session; the server validates answers, encounter order, score and result. A signed result receipt is accepted once. The bot remains authoritative for AP, achievements, seasonal rewards and leaderboard stats.
+Set ASTRIX_BOT_INTERNAL_URL on the Pocket Worlds Neon Function to the HTTPS/private Bot service base URL. Never expose the shared token to browser code.
 
-### Required Arcade service endpoints (not yet present)
+Migration 0008_astrix_museum_identity.sql grants the restricted API role read access only to accountId, providerId and userId on neon_auth.account. It deliberately grants no access to OAuth access/refresh tokens. It was validated on a temporary Neon branch and the temporary branch was discarded. Production main was not migrated.
 
-- `POST /v1/arcade/sessions`: create or resume an idempotent canonical session.
-- `POST /v1/arcade/sessions/{id}/actions`: submit an answer/action; server validates against the current encounter.
-- `POST /v1/arcade/sessions/{id}/complete`: finalize once and issue a signed receipt.
-- `POST /v1/arcade/results/claim`: idempotently apply the result to the linked Bot account. The receipt ID must be unique and the Bot owns the AP/reward grant.
+## Astral Arcade
 
-The existing Python Arcade engine is not directly executable in the browser. Do not port only its UI or approximate its answer/scoring rules. The production bridge should host/reuse the Python session engine on the Bot service, then expose the narrow authenticated API above. A later JS port is acceptable only with parity fixtures generated from the Python engine and cross-runtime test vectors.
+### Current Pocket Worlds integration
 
-## Security and data ownership
+The Central Lobby includes an Astral Arcade launcher with four canonical game choices and six difficulty tiers. It links to the real ASTRIX Bot profile and provides the /arcade command. Users select the same game/difficulty in Discord.
 
-- OAuth state, PKCE, short expiry, audience binding, revocation and explicit consent are mandatory.
-- Tokens live only in secure server-side storage or an HttpOnly Secure SameSite cookie. Never put Discord tokens or Bot API secrets in localStorage, the player save or frontend bundle.
-- Snapshot signatures are verified server-side. Client schema checks are defense in depth only.
-- Ownership snapshots are read-only. The game save stores exhibit placements, not a second inventory.
-- A stale snapshot can display the last known exhibit but cannot authorize new placement after the link expires.
-- Every Arcade launch/action/claim has an idempotency key. The Bot's existing progression code is the only reward authority.
-- Public visitor views expose only chosen exhibits and public display names.
-- Unlinking revokes the connection but preserves Pocket Worlds room layout as empty display slots.
+This is an honest handoff, not an embedded game: no Pocket Worlds browser session, score or reward is created. The existing Python Arcade engine, game-specific interactions, anti-repeat rules, daily AP limits and reward/progression validation remain authoritative in Discord.
 
-## Implementation status
+### Future embedded-session service (not implemented)
 
-Implemented in the Pocket Worlds feature branch:
-- Curio identity mirror for the 30 original ASTRIX Curios. It contains no ownership information.
-- Bounded snapshot parser, ownership-gated exhibit placement and Curio-only gallery selector.
-- Four-game / six-tier Arcade launch contract, signed result receipt parser and idempotency-key helper.
-- Multi-plot Worldseed Garden simulation, seasonal planting, watering, growth stages and hybrid recipes.
-- Deterministic NPC attendance overlays for active recurring events.
+A browser-native Arcade experience would require a narrow server API that adapts the actual Python engine and its game-specific actions:
+- Create/resume a signed, idempotent session tied to a verified Discord account.
+- Expose each game's complete mechanics (investigation, simulation, cipher actions, raid tactics) without allowing client-authoritative progress.
+- Persist authoritative checkpoints and validate encounter order server-side.
+- Finalize once and issue a signed receipt.
+- Claim the result idempotently through existing ASTRIX progression/reward logic.
 
-Not yet implemented / blocked on the Bot-side authenticated service:
-- Complete Pocket Worlds account-link consent and callback flow. The ASTRIX website proxy exists in draft PR #482, but Pocket Worlds still needs its own safe link UX / backend session handoff.
-- Live Museum sync in Pocket Worlds. The Bot endpoint and website proxy are proposed in draft PR #482 and require review, CI, deployment configuration and end-to-end testing.
-- Live Arcade session/action/result endpoints backed by `museum/arcade_session.py`.
-- Cross-service result claim into `museum/arcade_progression.py`.
+A generic answer-submit endpoint or client-supplied score would discard the existing mechanics and is explicitly not accepted as an implementation. No such API is included in PR #482 yet.
 
-Do not deploy a fake/demo link as production integration. Keep the feature visibly "Connect ASTRIX" until the authenticated service is available.
+## Privacy and safety
+
+- Neon Managed Auth identifies the signed-in Pocket Worlds account; Discord identity is resolved from Neon Auth server-side. Never accept a Discord user ID supplied by browser code as proof of identity.
+- Bot and Pocket Worlds bridge credentials stay server-side. Snapshots are signature-verified before browser use.
+- Museum ownership is read-only and does not clone inventory.
+- Gallery layouts are local-only for this first slice; public visitor profiles and cloud persistence are future work.
+- Arcade rewards and AP remain Bot-authoritative. The Pocket Worlds launcher never grants rewards.
+
+## Status
+
+**Implemented in draft PR #145 / #482**
+- Signed Curio-only Bot snapshot, HMAC verification, Neon identity resolution and least-privilege migration.
+- Moon Archive UI with ownership-aware galleries and local placements.
+- Real Discord Arcade handoff with canonical game/difficulty vocabulary.
+- Server and client-side tests for snapshot parsing, signatures and gallery ownership.
+
+**Not yet complete**
+- Configure and end-to-end verify the production bridge secrets, then apply migration through reviewed release steps.
+- Public visitor Museum view, cross-device placement sync and unlink/revoke UX.
+- Embedded Arcade browser sessions/actions/result claims backed by the Python engine.
+- No merge or deployment has been performed.
