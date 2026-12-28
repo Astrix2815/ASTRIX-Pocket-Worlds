@@ -299,7 +299,7 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
   const repeatedReply = message.match(/^You have already shared that kind of reply with (.+)\.$/);
   if (repeatedReply?.[1]) return copy.chooseReplyAgain(repeatedReply[1]);
 
-  const repeatedGift = message.match(/^You have already given a gift to (.+) today\\.$/);
+  const repeatedGift = message.match(/^You have already given a gift to (.+) today\.$/);
   if (repeatedGift?.[1]) return copy.giftAgain(repeatedGift[1]);
 
   const fixed: Record<string, string> = {
