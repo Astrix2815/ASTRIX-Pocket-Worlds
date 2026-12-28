@@ -246,7 +246,7 @@ export interface NexusCrossWorldRecipe {
   unlockTags: readonly string[];
 }
 
-export const NEXUS_CROSS_WORLD_RECIPES: readonly NexusCrossWorldRecipe[] = Object.freeze([
+export const NEXUS_CROSS_WORLD_RECIPES: readonly NexusCrossWorldRecipe[] = Object.freeze<NexusCrossWorldRecipe[]>([
   { id: 'recipe-star-lantern', resultId: 'star-lantern', ingredients: { stardust: 2, 'lumen-petal': 2, 'memory-thread': 1 }, unlockTags: ['astral-garden', 'crafting'] },
   { id: 'recipe-resonance-terrarium', resultId: 'resonance-terrarium', ingredients: { 'resonance-shard': 2, 'wild-bloom': 2, 'glass-bead': 1 }, unlockTags: ['resonance-wilds', 'worldseed-garden'] },
   { id: 'recipe-memory-camera-charm', resultId: 'memory-camera-charm', ingredients: { 'memory-glass': 1, 'street-photo': 1, 'gear-scrap': 2 }, unlockTags: ['celestial-archive', 'urban-anomaly'] },
