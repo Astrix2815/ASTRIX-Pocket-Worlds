@@ -2500,7 +2500,7 @@ export class PlayScene extends Phaser.Scene {
     const eventAttendanceByResident = isNexusCity
       ? new Map(getNexusNpcEventAttendance(
           this.worldClock,
-          residents.map((npc) => npc.type === 'npc' ? 'npc_mira' : npc.type),
+          residents.map((npc) => npc.id),
           getSavedAppLanguage()
         ).map((attendance) => [attendance.residentId, attendance]))
       : new Map();
@@ -2516,7 +2516,7 @@ export class PlayScene extends Phaser.Scene {
       if (!npc) continue;
       if (isNexusCity) {
         if ((this.npcSocialPauseUntil.get(npc.id) ?? 0) > clock) continue;
-        const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
+        const characterId = npc.id;
         const routine = getNexusNpcRoutine(characterId, now);
         if (!routine) continue;
         const attendance = eventAttendanceByResident.get(characterId);
