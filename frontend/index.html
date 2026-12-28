@@ -45,6 +45,50 @@
         </div>
       </header>
 
+      <dialog id="player-character-dialog" class="player-character-dialog" aria-labelledby="player-character-dialog-title">
+        <div class="player-character-dialog-shell">
+          <header class="player-character-dialog-heading">
+            <div>
+              <span class="eyebrow">ASTRIX IDENTITY</span>
+              <h2 id="player-character-dialog-title">Player character manager</h2>
+            </div>
+            <button class="icon-button" id="player-character-close" type="button" aria-label="Close character manager">×</button>
+          </header>
+          <p class="player-character-help">Edit your player name, create up to three characters, or switch back to your original avatar.</p>
+          <section class="player-character-profile" aria-label="Player profile">
+            <label for="player-display-name">Player display name</label>
+            <div class="player-character-inline">
+              <input id="player-display-name" maxlength="24" autocomplete="nickname" />
+              <button class="button button-quiet" id="player-display-name-save" type="button">Save name</button>
+            </div>
+          </section>
+          <section class="player-character-selection" aria-label="Selected player character">
+            <label for="player-character-select">Choose character</label>
+            <select id="player-character-select">
+              <option value="">Use default / imported avatar</option>
+            </select>
+            <button class="button button-quiet player-character-delete" id="player-character-delete" type="button" disabled>Delete selected</button>
+          </section>
+          <form id="player-character-create-form" class="player-character-create-form">
+            <h3>Create a character</h3>
+            <label for="player-character-name">Character name</label>
+            <input id="player-character-name" maxlength="24" required autocomplete="off" />
+            <label for="player-character-concept">Character concept</label>
+            <textarea id="player-character-concept" maxlength="1000" rows="3" required placeholder="A gentle cloud fox who loves quiet gardens."></textarea>
+            <label for="player-character-body">Body shape</label>
+            <select id="player-character-body">
+              <option value="standard">Standard</option>
+              <option value="petite">Petite</option>
+              <option value="tall">Tall</option>
+            </select>
+            <div class="player-character-actions">
+              <button class="button button-primary" id="player-character-create" type="submit">Create character</button>
+            </div>
+          </form>
+          <p id="player-character-status" class="player-character-status" role="status" aria-live="polite"></p>
+        </div>
+      </dialog>
+
       <main class="workspace">
         <aside class="world-sidebar panel" aria-label="World navigation">
           <div class="panel-heading">
