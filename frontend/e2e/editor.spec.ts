@@ -1960,15 +1960,20 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     (await page.locator('html').getAttribute('data-nexus-city-building-art-coverage'))??'{}'
   ) as Record<string,number>;
   for(const [buildingId,coverage] of Object.entries(buildingAlphaCoverage)){
-    expect(coverage,buildingId+' must have a registered hand-authored building blueprint').toBeGreaterThan(0.05);
+    expect(coverage,buildingId+' must have a registered transparent source-art sprite').toBeGreaterThan(0.05);
   }
-  // Only interior preview plates are fetched. Seasonal ambience, terrain,
-  // roads, buildings, gateways, trees and outdoor fixtures are drawn in code.
-  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(1);
-  expect(atlasResponses.map((item) => item.status)).toEqual([200]);
+  // Only the reviewed source crops (buildings, trees and interior plates) load.
+  // Incomplete terrain/path/prop atlases and mixed gateway sheets remain archived.
+  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(3);
+  expect(atlasResponses.map((item) => item.status)).toEqual([200,200,200]);
   await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBe(0);
-  expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(1);
-  expect(atlasResponses[0]?.url).toContain('general-store-interiors');
+  const loadedAtlasPaths=atlasResponses.map((item)=>new URL(item.url).pathname);
+  expect(new Set(loadedAtlasPaths).size).toBe(3);
+  expect(loadedAtlasPaths.some(path=>path.endsWith('/magnific/buildings.jpg'))).toBe(true);
+  expect(loadedAtlasPaths.some(path=>path.endsWith('/generated-20261228/nature-props-atlas.jpg'))).toBe(true);
+  expect(loadedAtlasPaths.some(path=>path.endsWith('/magnific/general-store-interiors.jpg'))).toBe(true);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-source-crop-count','20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-tree-art-v2','7/7');
   // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
     // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
