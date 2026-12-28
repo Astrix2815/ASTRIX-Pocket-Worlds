@@ -396,19 +396,32 @@ export function drawNexusIsoTileTop(
     // so curved paths remain visually continuous instead of looking like
     // separate tan beads. This is display-only; the 32px walk grid is untouched.
     const pathBase=terrainColor('sand',patchSeed,season);
-    const connectTip=(tipX:number,tipY:number)=>{
+    // A diagonal logical neighbour meets only at a single 64×32 diamond tip.
+    // Extend each tip across most of the path's cross-section, with the long
+    // axis perpendicular to travel. This creates a continuous narrow lane,
+    // not a round blob or a one-cell-wide dotted chain.
+    const connectHorizontalTip=(tipX:number,tipY:number)=>{
       pixelPolygon(graphics,[
-        {x:tipX-10,y:tipY-5},
-        {x:tipX+10,y:tipY-5},
-        {x:tipX+10,y:tipY+5},
-        {x:tipX-10,y:tipY+5}
+        {x:tipX-12,y:tipY},
+        {x:tipX,y:tipY-24},
+        {x:tipX+12,y:tipY},
+        {x:tipX,y:tipY+24}
       ],pathBase,0.98);
-      pixel(graphics,0xe5d0a4,tipX-4,tipY-2,8,2,0.38);
+      pixel(graphics,0xe5d0a4,tipX-4,tipY-2,8,2,0.32);
     };
-    if(neighbours?.northEast==='sand')connectTip(centerX+HALF_W,centerY);
-    if(neighbours?.southWest==='sand')connectTip(centerX-HALF_W,centerY);
-    if(neighbours?.northWest==='sand')connectTip(centerX,centerY-HALF_H);
-    if(neighbours?.southEast==='sand')connectTip(centerX,centerY+HALF_H);
+    const connectVerticalTip=(tipX:number,tipY:number)=>{
+      pixelPolygon(graphics,[
+        {x:tipX,y:tipY-12},
+        {x:tipX+24,y:tipY},
+        {x:tipX,y:tipY+12},
+        {x:tipX-24,y:tipY}
+      ],pathBase,0.98);
+      pixel(graphics,0xe5d0a4,tipX-4,tipY-2,8,2,0.32);
+    };
+    if(neighbours?.northEast==='sand')connectHorizontalTip(centerX+HALF_W,centerY);
+    if(neighbours?.southWest==='sand')connectHorizontalTip(centerX-HALF_W,centerY);
+    if(neighbours?.northWest==='sand')connectVerticalTip(centerX,centerY-HALF_H);
+    if(neighbours?.southEast==='sand')connectVerticalTip(centerX,centerY+HALF_H);
   } else if (tile === 'grass') {
     // Sparse clumps, not a repeated tuft on every diamond, keep large meadows calm.
     if ((seed & 3) === 0) {
@@ -418,11 +431,12 @@ export function drawNexusIsoTileTop(
       pixel(graphics,0x82ad61,tuftX+2,tuftY,2,6,0.72);
       pixel(graphics,0xb5d183,tuftX+4,tuftY+2,2,4,0.66);
     }
-    if(season==='winter'&&(seed&15)===9){
-      const frostX=centerX-16+((seed>>>6)&7)*4;
+    if(season==='winter'&&(seed&255)===0x8b){
+      const frostX=centerX-20+((seed>>>6)&7)*4;
       const frostY=centerY-8+((seed>>>10)&5)*2;
-      pixel(graphics,0xe4eee6,frostX,frostY,4,2,0.72);
-      pixel(graphics,0xd4e3d8,frostX+8,frostY+4,2,2,0.68);
+      pixel(graphics,0xe4eee6,frostX,frostY,10,4,0.70);
+      pixel(graphics,0xf2f6f0,frostX+4,frostY-2,6,2,0.76);
+      pixel(graphics,0xd4e3d8,frostX+10,frostY+4,4,2,0.62);
     }
     // Keep wildflowers as occasional readable clusters, not hundreds of
     // isolated pale dashes scattered across the meadow at gameplay zoom.
@@ -441,17 +455,18 @@ export function drawNexusIsoTileTop(
       pixel(graphics,season==='autumn'?0xd7a05a:season==='winter'?0xf0f2e9:0xa9c97a,centerX-5,centerY+2,2,4,0.92);
     }
     if(season==='winter'){
-      // Irregular snow drifts break up the large meadow planes at gameplay zoom.
-      if((seed&15)===5){
-        const driftX=centerX-17+(seed%5)*4;
+      // Winter snow is painted as occasional larger drifts, not thousands of
+      // tiny white dashes. Most meadow cells stay visibly green and walkable.
+      if((seed&255)===0x35){
+        const driftX=centerX-19+(seed%5)*4;
         const driftY=centerY-7+((seed>>>9)&1)*4;
-        pixel(graphics,0xeaf1ec,driftX,driftY,10,2,0.88);
-        pixel(graphics,0xf7faf5,driftX+2,driftY-2,6,2,0.94);
-        pixel(graphics,0xdce7e2,driftX+4,driftY+2,8,2,0.82);
-        pixel(graphics,0xf7faf5,centerX+5,centerY+5,8,2,0.86);
-      }else if((seed&31)===17){
-        pixel(graphics,0xe7efeb,centerX-9,centerY-5,6,2,0.74);
-        pixel(graphics,0xf7faf5,centerX-7,centerY-7,4,2,0.82);
+        pixel(graphics,0xeaf1ec,driftX,driftY,14,4,0.86);
+        pixel(graphics,0xf7faf5,driftX+4,driftY-2,8,2,0.94);
+        pixel(graphics,0xdce7e2,driftX+6,driftY+4,8,2,0.76);
+        pixel(graphics,0xf7faf5,centerX+7,centerY+5,6,2,0.76);
+      }else if((seed&511)===0x1a5){
+        pixel(graphics,0xe7efeb,centerX-11,centerY-5,10,4,0.72);
+        pixel(graphics,0xf7faf5,centerX-7,centerY-7,6,2,0.82);
       }
     }
   } else {
