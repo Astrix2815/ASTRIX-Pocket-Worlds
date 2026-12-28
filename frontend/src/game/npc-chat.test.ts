@@ -259,8 +259,15 @@ describe('offline NPC conversation', () => {
     expect(repeatedStroll.repeated).toBe(true);
     const restored = parseNpcChatSave(serializeNpcChatSave(repeatedStroll.save));
     expect(getNpcChatMemory(restored, 'npc_mochi').sharedMoments).toEqual([
-      'picnic', 'stargazing', 'stroll', 'tea-date', 'dance'
+      'picnic', 'stargazing', 'tea-date', 'dance', 'stroll'
     ]);
+    const recalled = buildNpcChatTurn(
+      'npc_mochi',
+      'Do you remember what we did together?',
+      getNpcChatMemory(restored, 'npc_mochi')
+    );
+    expect(recalled.intent).toBe('memory');
+    expect(recalled.reply).toContain('went for a relaxed walk together');
   });
 
   it('changes ambient dialogue with the hour, season and weather of the personal world', () => {
