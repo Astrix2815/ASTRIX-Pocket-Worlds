@@ -13,6 +13,16 @@ describe('Nexus Creator Studio', () => {
     expect(state.lookbooks[0]?.poseIds).toHaveLength(2);
     expect(JSON.parse(serializeNexusCreatorStudio(state)).schemaVersion).toBe(1);
   });
+  it('rejects duplicate photo IDs and invalid visibility values', () => {
+    const photo = { id: 'photo-001', worldId: 'nexus-city', sceneId: 'market-street',
+      capturedAt: '2027-01-01T10:00:00Z', poseId: 'wave-pose', outfitId: 'starlight-outfit',
+      caption: 'Market day', visibility: 'private' as const };
+    const state = addNexusPhoto(createNexusCreatorStudio(), photo);
+    expect(() => addNexusPhoto(state, photo)).toThrow();
+    expect(() => addNexusPhoto(createNexusCreatorStudio(), {
+      ...photo, id: 'photo-002', visibility: 'everyone' as never
+    })).toThrow();
+  });
   it('does not allow albums to reference photos that are not owned by the local studio', () => {
     const state = createNexusCreatorStudio();
     expect(() => createNexusPhotoAlbum(state, { id: 'album-001', title: 'Empty', assetIds: ['missing-photo'], createdAt: '2027-01-01T10:00:00Z', visibility: 'private' })).toThrow();
