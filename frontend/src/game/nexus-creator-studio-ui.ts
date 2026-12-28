@@ -7,7 +7,7 @@ import {
   serializeNexusCreatorStudio,
   type NexusCreatorStudioState
 } from './nexus-creator-studio';
-import { getWorldClockTownDate, type WorldClockState } from '../core/world-clock';
+import type { WorldClockState } from '../core/world-clock';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 
 const STORAGE_KEY = 'astrix:nexus-creator-studio:v1';
@@ -16,7 +16,7 @@ const COPY: Readonly<Record<AppLanguage, {
   clipTitle:string; makeClip:string; lookbookTitle:string; makeLookbook:string;
   photos:string; clips:string; looks:string; privateNote:string; empty:string;
   saved:string; error:string; placeholder:string;
-}> = {
+}>> = {
   en:{title:'Creator Studio',location:'Current scene',shotTitle:'Memory title',caption:'Caption / moment',saveMemory:'Save private memory note',clipTitle:'Short-clip storyboard',makeClip:'Create storyboard',lookbookTitle:'Fashion lookbook',makeLookbook:'Create lookbook',photos:'Memory notes',clips:'Storyboards',looks:'Lookbooks',privateNote:'These are private creator records saved on this device. Photo entries are shot notes, not image files; storyboards are plans, not rendered videos. No public sharing or cloud upload occurs.',empty:'Nothing created yet.',saved:'Saved in your private Creator Studio.',error:'Could not save this creator record.',placeholder:'Describe the moment…'},
   vi:{title:'Xưởng sáng tạo',location:'Khung cảnh hiện tại',shotTitle:'Tên kỷ niệm',caption:'Chú thích / khoảnh khắc',saveMemory:'Lưu ghi chú kỷ niệm riêng tư',clipTitle:'Kịch bản clip ngắn',makeClip:'Tạo storyboard',lookbookTitle:'Lookbook thời trang',makeLookbook:'Tạo lookbook',photos:'Ghi chú khoảnh khắc',clips:'Storyboard',looks:'Lookbook',privateNote:'Đây là hồ sơ sáng tạo riêng tư lưu trên thiết bị. Mục ảnh chỉ là ghi chú khung hình, không phải tệp ảnh; storyboard là bản kế hoạch, không phải video đã render. Không có chia sẻ công khai hay tải lên cloud.',empty:'Chưa có nội dung.',saved:'Đã lưu vào Creator Studio riêng tư.',error:'Không thể lưu nội dung sáng tạo này.',placeholder:'Mô tả khoảnh khắc…'},
   ja:{title:'クリエイタースタジオ',location:'現在のシーン',shotTitle:'思い出のタイトル',caption:'キャプション / 瞬間',saveMemory:'プライベートメモを保存',clipTitle:'ショート動画ストーリーボード',makeClip:'絵コンテを作成',lookbookTitle:'ファッションルックブック',makeLookbook:'ルックブックを作成',photos:'思い出メモ',clips:'絵コンテ',looks:'ルックブック',privateNote:'記録はこの端末にのみ保存されます。写真項目は撮影メモで画像ファイルではありません。絵コンテは動画ではありません。公開共有やクラウドへのアップロードは行いません。',empty:'まだ作成されていません。',saved:'プライベートスタジオに保存しました。',error:'保存できませんでした。',placeholder:'この瞬間を説明…'},
