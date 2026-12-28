@@ -139,6 +139,11 @@ export class LobbyPresenceClient {
     return this.lobbyRoomId;
   }
 
+  /** Whether this client joined using a server-issued private-room invitation. */
+  get joinedWithPrivateInvitation(): boolean {
+    return Boolean(this.invitationCode);
+  }
+
   get isConnecting(): boolean {
     return Boolean(this.socket) && !this.isConnected && !this.shouldReconnect;
   }
