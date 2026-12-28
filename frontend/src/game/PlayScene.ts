@@ -46,7 +46,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, isNexusCityLegacyTreeDecorationId, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityPathTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, NEXUS_CITY_BUILDING_DISPLAY_SCALE, getNexusCityBuildingDisplayScale, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityPathTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
@@ -2010,7 +2010,7 @@ export class PlayScene extends Phaser.Scene {
 
     const targetWidth = (footprint[0] + footprint[1]) * 32 + 24;
     const targetHeight = (footprint[0] + footprint[1]) * 16 + 144;
-    const scale = Math.min(targetWidth / source.width, targetHeight / source.height);
+    const scale = getNexusCityBuildingDisplayScale(source.width, source.height, targetWidth, targetHeight);
     const sprite = this.add.image(ground.x, ground.y, textureKey)
       .setOrigin(0.5, 1)
       .setScale(scale)
@@ -2044,6 +2044,7 @@ export class PlayScene extends Phaser.Scene {
       document.documentElement.dataset.nexusCityLegacyTreeArtSuppressed=String(
         this.world.decorations.filter(item=>item.type==='tree'&&isNexusCityLegacyTreeDecorationId(item.id)).length
       );
+      document.documentElement.dataset.nexusCityBuildingDisplayScale=String(NEXUS_CITY_BUILDING_DISPLAY_SCALE);
     }
     this.worldTerrainBaseGraphic?.destroy();
     this.worldTerrainBaseGraphic=undefined;

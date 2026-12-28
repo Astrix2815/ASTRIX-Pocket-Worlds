@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {isPixAiPaperPixel,removePixAiPaperBorderPixels} from './nexus-building-sprites';
 import {readFileSync} from 'node:fs';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -175,6 +175,13 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityBuildingPixelCanvasSize('city-building-observatory-09')).toEqual({width:120,height:128});
     expect(getNexusCityBuildingPixelCanvasSize('unknown-building')).toBeUndefined();
   });
+  it('fits landmark art below the full isometric footprint envelope',()=>{
+    expect(NEXUS_CITY_BUILDING_DISPLAY_SCALE).toBe(0.84);
+    expect(getNexusCityBuildingDisplayScale(72,80,280,272)).toBeCloseTo(2.856);
+    expect(getNexusCityBuildingDisplayScale(120,128,472,368)).toBeCloseTo(2.415);
+    expect(getNexusCityBuildingDisplayScale(0,128,472,368)).toBe(0);
+    expect(getNexusCityBuildingDisplayScale(120,128,Number.NaN,368)).toBe(0);
+  });
   it('aligns raster ground anchors to the vector building shadow scale', () => {
     expect(getNexusCityBuildingGroundOffset(4)).toBe(38);
     expect(getNexusCityBuildingGroundOffset(7)).toBe(66);
@@ -242,7 +249,7 @@ describe('Nexus City source-art integration',()=>{
       'city-building-market-workshop-05':'nexus-city-magnific-buildings-grid#cell:47',
       'city-building-market-workshop-06':'nexus-city-magnific-buildings-grid#cell:24',
       'city-building-market-workshop-07':'nexus-city-magnific-buildings-grid#cell:41',
-      'city-building-artisan-guild-08':'nexus-city-full-buildings-0#quadrant:3',
+      'city-building-artisan-guild-08':'nexus-city-magnific-buildings-grid#cell:16',
       'city-building-observatory-09':'nexus-city-magnific-buildings-grid#cell:6',
       'city-building-observatory-10':'nexus-city-magnific-buildings-grid#cell:49',
       'city-building-observatory-11':'nexus-city-full-buildings-0#quadrant:1',
@@ -271,8 +278,11 @@ describe('Nexus City source-art integration',()=>{
       expect(assignment?.atlasKey).toBe('nexus-city-magnific-buildings-grid');
       expect(getNexusCityBuildingArtMode(id)).toBe('raster');
     }
+    const guildhall=getNexusCityBuildingSpriteAssignment('city-building-artisan-guild-08');
+    expect(guildhall?.atlasKey).toBe('nexus-city-magnific-buildings-grid');
+    expect(guildhall?.cellIndex).toBe(16);
+    expect(getNexusCityBuildingArtMode('city-building-artisan-guild-08')).toBe('raster');
     for(const [id,quadrant] of [
-      ['city-building-artisan-guild-08',3],
       ['city-building-observatory-11',1]
     ] as const){
       const assignment=getNexusCityBuildingSpriteAssignment(id);

@@ -2220,6 +2220,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-prop-transparent-state','16/16');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-tree-art','6');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-legacy-tree-art-suppressed',/^[1-9]\d*$/);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-display-scale','0.84');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');

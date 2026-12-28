@@ -149,13 +149,13 @@
       },
       "status": "runtime-atlas-derived",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
-        "quadrant": 3,
-        "layout": "2x2"
+        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+        "cellIndex": 16,
+        "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-artisan-guild-08",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "candidate match selected from existing source contact sheet; verify defining architectural features at gameplay zoom before final approval"
+      "visualReviewStatus": "replaced the overly dark Gothic castle candidate with the warmer artisan-workshop source cell 16; gameplay screenshot validation pending"
     },
     {
       "id": "city-building-observatory-09",

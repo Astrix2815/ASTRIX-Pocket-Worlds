@@ -29,6 +29,20 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
   { key: 'nexus-city-ai-props-atlas', file: '/images/nexus-city/ai-art/city-props-atlas.jpg', kind: 'ai-city-props' }
 ]);
 
+/** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
+export const NEXUS_CITY_BUILDING_DISPLAY_SCALE = 0.84;
+
+export function getNexusCityBuildingDisplayScale(
+  sourceWidth:number,
+  sourceHeight:number,
+  targetWidth:number,
+  targetHeight:number
+):number {
+  if (![sourceWidth,sourceHeight,targetWidth,targetHeight].every(Number.isFinite) ||
+      sourceWidth<=0 || sourceHeight<=0 || targetWidth<=0 || targetHeight<=0) return 0;
+  return Math.min(targetWidth/sourceWidth,targetHeight/sourceHeight)*NEXUS_CITY_BUILDING_DISPLAY_SCALE;
+}
+
 /** Each building uses one unique cell from the shared 10×5 isometric pixel-art atlas. */
 export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssignment[] = Object.freeze([
   { id: 'city-building-cottage-01', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 0 },
@@ -39,7 +53,7 @@ export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssign
   { id: 'city-building-market-workshop-05', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 47 },
   { id: 'city-building-market-workshop-06', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 24 },
   { id: 'city-building-market-workshop-07', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 41 },
-  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-full-buildings-0', quadrant: 3 },
+  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 16 },
   { id: 'city-building-observatory-09', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 6 },
   { id: 'city-building-observatory-10', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 49 },
   { id: 'city-building-observatory-11', atlasKey: 'nexus-city-full-buildings-0', quadrant: 1 },
