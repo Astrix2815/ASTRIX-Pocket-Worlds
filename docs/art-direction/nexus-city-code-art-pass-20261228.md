@@ -9,7 +9,7 @@ The owner asked for existing artwork to be corrected directly in code rather tha
 - **Terrain and roads:** drawNexusIsoTileTop paints grass, packed earth, stone and water directly on the 64×32 ground diamond. Organic one-cell routes, pebbles, small wear marks and soft grass verges are deterministic per world cell. No road atlas is repeated over the live map.
 - **Trees:** drawWorldDecoration renders eight distinct, deterministic Woods species. Each has its own canopy silhouette/palette, trunk/branches, light and species accents. Legacy city-tree-* records remain saved but are suppressed in Nexus City only; the eight woods-tree-* fixtures are visual-only and do not add collision.
 - **Props and bridges:** every NEXUS_CITY_FIXTURES item is drawn through drawCityFixture in the same 2px pixel grammar (fountains, benches, lamps, stalls, planters, flowers, reeds, signs, banners, café furniture, notice board, orrery, crystals, star lamps, flower cart, rocks, fences, bridges and waterfalls).
-- **Only two atlases load in Play Mode:** Gemini city atlas 01 for seasonal atmosphere and Magnific general-store interiors for interior preview plates. All PixAI/Magnific/Gemini outdoor source sheets and the new 2026-12-28 batch remain archived in the repo as review/contact-sheet references only.
+- **Only one atlas loads in Play Mode:** Magnific general-store interiors for interior preview plates. Gemini city atlas 01 remains archived because its cells combine stacked motifs that produced long diagonal bands when scaled; seasonal ambience is drawn as compact native pixel clusters. All PixAI/Magnific/Gemini outdoor source sheets and the new 2026-12-28 batch remain archived in the repo as review/contact-sheet references only.
 - **Residents:** the 20 older character sheets remain identity references, not runtime sprites. Keep the 128×128/26-frame rig and pivot (64,116). Only 35 reviewed source rigs load at 1.12× in Nexus City; the remaining 45/80 stay on the native identity renderer. Puddle, Sprout, Wisp, Bram and Berry remain flagged for source-art review; no cross-character borrowing or silent remapping.
 
 ## Visual and world invariants
@@ -22,7 +22,7 @@ The owner asked for existing artwork to be corrected directly in code rather tha
 ## Validation state
 
 - Unit coverage verifies 20 unique building blueprints, nine gateway IDs, eight different code-drawn tree silhouettes, atlas gating and the shared pixel grid.
-- Play Mode loads only the two declared live atlases; the archived building/gateway/road/nature/prop sheets are not fetched by the runtime.
+- Play Mode loads only the declared interior atlas; all outdoor building/gateway/road/nature/prop/weather sheets remain archived and are not fetched by the runtime.
 - E2E asserts 20/20 code-drawn buildings, 9/9 gateways, 8/8 tree variants, the code fixture renderer, 35/80 source rigs plus 45/80 native fallbacks, and desktop/mobile rendering.
 - A green run from an earlier commit is not validation of the latest head. Check exact-head CI and fresh desktop/mobile screenshots before marking this work complete.
 - PR #144 remains Draft. Do not merge or deploy production without the owner's explicit approval.
