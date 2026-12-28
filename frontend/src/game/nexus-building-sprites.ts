@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
-export interface NexusCityAtlasSource { key: string; file: string; kind: 'interiors' | 'weather-vfx'; }
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'interiors'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 /**
@@ -12,8 +12,7 @@ export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: strin
  * into the game scene.
  */
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
-  { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' },
-  { key: 'nexus-city-weather-atlas', file: '/images/nexus-city/source-atlases/gemini-city-atlas-01.png', kind: 'weather-vfx' }
+  { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' }
 ]);
 
 /** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
@@ -565,25 +564,6 @@ export function getNexusCityInteriorArtCoverage():{buildings:number;uniqueRoomPl
   return {buildings:ids.length,uniqueRoomPlates:new Set(Object.values(NEXUS_CITY_INTERIOR_ASSIGNMENTS)).size,unassigned:0};
 }
 
-export function getNexusCityWeatherEffectTextureKeys(
-  season:'spring'|'summer'|'autumn'|'winter',
-  weather:'sunny'|'breezy'|'cloudy'|'drizzle'|'misty',
-  dayPart:'dawn'|'morning'|'afternoon'|'evening'|'night'
-):string[]{
-  const seasonalCells:Record<typeof season,number[]> = {
-    spring:[0,1,2,3,4,5],
-    summer:[6,7,8,9,10,11],
-    autumn:[30,31,32,33,34,35],
-    winter:[36,37,38,39,40,41]
-  };
-  let cells=[...(seasonalCells[season]??seasonalCells.spring)];
-  if(weather==='drizzle')cells=[24,25,26,27,28,29];
-  else if(weather==='misty')cells=[48,49,50,51,52,53];
-  else if(weather==='breezy'&&season==='autumn')cells=[30,31,32,33,34,35];
-  else if(dayPart==='night')cells=[18,19,20,21,22,23];
-  return cells.map(index=>'nexus-city-weather-'+index);
-}
-
 /** Static city fixtures use the hand-authored Phaser pixel renderer. */
 export function getNexusCityDecorationTextureKey(_type:string,_id:string):undefined{
   return undefined;
@@ -786,8 +766,7 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   count+=registerGridAtlas(scene,'nexus-city-biome-atlas',15,8,'nexus-city-biome-',64,56,'black');
   count+=registerGridAtlas(scene,'nexus-city-vfx-atlas',7,4,'nexus-city-vfx-',96,96,'charcoal');
   count+=registerGridAtlas(scene,'nexus-city-interior-atlas',5,3,'nexus-city-interior-',256,192,'paper');
-  // Gemini Atlas 01 is seasonal atmosphere art, not ground geometry.
-  count+=registerGridAtlas(scene,'nexus-city-weather-atlas',6,9,'nexus-city-weather-',96,64,'black');
+  // Seasonal ambience is drawn directly in code; the mixed Gemini weather atlas stays archived.
   // Magnific Auto v1: isolated transparent sprites from a coherent new city art pass.
   count+=registerGridAtlas(scene,'nexus-city-ai-gates-atlas',3,2,'nexus-city-ai-gate-',128,152,'transparent');
   count+=registerGridAtlas(scene,'nexus-city-ai-gates-secondary-atlas',2,2,'nexus-city-ai-gate-secondary-',128,152,'checkerboard');
