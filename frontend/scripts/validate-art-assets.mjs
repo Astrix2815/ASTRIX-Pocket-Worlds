@@ -80,8 +80,19 @@ if (buildingManifest) {
     }
     for (const asset of assets) {
       if (!isSafeAssetId(asset.id)) fail('Building ID must be a safe lowercase slug: ' + String(asset.id));
-      if (!asset.id || !asset.file || asset.outputKind !== 'runtime-generated-canvas-texture') {
-        fail('Building ' + (asset.id || '<unknown>') + ' must explicitly declare its runtime-generated output kind.');
+      const isRasterTexture = asset.outputKind === 'runtime-generated-canvas-texture';
+      const isCodeBlueprint = asset.outputKind === 'phaser-graphics-code-blueprint';
+      if (!asset.id || (!isRasterTexture && !isCodeBlueprint) || (isRasterTexture && !asset.file)) {
+        fail('Building ' + (asset.id || '<unknown>') + ' must declare a supported raster-texture or Phaser code-blueprint output kind.');
+      }
+      if (isCodeBlueprint) {
+        if (asset.status !== 'runtime-code-drawn' || asset.renderer !== 'drawNexusBuilding' || asset.runtimeTextureKey !== null) {
+          fail('Building ' + asset.id + ' must declare its code renderer and must not claim a runtime raster texture key.');
+        }
+        const blueprintSource = await readFile(path.join(frontendRoot, 'src/game/nexus-building-art.ts'), 'utf8').catch(() => '');
+        if (!blueprintSource || !blueprintSource.includes("id: '" + asset.id + "'")) {
+          fail('Building ' + asset.id + ' has no matching hand-authored NexusBuildingBlueprint.');
+        }
       }
       const source = asset.source;
       if (!source || !source.file || !/^\d+x\d+$/.test(source.layout || '')) {
