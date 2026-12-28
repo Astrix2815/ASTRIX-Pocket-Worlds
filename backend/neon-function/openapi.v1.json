@@ -1232,7 +1232,7 @@
       },
       "PlayerSaveDocument": {
         "type": "object",
-        "description": "Player Save v2 through v6. v3 adds inventory v1; v4 adds estate v1; v5 adds Farm v1; v6 adds a validated deterministic Nexus WorldClock v1. Maximum serialized size 512 KiB.",
+        "description": "Player Save v2 through v7. v3 adds inventory v1; v4 adds estate v1; v5 adds Farm v1; v6 adds the deterministic UTC+7 WorldClock; v7 adds a bounded player-owned character collection. Maximum serialized size 512 KiB.",
         "required": [
           "schemaVersion",
           "updatedAt",
@@ -1249,7 +1249,8 @@
               3,
               4,
               5,
-              6
+              6,
+              7
             ]
           },
           "updatedAt": {
@@ -1270,20 +1271,20 @@
           },
           "inventory": {
             "type": "object",
-            "description": "Required for schemaVersion 3 through 6; server-managed for online accounts."
+            "description": "Required for schemaVersion 3 through 7; server-managed for online accounts."
           },
           "estate": {
             "type": "object",
-            "description": "Required for schemaVersion 4 through 6; server-managed for online accounts."
+            "description": "Required for schemaVersion 4 through 7; server-managed for online accounts."
           },
           "farm": {
             "type": "object",
-            "description": "Required for schemaVersion 5 and 6. Farm v1 stores stable planter IDs, crop IDs, planted town day and watered town days; the server owns online transitions."
+            "description": "Required for schemaVersion 5 through 7. Farm v1 stores planter/crop progress; the server owns online transitions."
           },
           "worldClock": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Required for schemaVersion 6. WorldClock v1 stores a simulated UTC instant and fractional real-time tick remainder. The game calendar always projects to UTC+07:00; offline time does not advance.",
+            "description": "Required for schemaVersion 6 and 7. WorldClock v1 stores a simulated UTC instant and fractional real-time tick remainder. The game calendar always projects to UTC+07:00; offline time does not advance.",
             "required": [
               "schemaVersion",
               "worldTimeMs",
@@ -1309,6 +1310,15 @@
                 "type": "boolean"
               }
             }
+          },
+          "playerCharacters": {
+            "$ref": "#/components/schemas/PlayerCharacterCollection"
+          },
+          "activePlayerCharacterId": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^player_character_[0-9a-f]{16}$",
+            "description": "The selected player-owned character ID, or null to use the default avatar. Must identify a member of playerCharacters."
           }
         },
         "allOf": [
@@ -1316,7 +1326,10 @@
             "if": {
               "properties": {
                 "schemaVersion": {
-                  "const": 6
+                  "enum": [
+                    6,
+                    7
+                  ]
                 }
               },
               "required": [
@@ -1326,6 +1339,24 @@
             "then": {
               "required": [
                 "worldClock"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "schemaVersion": {
+                  "const": 7
+                }
+              },
+              "required": [
+                "schemaVersion"
+              ]
+            },
+            "then": {
+              "required": [
+                "playerCharacters",
+                "activePlayerCharacterId"
               ]
             }
           }
@@ -1925,6 +1956,213 @@
           "message": {
             "type": "string",
             "maxLength": 500
+          }
+        }
+      },
+      "PlayerCharacterDocument": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion",
+          "id",
+          "name",
+          "bio",
+          "concept",
+          "appearance",
+          "personality",
+          "background",
+          "greeting"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^player_character_[0-9a-f]{16}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24
+          },
+          "bio": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "concept": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "appearance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bodyBase",
+              "palette",
+              "style"
+            ],
+            "properties": {
+              "bodyBase": {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "petite",
+                  "tall"
+                ]
+              },
+              "palette": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "skin",
+                  "hair",
+                  "outfit",
+                  "trim",
+                  "accent"
+                ],
+                "properties": {
+                  "skin": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16777215
+                  },
+                  "hair": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16777215
+                  },
+                  "outfit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16777215
+                  },
+                  "trim": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16777215
+                  },
+                  "accent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16777215
+                  }
+                }
+              },
+              "style": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "hair",
+                  "outfit",
+                  "accessory",
+                  "eye",
+                  "head"
+                ],
+                "properties": {
+                  "hair": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  "outfit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  "accessory": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 15
+                  },
+                  "eye": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "head": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 7
+                  }
+                }
+              }
+            }
+          },
+          "personality": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "traits",
+              "hobbies",
+              "likes",
+              "dislikes"
+            ],
+            "properties": {
+              "traits": {
+                "type": "array",
+                "maxItems": 6,
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "hobbies": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "likes": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "dislikes": {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              }
+            }
+          },
+          "background": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 160
+          }
+        }
+      },
+      "PlayerCharacterCollection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion",
+          "characters"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "characters": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "$ref": "#/components/schemas/PlayerCharacterDocument"
+            }
           }
         }
       }
