@@ -30,7 +30,7 @@ export function getNexusCityBuildingDisplayScale(
   return Math.min(targetWidth/sourceWidth,targetHeight/sourceHeight)*NEXUS_CITY_BUILDING_DISPLAY_SCALE;
 }
 
-/** All twenty building identities use unique, visually reviewed cells from one coherent Magnific 10×5 pixel-art atlas. */
+/** Archived Magnific source-cell provenance; these cells are not loaded into the live city renderer. */
 export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssignment[] = Object.freeze([
   { id: 'city-building-cottage-01', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 0 },
   { id: 'city-building-greenhouse-02', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 28 },
@@ -60,25 +60,21 @@ export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([] as const);
 export function getNexusCityBuildingSpriteAssignment(id: string): NexusCityBuildingSpriteAssignment | undefined {
   return NEXUS_CITY_BUILDING_SPRITES.find((item) => item.id === id);
 }
-export function getNexusCityBuildingTextureKey(id: string): string | undefined {
-  return getNexusCityBuildingSpriteAssignment(id) ? 'nexus-city-sprite-' + id : undefined;
+/** Raster building sprites are retained only as archived source provenance. */
+export function getNexusCityBuildingTextureKey(_id: string): undefined {
+  return undefined;
 }
 
-export type NexusCityBuildingArtMode = 'raster' | 'procedural';
+export type NexusCityBuildingArtMode = 'code';
 
 export function getNexusCityBuildingArtMode(id:string):NexusCityBuildingArtMode|undefined {
-  if(getNexusCityBuildingSpriteAssignment(id))return 'raster';
-  return NEXUS_CITY_PROCEDURAL_SPECIALTIES.some((specialty)=>specialty===id)?'procedural':undefined;
+  return getNexusBuildingBlueprint(id) ? 'code' : undefined;
 }
 
-export function getNexusCityBuildingArtCoverage():{total:number;raster:number;procedural:number;covered:number}{
-  const raster=NEXUS_CITY_BUILDING_SPRITES.length;
-  const procedural=NEXUS_CITY_PROCEDURAL_SPECIALTIES.length;
-  const covered=new Set([
-    ...NEXUS_CITY_BUILDING_SPRITES.map((item)=>item.id),
-    ...NEXUS_CITY_PROCEDURAL_SPECIALTIES
-  ]).size;
-  return {total:NEXUS_BUILDING_BLUEPRINTS.length,raster,procedural,covered};
+export function getNexusCityBuildingArtCoverage():{total:number;code:number;archivedSource:number;covered:number}{
+  const code=NEXUS_BUILDING_BLUEPRINTS.length;
+  const archivedSource=NEXUS_CITY_BUILDING_SPRITES.length;
+  return {total:NEXUS_BUILDING_BLUEPRINTS.length,code,archivedSource,covered:code};
 }
 
 /**
