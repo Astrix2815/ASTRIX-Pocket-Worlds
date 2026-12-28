@@ -54,8 +54,14 @@ Before using this ledger for cloud rewards, add a server-side save/API version a
 - Add an actual multi-plot Worldseed Garden state, hybrid recipes and resident tending actions; migrate old Farm v1 data losslessly.
 - Add event task completion to the activity ledger and persist it only through the server-validated player-save contract.
 - Add event visitors and NPC attendance as deterministic schedule overlays that preserve all stable resident IDs and current home/work routines.
-- Add creator studio clip/storyboard actions (no external uploads), photo albums, outfit challenges and reusable venue templates.
-- Add two-device co-op activities only after the existing Cloudflare lobby/presence release checks pass.
+- Wire the Creator Studio photo albums, short-clip storyboards, lookbooks and reusable venue templates into actual capture/share UI (local metadata only; no external uploads).
+- Connect the co-op activity contracts to the existing Cloudflare lobby/presence invite and room lifecycle, then enable 2–8 player activities only after the multiplayer release checks pass.
+
+## Creator Studio and cooperative play
+
+The Creator Studio data layer now supports bounded photo assets, albums, in-world short-clip storyboards and fashion lookbooks. It stores scene/pose/outfit/template IDs and visibility metadata; it does not upload to external social platforms or contain raw video blobs. The next UI slice must capture actual in-game scene references and render local preview assets.
+
+Co-op contracts define six 2–8 player activities and reuse the existing 32-player Central Lobby and 8-participant voice capacity. Voice is optional and must remain explicit opt-in. The current module defines and validates sessions; it does not yet start Cloudflare Durable Object sessions or award multiplayer rewards.
 
 ## Research-inspired mechanics
 
