@@ -75,7 +75,7 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart';
 
 const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
 const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
@@ -683,6 +683,55 @@ export function drawCityFixture(
     oval(graphics, 0x84a95b, x - 1, y - 2, 9, 7, 0.98);
     oval(graphics, 0xe7c56f, x + 12, y - 1, 8, 6, 0.98);
     stroke(graphics, 0xf6e4bd, 2, x - 18, y - 5, x + 18, y - 5, 0.9);
+    return;
+  }
+
+  if (type === 'cafe-table') {
+    oval(graphics,0x344638,x+1,y+15,56,14,0.22);
+    rounded(graphics,0x6a4934,x-4,y-1,8,17,2);
+    rounded(graphics,0x9b714a,x-24,y-8,48,8,3);
+    rounded(graphics,0xc49665,x-22,y-11,44,6,2);
+    stroke(graphics,0xe2bd86,1,x-18,y-9,x+18,y-9,0.75);
+    for(const stoolX of [-28,24]){
+      oval(graphics,0x344638,x+stoolX,y+9,18,7,0.18);
+      rounded(graphics,0x725039,x+stoolX-7,y+1,14,5,2);
+      rounded(graphics,0x503e32,x+stoolX-5,y+5,3,9,1);
+      rounded(graphics,0x503e32,x+stoolX+3,y+5,3,9,1);
+    }
+    oval(graphics,0x8f6c4b,x+3,y-14,8,5,0.95);
+    oval(graphics,0xe5d9bf,x+3,y-15,6,4,0.95);
+    return;
+  }
+
+  if (type === 'notice-board') {
+    oval(graphics,0x344638,x+1,y+11,36,10,0.2);
+    rounded(graphics,0x533d32,x-19,y-31,38,38,2);
+    rounded(graphics,0x986c48,x-16,y-28,32,31,2);
+    rounded(graphics,0xe7d7b1,x-13,y-25,26,25,1);
+    pixel(graphics,0x76523b,x-10,y-19,20,2);
+    pixel(graphics,0xb78754,x-9,y-13,18,2);
+    pixel(graphics,0xb78754,x-9,y-7,14,2);
+    rounded(graphics,0x5a4335,x-14,y+5,4,16,1);
+    rounded(graphics,0x5a4335,x+10,y+5,4,16,1);
+    pixel(graphics,0xd4b078,x-20,y-34,40,4);
+    return;
+  }
+
+  if (type === 'flower-cart') {
+    oval(graphics,0x344638,x+2,y+13,58,12,0.22);
+    rounded(graphics,0x614633,x-24,y-7,46,20,3);
+    rounded(graphics,0xa8784c,x-21,y-9,40,17,2);
+    rounded(graphics,0x6c5039,x-20,y-17,38,9,2);
+    for(const wheelX of [-17,17]){
+      oval(graphics,0x4a3b32,x+wheelX,y+12,12,12);
+      oval(graphics,0xb78a55,x+wheelX,y+12,5,5);
+    }
+    for(let bloom=0;bloom<6;bloom++){
+      const bx=x-16+(bloom%3)*12,by=y-20-Math.floor(bloom/3)*7;
+      oval(graphics,[0xd98cae,0xe8bd68,0x9b7bff][bloom%3]!,bx,by,7,7,0.98);
+      oval(graphics,0xffe7b3,bx+2,by+2,3,3,1);
+      stroke(graphics,0x4d8051,2,bx,by+5,bx+1,by+10,0.95);
+    }
     return;
   }
 
