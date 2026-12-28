@@ -39,9 +39,12 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .button:hover:not(:disabled) { filter: brightness(1.12); }
 .button-quiet { background: #1a2a23; border-color: #344b3d; }
 .button-primary { color: #16241b; background: var(--accent); }
-.workspace { display: grid; grid-template-columns: 220px minmax(320px, 1fr) 260px; gap: 14px; min-height: 0; flex: 1; }
+.workspace { display: grid; grid-template-columns: 220px minmax(320px, 1fr) 260px; grid-template-rows: minmax(520px, 1fr); gap: 14px; min-height: 0; flex: 1; }
 .panel { background: rgba(20, 33, 28, .96); border: 1px solid var(--panel-border); border-radius: 14px; box-shadow: var(--shadow); min-width: 0; }
-.world-sidebar, .asset-sidebar { padding: 16px; display: flex; flex-direction: column; }
+.world-sidebar, .asset-sidebar { padding: 16px; display: flex; flex-direction: column; min-height: 0; }
+/* Keep the long Character Studio form inside its own panel: an intrinsic sidebar
+   height must not stretch the workspace row and distort the Phaser canvas. */
+.asset-sidebar { overflow-y: auto; overscroll-behavior: contain; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; min-height: 25px; }
 .tiny-count, .asset-count { color: #76907f; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
 .world-nav { display: grid; gap: 5px; margin: 14px 0 17px; }
