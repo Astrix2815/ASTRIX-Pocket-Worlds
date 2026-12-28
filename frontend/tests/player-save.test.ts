@@ -30,6 +30,25 @@ import { addInventoryItem, createDefaultInventory } from '../src/game/inventory'
 import { createDefaultEstateState } from '../src/game/estate';
 import { createDefaultFarmState } from '../src/game/farm-state';
 import { createDefaultWorldClock } from '../src/core/world-clock';
+import { parsePlayerCharacter } from '../src/game/player-character';
+
+function samplePlayerCharacter() {
+  return parsePlayerCharacter(JSON.stringify({
+    schemaVersion: 1,
+    id: 'player_character_0001020304050607',
+    name: 'Mây',
+    bio: '',
+    concept: 'A gentle cloud fox.',
+    appearance: {
+      bodyBase: 'petite',
+      palette: { skin: 0xf1c6a5, hair: 0x9a80b4, outfit: 0x77b89a, trim: 0xf3d59a, accent: 0x8b79b5 },
+      style: { hair: 12, outfit: 5, accessory: 9, eye: 3, head: 7 }
+    },
+    personality: { traits: ['gentle'], hobbies: ['sketching'], likes: ['mint tea'], dislikes: [] },
+    background: '',
+    greeting: 'Hello!'
+  }));
+}
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -52,6 +71,7 @@ describe('versioned player save document', () => {
     const storybook = { ...createDefaultStorybookProgress(), storiesHeard: 3 };
     const npcChat = createDefaultNpcChatSave();
     const inventory = addInventoryItem(createDefaultInventory(), 'wood', 7).inventory;
+    const playerCharacter = samplePlayerCharacter();
     const serialized = serializePlayerSave({
       schemaVersion: 7,
       updatedAt: '2026-12-22T00:00:00.000Z',
@@ -63,7 +83,7 @@ describe('versioned player save document', () => {
       estate: createDefaultEstateState(),
       farm: createDefaultFarmState(),
       worldClock: createDefaultWorldClock(new Date('2026-12-22T00:00:00.000Z')),
-      playerCharacters: { schemaVersion: 1, characters: [] }
+      playerCharacters: { schemaVersion: 1, characters: [playerCharacter] }
     });
     const parsed = parsePlayerSave(serialized);
     expect(parsed.profile).toEqual(profile);
@@ -71,6 +91,7 @@ describe('versioned player save document', () => {
     expect(parsed.storybook).toEqual(storybook);
     expect(parsed.npcChat).toEqual(npcChat);
     expect(parsed.inventory).toEqual(inventory);
+    expect(parsed.playerCharacters.characters).toEqual([playerCharacter]);
   });
 
 
