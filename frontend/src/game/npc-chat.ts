@@ -119,6 +119,12 @@ function isWorldFriend(id: string): boolean {
   return WORLD_CHARACTERS.some((character) => character.id === id);
 }
 
+function isCanonicalNpcTownDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const timestamp = Date.parse(value + 'T00:00:00.000Z');
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+}
+
 export function createDefaultNpcChatMemory(): NpcChatMemory {
   return { messageCount: 0, rapport: 0, lastIntent: null, recentIntents: [], playerLikes: [], recentMessages: [], sharedMoments: [], dailyHangouts: undefined };
 }
@@ -147,10 +153,7 @@ function isMemory(value: unknown): value is NpcChatMemory {
         ((item as Record<string, unknown>).role === 'player' ? NPC_CHAT_MAX_MESSAGE_LENGTH : NPC_CHAT_MAX_REPLY_LENGTH)) &&
     (memory.dailyHangouts === undefined || (
       typeof memory.dailyHangouts === 'object' && memory.dailyHangouts !== null && !Array.isArray(memory.dailyHangouts) &&
-      typeof (memory.dailyHangouts as Record<string, unknown>).townDate === 'string' &&
-      /^\\d{4}-\\d{2}-\\d{2}$/.test((memory.dailyHangouts as Record<string, unknown>).townDate as string) &&
-      new Date(((memory.dailyHangouts as Record<string, unknown>).townDate as string) + 'T00:00:00.000Z').toISOString().slice(0, 10) ===
-        (memory.dailyHangouts as Record<string, unknown>).townDate &&
+      isCanonicalNpcTownDate((memory.dailyHangouts as Record<string, unknown>).townDate) &&
       Array.isArray((memory.dailyHangouts as Record<string, unknown>).kinds) &&
       ((memory.dailyHangouts as Record<string, unknown>).kinds as unknown[]).length <= 6 &&
       ((memory.dailyHangouts as Record<string, unknown>).kinds as unknown[]).every((kind) =>
@@ -1237,8 +1240,7 @@ export function shareNpcHangout(
 ): { save: NpcChatSave; response: string; rapport: number; repeated: boolean } {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
   const previous = getNpcChatMemory(save, friendId);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(townDate) ||
-      new Date(townDate + 'T00:00:00.000Z').toISOString().slice(0, 10) !== townDate) {
+  if (!isCanonicalNpcTownDate(townDate)) {
     throw new Error('Town date must use the canonical YYYY-MM-DD format.');
   }
   const today = previous.dailyHangouts?.townDate === townDate
