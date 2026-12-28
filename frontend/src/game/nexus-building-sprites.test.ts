@@ -253,7 +253,7 @@ describe('Nexus City source-art integration',()=>{
       'city-building-artisan-guild-08':'nexus-city-magnific-buildings-grid#cell:33',
       'city-building-observatory-09':'nexus-city-magnific-buildings-grid#cell:6',
       'city-building-observatory-10':'nexus-city-magnific-buildings-grid#cell:49',
-      'city-building-observatory-11':'nexus-city-full-buildings-0#quadrant:1',
+      'city-building-observatory-11':'nexus-city-magnific-buildings-grid#cell:21',
       'city-building-artisan-guild-12':'nexus-city-magnific-buildings-grid#cell:43',
       'city-building-riverside-inn-13':'nexus-city-magnific-buildings-grid#cell:39',
       'city-building-cottage-14':'nexus-city-magnific-buildings-grid#cell:27',
@@ -283,15 +283,10 @@ describe('Nexus City source-art integration',()=>{
     expect(guildhall?.atlasKey).toBe('nexus-city-magnific-buildings-grid');
     expect(guildhall?.cellIndex).toBe(33);
     expect(getNexusCityBuildingArtMode('city-building-artisan-guild-08')).toBe('raster');
-    for(const [id,quadrant] of [
-      ['city-building-observatory-11',1]
-    ] as const){
-      const assignment=getNexusCityBuildingSpriteAssignment(id);
-      expect(assignment?.cellIndex).toBeUndefined();
-      expect(assignment?.quadrant).toBe(quadrant);
-      expect(assignment?.atlasKey).toBe('nexus-city-full-buildings-0');
-      expect(getNexusCityBuildingArtMode(id)).toBe('raster');
-    }
+    const moonArchive=getNexusCityBuildingSpriteAssignment('city-building-observatory-11');
+    expect(moonArchive?.atlasKey).toBe('nexus-city-magnific-buildings-grid');
+    expect(moonArchive?.cellIndex).toBe(21);
+    expect(getNexusCityBuildingArtMode('city-building-observatory-11')).toBe('raster');
     expect(NEXUS_CITY_PROCEDURAL_SPECIALTIES).toHaveLength(0);
     expect(new Set(NEXUS_CITY_PROCEDURAL_SPECIALTIES).size).toBe(0);
     for(const id of NEXUS_CITY_PROCEDURAL_SPECIALTIES){
