@@ -108,6 +108,10 @@ describe('Nexus City source-art integration',()=>{
       'nexus-city-weather-0','nexus-city-weather-1','nexus-city-weather-2',
       'nexus-city-weather-3','nexus-city-weather-4','nexus-city-weather-5'
     ]);
+    expect(getNexusCityWeatherEffectTextureKeys('summer','sunny','morning')).toEqual([
+      'nexus-city-weather-6','nexus-city-weather-7','nexus-city-weather-8',
+      'nexus-city-weather-9','nexus-city-weather-10','nexus-city-weather-11'
+    ]);
     expect(getNexusCityWeatherEffectTextureKeys('autumn','breezy','evening')[0]).toBe('nexus-city-weather-30');
     expect(getNexusCityWeatherEffectTextureKeys('winter','drizzle','night')[0]).toBe('nexus-city-weather-24');
     expect(getNexusCityWeatherEffectTextureKeys('summer','sunny','night')[0]).toBe('nexus-city-weather-18');

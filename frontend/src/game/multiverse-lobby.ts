@@ -199,10 +199,10 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-south-moonflower-bed',type:'flower-bed',x:100,y:116 },
   { id:'woods-north-clearing-shrub',type:'shrub',x:100,y:80 },
   { id:'woods-east-approach-planter',type:'planter',x:116,y:100 },
-  // Eight well-spaced hand-authored pixel trees frame the woods clearing without covering paths.
+  // Eight identity-stable pixel trees frame the woods clearing; two sit nearer the camera-facing edges for visible canopy coverage.
   // These remain visual-only decorations and do not create collision or navigation blockers.
-  { id:'woods-tree-01',type:'tree',x:88,y:68 },
-  { id:'woods-tree-02',type:'tree',x:108,y:68 },
+  { id:'woods-tree-01',type:'tree',x:92,y:100 },
+  { id:'woods-tree-02',type:'tree',x:112,y:100 },
   { id:'woods-tree-03',type:'tree',x:80,y:80 },
   { id:'woods-tree-04',type:'tree',x:116,y:80 },
   { id:'woods-tree-05',type:'tree',x:80,y:96 },
@@ -373,7 +373,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   // Compact market court leaves room for planted edges and clear storefront approaches.
   paintEllipse(world, 60, 20, 3.5, 2.0, 'stone');
   paintEllipse(world, 100, 20, 5.2, 5.2, 'stone');
-  paintEllipse(world, 20, 100, 6.0, 3.4, 'sand');
+  paintEllipse(world, 20, 100, 4.8, 2.8, 'sand');
 
   // Riverside pond with a pale stone lip; its eastern edge stays clear of the
   // original resident anchors at x=14 and the waterfront footpath.

@@ -8,7 +8,7 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
   tileWidth: 64,
   tileHeight: 32,
   pixelStep: 2,
-  elevationStepPx: 18,
+  elevationStepPx: 12,
   maximumElevationLevels: 2,
   foundationDepthPx: 12,
   lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8 }),
@@ -65,13 +65,12 @@ export function getNexusCityElevationLevel(
 ): number {
   if (!Number.isFinite(cellX) || !Number.isFinite(cellY) || tile === 'water') return 0;
 
-  // A compact two-tier observatory terrace gives the skyline one intentional
-  // landmark. The other five districts use architecture, planting and lighting
-  // for identity; broad circular elevation fields created distracting parallel
-  // contour bands across every lawn in desktop and mobile screenshots.
+  // Keep the observatory as a compact raised landmark, not a broad plateau:
+  // two small terraces frame the orrery while preserving the surrounding meadow.
+  // A 12px step keeps the exposed faces readable without forming tall green walls.
   const distance = Math.hypot((cellX - 100) / 12, (cellY - 20) / 12);
-  if (distance <= 0.34) return 2;
-  if (distance <= 0.88) return 1;
+  if (distance <= 0.22) return 2;
+  if (distance <= 0.55) return 1;
   return 0;
 }
 
@@ -201,7 +200,7 @@ export function isNexusCityOpenSandSurface(cellX:number,cellY:number):boolean{
     const dx=(cellX-cx)/rx,dy=(cellY-cy)/ry;
     return dx*dx+dy*dy<=1;
   };
-  const riversideCourt=inEllipse(20,100,6,3.4);
+  const riversideCourt=inEllipse(20,100,4.8,2.8);
   const pondOuter=inEllipse(8.5,102,5.2,8.4);
   const pondInner=inEllipse(8.5,102,4.4,7.4);
   return riversideCourt||(pondOuter&&!pondInner);
@@ -369,13 +368,13 @@ export function drawNexusIsoTileTop(
       // A slim centre lozenge plus short links produces a readable pedestrian
       // trail while leaving grass visible around it at normal gameplay zoom.
       pixelPolygon(graphics, [
-        {x:centerX-7,y:centerY},
-        {x:centerX,y:centerY-4},
-        {x:centerX+7,y:centerY},
-        {x:centerX,y:centerY+4}
+        {x:centerX-6,y:centerY},
+        {x:centerX,y:centerY-3},
+        {x:centerX+6,y:centerY},
+        {x:centerX,y:centerY+3}
       ], pathBase, 0.98);
 
-      const ribbonTo = (endX:number,endY:number,halfWidth=3.5):void => {
+      const ribbonTo = (endX:number,endY:number,halfWidth=2.5):void => {
         const dx=endX-centerX,dy=endY-centerY;
         const length=Math.hypot(dx,dy);
         if(length<1)return;
@@ -390,15 +389,15 @@ export function drawNexusIsoTileTop(
       };
 
       // Cardinal neighbours meet along diamond-edge midpoints.
-      if(neighbours?.north==='sand')ribbonTo(centerX+16,centerY-8,3.5);
-      if(neighbours?.east==='sand')ribbonTo(centerX+16,centerY+8,3.5);
-      if(neighbours?.south==='sand')ribbonTo(centerX-16,centerY+8,3.5);
-      if(neighbours?.west==='sand')ribbonTo(centerX-16,centerY-8,3.5);
+      if(neighbours?.north==='sand')ribbonTo(centerX+16,centerY-8,2.5);
+      if(neighbours?.east==='sand')ribbonTo(centerX+16,centerY+8,2.5);
+      if(neighbours?.south==='sand')ribbonTo(centerX-16,centerY+8,2.5);
+      if(neighbours?.west==='sand')ribbonTo(centerX-16,centerY-8,2.5);
       // Diagonal neighbours meet at a single tip; keep these connectors slimmer.
-      if(neighbours?.northEast==='sand')ribbonTo(centerX+32,centerY,3);
-      if(neighbours?.southWest==='sand')ribbonTo(centerX-32,centerY,3);
-      if(neighbours?.northWest==='sand')ribbonTo(centerX,centerY-16,3);
-      if(neighbours?.southEast==='sand')ribbonTo(centerX,centerY+16,3);
+      if(neighbours?.northEast==='sand')ribbonTo(centerX+32,centerY,2);
+      if(neighbours?.southWest==='sand')ribbonTo(centerX-32,centerY,2);
+      if(neighbours?.northWest==='sand')ribbonTo(centerX,centerY-16,2);
+      if(neighbours?.southEast==='sand')ribbonTo(centerX,centerY+16,2);
 
       pixel(graphics,0xe9d5ad,centerX-5,centerY-2,6,2,0.42);
       if((seed&3)===1)pixel(graphics,0xb18c60,centerX+4,centerY+3,2,2,0.38);

@@ -186,6 +186,7 @@ describe('Nexus City world template', () => {
     expect(world.tiles[18]?.[70]).toBe('sand');
     expect(world.tiles[32]?.[95]).toBe('sand');
     expect(world.tiles[43]?.[37]).toBe('sand');
+    expect(world.tiles[100]?.[25]).toBe('grass');
     expect(world.tiles[92]?.[40]).toBe('water');
     expect(world.tiles[92]?.[80]).toBe('water');
     expect(world.tiles[90]?.[60]).toBe('water');
@@ -236,7 +237,7 @@ describe('Nexus City world template', () => {
     expect(allTreeFixtures).toHaveLength(18);
     const groveTrees=allTreeFixtures.filter((fixture)=>fixture.id.startsWith('woods-tree-'));
     expect(groveTrees).toHaveLength(8);
-    expect(groveTrees.map(({x,y})=>[x,y])).toEqual([[88,68],[108,68],[80,80],[116,80],[80,96],[116,96],[88,108],[104,112]]);
+    expect(groveTrees.map(({x,y})=>[x,y])).toEqual([[92,100],[112,100],[80,80],[116,80],[80,96],[116,96],[88,108],[104,112]]);
     expect(new Set(allTreeFixtures.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(18);
     expect(allTreeFixtures.every((fixture)=>world.tiles[fixture.y]?.[fixture.x]==='grass')).toBe(true);
     expect(allTreeFixtures.every((fixture)=>getNexusCityNatureTextureKey(fixture.id)===undefined)).toBe(true);

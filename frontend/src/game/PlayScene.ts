@@ -929,9 +929,10 @@ export class PlayScene extends Phaser.Scene {
     const alpha=isWinter
       ? this.currentAtmosphere.weather==='drizzle'?0.07:this.currentAtmosphere.dayPart==='night'?0.13:0.10
       : this.currentAtmosphere.weather==='drizzle'?0.18
-        :this.currentAtmosphere.dayPart==='night'?0.38:0.24;
-    const ambientWidth=isWinter?48:76;
-    const ambientHeight=isWinter?28:44;
+        :this.currentAtmosphere.dayPart==='night'?0.38
+        :this.currentAtmosphere.season==='summer'?0.14:0.24;
+    const ambientWidth=isWinter?48:this.currentAtmosphere.season==='summer'?58:76;
+    const ambientHeight=isWinter?28:this.currentAtmosphere.season==='summer'?36:44;
     for(let index=0;index<anchors.length;index++){
       const anchor=anchors[index]!,textureKey=textureKeys[index%textureKeys.length];
       if(!textureKey||!this.textures.exists(textureKey))continue;

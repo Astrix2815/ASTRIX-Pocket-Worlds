@@ -23,7 +23,7 @@ describe('Nexus City soft-isometric projection', () => {
     expect(NEXUS_2_5D_STYLE.tileHeight).toBe(32);
     expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
     expect(NEXUS_2_5D_STYLE.pixelStep).toBe(2);
-    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(18);
+    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(12);
     expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
     expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.125);
     expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.625);
@@ -42,7 +42,7 @@ describe('Nexus City soft-isometric projection', () => {
 
   it('raises only Observatory Hill and leaves the five town districts on level ground', () => {
     expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(2);
-    expect(getNexusCityElevationLevel(108, 20, 'stone')).toBe(1);
+    expect(getNexusCityElevationLevel(106, 20, 'stone')).toBe(1);
     expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(0);
     expect(getNexusCityElevationLevel(65, 20, 'stone')).toBe(0);
     expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(0);
@@ -53,17 +53,17 @@ describe('Nexus City soft-isometric projection', () => {
     const low = nexusGridToIso(100, 20, 0);
     const raised = nexusGridToIso(100, 20, 2);
     expect(low.x).toBe(raised.x);
-    expect(low.y - raised.y).toBe(36);
+    expect(low.y - raised.y).toBe(24);
     const halfHeight = nexusGridToIso(100, 20, 0.5);
-    expect(low.y - halfHeight.y).toBe(8);
+    expect(low.y - halfHeight.y).toBe(6);
   });
 
   it('uses one compact two-tier Observatory terrace instead of six wide contour bands', () => {
-    const outer = getNexusCityElevationLevel(110, 20, 'grass');
-    const inner = getNexusCityElevationLevel(103, 20, 'grass');
+    const outer = getNexusCityElevationLevel(106, 20, 'grass');
+    const inner = getNexusCityElevationLevel(102, 20, 'grass');
     expect(outer).toBe(1);
     expect(inner).toBe(2);
-    expect(getNexusCityElevationLevel(113,20,'grass')).toBe(0);
+    expect(getNexusCityElevationLevel(107,20,'grass')).toBe(0);
     expect(Number.isInteger(outer)).toBe(true);
     expect(Number.isInteger(inner)).toBe(true);
     expect(getNexusCityElevationLevel(100,20,'water')).toBe(0);
@@ -93,8 +93,8 @@ describe('Nexus City soft-isometric projection', () => {
     const minY=Math.min(...pathRects.map(([,y])=>y));
     const maxY=Math.max(...pathRects.map(([,y,,height])=>y+height));
     expect(pathRects.length).toBeGreaterThan(0);
-    expect(maxX-minX).toBeLessThanOrEqual(18);
-    expect(maxY-minY).toBeLessThanOrEqual(12);
+    expect(maxX-minX).toBeLessThanOrEqual(14);
+    expect(maxY-minY).toBeLessThanOrEqual(8);
   });
 
   it('projects old 32px world coordinates while retaining the original cell centre', () => {

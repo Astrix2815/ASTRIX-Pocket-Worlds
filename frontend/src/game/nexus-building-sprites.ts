@@ -572,7 +572,7 @@ export function getNexusCityWeatherEffectTextureKeys(
 ):string[]{
   const seasonalCells:Record<typeof season,number[]> = {
     spring:[0,1,2,3,4,5],
-    summer:[12,13,14,15,16,17],
+    summer:[6,7,8,9,10,11],
     autumn:[30,31,32,33,34,35],
     winter:[42,43,44,45,46,47]
   };
