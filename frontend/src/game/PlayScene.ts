@@ -1790,6 +1790,19 @@ export class PlayScene extends Phaser.Scene {
         });
         return;
       }
+      if(buildingId==='city-building-artisan-guild-12'){
+        dispatchWindowEvent('astrix:creator-studio-open',{
+          buildingId,
+          interactionId:action.id,
+          worldId:this.world.id,
+          sceneId:buildingId,
+          worldTimeMs:this.worldClock.worldTimeMs
+        });
+        dispatchWindowEvent('astrix:play-interaction',{
+          message:translateNexusCityCopy('The Creator Studio is ready for your private memories and storyboards.',this.npcLanguage)
+        });
+        return;
+      }
       const save=readPlayerSave(window.localStorage);
       const offers=getNexusCityEconomyOffers(
         buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,this.getSimulationDate(),save.farm
