@@ -61,10 +61,12 @@ export interface PlayerCharacterDraft {
 export interface PlayerCharacterCollection {
   schemaVersion: typeof PLAYER_CHARACTER_COLLECTION_SCHEMA_VERSION;
   characters: PlayerCharacter[];
+  /** Selected visual identity. Null keeps the current ASTRIX / imported avatar active. */
+  selectedCharacterId?: string | null;
 }
 
 export function createDefaultPlayerCharacterCollection(): PlayerCharacterCollection {
-  return { schemaVersion: PLAYER_CHARACTER_COLLECTION_SCHEMA_VERSION, characters: [] };
+  return { schemaVersion: PLAYER_CHARACTER_COLLECTION_SCHEMA_VERSION, characters: [], selectedCharacterId: null };
 }
 
 const PLAYER_CHARACTER_ID_PATTERN = /^player_character_[0-9a-f]{16}$/;
@@ -404,13 +406,17 @@ export function confirmPlayerCharacterDraft(
 
 export function isValidPlayerCharacterCollection(value: unknown): value is PlayerCharacterCollection {
   if (!isRecord(value) ||
-      !hasExactKeys(value, ['schemaVersion', 'characters']) ||
+      !hasExactKeys(value, ['schemaVersion', 'characters'], ['selectedCharacterId']) ||
       value.schemaVersion !== PLAYER_CHARACTER_COLLECTION_SCHEMA_VERSION ||
       !Array.isArray(value.characters) ||
       value.characters.length > MAX_PLAYER_CHARACTERS) return false;
   const normalized = value.characters.map(normalizeSavedCharacter);
   if (normalized.some((character) => character === null)) return false;
-  return new Set(normalized.map((character) => character!.id)).size === normalized.length;
+  const ids = normalized.map((character) => character!.id);
+  if (new Set(ids).size !== ids.length) return false;
+  const selectedCharacterId = value.selectedCharacterId ?? null;
+  return selectedCharacterId === null ||
+    (typeof selectedCharacterId === 'string' && ids.includes(selectedCharacterId));
 }
 
 /** Parse the whole player-owned collection atomically; no invalid entries are discarded. */
@@ -429,7 +435,8 @@ export function parsePlayerCharacterCollection(serialized: string): PlayerCharac
   }
   return {
     schemaVersion: PLAYER_CHARACTER_COLLECTION_SCHEMA_VERSION,
-    characters: value.characters.map((character) => normalizeSavedCharacter(character)!)
+    characters: value.characters.map((character) => normalizeSavedCharacter(character)!),
+    selectedCharacterId: value.selectedCharacterId ?? null
   };
 }
 
@@ -439,7 +446,8 @@ export function serializePlayerCharacterCollection(collection: PlayerCharacterCo
   }
   const normalized: PlayerCharacterCollection = {
     schemaVersion: PLAYER_CHARACTER_COLLECTION_SCHEMA_VERSION,
-    characters: collection.characters.map((character) => normalizeSavedCharacter(character)!)
+    characters: collection.characters.map((character) => normalizeSavedCharacter(character)!),
+    selectedCharacterId: collection.selectedCharacterId ?? null
   };
   const serialized = JSON.stringify(normalized);
   if (new TextEncoder().encode(serialized).byteLength > MAX_PLAYER_CHARACTER_JSON_BYTES) {
