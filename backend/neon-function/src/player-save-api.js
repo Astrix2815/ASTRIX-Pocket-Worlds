@@ -205,6 +205,69 @@ function isValidPlayerCharacterCollection(value, activeId) {
   return activeId === null || (typeof activeId === "string" && ids.includes(activeId));
 }
 
+const WORLDSEED_PLOT_IDS = new Set([
+  "worldseed-bed-01", "worldseed-bed-02", "worldseed-bed-03",
+  "worldseed-bed-04", "worldseed-bed-05", "worldseed-bed-06"
+]);
+const WORLDSEED_SPECIES_IDS = new Set([
+  "lumen-petal", "moon-bloom", "resonance-vine", "stardust-orchid",
+  "glass-daisy", "aurora-bloom", "echo-orchid"
+]);
+const WORLDSEED_HYBRID_RECIPES = Object.freeze({
+  "aurora-bloom": ["lumen-petal", "moon-bloom"],
+  "echo-orchid": ["resonance-vine", "stardust-orchid"]
+});
+function isValidWorldseedTimestamp(value) {
+  return typeof value === "string" && value.length <= 40 && Number.isFinite(Date.parse(value));
+}
+function isValidWorldseedGarden(value) {
+  if (!hasExactPlayerCharacterKeys(value, ["schemaVersion", "garden", "journal"]) ||
+      value.schemaVersion !== 1 || !isPlainObject(value.garden) ||
+      !hasExactPlayerCharacterKeys(value.garden, ["schemaVersion", "plots", "unlockedSpecies"]) ||
+      value.garden.schemaVersion !== 1 || !isPlainObject(value.garden.plots) ||
+      !Array.isArray(value.garden.unlockedSpecies) || !Array.isArray(value.journal) ||
+      value.journal.length > 128) return false;
+  const unlocked = value.garden.unlockedSpecies;
+  if (unlocked.length > WORLDSEED_SPECIES_IDS.size ||
+      !unlocked.every((id) => typeof id === "string" && WORLDSEED_SPECIES_IDS.has(id)) ||
+      new Set(unlocked).size !== unlocked.length) return false;
+  const plotKeys = Object.keys(value.garden.plots);
+  if (plotKeys.length !== WORLDSEED_PLOT_IDS.size ||
+      !plotKeys.every((id) => WORLDSEED_PLOT_IDS.has(id))) return false;
+  for (const id of WORLDSEED_PLOT_IDS) {
+    const plot = value.garden.plots[id];
+    if (!isPlainObject(plot) ||
+        !["id", "speciesId", "plantedAt", "lastWateredAt", "growthMinutesAccrued", "hybridParents"]
+          .includes("id") || plot.id !== id ||
+        Object.keys(plot).some((key) =>
+          !["id", "speciesId", "plantedAt", "lastWateredAt", "growthMinutesAccrued", "hybridParents"].includes(key)) ||
+        !(plot.speciesId === null || (typeof plot.speciesId === "string" && WORLDSEED_SPECIES_IDS.has(plot.speciesId))) ||
+        !(plot.plantedAt === null || isValidWorldseedTimestamp(plot.plantedAt)) ||
+        !(plot.lastWateredAt === null || isValidWorldseedTimestamp(plot.lastWateredAt)) ||
+        !Number.isSafeInteger(plot.growthMinutesAccrued) ||
+        plot.growthMinutesAccrued < 0 || plot.growthMinutesAccrued > 100_000) return false;
+    if (plot.speciesId === null) {
+      if (plot.plantedAt !== null || plot.lastWateredAt !== null ||
+          plot.growthMinutesAccrued !== 0 || plot.hybridParents !== undefined) return false;
+    } else if (!isValidWorldseedTimestamp(plot.plantedAt) ||
+        !isValidWorldseedTimestamp(plot.lastWateredAt) ||
+        Date.parse(plot.lastWateredAt) < Date.parse(plot.plantedAt)) return false;
+    if (plot.hybridParents !== undefined) {
+      if (!Array.isArray(plot.hybridParents) || plot.hybridParents.length !== 2 ||
+          !plot.hybridParents.every((parent) => typeof parent === "string" && WORLDSEED_SPECIES_IDS.has(parent)) ||
+          plot.hybridParents[0] === plot.hybridParents[1]) return false;
+      const recipe = WORLDSEED_HYBRID_RECIPES[plot.speciesId];
+      if (!recipe || !recipe.every((parent) => plot.hybridParents.includes(parent))) return false;
+    }
+    if (plot.speciesId && WORLDSEED_HYBRID_RECIPES[plot.speciesId] && plot.hybridParents === undefined) return false;
+  }
+  return value.journal.every((entry) =>
+    hasExactPlayerCharacterKeys(entry, ["speciesId", "harvestedAt", "count"]) &&
+    typeof entry.speciesId === "string" && WORLDSEED_SPECIES_IDS.has(entry.speciesId) &&
+    isValidWorldseedTimestamp(entry.harvestedAt) &&
+    Number.isSafeInteger(entry.count) && entry.count >= 1 && entry.count <= 10_000);
+}
+
 function validateInitialPlayerSaveEconomy(document) {
   if (document.schemaVersion === 2) return { ok: true };
   if (document.schemaVersion === 3 &&
@@ -216,7 +279,7 @@ function validateInitialPlayerSaveEconomy(document) {
       sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE)) {
     return { ok: true };
   }
-  if ((document.schemaVersion === 5 || document.schemaVersion === 6 || document.schemaVersion === 7) &&
+  if ((document.schemaVersion === 5 || document.schemaVersion === 6 || document.schemaVersion === 7 || document.schemaVersion === 8) &&
       sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY) &&
       sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE) &&
       sameJsonValue(document.farm, DEFAULT_PLAYER_FARM)) {
@@ -243,17 +306,22 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
     };
   }
 
-  if (currentVersion === 5 || currentVersion === 6 || currentVersion === 7) {
-    const allowedNextVersions = currentVersion === 5 ? [5, 6, 7] : currentVersion === 6 ? [6, 7] : [7];
+  if ([5, 6, 7, 8].includes(currentVersion)) {
+    const allowedNextVersions = currentVersion === 5 ? [5, 6, 7, 8]
+      : currentVersion === 6 ? [6, 7, 8]
+      : currentVersion === 7 ? [7, 8] : [8];
     if (!allowedNextVersions.includes(nextVersion) ||
         !sameJsonValue(currentDocument.estate, nextDocument.estate) ||
         !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
         !sameJsonValue(currentDocument.farm, nextDocument.farm) ||
-        (currentVersion === 6 && nextVersion === 7 && !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock))) {
+        (currentVersion >= 6 && !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock)) ||
+        (currentVersion >= 7 &&
+          (!sameJsonValue(currentDocument.playerCharacters, nextDocument.playerCharacters) ||
+           currentDocument.activePlayerCharacterId !== nextDocument.activePlayerCharacterId))) {
       return {
         ok: false,
         code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
-        message: "Online inventory, estate and farm changes must use the server-authored game transaction endpoint. The server copy was not changed."
+        message: "Online inventory, estate, farm, WorldClock and player-character data must be preserved by Player Save updates. Garden records are bounded metadata only and do not grant inventory or coins."
       };
     }
     return { ok: true };
@@ -317,7 +385,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
 
 export function validatePlayerSaveDocument(value) {
   if (!isPlainObject(value)) return { ok: false, message: "Player save must be a JSON object." };
-  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6 && value.schemaVersion !== 7) {
+  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6 && value.schemaVersion !== 7 && value.schemaVersion !== 8) {
     return { ok: false, message: "Player save schema version is not supported." };
   }
   if (typeof value.updatedAt !== "string" || !Number.isFinite(Date.parse(value.updatedAt))) {
@@ -356,7 +424,7 @@ export function validatePlayerSaveDocument(value) {
     }
   }
 
-  if (value.schemaVersion === 4 || value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7) {
+  if (value.schemaVersion === 4 || value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7 || value.schemaVersion === 8) {
     const estate = value.estate;
     const validPlotIds = new Set(["lot-northwest", "lot-northeast", "lot-southwest", "lot-southeast"]);
     const validHouseStyles = new Set(["cottage", "townhouse", "observatory", "forest-cabin", "garden-house"]);
@@ -380,17 +448,21 @@ export function validatePlayerSaveDocument(value) {
     }
   }
 
-  if ((value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7) && !isValidFarmState(value.farm)) {
+  if ((value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7 || value.schemaVersion === 8) && !isValidFarmState(value.farm)) {
     return { ok: false, message: "Player farm state is invalid." };
   }
 
-  if ((value.schemaVersion === 6 || value.schemaVersion === 7) && !isValidWorldClockState(value.worldClock)) {
+  if ((value.schemaVersion === 6 || value.schemaVersion === 7 || value.schemaVersion === 8) && !isValidWorldClockState(value.worldClock)) {
     return { ok: false, message: "Player WorldClock state is invalid." };
   }
 
-  if (value.schemaVersion === 7 &&
+  if ((value.schemaVersion === 7 || value.schemaVersion === 8) &&
       !isValidPlayerCharacterCollection(value.playerCharacters, value.activePlayerCharacterId)) {
     return { ok: false, message: "Player-owned character collection or active character is invalid." };
+  }
+
+  if (value.schemaVersion === 8 && !isValidWorldseedGarden(value.worldseedGarden)) {
+    return { ok: false, message: "Worldseed garden save is invalid." };
   }
 
   let serialized;
