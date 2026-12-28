@@ -296,7 +296,7 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
   const needSeeds = message.match(/^You need (\d+) Star Seeds to give this gift\.$/);
   if (needSeeds?.[1]) return copy.needSeeds(Number(needSeeds[1]));
 
-  const dislikedGift = message.match(/^(.+) appreciates the thought, but (.+) is not really their thing\\. \\+0 friendship\\.$/);
+  const dislikedGift = message.match(/^(.+) appreciates the thought, but (.+) is not really their thing\. \\+0 friendship\.$/);
   if (dislikedGift?.[1] && dislikedGift[2]) {
     return copy.giftDisliked(dislikedGift[1], translate(dislikedGift[2], language));
   }
