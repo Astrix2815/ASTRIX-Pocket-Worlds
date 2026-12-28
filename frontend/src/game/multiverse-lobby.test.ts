@@ -88,6 +88,14 @@ describe('Nexus City world template', () => {
     expect(world.decorations.filter((item) => item.type === 'portal')).toHaveLength(9);
   });
 
+  it('keeps display-trimmed courtyard and plaza cells in the original world map and walkability grid',()=>{
+    const world=createMultiverseLobbyWorld();
+    expect(world.tiles[100]?.[23]).toBe('sand');
+    expect(world.tiles[20]?.[105]).toBe('stone');
+    expect(world.tiles[63]?.[64]).toBe('stone');
+    expect(isAvatarCellWalkable(world,{x:23,y:100})).toBe(true);
+  });
+
   it('keeps legacy tree records but selects only the spaced fixture grove for Nexus visuals',()=>{
     const world=createMultiverseLobbyWorld();
     const legacyTrees=world.decorations.filter(item=>item.type==='tree');
