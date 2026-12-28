@@ -25,12 +25,12 @@ describe('multiverse storybook', () => {
   });
 
   it('keeps quest givers, storytellers and conversation-only friends as separate groups', () => {
-    expect(QUEST_GIVER_IDS).toHaveLength(20);
+    expect(QUEST_GIVER_IDS).toHaveLength(24);
     expect(STORYTELLER_IDS.size).toBe(8);
     const questGivers = new Set<string>(QUEST_GIVER_IDS);
     expect([...STORYTELLER_IDS].every((id) => !questGivers.has(id))).toBe(true);
     const conversationOnly = FRIEND_PROFILES.filter((friend) => !friend.offersQuest && !STORYTELLER_IDS.has(friend.id));
-    expect(conversationOnly).toHaveLength(52);
+    expect(conversationOnly).toHaveLength(48);
   });
 
   it('lets designated storytellers access the shared multiverse archive', () => {
