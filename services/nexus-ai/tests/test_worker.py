@@ -78,7 +78,7 @@ def test_run_agent_task_falls_back_to_local_qwen_and_gemma_after_gemini_quota(mo
         lambda _settings: fallback,
     )
     monkeypatch.setattr(worker, "ollama_relay_has_required_models", lambda _settings: _ready())
-    async def fake_runner(supervisor, prompt, *, max_turns):
+    def fake_runner(supervisor, prompt, *, max_turns):
         calls.append((supervisor, prompt, max_turns))
         if supervisor is primary:
             return FailedGeminiStream()
