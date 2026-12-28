@@ -9,6 +9,7 @@ import {
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
   isNexusCityOpenSandSurface,
+  getNexusIsoTransitionFringeWidth,
   isNexusCityRiversideCourtTrimCell,
   isNexusCityCivicPlazaTrimCell,
   getNexusIsoTerrainColor,
@@ -75,8 +76,8 @@ describe('Nexus City soft-isometric projection', () => {
 
   it('keeps the Riverside court compact and feathers civic stone margins into grass without changing tiles',()=>{
     expect(isNexusCityOpenSandSurface(20,100)).toBe(true);
-    expect(isNexusCityOpenSandSurface(24,100)).toBe(false);
-    expect(isNexusCityRiversideCourtTrimCell(24,100)).toBe(true);
+    expect(isNexusCityOpenSandSurface(23,100)).toBe(false);
+    expect(isNexusCityRiversideCourtTrimCell(23,100)).toBe(true);
     expect(isNexusCityRiversideCourtTrimCell(20,100)).toBe(false);
     expect(isNexusCityOpenSandSurface(8,94)).toBe(true);
     expect(isNexusCityOpenSandSurface(8,102)).toBe(false);
@@ -87,6 +88,14 @@ describe('Nexus City soft-isometric projection', () => {
     expect(isNexusCityCivicPlazaTrimCell(64,63)).toBe(true);
     expect(isNexusCityCivicPlazaTrimCell(60,60)).toBe(false);
     expect(isNexusCityCivicPlazaTrimCell(8,102)).toBe(false);
+  });
+
+  it('uses a broad muted shoreline lip only where water meets land',()=>{
+    expect(getNexusIsoTransitionFringeWidth('water','grass')).toBe(8);
+    expect(getNexusIsoTransitionFringeWidth('sand','water')).toBe(8);
+    expect(getNexusIsoTransitionFringeWidth('stone','water')).toBe(8);
+    expect(getNexusIsoTransitionFringeWidth('grass','sand')).toBe(4);
+    expect(getNexusIsoTransitionFringeWidth('stone','grass')).toBe(4);
   });
 
   it('keeps seasonal ambience as small local pixel clusters rather than long streak overlays',()=>{
