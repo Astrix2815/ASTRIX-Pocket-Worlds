@@ -10,7 +10,9 @@ export const NPC_CHAT_STORAGE_KEY = 'astrix-pocket-worlds:npc-chat:v1';
 export const NPC_CHAT_SCHEMA_VERSION = 1 as const;
 export const NPC_CHAT_MAX_MESSAGE_LENGTH = 240;
 const MAX_SAVED_MESSAGES_PER_NPC = 12;
-const MAX_SAVED_CONVERSATIONS = 64;
+// Keep memories for the full authored NPC roster, including the expanded Nexus City residents.
+const MAX_SAVED_CONVERSATIONS = WORLD_CHARACTERS.length;
+const NPC_CHAT_MAX_REPLY_LENGTH = 700;
 const MAX_CHAT_SAVE_CHARS = 180 * 1024;
 
 export type NpcChatRole = 'player' | 'npc';
@@ -140,7 +142,8 @@ function isMemory(value: unknown): value is NpcChatMemory {
     memory.recentMessages.every((item) => !!item && typeof item === 'object' && !Array.isArray(item) &&
       ((item as Record<string, unknown>).role === 'npc' || (item as Record<string, unknown>).role === 'player') &&
       typeof (item as Record<string, unknown>).text === 'string' &&
-      ((item as Record<string, unknown>).text as string).length <= NPC_CHAT_MAX_MESSAGE_LENGTH) &&
+      ((item as Record<string, unknown>).text as string).length <=
+        ((item as Record<string, unknown>).role === 'player' ? NPC_CHAT_MAX_MESSAGE_LENGTH : NPC_CHAT_MAX_REPLY_LENGTH)) &&
     (memory.sharedMoments === undefined || (Array.isArray(memory.sharedMoments) &&
       memory.sharedMoments.length <= 12 && memory.sharedMoments.every((moment) =>
         moment === 'picnic' || moment === 'stargazing' || moment === 'photo' ||
