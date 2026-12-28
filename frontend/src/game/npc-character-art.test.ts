@@ -139,13 +139,13 @@ describe('NPC character-sheet runtime art', () => {
     expect(NPC_CHARACTER_ART_FRAME.detailsStart).toBe(22);
   });
 
-  it('scales Nexus City source rigs to the native 56px resident height without changing other worlds',()=>{
+  it('enlarges Nexus City source rigs without changing other worlds',()=>{
     expect(NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.78,5);
-    expect(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.56,5);
+    expect(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.66,5);
     expect(NPC_CHARACTER_ART_FOOT_PIVOT.y-14).toBe(102);
-    expect((NPC_CHARACTER_ART_FOOT_PIVOT.y-14)*NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(57.12,2);
+    expect((NPC_CHARACTER_ART_FOOT_PIVOT.y-14)*NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(67.32,2);
     expect(getNpcCharacterArtEmotionAnchorY()).toBeCloseTo(-90.48,2);
-    expect(getNpcCharacterArtEmotionAnchorY(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)).toBeCloseTo(-64.96,2);
+    expect(getNpcCharacterArtEmotionAnchorY(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)).toBeCloseTo(-76.56,2);
   });
 
   it('maps all eight authored emotions to their exact atlas frames', () => {

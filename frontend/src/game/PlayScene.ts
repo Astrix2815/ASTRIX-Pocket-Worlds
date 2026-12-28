@@ -2091,7 +2091,7 @@ export class PlayScene extends Phaser.Scene {
                 const worldX=(x+0.5)*TILE_SIZE,worldY=(y+0.5)*TILE_SIZE;
                 const pathSprite=this.add.image(center.x,center.y,pathTextureKey)
                   .setOrigin(0.5,0.5)
-                  .setDisplaySize(64,48)
+                  .setDisplaySize(64,32)
                   .setDepth(nexusIsoDepth(worldX,worldY)+0.15);
                 this.nexusPathSprites.push(pathSprite);
               }

@@ -202,6 +202,42 @@
       "width": 1280,
       "height": 720,
       "runtimeIntegration": "13 interior-room cells in a 5×3 grid are background-extracted and pixel-quantized. Market/workshop, riverside inn, artisan guild, observatory, greenhouse/garden house and residential buildings each open their matching room preview on interaction; remaining cells are loose props reserved for later dressing."
+    },
+    {
+      "id": "magnific-ai-gate-atlas",
+      "path": "/images/nexus-city/ai-art/gate-atlas.png",
+      "role": "distinct-multiverse-gateway-sprite-atlas",
+      "runtimeLoaded": true,
+      "provider": "Magnific",
+      "creationId": "rgE1Gs1xtc",
+      "width": 1216,
+      "height": 832,
+      "reviewStatus": "AI-generated-transparent-six-gateway-atlas; runtime grid crops each stable destination portal",
+      "runtimeIntegration": "The 3×2 atlas is cropped into six separate 128×152 destination sprites. Existing gateway IDs map to distinct destination art; unknown IDs keep the original portal VFX fallback."
+    },
+    {
+      "id": "magnific-ai-terrain-atlas",
+      "path": "/images/nexus-city/ai-art/terrain-atlas.png",
+      "role": "terrain-road-and-bridge-tiles-atlas",
+      "runtimeLoaded": true,
+      "provider": "Magnific",
+      "creationId": "lJqscJDgv9",
+      "width": 1024,
+      "height": 1024,
+      "reviewStatus": "AI-generated-transparent-sixteen-cell terrain atlas; use only cells mapped to compatible existing tile types",
+      "runtimeIntegration": "The 4×4 atlas is cropped into 16 separate 64×48 textures; selected path cells overlay existing sand/stone paths without changing logical terrain or navigation."
+    },
+    {
+      "id": "magnific-ai-npc-cast-reference",
+      "path": "/images/nexus-city/ai-art/npc-cast-atlas.png",
+      "role": "cozy-resident-cast-design-reference",
+      "runtimeLoaded": true,
+      "provider": "Magnific",
+      "creationId": "s7HLWJjl8e",
+      "width": 1216,
+      "height": 832,
+      "reviewStatus": "AI-generated six-character static reference sheet; not an animation rig and not a replacement for the 80 stable resident identities",
+      "runtimeIntegration": "Six isolated reference sprites are registered for future review. Existing 26-frame resident rigs remain the only live animated NPC source."
     }
   ]
 }
