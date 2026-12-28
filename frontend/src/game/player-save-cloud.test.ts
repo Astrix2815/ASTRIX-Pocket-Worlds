@@ -67,6 +67,46 @@ describe("PlayerSaveCloudClient", () => {
     });
   });
 
+  it("uploads and downloads the selected player-owned character as part of schema v7", async () => {
+    const character = {
+      schemaVersion: 1,
+      id: "player_character_0001020304050607",
+      name: "Mây",
+      bio: "",
+      concept: "A gentle cloud fox.",
+      appearance: {
+        bodyBase: "petite",
+        palette: { skin: 0xf1c6a5, hair: 0x9a80b4, outfit: 0x77b89a, trim: 0xf3d59a, accent: 0x8b79b5 },
+        style: { hair: 12, outfit: 5, accessory: 9, eye: 3, head: 7 }
+      },
+      personality: { traits: ["gentle"], hobbies: ["sketching"], likes: ["mint tea"], dislikes: [] },
+      background: "",
+      greeting: "Hello!"
+    };
+    const playerSaveV7 = {
+      ...save,
+      schemaVersion: 7,
+      estate: { schemaVersion: 1, coins: 1_875, ownedPlots: [], buildings: [] },
+      farm: { schemaVersion: 1, planters: {} },
+      worldClock: { schemaVersion: 1, worldTimeMs: Date.parse("2026-12-27T14:00:00.000Z"), realMsRemainder: 0, paused: false },
+      playerCharacters: { schemaVersion: 1, characters: [character], selectedCharacterId: character.id }
+    };
+    const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const payload = JSON.parse(String(init?.body)) as {
+        expectedVersion: number;
+        document: typeof playerSaveV7;
+      };
+      expect(payload.expectedVersion).toBe(4);
+      expect(payload.document.schemaVersion).toBe(7);
+      expect(payload.document.playerCharacters.selectedCharacterId).toBe(character.id);
+      expect(payload.document.playerCharacters.characters).toEqual([character]);
+      return response({ ok: true, version: 5, updatedAt: "2026-12-23T11:00:00.000Z" });
+    });
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "token", fetcher);
+    await expect(client.put(4, playerSaveV7)).resolves.toMatchObject({ ok: true, version: 5 });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("surfaces version conflicts without silently retrying", async () => {
     const fetcher = vi.fn(async () => response({
       error: "A newer player save already exists.",
