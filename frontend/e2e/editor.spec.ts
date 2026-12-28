@@ -1051,7 +1051,23 @@ test('Character Studio avatar and player name persist with the last safe positio
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
   const studio = page.locator('#player-character-studio');
   await expect(studio).toBeVisible();
+  const liveCanvas = studio.locator('#player-character-live-canvas');
+  await expect(liveCanvas).toBeVisible();
+  const initialPreview = await liveCanvas.evaluate((canvas) => {
+    const context = (canvas as HTMLCanvasElement).getContext('2d');
+    return context ? Array.from(context.getImageData(0, 0, 48, 96).data) : [];
+  });
   await studio.locator('input[name="name"]').fill('Mây');
+  await studio.locator('select[name="bodyBase"]').selectOption('petite');
+  await studio.locator('select[name="hair"]').selectOption({ value: '12' });
+  await studio.locator('select[name="outfit"]').selectOption({ value: '5' });
+  await studio.locator('input[name="hairColour"]').fill('#9a80b4');
+  await studio.locator('input[name="outfitColour"]').fill('#77b89a');
+  await expect.poll(async () => liveCanvas.evaluate((canvas) => {
+    const context = (canvas as HTMLCanvasElement).getContext('2d');
+    return context ? Array.from(context.getImageData(0, 0, 48, 96).data).join(',') : '';
+  })).not.toBe(initialPreview.join(','));
+
   await studio.locator('textarea[name="concept"]').fill('A gentle cloud fox who enjoys quiet gardens.');
   await studio.locator('#player-character-save').click();
   await expect(studio.locator('#player-character-cards')).toContainText('Mây');
@@ -1139,11 +1155,6 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
   await studio.locator('input[name="dislikes"]').fill('loud alarms');
   await studio.locator('textarea[name="background"]').fill('Once travelled between little cloud villages.');
   await studio.locator('textarea[name="greeting"]').fill('Hello! Shall we watch the stars?');
-  await studio.locator('select[name="bodyBase"]').selectOption('petite');
-  await studio.locator('select[name="hair"]').selectOption({ value: '12' });
-  await studio.locator('select[name="outfit"]').selectOption({ value: '5' });
-  await studio.locator('input[name="hairColour"]').fill('#9a80b4');
-  await studio.locator('input[name="outfitColour"]').fill('#77b89a');
   await studio.locator('#player-character-save').click();
   await expect(studio.locator('#player-character-cards')).toContainText('Mây');
   await expect(studio.locator('#player-character-count')).toHaveText('1 / 3');
