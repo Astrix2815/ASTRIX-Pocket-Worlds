@@ -33,7 +33,8 @@ function newId(): string {
 
 export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage: () => AppLanguage): void {
   if (!root) return;
-  root.innerHTML = `
+  const container = root;
+  container.innerHTML = `
     <section class="player-character-studio" aria-labelledby="player-character-title">
       <header class="player-character-heading"><h4 id="player-character-title" data-copy="title"></h4><span id="player-character-count">0 / 3</span></header>
       <p class="player-character-description" data-copy="description"></p>
@@ -66,7 +67,7 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
     </section>`;
 
   const query = <T extends HTMLElement>(selector: string): T => {
-    const result = root.querySelector<T>(selector);
+    const result = container.querySelector<T>(selector);
     if (!result) throw new Error('Missing Player Character Studio control: ' + selector);
     return result;
   };
@@ -98,7 +99,7 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
   }
 
   function applyCopy(): void {
-    for (const node of root.querySelectorAll<HTMLElement>('[data-copy]')) {
+    for (const node of container.querySelectorAll<HTMLElement>('[data-copy]')) {
       const key = node.dataset.copy as typeof KEYS[number] | undefined;
       if (key) node.textContent = t(key);
     }
