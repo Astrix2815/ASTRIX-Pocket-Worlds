@@ -1,5 +1,6 @@
 import { withPlayerAvatar, withPlayerDisplayName } from '../core/player-profile';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
+import { drawFineVoxelCharacter } from './fine-voxel-character';
 import { confirmPlayerCharacterDraft, createPlayerCharacterId, parsePlayerCharacterDraft, type PlayerCharacter } from './player-character';
 import type { AppLanguage } from './language';
 
@@ -18,6 +19,34 @@ const WORDS: Record<AppLanguage, string[]> = {
   hi: ['आपके पात्र','अधिकतम तीन मौलिक साथी बनाएँ। वे आपके Player Save में निजी रूप से सहेजे जाते हैं।','नाम','पात्र की कल्पना','रूप या व्यक्तित्व का एक वाक्य में वर्णन करें।','शरीर का प्रकार','सामान्य','छोटा','लंबा','रूप','बालों की शैली','पोशाक शैली','सहायक वस्तु','आँखों की शैली','चेहरे का आकार','रंग','त्वचा','बाल','पोशाक','किनारा','विशेष रंग','पात्र बनाएँ','बदलाव सहेजें','संपादन रद्द करें','नया पात्र','सक्रिय','गेम में उपयोग करें','संपादित करें','हटाएँ','अभी कोई पात्र नहीं है। Nexus City में आने के लिए एक पात्र बनाएँ।','Player Save में सहेजा गया।','सक्रिय पात्र बदल दिया गया।','Player Save से पात्र हटा दिया गया।','अधिकतम तीन पात्र सहेज सकते हैं।','क्या आप इस पात्र को हटाना चाहते हैं?','अपडेट नहीं हो सका। पिछला सेव सुरक्षित है।'],
   ko: ['내 캐릭터','최대 세 명의 오리지널 동료를 만들 수 있어요. 캐릭터는 내 Player Save에 저장됩니다.','이름','캐릭터 설정','외모나 성격을 한 문장으로 설명해 주세요.','체형','표준','아담함','키가 큼','외형','헤어스타일','의상 스타일','액세서리','눈 스타일','얼굴형','색상','피부','머리','의상','장식선','포인트','캐릭터 만들기','변경 사항 저장','편집 취소','새 캐릭터','사용 중','게임에서 사용','편집','삭제','아직 캐릭터가 없어요. Nexus City에 등장할 동료를 만들어 보세요.','Player Save에 저장되었습니다.','활성 캐릭터가 변경되었습니다.','Player Save에서 캐릭터를 삭제했습니다.','최대 세 명만 저장할 수 있어요.','이 캐릭터를 삭제할까요?','업데이트하지 못했습니다. 기존 저장 데이터는 안전합니다.']
 };
+
+function renderPreview(canvas: HTMLCanvasElement, character: PlayerCharacter): void {
+  canvas.width = 48;
+  canvas.height = 96;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingEnabled = false;
+  context.save();
+  context.scale(3, 3);
+  const graphics = {
+    fillStyle(color: number, alpha = 1) {
+      context.globalAlpha = alpha;
+      context.fillStyle = '#' + color.toString(16).padStart(6, '0').slice(-6);
+    },
+    fillRect(x: number, y: number, width: number, height: number) {
+      context.fillRect(x, y, width, height);
+    }
+  } as unknown as Parameters<typeof drawFineVoxelCharacter>[0];
+  drawFineVoxelCharacter(graphics, 8, 32, {
+    id: character.id,
+    bodyBase: character.appearance.bodyBase,
+    style: character.appearance.style,
+    palette: character.appearance.palette
+  }, 0, 'down', { emotion: 'neutral' });
+  context.restore();
+  context.globalAlpha = 1;
+}
 
 function copy(language: AppLanguage, key: typeof KEYS[number]): string {
   const index = KEYS.indexOf(key);
@@ -132,12 +161,10 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
       const active = save.activePlayerCharacterId === character.id;
       const card = document.createElement('article');
       card.className = 'player-character-card' + (active ? ' is-active' : '');
-      const swatch = document.createElement('div');
+      const swatch = document.createElement('canvas');
       swatch.className = 'player-character-preview';
-      swatch.style.setProperty('--pc-hair', hex(character.appearance.palette.hair));
-      swatch.style.setProperty('--pc-outfit', hex(character.appearance.palette.outfit));
-      swatch.style.setProperty('--pc-skin', hex(character.appearance.palette.skin));
-      swatch.setAttribute('aria-hidden', 'true');
+      swatch.setAttribute('aria-label', character.name + ' preview');
+      renderPreview(swatch, character);
       const details = document.createElement('div');
       details.className = 'player-character-details';
       const name = document.createElement('strong');
