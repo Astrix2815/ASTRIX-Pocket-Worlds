@@ -929,6 +929,10 @@ test('Character Studio avatar and player name persist with the last safe positio
   await expect(page.locator('#play-position')).toHaveText(savedPositionText);
   await expect(page.locator('html')).toHaveAttribute('data-avatar-loaded', 'true');
 
+  // Character Studio lives in the editor asset sidebar, which is intentionally
+  // hidden during Play Mode. Return to the editor before testing that UI.
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
   const studio = page.locator('#player-character-studio');
   await expect(studio).toBeVisible();
   await studio.locator('input[name="name"]').fill('Mây');
@@ -1008,8 +1012,8 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
   await studio.locator('textarea[name="background"]').fill('Once travelled between little cloud villages.');
   await studio.locator('textarea[name="greeting"]').fill('Hello! Shall we watch the stars?');
   await studio.locator('select[name="bodyBase"]').selectOption('petite');
-  await studio.locator('select[name="hair"]').selectOption('12');
-  await studio.locator('select[name="outfit"]').selectOption('5');
+  await studio.locator('select[name="hair"]').selectOption({ value: '12' });
+  await studio.locator('select[name="outfit"]').selectOption({ value: '5' });
   await studio.locator('input[name="hairColour"]').fill('#9a80b4');
   await studio.locator('input[name="outfitColour"]').fill('#77b89a');
   await studio.locator('#player-character-save').click();
