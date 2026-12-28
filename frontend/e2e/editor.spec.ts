@@ -1192,6 +1192,22 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
   // Direct Nexus City Preview loads the same selected character from Player Save.
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
+  const drizzlePatternByWorld = await page.evaluate(() => {
+    const overlay = document.querySelector<HTMLElement>('#play-atmosphere-overlay');
+    if (!overlay) throw new Error('Missing play atmosphere overlay.');
+    const originalWeather = overlay.dataset.weather;
+    const originalWorld = overlay.dataset.worldId;
+    overlay.dataset.weather = 'drizzle';
+    overlay.dataset.worldId = 'astrix-multiverse-lobby';
+    const cityPattern = getComputedStyle(overlay).backgroundImage;
+    overlay.dataset.worldId = 'local-world';
+    const otherWorldPattern = getComputedStyle(overlay).backgroundImage;
+    overlay.dataset.weather = originalWeather ?? '';
+    overlay.dataset.worldId = originalWorld ?? '';
+    return { cityPattern, otherWorldPattern };
+  });
+  expect(drizzlePatternByWorld.cityPattern).not.toContain('repeating-linear-gradient');
+  expect(drizzlePatternByWorld.otherWorldPattern).toContain('repeating-linear-gradient');
   await expect(page.locator('html')).toHaveAttribute('data-player-character-id', saved?.activeId ?? '');
   await moveNexusPreviewTo(page, 10, 6);
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
