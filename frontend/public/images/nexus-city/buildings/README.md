@@ -1,9 +1,10 @@
-# Nexus City building assets
+# Nexus City building artwork
 
-The eight original PixAI files are preserved in `images/build/` and served in-game from `source-atlases/`.
+All twenty Nexus City landmarks are rendered at runtime with Phaser Graphics through drawNexusBuilding and the twenty unique blueprints in frontend/src/game/nexus-building-art.ts.
 
-- Sixteen complete building illustrations are cropped at runtime from the four finished-building sheets.
-- Four architecture component sheets are loaded as transparent reusable source atlases.
-- Four specialty silhouettes keep their own renderer because no exact matching complete sprite exists.
+The original Magnific 10×5 building atlas and its 20 selected source-cell coordinates are preserved as archived design provenance in manifest.json and source-atlases/. They are not loaded or displayed in Play Mode.
 
-See `manifest.json` and `docs/art-direction/nexus-city-runtime-art-assets.md` for the exact ID-to-atlas map. Do not describe twenty separately generated PNGs as existing.
+- 20 stable building IDs; 20 distinct blueprint silhouettes.
+- Existing footprints, positions, interior assignments and collision remain unchanged.
+- Live geometry uses the shared 2px pixel step, 32-colour palette, ground contact and upper-left lighting.
+- No standalone runtime PNGs are generated; the artwork is painted in code.
