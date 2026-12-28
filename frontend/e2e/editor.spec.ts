@@ -2204,10 +2204,10 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   expect(npcArtResponses.map((item) => item.status)).toEqual(Array(23).fill(200));
   expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(23);
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','23/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','57/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.78');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','3');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','35/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','45/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.92');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','3.6');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-road-art','4');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-secondary-gate-art','4');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-prop-art','16');
