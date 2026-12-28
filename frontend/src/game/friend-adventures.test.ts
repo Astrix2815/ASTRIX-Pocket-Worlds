@@ -267,6 +267,21 @@ describe('friend adventures', () => {
     expect(poor.state.seeds).toBe(0);
   });
 
+  it('distinguishes favorite, neutral and disliked gifts without penalizing the player', () => {
+    const profile = getFriendProfile('npc_mira');
+    if (!profile) throw new Error('Mira profile missing.');
+    expect(profile.dislikedGiftId).not.toBe(profile.favoriteGiftId);
+    const disliked = giveFriendGift(createDefaultFriendAdventureState(), 'npc_mira', profile.dislikedGiftId, '2026-12-29');
+    expect(disliked.changed).toBe(true);
+    expect(disliked.state.seeds).toBe(6);
+    expect(disliked.state.friendship.npc_mira ?? 0).toBe(0);
+    expect(disliked.message).toContain('not really their thing');
+    const neutralGift = FRIEND_GIFTS.find((gift) => gift.id !== profile.favoriteGiftId && gift.id !== profile.dislikedGiftId);
+    if (!neutralGift) throw new Error('Neutral gift missing.');
+    const neutral = giveFriendGift(createDefaultFriendAdventureState(), 'npc_mira', neutralGift.id, '2026-12-29');
+    expect(neutral.state.friendship.npc_mira).toBe(1);
+  });
+
   it('allows each reply style once per resident per town day, then resets next day', () => {
     let state = createDefaultFriendAdventureState();
     state = chooseFriendReply(state, 'npc_pip', 'listen', '2026-12-29').state;
