@@ -82,6 +82,15 @@ describe('six-language friend adventures', () => {
     }
   });
 
+  it('localizes disliked gift reactions in all five additional languages', () => {
+    const message = 'Mira appreciates the thought, but Polished lucky stone is not really their thing. +0 friendship.';
+    for (const language of ['vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const localized = localizeFriendAdventureMessage(message, language);
+      expect(localized).not.toBe(message);
+      expect(localized.length).toBeGreaterThan(20);
+    }
+  });
+
   it('localizes daily gift, reply and calendar limit messages in all five additional languages', () => {
     const messages = [
       'You have already given a gift to Mira today.',
