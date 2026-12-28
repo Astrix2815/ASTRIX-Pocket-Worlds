@@ -841,14 +841,40 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await page.locator('#play-npc-chat-input').fill('I like blueberry pie.');
   await page.locator('#play-npc-chat-send').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('blueberry pie');
+  const bondsAfterChat = await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('astrix-pocket-worlds:player-save:v7') ?? '{}');
+    return {
+      friendship: save.friendAdventure?.friendship?.npc_mira ?? 0,
+      rapport: save.npcChat?.conversations?.npc_mira?.rapport ?? 0
+    };
+  });
+  expect(bondsAfterChat.friendship).toBe(bondsAfterChat.rapport);
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('Mira');
   await page.locator('[data-npc-hangout="picnic"]').click();
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('picnic');
   await expect(page.locator('#play-npc-chat-rapport')).not.toHaveText('New hello');
+  const bondsAfterPicnic = await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('astrix-pocket-worlds:player-save:v7') ?? '{}');
+    return {
+      friendship: save.friendAdventure?.friendship?.npc_mira ?? 0,
+      rapport: save.npcChat?.conversations?.npc_mira?.rapport ?? 0
+    };
+  });
+  expect(bondsAfterPicnic.friendship).toBeGreaterThan(0);
+  expect(bondsAfterPicnic.friendship).toBe(bondsAfterPicnic.rapport);
   const photoDownload = page.waitForEvent('download');
   await page.locator('[data-npc-hangout="photo"]').click();
   const photo = await photoDownload;
   expect(photo.suggestedFilename()).toMatch(/astrix-pocket-worlds-.*-memory\.png$/);
+  const bondsAfterPhoto = await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('astrix-pocket-worlds:player-save:v7') ?? '{}');
+    return {
+      friendship: save.friendAdventure?.friendship?.npc_mira ?? 0,
+      rapport: save.npcChat?.conversations?.npc_mira?.rapport ?? 0
+    };
+  });
+  expect(bondsAfterPhoto.friendship).toBe(bondsAfterPhoto.rapport);
+  expect(bondsAfterPhoto.friendship).toBeGreaterThan(bondsAfterPicnic.friendship);
   await page.locator('[data-play-emote="wave"]').click();
   await expect(page.locator('#play-status')).toContainText('vẫy tay chào lại');
   await page.locator('#play-npc-chat-input').fill('bn oi, mik thik di picnic nha');
@@ -863,7 +889,15 @@ test('places and talks to the first world NPC in Play Mode', async ({ page }, te
   await expect(page.locator('#play-npc-chat-transcript')).toContainText('Chào hỏi, hỏi điều bạn tò mò');
   const savedChat = await page.evaluate(() => localStorage.getItem('astrix-pocket-worlds:player-save:v7'));
   expect(savedChat).not.toBeNull();
-  expect(JSON.parse(savedChat ?? '{}').npcChat.conversations).not.toHaveProperty('npc_mira');
+  const clearedMemory = JSON.parse(savedChat ?? '{}').npcChat.conversations.npc_mira;
+  expect(clearedMemory).toMatchObject({
+    recentMessages: [],
+    lastIntent: null,
+    recentIntents: []
+  });
+  expect(clearedMemory.rapport).toBeGreaterThan(0);
+  expect(clearedMemory.playerLikes.length).toBeGreaterThan(0);
+  expect(clearedMemory.sharedMoments).toEqual(expect.arrayContaining(['picnic', 'photo']));
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await page.locator('#play-mode-button').click();
@@ -1365,6 +1399,11 @@ test('counts distinct NPC hangouts toward a persistent social request', async ({
     };
     return save.friendAdventure?.activeQuest ?? null;
   });
+  const readBond = async (friendId: string) => page.evaluate((id) => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
+    const save = raw ? JSON.parse(raw) : {};
+    return save.friendAdventure?.friendship?.[id] ?? 0;
+  }, friendId);
 
   // The player starts at 16,10. Aster is one tile left and is the quest giver.
   await move('left');
@@ -1386,12 +1425,14 @@ test('counts distinct NPC hangouts toward a persistent social request', async ({
     progress: 1,
     visitedTargetIds: ['npc_pip']
   });
+  await expect.poll(() => readBond('npc_pip')).toBe(2);
   await page.locator('[data-npc-interaction="picnic"]').click();
   await expect.poll(readProgress).toMatchObject({
     friendId: 'npc_aster',
     progress: 1,
     visitedTargetIds: ['npc_pip']
   });
+  await expect.poll(() => readBond('npc_pip')).toBe(2);
 
   // Stargazing with Mira is a second distinct resident and completes the request.
   await move('left');
@@ -1404,6 +1445,7 @@ test('counts distinct NPC hangouts toward a persistent social request', async ({
     progress: 2,
     visitedTargetIds: ['npc_pip', 'npc_mira']
   });
+  await expect.poll(() => readBond('npc_mira')).toBe(2);
 
   // Return to Aster to verify the completed objective is shown in the real UI.
   await move('up');
