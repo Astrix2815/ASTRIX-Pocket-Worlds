@@ -2524,8 +2524,8 @@ window.addEventListener('astrix:play-interaction', (event) => {
         if (playStatus) playStatus.textContent = copy.collected(summary) + (detail.message ? ' · ' + detail.message : '');
         dispatch('astrix:nexus-world-action', {
           activityId: 'hidden-object-hunt',
-          targetId,
-          actionId: 'collect:' + targetId
+          targetId: detail.id,
+          actionId: 'collect:' + detail.id
         });
       }
     } else if (gathered.status === 'already-collected') {
