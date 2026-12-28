@@ -1,0 +1,297 @@
+import { withPlayerAvatar, withPlayerDisplayName } from '../core/player-profile';
+import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
+import { confirmPlayerCharacterDraft, createPlayerCharacterId, parsePlayerCharacterDraft, type PlayerCharacter } from './player-character';
+import type { AppLanguage } from './language';
+
+const KEYS = [
+  'title','description','name','concept','conceptHint','body','standard','petite','tall',
+  'appearance','hair','outfit','accessory','eye','head','colours','skin','hairColour',
+  'outfitColour','trim','accent','create','save','cancel','new','active','use','edit',
+  'remove','empty','saved','selected','deleted','limit','deleteConfirm','error'
+] as const;
+
+const WORDS: Record<AppLanguage, string[]> = {
+  en: ['Your characters','Create up to three original companions. They are private to your Player Save.','Name','Character concept','Describe their look or personality in a sentence.','Body type','Standard','Petite','Tall','Appearance','Hair style','Outfit style','Accessory','Eye style','Face shape','Colours','Skin','Hair','Outfit','Trim','Accent','Create character','Save changes','Cancel edit','New character','Active','Use in game','Edit','Delete','No characters yet. Create one to appear in Nexus City.','Character saved to your Player Save.','Active character updated.','Character removed from your Player Save.','You can save up to three characters.','Delete this character?','Could not update your character. Your previous save is safe.'],
+  vi: ['Nhân vật của bạn','Tạo tối đa ba nhân vật đồng hành. Nhân vật được lưu riêng trong Player Save.','Tên','Ý tưởng nhân vật','Mô tả ngoại hình hoặc tính cách trong một câu.','Dáng người','Tiêu chuẩn','Nhỏ nhắn','Cao','Ngoại hình','Kiểu tóc','Kiểu trang phục','Phụ kiện','Kiểu mắt','Dáng mặt','Màu sắc','Da','Tóc','Trang phục','Viền','Điểm nhấn','Tạo nhân vật','Lưu thay đổi','Hủy chỉnh sửa','Nhân vật mới','Đang dùng','Dùng trong game','Sửa','Xóa','Chưa có nhân vật. Hãy tạo một người bạn để xuất hiện tại Nexus City.','Đã lưu nhân vật vào Player Save.','Đã đổi nhân vật đang dùng.','Đã xóa nhân vật khỏi Player Save.','Bạn chỉ có thể lưu tối đa ba nhân vật.','Bạn muốn xóa nhân vật này chứ?','Không thể cập nhật nhân vật. Dữ liệu cũ vẫn an toàn.'],
+  ja: ['あなたのキャラクター','最大3人のオリジナルキャラクターを作成できます。','名前','キャラクター設定','外見や性格を一文で説明してください。','体型','標準','小柄','長身','外見','髪型','服装','アクセサリー','目の形','顔の形','カラー','肌','髪','服','縁取り','アクセント','作成','変更を保存','編集をキャンセル','新しいキャラクター','使用中','ゲームで使用','編集','削除','キャラクターはまだいません。作成するとNexus Cityに登場します。','Player Saveに保存しました。','使用キャラクターを変更しました。','Player Saveから削除しました。','保存できるキャラクターは最大3人です。','このキャラクターを削除しますか？','更新できませんでした。以前のセーブは保護されています。'],
+  'zh-CN': ['你的角色','最多创建三位原创伙伴。角色会保存在你的 Player Save 中。','名称','角色设定','用一句话描述外观或性格。','体型','标准','娇小','高挑','外观','发型','服装风格','配饰','眼睛样式','脸型','颜色','肤色','头发','服装','滚边','点缀','创建角色','保存修改','取消编辑','新角色','当前使用','在游戏中使用','编辑','删除','还没有角色。创建一位伙伴，让TA出现在 Nexus City。','角色已保存到 Player Save。','已切换当前角色。','已从 Player Save 删除角色。','最多只能保存三位角色。','确定删除这位角色吗？','无法更新角色，之前的存档仍然安全。'],
+  hi: ['आपके पात्र','अधिकतम तीन मौलिक साथी बनाएँ। वे आपके Player Save में निजी रूप से सहेजे जाते हैं।','नाम','पात्र की कल्पना','रूप या व्यक्तित्व का एक वाक्य में वर्णन करें।','शरीर का प्रकार','सामान्य','छोटा','लंबा','रूप','बालों की शैली','पोशाक शैली','सहायक वस्तु','आँखों की शैली','चेहरे का आकार','रंग','त्वचा','बाल','पोशाक','किनारा','विशेष रंग','पात्र बनाएँ','बदलाव सहेजें','संपादन रद्द करें','नया पात्र','सक्रिय','गेम में उपयोग करें','संपादित करें','हटाएँ','अभी कोई पात्र नहीं है। Nexus City में आने के लिए एक पात्र बनाएँ।','Player Save में सहेजा गया।','सक्रिय पात्र बदल दिया गया।','Player Save से पात्र हटा दिया गया।','अधिकतम तीन पात्र सहेज सकते हैं।','क्या आप इस पात्र को हटाना चाहते हैं?','अपडेट नहीं हो सका। पिछला सेव सुरक्षित है।'],
+  ko: ['내 캐릭터','최대 세 명의 오리지널 동료를 만들 수 있어요. 캐릭터는 내 Player Save에 저장됩니다.','이름','캐릭터 설정','외모나 성격을 한 문장으로 설명해 주세요.','체형','표준','아담함','키가 큼','외형','헤어스타일','의상 스타일','액세서리','눈 스타일','얼굴형','색상','피부','머리','의상','장식선','포인트','캐릭터 만들기','변경 사항 저장','편집 취소','새 캐릭터','사용 중','게임에서 사용','편집','삭제','아직 캐릭터가 없어요. Nexus City에 등장할 동료를 만들어 보세요.','Player Save에 저장되었습니다.','활성 캐릭터가 변경되었습니다.','Player Save에서 캐릭터를 삭제했습니다.','최대 세 명만 저장할 수 있어요.','이 캐릭터를 삭제할까요?','업데이트하지 못했습니다. 기존 저장 데이터는 안전합니다.']
+};
+
+function copy(language: AppLanguage, key: typeof KEYS[number]): string {
+  const index = KEYS.indexOf(key);
+  return WORDS[language][index] ?? WORDS.en[index] ?? key;
+}
+function hex(value: number): string { return '#' + value.toString(16).padStart(6, '0').slice(-6); }
+function rgb(value: string): number { return Number.parseInt(value.replace('#', ''), 16); }
+function newId(): string {
+  const bytes = new Uint8Array(8);
+  window.crypto.getRandomValues(bytes);
+  return createPlayerCharacterId(bytes);
+}
+
+export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage: () => AppLanguage): void {
+  if (!root) return;
+  root.innerHTML = \`
+    <section class="player-character-studio" aria-labelledby="player-character-title">
+      <header class="player-character-heading"><h4 id="player-character-title" data-copy="title"></h4><span id="player-character-count">0 / 3</span></header>
+      <p class="player-character-description" data-copy="description"></p>
+      <div id="player-character-cards" class="player-character-cards" aria-live="polite"></div>
+      <form id="player-character-form" class="player-character-form">
+        <label class="player-character-field"><span data-copy="name"></span><input name="name" type="text" maxlength="24" required autocomplete="off" /></label>
+        <label class="player-character-field"><span data-copy="concept"></span><textarea name="concept" maxlength="1000" rows="2" required></textarea><small data-copy="conceptHint"></small></label>
+        <div class="player-character-form-grid">
+          <label class="player-character-field"><span data-copy="body"></span><select name="bodyBase"><option value="standard" data-copy="standard"></option><option value="petite" data-copy="petite"></option><option value="tall" data-copy="tall"></option></select></label>
+          <label class="player-character-field"><span data-copy="hair"></span><select name="hair"></select></label>
+          <label class="player-character-field"><span data-copy="outfit"></span><select name="outfit"></select></label>
+          <label class="player-character-field"><span data-copy="accessory"></span><select name="accessory"></select></label>
+          <label class="player-character-field"><span data-copy="eye"></span><select name="eye"></select></label>
+          <label class="player-character-field"><span data-copy="head"></span><select name="head"></select></label>
+        </div>
+        <fieldset class="player-character-colours"><legend data-copy="colours"></legend>
+          <label><span data-copy="skin"></span><input name="skin" type="color" value="#f1c6a5" /></label>
+          <label><span data-copy="hairColour"></span><input name="hairColour" type="color" value="#654b43" /></label>
+          <label><span data-copy="outfitColour"></span><input name="outfitColour" type="color" value="#6a8f7a" /></label>
+          <label><span data-copy="trim"></span><input name="trim" type="color" value="#f3d59a" /></label>
+          <label><span data-copy="accent"></span><input name="accent" type="color" value="#8b79b5" /></label>
+        </fieldset>
+        <div class="player-character-form-actions">
+          <button id="player-character-save" class="button button-primary" type="submit" data-copy="create"></button>
+          <button id="player-character-cancel" class="button button-quiet" type="button" data-copy="cancel" hidden></button>
+          <button id="player-character-new" class="button button-quiet" type="button" data-copy="new"></button>
+        </div>
+        <p id="player-character-status" class="player-character-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>\`;
+
+  const query = <T extends HTMLElement>(selector: string): T => {
+    const result = root.querySelector<T>(selector);
+    if (!result) throw new Error('Missing Player Character Studio control: ' + selector);
+    return result;
+  };
+  const form = query<HTMLFormElement>('#player-character-form');
+  const cards = query<HTMLDivElement>('#player-character-cards');
+  const count = query<HTMLSpanElement>('#player-character-count');
+  const status = query<HTMLParagraphElement>('#player-character-status');
+  const saveButton = query<HTMLButtonElement>('#player-character-save');
+  const cancelButton = query<HTMLButtonElement>('#player-character-cancel');
+  let editingId: string | null = null;
+
+  const field = (name: string): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement => {
+    const control = form.elements.namedItem(name);
+    if (!(control instanceof HTMLInputElement || control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement)) {
+      throw new Error('Missing Player Character Studio field: ' + name);
+    }
+    return control;
+  };
+  const t = (key: typeof KEYS[number]): string => copy(getLanguage(), key);
+
+  for (const [name, max] of Object.entries({ hair: 16, outfit: 16, accessory: 16, eye: 4, head: 8 })) {
+    const select = field(name) as HTMLSelectElement;
+    for (let index = 0; index < max; index += 1) {
+      const option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = String(index + 1);
+      select.append(option);
+    }
+  }
+
+  function applyCopy(): void {
+    for (const node of root.querySelectorAll<HTMLElement>('[data-copy]')) {
+      const key = node.dataset.copy as typeof KEYS[number] | undefined;
+      if (key) node.textContent = t(key);
+    }
+  }
+  function readSave() { return readPlayerSave(window.localStorage); }
+  function setStatus(key: typeof KEYS[number], error = false): void {
+    status.textContent = t(key);
+    status.dataset.state = error ? 'error' : 'ready';
+  }
+  function actionButton(action: string, id: string, label: string): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = action === 'delete' ? 'player-character-action is-danger' : 'player-character-action';
+    button.dataset.action = action;
+    button.dataset.id = id;
+    button.textContent = label;
+    return button;
+  }
+  function renderCards(): void {
+    const save = readSave();
+    count.textContent = save.playerCharacters.characters.length + ' / 3';
+    cards.replaceChildren();
+    if (save.playerCharacters.characters.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'player-character-empty';
+      empty.textContent = t('empty');
+      cards.append(empty);
+    }
+    for (const character of save.playerCharacters.characters) {
+      const active = save.activePlayerCharacterId === character.id;
+      const card = document.createElement('article');
+      card.className = 'player-character-card' + (active ? ' is-active' : '');
+      const swatch = document.createElement('div');
+      swatch.className = 'player-character-preview';
+      swatch.style.setProperty('--pc-hair', hex(character.appearance.palette.hair));
+      swatch.style.setProperty('--pc-outfit', hex(character.appearance.palette.outfit));
+      swatch.style.setProperty('--pc-skin', hex(character.appearance.palette.skin));
+      swatch.setAttribute('aria-hidden', 'true');
+      const details = document.createElement('div');
+      details.className = 'player-character-details';
+      const name = document.createElement('strong');
+      name.textContent = character.name;
+      const concept = document.createElement('small');
+      concept.textContent = character.concept;
+      details.append(name, concept);
+      const actions = document.createElement('div');
+      actions.className = 'player-character-actions';
+      if (active) {
+        const activeLabel = document.createElement('span');
+        activeLabel.className = 'player-character-active';
+        activeLabel.textContent = t('active');
+        actions.append(activeLabel);
+      } else {
+        actions.append(actionButton('use', character.id, t('use')));
+      }
+      actions.append(actionButton('edit', character.id, t('edit')), actionButton('delete', character.id, t('remove')));
+      card.append(swatch, details, actions);
+      cards.append(card);
+    }
+    saveButton.textContent = t(editingId ? 'save' : 'create');
+  }
+  function resetForm(): void {
+    editingId = null;
+    form.reset();
+    for (const name of ['hair','outfit','accessory','eye','head']) field(name).value = '0';
+    cancelButton.hidden = true;
+    saveButton.textContent = t('create');
+  }
+  function fillForm(character: PlayerCharacter): void {
+    editingId = character.id;
+    field('name').value = character.name;
+    field('concept').value = character.concept;
+    field('bodyBase').value = character.appearance.bodyBase;
+    for (const name of ['hair','outfit','accessory','eye','head'] as const) {
+      field(name).value = String(character.appearance.style[name]);
+    }
+    field('skin').value = hex(character.appearance.palette.skin);
+    field('hairColour').value = hex(character.appearance.palette.hair);
+    field('outfitColour').value = hex(character.appearance.palette.outfit);
+    field('trim').value = hex(character.appearance.palette.trim);
+    field('accent').value = hex(character.appearance.palette.accent);
+    cancelButton.hidden = false;
+    saveButton.textContent = t('save');
+    field('name').focus();
+  }
+  function saveCharacter(event: SubmitEvent): void {
+    event.preventDefault();
+    try {
+      const current = readSave();
+      const draft = parsePlayerCharacterDraft(JSON.stringify({
+        schemaVersion: 1,
+        name: field('name').value,
+        bio: '',
+        concept: field('concept').value,
+        appearance: {
+          bodyBase: field('bodyBase').value,
+          palette: {
+            skin: rgb(field('skin').value),
+            hair: rgb(field('hairColour').value),
+            outfit: rgb(field('outfitColour').value),
+            trim: rgb(field('trim').value),
+            accent: rgb(field('accent').value)
+          },
+          style: {
+            hair: Number(field('hair').value),
+            outfit: Number(field('outfit').value),
+            accessory: Number(field('accessory').value),
+            eye: Number(field('eye').value),
+            head: Number(field('head').value)
+          }
+        },
+        personality: { traits: [], hobbies: [], likes: [], dislikes: [] },
+        background: '',
+        greeting: ''
+      }));
+      const id = editingId ?? newId();
+      const character = confirmPlayerCharacterDraft(draft, id);
+      const previous = current.playerCharacters.characters;
+      if (!editingId && previous.length >= 3) {
+        setStatus('limit', true);
+        return;
+      }
+      const characters = previous.filter((entry) => entry.id !== id).concat(character);
+      const activeId = current.activePlayerCharacterId ?? id;
+      const profile = activeId === id
+        ? withPlayerAvatar(withPlayerDisplayName(current.profile, character.name), null)
+        : current.profile;
+      updatePlayerSave(window.localStorage, {
+        playerCharacters: { schemaVersion: 1, characters },
+        activePlayerCharacterId: activeId,
+        profile
+      });
+      resetForm();
+      renderCards();
+      setStatus('saved');
+    } catch {
+      setStatus('error', true);
+    }
+  }
+
+  cards.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest<HTMLButtonElement>('button[data-action][data-id]');
+    if (!button?.dataset.id || !button.dataset.action) return;
+    try {
+      const current = readSave();
+      const character = current.playerCharacters.characters.find((entry) => entry.id === button.dataset.id);
+      if (!character) return;
+      if (button.dataset.action === 'edit') {
+        fillForm(character);
+        return;
+      }
+      if (button.dataset.action === 'use') {
+        updatePlayerSave(window.localStorage, {
+          activePlayerCharacterId: character.id,
+          profile: withPlayerAvatar(withPlayerDisplayName(current.profile, character.name), null)
+        });
+        renderCards();
+        setStatus('selected');
+        return;
+      }
+      if (button.dataset.action === 'delete') {
+        if (!window.confirm(t('deleteConfirm'))) return;
+        const characters = current.playerCharacters.characters.filter((entry) => entry.id !== character.id);
+        updatePlayerSave(window.localStorage, {
+          playerCharacters: { schemaVersion: 1, characters },
+          activePlayerCharacterId: current.activePlayerCharacterId === character.id ? null : current.activePlayerCharacterId
+        });
+        if (editingId === character.id) resetForm();
+        renderCards();
+        setStatus('deleted');
+      }
+    } catch {
+      setStatus('error', true);
+    }
+  });
+
+  form.addEventListener('submit', saveCharacter);
+  cancelButton.addEventListener('click', () => {
+    resetForm();
+    renderCards();
+  });
+  query<HTMLButtonElement>('#player-character-new').addEventListener('click', () => {
+    resetForm();
+    field('name').focus();
+    renderCards();
+  });
+  window.addEventListener('astrix:play-language', () => {
+    applyCopy();
+    renderCards();
+  });
+  applyCopy();
+  resetForm();
+  renderCards();
+}
