@@ -6,7 +6,7 @@ import {
 } from './astrix-museum-bridge';
 
 export const ASTRIX_MUSEUM_GALLERY_SCHEMA = 1 as const;
-export const ASTRIX_MUSEUM_GALLERY_BUILDING_ID = 'city-building-artisan-guild-12' as const;
+export const ASTRIX_MUSEUM_GALLERY_BUILDING_ID = 'city-building-observatory-11' as const;
 export const ASTRIX_MUSEUM_GALLERY_CAPACITY = 5 as const;
 
 export interface AstrixMuseumGalleryDefinition {
@@ -72,11 +72,11 @@ function validateState(state: AstrixMuseumGalleryState): void {
   const slots = new Set<string>();
   const items = new Set<string>();
   for (const placement of state.placements) {
-    if (!placement || typeof placement.canonicalId !== 'string' ||
+    if (!placement || typeof placement.canonicalId !== 'string' || placement.canonicalId.length < 1 || placement.canonicalId.length > 128 ||
         typeof placement.galleryId !== 'string' ||
         !Number.isInteger(placement.pedestalIndex) ||
         placement.pedestalIndex < 0 || placement.pedestalIndex >= ASTRIX_MUSEUM_GALLERY_CAPACITY ||
-        !isIsoDate(placement.placedAt) || typeof placement.snapshotId !== 'string' || placement.snapshotId.length > 128) {
+        !isIsoDate(placement.placedAt) || typeof placement.snapshotId !== 'string' || placement.snapshotId.length < 1 || placement.snapshotId.length > 128) {
       throw new TypeError('Invalid ASTRIX Museum pedestal placement');
     }
     const slot = placement.galleryId + ':' + placement.pedestalIndex;
@@ -89,6 +89,16 @@ function validateState(state: AstrixMuseumGalleryState): void {
     slots.add(slot);
     items.add(placement.canonicalId);
   }
+}
+
+/** Parse a local layout before it is reconciled against a fresh signed ownership snapshot. */
+export function parseAstrixMuseumGalleryState(value: unknown): AstrixMuseumGalleryState {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError('Invalid ASTRIX Museum gallery state');
+  }
+  const state = value as AstrixMuseumGalleryState;
+  validateState(state);
+  return state;
 }
 
 /** Create an empty, account-bound gallery layout from a server-verified snapshot. */
