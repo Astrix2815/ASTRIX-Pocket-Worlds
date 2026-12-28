@@ -203,7 +203,7 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
   const activePlayerCharacterId = (candidate.schemaVersion as number) >= 7
     ? candidate.activePlayerCharacterId as string | null
     : null;
-  const worldseedGarden = candidate.schemaVersion >= 8
+  const worldseedGarden = (candidate.schemaVersion as number) >= 8
     ? parseWorldseedGardenSave(JSON.stringify(candidate.worldseedGarden))
     : createDefaultWorldseedGardenSave();
   if (activePlayerCharacterId !== null &&
