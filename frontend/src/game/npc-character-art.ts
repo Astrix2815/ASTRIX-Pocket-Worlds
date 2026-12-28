@@ -26,8 +26,8 @@ export const NPC_CHARACTER_ART_RIG_SIZE = 128;
 export const NPC_CHARACTER_ART_FRAME_COUNT = 26;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
-/** Increase resident readability while keeping the authored rigs and native fallback aligned. */
-export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = 0.66;
+/** Nexus City residents use the same larger 128px rig scale as other authored NPC views. */
+export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
 /** Head-only crops use an independent head anchor instead of the shared foot pivot. */
 export const NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE = 0.42;
 export function getNpcCharacterArtEmotionAnchorY(displayScale = NPC_CHARACTER_ART_DISPLAY_SCALE): number {

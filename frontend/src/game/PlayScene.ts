@@ -73,6 +73,9 @@ import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityE
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
+const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = 3;
+const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -108;
+const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -140;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 const NEXUS_NPC_INTERACTION_RANGE = 4;
 
@@ -2270,7 +2273,7 @@ export class PlayScene extends Phaser.Scene {
           this.npcActorImages.delete(decoration.id);
           actorImage = undefined;
         }
-        graphic.setVisible(true);
+        graphic.setVisible(true).setScale(this.getNativeCharacterPixelScale());
       }
 
       if (!this.npcNextBlinkAt.has(decoration.id)) {
@@ -2316,7 +2319,7 @@ export class PlayScene extends Phaser.Scene {
 
       let label = this.npcNameLabels.get(decoration.id);
       if (!label || !label.scene) {
-        label = this.add.text(0, -92, character.name, {
+        label = this.add.text(0, this.getNpcNameLabelOffsetY(), character.name, {
           fontFamily: 'monospace',
           fontSize: '9px',
           color: '#f7f3ff',
@@ -2326,12 +2329,12 @@ export class PlayScene extends Phaser.Scene {
         }).setOrigin(0.5, 1).setVisible(false);
         this.npcNameLabels.set(decoration.id, label);
       } else {
-        label.setText(character.name).setPosition(0, -88);
+        label.setText(character.name).setPosition(0, this.getNpcNameLabelOffsetY());
       }
 
       let bubble = this.npcLifeBubbleLabels.get(decoration.id);
       if (!bubble || !bubble.scene) {
-        bubble = this.add.text(0, -112, '', {
+        bubble = this.add.text(0, this.getNpcLifeBubbleOffsetY(), '', {
           fontFamily: 'sans-serif',
           fontSize: '9px',
           color: '#2a2233',
@@ -2371,9 +2374,10 @@ export class PlayScene extends Phaser.Scene {
           this.npcFacings.get(decoration.id) ?? 'down',
           this.getNpcPose(decoration.id)
         );
+        graphic.setScale(this.getNativeCharacterPixelScale());
       }
-      label.setPosition(0, -88);
-      bubble.setPosition(0, -112);
+      label.setPosition(0, this.getNpcNameLabelOffsetY());
+      bubble.setPosition(0, this.getNpcLifeBubbleOffsetY());
       container.setDepth(groundDepth + 2).setVisible(!this.npcIndoorResidents.has(decoration.id));
     }
 
@@ -2422,6 +2426,9 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets
       ? String(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)
       : 'not-applicable';
+    document.documentElement.dataset.npcNativeFallbackDisplayScale = this.pendingNexusCityAssets
+      ? String(this.getNativeCharacterPixelScale())
+      : 'not-applicable';
     document.documentElement.dataset.npcReferenceProfileState = this.pendingNexusCityAssets
       ? NEXUS_REFERENCE_GUIDED_CHARACTER_IDS.length + '/80'
       : 'not-applicable';
@@ -2450,7 +2457,7 @@ export class PlayScene extends Phaser.Scene {
     for (const [id, label] of this.npcNameLabels) {
       const container = this.npcActorContainers.get(id);
       if (!container || !container.scene || !label.scene) continue;
-      label.setPosition(0, -88);
+      label.setPosition(0, this.getNpcNameLabelOffsetY());
       const npc = this.npcDecorationsById.get(id);
       const logicalX = npc ? (npc.x + 0.5) * TILE_SIZE : container.x;
       const logicalY = npc ? (npc.y + 0.5) * TILE_SIZE : container.y;
@@ -2596,10 +2603,24 @@ export class PlayScene extends Phaser.Scene {
     };
   }
 
+  private getNativeCharacterPixelScale():number {
+    return this.pendingNexusCityAssets
+      ? NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE
+      : WORLD_CHARACTER_PIXEL_SCALE;
+  }
+
   private getNpcActorDisplayScale():number {
     return this.pendingNexusCityAssets
       ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE
       : getNpcCharacterArtRenderScale();
+  }
+
+  private getNpcNameLabelOffsetY():number {
+    return this.pendingNexusCityAssets ? NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y : -88;
+  }
+
+  private getNpcLifeBubbleOffsetY():number {
+    return this.pendingNexusCityAssets ? NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y : -112;
   }
 
   private getNpcActorEmotionAnchorY():number {
@@ -2709,7 +2730,7 @@ export class PlayScene extends Phaser.Scene {
       const bob = breathing ? Math.round(Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5) : 0;
       if (actorImage?.visible) actorImage.setPosition(0, action === 'walk' ? 0 : bob).setScale(this.getNpcActorDisplayScale());
       this.updateNpcEmotionFace(npcId,action==='walk'?0:bob);
-      if (graphic.visible) graphic.setPosition(0, bob).setScale(WORLD_CHARACTER_PIXEL_SCALE);
+      if (graphic.visible) graphic.setPosition(0, bob).setScale(this.getNativeCharacterPixelScale());
     }
   }
 
@@ -2735,7 +2756,7 @@ export class PlayScene extends Phaser.Scene {
       : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
-    const avatarScale = WORLD_CHARACTER_PIXEL_SCALE;
+    const avatarScale = this.getNativeCharacterPixelScale();
     this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY + bob)
       .setScale(avatarScale);
   }
@@ -3070,7 +3091,7 @@ export class PlayScene extends Phaser.Scene {
         this.npcActionOverrides.delete(npc.id);
         this.npcPoseSignatures.delete(npc.id);
         this.renderNpcCharacter(npc.id);
-        label.setText(character.name).setPosition(0, -88);
+        label.setText(character.name).setPosition(0, this.getNpcNameLabelOffsetY());
         container.setPosition(targetX, targetY).setDepth(targetDepth + 2);
         this.updateNpcNameLabels();
         this.emitMiniMap();
@@ -3172,7 +3193,7 @@ export class PlayScene extends Phaser.Scene {
     visual.characterId = resident.id;
     visual.graphic.clear();
     drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
-    visual.graphic.setScale(WORLD_CHARACTER_PIXEL_SCALE);
+    visual.graphic.setScale(this.getNativeCharacterPixelScale());
     visual.container.setDepth(this.getWorldRenderDepth(logicalX, logicalY) + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
@@ -3203,7 +3224,7 @@ export class PlayScene extends Phaser.Scene {
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
         drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing);
-        visual.graphic.setScale(WORLD_CHARACTER_PIXEL_SCALE);
+        visual.graphic.setScale(this.getNativeCharacterPixelScale());
       }
     }
   }
@@ -3256,7 +3277,7 @@ export class PlayScene extends Phaser.Scene {
       document.documentElement.dataset.playerCharacterId = character.id;
     } else {
       drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
-      this.avatarGraphics.setScale(WORLD_CHARACTER_PIXEL_SCALE);
+      this.avatarGraphics.setScale(this.getNativeCharacterPixelScale());
       document.documentElement.dataset.playerCharacterId = '';
     }
     this.playerLastVisualAction = action;
