@@ -274,12 +274,71 @@
       "height": 800,
       "reviewStatus": "runtime-loaded 4×4 props atlas; visual inspection confirms baked checkerboard/cell separators and smoother 3D-like rendering than the pixel-art city direction; keep as transitional source and replace with clean separated pixel-art props after new batch",
       "runtimeIntegration": "All sixteen cells are cropped and palette-quantized: fountain, bench, lamp, market stall, planter, flower bed, shrub, reeds, district sign, banner, cafe table, notice board, orrery, crystal, star lantern and flower cart. Four new visual-only props (two cafe tables, one notice board and one flower cart) are additive; existing fixture IDs/coordinates remain intact."
+    },
+    {
+      "id": "magnific-generated-city-overview-20261228",
+      "path": "/images/nexus-city/source-atlases/generated-20261228/city-overview.jpg",
+      "role": "full-city-composition-reference",
+      "runtimeLoaded": false,
+      "provider": "Magnific",
+      "creationId": "rgugdKnxtc",
+      "reviewStatus": "Visually reviewed as six-district composition and atmosphere reference; not a replacement world background.",
+      "runtimeIntegration": "Reference only. Keep the playable 120×120 world and build from walkable terrain and individual fixtures."
+    },
+    {
+      "id": "magnific-generated-terrain-20261228",
+      "path": "/images/nexus-city/source-atlases/generated-20261228/terrain-atlas.jpg",
+      "role": "terrain-tile-source-candidate",
+      "runtimeLoaded": false,
+      "provider": "Magnific",
+      "creationId": "vQeQACDa47",
+      "reviewStatus": "Visually reviewed; cell count/layout differs from requested spec and some raised pieces are not safe flat 64×32 ground tiles.",
+      "runtimeIntegration": "Archived as a material reference. Do not stamp raised/ambiguous cells onto the walkable map."
+    },
+    {
+      "id": "magnific-generated-paths-20261228",
+      "path": "/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg",
+      "role": "paths-bridges-water-source-candidate",
+      "runtimeLoaded": false,
+      "provider": "Magnific",
+      "creationId": "MBABJ8ODCm",
+      "reviewStatus": "Visually reviewed; generated cell count differs from prompt and several lower-row pieces are clipped.",
+      "runtimeIntegration": "Archived as source candidate. Use only after individual crop bounds and complete silhouettes are verified."
+    },
+    {
+      "id": "magnific-generated-buildings-20261228",
+      "path": "/images/nexus-city/source-atlases/generated-20261228/buildings-gateways-atlas.jpg",
+      "role": "building-gateway-source-candidate",
+      "runtimeLoaded": false,
+      "provider": "Magnific",
+      "creationId": "ksCseJo16B",
+      "reviewStatus": "Visually reviewed; fewer complete buildings than requested, repeated cottage silhouettes and visible cell dividers.",
+      "runtimeIntegration": "Reference only. Keep existing twenty stable building-ID assignments until a complete, individually reviewed replacement atlas exists."
+    },
+    {
+      "id": "magnific-generated-nature-20261228",
+      "path": "/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg",
+      "role": "nature-tree-and-props-source-atlas",
+      "runtimeLoaded": true,
+      "provider": "Magnific",
+      "creationId": "rgugX6vxtc",
+      "reviewStatus": "Visually reviewed; seven complete, distinct tree silhouettes selected from first row; lower-row props include clipped silhouettes.",
+      "runtimeIntegration": "Runtime crops source cells 0, 2, 3, 4, 5, 7 and 8 as seven visual-only tree variants. Existing tree IDs, world coordinates, navigation and collision remain unchanged."
     }
   ],
   "sourceInventory": {
     "magnificBuildingAtlasCells": 50,
     "magnificSpecialtyBuildingCellsUsed": 20,
     "runtimeBuildingSprites": 20,
-    "unassignedPixAICompletedBuildingQuadrants": 16
+    "unassignedPixAICompletedBuildingQuadrants": 16,
+    "magnificGeneratedNatureTreeCells": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8
+    ]
   }
 }

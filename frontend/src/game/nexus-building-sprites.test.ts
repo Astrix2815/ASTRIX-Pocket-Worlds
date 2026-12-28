@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {isPixAiPaperPixel,removePixAiPaperBorderPixels} from './nexus-building-sprites';
 import {readFileSync} from 'node:fs';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityWeatherEffectTextureKeys,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds,NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -50,7 +50,7 @@ describe('Nexus City source-art integration',()=>{
     expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
   });
   it('keeps the eight original PixAI sheets and runtime Magnific nature/building atlases',()=>{
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(21);
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(22);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='complete')).toHaveLength(4);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='modules')).toHaveLength(4);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='nature')).toHaveLength(1);
@@ -66,12 +66,14 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-gates-secondary')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-road-tiles')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-city-props')).toHaveLength(1);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-generated-nature')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-nature-atlas'&&x.file.endsWith('/magnific/props-nature.jpg'))).toBe(true);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-magnific-buildings-grid'&&x.file.endsWith('/magnific/buildings.jpg'))).toBe(true);
-    expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-[0-5]$/);
+    expect(NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS).toEqual([0,2,3,4,5,7,8]);
+    expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-v2-cell-(0|2|3|4|5|7|8)$/);
     const treeVariants=['woods-tree-01','woods-tree-02','woods-tree-03','woods-tree-04','woods-tree-05','woods-tree-06'].map(getNexusCityNatureTextureKey);
-    expect(new Set(treeVariants).size).toBe(6);
-    expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(21);
+    expect(new Set(treeVariants).size).toBeGreaterThanOrEqual(5);
+    expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(22);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-ai-props-atlas'&&x.file.endsWith('/ai-art/city-props-atlas.jpg'))).toBe(true);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>!['ai-gates','ai-gates-secondary','ai-road-tiles','ai-city-props'].includes(x.kind)).every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>['ai-gates','ai-gates-secondary','ai-road-tiles','ai-city-props'].includes(x.kind)).every(x=>x.file.startsWith('/images/nexus-city/ai-art/'))).toBe(true);

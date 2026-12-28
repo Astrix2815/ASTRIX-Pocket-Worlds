@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
-export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid' | 'ground' | 'paths' | 'elevation' | 'biomes' | 'vfx' | 'interiors' | 'weather-vfx' | 'ai-gates' | 'ai-gates-secondary' | 'ai-road-tiles' | 'ai-city-props'; }
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid' | 'ground' | 'paths' | 'elevation' | 'biomes' | 'vfx' | 'interiors' | 'weather-vfx' | 'ai-gates' | 'ai-gates-secondary' | 'ai-road-tiles' | 'ai-city-props' | 'ai-generated-nature'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
@@ -26,7 +26,8 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
   { key: 'nexus-city-ai-gates-atlas', file: '/images/nexus-city/ai-art/gate-atlas.png', kind: 'ai-gates' },
   { key: 'nexus-city-ai-gates-secondary-atlas', file: '/images/nexus-city/ai-art/gateway-atlas-community-voice-creator.jpg', kind: 'ai-gates-secondary' },
   { key: 'nexus-city-ai-road-atlas', file: '/images/nexus-city/ai-art/road-top-atlas.png', kind: 'ai-road-tiles' },
-  { key: 'nexus-city-ai-props-atlas', file: '/images/nexus-city/ai-art/city-props-atlas.jpg', kind: 'ai-city-props' }
+  { key: 'nexus-city-ai-props-atlas', file: '/images/nexus-city/ai-art/city-props-atlas.jpg', kind: 'ai-city-props' },
+  { key: 'nexus-city-generated-nature-atlas', file: '/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg', kind: 'ai-generated-nature' }
 ]);
 
 /** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
@@ -468,6 +469,32 @@ function registerGridAtlas(
   return count;
 }
 
+function registerSelectedGridAtlas(
+  scene:Phaser.Scene,
+  sourceKey:string,
+  indices:readonly number[],
+  columns:number,
+  rows:number,
+  targetPrefix:string,
+  targetWidth:number,
+  targetHeight:number,
+  background:AtlasBackgroundMode='paper'
+):number{
+  if(!scene.textures.exists(sourceKey))return 0;
+  const source=scene.textures.get(sourceKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
+  let count=0;
+  for(const index of indices){
+    const key=targetPrefix+index;
+    if(scene.textures.exists(key))continue;
+    const crop=makeAtlasGridCrop(source,index,columns,rows,background);
+    if(!crop)continue;
+    const canvas=pixelateCanvas(crop,targetWidth,targetHeight);
+    if(!canvas)continue;
+    scene.textures.addCanvas(key,canvas);count++;
+  }
+  return count;
+}
+
 function makeWideIsoDiamondCrop(
   source:CanvasImageSource&{width:number;height:number},
   index:number,
@@ -721,6 +748,9 @@ function makeNatureCrop(
   return trimAlpha(canvas);
 }
 
+/** Complete, individually reviewed tree cells from the 2026-12-28 Magnific nature atlas. */
+export const NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS = Object.freeze([0,2,3,4,5,7,8] as const);
+
 /** Stable per-tree species assignment; the saved world only stores the tree ID. */
 export function getNexusCityNatureTextureKey(decorationId:string):string {
   let hash=2166136261;
@@ -728,7 +758,8 @@ export function getNexusCityNatureTextureKey(decorationId:string):string {
     hash^=decorationId.charCodeAt(index);
     hash=Math.imul(hash,16777619);
   }
-  return 'nexus-city-tree-'+((hash>>>0)%NEXUS_CITY_TREE_SOURCE_CROPS.length);
+  const sourceCell=NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS[(hash>>>0)%NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS.length]!;
+  return 'nexus-city-tree-v2-cell-'+sourceCell;
 }
 
 /** Called only in Nexus Play Mode after its eight source atlases have loaded. */
@@ -788,6 +819,12 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
       NEXUS_CITY_TREE_SOURCE_CROPS.filter((_,index)=>scene.textures.exists('nexus-city-tree-'+index)).length
     );
   }
+  // Seven complete first-row tree silhouettes from the new Magnific atlas.
+  // Cropped/non-tree lower-row props remain archived for later review.
+  count+=registerSelectedGridAtlas(scene,'nexus-city-generated-nature-atlas',NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS,9,4,'nexus-city-tree-v2-cell-',72,112,'paper');
+  document.documentElement.dataset.nexusCityTreeArtV2=String(
+    NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS.filter(index=>scene.textures.exists('nexus-city-tree-v2-cell-'+index)).length+'/7'
+  );
   // Additional environment sheets are cut into individual 2px-grid sprites.
   count+=registerGridAtlas(scene,'nexus-city-ground-atlas',9,5,'nexus-city-ground-',64,48,'paper');
   count+=registerGridAtlas(scene,'nexus-city-path-atlas',14,8,'nexus-city-path-',64,48,'paper');

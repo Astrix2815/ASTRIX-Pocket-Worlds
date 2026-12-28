@@ -242,7 +242,10 @@ function terrainColor(tile:TileType,seed:number,season:NexusIsoSeason='summer'):
  * colour is clustered. Stone retains per-cell variation for readable pavers.
  */
 export function getNexusIsoTerrainPatchSeed(tile:TileType,cellX:number,cellY:number):number{
-  const patchSize=tile==='grass'?4:tile==='sand'?3:tile==='stone'?3:1;
+  // Meadow grass stays one continuous seasonal material. Per-cell variation
+  // made large diagonal diamonds visible at the gameplay camera zoom.
+  if(tile==='grass')return 0;
+  const patchSize=tile==='sand'?3:tile==='stone'?3:1;
   return hashCell(Math.floor(cellX/patchSize),Math.floor(cellY/patchSize));
 }
 
@@ -387,7 +390,7 @@ export function drawNexusIsoTileTop(
       pixel(graphics,0x82ad61,tuftX+2,tuftY,2,6,0.72);
       pixel(graphics,0xb5d183,tuftX+4,tuftY+2,2,4,0.66);
     }
-    if(season==='winter'&&(seed&3)===1){
+    if(season==='winter'&&(seed&15)===9){
       const frostX=centerX-16+((seed>>>6)&7)*4;
       const frostY=centerY-8+((seed>>>10)&5)*2;
       pixel(graphics,0xe4eee6,frostX,frostY,4,2,0.72);
@@ -407,14 +410,14 @@ export function drawNexusIsoTileTop(
     }
     if(season==='winter'){
       // Irregular snow drifts break up the large meadow planes at gameplay zoom.
-      if((seed&3)===2){
+      if((seed&15)===5){
         const driftX=centerX-17+(seed%5)*4;
         const driftY=centerY-7+((seed>>>9)&1)*4;
         pixel(graphics,0xeaf1ec,driftX,driftY,10,2,0.88);
         pixel(graphics,0xf7faf5,driftX+2,driftY-2,6,2,0.94);
         pixel(graphics,0xdce7e2,driftX+4,driftY+2,8,2,0.82);
         pixel(graphics,0xf7faf5,centerX+5,centerY+5,8,2,0.86);
-      }else if((seed&7)===5){
+      }else if((seed&31)===17){
         pixel(graphics,0xe7efeb,centerX-9,centerY-5,6,2,0.74);
         pixel(graphics,0xf7faf5,centerX-7,centerY-7,4,2,0.82);
       }

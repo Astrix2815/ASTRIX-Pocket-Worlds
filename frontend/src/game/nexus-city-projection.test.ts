@@ -107,9 +107,11 @@ describe('Nexus City soft-isometric projection', () => {
     expect(getNexusIsoTerrainColor('sand',2,'winter')).not.toBe(getNexusIsoTerrainColor('sand',2,'summer'));
   });
 
-  it('clusters grass, sand and stone colours over broad material patches instead of alternating every tile',()=>{
-    expect(getNexusIsoTerrainPatchSeed('grass',0,0)).toBe(getNexusIsoTerrainPatchSeed('grass',3,3));
-    expect(getNexusIsoTerrainPatchSeed('grass',4,0)).not.toBe(getNexusIsoTerrainPatchSeed('grass',0,0));
+  it('keeps grass one continuous seasonal meadow colour while clustering harder materials',()=>{
+    expect(getNexusIsoTerrainPatchSeed('grass',0,0)).toBe(0);
+    expect(getNexusIsoTerrainPatchSeed('grass',3,3)).toBe(0);
+    expect(getNexusIsoTerrainPatchSeed('grass',4,0)).toBe(0);
+    expect(getNexusIsoTerrainPatchSeed('sand',4,0)).not.toBe(getNexusIsoTerrainPatchSeed('sand',0,0));
     expect(getNexusIsoTerrainPatchSeed('sand',0,0)).toBe(getNexusIsoTerrainPatchSeed('sand',2,2));
     expect(getNexusIsoTerrainPatchSeed('sand',3,0)).not.toBe(getNexusIsoTerrainPatchSeed('sand',0,0));
     expect(getNexusIsoTerrainPatchSeed('stone',0,0)).toBe(getNexusIsoTerrainPatchSeed('stone',2,2));
