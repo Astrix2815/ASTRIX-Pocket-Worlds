@@ -15,6 +15,7 @@ import { detectCharacterImageMime, readCharacterImageDimensions, validateCharact
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 import { createDefaultPlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave } from './storage/player-save';
+import { getWorldClockTownDate } from './core/world-clock';
 import { backupPlayerSaveBeforeCloudReplace } from './storage/player-save-backup';
 import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, syncFriendshipBond, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, type CrossGameStory } from './game/storybook';
@@ -167,6 +168,15 @@ const playWorldClockTools = document.querySelector<HTMLElement>('#play-world-clo
 const playWorldClockLabel = document.querySelector<HTMLElement>('#play-world-clock-label');
 const playWorldClockSleep = document.querySelector<HTMLButtonElement>('#play-world-clock-sleep');
 let latestWorldClockMs: number | null = null;
+function currentTownDate(): string {
+  try {
+    const savedClock = readPlayerSave(window.localStorage).worldClock;
+    if (latestWorldClockMs === null) return getWorldClockTownDate(savedClock);
+    return getWorldClockTownDate({ ...savedClock, worldTimeMs: latestWorldClockMs });
+  } catch {
+    return '2000-01-01';
+  }
+}
 let latestWorldClockEconomySource: 'live' | 'simulation' = 'simulation';
 let currentCityEconomy: {buildingId:string;interactionId:string;title:string;interactionTitle:string}|null=null;
 function cityEconomyHourBucket(date: Date): string {
@@ -1585,7 +1595,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-han
       const language = npcChatLanguagePreference;
       if (kind === 'photo') {
         if (!downloadPlayPhoto()) return;
-        const result = shareNpcHangout(npcChatSave, friendId, kind, language);
+        const result = shareNpcHangout(npcChatSave, friendId, kind, language, currentTownDate());
         persistNpcChatSave(result.save);
         renderNpcChat(friendId);
         if (playStatus) playStatus.textContent = result.response +
@@ -2160,7 +2170,7 @@ playFriendQuestButton?.addEventListener('click', () => {
 
 playFriendGiftButton?.addEventListener('click', () => {
   if (!currentFriendId || !playFriendGiftSelect) return;
-  const result = giveFriendGift(friendAdventureState, currentFriendId, playFriendGiftSelect.value);
+  const result = giveFriendGift(friendAdventureState, currentFriendId, playFriendGiftSelect.value, currentTownDate());
   if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
   else showAdventureMessage(result.message);
 });
@@ -2170,7 +2180,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-
     if (!currentFriendId) return;
     const reply = button.dataset.friendReply as FriendReplyId | undefined;
     if (!reply) return;
-    const result = chooseFriendReply(friendAdventureState, currentFriendId, reply);
+    const result = chooseFriendReply(friendAdventureState, currentFriendId, reply, currentTownDate());
     if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
     else showAdventureMessage(result.message);
   });
