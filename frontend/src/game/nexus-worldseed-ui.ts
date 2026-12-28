@@ -130,7 +130,6 @@ let saved = freshGarden();
 let clock: WorldClockState | null = null;
 let selectedSeed = 'lumen-petal';
 let selectedParents: [string, string] = ['lumen-petal', 'moon-bloom'];
-let active = false;
 function nowIso(): string {
   return new Date(clock?.worldTimeMs ?? 0).toISOString();
 }
@@ -259,7 +258,6 @@ window.addEventListener('astrix:world-clock', (event) => {
   if (dialog?.open) render();
 });
 window.addEventListener('astrix:worldseed-open', () => {
-  active = true;
   saved = loadGarden();
   if (dialog && !dialog.open) dialog.showModal();
   if (status) status.textContent = '';
@@ -267,7 +265,7 @@ window.addEventListener('astrix:worldseed-open', () => {
 });
 window.addEventListener('astrix:play-state', (event) => {
   const detail = (event as CustomEvent<{ active?: unknown }>).detail;
-  if (detail?.active === false) { active = false; if (dialog?.open) dialog.close(); }
+  if (detail?.active === false) { if (dialog?.open) dialog.close(); }
 });
 window.addEventListener('astrix:play-language', () => { if (dialog?.open) render(); });
 document.querySelector<HTMLSelectElement>('#app-language-select')?.addEventListener('change', () => {
