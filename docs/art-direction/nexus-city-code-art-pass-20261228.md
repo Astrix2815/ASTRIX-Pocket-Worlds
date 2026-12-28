@@ -26,3 +26,6 @@ The owner asked for existing artwork to be corrected directly in code rather tha
 - E2E asserts 20/20 code-drawn buildings, 9/9 gateways, 8/8 tree variants, the code fixture renderer, 35/80 source rigs plus 45/80 native fallbacks, and desktop/mobile rendering.
 - A green run from an earlier commit is not validation of the latest head. Check exact-head CI and fresh desktop/mobile screenshots before marking this work complete.
 - PR #144 remains Draft. Do not merge or deploy production without the owner's explicit approval.
+
+
+- **2026-12-28 display refinement:** rounded path joins widened modestly; Riverside courtyard sand and Observatory/Central Atrium stone edges now feather into grass as a render-only mask. World tiles, movement, collision and save data remain unchanged.
