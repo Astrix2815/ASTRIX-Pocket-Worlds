@@ -58,7 +58,7 @@ const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
   world: ['what should i build', 'what can i do', 'where should we go', 'lets explore', 'build idea', 'y tuong', 'nen lam gi', 'di dau', 'xay gi', 'trang tri'],
   joke: ['tell me a joke', 'make me laugh', 'say something funny', 'ke chuyen cuoi', 'noi gi vui', 'dua di', 'ke mot cau vui'],
   thanks: ['thank you', 'thanks', 'thank', 'cam on', 'da ta', 'thanks a lot'],
-  farewell: ['bye', 'goodbye', 'see you', 'gotta go', 'tam biet', 'hen gap lai', 'di day'],
+  farewell: ['bye', 'goodbye', 'see you', 'gotta go', 'tam biet', 'hen gap lai', 'di day', 'さようなら', 'またね', 'じゃあね', '再见', '回头见', '下次见', 'अलविदा', 'फिर मिलेंगे', '잘 가', '다음에 봐', '안녕히 가세요'],
   followup: ['why', 'how so', 'really', 'tell me more', 'and then', 'what else', 'what about that', 'the other one', 'vi sao', 'sao vay', 'that sao', 'ke nua', 'roi sao', 'that a', 'con cai kia', 'con cai khac'],
   correction: ['i meant', 'i mean', 'what i meant was', 'no i meant', 'not that', 'actually', 'y minh la', 'y la', 'khong phai y minh', 'khong phai', 'minh muon noi la'],
   curiosity: ['what do you think', 'do you think', 'can you', 'could you', 'what is', 'why is', 'how do', 'ban nghi sao', 'the nao', 'tai sao', 'co the khong']
