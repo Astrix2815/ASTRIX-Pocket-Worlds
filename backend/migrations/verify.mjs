@@ -27,10 +27,10 @@ function hasRestrictedModerationGrants(source) {
 }
 
 function hasLeastPrivilegeMuseumIdentityGrant(source) {
-  const normalized = source.replace(/\\s+/g, " ");
+  const normalized = source.replace(/\s+/g, " ");
   return /GRANT USAGE ON SCHEMA neon_auth TO pocket_worlds_api;/i.test(normalized) &&
-    /GRANT SELECT \\("accountId", "providerId", "userId"\\) ON TABLE neon_auth\\.account TO pocket_worlds_api;/i.test(normalized) &&
-    !/GRANT SELECT ON TABLE neon_auth\\.account TO pocket_worlds_api;/i.test(normalized);
+    /GRANT SELECT \("accountId", "providerId", "userId"\) ON TABLE neon_auth\.account TO pocket_worlds_api;/i.test(normalized) &&
+    !/GRANT SELECT ON TABLE neon_auth\.account TO pocket_worlds_api;/i.test(normalized);
 }
 
 /** Static, read-only migration validation. It never connects to or modifies a database. */
