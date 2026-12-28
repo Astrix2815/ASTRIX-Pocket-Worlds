@@ -51,18 +51,18 @@ export interface NpcChatTurn {
 
 const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
   greeting: ['hi', 'hello', 'hey', 'hiya', 'good morning', 'good evening', 'chao', 'xin chao', 'hello ban', 'hey ban', 'こんにちは', 'やあ', 'おはよう', 'こんばんは', '你好', '您好', '嗨', 'नमस्ते', 'नमस्कार', '안녕', '안녕하세요', '반가워'],
-  identity: ['who are you', 'your name', 'what is your name', 'tell me about yourself', 'ban la ai', 'ten ban', 'ban ten gi', 'gioi thieu'],
-  mood: ['how are you', 'how do you feel', 'are you okay', 'ban khoe khong', 'hom nay the nao', 'ban cam thay sao', 'dang lam gi'],
-  likes: ['what do you like', 'favorite', 'favourite', 'what do you enjoy', 'i like', 'i love', 'i prefer', 'i enjoy', 'my favorite', 'minh thich', 'toi thich', 'minh yeu', 'toi yeu', 'so thich', 'ban thich gi', 'ban thich lam gi', 'mon ua thich'],
-  story: ['tell me a story', 'story time', 'tell me about', 'ke chuyen', 'ke minh nghe', 'co chuyen gi', 'ke tiep di', 'another story'],
-  memory: ['remember me', 'what do you remember', 'do you remember', 'ban co nho', 'ban nho gi', 'nho minh khong', 'minh da noi gi', 'toi da noi gi'],
-  feelings: ['i am sad', 'im sad', 'i feel sad', 'i am lonely', 'im lonely', 'i feel lonely', 'i am tired', 'im tired', 'i feel tired', 'i am bored', 'im bored', 'i feel bored', 'i am happy', 'im happy', 'i feel happy', 'i am worried', 'im worried', 'toi buon', 'minh buon', 'toi met', 'minh met', 'toi chan', 'minh chan', 'toi co don', 'minh co don', 'toi vui', 'minh vui', 'lo lang', 'that vong'],
-  weather: ['weather', 'forecast', 'what is the weather', 'what about the weather', 'how is the weather', 'what was the weather', 'is it raining', 'is it sunny', 'weather today', 'thoi tiet', 'troi hom nay', 'hom nay troi', 'co mua khong', 'troi dep khong', '天気', '天候', '天气', 'मौसम', '날씨'],
-  world: ['what should i build', 'what can i do', 'where should we go', 'lets explore', 'build idea', 'y tuong', 'nen lam gi', 'di dau', 'xay gi', 'trang tri'],
-  joke: ['tell me a joke', 'make me laugh', 'say something funny', 'ke chuyen cuoi', 'noi gi vui', 'dua di', 'ke mot cau vui'],
-  thanks: ['thank you', 'thanks', 'thank', 'cam on', 'da ta', 'thanks a lot'],
+  identity: ['who are you', 'your name', 'what is your name', 'tell me about yourself', 'ban la ai', 'ten ban', 'ban ten gi', 'gioi thieu', 'あなたは誰', '名前は', '自己紹介', '你是谁', '你的名字', '介绍一下自己', 'तुम कौन हो', 'तुम्हारा नाम', 'अपना परिचय', '너는 누구', '이름이 뭐', '자기소개'],
+  mood: ['how are you', 'how do you feel', 'are you okay', 'ban khoe khong', 'hom nay the nao', 'ban cam thay sao', 'dang lam gi', '元気', '気分は', '調子は', '你好吗', '感觉怎么样', '心情怎么样', 'तुम कैसे हो', 'कैसा महसूस', 'तुम्हारा मन', '어떻게 지내', '기분 어때'],
+  likes: ['what do you like', 'favorite', 'favourite', 'what do you enjoy', 'i like', 'i love', 'i prefer', 'i enjoy', 'my favorite', 'minh thich', 'toi thich', 'minh yeu', 'toi yeu', 'so thich', 'ban thich gi', 'ban thich lam gi', 'mon ua thich', '何が好き', '好きなもの', '好きなこと', '你喜欢什么', '喜欢什么', '你的爱好', 'तुम्हें क्या पसंद', 'पसंदीदा', 'तुम्हारा शौक', '뭐 좋아해', '좋아하는 것', '취미가 뭐'],
+  story: ['tell me a story', 'story time', 'tell me about', 'ke chuyen', 'ke minh nghe', 'co chuyen gi', 'ke tiep di', 'another story', '物語を聞かせて', 'お話して', '話を聞かせて', '讲个故事', '讲故事', '故事', 'कहानी सुनाओ', 'कोई कहानी सुनाओ', 'कहानी सुनाओ', '이야기해 줘', '이야기 들려줘', '동화 들려줘'],
+  memory: ['remember me', 'what do you remember', 'do you remember', 'ban co nho', 'ban nho gi', 'nho minh khong', 'minh da noi gi', 'toi da noi gi', '覚えてる', '覚えている', '私を覚えて', '你还记得', '记得我吗', '你记得什么', 'याद है', 'मुझे याद', 'क्या तुम्हें याद', '기억해', '기억나', '나 기억해'],
+  feelings: ['i am sad', 'im sad', 'i feel sad', 'i am lonely', 'im lonely', 'i feel lonely', 'i am tired', 'im tired', 'i feel tired', 'i am bored', 'im bored', 'i feel bored', 'i am happy', 'im happy', 'i feel happy', 'i am worried', 'im worried', 'toi buon', 'minh buon', 'toi met', 'minh met', 'toi chan', 'minh chan', 'toi co don', 'minh co don', 'toi vui', 'minh vui', 'lo lang', 'that vong', '悲しい', '寂しい', '疲れた', '退屈', 'うれしい', '嬉しい', '心配', '难过', '孤单', '累了', '无聊', '开心', '担心', 'उदास', 'अकेला', 'थका हुआ', 'बोर', 'खुश', 'चिंतित', '슬퍼', '외로워', '피곤해', '심심해', '행복해', '걱정돼'],
+  weather: ['weather', 'forecast', 'what is the weather', 'what about the weather', 'how is the weather', 'what was the weather', 'is it raining', 'is it sunny', 'weather today', 'thoi tiet', 'troi hom nay', 'hom nay troi', 'co mua khong', 'troi dep khong', '天気', '雨が降', '晴れて', '今日の天気', '天气', '下雨', '晴天', '天气怎么样', 'मौसम', 'बारिश', 'धूप', 'मौसम कैसा', '날씨', '비 와', '맑아', '오늘 날씨'],
+  world: ['what should i build', 'what can i do', 'where should we go', 'lets explore', 'build idea', 'y tuong', 'nen lam gi', 'di dau', 'xay gi', 'trang tri', '何を作ろう', 'どこへ行', '探検しよう', '何をしよう', '我们去哪', '做点什么', '探索一下', '去哪里', 'क्या बनाएं', 'कहाँ चलें', 'घूमने चलें', 'क्या करें', '뭐 만들까', '어디 갈까', '탐험하자', '뭐 할까'],
+  joke: ['tell me a joke', 'make me laugh', 'say something funny', 'ke chuyen cuoi', 'noi gi vui', 'dua di', 'ke mot cau vui', '冗談', '笑わせて', '面白い話', '讲个笑话', '笑话', '逗我笑', 'चुटकुला', 'हँसाओ', 'मजेदार बात', '농담', '웃긴 이야기', '웃겨 줘'],
+  thanks: ['thank you', 'thanks', 'thank', 'cam on', 'da ta', 'thanks a lot', 'ありがとう', '感謝', '谢谢', '多谢', 'धन्यवाद', 'शुक्रिया', '고마워', '감사해'],
   farewell: ['bye', 'goodbye', 'see you', 'gotta go', 'tam biet', 'hen gap lai', 'di day', 'さようなら', 'またね', 'じゃあね', '再见', '回头见', '下次见', 'अलविदा', 'फिर मिलेंगे', '잘 가', '다음에 봐', '안녕히 가세요'],
-  followup: ['why', 'how so', 'really', 'tell me more', 'and then', 'what else', 'what about that', 'the other one', 'vi sao', 'sao vay', 'that sao', 'ke nua', 'roi sao', 'that a', 'con cai kia', 'con cai khac'],
+  followup: ['why', 'how so', 'really', 'tell me more', 'and then', 'what else', 'what about that', 'the other one', 'vi sao', 'sao vay', 'that sao', 'ke nua', 'roi sao', 'that a', 'con cai kia', 'con cai khac', 'どうして', 'なぜ', 'もっと教えて', 'それで', '本当に', '为什么', '然后呢', '还有什么', '真的吗', 'もっと', 'और बताओ', 'क्यों', 'फिर क्या', 'सच में', '왜', '그다음', '더 말해', '정말'],
   correction: ['i meant', 'i mean', 'what i meant was', 'no i meant', 'not that', 'actually', 'y minh la', 'y la', 'khong phai y minh', 'khong phai', 'minh muon noi la'],
   curiosity: ['what do you think', 'do you think', 'can you', 'could you', 'what is', 'why is', 'how do', 'ban nghi sao', 'the nao', 'tai sao', 'co the khong']
 };
@@ -292,11 +292,31 @@ function findIntentFromNormalized(normalized: string): NpcChatIntent {
     containsPhrase(normalized, normalizeText(story.character)) || containsPhrase(normalized, normalizeText(story.game))
   );
   if (storyMentioned) return 'story';
+
   const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'memory', 'likes', 'story', 'weather', 'feelings', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
-  for (const intent of ordered) {
-    if (INTENT_KEYWORDS[intent].some((keyword) => containsPhrase(normalized, keyword))) return intent;
-  }
-  return 'curiosity';
+  const matchedIntents = ordered.flatMap((intent) =>
+    INTENT_KEYWORDS[intent]
+      .filter((keyword) => containsPhrase(normalized, keyword))
+      .map(() => intent)
+  );
+  if (!matchedIntents.length) return 'curiosity';
+
+  // CJK, Hangul and Devanagari commonly omit spaces between words. A short
+  // greeting such as "你好" can occur inside "你好吗", so choose the most
+  // specific phrase only for those scripts. Latin-script conversations keep
+  // the historic intent priority (e.g. greeting + a preference in one message).
+  const usesNoSpaceScript = /[\u3000-\u9fff\uac00-\ud7af\u0900-\u097f]/u.test(normalized);
+  if (!usesNoSpaceScript) return matchedIntents[0];
+
+  const matches = ordered.flatMap((intent, priority) =>
+    INTENT_KEYWORDS[intent]
+      .filter((keyword) => containsPhrase(normalized, keyword))
+      .map((keyword) => ({ intent, priority, specificity: Array.from(keyword).length }))
+  );
+  matches.sort((left, right) =>
+    right.specificity - left.specificity || left.priority - right.priority
+  );
+  return matches[0]?.intent ?? 'curiosity';
 }
 
 function findIntent(text: string): NpcChatIntent {
@@ -304,6 +324,7 @@ function findIntent(text: string): NpcChatIntent {
   const correctionMarkers = [
     'what i meant was', 'no i meant', 'i meant', 'i mean', 'not that',
     'khong phai y minh', 'khong phai', 'y minh la', 'y la', 'minh muon noi la',
+    'そうじゃなくて', '違う', 'つまり', '不是', '我的意思是', '我想说', 'मेरा मतलब', 'ऐसा नहीं', 'नहीं मेरा मतलब', '내 말은', '그게 아니라', '아니 내 말은',
     'actually'
   ];
   const marker = correctionMarkers.find((candidate) =>
@@ -845,7 +866,9 @@ export function getNpcAmbientDialogue(
   language: NpcChatLanguage = 'en'
 ): string {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
-  const atmosphere = getWorldAtmosphere(date, worldId);
+  const atmosphere = worldId === 'astrix-multiverse-lobby'
+    ? getNexusWorldAtmosphere(date, worldId)
+    : getWorldAtmosphere(date, worldId);
   const persona = personaFor(friendId);
   const friend = getWorldCharacter(friendId);
   if (language !== 'en' && language !== 'vi') {
