@@ -154,6 +154,38 @@ describe('offline NPC conversation', () => {
     }
   });
 
+  it('recalls shared hangout moments in all six languages without rewriting the saved memory schema', () => {
+    const expected: Record<'en' | 'vi' | 'ja' | 'zh-CN' | 'hi' | 'ko', string> = {
+      en: 'watched the stars',
+      vi: 'cùng ngắm sao',
+      ja: '星を眺めた',
+      'zh-CN': '看星星',
+      hi: 'तारे देखे',
+      ko: '별을 봤어'
+    };
+
+    for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
+      const hangout = shareNpcHangout(createDefaultNpcChatSave(), 'npc_mochi', 'stargazing', language);
+      const memory = getNpcChatMemory(hangout.save, 'npc_mochi');
+      const savedActivity = memory.recentMessages[memory.recentMessages.length - 2]?.text ?? '';
+      const turn = buildNpcChatTurn(
+        'npc_mochi',
+        'Do you remember what we did together?',
+        memory,
+        'little-meadow',
+        undefined,
+        language
+      );
+
+      expect(turn.language).toBe(language);
+      expect(turn.intent).toBe('memory');
+      expect(savedActivity).toContain(expected[language]);
+      expect(turn.reply).toContain(expected[language]);
+      expect(turn.reply).toContain('Mochi');
+      expect(memory.sharedMoments).toContain('stargazing');
+    }
+  });
+
   it('keeps context for short follow-up messages instead of restarting the conversation', () => {
     const first = buildNpcChatTurn('npc_fable', 'Tell me a story about a lost star.');
     const followup = buildNpcChatTurn('npc_fable', 'Tell me more.', first.memory);
