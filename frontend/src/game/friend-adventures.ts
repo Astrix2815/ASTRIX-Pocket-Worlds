@@ -22,7 +22,7 @@ export const QUEST_GIVER_IDS = [
   'npc_mira', 'npc_pip', 'npc_mochi', 'npc_fern', 'npc_bram',
   'npc_nori', 'npc_kiko', 'npc_puddle', 'npc_sunny', 'npc_biscuit',
   'npc_clover', 'npc_miso', 'npc_button', 'npc_sprout', 'npc_rusty',
-  'npc_poppy', 'npc_momo', 'npc_peep', 'npc_rocket', 'npc_mint'
+  'npc_poppy', 'npc_momo', 'npc_peep', 'npc_rocket', 'npc_mint', 'npc_aster', 'npc_velvet', 'npc_saffron', 'npc_quill'
 ] as const satisfies readonly WorldCharacterId[];
 
 export interface FriendProfile {
@@ -45,7 +45,7 @@ export function getFriendProfile(friendId: string): FriendProfile | undefined {
   return profileByFriend.get(friendId as WorldCharacterId);
 }
 export type FriendReplyId = 'listen' | 'cheer' | 'joke';
-export type QuestAction = 'tree' | 'flower' | 'house' | 'walk' | 'friend';
+export type QuestAction = 'tree' | 'flower' | 'house' | 'walk' | 'friend' | 'hangout';
 
 export interface FriendQuest {
   id: string;
@@ -151,7 +151,12 @@ const QUEST_PATTERNS: readonly QuestPattern[] = [
   { title: 'The petal parade', request: 'Visit {goal} flowers. I want to imagine a parade where every bloom carries a different flag.', target: 'flower', goal: 4, objectiveLabel: 'visit 4 flowers' },
   { title: 'A home for a daydream', request: 'Explore {goal} homes and choose the one where you would spend a rainy afternoon.', target: 'house', goal: 3, objectiveLabel: 'visit 3 homes' },
   { title: 'The far side of the meadow', request: 'Walk {goal} tiles toward a place you rarely visit. You might find a new favorite corner.', target: 'walk', goal: 9, objectiveLabel: 'walk 9 tiles' },
-  { title: 'A friendship constellation', request: 'Meet {goal} other friends. Imagine each new friend as a star in a growing constellation.', target: 'friend', goal: 3, objectiveLabel: 'meet 3 other friends' }
+  { title: 'A friendship constellation', request: 'Meet {goal} other friends. Imagine each new friend as a star in a growing constellation.', target: 'friend', goal: 3, objectiveLabel: 'meet 3 other friends' },
+  // Slots 60–63 are reserved for four newly added givers at stable roster indices.
+  { title: 'A walk with a new friend', request: 'Share a relaxed hangout with {goal} different friends. A little company can make any path brighter.', target: 'hangout', goal: 2, objectiveLabel: 'hang out with 2 different friends' },
+  { title: 'Tea for two, then two more', request: 'Invite {goal} different friends to share a cozy activity. Everyone has a story worth hearing.', target: 'hangout', goal: 3, objectiveLabel: 'share a hangout with 3 different friends' },
+  { title: 'A little time together', request: 'Spend a little time with {goal} different friends. Choose a stroll, a picnic, tea or stargazing.', target: 'hangout', goal: 2, objectiveLabel: 'share a hangout with 2 different friends' },
+  { title: 'A constellation of company', request: 'Share a quiet activity with {goal} different friends and bring back a happy memory.', target: 'hangout', goal: 3, objectiveLabel: 'hang out with 3 different friends' }
 ];
 
 export const FRIEND_QUESTS: readonly FriendQuest[] = WORLD_CHARACTERS.flatMap((friend, originalIndex) => {
@@ -233,7 +238,7 @@ export function isValidFriendAdventureState(value: unknown): value is FriendAdve
         !visited.every(isSafeQuestTargetId) || new Set(visited).size !== visited.length ||
         (value.activeQuest.progress as number) < visited.length) return false;
     if (quest.target === 'walk' && visited.length !== 0) return false;
-    if (quest.target === 'friend' &&
+    if ((quest.target === 'friend' || quest.target === 'hangout') &&
         visited.some((id) => !isWorldCharacterId(id) || id === quest.friendId)) return false;
   }
 
@@ -386,7 +391,8 @@ export function recordQuestProgress(
     if (!isSafeQuestTargetId(targetId)) {
       return { state, changed: false, readyToTurnIn: false, message: '' };
     }
-    if (action === 'friend' && (!isWorldCharacterId(targetId) || targetId === quest.friendId)) {
+    if ((action === 'friend' || action === 'hangout') &&
+        (!isWorldCharacterId(targetId) || targetId === quest.friendId)) {
       return { state, changed: false, readyToTurnIn: false, message: '' };
     }
     if (active.visitedTargetIds.includes(targetId)) {
