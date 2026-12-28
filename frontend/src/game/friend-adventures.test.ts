@@ -149,7 +149,7 @@ describe('friend adventures', () => {
       giftsGiven: 4
     };
     const migrated = parseFriendAdventureState(JSON.stringify(legacy));
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.activeQuest).toEqual({
       questId: 'quest-npc_mira',
       friendId: 'npc_mira',
@@ -290,5 +290,13 @@ describe('friend adventures', () => {
     expect(() => parseFriendAdventureState('{bad json')).toThrow();
     expect(() => parseFriendAdventureState('x'.repeat(65537))).toThrow();
     expect(isValidFriendAdventureState({ ...state, seeds: -1 })).toBe(false);
+    expect(isValidFriendAdventureState({
+      ...state,
+      dailyInteractions: { townDate: '2026-02-30', repliesUsed: {}, giftedFriendIds: [] }
+    })).toBe(false);
+    expect(isValidFriendAdventureState({
+      ...state,
+      dailyInteractions: { townDate: '2026-12-29', repliesUsed: {}, giftedFriendIds: ['npc_mira', 'npc_mira'] }
+    })).toBe(false);
   });
 });
