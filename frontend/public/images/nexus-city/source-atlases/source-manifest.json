@@ -115,13 +115,13 @@
       "id": "magnific-buildings",
       "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
       "role": "additional-building-source-atlas",
-      "runtimeLoaded": false,
-      "reviewStatus": "Twenty unique Magnific cells retained as archival source references. The live city draws all twenty buildings from authored Phaser blueprints instead.",
+      "runtimeLoaded": true,
+      "reviewStatus": "Twenty distinct complete Magnific 16-bit building cells are live source crops. Each cell is cropped inward, border-keyed, quantized to the shared 32-colour palette and 2px pixel grid at runtime; hand-authored blueprints remain a safe fallback.",
       "provider": "Magnific",
       "creationId": "CqX6X5kEEy",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "Archived source/reference only. Live Nexus City outdoor art is drawn in code; this atlas is retained for provenance, future review and source-art contact sheets, but is not requested by the Play Mode renderer."
+      "runtimeIntegration": "Live Play Mode source: twenty unique bottom-anchored isometric building sprites, cropped by stable building ID."
     },
     {
       "id": "magnific-ground-tiles",
@@ -323,17 +323,17 @@
       "id": "magnific-generated-nature-20261228",
       "path": "/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg",
       "role": "nature-tree-and-props-source-atlas",
-      "runtimeLoaded": false,
+      "runtimeLoaded": true,
       "provider": "Magnific",
       "creationId": "rgugX6vxtc",
-      "reviewStatus": "Seven source silhouettes were considered as references; none are loaded in runtime. Eight distinct Woods silhouettes are hand-drawn in code.",
-      "runtimeIntegration": "Archived source/reference only. Live Nexus City outdoor art is drawn in code; this atlas is retained for provenance, future review and source-art contact sheets, but is not requested by the Play Mode renderer."
+      "reviewStatus": "Seven complete, isolated first-row tree silhouettes are live. Their 9x4 source cells are cropped individually, paper-keyed and reduced to the shared pixel palette; incomplete lower-row props stay archived.",
+      "runtimeIntegration": "Live Play Mode source: seven tree variants assigned deterministically to eighteen fixed city tree-fixture IDs."
     }
   ],
   "sourceInventory": {
     "magnificBuildingAtlasCells": 50,
     "magnificSpecialtyBuildingCellsUsed": 20,
-    "runtimeBuildingSprites": 0,
+    "runtimeBuildingSprites": 20,
     "unassignedPixAICompletedBuildingQuadrants": 16,
     "magnificGeneratedNatureTreeCells": [
       0,
@@ -344,27 +344,38 @@
       7,
       8
     ],
-    "liveRuntimeAtlasCount": 1,
+    "liveRuntimeAtlasCount": 3,
     "liveRuntimeAtlases": [
+      "magnific-buildings",
+      "magnific-generated-nature-20261228",
       "magnific-store-interiors"
     ],
-    "archivedOutdoorAtlases": 29,
+    "archivedOutdoorAtlases": 27,
     "codeDrawnBuildingBlueprints": 20,
     "codeDrawnGatewayVariants": 9,
     "codeDrawnTreeVariants": 8,
-    "codeDrawnOutdoorFixtureRenderer": "drawCityFixture"
+    "codeDrawnOutdoorFixtureRenderer": "drawCityFixture",
+    "runtimeNatureTreeSprites": 7
   },
   "liveRuntimeSources": [
+    {
+      "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+      "role": "20 reviewed isometric building source cells; individually cropped and pixel-quantized"
+    },
+    {
+      "path": "/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg",
+      "role": "7 complete isolated tree silhouettes; stable assignment to 18 district trees"
+    },
     {
       "path": "/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg",
       "role": "interior preview plates"
     }
   ],
   "liveCodeDrawnArt": {
-    "buildings": "20/20 unique NexusBuildingBlueprints",
+    "buildings": "20/20 unique Magnific building source cells are cropped into runtime textures; hand-authored NexusBuildingBlueprints remain the no-texture fallback.",
     "gateways": "9/9 stable destination gateways",
-    "trees": "8/8 deterministic woods tree silhouettes",
-    "outdoorFixtures": "NEXUS_CITY_FIXTURES rendered with drawCityFixture",
+    "trees": "7/7 reviewed source tree variants are runtime sprites across 18 stable district fixture IDs; the existing eight code silhouettes remain the fallback.",
+    "outdoorFixtures": "NEXUS_CITY_FIXTURES use reviewed tree source sprites for their 18 tree IDs and draw all other props with drawCityFixture.",
     "terrainAndRoads": "64x32 isometric ground diamonds rendered by drawNexusIsoTileTop",
     "npcRendering": "35 reviewed 128x128 26-frame source rigs at 1.12x; remaining 45/80 on native identity renderer pending review"
   }
