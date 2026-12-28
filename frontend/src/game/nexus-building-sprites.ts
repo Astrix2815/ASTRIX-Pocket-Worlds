@@ -22,7 +22,10 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
   { key: 'nexus-city-biome-atlas', file: '/images/nexus-city/source-atlases/magnific/biome-tiles.jpg', kind: 'biomes' },
   { key: 'nexus-city-vfx-atlas', file: '/images/nexus-city/source-atlases/magnific/vfx-effects.jpg', kind: 'vfx' },
   { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' },
-  { key: 'nexus-city-weather-atlas', file: '/images/nexus-city/source-atlases/gemini-city-atlas-01.png', kind: 'weather-vfx' }
+  { key: 'nexus-city-weather-atlas', file: '/images/nexus-city/source-atlases/gemini-city-atlas-01.png', kind: 'weather-vfx' },
+  { key: 'nexus-city-ai-gates-atlas', file: '/images/nexus-city/ai-art/gate-atlas.png', kind: 'vfx' },
+  { key: 'nexus-city-ai-terrain-atlas', file: '/images/nexus-city/ai-art/terrain-atlas.png', kind: 'ground' },
+  { key: 'nexus-city-ai-npc-atlas', file: '/images/nexus-city/ai-art/npc-cast-atlas.png', kind: 'complete' }
 ]);
 
 /** Each building uses one unique cell from the shared 10×5 isometric pixel-art atlas. */
@@ -303,7 +306,7 @@ function makeGridCrop(
   removeWhiteBorder(context,width,height);
   return trimAlpha(canvas);
 }
-type AtlasBackgroundMode='paper'|'black'|'charcoal';
+type AtlasBackgroundMode='paper'|'black'|'charcoal'|'transparent';
 
 function removeDarkBorder(context:CanvasRenderingContext2D,width:number,height:number,mode:'black'|'charcoal'):void{
   const image=context.getImageData(0,0,width,height),data=image.data;
@@ -388,7 +391,7 @@ function makeAtlasGridCrop(
   const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
   context.drawImage(source,left,top,width,height,0,0,width,height);
   if(background==='paper')removeWhiteBorder(context,width,height);
-  else removeDarkBorder(context,width,height,background);
+  else if(background==='black'||background==='charcoal')removeDarkBorder(context,width,height,background);
   return trimAlpha(canvas);
 }
 
@@ -438,8 +441,10 @@ export function getNexusCityGroundTextureKey(tile:'grass'|'sand'|'stone'|'water'
 
 export function getNexusCityPathTextureKey(tile:'sand'|'stone',x:number,y:number):string{
   const hash=stableCellHash(x,y);
-  const cell=tile==='sand' ? hash%42 : 56+(hash%14);
-  return 'nexus-city-path-'+cell;
+  // Use the generated atlas's road-only cells. Avoid junction cells here because
+  // the saved tile grid does not store road topology or per-cell rotation.
+  const cells=tile==='sand'?[8,9]:[14,15];
+  return 'nexus-city-ai-terrain-'+cells[hash%cells.length];
 }
 
 /** Select a real room from the inspected interior atlas for each building family. */
@@ -500,7 +505,15 @@ export function getNexusCityDecorationTextureKey(type:string,id:string):string|u
   const hash=stableCellHash(id.length,id.charCodeAt(0)||0);
   if(type==='bridge')return 'nexus-city-elevation-'+([21,29][hash%2]);
   if(type==='waterfall')return 'nexus-city-elevation-'+([4,12][hash%2]);
-  if(type==='portal')return 'nexus-city-vfx-2';
+  if(type==='portal'){
+    const gatewayId=id.replace(/^lobby-portal-/,'');
+    const gatewayCell:Readonly<Record<string,number>>=Object.freeze({
+      genshin:0,hsr:1,zzz:2,wuwa:3,endfield:4,storybook:5,
+      community:0,voice:2,creator:1
+    });
+    const cell=gatewayCell[gatewayId];
+    return cell===undefined?'nexus-city-vfx-2':'nexus-city-ai-gate-'+cell;
+  }
   if(type==='reeds')return undefined;
   if(type==='rock')return 'nexus-city-ground-'+(hash%2===0?38:39);
   if(type==='fence')return 'nexus-city-path-'+(98+(hash%14));
@@ -737,5 +750,12 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   count+=registerGridAtlas(scene,'nexus-city-interior-atlas',5,3,'nexus-city-interior-',256,192,'paper');
   // Gemini Atlas 01 is seasonal atmosphere art, not ground geometry.
   count+=registerGridAtlas(scene,'nexus-city-weather-atlas',6,9,'nexus-city-weather-',96,64,'black');
+  // Magnific Auto v1: isolated transparent sprites from a coherent new city art pass.
+  count+=registerGridAtlas(scene,'nexus-city-ai-gates-atlas',3,2,'nexus-city-ai-gate-',128,152,'transparent');
+  count+=registerGridAtlas(scene,'nexus-city-ai-terrain-atlas',4,4,'nexus-city-ai-terrain-',64,48,'transparent');
+  count+=registerGridAtlas(scene,'nexus-city-ai-npc-atlas',3,2,'nexus-city-ai-npc-',112,160,'transparent');
+  document.documentElement.dataset.nexusCityAiGateArt=String([0,1,2,3,4,5].filter(index=>scene.textures.exists('nexus-city-ai-gate-'+index)).length);
+  document.documentElement.dataset.nexusCityAiTerrainArt=String([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].filter(index=>scene.textures.exists('nexus-city-ai-terrain-'+index)).length);
+  document.documentElement.dataset.nexusCityAiNpcReferenceArt=String([0,1,2,3,4,5].filter(index=>scene.textures.exists('nexus-city-ai-npc-'+index)).length);
   return count;
 }
