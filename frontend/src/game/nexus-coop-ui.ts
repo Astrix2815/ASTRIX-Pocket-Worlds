@@ -84,8 +84,13 @@ window.addEventListener('astrix:coop-lobby-state',(event)=>{
 });
 window.addEventListener('astrix:coop-invite-result',(event)=>{
  const detail=(event as CustomEvent<{activityId?:unknown;code?:unknown;roomId?:unknown;expiresAt?:unknown;errorCode?:unknown}>).detail;
- if(typeof detail?.error==='string'){
-  activeInvite=null;setStatus(detail.error,true);render();return;
+ if(typeof detail?.errorCode==='string'){
+  const copy=TEXT[language()];
+  activeInvite=null;
+  const message=detail.errorCode==='ROOM_HAS_GUESTS'?copy.roomHasGuests:
+   detail.errorCode==='NOT_CONNECTED'?copy.notConnected:
+   detail.errorCode==='INVALID_ACTIVITY'?copy.invalidActivity:copy.failed;
+  setStatus(message,true);render();return;
  }
  if(typeof detail?.activityId!=='string'||typeof detail.code!=='string'||
     !/^[0-9a-f]{64}$/.test(detail.code)||typeof detail.roomId!=='string'||
