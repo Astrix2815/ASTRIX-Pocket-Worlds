@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS } from './multiverse-lobby';
+import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
@@ -88,18 +88,19 @@ describe('Nexus City world template', () => {
     expect(world.decorations.filter((item) => item.type === 'portal')).toHaveLength(9);
   });
 
-  it('thins overlapping legacy tree art without deleting saved world decorations',()=>{
-    expect(NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS).toHaveLength(15);
-    expect(new Set(NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS.map(([x,y])=>x+','+y)).size).toBe(15);
-    for(const [x,y] of NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS){
-      expect(NEXUS_CITY_FIXTURES.some(fixture=>fixture.type==='tree'&&fixture.x===x&&fixture.y===y)).toBe(false);
-    }
+  it('keeps legacy tree records but selects only the spaced fixture grove for Nexus visuals',()=>{
     const world=createMultiverseLobbyWorld();
     const legacyTrees=world.decorations.filter(item=>item.type==='tree');
     expect(legacyTrees.length).toBeGreaterThan(0);
-    for(const tree of legacyTrees){
-      expect(tree.id).toMatch(/^city-tree-\d+$/);
-    }
+    expect(legacyTrees.every(tree=>isNexusCityLegacyTreeDecorationId(tree.id))).toBe(true);
+    expect(isNexusCityLegacyTreeDecorationId('city-tree-0')).toBe(true);
+    expect(isNexusCityLegacyTreeDecorationId('woods-tree-01')).toBe(false);
+    expect(isNexusCityLegacyTreeDecorationId('destination-hsr-tree-01')).toBe(false);
+    const groveTrees=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='tree');
+    expect(groveTrees).toHaveLength(8);
+    expect(new Set(groveTrees.map(fixture=>fixture.id)).size).toBe(8);
+    // Suppression is render-only: all legacy world records remain available to saves.
+    expect(world.decorations.filter(item=>item.type==='tree')).toHaveLength(legacyTrees.length);
   });
 
   it('defines six walkable Preview destinations without changing map scale or spawn',()=>{

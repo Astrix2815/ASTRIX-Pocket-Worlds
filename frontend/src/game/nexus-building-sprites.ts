@@ -517,7 +517,8 @@ export function getNexusCityGroundTextureKey(tile:'grass'|'sand'|'stone'|'water'
 export function getNexusCityPathTextureKey(tile:'sand'|'stone',_x:number,_y:number):string{
   // Keep a stable material per logical terrain type. Randomly alternating the
   // two variants per cell made the paths read as a checkerboard mosaic.
-  const cell=tile==='sand'?0:2;
+  // Use warm limestone for stone streets; cell 2 is dark slate and read as a grey checkerboard in the Market forecourt.
+  const cell=tile==='sand'?0:1;
   return 'nexus-city-ai-road-'+cell;
 }
 

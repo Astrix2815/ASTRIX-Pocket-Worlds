@@ -50,3 +50,10 @@ Generated with Magnific Auto on 2026-12-28. All six image-generation operations 
 - The existing `city-tree-*` world-decoration IDs and positions are preserved. Fifteen dense/overlapping legacy tree anchors are now hidden only by the Nexus City renderer; the newer eight perimeter trees remain the visible forest framing. Remaining legacy tree sprites are smaller (60×90px).
 - The Market Street stone forecourt is reduced from a 5.5×3.2 to a 4.1×2.35 tile ellipse. Stone base colours are clustered in 3×3 groups and each tile uses two lower-contrast paver faces instead of three bright/dark marks, reducing the grey checkerboard effect.
 - Navigation, saved world decoration records, NPC IDs, gateway IDs and all player save fields remain unchanged.
+
+
+## City visual overlap and street-material correction — v6
+
+- Replaced the incomplete 15-coordinate tree suppression with a stable `city-tree-*` ID rule. Every legacy city tree record remains in world/save data but is no longer drawn in Nexus City; the eight spaced `woods-tree-*` fixture sprites remain as the only authored grove trees. Destination-world tree IDs are unaffected. Browser E2E asserts that legacy city tree art was suppressed.
+- Market Street stone paths now use atlas cell 1 (warm limestone cobbles), not cell 2 (dark slate cobbles). This directly removes the large dark-grey block seen over the civic forecourt; the already reduced forecourt footprint and softened stone pavers remain in place.
+- No building footprint, resident ID or position, gateway, navigation tile or player save field was changed.

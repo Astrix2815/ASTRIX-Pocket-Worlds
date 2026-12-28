@@ -23,11 +23,9 @@ export interface LobbyCityFixture {
 export const NEXUS_CITY_SIZE = Object.freeze({ width: 120, height: 120, tileSize: 32 });
 
 /** Legacy saved tree anchors now visually covered by the newer spaced woods perimeter. */
-export const NEXUS_CITY_SUPPRESSED_LEGACY_TREE_POSITIONS: readonly (readonly [number,number])[] = Object.freeze([
-  [84,42],[82,78],[90,78],[114,78],[86,64],
-  [84,90],[116,90],[82,116],[116,116],[82,82],
-  [114,82],[94,72],[108,72],[82,100],[114,104]
-]);
+export function isNexusCityLegacyTreeDecorationId(decorationId:string):boolean{
+  return /^city-tree-\d+$/.test(decorationId);
+}
 export const NEXUS_CITY_SPAWN = Object.freeze({ x: 65, y: 65 });
 
 export interface NexusCityPreviewDistrict {
