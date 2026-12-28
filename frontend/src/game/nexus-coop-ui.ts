@@ -1,5 +1,4 @@
 import { NEXUS_COOP_ACTIVITIES, type NexusCoopActivityId } from './nexus-coop-activities';
-import { normalizeLobbyRoomId } from './lobby-presence';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 
 const TEXT:Readonly<Record<AppLanguage,{
@@ -68,6 +67,7 @@ copyButton?.addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText(message);setStatus('Meetup details copied. Share them privately.');}
  catch{setStatus('Clipboard access is unavailable. Copy the invitation code from the field below.',true);}
 });
+document.querySelector<HTMLButtonElement>('#play-coop-open')?.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:coop-open')));
 closeButton?.addEventListener('click',()=>dialog?.close());
 dialog?.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close();});
 window.addEventListener('astrix:coop-open',()=>{
