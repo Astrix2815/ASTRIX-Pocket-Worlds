@@ -8,16 +8,17 @@ const KEYS = [
   'title','description','name','concept','conceptHint','body','standard','petite','tall',
   'appearance','hair','outfit','accessory','eye','head','colours','skin','hairColour',
   'outfitColour','trim','accent','create','save','cancel','new','active','use','edit',
-  'remove','empty','saved','selected','deleted','limit','deleteConfirm','error'
+  'remove','empty','saved','selected','deleted','limit','deleteConfirm','error',
+  'bio','traits','hobbies','likes','dislikes','background','greeting'
 ] as const;
 
 const WORDS: Record<AppLanguage, string[]> = {
-  en: ['Your characters','Create up to three original companions. They are private to your Player Save.','Name','Character concept','Describe their look or personality in a sentence.','Body type','Standard','Petite','Tall','Appearance','Hair style','Outfit style','Accessory','Eye style','Face shape','Colours','Skin','Hair','Outfit','Trim','Accent','Create character','Save changes','Cancel edit','New character','Active','Use in game','Edit','Delete','No characters yet. Create one to appear in Nexus City.','Character saved to your Player Save.','Active character updated.','Character removed from your Player Save.','You can save up to three characters.','Delete this character?','Could not update your character. Your previous save is safe.'],
-  vi: ['Nhân vật của bạn','Tạo tối đa ba nhân vật đồng hành. Nhân vật được lưu riêng trong Player Save.','Tên','Ý tưởng nhân vật','Mô tả ngoại hình hoặc tính cách trong một câu.','Dáng người','Tiêu chuẩn','Nhỏ nhắn','Cao','Ngoại hình','Kiểu tóc','Kiểu trang phục','Phụ kiện','Kiểu mắt','Dáng mặt','Màu sắc','Da','Tóc','Trang phục','Viền','Điểm nhấn','Tạo nhân vật','Lưu thay đổi','Hủy chỉnh sửa','Nhân vật mới','Đang dùng','Dùng trong game','Sửa','Xóa','Chưa có nhân vật. Hãy tạo một người bạn để xuất hiện tại Nexus City.','Đã lưu nhân vật vào Player Save.','Đã đổi nhân vật đang dùng.','Đã xóa nhân vật khỏi Player Save.','Bạn chỉ có thể lưu tối đa ba nhân vật.','Bạn muốn xóa nhân vật này chứ?','Không thể cập nhật nhân vật. Dữ liệu cũ vẫn an toàn.'],
-  ja: ['あなたのキャラクター','最大3人のオリジナルキャラクターを作成できます。','名前','キャラクター設定','外見や性格を一文で説明してください。','体型','標準','小柄','長身','外見','髪型','服装','アクセサリー','目の形','顔の形','カラー','肌','髪','服','縁取り','アクセント','作成','変更を保存','編集をキャンセル','新しいキャラクター','使用中','ゲームで使用','編集','削除','キャラクターはまだいません。作成するとNexus Cityに登場します。','Player Saveに保存しました。','使用キャラクターを変更しました。','Player Saveから削除しました。','保存できるキャラクターは最大3人です。','このキャラクターを削除しますか？','更新できませんでした。以前のセーブは保護されています。'],
-  'zh-CN': ['你的角色','最多创建三位原创伙伴。角色会保存在你的 Player Save 中。','名称','角色设定','用一句话描述外观或性格。','体型','标准','娇小','高挑','外观','发型','服装风格','配饰','眼睛样式','脸型','颜色','肤色','头发','服装','滚边','点缀','创建角色','保存修改','取消编辑','新角色','当前使用','在游戏中使用','编辑','删除','还没有角色。创建一位伙伴，让TA出现在 Nexus City。','角色已保存到 Player Save。','已切换当前角色。','已从 Player Save 删除角色。','最多只能保存三位角色。','确定删除这位角色吗？','无法更新角色，之前的存档仍然安全。'],
-  hi: ['आपके पात्र','अधिकतम तीन मौलिक साथी बनाएँ। वे आपके Player Save में निजी रूप से सहेजे जाते हैं।','नाम','पात्र की कल्पना','रूप या व्यक्तित्व का एक वाक्य में वर्णन करें।','शरीर का प्रकार','सामान्य','छोटा','लंबा','रूप','बालों की शैली','पोशाक शैली','सहायक वस्तु','आँखों की शैली','चेहरे का आकार','रंग','त्वचा','बाल','पोशाक','किनारा','विशेष रंग','पात्र बनाएँ','बदलाव सहेजें','संपादन रद्द करें','नया पात्र','सक्रिय','गेम में उपयोग करें','संपादित करें','हटाएँ','अभी कोई पात्र नहीं है। Nexus City में आने के लिए एक पात्र बनाएँ।','Player Save में सहेजा गया।','सक्रिय पात्र बदल दिया गया।','Player Save से पात्र हटा दिया गया।','अधिकतम तीन पात्र सहेज सकते हैं।','क्या आप इस पात्र को हटाना चाहते हैं?','अपडेट नहीं हो सका। पिछला सेव सुरक्षित है।'],
-  ko: ['내 캐릭터','최대 세 명의 오리지널 동료를 만들 수 있어요. 캐릭터는 내 Player Save에 저장됩니다.','이름','캐릭터 설정','외모나 성격을 한 문장으로 설명해 주세요.','체형','표준','아담함','키가 큼','외형','헤어스타일','의상 스타일','액세서리','눈 스타일','얼굴형','색상','피부','머리','의상','장식선','포인트','캐릭터 만들기','변경 사항 저장','편집 취소','새 캐릭터','사용 중','게임에서 사용','편집','삭제','아직 캐릭터가 없어요. Nexus City에 등장할 동료를 만들어 보세요.','Player Save에 저장되었습니다.','활성 캐릭터가 변경되었습니다.','Player Save에서 캐릭터를 삭제했습니다.','최대 세 명만 저장할 수 있어요.','이 캐릭터를 삭제할까요?','업데이트하지 못했습니다. 기존 저장 데이터는 안전합니다.']
+  en: ['Your characters','Create up to three original companions. They are private to your Player Save.','Name','Character concept','Describe their look or personality in a sentence.','Body type','Standard','Petite','Tall','Appearance','Hair style','Outfit style','Accessory','Eye style','Face shape','Colours','Skin','Hair','Outfit','Trim','Accent','Create character','Save changes','Cancel edit','New character','Active','Use in game','Edit','Delete','No characters yet. Create one to appear in Nexus City.','Character saved to your Player Save.','Active character updated.','Character removed from your Player Save.','You can save up to three characters.','Delete this character?','Could not update your character. Your previous save is safe.','Bio', 'Traits (comma-separated)', 'Hobbies (comma-separated)', 'Likes (comma-separated)', 'Dislikes (comma-separated)', 'Background', 'Greeting'],
+  vi: ['Nhân vật của bạn','Tạo tối đa ba nhân vật đồng hành. Nhân vật được lưu riêng trong Player Save.','Tên','Ý tưởng nhân vật','Mô tả ngoại hình hoặc tính cách trong một câu.','Dáng người','Tiêu chuẩn','Nhỏ nhắn','Cao','Ngoại hình','Kiểu tóc','Kiểu trang phục','Phụ kiện','Kiểu mắt','Dáng mặt','Màu sắc','Da','Tóc','Trang phục','Viền','Điểm nhấn','Tạo nhân vật','Lưu thay đổi','Hủy chỉnh sửa','Nhân vật mới','Đang dùng','Dùng trong game','Sửa','Xóa','Chưa có nhân vật. Hãy tạo một người bạn để xuất hiện tại Nexus City.','Đã lưu nhân vật vào Player Save.','Đã đổi nhân vật đang dùng.','Đã xóa nhân vật khỏi Player Save.','Bạn chỉ có thể lưu tối đa ba nhân vật.','Bạn muốn xóa nhân vật này chứ?','Không thể cập nhật nhân vật. Dữ liệu cũ vẫn an toàn.','Tiểu sử', 'Tính cách (phân cách bằng dấu phẩy)', 'Sở thích (phân cách bằng dấu phẩy)', 'Điều yêu thích', 'Điều không thích', 'Câu chuyện nền', 'Lời chào'],
+  ja: ['あなたのキャラクター','最大3人のオリジナルキャラクターを作成できます。','名前','キャラクター設定','外見や性格を一文で説明してください。','体型','標準','小柄','長身','外見','髪型','服装','アクセサリー','目の形','顔の形','カラー','肌','髪','服','縁取り','アクセント','作成','変更を保存','編集をキャンセル','新しいキャラクター','使用中','ゲームで使用','編集','削除','キャラクターはまだいません。作成するとNexus Cityに登場します。','Player Saveに保存しました。','使用キャラクターを変更しました。','Player Saveから削除しました。','保存できるキャラクターは最大3人です。','このキャラクターを削除しますか？','更新できませんでした。以前のセーブは保護されています。','プロフィール', '性格（カンマ区切り）', '趣味（カンマ区切り）', '好きなもの', '苦手なもの', '背景', 'あいさつ'],
+  'zh-CN': ['你的角色','最多创建三位原创伙伴。角色会保存在你的 Player Save 中。','名称','角色设定','用一句话描述外观或性格。','体型','标准','娇小','高挑','外观','发型','服装风格','配饰','眼睛样式','脸型','颜色','肤色','头发','服装','滚边','点缀','创建角色','保存修改','取消编辑','新角色','当前使用','在游戏中使用','编辑','删除','还没有角色。创建一位伙伴，让TA出现在 Nexus City。','角色已保存到 Player Save。','已切换当前角色。','已从 Player Save 删除角色。','最多只能保存三位角色。','确定删除这位角色吗？','无法更新角色，之前的存档仍然安全。','简介', '性格（用逗号分隔）', '爱好（用逗号分隔）', '喜欢', '不喜欢', '背景故事', '问候语'],
+  hi: ['आपके पात्र','अधिकतम तीन मौलिक साथी बनाएँ। वे आपके Player Save में निजी रूप से सहेजे जाते हैं।','नाम','पात्र की कल्पना','रूप या व्यक्तित्व का एक वाक्य में वर्णन करें।','शरीर का प्रकार','सामान्य','छोटा','लंबा','रूप','बालों की शैली','पोशाक शैली','सहायक वस्तु','आँखों की शैली','चेहरे का आकार','रंग','त्वचा','बाल','पोशाक','किनारा','विशेष रंग','पात्र बनाएँ','बदलाव सहेजें','संपादन रद्द करें','नया पात्र','सक्रिय','गेम में उपयोग करें','संपादित करें','हटाएँ','अभी कोई पात्र नहीं है। Nexus City में आने के लिए एक पात्र बनाएँ।','Player Save में सहेजा गया।','सक्रिय पात्र बदल दिया गया।','Player Save से पात्र हटा दिया गया।','अधिकतम तीन पात्र सहेज सकते हैं।','क्या आप इस पात्र को हटाना चाहते हैं?','अपडेट नहीं हो सका। पिछला सेव सुरक्षित है।','परिचय', 'स्वभाव (अल्पविराम से अलग करें)', 'शौक (अल्पविराम से अलग करें)', 'पसंद', 'नापसंद', 'पृष्ठभूमि', 'अभिवादन'],
+  ko: ['내 캐릭터','최대 세 명의 오리지널 동료를 만들 수 있어요. 캐릭터는 내 Player Save에 저장됩니다.','이름','캐릭터 설정','외모나 성격을 한 문장으로 설명해 주세요.','체형','표준','아담함','키가 큼','외형','헤어스타일','의상 스타일','액세서리','눈 스타일','얼굴형','색상','피부','머리','의상','장식선','포인트','캐릭터 만들기','변경 사항 저장','편집 취소','새 캐릭터','사용 중','게임에서 사용','편집','삭제','아직 캐릭터가 없어요. Nexus City에 등장할 동료를 만들어 보세요.','Player Save에 저장되었습니다.','활성 캐릭터가 변경되었습니다.','Player Save에서 캐릭터를 삭제했습니다.','최대 세 명만 저장할 수 있어요.','이 캐릭터를 삭제할까요?','업데이트하지 못했습니다. 기존 저장 데이터는 안전합니다.','소개', '성격 (쉼표로 구분)', '취미 (쉼표로 구분)', '좋아하는 것', '싫어하는 것', '배경 이야기', '인사말']
 };
 
 function renderPreview(canvas: HTMLCanvasElement, character: PlayerCharacter): void {
@@ -71,6 +72,15 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
       <form id="player-character-form" class="player-character-form">
         <label class="player-character-field"><span data-copy="name"></span><input name="name" type="text" maxlength="24" required autocomplete="off" /></label>
         <label class="player-character-field"><span data-copy="concept"></span><textarea name="concept" maxlength="1000" rows="2" required></textarea><small data-copy="conceptHint"></small></label>
+        <label class="player-character-field"><span data-copy="bio"></span><textarea name="bio" maxlength="240" rows="2"></textarea></label>
+        <div class="player-character-form-grid player-character-personality-grid">
+          <label class="player-character-field"><span data-copy="traits"></span><input name="traits" type="text" maxlength="245" /></label>
+          <label class="player-character-field"><span data-copy="hobbies"></span><input name="hobbies" type="text" maxlength="325" /></label>
+          <label class="player-character-field"><span data-copy="likes"></span><input name="likes" type="text" maxlength="325" /></label>
+          <label class="player-character-field"><span data-copy="dislikes"></span><input name="dislikes" type="text" maxlength="325" /></label>
+        </div>
+        <label class="player-character-field"><span data-copy="background"></span><textarea name="background" maxlength="240" rows="2"></textarea></label>
+        <label class="player-character-field"><span data-copy="greeting"></span><textarea name="greeting" maxlength="160" rows="2"></textarea></label>
         <div class="player-character-form-grid">
           <label class="player-character-field"><span data-copy="body"></span><select name="bodyBase"><option value="standard" data-copy="standard"></option><option value="petite" data-copy="petite"></option><option value="tall" data-copy="tall"></option></select></label>
           <label class="player-character-field"><span data-copy="hair"></span><select name="hair"></select></label>
@@ -199,6 +209,13 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
     editingId = character.id;
     field('name').value = character.name;
     field('concept').value = character.concept;
+    field('bio').value = character.bio;
+    field('traits').value = character.personality.traits.join(', ');
+    field('hobbies').value = character.personality.hobbies.join(', ');
+    field('likes').value = character.personality.likes.join(', ');
+    field('dislikes').value = character.personality.dislikes.join(', ');
+    field('background').value = character.background;
+    field('greeting').value = character.greeting;
     field('bodyBase').value = character.appearance.bodyBase;
     for (const name of ['hair','outfit','accessory','eye','head'] as const) {
       field(name).value = String(character.appearance.style[name]);
@@ -219,7 +236,7 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
       const draft = parsePlayerCharacterDraft(JSON.stringify({
         schemaVersion: 1,
         name: field('name').value,
-        bio: '',
+        bio: field('bio').value,
         concept: field('concept').value,
         appearance: {
           bodyBase: field('bodyBase').value,
@@ -238,9 +255,14 @@ export function mountPlayerCharacterStudio(root: HTMLElement | null, getLanguage
             head: Number(field('head').value)
           }
         },
-        personality: { traits: [], hobbies: [], likes: [], dislikes: [] },
-        background: '',
-        greeting: ''
+        personality: {
+          traits: field('traits').value.split(',').map((item) => item.trim()).filter(Boolean).slice(0, 6),
+          hobbies: field('hobbies').value.split(',').map((item) => item.trim()).filter(Boolean).slice(0, 8),
+          likes: field('likes').value.split(',').map((item) => item.trim()).filter(Boolean).slice(0, 8),
+          dislikes: field('dislikes').value.split(',').map((item) => item.trim()).filter(Boolean).slice(0, 8)
+        },
+        background: field('background').value,
+        greeting: field('greeting').value
       }));
       const id = editingId ?? newId();
       const character = confirmPlayerCharacterDraft(draft, id);
