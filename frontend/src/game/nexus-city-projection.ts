@@ -18,7 +18,16 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
 
 export interface NexusIsoPoint { x: number; y: number; }
 export interface NexusIsoRect { x: number; y: number; width: number; height: number; }
-export interface NexusIsoTileNeighbours { north?: TileType; east?: TileType; south?: TileType; west?: TileType; }
+export interface NexusIsoTileNeighbours {
+  north?: TileType;
+  east?: TileType;
+  south?: TileType;
+  west?: TileType;
+  northEast?: TileType;
+  southEast?: TileType;
+  southWest?: TileType;
+  northWest?: TileType;
+}
 
 /** Match the canvas below the diamond grid to the meadow's base colour. */
 export const NEXUS_ISO_BASE_GRASS_COLOR = 0x6d9758;
@@ -381,6 +390,25 @@ export function drawNexusIsoTileTop(
       pixel(graphics,0x91b86a,centerX+21,centerY-1,2,2,0.62);
     }
     if ((seed & 7) === 2) pixel(graphics,0xe7d3a5,centerX+14,centerY+1,4,2,0.66);
+
+    // In a 64×32 isometric grid, diagonally adjacent logical cells meet only
+    // at one diamond tip. Extend a small packed-earth bridge across that tip
+    // so curved paths remain visually continuous instead of looking like
+    // separate tan beads. This is display-only; the 32px walk grid is untouched.
+    const pathBase=terrainColor('sand',patchSeed,season);
+    const connectTip=(tipX:number,tipY:number)=>{
+      pixelPolygon(graphics,[
+        {x:tipX-10,y:tipY-5},
+        {x:tipX+10,y:tipY-5},
+        {x:tipX+10,y:tipY+5},
+        {x:tipX-10,y:tipY+5}
+      ],pathBase,0.98);
+      pixel(graphics,0xe5d0a4,tipX-4,tipY-2,8,2,0.38);
+    };
+    if(neighbours?.northEast==='sand')connectTip(centerX+HALF_W,centerY);
+    if(neighbours?.southWest==='sand')connectTip(centerX-HALF_W,centerY);
+    if(neighbours?.northWest==='sand')connectTip(centerX,centerY-HALF_H);
+    if(neighbours?.southEast==='sand')connectTip(centerX,centerY+HALF_H);
   } else if (tile === 'grass') {
     // Sparse clumps, not a repeated tuft on every diamond, keep large meadows calm.
     if ((seed & 3) === 0) {
@@ -396,13 +424,17 @@ export function drawNexusIsoTileTop(
       pixel(graphics,0xe4eee6,frostX,frostY,4,2,0.72);
       pixel(graphics,0xd4e3d8,frostX+8,frostY+4,2,2,0.68);
     }
-    if ((seed & (season==='spring'?15:31)) === 4) {
+    // Keep wildflowers as occasional readable clusters, not hundreds of
+    // isolated pale dashes scattered across the meadow at gameplay zoom.
+    if ((seed & 127) === 37) {
       const bloomX=centerX+7+((seed>>>12)&3)*2;
       const bloomY=centerY-3+((seed>>>16)&3)*2;
-      const petal=season==='autumn'?0xd88c46:season==='winter'?0xe0e7df:0xf0c4c1;
-      pixel(graphics,petal,bloomX,bloomY,4,2,0.96);
-      pixel(graphics,season==='autumn'?0xf1c16b:0xffe3a0,bloomX+2,bloomY-2,2,2,0.98);
-      pixel(graphics,season==='winter'?0xf0f2e9:0x5d8847,bloomX+2,bloomY+2,2,2,0.92);
+      const petal=season==='autumn'?0xd88c46:season==='winter'?0xe0e7df:0xdca0a6;
+      pixel(graphics,petal,bloomX,bloomY,4,4,0.96);
+      pixel(graphics,petal,bloomX+4,bloomY+2,4,4,0.94);
+      pixel(graphics,petal,bloomX+2,bloomY+4,4,2,0.92);
+      pixel(graphics,season==='autumn'?0xffd17a:0xffe3a0,bloomX+2,bloomY+2,2,2,0.98);
+      pixel(graphics,season==='winter'?0xf0f2e9:0x5d8847,bloomX+4,bloomY+6,2,2,0.92);
     } else if ((seed & 7) === 1) {
       const leafOrGrass=season==='autumn'?0xb9853f:season==='winter'?0xdfe5dc:0x5d914e;
       pixel(graphics,leafOrGrass,centerX-7,centerY+4,4,2,0.88);
