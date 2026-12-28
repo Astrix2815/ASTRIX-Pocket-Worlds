@@ -217,9 +217,6 @@ function addTownDays(townDate: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-function getTownDayOrdinal(townDate: string): number {
-  return Math.floor(Date.parse(townDate + 'T00:00:00.000Z') / 86_400_000);
-}
 
 function createTownDateInstant(townDate: string): Date {
   const townNoonUtc = Date.parse(townDate + 'T12:00:00.000Z');
