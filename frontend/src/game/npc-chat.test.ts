@@ -359,6 +359,41 @@ describe('offline NPC conversation', () => {
     expect(() => clearNpcChatConversation(save, 'unknown')).toThrow();
   });
 
+  it('moves the most recently used NPC conversation to the end of the retention order', () => {
+    const first = buildNpcChatTurn('npc_mira', 'I like gardens.');
+    const second = buildNpcChatTurn('npc_fable', 'Tell me a story about stars.');
+    let save = withNpcChatMemory(createDefaultNpcChatSave(), 'npc_mira', first.memory);
+    save = withNpcChatMemory(save, 'npc_fable', second.memory);
+    save = withNpcChatMemory(save, 'npc_mira', first.memory);
+    expect(Object.keys(save.conversations)).toEqual(['npc_fable', 'npc_mira']);
+  });
+
+  it('compacts the oldest transcripts instead of dropping residents when the global chat cap is reached', async () => {
+    const { WORLD_CHARACTERS } = await import('./world-characters');
+    let save = createDefaultNpcChatSave();
+    for (const friend of WORLD_CHARACTERS) {
+      const memory = {
+        ...createDefaultNpcChatMemory(),
+        messageCount: 12,
+        rapport: 18,
+        lastIntent: 'curiosity' as const,
+        playerLikes: ['quiet gardens', 'stargazing'],
+        sharedMoments: ['picnic', 'stargazing', 'stroll'],
+        recentMessages: Array.from({ length: 12 }, (_, index) => ({
+          role: index % 2 === 0 ? 'player' as const : 'npc' as const,
+          text: (index % 2 === 0 ? 'p' : 'r').repeat(index % 2 === 0 ? 240 : 700)
+        }))
+      };
+      save = withNpcChatMemory(save, friend.id, memory);
+    }
+    const serialized = serializeNpcChatSave(save);
+    const restored = parseNpcChatSave(serialized);
+    expect(serialized.length).toBeLessThanOrEqual(180 * 1024);
+    expect(Object.keys(restored.conversations)).toHaveLength(WORLD_CHARACTERS.length);
+    expect(Object.values(restored.conversations).every((memory) => memory.recentMessages.length >= 1)).toBe(true);
+    expect(getNpcChatMemory(restored, WORLD_CHARACTERS.at(-1)!.id).rapport).toBe(18);
+  });
+
   it('persists recent conversation history with bounded, validated local data', () => {
     const save = createDefaultNpcChatSave();
     const first = buildNpcChatTurn('npc_lumi', 'Do you like the stars?');
