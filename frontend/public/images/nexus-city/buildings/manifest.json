@@ -203,13 +203,13 @@
       },
       "status": "runtime-atlas-derived",
       "source": {
-        "file": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
-        "quadrant": 1,
-        "layout": "2x2"
+        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+        "cellIndex": 21,
+        "layout": "10x5"
       },
       "runtimeTextureKey": "nexus-city-sprite-city-building-observatory-11",
       "outputKind": "runtime-generated-canvas-texture",
-      "visualReviewStatus": "candidate match selected from existing CI contact sheet; source-prompt and gameplay-zoom approval still pending"
+      "visualReviewStatus": "moved from painterly PixAI quadrant to the shared Magnific pixel-art atlas; identity silhouette still requires gameplay-zoom validation"
     },
     {
       "id": "city-building-artisan-guild-12",
@@ -414,14 +414,14 @@
     "pixAIModularComponentAtlases": 4,
     "pixAICompletedBuildingQuadrants": 2,
     "magnificBuildingAtlasCells": 50,
-    "magnificSpecialtyBuildingCellsUsed": 18,
+    "magnificSpecialtyBuildingCellsUsed": 20,
     "runtimeBuildingSprites": 20,
     "standaloneBuildingPngExports": 0,
-    "unassignedPixAICompletedBuildingQuadrants": 14
+    "unassignedPixAICompletedBuildingQuadrants": 16
   },
   "backgroundRemoval": "adaptive border-connected warm-paper flood fill per source cell; enclosed plaster and stone remain preserved",
   "proceduralSpecialtyFallbacks": [],
   "componentAtlasesAreRegisteredAsTransparentTextures": true,
-  "assetDelivery": "All 20 stable building IDs use unique runtime-generated textures from the existing repository artwork: 18 selected Magnific 10x5 cells plus two complete-building quadrants from the original PixAI atlas. No replacement art was generated. Candidate visual matching is tracked separately from final gameplay-zoom/source-prompt approval.",
-  "visualReviewNote": "The CI contact sheets were used to correct clear role mismatches and avoid duplicate dome/cottage assignments. The eight rows marked candidate-match remain subject to source-prompt and normal gameplay-zoom review. Unique source slots prove non-duplication only; they do not by themselves certify building identity or final art quality."
+  "assetDelivery": "All 20 stable building IDs use unique runtime-generated textures from the same existing Magnific 10x5 pixel-art architecture atlas. PixAI complete-building sheets remain preserved as source references, but are no longer mixed into the live building cast. Stable IDs and footprints are unchanged.",
+  "visualReviewNote": "The 20 runtime building sprites now share one source atlas, camera and pixel-art rendering language. Unique source slots prove non-duplication only; identity silhouette, scale and overlap still require desktop/mobile gameplay screenshot review."
 }
