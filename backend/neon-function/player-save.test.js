@@ -35,7 +35,7 @@ function playerSave(schemaVersion = 7) {
       ? { worldClock: { schemaVersion: 1, worldTimeMs: Date.parse('2026-12-27T14:00:00.000Z'), realMsRemainder: 0, paused: false } }
       : {}),
     ...(schemaVersion >= 7
-      ? { playerCharacters: { schemaVersion: 1, characters: [] } }
+      ? { playerCharacters: { schemaVersion: 1, characters: [], selectedCharacterId: null } }
       : {})
   };
 }
@@ -124,6 +124,13 @@ test("validates legacy v2/v3/v4/v5 and complete v6 estate, farm and WorldClock d
     { ...samplePlayerCharacter(), concept: "<script>alert(1)</script>" }
   ];
   assert.equal(validatePlayerSaveDocument(unsafeCharacterTextSave).ok, false);
+  const invalidSelectionSave = playerSave(7);
+  invalidSelectionSave.playerCharacters.selectedCharacterId = "player_character_ffffffffffffffff";
+  assert.equal(validatePlayerSaveDocument(invalidSelectionSave).ok, false);
+  const validSelectionSave = playerSave(7);
+  validSelectionSave.playerCharacters.characters = [samplePlayerCharacter()];
+  validSelectionSave.playerCharacters.selectedCharacterId = samplePlayerCharacter().id;
+  assert.equal(validatePlayerSaveDocument(validSelectionSave).ok, true);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(5), farm: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(5), farm: { schemaVersion: 1, planters: { invalid: {} } } }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(6), worldClock: undefined }).ok, false);
