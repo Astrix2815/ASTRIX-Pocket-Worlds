@@ -218,6 +218,21 @@
                   <small id="play-world-clock-label" role="status" aria-live="polite">Town time · 08:00</small>
                   <button id="play-world-clock-sleep" type="button">Sleep until morning</button>
                 </section>
+                <section id="play-daily-board-widget" class="play-daily-board-widget" hidden aria-label="Daily activities">
+                  <button id="play-daily-board-toggle" class="play-daily-board-toggle" type="button" aria-expanded="false" aria-controls="play-daily-board-panel">
+                    <span id="play-daily-board-toggle-label">📋 Daily ideas</span>
+                    <span class="play-daily-board-chevron" aria-hidden="true">⌄</span>
+                  </button>
+                  <div id="play-daily-board-panel" class="play-daily-board-panel" hidden>
+                    <header class="play-daily-board-heading">
+                      <strong id="play-daily-board-title">Today in Nexus City</strong>
+                      <small id="play-daily-board-date"></small>
+                    </header>
+                    <p id="play-daily-board-subtitle"></p>
+                    <div id="play-daily-board-activities" class="play-daily-board-activities"></div>
+                    <small id="play-daily-board-note" class="play-daily-board-note"></small>
+                  </div>
+                </section>
                 <small id="play-player-name">Playing as Wanderer</small>
                 <small id="play-position">Position —</small>
                 <section class="play-inventory-tools" aria-label="Player inventory">
@@ -626,6 +641,7 @@
         <p class="account-privacy-note">Do not share your password. ASTRIX stores your account session with Neon Auth; world documents are stored separately from your login credentials.</p>
       </div>
     </dialog>
+    <script type="module" src="/src/game/nexus-city-daily-board-ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
