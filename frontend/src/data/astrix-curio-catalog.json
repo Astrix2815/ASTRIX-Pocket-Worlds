@@ -1,0 +1,280 @@
+{
+  "schemaVersion": 1,
+  "source": "Astrix2815/ASTRIX:museum/catalog.py",
+  "sourceRevision": "main",
+  "kind": "catalog-reference-only",
+  "ownershipIncluded": false,
+  "note": "Canonical ASTRIX Curio identities mirrored for UI/schema validation only. This file does not prove player ownership; owned exhibits must come from the signed Museum bridge snapshot.",
+  "curios": [
+    {
+      "id": "CUR-001",
+      "canonicalId": "ASTRIX:CUR-001",
+      "name": "The Atlas of Dying Stars",
+      "category": "The Starbound Atlas",
+      "artwork": "CUR-001_the_atlas_of_dying_stars.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-002",
+      "canonicalId": "ASTRIX:CUR-002",
+      "name": "The Celestial Meridian",
+      "category": "The Starbound Atlas",
+      "artwork": "CUR-002_the_celestial_meridian.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-003",
+      "canonicalId": "ASTRIX:CUR-003",
+      "name": "The Observatory of Forgotten Suns",
+      "category": "The Starbound Atlas",
+      "artwork": "CUR-003_the_observatory_of_forgotten_suns.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-004",
+      "canonicalId": "ASTRIX:CUR-004",
+      "name": "The Starfall Hourglass",
+      "category": "The Starbound Atlas",
+      "artwork": "CUR-004_the_starfall_hourglass.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-005",
+      "canonicalId": "ASTRIX:CUR-005",
+      "name": "The Navigator's Last Compass",
+      "category": "The Starbound Atlas",
+      "artwork": "CUR-005_the_navigators_last_compass.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-006",
+      "canonicalId": "ASTRIX:CUR-006",
+      "name": "The Chronos Shard",
+      "category": "Chronicles Beyond Time",
+      "artwork": "CUR-006_the_chronos_shard.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-007",
+      "canonicalId": "ASTRIX:CUR-007",
+      "name": "The Clockwork of Eternity",
+      "category": "Chronicles Beyond Time",
+      "artwork": "CUR-007_the_clockwork_of_eternity.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-008",
+      "canonicalId": "ASTRIX:CUR-008",
+      "name": "The Hour of the Unborn",
+      "category": "Chronicles Beyond Time",
+      "artwork": "CUR-008_the_hour_of_the_unborn.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-009",
+      "canonicalId": "ASTRIX:CUR-009",
+      "name": "The Last King's Pocket Watch",
+      "category": "Chronicles Beyond Time",
+      "artwork": "CUR-009_the_last_kings_pocket_watch.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-010",
+      "canonicalId": "ASTRIX:CUR-010",
+      "name": "The Paradoxical Crown",
+      "category": "Chronicles Beyond Time",
+      "artwork": "CUR-010_the_paradoxical_crown.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-011",
+      "canonicalId": "ASTRIX:CUR-011",
+      "name": "The Heart of the Hollow",
+      "category": "Relics of the Abyss",
+      "artwork": "CUR-011_the_heart_of_the_hollow.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-012",
+      "canonicalId": "ASTRIX:CUR-012",
+      "name": "The Nameless Obelisk",
+      "category": "Relics of the Abyss",
+      "artwork": "CUR-012_the_nameless_obelisk.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-013",
+      "canonicalId": "ASTRIX:CUR-013",
+      "name": "The Abyssal Tear",
+      "category": "Relics of the Abyss",
+      "artwork": "CUR-013_the_abyssal_tear.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-014",
+      "canonicalId": "ASTRIX:CUR-014",
+      "name": "The Silent Singularity",
+      "category": "Relics of the Abyss",
+      "artwork": "CUR-014_the_silent_singularity.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-015",
+      "canonicalId": "ASTRIX:CUR-015",
+      "name": "The Shattered Gate",
+      "category": "Relics of the Abyss",
+      "artwork": "CUR-015_the_shattered_gate.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-016",
+      "canonicalId": "ASTRIX:CUR-016",
+      "name": "The Memory of a Thousand Worlds",
+      "category": "Echoes of Eternity",
+      "artwork": "CUR-016_the_memory_of_a_thousand_worlds.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-017",
+      "canonicalId": "ASTRIX:CUR-017",
+      "name": "The Choir of Silent Souls",
+      "category": "Echoes of Eternity",
+      "artwork": "CUR-017_the_choir_of_silent_souls.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-018",
+      "canonicalId": "ASTRIX:CUR-018",
+      "name": "The Archive of Lost Names",
+      "category": "Echoes of Eternity",
+      "artwork": "CUR-018_the_archive_of_lost_names.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-019",
+      "canonicalId": "ASTRIX:CUR-019",
+      "name": "The Echoing Reliquary",
+      "category": "Echoes of Eternity",
+      "artwork": "CUR-019_the_echoing_reliquary.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-020",
+      "canonicalId": "ASTRIX:CUR-020",
+      "name": "The Last Photograph",
+      "category": "Echoes of Eternity",
+      "artwork": "CUR-020_the_last_photograph.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-021",
+      "canonicalId": "ASTRIX:CUR-021",
+      "name": "The First Flame Vessel",
+      "category": "Genesis Remnants",
+      "artwork": "CUR-021_the_first_flame_vessel.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-022",
+      "canonicalId": "ASTRIX:CUR-022",
+      "name": "The Seed of Creation",
+      "category": "Genesis Remnants",
+      "artwork": "CUR-022_the_seed_of_creation.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-023",
+      "canonicalId": "ASTRIX:CUR-023",
+      "name": "The Leviathan's Eye",
+      "category": "Genesis Remnants",
+      "artwork": "CUR-023_the_leviathans_eye.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-024",
+      "canonicalId": "ASTRIX:CUR-024",
+      "name": "The Root of the World",
+      "category": "Genesis Remnants",
+      "artwork": "CUR-024_the_root_of_the_world.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-025",
+      "canonicalId": "ASTRIX:CUR-025",
+      "name": "The Crown of the First Dawn",
+      "category": "Genesis Remnants",
+      "artwork": "CUR-025_the_crown_of_the_first_dawn.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-026",
+      "canonicalId": "ASTRIX:CUR-026",
+      "name": "The Seraphic Prism",
+      "category": "Heirlooms of the Firmament",
+      "artwork": "CUR-026_the_seraphic_prism.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-027",
+      "canonicalId": "ASTRIX:CUR-027",
+      "name": "The Throne of the Starborn",
+      "category": "Heirlooms of the Firmament",
+      "artwork": "CUR-027_the_throne_of_the_starborn.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-028",
+      "canonicalId": "ASTRIX:CUR-028",
+      "name": "The Astral Covenant",
+      "category": "Heirlooms of the Firmament",
+      "artwork": "CUR-028_the_astral_covenant.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-029",
+      "canonicalId": "ASTRIX:CUR-029",
+      "name": "The Wings of the Celestial",
+      "category": "Heirlooms of the Firmament",
+      "artwork": "CUR-029_the_wings_of_the_celestial.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    },
+    {
+      "id": "CUR-030",
+      "canonicalId": "ASTRIX:CUR-030",
+      "name": "The Eternal Dawn Bell",
+      "category": "Heirlooms of the Firmament",
+      "artwork": "CUR-030_the_eternal_dawn_bell.webp",
+      "kind": "curio",
+      "game": "ASTRIX"
+    }
+  ]
+}
