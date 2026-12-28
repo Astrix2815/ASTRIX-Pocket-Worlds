@@ -1959,7 +1959,7 @@ export class PlayScene extends Phaser.Scene {
       steps=24
     ):void=>{
       const samples=sampleNexusCitySpline(route,steps);
-      let run:Phaser.Math.Vector2[]=[];
+      let run:Array<{x:number;y:number}>=[];
       const strokeRun=():void=>{
         if(run.length<2){run=[];return;}
         graphics.lineStyle(width,color,alpha);
