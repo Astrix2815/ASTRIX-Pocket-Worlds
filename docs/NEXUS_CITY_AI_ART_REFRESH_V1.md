@@ -36,3 +36,10 @@ Generated with Magnific Auto on 2026-12-28. All six image-generation operations 
 - Twelve numbered resident sheets (Comet, Maple, Cocoa, Daisy, Socks, Soda, Lilac, Oreo, Moonie, Rusty, Poppy and Sprinkles) were visually cross-checked against the canonical names, role-related props and primary palette. They are enabled for this preview only; owner sign-off remains pending.
 - Nexus City now uses 35/80 source-rig residents; the remaining 45/80 keep identity-safe native rendering (40 provisional pairings and five sheets with unresolved art/identity notes remain disabled).
 - All canonical NPC IDs, positions, navigation, routines, save data and the 26-frame animation contract are preserved.
+
+
+## Grove and mobile readability correction — v4
+
+- Replaced overlapping auto-detected nature-atlas strips with six isolated source crops from the six standalone first-row tree silhouettes. Each tree sprite is trimmed and alpha-keyed independently; the runtime reports all six tree variants loaded.
+- Replaced the dense 24-tree block with eight well-spaced, visual-only perimeter trees around the woods clearing. Tree display size is reduced to 68×100px; no path, navigation, collision, saved decoration or resident position changes.
+- Mobile Nexus City HUD width is capped at 170px and expanded content at 190px. Daily activity cards use tighter spacing and smaller secondary copy; the full suggestions remain scrollable. Browser E2E asserts the mobile HUD bounds and all six tree textures.

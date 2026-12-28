@@ -2140,7 +2140,7 @@ export class PlayScene extends Phaser.Scene {
         this.cityFixtureGraphics.push(graphic);
         if(hasFixtureArt&&fixtureTextureKey){
           const fixtureDisplay={
-            tree:{width:86,height:124,offsetY:4,originY:0.96},
+            tree:{width:68,height:100,offsetY:3,originY:0.96},
             bridge:{width:104,height:76,offsetY:12,originY:0.82},
             waterfall:{width:88,height:78,offsetY:10,originY:0.84},
             fence:{width:78,height:48,offsetY:5,originY:0.92},

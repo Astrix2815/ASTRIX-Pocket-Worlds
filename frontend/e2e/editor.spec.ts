@@ -1896,6 +1896,12 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect.poll(() => dailyBoardCards.count()).toBeGreaterThanOrEqual(3);
   await expect(dailyBoardDate).toHaveText('2026-12-21');
   await expect(page.locator('#play-daily-board-note')).toContainText('Suggestions only');
+  if(testInfo.project.name==='mobile-chromium'){
+    const mobileHudBounds=await page.locator('.play-hud-copy').boundingBox();
+    expect(mobileHudBounds).not.toBeNull();
+    expect(mobileHudBounds!.width).toBeLessThanOrEqual(176);
+    expect(mobileHudBounds!.height).toBeLessThanOrEqual(196);
+  }
   const townClockLabel = page.locator('#play-world-clock-label');
   const townSleepButton = page.locator('#play-world-clock-sleep');
   await expect(page.locator('#play-world-clock-tools')).toBeVisible();
@@ -2212,6 +2218,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-secondary-gate-art','4');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-prop-art','16');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-ai-prop-transparent-state','16/16');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-tree-art','6');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');

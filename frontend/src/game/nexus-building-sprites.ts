@@ -679,67 +679,22 @@ export function getNexusCityModuleTextureKey(sheetIndex:number,componentIndex:nu
   return 'nexus-city-module-'+Math.max(0,Math.floor(sheetIndex))+'-'+Math.max(0,Math.floor(componentIndex));
 }
 
-const NEXUS_CITY_TREE_FALLBACK_CROPS = Object.freeze([
-  {left:0.006,top:0.0,width:0.085,height:0.17},
-  {left:0.075,top:0.0,width:0.088,height:0.17},
-  {left:0.15,top:0.0,width:0.09,height:0.17},
-  {left:0.225,top:0.0,width:0.085,height:0.17},
-  {left:0.30,top:0.0,width:0.09,height:0.17},
-  {left:0.385,top:0.0,width:0.095,height:0.17},
-  {left:0.47,top:0.0,width:0.09,height:0.17}
+// The first nature-atlas row contains six separately authored tree silhouettes.
+// Keeping their crops explicit prevents nearby canopy/shrub cells from merging
+// into a single oversized sprite when the paper-keying pass changes slightly.
+const NEXUS_CITY_TREE_SOURCE_CROPS = Object.freeze([
+  {left:0.004,top:0,width:0.098,height:0.19},
+  {left:0.105,top:0,width:0.098,height:0.19},
+  {left:0.204,top:0,width:0.093,height:0.19},
+  {left:0.298,top:0,width:0.088,height:0.19},
+  {left:0.389,top:0,width:0.091,height:0.19},
+  {left:0.483,top:0,width:0.090,height:0.22}
 ] as const);
 
-/**
- * Find the seven large, isolated tree silhouettes in the first row of the
- * nature sheet. Manual full-width bands accidentally included the second row
- * of shrubs and produced rectangular multi-tree sprites in the playable map.
- */
 function findNexusCityTreeCrops(
-  source:CanvasImageSource&{width:number;height:number}
+  _source:CanvasImageSource&{width:number;height:number}
 ):{left:number;top:number;width:number;height:number}[]{
-  const canvas=document.createElement('canvas');
-  canvas.width=source.width;canvas.height=source.height;
-  const context=canvas.getContext('2d',{willReadFrequently:true});
-  if(!context)return [...NEXUS_CITY_TREE_FALLBACK_CROPS];
-  context.drawImage(source,0,0);
-  removeWhiteBorder(context,canvas.width,canvas.height);
-  const data=context.getImageData(0,0,canvas.width,canvas.height).data;
-  const width=canvas.width,height=canvas.height;
-  const scanHeight=Math.min(height,Math.floor(height*0.23));
-  const visited=new Uint8Array(width*scanHeight),stack=new Int32Array(width*scanHeight);
-  const trees:{left:number;top:number;right:number;bottom:number;area:number}[]=[];
-  for(let start=0;start<width*scanHeight;start++){
-    if(visited[start])continue;
-    const alpha=data[start*4+3]??0;
-    if(alpha<=16){visited[start]=1;continue;}
-    let stackSize=0,area=0;
-    stack[stackSize++]=start;visited[start]=1;
-    let minX=width,minY=scanHeight,maxX=-1,maxY=-1;
-    while(stackSize){
-      const index=stack[--stackSize]!,x=index%width,y=Math.floor(index/width);
-      area++;
-      minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
-      const neighbours=[
-        x>0?index-1:-1,x+1<width?index+1:-1,
-        y>0?index-width:-1,y+1<scanHeight?index+width:-1
-      ];
-      for(const next of neighbours){
-        if(next<0||visited[next])continue;
-        visited[next]=1;
-        if((data[next*4+3]??0)>16)stack[stackSize++]=next;
-      }
-    }
-    const boxWidth=maxX-minX+1,boxHeight=maxY-minY+1;
-    if(area<850||boxWidth<34||boxHeight<65||boxWidth>170||boxHeight>scanHeight*0.92)continue;
-    trees.push({left:minX,top:minY,right:maxX,bottom:maxY,area});
-  }
-  const selected=trees.sort((a,b)=>b.area-a.area).slice(0,7).sort((a,b)=>a.left-b.left);
-  if(selected.length!==7)return [...NEXUS_CITY_TREE_FALLBACK_CROPS];
-  return selected.map(item=>{
-    const left=Math.max(0,item.left-7),top=Math.max(0,item.top-7);
-    const right=Math.min(width,item.right+8),bottom=Math.min(height,item.bottom+9);
-    return {left:left/width,top:top/height,width:(right-left)/width,height:(bottom-top)/height};
-  });
+  return NEXUS_CITY_TREE_SOURCE_CROPS.map(rect=>({...rect}));
 }
 
 function makeNatureCrop(
@@ -765,7 +720,7 @@ export function getNexusCityNatureTextureKey(decorationId:string):string {
     hash^=decorationId.charCodeAt(index);
     hash=Math.imul(hash,16777619);
   }
-  return 'nexus-city-tree-'+((hash>>>0)%7);
+  return 'nexus-city-tree-'+((hash>>>0)%NEXUS_CITY_TREE_SOURCE_CROPS.length);
 }
 
 /** Called only in Nexus Play Mode after its eight source atlases have loaded. */
@@ -821,6 +776,9 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
       if(!canvas)return;
       scene.textures.addCanvas(key,canvas);count++;
     });
+    document.documentElement.dataset.nexusCityTreeArt=String(
+      NEXUS_CITY_TREE_SOURCE_CROPS.filter((_,index)=>scene.textures.exists('nexus-city-tree-'+index)).length
+    );
   }
   // Additional environment sheets are cut into individual 2px-grid sprites.
   count+=registerGridAtlas(scene,'nexus-city-ground-atlas',9,5,'nexus-city-ground-',64,48,'paper');

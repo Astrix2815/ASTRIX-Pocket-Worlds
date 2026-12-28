@@ -2127,9 +2127,9 @@ html[data-preview-mode="city"] .play-minimap-widget {
     top:54px;
     left:8px;
     right:auto;
-    width:min(190px,calc(100vw - 148px));
+    width:min(170px,calc(100vw - 148px));
     max-width:none;
-    max-height:min(21dvh,148px);
+    max-height:min(44dvh,190px);
     margin:0 !important;
     padding:6px 7px;
     gap:3px;
@@ -2340,9 +2340,10 @@ html[data-preview-mode="city"] .play-minimap-widget {
 .play-daily-board-goal { color: #9dd9ed; font-size: 8px; }
 .play-daily-board-note { color: #8e91ac; font-size: 8px; line-height: 1.4; }
 @media (max-width: 620px) {
-  .play-daily-board-widget { padding: 6px; }
-  .play-daily-board-card { padding: 7px; }
-  .play-daily-board-toggle { min-height: 34px; font-size: 10px; }
+  .play-daily-board-widget { padding: 4px; gap: 4px; }
+  .play-daily-board-card { padding: 5px 6px; gap: 2px; }
+  .play-daily-board-card p { font-size: 7px; line-height: 1.25; }
+  .play-daily-board-toggle { min-height: 32px; font-size: 9px; }
 }
 
 .play-npc-hangouts .play-npc-date-invite { border-color:rgba(241,154,190,.45); color:#ffe1ed; background:#55364a; }
@@ -2416,6 +2417,6 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
   .play-town-calendar-event { padding: 7px; }
   html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
   html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
-    max-height: min(58dvh, 480px);
+    max-height: min(44dvh, 190px);
   }
 }

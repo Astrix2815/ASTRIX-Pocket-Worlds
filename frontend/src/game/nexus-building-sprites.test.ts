@@ -68,7 +68,9 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>x.kind==='ai-city-props')).toHaveLength(1);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-nature-atlas'&&x.file.endsWith('/magnific/props-nature.jpg'))).toBe(true);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-magnific-buildings-grid'&&x.file.endsWith('/magnific/buildings.jpg'))).toBe(true);
-    expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-[0-6]$/);
+    expect(getNexusCityNatureTextureKey('forest-tree-b')).toMatch(/^nexus-city-tree-[0-5]$/);
+    const treeVariants=['woods-tree-01','woods-tree-02','woods-tree-03','woods-tree-04','woods-tree-05','woods-tree-06'].map(getNexusCityNatureTextureKey);
+    expect(new Set(treeVariants).size).toBe(6);
     expect(new Set(NEXUS_CITY_ATLAS_SOURCES.map(x=>x.file)).size).toBe(21);
     expect(NEXUS_CITY_ATLAS_SOURCES.some(x=>x.key==='nexus-city-ai-props-atlas'&&x.file.endsWith('/ai-art/city-props-atlas.jpg'))).toBe(true);
     expect(NEXUS_CITY_ATLAS_SOURCES.filter(x=>!['ai-gates','ai-gates-secondary','ai-road-tiles','ai-city-props'].includes(x.kind)).every(x=>x.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
