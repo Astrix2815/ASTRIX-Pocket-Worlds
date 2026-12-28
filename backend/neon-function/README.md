@@ -50,32 +50,35 @@ history.
 - `GET /api/v1/assets/:id` and `DELETE /api/v1/assets/:id`
 - `GET /api/v1/player-save` and `PUT /api/v1/player-save`
 
-### Player Save v5 and v6 (Draft feature branches)
+### Player Save v5 through v7 (Draft feature branches)
 
 Draft PR #112 adds Player Save v5 with a separately validated Farm v1 section.
 Stable planter IDs, crop IDs, the planted town day and watered town days live in
 Farm v1 rather than in the bounded 512-entry `inventory.harvestedNodes` history.
+The v4-to-v5 migration moves only valid legacy planter markers and preserves
+unrelated inventory history, items, estate, profile, NPC bonds, Storybook and
+conversation memory. Online farm/economy actions are server-authored, owner-scoped
+and guarded by the expected save version.
 
-The v4-to-v5 migration is deterministic and lossless for all recorded legacy crop
-markers: it keeps unrelated inventory history, items, estate, profile, NPC bonds,
-Storybook and conversation memory, and moves only the legacy planter markers to
-Farm v1. Online crop actions require v5 or later and are server-authored,
-owner-scoped and guarded by the expected save version.
+Draft PR #114 adds Player Save v6 with WorldClock v1. The v5-to-v6 migration
+initializes its simulated instant from the last saved `updatedAt`. The fixed
+UTC+07:00 calendar runs at one in-game minute per active real second, pauses while
+the game is hidden/closed, and supports deliberate sleep to the next town morning.
+Draft PR #116 synchronizes the offline economy panels with that clock and adds
+cozy NPC hangouts, including strolls, tea dates and dancing.
 
-Draft PR #114 builds on Farm v5 and adds Player Save v6 with a validated
-WorldClock v1 section. Its first migration from v5 initializes the simulated
-instant from the v5 document's last saved `updatedAt`, then persists that instant
-independently so closing the game does not advance town time. The fixed UTC+07:00
-calendar runs at one in-game minute per active real second (24 active minutes per
-town day), pauses when the game is hidden/closed, and supports a deliberate
-sleep-to-06:00-next-day action. The current PR adds the pure clock core and v6
-save/backend validation; full PlayScene/NPC/crop/shop/festival integration and
-server-authoritative daily reward actions remain follow-up work before the clock
-is activated in the game.
+Draft PR #118 (stacked on #116) adds Player Save v7 with a player-owned collection
+of up to three validated characters and an optional active character ID. The
+v6-to-v7 migration preserves profile, friend progression, Storybook, NPC chat,
+inventory, estate, Farm v1 and WorldClock v1, and initializes an empty character
+collection. The Neon Function validates the bounded character document, player ID
+namespace, appearance palette/style, multilingual text, and active-ID membership;
+generic Player Save uploads still cannot change server-managed online economy
+sections. The OpenAPI 3.1 schema describes the v7 fields and validation bounds.
 
-Both are source/CI Draft branches only. Neither has been merged, deployed to
-Neon Production, or applied to any hosted player save. Do not run a production
-migration or deploy the Function as part of these Draft PRs.
+All v5-v7 changes are source/CI Draft branches only. They have not been merged,
+deployed to Neon Production, or applied to any hosted player save. Do not run a
+production migration or deploy the Function as part of these Draft PRs.
 - `GET /api/v1/moderation/identity` (register/retrieve the authenticated player's opaque public ID)
 - `GET|POST|DELETE /api/v1/moderation/blocks`
 - `POST /api/v1/moderation/reports`

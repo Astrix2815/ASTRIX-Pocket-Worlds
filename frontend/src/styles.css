@@ -39,9 +39,12 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .button:hover:not(:disabled) { filter: brightness(1.12); }
 .button-quiet { background: #1a2a23; border-color: #344b3d; }
 .button-primary { color: #16241b; background: var(--accent); }
-.workspace { display: grid; grid-template-columns: 220px minmax(320px, 1fr) 260px; gap: 14px; min-height: 0; flex: 1; }
+.workspace { display: grid; grid-template-columns: 220px minmax(320px, 1fr) 260px; grid-template-rows: minmax(520px, 1fr); gap: 14px; min-height: 0; flex: 1; }
 .panel { background: rgba(20, 33, 28, .96); border: 1px solid var(--panel-border); border-radius: 14px; box-shadow: var(--shadow); min-width: 0; }
-.world-sidebar, .asset-sidebar { padding: 16px; display: flex; flex-direction: column; }
+.world-sidebar, .asset-sidebar { padding: 16px; display: flex; flex-direction: column; min-height: 0; }
+/* Keep the long Character Studio form inside its own panel: an intrinsic sidebar
+   height must not stretch the workspace row and distort the Phaser canvas. */
+.asset-sidebar { overflow-y: auto; overscroll-behavior: contain; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; min-height: 25px; }
 .tiny-count, .asset-count { color: #76907f; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
 .world-nav { display: grid; gap: 5px; margin: 14px 0 17px; }
@@ -662,6 +665,14 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
   background:linear-gradient(135deg,#49366e,#2b5365);
 }
 html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none; }
+/* Keep the editor grid inside the desktop viewport. The asset sidebar is
+   independently scrollable, so adding Character Studio must never stretch
+   the Phaser canvas or move world-space input targets. */
+@media (min-width:621px) {
+  .app-shell { height:100vh; height:100dvh; min-height:0; overflow:hidden; }
+  .workspace { min-height:0; }
+}
+
 @media (max-width:620px) {
   #multiverse-lobby-button { flex:0 0 64px; min-width:64px; min-height:30px; padding:0 5px; font-size:8px; white-space:nowrap; }
 }
@@ -2232,4 +2243,47 @@ html[data-preview-mode="city"] .play-minimap-widget {
   margin: 0;
   color: #a7a9c2;
   font-size: 11px;
+}
+
+
+/* Player-owned character creator: bounded, private and usable on touch screens. */
+.player-character-studio { display:grid; gap:9px; margin:10px 0 14px; padding:10px; border:1px solid #394b60; border-radius:12px; background:#171a2a; color:#edf0ff; }
+.player-character-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.player-character-heading h4 { margin:0; color:#edf0ff; font-size:12px; }
+#player-character-count { color:#a7a9c2; font-size:10px; font-variant-numeric:tabular-nums; }
+.player-character-description { margin:0; color:#a7a9c2; font-size:10px; line-height:1.5; }
+.player-character-cards { display:grid; gap:7px; max-height:220px; overflow:auto; }
+.player-character-card { display:grid; grid-template-columns:42px minmax(0,1fr); gap:8px; align-items:center; padding:7px; border:1px solid #34394e; border-radius:9px; background:#202238; }
+.player-character-card.is-active { border-color:#8d7ae3; box-shadow:inset 0 0 0 1px #8d7ae3; }
+.player-character-preview { width:42px; height:84px; border-radius:7px; object-fit:contain; image-rendering:pixelated; background:#141725; box-shadow:inset 0 0 0 1px #ffffff26; }
+.player-character-details { display:grid; gap:3px; min-width:0; }
+.player-character-details strong { overflow:hidden; color:#f3f1ff; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.player-character-details small { display:-webkit-box; overflow:hidden; color:#a7a9c2; font-size:9px; line-height:1.35; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.player-character-actions { grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
+.player-character-action { min-height:28px; padding:4px 8px; border:1px solid #51506f; border-radius:7px; color:#e8e5ff; background:#292a43; font-size:9px; cursor:pointer; }
+.player-character-action.is-danger { border-color:#755052; color:#f1c4c5; background:#38262e; }
+.player-character-active { padding:4px 8px; border-radius:6px; color:#c9c1ff; background:#383351; font-size:9px; }
+.player-character-empty { margin:0; padding:10px; border:1px dashed #484b66; border-radius:8px; color:#a7a9c2; font-size:10px; text-align:center; }
+.player-character-form { display:grid; gap:8px; padding-top:8px; border-top:1px solid #34394e; }
+.player-character-field { display:grid; gap:4px; min-width:0; color:#c8c8dc; font-size:9px; }
+.player-character-field input,.player-character-field select,.player-character-field textarea { width:100%; min-width:0; min-height:31px; box-sizing:border-box; padding:6px 8px; border:1px solid #414660; border-radius:7px; color:#f3f1ff; background:#111321; font:inherit; font-size:10px; }
+.player-character-field textarea { resize:vertical; line-height:1.4; }
+.player-character-field small { color:#969ab4; font-size:8px; line-height:1.4; }
+.player-character-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.player-character-colours { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin:0; padding:7px; border:1px solid #394057; border-radius:8px; }
+.player-character-colours legend { padding:0 4px; color:#c8c8dc; font-size:9px; }
+.player-character-colours label { display:grid; gap:4px; min-width:0; color:#a7a9c2; font-size:8px; text-align:center; }
+.player-character-colours input { width:100%; height:28px; min-width:0; padding:2px; border:1px solid #555875; border-radius:6px; background:#111321; }
+.player-character-form-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.player-character-form-actions .button { flex:1 1 90px; min-height:31px; padding:5px 8px; font-size:9px; }
+.player-character-status { min-height:14px; margin:0; color:#9dbca8; font-size:9px; line-height:1.4; }
+.player-character-status[data-state="error"] { color:#efaaa0; }
+@media (max-width:620px) {
+  .player-character-studio { margin:8px 0 10px; padding:8px; }
+  .player-character-card { grid-template-columns:36px minmax(0,1fr); gap:6px; }
+   .player-character-preview { width:36px; height:72px; }
+  .player-character-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .player-character-colours { gap:3px; padding:5px; }
+  .player-character-colours label { font-size:7px; }
+  .player-character-colours input { height:26px; }
 }
