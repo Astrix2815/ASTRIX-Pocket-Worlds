@@ -1,75 +1,81 @@
 # Nexus World Life Systems v1
 
-Scope: non-art world systems for ASTRIX Pocket Worlds. This implementation is stacked on the validated Nexus Town Calendar snapshot. It does not alter main, player saves, Neon, Cloudflare, production services or artwork.
+Scope: code-only expansion for Nexus City living-world systems. The implementation is stacked on the Town Calendar work and does not alter artwork, player-save schemas, production data or current Farm v1 behavior.
 
-## Design rules
+## Shared world time and realm profiles
 
-1. A shared simulation source, different world clocks. The saved Nexus WorldClock remains the master simulated instant. Each Universe Pack projects it through its own fixed UTC offset and season offset. This gives each realm its own local date, day part and seasonal feel without trusting the player's device clock or creating unsynchronised wall clocks.
-2. A living schedule, not only annual holidays. The agenda combines weekly gatherings, weather- and season-dependent activities, and the four existing annual festivals. Every occurrence has a stable event ID plus town date.
-3. Activities are opt-in and varied. Daily activity sets are deterministic for a world and town date, spread across categories, and are suggestions rather than mandatory grind.
-4. Progress is separate from rewards. The bounded activity ledger records distinct gameplay action IDs and optionally distinct target IDs. It does not mint currency, friendship, items or premium rewards. A future cloud reward claim must be validated and granted by the server against a server-authoritative clock and idempotency key.
-5. Universe Packs are data. Each pack declares regions, clock profile, activity IDs, resource vocabulary, event references and progression pillars. Shared systems can be extended without writing a new engine per universe.
+The saved Nexus WorldClock remains the master simulated instant. Seven Universe Pack profiles project that instant through realm offsets and seasonal rules: Nexus City, Astral Garden, Urban Anomaly, Resonance Wilds, Industrial Enclave, Celestial Archive and Dreaming Frontier. These are deterministic projections, not seven independently persisted clocks.
 
-## World clocks
+The clock is used by event schedules, daily activity availability and the Worldseed Garden. UI progress resets by town date rather than the player's editable device date.
 
-The world clock view returns a deterministic local date, time, weekday, day part and season. Clock profiles currently cover Nexus City, Astral Garden, Urban Anomaly, Resonance Wilds, Industrial Enclave, Celestial Archive and Dreaming Frontier.
+## Daily activities and progress
 
-The saved WorldClock is still the only authority. The per-world UTC offsets and seasonal month offsets are display/simulation projections; they are not seven separately persisted clocks. This is intentional until the server save contract supports versioned per-world clocks.
+The shared catalogue contains 40 optional daily-life activities across social visits, errands, shops, home activities, photography, outfits, gardening, creature care, discoveries, crafting and Arcade socials. Availability can be gated by local time, weather and season; the selected daily set is deterministic for a world and town date.
 
-## Event cadence
+The City HUD now records four concrete local progress goals from real gameplay events:
+- Greet three distinct residents.
+- Walk ten adjacent map steps.
+- Visit two different shops.
+- Collect three distinct discoverable objects after inventory persistence succeeds.
 
-Weekly events include:
-- Market Stroll (Wednesday and Saturday)
-- Gardeners' Circle (Saturday morning, seasonal)
-- Riverside Open Mic (Friday evening, weather permitting)
-- Stargazing Circle (Tuesday and Saturday night, clear enough weather)
-- Neighbourhood Photo Walk (Sunday afternoon)
-- Arcade Social Night (Friday evening)
-- Little Acts, Lovely Town (Sunday morning, spring/summer/autumn)
-- Companion Book Club (Tuesday evening)
+Progress is bounded, idempotent and stored locally per town date. It does not grant coins, items, friendship, AP or cloud rewards. Server-authoritative reward claims remain future work.
 
-The existing Bloomlight, Starfall, Harvest and Snowglow dates retain their established dates and districts. Each festival now has a four-step optional programme made from reusable activities. No festival depends on combat.
+## Calendar, festivals and NPC attendance
 
-## Shared activity catalogue
+The agenda combines weekly community gatherings, weather/season-dependent activities and four annual festivals. Each event has a stable identifier and town date. The annual Bloomlight, Starfall, Harvest and Snowglow programmes each contain optional steps and are integrated with the Town Calendar and six locales.
 
-The activity catalogue spans social dates and conversations, cafés and errands, transit and shops, home cooking/decor/pets, photography and short-clip remixes, outfits/lookbooks, gardening and crossbreeding, creature care, fishing, astronomy, arcade/rhythm/karaoke/board games, scavenger hunts, collections, community help and crafting.
+NPC event attendance is a deterministic schedule overlay. It filters residents by the event's district roster, keys them by stable resident IDs and routes attendees to that district's social/outing points. Outside an event, existing home/work routines remain in control. It does not rewrite resident IDs or persistent schedules.
 
-Short-video/trend activities are in-world creation tools. They do not upload to TikTok or any third-party service. Players can stage a pose or dance, select a sound/scene template, create a clip, and save/share it through a future creator-gallery flow.
+## Worldseed Garden
 
-## Worldseed and cross-world progression
+The new Worldseed Garden opens from the Glasshouse Conservatory and Sunroom Garden House. It has six fixed plots, season-filtered starter seeds, planting, watering, growth stages, harvest and a private garden journal. Hybrid breeding requires parent species that the player has actually harvested and follows the canonical hybrid recipe registry.
 
-The catalogue uses shared resource IDs such as astral dew, lumen petals, resonance shards, memory thread, gear scrap and glass beads. Cross-world recipe definitions deliberately consume materials from different packs. Example: the Star Lantern requires stardust, lumen petals and memory thread; the Resonance Terrarium combines resonance shards, wild blooms and glass beads.
+Garden state is stored separately on the current device with strict validation and size limits. Harvests do not grant Pocket Inventory items or coins. Farm v1 and the old single-planter save contract remain unchanged; a lossless cloud migration is still required before this can become account-wide.
 
-The current repository Farm v1 is intentionally not overwritten: it only knows one planter and one crop, and its Player Save/Neon validation is coupled to the current schema. A future Worldseed Garden persistence feature should introduce a versioned garden state with multiple planter IDs, species, growth stages, watering/ambient conditions, hybrid lineage, storage bounds and a lossless migration. Do not shoehorn new crops into the existing single-crop validator.
+## Creator Studio
 
-## Activity progress and security boundary
+The Creator Gallery opens the Creator Studio. It currently supports:
+- Private memory/shot notes tied to a world and scene.
+- Short-clip storyboard metadata.
+- Fashion lookbook metadata with outfit and pose IDs.
 
-The activity progress module supplies a serializable, size-bounded, idempotent mission progress reducer. It rejects invalid IDs, duplicate action IDs, repeated targets for distinct-target missions, stale town dates and oversized state. It does not expose a reward-claim API.
+This is a private local metadata workspace. A memory note is not an image file, a storyboard is not a rendered video, and there is no external social upload, public sharing or cloud sync yet. Actual image capture/asset storage and preview rendering remain future work.
 
-Before using this ledger for cloud rewards, add a server-side save/API version and persist the current authoritative world date on the server. The existing daily board correctly has reward claims disabled while the client clock is editable. Local-only progress may be used for preview tasks, but must not grant cloud currency or account-wide rewards.
+## Co-op activities
 
-## Next implementation slices
+Six activity contracts cover festival parades, community gardening, photo expeditions, scavenger relays, Arcade parties and community cleanups. The current UI reuses the existing Central Lobby private invite protocol, allows up to eight participants and keeps voice optional.
 
-- Extend the existing Town Calendar and Daily Board with player-visible event details, sign-up/attendance and event-specific task links, without expanding the HUD by default. Weekly gatherings are now included in the calendar.
-- Add an actual multi-plot Worldseed Garden state, hybrid recipes and resident tending actions; migrate old Farm v1 data losslessly.
-- Add event task completion to the activity ledger and persist it only through the server-validated player-save contract.
-- Add event visitors and NPC attendance as deterministic schedule overlays that preserve all stable resident IDs and current home/work routines.
-- Wire the Creator Studio photo albums, short-clip storyboards, lookbooks and reusable venue templates into actual capture/share UI (local metadata only; no external uploads).
-- Connect the co-op activity contracts to the existing Cloudflare lobby/presence invite and room lifecycle, then enable 2–8 player activities only after the multiplayer release checks pass.
+The first invite in a public room is refused when other guests are present if changing the room to private would disconnect them. The current release slice is a meetup/lobby handoff only: shared objectives, synchronized activity progress, Durable Object co-op task state and co-op rewards are not implemented.
 
-## Creator Studio and cooperative play
+## ASTRIX Museum and Arcade links
 
-The Creator Studio data layer now supports bounded photo assets, albums, in-world short-clip storyboards and fashion lookbooks. It stores scene/pose/outfit/template IDs and visibility metadata; it does not upload to external social platforms or contain raw video blobs. The next UI slice must capture actual in-game scene references and render local preview assets.
+Moon Archive opens the ownership-gated ASTRIX Curio Museum. The six Curio categories each have five pedestals. Only canonical Curios currently owned in the linked ASTRIX Bot account can be placed. Gallery placements are local-only and never mutate Bot inventory. Characters and Armaments stay outside this Curio-only Museum.
 
-Co-op contracts define six 2–8 player activities and reuse the existing 32-player Central Lobby and 8-participant voice capacity. Voice is optional and must remain explicit opt-in. The current module defines and validates sessions; it does not yet start Cloudflare Durable Object sessions or award multiplayer rewards.
+The Museum server bridge and least-privilege Neon identity grant are documented in docs/integrations/ASTRIX_MUSEUM_ARCADE_BRIDGE.md. It requires a reviewed Bot deployment and shared server-side secret before production sync can work. Public visitor profiles and cloud exhibit layout sync remain future work.
 
-## Research-inspired mechanics
+The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, showing its four canonical game keys and six difficulty tiers. It is not a browser game. The Python session engine, its game-specific actions, anti-repeat rules, AP caps and reward validation remain Discord-authoritative. Embedded browser session/action/result APIs are outstanding.
 
-- Animal Crossing: time/season-gated discoveries and relaxed daily loops.
-- The Sims: recurring weekly schedules and configurable gatherings.
-- Neverness to Everness: living city errands, seasonal shop stock and social bonds.
-- Genshin Serenitea Pot: personal realm, furnishings and companion move-in.
-- Infinity Nikki: outfit-driven collection and photography / creative actions.
-- Arknights: Endfield: cross-region production chains and resource routing.
+## Security and persistence boundaries
 
-These are abstract design inspirations only; no game assets, source code, character likenesses, trademarked story text or proprietary mechanics are copied.
+- Client-only activity progress, Garden, Creator Studio and gallery layouts do not grant account-wide rewards.
+- No new data is written to the existing player-save schema.
+- No changes are made to Farm v1, ASTRIX Bot ownership, Bot AP, production Neon data, Cloudflare Durable Objects or deployment configuration.
+- Museum snapshots are read-only and server-signature verified.
+- Co-op invite credentials are created by the existing lobby server; no client-generated invite tokens are trusted.
+- Voice remains optional and explicit.
+
+## Implementation/validation status
+
+The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Central Lobby meetup UI, Curio Museum UI and official Discord Arcade launcher.
+
+Latest validation on the current Pocket Worlds head:
+- TypeScript typecheck: passed.
+- Frontend unit tests: passed.
+- Pinned MODNet CPU inference: passed.
+- Production frontend build: passed.
+- Neon Function API and ordered migration tests: passed.
+- Voice signaling tests: passed.
+- Cloudflare protocol/config tests: passed; repository-root deploy-layout validation was still running at the time of this update.
+- Desktop/mobile browser smoke tests and visual screenshot review were still running at the time of this update.
+
+Do not merge or deploy until the complete latest CI run, desktop/mobile smoke tests and screenshot review have passed. The feature is still a draft and the remaining gaps above are explicit.
