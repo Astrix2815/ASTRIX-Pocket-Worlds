@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
-export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid' | 'ground' | 'paths' | 'elevation' | 'biomes' | 'vfx' | 'interiors' | 'weather-vfx'; }
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid' | 'ground' | 'paths' | 'elevation' | 'biomes' | 'vfx' | 'interiors' | 'weather-vfx' | 'ai-gates' | 'ai-ground' | 'ai-npc'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
@@ -23,9 +23,9 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
   { key: 'nexus-city-vfx-atlas', file: '/images/nexus-city/source-atlases/magnific/vfx-effects.jpg', kind: 'vfx' },
   { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' },
   { key: 'nexus-city-weather-atlas', file: '/images/nexus-city/source-atlases/gemini-city-atlas-01.png', kind: 'weather-vfx' },
-  { key: 'nexus-city-ai-gates-atlas', file: '/images/nexus-city/ai-art/gate-atlas.png', kind: 'vfx' },
-  { key: 'nexus-city-ai-terrain-atlas', file: '/images/nexus-city/ai-art/terrain-atlas.png', kind: 'ground' },
-  { key: 'nexus-city-ai-npc-atlas', file: '/images/nexus-city/ai-art/npc-cast-atlas.png', kind: 'complete' }
+  { key: 'nexus-city-ai-gates-atlas', file: '/images/nexus-city/ai-art/gate-atlas.png', kind: 'ai-gates' },
+  { key: 'nexus-city-ai-terrain-atlas', file: '/images/nexus-city/ai-art/terrain-atlas.png', kind: 'ai-ground' },
+  { key: 'nexus-city-ai-npc-atlas', file: '/images/nexus-city/ai-art/npc-cast-atlas.png', kind: 'ai-npc' }
 ]);
 
 /** Each building uses one unique cell from the shared 10×5 isometric pixel-art atlas. */

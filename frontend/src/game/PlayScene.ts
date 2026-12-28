@@ -46,7 +46,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityPathTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
@@ -170,6 +170,7 @@ export class PlayScene extends Phaser.Scene {
   private worldTerrainChunks: TerrainRenderChunk[] = [];
   private worldTerrainSideChunks: TerrainRenderChunk[] = [];
   private nexusAmbientSprites: Phaser.GameObjects.Image[] = [];
+  private nexusPathSprites: Phaser.GameObjects.Image[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
   private pendingNexusCityAssets = false;
@@ -1916,9 +1917,20 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private drawNexusNatureSprite(decoration: WorldDocument['decorations'][number]): boolean {
-    if(decoration.type==='portal')return false;
     const anchor = this.getDecorationGroundAnchor(decoration);
     const ground = this.getWorldRenderPoint(anchor.x, anchor.y);
+    if(decoration.type==='portal'){
+      const textureKey=getNexusCityDecorationTextureKey('portal',decoration.id);
+      if(!textureKey||!this.textures.exists(textureKey))return false;
+      // Give each destination its own full-height gateway sprite and keep the
+      // visual foot anchored to the existing portal tile's south/front edge.
+      const gateway=this.add.image(ground.x,ground.y,textureKey)
+        .setOrigin(0.5,1)
+        .setDisplaySize(112,132)
+        .setDepth(nexusIsoDepth(anchor.x,anchor.y)+2);
+      this.worldDecorationImages.set(decoration.id,gateway);
+      return true;
+    }
     let textureKey:string|undefined;
     let targetWidth=72,targetHeight=64;
     if(decoration.type==='tree'){
@@ -2024,6 +2036,8 @@ export class PlayScene extends Phaser.Scene {
     this.worldTerrainBaseGraphic=undefined;
     for(const sprite of this.nexusAmbientSprites)sprite.destroy();
     this.nexusAmbientSprites=[];
+    for(const sprite of this.nexusPathSprites)sprite.destroy();
+    this.nexusPathSprites=[];
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
     this.worldTerrainChunks = [];
     for (const chunk of this.worldTerrainSideChunks) chunk.graphic.destroy();
@@ -2071,6 +2085,17 @@ export class PlayScene extends Phaser.Scene {
             const center = nexusGridToIso(x + 0.5, y + 0.5, elevation, this.world.height);
             const season=this.currentAtmosphere?.season??'summer';
             drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season);
+            if(tile==='sand'||tile==='stone'){
+              const pathTextureKey=getNexusCityPathTextureKey(tile,x,y);
+              if(this.textures.exists(pathTextureKey)){
+                const worldX=(x+0.5)*TILE_SIZE,worldY=(y+0.5)*TILE_SIZE;
+                const pathSprite=this.add.image(center.x,center.y,pathTextureKey)
+                  .setOrigin(0.5,0.5)
+                  .setDisplaySize(64,48)
+                  .setDepth(nexusIsoDepth(worldX,worldY)+0.15);
+                this.nexusPathSprites.push(pathSprite);
+              }
+            }
             // Keep tall modular props separate from the continuous ground surface.
             if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, neighbours.east, neighbours.south, this.world.height, this.currentAtmosphere?.season??'summer');
           } else {
@@ -2160,6 +2185,10 @@ export class PlayScene extends Phaser.Scene {
     };
     for (const chunk of this.worldTerrainChunks) updateChunkVisibility(chunk);
     for (const chunk of this.worldTerrainSideChunks) updateChunkVisibility(chunk);
+    for(const sprite of this.nexusPathSprites){
+      const visible=intersects(sprite.x-36,sprite.y-28,sprite.x+36,sprite.y+28,TILE_SIZE);
+      if(sprite.visible!==visible)sprite.setVisible(visible);
+    }
 
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) {
@@ -3499,6 +3528,8 @@ export class PlayScene extends Phaser.Scene {
     this.closeNexusCityInterior();
     for(const sprite of this.nexusAmbientSprites)sprite.destroy();
     this.nexusAmbientSprites=[];
+    for(const sprite of this.nexusPathSprites)sprite.destroy();
+    this.nexusPathSprites=[];
     this.clearRemotePlayers();
     this.playHud?.destroy();
     this.playHud = undefined;

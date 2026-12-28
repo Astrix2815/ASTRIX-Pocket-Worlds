@@ -1,11 +1,10 @@
 /**
- * Nexus City camera scale follows the native 16px source-tile grid.
- * Desktop keeps 32px navigation tiles; portrait phones display them at 16px
- * so districts and nearby residents remain readable without cropped edges.
+ * Nexus City camera scales preserve the 2:1 world grid while making roads,
+ * buildings and residents easier to read on desktop and portrait phones.
  */
 export const NEXUS_CITY_MOBILE_CAMERA_BREAKPOINT = 560;
-export const NEXUS_CITY_MOBILE_CAMERA_ZOOM = 0.5;
-export const NEXUS_CITY_DESKTOP_CAMERA_ZOOM = 1;
+export const NEXUS_CITY_MOBILE_CAMERA_ZOOM = 0.625;
+export const NEXUS_CITY_DESKTOP_CAMERA_ZOOM = 1.125;
 
 export function getNexusCityCameraZoom(viewportWidth:number):number {
   if(!Number.isFinite(viewportWidth)||viewportWidth<=0)return NEXUS_CITY_DESKTOP_CAMERA_ZOOM;
