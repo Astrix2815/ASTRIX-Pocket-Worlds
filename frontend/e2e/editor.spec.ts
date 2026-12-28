@@ -884,19 +884,24 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.locator('#player-character-body').selectOption('petite');
   await page.locator('#player-character-create').click();
   await expect(page.locator('#player-character-status')).toHaveText('Character saved.');
-  const createdCharacterId = await page.evaluate(() => {
+  const createdCharacter = await page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     if (!raw) return null;
     const save = JSON.parse(raw) as {
       schemaVersion: number;
       playerCharacters: { characters: Array<{ id: string; name: string }>; selectedCharacterId: string | null };
     };
-    expect(save.schemaVersion).toBe(7);
-    expect(save.playerCharacters.characters).toHaveLength(1);
-    expect(save.playerCharacters.characters[0]?.name).toBe('Mira the Garden Fox');
-    expect(save.playerCharacters.selectedCharacterId).toBe(save.playerCharacters.characters[0]?.id);
-    return save.playerCharacters.selectedCharacterId;
+    return {
+      schemaVersion: save.schemaVersion,
+      characters: save.playerCharacters.characters,
+      selectedCharacterId: save.playerCharacters.selectedCharacterId
+    };
   });
+  expect(createdCharacter?.schemaVersion).toBe(7);
+  expect(createdCharacter?.characters).toHaveLength(1);
+  expect(createdCharacter?.characters[0]?.name).toBe('Mira the Garden Fox');
+  expect(createdCharacter?.selectedCharacterId).toBe(createdCharacter?.characters[0]?.id);
+  const createdCharacterId = createdCharacter?.selectedCharacterId ?? null;
   expect(createdCharacterId).toMatch(/^player_character_[0-9a-f]{16}$/);
   await page.locator('#player-character-close').click();
   await expect(page.locator('#player-character-dialog')).toBeHidden();
