@@ -391,6 +391,11 @@ describe('offline NPC conversation', () => {
     expect(serialized.length).toBeLessThanOrEqual(180 * 1024);
     expect(Object.keys(restored.conversations)).toHaveLength(WORLD_CHARACTERS.length);
     expect(Object.values(restored.conversations).every((memory) => memory.recentMessages.length >= 1)).toBe(true);
+    expect(Object.values(restored.conversations).every((memory) =>
+      memory.rapport === 18 &&
+      memory.playerLikes.includes('quiet gardens') &&
+      memory.sharedMoments.join(',') === 'picnic,stargazing,stroll'
+    )).toBe(true);
     expect(getNpcChatMemory(restored, WORLD_CHARACTERS.at(-1)!.id).rapport).toBe(18);
   });
 
