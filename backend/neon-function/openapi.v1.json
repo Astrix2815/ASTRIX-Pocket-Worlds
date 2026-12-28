@@ -2161,6 +2161,18 @@
             "items": {
               "$ref": "#/components/schemas/PlayerCharacter"
             }
+          },
+          "selectedCharacterId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^player_character_[0-9a-f]{16}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional selected player-owned character. Must match a character ID in the same collection; null keeps the current profile avatar active."
           }
         }
       }
