@@ -212,7 +212,7 @@
       "creationId": "rgE1Gs1xtc",
       "width": 1216,
       "height": 832,
-      "reviewStatus": "AI-generated-transparent-six-gateway-atlas; runtime grid crops each stable destination portal",
+      "reviewStatus": "runtime-loaded with six destination variants, but visually mixed: floral stone arch, space dome, cyber doorway, waterfall gate, crystal door and timber shrine use noticeably different rendering/material styles; replacement needed for one coherent gateway family",
       "runtimeIntegration": "The 3×2 atlas is cropped into six separate 128×152 destination sprites. Existing gateway IDs map to distinct destination art; unknown IDs keep the original portal VFX fallback."
     },
     {
@@ -248,7 +248,7 @@
       "creationId": "aFevoOBfSh",
       "width": 1024,
       "height": 512,
-      "reviewStatus": "Four transparent flat ground diamonds. Each square source diamond is cropped and horizontally expanded to the runtime's exact 2:1 isometric ground plane.",
+      "reviewStatus": "runtime-loaded as four clean flat 2:1 ground overlays; technically matches the walkable plane, but four variants are insufficient for the full road network and material transitions need more variety",
       "runtimeIntegration": "Cells 0–1 map to warm earth/cobblestone path materials; cells 2–3 map to slate/moss path materials. Runtime registers four palette-quantized 64×32 transparent top-surface overlays on existing sand/stone cells."
     },
     {
@@ -272,7 +272,7 @@
       "creationId": "1lC140hr4r",
       "width": 800,
       "height": 800,
-      "reviewStatus": "AI-generated 4×4 scenic prop atlas on checkerboard stock; the runtime uses border-connected neutral-background removal and alpha trimming.",
+      "reviewStatus": "runtime-loaded 4×4 props atlas; visual inspection confirms baked checkerboard/cell separators and smoother 3D-like rendering than the pixel-art city direction; keep as transitional source and replace with clean separated pixel-art props after new batch",
       "runtimeIntegration": "All sixteen cells are cropped and palette-quantized: fountain, bench, lamp, market stall, planter, flower bed, shrub, reeds, district sign, banner, cafe table, notice board, orrery, crystal, star lantern and flower cart. Four new visual-only props (two cafe tables, one notice board and one flower cart) are additive; existing fixture IDs/coordinates remain intact."
     }
   ],
