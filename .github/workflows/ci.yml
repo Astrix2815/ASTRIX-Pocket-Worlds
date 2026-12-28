@@ -75,7 +75,8 @@ jobs:
           mkdir -p experiment-package/www
           cp -a dist/. experiment-package/www/
           cp ../preview/serve.mjs ../preview/Start-NexusCity-Test.ps1 ../preview/README.md experiment-package/
-          printf '%s\\n' "Source commit: $GITHUB_SHA" "CI run: $GITHUB_RUN_NUMBER" > experiment-package/BUILD.txt
+          node --check ../preview/serve.mjs
+          printf '%s\n' "Source commit: $GITHUB_SHA" "CI run: $GITHUB_RUN_NUMBER" > experiment-package/BUILD.txt
       - name: Upload downloadable Nexus City experiment build
         if: success()
         uses: actions/upload-artifact@v4
