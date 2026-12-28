@@ -11,24 +11,20 @@ import {
   getWorldseedGrowthStage,
   plantWorldseed,
   waterWorldseed,
-  type WorldseedGardenState,
   type WorldseedPlot,
   type WorldseedSpecies
 } from './nexus-worldseed';
+import {
+  createDefaultWorldseedGardenSave,
+  parseWorldseedGardenSave,
+  serializeWorldseedGardenSave,
+  WORLDSEED_WORLDSEED_JOURNAL_LIMIT,
+  WORLDSEED_WORLDSEED_PLOT_IDS,
+  type WorldseedGardenSave
+} from './nexus-worldseed';
+import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 
-const STORAGE_KEY = 'astrix:nexus-worldseed-garden:v1';
-const PLOT_IDS = Object.freeze([
-  'worldseed-bed-01', 'worldseed-bed-02', 'worldseed-bed-03',
-  'worldseed-bed-04', 'worldseed-bed-05', 'worldseed-bed-06'
-]);
-const JOURNAL_LIMIT = 128;
-interface WorldseedJournalEntry { speciesId: string; harvestedAt: string; count: number; }
-interface SavedWorldseedGarden {
-  schemaVersion: 1;
-  garden: WorldseedGardenState;
-  journal: WorldseedJournalEntry[];
-}
 const COPY: Readonly<Record<AppLanguage, {
   title: string; season: string; seed: string; first: string; second: string;
   plant: string; water: string; harvest: string; hybrid: string; empty: string;
@@ -36,66 +32,24 @@ const COPY: Readonly<Record<AppLanguage, {
   noHarvest: string; disclaimer: string; plot: (n: number) => string;
   stage: (value: string) => string; error: string;
 }>> = {
-  en: { title: 'Worldseed Garden', season: 'Current season', seed: 'Starter seed', first: 'First parent', second: 'Second parent', plant: 'Plant seed', water: 'Water', harvest: 'Harvest', hybrid: 'Create hybrid', empty: 'This plot is ready for a seed.', planted: 'Seed planted. The garden follows the shared town clock.', watered: 'Watering recorded.', harvested: 'Harvest recorded in your private garden journal.', journal: 'Garden journal', noHarvest: 'No harvests yet.', disclaimer: 'Garden progress and harvest records are stored locally on this device. They do not change Farm v1, Pocket Inventory, coins or cloud saves.', plot: (n) => 'Plot ' + n, stage: (value) => value, error: 'This garden action is not available right now.' },
-  vi: { title: 'Vườn Worldseed', season: 'Mùa hiện tại', seed: 'Hạt giống', first: 'Bố mẹ thứ nhất', second: 'Bố mẹ thứ hai', plant: 'Gieo hạt', water: 'Tưới nước', harvest: 'Thu hoạch', hybrid: 'Tạo giống lai', empty: 'Luống đất sẵn sàng gieo hạt.', planted: 'Đã gieo hạt. Khu vườn dùng đồng hồ chung của thị trấn.', watered: 'Đã ghi nhận tưới nước.', harvested: 'Đã ghi nhận thu hoạch trong sổ vườn riêng.', journal: 'Sổ thu hoạch', noHarvest: 'Chưa có lần thu hoạch nào.', disclaimer: 'Tiến độ vườn và sổ thu hoạch được lưu cục bộ trên thiết bị. Không thay đổi Farm v1, Túi đồ, xu hoặc cloud save.', plot: (n) => 'Luống ' + n, stage: (value) => value, error: 'Hiện chưa thể thực hiện thao tác vườn này.' },
-  ja: { title: 'ワールドシードガーデン', season: '現在の季節', seed: '種', first: '親植物 1', second: '親植物 2', plant: '植える', water: '水やり', harvest: '収穫', hybrid: '交配する', empty: 'この区画には種を植えられます。', planted: '種を植えました。街の共通時計に合わせて成長します。', watered: '水やりを記録しました。', harvested: '収穫を個人の庭日誌に記録しました。', journal: '庭の日誌', noHarvest: '収穫はまだありません。', disclaimer: '庭の進行状況と収穫記録はこの端末に保存されます。Farm v1、所持品、コイン、クラウドセーブは変更しません。', plot: (n) => '区画 ' + n, stage: (value) => value, error: 'この庭の操作は現在利用できません。' },
-  'zh-CN': { title: 'Worldseed 花园', season: '当前季节', seed: '种子', first: '第一亲本', second: '第二亲本', plant: '播种', water: '浇水', harvest: '收获', hybrid: '培育杂交种', empty: '这块地已经准备好播种。', planted: '已播种。花园遵循城镇共用时钟。', watered: '已记录浇水。', harvested: '收获已记录在你的私人花园日志中。', journal: '花园日志', noHarvest: '还没有收获记录。', disclaimer: '花园进度和收获记录保存在此设备本地，不会更改 Farm v1、背包、金币或云端存档。', plot: (n) => '地块 ' + n, stage: (value) => value, error: '当前无法执行此花园操作。' },
-  hi: { title: 'वर्ल्डसीड गार्डन', season: 'वर्तमान मौसम', seed: 'बीज', first: 'पहला अभिभावक', second: 'दूसरा अभिभावक', plant: 'बीज लगाएँ', water: 'पानी दें', harvest: 'कटाई', hybrid: 'संकर बनाएँ', empty: 'यह क्यारी बीज लगाने के लिए तैयार है।', planted: 'बीज लगा दिया गया। बगीचा साझा नगर घड़ी का पालन करता है।', watered: 'पानी देने का रिकॉर्ड सहेजा गया।', harvested: 'कटाई निजी बगीचा डायरी में दर्ज हुई।', journal: 'बगीचा डायरी', noHarvest: 'अभी कोई कटाई नहीं हुई।', disclaimer: 'बगीचे की प्रगति और कटाई रिकॉर्ड इसी डिवाइस पर रहते हैं। Farm v1, इन्वेंटरी, सिक्के या क्लाउड सेव नहीं बदलते।', plot: (n) => 'क्यारी ' + n, stage: (value) => value, error: 'यह बगीचा क्रिया अभी उपलब्ध नहीं है।' },
-  ko: { title: '월드시드 정원', season: '현재 계절', seed: '씨앗', first: '첫 번째 부모', second: '두 번째 부모', plant: '심기', water: '물 주기', harvest: '수확', hybrid: '교배종 만들기', empty: '이 밭에는 씨앗을 심을 수 있어요.', planted: '씨앗을 심었어요. 정원은 마을 공용 시계를 따릅니다.', watered: '물 주기를 기록했어요.', harvested: '수확을 개인 정원 일지에 기록했어요.', journal: '정원 일지', noHarvest: '아직 수확 기록이 없어요.', disclaimer: '정원 진행도와 수확 기록은 이 기기에 저장됩니다. Farm v1, 인벤토리, 코인, 클라우드 저장은 변경하지 않습니다.', plot: (n) => '밭 ' + n, stage: (value) => value, error: '지금은 이 정원 작업을 할 수 없어요.' }
+  en: { title: 'Worldseed Garden', season: 'Current season', seed: 'Starter seed', first: 'First parent', second: 'Second parent', plant: 'Plant seed', water: 'Water', harvest: 'Harvest', hybrid: 'Create hybrid', empty: 'This plot is ready for a seed.', planted: 'Seed planted. The garden follows the shared town clock.', watered: 'Watering recorded.', harvested: 'Harvest recorded in your private garden journal.', journal: 'Garden journal', noHarvest: 'No harvests yet.', disclaimer: 'Garden progress is part of Player Save and can travel with Cloud Save Sync. Harvests remain journal-only and do not grant inventory or coins.', plot: (n) => 'Plot ' + n, stage: (value) => value, error: 'This garden action is not available right now.' },
+  vi: { title: 'Vườn Worldseed', season: 'Mùa hiện tại', seed: 'Hạt giống', first: 'Bố mẹ thứ nhất', second: 'Bố mẹ thứ hai', plant: 'Gieo hạt', water: 'Tưới nước', harvest: 'Thu hoạch', hybrid: 'Tạo giống lai', empty: 'Luống đất sẵn sàng gieo hạt.', planted: 'Đã gieo hạt. Khu vườn dùng đồng hồ chung của thị trấn.', watered: 'Đã ghi nhận tưới nước.', harvested: 'Đã ghi nhận thu hoạch trong sổ vườn riêng.', journal: 'Sổ thu hoạch', noHarvest: 'Chưa có lần thu hoạch nào.', disclaimer: 'Tiến độ vườn nằm trong Player Save và có thể chuyển bằng Cloud Save Sync. Thu hoạch chỉ ghi vào sổ, không cộng vật phẩm hay xu.', plot: (n) => 'Luống ' + n, stage: (value) => value, error: 'Hiện chưa thể thực hiện thao tác vườn này.' },
+  ja: { title: 'ワールドシードガーデン', season: '現在の季節', seed: '種', first: '親植物 1', second: '親植物 2', plant: '植える', water: '水やり', harvest: '収穫', hybrid: '交配する', empty: 'この区画には種を植えられます。', planted: '種を植えました。街の共通時計に合わせて成長します。', watered: '水やりを記録しました。', harvested: '収穫を個人の庭日誌に記録しました。', journal: '庭の日誌', noHarvest: '収穫はまだありません。', disclaimer: '庭の進行状況はPlayer Saveに含まれ、Cloud Save Syncで引き継げます。収穫は日誌のみで、所持品やコインは増えません。', plot: (n) => '区画 ' + n, stage: (value) => value, error: 'この庭の操作は現在利用できません。' },
+  'zh-CN': { title: 'Worldseed 花园', season: '当前季节', seed: '种子', first: '第一亲本', second: '第二亲本', plant: '播种', water: '浇水', harvest: '收获', hybrid: '培育杂交种', empty: '这块地已经准备好播种。', planted: '已播种。花园遵循城镇共用时钟。', watered: '已记录浇水。', harvested: '收获已记录在你的私人花园日志中。', journal: '花园日志', noHarvest: '还没有收获记录。', disclaimer: '花园进度已纳入 Player Save，可通过 Cloud Save Sync 跨设备转移。收获仅记录日志，不会增加背包物品或金币。', plot: (n) => '地块 ' + n, stage: (value) => value, error: '当前无法执行此花园操作。' },
+  hi: { title: 'वर्ल्डसीड गार्डन', season: 'वर्तमान मौसम', seed: 'बीज', first: 'पहला अभिभावक', second: 'दूसरा अभिभावक', plant: 'बीज लगाएँ', water: 'पानी दें', harvest: 'कटाई', hybrid: 'संकर बनाएँ', empty: 'यह क्यारी बीज लगाने के लिए तैयार है।', planted: 'बीज लगा दिया गया। बगीचा साझा नगर घड़ी का पालन करता है।', watered: 'पानी देने का रिकॉर्ड सहेजा गया।', harvested: 'कटाई निजी बगीचा डायरी में दर्ज हुई।', journal: 'बगीचा डायरी', noHarvest: 'अभी कोई कटाई नहीं हुई।', disclaimer: 'बगीचे की प्रगति Player Save में शामिल है और Cloud Save Sync से दूसरे डिवाइस पर जा सकती है। कटाई केवल डायरी में दर्ज होती है; आइटम या सिक्के नहीं मिलते।', plot: (n) => 'क्यारी ' + n, stage: (value) => value, error: 'यह बगीचा क्रिया अभी उपलब्ध नहीं है।' },
+  ko: { title: '월드시드 정원', season: '현재 계절', seed: '씨앗', first: '첫 번째 부모', second: '두 번째 부모', plant: '심기', water: '물 주기', harvest: '수확', hybrid: '교배종 만들기', empty: '이 밭에는 씨앗을 심을 수 있어요.', planted: '씨앗을 심었어요. 정원은 마을 공용 시계를 따릅니다.', watered: '물 주기를 기록했어요.', harvested: '수확을 개인 정원 일지에 기록했어요.', journal: '정원 일지', noHarvest: '아직 수확 기록이 없어요.', disclaimer: '정원 진행도는 Player Save에 포함되며 Cloud Save Sync로 다른 기기에서도 사용할 수 있어요. 수확은 일지에만 기록되고 아이템이나 코인은 지급되지 않습니다.', plot: (n) => '밭 ' + n, stage: (value) => value, error: '지금은 이 정원 작업을 할 수 없어요.' }
 };
 const SPECIES = new Map(WORLDSEED_SPECIES.map((species) => [species.id, species]));
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+function freshGarden(): WorldseedGardenSave {
+  return createDefaultWorldseedGardenSave();
 }
-function freshGarden(): SavedWorldseedGarden {
-  return { schemaVersion: 1, garden: createWorldseedGarden(PLOT_IDS), journal: [] };
+function loadGarden(): WorldseedGardenSave {
+  try { return readPlayerSave(window.localStorage).worldseedGarden; }
+  catch { return freshGarden(); }
 }
-function parseSaved(value: unknown): SavedWorldseedGarden | null {
-  if (!isRecord(value) || value.schemaVersion !== 1 || !isRecord(value.garden) ||
-      value.garden.schemaVersion !== 1 || !isRecord(value.garden.plots) ||
-      !Array.isArray(value.garden.unlockedSpecies) || !Array.isArray(value.journal)) return null;
-  const unlocked = value.garden.unlockedSpecies;
-  if (unlocked.length > WORLDSEED_SPECIES.length ||
-      unlocked.some((id) => typeof id !== 'string' || !SPECIES.has(id)) ||
-      new Set(unlocked).size !== unlocked.length) return null;
-  const plots: Record<string, WorldseedPlot> = {};
-  for (const id of PLOT_IDS) {
-    const raw = value.garden.plots[id];
-    if (!isRecord(raw) || raw.id !== id ||
-        !(raw.speciesId === null || (typeof raw.speciesId === 'string' && SPECIES.has(raw.speciesId))) ||
-        !(raw.plantedAt === null || (typeof raw.plantedAt === 'string' && Number.isFinite(Date.parse(raw.plantedAt)))) ||
-        !(raw.lastWateredAt === null || (typeof raw.lastWateredAt === 'string' && Number.isFinite(Date.parse(raw.lastWateredAt)))) ||
-        !Number.isFinite(raw.growthMinutesAccrued) || Number(raw.growthMinutesAccrued) < 0 ||
-        (raw.hybridParents !== undefined && (!Array.isArray(raw.hybridParents) || raw.hybridParents.length !== 2 ||
-          raw.hybridParents.some((item) => typeof item !== 'string' || !SPECIES.has(item))))) return null;
-    plots[id] = raw as unknown as WorldseedPlot;
-  }
-  if (Object.keys(value.garden.plots).length !== PLOT_IDS.length) return null;
-  const journal: WorldseedJournalEntry[] = [];
-  for (const raw of value.journal) {
-    if (!isRecord(raw) || typeof raw.speciesId !== 'string' || !SPECIES.has(raw.speciesId) ||
-        typeof raw.harvestedAt !== 'string' || !Number.isFinite(Date.parse(raw.harvestedAt)) ||
-        !Number.isInteger(raw.count) || Number(raw.count) < 1 || Number(raw.count) > 10000) return null;
-    journal.push(raw as unknown as WorldseedJournalEntry);
-  }
-  if (journal.length > JOURNAL_LIMIT) return null;
-  return {
-    schemaVersion: 1,
-    garden: { schemaVersion: 1, plots, unlockedSpecies: [...unlocked] as string[] },
-    journal
-  };
-}
-function loadGarden(): SavedWorldseedGarden {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw && raw.length <= 32_768) return parseSaved(JSON.parse(raw)) ?? freshGarden();
-  } catch { /* Start with a clean, isolated garden if its local record is damaged. */ }
-  return freshGarden();
-}
-function saveGarden(state: SavedWorldseedGarden): void {
-  const raw = JSON.stringify(state);
-  if (new TextEncoder().encode(raw).byteLength > 32_768) throw new RangeError('Garden state is too large.');
-  window.localStorage.setItem(STORAGE_KEY, raw);
+function saveGarden(state: WorldseedGardenSave): void {
+  const validated = parseWorldseedGardenSave(serializeWorldseedGardenSave(state));
+  updatePlayerSave(window.localStorage, { worldseedGarden: validated });
 }
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, label: string): HTMLElementTagNameMap[K] {
   const item = document.createElement(tag);
@@ -132,10 +86,11 @@ let clock: WorldClockState | null = null;
 let selectedSeed = 'lumen-petal';
 let selectedParents: [string, string] = ['lumen-petal', 'moon-bloom'];
 function nowIso(): string {
-  return new Date(clock?.worldTimeMs ?? Date.now()).toISOString();
+  const worldClock = clock ?? readPlayerSave(window.localStorage).worldClock;
+  return new Date(worldClock.worldTimeMs).toISOString();
 }
 function season(): WorldClockSeason {
-  return clock ? getWorldClockSeason(clock) : 'spring';
+  return getWorldClockSeason(clock ?? readPlayerSave(window.localStorage).worldClock);
 }
 function render(): void {
   if (!dialog || !status || !plotsRoot || !seasonLabel || !seedSelectRoot || !parentSelectRoot || !journalRoot) return;
@@ -173,7 +128,7 @@ function render(): void {
   parentSelectRoot.append(parentA, parentB);
 
   plotsRoot.replaceChildren();
-  PLOT_IDS.forEach((plotId, index) => {
+  WORLDSEED_PLOT_IDS.forEach((plotId, index) => {
     const plot = saved.garden.plots[plotId]!;
     const stage = plot.speciesId ? getWorldseedGrowthStage(plot, nowIso()) : 'empty';
     const species = plot.speciesId ? SPECIES.get(plot.speciesId) : null;
@@ -224,7 +179,7 @@ function render(): void {
         harvest.type = 'button';
         harvest.addEventListener('click', () => {
           const harvestedAt = nowIso();
-          saved.journal = [...saved.journal, { speciesId: species.id, harvestedAt, count: 1 }].slice(-JOURNAL_LIMIT);
+          saved.journal = [...saved.journal, { speciesId: species.id, harvestedAt, count: 1 }].slice(-WORLDSEED_JOURNAL_LIMIT);
           saved.garden = {
             ...saved.garden,
             plots: {
