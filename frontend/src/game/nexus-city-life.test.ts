@@ -377,6 +377,19 @@ describe('Nexus City resident template and free daily routines', () => {
     });
   });
 
+  it('keeps existing rest-day and weekly-outing routes when a birthday overlaps them', () => {
+    const restDayBirthday = getNexusNpcRoutine('npc_fable', new Date(Date.UTC(2027, 0, 1, 12, 30)));
+    expect(restDayBirthday).toMatchObject({ birthday: true, phase: 'home' });
+
+    const outingBirthday = getNexusNpcRoutine('npc_marina', new Date(Date.UTC(2027, 0, 2, 12, 30)));
+    expect(outingBirthday).toMatchObject({
+      birthday: true,
+      phase: 'outing',
+      action: 'celebrate',
+      emote: '🎂'
+    });
+  });
+
   it('localizes birthday ambient exchanges in all six production languages', () => {
     const birthday = getNexusNpcBirthday('npc_aster')!;
     const townNoon = new Date(Date.UTC(2026, birthday.month - 1, birthday.day, 5, 0));
