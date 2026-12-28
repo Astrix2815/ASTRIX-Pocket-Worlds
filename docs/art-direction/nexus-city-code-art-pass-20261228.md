@@ -29,3 +29,6 @@ The owner asked for existing artwork to be corrected directly in code rather tha
 
 
 - **2026-12-28 display refinement:** rounded path joins widened modestly; Riverside courtyard sand and Observatory/Central Atrium stone edges now feather into grass as a render-only mask. World tiles, movement, collision and save data remain unchanged.
+
+
+- **2026-12-28 shoreline and plaza pass:** Observatory and Central Atrium stone pads now retain smaller display-only cores with wider planted grass margins; Riverside's open sand court is reduced to a compact center. Water/land boundaries use an 8px muted pixel transition lip while other material seams remain 4px. Unit tests assert the display-only masks and original sand/stone map cells remain walkable; no map tile, movement, collision, save or resident data is edited.
