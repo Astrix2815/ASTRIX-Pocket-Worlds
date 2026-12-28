@@ -51,6 +51,27 @@ describe('offline NPC conversation', () => {
     expect(turn.reply).toMatch(/weather is (sunny|breezy|cloudy|light rain|misty)/i);
   });
 
+  it('uses the simulated UTC+7 town clock for weather replies in all six languages', () => {
+    const simulationDate = new Date(Date.UTC(2026, 11, 26, 0, 0));
+    const cases = [
+      { language: 'en', message: 'What is the weather today?', day: 'dawn' },
+      { language: 'vi', message: 'Thời tiết hôm nay thế nào?', day: 'bình minh' },
+      { language: 'ja', message: '今日の天気は？', day: '夜明け' },
+      { language: 'zh-CN', message: '今天天气怎么样？', day: '黎明' },
+      { language: 'hi', message: 'आज मौसम कैसा है?', day: 'भोर' },
+      { language: 'ko', message: '오늘 날씨 어때?', day: '새벽' }
+    ] as const;
+    for (const item of cases) {
+      const turn = buildNpcChatTurn(
+        'npc_mira', item.message, createDefaultNpcChatMemory(),
+        'astrix-multiverse-lobby', undefined, item.language, simulationDate
+      );
+      expect(turn.intent).toBe('weather');
+      expect(turn.language).toBe(item.language);
+      expect(turn.reply).toContain(item.day);
+    }
+  });
+
   it('does not confuse Vietnamese words containing the letters “hi” with an English greeting', () => {
     const first = buildNpcChatTurn('npc_mochi', 'Chào bạn, mình thích bánh dâu nhé!');
     const followup = buildNpcChatTurn('npc_mochi', 'Bạn có nhớ mình thích gì không?', first.memory);
