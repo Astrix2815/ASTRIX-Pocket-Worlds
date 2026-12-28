@@ -139,7 +139,7 @@ export class AstrixMuseumBridgeClient {
 
   async getSnapshot(signal?: AbortSignal): Promise<AstrixMuseumSnapshot> {
     if (!nonEmpty(this.baseUrl, 500)) throw new TypeError('Museum bridge is not configured');
-    const response = await this.fetcher(this.baseUrl.replace(/\\/+$/, '') + '/api/pocket-worlds/museum/snapshot', {
+    const response = await this.fetcher(this.baseUrl.replace(/\/+$/, '') + '/api/pocket-worlds/museum/snapshot', {
       headers: { accept: 'application/json' },
       credentials: 'include',
       signal
