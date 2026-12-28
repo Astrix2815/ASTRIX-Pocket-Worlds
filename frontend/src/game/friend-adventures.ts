@@ -1,7 +1,7 @@
 import { isWorldCharacterId, WORLD_CHARACTERS, type WorldCharacterId } from './world-characters';
 
 export const FRIEND_ADVENTURE_STORAGE_KEY = 'astrix-pocket-worlds:friend-adventures:v1';
-export const FRIEND_ADVENTURE_SCHEMA_VERSION = 3 as const;
+export const FRIEND_ADVENTURE_SCHEMA_VERSION = 4 as const;
 export const MAX_FRIEND_SEEDS = 10000;
 export const MAX_FRIEND_BOND = 20;
 
@@ -69,6 +69,12 @@ export interface ActiveFriendQuest {
   visitedTargetIds: string[];
 }
 
+export interface DailyFriendInteractions {
+  townDate: string | null;
+  repliesUsed: Record<string, FriendReplyId[]>;
+  giftedFriendIds: string[];
+}
+
 export interface FriendAdventureState {
   schemaVersion: typeof FRIEND_ADVENTURE_SCHEMA_VERSION;
   seeds: number;
@@ -77,6 +83,7 @@ export interface FriendAdventureState {
   friendship: Record<string, number>;
   repliesUsed: Record<string, FriendReplyId[]>;
   giftsGiven: number;
+  dailyInteractions: DailyFriendInteractions;
 }
 
 interface QuestPattern {
@@ -200,7 +207,8 @@ export function createDefaultFriendAdventureState(): FriendAdventureState {
     completedQuestIds: [],
     friendship: {},
     repliesUsed: {},
-    giftsGiven: 0
+    giftsGiven: 0,
+    dailyInteractions: { townDate: null, repliesUsed: {}, giftedFriendIds: [] }
   };
 }
 
@@ -217,8 +225,28 @@ function isSafeQuestTargetId(value: unknown): value is string {
     });
 }
 
+function isCanonicalTownDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + 'T00:00:00.000Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function isValidDailyFriendInteractions(value: unknown): value is DailyFriendInteractions {
+  if (!isRecord(value) || !(value.townDate === null || isCanonicalTownDate(value.townDate)) ||
+      !isRecord(value.repliesUsed) || !Array.isArray(value.giftedFriendIds)) return false;
+  const replyEntries = Object.entries(value.repliesUsed);
+  const allowedReplies = new Set<FriendReplyId>(['listen', 'cheer', 'joke']);
+  if (replyEntries.length > WORLD_CHARACTERS.length ||
+      !replyEntries.every(([id, replies]) => isWorldCharacterId(id) && Array.isArray(replies) &&
+        replies.length <= 3 && replies.every((reply) => typeof reply === 'string' && allowedReplies.has(reply as FriendReplyId)) &&
+        new Set(replies).size === replies.length)) return false;
+  return value.giftedFriendIds.length <= WORLD_CHARACTERS.length &&
+    value.giftedFriendIds.every((id) => isWorldCharacterId(id)) &&
+    new Set(value.giftedFriendIds).size === value.giftedFriendIds.length;
+}
+
 export function isValidFriendAdventureState(value: unknown): value is FriendAdventureState {
-  if (!isRecord(value) || value.schemaVersion !== FRIEND_ADVENTURE_SCHEMA_VERSION) return false;
+  if (!isRecord(value) || value.schemaVersion !== FRIEND_ADVENTURE_SCHEMA_VERSION || !isValidDailyFriendInteractions(value.dailyInteractions)) return false;
   if (!Number.isInteger(value.seeds) || (value.seeds as number) < 0 || (value.seeds as number) > MAX_FRIEND_SEEDS) return false;
   if (!Number.isInteger(value.giftsGiven) || (value.giftsGiven as number) < 0 || (value.giftsGiven as number) > 10000) return false;
   if (!Array.isArray(value.completedQuestIds) || value.completedQuestIds.length > FRIEND_QUESTS.length) return false;
@@ -268,6 +296,23 @@ export function parseFriendAdventureState(serialized: string): FriendAdventureSt
     throw new Error('Friend progress contains invalid JSON.');
   }
   if (!isRecord(parsed)) throw new Error('Friend progress is invalid or unsupported.');
+
+  if (parsed.schemaVersion === 3) {
+    const migrated = {
+      ...parsed,
+      schemaVersion: FRIEND_ADVENTURE_SCHEMA_VERSION,
+      dailyInteractions: { townDate: null, repliesUsed: {}, giftedFriendIds: [] }
+    };
+    if (!isValidFriendAdventureState(migrated)) throw new Error('Version 3 friend progress is invalid.');
+    return {
+      ...migrated,
+      activeQuest: migrated.activeQuest ? { ...migrated.activeQuest, visitedTargetIds: [...migrated.activeQuest.visitedTargetIds] } : null,
+      completedQuestIds: [...migrated.completedQuestIds],
+      friendship: { ...migrated.friendship },
+      repliesUsed: Object.fromEntries(Object.entries(migrated.repliesUsed).map(([id, replies]) => [id, [...replies]])),
+      dailyInteractions: { townDate: null, repliesUsed: {}, giftedFriendIds: [] }
+    };
+  }
 
   if (parsed.schemaVersion === 1 || parsed.schemaVersion === 2) {
     const legacyVersion = parsed.schemaVersion;
@@ -332,7 +377,8 @@ export function parseFriendAdventureState(serialized: string): FriendAdventureSt
       completedQuestIds,
       friendship: { ...(parsed.friendship as Record<string, number>) },
       repliesUsed: Object.fromEntries(replyEntries.map(([id, replies]) => [id, [...(replies as FriendReplyId[])]])),
-      giftsGiven: parsed.giftsGiven as number
+      giftsGiven: parsed.giftsGiven as number,
+      dailyInteractions: { townDate: null, repliesUsed: {}, giftedFriendIds: [] }
     };
     if (!isValidFriendAdventureState(migrated)) throw new Error('Migrated friend progress is invalid.');
     return migrated;
@@ -355,7 +401,13 @@ export function serializeFriendAdventureState(state: FriendAdventureState): stri
   return JSON.stringify(state);
 }
 
-function withBond(state: FriendAdventureState, friendId: string, amount: number): Record<string, number> {
+function dailyStateForDate(state: FriendAdventureState, townDate: string): DailyFriendInteractions {
+  if (!isCanonicalTownDate(townDate)) throw new Error('Town date must use the canonical YYYY-MM-DD format.');
+  return state.dailyInteractions.townDate === townDate
+    ? state.dailyInteractions
+    : { townDate, repliesUsed: {}, giftedFriendIds: [] };
+}
+
   return { ...state.friendship, [friendId]: Math.min(MAX_FRIEND_BOND, (state.friendship[friendId] ?? 0) + amount) };
 }
 
@@ -467,11 +519,18 @@ export function turnInFriendQuest(
 export function giveFriendGift(
   state: FriendAdventureState,
   friendId: string,
-  giftId: string
+  giftId: string,
+  townDate = '1970-01-01'
 ): { state: FriendAdventureState; changed: boolean; message: string } {
   const gift = giftById.get(giftId as FriendGiftId);
   const profile = getFriendProfile(friendId);
   if (!profile || !gift) return { state, changed: false, message: 'Choose a valid friend and gift.' };
+  let daily: DailyFriendInteractions;
+  try { daily = dailyStateForDate(state, townDate); }
+  catch { return { state, changed: false, message: 'The town calendar is unavailable. Please try again.' }; }
+  if (daily.giftedFriendIds.includes(friendId)) {
+    return { state, changed: false, message: 'You have already given a gift to ' + profile.name + ' today.' };
+  }
   if (state.seeds < gift.cost) return { state, changed: false, message: 'You need ' + gift.cost + ' Star Seeds to give this gift.' };
   const favorite = profile.favoriteGiftId === gift.id;
   const bondGain = favorite ? 2 : 1;
@@ -479,7 +538,8 @@ export function giveFriendGift(
     ...state,
     seeds: state.seeds - gift.cost,
     giftsGiven: Math.min(10000, state.giftsGiven + 1),
-    friendship: withBond(state, friendId, bondGain)
+    friendship: withBond(state, friendId, bondGain),
+    dailyInteractions: { ...daily, giftedFriendIds: [...daily.giftedFriendIds, friendId] }
   };
   return {
     state: next,
@@ -491,18 +551,29 @@ export function giveFriendGift(
 export function chooseFriendReply(
   state: FriendAdventureState,
   friendId: string,
-  reply: FriendReplyId
+  reply: FriendReplyId,
+  townDate = '1970-01-01'
 ): { state: FriendAdventureState; changed: boolean; message: string } {
   const profile = getFriendProfile(friendId);
   if (!profile || !(['listen', 'cheer', 'joke'] as const).includes(reply)) {
     return { state, changed: false, message: 'Choose a valid reply.' };
   }
+  let daily: DailyFriendInteractions;
+  try { daily = dailyStateForDate(state, townDate); }
+  catch { return { state, changed: false, message: 'The town calendar is unavailable. Please try again.' }; }
+  const usedToday = daily.repliesUsed[friendId] ?? [];
+  if (usedToday.includes(reply)) {
+    return { state, changed: false, message: 'You have already shared that kind of reply with ' + profile.name + '.' };
+  }
   const used = state.repliesUsed[friendId] ?? [];
-  if (used.includes(reply)) return { state, changed: false, message: 'You have already shared that kind of reply with ' + profile.name + '.' };
   const next: FriendAdventureState = {
     ...state,
     friendship: withBond(state, friendId, 1),
-    repliesUsed: { ...state.repliesUsed, [friendId]: [...used, reply] }
+    repliesUsed: { ...state.repliesUsed, [friendId]: used.includes(reply) ? used : [...used, reply] },
+    dailyInteractions: {
+      ...daily,
+      repliesUsed: { ...daily.repliesUsed, [friendId]: [...usedToday, reply] }
+    }
   };
   return { state: next, changed: true, message: profile.name + ': ' + replyCopy[reply] };
 }
