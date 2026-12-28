@@ -58,8 +58,8 @@ describe('Nexus City daily activity suggestions', () => {
       createWorldClockAtTownDate('2026-03-20', 12, 0),
       'vi'
     );
-    expect(festivalBoard.activities.some((item) => item.activityId === 'attend-festival')).toBe(true);
-    expect(festivalBoard.activities.some((item) => item.activityId === 'celebrate-birthday')).toBe(true);
+    expect(festivalBoard.activities.some((item) => item.activityId === 'attend-festival' && item.eventId === 'bloomlight')).toBe(true);
+    expect(birthdayBoard.activities.some((item) => item.activityId === 'celebrate-birthday' && item.targetNpcId === 'npc_mira')).toBe(true);
   });
 
   it('provides complete localized copy in all six production languages', () => {
