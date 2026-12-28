@@ -18,6 +18,37 @@ def valid_bearer(authorization: str | None, expected: str) -> bool:
                 hmac.compare_digest(supplied, expected))
 
 
+@app.get("/health")
+async def relay_health(request: Request):
+    expected = os.getenv("OLLAMA_RELAY_TOKEN", "").strip()
+    if len(expected) < MIN_TOKEN_LENGTH:
+        raise HTTPException(status_code=503, detail="Local relay authentication is not configured.")
+    if not valid_bearer(request.headers.get("authorization"), expected):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing relay token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(connect=2, read=3, write=2, pool=2)) as client:
+            upstream = await client.get(OLLAMA_LOCAL_URL + "/api/tags")
+            upstream.raise_for_status()
+            payload = upstream.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="Local Ollama is unavailable.") from exc
+
+    models = payload.get("models", []) if isinstance(payload, dict) else []
+    return {
+        "status": "ok",
+        "models": [
+            {"name": item.get("name") or item.get("model")}
+            for item in models
+            if isinstance(item, dict) and (item.get("name") or item.get("model"))
+        ],
+    }
+
+
 @app.post("/api/chat")
 async def relay_ollama_chat(request: Request):
     expected = os.getenv("OLLAMA_RELAY_TOKEN", "").strip()
