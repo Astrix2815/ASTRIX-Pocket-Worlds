@@ -877,6 +877,12 @@ test('Character Studio avatar and player name persist with the last safe positio
   await page.locator('#player-name-button').click();
   await renameDialog;
   await expect(page.locator('#player-name-button')).toHaveText('Player: Mira');
+  const originalProfile = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
+    return raw ? (JSON.parse(raw) as { profile: { avatarImageId: string | null; displayName: string } }).profile : null;
+  });
+  expect(originalProfile?.displayName).toBe('Mira');
+  expect(originalProfile?.avatarImageId).toBeTruthy();
 
   await page.locator('#play-mode-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
@@ -945,7 +951,7 @@ test('Character Studio avatar and player name persist with the last safe positio
       characters: save.playerCharacters.characters
     };
   });
-  expect(profileAfterCreate?.profile).toEqual(selectedAvatar);
+  expect(profileAfterCreate?.profile).toEqual(originalProfile);
   expect(profileAfterCreate?.activeId).toBe(profileAfterCreate?.characters[0]?.id);
   expect(profileAfterCreate?.characters[0]?.name).toBe('Mây');
 
@@ -972,7 +978,7 @@ test('Character Studio avatar and player name persist with the last safe positio
       characterCount: save.playerCharacters.characters.length
     };
   });
-  expect(profileAfterDelete?.profile).toEqual(selectedAvatar);
+  expect(profileAfterDelete?.profile).toEqual(originalProfile);
   expect(profileAfterDelete?.activeId).toBeNull();
   expect(profileAfterDelete?.characterCount).toBe(0);
   await expect(page.locator('#character-image-grid')).toContainText('player-avatar.png');
