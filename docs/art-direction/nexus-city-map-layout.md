@@ -45,10 +45,12 @@ Use one original cozy 2.5D pixel-art language across terrain, roads, bridges, tr
 - Do not merge or deploy Production until visual review and explicit owner approval.
 
 
-## Current runtime asset audit
+## Current runtime asset audit (2026-12-28)
 
-- The 20 building IDs now map to **16 PixAI completed-building quadrants plus four cells from the Magnific building atlas**. These are runtime-generated Phaser textures; there are no 20 standalone PNG exports in the building folder. The source-cell mapping and crop appearance still require close-up visual sign-off.
-- Four PixAI modular component atlases remain separate from the finished-building sheets and are registered for reusable architectural components.
-- The 20 Magnific NPC sheets are additional source inputs for the same existing 80 residents, not 20 extra character records. The 80/80 loaded-URL check is separate from the generated expression/action completeness report.
-- Gemini atlas 01 is the environment/seasonal VFX sheet; Gemini atlas 02 is a UI/icon reference sheet and is not terrain. The generic Magnific NPC-actions sheet is identity-mismatched with the ASTRIX roster and must not replace resident-specific poses.
-- New garden clusters in `NEXUS_CITY_FIXTURES` are visual-only Phaser fixtures. They do not enter the saved `WorldDocument.decorations` array and therefore do not alter pathfinding or collision.
+- The live outdoor renderer is code-drawn; the archive manifest records only two loaded atlases: Gemini city atlas 01 (seasonal atmosphere) and Magnific general-store interiors (interior preview plates).
+- All 20 stable building IDs render from unique NexusBuildingBlueprint records. The 20 Magnific source-cell assignments remain archived provenance and are not loaded as live textures.
+- All nine gateway IDs render from the hand-authored Phaser pixel gateway painter. The old six-gate and supplementary gateway atlases are references only.
+- Terrain, paths, trees, bridges, waterfalls, rocks, fences and every outdoor fixture render through drawNexusIsoTileTop, drawWorldDecoration or drawCityFixture. The old ground/path/props/nature atlases are not loaded.
+- The eight woods-tree-01…woods-tree-08 fixtures use eight distinct code-drawn silhouettes. Legacy city-tree-* records are retained in saves but suppressed only by Nexus City rendering.
+- The 20 original ASTRIX NPC sheets remain identity references, not runtime sprite sheets. Keep the 128×128/26-frame rig and shared (64,116) foot pivot; Nexus City uses 35 reviewed source rigs at 1.12× and 45 native-rendered residents. The five flagged identities (Bram, Puddle, Wisp, Berry and Sprout) remain under review.
+- The visual design and safety requirements above remain unchanged: six connected districts, nine gateways, four estate plots, 80 stable resident identities, 120×120 world, 32px walkability/collision and no save/world schema mutation.
