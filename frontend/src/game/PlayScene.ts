@@ -41,12 +41,12 @@ import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationF
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
-import { drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
+import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, isNexusCityLegacyTreeDecorationId, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityInteriorTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
@@ -172,7 +172,7 @@ export class PlayScene extends Phaser.Scene {
   private worldTerrainBaseGraphic?: Phaser.GameObjects.Graphics;
   private worldTerrainChunks: TerrainRenderChunk[] = [];
   private worldTerrainSideChunks: TerrainRenderChunk[] = [];
-  private nexusAmbientSprites: Phaser.GameObjects.Image[] = [];
+  private nexusAmbientSprites: Phaser.GameObjects.Graphics[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
   private pendingNexusCityAssets = false;
@@ -914,36 +914,41 @@ export class PlayScene extends Phaser.Scene {
     for(const sprite of this.nexusAmbientSprites)sprite.destroy();
     this.nexusAmbientSprites=[];
     if(!this.usesNexusIsoProjection()||!this.currentAtmosphere)return;
-    const textureKeys=getNexusCityWeatherEffectTextureKeys(
-      this.currentAtmosphere.season,this.currentAtmosphere.weather,this.currentAtmosphere.dayPart
-    );
-    const isWinter=this.currentAtmosphere.season==='winter';
-    // Winter uses the isolated snowflake-only atlas row (36–41), not the long
-    // wind-streak row (42–47) that made parallel bands across the meadow.
-    // Keep only three small, translucent accents so snow does not read as noise.
-    const anchors= isWinter
+
+    // The old Gemini atlas cells contain several stacked motifs in one crop
+    // (petals, sunbeams, wind bands, etc.). Scaling those crops created diagonal
+    // streaks across the meadow. Live ambience is now drawn as tiny native pixels.
+    const effect=this.currentAtmosphere.weather==='drizzle'
+      ? 'drizzle-drop'
+      : this.currentAtmosphere.weather==='misty'
+        ? 'mist-puff'
+        : this.currentAtmosphere.dayPart==='night'
+          ? 'night-star'
+          : this.currentAtmosphere.season==='spring'
+            ? 'spring-petal'
+            : this.currentAtmosphere.season==='summer'
+              ? 'summer-mote'
+              : this.currentAtmosphere.season==='autumn'
+                ? 'autumn-leaf'
+                : 'winter-snow';
+    const anchors=effect==='winter-snow'
       ? [{x:24,y:46},{x:72,y:88},{x:108,y:58}]
-      : this.currentAtmosphere.season==='autumn'
-        ? [{x:12,y:36},{x:34,y:44},{x:38,y:84},{x:94,y:84},{x:108,y:104},{x:84,y:48}]
-        : [{x:12,y:36},{x:34,y:44},{x:38,y:84},{x:94,y:84},{x:108,y:104},{x:84,y:48}];
-    const alpha=isWinter
-      ? this.currentAtmosphere.weather==='drizzle'?0.07:this.currentAtmosphere.dayPart==='night'?0.13:0.10
-      : this.currentAtmosphere.weather==='drizzle'?0.18
-        :this.currentAtmosphere.dayPart==='night'?0.38
-        :this.currentAtmosphere.season==='summer'?0.14:0.24;
-    const ambientWidth=isWinter?48:this.currentAtmosphere.season==='summer'?58:76;
-    const ambientHeight=isWinter?28:this.currentAtmosphere.season==='summer'?36:44;
+      : [{x:12,y:36},{x:38,y:84},{x:84,y:48},{x:108,y:104}];
+    const alpha=this.currentAtmosphere.weather==='misty'?0.34
+      :this.currentAtmosphere.weather==='drizzle'?0.46
+        :this.currentAtmosphere.dayPart==='night'?0.62
+          :effect==='winter-snow'?0.42:0.5;
+
     for(let index=0;index<anchors.length;index++){
-      const anchor=anchors[index]!,textureKey=textureKeys[index%textureKeys.length];
-      if(!textureKey||!this.textures.exists(textureKey))continue;
+      const anchor=anchors[index]!;
       const worldX=(anchor.x+0.5)*TILE_SIZE,worldY=(anchor.y+0.5)*TILE_SIZE;
       const point=this.getWorldRenderPoint(worldX,worldY);
-      const sprite=this.add.image(point.x,point.y-12,textureKey)
-        .setOrigin(0.5,0.5).setDisplaySize(ambientWidth,ambientHeight).setAlpha(alpha)
-        .setDepth(this.getWorldRenderDepth(worldX,worldY)+0.25);
-      this.nexusAmbientSprites.push(sprite);
+      const graphic=this.add.graphics().setPosition(point.x,point.y-12);
+      drawNexusIsoAmbientEffect(graphic,0,0,effect,index,alpha);
+      graphic.setDepth(this.getWorldRenderDepth(worldX,worldY)+0.25);
+      this.nexusAmbientSprites.push(graphic);
       this.tweens.add({
-        targets:sprite,y:point.y-18,duration:2_800+(index%3)*450,
+        targets:graphic,y:point.y-16,duration:2_800+(index%3)*450,
         yoyo:true,repeat:-1,ease:'Sine.InOut'
       });
     }
