@@ -155,7 +155,7 @@ describe('Nexus City source-art integration',()=>{
     const manifest=JSON.parse(readFileSync(
       new URL('../../public/images/nexus-city/buildings/manifest.json',import.meta.url),
       'utf8'
-    )) as {assets:Array<{id:string;source:{file:string;quadrant?:number;cellIndex?:number;layout:string}}>};
+    )) as {assets:Array<{id:string;status:string;outputKind:string;source:{file:string;quadrant?:number;cellIndex?:number;layout:string}}>};
     const expected=NEXUS_CITY_BUILDING_SPRITES.map(item=>({
       id:item.id,
       file:'/images/nexus-city/source-atlases/magnific/buildings.jpg',
