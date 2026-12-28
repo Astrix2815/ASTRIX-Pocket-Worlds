@@ -112,8 +112,8 @@ export function getAstrixMuseumBridgeClient(): AstrixMuseumBridgeClient {
 
 /** Attach the Discord provider identity to the current Pocket Worlds account. */
 export async function linkDiscordAccount(): Promise<void> {
-  if (!isAuthConfigured() || !isSocialProviderConfigured("discord")) {
-    throw new Error("Discord linking is not configured for this deployment.");
+  if (!isAuthConfigured()) {
+    throw new Error("Pocket Worlds account sign-in is not configured for this deployment.");
   }
   const auth = getAuthClient();
   const result = await auth.linkSocial({
