@@ -1315,8 +1315,10 @@
             "$ref": "#/components/schemas/PlayerCharacterCollection"
           },
           "activePlayerCharacterId": {
-            "type": "string",
-            "nullable": true,
+            "type": [
+              "string",
+              "null"
+            ],
             "pattern": "^player_character_[0-9a-f]{16}$",
             "description": "The selected player-owned character ID, or null to use the default avatar. Must identify a member of playerCharacters."
           }
