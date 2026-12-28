@@ -1,6 +1,7 @@
 import { CROSS_GAME_STORIES } from './storybook';
 import { getLocalizedStory, hasLocalizedStory } from './storybook-localization';
 import { getWorldAtmosphere } from './world-atmosphere';
+import { getNexusWorldAtmosphere } from './nexus-city-life';
 import { getWorldCharacter, getWorldCharacterDialogue, WORLD_CHARACTERS } from './world-characters';
 import type { AppLanguage } from './language';
 import { translate } from './language';
@@ -9,7 +10,9 @@ export const NPC_CHAT_STORAGE_KEY = 'astrix-pocket-worlds:npc-chat:v1';
 export const NPC_CHAT_SCHEMA_VERSION = 1 as const;
 export const NPC_CHAT_MAX_MESSAGE_LENGTH = 240;
 const MAX_SAVED_MESSAGES_PER_NPC = 12;
-const MAX_SAVED_CONVERSATIONS = 64;
+// Keep memories for the full authored NPC roster, including the expanded Nexus City residents.
+const MAX_SAVED_CONVERSATIONS = WORLD_CHARACTERS.length;
+const NPC_CHAT_MAX_REPLY_LENGTH = 700;
 const MAX_CHAT_SAVE_CHARS = 180 * 1024;
 
 export type NpcChatRole = 'player' | 'npc';
@@ -54,11 +57,11 @@ const INTENT_KEYWORDS: Record<NpcChatIntent, readonly string[]> = {
   story: ['tell me a story', 'story time', 'tell me about', 'ke chuyen', 'ke minh nghe', 'co chuyen gi', 'ke tiep di', 'another story'],
   memory: ['remember me', 'what do you remember', 'do you remember', 'ban co nho', 'ban nho gi', 'nho minh khong', 'minh da noi gi', 'toi da noi gi'],
   feelings: ['i am sad', 'im sad', 'i feel sad', 'i am lonely', 'im lonely', 'i feel lonely', 'i am tired', 'im tired', 'i feel tired', 'i am bored', 'im bored', 'i feel bored', 'i am happy', 'im happy', 'i feel happy', 'i am worried', 'im worried', 'toi buon', 'minh buon', 'toi met', 'minh met', 'toi chan', 'minh chan', 'toi co don', 'minh co don', 'toi vui', 'minh vui', 'lo lang', 'that vong'],
-  weather: ['weather', 'forecast', 'what is the weather', 'what about the weather', 'how is the weather', 'what was the weather', 'is it raining', 'is it sunny', 'weather today', 'thoi tiet', 'troi hom nay', 'hom nay troi', 'co mua khong', 'troi dep khong'],
+  weather: ['weather', 'forecast', 'what is the weather', 'what about the weather', 'how is the weather', 'what was the weather', 'is it raining', 'is it sunny', 'weather today', 'thoi tiet', 'troi hom nay', 'hom nay troi', 'co mua khong', 'troi dep khong', '天気', '天候', '天气', 'मौसम', '날씨'],
   world: ['what should i build', 'what can i do', 'where should we go', 'lets explore', 'build idea', 'y tuong', 'nen lam gi', 'di dau', 'xay gi', 'trang tri'],
   joke: ['tell me a joke', 'make me laugh', 'say something funny', 'ke chuyen cuoi', 'noi gi vui', 'dua di', 'ke mot cau vui'],
   thanks: ['thank you', 'thanks', 'thank', 'cam on', 'da ta', 'thanks a lot'],
-  farewell: ['bye', 'goodbye', 'see you', 'gotta go', 'tam biet', 'hen gap lai', 'di day'],
+  farewell: ['bye', 'goodbye', 'see you', 'gotta go', 'tam biet', 'hen gap lai', 'di day', 'さようなら', 'またね', 'じゃあね', '再见', '回头见', '下次见', 'अलविदा', 'फिर मिलेंगे', '잘 가', '다음에 봐', '안녕히 가세요'],
   followup: ['why', 'how so', 'really', 'tell me more', 'and then', 'what else', 'what about that', 'the other one', 'vi sao', 'sao vay', 'that sao', 'ke nua', 'roi sao', 'that a', 'con cai kia', 'con cai khac'],
   correction: ['i meant', 'i mean', 'what i meant was', 'no i meant', 'not that', 'actually', 'y minh la', 'y la', 'khong phai y minh', 'khong phai', 'minh muon noi la'],
   curiosity: ['what do you think', 'do you think', 'can you', 'could you', 'what is', 'why is', 'how do', 'ban nghi sao', 'the nao', 'tai sao', 'co the khong']
@@ -139,7 +142,8 @@ function isMemory(value: unknown): value is NpcChatMemory {
     memory.recentMessages.every((item) => !!item && typeof item === 'object' && !Array.isArray(item) &&
       ((item as Record<string, unknown>).role === 'npc' || (item as Record<string, unknown>).role === 'player') &&
       typeof (item as Record<string, unknown>).text === 'string' &&
-      ((item as Record<string, unknown>).text as string).length <= NPC_CHAT_MAX_MESSAGE_LENGTH) &&
+      ((item as Record<string, unknown>).text as string).length <=
+        ((item as Record<string, unknown>).role === 'player' ? NPC_CHAT_MAX_MESSAGE_LENGTH : NPC_CHAT_MAX_REPLY_LENGTH)) &&
     (memory.sharedMoments === undefined || (Array.isArray(memory.sharedMoments) &&
       memory.sharedMoments.length <= 12 && memory.sharedMoments.every((moment) =>
         moment === 'picnic' || moment === 'stargazing' || moment === 'photo' ||
@@ -182,8 +186,32 @@ export function serializeNpcChatSave(save: NpcChatSave): string {
     ]))
   };
   if (!isValidNpcChatSave(normalized)) throw new Error('Cannot save invalid NPC chat history.');
-  const serialized = JSON.stringify(normalized);
-  if (serialized.length > MAX_CHAT_SAVE_CHARS) throw new RangeError('NPC chat history exceeds the 180 KB safety limit.');
+
+  let serialized = JSON.stringify(normalized);
+  if (serialized.length <= MAX_CHAT_SAVE_CHARS) return serialized;
+
+  // Conversations are kept in least-recently-active order by withNpcChatMemory.
+  // Compact old transcripts first while preserving rapport, preferences,
+  // shared moments and at least the latest line for every resident.
+  const compacted: NpcChatSave = {
+    ...normalized,
+    conversations: { ...normalized.conversations }
+  };
+  for (const friendId of Object.keys(compacted.conversations)) {
+    const memory = compacted.conversations[friendId];
+    if (!memory) continue;
+    let recentMessages = memory.recentMessages;
+    while (serialized.length > MAX_CHAT_SAVE_CHARS && recentMessages.length > 1) {
+      recentMessages = recentMessages.slice(1);
+      compacted.conversations[friendId] = { ...memory, recentMessages };
+      serialized = JSON.stringify(compacted);
+    }
+    if (serialized.length <= MAX_CHAT_SAVE_CHARS) return serialized;
+  }
+
+  if (serialized.length > MAX_CHAT_SAVE_CHARS) {
+    throw new RangeError('NPC chat history exceeds the 180 KB safety limit.');
+  }
   return serialized;
 }
 
@@ -264,7 +292,7 @@ function findIntentFromNormalized(normalized: string): NpcChatIntent {
     containsPhrase(normalized, normalizeText(story.character)) || containsPhrase(normalized, normalizeText(story.game))
   );
   if (storyMentioned) return 'story';
-  const ordered: NpcChatIntent[] = ['greeting', 'identity', 'mood', 'memory', 'likes', 'story', 'weather', 'feelings', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
+  const ordered: NpcChatIntent[] = ['greeting', 'identity', 'weather', 'mood', 'memory', 'likes', 'story', 'feelings', 'world', 'joke', 'thanks', 'farewell', 'followup', 'curiosity'];
   for (const intent of ordered) {
     if (INTENT_KEYWORDS[intent].some((keyword) => containsPhrase(normalized, keyword))) return intent;
   }
@@ -483,19 +511,157 @@ function internationalReply(
   return friend.name + ': ' + line;
 }
 
+
+type RapportDialogueTier = 'gettingComfy' | 'goodFriends' | 'closePals';
+
+const RAPPORT_DIALOGUE: Record<AppLanguage, Record<RapportDialogueTier, { greeting: string; farewell: string }>> = {
+  en: {
+    gettingComfy: { greeting: 'It is nice to see you again. I hoped we would get to talk a little today.', farewell: 'See you soon. I hope the rest of your day treats you kindly.' },
+    goodFriends: { greeting: 'There you are! I saved a little time for us. What shall we do today?', farewell: 'Already time to go? Let us pick up our little adventures next time.' },
+    closePals: { greeting: 'My day feels brighter now that you are here. I was hoping we would meet again.', farewell: 'I will be looking forward to seeing you again. Take the scenic path home.' }
+  },
+  vi: {
+    gettingComfy: { greeting: 'Gặp lại bạn vui thật đấy. Mình cũng mong hôm nay được trò chuyện với bạn một chút.', farewell: 'Hẹn gặp lại nhé. Mong phần còn lại trong ngày của bạn thật nhẹ nhàng.' },
+    goodFriends: { greeting: 'Bạn đến rồi! Mình đã để dành chút thời gian cho chúng ta. Hôm nay cùng làm gì nhỉ?', farewell: 'Đã đến lúc bạn đi rồi sao? Lần sau mình lại tiếp tục những chuyến dạo chơi nhé.' },
+    closePals: { greeting: 'Ngày của mình vui hơn hẳn khi có bạn ở đây. Mình đã mong chúng ta lại gặp nhau.', farewell: 'Mình sẽ mong đến ngày gặp lại bạn. Trên đường về nhớ thong thả ngắm cảnh nhé.' }
+  },
+  ja: {
+    gettingComfy: { greeting: 'また会えてうれしいよ。今日は少しお話しできたらいいなと思っていたんだ。', farewell: 'またすぐ会おうね。残りの一日も穏やかに過ごせますように。' },
+    goodFriends: { greeting: '来てくれたんだね！一緒に過ごす時間を取っておいたよ。今日は何をしようか？', farewell: 'もう帰る時間なの？また次の小さな冒険を一緒に楽しもうね。' },
+    closePals: { greeting: '君が来てくれて、今日はもっと明るい日になったよ。また会えるのを楽しみにしていたんだ。', farewell: 'また会えるのを楽しみにしているよ。帰り道も景色を楽しんでね。' }
+  },
+  'zh-CN': {
+    gettingComfy: { greeting: '又见到你真好。我今天也一直想着能和你聊一会儿。', farewell: '一会儿再见。希望你接下来的时间也过得轻松愉快。' },
+    goodFriends: { greeting: '你来啦！我特意为我们留出了一点时间。今天想一起做些什么？', farewell: '已经要走了吗？下次我们继续一起探索生活中的小乐趣吧。' },
+    closePals: { greeting: '你来了，我的一天都明亮了起来。我一直期待再次见到你。', farewell: '我很期待再次见到你。回去的路上也慢慢欣赏风景吧。' }
+  },
+  hi: {
+    gettingComfy: { greeting: 'तुमसे फिर मिलकर अच्छा लगा। मैं सोच रहा था कि आज हम थोड़ी देर बातें कर सकें।', farewell: 'जल्द मिलेंगे। उम्मीद है तुम्हारा बाकी दिन भी सुकून से बीतेगा।' },
+    goodFriends: { greeting: 'तुम आ गए! मैंने हमारे लिए थोड़ा समय बचाकर रखा है। आज क्या करें?', farewell: 'क्या अब जाने का समय हो गया? अगली बार अपनी छोटी-छोटी सैर जारी रखेंगे।' },
+    closePals: { greeting: 'तुम्हारे आने से मेरा दिन और उजला हो गया। मैं फिर मिलने की उम्मीद कर रहा था।', farewell: 'मैं फिर मिलने का इंतज़ार करूँगा। घर लौटते समय रास्ते के नज़ारों का आनंद लेना।' }
+  },
+  ko: {
+    gettingComfy: { greeting: '다시 만나서 반가워. 오늘 조금 이야기할 수 있으면 좋겠다고 생각했어.', farewell: '곧 또 보자. 남은 하루도 편안하게 보내길 바라.' },
+    goodFriends: { greeting: '왔구나! 우리 함께 보낼 시간을 남겨 뒀어. 오늘은 뭘 해 볼까?', farewell: '벌써 갈 시간이야? 다음에는 우리 작은 모험을 이어 가자.' },
+    closePals: { greeting: '네가 와서 오늘 하루가 더 밝아졌어. 다시 만날 날을 기다리고 있었거든.', farewell: '다시 만날 날을 기다릴게. 돌아가는 길에도 주변 풍경을 천천히 즐겨.' }
+  }
+};
+
+function rapportDialogue(intent: NpcChatIntent, language: AppLanguage, rapport: number): string | null {
+  if (intent !== 'greeting' && intent !== 'farewell') return null;
+  const tier: RapportDialogueTier | null = rapport >= 14 ? 'closePals'
+    : rapport >= 8 ? 'goodFriends'
+    : rapport >= 4 ? 'gettingComfy' : null;
+  if (!tier) return null;
+  return RAPPORT_DIALOGUE[language][tier][intent];
+}
+
+type WeatherDayPart = 'dawn' | 'morning' | 'afternoon' | 'evening' | 'night';
+type WeatherSeason = 'spring' | 'summer' | 'autumn' | 'winter';
+type WeatherKind = 'sunny' | 'breezy' | 'cloudy' | 'drizzle' | 'misty';
+
+const WEATHER_REPLY_LABELS: Record<AppLanguage, {
+  day: Record<WeatherDayPart, string>;
+  weather: Record<WeatherKind, string>;
+  season: Record<WeatherSeason, string>;
+  activity: { rain: string; night: string; outdoors: string };
+}> = {
+  en: {
+    day: { dawn: 'dawn', morning: 'morning', afternoon: 'afternoon', evening: 'evening', night: 'night' },
+    weather: { sunny: 'sunny', breezy: 'breezy', cloudy: 'cloudy', drizzle: 'light rain', misty: 'misty' },
+    season: { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' },
+    activity: { rain: 'find a cozy spot, sip tea and listen to a story', night: 'stargaze and take a slow walk', outdoors: 'wander, take photos or build a little outdoor nook' }
+  },
+  vi: {
+    day: { dawn: 'bình minh', morning: 'buổi sáng', afternoon: 'buổi chiều', evening: 'buổi tối', night: 'đêm' },
+    weather: { sunny: 'nắng đẹp', breezy: 'có gió nhẹ', cloudy: 'nhiều mây', drizzle: 'mưa phùn', misty: 'có sương mờ' },
+    season: { spring: 'mùa xuân', summer: 'mùa hè', autumn: 'mùa thu', winter: 'mùa đông' },
+    activity: { rain: 'tìm một góc ấm áp, uống trà và nghe kể chuyện', night: 'ngắm sao và đi dạo thật chậm', outdoors: 'đi dạo, chụp ảnh hoặc xây một góc nhỏ ngoài trời' }
+  },
+  ja: {
+    day: { dawn: '夜明け', morning: '朝', afternoon: '午後', evening: '夕方', night: '夜' },
+    weather: { sunny: '晴れ', breezy: 'そよ風', cloudy: '曇り', drizzle: '小雨', misty: '霧' },
+    season: { spring: '春', summer: '夏', autumn: '秋', winter: '冬' },
+    activity: { rain: '暖かい場所でお茶を飲みながら物語を聞くこと', night: '星を眺めながらゆっくり散歩すること', outdoors: '散歩や写真撮影、小さな屋外スペース作り' }
+  },
+  'zh-CN': {
+    day: { dawn: '黎明', morning: '早晨', afternoon: '下午', evening: '傍晚', night: '夜晚' },
+    weather: { sunny: '晴朗', breezy: '微风', cloudy: '多云', drizzle: '毛毛雨', misty: '有雾' },
+    season: { spring: '春季', summer: '夏季', autumn: '秋季', winter: '冬季' },
+    activity: { rain: '找个温暖的地方喝茶、听故事', night: '一起看星星，慢慢散步', outdoors: '散步、拍照或布置一个小小的户外角落' }
+  },
+  hi: {
+    day: { dawn: 'भोर', morning: 'सुबह', afternoon: 'दोपहर', evening: 'शाम', night: 'रात' },
+    weather: { sunny: 'धूप', breezy: 'हल्की हवा', cloudy: 'बादल', drizzle: 'हल्की बारिश', misty: 'धुंध' },
+    season: { spring: 'बसंत', summer: 'गर्मी', autumn: 'पतझड़', winter: 'सर्दी' },
+    activity: { rain: 'किसी आरामदायक जगह पर चाय पीना और कहानी सुनना', night: 'तारे देखना और धीरे-धीरे टहलना', outdoors: 'घूमना, तस्वीरें लेना या बाहर एक छोटा कोना सजाना' }
+  },
+  ko: {
+    day: { dawn: '새벽', morning: '아침', afternoon: '오후', evening: '저녁', night: '밤' },
+    weather: { sunny: '맑음', breezy: '산들바람', cloudy: '흐림', drizzle: '이슬비', misty: '안개' },
+    season: { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' },
+    activity: { rain: '따뜻한 곳에서 차를 마시며 이야기를 듣기', night: '별을 보며 천천히 산책하기', outdoors: '산책하거나 사진을 찍고 작은 야외 공간 꾸미기' }
+  }
+};
+
+function weatherReply(worldId: string, date: Date, language: NpcChatLanguage): string {
+  const atmosphere = worldId === 'astrix-multiverse-lobby'
+    ? getNexusWorldAtmosphere(date, worldId)
+    : getWorldAtmosphere(date, worldId);
+  const copy = WEATHER_REPLY_LABELS[language];
+  const activity = atmosphere.weather === 'drizzle'
+    ? copy.activity.rain
+    : atmosphere.dayPart === 'night'
+      ? copy.activity.night
+      : copy.activity.outdoors;
+  if (language === 'en') {
+    return 'It is ' + copy.day[atmosphere.dayPart] + ' in this world, the weather is ' +
+      copy.weather[atmosphere.weather] + ', and the season is ' + copy.season[atmosphere.season] +
+      '. It feels like a good time to ' + activity + '.';
+  }
+  if (language === 'vi') {
+    return 'Ở thế giới này hiện là ' + copy.day[atmosphere.dayPart] + ', trời ' +
+      copy.weather[atmosphere.weather] + ' và đang vào ' + copy.season[atmosphere.season] +
+      '. Mình thấy thời tiết hôm nay khá hợp để ' + activity + '.';
+  }
+  if (language === 'ja') {
+    return 'この世界はいま' + copy.day[atmosphere.dayPart] + 'で、空模様は' +
+      copy.weather[atmosphere.weather] + '、季節は' + copy.season[atmosphere.season] +
+      'だよ。' + activity + 'のにぴったりだね。';
+  }
+  if (language === 'zh-CN') {
+    return '这个世界现在是' + copy.day[atmosphere.dayPart] + '，天气' +
+      copy.weather[atmosphere.weather] + '，正值' + copy.season[atmosphere.season] +
+      '。现在很适合' + activity + '。';
+  }
+  if (language === 'hi') {
+    return 'इस दुनिया में अभी ' + copy.day[atmosphere.dayPart] + ' है, मौसम में ' +
+      copy.weather[atmosphere.weather] + ' है और ' + copy.season[atmosphere.season] +
+      ' का मौसम है। अभी ' + activity + ' अच्छा रहेगा।';
+  }
+  return '이 세계는 지금 ' + copy.day[atmosphere.dayPart] + '이고 날씨는 ' +
+    copy.weather[atmosphere.weather] + ', 계절은 ' + copy.season[atmosphere.season] +
+    '이야. 지금은 ' + activity + ' 좋은 때야.';
+}
+
 function responseFor(
   friendId: string,
   text: string,
   intent: NpcChatIntent,
   language: NpcChatLanguage,
   memory: NpcChatMemory,
-  worldId: string
+  worldId: string,
+  worldDate: Date
 ): string {
   const friend = getWorldCharacter(friendId);
   const persona = personaLine(friendId, memory, language === 'vi' ? 'vi' : 'en');
   const normalized = normalizeText(text);
   const next = persona;
   const knownLike = memory.playerLikes[0];
+  const relationshipReply = rapportDialogue(intent, language, memory.rapport);
+  if (relationshipReply) return friend.name + ': ' + relationshipReply;
+
+  if (intent === 'weather') return weatherReply(worldId, worldDate, language);
 
   if (language !== 'en' && language !== 'vi') {
     return internationalReply(friend, intent, language, memory, text, friendId);
@@ -547,12 +713,6 @@ function responseFor(
       return language === 'vi'
         ? 'Mình nghe đây. Hôm nay bạn đang cảm thấy thế nào?'
         : 'I am listening. What has today been feeling like for you?';
-    }
-    case 'weather': {
-      const atmosphere = getWorldAtmosphere(new Date(), worldId);
-      return language === 'vi'
-        ? 'Ở thế giới này hiện là ' + atmosphere.dayLabel.toLowerCase() + ', trời ' + atmosphere.weatherLabel.toLowerCase() + ' và đang vào mùa ' + atmosphere.seasonLabel.toLowerCase() + '. Mình thấy thời tiết hôm nay khá hợp để ' + (atmosphere.weather === 'drizzle' ? 'ngồi trú mưa, uống trà và nghe chuyện' : atmosphere.dayPart === 'night' ? 'ngắm trời và đi dạo chậm rãi' : 'đi dạo, chụp ảnh hoặc xây một góc nhỏ ngoài trời') + '.'
-        : 'It is ' + atmosphere.dayLabel.toLowerCase() + ' in this world, the weather is ' + atmosphere.weatherLabel.toLowerCase() + ', and the season is ' + atmosphere.seasonLabel.toLowerCase() + '. It feels like a good time to ' + (atmosphere.weather === 'drizzle' ? 'find a cozy spot, sip tea and listen to a story' : atmosphere.dayPart === 'night' ? 'stargaze and take a slow walk' : 'wander, take photos or build a little outdoor nook') + '.';
     }
     case 'world':
       return language === 'vi'
@@ -615,7 +775,8 @@ export function buildNpcChatTurn(
   previousMemory: NpcChatMemory = createDefaultNpcChatMemory(),
   worldId = 'little-meadow',
   replyOverride?: string,
-  preferredLanguage: NpcChatLanguage = 'en'
+  preferredLanguage: NpcChatLanguage = 'en',
+  worldDate = new Date()
 ): NpcChatTurn {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
   const message = playerMessage.trim().replace(/[\u0000-\u001f\u007f]/g, '').slice(0, NPC_CHAT_MAX_MESSAGE_LENGTH);
@@ -638,7 +799,7 @@ export function buildNpcChatTurn(
     recentMessages: previousMemory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
     sharedMoments: previousMemory.sharedMoments ?? []
   };
-  const fallbackReply = responseFor(friendId, message, intent, language, baseMemory, worldId);
+  const fallbackReply = responseFor(friendId, message, intent, language, baseMemory, worldId, worldDate);
   const reply = (replyOverride?.trim() || fallbackReply).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 700);
   const memory: NpcChatMemory = {
     ...baseMemory,
@@ -944,7 +1105,7 @@ export function shareNpcHangout(
       { role: 'player' as const, text: HANGOUT_MEMORY_SENTENCES[language](activityLabel) },
       { role: 'npc' as const, text: response }
     ].slice(-MAX_SAVED_MESSAGES_PER_NPC),
-    sharedMoments: [...(previous.sharedMoments ?? []), ...(repeated ? [] : [kind])].slice(-12)
+    sharedMoments: [...(previous.sharedMoments ?? []).filter((moment) => moment !== kind), kind].slice(-12)
   };
   return { save: withNpcChatMemory(save, friendId, memory), response, rapport, repeated };
 }
@@ -962,7 +1123,11 @@ export function getNpcChatMemory(save: NpcChatSave, friendId: string): NpcChatMe
 
 export function withNpcChatMemory(save: NpcChatSave, friendId: string, memory: NpcChatMemory): NpcChatSave {
   if (!isWorldFriend(friendId) || !isMemory(memory)) throw new Error('Cannot save invalid NPC conversation.');
-  const conversations = { ...save.conversations, [friendId]: memory };
+  const conversations = { ...save.conversations };
+  // Reinsert the touched NPC at the end so overflow handling can distinguish
+  // least-recently-active conversations from the one the player just used.
+  delete conversations[friendId];
+  conversations[friendId] = memory;
   const entries = Object.entries(conversations);
   if (entries.length > MAX_SAVED_CONVERSATIONS) {
     const [oldest] = entries;

@@ -32,6 +32,36 @@ describe('offline NPC conversation', () => {
     }
   });
 
+  it('retains a conversation memory for every resident in the authored NPC roster', async () => {
+    const { WORLD_CHARACTERS } = await import('./world-characters');
+    let save = createDefaultNpcChatSave();
+    for (const friend of WORLD_CHARACTERS) {
+      save = withNpcChatMemory(save, friend.id, {
+        ...createDefaultNpcChatMemory(),
+        messageCount: 1,
+        recentMessages: [
+          { role: 'player', text: 'Hello!' },
+          { role: 'npc', text: 'It is lovely to see you today.' }
+        ]
+      });
+    }
+    const restored = parseNpcChatSave(serializeNpcChatSave(save));
+    expect(Object.keys(restored.conversations)).toHaveLength(WORLD_CHARACTERS.length);
+  });
+
+  it('persists NPC replies longer than the player input limit without rejecting the conversation', () => {
+    const longReply = 'A patient little story about this world and its friends. '.repeat(8).trim();
+    expect(longReply.length).toBeGreaterThan(NPC_CHAT_MAX_MESSAGE_LENGTH);
+    expect(longReply.length).toBeLessThanOrEqual(700);
+    const turn = buildNpcChatTurn(
+      'npc_fable', 'Tell me a story.', createDefaultNpcChatMemory(),
+      'little-meadow', longReply
+    );
+    const save = withNpcChatMemory(createDefaultNpcChatSave(), 'npc_fable', turn.memory);
+    const restored = parseNpcChatSave(serializeNpcChatSave(save));
+    expect(getNpcChatMemory(restored, 'npc_fable').recentMessages.at(-1)?.text).toBe(longReply);
+  });
+
   it('responds in Vietnamese and remembers a simple preference locally', () => {
     const first = buildNpcChatTurn('npc_mochi', 'Chào bạn, mình thích bánh dâu nhé!');
     expect(first.language).toBe('vi');
@@ -49,6 +79,27 @@ describe('offline NPC conversation', () => {
     expect(turn.intent).toBe('weather');
     expect(turn.reply).toContain('in this world');
     expect(turn.reply).toMatch(/weather is (sunny|breezy|cloudy|light rain|misty)/i);
+  });
+
+  it('uses the simulated UTC+7 town clock for weather replies in all six languages', () => {
+    const simulationDate = new Date(Date.UTC(2026, 11, 26, 0, 0));
+    const cases = [
+      { language: 'en', message: 'What is the weather today?', day: 'dawn' },
+      { language: 'vi', message: 'Thời tiết hôm nay thế nào?', day: 'bình minh' },
+      { language: 'ja', message: '今日の天気は？', day: '夜明け' },
+      { language: 'zh-CN', message: '今天天气怎么样？', day: '黎明' },
+      { language: 'hi', message: 'आज मौसम कैसा है?', day: 'भोर' },
+      { language: 'ko', message: '오늘 날씨 어때?', day: '새벽' }
+    ] as const;
+    for (const item of cases) {
+      const turn = buildNpcChatTurn(
+        'npc_mira', item.message, createDefaultNpcChatMemory(),
+        'astrix-multiverse-lobby', undefined, item.language, simulationDate
+      );
+      expect(turn.intent).toBe('weather');
+      expect(turn.language).toBe(item.language);
+      expect(turn.reply).toContain(item.day);
+    }
   });
 
   it('does not confuse Vietnamese words containing the letters “hi” with an English greeting', () => {
@@ -186,6 +237,37 @@ describe('offline NPC conversation', () => {
     }
   });
 
+  it('lets NPC greetings and farewells grow with rapport in all six supported languages', () => {
+    const cases = [
+      { language: 'en', greeting: 'Hello!', farewell: 'Goodbye!', goodFriend: 'saved a little time', closePal: 'looking forward' },
+      { language: 'vi', greeting: 'Chào bạn!', farewell: 'Tạm biệt nhé!', goodFriend: 'để dành chút thời gian', closePal: 'mong đến ngày gặp lại' },
+      { language: 'ja', greeting: 'こんにちは', farewell: 'さようなら', goodFriend: '時間を取っておいた', closePal: 'また会えるのを楽しみに' },
+      { language: 'zh-CN', greeting: '你好', farewell: '再见', goodFriend: '留出了一点时间', closePal: '期待再次见到你' },
+      { language: 'hi', greeting: 'नमस्ते', farewell: 'अलविदा', goodFriend: 'थोड़ा समय बचाकर', closePal: 'फिर मिलने का इंतज़ार' },
+      { language: 'ko', greeting: '안녕', farewell: '잘 가', goodFriend: '시간을 남겨 뒀어', closePal: '다시 만날 날을 기다릴게' }
+    ] as const;
+
+    for (const item of cases) {
+      const goodFriendMemory = { ...createDefaultNpcChatMemory(), messageCount: 2, rapport: 7 };
+      const goodFriend = buildNpcChatTurn(
+        'npc_mochi', item.greeting, goodFriendMemory, 'little-meadow', undefined, item.language
+      );
+      expect(goodFriend.language).toBe(item.language);
+      expect(goodFriend.intent).toBe('greeting');
+      expect(goodFriend.memory.rapport).toBe(8);
+      expect(goodFriend.reply).toContain(item.goodFriend);
+
+      const closePalMemory = { ...createDefaultNpcChatMemory(), messageCount: 2, rapport: 13 };
+      const closePal = buildNpcChatTurn(
+        'npc_mochi', item.farewell, closePalMemory, 'little-meadow', undefined, item.language
+      );
+      expect(closePal.language).toBe(item.language);
+      expect(closePal.intent).toBe('farewell');
+      expect(closePal.memory.rapport).toBe(14);
+      expect(closePal.reply).toContain(item.closePal);
+    }
+  });
+
   it('keeps context for short follow-up messages instead of restarting the conversation', () => {
     const first = buildNpcChatTurn('npc_fable', 'Tell me a story about a lost star.');
     const followup = buildNpcChatTurn('npc_fable', 'Tell me more.', first.memory);
@@ -228,8 +310,15 @@ describe('offline NPC conversation', () => {
     expect(repeatedStroll.repeated).toBe(true);
     const restored = parseNpcChatSave(serializeNpcChatSave(repeatedStroll.save));
     expect(getNpcChatMemory(restored, 'npc_mochi').sharedMoments).toEqual([
-      'picnic', 'stargazing', 'stroll', 'tea-date', 'dance'
+      'picnic', 'stargazing', 'tea-date', 'dance', 'stroll'
     ]);
+    const recalled = buildNpcChatTurn(
+      'npc_mochi',
+      'Do you remember what we did together?',
+      getNpcChatMemory(restored, 'npc_mochi')
+    );
+    expect(recalled.intent).toBe('memory');
+    expect(recalled.reply).toContain('went for a relaxed walk together');
   });
 
   it('changes ambient dialogue with the hour, season and weather of the personal world', () => {
@@ -268,6 +357,46 @@ describe('offline NPC conversation', () => {
     expect(getNpcChatMemory(cleared, 'npc_mira').recentMessages).toHaveLength(0);
     expect(getNpcChatMemory(cleared, 'npc_fable').recentMessages.length).toBeGreaterThan(0);
     expect(() => clearNpcChatConversation(save, 'unknown')).toThrow();
+  });
+
+  it('moves the most recently used NPC conversation to the end of the retention order', () => {
+    const first = buildNpcChatTurn('npc_mira', 'I like gardens.');
+    const second = buildNpcChatTurn('npc_fable', 'Tell me a story about stars.');
+    let save = withNpcChatMemory(createDefaultNpcChatSave(), 'npc_mira', first.memory);
+    save = withNpcChatMemory(save, 'npc_fable', second.memory);
+    save = withNpcChatMemory(save, 'npc_mira', first.memory);
+    expect(Object.keys(save.conversations)).toEqual(['npc_fable', 'npc_mira']);
+  });
+
+  it('compacts the oldest transcripts instead of dropping residents when the global chat cap is reached', async () => {
+    const { WORLD_CHARACTERS } = await import('./world-characters');
+    let save = createDefaultNpcChatSave();
+    for (const friend of WORLD_CHARACTERS) {
+      const memory = {
+        ...createDefaultNpcChatMemory(),
+        messageCount: 12,
+        rapport: 18,
+        lastIntent: 'curiosity' as const,
+        playerLikes: ['quiet gardens', 'stargazing'],
+        sharedMoments: ['picnic', 'stargazing', 'stroll'],
+        recentMessages: Array.from({ length: 12 }, (_, index) => ({
+          role: index % 2 === 0 ? 'player' as const : 'npc' as const,
+          text: (index % 2 === 0 ? 'p' : 'r').repeat(index % 2 === 0 ? 240 : 700)
+        }))
+      };
+      save = withNpcChatMemory(save, friend.id, memory);
+    }
+    const serialized = serializeNpcChatSave(save);
+    const restored = parseNpcChatSave(serialized);
+    expect(serialized.length).toBeLessThanOrEqual(180 * 1024);
+    expect(Object.keys(restored.conversations)).toHaveLength(WORLD_CHARACTERS.length);
+    expect(Object.values(restored.conversations).every((memory) => memory.recentMessages.length >= 1)).toBe(true);
+    expect(Object.values(restored.conversations).every((memory) =>
+      memory.rapport === 18 &&
+      memory.playerLikes.includes('quiet gardens') &&
+      memory.sharedMoments.join(',') === 'picnic,stargazing,stroll'
+    )).toBe(true);
+    expect(getNpcChatMemory(restored, WORLD_CHARACTERS.at(-1)!.id).rapport).toBe(18);
   });
 
   it('persists recent conversation history with bounded, validated local data', () => {
