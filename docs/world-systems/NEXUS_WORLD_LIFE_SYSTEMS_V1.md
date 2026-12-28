@@ -20,6 +20,16 @@ The City HUD now records four concrete local progress goals from real gameplay e
 
 Progress is bounded, idempotent and stored locally per town date. It does not grant coins, items, friendship, AP or cloud rewards. Server-authoritative reward claims remain future work.
 
+## Social interaction cadence
+
+Resident gifts, conversation replies and shared hangouts use the same simulated UTC+7 town date as the World Clock:
+- A resident can receive one gift per town day; Star Seeds and friendship are not consumed on a rejected repeat.
+- Listen, cheer and joke are each available once per resident per town day. The legacy lifetime reply-history map is preserved during migration rather than used as a permanent lock.
+- Each of the six hangout types can grant its bounded rapport increase once per resident per town day. Shared-moment history remains available to NPC dialogue and relationship milestones.
+- Friend Adventure's inner section migrates v1-v3 to v4 without changing the outer Player Save v7 version or resetting existing friendship, seeds, quest progress, gift totals or conversation history.
+- NPC chat memories store an optional bounded daily hangout stamp. Old memories without the field remain valid.
+- These are local Player Save progression rules, not server-authoritative online rewards. No coins, AP or external account rewards are granted by these client-side actions.
+
 ## Calendar, festivals and NPC attendance
 
 The agenda combines weekly community gatherings, weather/season-dependent activities and four annual festivals. Each event has a stable identifier and town date. The annual Bloomlight, Starfall, Harvest and Snowglow programmes each contain optional steps and are integrated with the Town Calendar and six locales.
@@ -58,7 +68,7 @@ The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, sho
 ## Security and persistence boundaries
 
 - Client-only activity progress, Garden, Creator Studio and gallery layouts do not grant account-wide rewards.
-- No new data is written to the existing player-save schema.
+- No outer Player Save schema bump or database migration is made; bounded social ledgers use lossless inner-section migration within Player Save v7.
 - No changes are made to Farm v1, ASTRIX Bot ownership, Bot AP, production Neon data, Cloudflare Durable Objects or deployment configuration.
 - Museum snapshots are read-only and server-signature verified.
 - Co-op invite credentials are created by the existing lobby server; no client-generated invite tokens are trusted.
