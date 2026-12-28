@@ -66,6 +66,7 @@ export type AstrixMuseumBridgeFetch = (url: string, init?: {
   headers?: Record<string, string>;
   body?: string;
   signal?: AbortSignal;
+  credentials?: 'include' | 'omit' | 'same-origin';
 }) => Promise<AstrixMuseumBridgeFetchResponse>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
