@@ -42,7 +42,8 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       flower: { title: '花だより', request: (n) => '小道に咲く花を' + n + '輪見て、それぞれの色を覚えておいてね。', objective: (n) => '花を' + n + '輪調べる' },
       friend: { title: '新しい友達との出会い', request: (n) => 'ほかの友達' + n + '人に挨拶して、新しい話を聞かせてね。', objective: (n) => 'ほかの友達' + n + '人に会う' },
       walk: { title: '小さな散歩', request: (n) => 'この場所を' + n + '歩ほど散策して、まだ知らない景色を見つけてね。', objective: (n) => n + 'マス歩く' },
-      house: { title: '村のお宅訪問', request: (n) => '家を' + n + '軒訪ねて、そこに誰が暮らしているか想像してみてね。', objective: (n) => '家を' + n + '軒訪ねる' }
+      house: { title: '村のお宅訪問', request: (n) => '家を' + n + '軒訪ねて、そこに誰が暮らしているか想像してみてね。', objective: (n) => '家を' + n + '軒訪ねる' },
+      hangout: { title: '友達とのんびり過ごす', request: (n) => n + '人の違う友達と、散歩やお茶などの活動を一緒に楽しんでね。', objective: (n) => '違う友達' + n + '人と一緒に過ごす' }
     },
     status: {
       noRequest: 'この友達からのお願いはありません。',
@@ -79,7 +80,8 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       flower: { title: '花朵小调查', request: (n) => '沿着小路看看' + n + '朵花，记住它们各自的颜色吧。', objective: (n) => '与' + n + '朵花互动' },
       friend: { title: '认识新朋友', request: (n) => '向另外' + n + '位朋友打个招呼，回来和我分享新故事吧。', objective: (n) => '认识另外' + n + '位朋友' },
       walk: { title: '慢慢逛一逛', request: (n) => '在这里走上' + n + '步，看看能不能发现一处新的风景。', objective: (n) => '行走' + n + '格' },
-      house: { title: '拜访温暖的小屋', request: (n) => '去看看' + n + '间小屋，想象里面住着怎样的人吧。', objective: (n) => '拜访' + n + '间小屋' }
+      house: { title: '拜访温暖的小屋', request: (n) => '去看看' + n + '间小屋，想象里面住着怎样的人吧。', objective: (n) => '拜访' + n + '间小屋' },
+      hangout: { title: '和朋友轻松相聚', request: (n) => '邀请' + n + '位不同的朋友一起散步、喝茶或看星星吧。', objective: (n) => '和' + n + '位不同的朋友一起活动' }
     },
     status: {
       noRequest: '这位朋友暂时没有请求。',
@@ -116,7 +118,8 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       flower: { title: 'फूलों की छोटी सूची', request: (n) => 'रास्ते के ' + n + ' फूलों को देखो और उनके रंग याद रखो।', objective: (n) => n + ' फूलों को देखें' },
       friend: { title: 'नए दोस्तों से मुलाकात', request: (n) => n + ' दूसरे दोस्तों को नमस्ते कहो और उनकी कोई नई बात सुनो।', objective: (n) => n + ' दूसरे दोस्तों से मिलें' },
       walk: { title: 'एक छोटी सैर', request: (n) => 'इस जगह पर ' + n + ' कदम चलो और कोई नया कोना खोजो।', objective: (n) => n + ' टाइल चलें' },
-      house: { title: 'गाँव के घरों की सैर', request: (n) => n + ' घरों के पास जाओ और सोचो कि वहाँ कौन रहता होगा।', objective: (n) => n + ' घरों पर जाएँ' }
+      house: { title: 'गाँव के घरों की सैर', request: (n) => n + ' घरों के पास जाओ और सोचो कि वहाँ कौन रहता होगा।', objective: (n) => n + ' घरों पर जाएँ' },
+      hangout: { title: 'दोस्तों के साथ सुकून भरा समय', request: (n) => n + ' अलग-अलग दोस्तों के साथ टहलने, चाय पीने या तारे देखने का समय बिताओ।', objective: (n) => n + ' अलग-अलग दोस्तों के साथ समय बिताएँ' }
     },
     status: {
       noRequest: 'इस दोस्त का कोई अनुरोध नहीं है।',
@@ -153,7 +156,8 @@ const INTERNATIONAL_COPY: Record<Exclude<AppLanguage, 'en' | 'vi'>, AdventureCop
       flower: { title: '작은 꽃 조사', request: (n) => '길가의 꽃 ' + n + '송이를 살펴보고 저마다의 색을 기억해 줘.', objective: (n) => '꽃 ' + n + '송이 살펴보기' },
       friend: { title: '새로운 친구 만나기', request: (n) => '다른 친구 ' + n + '명에게 인사하고 새로운 이야기를 들려줘.', objective: (n) => '다른 친구 ' + n + '명 만나기' },
       walk: { title: '느긋한 산책', request: (n) => '이곳을 ' + n + '칸 걸으며 새로운 풍경을 찾아봐.', objective: (n) => n + '칸 걷기' },
-      house: { title: '마을의 작은 집들', request: (n) => '집 ' + n + '채를 둘러보고 누가 살고 있을지 상상해 봐.', objective: (n) => '집 ' + n + '채 방문하기' }
+      house: { title: '마을의 작은 집들', request: (n) => '집 ' + n + '채를 둘러보고 누가 살고 있을지 상상해 봐.', objective: (n) => '집 ' + n + '채 방문하기' },
+      hangout: { title: '친구들과 느긋한 시간', request: (n) => '서로 다른 친구 ' + n + '명과 산책하거나 차를 마시고 별을 바라보자.', objective: (n) => '서로 다른 친구 ' + n + '명과 함께 시간 보내기' }
     },
     status: {
       noRequest: '이 친구에게는 요청이 없습니다.',
@@ -192,7 +196,8 @@ const VIETNAMESE_COPY: AdventureCopy = {
     flower: { title: 'Khảo sát những bông hoa', request: (n) => 'Bạn ngắm ' + n + ' bông hoa ven đường và nhớ màu sắc của chúng nhé.', objective: (n) => 'tương tác với ' + n + ' bông hoa' },
     friend: { title: 'Làm quen bạn mới', request: (n) => 'Bạn hãy chào hỏi ' + n + ' người bạn khác và kể mình nghe chuyện mới nhé.', objective: (n) => 'chào hỏi ' + n + ' người bạn khác' },
     walk: { title: 'Một chuyến dạo chơi', request: (n) => 'Bạn đi dạo ' + n + ' bước quanh đây và khám phá một góc mới nhé.', objective: (n) => 'đi bộ ' + n + ' ô' },
-    house: { title: 'Ghé thăm những mái nhà', request: (n) => 'Bạn ghé thăm ' + n + ' ngôi nhà và tưởng tượng ai đang sống ở đó nhé.', objective: (n) => 'ghé thăm ' + n + ' ngôi nhà' }
+    house: { title: 'Ghé thăm những mái nhà', request: (n) => 'Bạn ghé thăm ' + n + ' ngôi nhà và tưởng tượng ai đang sống ở đó nhé.', objective: (n) => 'ghé thăm ' + n + ' ngôi nhà' },
+    hangout: { title: 'Dành thời gian bên bạn bè', request: (n) => 'Bạn hãy cùng ' + n + ' người bạn khác nhau đi dạo, uống trà hoặc ngắm sao nhé.', objective: (n) => 'cùng hoạt động với ' + n + ' người bạn khác nhau' }
   },
   status: {
     noRequest: 'Người bạn này chưa có lời nhờ nào.',
