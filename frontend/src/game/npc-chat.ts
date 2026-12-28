@@ -991,7 +991,7 @@ export function shareNpcHangout(
       { role: 'player' as const, text: HANGOUT_MEMORY_SENTENCES[language](activityLabel) },
       { role: 'npc' as const, text: response }
     ].slice(-MAX_SAVED_MESSAGES_PER_NPC),
-    sharedMoments: [...(previous.sharedMoments ?? []), ...(repeated ? [] : [kind])].slice(-12)
+    sharedMoments: [...(previous.sharedMoments ?? []).filter((moment) => moment !== kind), kind].slice(-12)
   };
   return { save: withNpcChatMemory(save, friendId, memory), response, rapport, repeated };
 }
