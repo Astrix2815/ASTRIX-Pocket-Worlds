@@ -37,6 +37,7 @@ test("documents Player Save v7 and its bounded player-owned character collection
     contract.components.schemas.PlayerCharacterCollection.properties.characters.maxItems,
     3
   );
+  assert.ok(contract.components.schemas.PlayerCharacterCollection.properties.selectedCharacterId.anyOf.some((entry) => entry.type === "null"));
   assert.equal(
     contract.components.schemas.PlayerCharacter.properties.id.pattern,
     "^player_character_[0-9a-f]{16}$"
