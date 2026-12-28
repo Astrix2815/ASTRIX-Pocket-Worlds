@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
-export interface NexusCityAtlasSource { key: string; file: string; kind: 'interiors' | 'buildings' | 'nature'; }
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'interiors' | 'buildings' | 'nature' | 'paths'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 /**
@@ -12,6 +12,7 @@ export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: strin
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
   { key: 'nexus-city-magnific-buildings-grid', file: '/images/nexus-city/source-atlases/magnific/buildings.jpg', kind: 'buildings' },
   { key: 'nexus-city-generated-nature-atlas', file: '/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg', kind: 'nature' },
+  { key: 'nexus-city-generated-paths-atlas', file: '/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg', kind: 'paths' },
   { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' }
 ]);
 
@@ -59,7 +60,7 @@ export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([] as const);
 export function getNexusCityBuildingSpriteAssignment(id: string): NexusCityBuildingSpriteAssignment | undefined {
   return NEXUS_CITY_BUILDING_SPRITES.find((item) => item.id === id);
 }
-/** Raster building sprites are retained only as archived source provenance. */
+/** Reviewed raster building sprites are live; authored blueprints remain identity-safe fallbacks. */
 export function getNexusCityBuildingTextureKey(id: string): string | undefined {
   if (!getNexusBuildingBlueprint(id)) return undefined;
   return NEXUS_CITY_BUILDING_SPRITES.some((item) => item.id === id)
@@ -742,14 +743,29 @@ export function getNexusCityPropTextureKey(fixtureId:string,fixtureType:string):
   return sourceCell===undefined?undefined:'nexus-city-prop-v2-cell-'+sourceCell;
 }
 
+export const NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS:readonly number[]=Object.freeze([23,44]);
+
+const NEXUS_CITY_PATH_FIXTURE_CELLS_BY_TYPE:Readonly<Record<string,readonly number[]>>=Object.freeze({
+  bridge:[23],
+  waterfall:[44]
+});
+
+export function getNexusCityPathFixtureTextureKey(fixtureId:string,fixtureType:string):string|undefined {
+  const sourceCells=NEXUS_CITY_PATH_FIXTURE_CELLS_BY_TYPE[fixtureType];
+  if(!sourceCells?.length)return undefined;
+  const sourceCell=sourceCells[getStableAtlasChoice(fixtureId,sourceCells.length)];
+  return sourceCell===undefined?undefined:'nexus-city-path-fixture-v2-cell-'+sourceCell;
+}
+
 export function getNexusCityFixtureTextureKey(fixtureId:string,fixtureType:string):string|undefined {
   if(fixtureType==='tree')return getNexusCityNatureTextureKey(fixtureId);
-  return getNexusCityPropTextureKey(fixtureId,fixtureType);
+  const pathFixtureKey=getNexusCityPathFixtureTextureKey(fixtureId,fixtureType);
+  return pathFixtureKey??getNexusCityPropTextureKey(fixtureId,fixtureType);
 }
 
 /** Stable per-tree species assignment; the saved world only stores the tree ID. */
 
-/** Called only in Nexus Play Mode after its eight source atlases have loaded. */
+/** Called only in Nexus Play Mode after the reviewed source atlases have loaded. */
 export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   let count=0;
   const buildingAlphaCoverage:Record<string,number>=Object.fromEntries(
@@ -821,11 +837,20 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   document.documentElement.dataset.nexusCityTreeArtV2=String(
     NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS.filter(index=>scene.textures.exists('nexus-city-tree-v2-cell-'+index)).length+'/7'
   );
-  // Fourteen clean furniture, market, garden and landmark cells from the same
+  // Fifteen clean furniture, market, garden and landmark cells from the same
   // reviewed sheet cover ninety-eight existing visual-only fixture positions.
   count+=registerSelectedGridAtlas(scene,'nexus-city-generated-nature-atlas',NEXUS_CITY_PROP_ART_SOURCE_CELLS,9,4,'nexus-city-prop-v2-cell-',96,112,'paper');
   document.documentElement.dataset.nexusCityPropArtV2=String(
     NEXUS_CITY_PROP_ART_SOURCE_CELLS.filter(index=>scene.textures.exists('nexus-city-prop-v2-cell-'+index)).length+'/15'
+  );
+  // Only the complete arched bridge and waterfall chute are compatible with
+  // the live isometric fixture layer; raised ground/path tiles remain archived.
+  count+=registerSelectedGridAtlas(
+    scene,'nexus-city-generated-paths-atlas',NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS,
+    9,5,'nexus-city-path-fixture-v2-cell-',128,112,'paper'
+  );
+  document.documentElement.dataset.nexusCityPathFixtureArtV2=String(
+    NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS.filter(index=>scene.textures.exists('nexus-city-path-fixture-v2-cell-'+index)).length+'/2'
   );
   // Additional environment sheets are cut into individual 2px-grid sprites.
   count+=registerGridAtlas(scene,'nexus-city-ground-atlas',9,5,'nexus-city-ground-',64,48,'paper');

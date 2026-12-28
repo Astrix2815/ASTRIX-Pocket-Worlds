@@ -114,7 +114,7 @@
     {
       "id": "magnific-buildings",
       "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-      "role": "additional-building-source-atlas",
+      "role": "primary-isometric-building-source-atlas",
       "runtimeLoaded": true,
       "reviewStatus": "Twenty distinct complete Magnific 16-bit building cells are live source crops. Each cell is cropped inward, border-keyed, quantized to the shared 32-colour palette and 2px pixel grid at runtime; hand-authored blueprints remain a safe fallback.",
       "provider": "Magnific",
@@ -198,7 +198,7 @@
     {
       "id": "magnific-store-interiors",
       "path": "/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg",
-      "role": "future-interior-source-atlas",
+      "role": "live-interior-preview-source-atlas",
       "runtimeLoaded": true,
       "reviewStatus": "runtime-loaded-and-family-mapped-to-interior-previews",
       "provider": "Magnific",
@@ -303,11 +303,11 @@
       "id": "magnific-generated-paths-20261228",
       "path": "/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg",
       "role": "paths-bridges-water-source-candidate",
-      "runtimeLoaded": false,
+      "runtimeLoaded": true,
       "provider": "Magnific",
       "creationId": "MBABJ8ODCm",
-      "reviewStatus": "Visually reviewed; generated cell count differs from prompt and several lower-row pieces are clipped.",
-      "runtimeIntegration": "Archived as source candidate. Use only after individual crop bounds and complete silhouettes are verified."
+      "reviewStatus": "Only two isolated complete cells are live: cell 23 is the wooden arched footbridge and cell 44 is the stone waterfall chute. The remaining raised ground/path tiles and clipped cells stay archived.",
+      "runtimeIntegration": "Live Play Mode source: 9×5 source cells 23 and 44 are individually cropped, paper-keyed and pixel-quantized into bridge and waterfall sprites for four fixed Riverside fixtures; no terrain tiles are stamped."
     },
     {
       "id": "magnific-generated-buildings-20261228",
@@ -344,19 +344,25 @@
       7,
       8
     ],
-    "liveRuntimeAtlasCount": 3,
+    "liveRuntimeAtlasCount": 4,
     "liveRuntimeAtlases": [
       "magnific-buildings",
       "magnific-generated-nature-20261228",
+      "magnific-generated-paths-20261228",
       "magnific-store-interiors"
     ],
-    "archivedOutdoorAtlases": 27,
+    "archivedOutdoorAtlases": 26,
     "codeDrawnBuildingBlueprints": 20,
     "codeDrawnGatewayVariants": 9,
     "codeDrawnTreeVariants": 8,
-    "codeDrawnOutdoorFixtureRenderer": "drawCityFixture",
+    "codeDrawnOutdoorFixtureRenderer": "drawCityFixture-fallback-plus-reviewed-source-fixture-sprites",
     "runtimeNatureTreeSprites": 7,
-    "runtimeNaturePropSprites": 15
+    "runtimeNaturePropSprites": 15,
+    "runtimePathFixtureSprites": 2,
+    "pathFixtureSourceCells": [
+      23,
+      44
+    ]
   },
   "liveRuntimeSources": [
     {
@@ -365,7 +371,11 @@
     },
     {
       "path": "/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg",
-      "role": "7 complete isolated tree silhouettes; stable assignment to 18 district trees"
+      "role": "7 complete tree variants and 15 clean prop cells, assigned to 116 existing tree/market/garden fixture sprites"
+    },
+    {
+      "path": "/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg",
+      "role": "only complete cell 23 arched footbridge and cell 44 waterfall chute; no ground/path tiles are stamped"
     },
     {
       "path": "/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg",
@@ -376,7 +386,7 @@
     "buildings": "20/20 unique Magnific building source cells are cropped into runtime textures; hand-authored NexusBuildingBlueprints remain the no-texture fallback.",
     "gateways": "9/9 stable destination gateways",
     "trees": "7/7 reviewed source tree variants are runtime sprites across 18 stable district fixture IDs; the existing eight code silhouettes remain the fallback.",
-    "outdoorFixtures": "NEXUS_CITY_FIXTURES uses seven reviewed tree variants across 18 stable tree IDs and fifteen reviewed prop cells across 98 stable furniture, market, garden, riverside and observatory fixture IDs. Other scenery remains on the shared Phaser pixel renderer.",
+    "outdoorFixtures": "18 tree fixtures use seven reviewed tree cells; 98 garden, furniture, market and landmark fixtures use fifteen prop cells; four Riverside bridge/waterfall fixtures use two path-atlas cells. The remaining 30 fixture positions use the deterministic code renderer as a fallback. All visuals share 2px quantization and 32-colour palette.",
     "terrainAndRoads": "64x32 isometric ground diamonds rendered by drawNexusIsoTileTop",
     "npcRendering": "35 reviewed 128x128 26-frame source rigs at 1.12x; remaining 45/80 on native identity renderer pending review"
   }

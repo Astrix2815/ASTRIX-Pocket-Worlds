@@ -2152,7 +2152,7 @@ export class PlayScene extends Phaser.Scene {
         const fixtureTextureKey=getNexusCityFixtureTextureKey(fixture.id,fixture.type);
         if(fixtureTextureKey&&this.textures.exists(fixtureTextureKey)){
           const isTree=fixture.type==='tree';
-          const spriteScale=isTree?1.12:(fixture.type==='market-stall'||fixture.type==='flower-cart'?1.14:1.08);
+          const spriteScale=isTree?1.22:fixture.type==='bridge'?1.20:fixture.type==='waterfall'?1.16:(fixture.type==='market-stall'||fixture.type==='flower-cart'?1.24:1.20);
           const image=this.add.image(point.x,point.y+31,fixtureTextureKey)
             .setOrigin(0.5,1)
             .setScale(spriteScale)
@@ -2170,6 +2170,9 @@ export class PlayScene extends Phaser.Scene {
       );
       document.documentElement.dataset.nexusCityRasterPropArt=String(
         NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type!=='tree'&&this.cityFixtureImages.has(fixture.id)).length
+      );
+      document.documentElement.dataset.nexusCityRasterPathFixtureArt=String(
+        NEXUS_CITY_FIXTURES.filter(fixture=>(fixture.type==='bridge'||fixture.type==='waterfall')&&this.cityFixtureImages.has(fixture.id)).length+'/4'
       );
       document.documentElement.dataset.nexusBridgeArt=String(
         NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='bridge').length
@@ -2244,7 +2247,7 @@ export class PlayScene extends Phaser.Scene {
       const worldX=(fixture.x+0.5)*TILE_SIZE;
       const worldY=(fixture.y+0.5)*TILE_SIZE;
       const point=this.getWorldRenderPoint(worldX,worldY);
-      const topPadding=fixture.type==='tree'?TILE_SIZE*6:128;
+      const topPadding=fixture.type==='tree'?TILE_SIZE*6:fixture.type==='waterfall'?160:128;
       const visible=intersects(point.x-64,point.y-topPadding,point.x+64,point.y+TILE_SIZE,TILE_SIZE*5);
       if(image.visible!==visible)image.setVisible(visible);
     }

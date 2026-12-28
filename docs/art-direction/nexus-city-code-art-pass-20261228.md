@@ -51,3 +51,11 @@ The owner asked for existing artwork to be corrected directly in code rather tha
 - These source crops are deterministically assigned to 98 existing visual-only fixture IDs. All fixture coordinates, tile types, collision, resident positions, gateway anchors and saved world data remain unchanged.
 - Prop crops use the shared 32-colour palette and 2px pixel step; code-drawn versions remain the fallback when a source crop is missing.
 - Desktop/mobile browser checks require all fifteen prop source crops and all ninety-eight mapped fixture images to be present.
+
+
+## 2026-12-29 Riverside bridge and waterfall source art
+
+- Activated only the two isolated, complete cells from the existing 9×5 paths/bridges atlas: cell 23 (wooden arched bridge) and cell 44 (stone waterfall chute).
+- The two bridge fixtures and two waterfall fixtures use those transparent, individually cropped 2px-grid images. All other terrain/path cells remain archived because raised side faces do not match the live flat 64×32 ground grid.
+- The two source cells do not change river tiles, navigation, collision, fixture positions or save data. Four existing Riverside visuals are now image-backed with the code painter retained as fallback.
+- Source fixture scale is increased modestly across trees and props to make the existing art readable at the normal camera zoom.

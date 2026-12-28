@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {isPixAiPaperPixel,removePixAiPaperBorderPixels} from './nexus-building-sprites';
 import {readFileSync} from 'node:fs';
-import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityPropTextureKey,getNexusCityFixtureTextureKey,NEXUS_CITY_PROP_ART_SOURCE_CELLS,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
+import {NEXUS_CITY_ATLAS_SOURCES,NEXUS_CITY_BUILDING_SPRITES,NEXUS_CITY_PROCEDURAL_SPECIALTIES,getNexusCityBuildingSpriteAssignment,getNexusCityBuildingTextureKey,getNexusCityBuildingArtMode,getNexusCityBuildingArtCoverage,getNexusCityBuildingGroundOffset,getNexusCityBuildingPixelCanvasSize,getNexusCityBuildingDisplayScale,NEXUS_CITY_BUILDING_DISPLAY_SCALE,getNexusCityNatureTextureKey,getNexusCityPropTextureKey,getNexusCityFixtureTextureKey,NEXUS_CITY_PROP_ART_SOURCE_CELLS,NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS,getNexusCityPathFixtureTextureKey,getNexusCityGroundTextureKey,getNexusCityPathTextureKey,getNexusCityDecorationTextureKey,getNexusCityInteriorTextureKey,getNexusCityInteriorArtCoverage,getNexusCityModuleTextureKey,getNexusCityAtlasGridCellBounds} from './nexus-building-sprites';
 import {NEXUS_BUILDING_BLUEPRINTS} from './nexus-building-art';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
@@ -53,9 +53,10 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES).toEqual([
       {key:'nexus-city-magnific-buildings-grid',file:'/images/nexus-city/source-atlases/magnific/buildings.jpg',kind:'buildings'},
       {key:'nexus-city-generated-nature-atlas',file:'/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg',kind:'nature'},
+      {key:'nexus-city-generated-paths-atlas',file:'/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg',kind:'paths'},
       {key:'nexus-city-interior-atlas',file:'/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg',kind:'interiors'}
     ]);
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(3);
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(4);
     expect(NEXUS_CITY_ATLAS_SOURCES.every(source=>source.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
     expect(getNexusCityNatureTextureKey('woods-tree-01')).toBe('nexus-city-tree-v2-cell-0');
     expect(getNexusCityNatureTextureKey('woods-tree-08')).toBe('nexus-city-tree-v2-cell-0');
@@ -76,6 +77,12 @@ describe('Nexus City source-art integration',()=>{
     expect(['nexus-city-prop-v2-cell-32','nexus-city-prop-v2-cell-35'])
       .toContain(getNexusCityPropTextureKey('observatory-crystal-northwest','astral-crystal'));
     expect(getNexusCityFixtureTextureKey('woods-tree-01','tree')).toBe('nexus-city-tree-v2-cell-0');
+    expect(NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS).toEqual([23,44]);
+    expect(getNexusCityPathFixtureTextureKey('river-bridge-west','bridge')).toBe('nexus-city-path-fixture-v2-cell-23');
+    expect(getNexusCityPathFixtureTextureKey('river-bridge-east','bridge')).toBe('nexus-city-path-fixture-v2-cell-23');
+    expect(getNexusCityPathFixtureTextureKey('river-waterfall-west','waterfall')).toBe('nexus-city-path-fixture-v2-cell-44');
+    expect(getNexusCityPathFixtureTextureKey('river-waterfall-east','waterfall')).toBe('nexus-city-path-fixture-v2-cell-44');
+    expect(getNexusCityFixtureTextureKey('river-bridge-west','bridge')).toBe('nexus-city-path-fixture-v2-cell-23');
     expect(getNexusCityFixtureTextureKey('unknown-fixture','waterfall')).toBeUndefined();
   });
   it('rounds fractional atlas cells inward without cumulative row/column drift or neighbour bleed',()=>{
@@ -160,7 +167,7 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityBuildingGroundOffset(0)).toBe(0);
     expect(getNexusCityBuildingGroundOffset(-1)).toBe(0);
   });
-  it('keeps archived Magnific source-cell provenance synchronized with the building manifest',()=>{
+  it('keeps selected Magnific source-cell provenance synchronized with the building manifest',()=>{
     const manifest=JSON.parse(readFileSync(
       new URL('../../public/images/nexus-city/buildings/manifest.json',import.meta.url),
       'utf8'
@@ -185,7 +192,7 @@ describe('Nexus City source-art integration',()=>{
     expect(manifest.assets.every(item=>item.outputKind==='phaser-runtime-source-crop')).toBe(true);
     expect(manifest.assets.every(item=>item.runtimeTextureKey==='nexus-city-building-'+item.id)).toBe(true);
   });
-  it('retains twenty unique archived building-source cells but disables raster runtime textures',()=>{
+  it('maps twenty unique reviewed building-source cells to live raster runtime textures',()=>{
     expect(NEXUS_CITY_BUILDING_SPRITES).toHaveLength(20);
     expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.id)).size).toBe(20);
     const sourceSlots=NEXUS_CITY_BUILDING_SPRITES.map(item=>
