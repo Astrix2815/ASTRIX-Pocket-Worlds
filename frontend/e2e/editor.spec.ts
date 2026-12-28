@@ -869,7 +869,7 @@ test('Character Studio avatar and player name persist with the last safe positio
 
   const selectedAvatar = await page.evaluate(() => {
     const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
-    return raw ? (JSON.parse(raw) as { profile: { avatarImageId: string | null; displayName: string } }).profile : null;
+    return raw ? (JSON.parse(raw) as { profile: { avatarImageId: string | null; displayName: string; worldPositions: Record<string, { x: number; y: number }> } }).profile : null;
   });
   expect(selectedAvatar?.avatarImageId).toBeTruthy();
 
@@ -945,7 +945,7 @@ test('Character Studio avatar and player name persist with the last safe positio
     const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     if (!raw) return null;
     const save = JSON.parse(raw) as {
-      profile: { avatarImageId: string | null; displayName: string };
+      profile: { avatarImageId: string | null; displayName: string; worldPositions: Record<string, { x: number; y: number }> };
       activePlayerCharacterId: string | null;
       playerCharacters: { characters: Array<{ id: string; name: string }> };
     };
@@ -978,7 +978,7 @@ test('Character Studio avatar and player name persist with the last safe positio
     const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v7');
     if (!raw) return null;
     const save = JSON.parse(raw) as {
-      profile: { avatarImageId: string | null; displayName: string };
+      profile: { avatarImageId: string | null; displayName: string; worldPositions: Record<string, { x: number; y: number }> };
       activePlayerCharacterId: string | null;
       playerCharacters: { characters: unknown[] };
     };
@@ -988,7 +988,11 @@ test('Character Studio avatar and player name persist with the last safe positio
       characterCount: save.playerCharacters.characters.length
     };
   });
-  expect(profileAfterDelete?.profile).toEqual(originalProfile);
+  // Deleting the character must preserve the latest identity and world progress,
+  // not rewind to the profile snapshot taken before Play Mode.
+  expect(profileAfterDelete?.profile.displayName).toBe(originalProfile.displayName);
+  expect(profileAfterDelete?.profile.avatarImageId).toBe(originalProfile.avatarImageId);
+  expect(profileAfterDelete?.profile.worldPositions).toEqual(profileAfterCreate?.profile.worldPositions);
   expect(profileAfterDelete?.activeId).toBeNull();
   expect(profileAfterDelete?.characterCount).toBe(0);
   await expect(page.locator('#character-image-grid')).toContainText('player-avatar.png');
