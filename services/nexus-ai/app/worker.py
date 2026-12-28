@@ -3,6 +3,8 @@ import logging
 import re
 import socket
 import uuid
+
+import httpx
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -22,6 +24,87 @@ SPECIALIST_ORDER = (
     "ollama_qwen_engineering",
     "independent_qa_review",
 )
+
+
+class GeminiFreeTierQuotaError(RuntimeError):
+    """Gemini's explicit Free Tier daily quota is exhausted and local fallback is unavailable."""
+
+
+class LocalQuotaFallbackUnavailableError(RuntimeError):
+    """The local Qwen/Gemma relay or configured models are not ready."""
+
+
+class LocalQuotaFallbackFailedError(RuntimeError):
+    """The local Qwen/Gemma fallback started but did not complete."""
+
+
+def _exception_chain_text(error: BaseException) -> str:
+    """Collect provider diagnostics without requiring a specific LiteLLM wrapper type."""
+    parts: list[str] = []
+    pending: list[BaseException] = [error]
+    seen: set[int] = set()
+    while pending and len(seen) < 16:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+        parts.extend((type(current).__name__, str(current)))
+        for attribute in ("status_code", "status", "code"):
+            value = getattr(current, attribute, None)
+            if value is not None:
+                parts.append(str(value))
+        response = getattr(current, "response", None)
+        if response is not None:
+            parts.append(str(getattr(response, "status_code", "")))
+            parts.append(str(getattr(response, "text", ""))[:4000])
+        for attribute in ("__cause__", "__context__", "original_exception"):
+            chained = getattr(current, attribute, None)
+            if isinstance(chained, BaseException):
+                pending.append(chained)
+    return " ".join(parts).lower()
+
+
+def is_gemini_free_tier_quota_error(error: BaseException) -> bool:
+    """Match Google's explicit daily Free Tier quota response, not generic 429s."""
+    details = _exception_chain_text(error)
+    has_rate_failure = any(
+        marker in details
+        for marker in ("429", "resource_exhausted", "ratelimiterror", "rate_limit")
+    )
+    names_free_quota = (
+        "generate_content_free_tier_requests" in details
+        or ("free tier" in details and "quota" in details)
+    )
+    return has_rate_failure and names_free_quota
+
+
+async def ollama_relay_has_required_models(settings: Settings) -> bool:
+    """Verify the authenticated relay and both exact local models before fallback."""
+    if not settings.ollama_enabled or not settings.ollama_qa_enabled:
+        return False
+    try:
+        timeout = httpx.Timeout(connect=3.0, read=4.0, write=3.0, pool=2.0)
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.get(
+                settings.ollama_base_url.rstrip("/") + "/health",
+                headers={"Authorization": f"Bearer {settings.ollama_api_key}"},
+            )
+            response.raise_for_status()
+            payload = response.json()
+        if not isinstance(payload, dict) or payload.get("status") != "ok":
+            return False
+        models = payload.get("models", [])
+        if not isinstance(models, list):
+            return False
+        available = {
+            str(item.get("name") or item.get("model") or "")
+            for item in models
+            if isinstance(item, dict)
+        }
+        return settings.ollama_model in available and settings.ollama_qa_model in available
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+        logger.warning("Local Ollama readiness check failed; Qwen/Gemma fallback was not started.")
+        return False
 
 
 def specialist_called_by_event(event: Any) -> str | None:
@@ -183,8 +266,13 @@ async def _run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, 
             raise
 
         fallback_error = primary_error
+        quota_exhausted = is_gemini_free_tier_quota_error(primary_error)
         retry_delay = gemini_retry_delay_seconds(primary_error)
-        if retry_delay is None or retry_delay <= GEMINI_MAX_INLINE_RETRY_DELAY_SECONDS:
+
+        # A confirmed daily Free Tier quota error must not spend another Gemini
+        # request. Preserve the existing one-retry policy for short transient
+        # capacity errors, and the existing long retry-delay handling.
+        if not quota_exhausted and (retry_delay is None or retry_delay <= GEMINI_MAX_INLINE_RETRY_DELAY_SECONDS):
             logger.warning(
                 "Gemini supervisor temporarily unavailable; retrying once before Qwen fallback (%s)",
                 type(primary_error).__name__,
@@ -197,6 +285,11 @@ async def _run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, 
                 if github_writes or not is_transient_gemini_failure(retry_error):
                     raise
                 fallback_error = retry_error
+                quota_exhausted = is_gemini_free_tier_quota_error(retry_error)
+        elif quota_exhausted:
+            logger.warning(
+                "Skipping Gemini retry because its Free Tier daily quota is exhausted; checking local Qwen/Gemma."
+            )
         else:
             logger.warning(
                 "Skipping Gemini retry because the provider requested %.0f seconds; using local Qwen fallback (%s)",
@@ -205,11 +298,26 @@ async def _run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, 
             )
 
         if fallback_error is not None:
+            if not await ollama_relay_has_required_models(settings):
+                if quota_exhausted:
+                    raise GeminiFreeTierQuotaError(
+                        "Gemini Free Tier daily quota is exhausted and the local Qwen/Gemma relay is unavailable or missing a required model. No paid provider was used."
+                    ) from primary_error
+                raise LocalQuotaFallbackUnavailableError(
+                    "Gemini is temporarily unavailable and the local Qwen/Gemma relay is unavailable or missing a required model. No paid provider was used."
+                ) from fallback_error
+
             fallback = build_qwen_fallback_supervisor(settings, qa_reviewer_agent)
             if fallback is None:
-                raise fallback_error
+                if quota_exhausted:
+                    raise GeminiFreeTierQuotaError(
+                        "Gemini Free Tier daily quota is exhausted and the local Qwen/Gemma fallback is not configured. No paid provider was used."
+                    ) from primary_error
+                raise LocalQuotaFallbackUnavailableError(
+                    "Gemini is temporarily unavailable and no local Qwen fallback supervisor is configured. No paid provider was used."
+                ) from fallback_error
             logger.warning(
-                "Gemini supervisor unavailable; switching to local Qwen supervisor (%s)",
+                "Gemini supervisor unavailable; switching to verified local Qwen supervisor (%s)",
                 type(fallback_error).__name__,
             )
             fallback_prompt = prompt.replace(
@@ -217,7 +325,14 @@ async def _run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, 
                 "Gemini is unavailable. You are the local Qwen fallback supervisor and must "
                 "perform the engineering work directly; do not attempt to call Gemini or yourself. ",
             )
-            result_text = await execute(fallback, fallback_prompt)
+            try:
+                result_text = await execute(fallback, fallback_prompt)
+            except Exception as local_error:
+                if quota_exhausted:
+                    raise LocalQuotaFallbackFailedError(
+                        "Gemini Free Tier quota is exhausted and the verified local Qwen/Gemma fallback failed. Check the local relay and model logs. No paid provider was used."
+                    ) from local_error
+                raise
             actual_supervisor = f"ollama_chat/{settings.ollama_model}"
 
     return {
@@ -292,12 +407,33 @@ async def process_job(
         )
     except Exception as exc:
         logger.exception("Nexus AI task %s failed", job["id"])
+        if isinstance(exc, GeminiFreeTierQuotaError):
+            error_code = "GEMINI_FREE_TIER_QUOTA_EXHAUSTED"
+            error_message = (
+                "Gemini Free Tier daily quota is exhausted and local Qwen/Gemma fallback is unavailable. "
+                "No paid provider was used; retry after quota reset or when the local relay is online."
+            )
+        elif isinstance(exc, LocalQuotaFallbackUnavailableError):
+            error_code = "LOCAL_QUOTA_FALLBACK_UNAVAILABLE"
+            error_message = (
+                "Gemini is temporarily unavailable and local Qwen/Gemma fallback is not ready. "
+                "No paid provider was used; check the local relay and required model availability."
+            )
+        elif isinstance(exc, LocalQuotaFallbackFailedError):
+            error_code = "LOCAL_QUOTA_FALLBACK_FAILED"
+            error_message = (
+                "Gemini Free Tier quota is exhausted and the local Qwen/Gemma fallback failed. "
+                "No paid provider was used; check relay and Gateway logs."
+            )
+        else:
+            error_code = type(exc).__name__
+            error_message = "The AI task failed. Check the Gateway logs for the sanitized failure class."
         await task_store.fail_task(
             pool,
             task_id=job["id"],
             worker_id=worker_id,
-            error_code=type(exc).__name__,
-            error_message="The AI task failed. Check the Gateway logs for the sanitized failure class.",
+            error_code=error_code,
+            error_message=error_message,
         )
     finally:
         heartbeat_task.cancel()
