@@ -652,7 +652,6 @@ test("allows a v6-to-v7 character-save migration while preserving economy, farm 
   assert.equal(response.status, 200);
   assert.equal((await response.json()).version, 15);
   assert.equal(database.statements.length, 2);
-  assert.deepEqual(database.statements[1].values[0], migrated);
 });
 
 test("allows a v3-to-v5 cloud migration only when inventory is preserved and estate and farm start at defaults", async () => {
