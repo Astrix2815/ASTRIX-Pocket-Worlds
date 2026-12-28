@@ -132,7 +132,7 @@ let clock: WorldClockState | null = null;
 let selectedSeed = 'lumen-petal';
 let selectedParents: [string, string] = ['lumen-petal', 'moon-bloom'];
 function nowIso(): string {
-  return new Date(clock?.worldTimeMs ?? 0).toISOString();
+  return new Date(clock?.worldTimeMs ?? Date.now()).toISOString();
 }
 function season(): WorldClockSeason {
   return clock ? getWorldClockSeason(clock) : 'spring';
@@ -264,7 +264,11 @@ window.addEventListener('astrix:world-clock', (event) => {
   clock = { schemaVersion: 1, worldTimeMs: detail.worldTimeMs as number, realMsRemainder: 0, paused: false };
   if (dialog?.open) render();
 });
-window.addEventListener('astrix:worldseed-open', () => {
+window.addEventListener('astrix:worldseed-open', (event) => {
+  const detail = (event as CustomEvent<{ worldTimeMs?: unknown }>).detail;
+  if (Number.isSafeInteger(detail?.worldTimeMs)) {
+    clock = { schemaVersion: 1, worldTimeMs: detail.worldTimeMs as number, realMsRemainder: 0, paused: false };
+  }
   saved = loadGarden();
   if (dialog && !dialog.open) dialog.showModal();
   if (status) status.textContent = '';
