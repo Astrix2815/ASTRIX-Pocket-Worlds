@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
-export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid' | 'ground' | 'paths' | 'elevation' | 'biomes' | 'vfx' | 'interiors' | 'weather-vfx' | 'ai-gates'; }
+export interface NexusCityAtlasSource { key: string; file: string; kind: 'complete' | 'modules' | 'nature' | 'buildings-grid' | 'ground' | 'paths' | 'elevation' | 'biomes' | 'vfx' | 'interiors' | 'weather-vfx' | 'ai-gates' | 'ai-gates-secondary' | 'ai-road-tiles'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
@@ -23,7 +23,9 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
   { key: 'nexus-city-vfx-atlas', file: '/images/nexus-city/source-atlases/magnific/vfx-effects.jpg', kind: 'vfx' },
   { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' },
   { key: 'nexus-city-weather-atlas', file: '/images/nexus-city/source-atlases/gemini-city-atlas-01.png', kind: 'weather-vfx' },
-  { key: 'nexus-city-ai-gates-atlas', file: '/images/nexus-city/ai-art/gate-atlas.png', kind: 'ai-gates' }
+  { key: 'nexus-city-ai-gates-atlas', file: '/images/nexus-city/ai-art/gate-atlas.png', kind: 'ai-gates' },
+  { key: 'nexus-city-ai-gates-secondary-atlas', file: '/images/nexus-city/ai-art/gateway-atlas-community-voice-creator.jpg', kind: 'ai-gates-secondary' },
+  { key: 'nexus-city-ai-road-atlas', file: '/images/nexus-city/ai-art/road-top-atlas.png', kind: 'ai-road-tiles' }
 ]);
 
 /** Each building uses one unique cell from the shared 10×5 isometric pixel-art atlas. */
@@ -418,6 +420,47 @@ function registerGridAtlas(
   return count;
 }
 
+function makeWideIsoDiamondCrop(
+  source:CanvasImageSource&{width:number;height:number},
+  index:number,
+  columns=2,
+  rows=2
+):HTMLCanvasElement|undefined{
+  if(!Number.isInteger(index)||index<0||index>=columns*rows)return;
+  const bounds=getNexusCityAtlasGridCellBounds(source.width,source.height,index,columns,rows,0,0,0);
+  if(!bounds)return;
+  const cell=document.createElement('canvas');
+  cell.width=bounds.width;cell.height=bounds.height;
+  const cellContext=cell.getContext('2d',{willReadFrequently:true});if(!cellContext)return;
+  cellContext.drawImage(source,bounds.left,bounds.top,bounds.width,bounds.height,0,0,bounds.width,bounds.height);
+  const trimmed=trimAlpha(cell);
+  if(!trimmed)return;
+  // The source diamonds are square; expand horizontally to the existing 64×32 plane.
+  const wide=document.createElement('canvas');
+  wide.width=Math.max(1,trimmed.height*2);
+  wide.height=trimmed.height;
+  const wideContext=wide.getContext('2d',{willReadFrequently:true});if(!wideContext)return;
+  wideContext.imageSmoothingEnabled=true;
+  wideContext.drawImage(trimmed,0,0,trimmed.width,trimmed.height,0,0,wide.width,wide.height);
+  return wide;
+}
+
+function registerWideIsoDiamondAtlas(scene:Phaser.Scene,sourceKey:string,targetPrefix:string):number{
+  if(!scene.textures.exists(sourceKey))return 0;
+  const source=scene.textures.get(sourceKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
+  let count=0;
+  for(let index=0;index<4;index++){
+    const key=targetPrefix+index;
+    if(scene.textures.exists(key))continue;
+    const crop=makeWideIsoDiamondCrop(source,index,2,2);
+    if(!crop)continue;
+    const canvas=pixelateCanvas(crop,64,32);
+    if(!canvas)continue;
+    scene.textures.addCanvas(key,canvas);count++;
+  }
+  return count;
+}
+
 function stableCellHash(x:number,y:number):number{
   let hash=2166136261;
   hash=Math.imul(hash^Math.floor(x),16777619);
@@ -439,8 +482,8 @@ export function getNexusCityGroundTextureKey(tile:'grass'|'sand'|'stone'|'water'
 
 export function getNexusCityPathTextureKey(tile:'sand'|'stone',x:number,y:number):string{
   const hash=stableCellHash(x,y);
-  const cell=tile==='sand' ? hash%42 : 56+(hash%14);
-  return 'nexus-city-path-'+cell;
+  const cell=tile==='sand' ? hash%2 : 2+(hash%2);
+  return 'nexus-city-ai-road-'+cell;
 }
 
 /** Select a real room from the inspected interior atlas for each building family. */
@@ -505,10 +548,11 @@ export function getNexusCityDecorationTextureKey(type:string,id:string):string|u
     const gatewayId=id.replace(/^lobby-portal-/,'');
     const gatewayCell:Readonly<Record<string,number>>=Object.freeze({
       genshin:0,hsr:1,zzz:2,wuwa:3,endfield:4,storybook:5,
-      community:0,voice:2,creator:1
+      community:6,voice:7,creator:8
     });
     const cell=gatewayCell[gatewayId];
-    return cell===undefined?'nexus-city-vfx-2':'nexus-city-ai-gate-'+cell;
+    if(cell===undefined)return 'nexus-city-vfx-2';
+    return cell<6?'nexus-city-ai-gate-'+cell:'nexus-city-ai-gate-secondary-'+(cell-6);
   }
   if(type==='reeds')return undefined;
   if(type==='rock')return 'nexus-city-ground-'+(hash%2===0?38:39);
@@ -748,6 +792,10 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   count+=registerGridAtlas(scene,'nexus-city-weather-atlas',6,9,'nexus-city-weather-',96,64,'black');
   // Magnific Auto v1: isolated transparent sprites from a coherent new city art pass.
   count+=registerGridAtlas(scene,'nexus-city-ai-gates-atlas',3,2,'nexus-city-ai-gate-',128,152,'transparent');
+  count+=registerGridAtlas(scene,'nexus-city-ai-gates-secondary-atlas',2,2,'nexus-city-ai-gate-secondary-',128,152,'paper');
+  count+=registerWideIsoDiamondAtlas(scene,'nexus-city-ai-road-atlas','nexus-city-ai-road-');
   document.documentElement.dataset.nexusCityAiGateArt=String([0,1,2,3,4,5].filter(index=>scene.textures.exists('nexus-city-ai-gate-'+index)).length);
+  document.documentElement.dataset.nexusCityAiSecondaryGateArt=String([0,1,2,3].filter(index=>scene.textures.exists('nexus-city-ai-gate-secondary-'+index)).length);
+  document.documentElement.dataset.nexusCityAiRoadArt=String([0,1,2,3].filter(index=>scene.textures.exists('nexus-city-ai-road-'+index)).length);
   return count;
 }

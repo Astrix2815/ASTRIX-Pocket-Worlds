@@ -238,6 +238,30 @@
       "height": 832,
       "reviewStatus": "AI-generated six-character static cast reference sheet; not an animation rig and not a replacement for the 80 stable resident identities.",
       "runtimeIntegration": "Reference-only. Use for visual direction when creating identity-consistent animated rigs; existing 26-frame resident rigs remain the only live animated NPC source."
+    },
+    {
+      "id": "magnific-ai-flat-road-top-atlas",
+      "path": "/images/nexus-city/ai-art/road-top-atlas.png",
+      "role": "flat-2-to-1-isometric-path-ground-tiles",
+      "runtimeLoaded": true,
+      "provider": "Magnific",
+      "creationId": "aFevoOBfSh",
+      "width": 1024,
+      "height": 512,
+      "reviewStatus": "Four transparent flat ground diamonds. Each square source diamond is cropped and horizontally expanded to the runtime's exact 2:1 isometric ground plane.",
+      "runtimeIntegration": "Cells 0–1 map to warm earth/cobblestone path materials; cells 2–3 map to slate/moss path materials. Runtime registers four palette-quantized 64×32 transparent top-surface overlays on existing sand/stone cells."
+    },
+    {
+      "id": "magnific-ai-supplementary-gateway-atlas",
+      "path": "/images/nexus-city/ai-art/gateway-atlas-community-voice-creator.jpg",
+      "role": "additional-community-voice-creator-gate-sprites",
+      "runtimeLoaded": true,
+      "provider": "Magnific",
+      "creationId": "8a0oXReIrU",
+      "width": 1024,
+      "height": 1024,
+      "reviewStatus": "Four isolated gateway designs on checkerboard stock; the runtime removes border-connected paper/checkerboard during cell crop.",
+      "runtimeIntegration": "Cells 0–2 map to existing Community, Voice and Creator portal IDs; cell 3 is reserved for future seasonal use. Existing world/gateway IDs and portal anchors are unchanged."
     }
   ]
 }
