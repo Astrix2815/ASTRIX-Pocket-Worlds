@@ -203,20 +203,20 @@ function isInsideEllipse(cellX:number,cellY:number,cx:number,cy:number,rx:number
 /** Display-only grass fringe outside the smaller Riverside court; logical sand stays walkable. */
 export function isNexusCityRiversideCourtTrimCell(cellX:number,cellY:number):boolean{
   return isInsideEllipse(cellX,cellY,20,100,4.8,2.8)&&
-    !isInsideEllipse(cellX,cellY,20,100,3.8,2.2);
+    !isInsideEllipse(cellX,cellY,20,100,2.4,1.6);
 }
 
 /** Display-only planted margins soften the oversized Observatory and Atrium stone pads. */
 export function isNexusCityCivicPlazaTrimCell(cellX:number,cellY:number):boolean{
   const observatoryOuter=isInsideEllipse(cellX,cellY,100,20,5.2,5.2);
-  const observatoryCore=isInsideEllipse(cellX,cellY,100,20,4.35,4.35);
+  const observatoryCore=isInsideEllipse(cellX,cellY,100,20,2.8,2.8);
   const atriumOuter=isInsideEllipse(cellX,cellY,60,60,5.5,4.6);
-  const atriumCore=isInsideEllipse(cellX,cellY,60,60,4.7,3.9);
+  const atriumCore=isInsideEllipse(cellX,cellY,60,60,3.2,2.6);
   return (observatoryOuter&&!observatoryCore)||(atriumOuter&&!atriumCore);
 }
 
 export function isNexusCityOpenSandSurface(cellX:number,cellY:number):boolean{
-  const riversideCourt=isInsideEllipse(cellX,cellY,20,100,3.8,2.2);
+  const riversideCourt=isInsideEllipse(cellX,cellY,20,100,2.4,1.6);
   const pondOuter=isInsideEllipse(cellX,cellY,8.5,102,5.2,8.4);
   const pondInner=isInsideEllipse(cellX,cellY,8.5,102,4.4,7.4);
   return riversideCourt||(pondOuter&&!pondInner);
@@ -297,6 +297,11 @@ const TERRAIN_TRANSITION_COLORS: Record<TileType, Partial<Record<TileType, numbe
   water: { grass: 0x438291, sand: 0x4b8791, stone: 0x4b808c }
 };
 
+/** Wider transition lips are reserved for water boundaries to soften riverbanks. */
+export function getNexusIsoTransitionFringeWidth(tile:TileType,neighbour:TileType):number{
+  return tile==='water'||neighbour==='water'?8:4;
+}
+
 function drawIsoTerrainTransitions(
   graphics: Phaser.GameObjects.Graphics,
   points: readonly NexusIsoPoint[],
@@ -312,11 +317,12 @@ function drawIsoTerrainTransitions(
   ];
   for (const edge of edges) {
     if (!edge.neighbour || edge.neighbour === tile) continue;
-    const innerA = { x: edge.a.x + edge.dx, y: edge.a.y + edge.dy };
-    const innerB = { x: edge.b.x + edge.dx, y: edge.b.y + edge.dy };
+    const fringeScale=getNexusIsoTransitionFringeWidth(tile,edge.neighbour)/4;
+    const innerA = { x: edge.a.x + edge.dx*fringeScale, y: edge.a.y + edge.dy*fringeScale };
+    const innerB = { x: edge.b.x + edge.dx*fringeScale, y: edge.b.y + edge.dy*fringeScale };
     const color = TERRAIN_TRANSITION_COLORS[tile][edge.neighbour] ?? terrainColor(tile, 0, season);
-    // Inset material fringe: neighbouring surfaces blend at a narrow pixel-art seam.
-    pixelPolygon(graphics, [edge.a, edge.b, innerB, innerA], color, 0.46);
+    // Broader muted sand/teal lips soften water edges; other materials keep a fine seam.
+    pixelPolygon(graphics, [edge.a, edge.b, innerB, innerA], color, fringeScale>1?0.56:0.46);
   }
 }
 
