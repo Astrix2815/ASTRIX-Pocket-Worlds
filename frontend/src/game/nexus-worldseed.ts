@@ -97,8 +97,9 @@ export function isValidWorldseedGardenSave(value: unknown): value is WorldseedGa
       if (!Array.isArray(plot.hybridParents) || plot.hybridParents.length !== 2 ||
           plot.hybridParents.some((parent) => typeof parent !== 'string' || !speciesIds.has(parent)) ||
           plot.hybridParents[0] === plot.hybridParents[1]) return false;
+      const parents = plot.hybridParents as string[];
       const recipe = WORLDSEED_HYBRIDS.find((item) => item.result === plot.speciesId);
-      if (!recipe || !recipe.parents.every((parent) => plot.hybridParents?.includes(parent))) return false;
+      if (!recipe || !recipe.parents.every((parent) => parents.includes(parent))) return false;
     }
     if (plot.speciesId && WORLDSEED_HYBRIDS.some((item) => item.result === plot.speciesId) &&
         plot.hybridParents === undefined) return false;
