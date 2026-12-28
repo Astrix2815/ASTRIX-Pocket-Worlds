@@ -1950,41 +1950,53 @@ export class PlayScene extends Phaser.Scene {
 
   private drawNexusCityPathOverlay(graphics:Phaser.GameObjects.Graphics):void{
     const season=this.currentAtmosphere?.season??'summer';
-    const trace=(route:typeof NEXUS_CITY_SAND_ROUTES[number],color:number,width:number,alpha:number):void=>{
-      const samples=sampleNexusCitySpline(route,24);
-      if(samples.length<2)return;
-      const points=samples.map(sample=>this.getWorldRenderPoint(
-        (sample.x+0.5)*TILE_SIZE,
-        (sample.y+0.5)*TILE_SIZE
-      ));
-      graphics.lineStyle(width,color,alpha);
-      graphics.beginPath();
-      graphics.moveTo(points[0]!.x,points[0]!.y);
-      for(let index=1;index<points.length;index+=1){
-        const point=points[index]!;
-        graphics.lineTo(point.x,point.y);
+    const traceRuns=(
+      route:typeof NEXUS_CITY_SAND_ROUTES[number],
+      expectedTile:'sand'|'water',
+      color:number,
+      width:number,
+      alpha:number,
+      steps=24
+    ):void=>{
+      const samples=sampleNexusCitySpline(route,steps);
+      let run:Phaser.Math.Vector2[]=[];
+      const strokeRun=():void=>{
+        if(run.length<2){run=[];return;}
+        graphics.lineStyle(width,color,alpha);
+        graphics.beginPath();
+        graphics.moveTo(run[0]!.x,run[0]!.y);
+        for(let index=1;index<run.length;index+=1){
+          const point=run[index]!;
+          graphics.lineTo(point.x,point.y);
+        }
+        graphics.strokePath();
+        run=[];
+      };
+      for(const sample of samples){
+        const cellX=Math.max(0,Math.min(this.world.width-1,Math.round(sample.x)));
+        const cellY=Math.max(0,Math.min(this.world.height-1,Math.round(sample.y)));
+        if(this.world.tiles[cellY]?.[cellX]!==expectedTile){
+          strokeRun();
+          continue;
+        }
+        run.push(this.getWorldRenderPoint(
+          (sample.x+0.5)*TILE_SIZE,
+          (sample.y+0.5)*TILE_SIZE
+        ));
       }
-      graphics.strokePath();
+      strokeRun();
     };
+
     for(const route of NEXUS_CITY_SAND_ROUTES){
-      trace(route,0x665b49,15,0.22);
-      trace(route,getNexusIsoPathColor(2,season),10.5,0.94);
+      // Split at plazas or any non-sand tile: the overlay never paints over
+      // stone courts, water, building approaches or other authored surfaces.
+      traceRuns(route,'sand',0x665b49,15,0.22);
+      traceRuns(route,'sand',getNexusIsoPathColor(2,season),10.5,0.94);
     }
-    const river=sampleNexusCitySpline(NEXUS_CITY_RIVER_ROUTE,28);
-    if(river.length>1){
-      const points=river.map(sample=>this.getWorldRenderPoint(
-        (sample.x+0.5)*TILE_SIZE,
-        (sample.y+0.5)*TILE_SIZE
-      ));
-      graphics.lineStyle(2.5,0xc3e4d7,0.38);
-      graphics.beginPath();
-      graphics.moveTo(points[0]!.x,points[0]!.y);
-      for(let index=1;index<points.length;index+=1){
-        const point=points[index]!;
-        graphics.lineTo(point.x,point.y);
-      }
-      graphics.strokePath();
-    }
+    // A faint flowing highlight follows only the cells that are still water.
+    traceRuns(NEXUS_CITY_RIVER_ROUTE as typeof NEXUS_CITY_SAND_ROUTES[number],
+      'water',0xc3e4d7,2.5,0.38,28);
+
     document.documentElement.dataset.nexusCitySmoothRoadPaths=String(NEXUS_CITY_SAND_ROUTES.length);
     document.documentElement.dataset.nexusCitySmoothRiverPaths='1';
   }
