@@ -445,6 +445,32 @@ export function serializePlayerCharacterCollection(collection: PlayerCharacterCo
 }
 
 
+/**
+ * Build a deterministic texture-cache key from every appearance field.
+ * Editing a character keeps its stable ID, but must not reuse the previous
+ * interior sprite texture after its palette, body or style has changed.
+ */
+export function getPlayerCharacterAppearanceCacheKey(
+  character: Pick<PlayerCharacter, 'id' | 'appearance'>
+): string {
+  const { bodyBase, palette, style } = character.appearance;
+  return [
+    character.id,
+    bodyBase,
+    palette.skin.toString(16),
+    palette.hair.toString(16),
+    palette.outfit.toString(16),
+    palette.trim.toString(16),
+    palette.accent.toString(16),
+    style.hair,
+    style.outfit,
+    style.accessory,
+    style.eye,
+    style.head
+  ].join('-');
+}
+
+
 export function createDefaultPlayerCharacterCollection(): PlayerCharacterCollection {
   return { schemaVersion: PLAYER_CHARACTER_COLLECTION_SCHEMA_VERSION, characters: [] };
 }
