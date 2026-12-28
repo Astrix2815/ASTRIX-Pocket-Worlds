@@ -67,6 +67,23 @@ jobs:
       - name: Desktop and mobile browser smoke tests
         working-directory: frontend
         run: npm run e2e
+      - name: Prepare downloadable Nexus City experiment package
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          rm -rf experiment-package
+          mkdir -p experiment-package/www
+          cp -a dist/. experiment-package/www/
+          cp ../preview/serve.mjs ../preview/Start-NexusCity-Test.ps1 ../preview/README.md experiment-package/
+          printf '%s\\n' "Source commit: $GITHUB_SHA" "CI run: $GITHUB_RUN_NUMBER" > experiment-package/BUILD.txt
+      - name: Upload downloadable Nexus City experiment build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-city-experimental-build-${{ github.run_number }}
+          path: frontend/experiment-package/
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Nexus City visual review screenshots
         if: always()
         uses: actions/upload-artifact@v4
