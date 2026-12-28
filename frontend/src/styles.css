@@ -2287,3 +2287,61 @@ html[data-preview-mode="city"] .play-minimap-widget {
   .player-character-colours label { font-size:7px; }
   .player-character-colours input { height:26px; }
 }
+
+
+/* Nexus City daily-life board. The panel is suggestion-only and stays compact on touch screens. */
+.play-daily-board-widget {
+  display: grid;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid rgba(155, 123, 255, .34);
+  border-radius: 9px;
+  background: rgba(26, 25, 43, .88);
+}
+.play-daily-board-widget[hidden],
+.play-daily-board-panel[hidden] { display: none !important; }
+.play-daily-board-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 30px;
+  border: 0;
+  padding: 3px 4px;
+  color: #eeeaff;
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+.play-daily-board-toggle:hover { color: #c7b6ff; }
+.play-daily-board-chevron { color: #aaa0d4; font-size: 14px; transition: transform .16s ease; }
+.play-daily-board-toggle[aria-expanded="true"] .play-daily-board-chevron { transform: rotate(180deg); }
+.play-daily-board-panel { display: grid; gap: 7px; }
+.play-daily-board-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.play-daily-board-heading strong { color: #f3f1ff; font-size: 11px; }
+.play-daily-board-heading small { color: #a7a9c2; font-size: 8px; font-variant-numeric: tabular-nums; }
+#play-daily-board-subtitle { margin: 0; color: #b8b6cd; font-size: 9px; line-height: 1.4; }
+.play-daily-board-activities { display: grid; gap: 5px; }
+.play-daily-board-card {
+  display: grid;
+  gap: 3px;
+  padding: 7px 8px;
+  border: 1px solid rgba(167, 169, 194, .18);
+  border-radius: 7px;
+  background: rgba(32, 34, 56, .88);
+}
+.play-daily-board-card-top { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+.play-daily-board-card-top strong { min-width: 0; color: #eeeaff; font-size: 9px; line-height: 1.35; }
+.play-daily-board-category { flex: 0 0 auto; color: #c7b6ff; font-size: 7px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.play-daily-board-card p { margin: 0; color: #b8b6cd; font-size: 8px; line-height: 1.4; }
+.play-daily-board-goal { color: #9dd9ed; font-size: 8px; }
+.play-daily-board-note { color: #8e91ac; font-size: 8px; line-height: 1.4; }
+@media (max-width: 620px) {
+  .play-daily-board-widget { padding: 6px; }
+  .play-daily-board-card { padding: 7px; }
+  .play-daily-board-toggle { min-height: 34px; font-size: 10px; }
+}
