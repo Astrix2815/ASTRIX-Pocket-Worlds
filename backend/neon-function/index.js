@@ -2,6 +2,7 @@ import { checkDatabaseReady, handleWorldApi } from "./src/worlds-api.js";
 import { handlePlayerAssetsApi } from "./src/player-assets.js";
 import { handlePlayerSaveApi } from "./src/player-save-api.js";
 import { handlePlayerSafetyApi } from "./src/player-safety-api.js";
+import { handleAstrixMuseumApi } from "./src/astrix-museum-api.js";
 
 const API_VERSION = "1";
 
