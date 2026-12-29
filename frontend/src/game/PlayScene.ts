@@ -1857,6 +1857,7 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.nexusInteriorFacing='down';
     document.documentElement.dataset.nexusInteriorWalkFrame='0';
     document.documentElement.dataset.nexusInteriorUiScale=String(roomUiScale);
+    document.documentElement.dataset.nexusInteriorCameraZoom=String(this.cameras.main.zoom);
     document.documentElement.dataset.nexusInteriorRoomWidth=String(Math.round(renderedRoomWidth));
     document.documentElement.dataset.nexusInteriorRoomHeight=String(Math.round(renderedRoomHeight));
     document.documentElement.dataset.nexusInteriorPanelHeight=String(Math.round(panelHeight));
@@ -2007,6 +2008,7 @@ export class PlayScene extends Phaser.Scene {
     delete document.documentElement.dataset.nexusInteriorFacing;
     delete document.documentElement.dataset.nexusInteriorWalkFrame;
     delete document.documentElement.dataset.nexusInteriorUiScale;
+    delete document.documentElement.dataset.nexusInteriorCameraZoom;
     delete document.documentElement.dataset.nexusInteriorRoomWidth;
     delete document.documentElement.dataset.nexusInteriorRoomHeight;
     delete document.documentElement.dataset.nexusInteriorPanelHeight;
