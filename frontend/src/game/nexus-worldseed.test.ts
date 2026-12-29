@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createWorldseedGarden, crossbreedWorldseed, getWorldseedGrowthStage, plantWorldseed, waterWorldseed } from './nexus-worldseed';
+import {
+  areLegacyWorldseedGardenSavesEqual,
+  createWorldseedGarden,
+  crossbreedWorldseed,
+  getWorldseedGrowthStage,
+  plantWorldseed,
+  waterWorldseed,
+  WORLDSEED_PLOT_IDS
+} from './nexus-worldseed';
 describe('Worldseed Garden', () => {
   it('creates bounded stable plots and plants species only in their season', () => {
     const state = createWorldseedGarden(['plot-a', 'plot-b']);
@@ -14,6 +22,31 @@ describe('Worldseed Garden', () => {
     ]);
     expect(state.unlockedSpecies).not.toContain('aurora-bloom');
     expect(state.unlockedSpecies).not.toContain('echo-orchid');
+  });
+  it('keeps conflicting legacy Garden progress distinct from a cloud v8 save', () => {
+    const garden = createWorldseedGarden(WORLDSEED_PLOT_IDS);
+    const legacy = { schemaVersion: 1 as const, garden, journal: [] };
+    const same = {
+      schemaVersion: 1 as const,
+      garden: { ...garden, unlockedSpecies: [...garden.unlockedSpecies] },
+      journal: []
+    };
+    expect(areLegacyWorldseedGardenSavesEqual(legacy, same)).toBe(true);
+
+    const cloudUnlockOnly = {
+      schemaVersion: 1 as const,
+      garden: { ...garden, unlockedSpecies: [...garden.unlockedSpecies, 'aurora-bloom'] },
+      journal: []
+    };
+    expect(areLegacyWorldseedGardenSavesEqual(legacy, cloudUnlockOnly)).toBe(false);
+
+    const localPlant = {
+      schemaVersion: 1 as const,
+      garden: plantWorldseed(garden, 'worldseed-bed-01', 'lumen-petal',
+        '2026-12-29T03:00:00.000Z', 'spring'),
+      journal: []
+    };
+    expect(areLegacyWorldseedGardenSavesEqual(legacy, localPlant)).toBe(false);
   });
   it('tracks growth and validates monotonic watering', () => {
     let state = createWorldseedGarden(['plot-a']);
