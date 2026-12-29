@@ -2726,3 +2726,37 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 .play-museum-public-empty { color:#777b9b; font-size:9px; font-style:italic; }
 @media(max-width:640px) { .play-museum-public-galleries { grid-template-columns:1fr; } }
 
+/* Embedded ASTRIX Arcade controls are a thin UI over the Bot-owned Python session. */
+.play-astrix-arcade-embedded { display:grid; gap:10px; padding:12px; border:1px solid rgba(85,200,232,.28); border-radius:12px; background:linear-gradient(145deg,rgba(85,200,232,.06),rgba(155,123,255,.055)); }
+.play-astrix-arcade-embedded-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.play-astrix-arcade-embedded-heading h3 { margin:0; color:#e9e5ff; font-size:12px; }
+.play-astrix-arcade-embedded-heading small { display:block; margin-top:3px; color:#8e91ae; font-size:9px; }
+.play-astrix-arcade-engine-state { flex:0 0 auto; padding:4px 7px; border:1px solid rgba(85,200,232,.24); border-radius:999px; color:#b9eaf4; font-size:8px; text-transform:uppercase; letter-spacing:.05em; }
+.play-astrix-arcade-engine-state[data-state="error"] { color:#ffb9c1; border-color:rgba(255,110,120,.4); }
+.play-astrix-arcade-engine-state[data-state="success"] { color:#b4f4d3; border-color:rgba(65,211,151,.32); }
+.play-astrix-arcade-embedded-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.play-astrix-arcade-embedded-actions button { min-height:36px; width:100%; font-size:10px; }
+.play-astrix-arcade-embedded-status { margin:0; min-height:15px; color:#a7dce8; font-size:9px; line-height:1.5; }
+.play-astrix-arcade-embedded-status[data-state="error"] { color:#ffc0c7; }
+.play-astrix-arcade-session { display:grid; gap:9px; padding:11px; border:1px solid rgba(155,123,255,.24); border-radius:10px; background:rgba(10,12,25,.34); }
+.play-astrix-arcade-session-meta { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#a7dce8; font-size:8px; text-transform:uppercase; letter-spacing:.04em; }
+.play-astrix-arcade-session-meta small { color:#a7a9c2; }
+.play-astrix-arcade-session h4 { margin:0; color:#f3f1ff; font-size:12px; }
+.play-astrix-arcade-session-description { margin:0; white-space:pre-wrap; color:#d7d7e9; font-size:10px; line-height:1.6; overflow-wrap:anywhere; }
+.play-astrix-arcade-session-controls { display:flex; flex-wrap:wrap; gap:7px; }
+.astrix-arcade-control { min-height:34px; padding:7px 11px; border:1px solid rgba(167,169,194,.26); border-radius:8px; color:#e7e6f5; background:#202238; font:inherit; font-size:9px; cursor:pointer; }
+.astrix-arcade-control.is-primary { border-color:rgba(155,123,255,.5); color:#f3f1ff; background:rgba(126,97,208,.24); }
+.astrix-arcade-control.is-success { border-color:rgba(65,211,151,.36); color:#c8f5df; background:rgba(65,211,151,.09); }
+.astrix-arcade-control.is-danger { border-color:rgba(255,110,120,.35); color:#ffd4d8; background:rgba(255,110,120,.08); }
+.astrix-arcade-control:disabled { opacity:.42; cursor:not-allowed; }
+.play-astrix-arcade-choice { display:grid; flex:1 1 100%; gap:5px; color:#a7a9c2; font-size:9px; }
+.play-astrix-arcade-choice select { width:100%; min-width:0; padding:9px; border:1px solid rgba(167,169,194,.25); border-radius:8px; color:#f3f1ff; background:#202238; font:inherit; font-size:10px; }
+.play-astrix-arcade-answer-form { display:grid; gap:8px; padding-top:10px; border-top:1px solid rgba(167,169,194,.14); }
+.play-astrix-arcade-answer-fields { display:grid; gap:8px; }
+.play-astrix-arcade-answer-field { display:grid; gap:5px; color:#b8bad0; font-size:9px; }
+.play-astrix-arcade-answer-field input { width:100%; min-width:0; box-sizing:border-box; padding:9px; border:1px solid rgba(167,169,194,.26); border-radius:8px; color:#f3f1ff; background:#101522; font:inherit; font-size:10px; }
+#astrix-arcade-answer-submit { min-height:36px; font-size:10px; }
+.play-astrix-arcade-session-result { padding:10px; border:1px solid rgba(65,211,151,.28); border-radius:8px; color:#d7f6e6; background:rgba(65,211,151,.06); white-space:pre-wrap; overflow-wrap:anywhere; font-size:9px; line-height:1.55; }
+.play-astrix-arcade-session-footnote { margin:0; color:#888ba9; font-size:8px; line-height:1.5; }
+@media(max-width:520px) { .play-astrix-arcade-embedded-actions { grid-template-columns:1fr; } .play-astrix-arcade-session-controls { display:grid; grid-template-columns:1fr 1fr; } .astrix-arcade-control { width:100%; } }
+
