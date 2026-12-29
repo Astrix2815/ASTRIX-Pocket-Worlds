@@ -95,10 +95,12 @@ describe('Nexus City soft-isometric projection', () => {
     expect(isNexusCityCivicPlazaTrimCell(8,102)).toBe(false);
   });
 
-  it('uses a broad muted shoreline lip only where water meets land',()=>{
-    expect(getNexusIsoTransitionFringeWidth('water','grass')).toBe(12);
+  it('keeps a broad bank on land and a narrow inner lip on the water side',()=>{
+    expect(getNexusIsoTransitionFringeWidth('water','grass')).toBe(4);
+    expect(getNexusIsoTransitionFringeWidth('water','sand')).toBe(4);
     expect(getNexusIsoTransitionFringeWidth('sand','water')).toBe(12);
     expect(getNexusIsoTransitionFringeWidth('stone','water')).toBe(12);
+    expect(getNexusIsoTransitionFringeWidth('grass','water')).toBe(12);
     expect(getNexusIsoTransitionFringeWidth('grass','sand')).toBe(4);
     expect(getNexusIsoTransitionFringeWidth('stone','grass')).toBe(4);
   });

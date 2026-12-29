@@ -73,3 +73,6 @@ The six district signatures are painted as low-frequency display-only plant clus
 
 
 Winter flower clusters use muted rose and ochre rather than near-white petals, and their frequency remains lower than spring/summer meadow blooms so the frost layer does not visually merge with ground decoration.
+
+
+Riverside shoreline width is intentionally asymmetric: 12px on the land side for a soft bank and 4px on the water side for a thin inner accent. Corner joins must contract on water tiles to match the narrower inner lip.

@@ -221,3 +221,6 @@ Unit tests cover the seasonal foliage contrast, deterministic grass silhouettes,
 
 
 The screenshot review also showed that winter flower clusters were frequent enough to read as scattered pale particles. Both flower layers are now less frequent and use a warm muted rose/ochre winter palette; pale frost remains reserved for the intentionally sparse snow-drift pass.
+
+
+A final Riverside refinement makes the shore transition asymmetric: the existing land tile paints the broad 12px muted bank, while a water tile paints only a 4px inner lip. Corner joins contract to the same water-side scale, preventing two full-width ribbons from stacking along one shoreline.

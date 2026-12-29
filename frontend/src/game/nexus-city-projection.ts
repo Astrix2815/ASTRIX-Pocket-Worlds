@@ -365,9 +365,11 @@ const TERRAIN_TRANSITION_COLORS: Record<TileType, Partial<Record<TileType, numbe
   water: { grass: 0x438291, sand: 0x4b8791, stone: 0x4b808c }
 };
 
-/** A 12px muted lip eases isometric riverbanks; non-water joins stay fine. */
+/** Land gets a broad muted bank; the water side keeps only a fine inner lip. */
 export function getNexusIsoTransitionFringeWidth(tile:TileType,neighbour:TileType):number{
-  return tile==='water'||neighbour==='water'?12:4;
+  if(tile==='water'&&neighbour!=='water')return 4;
+  if(neighbour==='water')return 12;
+  return 4;
 }
 
 /** Four corner bits: NW=1, NE=2, SE=4, SW=8. */
@@ -404,17 +406,18 @@ function drawIsoTerrainTransitions(
     const innerA = { x: edge.a.x + edge.dx*fringeScale, y: edge.a.y + edge.dy*fringeScale };
     const innerB = { x: edge.b.x + edge.dx*fringeScale, y: edge.b.y + edge.dy*fringeScale };
     const color = TERRAIN_TRANSITION_COLORS[tile][edge.neighbour] ?? terrainColor(tile, 0, season);
-    // Broader muted sand/teal lips soften water edges; other materials keep a fine seam.
+    // The land-side bank is wide; water draws only a thin inner accent to avoid double-thick shores.
     pixelPolygon(graphics, [edge.a, edge.b, innerB, innerA], color, fringeScale>1?0.56:0.46);
   }
 
   // Join adjoining shoreline ribbons at diamond corners, avoiding stair-step gaps.
   const cornerMask=getNexusIsoWaterCornerJoinMask(tile,neighbours);
+  const cornerScale=tile==='water'?1/3:1;
   const joins=[
-    {bit:1,corner:points[0]!,first:{x:-12,y:6},middle:{x:0,y:12},last:{x:12,y:6},neighbour:neighbours.north},
-    {bit:2,corner:points[1]!,first:{x:-12,y:6},middle:{x:-24,y:0},last:{x:-12,y:-6},neighbour:neighbours.east},
-    {bit:4,corner:points[2]!,first:{x:-12,y:-6},middle:{x:0,y:-12},last:{x:12,y:-6},neighbour:neighbours.south},
-    {bit:8,corner:points[3]!,first:{x:12,y:-6},middle:{x:24,y:0},last:{x:12,y:6},neighbour:neighbours.west}
+    {bit:1,corner:points[0]!,first:{x:-12*cornerScale,y:6*cornerScale},middle:{x:0,y:12*cornerScale},last:{x:12*cornerScale,y:6*cornerScale},neighbour:neighbours.north},
+    {bit:2,corner:points[1]!,first:{x:-12*cornerScale,y:6*cornerScale},middle:{x:-24*cornerScale,y:0},last:{x:-12*cornerScale,y:-6*cornerScale},neighbour:neighbours.east},
+    {bit:4,corner:points[2]!,first:{x:-12*cornerScale,y:-6*cornerScale},middle:{x:0,y:-12*cornerScale},last:{x:12*cornerScale,y:-6*cornerScale},neighbour:neighbours.south},
+    {bit:8,corner:points[3]!,first:{x:12*cornerScale,y:-6*cornerScale},middle:{x:24*cornerScale,y:0},last:{x:12*cornerScale,y:6*cornerScale},neighbour:neighbours.west}
   ] as const;
   for(const join of joins){
     if(!(cornerMask&join.bit)||!join.neighbour)continue;
