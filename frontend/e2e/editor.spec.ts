@@ -2508,7 +2508,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-camera-mode','heartroot-landmark');
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-camera-zoom',
-    testInfo.project.name==='mobile-chromium'?'0.5':'1.2'
+    testInfo.project.name==='mobile-chromium'?'0.5':'1'
   );
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-camera-focus-offset-y','264');
   await page.locator('#game-canvas canvas').screenshot({
