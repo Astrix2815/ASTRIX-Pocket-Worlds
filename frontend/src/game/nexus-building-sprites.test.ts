@@ -49,13 +49,9 @@ describe('Nexus City source-art integration',()=>{
     expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
     expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
   });
-  it('loads only the interior preview atlas and keeps all outdoor source atlases archived',()=>{
-    expect(NEXUS_CITY_ATLAS_SOURCES).toEqual([
-      {key:'nexus-city-interior-atlas',file:'/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg',kind:'interiors'}
-    ]);
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(1);
-    expect(NEXUS_CITY_ATLAS_SOURCES.every(source=>source.kind==='interiors')).toBe(true);
-    expect(NEXUS_CITY_ATLAS_SOURCES.every(source=>source.file.startsWith('/images/nexus-city/source-atlases/'))).toBe(true);
+  it('renders unique room art directly and keeps every generated source atlas reference-only',()=>{
+    expect(NEXUS_CITY_ATLAS_SOURCES).toEqual([]);
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(0);
     expect(getNexusCityNatureTextureKey('woods-tree-01')).toBe('nexus-city-tree-v2-cell-0');
     expect(getNexusCityNatureTextureKey('woods-tree-08')).toBe('nexus-city-tree-v2-cell-0');
     expect(getNexusCityNatureTextureKey('unknown-tree-id')).toBeUndefined();
@@ -129,27 +125,36 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityModuleTextureKey(3,47)).toBe('nexus-city-module-3-47');
     expect(getNexusCityModuleTextureKey(-1,-1)).toBe('nexus-city-module-0-0');
   });
-  it('assigns role-specific room plates to all twenty authored Nexus City buildings',()=>{
-    const expected:Record<string,number>={
-      'city-building-cottage-01':2,'city-building-greenhouse-02':7,
-      'city-building-townhouse-03':6,'city-building-cottage-04':2,
-      'city-building-market-workshop-05':0,'city-building-market-workshop-06':1,
-      'city-building-market-workshop-07':4,'city-building-artisan-guild-08':3,
-      'city-building-observatory-09':10,'city-building-observatory-10':9,
-      'city-building-observatory-11':5,'city-building-artisan-guild-12':12,
-      'city-building-riverside-inn-13':8,'city-building-cottage-14':2,
-      'city-building-riverside-inn-15':1,'city-building-townhouse-16':6,
-      'city-building-forest-cabin-17':2,'city-building-forest-cabin-18':11,
-      'city-building-garden-house-19':7,'city-building-cottage-20':2
+  it('assigns a unique runtime pixel-art room to each of the twenty authored Nexus City buildings',()=>{
+    const expected:Record<string,string>={
+      'city-building-cottage-01':'nexus-city-interior-city-building-cottage-01',
+      'city-building-greenhouse-02':'nexus-city-interior-city-building-greenhouse-02',
+      'city-building-townhouse-03':'nexus-city-interior-city-building-townhouse-03',
+      'city-building-cottage-04':'nexus-city-interior-city-building-cottage-04',
+      'city-building-market-workshop-05':'nexus-city-interior-city-building-market-workshop-05',
+      'city-building-market-workshop-06':'nexus-city-interior-city-building-market-workshop-06',
+      'city-building-market-workshop-07':'nexus-city-interior-city-building-market-workshop-07',
+      'city-building-artisan-guild-08':'nexus-city-interior-city-building-artisan-guild-08',
+      'city-building-observatory-09':'nexus-city-interior-city-building-observatory-09',
+      'city-building-observatory-10':'nexus-city-interior-city-building-observatory-10',
+      'city-building-observatory-11':'nexus-city-interior-city-building-observatory-11',
+      'city-building-artisan-guild-12':'nexus-city-interior-city-building-artisan-guild-12',
+      'city-building-riverside-inn-13':'nexus-city-interior-city-building-riverside-inn-13',
+      'city-building-cottage-14':'nexus-city-interior-city-building-cottage-14',
+      'city-building-riverside-inn-15':'nexus-city-interior-city-building-riverside-inn-15',
+      'city-building-townhouse-16':'nexus-city-interior-city-building-townhouse-16',
+      'city-building-forest-cabin-17':'nexus-city-interior-city-building-forest-cabin-17',
+      'city-building-forest-cabin-18':'nexus-city-interior-city-building-forest-cabin-18',
+      'city-building-garden-house-19':'nexus-city-interior-city-building-garden-house-19',
+      'city-building-cottage-20':'nexus-city-interior-city-building-cottage-20'
     };
     expect(Object.keys(expected)).toHaveLength(20);
-    for(const [id,cell] of Object.entries(expected)){
-      expect(getNexusCityInteriorTextureKey(id)).toBe('nexus-city-interior-'+cell);
-    }
-    expect(new Set(Object.values(expected)).size).toBe(13);
-    expect(getNexusCityInteriorArtCoverage()).toEqual({buildings:20,uniqueRoomPlates:13,unassigned:0});
+    expect(new Set(Object.values(expected)).size).toBe(20);
+    for(const [id,key] of Object.entries(expected))expect(getNexusCityInteriorTextureKey(id)).toBe(key);
+    expect(getNexusCityInteriorArtCoverage()).toEqual({buildings:20,uniqueRoomPlates:20,unassigned:0});
     expect(getNexusCityInteriorTextureKey('unknown-building')).toBeUndefined();
   });
+
   it('creates source-grid building canvases that display at exactly 2×', () => {
     expect(getNexusCityBuildingPixelCanvasSize('city-building-cottage-01')).toEqual({width:72,height:80});
     expect(getNexusCityBuildingPixelCanvasSize('city-building-observatory-09')).toEqual({width:120,height:128});

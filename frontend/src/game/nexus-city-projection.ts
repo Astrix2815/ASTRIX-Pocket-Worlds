@@ -295,8 +295,8 @@ export function getNexusIsoGrassFlowerPalette(
 export type NexusIsoGrassGroundDetail='meadow-tuft'|'fern-patch'|'moss-patch'|'wildflower-bed';
 
 /**
- * Low-density ground dressing: broad readable clusters instead of isolated
- * 2px leaf and petal flecks. The bit masks are mutually exclusive.
+ * Moderate, deterministic ground dressing: broad readable clusters instead of isolated
+ * 2px leaf and petal flecks. The masks stay mutually exclusive to prevent checkerboard clutter. The bit masks are mutually exclusive.
  */
 export function getNexusIsoGrassGroundDetail(
   cellX:number,
@@ -304,10 +304,10 @@ export function getNexusIsoGrassGroundDetail(
 ):NexusIsoGrassGroundDetail|undefined{
   if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
   const seed=hashCell(cellX,cellY);
-  if((seed&127)===0x65)return 'wildflower-bed'; // 1/128 cells
-  if((seed&63)===0x2b)return 'fern-patch';       // 1/64 cells
-  if((seed&63)===0x17)return 'moss-patch';       // 1/64 cells
-  if((seed&31)===0x0d)return 'meadow-tuft';      // 1/32 cells
+  if((seed&63)===0x25)return 'wildflower-bed'; // 1/64 cells: connected flower groups
+  if((seed&31)===0x13)return 'fern-patch';     // 1/32 cells: broad fern fans
+  if((seed&31)===0x07)return 'moss-patch';     // 1/32 cells: low moss islands
+  if((seed&7)===0x03)return 'meadow-tuft';     // 1/8 cells: short, sparse meadow blades
   return undefined;
 }
 

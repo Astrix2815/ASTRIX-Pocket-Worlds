@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
+import { createNexusCityInteriorCanvas, getNexusCityInteriorArtKey } from './nexus-city-interior-art';
 
 export interface NexusCityAtlasSource { key: string; file: string; kind: 'interiors' | 'buildings' | 'nature' | 'paths'; }
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
@@ -11,9 +12,7 @@ export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: strin
  * paths, bridges and props use one camera, palette and pixel grammar.
  * Source atlases remain in the repository for provenance and future review.
  */
-export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
-  { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' }
-]);
+export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([]);
 
 /** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
 export const NEXUS_CITY_BUILDING_DISPLAY_SCALE = 0.84;
@@ -556,31 +555,31 @@ export function getNexusCityPathTextureKey(_tile:'sand'|'stone',_x:number,_y:num
 /** Select a real room from the inspected interior atlas for each building family. */
 /** Every stable city building has a room plate chosen for its actual role. */
 const NEXUS_CITY_INTERIOR_ASSIGNMENTS:Readonly<Record<string,number>>=Object.freeze({
-  'city-building-cottage-01':2,          // Meadow Cottage
-  'city-building-greenhouse-02':7,      // Glasshouse Conservatory
-  'city-building-townhouse-03':6,        // Meadow Rowhouse
-  'city-building-cottage-04':2,          // Riverside Cottage
-  'city-building-market-workshop-05':0,  // Market Hall
-  'city-building-market-workshop-06':1,  // Clockwork Workshop
-  'city-building-market-workshop-07':4,  // Village Bakery
-  'city-building-artisan-guild-08':3,    // Artisan Guildhall
-  'city-building-observatory-09':10,     // Astral Dome Observatory
-  'city-building-observatory-10':9,      // Meridian Clocktower
-  'city-building-observatory-11':5,      // Moon Archive
-  'city-building-artisan-guild-12':12,   // Creator Gallery
-  'city-building-riverside-inn-13':8,    // Willowbank Inn
-  'city-building-cottage-14':2,          // Willow Cottage
-  'city-building-riverside-inn-15':1,    // Harbour Boathouse
-  'city-building-townhouse-16':6,        // Canal Corner House
-  'city-building-forest-cabin-17':2,     // Pinecrest A-Frame
-  'city-building-forest-cabin-18':11,    // Herbalist Cabin
-  'city-building-garden-house-19':7,     // Sunroom Garden House
-  'city-building-cottage-20':2           // Whisperwood Cottage
+  'city-building-cottage-01':0,
+  'city-building-greenhouse-02':1,
+  'city-building-townhouse-03':2,
+  'city-building-cottage-04':3,
+  'city-building-market-workshop-05':4,
+  'city-building-market-workshop-06':5,
+  'city-building-market-workshop-07':6,
+  'city-building-artisan-guild-08':7,
+  'city-building-observatory-09':8,
+  'city-building-observatory-10':9,
+  'city-building-observatory-11':10,
+  'city-building-artisan-guild-12':11,
+  'city-building-riverside-inn-13':12,
+  'city-building-cottage-14':13,
+  'city-building-riverside-inn-15':14,
+  'city-building-townhouse-16':15,
+  'city-building-forest-cabin-17':16,
+  'city-building-forest-cabin-18':17,
+  'city-building-garden-house-19':18,
+  'city-building-cottage-20':19
 });
 
 export function getNexusCityInteriorTextureKey(buildingId:string):string|undefined{
   const index=NEXUS_CITY_INTERIOR_ASSIGNMENTS[buildingId];
-  return index===undefined?undefined:'nexus-city-interior-'+index;
+  return index===undefined?undefined:getNexusCityInteriorArtKey(buildingId);
 }
 
 export function getNexusCityInteriorArtCoverage():{buildings:number;uniqueRoomPlates:number;unassigned:number}{
@@ -770,6 +769,16 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     NEXUS_BUILDING_BLUEPRINTS.map((blueprint)=>[blueprint.id,0])
   );
   document.documentElement.dataset.nexusCityBuildingSourceArtCoverage='0/20';
+  let interiorArtCount=0;
+  for(const buildingId of Object.keys(NEXUS_CITY_INTERIOR_ASSIGNMENTS)){
+    const key=getNexusCityInteriorTextureKey(buildingId);
+    if(!key||scene.textures.exists(key))continue;
+    const canvas=createNexusCityInteriorCanvas(buildingId);
+    if(!canvas)continue;
+    scene.textures.addCanvas(key,canvas);interiorArtCount++;
+  }
+  document.documentElement.dataset.nexusCityInteriorArtCoverage=String(interiorArtCount)+'/20';
+  document.documentElement.dataset.nexusCityInteriorRenderer='20-unique-2px-pixel-rooms';
   document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage='20/20';
   document.documentElement.dataset.nexusCityBuildingRenderer='hand-authored-20-pixel-blueprints';
   document.documentElement.dataset.nexusCityGatewayRenderer='hand-authored-nine-pixel-gateways';
@@ -858,7 +867,6 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   count+=registerGridAtlas(scene,'nexus-city-elevation-atlas',8,4,'nexus-city-elevation-',96,72,'paper');
   count+=registerGridAtlas(scene,'nexus-city-biome-atlas',15,8,'nexus-city-biome-',64,56,'black');
   count+=registerGridAtlas(scene,'nexus-city-vfx-atlas',7,4,'nexus-city-vfx-',96,96,'charcoal');
-  count+=registerGridAtlas(scene,'nexus-city-interior-atlas',5,3,'nexus-city-interior-',256,192,'paper');
   // Seasonal ambience is drawn directly in code; the mixed Gemini weather atlas stays archived.
   // Magnific Auto v1: isolated transparent sprites from a coherent new city art pass.
   count+=registerGridAtlas(scene,'nexus-city-ai-gates-atlas',3,2,'nexus-city-ai-gate-',128,152,'transparent');

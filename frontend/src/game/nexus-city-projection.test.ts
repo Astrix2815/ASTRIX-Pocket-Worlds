@@ -288,20 +288,20 @@ describe('Nexus City soft-isometric projection', () => {
     expect(snowRects.every(([, ,width,height])=>width>=4&&height>=2&&width%2===0&&height%2===0)).toBe(true);
   });
 
-  it('uses a low-density mix of coherent meadow, fern, moss and flower clusters',()=>{
+  it('uses a readable, moderately lush mix of coherent meadow, fern, moss and flower clusters',()=>{
     const counts=new Map<string,number>();
     for(let y=0;y<120;y++)for(let x=0;x<120;x++){
       const detail=getNexusIsoGrassGroundDetail(x,y);
       if(detail)counts.set(detail,(counts.get(detail)??0)+1);
     }
-    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(400);
-    expect(counts.get('meadow-tuft')??0).toBeLessThan(500);
-    expect(counts.get('fern-patch')??0).toBeGreaterThan(180);
-    expect(counts.get('fern-patch')??0).toBeLessThan(270);
-    expect(counts.get('moss-patch')??0).toBeGreaterThan(180);
-    expect(counts.get('moss-patch')??0).toBeLessThan(270);
-    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(80);
-    expect(counts.get('wildflower-bed')??0).toBeLessThan(140);
+    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(1300);
+    expect(counts.get('meadow-tuft')??0).toBeLessThan(1420);
+    expect(counts.get('fern-patch')??0).toBeGreaterThan(410);
+    expect(counts.get('fern-patch')??0).toBeLessThan(490);
+    expect(counts.get('moss-patch')??0).toBeGreaterThan(420);
+    expect(counts.get('moss-patch')??0).toBeLessThan(510);
+    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(210);
+    expect(counts.get('wildflower-bed')??0).toBeLessThan(280);
     expect(getNexusIsoGrassGroundDetail(-1,0)).toBeUndefined();
     expect(getNexusIsoGrassGroundDetail(120,120)).toBeUndefined();
     expect(getNexusIsoGrassGroundDetail(31,48)).toBe(getNexusIsoGrassGroundDetail(31,48));
