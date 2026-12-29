@@ -78,7 +78,7 @@ test("starts a canonical Python Arcade session using Neon-derived Discord identi
   assert.equal(outbound.init.headers["X-ASTRIX-Discord-User"], DISCORD_ID);
   assert.equal(outbound.init.headers.authorization, "Bearer " + SECRET);
   assert.deepEqual(JSON.parse(outbound.init.body), { game: "cipher", difficulty: "nightmare" });
-  assert.match(database.statements[0].text, /neon_auth\\.account/);
+  assert.match(database.statements[0].text, /neon_auth\.account/);
   assert.deepEqual(database.statements[0].values, [USER_ID, "discord"]);
 });
 
@@ -133,7 +133,7 @@ test("rejects invalid games, difficulties, control values and oversized bodies",
   assert.equal((await response.json()).code, "INVALID_DIFFICULTY");
   response = await handleAstrixArcadeApi(
     req("/api/pocket-worlds/arcade/action", "POST", {
-      runId: "abcdef0123456789", type: "control", actionId: "stale-control", values: []
+      runId: "abcdef0123456789", type: "control", actionId: "", values: []
     }),
     env,
     { verifyToken, createSql: () => database.sql, fetcher: async () => new Response("{}", { status: 200 }) }
