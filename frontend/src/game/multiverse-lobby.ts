@@ -212,6 +212,10 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-tree-06',type:'tree',x:116,y:96 },
   { id:'woods-tree-07',type:'tree',x:88,y:108 },
   { id:'woods-tree-08',type:'tree',x:104,y:112 },
+  { id:'meadow-tree-09',type:'tree',x:6,y:14 },
+  { id:'market-tree-10',type:'tree',x:90,y:6 },
+  { id:'riverside-tree-11',type:'tree',x:6,y:90 },
+  { id:'observatory-tree-12',type:'tree',x:116,y:6 },
   // A light canopy layer in the other districts breaks up long green corridors.
   // These fixtures are visual-only and do not move residents or building footprints.
   { id:'meadow-tree-west-edge',type:'tree',x:2,y:24 },
