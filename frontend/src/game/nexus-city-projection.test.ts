@@ -258,7 +258,7 @@ describe('Nexus City soft-isometric projection', () => {
       return hits;
     };
     const padPalette=new Set([0x214f4a,0x34775c,0x5e9f72,0x9bc68b,0xe4c88e]);
-    const fishPalette=new Set([0x285b68,0xe5c27c,0xa9d7d1]);
+    const fishPalette=new Set([0x285b68,0xe5c27c,0xa9d7d1,0xf2e2be,0xf8f4e1]);
     expect(render('water',firstPad!,padPalette).length).toBeGreaterThan(3);
     expect(render('water',firstFish!,fishPalette).length).toBeGreaterThan(3);
     expect(render('grass',firstPad!,padPalette)).toHaveLength(0);

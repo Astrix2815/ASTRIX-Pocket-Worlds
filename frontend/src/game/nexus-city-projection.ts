@@ -803,6 +803,7 @@ export function drawNexusIsoTileTop(
       pixel(graphics,0x285b68,fishX-2,fishY+2,12,4,0.64);
       pixel(graphics,fishColor,fishX,fishY,8,4,0.96);
       pixel(graphics,0xf2e2be,fishX+6,fishY,2,2,0.98);
+      pixel(graphics,0xf8f4e1,fishX+8,fishY+2,2,2,0.96);
       pixel(graphics,fishColor,fishX+8,fishY-2,4,2,0.92);
       pixel(graphics,0x284957,fishX+2,fishY,2,2,0.96);
     }
