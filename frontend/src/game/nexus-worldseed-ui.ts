@@ -18,7 +18,6 @@ import {
   plantWorldseed,
   waterWorldseed,
   type WorldseedGardenState,
-  type WorldseedPlot,
   type WorldseedSpecies,
   type WorldseedJournalEntry
 } from './nexus-worldseed';
