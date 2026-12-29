@@ -352,8 +352,17 @@ async function handleRevokeAllShares(request, env, dependencies) {
     return json({ error: "Museum visitor links could not be revoked.", code: "MUSEUM_SHARE_UNAVAILABLE" }, 503);
   }
 }
-async function handleVisitorShare(request, env, dependencies, token) {
+async function handleVisitorShare(request, env, dependencies) {
   if (request.method.toUpperCase() !== "GET") return methodNotAllowed("GET");
+  // Visitor credentials never belong in URL paths or query strings, which may
+  // be copied into proxy/access logs. Read the opaque share token from a
+  // dedicated Bearer header instead of accepting the Managed Auth JWT.
+  const authorization = request.headers.get("authorization") ?? "";
+  const separator = authorization.indexOf(" ");
+  const scheme = separator >= 0 ? authorization.slice(0, separator).toLowerCase() : "";
+  const token = scheme === "bearer" && separator >= 0
+    ? authorization.slice(separator + 1).trim()
+    : "";
   if (!TOKEN_PATTERN.test(token)) return json({ error: "Museum visitor link is invalid or expired.", code: "MUSEUM_SHARE_NOT_FOUND" }, 404);
   if (!env.DATABASE_URL) return json({ error: "Museum visitor service is unavailable.", code: "MUSEUM_SHARE_UNAVAILABLE" }, 503);
   try {
@@ -380,8 +389,7 @@ function methodNotAllowed(allow) {
 export async function handleAstrixMuseumApi(request, env, dependencies = {}) {
   const url = new URL(request.url);
   const path = url.pathname;
-  const visitor = path.match(/^\/api\/pocket-worlds\/museum\/visitor\/([^/]+)$/);
-  if (visitor) return handleVisitorShare(request, env, dependencies, visitor[1]);
+  if (path === "/api/pocket-worlds/museum/visitor") return handleVisitorShare(request, env, dependencies);
   if (path === "/api/pocket-worlds/museum/snapshot") return handleSnapshot(request, env, dependencies);
   if (path === "/api/pocket-worlds/museum/share") return handleCreateShare(request, env, dependencies);
   if (path === "/api/pocket-worlds/museum/shares") return handleListShares(request, env, dependencies);

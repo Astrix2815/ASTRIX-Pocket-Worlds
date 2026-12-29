@@ -25,7 +25,7 @@ test("publishes an OpenAPI 3.1 contract for the supported v1 routes", () => {
     "/api/v1/pocket-worlds/museum/shares",
     "/api/v1/pocket-worlds/museum/shares/{shareId}",
     "/api/v1/pocket-worlds/museum/shares/revoke-all",
-    "/api/v1/pocket-worlds/museum/visitor/{token}",
+    "/api/v1/pocket-worlds/museum/visitor",
     "/api/v1/pocket-worlds/arcade/session",
     "/api/v1/pocket-worlds/arcade/action",
     "/api/v1/moderation/identity",
@@ -43,10 +43,11 @@ test("documents authentication on every cloud-data operation and unique operatio
   for (const [route, pathItem] of Object.entries(contract.paths)) {
     for (const [method, operation] of Object.entries(pathItem)) {
       if (!["get", "post", "put", "delete", "patch"].includes(method)) continue;
-      const isPublicMuseumVisitor = route === "/api/v1/pocket-worlds/museum/visitor/{token}";
+      const isPublicMuseumVisitor = route === "/api/v1/pocket-worlds/museum/visitor";
       if (isPublicMuseumVisitor) {
-        assert.equal(operation.security, undefined, "visitor links authenticate with their high-entropy bearer token, not a Pocket Worlds login");
+        assert.deepEqual(operation.security, [{ MuseumVisitorToken: [] }], "visitor links use their opaque bearer token in the Authorization header, not a Pocket Worlds login");
         assert.ok(operation.responses?.["404"], "expired or revoked visitor tokens must return 404");
+        assert.match(contract.components.securitySchemes.MuseumVisitorToken.description, /Never put this token in the URL/);
       } else {
         assert.deepEqual(operation.security, [{ BearerAuth: [] }], route + " " + method);
         assert.ok(operation.responses?.["401"], route + " " + method + " has no 401 response");

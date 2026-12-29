@@ -169,7 +169,7 @@ test("rewrites versioned POST routes without dropping a streamed JSON body", asy
 
 test("routes public Museum visitor reads to the Museum API without Managed Auth", async () => {
   await withApiEnvironment(async () => {
-    const response = await neonFunction.fetch(apiRequest("/api/pocket-worlds/museum/visitor/not-a-valid-token"), {});
+    const response = await neonFunction.fetch(apiRequest("/api/pocket-worlds/museum/visitor"), {});
     assert.equal(response.status, 404);
     assert.equal((await response.json()).code, "MUSEUM_SHARE_NOT_FOUND");
     assert.equal(response.headers.get("cache-control"), "no-store");
