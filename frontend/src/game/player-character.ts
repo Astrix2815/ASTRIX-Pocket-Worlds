@@ -239,6 +239,181 @@ function normalizeDraftObject(value: unknown): PlayerCharacterDraft | null {
   };
 }
 
+export type PlayerCharacterLanguage = 'en' | 'vi' | 'ja' | 'zh-CN' | 'hi' | 'ko';
+
+function conceptContains(concept: string, words: readonly string[]): boolean {
+  return words.some((word) => concept.includes(word));
+}
+const CONCEPT_WORDS = {
+  fox: ['fox', 'kitsune', 'cáo', 'キツネ', '狐', 'लोमड़ी', '여우'],
+  cat: ['cat', 'mèo', 'ねこ', '猫', 'बिल्ली', '고양이'],
+  rabbit: ['rabbit', 'bunny', 'thỏ', 'うさぎ', '兔', 'खरगोश', '토끼'],
+  bird: ['bird', 'chim', '鳥', '鸟', 'पक्षी', '새'],
+  cloud: ['cloud', 'mây', '雲', '云', 'बादल', '구름'],
+  star: ['star', 'stars', 'sao', 'ngôi sao', '星', '星星', 'सितारे', 'तारे', '별'],
+  quiet: ['quiet', 'shy', 'gentle', 'trầm tính', 'ít nói', '静か', 'おとなしい', '安静', 'शांत', '조용'],
+  small: ['small', 'tiny', 'little', 'nhỏ', '小さ', '小', 'छोटा', '작은'],
+  tall: ['tall', 'cao', '背が高', '高挑', 'ऊँचा', '키가 큰'],
+  mint: ['mint', 'bạc hà', 'ミント', '薄荷', 'मिंट', '민트'],
+  blue: ['blue', 'xanh dương', '青', '蓝', 'नीला', '파란'],
+  pink: ['pink', 'hồng', 'ピンク', '粉', 'गुलाबी', '분홍'],
+  purple: ['purple', 'lavender', 'tím', 'tử đinh hương', '紫', 'ラベンダー', '紫色', 'बैंगनी', '보라'],
+  green: ['green', 'xanh lá', '緑', '绿色', 'हरा', '초록'],
+  gold: ['gold', 'yellow', 'vàng', '金', '黄色', 'सोना', '금색'],
+  black: ['black', 'đen', '黒', '黑', 'काला', '검정'],
+  white: ['white', 'trắng', '白', '白色', 'सफ़ेद', '흰색'],
+  oversized: ['oversized', 'baggy', 'rộng', 'ゆったり', '宽松', 'ढीले', '넉넉'],
+  hoodie: ['hoodie', 'áo hoodie', 'パーカー', '连帽衫', 'हुडी', '후드티'],
+  dress: ['dress', 'váy', 'ドレス', '连衣裙', 'पोशाक', '원피스'],
+  coat: ['coat', 'áo khoác', 'コート', '外套', 'कोट'],
+  sketch: ['sketch', 'sketching', 'drawing', 'draw', 'phác họa', 'vẽ', 'スケッチ', '素描', 'स्केच', '스케치'],
+  music: ['music', 'nhạc', '音楽', '音乐', 'संगीत', '음악'],
+  garden: ['garden', 'gardening', 'làm vườn', 'vườn', '庭', '园艺', 'बागवानी', '정원'],
+  stargaze: ['stargazing', 'stargaze', 'ngắm sao', '星空', '观星', 'तारों को देखना', '별 보기'],
+  glasses: ['glasses', 'kính', '眼鏡', '眼镜', 'चश्मा', '안경'],
+  hat: ['hat', 'mũ', '帽子', 'टोपी', '모자'],
+  flower: ['flower', 'hoa', '花', 'फूल', '꽃'],
+  curious: ['curious', 'tò mò', '好奇', '好奇心', 'जिज्ञासु', '호기심'],
+  brave: ['brave', 'dũng cảm', '勇敢', '勇敢', 'बहादुर', '용감'],
+  cheerful: ['cheerful', 'vui vẻ', '明るい', '开朗', 'खुशमिज़ाज', '명랑']
+} as const;
+
+const CONCEPT_COPY: Record<PlayerCharacterLanguage, {
+  names: { fox: string; cat: string; rabbit: string; bird: string; companion: string };
+  greetings: string;
+  traits: { quiet: string; gentle: string; curious: string; brave: string; cheerful: string; creative: string };
+  hobbies: { sketch: string; music: string; garden: string; stargaze: string; collecting: string; exploring: string };
+  likes: { stars: string; art: string; nature: string; music: string };
+  dislikes: { noise: string };
+}> = {
+  en: {
+    names: { fox: 'Cloud Fox', cat: 'Star Cat', rabbit: 'Moon Rabbit', bird: 'Sky Finch', companion: 'Nexus Companion' },
+    greetings: 'Hello! I am happy to explore this little world with you.',
+    traits: { quiet: 'quiet', gentle: 'gentle', curious: 'curious', brave: 'brave', cheerful: 'cheerful', creative: 'creative' },
+    hobbies: { sketch: 'sketching', music: 'music', garden: 'gardening', stargaze: 'stargazing', collecting: 'collecting little treasures', exploring: 'exploring cozy places' },
+    likes: { stars: 'little stars', art: 'drawing and art', nature: 'quiet gardens', music: 'soft music' },
+    dislikes: { noise: 'very noisy places' }
+  },
+  vi: {
+    names: { fox: 'Cáo Mây', cat: 'Mèo Sao', rabbit: 'Thỏ Trăng', bird: 'Chim Trời', companion: 'Bạn Đồng Hành Nexus' },
+    greetings: 'Chào bạn! Mình rất vui được khám phá thế giới nhỏ này cùng bạn.',
+    traits: { quiet: 'trầm tính', gentle: 'dịu dàng', curious: 'tò mò', brave: 'dũng cảm', cheerful: 'vui vẻ', creative: 'sáng tạo' },
+    hobbies: { sketch: 'phác họa', music: 'nghe nhạc', garden: 'làm vườn', stargaze: 'ngắm sao', collecting: 'sưu tầm món đồ nhỏ', exploring: 'khám phá nơi yên bình' },
+    likes: { stars: 'những ngôi sao nhỏ', art: 'vẽ và nghệ thuật', nature: 'khu vườn yên tĩnh', music: 'nhạc nhẹ' },
+    dislikes: { noise: 'những nơi quá ồn ào' }
+  },
+  ja: {
+    names: { fox: '雲のキツネ', cat: '星のネコ', rabbit: '月のウサギ', bird: '空の小鳥', companion: 'ネクサスの仲間' },
+    greetings: 'こんにちは。一緒に小さな世界を探検できてうれしいです。',
+    traits: { quiet: 'おとなしい', gentle: 'やさしい', curious: '好奇心旺盛', brave: '勇敢', cheerful: '明るい', creative: '創造的' },
+    hobbies: { sketch: 'スケッチ', music: '音楽', garden: 'ガーデニング', stargaze: '星空観察', collecting: '小さな宝物集め', exploring: '静かな場所の探検' },
+    likes: { stars: '小さな星', art: '絵とアート', nature: '静かな庭', music: '穏やかな音楽' },
+    dislikes: { noise: 'とても騒がしい場所' }
+  },
+  'zh-CN': {
+    names: { fox: '云狐', cat: '星星猫', rabbit: '月兔', bird: '天空小鸟', companion: 'Nexus伙伴' },
+    greetings: '你好！我很高兴能和你一起探索这个小小的世界。',
+    traits: { quiet: '安静', gentle: '温柔', curious: '好奇', brave: '勇敢', cheerful: '开朗', creative: '有创造力' },
+    hobbies: { sketch: '素描', music: '听音乐', garden: '园艺', stargaze: '观星', collecting: '收集小收藏', exploring: '探索安静的地方' },
+    likes: { stars: '小星星', art: '绘画和艺术', nature: '安静的花园', music: '轻柔的音乐' },
+    dislikes: { noise: '特别吵闹的地方' }
+  },
+  hi: {
+    names: { fox: 'बादल लोमड़ी', cat: 'तारा बिल्ली', rabbit: 'चाँद खरगोश', bird: 'आकाश चिड़िया', companion: 'नेक्सस साथी' },
+    greetings: 'नमस्ते! मुझे तुम्हारे साथ इस छोटी दुनिया को खोजने में खुशी होगी।',
+    traits: { quiet: 'शांत', gentle: 'दयालु', curious: 'जिज्ञासु', brave: 'बहादुर', cheerful: 'खुशमिज़ाज', creative: 'रचनात्मक' },
+    hobbies: { sketch: 'स्केचिंग', music: 'संगीत', garden: 'बागवानी', stargaze: 'तारों को देखना', collecting: 'छोटी चीज़ें इकट्ठा करना', exploring: 'सुकून भरी जगहें खोजना' },
+    likes: { stars: 'छोटे सितारे', art: 'चित्रकारी और कला', nature: 'शांत बगीचे', music: 'मधुर संगीत' },
+    dislikes: { noise: 'बहुत शोर वाली जगहें' }
+  },
+  ko: {
+    names: { fox: '구름 여우', cat: '별 고양이', rabbit: '달 토끼', bird: '하늘 새', companion: '넥서스 친구' },
+    greetings: '안녕! 너와 함께 이 작은 세계를 탐험하게 되어 기뻐.',
+    traits: { quiet: '조용함', gentle: '다정함', curious: '호기심 많음', brave: '용감함', cheerful: '명랑함', creative: '창의적임' },
+    hobbies: { sketch: '스케치', music: '음악 감상', garden: '정원 가꾸기', stargaze: '별 보기', collecting: '작은 수집품 모으기', exploring: '아늑한 장소 탐험' },
+    likes: { stars: '작은 별', art: '그림과 예술', nature: '조용한 정원', music: '잔잔한 음악' },
+    dislikes: { noise: '너무 시끄러운 장소' }
+  }
+};
+
+/**
+ * Create an offline, deterministic first draft from a free-text concept.
+ * It only suggests editable fields; it never saves or confirms a character.
+ */
+export function createPlayerCharacterDraftFromConcept(
+  conceptInput: string,
+  language: PlayerCharacterLanguage = 'en'
+): PlayerCharacterDraft {
+  const concept = normalizeText(conceptInput, 1000, true);
+  if (concept === null) throw new Error('Enter a safe character concept before creating a draft.');
+  const text = concept.toLocaleLowerCase();
+  const has = (key: keyof typeof CONCEPT_WORDS) => conceptContains(text, CONCEPT_WORDS[key]);
+  const copy = CONCEPT_COPY[language] ?? CONCEPT_COPY.en;
+  const animal = has('fox') ? 'fox' : has('cat') ? 'cat' : has('rabbit') ? 'rabbit' : has('bird') ? 'bird' : null;
+  const name = animal ? copy.names[animal] : copy.names.companion;
+  const style = defaultStyleForId('concept:' + text);
+  const palette = { ...DEFAULT_PALETTE };
+  let bodyBase: CharacterBodyBase = 'standard';
+  if (has('small')) bodyBase = 'petite';
+  else if (has('tall')) bodyBase = 'tall';
+  if (has('mint')) { palette.outfit = 0x7bc8a4; palette.accent = 0xf3d36f; }
+  else if (has('blue')) { palette.outfit = 0x719bcf; palette.accent = 0x9ed7ef; }
+  else if (has('pink')) { palette.outfit = 0xd987b7; palette.accent = 0xf5c6d9; }
+  else if (has('purple')) { palette.outfit = 0x9b82c9; palette.accent = 0xd4c3f0; }
+  else if (has('green')) { palette.outfit = 0x76a987; palette.accent = 0xb9d8a8; }
+  if (has('cloud')) palette.hair = 0xbac7d8;
+  if (has('black')) palette.hair = 0x302b3a;
+  else if (has('white')) palette.hair = 0xe4e4ee;
+  if (has('gold')) palette.trim = 0xe7b95c;
+  if (has('oversized')) style.outfit = 5;
+  else if (has('hoodie')) style.outfit = 3;
+  else if (has('dress')) style.outfit = 8;
+  else if (has('coat')) style.outfit = 10;
+  if (has('glasses')) style.accessory = 2;
+  else if (has('hat')) style.accessory = 3;
+  else if (has('flower')) style.accessory = 5;
+  else if (has('star')) style.accessory = 7;
+  if (animal === 'fox') style.head = 3;
+  else if (animal === 'cat') style.head = 4;
+  else if (animal === 'rabbit') style.head = 5;
+  else if (animal === 'bird') style.head = 6;
+  if (has('sketch')) style.eye = 2;
+  const traits = [
+    ...(has('quiet') ? [copy.traits.quiet, copy.traits.gentle] : []),
+    ...(has('curious') ? [copy.traits.curious] : []),
+    ...(has('brave') ? [copy.traits.brave] : []),
+    ...(has('cheerful') ? [copy.traits.cheerful] : []),
+    ...(!has('quiet') && !has('curious') && !has('brave') && !has('cheerful') ? [copy.traits.creative] : [])
+  ].slice(0, 6);
+  const hobbies = [
+    ...(has('sketch') ? [copy.hobbies.sketch] : []),
+    ...(has('music') ? [copy.hobbies.music] : []),
+    ...(has('garden') ? [copy.hobbies.garden] : []),
+    ...(has('stargaze') ? [copy.hobbies.stargaze] : []),
+    ...(has('star') ? [copy.hobbies.collecting] : []),
+    ...(!has('sketch') && !has('music') && !has('garden') && !has('stargaze') && !has('star') ? [copy.hobbies.exploring] : [])
+  ].slice(0, 8);
+  const likes = [
+    ...(has('star') ? [copy.likes.stars] : []),
+    ...(has('sketch') ? [copy.likes.art] : []),
+    ...(has('garden') || has('cloud') ? [copy.likes.nature] : []),
+    ...(has('music') ? [copy.likes.music] : [])
+  ].slice(0, 8);
+  const dislikes = has('quiet') ? [copy.dislikes.noise] : [];
+  const bio = Array.from(concept).slice(0, 240).join('');
+  const draft: PlayerCharacterDraft = {
+    schemaVersion: PLAYER_CHARACTER_SCHEMA_VERSION,
+    name,
+    concept,
+    bio,
+    appearance: { bodyBase, palette, style },
+    personality: { traits, hobbies, likes, dislikes },
+    background: bio,
+    greeting: copy.greetings
+  };
+  return parsePlayerCharacterDraft(JSON.stringify(draft));
+}
+
 export function isValidPlayerCharacterDraft(value: unknown): value is PlayerCharacterDraft {
   return normalizeDraftObject(value) !== null;
 }
