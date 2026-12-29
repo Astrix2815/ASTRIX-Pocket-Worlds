@@ -1,10 +1,10 @@
 import { getSavedAppLanguage } from './language';
+import { getArcadeCopy } from './astrix-arcade-localization';
 import { translateNexusCityCopy } from './nexus-city-localization';
 
 const LABELS = [
   ['play-museum-open', 'ASTRIX Museum'],
   ['play-coop-open', 'Co-op activities · 2–8 players'],
-  ['play-astrix-arcade-open', 'Astral Arcade']
 ] as const;
 
 function renderConnectedSystemLabels(): void {
@@ -16,6 +16,8 @@ function renderConnectedSystemLabels(): void {
     if (!(button instanceof HTMLButtonElement)) continue;
     button.textContent = translateNexusCityCopy(source, language);
   }
+  const arcadeButton = document.querySelector<HTMLButtonElement>('#play-astrix-arcade-open');
+  if (arcadeButton) arcadeButton.textContent = getArcadeCopy(language).openButton;
 }
 
 renderConnectedSystemLabels();
