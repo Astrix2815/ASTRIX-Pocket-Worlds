@@ -271,3 +271,9 @@ This is a renderer-only change. No grass/sand/stone/water tile assignments, road
 - Kept the 2px native pixel grid, projected ground anchor, live season palette and existing fixture ID/coordinate. The full-scene Magnific concept remains reference-only because it is opaque environment art, not a transparent sprite or runtime atlas.
 - Fixed the CI tree-source mapping contract: four stable district tree IDs were already in the 22-position fixture list but absent from the deterministic seven-silhouette lookup. All 22 now resolve through the same seven archived source candidates.
 - No terrain, walkability, collision, navigation, resident anchors, gateway positions, map dimensions, save schema or player data changed.
+
+
+## 2026-12-29 exact-head browser assertion correction
+
+- The 22 stable ordinary district trees are now correctly reported as 22/22 by PlayScene's code-tree coverage metric. The mobile/desktop E2E expectations now assert 0/22 raster trees and 22/22 code-drawn trees, matching the current renderer and fixture registry.
+- This corrects a stale 18-tree constant only; no fixture is added, moved or removed by this validation fix.

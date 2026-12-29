@@ -2048,7 +2048,7 @@ export class PlayScene extends Phaser.Scene {
       const portalCount=this.world.decorations.filter(item=>item.type==='portal').length;
       const codeTreeCount=NEXUS_CITY_FIXTURES.filter(item=>item.type==='tree').length;
       document.documentElement.dataset.nexusCityCodeGatewayArt=portalCount+'/'+MULTIVERSE_GATEWAYS.length;
-      document.documentElement.dataset.nexusCityCodeTreeArt=codeTreeCount+'/18';
+      document.documentElement.dataset.nexusCityCodeTreeArt=codeTreeCount+'/22';
     }
     this.worldTerrainBaseGraphic?.destroy();
     this.worldTerrainBaseGraphic=undefined;
