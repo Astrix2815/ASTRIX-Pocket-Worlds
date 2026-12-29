@@ -63,3 +63,10 @@ Desktop QA on the 120×120 preview showed that the original eight-tree woods gro
 - Enlarged both canopy cabins into legible timber lookout huts with roof tiers, lit windows, doorways, balcony rails and support posts; the elevated branch walkway and lantern anchors remain unchanged.
 - A dedicated renderer test now checks canopy density, cabin pixels, palette variety and 2px grid alignment.
 - No fixture position, collision, navigation, NPC anchor or player-save data changed.
+
+
+## District wildlife expansion — 29 December 2026
+
+- Added six small habitat-specific animals: hedgehog at the Meadow edge, cat at the Market edge, duck and dragonfly along the Riverside bank, owl in the Observatory tree line, and fox in the woodland clearing.
+- Each uses a hand-authored 2px pixel-block silhouette and a short bounded idle motion. All six positions are verified against the actual grass tile grid, unique fixture coordinates, and a minimum four-cell Manhattan separation from every resident spawn. They remain render-only and do not enter the saved WorldDocument decoration list or alter collision/navigation.
+- No image-generation request or generation credit was used.

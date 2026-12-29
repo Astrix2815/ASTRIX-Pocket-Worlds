@@ -75,7 +75,7 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster' | 'fox' | 'owl' | 'hedgehog' | 'cat' | 'duck' | 'dragonfly';
 
 export interface CityFixtureAmbientMotion {
   offsetX:number;
@@ -91,7 +91,13 @@ const CITY_FIXTURE_AMBIENT_MOTION:Readonly<Partial<Record<CityFixtureType,CityFi
   rabbit:{offsetX:0,offsetY:-2,alpha:0.94,durationMs:1080},
   squirrel:{offsetX:3,offsetY:-3,alpha:0.94,durationMs:960},
   'pond-fish':{offsetX:5,offsetY:1,alpha:0.88,durationMs:1580},
-  'firefly-cluster':{offsetX:0,offsetY:-2,alpha:0.54,durationMs:1740}
+  'firefly-cluster':{offsetX:0,offsetY:-2,alpha:0.54,durationMs:1740},
+  fox:{offsetX:2,offsetY:-2,alpha:0.96,durationMs:1320},
+  owl:{offsetX:0,offsetY:-2,alpha:0.94,durationMs:1880},
+  hedgehog:{offsetX:0,offsetY:-1,alpha:0.96,durationMs:1520},
+  cat:{offsetX:2,offsetY:-1,alpha:0.95,durationMs:1440},
+  duck:{offsetX:2,offsetY:0,alpha:0.92,durationMs:1700},
+  dragonfly:{offsetX:4,offsetY:-4,alpha:0.86,durationMs:1180}
 });
 export function getCityFixtureAmbientMotion(type:CityFixtureType):CityFixtureAmbientMotion|undefined{
   return CITY_FIXTURE_AMBIENT_MOTION[type];
@@ -1285,7 +1291,7 @@ export function drawCityFixture(
     pixel(graphics,0xdcc9ff,x-3,y-88,6,10,0.98);
     return;
   }
-  if(type==='songbird'||type==='butterfly'||type==='rabbit'||type==='squirrel'||type==='pond-fish'||type==='bird-nest'||type==='firefly-cluster'){
+  if(type==='songbird'||type==='butterfly'||type==='rabbit'||type==='squirrel'||type==='pond-fish'||type==='bird-nest'||type==='firefly-cluster'||type==='fox'||type==='owl'||type==='hedgehog'||type==='cat'||type==='duck'||type==='dragonfly'){
     // Wildlife uses the same stepped 2px silhouette grammar as the trees,
     // paths and buildings. No smoothed ellipses or vector strokes are used.
     if(type==='songbird'){
@@ -1354,6 +1360,87 @@ export function drawCityFixture(
       pixel(graphics,0x283b43,x+8,y-3,3,3,1);
       pixel(graphics,0xf5e0b5,x+1,y+3,6,2,0.96);
       pixel(graphics,0xf5d28a,x-2,y-9,7,3,0.9);
+    }else if(type==='fox'){
+      pixel(graphics,0x344638,x-19,y+13,38,5,0.20);
+      pixel(graphics,0x8f4f35,x-20,y-10,12,16,0.98);
+      pixel(graphics,0xc4774b,x-16,y-14,14,14,0.99);
+      pixel(graphics,0xb86b42,x-7,y-7,22,17,0.99);
+      pixel(graphics,0xe5b48b,x-2,y-2,10,10,0.99);
+      pixel(graphics,0xc4774b,x+7,y-14,16,14,0.99);
+      pixel(graphics,0x9d593b,x+9,y-20,6,10,0.99);
+      pixel(graphics,0x9d593b,x+19,y-18,6,8,0.99);
+      pixel(graphics,0x493b35,x+13,y-8,3,3,1);
+      pixel(graphics,0xf0d7b4,x+18,y-3,8,6,1);
+      pixel(graphics,0x49352d,x+24,y-1,4,3,1);
+      pixel(graphics,0x6c4534,x-12,y+8,6,7,0.99);
+      pixel(graphics,0x6c4534,x+3,y+8,6,7,0.99);
+      pixel(graphics,0x6c4534,x+17,y+7,6,8,0.99);
+    }else if(type==='owl'){
+      pixel(graphics,0x344638,x-16,y+13,32,4,0.18);
+      pixel(graphics,0x674633,x-13,y-11,26,28,0.99);
+      pixel(graphics,0x926645,x-15,y-18,30,22,0.99);
+      pixel(graphics,0x80553b,x-16,y-22,8,10,0.99);
+      pixel(graphics,0x80553b,x+8,y-22,8,10,0.99);
+      pixel(graphics,0xdac9a6,x-10,y-12,20,18,0.99);
+      pixel(graphics,0xf0dfba,x-9,y-10,8,9,0.99);
+      pixel(graphics,0xf0dfba,x+1,y-10,8,9,0.99);
+      pixel(graphics,0x403631,x-6,y-7,4,4,1);
+      pixel(graphics,0x403631,x+3,y-7,4,4,1);
+      pixel(graphics,0xe8b86d,x-2,y-1,6,6,1);
+      pixel(graphics,0x5c4031,x-10,y+9,7,6,0.99);
+      pixel(graphics,0x5c4031,x+3,y+9,7,6,0.99);
+    }else if(type==='hedgehog'){
+      pixel(graphics,0x344638,x-18,y+10,36,6,0.18);
+      pixel(graphics,0x6c4937,x-15,y-7,30,18,0.99);
+      pixel(graphics,0x8e6347,x-12,y-13,23,15,0.99);
+      for(let spine=0;spine<7;spine++)pixel(graphics,spine%2===0?0x4b382e:0xb17b50,x-13+spine*4,y-17+(spine%3)*2,4,10,0.99);
+      pixel(graphics,0xdcc8a7,x+5,y-2,13,11,0.99);
+      pixel(graphics,0xefddc0,x+12,y+1,8,6,0.99);
+      pixel(graphics,0x3d3430,x+17,y+1,3,3,1);
+      pixel(graphics,0x3d3430,x+9,y-4,3,3,1);
+      pixel(graphics,0x5b4030,x-9,y+8,6,7,0.99);
+      pixel(graphics,0x5b4030,x+4,y+8,6,7,0.99);
+    }else if(type==='cat'){
+      pixel(graphics,0x344638,x-18,y+13,36,5,0.18);
+      pixel(graphics,0x716f78,x-15,y-5,26,18,0.99);
+      pixel(graphics,0x96949b,x-13,y-9,24,16,0.99);
+      pixel(graphics,0x96949b,x+5,y-17,16,17,0.99);
+      pixel(graphics,0x716f78,x+6,y-21,6,9,0.99);
+      pixel(graphics,0x716f78,x+16,y-21,6,9,0.99);
+      pixel(graphics,0xd99caf,x+8,y-17,3,5,0.98);
+      pixel(graphics,0xd99caf,x+18,y-17,3,5,0.98);
+      pixel(graphics,0x493e3e,x+10,y-10,3,3,1);
+      pixel(graphics,0x493e3e,x+19,y-10,3,3,1);
+      pixel(graphics,0xe4cdb6,x+13,y-5,7,5,0.99);
+      pixel(graphics,0x8d8a92,x-20,y-8,8,6,0.99);
+      pixel(graphics,0x8d8a92,x-24,y-13,6,8,0.99);
+      pixel(graphics,0x77727b,x-9,y+8,7,7,0.99);
+      pixel(graphics,0x77727b,x+6,y+8,7,7,0.99);
+    }else if(type==='duck'){
+      pixel(graphics,0x344638,x-16,y+12,32,5,0.16);
+      pixel(graphics,0xe3b85d,x-13,y-4,26,18,0.99);
+      pixel(graphics,0xf0d485,x-10,y-10,19,15,0.99);
+      pixel(graphics,0xf2e7c9,x-2,y+2,13,9,0.99);
+      pixel(graphics,0xd8a84e,x+2,y-16,15,14,0.99);
+      pixel(graphics,0xe3b85d,x+6,y-19,10,10,0.99);
+      pixel(graphics,0x413b35,x+12,y-12,3,3,1);
+      pixel(graphics,0xe58a48,x+17,y-8,9,4,1);
+      pixel(graphics,0xb57b46,x-8,y+11,4,6,0.99);
+      pixel(graphics,0xb57b46,x+6,y+11,4,6,0.99);
+      pixel(graphics,0xe8cb84,x-15,y+2,7,6,0.99);
+    }else if(type==='dragonfly'){
+      pixel(graphics,0x344638,x-11,y+12,22,3,0.14);
+      pixel(graphics,0x8acfd0,x-20,y-13,16,8,0.84);
+      pixel(graphics,0xc1e8dc,x-18,y-17,14,7,0.88);
+      pixel(graphics,0x8acfd0,x+4,y-13,16,8,0.84);
+      pixel(graphics,0xc1e8dc,x+4,y-17,14,7,0.88);
+      pixel(graphics,0x356f78,x-2,y-10,4,24,0.99);
+      pixel(graphics,0x4ba0a2,x-4,y-7,8,8,0.99);
+      pixel(graphics,0x8bd7ca,x-2,y+1,4,7,0.99);
+      pixel(graphics,0x6bb7b2,x-2,y+8,4,6,0.99);
+      pixel(graphics,0x243d47,x-3,y-14,6,6,1);
+      pixel(graphics,0x9b7bff,x-7,y-18,2,6,0.9);
+      pixel(graphics,0x9b7bff,x+5,y-18,2,6,0.9);
     }else if(type==='bird-nest'){
       pixel(graphics,0x4e3829,x-19,y-1,38,12,0.98);
       pixel(graphics,0x694a35,x-17,y-5,34,14,0.99);

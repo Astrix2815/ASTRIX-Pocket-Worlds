@@ -338,6 +338,30 @@ describe('Nexus City world template', () => {
     expect(new Set(residents.map((item) => item.id)).size).toBe(80);
   });
 
+  it('adds six unique wildlife fixtures on grass outside every resident spawn area',()=>{
+    const world=createMultiverseLobbyWorld();
+    const expected=[
+      {id:'meadow-hedgehog',type:'hedgehog',x:4,y:54},
+      {id:'market-cat',type:'cat',x:56,y:6},
+      {id:'riverside-duck',type:'duck',x:2,y:84},
+      {id:'riverside-dragonfly',type:'dragonfly',x:20,y:114},
+      {id:'observatory-owl',type:'owl',x:114,y:16},
+      {id:'woods-fox',type:'fox',x:90,y:102}
+    ] as const;
+    const residents=getNexusCityResidentPositions();
+    for(const item of expected){
+      const fixture=NEXUS_CITY_FIXTURES.find(entry=>entry.id===item.id);
+      expect(fixture,item.id).toMatchObject(item);
+      expect(world.tiles[item.y]?.[item.x],item.id+' must be grounded on grass').toBe('grass');
+      const nearest=Math.min(...residents.map(resident=>Math.abs(resident.x-item.x)+Math.abs(resident.y-item.y)));
+      expect(nearest,item.id+' must be clear of resident spawn points').toBeGreaterThanOrEqual(4);
+      expect(world.decorations.some(decoration=>decoration.id===item.id)).toBe(false);
+    }
+    expect(NEXUS_CITY_FIXTURES.filter(fixture=>expected.some(item=>item.id===fixture.id))).toHaveLength(6);
+    expect(new Set(NEXUS_CITY_FIXTURES.map(fixture=>fixture.id)).size).toBe(NEXUS_CITY_FIXTURES.length);
+    expect(new Set(NEXUS_CITY_FIXTURES.map(fixture=>fixture.x+','+fixture.y)).size).toBe(NEXUS_CITY_FIXTURES.length);
+  });
+
   it('keeps all residents, gateways and estate plots reachable from the central spawn', () => {
     const world = createMultiverseLobbyWorld();
     const grid = createAvatarWalkabilityGrid(world);

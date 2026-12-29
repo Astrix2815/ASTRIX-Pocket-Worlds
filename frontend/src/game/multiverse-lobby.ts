@@ -259,7 +259,14 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'riverside-cattails',type:'cattails',x:28,y:108 },
   { id:'riverside-lily-pad',type:'lily-pad',x:12,y:104 },
   { id:'woods-fallen-log',type:'fallen-log',x:96,y:116 },
-  { id:'woods-mossy-stone',type:'mossy-stone',x:84,y:96}
+  { id:'woods-mossy-stone',type:'mossy-stone',x:84,y:96},
+  // Small wildlife groups enrich edge habitats without occupying resident stations.
+  { id:'meadow-hedgehog',type:'hedgehog',x:4,y:54 },
+  { id:'market-cat',type:'cat',x:56,y:6 },
+  { id:'riverside-duck',type:'duck',x:2,y:84 },
+  { id:'riverside-dragonfly',type:'dragonfly',x:20,y:114 },
+  { id:'observatory-owl',type:'owl',x:114,y:16 },
+  { id:'woods-fox',type:'fox',x:90,y:102 }
 
 ] as const;
 

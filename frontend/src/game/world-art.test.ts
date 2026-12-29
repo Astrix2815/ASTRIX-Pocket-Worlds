@@ -131,7 +131,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   });
 
   it('renders all wildlife as strict 2px pixel blocks instead of smoothed ellipses or vector strokes',()=>{
-    const wildlife=['songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster'] as const;
+    const wildlife=['songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster','fox','owl','hedgehog','cat','duck','dragonfly'] as const;
     for(const type of wildlife){
       const pixels:Array<{color:number;x:number;y:number;width:number;height:number;alpha:number}>=[];
       let color=0,alpha=1;
@@ -157,8 +157,14 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(getCityFixtureAmbientMotion('pond-fish')).toMatchObject({offsetX:5,offsetY:1});
     expect(getCityFixtureAmbientMotion('firefly-cluster')).toMatchObject({alpha:0.54});
     expect(getCityFixtureAmbientMotion('bird-nest')).toBeUndefined();
+    expect(getCityFixtureAmbientMotion('fox')).toMatchObject({offsetX:2,offsetY:-2,durationMs:1320});
+    expect(getCityFixtureAmbientMotion('owl')).toMatchObject({offsetX:0,offsetY:-2,durationMs:1880});
+    expect(getCityFixtureAmbientMotion('hedgehog')).toMatchObject({offsetX:0,offsetY:-1,durationMs:1520});
+    expect(getCityFixtureAmbientMotion('cat')).toMatchObject({offsetX:2,offsetY:-1,durationMs:1440});
+    expect(getCityFixtureAmbientMotion('duck')).toMatchObject({offsetX:2,offsetY:0,durationMs:1700});
+    expect(getCityFixtureAmbientMotion('dragonfly')).toMatchObject({offsetX:4,offsetY:-4,durationMs:1180});
     expect(getCityFixtureAmbientMotion('tree')).toBeUndefined();
-    for(const type of ['songbird','butterfly','rabbit','squirrel','pond-fish','firefly-cluster'] as const){
+    for(const type of ['songbird','butterfly','rabbit','squirrel','pond-fish','firefly-cluster','fox','owl','hedgehog','cat','duck','dragonfly'] as const){
       const motion=getCityFixtureAmbientMotion(type);
       expect(motion?.durationMs).toBeGreaterThanOrEqual(800);
       expect(Math.abs(motion?.offsetX??0)).toBeLessThanOrEqual(5);
@@ -473,7 +479,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   });
 
   it('renders the expanded botanical and four-season festival fixture family', () => {
-    const types = ['fern','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','harvest-crate','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush','world-tree','songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster'] as const;
+    const types = ['fern','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','harvest-crate','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush','world-tree','songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster','fox','owl','hedgehog','cat','duck','dragonfly'] as const;
     for (const type of types) {
       const pixels: Array<{ color:number;x:number;y:number;width:number;height:number;alpha:number }> = [];
       let color=0,alpha=1;
