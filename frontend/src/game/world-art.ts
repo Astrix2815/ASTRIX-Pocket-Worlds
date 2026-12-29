@@ -721,6 +721,19 @@ export function drawWorldDecoration(
       }
     }
 
+    if(season==='spring'){
+      // Fresh paired buds sit inside the existing crown silhouette, creating
+      // a spring-only colour signature without changing tree size or geometry.
+      const budPairs=[
+        {x:cx-14,y:canopyTop+4},{x:cx+12,y:canopyTop+10},
+        {x:cx-24,y:canopyTop+22}
+      ] as const;
+      for(const bud of budPairs){
+        pixel(graphics,0xf2c0b4,bud.x,bud.y,4,4,0.94);
+        pixel(graphics,0xffebc7,bud.x+2,bud.y+2,2,2,0.98);
+        pixel(graphics,0x8fb46d,bud.x+2,bud.y+4,2,2,0.86);
+      }
+    }
     if(season==='winter'){
       // Small frost highlights catch the upper-left canopy plane only.
       for(let frost=0;frost<Math.min(4,rows.length);frost++){
