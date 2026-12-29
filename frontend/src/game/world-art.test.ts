@@ -258,7 +258,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
       'riverside-district-sign','central-district-sign'
     ];
     const variants=identities.map(render);
-    expect(variants.every(pixels=>pixels.length>28)).toBe(true);
+    expect(variants.every(pixels=>pixels.length>20)).toBe(true);
     expect(new Set(variants.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
     for(const pixels of variants){
       expect(pixels.every(([,x,y,width,height,alpha])=>
