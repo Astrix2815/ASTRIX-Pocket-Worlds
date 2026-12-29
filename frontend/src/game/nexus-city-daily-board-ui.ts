@@ -127,6 +127,7 @@ function getOrCreateProgress(board: ReturnType<typeof getNexusCityDailyActivityB
     id: activity.id,
     activityId: activity.activityId,
     goal: activity.goal,
+    ...(activity.activityId === 'visit-districts' ? { distinctTargets: true } : {}),
     ...(activity.targetNpcId ? { targetId: activity.targetNpcId } : {}),
     ...(activity.eventId ? { eventId: activity.eventId } : {})
   })));
