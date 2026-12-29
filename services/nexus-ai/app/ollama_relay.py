@@ -38,15 +38,17 @@ async def relay_health(request: Request):
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(status_code=503, detail="Local Ollama is unavailable.") from exc
 
-    models = payload.get("models", []) if isinstance(payload, dict) else []
-    return {
-        "status": "ok",
-        "models": [
-            {"name": item.get("name") or item.get("model")}
-            for item in models
-            if isinstance(item, dict) and (item.get("name") or item.get("model"))
-        ],
-    }
+    models = payload.get("models") if isinstance(payload, dict) else None
+    if not isinstance(models, list):
+        raise HTTPException(status_code=503, detail="Local Ollama returned invalid model metadata.")
+    model_names = []
+    for item in models[:64]:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name") or item.get("model")
+        if isinstance(name, str) and name.strip() and len(name) <= 160:
+            model_names.append({"name": name.strip()})
+    return {"status": "ok", "models": model_names}
 
 
 @app.post("/api/chat")
