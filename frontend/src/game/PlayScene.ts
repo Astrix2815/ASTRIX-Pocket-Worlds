@@ -2165,7 +2165,7 @@ export class PlayScene extends Phaser.Scene {
           this.cityFixtureImages.set(fixture.id,image);
           graphic.setDepth(this.getWorldRenderDepth(worldX,worldY)+1.5).setVisible(false);
         }else{
-          drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
+          drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.type==='world-tree'?fixture.id+':'+getNexusWorldAtmosphere(new Date(),this.world.id).season:fixture.id);
           graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(true);
         }
         this.cityFixtureGraphics.push(graphic);
