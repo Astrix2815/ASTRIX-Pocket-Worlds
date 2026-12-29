@@ -438,7 +438,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         sameJsonValue(currentDocument.inventory, nextDocument.inventory)) {
       return { ok: true };
     }
-    if (nextVersion === 5 || nextVersion === 6 || nextVersion === 7) {
+    if (nextVersion === 5 || nextVersion === 6 || nextVersion === 7 || nextVersion === 8) {
       const migration = migrateLegacyFarmState(currentDocument.inventory);
       if (!sameJsonValue(currentDocument.estate, nextDocument.estate) ||
           !sameJsonValue(migration.inventory, nextDocument.inventory) ||
