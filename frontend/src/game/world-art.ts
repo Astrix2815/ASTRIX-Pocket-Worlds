@@ -1156,28 +1156,50 @@ export function drawCityFixture(
     ];
     for(const [index,crown] of crowns.entries()){
       const [base,light]=palette[index%palette.length]!;
-      oval(graphics,0x1e3b31,x+crown.dx+6,y+crown.dy+12,crown.w+22,crown.h+18,0.66);
-      oval(graphics,0x274c37,x+crown.dx,y+crown.dy,crown.w+8,crown.h+8,0.98);
-      oval(graphics,base,x+crown.dx-4,y+crown.dy-6,crown.w,crown.h,0.99);
-      oval(graphics,light,x+crown.dx-crown.w*0.16,y+crown.dy-crown.h*0.23,crown.w*0.52,crown.h*0.34,0.9);
-      pixel(graphics,light,x+crown.dx-crown.w*0.2,y+crown.dy-crown.h*0.22,18,8,0.88);
-      for(let leaf=0;leaf<7;leaf++){
-        const lx=snapPixel(x+crown.dx-crown.w*0.38+((seed>>>(leaf%8))&63)+leaf*3);
-        const ly=snapPixel(y+crown.dy-crown.h*0.25+((seed>>>(leaf%7+1))&31));
-        pixel(graphics,index%3===1&&season==='spring'?0xe5a8bc:light,lx,ly,4,4,0.96);
+      const rowCount=Math.ceil(crown.h/4);
+      // Irregular stepped rows create a natural leaf edge instead of repeated ellipses.
+      for(let row=0;row<rowCount;row++){
+        const localY=-crown.h/2+row*4;
+        const normalized=localY/(crown.h/2);
+        const silhouette=Math.sqrt(Math.max(0,1-normalized*normalized));
+        const notch=((hashCell(index*37+row,seed,11)>>>3)&3)*2;
+        const halfWidth=Math.max(4,crown.w*0.5*silhouette-notch);
+        const left=snapPixel(x+crown.dx-halfWidth+(row%4===0?2:0));
+        const right=snapPixel(x+crown.dx+halfWidth-(row%5===0?2:0));
+        const width=Math.max(4,right-left);
+        const top=snapPixel(y+crown.dy+localY);
+        pixel(graphics,0x1d372e,left+4,top+8,width,6,0.62);
+        pixel(graphics,0x244936,left+2,top,width,4,0.98);
+        const inset=2+(row%4===0?2:0);
+        pixel(graphics,base,left+inset,top,Math.max(4,width-inset*2),4,0.99);
+        if(localY<crown.h*0.23){
+          const highlightWidth=Math.max(4,snapPixel(halfWidth*1.24));
+          pixel(graphics,light,snapPixel(x+crown.dx-halfWidth*0.62),top,highlightWidth,4,0.72);
+        }
+      }
+      for(let tuft=0;tuft<9;tuft++){
+        const hash=hashCell(index*19+tuft,seed,7);
+        const side=tuft%2===0?-1:1;
+        const tx=snapPixel(x+crown.dx+side*(crown.w*0.25+(hash&15)));
+        const ty=snapPixel(y+crown.dy-crown.h*0.24+((hash>>>8)&31));
+        pixel(graphics,base,tx,ty,8,6,0.98);
+        pixel(graphics,light,tx+2,ty-2,4,4,0.88);
       }
     }
-    // Cascading secondary foliage, blossom points and small golden seed-lights.
-    for(let leaf=0;leaf<92;leaf++){
-      const hash=hashCell(leaf,Math.floor(x/2),seed);
-      const lx=snapPixel(x-296+(hash%592));
-      const ly=snapPixel(y-548+((hash>>>10)%208));
+    // Place leaf clusters inside canopy masses, never as scattered floating dots.
+    for(let leaf=0;leaf<76;leaf++){
+      const index=leaf%crowns.length,crown=crowns[index]!;
+      const hash=hashCell(leaf,index,seed);
+      const localX=-crown.w*0.42+(hash%Math.max(1,Math.floor(crown.w*0.84)));
+      const localY=-crown.h*0.34+((hash>>>9)%Math.max(1,Math.floor(crown.h*0.68)));
+      if((localX/(crown.w*0.5))**2+(localY/(crown.h*0.5))**2>0.78)continue;
+      const lx=snapPixel(x+crown.dx+localX),ly=snapPixel(y+crown.dy+localY);
       const seasonColor=season==='autumn'?(leaf%3===0?0xe7a65a:leaf%3===1?0xc97855:0xa75c43)
         :season==='winter'?(leaf%3===0?0xdce8d9:leaf%3===1?0xa8c8bf:0x789b91)
           :season==='spring'?(leaf%3===0?0xe8b2c1:leaf%3===1?0xc7de95:0x9fc979)
             :(leaf%4===0?0xe5c47a:leaf%4===1?0x9ac76f:leaf%4===2?0x6d9e63:0xb4d38a);
       pixel(graphics,seasonColor,lx,ly,4,4,0.94);
-      if(leaf%11===0)pixel(graphics,0xf1d79c,lx+4,ly-2,2,2,0.95);
+      if(leaf%8===0)pixel(graphics,0xf1d79c,lx+4,ly-2,2,2,0.95);
     }
     // Draping vines and branch moss emphasise the vertical scale.
     for(let vine=0;vine<8;vine++){
@@ -1194,11 +1216,28 @@ export function drawCityFixture(
       const px=x-166+plank*20;
       stroke(graphics,0x61452f,3,px,y-406,px+5,y-394,0.95);
     }
-    for(const cabin of [{dx:-164,dy:-442},{dx:154,dy:-435}]){
-      pixel(graphics,0x4a3c32,x+cabin.dx-16,y+cabin.dy,34,26,0.98);
-      pixel(graphics,0xa8764b,x+cabin.dx-21,y+cabin.dy-9,42,12,0.98);
-      pixel(graphics,0xd7b77c,x+cabin.dx-4,y+cabin.dy+7,8,14,0.99);
-      pixel(graphics,0xffd88b,x+cabin.dx+2,y+cabin.dy+10,3,6,0.95);
+    for(const [index,cabin] of [{dx:-164,dy:-448},{dx:154,dy:-440}].entries()){
+      const cabinX=x+cabin.dx,cabinY=y+cabin.dy;
+      const wall=index===0?0xa36c46:0x96704f;
+      const roof=index===0?0x5d4534:0x47515d;
+      pixel(graphics,0x1a2e29,cabinX-31,cabinY+28,62,7,0.68);
+      pixel(graphics,0x4a382e,cabinX-28,cabinY-4,56,34,0.99);
+      pixel(graphics,wall,cabinX-25,cabinY-1,50,29,0.99);
+      pixel(graphics,0xc18c56,cabinX-25,cabinY-1,4,28,0.98);
+      pixel(graphics,0x6b4b36,cabinX-30,cabinY-12,60,10,0.99);
+      pixel(graphics,roof,cabinX-34,cabinY-18,68,9,0.99);
+      pixel(graphics,0x3a332d,cabinX-28,cabinY-23,56,7,0.98);
+      pixel(graphics,0x9b7650,cabinX-22,cabinY-25,44,3,0.98);
+      pixel(graphics,0x553d2e,cabinX-8,cabinY+10,16,19,0.99);
+      pixel(graphics,0xe7c78a,cabinX-5,cabinY+13,10,16,0.99);
+      pixel(graphics,0x3e3430,cabinX-19,cabinY+5,12,11,0.99);
+      pixel(graphics,0x8bc2c0,cabinX-17,cabinY+7,8,7,0.99);
+      pixel(graphics,0x3e3430,cabinX+7,cabinY+5,12,11,0.99);
+      pixel(graphics,0xf0d99b,cabinX+9,cabinY+7,8,7,0.99);
+      pixel(graphics,0x4a362a,cabinX-32,cabinY+26,64,5,0.99);
+      pixel(graphics,0xc19158,cabinX-29,cabinY+27,58,2,0.98);
+      for(let post=0;post<5;post++)pixel(graphics,0x5a4432,cabinX-24+post*12,cabinY+30,3,10,0.96);
+      pixel(graphics,0xf3d68e,cabinX-2,cabinY+17,4,4,0.98);
     }
     for(let lantern=0;lantern<7;lantern++){
       const lx=x-150+lantern*50,ly=y-388+(lantern%2)*5;

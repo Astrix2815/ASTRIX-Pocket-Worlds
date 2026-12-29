@@ -3,6 +3,23 @@ import { quantizePixelColor } from './pixel-art-palette';
 import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getCityFixtureAmbientMotion, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds } from './world-art';
 
 describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
+  it('renders Heartroot as a broad stepped canopy with legible timber cabins',()=>{
+    const calls:Array<{color:number;x:number;y:number;width:number;height:number;alpha:number}>=[];
+    let color=0,alpha=1;
+    const graphics={
+      fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+      fillRect:(x:number,y:number,width:number,height:number)=>calls.push({color,x,y,width,height,alpha})
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawCityFixture(graphics,'world-tree',512,640,'world-tree:summer');
+    const canopy=calls.filter(call=>call.y>=80&&call.y<=230);
+    const cabinPixels=calls.filter(call=>call.y>=165&&call.y<=245&&call.width>=8);
+    expect(calls.length).toBeGreaterThan(1200);
+    expect(canopy.length).toBeGreaterThan(150);
+    expect(cabinPixels.length).toBeGreaterThan(20);
+    expect(new Set(calls.map(call=>call.color)).size).toBeGreaterThan(18);
+    expect(calls.every(call=>[call.x,call.y,call.width,call.height].every(value=>Number.isFinite(value)&&value%2===0))).toBe(true);
+  });
+
   it('keeps the Heartroot at landmark scale rather than ordinary tree-prop scale',()=>{
     expect(WORLD_TREE_HERO_ART_BOUNDS.width).toBeGreaterThan(9*WORLD_ART_STYLE.renderTileWidth);
     expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);

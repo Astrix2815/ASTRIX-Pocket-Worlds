@@ -45,20 +45,25 @@ export const NEXUS_CITY_INTERIOR_ART_SPECS:readonly NexusCityInteriorArtSpec[]=O
 
 export type NexusInteriorArtPropFamily =
   | 'seed-box'|'watering-can'|'herb-rack'|'star-chart'|'tide-chart'
-  | 'reading-desk'|'dough-table'|'mortar'|'keepsake';
+  | 'reading-desk'|'dough-table'|'mortar'|'keepsake'
+  | 'shop-counter'|'supply-shelf'|'shop-ledger'|'workbench'|'parts-cabinet'
+  | 'seedling-bed'|'front-desk'|'dining-table'|'guild-board'|'craft-table'
+  | 'display-case'|'archive-shelf'|'catalogue'|'gallery-exhibit'
+  | 'clock-face'|'gear-wall'|'pendulum'|'rope-rack'|'herbal-shelf'
+  | 'potting-bench'|'sunroom-window'|'home-tea-table'|'guestbook'
+  | 'telescope'|'orrery'|'bed'|'hearth'|'boat'|'oven';
 
 const SPECIAL_PROP_FAMILIES:Readonly<Record<string,NexusInteriorArtPropFamily>>=Object.freeze({
-  'seed-box':'seed-box',
-  'watering':'watering-can',
-  'drying-rack':'herb-rack',
-  'herbs':'herb-rack',
-  'star-chart':'star-chart',
-  'tide-chart':'tide-chart',
-  'reading-desk':'reading-desk',
-  'blueprint':'reading-desk',
-  'dough-table':'dough-table',
-  'mortar':'mortar',
-  'keepsake':'keepsake'
+  'seed-box':'seed-box','watering':'watering-can','drying-rack':'herb-rack','herbs':'herb-rack',
+  'star-chart':'star-chart','tide-chart':'tide-chart','reading-desk':'reading-desk','blueprint':'reading-desk',
+  'dough-table':'dough-table','mortar':'mortar','keepsake':'keepsake',
+  'counter':'shop-counter','shelf':'supply-shelf','ledger':'shop-ledger','workbench':'workbench','parts':'parts-cabinet',
+  'seedling':'seedling-bed','front-desk':'front-desk','dining':'dining-table','guild-board':'guild-board',
+  'craft-table':'craft-table','display':'display-case','bookshelf':'archive-shelf','catalogue':'catalogue',
+  'exhibit-a':'gallery-exhibit','exhibit-b':'gallery-exhibit','guestbook':'guestbook',
+  'clock-face':'clock-face','gear-wall':'gear-wall','pendulum':'pendulum','rope-rack':'rope-rack',
+  'herbal-shelf':'herbal-shelf','potting':'potting-bench','sunroom':'sunroom-window','table':'home-tea-table',
+  'bed':'bed','hearth':'hearth','boat':'boat','oven':'oven','orrery':'orrery','telescope':'telescope'
 });
 export function getNexusInteriorArtPropFamily(interactionId:string):NexusInteriorArtPropFamily|undefined{
   return SPECIAL_PROP_FAMILIES[interactionId.toLowerCase()];
@@ -270,96 +275,177 @@ function drawMortar(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorAr
   rect(ctx,x-3,y-3,6,3,'#8aa45f');
 }
 
-function drawSpecialProp(ctx:CanvasContext,id:string,x:number,y:number,spec:NexusCityInteriorArtSpec,index:number):void{
-  const lower=id.toLowerCase();
-  const artFamily=getNexusInteriorArtPropFamily(lower);
-  if(artFamily==='seed-box'){drawSeedBox(ctx,x,y,spec);return;}
-  if(artFamily==='watering-can'){drawWateringCan(ctx,x,y,spec);return;}
-  if(artFamily==='herb-rack'){drawHerbRack(ctx,x,y,spec);return;}
-  if(artFamily==='star-chart'){drawChartBoard(ctx,x,y,spec,'star-chart');return;}
-  if(artFamily==='tide-chart'){drawChartBoard(ctx,x,y,spec,'tide-chart');return;}
-  if(artFamily==='reading-desk'){drawReadingDesk(ctx,x,y,spec);return;}
-  if(artFamily==='dough-table'){drawDoughTable(ctx,x,y,spec);return;}
-  if(artFamily==='mortar'){drawMortar(ctx,x,y,spec);return;}
-  if(artFamily==='keepsake'){drawWallFrame(ctx,x-11,y-11,spec,index);return;}
-  if(lower.includes('bed')||lower.includes('resting')){drawBed(ctx,x,y,spec);return;}
-  if(lower.includes('hearth')){drawHearth(ctx,x,y,spec);return;}
-  if(lower.includes('shelf')||lower.includes('catalogue')||lower.includes('ledger')||lower.includes('parts')||lower.includes('rack')){
-    drawBookShelf(ctx,x,y,spec);return;
-  }
-  if(lower.includes('plant')||lower.includes('seed')||lower.includes('water')||lower.includes('herb')||lower.includes('potting')){
-    drawPlant(ctx,x,y,spec,lower.includes('bed')?1.15:0.9);return;
-  }
-  if(lower.includes('telescope')){
-    rect(ctx,x-4,y+4,8,11,spec.floorLine);
-    rect(ctx,x-2,y-1,4,8,spec.accentDark);
-    rect(ctx,x-21,y-12,30,8,spec.floorLine);
-    rect(ctx,x-17,y-10,22,4,spec.accent);
-    rect(ctx,x+6,y-13,7,10,spec.accentDark);
-    rect(ctx,x+8,y-11,4,6,'#b7d9dd');
-    rect(ctx,x-2,y+8,4,4,spec.rug);
-    return;
-  }
-  if(lower.includes('orrery')||lower.includes('clock')||lower.includes('gear')||lower.includes('pendulum')){
-    rect(ctx,x-18,y-14,36,28,spec.floorLine);
-    rect(ctx,x-14,y-10,28,20,spec.accentDark);
-    rect(ctx,x-10,y-6,20,12,spec.rug);
-    rect(ctx,x-2,y-13,4,26,spec.accent);
-    rect(ctx,x-13,y-2,26,4,spec.accent);
-    rect(ctx,x-5,y-5,10,10,'#f1d58d');
-    rect(ctx,x-2,y-2,4,4,spec.accentDark);
-    return;
-  }
-  if(lower.includes('boat')||lower.includes('tide')||lower.includes('rope')){
-    rect(ctx,x-22,y+6,44,7,spec.floorLine);
-    rect(ctx,x-18,y+2,36,7,spec.accentDark);
-    rect(ctx,x-12,y-5,24,7,spec.rug);
-    rect(ctx,x-2,y-16,4,19,spec.wallShade);
-    rect(ctx,x+2,y-13,12,12,'#d8c9a4');
-    rect(ctx,x+3,y-10,9,8,'#9dc0c1');
-    return;
-  }
-  if(lower.includes('oven')||lower.includes('dough')||lower.includes('bakery')){
-    rect(ctx,x-21,y-16,42,31,spec.floorLine);
-    rect(ctx,x-18,y-13,36,25,spec.wallShade);
-    rect(ctx,x-12,y-8,24,17,'#5a4034');
-    rect(ctx,x-9,y-5,18,13,'#d18758');
-    rect(ctx,x-6,y-2,12,8,'#f0c27c');
-    rect(ctx,x-15,y-17,30,3,spec.accent);
-    rect(ctx,x+11,y+3,5,4,'#e8ddc2');
-    return;
-  }
-  if(lower.includes('display')||lower.includes('exhibit')||lower.includes('guestbook')||lower.includes('guild')||lower.includes('craft')){
-    drawTable(ctx,x,y,spec,true);
-    rect(ctx,x-9,y-10,18,5,spec.accentDark);
-    rect(ctx,x-6,y-13,12,4,spec.accent);
-    rect(ctx,x-3,y-12,6,2,spec.rug);
-    return;
-  }
-  if(lower.includes('counter')||lower.includes('front-desk')||lower.includes('workbench')){
-    drawTable(ctx,x,y,spec,true);
-    rect(ctx,x-17,y-9,34,4,spec.floorLine);
-    rect(ctx,x-13,y-13,8,4,spec.accent);
-    rect(ctx,x+4,y-13,8,4,spec.rug);
-    rect(ctx,x-3,y-17,6,4,'#e6d6b4');
-    return;
-  }
-  if(lower.includes('chart')||lower.includes('blueprint')||lower.includes('map')||lower.includes('table')||lower.includes('mortar')){
-    drawTable(ctx,x,y,spec,false);
-    rect(ctx,x-9,y-11,18,5,spec.wall);
-    rect(ctx,x-5,y-10,9,3,spec.accent);
-    rect(ctx,x+7,y-12,4,4,'#d8bd84');
-    return;
-  }
-  if(lower.includes('sunroom')||lower.includes('window')){
-    drawWindow(ctx,x-20,y-22,spec,true);return;
-  }
-  if(lower.includes('keepsake')||lower.includes('archive')){
-    drawWallFrame(ctx,x-11,y-11,spec,index);return;
-  }
-  drawTable(ctx,x,y,spec,index%2===0);
+function drawShopCounter(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-29,y-1,58,14,spec.floorLine);rect(ctx,x-27,y-5,54,12,spec.accentDark);
+  rect(ctx,x-25,y-7,50,9,spec.rug);rect(ctx,x-25,y+5,50,7,spec.floorAlt);
+  rect(ctx,x-28,y+12,7,5,spec.floorLine);rect(ctx,x+21,y+12,7,5,spec.floorLine);
+  rect(ctx,x-23,y-15,16,7,spec.accent);rect(ctx,x-20,y-17,10,3,spec.wall);
+  rect(ctx,x-3,y-15,13,7,'#9fc8b8');rect(ctx,x,y-17,7,3,spec.wall);
+  rect(ctx,x+14,y-14,10,6,'#d99b5e');rect(ctx,x+16,y-17,6,3,'#f0d59e');
 }
-
+function drawShopLedger(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-21,y+8,42,7,spec.floorLine);rect(ctx,x-17,y+2,34,8,spec.accentDark);
+  rect(ctx,x-16,y-10,15,19,'#d8c9a8');rect(ctx,x+1,y-10,15,19,'#e9dfc4');
+  rect(ctx,x-15,y-8,13,14,'#f1e8cc');rect(ctx,x+3,y-8,12,14,'#f1e8cc');
+  for(let row=0;row<3;row++){rect(ctx,x-12,y-5+row*4,8,1,spec.accentDark);rect(ctx,x+5,y-5+row*4,8,1,spec.accentDark);}
+  rect(ctx,x-2,y-11,4,20,spec.rug);rect(ctx,x+17,y-13,3,13,spec.floorLine);rect(ctx,x+15,y-15,7,3,spec.accent);
+}
+function drawPartsCabinet(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-20,y-18,40,34,spec.floorLine);rect(ctx,x-17,y-15,34,28,spec.accentDark);
+  for(let row=0;row<3;row++){
+    rect(ctx,x-15,y-13+row*9,30,7,spec.floorAlt);
+    for(let col=0;col<3;col++){const px=x-12+col*10;rect(ctx,px,y-11+row*9,6,4,(row+col)%2===0?spec.rug:spec.wall);rect(ctx,px+2,y-6+row*9,2,2,spec.floorLine);}
+  }
+  rect(ctx,x-4,y-22,8,4,spec.accent);
+}
+function drawSeedlingBed(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-25,y+6,50,9,spec.floorLine);rect(ctx,x-23,y+1,46,8,spec.accentDark);rect(ctx,x-21,y-1,42,5,'#72553a');
+  for(let i=0;i<4;i++){const px=x-17+i*11;rect(ctx,px,y-9,5,9,spec.accent);rect(ctx,px-3,y-13,5,5,spec.accentDark);rect(ctx,px+3,y-16,5,7,spec.accent);rect(ctx,px+2,y-18,3,3,'#c6df8e');rect(ctx,px+1,y-1,4,3,'#dfc18a');}
+}
+function drawDiningTable(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-23,y+8,46,7,spec.floorLine);rect(ctx,x-26,y-3,52,13,spec.floorLine);
+  rect(ctx,x-24,y-5,48,10,spec.accentDark);rect(ctx,x-21,y-5,42,6,spec.rug);
+  rect(ctx,x-17,y-8,10,6,'#efe2c5');rect(ctx,x+8,y-8,10,6,'#efe2c5');
+  rect(ctx,x-14,y-6,4,4,'#d18b65');rect(ctx,x+11,y-6,4,4,'#d18b65');
+  rect(ctx,x-3,y-9,7,5,spec.accent);rect(ctx,x+1,y-12,3,4,spec.wall);
+}
+function drawGuildBoard(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-22,y-19,44,38,spec.floorLine);rect(ctx,x-19,y-16,38,32,spec.accentDark);rect(ctx,x-16,y-13,32,25,'#d9c39b');
+  rect(ctx,x-13,y-10,10,8,'#f0e3c2');rect(ctx,x+1,y-10,10,8,'#e4d0a4');
+  rect(ctx,x-13,y+1,24,2,spec.floorLine);rect(ctx,x-13,y+5,18,2,spec.floorLine);
+  rect(ctx,x-14,y-11,3,3,spec.accent);rect(ctx,x+9,y-10,3,3,'#d58e9d');
+  rect(ctx,x-18,y-21,36,3,spec.rug);rect(ctx,x-18,y+16,36,3,spec.floorLine);
+}
+function drawCraftTable(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  drawTable(ctx,x,y,spec,true);rect(ctx,x-18,y-12,9,8,spec.accent);rect(ctx,x-16,y-10,5,4,spec.rug);
+  rect(ctx,x-4,y-13,8,6,'#c7898a');rect(ctx,x-2,y-17,4,5,spec.floorLine);
+  rect(ctx,x+10,y-13,11,7,spec.floorLine);rect(ctx,x+12,y-11,7,3,spec.wall);
+  rect(ctx,x+20,y-5,3,10,spec.accentDark);
+}
+function drawDisplayCase(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-23,y+7,46,8,spec.floorLine);rect(ctx,x-20,y+1,40,8,spec.accentDark);
+  rect(ctx,x-19,y-9,38,10,'#8ab2b4');rect(ctx,x-17,y-7,34,6,'#c9e0d8');
+  rect(ctx,x-14,y-4,8,4,spec.accent);rect(ctx,x-2,y-6,9,6,spec.rug);rect(ctx,x+10,y-3,6,4,'#d7b86d');
+  rect(ctx,x-18,y-11,36,2,'#e9e4ce');rect(ctx,x-4,y-12,8,3,spec.wall);
+}
+function drawCatalogue(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  drawShopLedger(ctx,x,y,spec);rect(ctx,x-20,y-17,13,6,spec.rug);rect(ctx,x-18,y-15,9,2,spec.accentDark);
+  rect(ctx,x+9,y-17,12,6,spec.accent);rect(ctx,x+12,y-18,6,3,spec.wall);
+}
+function drawGalleryExhibit(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec,index:number):void{
+  drawWallFrame(ctx,x-12,y-19,spec,index);rect(ctx,x-17,y+8,34,7,spec.floorLine);
+  rect(ctx,x-14,y+3,28,7,spec.accentDark);rect(ctx,x-10,y-2,20,6,spec.rug);
+  rect(ctx,x-7,y-8,14,7,spec.wall);rect(ctx,x-5,y-6,10,4,index%2===0?'#81b7b5':'#d58f9f');
+}
+function drawClockFace(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-20,y-18,40,34,spec.floorLine);rect(ctx,x-17,y-15,34,28,spec.accentDark);
+  rect(ctx,x-12,y-12,24,22,'#e0ce9c');rect(ctx,x-9,y-9,18,16,'#f0dfb5');
+  rect(ctx,x-1,y-8,2,7,spec.floorLine);rect(ctx,x+1,y-2,7,2,spec.floorLine);rect(ctx,x-2,y-2,4,4,spec.accent);
+  for(let mark=0;mark<4;mark++){rect(ctx,x-1,y-11+mark*7,2,2,spec.accentDark);rect(ctx,x-10+mark*7,y-1,2,2,spec.accentDark);}
+}
+function drawGearWall(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-22,y-17,44,33,spec.floorLine);rect(ctx,x-19,y-14,38,27,spec.accentDark);
+  for(const gear of [{dx:-9,dy:-2,r:6},{dx:8,dy:-5,r:5},{dx:4,dy:7,r:4}]){
+    rect(ctx,x+gear.dx-gear.r,y+gear.dy-gear.r,gear.r*2+2,gear.r*2+2,spec.rug);
+    rect(ctx,x+gear.dx-gear.r+2,y+gear.dy-gear.r+2,gear.r*2-2,gear.r*2-2,spec.wallShade);
+    rect(ctx,x+gear.dx-2,y+gear.dy-2,5,5,spec.accent);
+  }
+  rect(ctx,x-19,y-18,38,3,spec.accent);
+}
+function drawPendulum(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-14,y-20,28,39,spec.floorLine);rect(ctx,x-11,y-17,22,33,spec.accentDark);
+  rect(ctx,x-2,y-15,4,22,spec.rug);rect(ctx,x-8,y+5,16,8,spec.floorAlt);
+  rect(ctx,x-6,y+6,12,5,spec.accent);rect(ctx,x-17,y+18,34,4,spec.floorLine);rect(ctx,x-11,y-23,22,3,spec.accent);
+}
+function drawRopeRack(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-22,y-18,44,4,spec.floorLine);rect(ctx,x-19,y-15,3,34,spec.accentDark);
+  rect(ctx,x+16,y-15,3,34,spec.accentDark);rect(ctx,x-18,y-11,36,3,spec.rug);
+  for(let coil=0;coil<4;coil++){const cx=x-13+coil*9;rect(ctx,cx,y-7,5,3,'#c59a5f');rect(ctx,cx-2,y-3,9,3,spec.rug);rect(ctx,cx,y+1,5,3,'#c59a5f');rect(ctx,cx-1,y+5,7,3,spec.wallShade);}
+  rect(ctx,x-8,y+11,16,4,spec.floorLine);
+}
+function drawHerbalShelf(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-22,y-17,44,4,spec.floorLine);rect(ctx,x-20,y-14,40,3,spec.rug);rect(ctx,x-19,y+1,38,4,spec.floorLine);
+  const liquid=['#7da55f','#9d7bc2','#d29b63','#68a6a4','#b77d81'];
+  for(let jar=0;jar<5;jar++){const jx=x-17+jar*8;rect(ctx,jx,y-9,6,10,spec.wall);rect(ctx,jx+1,y-7,4,7,liquid[jar]!);rect(ctx,jx+1,y-11,4,2,spec.floorLine);rect(ctx,jx+2,y-2,2,2,'#f0e3c2');}
+}
+function drawPottingBench(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  drawTable(ctx,x,y,spec,true);rect(ctx,x-15,y-14,11,8,'#80563e');rect(ctx,x-13,y-18,7,6,spec.accentDark);
+  rect(ctx,x-12,y-22,4,5,spec.accent);rect(ctx,x+1,y-14,10,6,spec.floorLine);rect(ctx,x+3,y-17,6,4,spec.rug);
+  rect(ctx,x+14,y-12,8,4,'#d1b47c');rect(ctx,x+19,y-17,4,12,spec.floorLine);
+}
+function drawSunroomWindow(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  drawWindow(ctx,x-20,y-25,spec,true);drawPlant(ctx,x-26,y+17,spec,0.78);drawPlant(ctx,x+28,y+16,spec,0.78);
+  rect(ctx,x-8,y+10,16,4,spec.floorLine);
+}
+function drawHomeTeaTable(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  drawTable(ctx,x,y,spec,false);rect(ctx,x-13,y-13,8,5,'#e8ddc2');rect(ctx,x-11,y-11,4,2,'#a95f4e');
+  rect(ctx,x+4,y-13,10,7,'#eadab7');rect(ctx,x+6,y-11,6,2,spec.accent);rect(ctx,x+12,y-10,3,5,spec.floorLine);
+  rect(ctx,x-4,y-17,6,4,spec.rug);
+}
+function drawGuestbook(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-20,y+8,40,6,spec.floorLine);rect(ctx,x-16,y+2,32,7,spec.accentDark);
+  rect(ctx,x-13,y-11,13,17,'#d9c6a3');rect(ctx,x+1,y-11,13,17,'#f0e5ca');
+  rect(ctx,x-11,y-9,9,13,'#f7ecd5');rect(ctx,x+3,y-9,9,13,'#f7ecd5');
+  for(let row=0;row<3;row++){rect(ctx,x-9,y-6+row*4,6,1,spec.accent);rect(ctx,x+5,y-6+row*4,6,1,spec.accentDark);}
+  rect(ctx,x-1,y-12,3,18,spec.rug);rect(ctx,x+17,y-17,3,14,spec.floorLine);rect(ctx,x+14,y-19,8,4,spec.accent);
+}
+function drawSpecialProp(ctx:CanvasContext,id:string,x:number,y:number,spec:NexusCityInteriorArtSpec,index:number):void{
+  switch(getNexusInteriorArtPropFamily(id)){
+    case 'seed-box':drawSeedBox(ctx,x,y,spec);return;
+    case 'watering-can':drawWateringCan(ctx,x,y,spec);return;
+    case 'herb-rack':drawHerbRack(ctx,x,y,spec);return;
+    case 'star-chart':drawChartBoard(ctx,x,y,spec,'star-chart');return;
+    case 'tide-chart':drawChartBoard(ctx,x,y,spec,'tide-chart');return;
+    case 'reading-desk':drawReadingDesk(ctx,x,y,spec);return;
+    case 'dough-table':drawDoughTable(ctx,x,y,spec);return;
+    case 'mortar':drawMortar(ctx,x,y,spec);return;
+    case 'keepsake':drawWallFrame(ctx,x-11,y-11,spec,index);return;
+    case 'shop-counter':drawShopCounter(ctx,x,y,spec);return;
+    case 'supply-shelf':drawShopCounter(ctx,x,y,spec);drawBookShelf(ctx,x,y-7,spec);return;
+    case 'shop-ledger':drawShopLedger(ctx,x,y,spec);return;
+    case 'workbench':drawCraftTable(ctx,x,y,spec);return;
+    case 'parts-cabinet':drawPartsCabinet(ctx,x,y,spec);return;
+    case 'seedling-bed':drawSeedlingBed(ctx,x,y,spec);return;
+    case 'front-desk':drawShopCounter(ctx,x,y,spec);return;
+    case 'dining-table':drawDiningTable(ctx,x,y,spec);return;
+    case 'guild-board':drawGuildBoard(ctx,x,y,spec);return;
+    case 'craft-table':drawCraftTable(ctx,x,y,spec);return;
+    case 'display-case':drawDisplayCase(ctx,x,y,spec);return;
+    case 'archive-shelf':drawBookShelf(ctx,x,y,spec);return;
+    case 'catalogue':drawCatalogue(ctx,x,y,spec);return;
+    case 'gallery-exhibit':drawGalleryExhibit(ctx,x,y,spec,index);return;
+    case 'clock-face':drawClockFace(ctx,x,y,spec);return;
+    case 'gear-wall':drawGearWall(ctx,x,y,spec);return;
+    case 'pendulum':drawPendulum(ctx,x,y,spec);return;
+    case 'rope-rack':drawRopeRack(ctx,x,y,spec);return;
+    case 'herbal-shelf':drawHerbalShelf(ctx,x,y,spec);return;
+    case 'potting-bench':drawPottingBench(ctx,x,y,spec);return;
+    case 'sunroom-window':drawSunroomWindow(ctx,x,y,spec);return;
+    case 'home-tea-table':drawHomeTeaTable(ctx,x,y,spec);return;
+    case 'guestbook':drawGuestbook(ctx,x,y,spec);return;
+    case 'telescope':
+      rect(ctx,x-4,y+4,8,11,spec.floorLine);rect(ctx,x-2,y-1,4,8,spec.accentDark);
+      rect(ctx,x-21,y-12,30,8,spec.floorLine);rect(ctx,x-17,y-10,22,4,spec.accent);
+      rect(ctx,x+6,y-13,7,10,spec.accentDark);rect(ctx,x+8,y-11,4,6,'#b7d9dd');rect(ctx,x-2,y+8,4,4,spec.rug);return;
+    case 'orrery':
+      rect(ctx,x-19,y-17,38,33,spec.floorLine);rect(ctx,x-16,y-14,32,27,spec.accentDark);
+      rect(ctx,x-12,y-10,24,19,spec.rug);rect(ctx,x-2,y-17,4,34,spec.accent);
+      rect(ctx,x-15,y-2,30,4,spec.accent);rect(ctx,x-10,y-10,20,3,spec.wall);
+      rect(ctx,x-5,y-7,10,10,'#f1d58d');rect(ctx,x-2,y-4,4,4,spec.accentDark);return;
+    case 'hearth':drawHearth(ctx,x,y,spec);return;
+    case 'bed':drawBed(ctx,x,y,spec);return;
+    case 'boat':
+      rect(ctx,x-22,y+6,44,7,spec.floorLine);rect(ctx,x-18,y+2,36,7,spec.accentDark);
+      rect(ctx,x-12,y-5,24,7,spec.rug);rect(ctx,x-2,y-16,4,19,spec.wallShade);
+      rect(ctx,x+2,y-13,12,12,'#d8c9a4');rect(ctx,x+3,y-10,9,8,'#9dc0c1');return;
+    case 'oven':
+      rect(ctx,x-21,y-16,42,31,spec.floorLine);rect(ctx,x-18,y-13,36,25,spec.wallShade);
+      rect(ctx,x-12,y-8,24,17,'#5a4034');rect(ctx,x-9,y-5,18,13,'#d18758');
+      rect(ctx,x-6,y-2,12,8,'#f0c27c');rect(ctx,x-15,y-17,30,3,spec.accent);
+      rect(ctx,x+11,y+3,5,4,'#e8ddc2');return;
+    default:drawTable(ctx,x,y,spec,index%2===0);return;
+  }
+}
 function drawFloor(ctx:CanvasContext,spec:NexusCityInteriorArtSpec):void{
   rect(ctx,4,66,248,122,spec.floor);
   for(let y=70,row=0;y<188;y+=10,row++){

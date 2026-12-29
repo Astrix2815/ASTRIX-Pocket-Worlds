@@ -55,3 +55,11 @@ Desktop QA on the 120×120 preview showed that the original eight-tree woods gro
 - Replaced smooth ellipse/stroke wildlife renderers with strictly stepped 2px pixel-block silhouettes for songbird, butterfly, rabbit, squirrel, pond fish, bird nest and firefly cluster. Existing fixture IDs and gentle idle-motion profiles are unchanged.
 - Added dedicated interior object art families for seed box, watering can, drying rack/herb bundles, star chart, tide chart, reading desk, dough table, mortar and keepsake display. These match the existing room interaction IDs and render at the existing interaction coordinates; no blocked tile, hitbox, exit or save data changed.
 - Unit coverage asserts the seven wildlife sprites only call the pixel-rectangle API and stay on the 2px grid, plus all eleven bespoke interior interaction IDs resolve to their intended art family.
+
+
+## Heartroot canopy and lookout-cabin detail pass — 29 December 2026
+
+- Rebuilt the Heartroot canopy silhouette from stepped, irregular 4px foliage rows with a second shadow rim, upper canopy highlights and placed leaf clusters. This replaces the repeated oval clumps while preserving the existing landmark footprint, trunk, root arch, waterfall anchors and camera bounds.
+- Enlarged both canopy cabins into legible timber lookout huts with roof tiers, lit windows, doorways, balcony rails and support posts; the elevated branch walkway and lantern anchors remain unchanged.
+- A dedicated renderer test now checks canopy density, cabin pixels, palette variety and 2px grid alignment.
+- No fixture position, collision, navigation, NPC anchor or player-save data changed.

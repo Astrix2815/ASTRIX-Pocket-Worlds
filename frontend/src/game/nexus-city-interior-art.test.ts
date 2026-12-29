@@ -44,24 +44,31 @@ describe('Nexus City bespoke pixel-art interiors',()=>{
     expect(new Set(NEXUS_CITY_INTERIOR_ART_SPECS.map(spec=>spec.pattern)).size).toBe(4);
   });
 
-  it('gives each formerly generic interaction a bespoke pixel-art prop family',()=>{
+  it('maps all stable room interaction IDs to their intended bespoke prop families',()=>{
     const expected:Record<string,string>={
-      'seed-box':'seed-box',
-      'watering':'watering-can',
-      'drying-rack':'herb-rack',
-      'herbs':'herb-rack',
-      'star-chart':'star-chart',
-      'tide-chart':'tide-chart',
-      'reading-desk':'reading-desk',
-      'blueprint':'reading-desk',
-      'dough-table':'dough-table',
-      'mortar':'mortar',
-      'keepsake':'keepsake'
+      'bed':'bed','blueprint':'reading-desk','boat':'boat','bookshelf':'archive-shelf',
+      'catalogue':'catalogue','clock-face':'clock-face','counter':'shop-counter',
+      'craft-table':'craft-table','dining':'dining-table','display':'display-case',
+      'dough-table':'dough-table','drying-rack':'herb-rack','exhibit-a':'gallery-exhibit',
+      'exhibit-b':'gallery-exhibit','front-desk':'front-desk','gear-wall':'gear-wall',
+      'guestbook':'guestbook','guild-board':'guild-board','hearth':'hearth',
+      'herbal-shelf':'herbal-shelf','herbs':'herb-rack','keepsake':'keepsake',
+      'ledger':'shop-ledger','mortar':'mortar','orrery':'orrery','oven':'oven',
+      'parts':'parts-cabinet','pendulum':'pendulum','potting':'potting-bench',
+      'reading-desk':'reading-desk','rope-rack':'rope-rack','seed-box':'seed-box',
+      'seedling':'seedling-bed','shelf':'supply-shelf','star-chart':'star-chart',
+      'sunroom':'sunroom-window','table':'home-tea-table','telescope':'telescope',
+      'tide-chart':'tide-chart','watering':'watering-can','workbench':'workbench'
     };
+    const layoutIds=[...new Set(NEXUS_CITY_INTERIOR_ART_SPECS.flatMap(spec=>
+      getNexusInteriorLayout(spec.buildingId)?.interactions.map(item=>item.id)??[]
+    ))].sort();
+    expect(layoutIds).toEqual(Object.keys(expected).sort());
     for(const [id,family] of Object.entries(expected)){
       expect(getNexusInteriorArtPropFamily(id),id).toBe(family);
       expect(getNexusInteriorArtPropFamily(id.toUpperCase()),id+' is case-insensitive').toBe(family);
     }
+    expect(Object.keys(expected)).toHaveLength(41);
     expect(getNexusInteriorArtPropFamily('generic-table')).toBeUndefined();
   });
 
