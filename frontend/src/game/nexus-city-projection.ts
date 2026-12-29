@@ -8,8 +8,8 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
   tileWidth: 64,
   tileHeight: 32,
   pixelStep: 2,
-  elevationStepPx: 12,
-  maximumElevationLevels: 2,
+  elevationStepPx: 16,
+  maximumElevationLevels: 3,
   foundationDepthPx: 12,
   lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8 }),
   desktopZoom: 1,
@@ -122,13 +122,13 @@ export function nexusGridToIso(
  * grove. They never alter tiles, collision, navigation or saved coordinates.
  */
 const NEXUS_CITY_LANDSCAPE_RISES = Object.freeze([
-  { id: 'meadow-garden-rise', x: 20, y: 20, radiusX: 14, radiusY: 11, maxLevel: 0.75 },
-  { id: 'market-forecourt-rise', x: 60, y: 20, radiusX: 14, radiusY: 10, maxLevel: 0.5 },
-  { id: 'riverside-bank-rise', x: 20, y: 104, radiusX: 11, radiusY: 12, maxLevel: 0.75 },
-  { id: 'whispering-woods-rise', x: 100, y: 102, radiusX: 16, radiusY: 14, maxLevel: 1 }
+  { id: 'meadow-garden-rise', x: 20, y: 20, radiusX: 14, radiusY: 11, maxLevel: 1.25 },
+  { id: 'market-forecourt-rise', x: 60, y: 20, radiusX: 14, radiusY: 10, maxLevel: 1 },
+  { id: 'riverside-bank-rise', x: 20, y: 104, radiusX: 11, radiusY: 12, maxLevel: 1.5 },
+  { id: 'whispering-woods-rise', x: 100, y: 102, radiusX: 16, radiusY: 14, maxLevel: 1.5 }
 ] as const);
 
-/** Observatory Hill remains the tallest landmark; natural rises are lower and gently stepped. */
+/** Observatory Hill is a three-terrace landmark; other districts receive lower organic rises. */
 export function getNexusCityElevationLevel(
   cellX: number,
   cellY: number,
@@ -136,11 +136,14 @@ export function getNexusCityElevationLevel(
 ): number {
   if (!Number.isFinite(cellX) || !Number.isFinite(cellY) || tile === 'water') return 0;
 
-  // The two-tier observatory terrace frames the orrery without forming a broad plateau.
+  // Three concentric terraces give Observatory Hill a readable 48px skyline;
+  // the widest apron is low, while the orrery crown sits at level three.
   const observatoryDistance = Math.hypot((cellX - 100) / 12, (cellY - 20) / 12);
-  let level = observatoryDistance <= 0.22 ? 2 : observatoryDistance <= 0.55 ? 1 : 0;
+  let level = observatoryDistance <= 0.22 ? 3
+    : observatoryDistance <= 0.55 ? 2
+      : observatoryDistance <= 0.85 ? 1 : 0;
 
-  // Quarter-level steps create shallow mounds rather than abrupt one-cell cliffs.
+  // Quarter-level steps create connected ramps rather than abrupt one-cell cliffs.
   // Water is always returned to level zero, preserving river and pond surfaces.
   for (const rise of NEXUS_CITY_LANDSCAPE_RISES) {
     const distance = Math.hypot((cellX - rise.x) / rise.radiusX, (cellY - rise.y) / rise.radiusY);

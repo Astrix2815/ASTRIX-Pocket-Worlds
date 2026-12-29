@@ -22,6 +22,7 @@ This is an original ASTRIX visual system, not a copy of another game's sprites o
 ## Shared scale and camera
 
 - A standard city actor stands at 56 world pixels; petite and tall body classes stand at 52 and 64 pixels.
+- Observatory Hill uses three terraces at 16px per level (48px peak); Meadow, Market, Riverside and Woods use lower quarter-level rises from 16–24px. Water remains at elevation zero.
 - Source rigs are height-normalized from their 100/108/116px authored body crops. Native 26/28/32px body canvases render at 2×, so both paths share 52/56/64px body caps and the same floor contact.
 - The native renderer is no longer expanded horizontally. A body may change silhouette by species and costume, but not by accidentally using a different unit scale.
 - Desktop camera: 1.0×. Phone camera: 0.65×. Heartroot retains its dedicated landmark framing.

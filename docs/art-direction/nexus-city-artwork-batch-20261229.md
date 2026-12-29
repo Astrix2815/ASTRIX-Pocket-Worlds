@@ -88,3 +88,8 @@ The follow-up correction:
 - Gives each exposed raised-terrain face its own diagonal depth value. Ground-top chunks remain batched; only raised faces that need actor occlusion are independent render objects.
 
 This correction does not claim visual approval. The next exact-head desktop/mobile captures must be checked for source/native actor parity, player-to-NPC scale, cliff occlusion from both sides, Heartroot framing, and readability across all six districts.
+
+
+## District topography rebuild — 29 December 2026
+
+The first exact screenshots showed that a two-tier, 12px Observatory rise was too shallow to read as a hill at gameplay scale. The projection-only topography now uses three connected 16px terraces (48px maximum) around the orrery, with a low outer apron. Meadow, Market, Riverside and Woods keep lower quarter-level mounds (20px, 16px, 24px and 24px peaks). Water remains at level zero. These changes affect rendered elevation and bounds only; the 120×120 tile grid, collision, walkability, navigation and saved positions remain unchanged.

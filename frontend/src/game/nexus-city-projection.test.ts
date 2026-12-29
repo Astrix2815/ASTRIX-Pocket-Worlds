@@ -36,8 +36,8 @@ describe('Nexus City soft-isometric projection', () => {
     expect(NEXUS_2_5D_STYLE.tileHeight).toBe(32);
     expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
     expect(NEXUS_2_5D_STYLE.pixelStep).toBe(2);
-    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(12);
-    expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
+    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(16);
+    expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(3);
     expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1);
     expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.65);
   });
@@ -53,13 +53,14 @@ describe('Nexus City soft-isometric projection', () => {
     expect(south.y - origin.y).toBe(16);
   });
 
-  it('sculpts low district relief while keeping the central atrium and water plane calm', () => {
-    expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(2);
-    expect(getNexusCityElevationLevel(106, 20, 'stone')).toBe(1);
-    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(0.75);
-    expect(getNexusCityElevationLevel(60, 20, 'grass')).toBe(0.5);
-    expect(getNexusCityElevationLevel(20, 104, 'sand')).toBe(0.75);
-    expect(getNexusCityElevationLevel(100, 102, 'grass')).toBe(1);
+  it('sculpts three-dimensional district relief while keeping the central atrium and water plane calm', () => {
+    expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(3);
+    expect(getNexusCityElevationLevel(106, 20, 'stone')).toBe(2);
+    expect(getNexusCityElevationLevel(107, 20, 'stone')).toBe(1);
+    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(1.25);
+    expect(getNexusCityElevationLevel(60, 20, 'grass')).toBe(1);
+    expect(getNexusCityElevationLevel(20, 104, 'sand')).toBe(1.5);
+    expect(getNexusCityElevationLevel(100, 102, 'grass')).toBe(1.5);
     expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(0);
     expect(getNexusCityElevationLevel(60, 60, 'stone')).toBe(0);
     expect(getNexusCityElevationLevel(65, 65, 'grass')).toBe(0);
@@ -72,17 +73,17 @@ describe('Nexus City soft-isometric projection', () => {
     const low = nexusGridToIso(100, 20, 0);
     const raised = nexusGridToIso(100, 20, 2);
     expect(low.x).toBe(raised.x);
-    expect(low.y - raised.y).toBe(24);
+    expect(low.y - raised.y).toBe(48);
     const halfHeight = nexusGridToIso(100, 20, 0.5);
-    expect(low.y - halfHeight.y).toBe(6);
+    expect(low.y - halfHeight.y).toBe(8);
   });
 
-  it('uses one compact two-tier Observatory terrace instead of six wide contour bands', () => {
+  it('uses three connected Observatory terraces with a readable outer apron', () => {
     const outer = getNexusCityElevationLevel(106, 20, 'grass');
     const inner = getNexusCityElevationLevel(102, 20, 'grass');
-    expect(outer).toBe(1);
-    expect(inner).toBe(2);
-    expect(getNexusCityElevationLevel(107,20,'grass')).toBe(0);
+    expect(outer).toBe(2);
+    expect(inner).toBe(3);
+    expect(getNexusCityElevationLevel(107,20,'grass')).toBe(1);
     expect(Number.isInteger(outer)).toBe(true);
     expect(Number.isInteger(inner)).toBe(true);
     expect(getNexusCityElevationLevel(100,20,'water')).toBe(0);
