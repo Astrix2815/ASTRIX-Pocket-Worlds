@@ -1,5 +1,5 @@
 import { getWorldClockDate, createDefaultWorldClock, type WorldClockState } from '../core/world-clock';
-import { getSavedAppLanguage, type AppLanguage } from './language';
+import { getSavedAppLanguage, isAppLanguage, type AppLanguage } from './language';
 import {
   NEXUS_WORLD_PACKS,
   getNexusDailyActivitySet,
@@ -174,7 +174,8 @@ function render(): void {
 
   for (const pack of NEXUS_WORLD_PACKS) {
     if (pack.id === 'nexus-city') continue;
-    const detail = copy.realms[pack.id];
+    const realmId = pack.id as TravelRealmId;
+    const detail = copy.realms[realmId];
     const view = getNexusWorldClockView(worldClock, pack.id);
     const daily = getNexusDailyActivitySet(worldClock, 3, pack.id);
     const card = document.createElement('article');
