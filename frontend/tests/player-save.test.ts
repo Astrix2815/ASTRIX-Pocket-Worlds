@@ -166,7 +166,7 @@ describe('versioned player save document', () => {
   it('round-trips daily gift and reply limits inside the unified v8 Player Save', () => {
     const storage = memoryStorage();
     const initial = readPlayerSave(storage);
-    const social = {
+    const social: typeof initial.friendAdventure = {
       ...initial.friendAdventure,
       dailyInteractions: {
         townDate: '2026-12-29',
