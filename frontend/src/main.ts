@@ -3611,6 +3611,8 @@ window.addEventListener('astrix:workspace-state', (event) => {
   if (cityPreviewRequested && !cityPreviewStarted) {
     cityPreviewStarted = true;
     document.documentElement.dataset.previewMode = 'city';
+    // Branch previews enter playable Nexus City directly; keep offline realm travel available.
+    if (playNexusRealmOpen) playNexusRealmOpen.hidden = false;
     dispatch('astrix:lobby-start', true);
   }
 
