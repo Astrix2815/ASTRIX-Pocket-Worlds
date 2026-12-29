@@ -97,6 +97,13 @@ No atlas should be loaded as a full-screen map background or blindly cropped by 
 - Keep HUDs compact and readable, controls accessible, NPC names/interactions clear, and map/navigation information useful without covering the city.
 - Validate camera framing, building scale, resident scale, text readability and touch controls on both desktop and mobile screenshots.
 
+## Unified 2.5D actor volume pass — 2026-12-29
+
+- All compiled NPC body, direction and action frames now receive a code-generated lower-right side plane on the same 2px pixel grid. The source face remains untouched; the foot pivot stays fixed at y=116. Portrait, emotion and accessory/detail frames are not extruded.
+- The 45 native-fallback NPCs, local player, remote multiplayer characters and the ASTRIX player design use the same dark side-plane renderer behind their front plane. The extrusion is generated from each resident's own palette and pose; it does not borrow art or alter identity.
+- Source rig display scale is now archetype-normalized: petite 100×1.12, standard 108×1.12, tall 116×1.19. These target the same visible height as native 26/28/32px bodies at 4.32× while retaining the common bottom/foot pivot.
+- All actors continue to sort by the existing logical ground diagonal; the extra volume is visual-only and stays grouped with the actor's parent. No resident ID, frame index, schedule, tile, collision, navigation, multiplayer protocol or player save is changed.
+
 ## Runtime depth-layer follow-up — 2026-12-29
 
 - Tree body and foreground bough use the same simulated world atmosphere; season changes repaint the whole tree consistently instead of mixing wall-clock and in-game time.

@@ -27,7 +27,18 @@ export const NPC_CHARACTER_ART_FRAME_COUNT = 26;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
 /** Nexus City resident rigs are enlarged for readability without changing other worlds. */
-export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = 1.20;
+export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = 1.12;
+
+/**
+ * Match each compiled 128px source rig to the native 16×32 resident renderer.
+ * Source-body caps are 100/108/116px; native full-body caps are 26/28/32px
+ * at 4.32×, so the three scales share one visible height and ground pivot.
+ */
+export function getNexusCityNpcCharacterArtDisplayScale(
+  bodyArchetype: NpcCharacterBodyArchetype = 'standard'
+): number {
+  return bodyArchetype === 'tall' ? 1.19 : 1.12;
+}
 
 /** Align a cropped NPC body to the shared 128px rig's foot pivot. */
 export function getNpcCharacterArtRigTopOffset(drawHeight:number):number {

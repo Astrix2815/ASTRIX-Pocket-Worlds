@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { extrudeIsoActorFrame } from './npc-iso-extrusion.mjs';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -1099,7 +1100,13 @@ async function buildOne(id,file,archetype) {
     ...details.map((frame, index) => frame ?? actions[index] ?? directions[index] ?? showcase)
   ];
   if (frames.length !== 26) throw new Error('Invalid frame contract for '+id+'.');
-  const atlas = makeNpcAtlas(frames);
+  // Body, direction and action slots receive the same subtle lower-right
+  // bevel. Portrait/emotion/detail frames stay flat because they are not actors.
+  const isoActorFrameIndexes=new Set([0,1,2,3,4,5,14,15,16,17,18,19,20,21]);
+  const isoFrames=frames.map((frame,index)=>isoActorFrameIndexes.has(index)
+    ? Buffer.from(extrudeIsoActorFrame(frame,128,128,116))
+    : frame);
+  const atlas = makeNpcAtlas(isoFrames);
   await sharp(atlas.data,{raw:{width:atlas.width,height:atlas.height,channels:4}})
     .webp({lossless:true,effort:6})
     .toFile(path.join(outputDir,id+'-production.webp'));
@@ -1124,7 +1131,8 @@ async function buildOne(id,file,archetype) {
     actionFallbackSource:actions[0]?'authored-action':frontView?'same-character-front-view':'same-character-showcase',
     detailCalloutsFound:details.filter(Boolean).length,
     detailCalloutSources,
-    fallbackDetailFrames:details.map((frame,index)=>frame?-1:index).filter(index=>index>=0)
+    fallbackDetailFrames:details.map((frame,index)=>frame?-1:index).filter(index=>index>=0),
+    isoDepthExtrudedFrames:[0,1,2,3,4,5,14,15,16,17,18,19,20,21]
   };
 }
 
@@ -1148,7 +1156,7 @@ for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),
 await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
   JSON.stringify({
-    schemaVersion:8,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
+    schemaVersion:9,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,actorDepthExtrusion:'lower-right-4px-4px',
     expressionRig:'head-only-overlay-on-independent-head-anchor',
     legacyReferenceCharacters:buildReports.filter((c)=>c.sourceTier==='legacy-review').map((c)=>c.id),
     magnificProductionCharacters:buildReports.filter((c)=>c.sourceTier==='magnific-production-sheet').map((c)=>c.id),
