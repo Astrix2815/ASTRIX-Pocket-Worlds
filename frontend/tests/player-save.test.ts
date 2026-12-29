@@ -376,7 +376,7 @@ describe('versioned player save document', () => {
 
     const migrated = readPlayerSave(storage);
 
-    expect(migrated.schemaVersion).toBe(7);
+    expect(migrated.schemaVersion).toBe(8);
     expect(migrated.profile.displayName).toBe('V2 Mira');
     expect(migrated.friendAdventure.seeds).toBe(23);
     expect(migrated.storybook.storiesHeard).toBe(4);
