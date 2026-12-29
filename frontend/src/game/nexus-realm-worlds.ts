@@ -1,6 +1,6 @@
 import { createWorld, type WorldDocument, type PlacedDecoration, type TileType, type DecorationType } from '../core/world';
 import { getNexusBuildingFootprint } from './nexus-building-art';
-import { getNexusCityBuildingTextureKey } from './nexus-building-sprites';
+import { getNexusCityBuildingArtMode } from './nexus-building-sprites';
 import { hasAvatarExit, findAvatarSpawn } from '../core/world-avatar';
 import {
   NEXUS_WORLD_PACKS,
@@ -273,8 +273,9 @@ export function createNexusRealmWorld(
   buildingSpots.forEach(([x, y], index) => {
     const buildingId = buildingSprites[index]!;
     const footprint = getNexusBuildingFootprint(buildingId);
-    if (!getNexusCityBuildingTextureKey(buildingId) || !footprint) {
-      throw new Error('Nexus Realm building is missing approved source art: ' + buildingId);
+    const artMode = getNexusCityBuildingArtMode(buildingId);
+    if (!artMode || !footprint) {
+      throw new Error('Nexus Realm building is missing an approved code-art blueprint or footprint: ' + buildingId);
     }
     const [width, height] = footprint;
     const overlaps = occupiedBuildingTiles.some((item) =>
@@ -286,7 +287,7 @@ export function createNexusRealmWorld(
       throw new Error('Nexus Realm building footprint is out of bounds or overlaps: ' + buildingId);
     }
     occupiedBuildingTiles.push({ x, y, width, height });
-    // Reuse the approved Magnific/PixAI source sprite and its existing stable ID.
+    // Reuse the approved Nexus City code-art blueprint and its existing stable ID.
     addDecoration(world, buildingId, 'house', x, y);
   });
   palette.trees.forEach(([x, y], index) => {
