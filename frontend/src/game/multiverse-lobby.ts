@@ -1,6 +1,6 @@
 import { createWorld, type DecorationType, type PlacedDecoration, type WorldDocument } from '../core/world';
 import type { CityFixtureType } from './world-art';
-import { getNexusCityResidentPositions } from './nexus-city-life';
+import { getNexusCityResidentPositions, type NexusCityFestivalId } from './nexus-city-life';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 
@@ -19,6 +19,8 @@ export interface LobbyCityFixture {
   type: CityFixtureType;
   x: number;
   y: number;
+  /** Seasonal set dressing is rendered only on its matching town festival. */
+  festival?: NexusCityFestivalId;
 }
 
 export const NEXUS_CITY_SIZE = Object.freeze({ width: 120, height: 120, tileSize: 32 });
@@ -224,15 +226,15 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'riverside-tree-west-south-bank',type:'tree',x:2,y:108 },
   // Four-season town props, layered at the district edges as visual-only dressing.
   { id:'meadow-fern-garden',type:'fern',x:10,y:24 },
-  { id:'meadow-bloomlight-arch',type:'flower-arch',x:20,y:56 },
-  { id:'market-harvest-crates',type:'harvest-crate',x:60,y:18 },
-  { id:'market-festival-bunting',type:'festival-bunting',x:60,y:4 },
-  { id:'atrium-seasonal-bunting',type:'festival-bunting',x:60,y:96 },
-  { id:'observatory-star-map-table',type:'star-map-table',x:100,y:36 },
-  { id:'riverside-flower-arch',type:'flower-arch',x:20,y:96 },
+  { id:'meadow-bloomlight-arch',type:'flower-arch',x:20,y:56,festival:'bloomlight' },
+  { id:'market-harvest-crates',type:'harvest-crate',x:60,y:18,festival:'harvest' },
+  { id:'market-festival-bunting',type:'festival-bunting',x:60,y:4,festival:'harvest' },
+  { id:'atrium-seasonal-bunting',type:'festival-bunting',x:60,y:96,festival:'snowglow' },
+  { id:'observatory-star-map-table',type:'star-map-table',x:100,y:36,festival:'starfall' },
+  { id:'riverside-flower-arch',type:'flower-arch',x:20,y:96,festival:'bloomlight' },
   { id:'woods-mushroom-ring',type:'mushroom-cluster',x:100,y:104 },
-  { id:'woods-snowglow-snowman',type:'snowman',x:108,y:88 },
-  { id:'woods-autumn-pumpkin-crate',type:'pumpkin-crate',x:88,y:112}
+  { id:'woods-snowglow-snowman',type:'snowman',x:108,y:88,festival:'snowglow' },
+  { id:'woods-autumn-pumpkin-crate',type:'pumpkin-crate',x:88,y:112,festival:'harvest'}
 
 ] as const;
 
