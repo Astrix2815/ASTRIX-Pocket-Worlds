@@ -117,7 +117,6 @@ let latestClock: WorldClockState | null = null;
 let lastRenderKey = '';
 let currentBoard: ReturnType<typeof getNexusCityDailyActivityBoard> | null = null;
 let currentProgress: NexusActivityProgressState | null = null;
-let actionSequence = 0;
 
 function getOrCreateProgress(board: ReturnType<typeof getNexusCityDailyActivityBoard>): NexusActivityProgressState {
   const save = readPlayerSave(window.localStorage);
@@ -290,7 +289,6 @@ window.addEventListener('astrix:daily-activity-action', (event) => {
     try {
       saveProgress(next);
       currentProgress = next;
-      actionSequence += 1;
       renderDailyBoard(true);
     } catch {
       // Keep the local game playable when browser storage is unavailable.
