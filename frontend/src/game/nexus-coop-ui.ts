@@ -32,6 +32,7 @@ const copyButton=document.querySelector<HTMLButtonElement>('#coop-copy-invite');
 const invitePreview=document.querySelector<HTMLElement>('#coop-invite-preview');
 const closeButton=document.querySelector<HTMLButtonElement>('#coop-close');
 const sessionStatus=document.querySelector<HTMLElement>('#coop-session-status');
+const sessionFootnote=document.querySelector<HTMLElement>('#coop-session-footnote');
 const sessionParticipants=document.querySelector<HTMLElement>('#coop-session-participants');
 const sessionObjectives=document.querySelector<HTMLElement>('#coop-session-objectives');
 const sessionStartButton=document.querySelector<HTMLButtonElement>('#coop-start-session');
@@ -67,6 +68,7 @@ function render():void{
 function setStatus(message:string,error=false):void{if(!status)return;status.textContent=message;status.dataset.state=error?'error':'ready';}
 function renderSession():void{
  const copy=SESSION_COPY[language()],s=activeSession;
+ if(sessionFootnote)sessionFootnote.textContent=copy.footnote;
  if(sessionStatus)sessionStatus.textContent=!s?copy.none:s.state==='waiting'?copy.waiting:s.state==='active'?copy.active:s.state==='completed'?copy.done:copy.cancelled;
  if(sessionParticipants){sessionParticipants.replaceChildren();if(s){
   const summary=document.createElement('p');summary.textContent=copy.participants(s.participants.length);sessionParticipants.append(summary);
