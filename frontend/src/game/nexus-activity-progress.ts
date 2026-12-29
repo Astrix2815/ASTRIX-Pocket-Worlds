@@ -47,7 +47,7 @@ export interface NexusActivityProgressState {
 export interface NexusActivityAction {
   actionId: string;
   townDate: string;
-  activityId: NexusWorldActivityId;
+  activityId: NexusTrackedActivityId;
   targetId?: string;
   eventId?: string;
 }
