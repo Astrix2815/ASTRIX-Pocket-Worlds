@@ -156,8 +156,8 @@ export class PocketWorldRoom {
       return meta?.channel === channel;
     }).length;
     const maxConnections = channel === "lobby"
-      ? boundedInteger(this.env.MAX_LOBBY_CONNECTIONS, 64, 32, 64)
-      : boundedInteger(this.env.MAX_VOICE_CONNECTIONS, 16, 8, 16);
+      ? boundedInteger(this.env.MAX_LOBBY_CONNECTIONS, 32, 32, 64)
+      : boundedInteger(this.env.MAX_VOICE_CONNECTIONS, 8, 8, 16);
     if (channelConnections >= maxConnections) {
       return new Response("This room is temporarily at its connection limit. Please retry shortly.", {
         status: 503,
