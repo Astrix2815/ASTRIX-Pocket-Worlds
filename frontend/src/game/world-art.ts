@@ -1143,7 +1143,8 @@ export function drawCityFixture(
   type: CityFixtureType,
   centerX: number,
   centerY: number,
-  identity = ''
+  identity = '',
+  atmosphere?: Pick<WorldAtmosphere, 'dayPart' | 'weather' | 'season'>
 ): void {
   const x = Math.round(centerX);
   const y = Math.round(centerY);
@@ -1534,7 +1535,7 @@ export function drawCityFixture(
     return;
   }
   if(type==='tree'){
-    drawWorldDecoration(graphics,'tree',x,y,identity);
+    drawWorldDecoration(graphics,'tree',x,y,identity,atmosphere);
     return;
   }
 

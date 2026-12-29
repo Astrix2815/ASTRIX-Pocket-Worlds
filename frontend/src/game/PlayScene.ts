@@ -2174,7 +2174,12 @@ export class PlayScene extends Phaser.Scene {
           this.cityFixtureImages.set(fixture.id,image);
           graphic.setDepth(this.getWorldRenderDepth(worldX,worldY)+1.5).setVisible(false);
         }else{
-          drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.type==='world-tree'?fixture.id+':'+getNexusWorldAtmosphere(new Date(),this.world.id).season:fixture.id);
+          const fixtureAtmosphere=this.currentAtmosphere??getNexusWorldAtmosphere(this.getSimulationDate(),this.world.id);
+          drawCityFixture(
+            graphic,fixture.type,point.x,point.y,
+            fixture.type==='world-tree'?fixture.id+':'+fixtureAtmosphere.season:fixture.id,
+            fixtureAtmosphere
+          );
           if(fixture.type==='tree'){
             const treeScale=getNexusCityTreeFixtureDisplayScale(fixture.id);
             // Graphics commands use world coordinates; offset the transformed
@@ -2182,8 +2187,7 @@ export class PlayScene extends Phaser.Scene {
             graphic.setPosition(point.x*(1-treeScale),point.y*(1-treeScale)).setScale(treeScale);
             const canopy=this.add.graphics();
             drawTreeCanopyForeground(
-              canopy,point.x,point.y,fixture.id,
-              getNexusWorldAtmosphere(new Date(),this.world.id)
+              canopy,point.x,point.y,fixture.id,fixtureAtmosphere
             );
             canopy.setPosition(point.x*(1-treeScale),point.y*(1-treeScale))
               .setScale(treeScale)

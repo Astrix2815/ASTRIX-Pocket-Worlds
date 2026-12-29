@@ -20,6 +20,22 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(calls.every(call=>[call.x,call.y,call.width,call.height].every(value=>Number.isFinite(value)&&value%2===0))).toBe(true);
   });
 
+  it('keeps the city tree body and foliage seasonal palette in sync',()=>{
+    const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
+      const calls:Array<[number,number,number,number,number]>=[];
+      let color=0,alpha=1;
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>calls.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'tree',512,640,'woods-tree-03',{season,dayPart:'morning',weather:'sunny'});
+      return calls;
+    };
+    const seasons=(['spring','summer','autumn','winter'] as const).map(render);
+    expect(new Set(seasons.map(calls=>JSON.stringify(calls))).size).toBe(4);
+    expect(seasons.every(calls=>calls.length>100)).toBe(true);
+  });
+
   it('draws a separate seasonal foreground bough for depth-sorted resident occlusion',()=>{
     const calls:Array<{color:number;x:number;y:number;width:number;height:number;alpha:number}>=[];
     let color=0,alpha=1;

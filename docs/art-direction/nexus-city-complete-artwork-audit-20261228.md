@@ -99,6 +99,8 @@ No atlas should be loaded as a full-screen map background or blindly cropped by 
 
 ## Runtime depth-layer follow-up — 2026-12-29
 
+- Tree body and foreground bough use the same simulated world atmosphere; season changes repaint the whole tree consistently instead of mixing wall-clock and in-game time.
+
 - District relief adds shallow projection-only mounds to Meadow, Market, Riverside and Whispering Woods while Observatory Hill stays tallest; the Central Atrium/spawn and all water cells stay level.
 - Ordinary tree fixtures now have a separately rendered lower-canopy bough layer. The trunk/crown stay at the ground anchor; the small foreground foliage object gets its own depth just above the root anchor so nearby residents can pass behind or in front according to the isometric ground diagonal.
 - The overlay reuses the same deterministic species ID and seasonal palette family as its parent tree. It adds no collider, tile, navigation rule, stable ID or saved-world field.
