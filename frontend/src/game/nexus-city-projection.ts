@@ -278,6 +278,20 @@ export function getNexusIsoGrassLeafPalette(
   }
 }
 
+/** Flower clusters stay warm and readable in winter instead of looking like
+ * additional snow specks scattered across the meadow.
+ */
+export function getNexusIsoGrassFlowerPalette(
+  season:NexusIsoSeason='summer'
+):readonly [number,number]{
+  switch(season){
+    case 'spring': return [0xe8aabb,0xffe3a0];
+    case 'summer': return [0xdca0a6,0xffe3a0];
+    case 'autumn': return [0xd88c46,0xffd17a];
+    case 'winter': return [0xd7a6a1,0xe3c58a];
+  }
+}
+
 const SEASONAL_TERRAIN_PALETTES:Readonly<Record<NexusIsoSeason,Readonly<Record<TileType,readonly [number,number,number,number]>>>>=Object.freeze({
   spring:{
     grass:[0x7da95e,0x82ae62,0x85b366,0x7ba45b],
@@ -623,15 +637,15 @@ export function drawNexusIsoTileTop(
       pixel(graphics,mid,tuftX+6,tuftY+2,4,2,0.68);
     }
     // Small flower beds are more visible than isolated pale flecks at gameplay zoom.
-    if((seed&31)===21){
+    if((seed&63)===21){
       const bloomX=centerX+5+((seed>>>12)&3)*2;
       const bloomY=centerY-4+((seed>>>16)&3)*2;
-      const petal=season==='autumn'?0xd88c46:season==='winter'?0xe0e7df:season==='spring'?0xe8aabb:0xdca0a6;
+      const [petal,core]=getNexusIsoGrassFlowerPalette(season);
       pixel(graphics,petal,bloomX,bloomY,4,4,0.96);
       pixel(graphics,petal,bloomX+4,bloomY+2,4,4,0.94);
       pixel(graphics,petal,bloomX+2,bloomY+4,4,2,0.92);
-      pixel(graphics,season==='autumn'?0xffd17a:0xffe3a0,bloomX+2,bloomY+2,2,2,0.98);
-      pixel(graphics,season==='winter'?0xf0f2e9:0x5d8847,bloomX+4,bloomY+6,2,2,0.92);
+      pixel(graphics,core,bloomX+2,bloomY+2,2,2,0.98);
+      pixel(graphics,season==='autumn'?0x876b3c:0x5d8847,bloomX+4,bloomY+6,2,2,0.88);
     }
     if((seed&15)===11){
       const leafX=centerX+9+((seed>>>11)&3)*2;
@@ -650,15 +664,15 @@ export function drawNexusIsoTileTop(
     }
     // Keep wildflowers as occasional readable clusters, not hundreds of
     // isolated pale dashes scattered across the meadow at gameplay zoom.
-    if ((seed & 127) === 37) {
+    if ((seed & 255) === 37) {
       const bloomX=centerX+7+((seed>>>12)&3)*2;
       const bloomY=centerY-3+((seed>>>16)&3)*2;
-      const petal=season==='autumn'?0xd88c46:season==='winter'?0xe0e7df:0xdca0a6;
+      const [petal,core]=getNexusIsoGrassFlowerPalette(season);
       pixel(graphics,petal,bloomX,bloomY,4,4,0.96);
       pixel(graphics,petal,bloomX+4,bloomY+2,4,4,0.94);
       pixel(graphics,petal,bloomX+2,bloomY+4,4,2,0.92);
-      pixel(graphics,season==='autumn'?0xffd17a:0xffe3a0,bloomX+2,bloomY+2,2,2,0.98);
-      pixel(graphics,season==='winter'?0xf0f2e9:0x5d8847,bloomX+4,bloomY+6,2,2,0.92);
+      pixel(graphics,core,bloomX+2,bloomY+2,2,2,0.98);
+      pixel(graphics,season==='autumn'?0x876b3c:0x5d8847,bloomX+4,bloomY+6,2,2,0.88);
     } else if ((seed & 31) === 1) {
       const [leaf,highlight]=getNexusIsoGrassLeafPalette(season);
       pixel(graphics,leaf,centerX-7,centerY+4,4,2,0.78);

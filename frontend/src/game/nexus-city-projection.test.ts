@@ -17,6 +17,7 @@ import {
   isNexusCityCivicPlazaTrimCell,
   getNexusIsoTerrainColor,
   getNexusIsoGrassLeafPalette,
+  getNexusIsoGrassFlowerPalette,
   getNexusIsoPathColor,
   getNexusIsoTerrainPatchSeed,
   getNexusIsoChunkBounds,
@@ -212,6 +213,7 @@ describe('Nexus City soft-isometric projection', () => {
     const luminance=(color:number)=>0.2126*((color>>>16)&255)+0.7152*((color>>>8)&255)+0.0722*(color&255);
     expect(palette).toEqual([0x71866e,0x92a587]);
     expect(palette.every(color=>!paleSnow.has(color)&&luminance(color)<170)).toBe(true);
+    expect(getNexusIsoGrassFlowerPalette('winter')).toEqual([0xd7a6a1,0xe3c58a]);
     let foliagePixels=0;
     for(let y=0;y<40;y++)for(let x=0;x<40;x++){
       let activeColor=0;
@@ -270,7 +272,7 @@ describe('Nexus City soft-isometric projection', () => {
       }
     }
     expect(grassClusterRoots).toBeGreaterThan(200);
-    expect(flowerCentres).toBeGreaterThan(50);
+    expect(flowerCentres).toBeGreaterThan(25);
   });
 
   it('assigns deterministic ground motifs to all six existing district regions',()=>{

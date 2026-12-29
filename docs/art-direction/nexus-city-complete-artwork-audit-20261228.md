@@ -218,3 +218,6 @@ The fresh desktop/mobile previews across all six districts exposed overly regula
 - Enlarges and clarifies the clover, market herb, astral crystal, observatory star and woodland moss/mushroom pixel clusters without adding fixtures.
 
 Unit tests cover the seasonal foliage contrast, deterministic grass silhouettes, and stronger six-district motif presence. No tile data, path samples, collision/navigation, world dimensions, fixture positions, resident IDs/anchors, gateway IDs, estate plots, saves, schemas or multiplayer contracts change. Fresh exact-HEAD desktop/mobile screenshots remain the final acceptance evidence; no merge or Production deployment is implied.
+
+
+The screenshot review also showed that winter flower clusters were frequent enough to read as scattered pale particles. Both flower layers are now less frequent and use a warm muted rose/ochre winter palette; pale frost remains reserved for the intentionally sparse snow-drift pass.

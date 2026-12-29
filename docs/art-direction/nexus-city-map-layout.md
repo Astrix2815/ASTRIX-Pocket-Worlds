@@ -70,3 +70,6 @@ Tests cover the six district regions, deterministic motif coverage, four shoreli
 ### District ground motifs and foliage readability
 
 The six district signatures are painted as low-frequency display-only plant clusters on existing grass diamonds. At normal camera zoom, Meadow Homes reads through clover, Market Street through warm herb leaves, Central Atrium through restrained violet/cyan mineral glints, Observatory Hill through small star marks, Riverside through reeds beside existing water, and Whispering Woods through darker moss and mushroom understory. Keep ordinary winter leaves in sage greens; reserve near-white pixels for sparse frost drifts. Meadow silhouettes should use short irregular stepped blades rather than long horizontal bars. These accents never create decorations, fixtures, blockers or navigation changes.
+
+
+Winter flower clusters use muted rose and ochre rather than near-white petals, and their frequency remains lower than spring/summer meadow blooms so the frost layer does not visually merge with ground decoration.
