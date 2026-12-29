@@ -16,6 +16,7 @@ import {
   type WorldseedSpecies
 } from './nexus-worldseed';
 import { getSavedAppLanguage, type AppLanguage } from './language';
+import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 
 const STORAGE_KEY = 'astrix:nexus-worldseed-garden:v1';
 const PLOT_IDS = Object.freeze([
@@ -86,16 +87,48 @@ function parseSaved(value: unknown): SavedWorldseedGarden | null {
   };
 }
 function loadGarden(): SavedWorldseedGarden {
+  const save = readPlayerSave(window.localStorage);
+  const canonical: SavedWorldseedGarden = {
+    schemaVersion: 1,
+    garden: save.worldSystems.worldseedGarden,
+    journal: [...save.worldSystems.worldseedJournal]
+  };
+  const hasUnifiedProgress = canonical.journal.length > 0 ||
+    Object.values(canonical.garden.plots).some((plot) => plot.speciesId !== null);
+  if (hasUnifiedProgress) return canonical;
+
+  // Migrate an older standalone garden only when the v8 envelope is still empty.
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw && raw.length <= 32_768) return parseSaved(JSON.parse(raw)) ?? freshGarden();
-  } catch { /* Start with a clean, isolated garden if its local record is damaged. */ }
-  return freshGarden();
+    if (raw && raw.length <= 32_768) {
+      const legacy = parseSaved(JSON.parse(raw));
+      if (legacy) {
+        updatePlayerSave(window.localStorage, {
+          worldSystems: {
+            ...save.worldSystems,
+            worldseedGarden: legacy.garden,
+            worldseedJournal: legacy.journal
+          }
+        });
+        window.localStorage.removeItem(STORAGE_KEY);
+        return legacy;
+      }
+    }
+  } catch { /* The validated v8 save remains authoritative if legacy migration fails. */ }
+  return canonical;
 }
 function saveGarden(state: SavedWorldseedGarden): void {
   const raw = JSON.stringify(state);
   if (new TextEncoder().encode(raw).byteLength > 32_768) throw new RangeError('Garden state is too large.');
-  window.localStorage.setItem(STORAGE_KEY, raw);
+  const save = readPlayerSave(window.localStorage);
+  updatePlayerSave(window.localStorage, {
+    worldSystems: {
+      ...save.worldSystems,
+      worldseedGarden: state.garden,
+      worldseedJournal: state.journal
+    }
+  });
+  try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* The v8 save already holds the garden. */ }
 }
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, label: string): HTMLElementTagNameMap[K] {
   const item = document.createElement(tag);
