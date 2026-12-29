@@ -348,7 +348,7 @@ describe('versioned player save document', () => {
     };
     const storage = memoryStorage({ [LEGACY_PLAYER_SAVE_V3_STORAGE_KEY]: JSON.stringify(v3) });
     const migrated = readPlayerSave(storage);
-    expect(migrated.schemaVersion).toBe(7);
+    expect(migrated.schemaVersion).toBe(8);
     expect(migrated.profile.displayName).toBe('V3 Builder');
     expect(migrated.friendAdventure.seeds).toBe(31);
     expect(migrated.storybook.storiesHeard).toBe(7);
@@ -492,7 +492,7 @@ describe('versioned player save document', () => {
 
   it('rejects unsupported versions, invalid nested data and oversized documents', () => {
     const valid = readPlayerSave(memoryStorage());
-    expect(() => parsePlayerSave(JSON.stringify({ ...valid, schemaVersion: 8 }))).toThrow(/invalid or unsupported/);
+    expect(() => parsePlayerSave(JSON.stringify({ ...valid, schemaVersion: 9 }))).toThrow(/invalid or unsupported/);
     expect(() => parsePlayerSave(JSON.stringify({ ...valid, friendAdventure: { schemaVersion: 2, seeds: -1 } }))).toThrow();
     expect(() => parsePlayerSave('x'.repeat(512 * 1024 + 1))).toThrow(/512 KB/);
   });
