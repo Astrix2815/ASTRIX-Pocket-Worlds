@@ -50,7 +50,8 @@ import {
 } from '../game/player-character';
 import {
   parseLegacyWorldseedGardenSave,
-  WORLDSEED_GARDEN_STORAGE_KEY
+  WORLDSEED_GARDEN_STORAGE_KEY,
+  WORLDSEED_STARTER_SPECIES_IDS
 } from '../game/nexus-worldseed';
 import {
   createDefaultNexusWorldSystemsSave,
@@ -281,9 +282,8 @@ function parseLegacyPlayerSaveV1Profile(serialized: string): PlayerProfile {
 }
 
 function worldseedGardenHasProgress(save: NexusWorldSystemsSave): boolean {
-  const starterSpeciesCount = 5;
   return save.worldseedJournal.length > 0 ||
-    save.worldseedGarden.unlockedSpecies.length > starterSpeciesCount ||
+    save.worldseedGarden.unlockedSpecies.length > WORLDSEED_STARTER_SPECIES_IDS.length ||
     Object.values(save.worldseedGarden.plots).some((plot) => plot.speciesId !== null);
 }
 
