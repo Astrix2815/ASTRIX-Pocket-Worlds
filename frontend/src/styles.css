@@ -2421,6 +2421,30 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 }
 
 
+/* Keep the Explore card inside the left gutter so Nexus City stays visible.
+   Expanded Daily Ideas and town-calendar content scroll inside this bounded card. */
+html[data-preview-mode="city"] .play-hud-copy {
+  width: min(238px, calc(100vw - 32px));
+  max-width: 238px;
+}
+html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
+html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
+  max-height: min(32dvh, 280px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 620px) {
+  html[data-preview-mode="city"] .play-hud-copy {
+    width: min(190px, calc(100vw - 148px));
+    max-width: none;
+  }
+  html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
+  html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
+    max-height: min(22dvh, 170px);
+    overflow-y: auto;
+  }
+}
+
 /* ASTRIX Curio Museum — accessible, responsive Moon Archive overlay. */
 .play-museum-dialog {
   width: min(920px, calc(100vw - 24px));
