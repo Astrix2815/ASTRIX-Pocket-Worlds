@@ -1,5 +1,7 @@
-import { getWorldClockDate, createDefaultWorldClock, type WorldClockState } from '../core/world-clock';
+import { createDefaultWorldClock, type WorldClockState } from '../core/world-clock';
 import { getSavedAppLanguage, isAppLanguage, type AppLanguage } from './language';
+import { readPlayerSave } from '../storage/player-save';
+import { getNexusRealmIdForWorldDocument } from './nexus-realm-worlds';
 import {
   NEXUS_WORLD_PACKS,
   getNexusDailyActivitySet,
@@ -18,6 +20,7 @@ type LanguageCopy = {
   title: string;
   subtitle: string;
   current: string;
+  nexusCity: string;
   localTime: string;
   season: string;
   localDate: string;
@@ -32,7 +35,7 @@ type LanguageCopy = {
 const COPY: Readonly<Record<AppLanguage, LanguageCopy>> = {
   en: {
     title: 'Nexus Realm Gates', subtitle: 'Travel between six original ASTRIX realms. Each realm has its own local time, season and daily activities.',
-    current: 'Current realm', localTime: 'Local time', season: 'Season', localDate: 'Realm date',
+    current: 'Current realm', nexusCity: 'Nexus City', localTime: 'Local time', season: 'Season', localDate: 'Realm date',
     enter: 'Enter realm', currentRealm: 'You are here', activities: 'Realm activities',
     noClock: 'The shared World Clock is not available yet.',
     note: 'Your position is saved separately in every realm. Return through the portal in the realm to come back to Nexus City.',
@@ -48,7 +51,7 @@ const COPY: Readonly<Record<AppLanguage, LanguageCopy>> = {
   },
   vi: {
     title: 'Cổng Nexus Realm', subtitle: 'Khám phá sáu thế giới nguyên bản của ASTRIX. Mỗi realm có giờ địa phương, mùa và hoạt động hằng ngày riêng.',
-    current: 'Realm hiện tại', localTime: 'Giờ địa phương', season: 'Mùa', localDate: 'Ngày tại realm',
+    current: 'Realm hiện tại', nexusCity: 'Nexus City', localTime: 'Giờ địa phương', season: 'Mùa', localDate: 'Ngày tại realm',
     enter: 'Đi vào realm', currentRealm: 'Bạn đang ở đây', activities: 'Hoạt động của realm',
     noClock: 'Đồng hồ thế giới chung chưa sẵn sàng.',
     note: 'Vị trí được lưu riêng trong từng realm. Dùng cổng trở về trong thế giới để quay lại Nexus City.',
@@ -64,7 +67,7 @@ const COPY: Readonly<Record<AppLanguage, LanguageCopy>> = {
   },
   ja: {
     title: 'ネクサス・レルムゲート', subtitle: 'ASTRIXオリジナルの6つの世界を旅しよう。各世界には独自の現地時刻、季節、日替わり活動があります。',
-    current: '現在の世界', localTime: '現地時刻', season: '季節', localDate: '現地の日付',
+    current: '現在の世界', nexusCity: 'Nexus City', localTime: '現地時刻', season: '季節', localDate: '現地の日付',
     enter: '世界に入る', currentRealm: '現在地', activities: '世界のアクティビティ',
     noClock: '共通ワールドクロックはまだ利用できません。',
     note: '各世界の位置は個別に保存されます。世界内の帰還ゲートからNexus Cityへ戻れます。',
@@ -80,7 +83,7 @@ const COPY: Readonly<Record<AppLanguage, LanguageCopy>> = {
   },
   'zh-CN': {
     title: 'Nexus 世界之门', subtitle: '探索 ASTRIX 原创的六个世界。每个世界都有自己的当地时间、季节和每日活动。',
-    current: '当前世界', localTime: '当地时间', season: '季节', localDate: '世界日期',
+    current: '当前世界', nexusCity: 'Nexus City', localTime: '当地时间', season: '季节', localDate: '世界日期',
     enter: '进入世界', currentRealm: '你在这里', activities: '世界活动',
     noClock: '共享世界时钟暂不可用。',
     note: '每个世界的位置都会单独保存。使用世界内的返回传送门即可回到 Nexus City。',
@@ -96,7 +99,7 @@ const COPY: Readonly<Record<AppLanguage, LanguageCopy>> = {
   },
   hi: {
     title: 'नेक्सस रियल्म द्वार', subtitle: 'ASTRIX के छह मौलिक संसारों में यात्रा करें। हर संसार का अपना स्थानीय समय, मौसम और दैनिक गतिविधियाँ हैं।',
-    current: 'वर्तमान संसार', localTime: 'स्थानीय समय', season: 'मौसम', localDate: 'संसार की तारीख',
+    current: 'वर्तमान संसार', nexusCity: 'Nexus City', localTime: 'स्थानीय समय', season: 'मौसम', localDate: 'संसार की तारीख',
     enter: 'संसार में जाएँ', currentRealm: 'आप यहाँ हैं', activities: 'संसार की गतिविधियाँ',
     noClock: 'साझा World Clock अभी उपलब्ध नहीं है।',
     note: 'हर संसार में आपकी स्थिति अलग से सहेजी जाती है। Nexus City लौटने के लिए संसार के भीतर वापसी द्वार का उपयोग करें।',
@@ -112,7 +115,7 @@ const COPY: Readonly<Record<AppLanguage, LanguageCopy>> = {
   },
   ko: {
     title: '넥서스 렐름 게이트', subtitle: 'ASTRIX 오리지널 6개 세계를 여행하세요. 각 세계에는 고유한 현지 시각, 계절, 일일 활동이 있습니다.',
-    current: '현재 세계', localTime: '현지 시각', season: '계절', localDate: '세계 날짜',
+    current: '현재 세계', nexusCity: 'Nexus City', localTime: '현지 시각', season: '계절', localDate: '세계 날짜',
     enter: '세계로 들어가기', currentRealm: '현재 위치', activities: '세계 활동',
     noClock: '공유 월드 시계를 아직 사용할 수 없습니다.',
     note: '각 세계의 위치는 따로 저장됩니다. 세계 안의 귀환 포털을 통해 Nexus City로 돌아오세요.',
@@ -146,7 +149,10 @@ const status = document.querySelector<HTMLElement>('#nexus-realm-status');
 const cards = document.querySelector<HTMLElement>('#nexus-realm-cards');
 const note = document.querySelector<HTMLElement>('#nexus-realm-note');
 
-let worldClock: WorldClockState = createDefaultWorldClock(Date.now());
+let worldClock: WorldClockState = (() => {
+  try { return readPlayerSave(window.localStorage).worldClock; }
+  catch { return createDefaultWorldClock(); }
+})();
 let currentWorldId: string = 'nexus-city';
 let language: AppLanguage = getSavedAppLanguage();
 
@@ -162,14 +168,18 @@ function render(): void {
   const copy = COPY[language];
   if (title) title.textContent = copy.title;
   if (subtitle) subtitle.textContent = copy.subtitle;
-  if (note) note.textContent = copy.note;
+  if (note) note.textContent = copy.note + ' ' + copy.returnHint;
   cards.replaceChildren();
 
-  const clockStatus = getWorldClockDate(worldClock).toISOString().slice(0, 10);
+  const activeRealmId = getNexusRealmIdForWorldDocument(currentWorldId) ?? 'nexus-city';
+  const activeView = getNexusWorldClockView(worldClock, activeRealmId);
+  const currentTitle = activeRealmId === 'nexus-city'
+    ? copy.nexusCity
+    : copy.realms[activeRealmId].title;
   if (status) {
-    status.textContent = currentWorldId === 'nexus-city'
-      ? copy.current + ': Nexus City · ' + clockStatus
-      : copy.current + ': ' + currentWorldId + ' · ' + clockStatus;
+    status.textContent = copy.current + ': ' + currentTitle + ' · ' +
+      String(activeView.hour).padStart(2, '0') + ':' + String(activeView.minute).padStart(2, '0') + ' · ' +
+      (SEASONS[language][activeView.season] ?? activeView.season) + ' · ' + activeView.townDate;
   }
 
   for (const pack of NEXUS_WORLD_PACKS) {
