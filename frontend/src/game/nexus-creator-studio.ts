@@ -71,7 +71,7 @@ export function createNexusClipStoryboard(state: NexusCreatorStudioState, clip: 
       !validId(clip.templateId) || !clip.title.trim() || clip.title.length > 64 ||
       !clip.sceneIds.length || clip.sceneIds.length > 8 || !unique(clip.sceneIds) ||
       clip.soundCueIds.length > 8 || clip.soundCueIds.some((id) => !validId(id)) ||
-      !Number.isInteger(clip.durationSeconds) || clip.durationSeconds < 5 || clip.durationSeconds > 60 ||
+      typeof clip.durationSeconds !== 'number' || !Number.isInteger(clip.durationSeconds) || clip.durationSeconds < 5 || clip.durationSeconds > 60 ||
       !validDate(clip.createdAt)) throw new TypeError('Invalid short-clip storyboard');
   return { ...state, clips: [...state.clips, { ...clip, sceneIds: [...clip.sceneIds], soundCueIds: [...clip.soundCueIds] }] };
 }
