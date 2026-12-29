@@ -106,28 +106,40 @@ test("creates a seven-day public visitor link from a currently signed Bot snapsh
   assert.equal(JSON.stringify(publicSnapshot).includes(DISCORD_ID), false);
 });
 
-test("rejects placement entries outside the strict Museum share contract", async () => {
+test("rejects malformed placement shape and duplicate Curios or pedestals", async () => {
   const database = createSqlRouter();
-  const invalid = [
-    { canonicalId: "ASTRIX:CUR-001", galleryId: "starbound-atlas", pedestalIndex: 0, displayName: "spoofed" },
-    { canonicalId: "ASTRIX:CUR-999", galleryId: "starbound-atlas", pedestalIndex: 0 },
-    { canonicalId: "ASTRIX:CUR-001", galleryId: "chronicles-beyond-time", pedestalIndex: 0 },
-    { canonicalId: "ASTRIX:CUR-001", galleryId: "starbound-atlas", pedestalIndex: 5 },
-    { canonicalId: "ASTRIX:CUR-001", galleryId: "starbound-atlas", pedestalIndex: 0 },
-    { canonicalId: "ASTRIX:CUR-002", galleryId: "starbound-atlas", pedestalIndex: 0 }
+  const malformedBodies = [
+    { placements: [{ canonicalId: "ASTRIX:CUR-001", galleryId: "starbound-atlas", pedestalIndex: 0, displayName: "spoofed" }] },
+    { placements: [{ canonicalId: "ASTRIX:CUR-001", galleryId: "starbound-atlas", pedestalIndex: 5 }] },
+    { placements: [validPlacement[0], validPlacement[0]] },
+    { placements: [
+      { canonicalId: "ASTRIX:CUR-001", galleryId: "starbound-atlas", pedestalIndex: 0 },
+      { canonicalId: "ASTRIX:CUR-002", galleryId: "starbound-atlas", pedestalIndex: 0 }
+    ] }
   ];
-  for (const placement of invalid) {
+  for (const body of malformedBodies) {
     const response = await handleAstrixMuseumApi(
-      request("/api/pocket-worlds/museum/share", "POST", { placements: [placement] }), env,
+      request("/api/pocket-worlds/museum/share", "POST", body), env,
       { verifyToken, createSql: () => database.sql, fetcher: async () => new Response(JSON.stringify(await signedSnapshot())) }
     );
     assert.equal(response.status, 400);
   }
-  const wrongOwnerGallery = await handleAstrixMuseumApi(
-    request("/api/pocket-worlds/museum/share", "POST", { placements: [{ canonicalId: "ASTRIX:CUR-001", galleryId: "chronicles-beyond-time", pedestalIndex: 0 }] }), env,
-    { verifyToken, createSql: () => database.sql, fetcher: async () => new Response(JSON.stringify(await signedSnapshot())) }
-  );
-  assert.equal(wrongOwnerGallery.status, 409);
+  assert.equal(database.statements.length, 0);
+});
+
+test("rejects Curios that are not owned or are placed in the wrong gallery", async () => {
+  const database = createSqlRouter();
+  for (const placement of [
+    { canonicalId: "ASTRIX:CUR-999", galleryId: "starbound-atlas", pedestalIndex: 0 },
+    { canonicalId: "ASTRIX:CUR-001", galleryId: "chronicles-beyond-time", pedestalIndex: 0 }
+  ]) {
+    const response = await handleAstrixMuseumApi(
+      request("/api/pocket-worlds/museum/share", "POST", { placements: [placement] }), env,
+      { verifyToken, createSql: () => database.sql, fetcher: async () => new Response(JSON.stringify(await signedSnapshot())) }
+    );
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).code, "MUSEUM_OWNERSHIP_CHANGED");
+  }
 });
 
 test("enforces the active public share limit", async () => {
