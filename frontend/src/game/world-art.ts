@@ -806,20 +806,28 @@ export function drawWorldDecoration(
     return;
   }
   if (type === 'flower') {
-    oval(graphics, 0x3e5e3f, cx + 1, cy + 10, 31, 8, 0.18);
+    // The 36 stable legacy flower anchors now read as compact planted islands:
+    // a connected leaf bed supports three distinct flower heads, not pale specks.
+    oval(graphics,0x294b37,cx+1,cy+10,38,11,0.22);
+    oval(graphics,0x3d7044,cx-11,cy+6,20,8,0.94);
+    oval(graphics,0x56864b,cx+1,cy+5,23,9,0.96);
+    oval(graphics,0x79a95d,cx+12,cy+7,15,7,0.92);
+    pixel(graphics,0x9aba72,cx-8,cy+5,8,2,0.92);
+    pixel(graphics,0x9aba72,cx+8,cy+6,8,2,0.90);
     const blooms = [
-      { x: cx - 10, y: cy + 1, color: variant & 1 ? 0xd88eaa : 0xc76e82 },
-      { x: cx + 1, y: cy - 5, color: variant & 1 ? 0xe9b45f : 0xe4a45e },
-      { x: cx + 11, y: cy + 2, color: variant & 2 ? 0x9f85c0 : 0x8c6aa0 }
+      { x: cx - 11, y: cy + 1, color: variant & 1 ? 0xd88eaa : 0xc76e82 },
+      { x: cx + 1, y: cy - 6, color: variant & 1 ? 0xe9b45f : 0xe4a45e },
+      { x: cx + 13, y: cy + 1, color: variant & 2 ? 0x9f85c0 : 0x8c6aa0 }
     ];
-    for (const bloom of blooms) {
-      stroke(graphics, 0x477a45, 1.5, bloom.x, bloom.y + 5, bloom.x - 1, cy + 10, 0.9);
-      oval(graphics, 0x6b9e50, bloom.x - 7, cy + 5, 9, 4, 0.9);
-      oval(graphics, 0x7eaa58, bloom.x + 1, cy + 6, 8, 4, 0.9);
-      oval(graphics, bloom.color, bloom.x - 4, bloom.y - 1, 7, 7, 0.96);
-      oval(graphics, bloom.color, bloom.x + 1, bloom.y - 4, 7, 7, 0.96);
-      oval(graphics, bloom.color, bloom.x + 4, bloom.y + 1, 7, 7, 0.96);
-      oval(graphics, 0xf3d894, bloom.x, bloom.y, 5, 5, 1);
+    for (const [index,bloom] of blooms.entries()) {
+      stroke(graphics,0x477a45,2,bloom.x,bloom.y+6,bloom.x-1,cy+10,0.92);
+      oval(graphics,0x6b9e50,bloom.x-8,cy+5,11,5,0.94);
+      oval(graphics,0x7eaa58,bloom.x+1,cy+6,10,5,0.94);
+      oval(graphics,bloom.color,bloom.x-5,bloom.y-1,9,8,0.98);
+      oval(graphics,bloom.color,bloom.x+1,bloom.y-5,9,8,0.98);
+      oval(graphics,bloom.color,bloom.x+5,bloom.y+1,8,7,0.98);
+      oval(graphics,index===1?0xffe3a0:0xf2d18d,bloom.x,bloom.y,5,5,1);
+      pixel(graphics,0x3d7044,bloom.x+5,cy+5,5,2,0.90);
     }
     return;
   }

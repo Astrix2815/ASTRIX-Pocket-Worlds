@@ -292,6 +292,25 @@ export function getNexusIsoGrassFlowerPalette(
   }
 }
 
+export type NexusIsoGrassGroundDetail='meadow-tuft'|'fern-patch'|'moss-patch'|'wildflower-bed';
+
+/**
+ * Low-density ground dressing: broad readable clusters instead of isolated
+ * 2px leaf and petal flecks. The bit masks are mutually exclusive.
+ */
+export function getNexusIsoGrassGroundDetail(
+  cellX:number,
+  cellY:number
+):NexusIsoGrassGroundDetail|undefined{
+  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
+  const seed=hashCell(cellX,cellY);
+  if((seed&127)===0x65)return 'wildflower-bed'; // 1/128 cells
+  if((seed&63)===0x2b)return 'fern-patch';       // 1/64 cells
+  if((seed&63)===0x17)return 'moss-patch';       // 1/64 cells
+  if((seed&31)===0x0d)return 'meadow-tuft';      // 1/32 cells
+  return undefined;
+}
+
 const SEASONAL_TERRAIN_PALETTES:Readonly<Record<NexusIsoSeason,Readonly<Record<TileType,readonly [number,number,number,number]>>>>=Object.freeze({
   spring:{
     grass:[0x7da95e,0x82ae62,0x85b366,0x7ba45b],
@@ -620,79 +639,74 @@ export function drawNexusIsoTileTop(
     }
     if((seed&7)===2)pixel(graphics,0xe7d3a5,centerX+14,centerY+1,4,2,0.58);
   } else if (visualTile === 'grass') {
-    // Larger, grouped tufts give broad meadows a readable natural texture
-    // without tinting every tile or making a visible checkerboard.
-    const clumpPalette:readonly [number,number,number]=season==='autumn'
+    const detail=getNexusIsoGrassGroundDetail(cellX,cellY);
+    const [leaf,leafLight]=getNexusIsoGrassLeafPalette(season);
+    const seasonalPlantPalette:readonly [number,number,number]=season==='autumn'
       ? [0x75583b,0xa77e3e,0xd7aa5c]
       : season==='winter'
         ? [0x657d63,0x9aa889,0xd0d9c4]
         : season==='spring'
           ? [0x46734a,0x77a95f,0xc1d78a]
           : [0x436f43,0x6d9b52,0xa5c978];
-    const [dark,mid,light]=clumpPalette;
-    if((seed&7)===0){
-      // Asymmetric low meadow clumps: short broken shadows and stepped leaves
-      // replace the repeated long horizontal bars seen at gameplay zoom.
-      const clumpX=centerX-16+((seed>>>3)&7)*2;
-      const clumpY=centerY-5+((seed>>>8)&3)*2;
-      pixel(graphics,dark,clumpX+2,clumpY+7,6,2,0.56);
-      pixel(graphics,mid,clumpX,clumpY+3,4,4,0.82);
-      pixel(graphics,mid,clumpX+4,clumpY,4,8,0.88);
-      pixel(graphics,light,clumpX+8,clumpY+2,4,6,0.82);
-      pixel(graphics,light,clumpX+12,clumpY+5,2,3,0.68);
-    }else if((seed&7)===4){
-      // A second silhouette is now reachable and gives the meadow a lighter,
-      // three-blade rhythm instead of repeating the same clump on every tile.
-      const tuftX=centerX-15+((seed>>>3)&7)*2;
-      const tuftY=centerY-2+((seed>>>8)&3)*2;
-      pixel(graphics,dark,tuftX,tuftY+3,2,3,0.64);
-      pixel(graphics,mid,tuftX+2,tuftY+1,2,5,0.82);
-      pixel(graphics,light,tuftX+4,tuftY-2,2,8,0.86);
-      pixel(graphics,mid,tuftX+6,tuftY+2,4,2,0.68);
-    }
-    // Small flower beds are more visible than isolated pale flecks at gameplay zoom.
-    if((seed&63)===21){
-      const bloomX=centerX+5+((seed>>>12)&3)*2;
-      const bloomY=centerY-4+((seed>>>16)&3)*2;
+    const [dark,mid,light]=seasonalPlantPalette;
+    const offsetX=((seed>>>8)&3)*2-2;
+    const offsetY=((seed>>>13)&3)*2-2;
+
+    if(detail==='meadow-tuft'){
+      // A wider, irregular five-blade clump reads as grass at gameplay zoom.
+      const x=centerX-13+offsetX,y=centerY-4+offsetY;
+      pixel(graphics,dark,x+2,y+8,18,2,0.52);
+      pixel(graphics,mid,x,y+4,4,6,0.86);
+      pixel(graphics,mid,x+4,y+1,4,9,0.90);
+      pixel(graphics,light,x+8,y-2,4,12,0.92);
+      pixel(graphics,mid,x+12,y+1,4,9,0.90);
+      pixel(graphics,light,x+16,y+4,4,6,0.82);
+      pixel(graphics,leafLight,x+6,y,2,4,0.90);
+      pixel(graphics,leafLight,x+14,y+2,2,4,0.86);
+    }else if(detail==='fern-patch'){
+      // Two layered fern fans share a dark root and broad, stepped leaflets.
+      const x=centerX-16+offsetX,y=centerY-3+offsetY;
+      pixel(graphics,0x355c42,x+2,y+8,24,3,0.54);
+      pixel(graphics,leaf,x+4,y+4,8,5,0.92);
+      pixel(graphics,leafLight,x+2,y+2,6,3,0.90);
+      pixel(graphics,leaf,x+10,y,6,8,0.96);
+      pixel(graphics,leafLight,x+12,y-2,4,5,0.94);
+      pixel(graphics,leaf,x+16,y+3,8,5,0.92);
+      pixel(graphics,leafLight,x+20,y+1,5,3,0.90);
+      pixel(graphics,mid,x,y+7,6,3,0.84);
+      pixel(graphics,0x3f714d,x+8,y+7,12,3,0.84);
+    }else if(detail==='moss-patch'){
+      // A low, broad moss island adds texture to the grass without looking
+      // like another flower or a row of horizontal bars.
+      const x=centerX-14+offsetX,y=centerY-3+offsetY;
+      pixel(graphics,0x355b40,x+2,y+6,22,4,0.50);
+      pixel(graphics,0x436f49,x,y+3,8,5,0.86);
+      pixel(graphics,0x547d4b,x+4,y,8,7,0.92);
+      pixel(graphics,0x6e9554,x+10,y+2,8,5,0.92);
+      pixel(graphics,0x4d7848,x+16,y+3,8,4,0.88);
+      pixel(graphics,0x86ab65,x+5,y+1,4,2,0.90);
+      pixel(graphics,0x9ab975,x+13,y+3,4,2,0.86);
+    }else if(detail==='wildflower-bed'){
+      // Three connected flower heads rise from a wide green leaf base; none
+      // are rendered as solitary pale 2px specks.
+      const x=centerX-16+offsetX,y=centerY-4+offsetY;
       const [petal,core]=getNexusIsoGrassFlowerPalette(season);
-      pixel(graphics,petal,bloomX,bloomY,4,4,0.96);
-      pixel(graphics,petal,bloomX+4,bloomY+2,4,4,0.94);
-      pixel(graphics,petal,bloomX+2,bloomY+4,4,2,0.92);
-      pixel(graphics,core,bloomX+2,bloomY+2,2,2,0.98);
-      pixel(graphics,season==='autumn'?0x876b3c:0x5d8847,bloomX+4,bloomY+6,2,2,0.88);
+      pixel(graphics,0x355c42,x+2,y+9,24,2,0.48);
+      pixel(graphics,leaf,x+2,y+5,8,5,0.92);
+      pixel(graphics,leafLight,x+4,y+3,6,4,0.94);
+      pixel(graphics,leaf,x+10,y+4,8,6,0.94);
+      pixel(graphics,leafLight,x+14,y+2,6,4,0.94);
+      pixel(graphics,leaf,x+20,y+5,6,4,0.92);
+      const flowers=[{x:x+5,y:y+1},{x:x+13,y:y-2},{x:x+21,y:y+2}];
+      for(const bloom of flowers){
+        pixel(graphics,petal,bloom.x-2,bloom.y,6,4,0.96);
+        pixel(graphics,petal,bloom.x,bloom.y-2,4,8,0.96);
+        pixel(graphics,core,bloom.x,bloom.y+2,2,2,0.98);
+      }
     }
-    if((seed&15)===11){
-      const leafX=centerX+9+((seed>>>11)&3)*2;
-      const leafY=centerY+2+((seed>>>17)&1)*2;
-      const [leaf,highlight]=getNexusIsoGrassLeafPalette(season);
-      pixel(graphics,leaf,leafX+2,leafY+2,6,2,0.82);
-      pixel(graphics,highlight,leafX+4,leafY,4,2,0.84);
-      pixel(graphics,leaf,leafX+8,leafY+2,2,2,0.72);
-    }
-    if(season==='winter'&&(seed&2047)===0x8b){
-      const frostX=centerX-20+((seed>>>6)&7)*4;
-      const frostY=centerY-8+((seed>>>10)&5)*2;
-      pixel(graphics,0xe4eee6,frostX,frostY,10,4,0.70);
-      pixel(graphics,0xf2f6f0,frostX+4,frostY-2,6,2,0.76);
-      pixel(graphics,0xd4e3d8,frostX+10,frostY+4,4,2,0.62);
-    }
-    // Keep wildflowers as occasional readable clusters, not hundreds of
-    // isolated pale dashes scattered across the meadow at gameplay zoom.
-    if ((seed & 255) === 37) {
-      const bloomX=centerX+7+((seed>>>12)&3)*2;
-      const bloomY=centerY-3+((seed>>>16)&3)*2;
-      const [petal,core]=getNexusIsoGrassFlowerPalette(season);
-      pixel(graphics,petal,bloomX,bloomY,4,4,0.96);
-      pixel(graphics,petal,bloomX+4,bloomY+2,4,4,0.94);
-      pixel(graphics,petal,bloomX+2,bloomY+4,4,2,0.92);
-      pixel(graphics,core,bloomX+2,bloomY+2,2,2,0.98);
-      pixel(graphics,season==='autumn'?0x876b3c:0x5d8847,bloomX+4,bloomY+6,2,2,0.88);
-    } else if ((seed & 31) === 1) {
-      const [leaf,highlight]=getNexusIsoGrassLeafPalette(season);
-      pixel(graphics,leaf,centerX-7,centerY+4,4,2,0.78);
-      pixel(graphics,highlight,centerX-5,centerY+2,2,4,0.80);
-    }
-    // Small district-specific ground motifs sit only on the existing grass layer.
+
+    // District-specific signatures are larger material/plant clusters and
+    // stay on existing grass, clear of road, plaza and shoreline boundaries.
     const hasWaterEdge=Boolean(neighbours&&[
       neighbours.north,neighbours.east,neighbours.south,neighbours.west
     ].some(value=>value==='water'));
@@ -705,65 +719,70 @@ export function drawNexusIsoTileTop(
     if(districtAccent){
       switch(districtAccent){
         case 'meadow-clover':{
-          const x=centerX-7+((seed>>>8)&3)*2,y=centerY+2+((seed>>>12)&1)*2;
-          pixel(graphics,season==='autumn'?0x927a3e:0x4e8249,x,y+2,6,2,0.78);
-          pixel(graphics,season==='autumn'?0xc4a653:0x78ac5e,x+2,y,4,4,0.92);
-          pixel(graphics,0xf2dca0,x+8,y+2,2,2,0.88);
-          pixel(graphics,0x628d4b,x+4,y+4,4,2,0.76);
+          const x=centerX-8+offsetX,y=centerY+offsetY;
+          pixel(graphics,0x355c42,x+2,y+7,16,3,0.42);
+          pixel(graphics,0x4e8249,x,y+3,8,5,0.90);
+          pixel(graphics,0x78ac5e,x+4,y,8,6,0.94);
+          pixel(graphics,0x5f9255,x+10,y+3,8,5,0.92);
+          pixel(graphics,0xe4c98c,x+13,y+2,3,3,0.94);
           break;
         }
         case 'market-leaf':{
-          const x=centerX-5+((seed>>>9)&3)*2,y=centerY-3+((seed>>>13)&3)*2;
-          pixel(graphics,0x805b39,x,y+4,8,2,0.78);
-          pixel(graphics,0xb57b43,x+2,y+2,6,4,0.90);
-          pixel(graphics,0xe1b05f,x+4,y,4,2,0.92);
-          pixel(graphics,0x7c8b56,x+8,y+2,2,2,0.86);
+          const x=centerX-8+offsetX,y=centerY-3+offsetY;
+          pixel(graphics,0x654936,x+2,y+7,18,2,0.46);
+          pixel(graphics,0x805b39,x,y+4,8,4,0.90);
+          pixel(graphics,0xb57b43,x+4,y,8,6,0.94);
+          pixel(graphics,0xe1b05f,x+10,y+1,6,4,0.94);
+          pixel(graphics,0x7c8b56,x+16,y+4,4,3,0.88);
           break;
         }
         case 'atrium-crystal':{
-          const x=centerX-3+((seed>>>8)&3)*2,y=centerY-5+((seed>>>12)&3)*2;
-          pixel(graphics,0x53638b,x,y+4,8,4,0.46);
-          pixel(graphics,0x9b7bff,x+2,y+2,2,6,0.82);
-          pixel(graphics,0x8acfd0,x+4,y,4,4,0.88);
-          pixel(graphics,0xd2e8e2,x+6,y+2,2,4,0.82);
-          pixel(graphics,0xf0e5bd,x+4,y+2,2,2,0.96);
+          const x=centerX-7+offsetX,y=centerY-5+offsetY;
+          pixel(graphics,0x53638b,x,y+7,18,3,0.48);
+          pixel(graphics,0x6f65a0,x+2,y+3,8,7,0.72);
+          pixel(graphics,0x9b7bff,x+5,y,4,9,0.92);
+          pixel(graphics,0x8acfd0,x+9,y+2,6,6,0.92);
+          pixel(graphics,0xd2e8e2,x+12,y+1,4,7,0.90);
+          pixel(graphics,0xf0e5bd,x+10,y+3,2,3,0.94);
           break;
         }
         case 'observatory-star':{
-          const x=centerX-5+((seed>>>8)&3)*2,y=centerY-5+((seed>>>12)&3)*2;
-          pixel(graphics,0x8a8050,x,y+4,10,2,0.48);
-          pixel(graphics,0xe3c879,x+4,y,2,8,0.92);
-          pixel(graphics,0xe3c879,x+2,y+2,6,4,0.94);
-          pixel(graphics,0xffefc1,x+4,y+2,2,2,0.98);
-          pixel(graphics,0x83aabd,x+8,y+5,2,2,0.84);
+          const x=centerX-6+offsetX,y=centerY-5+offsetY;
+          pixel(graphics,0x8a8050,x,y+8,18,2,0.42);
+          pixel(graphics,0xc4a653,x+3,y+4,12,4,0.74);
+          pixel(graphics,0xe3c879,x+7,y,4,12,0.94);
+          pixel(graphics,0xe3c879,x+4,y+3,10,6,0.94);
+          pixel(graphics,0xffefc1,x+8,y+4,2,3,0.98);
+          pixel(graphics,0x83aabd,x+13,y+8,3,2,0.86);
           break;
         }
         case 'riverside-reeds':{
           const edge=neighbours?.north==='water'?'north'
             :neighbours?.east==='water'?'east'
               :neighbours?.south==='water'?'south':'west';
-          const x=edge==='east'?centerX+14:edge==='west'?centerX-18:centerX-8+((seed>>>8)&3)*2;
-          const y=edge==='north'?centerY-10:edge==='south'?centerY+4:centerY-2+((seed>>>12)&3)*2;
-          pixel(graphics,0x476d58,x,y,2,8,0.82);
-          pixel(graphics,0x5e936b,x+4,y-2,2,10,0.88);
-          pixel(graphics,0xb4a36a,x+6,y-4,2,6,0.88);
-          pixel(graphics,0x6f9771,x-2,y+4,4,2,0.80);
+          const x=edge==='east'?centerX+12:edge==='west'?centerX-20:centerX-9+offsetX;
+          const y=edge==='north'?centerY-9:edge==='south'?centerY+2:centerY-3+offsetY;
+          pixel(graphics,0x355c42,x-2,y+5,14,3,0.46);
+          pixel(graphics,0x476d58,x,y,2,9,0.88);
+          pixel(graphics,0x5e936b,x+4,y-2,2,11,0.92);
+          pixel(graphics,0x83ac69,x+8,y,2,8,0.88);
+          pixel(graphics,0xb4a36a,x+4,y-5,2,5,0.88);
           break;
         }
         case 'woods-moss':{
-          const x=centerX-9+((seed>>>8)&7)*2,y=centerY+2+((seed>>>12)&3)*2;
-          pixel(graphics,0x355b40,x,y+3,12,3,0.82);
-          pixel(graphics,0x547d4b,x+2,y,6,5,0.92);
-          pixel(graphics,0x7d9e57,x+6,y+1,4,4,0.92);
-          pixel(graphics,0x9b6850,x+10,y-2,4,5,0.96);
-          pixel(graphics,0xf0d0a0,x+12,y-2,2,2,0.94);
+          const x=centerX-10+offsetX,y=centerY-1+offsetY;
+          pixel(graphics,0x294d39,x,y+7,22,4,0.56);
+          pixel(graphics,0x355b40,x+1,y+3,10,6,0.92);
+          pixel(graphics,0x547d4b,x+5,y,9,7,0.94);
+          pixel(graphics,0x7d9e57,x+11,y+2,7,5,0.94);
+          pixel(graphics,0x9b6850,x+17,y-2,5,7,0.96);
+          pixel(graphics,0xf0d0a0,x+19,y,2,2,0.94);
           break;
         }
       }
     }
     if(season==='winter'){
-      // Winter snow is painted as occasional larger drifts, not thousands of
-      // tiny white dashes. Most meadow cells stay visibly green and walkable.
+      // Static frost remains sparse; warm petals do not compete with snow.
       if((seed&2047)===0x35){
         const driftX=centerX-19+(seed%5)*4;
         const driftY=centerY-7+((seed>>>9)&1)*4;
@@ -776,7 +795,7 @@ export function drawNexusIsoTileTop(
         pixel(graphics,0xf7faf5,centerX-7,centerY-7,6,2,0.82);
       }
     }
-  } else if (visualTile === 'water') {
+} else if (visualTile === 'water') {
     // Short directional glints keep the river surface moving without a tile grid.
     const rippleX=centerX-20+((seed>>>5)&7)*4;
     const rippleY=centerY-4+((seed>>>11)&5)*2;

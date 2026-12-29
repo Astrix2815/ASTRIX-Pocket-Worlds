@@ -79,6 +79,26 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     }
   });
 
+  it('renders stable flowers as connected leaf beds with three readable blooms',()=>{
+    const render=(identity:string)=>{
+      let color=0;
+      const pixels:Array<[number,number,number,number]>= [];
+      const graphics={
+        fillStyle:(next:number)=>{color=next;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldDecoration(graphics,'flower',128,160,identity);
+      return pixels;
+    };
+    const a=render('city-flower-01'),b=render('city-flower-02');
+    expect(a.length).toBeGreaterThan(70);
+    expect(b.length).toBeGreaterThan(70);
+    expect(a).not.toEqual(b);
+    expect([...a,...b].every(([,x,y,width,height])=>
+      [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)
+    )).toBe(true);
+  });
+
   it('renders large layered grove crowns taller than a player sprite', () => {
     const rectangles: Array<[number,number,number,number]> = [];
     const graphics = {

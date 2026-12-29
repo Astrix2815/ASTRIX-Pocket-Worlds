@@ -243,3 +243,10 @@ This batch enriches the existing, stable scene without introducing a new placed 
 A provenance correction records that the active Nexus Play Mode atlas preload currently includes only the general-store interior preview. All outdoor buildings, gateways, trees and 150 fixture positions are code-drawn; outdoor source atlases and the new six-district concept remain archived references. Automated tests cover deterministic water detail frequency, water-only placement, identity-driven prop variation and 2px-snapped fixture pixels.
 
 No fixture IDs/coordinates, map dimensions, ground tiles, road/river routes, collision/navigation, gateway anchors, building footprints, resident IDs/positions, save data, estate plots, schemas or multiplayer contracts change.
+
+
+## 2026-12-29 visual-review pass 8 — meadow ground clusters, not grass confetti
+
+The exact-HEAD meadow screenshot showed that the previous 1/16 leaf marks and 1/64 petal clusters still read as tiny dots at the gameplay zoom. The ground layer now uses mutually exclusive, deterministic cluster types at a combined rate of roughly 7% of grass cells: meadow tufts (1/32), fern patches (1/64), moss islands (1/64), and connected three-head wildflower beds (1/128). Each occupies a larger 18–30px visual cluster made from stepped 2px blocks. The former isolated leaf flecks and tiny tile-top flower marks have been removed. The 36 existing legacy flower decorations are redrawn as planted islands with a connected leaf base and three larger blooms; their IDs and coordinates are unchanged.
+
+This is a renderer-only change. No grass/sand/stone/water tile assignments, roads, navigation, resident anchors, estate plots, buildings, gateways, tree anchors or save data change.

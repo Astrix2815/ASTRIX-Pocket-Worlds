@@ -19,6 +19,7 @@ import {
   getNexusIsoTerrainColor,
   getNexusIsoGrassLeafPalette,
   getNexusIsoGrassFlowerPalette,
+  getNexusIsoGrassGroundDetail,
   getNexusIsoPathColor,
   getNexusIsoTerrainPatchSeed,
   getNexusIsoChunkBounds,
@@ -285,6 +286,54 @@ describe('Nexus City soft-isometric projection', () => {
     // this 80×80 sample, rather than a dense field of white specks.
     expect(snowRects.length).toBeLessThan(40);
     expect(snowRects.every(([, ,width,height])=>width>=4&&height>=2&&width%2===0&&height%2===0)).toBe(true);
+  });
+
+  it('uses a low-density mix of coherent meadow, fern, moss and flower clusters',()=>{
+    const counts=new Map<string,number>();
+    for(let y=0;y<120;y++)for(let x=0;x<120;x++){
+      const detail=getNexusIsoGrassGroundDetail(x,y);
+      if(detail)counts.set(detail,(counts.get(detail)??0)+1);
+    }
+    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(400);
+    expect(counts.get('meadow-tuft')??0).toBeLessThan(500);
+    expect(counts.get('fern-patch')??0).toBeGreaterThan(180);
+    expect(counts.get('fern-patch')??0).toBeLessThan(270);
+    expect(counts.get('moss-patch')??0).toBeGreaterThan(180);
+    expect(counts.get('moss-patch')??0).toBeLessThan(270);
+    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(80);
+    expect(counts.get('wildflower-bed')??0).toBeLessThan(140);
+    expect(getNexusIsoGrassGroundDetail(-1,0)).toBeUndefined();
+    expect(getNexusIsoGrassGroundDetail(120,120)).toBeUndefined();
+    expect(getNexusIsoGrassGroundDetail(31,48)).toBe(getNexusIsoGrassGroundDetail(31,48));
+
+    const examples=new Map<string,readonly [number,number]>();
+    for(let y=0;y<120;y++)for(let x=0;x<120;x++){
+      const detail=getNexusIsoGrassGroundDetail(x,y);
+      if(detail&&!examples.has(detail))examples.set(detail,[x,y]);
+    }
+    for(const [detail,cell] of examples){
+      let color=0;
+      const pixels:Array<[number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number)=>{color=next;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawNexusIsoTileTop(graphics,640,320,'grass',cell![0],cell![1],undefined,'summer');
+      expect(pixels.length,detail).toBeGreaterThan(12);
+      expect(pixels.every(([,x,y,width,height])=>
+        [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)
+      ),detail).toBe(true);
+      const bounds={
+        minX:Math.min(...pixels.map(([,x])=>x)),
+        maxX:Math.max(...pixels.map(([,x,width])=>x+width)),
+        minY:Math.min(...pixels.map(([, ,y])=>y)),
+        maxY:Math.max(...pixels.map(([, ,y,height])=>y+height))
+      };
+      expect(bounds.maxX-bounds.minX,detail).toBeGreaterThanOrEqual(18);
+      expect(bounds.maxY-bounds.minY,detail).toBeGreaterThanOrEqual(8);
+      expect(bounds.maxX-bounds.minX,detail).toBeLessThanOrEqual(34);
+      expect(bounds.maxY-bounds.minY,detail).toBeLessThanOrEqual(24);
+    }
   });
 
   it('paints deterministic grouped grass clusters and flower beds across open meadow cells',()=>{
