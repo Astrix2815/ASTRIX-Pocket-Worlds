@@ -1,4 +1,5 @@
 import { getAstrixMuseumBridgeClient, linkDiscordAccount } from './auth-client';
+import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import {
   ASTRIX_MUSEUM_GALLERIES,
   buildAstrixMuseumGalleryViews,
@@ -10,7 +11,7 @@ import {
 } from './astrix-museum-gallery';
 import { getAstrixCurioExhibits, type AstrixMuseumSnapshot } from './astrix-museum-bridge';
 
-const STORAGE_PREFIX = 'astrix:museum-gallery:v1:';
+const LEGACY_STORAGE_PREFIX = 'astrix:museum-gallery:v1:';
 
 interface MuseumUiElements {
   dialog: HTMLDialogElement;
@@ -37,16 +38,46 @@ function createButton(label: string, className = 'museum-action'): HTMLButtonEle
 }
 
 function loadLayout(snapshot: AstrixMuseumSnapshot): AstrixMuseumGalleryState | null {
+  const save = readPlayerSave(window.localStorage);
+  const existing = save.worldSystems.museumGalleryLayouts.find(
+    (layout) => layout.accountLinkId === snapshot.accountLinkId
+  );
+  if (existing) return parseAstrixMuseumGalleryState(existing);
+
+  // Import the previous account-keyed local layout once after the signed Bot
+  // snapshot has supplied the matching pseudonymous account identifier.
   try {
-    const raw = window.localStorage.getItem(STORAGE_PREFIX + snapshot.accountLinkId);
-    return raw ? parseAstrixMuseumGalleryState(JSON.parse(raw)) : null;
+    const raw = window.localStorage.getItem(LEGACY_STORAGE_PREFIX + snapshot.accountLinkId);
+    if (!raw || raw.length > 32_768) return null;
+    const legacy = parseAstrixMuseumGalleryState(JSON.parse(raw));
+    if (legacy.accountLinkId !== snapshot.accountLinkId) return null;
+    updatePlayerSave(window.localStorage, {
+      worldSystems: {
+        ...save.worldSystems,
+        museumGalleryLayouts: [...save.worldSystems.museumGalleryLayouts, legacy]
+      }
+    });
+    window.localStorage.removeItem(LEGACY_STORAGE_PREFIX + snapshot.accountLinkId);
+    return legacy;
   } catch {
     return null;
   }
 }
 
 function saveLayout(snapshot: AstrixMuseumSnapshot, state: AstrixMuseumGalleryState): void {
-  window.localStorage.setItem(STORAGE_PREFIX + snapshot.accountLinkId, JSON.stringify(state));
+  const save = readPlayerSave(window.localStorage);
+  const layouts = [...save.worldSystems.museumGalleryLayouts];
+  const index = layouts.findIndex((layout) => layout.accountLinkId === snapshot.accountLinkId);
+  if (index >= 0) layouts[index] = state;
+  else {
+    if (layouts.length >= 8) throw new RangeError('Too many linked ASTRIX Museum layouts in this Player Save.');
+    layouts.push(state);
+  }
+  updatePlayerSave(window.localStorage, {
+    worldSystems: { ...save.worldSystems, museumGalleryLayouts: layouts }
+  });
+  try { window.localStorage.removeItem(LEGACY_STORAGE_PREFIX + snapshot.accountLinkId); }
+  catch { /* The v8 Player Save already contains the layout. */ }
 }
 
 export function mountAstrixMuseumUi(root: ParentNode = document): void {
