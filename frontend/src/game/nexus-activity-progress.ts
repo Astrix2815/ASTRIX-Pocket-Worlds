@@ -1,5 +1,21 @@
 import { isCanonicalTownDate } from '../core/world-clock';
 import { getNexusWorldActivity, type NexusWorldActivityId } from './nexus-world-content';
+import type { NexusDailyActivityId } from './nexus-city-daily-board';
+
+export type NexusTrackedActivityId = NexusWorldActivityId | NexusDailyActivityId;
+
+const DAILY_ACTIVITY_IDS = new Set<NexusDailyActivityId>([
+  'greet-resident', 'share-hangout', 'kind-reply', 'visit-districts', 'stroll',
+  'visit-homes', 'gather-materials', 'picnic', 'tea-date', 'stargazing', 'photo',
+  'dance', 'tend-garden', 'celebrate-birthday', 'attend-festival'
+]);
+
+function isKnownActivityId(value: unknown): value is NexusTrackedActivityId {
+  if (typeof value !== 'string') return false;
+  if (DAILY_ACTIVITY_IDS.has(value as NexusDailyActivityId)) return true;
+  try { getNexusWorldActivity(value as NexusWorldActivityId); return true; }
+  catch { return false; }
+}
 
 export const NEXUS_ACTIVITY_PROGRESS_SCHEMA_VERSION = 1 as const;
 export const MAX_NEXUS_ACTIVITY_MISSIONS = 20;
@@ -8,9 +24,11 @@ export const MAX_NEXUS_ACTIVITY_PROGRESS_BYTES = 64 * 1024;
 
 export interface NexusActivityMissionDefinition {
   id: string;
-  activityId: NexusWorldActivityId;
+  activityId: NexusTrackedActivityId;
   goal: number;
   distinctTargets?: boolean;
+  targetId?: string;
+  eventId?: string;
 }
 
 export interface NexusActivityMissionProgress extends NexusActivityMissionDefinition {
@@ -31,6 +49,7 @@ export interface NexusActivityAction {
   townDate: string;
   activityId: NexusWorldActivityId;
   targetId?: string;
+  eventId?: string;
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -44,10 +63,12 @@ function isStableId(value: unknown): value is string {
 function validateMissionDefinition(mission: NexusActivityMissionDefinition): void {
   if (!isStableId(mission.id) || !Number.isInteger(mission.goal) ||
       mission.goal < 1 || mission.goal > MAX_NEXUS_ACTIVITY_ACTIONS_PER_MISSION ||
-      (typeof mission.distinctTargets !== 'undefined' && typeof mission.distinctTargets !== 'boolean')) {
+      (typeof mission.distinctTargets !== 'undefined' && typeof mission.distinctTargets !== 'boolean') ||
+      (typeof mission.targetId !== 'undefined' && !isStableId(mission.targetId)) ||
+      (typeof mission.eventId !== 'undefined' && !isStableId(mission.eventId))) {
     throw new Error('Activity mission definition is invalid.');
   }
-  getNexusWorldActivity(mission.activityId);
+  if (!isKnownActivityId(mission.activityId)) throw new Error('Activity mission ID is not supported.');
 }
 
 export function createNexusActivityProgress(
@@ -68,6 +89,8 @@ export function createNexusActivityProgress(
       activityId: definition.activityId,
       goal: definition.goal,
       ...(definition.distinctTargets ? { distinctTargets: true } : {}),
+      ...(definition.targetId ? { targetId: definition.targetId } : {}),
+      ...(definition.eventId ? { eventId: definition.eventId } : {}),
       progress: 0,
       completedActionIds: [],
       countedTargetIds: [],
@@ -94,6 +117,8 @@ export function isValidNexusActivityProgress(value: unknown): value is NexusActi
         typeof raw.completed !== 'boolean' ||
         raw.completed !== ((raw.progress as number) >= (raw.goal as number)) ||
         (typeof raw.distinctTargets !== 'undefined' && typeof raw.distinctTargets !== 'boolean') ||
+        (typeof raw.targetId !== 'undefined' && !isStableId(raw.targetId)) ||
+        (typeof raw.eventId !== 'undefined' && !isStableId(raw.eventId)) ||
         !Array.isArray(raw.completedActionIds) ||
         raw.completedActionIds.length > MAX_NEXUS_ACTIVITY_ACTIONS_PER_MISSION ||
         !raw.completedActionIds.every(isStableId) ||
@@ -105,13 +130,13 @@ export function isValidNexusActivityProgress(value: unknown): value is NexusActi
         raw.progress !== raw.completedActionIds.length ||
         (raw.distinctTargets === true && raw.progress !== raw.countedTargetIds.length) ||
         Object.keys(raw).some((key) => ![
-          'id', 'activityId', 'goal', 'distinctTargets', 'progress',
+          'id', 'activityId', 'goal', 'distinctTargets', 'targetId', 'eventId', 'progress',
           'completedActionIds', 'countedTargetIds', 'completed'
         ].includes(key))) {
       return false;
     }
     try {
-      getNexusWorldActivity(raw.activityId as NexusWorldActivityId);
+      if (!isKnownActivityId(raw.activityId)) return false;
     } catch {
       return false;
     }
@@ -129,12 +154,14 @@ export function recordNexusActivityAction(
   if (!isStableId(action.actionId) || !isCanonicalTownDate(action.townDate)) {
     throw new Error('Activity action identity or town date is invalid.');
   }
-  getNexusWorldActivity(action.activityId);
+  if (!isKnownActivityId(action.activityId)) throw new Error('Activity action ID is not supported.');
   if (action.townDate !== state.townDate) return state;
 
   let changed = false;
   const missions = state.missions.map((mission) => {
     if (mission.activityId !== action.activityId || mission.completed ||
+        (mission.targetId && mission.targetId !== action.targetId) ||
+        (mission.eventId && mission.eventId !== action.eventId) ||
         mission.completedActionIds.includes(action.actionId)) return mission;
     if (mission.distinctTargets) {
       if (!isStableId(action.targetId) || mission.countedTargetIds.includes(action.targetId)) return mission;
