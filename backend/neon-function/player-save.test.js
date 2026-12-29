@@ -768,6 +768,16 @@ test("allows v7-to-v8 world-life migration while preserving all server-managed f
   const migrated = {
     ...legacy,
     schemaVersion: 8,
+    friendAdventure: {
+      schemaVersion: 4,
+      seeds: legacy.friendAdventure.seeds,
+      activeQuest: null,
+      completedQuestIds: [],
+      friendship: {},
+      repliesUsed: {},
+      giftsGiven: 0,
+      dailyInteractions: { townDate: null, repliesUsed: {}, giftedFriendIds: [] }
+    },
     worldSystems: structuredClone(defaultWorldSystems)
   };
   migrated.worldSystems.activityProgress = {
