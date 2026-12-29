@@ -11,7 +11,7 @@ import {
 } from './astrix-museum-gallery';
 import { getAstrixCurioExhibits, type AstrixMuseumSnapshot, type AstrixMuseumPublicView } from './astrix-museum-bridge';
 import { getSavedAppLanguage, type AppLanguage } from './language';
-import { getMuseumCopy, getMuseumGalleryTitle } from './museum-localization';
+import { getMuseumCopy, getMuseumGalleryTitle, localizeMuseumError } from './museum-localization';
 
 const LEGACY_STORAGE_PREFIX = 'astrix:museum-gallery:v1:';
 
@@ -169,7 +169,7 @@ function mountAstrixMuseumVisitorUi(root: ParentNode): void {
     view = fresh;
     render();
   }).catch((error) => {
-    status.textContent = error instanceof Error ? error.message : museumCopy().cannotReach;
+    status.textContent = error instanceof Error ? localizeMuseumError(error.message, activeMuseumLanguage) : museumCopy().cannotReach;
     status.dataset.state = "error";
     galleries.replaceChildren();
   });
@@ -310,7 +310,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
             setStatus(museumCopy().removed);
             render();
           } catch (error) {
-            setStatus(error instanceof Error ? error.message : museumCopy().removeError, true);
+            setStatus(error instanceof Error ? localizeMuseumError(error.message, activeMuseumLanguage) : museumCopy().removeError, true);
           }
         });
         card.append(name, id, remove);
@@ -332,7 +332,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
             setStatus(museumCopy().placed);
             render();
           } catch (error) {
-            setStatus(error instanceof Error ? error.message : museumCopy().placeError, true);
+            setStatus(error instanceof Error ? localizeMuseumError(error.message, activeMuseumLanguage) : museumCopy().placeError, true);
           }
         });
         ui.pedestals.append(button);
@@ -374,7 +374,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       ui.unlink.hidden = true;
       ui.shareUrl.value = '';
       ui.shareUrl.hidden = true;
-      const message = error instanceof Error ? error.message : museumCopy().cannotReach;
+      const message = error instanceof Error ? localizeMuseumError(error.message, activeMuseumLanguage) : museumCopy().cannotReach;
       setStatus(message, true);
       if (/sign in to Pocket Worlds/i.test(message)) {
         document.querySelector<HTMLDialogElement>('#account-dialog')?.showModal();
@@ -406,7 +406,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       try { await navigator.clipboard?.writeText(url.toString()); } catch { /* The readonly field remains available for manual copy. */ }
       setStatus(museumCopy().shareCreated(new Date(result.expiresAt).toLocaleString()));
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : museumCopy().createError, true);
+      setStatus(error instanceof Error ? localizeMuseumError(error.message, activeMuseumLanguage) : museumCopy().createError, true);
     } finally {
       setBusy(false);
     }
@@ -422,7 +422,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       ui.shareUrl.hidden = true;
       setStatus(museumCopy().revoked);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : museumCopy().revokeError, true);
+      setStatus(error instanceof Error ? localizeMuseumError(error.message, activeMuseumLanguage) : museumCopy().revokeError, true);
     } finally {
       setBusy(false);
     }
@@ -451,7 +451,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       ui.link.hidden = false;
       setStatus(museumCopy().unlinked);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : museumCopy().unlinkError, true);
+      setStatus(error instanceof Error ? localizeMuseumError(error.message, activeMuseumLanguage) : museumCopy().unlinkError, true);
     } finally {
       setBusy(false);
     }
@@ -467,7 +467,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       setStatus(museumCopy().linked);
       await loadSnapshot();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : museumCopy().linkError, true);
+      setStatus(error instanceof Error ? localizeMuseumError(error.message, activeMuseumLanguage) : museumCopy().linkError, true);
     } finally {
       setBusy(false);
     }
