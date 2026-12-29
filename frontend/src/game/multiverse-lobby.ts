@@ -221,7 +221,19 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'observatory-tree-west-approach',type:'tree',x:82,y:56 },
   { id:'observatory-tree-east-approach',type:'tree',x:114,y:68 },
   { id:'riverside-tree-west-bank',type:'tree',x:2,y:96 },
-  { id:'riverside-tree-west-south-bank',type:'tree',x:2,y:108 }
+  { id:'riverside-tree-west-south-bank',type:'tree',x:2,y:108 },
+  // Four-season town props, layered at the district edges as visual-only dressing.
+  { id:'meadow-fern-garden',type:'fern',x:10,y:24 },
+  { id:'meadow-bloomlight-arch',type:'flower-arch',x:20,y:56 },
+  { id:'market-harvest-crates',type:'harvest-crate',x:60,y:18 },
+  { id:'market-festival-bunting',type:'festival-bunting',x:60,y:4 },
+  { id:'atrium-seasonal-bunting',type:'festival-bunting',x:60,y:96 },
+  { id:'observatory-star-map-table',type:'star-map-table',x:100,y:36 },
+  { id:'riverside-flower-arch',type:'flower-arch',x:20,y:96 },
+  { id:'woods-mushroom-ring',type:'mushroom-cluster',x:100,y:104 },
+  { id:'woods-snowglow-snowman',type:'snowman',x:108,y:88 },
+  { id:'woods-autumn-pumpkin-crate',type:'pumpkin-crate',x:88,y:112}
+
 ] as const;
 
 function paintRect(
