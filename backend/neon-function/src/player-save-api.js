@@ -391,7 +391,7 @@ function isValidMuseumGalleryLayouts(value) {
           typeof placement.galleryId !== "string" || !ASTRIX_MUSEUM_GALLERY_IDS.has(placement.galleryId) ||
           !Number.isInteger(placement.pedestalIndex) || placement.pedestalIndex < 0 || placement.pedestalIndex > 4 ||
           !safeCreatorDate(placement.placedAt) ||
-          typeof placement.snapshotId !== "string" || placement.snapshotId.length < 1 || placement.snapshotId.length > 128) return false;
+          typeof placement.snapshotId !== "string" || placement.snapshotId.length < 1 || placement.snapshotId.length > 128 || placement.snapshotId !== layout.snapshotId) return false;
       const slot = placement.galleryId + ":" + placement.pedestalIndex;
       if (items.has(placement.canonicalId) || slots.has(slot)) return false;
       items.add(placement.canonicalId);
