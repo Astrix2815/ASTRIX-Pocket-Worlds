@@ -46,7 +46,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityDecorationTextureKey, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { canDrawNexusCitySplineOnSurface, NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
@@ -2883,7 +2883,7 @@ export class PlayScene extends Phaser.Scene {
       : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
     const centerX = (this.position.x + 0.5) * TILE_SIZE;
     const centerY = (this.position.y + 0.5) * TILE_SIZE;
-    const avatarScale = WORLD_CHARACTER_PIXEL_SCALE;
+    const avatarScale = this.getNativeCharacterPixelScale();
     this.avatarGraphics.setPosition(renderPosition.x - centerX, renderPosition.y - centerY + bob)
       .setScale(avatarScale);
   }
@@ -3320,7 +3320,7 @@ export class PlayScene extends Phaser.Scene {
     visual.characterId = resident.id;
     visual.graphic.clear();
     drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
-    visual.graphic.setScale(WORLD_CHARACTER_PIXEL_SCALE);
+    visual.graphic.setScale(this.getNativeCharacterPixelScale());
     visual.container.setDepth(this.getWorldRenderDepth(logicalX, logicalY) + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
     if (!visual.label.text.startsWith('👋') && !visual.label.text.startsWith('♥') &&
@@ -3400,11 +3400,11 @@ export class PlayScene extends Phaser.Scene {
       }, this.walkFrame, this.facing, pose);
       // The fine-voxel renderer outputs a 16×28 native sprite; 3× gives a
       // readable 48×84 foot-anchored player on both desktop and phone.
-      this.avatarGraphics.setScale(3);
+      this.avatarGraphics.setScale(this.getNativeCharacterPixelScale());
       document.documentElement.dataset.playerCharacterId = character.id;
     } else {
       drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
-      this.avatarGraphics.setScale(WORLD_CHARACTER_PIXEL_SCALE);
+      this.avatarGraphics.setScale(this.getNativeCharacterPixelScale());
       document.documentElement.dataset.playerCharacterId = '';
     }
     this.playerLastVisualAction = action;
