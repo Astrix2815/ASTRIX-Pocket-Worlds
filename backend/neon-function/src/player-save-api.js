@@ -359,13 +359,56 @@ function isValidNexusCreatorStudio(value) {
   }
   return true;
 }
+const ASTRIX_MUSEUM_GALLERY_IDS = new Set([
+  "starbound-atlas",
+  "chronicles-beyond-time",
+  "relics-of-the-abyss",
+  "echoes-of-eternity",
+  "genesis-remnants",
+  "heirlooms-of-the-firmament"
+]);
+function isValidMuseumGalleryLayouts(value) {
+  if (!Array.isArray(value) || value.length > 8) return false;
+  const accounts = new Set();
+  for (const layout of value) {
+    if (!exactKeys(layout, [
+      "schemaVersion", "source", "accountLinkId", "snapshotId", "updatedAt", "placements"
+    ]) ||
+        layout.schemaVersion !== 1 ||
+        layout.source !== "astrix-bot-museum" ||
+        typeof layout.accountLinkId !== "string" || !/^[a-f0-9]{24}$/i.test(layout.accountLinkId) ||
+        accounts.has(layout.accountLinkId) ||
+        typeof layout.snapshotId !== "string" || layout.snapshotId.length < 8 || layout.snapshotId.length > 128 ||
+        !safeCreatorDate(layout.updatedAt) ||
+        !Array.isArray(layout.placements) || layout.placements.length > 30) return false;
+    accounts.add(layout.accountLinkId);
+    const items = new Set();
+    const slots = new Set();
+    for (const placement of layout.placements) {
+      if (!exactKeys(placement, ["canonicalId", "galleryId", "pedestalIndex", "placedAt", "snapshotId"]) ||
+          typeof placement.canonicalId !== "string" ||
+          !/^ASTRIX:CUR-(?:00[1-9]|0[12][0-9]|030)$/.test(placement.canonicalId) ||
+          typeof placement.galleryId !== "string" || !ASTRIX_MUSEUM_GALLERY_IDS.has(placement.galleryId) ||
+          !Number.isInteger(placement.pedestalIndex) || placement.pedestalIndex < 0 || placement.pedestalIndex > 4 ||
+          !safeCreatorDate(placement.placedAt) ||
+          typeof placement.snapshotId !== "string" || placement.snapshotId.length < 1 || placement.snapshotId.length > 128) return false;
+      const slot = placement.galleryId + ":" + placement.pedestalIndex;
+      if (items.has(placement.canonicalId) || slots.has(slot)) return false;
+      items.add(placement.canonicalId);
+      slots.add(slot);
+    }
+  }
+  return true;
+}
+
 function isValidNexusWorldSystems(value) {
-  if (!exactKeys(value, ["schemaVersion", "activityProgress", "worldseedGarden", "worldseedJournal", "creatorStudio"]) ||
+  if (!exactKeys(value, ["schemaVersion", "activityProgress", "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"]) ||
       value.schemaVersion !== NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION ||
       !(value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress)) ||
       !isValidWorldseedGarden(value.worldseedGarden) ||
       !Array.isArray(value.worldseedJournal) || value.worldseedJournal.length > 128 ||
-      !isValidNexusCreatorStudio(value.creatorStudio)) return false;
+      !isValidNexusCreatorStudio(value.creatorStudio) ||
+      !isValidMuseumGalleryLayouts(value.museumGalleryLayouts)) return false;
   if (!value.worldseedJournal.every((entry) =>
     exactKeys(entry, ["speciesId", "harvestedAt", "count"]) &&
     typeof entry.speciesId === "string" && WORLDSEED_SPECIES_IDS.has(entry.speciesId) &&
