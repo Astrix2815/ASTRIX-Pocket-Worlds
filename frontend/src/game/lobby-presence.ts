@@ -553,16 +553,17 @@ export class LobbyPresenceClient {
       const authoritativePosition = { x: message.x as number, y: message.y as number };
       this.lastPosition = authoritativePosition;
       this.playersById.clear();
-      this.playersById.set(this.playerId, {
+      const selfPlayer: LobbyPlayer = {
         id: this.playerId,
-        accountId: typeof message.accountId === "string" && /^pw_[0-9a-f]{32}$/.test(message.accountId)
-          ? message.accountId
-          : undefined,
         displayName: this.displayName,
         x: authoritativePosition.x,
         y: authoritativePosition.y,
         self: true
-      });
+      };
+      if (typeof message.accountId === "string" && /^pw_[0-9a-f]{32}$/.test(message.accountId)) {
+        selfPlayer.accountId = message.accountId;
+      }
+      this.playersById.set(this.playerId, selfPlayer);
       for (const rawPlayer of message.players) {
         const player = normalizeLobbyPlayer(rawPlayer);
         if (player) this.playersById.set(player.id, player);
