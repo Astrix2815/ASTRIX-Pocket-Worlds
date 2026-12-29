@@ -28,9 +28,12 @@ export const NEXUS_WORLDSEED_PLOT_IDS = Object.freeze([
   'worldseed-bed-04', 'worldseed-bed-05', 'worldseed-bed-06'
 ]);
 
-const WORLD_LIFE_MISSION_IDS = new Set([
-  'daily-residents', 'daily-stroll', 'daily-shops', 'daily-discoveries'
-]);
+const WORLD_LIFE_MISSION_DEFINITIONS = new Map([
+  ['daily-residents', { activityId: 'greet-resident', goal: 3, distinctTargets: true }],
+  ['daily-stroll', { activityId: 'stroll-together', goal: 10, distinctTargets: undefined }],
+  ['daily-shops', { activityId: 'browse-shops', goal: 2, distinctTargets: true }],
+  ['daily-discoveries', { activityId: 'hidden-object-hunt', goal: 3, distinctTargets: true }]
+] as const);
 
 export interface NexusWorldSystemsSave {
   schemaVersion: typeof NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA;
@@ -75,8 +78,16 @@ function isDailyBoardProgressOrNull(value: unknown): boolean {
 function isWorldLifeProgressOrNull(value: unknown): boolean {
   return value === null || (
     isValidNexusActivityProgress(value) &&
-    value.missions.length === WORLD_LIFE_MISSION_IDS.size &&
-    value.missions.every((mission) => WORLD_LIFE_MISSION_IDS.has(mission.id))
+    value.missions.length === WORLD_LIFE_MISSION_DEFINITIONS.size &&
+    value.missions.every((mission) => {
+      const expected = WORLD_LIFE_MISSION_DEFINITIONS.get(mission.id as keyof typeof WORLD_LIFE_MISSION_DEFINITIONS);
+      return Boolean(expected) &&
+        mission.activityId === expected.activityId &&
+        mission.goal === expected.goal &&
+        mission.distinctTargets === expected.distinctTargets &&
+        mission.targetId === undefined &&
+        mission.eventId === undefined;
+    })
   );
 }
 
@@ -149,10 +160,7 @@ function isValidLegacyNexusWorldSystemsSave(value: unknown): value is Record<str
 }
 
 function classifyLegacyProgress(progress: NexusActivityProgressState): 'daily-board' | 'world-life' | 'unknown' {
-  const ids = progress.missions.map((mission) => mission.id);
-  if (ids.length === WORLD_LIFE_MISSION_IDS.size && ids.every((id) => WORLD_LIFE_MISSION_IDS.has(id))) {
-    return 'world-life';
-  }
+  if (isWorldLifeProgressOrNull(progress)) return 'world-life';
   if (ids.every((id) => id.startsWith('daily-' + progress.townDate + '-'))) {
     return 'daily-board';
   }
