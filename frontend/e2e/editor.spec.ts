@@ -1975,28 +1975,33 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-2px-pixel-fixtures');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','0/24');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','24/24');
-  // Outdoor architecture is now drawn by the reviewed, hand-authored
-  // 2px pixel blueprint renderer; the raster alpha metric is intentionally 0
-  // because archived source crops are not loaded into the live city.
+  // Outdoor architecture is assembled from the reviewed Magnific source atlas.
+  // Require all twenty assigned building cells to crop successfully so a missing
+  // atlas or accidental fallback cannot silently turn the city into placeholder art.
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-building-renderer',
-    'hand-authored-20-pixel-blueprints'
+    'magnific-raster-source-cropped'
+  );
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-nexus-city-building-source-crop-count',
+    '20'
+  );
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-nexus-city-building-source-art-coverage',
+    '20/20'
   );
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-building-code-blueprint-coverage',
-    '20/20'
+    '0/20'
   );
-  // Source atlases are retained as provenance/reference only (the reviewed
-  // source manifest marks every one runtimeLoaded:false). Play Mode deliberately
-  // uses the hand-authored 2px building/fixture renderers and 20 saved room
-  // layouts, so no archived source-atlas request should be made by the client.
-  expect(atlasResponses).toHaveLength(0);
-    // The reviewed outdoor blueprint renderer intentionally does not load modular source atlases.
+  // The reviewed runtime atlases are actual inputs to Nexus Play Mode. Each
+  // request must succeed; this also prevents CI from passing with missing art.
+  expect(atlasResponses).toHaveLength(3);
+  expect(atlasResponses.every((response) => response.status === 200)).toBe(true);
   await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBe(0);
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-renderer','20-unique-2px-pixel-rooms');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-source-crop-count','0');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-outdoor-art-mode','code-drawn');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-outdoor-art-mode','raster-buildings-code-drawn-terrain');
   // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
     // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
