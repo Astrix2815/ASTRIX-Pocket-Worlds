@@ -83,8 +83,9 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
         Object.keys(entry).some((key) => !['speciesId', 'harvestedAt', 'count'].includes(key)))) {
     return false;
   }
+  const museumGalleryLayouts = value.museumGalleryLayouts as unknown[];
   const layoutAccountIds = new Set<string>();
-  for (const raw of value.museumGalleryLayouts) {
+  for (const raw of museumGalleryLayouts) {
     let layout: AstrixMuseumGalleryState;
     try { layout = parseAstrixMuseumGalleryState(raw); } catch { return false; }
     if (!/^[a-f0-9]{24}$/i.test(layout.accountLinkId) ||
