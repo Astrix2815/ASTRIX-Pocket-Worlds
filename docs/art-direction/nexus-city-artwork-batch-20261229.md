@@ -31,3 +31,10 @@ This is a substantial runtime artwork pass, not a claim that every artwork item 
 ## Validation expected
 
 Run TypeScript, unit tests, art-manifest validation, production build, desktop/mobile browser smoke tests and Cloudflare/Neon/Voice bundle checks on this exact commit. Review newly generated desktop and mobile screenshots, not screenshots from the prior commit. Keep PR #144 Draft until visual approval; no Production deployment is part of this batch.
+
+
+## NPC artwork audit correction — 29 December 2026
+
+The source repository already contains a design source for every canonical resident. The 45/80 city-native fallback count must not be described as 45 missing character artworks. The build pipeline compiles 80/80 128×128, 26-frame source-derived rigs, while the city intentionally loads only 35 identities whose source pairing/quality is sufficiently reviewed. The other 45 stay on their native renderer until matching and frame quality are audited. The numbered source library also contains 16 unassigned alternate sheets (10–13 and 61–72); these are candidate alternatives, not missing NPC designs.
+
+This batch keeps all 80 existing source mappings and all 16 alternates intact. CI now exports a 16-sheet alternate contact sheet next to the 80-character source and compiled-rig contact sheets. No image-generation call is made for this audit.

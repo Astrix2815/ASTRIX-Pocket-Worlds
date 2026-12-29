@@ -1962,17 +1962,14 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   for(const [buildingId,coverage] of Object.entries(buildingAlphaCoverage)){
     expect(coverage,buildingId+' must use the hand-authored blueprint instead of a source-cropped raster').toBe(0);
   }
-  // Only the reviewed interior preview atlas is fetched by Play Mode.
-  // All outdoor sources remain archived; the live city uses Phaser pixel art.
-  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(1);
-  expect(atlasResponses.map((item) => item.status)).toEqual([200]);
+  // Play Mode deliberately loads no source-atlas images. Outdoor assets use
+  // the shared 2px Phaser renderer, and each of the twenty room canvases is
+  // generated from its canonical interior layout instead of a shared preview.
+  await expect.poll(() => atlasResponses.length, { timeout: 5_000 }).toBe(0);
+  expect(atlasResponses).toEqual([]);
   await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBe(0);
-  const loadedAtlasPaths=atlasResponses.map((item)=>new URL(item.url).pathname);
-  expect(new Set(loadedAtlasPaths).size).toBe(1);
-  expect(loadedAtlasPaths.some(path=>path.endsWith('/magnific/buildings.jpg'))).toBe(false);
-  expect(loadedAtlasPaths.some(path=>path.endsWith('/generated-20261228/nature-props-atlas.jpg'))).toBe(false);
-  expect(loadedAtlasPaths.some(path=>path.endsWith('/generated-20261228/paths-bridges-atlas.jpg'))).toBe(false);
-  expect(loadedAtlasPaths.some(path=>path.endsWith('/magnific/general-store-interiors.jpg'))).toBe(true);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-renderer','20-unique-2px-pixel-rooms');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-source-crop-count','0');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-tree-art-v2','0/7');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-prop-art-v2','0/15');
@@ -2028,6 +2025,35 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
         channels:4,background:{r:16,g:17,b:27,alpha:1}
       }
     }).composite(npcSourceLayers).png().toFile(testInfo.outputPath('nexus-city-npc-source-contact-sheet.png'));
+
+    // The 16 unassigned numbered sheets are alternates, not 16 missing
+    // residents. Export them separately so the owner can visually match them
+    // to canonical identities instead of assigning them by filename order.
+    const sourceManifestPath=resolve(process.cwd(),'..','images','npc-character-sheets','production-source-manifest.json');
+    const sourceManifest=JSON.parse(await readFile(sourceManifestPath,'utf8')) as {unmappedSourceFiles:string[]};
+    expect(sourceManifest.unmappedSourceFiles).toHaveLength(16);
+    const alternateCells=await Promise.all(sourceManifest.unmappedSourceFiles.map(async(file,index)=>{
+      const thumbnail=await sharp(resolve(process.cwd(),'..','images','npc-character-sheets',file))
+        .resize(208,136,{fit:'contain',background:{r:32,g:34,b:56,alpha:1}}).png().toBuffer();
+      const label=Buffer.from(
+        '<svg width="224" height="36" xmlns="http://www.w3.org/2000/svg">'+
+        '<rect width="224" height="36" fill="#202238"/>'+
+        '<text x="7" y="13" fill="#f3f1ff" font-size="10" font-family="monospace">alternate '+String(index+1).padStart(2,'0')+'</text>'+
+        '<text x="7" y="27" fill="#a7a9c2" font-size="8" font-family="monospace">'+xmlSafe(file)+'</text>'+
+        '</svg>'
+      );
+      return sharp({create:{width:224,height:176,channels:4,background:{r:32,g:34,b:56,alpha:1}}})
+        .composite([{input:thumbnail,left:8,top:3},{input:label,left:0,top:140}]).png().toBuffer();
+    }));
+    const alternateColumns=4,alternateWidth=224,alternateHeight=176;
+    const alternateLayers=alternateCells.map((input,index)=>({
+      input,left:(index%alternateColumns)*alternateWidth,
+      top:Math.floor(index/alternateColumns)*alternateHeight
+    }));
+    await sharp({
+      create:{width:alternateColumns*alternateWidth,height:Math.ceil(alternateCells.length/alternateColumns)*alternateHeight,
+        channels:4,background:{r:16,g:17,b:27,alpha:1}}
+    }).composite(alternateLayers).png().toFile(testInfo.outputPath('nexus-city-npc-unassigned-alternates-contact-sheet.png'));
 
     // Preview the compiled source-derived runtime rigs beside their showcase,
     // front and walk frames. Nexus City currently uses the native fallback;
