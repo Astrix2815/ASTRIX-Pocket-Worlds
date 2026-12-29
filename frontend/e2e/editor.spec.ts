@@ -1973,8 +1973,8 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-nexus-bridge-art','2');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-2px-pixel-fixtures');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','0/22');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','22/22');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','0/24');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','24/24');
   // Outdoor architecture is now drawn by the reviewed, hand-authored
   // 2px pixel blueprint renderer; the raster alpha metric is intentionally 0
   // because archived source crops are not loaded into the live city.
