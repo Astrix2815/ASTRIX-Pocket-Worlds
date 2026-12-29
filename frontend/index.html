@@ -694,6 +694,33 @@
             <option value="nightmare">Nightmare</option><option value="impossible">Impossible</option>
           </select></label>
         </div>
+        <section id="astrix-arcade-embedded" class="play-astrix-arcade-embedded" aria-label="Play ASTRIX Arcade in Pocket Worlds">
+          <header class="play-astrix-arcade-embedded-heading">
+            <div><h3 id="astrix-arcade-embedded-title">Play in Pocket Worlds</h3><small id="astrix-arcade-embedded-caption">Uses the canonical ASTRIX Python game engine</small></div>
+            <span id="astrix-arcade-engine-state" class="play-astrix-arcade-engine-state">Ready</span>
+          </header>
+          <div class="play-astrix-arcade-embedded-actions">
+            <button id="astrix-arcade-start" class="button button-primary" type="button">Start here</button>
+            <button id="astrix-arcade-resume" class="button button-quiet" type="button">Resume saved run</button>
+          </div>
+          <p id="astrix-arcade-embedded-status" class="play-astrix-arcade-embedded-status" role="status" aria-live="polite">Sign in and start an official ASTRIX Arcade session.</p>
+          <section id="astrix-arcade-session" class="play-astrix-arcade-session" hidden>
+            <div class="play-astrix-arcade-session-meta">
+              <strong id="astrix-arcade-session-progress">Encounter 0 / 0</strong>
+              <small id="astrix-arcade-session-difficulty">Adept</small>
+            </div>
+            <h4 id="astrix-arcade-session-title">Current challenge</h4>
+            <p id="astrix-arcade-session-description" class="play-astrix-arcade-session-description"></p>
+            <div id="astrix-arcade-session-controls" class="play-astrix-arcade-session-controls"></div>
+            <form id="astrix-arcade-answer-form" class="play-astrix-arcade-answer-form" hidden>
+              <h4 id="astrix-arcade-answer-title">Submit answer</h4>
+              <div id="astrix-arcade-answer-fields" class="play-astrix-arcade-answer-fields"></div>
+              <button id="astrix-arcade-answer-submit" class="button button-primary" type="submit">Submit</button>
+            </form>
+            <div id="astrix-arcade-session-result" class="play-astrix-arcade-session-result" hidden></div>
+            <p class="play-astrix-arcade-session-footnote">Your run is checkpointed by ASTRIX Bot. Closing this window does not abandon it; use Resume to continue later.</p>
+          </section>
+        </section>
         <div class="play-astrix-arcade-actions">
           <a id="astrix-arcade-open-bot" class="button button-primary" target="_blank" rel="noopener noreferrer" href="https://discord.com/users/916666884201189376">Open ASTRIX Bot profile</a>
           <button id="astrix-arcade-copy-command" class="button button-quiet" type="button">Copy /arcade command</button>
@@ -855,6 +882,7 @@
     <script type="module" src="/src/game/nexus-creator-studio-ui.ts"></script>
     <script type="module" src="/src/game/nexus-coop-ui.ts"></script>
     <script type="module" src="/src/game/astrix-arcade-launcher-ui.ts"></script>
+    <script type="module" src="/src/game/astrix-arcade-embed-ui.ts"></script>
     <script type="module" src="/src/game/nexus-world-travel-ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
