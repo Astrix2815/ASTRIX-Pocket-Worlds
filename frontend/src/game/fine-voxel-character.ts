@@ -405,7 +405,9 @@ export function drawFineVoxelCharacter(
     ? { ...character.style }
     : getFineVoxelCharacterStyleIndices(character.id);
   const bodyBase = character.bodyBase ?? 'standard';
-  const bodyScaleY = bodyBase === 'petite' ? 0.84 : bodyBase === 'tall' ? 1.14 : 1;
+  // Tall residents need a readable silhouette, not a nearly invisible 2px change.
+  // The foot anchor stays fixed while the torso and legs gain height.
+  const bodyScaleY = bodyBase === 'petite' ? 0.82 : bodyBase === 'tall' ? 1.22 : 1;
   // Native torso is drawn as a broad shoulder, tucked waist and fuller hip;
   // the profile helper is also tested independently for each height class.
   const hairStyle = styleIndices.hair;
@@ -443,7 +445,7 @@ export function drawFineVoxelCharacter(
   // Body height changes below the face plane while the source foot pivot
   // remains at y=116, so every body type stands on the same ground line.
   const footPivotY = 74 + (116 - 74) * bodyScaleY;
-  const targetCharacterHeight = bodyBase === 'petite' ? 26 : bodyBase === 'tall' ? 30 : 28;
+  const targetCharacterHeight = bodyBase === 'petite' ? 24 : bodyBase === 'tall' ? 34 : 28;
   const outputYScale = targetCharacterHeight / Math.max(1, footPivotY - 14);
   const y0 = Math.round(centerY - targetCharacterHeight);
   const mapSourceY = (y: number): number => y <= 80
@@ -1129,14 +1131,16 @@ export function drawFineVoxelCharacter(
       draw(outline,43,62,17,22);draw(0x79553a,45,64,13,18);draw(0x4e9ea0,48,68,7,6);
       draw(0xd2bd78,49,70,4,2);break;
     case 'npc_bram':
-      // Bram reference: tousled chestnut hair, russet long coat, dark cuffs,
-      // gold harness clasps, waist belt and a blue-green work pouch.
+      // Bram: broad-shouldered helper with a longer russet work coat, dark
+      // side seams, gold harness clasps, tool belt and a blue-green work pouch.
+      // The tall body archetype below lengthens the full silhouette at its feet.
       draw(outline,10,4,44,20);draw(0x644332,12,6,40,16);draw(0x956548,19,7,24,4);
       draw(outline,13,45,39,39);draw(0x914e3b,15,47,35,35);draw(0xb76b4d,18,49,28,4);
-      draw(0x4d3431,17,55,5,26);draw(0x4d3431,43,55,5,26);
+      draw(0x4d3431,16,54,6,29);draw(0x4d3431,42,54,6,29);
       draw(outline,18,53,29,29);draw(0x713d37,20,55,25,25);
       for(let clasp=0;clasp<4;clasp++)draw(0xd9b66e,23+clasp*6,59+clasp*5,3,3);
       draw(outline,17,76,31,8);draw(0x5c3e32,19,78,27,4);draw(0xe0bc76,31,78,5,3);
+      draw(outline,11,70,9,13);draw(0x75503a,13,72,5,9);draw(0xd8bd83,14,74,3,2);
       draw(outline,43,64,17,20);draw(0x466b68,45,66,13,16);draw(0x75b4a8,48,69,7,5);
       draw(outline,7,66,10,17);draw(0x765139,9,68,6,13);break;
     case 'npc_nori':
@@ -1170,24 +1174,31 @@ export function drawFineVoxelCharacter(
       draw(0xe6d2a7,17,80,29,3);draw(outline,7,50,10,17);draw(0x76503a,9,52,6,13);
       break;
     case 'npc_puddle':
-      // Puddle reference: leaf-green pond sprite, teal frills, water-lily
-      // crown and aqua seed; preserve the small creature silhouette.
+      // Puddle: the humanoid pond-sprite identity stays stable in every pose.
+      // Layered lily leaves and a water-drop charm avoid the bad frog motif.
       draw(outline,7,16,49,22);draw(0x1e765e,9,18,45,18);draw(0x45a887,15,20,33,10);
       draw(0x7ac9a9,19,22,7,5);draw(0x7ac9a9,39,22,7,5);
       draw(outline,11,45,42,37);draw(0x2d845f,13,47,38,33);draw(0x79b77a,17,51,30,4);
       draw(0xe2d18c,22,63,22,3);draw(0x9cdaae,24,70,17,4);
+      draw(outline,14,47,13,9);draw(0x65b884,16,48,9,6);draw(0xc0e6a0,18,48,5,2);
+      draw(outline,38,48,13,9);draw(0x65b884,40,49,9,6);draw(0xc0e6a0,42,49,5,2);
       draw(outline,28,41,10,12);draw(0x4eacb3,30,43,6,8);draw(0xc3eeeb,31,44,4,4);
-      draw(outline,48,65,15,14);draw(0x31896f,50,67,11,10);draw(0x92d2b0,52,69,7,3);break;
+      draw(0xe7f4cf,32,45,2,3);draw(outline,48,65,15,14);
+      draw(0x31896f,50,67,11,10);draw(0x92d2b0,52,69,7,3);break;
     case 'npc_wisp':
-      // Wisp reference: mist-silver hair, gold-and-blue hair jewel, midnight
-      // constellation mantle, pale blue tunic and two soft spirit lights.
+      // Wisp: pale night-light with a midnight constellation mantle and a
+      // hand-held star lantern. Side wisps taper instead of reading as sleeves.
       draw(outline,10,5,44,20);draw(0xa4b5c7,12,7,40,16);draw(0xdce8ec,18,7,28,5);
       draw(outline,43,4,16,14);draw(0x987d50,45,6,12,10);draw(0x4c8eac,49,8,5,5);
       draw(outline,12,44,40,40);draw(0x283453,14,46,36,36);draw(0x3e5077,18,49,28,5);
       draw(outline,18,54,28,27);draw(0xb6c9dc,20,56,24,23);
       for(const [sx,sy] of [[19,60],[43,57],[26,71],[47,76],[33,78]])draw(0xf4dc94,sx,sy,2,2);
-      draw(outline,4,60,9,17);draw(0x8a7754,6,62,5,13);draw(0xffe29b,7,65,3,7);
-      draw(0xb8dbed,2,52,3,3,0.75);draw(0xe6d6a0,59,54,3,3,0.78);break;
+      draw(outline,2,52,12,19);draw(0x8da9ca,4,54,8,14,0.68);
+      draw(0xd2e7f1,5,58,6,8,0.70);draw(0x8da9ca,50,62,12,15,0.64);
+      draw(0xd2e7f1,52,65,8,8,0.68);
+      draw(0xffe6a8,57,38,4,4,0.92);draw(0xfff5d5,58,39,2,2,0.98);
+      draw(outline,4,60,9,17);draw(0x8a7754,6,62,5,13);
+      draw(0xffe29b,7,65,3,7);draw(0xb8dbed,2,52,3,3,0.75);break;
     case 'npc_sunny':
       // Sunny reference: bright orange ponytail, sunflower pin, golden
       // gardening smock, olive trousers, gloves and utility pockets.
@@ -1218,15 +1229,19 @@ export function drawFineVoxelCharacter(
       draw(outline,3,53,13,17);draw(0x87775d,5,55,9,13);draw(0xd4e5df,7,57,5,6);
       break;
     case 'npc_berry':
-      // Berry reference: plum bob, petal hair pins, berry-red dress, sage
-      // shoulder cape and wicker basket of coloured fruit.
+      // Berry: plum bob, petal pins, berry-red dress, sage shoulder cape and
+      // wicker fruit basket. A picker's strap and berry sprig sharpen the role.
       draw(outline,10,6,44,20);draw(0x7f3d68,12,8,40,16);draw(0xb05b86,18,8,27,5);
       draw(outline,44,5,13,12);draw(0x9c8051,46,7,9,8);draw(0x80b3a0,49,8,4,4);
       draw(outline,13,47,39,37);draw(0x963e62,15,49,35,33);draw(0xc96d8a,19,52,27,4);
       draw(outline,16,55,33,28);draw(0x6b927e,18,57,29,24);draw(0xb7c49a,21,60,23,3);
-      draw(outline,43,65,17,19);draw(0x805b3c,45,67,13,15);draw(0x9a6b48,48,70,7,3);
+      draw(outline,17,48,5,24);draw(0xa87855,19,50,2,19);
+      draw(0x8fae73,23,57,8,4);draw(0xc75a69,25,56,3,3);
+      draw(0x5279a2,29,57,3,3);draw(0xd2aa61,27,54,3,3);
+      draw(outline,43,65,17,19);draw(0x805b3c,45,67,13,15);
+      draw(0x9a6b48,48,70,7,3);
       for(const [sx,sy,col] of [[48,72,0xc75a69],[52,73,0x5279a2],[56,71,0xd2aa61]] as const)draw(col,sx,sy,3,3);
-      break;
+      draw(0x7eaa68,47,66,3,5);draw(0x9bcf8a,51,65,3,5);break;
     case 'npc_clover':
       // Clover reference: deep green bob, gold leaf clip, patterned forest
       // tunic, sage cloak and a little backpack with hanging charm bottles.
@@ -1260,17 +1275,23 @@ export function drawFineVoxelCharacter(
       draw(outline,44,65,16,19);draw(0x72533e,46,67,12,15);draw(0x9b7caa,49,70,6,5);
       break;
     case 'npc_sprout':
-      // Sprout reference: bright leaf-green bob, pointed ears, translucent
-      // leaf wings, layered leaf dress and a central seed medallion.
+      // Sprout: bright leaf-green bob, pointed ears, translucent leaf wings,
+      // layered leaf dress and seed medallion; one fairy silhouette per pose.
       draw(outline,10,5,44,20);draw(0x4a9a59,12,7,40,16);draw(0x8bc96d,19,7,26,5);
       draw(outline,2,20,15,10);draw(0x8dc6ab,4,22,11,6);
       draw(outline,47,20,15,10);draw(0x8dc6ab,49,22,11,6);
-      draw(outline,1,42,18,25);draw(0x9dd8bd,3,44,14,21,0.78);
-      draw(outline,45,42,18,25);draw(0x9dd8bd,47,44,14,21,0.78);
+      // Stepped leaf wings narrow toward their tips rather than reading as boxes.
+      draw(outline,1,39,18,5);draw(0x9dd8bd,4,38,12,4,0.82);
+      draw(0x9dd8bd,7,34,9,4,0.78);draw(0x9dd8bd,11,30,5,4,0.72);
+      draw(0xbedfc7,6,39,7,2,0.88);draw(0xbedfc7,10,35,4,2,0.82);
+      draw(outline,45,39,18,5);draw(0x9dd8bd,48,38,12,4,0.82);
+      draw(0x9dd8bd,48,34,9,4,0.78);draw(0x9dd8bd,50,30,5,4,0.72);
+      draw(0xbedfc7,51,39,7,2,0.88);draw(0xbedfc7,50,35,4,2,0.82);
       draw(outline,14,49,38,35);draw(0x579b4b,16,51,34,31);draw(0x9ac95f,20,54,26,4);
       for(let leaf=0;leaf<5;leaf++)draw(0xbedc85,18+leaf*6,77-(leaf%2)*2,4,4);
-      draw(outline,29,43,10,12);draw(0xc39a55,31,45,6,8);draw(0xf4e4a2,33,47,3,4);
-      draw(0x5d9d60,23,59,17,3);break;
+      draw(0xe8d5a0,22,79,3,3);draw(0xf0e4b9,43,78,3,3);
+      draw(outline,29,43,10,12);draw(0xc39a55,31,45,6,8);
+      draw(0xf4e4a2,33,47,3,4);draw(0x5d9d60,23,59,17,3);
     case 'npc_bubbles':
       // Bubbles reference: lilac bob, crown goggles, seafoam scientist coat,
       // pocket panels, crossed belt, flask and softly glowing bubble accents.

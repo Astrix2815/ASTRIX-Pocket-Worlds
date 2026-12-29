@@ -219,6 +219,27 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
+  it('gives Bram a clearly taller body silhouette while keeping petite residents shorter',()=>{
+    const measure=(id:string)=>{
+      const rectangles:Array<[number,number,number,number]>=[];
+      const graphics={
+        fillStyle:()=>undefined,
+        fillRect:(x:number,y:number,width:number,height:number)=>rectangles.push([x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawFineVoxelCharacter(graphics,100,140,getWorldCharacter(id),0,'down',{emotion:'neutral'});
+      const minY=Math.min(...rectangles.map(([,y])=>y));
+      const maxY=Math.max(...rectangles.map(([,y,,height])=>y+height));
+      return {height:maxY-minY,foot:maxY};
+    };
+    const petite=measure('npc_puddle');
+    const standard=measure('npc_mira');
+    const tall=measure('npc_bram');
+    expect(getWorldCharacter('npc_bram').bodyBase).toBe('tall');
+    expect(tall.height).toBeGreaterThan(standard.height+4);
+    expect(petite.height).toBeLessThan(standard.height);
+    expect(Math.abs(tall.foot-standard.foot)).toBeLessThanOrEqual(2);
+  });
+
   it('renders different full-body native poses for work, rest, reading, gardening, cooking, fishing, stargazing and celebration',()=>{
     const render=(action:'idle'|'sit'|'sleep'|'work_craft'|'read'|'garden'|'cook'|'fish'|'stargaze'|'celebrate')=>{
       let colour=0;
