@@ -76,6 +76,26 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
 });
 
 export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster';
+export interface CityFixtureAmbientMotion {
+  offsetX: number;
+  offsetY: number;
+  alpha: number;
+  durationMs: number;
+}
+
+/** Gentle deterministic idle motion for fauna already placed in Nexus City. */
+const CITY_FIXTURE_AMBIENT_MOTION: Readonly<Partial<Record<CityFixtureType, CityFixtureAmbientMotion>>> = Object.freeze({
+  songbird: { offsetX: 2, offsetY: -4, alpha: 0.90, durationMs: 860 },
+  butterfly: { offsetX: 5, offsetY: -6, alpha: 0.88, durationMs: 1240 },
+  rabbit: { offsetX: 0, offsetY: -2, alpha: 0.94, durationMs: 1080 },
+  squirrel: { offsetX: 3, offsetY: -3, alpha: 0.94, durationMs: 960 },
+  'pond-fish': { offsetX: 5, offsetY: 1, alpha: 0.88, durationMs: 1580 },
+  'firefly-cluster': { offsetX: 0, offsetY: -2, alpha: 0.54, durationMs: 1740 }
+});
+
+export function getCityFixtureAmbientMotion(type: CityFixtureType): CityFixtureAmbientMotion | undefined {
+  return CITY_FIXTURE_AMBIENT_MOTION[type];
+}
 export const WORLD_TREE_HERO_ART_BOUNDS = Object.freeze({width:704,height:720,canopyWidth:680,rootWidth:520} as const);
 
 export interface WorldTreeHeroRenderBounds {left:number;top:number;right:number;bottom:number;}
@@ -700,15 +720,29 @@ export function drawWorldDecoration(
     stroke(graphics,0x49392f,4,cx-3,cy-13,cx-22,cy-37,0.82);
     stroke(graphics,0x49392f,4,cx+3,cy-10,cx+22,cy-34,0.82);
 
-    // Rounded masses sit behind stepped leaf clusters to soften the perimeter.
-    oval(graphics,palette.shade,cx,canopyTop+crownHeight*0.53,maxWidth+24,crownHeight+22,0.96);
-    if(variant===4){
-      oval(graphics,palette.base,cx-27,canopyTop+crownHeight*0.55,34,crownHeight*0.72,0.98);
-      oval(graphics,palette.base,cx+28,canopyTop+crownHeight*0.58,36,crownHeight*0.75,0.98);
-    }else{
-      oval(graphics,palette.base,cx-22,canopyTop+crownHeight*0.48,Math.max(30,maxWidth*0.62),crownHeight*0.62,0.98);
-      oval(graphics,palette.base,cx+24,canopyTop+crownHeight*0.5,Math.max(30,maxWidth*0.58),crownHeight*0.6,0.98);
-    }
+    // Four offset canopy lobes replace the single round backing mass.
+    // The gaps expose branches and give each species a broken, layered outline.
+    const crownLobes=[
+      {x:-0.28,y:0.52,w:0.50,h:0.54},
+      {x:-0.08,y:0.29,w:0.54,h:0.66},
+      {x:0.20,y:0.39,w:0.48,h:0.58},
+      {x:0.35,y:0.61,w:0.34,h:0.42}
+    ] as const;
+    crownLobes.forEach((lobe,index)=>{
+      const lobeX=cx+Math.round(maxWidth*lobe.x);
+      const lobeY=canopyTop+Math.round(crownHeight*lobe.y);
+      const lobeWidth=Math.round(maxWidth*lobe.w);
+      const lobeHeight=Math.round(crownHeight*lobe.h);
+      oval(graphics,palette.shade,lobeX+2,lobeY+2,lobeWidth+6,lobeHeight+4,0.94);
+      oval(graphics,index%2===0?palette.base:palette.shade,
+        lobeX,lobeY,lobeWidth,lobeHeight,0.97);
+      if(index!==3){
+        oval(graphics,palette.light,lobeX-Math.round(lobeWidth*0.16),
+          lobeY-Math.round(lobeHeight*0.16),
+          Math.max(12,Math.round(lobeWidth*0.44)),
+          Math.max(8,Math.round(lobeHeight*0.24)),0.42);
+      }
+    });
 
     rows.forEach((width,row)=>{
       const y=canopyTop+row*rowHeight;
@@ -716,14 +750,31 @@ export function drawWorldDecoration(
       const taper=row===0||row===rows.length-1?edgeInset*3:edgeInset;
       const rowWidth=Math.max(10,width-taper*2);
       const left=cx-Math.floor(rowWidth/2);
-      pixel(graphics,palette.shade,left-4,y+2,rowWidth+8,rowHeight,0.98);
-      pixel(graphics,palette.base,left,y,rowWidth,rowHeight-2,0.99);
-      if(row<=Math.floor(rows.length*0.58)){
-        const highlightWidth=Math.max(6,Math.floor(rowWidth*0.36));
-        pixel(graphics,palette.light,left+4+((seed>>(row%8))&3)*2,y,highlightWidth,2,0.88);
-      }
-      if(!pine&&row>1&&row<rows.length-2&&(seed>>(row+5))%3===0){
-        pixel(graphics,palette.shade,left+rowWidth-12,y+2,8,2,0.78);
+      const segmentCount=rowWidth>=68?3:rowWidth>=38?2:1;
+      const gap=segmentCount===3?6:segmentCount===2?4:0;
+      const usableWidth=Math.max(segmentCount*8,rowWidth-gap*(segmentCount-1));
+      const baseSegmentWidth=Math.floor(usableWidth/segmentCount);
+      let cursor=left;
+      for(let segment=0;segment<segmentCount;segment++){
+        const extra=segment<usableWidth%segmentCount?1:0;
+        const segmentWidth=Math.max(8,baseSegmentWidth+extra);
+        const verticalJitter=((seed>>>(row*2+segment*3))&1)*2;
+        const segmentY=y+verticalJitter;
+        const segmentHeight=segment===0||segment===segmentCount-1?rowHeight-2:rowHeight;
+        pixel(graphics,palette.shade,cursor-2,segmentY+2,segmentWidth+4,
+          Math.max(2,segmentHeight-2),0.98);
+        pixel(graphics,palette.base,cursor,segmentY,segmentWidth,
+          Math.max(2,segmentHeight-2),0.99);
+        if(row<=Math.floor(rows.length*0.58)&&((row+segment+variant)%3!==1)){
+          const highlightWidth=Math.max(4,Math.floor(segmentWidth*0.36));
+          pixel(graphics,palette.light,cursor+2+((seed>>(row%8))&1)*2,
+            segmentY,highlightWidth,2,0.88);
+        }
+        if(!pine&&row>1&&row<rows.length-2&&
+          (seed>>(row+segment+5))%4===0){
+          pixel(graphics,palette.shade,cursor+segmentWidth-8,segmentY+2,6,2,0.78);
+        }
+        cursor+=segmentWidth+gap;
       }
     });
 
@@ -773,7 +824,7 @@ export function drawWorldDecoration(
         pixel(graphics,0xf0c77b,leafX+2,leafY-2,2,2,0.88);
       }
     }
-    // Willow boughs hang downward; blossom and autumn species get restrained accents.    // Willow boughs hang downward; blossom and autumn species get restrained accents.
+    // Willow boughs hang downward; blossom and autumn species get restrained accents.
     if(variant===4){
       for(let branch=0;branch<5;branch++){
         const side=branch%2===0?-1:1;
@@ -1038,6 +1089,76 @@ export function drawWorldDecoration(
 
   if (type === 'npc' || isWorldCharacterId(type)) {
     drawPixelCharacter(graphics, cx, cy, type === 'npc' ? 'npc_mira' : type);
+  }
+}
+
+/**
+ * Foreground leaf fringe for depth-sorted tree overlap. The trunk and crown
+ * remain on the tree's ground depth; this small front bough is a separate
+ * Game Object so a resident standing under the crown can be partially hidden.
+ */
+export function drawTreeCanopyForeground(
+  graphics: Phaser.GameObjects.Graphics,
+  centerX = 0,
+  centerY = 0,
+  identity = '',
+  atmosphere?: Pick<WorldAtmosphere, 'season'>
+): void {
+  const cx=Math.round(centerX),cy=Math.round(centerY);
+  const seed=hashCell(Math.floor(cx/32),Math.floor(cy/32),hashText(identity));
+  const explicitTreeVariant=/^[a-z0-9-]*tree-(\d+)$/.exec(identity);
+  const variant=explicitTreeVariant
+    ? (Number(explicitTreeVariant[1])-1)%12
+    : seed%12;
+  const palettes:readonly (readonly [number,number,number])[]=[
+    [0x315b3e,0x5c8b50,0xa8c879],[0x244f3d,0x397451,0x78ad72],
+    [0x915f71,0xd18d91,0xf0b6a7],[0x75492f,0xa56d43,0xe0a55e],
+    [0x315d59,0x548f7b,0x9ac7a4],[0x754a6e,0xb878a0,0xe6b6c9],
+    [0x6b6334,0xb49a43,0xe5c86d],[0x263f4d,0x3d6570,0x84aeb0],
+    [0x355b39,0x6e9c4d,0xb9d47b],[0x625b2d,0xb39a42,0xe7cf75],
+    [0x75485b,0xb86b70,0xe9a18f],[0x31545a,0x56878a,0xa5c6b6]
+  ];
+  const [sourceShade,sourceBase,sourceLight]=palettes[variant]??palettes[0]!;
+  const season=atmosphere?.season??'summer';
+  const seasonalBase=season==='autumn'?0xc18746:season==='winter'?0x839e91:season==='spring'?0x86b86b:sourceBase;
+  const seasonalLight=season==='autumn'?0xe8bf76:season==='winter'?0xd6e4d9:season==='spring'?0xc5dc91:sourceLight;
+  const seasonalShade=season==='autumn'?0x705139:season==='winter'?0x526f63:season==='spring'?0x4a784e:sourceShade;
+  const shadeColor=mixRgb(sourceShade,seasonalShade,season==='summer'?0.04:0.30);
+  const baseColor=mixRgb(sourceBase,seasonalBase,season==='summer'?0.04:0.24);
+  const lightColor=mixRgb(sourceLight,seasonalLight,season==='summer'?0.04:0.28);
+  const pine=variant===1||variant===7||variant===9;
+  const width=variant===8?84:variant===4?76:68;
+  const y=cy-10;
+
+  // A dark, stepped underside and overlapping leaf pads make the front crown
+  // visibly sit in front of the trunk without adding collision geometry.
+  oval(graphics,shadeColor,cx+2,y+7,width,20,0.96);
+  const lobes=[
+    {x:-28,y:2,w:22,h:14},{x:-12,y:6,w:24,h:16},
+    {x:10,y:5,w:24,h:16},{x:27,y:1,w:18,h:14}
+  ] as const;
+  for(let index=0;index<lobes.length;index++){
+    const lobe=lobes[index]!;
+    if(pine&&index%2===1)continue;
+    const drift=((seed>>>(index*3))&3)-1;
+    oval(graphics,baseColor,cx+lobe.x+drift*2,y+lobe.y,lobe.w,lobe.h,0.98);
+    pixel(graphics,shadeColor,cx+lobe.x+drift*2-2,y+lobe.y+lobe.h-3,Math.max(8,lobe.w-4),3,0.94);
+    if(index!==3){
+      pixel(graphics,lightColor,cx+lobe.x+4+drift*2,y+lobe.y+1,Math.max(6,Math.floor(lobe.w*0.42)),2,0.90);
+    }
+  }
+  pixel(graphics,shadeColor,cx-width/2+8,y+15,width-16,3,0.82);
+  pixel(graphics,baseColor,cx-17,y+13,34,4,0.96);
+  pixel(graphics,lightColor,cx-9,y+12,14,2,0.92);
+  if(season==='spring'){
+    pixel(graphics,0xf0c0b4,cx-21,y+5,4,4,0.96);
+    pixel(graphics,0xffebc7,cx+17,y+8,4,4,0.96);
+  }else if(season==='autumn'){
+    pixel(graphics,0xd99a4c,cx-20,y+7,4,4,0.96);
+    pixel(graphics,0xf0c77b,cx+16,y+5,4,4,0.96);
+  }else if(season==='winter'){
+    pixel(graphics,0xe5eee3,cx-19,y+2,10,2,0.88);
+    pixel(graphics,0xf7faf5,cx+12,y+4,8,2,0.88);
   }
 }
 

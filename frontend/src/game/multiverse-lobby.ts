@@ -212,6 +212,9 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-tree-06',type:'tree',x:116,y:96 },
   { id:'woods-tree-07',type:'tree',x:88,y:108 },
   { id:'woods-tree-08',type:'tree',x:104,y:112 },
+  // North-edge canopy trees frame the clearing without touching paths or resident stations.
+  { id:'woods-tree-09',type:'tree',x:92,y:90 },
+  { id:'woods-tree-10',type:'tree',x:108,y:90 },
   { id:'meadow-tree-09',type:'tree',x:6,y:14 },
   { id:'market-tree-10',type:'tree',x:90,y:6 },
   { id:'riverside-tree-11',type:'tree',x:6,y:90 },

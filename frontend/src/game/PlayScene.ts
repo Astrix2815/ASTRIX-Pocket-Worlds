@@ -36,7 +36,7 @@ import type { PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
-import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE } from './world-art';
+import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE } from './world-art';
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, getNexusCityFestival, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
@@ -184,6 +184,7 @@ export class PlayScene extends Phaser.Scene {
   private pendingNexusCityAssets = false;
   private pendingNexusRealmAssets = false;
   private cityFixtureGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private cityTreeCanopyGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private cityFixtureImages = new Map<string, Phaser.GameObjects.Image>();
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcShadowGraphics = new Map<string, Phaser.GameObjects.Graphics>();
@@ -2207,6 +2208,8 @@ export class PlayScene extends Phaser.Scene {
     this.worldDecorationImages.clear();
     for (const graphic of this.cityFixtureGraphics.values()) graphic.destroy();
     this.cityFixtureGraphics.clear();
+    for (const canopy of this.cityTreeCanopyGraphics.values()) canopy.destroy();
+    this.cityTreeCanopyGraphics.clear();
     for (const image of this.cityFixtureImages.values()) image.destroy();
     this.cityFixtureImages.clear();
 
@@ -2281,6 +2284,7 @@ export class PlayScene extends Phaser.Scene {
       // Fixed street fixtures belong to Nexus City only; each realm renders its own authored decorations.
       document.documentElement.dataset.nexusCityCodeFixtureArt=String(NEXUS_CITY_FIXTURES.length);
       const activeFestival=getNexusCityFestival(this.getSimulationDate());
+      let animatedWildlifeCount=0;
       for (const fixture of NEXUS_CITY_FIXTURES) {
         if(fixture.festival&&fixture.festival!==activeFestival?.id)continue;
         const worldX = (fixture.x + 0.5) * TILE_SIZE;
@@ -2308,11 +2312,38 @@ export class PlayScene extends Phaser.Scene {
             const treeScale=getNexusCityTreeFixtureDisplayScale(fixture.id);
             // Scale the source drawing around its ground anchor so the trunk stays on its tile.
             graphic.setPosition(point.x*(1-treeScale),point.y*(1-treeScale)).setScale(treeScale);
+            // Keep foreground boughs depth-sorted separately so residents can
+            // pass beneath the tree and be partially occluded by its leaves.
+            const canopy=this.add.graphics();
+            drawTreeCanopyForeground(
+              canopy,point.x,point.y,fixture.id,
+              this.currentAtmosphere??getNexusWorldAtmosphere(this.getSimulationDate(),this.world.id)
+            );
+            canopy.setPosition(point.x*(1-treeScale),point.y*(1-treeScale))
+              .setScale(treeScale)
+              .setDepth(this.getWorldRenderDepth(worldX,worldY)+2.25);
+            this.cityTreeCanopyGraphics.set(fixture.id,canopy);
           }
           graphic.setDepth(this.getWorldRenderDepth(worldX,worldY)+1.5).setVisible(true);
         }
         this.cityFixtureGraphics.set(fixture.id,graphic);
+        const ambientMotion=fixtureTextureKey?undefined:getCityFixtureAmbientMotion(fixture.type);
+        if(ambientMotion){
+          animatedWildlifeCount+=1;
+          this.tweens.add({
+            targets:graphic,
+            x:ambientMotion.offsetX,
+            y:ambientMotion.offsetY,
+            alpha:ambientMotion.alpha,
+            duration:ambientMotion.durationMs,
+            delay:(fixture.x*31+fixture.y*17)%ambientMotion.durationMs,
+            yoyo:true,
+            repeat:-1,
+            ease:'Sine.easeInOut'
+          });
+        }
       }
+      document.documentElement.dataset.nexusCityAnimatedWildlifeFixtures=String(animatedWildlifeCount);
       const fixedTreeCount=NEXUS_CITY_FIXTURES.filter(f=>f.type==='tree').length;
       document.documentElement.dataset.nexusCityRasterTreeArt='0/'+fixedTreeCount;
       document.documentElement.dataset.nexusCityCodeTreeArt=fixedTreeCount+'/'+fixedTreeCount;
@@ -2395,6 +2426,8 @@ export class PlayScene extends Phaser.Scene {
       const visible=intersects(visualBounds.left,visualBounds.top,visualBounds.right,visualBounds.bottom,TILE_SIZE*5);
       const showVector=visible&&!this.cityFixtureImages.has(fixture.id);
       if (graphic.visible !== showVector) graphic.setVisible(showVector);
+      const canopy=this.cityTreeCanopyGraphics.get(fixture.id);
+      if(canopy&&canopy.visible!==showVector)canopy.setVisible(showVector);
     }
     for(const [fixtureId,image] of this.cityFixtureImages){
       const fixture=NEXUS_CITY_FIXTURES.find(item=>item.id===fixtureId);
@@ -3767,6 +3800,8 @@ export class PlayScene extends Phaser.Scene {
     this.worldDecorationImages.clear();
     for (const graphic of this.cityFixtureGraphics.values()) graphic.destroy();
     this.cityFixtureGraphics.clear();
+    for (const canopy of this.cityTreeCanopyGraphics.values()) canopy.destroy();
+    this.cityTreeCanopyGraphics.clear();
     for (const image of this.cityFixtureImages.values()) image.destroy();
     this.cityFixtureImages.clear();
     delete document.documentElement.dataset.nexusBridgeArt;

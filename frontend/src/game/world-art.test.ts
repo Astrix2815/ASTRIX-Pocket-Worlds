@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { quantizePixelColor } from './pixel-art-palette';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds } from './world-art';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, drawTreeCanopyForeground, getCityFixtureAmbientMotion } from './world-art';
 
 describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   it('keeps the Heartroot at landmark scale rather than ordinary tree-prop scale',()=>{
@@ -172,6 +172,37 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(new Set(seasons.map(item=>JSON.stringify(item.rects))).size).toBe(4);
     expect(new Set(seasons.map(item=>JSON.stringify(item.bounds))).size).toBe(1);
     expect(seasons.every(item=>item.rects.length>100)).toBe(true);
+  });
+
+  it('draws a separate foreground bough layer with deterministic seasonal pixel art',()=>{
+    const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawTreeCanopyForeground(graphics,128,160,'woods-tree-09',{season});
+      return pixels;
+    };
+    const seasons=(['spring','summer','autumn','winter'] as const).map(render);
+    expect(seasons.every(pixels=>pixels.length>=20)).toBe(true);
+    expect(new Set(seasons.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
+    expect(seasons.flat().every(([,x,y,w,h,alpha])=>
+      [x,y,w,h].every(value=>Number.isInteger(value)&&value%2===0)&&
+      Number.isFinite(alpha)&&alpha>=0&&alpha<=1
+    )).toBe(true);
+  });
+
+  it('animates only the Heartroot and district fauna fixtures that are authored',()=>{
+    expect(getCityFixtureAmbientMotion('songbird')).toMatchObject({durationMs:860,offsetY:-4});
+    expect(getCityFixtureAmbientMotion('butterfly')).toMatchObject({durationMs:1240,offsetX:5});
+    expect(getCityFixtureAmbientMotion('rabbit')).toMatchObject({durationMs:1080});
+    expect(getCityFixtureAmbientMotion('squirrel')).toMatchObject({durationMs:960});
+    expect(getCityFixtureAmbientMotion('pond-fish')).toMatchObject({durationMs:1580});
+    expect(getCityFixtureAmbientMotion('firefly-cluster')).toMatchObject({durationMs:1740,alpha:0.54});
+    expect(getCityFixtureAmbientMotion('bird-nest')).toBeUndefined();
+    expect(getCityFixtureAmbientMotion('tree')).toBeUndefined();
   });
 
   it('builds a 2.5D diamond bridge deck with a pixel-snapped front fascia and abutments', () => {
