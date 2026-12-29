@@ -9,7 +9,7 @@ import {
   CENTRAL_LOBBY_SPAWN,
   CENTRAL_LOBBY_MAX_PLAYERS,
   CENTRAL_LOBBY_MAX_VOICE_PARTICIPANTS,
-  calculateLobbyReconnectDelay,
+  getLobbyReconnectDelay,
   normalizeLobbyRoomId,
   normalizeLobbyPlayer,
   resolveLobbyPresenceUrl,
@@ -113,15 +113,17 @@ afterEach(() => {
 });
 
 describe('lobby reconnect backoff', () => {
-  it('keeps the first retry predictable and adds bounded jitter to subsequent retries', () => {
-    expect(calculateLobbyReconnectDelay(0, () => 0)).toBe(500);
-    expect(calculateLobbyReconnectDelay(1, () => 0)).toBe(800);
-    expect(calculateLobbyReconnectDelay(1, () => 0.5)).toBe(1000);
-    expect(calculateLobbyReconnectDelay(1, () => 1)).toBe(1200);
-    expect(calculateLobbyReconnectDelay(6, () => 0)).toBe(12_000);
-    expect(calculateLobbyReconnectDelay(6, () => 1)).toBe(15_000);
-    expect(calculateLobbyReconnectDelay(-5, () => 0)).toBe(500);
-    expect(calculateLobbyReconnectDelay(99, () => 0.5)).toBe(15_000);
+  it('uses bounded jitter for exponential reconnect delays and tolerates entropy failures', () => {
+    expect(getLobbyReconnectDelay(0, () => 0)).toBe(400);
+    expect(getLobbyReconnectDelay(0, () => 0.5)).toBe(500);
+    expect(getLobbyReconnectDelay(0, () => 1)).toBe(600);
+    expect(getLobbyReconnectDelay(1, () => 0.5)).toBe(1000);
+    expect(getLobbyReconnectDelay(3, () => 0.5)).toBe(4000);
+    expect(getLobbyReconnectDelay(6, () => 0)).toBe(12_000);
+    expect(getLobbyReconnectDelay(6, () => 1)).toBe(15_000);
+    expect(getLobbyReconnectDelay(-10, () => 0.5)).toBe(500);
+    expect(getLobbyReconnectDelay(Number.NaN, () => Number.NaN)).toBe(500);
+    expect(getLobbyReconnectDelay(0, () => { throw new Error('entropy unavailable'); })).toBe(500);
   });
 });
 
@@ -256,6 +258,7 @@ describe('public Central Lobby presence', () => {
 
   it('reconnects automatically to the same room and restores the last position', async () => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     vi.setSystemTime(new Date(1_000));
     Object.defineProperty(globalThis, 'WebSocket', {
       configurable: true,
@@ -303,6 +306,7 @@ describe('public Central Lobby presence', () => {
 
   it('does not reconnect after the player explicitly leaves', async () => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     vi.setSystemTime(new Date(1_000));
     Object.defineProperty(globalThis, 'WebSocket', {
       configurable: true,
@@ -319,6 +323,7 @@ describe('public Central Lobby presence', () => {
 
   it('reconnects Lobby after a transient token-refresh network failure', async () => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     const getAccessToken = vi.fn()
       .mockResolvedValueOnce('initial-neon-jwt')
       .mockRejectedValueOnce(new Error('Temporary auth network failure'))
@@ -357,6 +362,7 @@ describe('public Central Lobby presence', () => {
   it('coalesces rapid movement and flushes the final position after the 100ms network throttle', async () => {
     expect(LOBBY_POSITION_UPDATE_INTERVAL_MS).toBe(100);
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     vi.setSystemTime(new Date(1_000));
     Object.defineProperty(globalThis, 'WebSocket', {
       configurable: true,
@@ -384,6 +390,7 @@ describe('public Central Lobby presence', () => {
 
   it('stops Lobby reconnect when the account session has expired', async () => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     Object.defineProperty(globalThis, 'WebSocket', {
       configurable: true,
       value: MockLobbyWebSocket
@@ -409,6 +416,7 @@ describe('public Central Lobby presence', () => {
 
   it('cancels a queued position flush when leaving the lobby', async () => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     vi.setSystemTime(new Date(1_000));
     Object.defineProperty(globalThis, 'WebSocket', {
       configurable: true,
@@ -517,6 +525,7 @@ describe('public Central Lobby presence', () => {
 
   it('joins a private lobby with an invitation code and preserves it across reconnects', async () => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     Object.defineProperty(globalThis, 'WebSocket', {
       configurable: true,
       value: MockLobbyWebSocket
