@@ -2302,7 +2302,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-legacy-tree-art-suppressed',/^[1-9]\d*$/);
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','57/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-verified-reference-source-state','12/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-supplemental-reference-source-state','16/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-art-review-required-state','5/80');
