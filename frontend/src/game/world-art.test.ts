@@ -373,4 +373,20 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(plotWidth).toBeGreaterThanOrEqual(180);
   });
 
+  it('renders the expanded botanical and four-season festival fixture family', () => {
+    const types = ['fern','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','harvest-crate'] as const;
+    for (const type of types) {
+      const pixels: Array<{ color:number;x:number;y:number;width:number;height:number;alpha:number }> = [];
+      let color=0,alpha=1;
+      const graphics = {
+        fillStyle: (next:number,nextAlpha=1) => { color=next; alpha=nextAlpha; },
+        fillRect: (x:number,y:number,width:number,height:number) => pixels.push({color,x,y,width,height,alpha})
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,type,128,96,'seasonal-'+type);
+      expect(pixels.length, type).toBeGreaterThan(12);
+      expect(pixels.every(p=>Number.isInteger(p.color)&&[p.x,p.y,p.width,p.height].every(Number.isFinite)&&p.width>0&&p.height>0&&p.alpha>=0&&p.alpha<=1),type).toBe(true);
+    }
+  });
+
+
 });
