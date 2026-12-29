@@ -235,6 +235,21 @@ describe('Nexus native reference-guided pixel character designs', () => {
     expect(new Set(signatures).size).toBe(actions.length);
   });
 
+  it('renders nine distinct role-guided pixel identities for the confirmed provisional-source mismatches',()=>{
+    const signatures=NEXUS_ROLE_GUIDED_RESCUE_IDS.map(id=>{
+      let colour=0;
+      const pixels:Array<[number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(nextColour:number)=>{colour=nextColour;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawFineVoxelCharacter(graphics,0,0,getWorldCharacter(id),0,'down',{emotion:'neutral'});
+      expect(pixels.length,id+' should produce a complete pixel character').toBeGreaterThan(80);
+      return JSON.stringify(pixels);
+    });
+    expect(new Set(signatures).size).toBe(NEXUS_ROLE_GUIDED_RESCUE_IDS.length);
+  });
+
   it('keeps deterministic, identity-specific native designs for the entire canonical roster', () => {
     for (const character of WORLD_CHARACTERS) {
       expect(getFineVoxelCharacterStyleIndices(character.id))
