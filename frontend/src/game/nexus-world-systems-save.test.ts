@@ -64,6 +64,47 @@ describe('Nexus world systems Player Save envelope', () => {
     expect(restored.creatorStudio.photos[0]?.caption).toContain('calm evening');
   });
 
+  it('round-trips account-bound Curio Museum placements and rejects forged source IDs', () => {
+    const state = createDefaultNexusWorldSystemsSave();
+    const layout = {
+      schemaVersion: 1 as const,
+      source: 'astrix-bot-museum' as const,
+      accountLinkId: 'abcdef0123456789abcdef01',
+      snapshotId: 'snapshot-test-0001',
+      updatedAt: '2026-12-29T03:00:00.000Z',
+      placements: [{
+        canonicalId: 'ASTRIX:CUR-001',
+        galleryId: 'starbound-atlas',
+        pedestalIndex: 0,
+        placedAt: '2026-12-29T03:00:00.000Z',
+        snapshotId: 'snapshot-test-0001'
+      }]
+    };
+    const restored = parseNexusWorldSystemsSave(JSON.parse(serializeNexusWorldSystemsSave({
+      ...state, museumGalleryLayouts: [layout]
+    })));
+    expect(restored.museumGalleryLayouts).toHaveLength(1);
+    expect(restored.museumGalleryLayouts[0]?.placements[0]?.canonicalId).toBe('ASTRIX:CUR-001');
+
+    expect(isValidNexusWorldSystemsSave({
+      ...state,
+      museumGalleryLayouts: [{ ...layout, placements: [{
+        ...layout.placements[0], canonicalId: 'HSR:CHAR:robin'
+      }] }]
+    })).toBe(false);
+    expect(isValidNexusWorldSystemsSave({
+      ...state,
+      museumGalleryLayouts: [{ ...layout, placements: [
+        layout.placements[0],
+        { ...layout.placements[0], canonicalId: 'ASTRIX:CUR-002' }
+      ] }]
+    })).toBe(false);
+    expect(isValidNexusWorldSystemsSave({
+      ...state,
+      museumGalleryLayouts: [layout, layout]
+    })).toBe(false);
+  });
+
   it('rejects unknown plot IDs, oversized journals and malformed creator references', () => {
     const state = createDefaultNexusWorldSystemsSave();
     const badGarden = {
