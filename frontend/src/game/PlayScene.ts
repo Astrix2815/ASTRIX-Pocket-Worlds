@@ -41,7 +41,7 @@ import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationF
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraFrame, getNexusCityCameraZoom } from './nexus-city-camera';
-import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
+import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoPixelRibbon, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { getNexusCityFestival } from './nexus-city-life';
@@ -2000,23 +2000,15 @@ export class PlayScene extends Phaser.Scene {
     ):void=>{
       const samples=sampleNexusCitySpline(route,steps);
       let run:Array<{x:number;y:number}>=[];
-      const strokeRun=():void=>{
-        if(run.length<2){run=[];return;}
-        graphics.lineStyle(width,color,alpha);
-        graphics.beginPath();
-        graphics.moveTo(run[0]!.x,run[0]!.y);
-        for(let index=1;index<run.length;index+=1){
-          const point=run[index]!;
-          graphics.lineTo(point.x,point.y);
-        }
-        graphics.strokePath();
+      const rasterRun=():void=>{
+        if(run.length>=2)drawNexusIsoPixelRibbon(graphics,run,width,color,alpha);
         run=[];
       };
       for(const sample of samples){
         const cellX=Math.max(0,Math.min(this.world.width-1,Math.round(sample.x)));
         const cellY=Math.max(0,Math.min(this.world.height-1,Math.round(sample.y)));
         if(!canDrawNexusCitySplineOnSurface(expectedTile,this.world.tiles[cellY]?.[cellX])){
-          strokeRun();
+          rasterRun();
           continue;
         }
         run.push(this.getWorldRenderPoint(
@@ -2024,21 +2016,26 @@ export class PlayScene extends Phaser.Scene {
           (sample.y+0.5)*TILE_SIZE
         ));
       }
-      strokeRun();
+      rasterRun();
     };
 
-    for(const route of NEXUS_CITY_SAND_ROUTES){
-      // Road splines remain continuous over meadow/sand underlays but still
-      // split cleanly at stone plazas, water and out-of-world samples.
-      traceRuns(route,'sand',0x665b49,15,0.22);
-      traceRuns(route,'sand',getNexusIsoPathColor(2,season),10.5,0.94);
+    for(let index=0;index<NEXUS_CITY_SAND_ROUTES.length;index+=1){
+      const route=NEXUS_CITY_SAND_ROUTES[index]!;
+      // Cross-town arteries are broad; district spines are intermediate and
+      // local lanes remain narrower. Every surface is snapped to the same 2px grid.
+      const main=index<=1;
+      const districtSpine=[2,4,5,6].includes(index);
+      const shadowWidth=main?30:districtSpine?25:20;
+      const surfaceWidth=main?22:districtSpine?18:14;
+      traceRuns(route,'sand',0x4c493d,shadowWidth,main?0.36:0.28);
+      traceRuns(route,'sand',getNexusIsoPathColor(2,season),surfaceWidth,0.98);
     }
-    // A faint flowing highlight follows only the cells that are still water.
+    // Water highlight follows only existing water; it never widens collision or walkability.
     traceRuns(NEXUS_CITY_RIVER_ROUTE as typeof NEXUS_CITY_SAND_ROUTES[number],
-      'water',0xc3e4d7,2.5,0.38,28);
+      'water',0xc3e4d7,4,0.52,28);
 
-    document.documentElement.dataset.nexusCitySmoothRoadPaths=String(NEXUS_CITY_SAND_ROUTES.length);
-    document.documentElement.dataset.nexusCitySmoothRiverPaths='1';
+    document.documentElement.dataset.nexusCityPixelRoadPaths=String(NEXUS_CITY_SAND_ROUTES.length);
+    document.documentElement.dataset.nexusCityPixelRiverPaths='1';
     document.documentElement.dataset.nexusCityRoadOverlaySurfaces='grass+sand';
     document.documentElement.dataset.nexusCityRiverOverlaySurface='water';
   }

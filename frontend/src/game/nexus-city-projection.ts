@@ -273,6 +273,43 @@ function pixelPolygon(
 }
 
 /**
+ * Rasterize a variable-width ribbon as one snapped pixel polygon. Roads and
+ * streams use this instead of Graphics.strokePath so edges share the 2px grid.
+ */
+export function drawNexusIsoPixelRibbon(
+  graphics: Phaser.GameObjects.Graphics,
+  points: readonly NexusIsoPoint[],
+  width: number,
+  color: number,
+  alpha = 1
+): void {
+  if (points.length < 2 || !Number.isFinite(width) || width < STEP) return;
+  const radius = Math.max(STEP, width / 2);
+  const left: NexusIsoPoint[] = [];
+  const right: NexusIsoPoint[] = [];
+  for (let index = 0; index < points.length; index += 1) {
+    const previous = points[Math.max(0, index - 1)]!;
+    const next = points[Math.min(points.length - 1, index + 1)]!;
+    const dx = next.x - previous.x;
+    const dy = next.y - previous.y;
+    const length = Math.hypot(dx, dy);
+    if (length < STEP / 2) continue;
+    const normalX = -dy / length;
+    const normalY = dx / length;
+    left.push({
+      x: snap(points[index]!.x + normalX * radius),
+      y: snap(points[index]!.y + normalY * radius)
+    });
+    right.push({
+      x: snap(points[index]!.x - normalX * radius),
+      y: snap(points[index]!.y - normalY * radius)
+    });
+  }
+  if (left.length < 2 || right.length < 2) return;
+  pixelPolygon(graphics, [...left, ...right.reverse()], color, alpha);
+}
+
+/**
  * The template contains two open sand features: the Riverside courtyard and
  * the narrow sandy lip outside the reflecting pond. Other sand cells are roads.
  */

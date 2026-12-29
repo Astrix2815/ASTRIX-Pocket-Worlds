@@ -5,6 +5,7 @@ import {
   drawNexusIsoBuildingFoundation,
   drawNexusIsoAmbientEffect,
   drawNexusIsoGroundShadow,
+  drawNexusIsoPixelRibbon,
   drawNexusIsoTileCliffs,
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
@@ -40,6 +41,26 @@ describe('Nexus City soft-isometric projection', () => {
     expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(3);
     expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1);
     expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.65);
+  });
+
+  it('rasterizes continuous road ribbons on the shared 2px grid',()=>{
+    const rectangles:Array<{x:number;y:number;width:number;height:number}>=[];
+    const graphics={
+      fillStyle:()=>undefined,
+      fillRect:(x:number,y:number,width:number,height:number)=>{
+        rectangles.push({x,y,width,height});
+      }
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawNexusIsoPixelRibbon(graphics,[
+      {x:10.8,y:20.7},{x:16.1,y:24.2},{x:24.4,y:28.9},{x:32.6,y:31.1}
+    ],18,0xa48f68,1);
+    expect(rectangles.length).toBeGreaterThan(0);
+    for(const rect of rectangles){
+      expect(rect.x%2).toBe(0);
+      expect(rect.y%2).toBe(0);
+      expect(rect.width%2).toBe(0);
+      expect(rect.height).toBe(2);
+    }
   });
 
   it('projects adjacent logical cells onto 2:1 diamond axes', () => {
