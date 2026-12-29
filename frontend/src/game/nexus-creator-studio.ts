@@ -176,6 +176,14 @@ export function isValidNexusCreatorStudio(value: unknown): value is NexusCreator
   }
 }
 
+export function areNexusCreatorStudioStatesEqual(
+  left: NexusCreatorStudioState,
+  right: NexusCreatorStudioState
+): boolean {
+  if (!isValidNexusCreatorStudio(left) || !isValidNexusCreatorStudio(right)) return false;
+  return serializeNexusCreatorStudio(left) === serializeNexusCreatorStudio(right);
+}
+
 export function parseNexusCreatorStudio(value: unknown): NexusCreatorStudioState {
   if (!isValidNexusCreatorStudio(value)) throw new TypeError('Creator Studio save is invalid or unsupported.');
   return {
