@@ -1,6 +1,22 @@
 import type { WorldClockSeason } from '../core/world-clock';
 
 export const WORLDSEED_SCHEMA_VERSION = 1 as const;
+export const WORLDSEED_PLOT_IDS = Object.freeze([
+  'worldseed-bed-01', 'worldseed-bed-02', 'worldseed-bed-03',
+  'worldseed-bed-04', 'worldseed-bed-05', 'worldseed-bed-06'
+] as const);
+export const WORLDSEED_GARDEN_STORAGE_KEY = 'astrix:nexus-worldseed-garden:v1';
+export const WORLDSEED_JOURNAL_LIMIT = 128;
+export interface WorldseedJournalEntry {
+  speciesId: string;
+  harvestedAt: string;
+  count: number;
+}
+export interface LegacyWorldseedGardenSave {
+  schemaVersion: 1;
+  garden: WorldseedGardenState;
+  journal: WorldseedJournalEntry[];
+}
 export type WorldseedGrowthStage = 'seed' | 'sprout' | 'budding' | 'flowering' | 'harvestable';
 export interface WorldseedSpecies {
   id: string;
@@ -82,30 +98,97 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Strict, bounded validator used when Worldseed state enters the unified player save. */
+export function isValidWorldseedTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 40) return false;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString() === value;
+}
+
+function hasExactKeys(value: unknown, required: readonly string[], optional: readonly string[] = []): value is Record<string, unknown> {
+  if (!isPlainRecord(value)) return false;
+  const allowed = new Set([...required, ...optional]);
+  return required.every((key) => Object.prototype.hasOwnProperty.call(value, key)) &&
+    Object.keys(value).every((key) => allowed.has(key));
+}
+
+/** Strict canonical validator shared by local storage and the unified cloud Player Save. */
 export function isValidWorldseedGardenState(value: unknown): value is WorldseedGardenState {
-  if (!isPlainRecord(value) || value.schemaVersion !== WORLDSEED_SCHEMA_VERSION ||
-      !isPlainRecord(value.plots) || !Array.isArray(value.unlockedSpecies) ||
-      Object.keys(value).some((key) => !['schemaVersion', 'plots', 'unlockedSpecies'].includes(key))) return false;
+  if (!hasExactKeys(value, ['schemaVersion', 'plots', 'unlockedSpecies']) ||
+      value.schemaVersion !== WORLDSEED_SCHEMA_VERSION || !isPlainRecord(value.plots) ||
+      !Array.isArray(value.unlockedSpecies) ||
+      value.unlockedSpecies.length > WORLDSEED_SPECIES.length) return false;
   const speciesIds = new Set(WORLDSEED_SPECIES.map((item) => item.id));
-  if (Object.keys(value.plots).length < 1 || Object.keys(value.plots).length > 64 ||
-      value.unlockedSpecies.length > WORLDSEED_SPECIES.length ||
+  const starterSpecies = ['lumen-petal', 'moon-bloom', 'resonance-vine', 'stardust-orchid', 'glass-daisy'];
+  if (!starterSpecies.every((id) => value.unlockedSpecies.includes(id)) ||
       !value.unlockedSpecies.every((id) => typeof id === 'string' && speciesIds.has(id)) ||
       new Set(value.unlockedSpecies).size !== value.unlockedSpecies.length) return false;
-  for (const [plotId, raw] of Object.entries(value.plots)) {
-    if (!isPlainRecord(raw) || raw.id !== plotId || !/^[a-z0-9][a-z0-9_-]{0,95}$/i.test(plotId) ||
+  const plotKeys = Object.keys(value.plots);
+  if (plotKeys.length !== WORLDSEED_PLOT_IDS.length ||
+      !WORLDSEED_PLOT_IDS.every((id) => Object.prototype.hasOwnProperty.call(value.plots, id))) return false;
+
+  for (const id of WORLDSEED_PLOT_IDS) {
+    const raw = value.plots[id];
+    if (!hasExactKeys(raw,
+      ['id', 'speciesId', 'plantedAt', 'lastWateredAt', 'growthMinutesAccrued'],
+      ['hybridParents']) ||
+        raw.id !== id ||
         !(raw.speciesId === null || (typeof raw.speciesId === 'string' && speciesIds.has(raw.speciesId))) ||
-        !(raw.plantedAt === null || (typeof raw.plantedAt === 'string' && Number.isFinite(Date.parse(raw.plantedAt)))) ||
-        !(raw.lastWateredAt === null || (typeof raw.lastWateredAt === 'string' && Number.isFinite(Date.parse(raw.lastWateredAt)))) ||
-        !Number.isFinite(raw.growthMinutesAccrued) || (raw.growthMinutesAccrued as number) < 0 ||
-        (raw.growthMinutesAccrued as number) > 10_000_000 ||
-        (raw.hybridParents !== undefined && (!Array.isArray(raw.hybridParents) ||
-          raw.hybridParents.length !== 2 ||
-          !raw.hybridParents.every((id) => typeof id === 'string' && speciesIds.has(id)))) ||
-        Object.keys(raw).some((key) => !['id', 'speciesId', 'plantedAt', 'lastWateredAt', 'growthMinutesAccrued', 'hybridParents'].includes(key))) return false;
-    if (raw.speciesId === null && (raw.plantedAt !== null || raw.lastWateredAt !== null)) return false;
-    if (raw.speciesId !== null && (raw.plantedAt === null || raw.lastWateredAt === null)) return false;
+        !(raw.plantedAt === null || isValidWorldseedTimestamp(raw.plantedAt)) ||
+        !(raw.lastWateredAt === null || isValidWorldseedTimestamp(raw.lastWateredAt)) ||
+        !Number.isSafeInteger(raw.growthMinutesAccrued) ||
+        Number(raw.growthMinutesAccrued) < 0 || Number(raw.growthMinutesAccrued) > 100_000) return false;
+
+    if (raw.speciesId === null) {
+      if (raw.plantedAt !== null || raw.lastWateredAt !== null ||
+          Number(raw.growthMinutesAccrued) !== 0 || raw.hybridParents !== undefined) return false;
+      continue;
+    }
+    if (!isValidWorldseedTimestamp(raw.plantedAt) ||
+        !isValidWorldseedTimestamp(raw.lastWateredAt) ||
+        Date.parse(raw.lastWateredAt) < Date.parse(raw.plantedAt)) return false;
+
+    if (raw.hybridParents !== undefined) {
+      if (!Array.isArray(raw.hybridParents) || raw.hybridParents.length !== 2 ||
+          raw.hybridParents.some((parent) => typeof parent !== 'string' || !speciesIds.has(parent)) ||
+          raw.hybridParents[0] === raw.hybridParents[1]) return false;
+      const recipe = WORLDSEED_HYBRIDS.find((item) => item.result === raw.speciesId);
+      if (!recipe || !recipe.parents.every((parent) => raw.hybridParents.includes(parent))) return false;
+    }
+    if (WORLDSEED_HYBRIDS.some((item) => item.result === raw.speciesId) &&
+        raw.hybridParents === undefined) return false;
   }
   return true;
+}
+
+export function isValidLegacyWorldseedGardenSave(value: unknown): value is LegacyWorldseedGardenSave {
+  if (!hasExactKeys(value, ['schemaVersion', 'garden', 'journal']) ||
+      value.schemaVersion !== 1 ||
+      !isValidWorldseedGardenState(value.garden) ||
+      !Array.isArray(value.journal) || value.journal.length > WORLDSEED_JOURNAL_LIMIT) return false;
+  const speciesIds = new Set(WORLDSEED_SPECIES.map((item) => item.id));
+  return value.journal.every((entry) =>
+    hasExactKeys(entry, ['speciesId', 'harvestedAt', 'count']) &&
+    typeof entry.speciesId === 'string' && speciesIds.has(entry.speciesId) &&
+    isValidWorldseedTimestamp(entry.harvestedAt) &&
+    Number.isSafeInteger(entry.count) && Number(entry.count) >= 1 && Number(entry.count) <= 10_000
+  );
+}
+
+export function parseLegacyWorldseedGardenSave(serialized: string): LegacyWorldseedGardenSave {
+  if (new TextEncoder().encode(serialized).byteLength > 32_768) {
+    throw new RangeError('Legacy Worldseed Garden save exceeds 32 KB.');
+  }
+  let value: unknown;
+  try { value = JSON.parse(serialized); }
+  catch { throw new Error('Legacy Worldseed Garden save contains invalid JSON.'); }
+  if (!isValidLegacyWorldseedGardenSave(value)) {
+    throw new Error('Legacy Worldseed Garden save is invalid or unsupported.');
+  }
+  return {
+    schemaVersion: 1,
+    garden: parseWorldseedGardenState(value.garden),
+    journal: value.journal.map((entry) => ({ ...entry }))
+  };
 }
 
 export function parseWorldseedGardenState(value: unknown): WorldseedGardenState {
