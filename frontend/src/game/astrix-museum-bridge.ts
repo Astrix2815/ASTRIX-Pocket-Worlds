@@ -7,6 +7,7 @@
  */
 export const ASTRIX_MUSEUM_BRIDGE_SCHEMA = 1 as const;
 export const ASTRIX_MUSEUM_SOURCE = 'astrix-bot-museum' as const;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type AstrixMuseumItemKind = 'curio' | 'character' | 'armament' | 'relic-set';
 
