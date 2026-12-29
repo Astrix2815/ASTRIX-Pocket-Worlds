@@ -543,11 +543,15 @@ export class LobbyPresenceClient {
 
     if (message.type === 'lobby-joined') {
       if (message.worldId !== CENTRAL_LOBBY_WORLD_ID || message.roomId !== this.lobbyRoomId ||
-          typeof message.playerId !== 'string' || !Array.isArray(message.players)) {
+          typeof message.playerId !== 'string' || !Array.isArray(message.players) ||
+          !Number.isInteger(message.x) || (message.x as number) < 0 || (message.x as number) >= CENTRAL_LOBBY_WIDTH ||
+          !Number.isInteger(message.y) || (message.y as number) < 0 || (message.y as number) >= CENTRAL_LOBBY_HEIGHT) {
         this.rejectPendingJoin(new Error('The online lobby returned an invalid response.'));
         return;
       }
       this.playerId = message.playerId;
+      const authoritativePosition = { x: message.x as number, y: message.y as number };
+      this.lastPosition = authoritativePosition;
       this.playersById.clear();
       this.playersById.set(this.playerId, {
         id: this.playerId,
@@ -555,8 +559,8 @@ export class LobbyPresenceClient {
           ? message.accountId
           : undefined,
         displayName: this.displayName,
-        x: this.lastPosition?.x ?? 24,
-        y: this.lastPosition?.y ?? 18,
+        x: authoritativePosition.x,
+        y: authoritativePosition.y,
         self: true
       });
       for (const rawPlayer of message.players) {
