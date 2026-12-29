@@ -70,3 +70,8 @@ Desktop QA on the 120×120 preview showed that the original eight-tree woods gro
 - Added six small habitat-specific animals: hedgehog at the Meadow edge, cat at the Market edge, duck and dragonfly along the Riverside bank, owl in the Observatory tree line, and fox in the woodland clearing.
 - Each uses a hand-authored 2px pixel-block silhouette and a short bounded idle motion. All six positions are verified against the actual grass tile grid, unique fixture coordinates, and a minimum four-cell Manhattan separation from every resident spawn. They remain render-only and do not enter the saved WorldDocument decoration list or alter collision/navigation.
 - No image-generation request or generation credit was used.
+
+
+## Room lived-in detail pass — 29 December 2026
+
+Desktop/mobile visual review showed the twenty unique rooms still had large empty corners. Each room now receives two wall sconces, one resident-specific framed keepsake and four secondary pixel-art side-aisle props (plant stand, book stack, lamp table or storage basket). Decor slots are computed from the canonical room's existing interaction positions and exit anchor, and unit tests verify that all remain at least 38px away from the three interactive stations and door. No interaction, blocked tile, navigation point or save datum is added or moved.

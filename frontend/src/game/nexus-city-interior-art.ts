@@ -79,6 +79,26 @@ export function getNexusCityInteriorArtCoverage():{buildings:number;uniqueRoomPl
 }
 
 type CanvasContext=CanvasRenderingContext2D;
+export type NexusInteriorAmbientPropKind='plant-stand'|'book-stack'|'side-lamp'|'storage-basket';
+export interface NexusInteriorAmbientPropSlot {x:number;y:number;kind:NexusInteriorAmbientPropKind;}
+const AMBIENT_PROP_CANDIDATES:readonly {x:number;y:number;kind:NexusInteriorAmbientPropKind}[]=Object.freeze([
+  {x:28,y:88,kind:'plant-stand'},
+  {x:228,y:88,kind:'book-stack'},
+  {x:28,y:150,kind:'storage-basket'},
+  {x:228,y:150,kind:'side-lamp'},
+  {x:52,y:96,kind:'plant-stand'},
+  {x:204,y:96,kind:'book-stack'}
+]);
+/** Secondary, non-interactive room dressing always stays clear of the three authored stations and door. */
+export function getNexusCityInteriorAmbientProps(buildingId:string):readonly NexusInteriorAmbientPropSlot[]{
+  const layout=getNexusInteriorLayout(buildingId);
+  if(!BY_ID.has(buildingId)||!layout)return [];
+  return AMBIENT_PROP_CANDIDATES.filter(slot=>
+    layout.interactions.every(item=>Math.hypot(item.position.x-slot.x,item.position.y-slot.y)>=38)&&
+    Math.hypot(layout.exit.x-slot.x,layout.exit.y-slot.y)>=38
+  ).slice(0,4);
+}
+
 function rect(ctx:CanvasContext,x:number,y:number,w:number,h:number,color:string):void{
   ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));
 }
@@ -446,6 +466,41 @@ function drawSpecialProp(ctx:CanvasContext,id:string,x:number,y:number,spec:Nexu
     default:drawTable(ctx,x,y,spec,index%2===0);return;
   }
 }
+function drawWallSconce(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec,variant:number):void{
+  rect(ctx,x-5,y-2,10,3,spec.floorLine);
+  rect(ctx,x-3,y-7,6,6,spec.accentDark);
+  rect(ctx,x-2,y-6,4,4,variant%2===0?'#f3d28c':'#c8e2d3');
+  rect(ctx,x-1,y-5,2,2,'#fff0c4');
+  rect(ctx,x-4,y-10,8,2,spec.rug);
+  rect(ctx,x-2,y+1,4,3,spec.wallShade);
+}
+function drawAmbientRoomProp(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec,kind:NexusInteriorAmbientPropKind,variant:number):void{
+  if(kind==='plant-stand'){
+    rect(ctx,x-13,y+9,26,4,spec.floorLine);rect(ctx,x-10,y-1,20,11,spec.accentDark);
+    rect(ctx,x-8,y-3,16,4,spec.rug);rect(ctx,x-3,y-14,6,13,spec.accentDark);
+    rect(ctx,x-11,y-12,8,7,spec.accent);rect(ctx,x+3,y-18,9,8,spec.accent);
+    rect(ctx,x-2,y-23,8,7,variant%2===0?'#b4cd83':spec.rug);rect(ctx,x-7,y-9,6,3,'#d6e3a8');
+    return;
+  }
+  if(kind==='book-stack'){
+    rect(ctx,x-14,y+8,28,4,spec.floorLine);rect(ctx,x-12,y-2,24,9,spec.accentDark);
+    rect(ctx,x-10,y-5,20,5,spec.rug);rect(ctx,x-8,y-4,5,4,spec.accent);
+    rect(ctx,x-1,y-4,5,4,'#6f91a0');rect(ctx,x+6,y-4,4,4,'#cf916d');
+    rect(ctx,x-9,y-10,18,3,spec.floorLine);rect(ctx,x-6,y-9,12,2,spec.wall);
+    return;
+  }
+  if(kind==='side-lamp'){
+    rect(ctx,x-13,y+10,26,4,spec.floorLine);rect(ctx,x-10,y+1,20,10,spec.accentDark);
+    rect(ctx,x-7,y-2,14,4,spec.rug);rect(ctx,x-2,y-13,4,11,spec.floorLine);
+    rect(ctx,x-8,y-19,16,7,spec.accentDark);rect(ctx,x-6,y-17,12,5,'#f1d18a');
+    rect(ctx,x-3,y-16,6,3,'#fff0c4');rect(ctx,x-10,y-21,20,2,spec.rug);
+    return;
+  }
+  rect(ctx,x-14,y+9,28,4,spec.floorLine);rect(ctx,x-12,y-4,24,13,spec.accentDark);
+  rect(ctx,x-10,y-7,20,5,spec.rug);rect(ctx,x-8,y-4,16,8,spec.accent);
+  for(let weave=0;weave<4;weave++)rect(ctx,x-8+weave*5,y-3,2,8,spec.accentDark);
+  rect(ctx,x-5,y-12,10,6,variant%2===0?'#b6ca87':spec.wall);rect(ctx,x-3,y-14,6,3,spec.accent);
+}
 function drawFloor(ctx:CanvasContext,spec:NexusCityInteriorArtSpec):void{
   rect(ctx,4,66,248,122,spec.floor);
   for(let y=70,row=0;y<188;y+=10,row++){
@@ -561,6 +616,22 @@ function drawMotif(ctx:CanvasContext,spec:NexusCityInteriorArtSpec):void{
       break;
   }
 }
+function drawWallDetails(ctx:CanvasContext,spec:NexusCityInteriorArtSpec,seed:number):void{
+  drawWallSconce(ctx,15,46,spec,seed);
+  drawWallSconce(ctx,241,46,spec,seed+1);
+  const frameX=112+(seed%3)*4;
+  rect(ctx,frameX-2,6,28,22,spec.floorLine);rect(ctx,frameX,8,24,18,spec.accentDark);
+  rect(ctx,frameX+3,11,18,12,spec.wall);
+  if(seed%4===0){
+    rect(ctx,frameX+7,14,10,4,spec.accent);rect(ctx,frameX+10,12,4,8,spec.rug);
+  }else if(seed%4===1){
+    rect(ctx,frameX+6,13,12,8,spec.rug);rect(ctx,frameX+9,15,6,4,spec.accentDark);
+  }else if(seed%4===2){
+    rect(ctx,frameX+7,12,10,10,spec.accent);rect(ctx,frameX+10,14,4,6,spec.wall);
+  }else{
+    rect(ctx,frameX+6,14,12,4,spec.rug);rect(ctx,frameX+9,11,6,10,spec.accent);
+  }
+}
 function drawFloorDecor(ctx:CanvasContext,spec:NexusCityInteriorArtSpec):void{
   drawRug(ctx,spec);
   drawPlant(ctx,20,164,spec,0.72);
@@ -582,14 +653,18 @@ export function createNexusCityInteriorCanvas(buildingId:string):HTMLCanvasEleme
   context.imageSmoothingEnabled=false;
   drawRoomFrame(context,spec);
   drawFloor(context,spec);
+  const seed=NEXUS_CITY_INTERIOR_ART_SPECS.findIndex(item=>item.buildingId===buildingId);
   drawMotif(context,spec);
+  drawWallDetails(context,spec,seed);
   drawFloorDecor(context,spec);
+  for(const [index,slot] of getNexusCityInteriorAmbientProps(buildingId).entries()){
+    drawAmbientRoomProp(context,slot.x,slot.y,spec,slot.kind,seed+index);
+  }
   for(let index=0;index<layout.interactions.length;index++){
     const interaction=layout.interactions[index]!;
     drawSpecialProp(context,interaction.id,interaction.position.x,interaction.position.y,spec,index);
   }
   // Distinct finishing details make repeated room families feel resident-owned.
-  const seed=NEXUS_CITY_INTERIOR_ART_SPECS.findIndex(item=>item.buildingId===buildingId);
   rect(context,12+(seed%4)*4,72,18,3,spec.accent);
   rect(context,226-(seed%3)*4,72,16,3,spec.accentDark);
   for(let i=0;i<3;i++){

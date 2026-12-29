@@ -81,3 +81,12 @@ The lower-row panel classifier has now been corrected for three identity-risk sh
 - **Sprout**: retain four single-character action panels and exclude panel 1, which contains two characters.
 
 Browser QA now asserts the exact ignored-panel lists and authored action counts from the generated build report. This does **not** claim that the original source sheets have been corrected: the five Magnific sheets remain owner-review items, and no AI image-generation call was made. The source originals and stable NPC IDs remain unchanged.
+
+
+## Role-guided native rescue portraits — 29 December 2026
+
+Nine numbered source pairings visibly conflict with canonical occupation: Aster (harvest basket vs astronomer), Velvet (masonry vs tailor), Saffron (musician vs spice gardener), Orbit (market drink seller vs observatory mechanic), Thistle (shoreline shells vs herbalist), Cinder (field explorer vs potter), Postmark (watering props vs letter keeper), Echo (needlework props vs sound collector), and Fennel (rain/umbrella motif vs bakery gardener).
+
+These nine residents now receive distinct hand-authored native pixel identities from the canonical roster palette and role: star-chart mantle, tailor kit, herb sprig/apron, brass observatory gear, pressed-herb cloak, terracotta kiln apron, letter satchel, sound recorder/tuning bell, and bakery-herb basket respectively. Their numbered source images remain unchanged and archived as provisional references. They are **not** promoted into the 35 source-rig allow-list, and the production source mapping is not rewritten.
+
+This is a runtime identity rescue, not an owner-approved correction to the original source sheets. A future art-source replacement should still preserve the canonical face, palette, costume silhouette and all 26 rig frames.

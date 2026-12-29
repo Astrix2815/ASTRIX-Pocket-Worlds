@@ -178,7 +178,19 @@ const REFERENCE_GUIDED_STYLE_OVERRIDES: Readonly<Record<string,FineVoxelCharacte
   npc_sprout: {hair:15,outfit:14,accessory:12,eye:1,head:0},
   npc_bubbles:{hair:3,outfit:10,accessory:1,eye:1,head:2},
   // Keeps the complete sixteen-style library represented after the authored overrides.
-  npc_iris:{hair:6,outfit:15,accessory:5,eye:0,head:7}
+  npc_iris:{hair:6,outfit:15,accessory:5,eye:0,head:7},
+  // Role-guided native rescue portraits: these nine numbered source pairings
+  // visibly depict the wrong occupation, so the stable roster palette/role is
+  // used for a hand-authored fallback while the original source stays archived.
+  npc_aster:{hair:4,outfit:14,accessory:5,eye:1,head:2},
+  npc_velvet:{hair:8,outfit:3,accessory:10,eye:2,head:1},
+  npc_saffron:{hair:6,outfit:12,accessory:12,eye:1,head:4},
+  npc_orbit:{hair:14,outfit:10,accessory:8,eye:1,head:3},
+  npc_thistle:{hair:9,outfit:14,accessory:12,eye:2,head:5},
+  npc_cinder:{hair:5,outfit:12,accessory:3,eye:1,head:5},
+  npc_postmark:{hair:8,outfit:9,accessory:10,eye:2,head:3},
+  npc_echo:{hair:13,outfit:11,accessory:5,eye:3,head:2},
+  npc_fennel:{hair:6,outfit:12,accessory:7,eye:1,head:0}
 });
 
 /** NPCs with a hand-authored native-pixel identity pass; source images are reference only. */
@@ -230,7 +242,9 @@ export const NEXUS_NATIVE_IDENTITY_REDRAW_IDS:readonly string[]=Object.freeze([
   'npc_sol',
   'npc_mistral',
   'npc_peri',
-  'npc_emberly'
+  'npc_emberly',
+  'npc_aster','npc_velvet','npc_saffron','npc_orbit','npc_thistle',
+  'npc_cinder','npc_postmark','npc_echo','npc_fennel'
 ]);
 
 /** Native style profiles are not proof that a numbered source sheet is correctly paired. */
@@ -243,6 +257,12 @@ export const NEXUS_REFERENCE_GUIDED_CHARACTER_IDS:readonly string[]=Object.freez
 ]);
 
 /** Exact dedicated-name or canonical Magnific source associations (4 + 8). */
+/** Canonical-role rescue art for nine provisional sheets with confirmed visible occupation mismatch. This does not verify or remap their original source files. */
+export const NEXUS_ROLE_GUIDED_RESCUE_IDS:readonly string[]=Object.freeze([
+  'npc_aster','npc_velvet','npc_saffron','npc_orbit','npc_thistle',
+  'npc_cinder','npc_postmark','npc_echo','npc_fennel'
+]);
+
 export const NEXUS_VERIFIED_REFERENCE_SOURCE_IDS:readonly string[]=Object.freeze([
   'npc_mira','npc_pip','npc_mochi','npc_lumi',
   'npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_sol','npc_mistral','npc_peri','npc_emberly'
@@ -1382,6 +1402,103 @@ export function drawFineVoxelCharacter(
       draw(outline,2,29,10,35);draw(0xc8a276,4,31,6,31);draw(0x775139,5,30,5,3);
       draw(outline,49,33,13,18);draw(0x554238,51,35,9,14);draw(0xe5cf9e,53,37,5,10);
       draw(0xf1d19a,54,39,3,6);break;
+    case 'npc_aster':
+      // Rooftop astronomer: indigo star mantle, brass compass clasp, folded
+      // constellation chart and a slim telescope tube—not a harvest basket.
+      draw(outline,10,44,44,40);draw(0x3d4c7b,12,46,40,36);draw(0x7284bd,17,49,30,4);
+      draw(0xf1d28a,20,58,26,2);draw(0x8bc5da,25,62,16,3);
+      for(const [sx,sy] of [[18,54],[29,57],[42,52],[36,72],[22,77]])draw(0xf5e6ae,sx,sy,2,2);
+      draw(outline,44,63,17,21);draw(0x74583c,46,65,13,17);draw(0x8ec8d8,49,68,7,5);
+      draw(outline,3,49,12,29);draw(0x5e688b,5,51,8,25);draw(0xd6b76d,6,54,6,2);
+      draw(outline,44,3,14,11);draw(0xd4b36c,46,5,10,7);draw(0x9dd9ed,49,6,4,4);
+      break;
+    case 'npc_velvet':
+      // Velvet tailor: plum cloak, embroidered hem, cross-body sewing kit,
+      // thread spools and a soft measuring ribbon.
+      draw(outline,10,43,44,41);draw(0x713e68,12,45,40,37);draw(0xb66c95,16,49,32,4);
+      draw(0xf3d8e8,16,78,34,2);draw(0xe6a5c0,19,66,3,3);draw(0xe6a5c0,44,66,3,3);
+      draw(outline,43,63,18,21);draw(0x79543e,45,65,14,17);draw(0xe6a5c0,48,68,8,3);
+      draw(outline,4,62,15,21);draw(0x8b557e,6,64,11,17);draw(0xf3d8e8,8,66,7,2);
+      draw(0xd9a0b7,10,72,3,3);draw(0xf3d8e8,7,76,8,2);
+      draw(outline,44,5,14,12);draw(0xb984a9,46,7,10,8);draw(0xf3d8e8,49,9,4,4);
+      break;
+    case 'npc_saffron':
+      // Spice-garden keeper: cinnamon hair, ochre apron, herb sprig and
+      // seed pouch. Orange flower and leaf accents match the canonical palette.
+      draw(outline,10,5,44,20);draw(0x7d4c31,12,7,40,16);draw(0xb67a4f,17,8,26,4);
+      draw(outline,13,47,39,37);draw(0xa86635,15,49,35,33);draw(0xe0a45d,19,52,27,4);
+      draw(outline,19,56,28,27);draw(0xd6a15e,21,58,24,23);draw(0xf4d99c,24,60,18,3);
+      draw(0x91c27d,23,68,4,7);draw(0x91c27d,29,65,4,8);draw(0x638d50,35,69,4,6);
+      draw(outline,43,64,18,20);draw(0x76513a,45,66,14,16);draw(0x91c27d,48,70,8,5);
+      draw(outline,3,62,14,18);draw(0x94653f,5,64,10,14);draw(0xf4d99c,7,66,6,2);
+      draw(0xe7a34d,48,5,7,6);draw(0xf4d99c,50,6,3,3);draw(0x91c27d,46,10,3,4);
+      break;
+    case 'npc_orbit':
+      // Observatory mechanic: blue work jacket, brass instrument straps,
+      // visible gear clasp, tool pouch and small telescope lens.
+      draw(outline,10,5,44,20);draw(0x4e527f,12,7,40,16);draw(0x7b8fbd,18,8,26,4);
+      draw(outline,12,45,40,39);draw(0x4b719b,14,47,36,35);draw(0xd8e8ff,18,50,28,3);
+      draw(0x2d4867,19,57,5,21);draw(0x2d4867,43,57,5,21);
+      draw(0xf5d88c,21,61,7,7);draw(0x806b49,23,63,3,3);draw(0xf5d88c,31,61,7,7);
+      draw(outline,43,63,18,21);draw(0x78563d,45,65,14,17);draw(0xd8e8ff,48,68,8,3);
+      draw(outline,3,60,13,20);draw(0x445b7a,5,62,9,16);draw(0xf5d88c,7,65,5,5);
+      draw(outline,43,3,15,12);draw(0xd1ad63,45,5,11,8);draw(0xd8e8ff,48,7,5,4);
+      break;
+    case 'npc_thistle':
+      // Forest herbalist: moss cloak, leaf-stitched hem, pressed-herb folio
+      // and a bundle of moonleaf; the outfit is not a shell-gatherer.
+      draw(outline,10,5,44,20);draw(0x5a6040,12,7,40,16);draw(0x87905c,18,8,26,4);
+      draw(outline,12,44,40,40);draw(0x667f4e,14,46,36,36);draw(0xa6b77c,18,49,28,4);
+      for(let leaf=0;leaf<6;leaf++){draw(0xd7e7b8,17+leaf*6,76+(leaf%2)*2,3,3);draw(0x91ab66,19+leaf*6,72,2,5);}
+      draw(outline,43,64,18,20);draw(0x78553d,45,66,14,16);draw(0x91a66b,48,70,8,5);
+      draw(outline,3,60,14,20);draw(0x8a6845,5,62,10,16);draw(0xd7e7b8,7,65,6,2);
+      draw(0xf1c8a0,47,5,7,8);draw(0x91ab66,49,7,3,4);
+      break;
+    case 'npc_cinder':
+      // Kiln and pottery artist: terracotta studio tunic, cream clay apron,
+      // pottery rib, kiln-warm bowl and a tiny ember emblem.
+      draw(outline,10,5,44,20);draw(0x58434a,12,7,40,16);draw(0x8c6762,18,8,26,4);
+      draw(outline,12,45,40,39);draw(0x9c5f53,14,47,36,35);draw(0xe8c6a8,18,50,28,4);
+      draw(outline,20,55,24,29);draw(0xe2c2a4,22,57,20,25);draw(0xc17c65,25,62,14,2);
+      draw(outline,43,64,18,20);draw(0x79543b,45,66,14,16);draw(0xe9a66d,48,69,8,5);
+      draw(outline,3,62,14,18);draw(0x97614c,5,64,10,14);draw(0xe8c6a8,7,66,6,2);
+      draw(0xe9a66d,32,68,5,5);draw(0xf5d28e,33,69,3,3);
+      draw(outline,44,3,14,12);draw(0x76534b,46,5,10,8);draw(0xe9a66d,49,7,4,4);
+      break;
+    case 'npc_postmark':
+      // Keeper of lost letters: muted plum long coat, cross-body satchel,
+      // paper bundle with a wax seal and a pale letter ribbon.
+      draw(outline,10,5,44,20);draw(0x71516d,12,7,40,16);draw(0xad84a3,18,8,26,4);
+      draw(outline,12,45,40,39);draw(0x72658f,14,47,36,35);draw(0xe5d5e9,18,50,28,4);
+      draw(0x4f4a70,18,56,5,23);draw(0x4f4a70,43,56,5,23);draw(0xd9b6e8,22,76,25,2);
+      draw(outline,43,63,18,21);draw(0x76533f,45,65,14,17);draw(0xd9b6e8,48,68,8,3);
+      draw(outline,3,58,15,24);draw(0x927254,5,60,11,20);draw(0xf3dfc8,7,63,7,11);
+      draw(0xc77c8b,9,66,3,3);draw(0xf3dfc8,9,72,3,2);
+      draw(outline,44,3,14,12);draw(0x9a8c6f,46,5,10,8);draw(0xd9b6e8,49,7,4,4);
+      break;
+    case 'npc_echo':
+      // Plaza sound collector: cool teal layered coat, pale sound-wave trim,
+      // a tiny listening bell and a slim field recorder case.
+      draw(outline,10,5,44,20);draw(0x4a4b78,12,7,40,16);draw(0x8186ae,18,8,26,4);
+      draw(outline,12,45,40,39);draw(0x568c9c,14,47,36,35);draw(0xd2f2f2,18,50,28,4);
+      for(let wave=0;wave<4;wave++){draw(0xa6d7f2,18+wave*8,65-(wave%2)*3,3,2);draw(0x2f687a,19+wave*8,68,2,4);}
+      draw(outline,43,63,18,21);draw(0x70543f,45,65,14,17);draw(0xa6d7f2,48,68,8,3);
+      draw(outline,3,61,14,19);draw(0x456d7b,5,63,10,15);draw(0xd2f2f2,7,66,6,2);
+      draw(0xf0dca0,48,5,7,8);draw(0xa6d7f2,50,7,3,4);
+      draw(outline,54,42,8,17);draw(0x9cb7bb,56,44,4,13);draw(0xf0dca0,57,46,2,3);
+      break;
+    case 'npc_fennel':
+      // Bakery gardener: warm brown bob, sage baker's apron, herb basket,
+      // wheat stitch and small loaf charm. No rain-umbrella motif.
+      draw(outline,10,5,44,20);draw(0x98613e,12,7,40,16);draw(0xc28a5d,18,8,26,4);
+      draw(outline,12,45,40,39);draw(0xb78a55,14,47,36,35);draw(0xf5e0b6,18,50,28,4);
+      draw(outline,20,55,24,29);draw(0xeee0c3,22,57,20,25);draw(0x9ecb9a,25,61,14,3);
+      for(let herb=0;herb<4;herb++){draw(0x6a965e,24+herb*6,69,3,8);draw(0x9ecb9a,22+herb*6,66,5,3);}
+      draw(outline,43,64,18,20);draw(0x79563b,45,66,14,16);draw(0x9ecb9a,48,69,8,5);
+      draw(outline,3,61,14,19);draw(0x936c45,5,63,10,15);draw(0xf5e0b6,7,66,6,2);
+      draw(0xe4bf78,27,72,12,4);draw(0xf7e5bd,29,71,8,3);
+      draw(0x9ecb9a,6,28,6,4);draw(0x688f57,8,24,2,6);
+      break;
     case 'npc_socks':
       // Production sheet 09: purple cat ears and tail, gold bell, blue-violet
       // travel coat, cream cuffs and a small brown backpack.

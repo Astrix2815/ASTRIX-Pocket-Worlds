@@ -9,6 +9,7 @@ import {
   resolveFineVoxelCharacterStyleIndices,
   NEXUS_REFERENCE_GUIDED_CHARACTER_IDS,
   NEXUS_NATIVE_IDENTITY_REDRAW_IDS,
+  NEXUS_ROLE_GUIDED_RESCUE_IDS,
   NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
   NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS,
   NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS,
@@ -90,9 +91,20 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
-  it('keeps forty reference-guided residents on the native identity redraw path',()=>{
-    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toHaveLength(48);
-    expect(new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).size).toBe(48);
+  it('keeps 57 identity-specific residents on the native redraw path, including the nine role-guided rescues',()=>{
+    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toHaveLength(57);
+    expect(new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).size).toBe(57);
+    expect(NEXUS_ROLE_GUIDED_RESCUE_IDS).toHaveLength(9);
+    expect(new Set(NEXUS_ROLE_GUIDED_RESCUE_IDS).size).toBe(9);
+    for(const id of NEXUS_ROLE_GUIDED_RESCUE_IDS){
+      expect(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS,id+' keeps its source provisional').toContain(id);
+      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' receives a native role-guided redraw').toContain(id);
+      expect(NEXUS_PLAYABLE_SOURCE_ART_IDS,id+' must not be promoted to the mismatched source rig').not.toContain(id);
+      const style=getFineVoxelCharacterStyleIndices(id);
+      expect(style.hair).toBeGreaterThanOrEqual(0);expect(style.hair).toBeLessThan(16);
+      expect(style.outfit).toBeGreaterThanOrEqual(0);expect(style.outfit).toBeLessThan(16);
+      expect(style.accessory).toBeGreaterThanOrEqual(0);expect(style.accessory).toBeLessThan(16);
+    }
     const exactNamedAndCanonicalIds=['npc_mira','npc_pip','npc_mochi','npc_lumi','npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_sol','npc_mistral','npc_peri','npc_emberly'];
     const supplementalMagnificIds=['npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles'];
     for(const id of [...exactNamedAndCanonicalIds,...supplementalMagnificIds]){

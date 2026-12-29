@@ -4,6 +4,7 @@ import {
   getNexusCityInteriorArtCoverage,
   getNexusCityInteriorArtKey,
   getNexusCityInteriorArtSpec,
+  getNexusCityInteriorAmbientProps,
   getNexusInteriorArtPropFamily
 } from './nexus-city-interior-art';
 import {getNexusInteriorLayout} from './nexus-city-interiors';
@@ -31,6 +32,24 @@ describe('Nexus City bespoke pixel-art interiors',()=>{
         'nexus-city-interior-'+spec.buildingId
       );
     }
+  });
+
+  it('adds four secondary room details without covering interaction stations or the exit',()=>{
+    for(const spec of NEXUS_CITY_INTERIOR_ART_SPECS){
+      const layout=getNexusInteriorLayout(spec.buildingId)!;
+      const props=getNexusCityInteriorAmbientProps(spec.buildingId);
+      expect(props.length,spec.buildingId+' should feel lived in').toBeGreaterThanOrEqual(4);
+      expect(new Set(props.map(item=>item.x+','+item.y)).size).toBe(props.length);
+      for(const prop of props){
+        expect(prop.x).toBeGreaterThan(8);expect(prop.x).toBeLessThan(248);
+        expect(prop.y).toBeGreaterThan(70);expect(prop.y).toBeLessThan(174);
+        for(const interaction of layout.interactions){
+          expect(Math.hypot(prop.x-interaction.position.x,prop.y-interaction.position.y)).toBeGreaterThanOrEqual(38);
+        }
+        expect(Math.hypot(prop.x-layout.exit.x,prop.y-layout.exit.y)).toBeGreaterThanOrEqual(38);
+      }
+    }
+    expect(getNexusCityInteriorAmbientProps('unknown-building')).toEqual([]);
   });
 
   it('uses a restrained warm/cool pixel palette and varied room motifs',()=>{
