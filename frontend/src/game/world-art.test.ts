@@ -374,7 +374,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   });
 
   it('renders the expanded botanical and four-season festival fixture family', () => {
-    const types = ['fern','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','harvest-crate'] as const;
+    const types = ['fern','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','harvest-crate','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush'] as const;
     for (const type of types) {
       const pixels: Array<{ color:number;x:number;y:number;width:number;height:number;alpha:number }> = [];
       let color=0,alpha=1;
