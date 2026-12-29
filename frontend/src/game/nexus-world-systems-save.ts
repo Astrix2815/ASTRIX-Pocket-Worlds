@@ -28,7 +28,11 @@ export const NEXUS_WORLDSEED_PLOT_IDS = Object.freeze([
   'worldseed-bed-04', 'worldseed-bed-05', 'worldseed-bed-06'
 ]);
 
-const WORLD_LIFE_MISSION_DEFINITIONS = new Map([
+const WORLD_LIFE_MISSION_DEFINITIONS: ReadonlyMap<string, {
+  activityId: string;
+  goal: number;
+  distinctTargets: boolean | undefined;
+}> = new Map([
   ['daily-residents', { activityId: 'greet-resident', goal: 3, distinctTargets: true }],
   ['daily-stroll', { activityId: 'stroll-together', goal: 10, distinctTargets: undefined }],
   ['daily-shops', { activityId: 'browse-shops', goal: 2, distinctTargets: true }],
@@ -161,7 +165,7 @@ function isValidLegacyNexusWorldSystemsSave(value: unknown): value is Record<str
 
 function classifyLegacyProgress(progress: NexusActivityProgressState): 'daily-board' | 'world-life' | 'unknown' {
   if (isWorldLifeProgressOrNull(progress)) return 'world-life';
-  if (ids.every((id) => id.startsWith('daily-' + progress.townDate + '-'))) {
+  if (progress.missions.every((mission) => mission.id.startsWith('daily-' + progress.townDate + '-'))) {
     return 'daily-board';
   }
   return 'unknown';
