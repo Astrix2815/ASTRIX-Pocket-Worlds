@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isValidWorldDocument } from '../core/world';
+import { getNexusBuildingFootprint } from './nexus-building-art';
+import { getNexusCityBuildingTextureKey } from './nexus-building-sprites';
 import { findAvatarSpawn, hasAvatarExit } from '../core/world-avatar';
 import { NEXUS_WORLD_PACKS, getNexusDailyActivitySet, getNexusWorldClockView } from './nexus-world-content';
 import { createDefaultWorldClock } from '../core/world-clock';
@@ -8,7 +10,8 @@ import {
   createNexusRealmWorld,
   getNexusRealmIdForWorldDocument,
   isNexusRealmId,
-  NEXUS_REALM_RETURN_PORTAL_ID
+  NEXUS_REALM_RETURN_PORTAL_ID,
+  NEXUS_REALM_BUILDING_SPRITES
 } from './nexus-realm-worlds';
 
 const REALM_IDS = NEXUS_WORLD_PACKS
@@ -32,6 +35,32 @@ describe('Nexus internal realm worlds', () => {
       expect(hasAvatarExit(world, { x: 24, y: 30 })).toBe(true);
       expect(world.decorations.filter((item) => item.type === 'house').length).toBeGreaterThanOrEqual(2);
       expect(world.decorations.filter((item) => item.type.startsWith('npc_')).length).toBe(4);
+    }
+  });
+
+  it('assigns approved Nexus City sprite IDs and valid, non-overlapping footprints to every realm building', () => {
+    for (const realmId of REALM_IDS) {
+      const world = createNexusRealmWorld(realmId);
+      const buildings = world.decorations.filter((item) => item.type === 'house');
+      const assignedIds = NEXUS_REALM_BUILDING_SPRITES[realmId];
+      expect(buildings.map((item) => item.id)).toEqual(assignedIds);
+      expect(assignedIds.length).toBeGreaterThanOrEqual(2);
+      const occupied: Array<{ x: number; y: number; width: number; height: number }> = [];
+      for (const id of assignedIds) {
+        const building = buildings.find((item) => item.id === id)!;
+        const footprint = getNexusBuildingFootprint(id);
+        expect(getNexusCityBuildingTextureKey(id)).toBe('nexus-city-sprite-' + id);
+        expect(footprint).toBeDefined();
+        const [width, height] = footprint!;
+        expect(building.x).toBeGreaterThanOrEqual(1);
+        expect(building.y).toBeGreaterThanOrEqual(1);
+        expect(building.x + width).toBeLessThanOrEqual(world.width - 1);
+        expect(building.y + height).toBeLessThanOrEqual(world.height - 1);
+        expect(occupied.some((item) => building.x < item.x + item.width &&
+          building.x + width > item.x && building.y < item.y + item.height &&
+          building.y + height > item.y)).toBe(false);
+        occupied.push({ x: building.x, y: building.y, width, height });
+      }
     }
   });
 
