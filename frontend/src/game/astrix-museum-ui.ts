@@ -1,4 +1,4 @@
-import { getAstrixMuseumBridgeClient, linkDiscordAccount } from './auth-client';
+import { getAstrixMuseumBridgeClient, getAstrixMuseumPublicClient, linkDiscordAccount, unlinkDiscordAccount } from './auth-client';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import {
   ASTRIX_MUSEUM_GALLERIES,
@@ -23,6 +23,10 @@ interface MuseumUiElements {
   close: HTMLButtonElement;
   refresh: HTMLButtonElement;
   link: HTMLButtonElement;
+  share: HTMLButtonElement;
+  revoke: HTMLButtonElement;
+  unlink: HTMLButtonElement;
+  shareUrl: HTMLInputElement;
 }
 
 function element<T extends HTMLElement>(root: ParentNode, selector: string): T | null {
@@ -83,7 +87,66 @@ function saveLayout(snapshot: AstrixMuseumSnapshot, state: AstrixMuseumGallerySt
   catch { /* The v8 Player Save already contains the layout. */ }
 }
 
+function mountAstrixMuseumVisitorUi(root: ParentNode): void {
+  const token = new URLSearchParams(window.location.search).get("museum-share");
+  if (!token) return;
+  const dialog = element<HTMLDialogElement>(root, "#play-museum-public-dialog");
+  const status = element<HTMLElement>(root, "#play-museum-public-status");
+  const galleries = element<HTMLElement>(root, "#play-museum-public-galleries");
+  const close = element<HTMLButtonElement>(root, "#play-museum-public-close");
+  if (!dialog || !status || !galleries || !close || dialog.dataset.mounted === "true") return;
+  dialog.dataset.mounted = "true";
+  close.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  if (!dialog.open) dialog.showModal();
+
+  void getAstrixMuseumPublicClient().getView(token).then((view) => {
+    status.textContent = "Public exhibition · updated " + new Date(view.generatedAt).toLocaleString();
+    galleries.replaceChildren();
+    for (const gallery of view.galleries) {
+      const section = document.createElement("section");
+      section.className = "play-museum-public-gallery";
+      const title = document.createElement("h3");
+      title.textContent = gallery.title;
+      const exhibits = document.createElement("div");
+      exhibits.className = "play-museum-public-exhibits";
+      if (gallery.exhibits.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "play-museum-public-empty";
+        empty.textContent = "No Curios are displayed in this gallery.";
+        exhibits.append(empty);
+      }
+      for (const exhibit of gallery.exhibits) {
+        const card = document.createElement("article");
+        card.className = "play-museum-public-exhibit";
+        const name = document.createElement("strong");
+        name.textContent = exhibit.name;
+        const pedestal = document.createElement("small");
+        pedestal.textContent = "Pedestal " + (exhibit.pedestalIndex + 1) + " · " + exhibit.id;
+        card.append(name, pedestal);
+        if (exhibit.description) {
+          const description = document.createElement("p");
+          description.textContent = exhibit.description;
+          card.append(description);
+        }
+        exhibits.append(card);
+      }
+      section.append(title, exhibits);
+      galleries.append(section);
+    }
+  }).catch((error) => {
+    status.textContent = error instanceof Error
+      ? error.message
+      : "This ASTRIX Museum share link is unavailable or has expired.";
+    status.dataset.state = "error";
+    galleries.replaceChildren();
+  });
+}
+
 export function mountAstrixMuseumUi(root: ParentNode = document): void {
+  mountAstrixMuseumVisitorUi(root);
   const dialog = element<HTMLDialogElement>(root, '#play-museum-dialog');
   if (!dialog || dialog.dataset.mounted === 'true') return;
   const status = element<HTMLElement>(dialog, '#play-museum-status');
@@ -94,9 +157,13 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   const close = element<HTMLButtonElement>(dialog, '#play-museum-close');
   const refresh = element<HTMLButtonElement>(dialog, '#play-museum-refresh');
   const link = element<HTMLButtonElement>(dialog, '#play-museum-link-discord');
-  if (!status || !rooms || !owned || !pedestals || !account || !close || !refresh || !link) return;
+  const share = element<HTMLButtonElement>(dialog, '#play-museum-share');
+  const revoke = element<HTMLButtonElement>(dialog, '#play-museum-revoke-share');
+  const unlink = element<HTMLButtonElement>(dialog, '#play-museum-unlink-discord');
+  const shareUrl = element<HTMLInputElement>(dialog, '#play-museum-share-url');
+  if (!status || !rooms || !owned || !pedestals || !account || !close || !refresh || !link || !share || !revoke || !unlink || !shareUrl) return;
 
-  const ui: MuseumUiElements = { dialog, status, rooms, owned, pedestals, account, close, refresh, link };
+  const ui: MuseumUiElements = { dialog, status, rooms, owned, pedestals, account, close, refresh, link, share, revoke, unlink, shareUrl };
   dialog.dataset.mounted = 'true';
   let snapshot: AstrixMuseumSnapshot | null = null;
   let state: AstrixMuseumGalleryState | null = null;
@@ -113,6 +180,9 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     busy = value;
     ui.refresh.disabled = value;
     ui.link.disabled = value;
+    ui.share.disabled = value;
+    ui.revoke.disabled = value;
+    ui.unlink.disabled = value;
   };
 
   const render = () => {
@@ -229,12 +299,20 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       const total = getAstrixCurioExhibits(fresh).length;
       setStatus('Collection synced · ' + total + ' owned Curios across six galleries.');
       render();
+      ui.share.hidden = false;
+      ui.revoke.hidden = false;
+      ui.unlink.hidden = false;
     } catch (error) {
       snapshot = null;
       state = null;
       ui.rooms.replaceChildren();
       ui.owned.replaceChildren();
       ui.pedestals.replaceChildren();
+      ui.share.hidden = true;
+      ui.revoke.hidden = true;
+      ui.unlink.hidden = true;
+      ui.shareUrl.value = '';
+      ui.shareUrl.hidden = true;
       const message = error instanceof Error ? error.message : 'The ASTRIX Museum could not be reached.';
       setStatus(message, true);
       if (/sign in to Pocket Worlds/i.test(message)) {
@@ -254,6 +332,70 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     if (event.target === dialog) dialog.close();
   });
   refresh.addEventListener('click', () => void loadSnapshot());
+  share.addEventListener("click", async () => {
+    if (busy || !snapshot || !state) return;
+    setBusy(true);
+    setStatus("Creating a public visitor link…");
+    try {
+      const result = await getAstrixMuseumBridgeClient().createPublicShare();
+      const url = new URL(window.location.origin + window.location.pathname);
+      url.searchParams.set("museum-share", result.shareToken);
+      ui.shareUrl.value = url.toString();
+      ui.shareUrl.hidden = false;
+      try { await navigator.clipboard?.writeText(url.toString()); } catch { /* The readonly field remains available for manual copy. */ }
+      setStatus("Visitor link created. It expires " + new Date(result.expiresAt).toLocaleString() + ". Copy the link below to share it.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not create the public Museum link.", true);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  revoke.addEventListener("click", async () => {
+    if (busy) return;
+    setBusy(true);
+    setStatus("Revoking the public visitor link…");
+    try {
+      await getAstrixMuseumBridgeClient().revokePublicShare();
+      ui.shareUrl.value = "";
+      ui.shareUrl.hidden = true;
+      setStatus("Public visitor link revoked. Existing links no longer open this Museum.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not revoke the public Museum link.", true);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  unlink.addEventListener("click", async () => {
+    if (busy) return;
+    if (!window.confirm("Revoke the public Museum link and unlink the ASTRIX Discord account from Pocket Worlds?")) return;
+    setBusy(true);
+    setStatus("Revoking public sharing before unlinking Discord…");
+    try {
+      await getAstrixMuseumBridgeClient().revokePublicShare();
+      await unlinkDiscordAccount();
+      snapshot = null;
+      state = null;
+      needsDiscordLink = true;
+      ui.rooms.replaceChildren();
+      ui.owned.replaceChildren();
+      ui.pedestals.replaceChildren();
+      ui.account.textContent = "No ASTRIX Discord account is linked.";
+      ui.share.hidden = true;
+      ui.revoke.hidden = true;
+      ui.unlink.hidden = true;
+      ui.shareUrl.value = "";
+      ui.shareUrl.hidden = true;
+      ui.link.hidden = false;
+      setStatus("Public link revoked and Discord account unlinked. Your Pocket Worlds Player Save was not deleted.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not unlink the ASTRIX Discord account.", true);
+    } finally {
+      setBusy(false);
+    }
+  });
+
   link.addEventListener('click', async () => {
     if (busy) return;
     setBusy(true);
