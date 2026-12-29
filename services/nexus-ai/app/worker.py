@@ -33,6 +33,14 @@ class LocalQuotaFallbackError(RuntimeError):
     """Gemini quota is exhausted and the local Qwen/Gemma fallback failed."""
 
 
+class AgentStreamError(RuntimeError):
+    """A streamed run failed after recording whether any tool had started."""
+
+    def __init__(self, message: str, *, tools_called: bool):
+        super().__init__(message)
+        self.tools_called = tools_called
+
+
 def _exception_chain_text(error: BaseException) -> str:
     parts: list[str] = []
     pending: list[BaseException] = [error]
@@ -78,14 +86,20 @@ async def ollama_relay_has_required_models(settings: Settings) -> bool:
             payload = response.json()
         if payload.get("status") != "ok":
             return False
+        models = payload.get("models")
+        if not isinstance(models, list):
+            return False
         available = {
-            str(item.get("name") or item.get("model") or "").split(":")[0]
-            + (":" + str(item.get("name") or item.get("model")).split(":", 1)[1]
-               if ":" in str(item.get("name") or item.get("model")) else "")
-            for item in payload.get("models", [])
+            name.strip()
+            for item in models
             if isinstance(item, dict)
+            for name in [item.get("name") or item.get("model")]
+            if isinstance(name, str) and name.strip()
         }
-        return settings.ollama_model in available and settings.ollama_qa_model in available
+        return (
+            settings.ollama_model.strip() in available
+            and settings.ollama_qa_model.strip() in available
+        )
     except (httpx.HTTPError, ValueError, TypeError, AttributeError):
         logger.warning("Local Ollama relay readiness check failed; quota fallback was not started.")
         return False
@@ -112,12 +126,25 @@ async def _run_streamed_agent(
 
     streamed = Runner.run_streamed(supervisor, prompt, max_turns=max_turns)
     specialists_consulted: set[str] = set()
-    async for event in streamed.stream_events():
-        # Consume every event, including nested specialist runs, and record
-        # only function tools that were actually called.
-        specialist = specialist_called_by_event(event)
-        if specialist:
-            specialists_consulted.add(specialist)
+    tools_called = False
+    try:
+        async for event in streamed.stream_events():
+            # Any tool call may have an external side effect (for example a GitHub
+            # write). A failed run after this point must not be replayed wholesale
+            # through the fallback supervisor.
+            if (
+                getattr(event, "type", None) == "run_item_stream_event"
+                and getattr(event, "name", None) == "tool_called"
+            ):
+                tools_called = True
+            specialist = specialist_called_by_event(event)
+            if specialist:
+                specialists_consulted.add(specialist)
+    except Exception as exc:
+        raise AgentStreamError(
+            "The streamed agent failed while consuming events.",
+            tools_called=tools_called,
+        ) from exc
     if not streamed.is_complete or streamed.final_output is None:
         raise RuntimeError("The Agents SDK run ended without a final result.")
     return str(streamed.final_output), specialists_consulted
@@ -160,6 +187,13 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
         ):
             raise
 
+        if isinstance(primary_error, AgentStreamError) and primary_error.tools_called:
+            raise GeminiFreeTierQuotaError(
+                "Gemini Free Tier quota was exhausted after a tool call had started. "
+                "Automatic local fallback was refused to prevent replaying possible external side effects. "
+                "Inspect the task and repository state before retrying."
+            ) from primary_error
+
         logger.warning(
             "Gemini Free Tier daily request quota exhausted; checking local Qwen/Gemma fallback."
         )
@@ -188,6 +222,11 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
             raise LocalQuotaFallbackError(
                 "Gemini Free Tier quota is exhausted and the local Qwen/Gemma fallback failed. Check the local relay, model availability and Gateway logs. No paid provider was used."
             ) from fallback_error
+        if "independent_qa_review" not in specialists_consulted:
+            raise LocalQuotaFallbackError(
+                "Local Qwen produced an output but the independent Gemma QA tool was not observed. "
+                "The fallback result is not being reported as complete."
+            )
         actual_supervisor = f"ollama_chat/{settings.ollama_model} (local quota fallback)"
 
     return {
@@ -255,16 +294,10 @@ async def process_job(
         logger.exception("Nexus AI task %s failed", job["id"])
         if isinstance(exc, GeminiFreeTierQuotaError):
             error_code = "GEMINI_FREE_TIER_QUOTA_EXHAUSTED"
-            error_message = (
-                "Gemini Free Tier daily quota is exhausted and local Qwen/Gemma fallback is unavailable. "
-                "No paid provider was used; retry after quota reset or when the local relay is online."
-            )
+            error_message = str(exc)[:600]
         elif isinstance(exc, LocalQuotaFallbackError):
             error_code = "LOCAL_QUOTA_FALLBACK_FAILED"
-            error_message = (
-                "Gemini Free Tier quota is exhausted and the local Qwen/Gemma fallback failed. "
-                "No paid provider was used; check the relay and model logs."
-            )
+            error_message = str(exc)[:600]
         else:
             error_code = type(exc).__name__
             error_message = "The AI task failed. Check the Gateway logs for the sanitized failure class."
