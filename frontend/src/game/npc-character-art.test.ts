@@ -149,19 +149,22 @@ describe('NPC character-sheet runtime art', () => {
 
   it('normalizes Nexus City source-rig height against the petite, standard and tall native bodies',()=>{
     expect(NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.78,5);
-    expect(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(1.12,5);
+    expect(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.52,5);
     const petite=getNexusCityNpcCharacterArtDisplayScale('petite');
     const standard=getNexusCityNpcCharacterArtDisplayScale('standard');
     const tall=getNexusCityNpcCharacterArtDisplayScale('tall');
-    expect(petite).toBeCloseTo(1.12,5);
-    expect(standard).toBeCloseTo(1.12,5);
-    expect(tall).toBeCloseTo(1.19,5);
-    expect(Math.abs(100*petite-26*4.32)).toBeLessThan(0.5);
-    expect(Math.abs(108*standard-28*4.32)).toBeLessThan(0.5);
-    expect(Math.abs(116*tall-32*4.32)).toBeLessThan(0.5);
+    expect(petite).toBeCloseTo(0.52,5);
+    expect(standard).toBeCloseTo(56/108,5);
+    expect(tall).toBeCloseTo(64/116,5);
+    expect(100*petite).toBeCloseTo(52,5);
+    expect(108*standard).toBeCloseTo(56,5);
+    expect(116*tall).toBeCloseTo(64,5);
+    expect(26*2).toBe(52);
+    expect(28*2).toBe(56);
+    expect(32*2).toBe(64);
     expect(NPC_CHARACTER_ART_FOOT_PIVOT.y-14).toBe(102);
     expect(getNpcCharacterArtEmotionAnchorY()).toBeCloseTo(-90.48,2);
-    expect(getNpcCharacterArtEmotionAnchorY(tall)).toBeCloseTo(-138.04,2);
+    expect(getNpcCharacterArtEmotionAnchorY(tall)).toBeCloseTo(-64,1);
   });
 
   it('maps all eight authored emotions to their exact atlas frames', () => {

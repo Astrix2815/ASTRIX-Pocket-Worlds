@@ -13,20 +13,20 @@ import {
 describe('Nexus City responsive pixel-grid camera',()=>{
   it('increases desktop world-tile display size while keeping the existing grid unchanged',()=>{
     expect(getNexusCityCameraZoom(1440)).toBe(NEXUS_CITY_DESKTOP_CAMERA_ZOOM);
-    expect(getNexusCityCameraZoom(1024)).toBe(1.2);
-    expect(getNexusCityCameraZoom(NEXUS_CITY_MOBILE_CAMERA_BREAKPOINT)).toBe(1.2);
-    expect(32*getNexusCityCameraZoom(1440)).toBe(38.4);
+    expect(getNexusCityCameraZoom(1024)).toBe(1);
+    expect(getNexusCityCameraZoom(NEXUS_CITY_MOBILE_CAMERA_BREAKPOINT)).toBe(1);
+    expect(32*getNexusCityCameraZoom(1440)).toBe(32);
   });
   it('makes portrait-phone world tiles more readable without changing navigation dimensions',()=>{
     expect(getNexusCityCameraZoom(390)).toBe(NEXUS_CITY_MOBILE_CAMERA_ZOOM);
-    expect(getNexusCityCameraZoom(559)).toBe(0.7);
-    expect(32*getNexusCityCameraZoom(390)).toBe(22.4);
+    expect(getNexusCityCameraZoom(559)).toBe(0.65);
+    expect(32*getNexusCityCameraZoom(390)).toBe(20.8);
   });
   it('falls back safely for invalid viewport widths',()=>{
-    expect(getNexusCityCameraZoom(0)).toBe(1.2);
-    expect(getNexusCityCameraZoom(-1)).toBe(1.2);
-    expect(getNexusCityCameraZoom(Number.NaN)).toBe(1.2);
-    expect(getNexusCityCameraZoom(Number.POSITIVE_INFINITY)).toBe(1.2);
+    expect(getNexusCityCameraZoom(0)).toBe(1);
+    expect(getNexusCityCameraZoom(-1)).toBe(1);
+    expect(getNexusCityCameraZoom(Number.NaN)).toBe(1);
+    expect(getNexusCityCameraZoom(Number.POSITIVE_INFINITY)).toBe(1);
   });
   it('frames the entire Heartroot on desktop using the full canopy-to-root vertical envelope',()=>{
     expect(getNexusCityCameraFrame(1440,{x:40,y:80})).toEqual({
@@ -34,7 +34,7 @@ describe('Nexus City responsive pixel-grid camera',()=>{
       focusOffsetY:NEXUS_CITY_HEARTROOT_FOCUS_OFFSET_Y
     });
     expect(getNexusCityCameraFrame(1024,{x:40+NEXUS_CITY_HEARTROOT_CAMERA_RADIUS,y:80})).toMatchObject({
-      mode:'heartroot-landmark',zoom:1.2
+      mode:'heartroot-landmark',zoom:NEXUS_CITY_DESKTOP_CAMERA_ZOOM
     });
   });
   it('fits the full Heartroot width and height on a portrait phone',()=>{

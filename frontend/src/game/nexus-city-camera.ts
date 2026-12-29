@@ -3,8 +3,8 @@
  * buildings and residents easier to read on desktop and portrait phones.
  */
 export const NEXUS_CITY_MOBILE_CAMERA_BREAKPOINT = 560;
-export const NEXUS_CITY_MOBILE_CAMERA_ZOOM = 0.7;
-export const NEXUS_CITY_DESKTOP_CAMERA_ZOOM = 1.2;
+export const NEXUS_CITY_MOBILE_CAMERA_ZOOM = 0.65;
+export const NEXUS_CITY_DESKTOP_CAMERA_ZOOM = 1;
 
 export function getNexusCityCameraZoom(viewportWidth:number):number {
   if(!Number.isFinite(viewportWidth)||viewportWidth<=0)return NEXUS_CITY_DESKTOP_CAMERA_ZOOM;

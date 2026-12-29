@@ -12,8 +12,8 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
   maximumElevationLevels: 2,
   foundationDepthPx: 12,
   lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8 }),
-  desktopZoom: 1.125,
-  mobileZoom: 0.625
+  desktopZoom: 1,
+  mobileZoom: 0.65
 } as const);
 
 export interface NexusIsoPoint { x: number; y: number; }
@@ -887,9 +887,9 @@ export function drawNexusIsoTileCliffs(
   southTile: TileType | undefined,
   mapHeight = 120,
   season:NexusIsoSeason='summer'
-): void {
+): boolean {
   const level = getNexusCityElevationLevel(cellX, cellY, tile);
-  if (level <= 0.015) return;
+  if (level <= 0.015) return false;
   const eastLevel = eastTile === undefined ? 0 : getNexusCityElevationLevel(cellX + 1, cellY, eastTile);
   const southLevel = southTile === undefined ? 0 : getNexusCityElevationLevel(cellX, cellY + 1, southTile);
   const top = [
@@ -904,7 +904,9 @@ export function drawNexusIsoTileCliffs(
     : shade(terrainColor('sand',1,season),-20);
   const frontColor = shade(depthColor, -5);
 
-  if (level - eastLevel > 0.055) {
+  const hasEastFace = level - eastLevel > 0.055;
+  const hasSouthFace = level - southLevel > 0.055;
+  if (hasEastFace) {
     const drop = Math.max(STEP, snap((level - eastLevel) * NEXUS_2_5D_STYLE.elevationStepPx));
     const a = top[1]!;
     const b = top[2]!;
@@ -912,13 +914,14 @@ export function drawNexusIsoTileCliffs(
     pixel(graphics, shade(depthColor, 18), a.x - 3, a.y + 2, 4, 2, 0.74);
     pixel(graphics, frontColor, b.x - 9, b.y + drop - 3, 10, 2, 0.72);
   }
-  if (level - southLevel > 0.055) {
+  if (hasSouthFace) {
     const drop = Math.max(STEP, snap((level - southLevel) * NEXUS_2_5D_STYLE.elevationStepPx));
     const a = top[2]!;
     const b = top[3]!;
     pixelPolygon(graphics, [a, b, { x: b.x, y: b.y + drop }, { x: a.x, y: a.y + drop }], frontColor);
     pixel(graphics, shade(frontColor, 20), b.x - 5, b.y + 2, 5, 2, 0.62);
   }
+  return hasEastFace || hasSouthFace;
 }
 
 /** Isometric base plinth beneath real building sprites and large landmarks. */

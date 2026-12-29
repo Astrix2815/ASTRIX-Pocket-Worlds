@@ -2279,9 +2279,9 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
   await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','35/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','45/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','1.12');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.52');
   await expect(page.locator('html')).toHaveAttribute('data-npc-actor-depth-plane','source-rig-extruded+native-shaded');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','4.32');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','2');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-source-art-coverage','0/20');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-renderer','20-unique-2px-pixel-rooms');

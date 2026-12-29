@@ -38,8 +38,8 @@ describe('Nexus City soft-isometric projection', () => {
     expect(NEXUS_2_5D_STYLE.pixelStep).toBe(2);
     expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(12);
     expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
-    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.125);
-    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.625);
+    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1);
+    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.65);
   });
 
   it('projects adjacent logical cells onto 2:1 diamond axes', () => {
@@ -498,4 +498,16 @@ describe('Nexus City soft-isometric projection', () => {
       [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)
     )).toBe(true);
   });
+  it('reports exposed elevation faces so each can be depth-sorted against actors',()=>{
+    let rectCount=0;
+    const graphics={
+      fillStyle:()=>undefined,
+      fillRect:()=>{rectCount+=1;},
+      fillPoints:()=>undefined
+    } as unknown as import('phaser').GameObjects.Graphics;
+    expect(drawNexusIsoTileCliffs(graphics,102,20,'grass','grass','grass',120,'summer')).toBe(true);
+    expect(rectCount).toBeGreaterThan(0);
+    expect(drawNexusIsoTileCliffs(graphics,20,50,'grass','grass','grass',120,'summer')).toBe(false);
+  });
+
 });

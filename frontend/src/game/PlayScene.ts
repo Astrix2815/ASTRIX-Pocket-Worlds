@@ -77,9 +77,9 @@ const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
 // Match native fallback height to the reviewed 128px source rigs:
 // native targets 26/28/30 × 4.32 ≈ source crops 100/108/116 × 1.12.
-const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = 4.32;
-const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -158;
-const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -202;
+const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = 2;
+const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -78;
+const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -106;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 const NEXUS_NPC_INTERACTION_RANGE = 4;
 
@@ -2097,7 +2097,6 @@ export class PlayScene extends Phaser.Scene {
       const graphic = this.add.graphics()
         .setPosition(isoProjection ? 0 : bounds.startX * TILE_SIZE, isoProjection ? 0 : bounds.startY * TILE_SIZE)
         .setDepth(0);
-      const sideGraphic = isoProjection ? this.add.graphics().setDepth(1) : undefined;
       for (let localY = 0; localY < bounds.height; localY += 1) {
         const y = bounds.startY + localY;
         for (let localX = 0; localX < bounds.width; localX += 1) {
@@ -2118,15 +2117,30 @@ export class PlayScene extends Phaser.Scene {
             const center = nexusGridToIso(x + 0.5, y + 0.5, elevation, this.world.height);
             const season=this.currentAtmosphere?.season??'summer';
             drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season);
-            // Keep tall modular props separate from the continuous ground surface.
-            if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, neighbours.east, neighbours.south, this.world.height, this.currentAtmosphere?.season??'summer');
+            // Raised faces are occluding objects, not part of a flat terrain batch.
+            // Sort every exposed face on its diagonal anchor so actors can walk
+            // behind a ledge or in front of it according to their foot position.
+            if (elevation > 0.015) {
+              const cliffGraphic = this.add.graphics();
+              const hasCliffFace = drawNexusIsoTileCliffs(
+                cliffGraphic,x,y,tile,neighbours.east,neighbours.south,
+                this.world.height,this.currentAtmosphere?.season??'summer'
+              );
+              if (hasCliffFace) {
+                const cliffAnchorX = (x + 1) * TILE_SIZE;
+                const cliffAnchorY = (y + 1) * TILE_SIZE;
+                cliffGraphic.setDepth(this.getWorldRenderDepth(cliffAnchorX,cliffAnchorY) + 1);
+                this.worldTerrainSideChunks.push({graphic:cliffGraphic,startX:x,startY:y,width:1,height:1});
+              } else {
+                cliffGraphic.destroy();
+              }
+            }
           } else {
             drawWorldTile(graphic, localX * TILE_SIZE, localY * TILE_SIZE, tile, x, y, neighbours);
           }
         }
       }
       this.worldTerrainChunks.push({ graphic, ...bounds });
-      if (sideGraphic) this.worldTerrainSideChunks.push({ graphic: sideGraphic, ...bounds });
     }
 
     if(isoProjection&&this.world.id==='astrix-multiverse-lobby'){
@@ -2720,7 +2734,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private getNativeCharacterHorizontalOutputScale():number {
-    return this.pendingNexusCityAssets ? 1.5 : 1;
+    // Source rigs and native residents now share the same nominal body width.
+    return 1;
   }
 
   private getNativeCharacterPixelScale():number {

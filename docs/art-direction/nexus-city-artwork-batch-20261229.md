@@ -75,3 +75,16 @@ Desktop QA on the 120×120 preview showed that the original eight-tree woods gro
 ## Room lived-in detail pass — 29 December 2026
 
 Desktop/mobile visual review showed the twenty unique rooms still had large empty corners. Each room now receives two wall sconces, one resident-specific framed keepsake and four secondary pixel-art side-aisle props (plant stand, book stack, lamp table or storage basket). Decor slots are computed from the canonical room's existing interaction positions and exit anchor, and unit tests verify that all remain at least 38px away from the three interactive stations and door. No interaction, blocked tile, navigation point or save datum is added or moved.
+
+
+## Renderer architecture correction — 29 December 2026
+
+A visual audit of exact-head browser captures found that resident bodies occupied roughly 3.5–4 logical navigation cells in height and that large groups of terrain cliffs shared one Graphics depth. These choices exaggerated actors and prevented cliff edges from being ordered independently against the player.
+
+The follow-up correction:
+- Normalizes the 35 approved source rigs to the same 52/56/64 world-pixel body heights as the 45 native fallback residents (petite/standard/tall).
+- Renders the native resident canvas at 2× without the previous 1.5× horizontal expansion. The movement grid and canonical foot pivot are unchanged.
+- Reduces desktop camera zoom to 1.0× and phone zoom to 0.65× to reveal more of each district at gameplay scale.
+- Gives each exposed raised-terrain face its own diagonal depth value. Ground-top chunks remain batched; only raised faces that need actor occlusion are independent render objects.
+
+This correction does not claim visual approval. The next exact-head desktop/mobile captures must be checked for source/native actor parity, player-to-NPC scale, cliff occlusion from both sides, Heartroot framing, and readability across all six districts.
