@@ -323,23 +323,34 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
   try {
     const current = storage.getItem(PLAYER_SAVE_STORAGE_KEY);
     if (current !== null) {
-      const parsed = parsePlayerSave(current);
-      const legacyGardenRaw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
-      if (legacyGardenRaw !== null &&
-          JSON.stringify(parsed.worldseedGarden) === JSON.stringify(createDefaultWorldseedGardenSave())) {
-        try {
-          const legacyGarden = parseWorldseedGardenSave(legacyGardenRaw);
-          const migrated = { ...parsed, worldseedGarden: legacyGarden };
-          storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migrated));
-          try { storage.removeItem(WORLDSEED_GARDEN_STORAGE_KEY); } catch { /* Unified save already committed. */ }
-          return migrated;
-        } catch { /* Preserve malformed legacy garden bytes for recovery. */ }
+      let parsed: PlayerSaveDocument | null = null;
+      try { parsed = parsePlayerSave(current); }
+      catch { preserveMalformedCurrentSave(storage); }
+      if (parsed) {
+        const legacyGardenRaw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
+        if (legacyGardenRaw !== null &&
+            JSON.stringify(parsed.worldseedGarden) === JSON.stringify(createDefaultWorldseedGardenSave())) {
+          try {
+            const legacyGarden = parseWorldseedGardenSave(legacyGardenRaw);
+            const migrated = { ...parsed, worldseedGarden: legacyGarden };
+            try {
+              storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migrated));
+              try { storage.removeItem(WORLDSEED_GARDEN_STORAGE_KEY); } catch { /* Unified save already committed. */ }
+              parsed = migrated;
+            } catch {
+              // Keep the valid v8 save and standalone garden untouched if storage is temporarily unavailable.
+              return parsed;
+            }
+          } catch { /* Preserve malformed legacy garden bytes for recovery. */ }
+        }
+        removeValidLegacyPlayerKeys(storage);
+        return parsed;
       }
-      return parsed;
     }
   } catch {
-    // Preserve a malformed current save before any later write replaces it.
+    // Storage privacy/quota errors: continue only when no valid current save was recovered.
   }
+
 
   // v7 adds the player-owned character collection. v8 adds a bounded Worldseed garden save.
   const legacyV7Raw = storage.getItem(LEGACY_PLAYER_SAVE_V7_STORAGE_KEY);
