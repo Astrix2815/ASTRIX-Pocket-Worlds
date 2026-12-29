@@ -102,6 +102,24 @@ const NEXUS_CITY_FESTIVALS:readonly NexusCityFestival[] = Object.freeze([
   ]}
 ]);
 
+export interface NexusCityWorldTreeSeason {season:'spring'|'summer'|'autumn'|'winter';canopy:string;detail:string;communityRitual:string;}
+export const NEXUS_CITY_WORLD_TREE = Object.freeze({
+ id:'nexus-world-tree',title:'The Heartroot',district:'central-atrium' as const,
+ lore:'Older than the first town path, the Heartroot grew where the first travellers chose to share a place to rest. Its roots remember every neighbour who helped the city grow.',
+ seasons:[
+ {season:'spring',canopy:'fresh jade leaves and rose-gold blossoms',detail:'new buds and drifting petals',communityRitual:'Residents tie a wish ribbon to the low branch and plant a seed for someone else.'},
+ {season:'summer',canopy:'deep emerald leaves and cool turquoise shade',detail:'songbirds, butterflies and tiny seed-lights',communityRitual:'Neighbours share a picnic beneath the crown and refill the little bird baths.'},
+ {season:'autumn',canopy:'amber, copper and muted berry leaves',detail:'glowing seed pods and fallen leaf carpets',communityRitual:'The community gathers fallen seeds and trades them at the harvest table.'},
+ {season:'winter',canopy:'quiet blue-green boughs with soft frost',detail:'warm lanterns and a few persistent golden leaves',communityRitual:'Residents hang paper stars and leave warm drinks for late visitors.'}
+ ] satisfies readonly NexusCityWorldTreeSeason[],
+ activities:[
+ {id:'heartroot-wish-ribbon',title:'Wish Ribbon',description:'Leave a kind wish for another resident beneath the Heartroot.',reward:'Heartroot ribbon'},
+ {id:'heartroot-seed-share',title:'Seed Share',description:'Give a seed packet to a neighbour and add one to the community seed box.',reward:'Shared-garden seed pouch'},
+ {id:'heartroot-birdwatch',title:'Canopy Birdwatch',description:'Spot a songbird and listen for its call from the low branches.',reward:'Little birdwatcher pin'},
+ {id:'heartroot-leaf-press',title:'Pressed Leaf Keepsake',description:'Collect a fallen leaf and preserve its seasonal colour in a keepsake page.',reward:'Heartroot leaf page'}
+ ]
+});
+
 export function getNexusCityFestival(date:Date):NexusCityFestival|null{
   const local=toNexusCityDate(date);
   const month=local.getUTCMonth()+1;
