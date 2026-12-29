@@ -1938,7 +1938,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(dailyBoardPanel).toBeVisible();
   await expect.poll(() => dailyBoardCards.count()).toBeGreaterThanOrEqual(3);
   await expect(dailyBoardDate).toHaveText('2026-12-21');
-  await expect(page.locator('#play-daily-board-note')).toContainText('Suggestions only');
+  await expect(page.locator('#play-daily-board-note')).toContainText('manual cloud sync');
   const townClockLabel = page.locator('#play-world-clock-label');
   const townSleepButton = page.locator('#play-world-clock-sleep');
   await expect(page.locator('#play-world-clock-tools')).toBeVisible();
@@ -1955,7 +1955,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(townClockLabel).toContainText('Giờ trong thị trấn');
   await expect(townSleepButton).toHaveText('Ngủ đến sáng');
   await expect(dailyBoardToggleLabel).toHaveText('📋 Hoạt động hôm nay');
-  await expect(page.locator('#play-daily-board-note')).toContainText('gợi ý hoạt động');
+  await expect(page.locator('#play-daily-board-note')).toContainText('đồng bộ cloud thủ công');
   await townSleepButton.click();
   await expect(townClockLabel).toContainText('2026-12-22 · 06:00');
   await expect(dailyBoardDate).toHaveText('2026-12-22');
