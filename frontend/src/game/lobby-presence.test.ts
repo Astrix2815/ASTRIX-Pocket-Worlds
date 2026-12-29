@@ -532,6 +532,63 @@ describe('public Central Lobby presence', () => {
     expect(MockLobbyWebSocket.instances).toHaveLength(0);
   });
 
+  it('syncs co-op session snapshots and sends only the typed participant actions', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const onCoopSession = vi.fn();
+    const client = new LobbyPresenceClient(
+      'ws://localhost:8080/lobby',
+      { onCoopSession },
+      testAccessToken
+    );
+    await client.join('Mira', 24, 18, 'friends-room');
+    const socket = MockLobbyWebSocket.instances[0]!;
+
+    client.createCoopSession('garden-tending');
+    expect(socket.sent.at(-1)).toMatchObject({ type: 'coop-create', activityId: 'garden-tending' });
+
+    const session = {
+      sessionId: 'coop-session-01',
+      activityId: 'garden-tending',
+      state: 'waiting',
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 21_600_000,
+      isHost: true,
+      selfJoined: true,
+      selfReady: false,
+      participants: [{ playerId: 'local-player', displayName: 'Mira', ready: false }],
+      objectives: [{ id: 'prepare-soil', contributions: 0, required: 2, complete: false, selfContributed: false }]
+    };
+    socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session }) });
+    expect(client.coopSession).toMatchObject({
+      sessionId: 'coop-session-01',
+      activityId: 'garden-tending',
+      state: 'waiting',
+      isHost: true,
+      selfJoined: true
+    });
+    expect(onCoopSession).toHaveBeenLastCalledWith(client.coopSession);
+
+    client.joinCoopSession();
+    expect(socket.sent.at(-1)).toMatchObject({ type: 'coop-join', sessionId: 'coop-session-01' });
+    client.setCoopReady(true);
+    expect(socket.sent.at(-1)).toMatchObject({ type: 'coop-ready', sessionId: 'coop-session-01', ready: true });
+    client.contributeCoopObjective('prepare-soil');
+    expect(socket.sent.at(-1)).toMatchObject({
+      type: 'coop-objective',
+      sessionId: 'coop-session-01',
+      objectiveId: 'prepare-soil'
+    });
+    client.cancelCoopSession();
+    expect(socket.sent.at(-1)).toMatchObject({ type: 'coop-cancel', sessionId: 'coop-session-01' });
+
+    socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session: null }) });
+    expect(client.coopSession).toBeNull();
+    client.leave();
+  });
+
   it('creates, revokes and removes private lobby invitations through confirmed server actions', async () => {
     Object.defineProperty(globalThis, 'WebSocket', {
       configurable: true,
