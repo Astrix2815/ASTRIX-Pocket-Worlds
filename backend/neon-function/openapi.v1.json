@@ -1336,43 +1336,6 @@
         }
       }
     },
-    "/api/v1/pocket-worlds/museum/visitor/{token}": {
-      "parameters": [
-        {
-          "name": "token",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$"
-          }
-        }
-      ],
-      "get": {
-        "tags": [
-          "ASTRIX Museum"
-        ],
-        "operationId": "getPublicAstrixMuseumVisitorView",
-        "responses": {
-          "200": {
-            "description": "Read-only public snapshot with selected Curios only.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MuseumSharePublicSnapshot"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Invalid, expired or revoked link"
-          },
-          "503": {
-            "description": "Visitor service unavailable"
-          }
-        }
-      }
-    },
     "/api/v1/pocket-worlds/arcade/session": {
       "get": {
         "tags": [
@@ -1495,6 +1458,37 @@
           }
         }
       }
+    },
+    "/api/v1/pocket-worlds/museum/visitor": {
+      "get": {
+        "tags": [
+          "ASTRIX Museum"
+        ],
+        "operationId": "getPublicAstrixMuseumVisitorView",
+        "security": [
+          {
+            "MuseumVisitorToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only public snapshot with selected Curios only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuseumSharePublicSnapshot"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid, expired or revoked link"
+          },
+          "503": {
+            "description": "Visitor service unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1503,6 +1497,11 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      },
+      "MuseumVisitorToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Opaque seven-day Museum share token sent in the Authorization header. Never put this token in the URL."
       }
     },
     "schemas": {

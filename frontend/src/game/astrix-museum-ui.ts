@@ -9,7 +9,7 @@ import {
   removeAstrixMuseumCurio,
   type AstrixMuseumGalleryState
 } from './astrix-museum-gallery';
-import { getAstrixCurioExhibits, type AstrixMuseumSnapshot } from './astrix-museum-bridge';
+import { getAstrixCurioExhibits, getAstrixMuseumVisitorTokenFromUrl, clearAstrixMuseumVisitorTokenFromUrl, type AstrixMuseumSnapshot } from './astrix-museum-bridge';
 import { getSavedAppLanguage } from './language';
 import { getMuseumCopy, getMuseumGalleryTitle, localizeMuseumError } from './museum-localization';
 
@@ -31,6 +31,7 @@ interface MuseumUiElements {
   shareStatus: HTMLElement;
   shareCreated: HTMLElement;
   shareList: HTMLElement;
+  cloudSync: HTMLButtonElement;
 }
 
 function element<T extends HTMLElement>(root: ParentNode, selector: string): T | null {
@@ -108,12 +109,13 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   const shareStatus = element<HTMLElement>(dialog, '#play-museum-share-status');
   const shareCreated = element<HTMLElement>(dialog, '#play-museum-share-created');
   const shareList = element<HTMLElement>(dialog, '#play-museum-share-list');
+  const cloudSync = element<HTMLButtonElement>(dialog, '#play-museum-cloud-sync');
   if (!status || !rooms || !owned || !pedestals || !account || !close || !refresh || !link ||
-      !unlink || !sharePanel || !share || !shareStatus || !shareCreated || !shareList) return;
+      !unlink || !sharePanel || !share || !shareStatus || !shareCreated || !shareList || !cloudSync) return;
 
   const ui: MuseumUiElements = {
     dialog, status, rooms, owned, pedestals, account, close, refresh, link,
-    unlink, sharePanel, share, shareStatus, shareCreated, shareList
+    unlink, sharePanel, share, shareStatus, shareCreated, shareList, cloudSync
   };
   dialog.dataset.mounted = 'true';
   const copy = () => getMuseumCopy(getSavedAppLanguage());
@@ -211,7 +213,11 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       }));
       const created = await getAstrixMuseumBridgeClient().createPublicShare(placements);
       const url = new URL(window.location.href);
-      url.searchParams.set('museum-share', created.token);
+      // Keep the bearer token in the URL fragment: fragments are not sent in
+      // HTTP requests, proxy access logs or Referer headers.
+      const shareFragment = new URLSearchParams(url.hash.replace(/^#/, ''));
+      shareFragment.set('museum-share', created.token);
+      url.hash = shareFragment.toString();
       const anchor = document.createElement('a');
       anchor.href = url.toString();
       anchor.target = '_blank';
@@ -400,6 +406,12 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     }
   });
   share.addEventListener('click', () => void createVisitorLink());
+  cloudSync.addEventListener('click', () => {
+    dialog.close();
+    const playerSavePanel = document.querySelector<HTMLElement>('.cloud-player-save-panel');
+    playerSavePanel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.querySelector<HTMLButtonElement>('#player-save-cloud-upload')?.focus({ preventScroll: true });
+  });
   unlink.addEventListener('click', async () => {
     if (busy || !window.confirm(copy().confirmUnlink)) return;
     setBusy(true);
@@ -477,8 +489,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       visitorStatus.textContent = error instanceof Error ? error.message : copy().cannotReach;
       visitorStatus.dataset.state = 'error';
     } finally {
-      const clean = new URL(window.location.href);
-      clean.searchParams.delete('museum-share');
+      const clean = clearAstrixMuseumVisitorTokenFromUrl(new URL(window.location.href));
       window.history.replaceState({}, '', clean.pathname + clean.search + clean.hash);
     }
   };
@@ -499,6 +510,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     link.textContent = localized.link;
     unlink.textContent = localized.unlink;
     share.textContent = localized.share;
+    cloudSync.textContent = localized.openCloudSync;
     if (visitorTitle) visitorTitle.textContent = localized.title;
     if (visitorEyebrow) visitorEyebrow.textContent = localized.publicEyebrow;
     if (visitorSubtitle) visitorSubtitle.textContent = localized.publicSubtitle;
@@ -510,7 +522,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   applyMuseumLanguage();
   window.addEventListener('astrix:play-language', applyMuseumLanguage);
   document.querySelector<HTMLSelectElement>('#app-language-select')?.addEventListener('change', applyMuseumLanguage);
-  const visitorToken = new URL(window.location.href).searchParams.get('museum-share');
+  const visitorToken = getAstrixMuseumVisitorTokenFromUrl(new URL(window.location.href));
   if (visitorToken) void loadVisitorShare(visitorToken);
 
   window.addEventListener('astrix:museum-open', () => {
