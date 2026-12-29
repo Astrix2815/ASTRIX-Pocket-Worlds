@@ -86,3 +86,230 @@ export function createArcadeIdempotencyKey(playerId: string, intentId: string): 
   }
   return 'pw:' + playerId + ':' + intentId;
 }
+
+export interface AstrixArcadeWebControlOption {
+  label: string;
+  value: string;
+  description?: string | null;
+  default?: boolean;
+}
+
+export interface AstrixArcadeWebControl {
+  id: string;
+  type: "button" | "select";
+  label?: string;
+  style?: number;
+  placeholder?: string;
+  disabled: boolean;
+  minValues?: number;
+  maxValues?: number;
+  options?: readonly AstrixArcadeWebControlOption[];
+}
+
+export interface AstrixArcadeWebModalField {
+  id: "answer" | "key" | "routeCount";
+  label: string;
+  required: boolean;
+  maxLength: number;
+}
+
+export interface AstrixArcadeWebModal {
+  type: "answer" | "cipher-key";
+  title: string;
+  runId: string;
+  encounterIndex: number;
+  fields: readonly AstrixArcadeWebModalField[];
+}
+
+export interface AstrixArcadeWebSession {
+  runId: string;
+  game: AstrixArcadeGame;
+  difficulty: AstrixArcadeDifficulty;
+  finished: boolean;
+  progress?: { completed: number; total: number; index: number };
+  title?: string;
+  description?: string;
+  controls?: readonly AstrixArcadeWebControl[];
+  modal?: AstrixArcadeWebModal | null;
+  notices?: readonly { content: string; ephemeral: boolean }[];
+  summary?: {
+    encounters_total?: number;
+    encounters_completed?: number;
+    attempts?: number;
+    wrong_answers?: number;
+    correct_answers?: number;
+    hints_used?: number;
+    hint_penalty?: number;
+    performance_score?: number;
+    accuracy?: number;
+  };
+  rewardEligible?: boolean;
+  resultTitle?: string;
+  resultText?: string;
+}
+
+export type AstrixArcadeFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+export class AstrixArcadeWebApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = "AstrixArcadeWebApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function parseAstrixArcadeWebSession(value: unknown): AstrixArcadeWebSession {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new TypeError("ASTRIX Arcade returned an invalid session.");
+  }
+  const session = value as Record<string, unknown>;
+  if (typeof session.runId !== "string" || !/^[a-f0-9]{8,32}$/.test(session.runId) ||
+      !ASTRIX_ARCADE_GAMES.some((game) => game.id === session.game) ||
+      !["initiate", "adept", "expert", "master", "nightmare", "impossible"].includes(String(session.difficulty)) ||
+      typeof session.finished !== "boolean") {
+    throw new TypeError("ASTRIX Arcade returned an invalid session.");
+  }
+  if (!session.finished) {
+    if (!session.progress || typeof session.progress !== "object" ||
+        !Number.isSafeInteger((session.progress as Record<string, unknown>).completed) ||
+        !Number.isSafeInteger((session.progress as Record<string, unknown>).total) ||
+        !Array.isArray(session.controls) || session.controls.length > 32) {
+      throw new TypeError("ASTRIX Arcade session state is incomplete.");
+    }
+    for (const raw of session.controls) {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new TypeError("Invalid Arcade control.");
+      const control = raw as Record<string, unknown>;
+      if (typeof control.id !== "string" || control.id.length < 1 || control.id.length > 128 ||
+          !["button", "select"].includes(String(control.type)) || typeof control.disabled !== "boolean") {
+        throw new TypeError("Invalid Arcade control.");
+      }
+      if (control.type === "button" && (typeof control.label !== "string" || control.label.length > 100)) {
+        throw new TypeError("Invalid Arcade button.");
+      }
+      if (control.type === "select") {
+        if (!Array.isArray(control.options) || control.options.length < 1 || control.options.length > 25 ||
+            !control.options.every((option) => option && typeof option === "object" &&
+              typeof (option as Record<string, unknown>).label === "string" &&
+              typeof (option as Record<string, unknown>).value === "string")) {
+          throw new TypeError("Invalid Arcade selection.");
+        }
+      }
+    }
+  }
+  if (session.modal !== undefined && session.modal !== null) {
+    const modal = session.modal as Record<string, unknown>;
+    if (!modal || !["answer", "cipher-key"].includes(String(modal.type)) ||
+        modal.runId !== session.runId || !Number.isSafeInteger(modal.encounterIndex) ||
+        !Array.isArray(modal.fields) || modal.fields.length < 1 || modal.fields.length > 3) {
+      throw new TypeError("Invalid Arcade answer form.");
+    }
+    for (const field of modal.fields) {
+      if (!field || typeof field !== "object" ||
+          !["answer", "key", "routeCount"].includes(String((field as Record<string, unknown>).id)) ||
+          typeof (field as Record<string, unknown>).label !== "string" ||
+          !Number.isSafeInteger((field as Record<string, unknown>).maxLength)) {
+        throw new TypeError("Invalid Arcade answer form field.");
+      }
+    }
+  }
+  return session as unknown as AstrixArcadeWebSession;
+}
+
+export class AstrixArcadeWebClient {
+  private readonly baseUrl: string;
+  private readonly getAccessToken: () => Promise<string | null>;
+  private readonly fetcher: AstrixArcadeFetch;
+
+  constructor(
+    baseUrl: string,
+    getAccessToken: () => Promise<string | null>,
+    fetcher: AstrixArcadeFetch = fetch
+  ) {
+    const raw = String(baseUrl ?? "").trim();
+    if (!raw) throw new Error("ASTRIX Arcade is not configured.");
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
+      throw new Error("ASTRIX Arcade API must use HTTPS outside localhost.");
+    }
+    this.baseUrl = parsed.toString().replace(/\/+$/, "");
+    this.getAccessToken = getAccessToken;
+    this.fetcher = fetcher;
+  }
+
+  async start(game: AstrixArcadeGame, difficulty: AstrixArcadeDifficulty): Promise<AstrixArcadeWebSession> {
+    return this.request("/api/v1/pocket-worlds/arcade/session", "POST", { game, difficulty });
+  }
+
+  async resume(): Promise<AstrixArcadeWebSession> {
+    return this.request("/api/v1/pocket-worlds/arcade/session", "GET");
+  }
+
+  async control(
+    runId: string,
+    actionId: string,
+    values: readonly string[] = []
+  ): Promise<AstrixArcadeWebSession> {
+    return this.request("/api/v1/pocket-worlds/arcade/action", "POST", {
+      runId, type: "control", actionId, values: [...values]
+    });
+  }
+
+  async submitModal(
+    runId: string,
+    values: Readonly<{ answer?: string; key?: string; routeCount?: string }>
+  ): Promise<AstrixArcadeWebSession> {
+    return this.request("/api/v1/pocket-worlds/arcade/action", "POST", {
+      runId, type: "modal-submit", values: { ...values }
+    });
+  }
+
+  private async request(path: string, method: "GET" | "POST", body?: unknown): Promise<AstrixArcadeWebSession> {
+    let token: string | null;
+    try { token = await this.getAccessToken(); }
+    catch {
+      throw new AstrixArcadeWebApiError("Sign in to Pocket Worlds before playing the ASTRIX Arcade.", 401, "AUTH_REQUIRED");
+    }
+    if (!token || !token.trim()) {
+      throw new AstrixArcadeWebApiError("Sign in to Pocket Worlds before playing the ASTRIX Arcade.", 401, "AUTH_REQUIRED");
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20_000);
+    try {
+      const headers = new Headers({ authorization: "Bearer " + token, accept: "application/json" });
+      if (body !== undefined) headers.set("content-type", "application/json");
+      const response = await this.fetcher(this.baseUrl + path, {
+        method, headers,
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        credentials: "omit",
+        cache: "no-store",
+        signal: controller.signal
+      });
+      let payload: Record<string, unknown> = {};
+      try {
+        const raw = await response.json();
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) payload = raw as Record<string, unknown>;
+      } catch { /* Use the bounded generic API error below. */ }
+      if (!response.ok) {
+        throw new AstrixArcadeWebApiError(
+          typeof payload.error === "string" ? payload.error.slice(0, 500) : "ASTRIX Arcade request failed.",
+          response.status,
+          typeof payload.code === "string" ? payload.code.slice(0, 80) : undefined
+        );
+      }
+      return parseAstrixArcadeWebSession(payload);
+    } catch (error) {
+      if (error instanceof AstrixArcadeWebApiError || error instanceof TypeError) throw error;
+      if (controller.signal.aborted) {
+        throw new AstrixArcadeWebApiError("ASTRIX Arcade request timed out. Your current run remains saved on the Bot.", 408, "REQUEST_TIMEOUT");
+      }
+      throw new AstrixArcadeWebApiError("Could not reach the ASTRIX Arcade service.", 0, "NETWORK_ERROR");
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+}
+
