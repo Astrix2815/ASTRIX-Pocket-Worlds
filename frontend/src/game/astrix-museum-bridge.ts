@@ -261,8 +261,8 @@ export class AstrixMuseumPublicClient {
 
   async getView(token: string, signal?: AbortSignal): Promise<AstrixMuseumPublicView> {
     if (!/^[a-f0-9]{64}$/.test(token)) throw new TypeError("Museum share link is invalid");
-    const response = await this.fetcher(this.baseUrl + "/api/pocket-worlds/museum/public/" + token, {
-      headers: { accept: "application/json" },
+    const response = await this.fetcher(this.baseUrl + "/api/pocket-worlds/museum/public", {
+      headers: { accept: "application/json", authorization: "Bearer " + token },
       credentials: "omit",
       referrerPolicy: "no-referrer",
       signal
