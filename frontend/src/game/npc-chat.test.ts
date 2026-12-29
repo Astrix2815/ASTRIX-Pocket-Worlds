@@ -471,7 +471,7 @@ describe('offline NPC conversation', () => {
     expect(third.rapportLabel).not.toBe('New hello');
   });
 
-  it('remembers shared hangouts and increases rapport once per activity type', () => {
+  it('remembers shared hangouts and increases rapport once per activity type per town day', () => {
     const initial = createDefaultNpcChatSave();
     const picnic = shareNpcHangout(initial, 'npc_mochi', 'picnic', 'en');
     expect(picnic.response).toContain('Mochi');
@@ -526,6 +526,20 @@ describe('offline NPC conversation', () => {
     expect(summerNight.toLowerCase()).toContain('night');
     expect(springMorning).toContain('Fern');
     expect(springMorning.toLowerCase()).toContain('morning');
+  });
+
+  it('allows the same hangout to build rapport again on a later simulated town day', () => {
+    const first = shareNpcHangout(createDefaultNpcChatSave(), 'npc_mira', 'picnic', 'en', '2026-12-29');
+    const sameDay = shareNpcHangout(first.save, 'npc_mira', 'picnic', 'en', '2026-12-29');
+    expect(sameDay.repeated).toBe(true);
+    expect(sameDay.rapport).toBe(2);
+    const nextDay = shareNpcHangout(sameDay.save, 'npc_mira', 'picnic', 'en', '2026-12-30');
+    expect(nextDay.repeated).toBe(false);
+    expect(nextDay.rapport).toBe(4);
+    expect(getNpcChatMemory(nextDay.save, 'npc_mira').dailyHangouts).toEqual({
+      townDate: '2026-12-30',
+      kinds: ['picnic']
+    });
   });
 
   it('localizes ambient NPC remarks and social reactions to Vietnamese', () => {
