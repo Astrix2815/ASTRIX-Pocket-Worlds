@@ -10,6 +10,7 @@ import {
   parseWorldseedGardenState,
   type WorldseedGardenState
 } from './nexus-worldseed';
+import { parseAstrixMuseumGalleryState, type AstrixMuseumGalleryState } from './astrix-museum-gallery';
 import {
   createNexusCreatorStudio,
   isValidNexusCreatorStudio,
@@ -37,6 +38,7 @@ export interface NexusWorldSystemsSave {
   worldseedGarden: WorldseedGardenState;
   worldseedJournal: readonly WorldseedJournalEntry[];
   creatorStudio: NexusCreatorStudioState;
+  museumGalleryLayouts: readonly AstrixMuseumGalleryState[];
 }
 
 const SPECIES_IDS = new Set(WORLDSEED_SPECIES.map((species) => species.id));
@@ -47,7 +49,8 @@ export function createDefaultNexusWorldSystemsSave(): NexusWorldSystemsSave {
     activityProgress: null,
     worldseedGarden: createWorldseedGarden(NEXUS_WORLDSEED_PLOT_IDS),
     worldseedJournal: [],
-    creatorStudio: createNexusCreatorStudio()
+    creatorStudio: createNexusCreatorStudio(),
+    museumGalleryLayouts: []
   };
 }
 
@@ -62,8 +65,9 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
       !Array.isArray(value.worldseedJournal) ||
       value.worldseedJournal.length > MAX_WORLDSEED_JOURNAL_ENTRIES ||
       !isValidNexusCreatorStudio(value.creatorStudio) ||
+      !Array.isArray(value.museumGalleryLayouts) || value.museumGalleryLayouts.length > 8 ||
       Object.keys(value).some((key) => ![
-        'schemaVersion', 'activityProgress', 'worldseedGarden', 'worldseedJournal', 'creatorStudio'
+        'schemaVersion', 'activityProgress', 'worldseedGarden', 'worldseedJournal', 'creatorStudio', 'museumGalleryLayouts'
       ].includes(key))) return false;
 
   const garden = value.worldseedGarden as NexusWorldSystemsSave['worldseedGarden'];
@@ -78,6 +82,13 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
         typeof entry.count !== 'number' || !Number.isInteger(entry.count) || entry.count < 1 || entry.count > 10_000 ||
         Object.keys(entry).some((key) => !['speciesId', 'harvestedAt', 'count'].includes(key)))) {
     return false;
+  }
+  const layoutAccountIds = new Set<string>();
+  for (const raw of value.museumGalleryLayouts) {
+    let layout: AstrixMuseumGalleryState;
+    try { layout = parseAstrixMuseumGalleryState(raw); } catch { return false; }
+    if (!/^[a-f0-9]{24}$/i.test(layout.accountLinkId) || layoutAccountIds.has(layout.accountLinkId)) return false;
+    layoutAccountIds.add(layout.accountLinkId);
   }
   try {
     return new TextEncoder().encode(JSON.stringify(value)).byteLength <= MAX_NEXUS_WORLD_SYSTEMS_BYTES;
@@ -97,7 +108,8 @@ export function parseNexusWorldSystemsSave(value: unknown): NexusWorldSystemsSav
       : null,
     worldseedGarden: parseWorldseedGardenState(value.worldseedGarden),
     worldseedJournal: value.worldseedJournal.map((entry) => ({ ...entry })),
-    creatorStudio: parseNexusCreatorStudio(value.creatorStudio)
+    creatorStudio: parseNexusCreatorStudio(value.creatorStudio),
+    museumGalleryLayouts: value.museumGalleryLayouts.map((layout) => parseAstrixMuseumGalleryState(layout))
   };
 }
 
