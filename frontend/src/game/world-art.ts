@@ -606,7 +606,7 @@ export function drawWorldDecoration(
   const cx = Math.round(centerX);
   const cy = Math.round(centerY);
   const seed = hashCell(Math.floor(cx / 32), Math.floor(cy / 32), hashText(identity));
-  const explicitTreeVariant = /^woods-tree-(\d+)$/.exec(identity);
+  const explicitTreeVariant = /^[a-z0-9-]*tree-(\d+)$/.exec(identity);
   const variant = type === 'house'
     ? identity.includes('observatory') ? 6
       : identity.includes('riverside-inn') || identity.includes('city-building-inn') ? 5
