@@ -117,11 +117,12 @@ export function isValidWorldseedGardenState(value: unknown): value is WorldseedG
       value.schemaVersion !== WORLDSEED_SCHEMA_VERSION || !isPlainRecord(value.plots) ||
       !Array.isArray(value.unlockedSpecies) ||
       value.unlockedSpecies.length > WORLDSEED_SPECIES.length) return false;
+  const unlockedSpecies = value.unlockedSpecies as unknown[];
   const speciesIds = new Set(WORLDSEED_SPECIES.map((item) => item.id));
   const starterSpecies = ['lumen-petal', 'moon-bloom', 'resonance-vine', 'stardust-orchid', 'glass-daisy'];
-  if (!starterSpecies.every((id) => value.unlockedSpecies.includes(id)) ||
-      !value.unlockedSpecies.every((id) => typeof id === 'string' && speciesIds.has(id)) ||
-      new Set(value.unlockedSpecies).size !== value.unlockedSpecies.length) return false;
+  if (!starterSpecies.every((id) => unlockedSpecies.includes(id)) ||
+      !unlockedSpecies.every((id) => typeof id === 'string' && speciesIds.has(id)) ||
+      new Set(unlockedSpecies).size !== unlockedSpecies.length) return false;
   const plotKeys = Object.keys(value.plots);
   if (plotKeys.length !== WORLDSEED_PLOT_IDS.length ||
       !WORLDSEED_PLOT_IDS.every((id) => Object.prototype.hasOwnProperty.call(value.plots, id))) return false;
@@ -151,8 +152,9 @@ export function isValidWorldseedGardenState(value: unknown): value is WorldseedG
       if (!Array.isArray(raw.hybridParents) || raw.hybridParents.length !== 2 ||
           raw.hybridParents.some((parent) => typeof parent !== 'string' || !speciesIds.has(parent)) ||
           raw.hybridParents[0] === raw.hybridParents[1]) return false;
+      const hybridParents = raw.hybridParents as unknown[];
       const recipe = WORLDSEED_HYBRIDS.find((item) => item.result === raw.speciesId);
-      if (!recipe || !recipe.parents.every((parent) => raw.hybridParents.includes(parent))) return false;
+      if (!recipe || !recipe.parents.every((parent) => hybridParents.includes(parent))) return false;
     }
     if (WORLDSEED_HYBRIDS.some((item) => item.result === raw.speciesId) &&
         raw.hybridParents === undefined) return false;
