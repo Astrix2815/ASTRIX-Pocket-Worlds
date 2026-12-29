@@ -173,3 +173,8 @@ CI #2640 passed all automated jobs and Preview deployment, but its screenshots s
 - No resident IDs, map tiles, fixture positions, collision/navigation, schedules, dialogue, player saves, schema, Neon, Voice or multiplayer contracts change.
 
 The latest exact-HEAD desktop/mobile screenshots must still be visually reviewed for all six districts. This is not final art acceptance.
+
+
+## 2026-12-29 CI #2644 correction — profile contract and fixed canvas bounds
+
+The first segmented silhouette implementation exposed two constraints in CI: output tests caught the player sprite reaching 17px on one direction, and a raster-bin profile assertion was measuring mixed block edges rather than the intended waist. The renderer now clamps every mirrored/leaning rectangle to the exact 128-unit source canvas before mapping to the 16px footprint. Shoulder/waist/hip scale selection is exposed as a pure profile helper and tested for petite, standard and tall bodies. The shared 16×32 canvas and player-footprint assertion remain unchanged; no canvas size or character identity was altered.

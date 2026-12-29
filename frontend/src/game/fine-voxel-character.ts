@@ -349,6 +349,26 @@ export function resolveFineVoxelCharacterStyleIndices(character: Pick<FineVoxelC
     : getFineVoxelCharacterStyleIndices(character.id);
 }
 
+/** Stable horizontal profile for the native 16×32 chibi rig. */
+export function getFineVoxelCharacterHorizontalScale(
+  bodyBase:CharacterBodyBase,
+  sourceTop:number,
+  sideLimb=false
+):number{
+  const headScale=bodyBase==='petite'?0.78:bodyBase==='tall'?0.72:0.75;
+  const shoulderScale=bodyBase==='petite'?0.52:bodyBase==='tall'?0.62:0.58;
+  const waistScale=bodyBase==='petite'?0.44:bodyBase==='tall'?0.52:0.49;
+  const hipScale=bodyBase==='petite'?0.54:bodyBase==='tall'?0.64:0.60;
+  const armScale=bodyBase==='petite'?0.72:bodyBase==='tall'?0.82:0.78;
+  const legScale=bodyBase==='petite'?0.78:bodyBase==='tall'?1.00:0.94;
+  if(sourceTop<80)return headScale;
+  if(sourceTop>=150)return legScale;
+  if(sideLimb)return armScale;
+  if(sourceTop<104)return shoulderScale;
+  if(sourceTop<132)return waistScale;
+  return hipScale;
+}
+
 export function drawFineVoxelCharacter(
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
@@ -365,15 +385,8 @@ export function drawFineVoxelCharacter(
     : getFineVoxelCharacterStyleIndices(character.id);
   const bodyBase = character.bodyBase ?? 'standard';
   const bodyScaleY = bodyBase === 'petite' ? 0.84 : bodyBase === 'tall' ? 1.14 : 1;
-  const headScale = bodyBase === 'petite' ? 0.78 : bodyBase === 'tall' ? 0.72 : 0.75;
-  // The native renderer builds a rounded chibi silhouette from stepped blocks.
-  // Keep the foot pivot fixed while shaping a broad shoulder, tucked waist,
-  // fuller hip and separated arms/legs rather than one tall rectangular torso.
-  const shoulderScale = bodyBase === 'petite' ? 0.52 : bodyBase === 'tall' ? 0.62 : 0.58;
-  const waistScale = bodyBase === 'petite' ? 0.44 : bodyBase === 'tall' ? 0.52 : 0.49;
-  const hipScale = bodyBase === 'petite' ? 0.54 : bodyBase === 'tall' ? 0.64 : 0.60;
-  const armScale = bodyBase === 'petite' ? 0.72 : bodyBase === 'tall' ? 0.82 : 0.78;
-  const legScale = bodyBase === 'petite' ? 0.78 : bodyBase === 'tall' ? 1.00 : 0.94;
+  // Native torso is drawn as a broad shoulder, tucked waist and fuller hip;
+  // the profile helper is also tested independently for each height class.
   const hairStyle = styleIndices.hair;
   const outfitStyle = styleIndices.outfit;
   const accessoryStyle = styleIndices.accessory;
@@ -436,28 +449,23 @@ export function drawFineVoxelCharacter(
     for(let index=0;index<cuts.length-1;index+=1){
       const segmentTop=cuts[index]!;
       const segmentBottom=cuts[index+1]!;
-      const horizontalScale = segmentTop < 80
-        ? headScale
-        : segmentTop < 150
-          ? sideLimb
-            ? armScale
-            : segmentTop < 104
-              ? shoulderScale
-              : segmentTop < 132
-                ? waistScale
-                : hipScale
-          : legScale;
-      const scaledX = 64 + (mirroredX - 64) * horizontalScale + actionLean;
-      const scaledWidth = sourceWidth * horizontalScale;
-      const top = projectRigY(mapSourceY(segmentTop));
-      const bottom = projectRigY(mapSourceY(segmentBottom));
-      const sittingOffset = pose.action === 'sit' && segmentTop >= 148 ? 6 * bodyScaleY : 0;
-      graphics.fillStyle(quantizePixelColor(color), alpha);
+      const horizontalScale=getFineVoxelCharacterHorizontalScale(bodyBase,segmentTop,sideLimb);
+      const scaledX=64+(mirroredX-64)*horizontalScale+actionLean;
+      const scaledWidth=sourceWidth*horizontalScale;
+      const clippedLeft=Math.max(0,scaledX);
+      const clippedRight=Math.min(128,scaledX+scaledWidth);
+      if(clippedRight<=clippedLeft)continue;
+      const leftPixel=x0+Math.round(clippedLeft*0.125);
+      const rightPixel=x0+Math.round(clippedRight*0.125);
+      const top=projectRigY(mapSourceY(segmentTop));
+      const bottom=projectRigY(mapSourceY(segmentBottom));
+      const sittingOffset=pose.action==='sit'&&segmentTop>=148?6*bodyScaleY:0;
+      graphics.fillStyle(quantizePixelColor(color),alpha);
       graphics.fillRect(
-        x0 + Math.round(scaledX * 0.125),
-        y0 + Math.round((top - 14 + sittingOffset) * outputYScale),
-        Math.max(1, Math.round(scaledWidth * 0.125)),
-        Math.max(1, Math.round((bottom - top) * outputYScale))
+        leftPixel,
+        y0+Math.round((top-14+sittingOffset)*outputYScale),
+        Math.max(1,rightPixel-leftPixel),
+        Math.max(1,Math.round((bottom-top)*outputYScale))
       );
     }
   };

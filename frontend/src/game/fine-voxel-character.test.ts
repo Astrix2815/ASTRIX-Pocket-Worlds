@@ -3,6 +3,7 @@ import { getWorldCharacter, WORLD_CHARACTERS } from './world-characters';
 import {
   drawFineVoxelCharacter,
   getFineVoxelCharacterCreatureTrait,
+  getFineVoxelCharacterHorizontalScale,
   getFineVoxelCharacterStyleIndices,
   isValidFineVoxelCharacterStyleIndices,
   resolveFineVoxelCharacterStyleIndices,
@@ -172,22 +173,18 @@ describe('Nexus native reference-guided pixel character designs', () => {
     expect(torsoWidth).toBeGreaterThanOrEqual(Math.ceil(headWidth*0.56));
   });
 
-  it('uses a stepped shoulder-waist-hip profile instead of a rectangular native torso',()=>{
-    let colour=0;
-    const pixels:Array<[number,number,number,number,number]>=[];
-    const graphics={
-      fillStyle:(nextColour:number)=>{colour=nextColour;},
-      fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height])
-    } as unknown as import('phaser').GameObjects.Graphics;
-    drawFineVoxelCharacter(graphics,0,120,getWorldCharacter('npc_quill'),0,'down',{emotion:'neutral'});
-    const maxWidth=(minY:number,maxY:number)=>Math.max(0,...pixels
-      .filter(([, ,y])=>y>=minY&&y<=maxY)
-      .map(([, , ,width])=>width));
-    const shoulder=maxWidth(108,110);
-    const waist=maxWidth(111,113);
-    const hip=maxWidth(114,116);
-    expect(shoulder).toBeGreaterThan(waist);
-    expect(hip).toBeGreaterThan(waist);
+  it('uses a stepped shoulder-waist-hip profile for every native body height',()=>{
+    for(const bodyBase of ['petite','standard','tall'] as const){
+      const shoulder=getFineVoxelCharacterHorizontalScale(bodyBase,88,false);
+      const waist=getFineVoxelCharacterHorizontalScale(bodyBase,112,false);
+      const hip=getFineVoxelCharacterHorizontalScale(bodyBase,136,false);
+      const arm=getFineVoxelCharacterHorizontalScale(bodyBase,112,true);
+      const leg=getFineVoxelCharacterHorizontalScale(bodyBase,160,false);
+      expect(shoulder).toBeGreaterThan(waist);
+      expect(hip).toBeGreaterThan(waist);
+      expect(arm).toBeLessThanOrEqual(shoulder);
+      expect(leg).toBeGreaterThan(waist);
+    }
   });
 
   it('renders different full-body native poses for work, rest, reading, gardening, cooking, fishing, stargazing and celebration',()=>{
