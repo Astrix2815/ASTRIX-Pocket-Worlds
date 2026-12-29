@@ -82,7 +82,7 @@ function setBusy(value:boolean):void {
   if(difficultySelect)difficultySelect.disabled=value;
   if(linkButton)linkButton.disabled=value;
   if(copyButton)copyButton.disabled=value;
-  if(controls)controls.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach((node)=>{node.disabled=value||node.disabled;});
+  if(controls)controls.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach((node)=>{node.disabled=value||node.dataset.serverDisabled==='true';});
   if(modalSubmit)modalSubmit.disabled=value;
 }
 function renderLaunch():void {
@@ -143,12 +143,14 @@ function renderControls(session:AstrixArcadeWebSession):void {
       const tone=control.style===1?'primary':control.style===3?'success':control.style===4?'danger':'quiet';
       const item=button(control.label??'Continue','button button-'+tone,()=>submitControl(session,control));
       item.dataset.arcadeAction=control.id;
+      item.dataset.serverDisabled='false';
       controls.append(item);
     }else{
       const row=document.createElement('div');
       row.className='astrix-arcade-select-action';
       const select=document.createElement('select');
       select.className='cloud-world-select';
+      select.dataset.serverDisabled='false';
       select.setAttribute('aria-label',control.placeholder??'Choose');
       select.multiple=(control.maxValues??1)>1;
       for(const optionValue of control.options??[]){
@@ -167,6 +169,7 @@ function renderControls(session:AstrixArcadeWebSession):void {
           }
           submitControl(session,control,values);
         });
+        confirm.dataset.serverDisabled='false';
         row.append(select,confirm);
         controls.append(row);
         continue;
