@@ -27,7 +27,7 @@ export const NPC_CHARACTER_ART_FRAME_COUNT = 26;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
 /** Nexus City resident rigs are enlarged for readability without changing other worlds. */
-export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = 1.12;
+export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = 1.20;
 
 /** Align a cropped NPC body to the shared 128px rig's foot pivot. */
 export function getNpcCharacterArtRigTopOffset(drawHeight:number):number {
