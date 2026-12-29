@@ -9,6 +9,10 @@ const LANGUAGE_SLOT:Partial<Record<AppLanguage,number>>=Object.freeze({
 
 /** English source phrase -> VI / JA / Simplified Chinese / Hindi / Korean. */
 const COPY:Readonly<Record<string,LocalizedCopy>>=Object.freeze({
+  'Connected world systems':['Các hệ thống thế giới đã kết nối','接続されたワールドシステム','已连接的世界系统','कनेक्टेड विश्व प्रणालियाँ','연결된 월드 시스템'],
+  'ASTRIX Museum':['Bảo tàng ASTRIX','ASTRIXミュージアム','ASTRIX 收藏馆','ASTRIX संग्रहालय','ASTRIX 박물관'],
+  'Co-op activities · 2–8 players':['Hoạt động hợp tác · 2–8 người chơi','協力アクティビティ · 2～8人','合作活动 · 2–8 名玩家','सहकारी गतिविधियाँ · 2–8 खिलाड़ी','협동 활동 · 2–8명'],
+  'Astral Arcade':['Đấu trường Tinh Tú','アストラル・アーケード','星界街机','एस्ट्रल आर्केड','아스트랄 아케이드'],
   'Meadow Cottage':['Nhà Đồng Cỏ','メドウ・コテージ','草 meadow 小屋','घास के मैदान का कॉटेज','초원 코티지'],
   'Glasshouse Conservatory':['Nhà Kính Vườn Thực Vật','ガラス温室','玻璃温室','काँच का वनस्पति गृह','유리 온실'],
   'Meadow Rowhouse':['Nhà Phố Đồng Cỏ','メドウ・ロウハウス','草地联排屋','घास के मैदान का रो-हाउस','초원 연립주택'],

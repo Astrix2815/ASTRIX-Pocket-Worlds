@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES } from './multiverse-lobby';
-import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
+import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
+import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions, getNexusCityFestival } from './nexus-city-life';
+import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES } from './nexus-city-spline-paths';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
 import { isWorldCharacterId } from './world-characters';
@@ -9,6 +10,25 @@ import { getNexusCityNatureTextureKey } from './nexus-building-sprites';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
 describe('offline Multiverse gateway destination previews',()=>{
+  it('keeps festival-only props tied to the correct UTC+7 town event',()=>{
+    const events=[
+      ['bloomlight','2026-03-20T05:00:00.000Z'],
+      ['starfall','2026-06-21T05:00:00.000Z'],
+      ['harvest','2026-09-22T05:00:00.000Z'],
+      ['snowglow','2026-12-20T05:00:00.000Z']
+    ] as const;
+    for(const [id,instant] of events){
+      const festival=getNexusCityFestival(new Date(instant));
+      expect(festival?.id).toBe(id);
+      expect(festival?.activities).toHaveLength(3);
+      expect(new Set(festival?.activities.map(activity=>activity.id)).size).toBe(3);
+      expect(festival?.activities.every(activity=>activity.title&&activity.description&&activity.station&&activity.reward)).toBe(true);
+    }
+    const seasonal=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.festival);
+    expect(new Set(seasonal.map(fixture=>fixture.festival))).toEqual(new Set(['bloomlight','starfall','harvest','snowglow']));
+    expect(NEXUS_CITY_FIXTURES.filter(fixture=>!fixture.festival).some(fixture=>fixture.type==='fern')).toBe(true);
+  });
+
   it('provides five stable, valid, original offline destination worlds',()=>{
     expect(MULTIVERSE_DESTINATION_IDS).toEqual(['genshin','hsr','zzz','wuwa','endfield']);
     expect(new Set(MULTIVERSE_DESTINATION_IDS.map(id=>MULTIVERSE_DESTINATIONS[id].worldId)).size).toBe(5);
@@ -88,6 +108,56 @@ describe('Nexus City world template', () => {
     expect(world.decorations.filter((item) => item.type === 'portal')).toHaveLength(9);
   });
 
+  it('keeps shared spline waypoints aligned with the authored road, plaza and river tiles',()=>{
+    const world=createMultiverseLobbyWorld();
+    expect(NEXUS_CITY_SAND_ROUTES).toHaveLength(15);
+    expect(NEXUS_CITY_RIVER_ROUTE).toHaveLength(13);
+    for(const [x,y] of NEXUS_CITY_SAND_ROUTES.flat()){
+      expect(['sand','stone','water']).toContain(world.tiles[y]?.[x]);
+    }
+    for(const [x,y] of NEXUS_CITY_RIVER_ROUTE){
+      expect(world.tiles[y]?.[x]).toBe('water');
+    }
+    // Separate world-avatar tests cover collision and walkability; this pass
+    // only shares visual spline waypoints and must never rewrite those grids.
+    expect(world.width).toBe(120);
+    expect(world.height).toBe(120);
+  });
+
+  it('keeps display-trimmed courtyard and plaza cells in the original world map and walkability grid',()=>{
+    const world=createMultiverseLobbyWorld();
+    expect(world.tiles[100]?.[23]).toBe('sand');
+    expect(world.tiles[20]?.[105]).toBe('stone');
+    expect(world.tiles[63]?.[64]).toBe('stone');
+    expect(isAvatarCellWalkable(world,{x:23,y:100})).toBe(true);
+  });
+
+  it('keeps legacy tree records but selects only the spaced fixture grove for Nexus visuals',()=>{
+    const world=createMultiverseLobbyWorld();
+    const legacyTrees=world.decorations.filter(item=>item.type==='tree');
+    expect(legacyTrees.length).toBeGreaterThan(0);
+    expect(legacyTrees.every(tree=>isNexusCityLegacyTreeDecorationId(tree.id))).toBe(true);
+    expect(isNexusCityLegacyTreeDecorationId('city-tree-0')).toBe(true);
+    expect(isNexusCityLegacyTreeDecorationId('woods-tree-01')).toBe(false);
+    expect(isNexusCityLegacyTreeDecorationId('destination-hsr-tree-01')).toBe(false);
+    const groveTrees=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='tree');
+    expect(groveTrees).toHaveLength(24);
+    expect(groveTrees.map(fixture=>fixture.id)).toContain('woods-tree-09');
+    expect(groveTrees.map(fixture=>fixture.id)).toContain('woods-tree-10');
+    expect(groveTrees.find(fixture=>fixture.id==='woods-tree-09')).toMatchObject({x:92,y:90});
+    expect(groveTrees.find(fixture=>fixture.id==='woods-tree-10')).toMatchObject({x:108,y:90});
+    expect(new Set(groveTrees.map(fixture=>fixture.id)).size).toBe(24);
+    const inDistrict=(predicate:(fixture:typeof groveTrees[number])=>boolean)=>groveTrees.some(predicate);
+    expect(inDistrict(fixture=>fixture.x<40&&fixture.y<40),'Meadow Homes canopy').toBe(true);
+    expect(inDistrict(fixture=>fixture.x>=38&&fixture.x<=82&&fixture.y<40),'Market Street canopy').toBe(true);
+    expect(inDistrict(fixture=>fixture.x>=38&&fixture.x<=82&&fixture.y>=40&&fixture.y<82),'Central Atrium canopy').toBe(true);
+    expect(inDistrict(fixture=>fixture.x>=82&&fixture.y<82),'Observatory Hill canopy').toBe(true);
+    expect(inDistrict(fixture=>fixture.x<40&&fixture.y>=82),'Riverside canopy').toBe(true);
+    expect(inDistrict(fixture=>fixture.x>=80&&fixture.y>=68),'Whispering Woods canopy').toBe(true);
+    // Suppression is render-only: all legacy world records remain available to saves.
+    expect(world.decorations.filter(item=>item.type==='tree')).toHaveLength(legacyTrees.length);
+  });
+
   it('defines six walkable Preview destinations without changing map scale or spawn',()=>{
     const world=createMultiverseLobbyWorld();
     expect(NEXUS_CITY_PREVIEW_DISTRICTS).toHaveLength(6);
@@ -164,6 +234,7 @@ describe('Nexus City world template', () => {
     expect(world.tiles[18]?.[70]).toBe('sand');
     expect(world.tiles[32]?.[95]).toBe('sand');
     expect(world.tiles[43]?.[37]).toBe('sand');
+    expect(world.tiles[100]?.[25]).toBe('grass');
     expect(world.tiles[92]?.[40]).toBe('water');
     expect(world.tiles[92]?.[80]).toBe('water');
     expect(world.tiles[90]?.[60]).toBe('water');
@@ -184,6 +255,9 @@ describe('Nexus City world template', () => {
     expect(world.tiles[101]?.[13]).toBe('stone');
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.endsWith('district-sign'))).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'flower-bed')).toBe(true);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='cafe-table')).toHaveLength(2);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='notice-board')).toHaveLength(1);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='flower-cart')).toHaveLength(1);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'shrub')).toBe(true);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'reeds')).toBe(true);
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='waterfall')).toHaveLength(2);
@@ -207,13 +281,17 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(3);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
-    const groveTrees=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='tree');
-    expect(groveTrees).toHaveLength(24);
-    expect(groveTrees.every((fixture)=>fixture.id.startsWith('woods-tree-'))).toBe(true);
-    expect(groveTrees.every((fixture)=>fixture.x>=88&&fixture.x<=112&&fixture.y>=76&&fixture.y<=88)).toBe(true);
-    expect(new Set(groveTrees.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(24);
-    expect(new Set(groveTrees.map((fixture)=>getNexusCityNatureTextureKey(fixture.id))).size).toBe(7);
-    expect(world.decorations.some((item)=>groveTrees.some((fixture)=>fixture.id===item.id))).toBe(false);
+    const allTreeFixtures=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='tree');
+    expect(allTreeFixtures).toHaveLength(24);
+    const groveTrees=allTreeFixtures.filter((fixture)=>fixture.id.startsWith('woods-tree-'));
+    expect(groveTrees).toHaveLength(10);
+    expect(groveTrees.map(({x,y})=>[x,y])).toEqual([[92,100],[112,100],[80,80],[116,80],[80,96],[116,96],[88,108],[104,112],[92,90],[108,90]]);
+    expect(new Set(allTreeFixtures.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(24);
+    expect(allTreeFixtures.every((fixture)=>world.tiles[fixture.y]?.[fixture.x]==='grass')).toBe(true);
+    const treeSourceKeys=allTreeFixtures.map((fixture)=>getNexusCityNatureTextureKey(fixture.id));
+    expect(treeSourceKeys.every((key)=>typeof key==='string'&&key.startsWith('nexus-city-tree-v2-cell-'))).toBe(true);
+    expect(new Set(treeSourceKeys).size).toBe(7);
+    expect(world.decorations.some((item)=>allTreeFixtures.some((fixture)=>fixture.id===item.id))).toBe(false);
 
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.startsWith('observatory-crystal-'))).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.find((fixture) => fixture.id === 'observatory-orrery')).toMatchObject({x:100,y:20});

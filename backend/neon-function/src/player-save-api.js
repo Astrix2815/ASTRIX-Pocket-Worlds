@@ -205,7 +205,14 @@ function isValidPlayerCharacterCollection(value, activeId) {
   return activeId === null || (typeof activeId === "string" && ids.includes(activeId));
 }
 
-const NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION = 1;
+const NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION = 2;
+const NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION = 1;
+const WORLD_LIFE_MISSION_DEFINITIONS = new Map([
+  ["daily-residents", { activityId: "greet-resident", goal: 3, distinctTargets: true }],
+  ["daily-stroll", { activityId: "stroll-together", goal: 10, distinctTargets: undefined }],
+  ["daily-shops", { activityId: "browse-shops", goal: 2, distinctTargets: true }],
+  ["daily-discoveries", { activityId: "hidden-object-hunt", goal: 3, distinctTargets: true }]
+]);
 const MAX_NEXUS_WORLD_SYSTEMS_BYTES = 384 * 1024;
 const WORLDSEED_PLOT_IDS = new Set([
   "worldseed-bed-01", "worldseed-bed-02", "worldseed-bed-03",
@@ -216,7 +223,10 @@ const WORLDSEED_SPECIES_IDS = new Set([
   "glass-daisy", "aurora-bloom", "echo-orchid"
 ]);
 const NEXUS_ACTIVITY_IDS = new Set([
-  "greet-resident", "companion-date", "coffee-chat", "picnic-together",
+  "greet-resident", "share-hangout", "kind-reply", "visit-districts", "stroll",
+  "visit-homes", "gather-materials", "picnic", "tea-date", "stargazing", "photo",
+  "dance", "tend-garden", "celebrate-birthday", "attend-festival",
+  "companion-date", "coffee-chat", "picnic-together",
   "stroll-together", "dance-together", "write-a-letter", "browse-shops",
   "deliver-parcel", "ride-transit", "taste-street-food", "visit-hidden-shop",
   "decorate-home", "cook-together", "read-together", "care-for-pet",
@@ -241,17 +251,19 @@ function isValidNexusActivityProgress(value) {
   const missionIds = new Set();
   for (const mission of value.missions) {
     if (!isPlainObject(mission) ||
-        !["id", "activityId", "goal", "distinctTargets", "progress",
+        !["id", "activityId", "goal", "progress",
           "completedActionIds", "countedTargetIds", "completed"].every((key) =>
-          key === "distinctTargets" || Object.prototype.hasOwnProperty.call(mission, key)) ||
+          Object.prototype.hasOwnProperty.call(mission, key)) ||
         Object.keys(mission).some((key) => ![
-          "id", "activityId", "goal", "distinctTargets", "progress",
+          "id", "activityId", "goal", "distinctTargets", "targetId", "eventId", "progress",
           "completedActionIds", "countedTargetIds", "completed"
         ].includes(key)) ||
         !isStableWorldSystemId(mission.id) || missionIds.has(mission.id) ||
         typeof mission.activityId !== "string" || !NEXUS_ACTIVITY_IDS.has(mission.activityId) ||
         !Number.isInteger(mission.goal) || mission.goal < 1 || mission.goal > 64 ||
         (mission.distinctTargets !== undefined && typeof mission.distinctTargets !== "boolean") ||
+        (mission.targetId !== undefined && !isStableWorldSystemId(mission.targetId)) ||
+        (mission.eventId !== undefined && !isStableWorldSystemId(mission.eventId)) ||
         !Number.isInteger(mission.progress) || mission.progress < 0 || mission.progress > mission.goal ||
         typeof mission.completed !== "boolean" || mission.completed !== (mission.progress >= mission.goal) ||
         !Array.isArray(mission.completedActionIds) || mission.completedActionIds.length > 64 ||
@@ -430,10 +442,41 @@ function isValidMuseumGalleryLayouts(value) {
   return true;
 }
 
+function isDailyBoardProgressOrNull(value) {
+  return value === null || (
+    isValidNexusActivityProgress(value) &&
+    value.missions.every((mission) => mission.id.startsWith("daily-" + value.townDate + "-"))
+  );
+}
+function isWorldLifeProgressOrNull(value) {
+  return value === null || (
+    isValidNexusActivityProgress(value) &&
+    value.missions.length === WORLD_LIFE_MISSION_DEFINITIONS.size &&
+    value.missions.every((mission) => {
+      const expected = WORLD_LIFE_MISSION_DEFINITIONS.get(mission.id);
+      return Boolean(expected) &&
+        mission.activityId === expected.activityId &&
+        mission.goal === expected.goal &&
+        mission.distinctTargets === expected.distinctTargets &&
+        mission.targetId === undefined &&
+        mission.eventId === undefined;
+    })
+  );
+}
 function isValidNexusWorldSystems(value) {
-  if (!exactKeys(value, ["schemaVersion", "activityProgress", "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"]) ||
-      value.schemaVersion !== NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION ||
-      !(value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress)) ||
+  if (!isPlainObject(value)) return false;
+  const isLegacy = value.schemaVersion === NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION &&
+    exactKeys(value, ["schemaVersion", "activityProgress", "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"]) &&
+    (value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress));
+  const isCurrent = value.schemaVersion === NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION &&
+    exactKeys(value, [
+      "schemaVersion", "activityProgress", "worldLifeProgress", "legacyActivityProgress",
+      "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"
+    ]) &&
+    isDailyBoardProgressOrNull(value.activityProgress) &&
+    isWorldLifeProgressOrNull(value.worldLifeProgress) &&
+    (value.legacyActivityProgress === null || isValidNexusActivityProgress(value.legacyActivityProgress));
+  if ((!isLegacy && !isCurrent) ||
       !isValidWorldseedGarden(value.worldseedGarden) ||
       !Array.isArray(value.worldseedJournal) || value.worldseedJournal.length > 128 ||
       !isValidNexusCreatorStudio(value.creatorStudio) ||

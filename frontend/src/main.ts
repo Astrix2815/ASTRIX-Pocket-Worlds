@@ -25,6 +25,11 @@ import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, load
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { mountPlayerCharacterStudio } from './game/player-character-studio';
 import { mountAstrixMuseumUi } from './game/astrix-museum-ui';
+import './game/nexus-world-travel-ui';
+import './game/nexus-world-life-ui';
+import './game/nexus-city-daily-board-ui';
+import './game/nexus-city-town-calendar-ui';
+import './game/astrix-arcade-launcher-ui';
 import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer, type LobbyCoopActivityId } from './game/lobby-presence';
@@ -159,6 +164,7 @@ async function bootGame(): Promise<void> {
 
 void bootGame();
 
+const playNexusRealmOpen = document.querySelector<HTMLButtonElement>('#play-nexus-realm-open');
 const playModeButton = document.querySelector<HTMLButtonElement>('#play-mode-button');
 const multiverseLobbyButton = document.querySelector<HTMLButtonElement>('#multiverse-lobby-button');
 const playHud = document.querySelector<HTMLElement>('#play-hud');
@@ -2321,6 +2327,7 @@ window.addEventListener('astrix:play-state', (event) => {
     else delete document.documentElement.dataset.previewMode;
   }
   document.documentElement.dataset.playMode = String(active);
+  if (playNexusRealmOpen) playNexusRealmOpen.hidden = !active;
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
   dispatch('astrix:play-map-request', {

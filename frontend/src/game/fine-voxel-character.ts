@@ -265,6 +265,11 @@ export const NEXUS_RUNTIME_MAPPED_SOURCE_IDS:readonly string[]=Object.freeze([
   'npc_lilac','npc_oreo','npc_moonie','npc_rusty','npc_poppy','npc_sprinkles'
 ]);
 
+/** Twelve numbered sheets visually cross-checked against each resident's canonical role, key props and palette for this preview. Owner sign-off remains pending. */
+export const NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS:readonly string[]=Object.freeze([
+  ...NEXUS_RUNTIME_MAPPED_SOURCE_IDS
+]);
+
 /** These 40 numbered-sheet pairings remain provisional order/role matches. */
 export const NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS:readonly string[]=Object.freeze([
   'npc_kiwi','npc_snowdrop','npc_taffy','npc_rocket','npc_mint','npc_doodle','npc_pancake','npc_ripple',
@@ -277,7 +282,8 @@ export const NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS:readonly string[]=Object.fre
 /** Only exact named sources and supplemental boards without outstanding identity/art flags are enabled in Nexus City. */
 export const NEXUS_PLAYABLE_SOURCE_ART_IDS:readonly string[]=Object.freeze([
   ...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
-  ...NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS.filter(id=>!NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.includes(id))
+  ...NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS.filter(id=>!NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.includes(id)),
+  ...NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS
 ]);
 
 export type FineVoxelCreatureTrait =
@@ -343,6 +349,26 @@ export function resolveFineVoxelCharacterStyleIndices(character: Pick<FineVoxelC
     : getFineVoxelCharacterStyleIndices(character.id);
 }
 
+/** Stable horizontal profile for the native 16×32 chibi rig. */
+export function getFineVoxelCharacterHorizontalScale(
+  bodyBase:CharacterBodyBase,
+  sourceTop:number,
+  sideLimb=false
+):number{
+  const headScale=bodyBase==='petite'?0.78:bodyBase==='tall'?0.72:0.75;
+  const shoulderScale=bodyBase==='petite'?0.52:bodyBase==='tall'?0.62:0.58;
+  const waistScale=bodyBase==='petite'?0.44:bodyBase==='tall'?0.52:0.49;
+  const hipScale=bodyBase==='petite'?0.54:bodyBase==='tall'?0.64:0.60;
+  const armScale=bodyBase==='petite'?0.72:bodyBase==='tall'?0.82:0.78;
+  const legScale=bodyBase==='petite'?0.78:bodyBase==='tall'?1.00:0.94;
+  if(sourceTop<80)return headScale;
+  if(sourceTop>=150)return legScale;
+  if(sideLimb)return armScale;
+  if(sourceTop<104)return shoulderScale;
+  if(sourceTop<132)return waistScale;
+  return hipScale;
+}
+
 export function drawFineVoxelCharacter(
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
@@ -350,7 +376,8 @@ export function drawFineVoxelCharacter(
   character: FineVoxelCharacter,
   walkFrame = 0,
   facing: ActorFacingDirection = 'down',
-  pose: FineVoxelCharacterPose = {}
+  pose: FineVoxelCharacterPose = {},
+  horizontalOutputScale = 1
 ): void {
   const p = character.palette;
   const idHash = hashIdentity(character.id);
@@ -359,10 +386,8 @@ export function drawFineVoxelCharacter(
     : getFineVoxelCharacterStyleIndices(character.id);
   const bodyBase = character.bodyBase ?? 'standard';
   const bodyScaleY = bodyBase === 'petite' ? 0.84 : bodyBase === 'tall' ? 1.14 : 1;
-  const headScale = bodyBase === 'petite' ? 0.76 : bodyBase === 'tall' ? 0.68 : 0.72;
-  const shoulderScale = bodyBase === 'petite' ? 0.32 : bodyBase === 'tall' ? 0.42 : 0.36;
-  const armScale = bodyBase === 'petite' ? 0.68 : bodyBase === 'tall' ? 0.78 : 0.74;
-  const legScale = bodyBase === 'petite' ? 0.64 : bodyBase === 'tall' ? 1 : 0.82;
+  // Native torso is drawn as a broad shoulder, tucked waist and fuller hip;
+  // the profile helper is also tested independently for each height class.
   const hairStyle = styleIndices.hair;
   const outfitStyle = styleIndices.outfit;
   const accessoryStyle = styleIndices.accessory;
@@ -383,13 +408,18 @@ export function drawFineVoxelCharacter(
   const backFacing = facing === 'up' || facing === 'up-left' || facing === 'up-right';
   const sideFacing = facing === 'left' || facing === 'right';
   const mirror = facing.endsWith('left');
+  const safeHorizontalOutputScale=Number.isFinite(horizontalOutputScale)
+    ? Math.min(1.5,Math.max(1,horizontalOutputScale))
+    : 1;
+  const nativeCanvasWidth=128*safeHorizontalOutputScale;
+  const nativeCanvasCenter=nativeCanvasWidth/2;
   const phase = walkFrame > 0 ? (walkFrame - 1) & 3 : -1;
   const bob = phase === 0 || phase === 2 ? -1 : phase === 1 ? 1 : 0;
   const faceEmotion=pose.emotion??'neutral';
   // Native 128×128 rig: hair starts at y=14, the facial plane is about 20–74,
   // torso/legs continue to y=116, and the foot pivot is fixed at (64,116).
   // Profile tables are promoted from compact authoring units before projection.
-  const x0 = Math.round(centerX - 8);
+  const x0 = Math.round(centerX - 8*safeHorizontalOutputScale);
   // Body height changes below the face plane while the source foot pivot
   // remains at y=116, so every body type stands on the same ground line.
   const footPivotY = 74 + (116 - 74) * bodyScaleY;
@@ -409,27 +439,41 @@ export function drawFineVoxelCharacter(
     const mirroredX = mirror ? 128 - sourceX - sourceWidth : sourceX;
     const sourceTop = sourceY + bob * 2;
     const sourceBottom = sourceTop + sourceHeight;
-    const top = projectRigY(mapSourceY(sourceTop));
-    const bottom = projectRigY(mapSourceY(sourceBottom));
-    const horizontalScale = sourceTop < 80
-      ? headScale
-      : sourceTop < 150
-        ? (sourceX <= 34 || sourceX + sourceWidth >= 94 ? armScale : shoulderScale)
-        : legScale;
+    const sideLimb = sourceWidth <= 36 && (sourceX <= 34 || sourceX + sourceWidth >= 94);
     const actionLean = ['work_craft','read','garden','cook','fish'].includes(pose.action ?? '') &&
       sourceTop >= 80 && sourceTop < 160
       ? ((pose.frame ?? 0) % 2 === 0 ? 2 : -2)
       : 0;
-    const scaledX = 64 + (mirroredX - 64) * horizontalScale + actionLean;
-    const scaledWidth = sourceWidth * horizontalScale;
-    const sittingOffset = pose.action === 'sit' && sourceTop >= 148 ? 6 * bodyScaleY : 0;
-    graphics.fillStyle(quantizePixelColor(color), alpha);
-    graphics.fillRect(
-      x0 + Math.round(scaledX * 0.125),
-      y0 + Math.round((top - 14 + sittingOffset) * outputYScale),
-      Math.max(1, Math.round(scaledWidth * 0.125)),
-      Math.max(1, Math.round((bottom - top) * outputYScale))
-    );
+    // Split large authored torso blocks where the silhouette changes profile.
+    // Shared boundaries are calculated identically so the stepped pixel edges
+    // join without seams at all four foot-facing directions.
+    const cuts = [
+      sourceTop,
+      ...[80,104,132,150].filter(boundary=>boundary>sourceTop&&boundary<sourceBottom),
+      sourceBottom
+    ];
+    for(let index=0;index<cuts.length-1;index+=1){
+      const segmentTop=cuts[index]!;
+      const segmentBottom=cuts[index+1]!;
+      const horizontalScale=getFineVoxelCharacterHorizontalScale(bodyBase,segmentTop,sideLimb);
+      const scaledX=nativeCanvasCenter+(mirroredX-64)*horizontalScale*safeHorizontalOutputScale+actionLean*safeHorizontalOutputScale;
+      const scaledWidth=sourceWidth*horizontalScale*safeHorizontalOutputScale;
+      const clippedLeft=Math.max(0,scaledX);
+      const clippedRight=Math.min(nativeCanvasWidth,scaledX+scaledWidth);
+      if(clippedRight<=clippedLeft)continue;
+      const leftPixel=x0+Math.round(clippedLeft*0.125);
+      const rightPixel=x0+Math.round(clippedRight*0.125);
+      const top=projectRigY(mapSourceY(segmentTop));
+      const bottom=projectRigY(mapSourceY(segmentBottom));
+      const sittingOffset=pose.action==='sit'&&segmentTop>=148?6*bodyScaleY:0;
+      graphics.fillStyle(quantizePixelColor(color),alpha);
+      graphics.fillRect(
+        leftPixel,
+        y0+Math.round((top-14+sittingOffset)*outputYScale),
+        Math.max(1,rightPixel-leftPixel),
+        Math.max(1,Math.round((bottom-top)*outputYScale))
+      );
+    }
   };
 
   // A stepped contact shadow remains attached to the shoe line.

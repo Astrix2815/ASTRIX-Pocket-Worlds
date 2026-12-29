@@ -30,7 +30,7 @@ const COPY: Readonly<Record<AppLanguage, {
 };
 function readState(date: string): NexusActivityProgressState {
   const save = readPlayerSave(window.localStorage);
-  const current = save.worldSystems.activityProgress;
+  const current = save.worldSystems.worldLifeProgress;
   if (current && current.townDate === date && isValidNexusActivityProgress(current) &&
       current.missions.length === MISSIONS.length &&
       current.missions.every((entry, index) => entry.id === MISSIONS[index]?.id &&
@@ -47,7 +47,7 @@ function readState(date: string): NexusActivityProgressState {
           parsed.missions.every((entry, index) => entry.id === MISSIONS[index]?.id &&
             entry.activityId === MISSIONS[index]?.activityId && entry.goal === MISSIONS[index]?.goal)) {
         updatePlayerSave(window.localStorage, {
-          worldSystems: { ...save.worldSystems, activityProgress: parsed }
+          worldSystems: { ...save.worldSystems, worldLifeProgress: parsed }
         });
         window.localStorage.removeItem(STORAGE_KEY);
         return parsed;
@@ -112,7 +112,7 @@ function record(activityId: NexusActivityMissionDefinition['activityId'], target
     state = next;
     const save = readPlayerSave(window.localStorage);
     updatePlayerSave(window.localStorage, {
-      worldSystems: { ...save.worldSystems, activityProgress: next }
+      worldSystems: { ...save.worldSystems, worldLifeProgress: next }
     });
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* A successful v8 write already contains the ledger. */ }
     render();

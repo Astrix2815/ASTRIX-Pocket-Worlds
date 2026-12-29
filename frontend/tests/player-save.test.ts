@@ -33,6 +33,7 @@ import { createDefaultFarmState } from '../src/game/farm-state';
 import { createDefaultWorldClock } from '../src/core/world-clock';
 import { createDefaultPlayerCharacterCollection, confirmPlayerCharacterDraft, createPlayerCharacterId, parsePlayerCharacterDraft } from '../src/game/player-character';
 import { createDefaultNexusWorldSystemsSave } from '../src/game/nexus-world-systems-save';
+import { createNexusActivityProgress, recordNexusActivityAction } from '../src/game/nexus-activity-progress';
 import {
   WORLDSEED_GARDEN_STORAGE_KEY,
   WORLDSEED_PLOT_IDS,
@@ -640,6 +641,68 @@ describe('versioned player save document', () => {
     expect(readPlayerSave(storage).profile.displayName).toBe('Keep Me');
     expect(storage.getItem(LEGACY_PLAYER_PROFILE_STORAGE_KEY)).not.toBeNull();
     expect(storage.getItem(LEGACY_STORYBOOK_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it('preserves both activity ledgers and Curio placements during unrelated Player Save updates', () => {
+    const storage = memoryStorage();
+    const initial = readPlayerSave(storage);
+    let dailyBoardProgress = createNexusActivityProgress('2026-12-29', [
+      { id: 'daily-2026-12-29-photo', activityId: 'photo', goal: 1 }
+    ]);
+    dailyBoardProgress = recordNexusActivityAction(dailyBoardProgress, {
+      actionId: 'photo:2026-12-29:001',
+      townDate: '2026-12-29',
+      activityId: 'photo'
+    });
+    let worldLifeProgress = createNexusActivityProgress('2026-12-29', [
+      { id: 'daily-residents', activityId: 'greet-resident', goal: 3, distinctTargets: true },
+      { id: 'daily-stroll', activityId: 'stroll-together', goal: 10 },
+      { id: 'daily-shops', activityId: 'browse-shops', goal: 2, distinctTargets: true },
+      { id: 'daily-discoveries', activityId: 'hidden-object-hunt', goal: 3, distinctTargets: true }
+    ]);
+    worldLifeProgress = recordNexusActivityAction(worldLifeProgress, {
+      actionId: 'greet:2026-12-29:npc-mira',
+      townDate: '2026-12-29',
+      activityId: 'greet-resident',
+      targetId: 'npc-mira'
+    });
+    const layout = {
+      schemaVersion: 1 as const,
+      source: 'astrix-bot-museum' as const,
+      accountLinkId: 'abcdef0123456789abcdef01',
+      snapshotId: 'snapshot-player-save-v8-0001',
+      updatedAt: '2026-12-29T03:00:00.000Z',
+      placements: [{
+        canonicalId: 'ASTRIX:CUR-001',
+        galleryId: 'starbound-atlas',
+        pedestalIndex: 0,
+        placedAt: '2026-12-29T03:00:00.000Z',
+        snapshotId: 'snapshot-player-save-v8-0001'
+      }]
+    };
+    writePlayerSave(storage, {
+      ...initial,
+      worldSystems: {
+        ...initial.worldSystems,
+        activityProgress: dailyBoardProgress,
+        worldLifeProgress,
+        museumGalleryLayouts: [layout]
+      }
+    });
+    updatePlayerSave(storage, {
+      profile: withPlayerDisplayName(readPlayerSave(storage).profile, 'Mira')
+    });
+    const restored = readPlayerSave(storage);
+    expect(restored.profile.displayName).toBe('Mira');
+    expect(restored.worldSystems.activityProgress?.missions[0]?.progress).toBe(1);
+    expect(restored.worldSystems.worldLifeProgress?.missions[0]?.progress).toBe(1);
+    expect(restored.worldSystems.activityProgress?.missions[0]?.completedActionIds)
+      .toEqual(['photo:2026-12-29:001']);
+    expect(restored.worldSystems.worldLifeProgress?.missions[0]?.completedActionIds)
+      .toEqual(['greet:2026-12-29:npc-mira']);
+    expect(restored.worldSystems.museumGalleryLayouts[0]?.placements[0]?.canonicalId)
+      .toBe('ASTRIX:CUR-001');
+    expect(parsePlayerSave(serializePlayerSave(restored)).worldSystems).toEqual(restored.worldSystems);
   });
 
   it('updates one section without overwriting other player progress', () => {

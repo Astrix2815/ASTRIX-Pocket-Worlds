@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { extrudeIsoActorFrame, NEXUS_ISO_ACTOR_FRAME_INDICES } from './npc-iso-extrusion.mjs';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -748,8 +749,13 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_nori:   {expression:[], action:[0,1,2,3,4,5,6]},
   npc_tofu:   {expression:[], action:[0,1,2,3,4]},
   npc_kiko:   {expression:[], action:[0,1,2,4,5]},
-  npc_puddle: {expression:[], action:[0,1,2,3,5,6]},
-  npc_wisp:   {expression:[], action:[0,1,2,3,4]},
+  // Puddle's lower-row frog-like poses conflict with the canonical humanoid
+  // pond-sprite turnaround. Keep the umbrella close-up as a detail, but never
+  // feed those alternate species poses into the 26-frame actor rig.
+  npc_puddle: {expression:[], action:[], detail:[1], ignore:[0,2,3,5,6]},
+  // Only two Wisp action panels preserve the pale lavender-haired night-light
+  // identity. Three costume/face-drift panels are explicitly excluded.
+  npc_wisp:   {expression:[], action:[0,3], ignore:[1,2,4]},
   npc_sunny:  {expression:[], action:[0,1,2,3,4,5]},
   npc_biscuit:{expression:[0,1,2,3,4,5], action:[], detail:[6]},
   npc_pebble: {expression:[0,1,2,3], action:[], detail:[4]},
@@ -757,7 +763,8 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_clover: {expression:[0,1,2,3], action:[], detail:[4,5,6,7]},
   npc_miso:   {expression:[], action:[0,1,2,3,4]},
   npc_button: {expression:[], action:[0,1,2,3,4]},
-  npc_sprout: {expression:[], action:[0,1,2,3,4]},
+  // Panel 1 contains two characters; keep it out of Sprout's identity rig.
+  npc_sprout: {expression:[], action:[0,2,3,4], ignore:[1]},
   npc_bubbles:{expression:[], action:[0,1,2,3,4]}
 });
 
@@ -883,7 +890,8 @@ async function buildOne(id,file,archetype) {
       const aspectRatio=componentBounds.height/Math.max(1,componentBounds.width);
       const relativeHeight=componentBounds.height/Math.max(1,height*lowerCellHeight);
       const relativeWidth=componentBounds.width/Math.max(1,width*lowerCellWidth);
-      const explicitRole=roleOverride?.expression.includes(index)?'expression'
+      const explicitRole=roleOverride?.ignore?.includes(index)?'ignore'
+        :roleOverride?.expression.includes(index)?'expression'
         :roleOverride?.action.includes(index)?'action'
         :roleOverride?.detail?.includes(index)?'detail'
         :undefined;
@@ -891,6 +899,19 @@ async function buildOne(id,file,archetype) {
       // fallback only for future sheets that have not yet received an override.
       const role=explicitRole??(relativeHeight>=0.50||(relativeHeight>=0.45&&aspectRatio>=1.22)?'action':'expression');
       const sourceBounds={left:componentBounds.left,top:componentBounds.top,width:componentBounds.width,height:componentBounds.height};
+      if(role==='ignore'){
+        // Extra-character panels, species drift and costume mismatches must
+        // never enter an NPC's expression/action rig or accessory discovery.
+        detailExclusionBounds.push(componentBounds);
+        lowerPanelClassifications.push({
+          panelIndex:index,classification:'ignored-identity-risk',frameIndex:null,
+          aspectRatio:Number(aspectRatio.toFixed(3)),
+          relativeHeight:Number(relativeHeight.toFixed(3)),
+          relativeWidth:Number(relativeWidth.toFixed(3)),
+          sourceBounds
+        });
+        continue;
+      }
       if(role==='detail'){
         const frameIndex=lowerPanelDetailBounds.length;
         lowerPanelDetailBounds.push(componentBounds);
@@ -1078,7 +1099,12 @@ async function buildOne(id,file,archetype) {
     ...details.map((frame, index) => frame ?? actions[index] ?? directions[index] ?? showcase)
   ];
   if (frames.length !== 26) throw new Error('Invalid frame contract for '+id+'.');
-  const atlas = makeNpcAtlas(frames);
+  // A subtle lower-right bevel adds 2.5D volume only to body/direction/action
+  // slots. Portraits, expressions and detail callouts keep their authored pixels.
+  const isoFrames=frames.map((frame,index)=>NEXUS_ISO_ACTOR_FRAME_INDICES.includes(index)
+    ? Buffer.from(extrudeIsoActorFrame(frame,128,128,116))
+    : frame);
+  const atlas = makeNpcAtlas(isoFrames);
   await sharp(atlas.data,{raw:{width:atlas.width,height:atlas.height,channels:4}})
     .webp({lossless:true,effort:6})
     .toFile(path.join(outputDir,id+'-production.webp'));
@@ -1103,7 +1129,8 @@ async function buildOne(id,file,archetype) {
     actionFallbackSource:actions[0]?'authored-action':frontView?'same-character-front-view':'same-character-showcase',
     detailCalloutsFound:details.filter(Boolean).length,
     detailCalloutSources,
-    fallbackDetailFrames:details.map((frame,index)=>frame?-1:index).filter(index=>index>=0)
+    fallbackDetailFrames:details.map((frame,index)=>frame?-1:index).filter(index=>index>=0),
+    isoDepthExtrudedFrames:[...NEXUS_ISO_ACTOR_FRAME_INDICES]
   };
 }
 

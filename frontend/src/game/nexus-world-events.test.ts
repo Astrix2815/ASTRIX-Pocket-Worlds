@@ -84,6 +84,23 @@ describe('Nexus recurring world events', () => {
     }
   });
 
+  it('validates every published event window and keeps activity IDs unique', () => {
+    for (const definition of NEXUS_WORLD_EVENT_DEFINITIONS) {
+      expect(definition.startMinute).toBeGreaterThanOrEqual(0);
+      expect(definition.endMinute).toBeGreaterThan(definition.startMinute);
+      expect(definition.endMinute).toBeLessThanOrEqual(24 * 60);
+      expect(definition.activityIds.length).toBeGreaterThan(0);
+      expect(new Set(definition.activityIds).size).toBe(definition.activityIds.length);
+    }
+    const clock = createWorldClockAtTownDate('2026-12-30', 8, 0);
+    const first = getNexusWorldEvents(clock, 14, 'en');
+    const second = getNexusWorldEvents(clock, 14, 'en');
+    expect(first).toEqual(second);
+    expect(new Set(first.map((event) => event.id)).size).toBe(first.length);
+    expect(first.every((event) => event.startMinute >= 0 &&
+      event.endMinute > event.startMinute && event.endMinute <= 24 * 60)).toBe(true);
+  });
+
   it('validates recurrence data and limits the agenda horizon', () => {
     expect(NEXUS_WORLD_EVENT_DEFINITIONS.length).toBeGreaterThanOrEqual(12);
     expect(() => getNexusWorldEvents(createWorldClockAtTownDate('2026-12-28'), 0)).toThrow(RangeError);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAstrixMuseumExhibit, getAstrixCurioExhibits, parseAstrixMuseumSnapshot, parseAstrixMuseumPublicShare } from './astrix-museum-bridge';
+import { createAstrixMuseumExhibit, getAstrixCurioExhibits, parseAstrixMuseumSnapshot, parseAstrixMuseumPublicShare, getAstrixMuseumVisitorTokenFromUrl, clearAstrixMuseumVisitorTokenFromUrl } from './astrix-museum-bridge';
 const snapshot = () => parseAstrixMuseumSnapshot({
   schemaVersion: 1, source: 'astrix-bot-museum', accountLinkId: 'link-1', snapshotId: 'snap-1',
   generatedAt: '2027-01-01T00:00:00.000Z', catalogRevision: 'catalog-main',
@@ -75,3 +75,25 @@ describe('ASTRIX Museum bridge', () => {
     })).toThrow();
   });
 });
+
+describe('ASTRIX Museum visitor URL', () => {
+  const token = 'a'.repeat(64);
+  it('reads the token from the fragment first and supports legacy query links', () => {
+    expect(getAstrixMuseumVisitorTokenFromUrl(new URL('https://game.example/?keep=1#theme=dark&museum-share=' + token))).toBe(token);
+    expect(getAstrixMuseumVisitorTokenFromUrl(new URL('https://game.example/?museum-share=' + token))).toBe(token);
+    expect(getAstrixMuseumVisitorTokenFromUrl(new URL('https://game.example/#museum-share=short'))).toBeNull();
+    expect(getAstrixMuseumVisitorTokenFromUrl(new URL('https://game.example/'))).toBeNull();
+  });
+  it('clears only the bearer token and preserves unrelated query and fragment state', () => {
+    const clean = clearAstrixMuseumVisitorTokenFromUrl(
+      new URL('https://game.example/world?keep=1&museum-share=' + token + '#theme=dark&museum-share=' + token)
+    );
+    expect(clean.pathname).toBe('/world');
+    expect(clean.searchParams.get('keep')).toBe('1');
+    expect(clean.searchParams.has('museum-share')).toBe(false);
+    const fragment = new URLSearchParams(clean.hash.replace(/^#/, ''));
+    expect(fragment.get('theme')).toBe('dark');
+    expect(fragment.has('museum-share')).toBe(false);
+  });
+});
+

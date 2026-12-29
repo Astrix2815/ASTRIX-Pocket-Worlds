@@ -23,6 +23,24 @@ export interface LobbyCoopObjective {
   complete: boolean;
   selfContributed: boolean;
 }
+/** Bounded exponential reconnect delay with per-client jitter to avoid reconnect storms. */
+export function getLobbyReconnectDelay(
+  attempt: number,
+  random: () => number = Math.random
+): number {
+  const safeAttempt = Number.isFinite(attempt) ? Math.max(0, Math.min(6, Math.floor(attempt))) : 0;
+  const baseDelay = Math.min(500 * (2 ** safeAttempt), 15_000);
+  let sample = 0.5;
+  try {
+    const value = random();
+    if (Number.isFinite(value)) sample = Math.max(0, Math.min(1, value));
+  } catch {
+    // A failing entropy source must not disable reconnect; use the midpoint.
+  }
+  const jittered = Math.round(baseDelay * (0.8 + sample * 0.4));
+  return Math.min(15_000, Math.max(1, jittered));
+}
+
 export interface LobbyCoopSession {
   sessionId: string;
   activityId: LobbyCoopActivityId;
@@ -411,7 +429,7 @@ export class LobbyPresenceClient {
 
   private scheduleReconnect(): void {
     if (!this.shouldReconnect || this.reconnectTimer || !this.lobbyRoomId) return;
-    const delay = Math.min(500 * (2 ** this.reconnectAttempt), 15_000);
+    const delay = getLobbyReconnectDelay(this.reconnectAttempt);
     this.reconnectAttempt = Math.min(this.reconnectAttempt + 1, 6);
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;

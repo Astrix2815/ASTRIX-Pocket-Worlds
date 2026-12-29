@@ -20,7 +20,7 @@ import {
   type NexusCreatorStudioState
 } from './nexus-creator-studio';
 
-export const NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA = 1 as const;
+export const NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA = 2 as const;
 export const MAX_WORLDSEED_JOURNAL_ENTRIES = 128;
 export const MAX_NEXUS_WORLD_SYSTEMS_BYTES = 384 * 1024;
 export const NEXUS_WORLDSEED_PLOT_IDS = Object.freeze([
@@ -28,9 +28,25 @@ export const NEXUS_WORLDSEED_PLOT_IDS = Object.freeze([
   'worldseed-bed-04', 'worldseed-bed-05', 'worldseed-bed-06'
 ]);
 
+const WORLD_LIFE_MISSION_DEFINITIONS: ReadonlyMap<string, {
+  activityId: string;
+  goal: number;
+  distinctTargets: boolean | undefined;
+}> = new Map([
+  ['daily-residents', { activityId: 'greet-resident', goal: 3, distinctTargets: true }],
+  ['daily-stroll', { activityId: 'stroll-together', goal: 10, distinctTargets: undefined }],
+  ['daily-shops', { activityId: 'browse-shops', goal: 2, distinctTargets: true }],
+  ['daily-discoveries', { activityId: 'hidden-object-hunt', goal: 3, distinctTargets: true }]
+] as const);
+
 export interface NexusWorldSystemsSave {
   schemaVersion: typeof NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA;
+  /** Rotating Daily Activity Board missions. */
   activityProgress: NexusActivityProgressState | null;
+  /** Persistent Nexus City life missions. Kept separate from the rotating board. */
+  worldLifeProgress: NexusActivityProgressState | null;
+  /** Unknown legacy progress is retained for recovery rather than discarded. */
+  legacyActivityProgress: NexusActivityProgressState | null;
   worldseedGarden: WorldseedGardenState;
   worldseedJournal: readonly WorldseedJournalEntry[];
   creatorStudio: NexusCreatorStudioState;
@@ -43,6 +59,8 @@ export function createDefaultNexusWorldSystemsSave(): NexusWorldSystemsSave {
   return {
     schemaVersion: NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA,
     activityProgress: null,
+    worldLifeProgress: null,
+    legacyActivityProgress: null,
     worldseedGarden: createWorldseedGarden(NEXUS_WORLDSEED_PLOT_IDS),
     worldseedJournal: [],
     creatorStudio: createNexusCreatorStudio(),
@@ -54,20 +72,40 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorldSystemsSave {
-  if (!isRecord(value) || value.schemaVersion !== NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA ||
-      !(value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress)) ||
-      !isValidWorldseedGardenState(value.worldseedGarden) ||
+function isDailyBoardProgressOrNull(value: unknown): boolean {
+  return value === null || (
+    isValidNexusActivityProgress(value) &&
+    value.missions.every((mission) => mission.id.startsWith('daily-' + value.townDate + '-'))
+  );
+}
+
+function isWorldLifeProgressOrNull(value: unknown): boolean {
+  return value === null || (
+    isValidNexusActivityProgress(value) &&
+    value.missions.length === WORLD_LIFE_MISSION_DEFINITIONS.size &&
+    value.missions.every((mission) => {
+      const expected = WORLD_LIFE_MISSION_DEFINITIONS.get(mission.id);
+      if (!expected) return false;
+      return mission.activityId === expected.activityId &&
+        mission.goal === expected.goal &&
+        mission.distinctTargets === expected.distinctTargets &&
+        mission.targetId === undefined &&
+        mission.eventId === undefined;
+    })
+  );
+}
+
+function hasValidWorldSystemsContent(value: Record<string, unknown>): boolean {
+  if (!isValidWorldseedGardenState(value.worldseedGarden) ||
       !Array.isArray(value.worldseedJournal) ||
       value.worldseedJournal.length > MAX_WORLDSEED_JOURNAL_ENTRIES ||
       !isValidNexusCreatorStudio(value.creatorStudio) ||
-      !Array.isArray(value.museumGalleryLayouts) || value.museumGalleryLayouts.length > 8 ||
-      Object.keys(value).some((key) => ![
-        'schemaVersion', 'activityProgress', 'worldseedGarden', 'worldseedJournal', 'creatorStudio', 'museumGalleryLayouts'
-      ].includes(key))) return false;
+      !Array.isArray(value.museumGalleryLayouts) || value.museumGalleryLayouts.length > 8) {
+    return false;
+  }
 
-  const garden = value.worldseedGarden as NexusWorldSystemsSave['worldseedGarden'];
-  const journal = value.worldseedJournal as NexusWorldSystemsSave['worldseedJournal'];
+  const garden = value.worldseedGarden as WorldseedGardenState;
+  const journal = value.worldseedJournal as readonly WorldseedJournalEntry[];
   const plotIds = Object.keys(garden.plots);
   if (plotIds.length !== NEXUS_WORLDSEED_PLOT_IDS.length ||
       NEXUS_WORLDSEED_PLOT_IDS.some((id) => !Object.prototype.hasOwnProperty.call(garden.plots, id)) ||
@@ -79,6 +117,7 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
         Object.keys(entry).some((key) => !['speciesId', 'harvestedAt', 'count'].includes(key)))) {
     return false;
   }
+
   const museumGalleryLayouts = value.museumGalleryLayouts as unknown[];
   const layoutAccountIds = new Set<string>();
   for (const raw of museumGalleryLayouts) {
@@ -91,6 +130,7 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
           ASTRIX_MUSEUM_GALLERIES.some((gallery) => gallery.id === placement.galleryId))) return false;
     layoutAccountIds.add(layout.accountLinkId);
   }
+
   try {
     return new TextEncoder().encode(JSON.stringify(value)).byteLength <= MAX_NEXUS_WORLD_SYSTEMS_BYTES;
   } catch {
@@ -98,15 +138,70 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
   }
 }
 
+/** Current schema: activity progress is partitioned by feature owner. */
+export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorldSystemsSave {
+  if (!isRecord(value) || value.schemaVersion !== NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA ||
+      !isDailyBoardProgressOrNull(value.activityProgress) ||
+      !isWorldLifeProgressOrNull(value.worldLifeProgress) ||
+      !(value.legacyActivityProgress === null || isValidNexusActivityProgress(value.legacyActivityProgress)) ||
+      Object.keys(value).some((key) => ![
+        'schemaVersion', 'activityProgress', 'worldLifeProgress', 'legacyActivityProgress',
+        'worldseedGarden', 'worldseedJournal', 'creatorStudio', 'museumGalleryLayouts'
+      ].includes(key))) return false;
+
+  return hasValidWorldSystemsContent(value);
+}
+
+/** Schema v1 had one shared activityProgress field; detect its owner before splitting it. */
+function isValidLegacyNexusWorldSystemsSave(value: unknown): value is Record<string, unknown> {
+  if (!isRecord(value) || value.schemaVersion !== 1 ||
+      !(value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress)) ||
+      Object.keys(value).some((key) => ![
+        'schemaVersion', 'activityProgress', 'worldseedGarden', 'worldseedJournal',
+        'creatorStudio', 'museumGalleryLayouts'
+      ].includes(key))) return false;
+  return hasValidWorldSystemsContent(value);
+}
+
+function classifyLegacyProgress(progress: NexusActivityProgressState): 'daily-board' | 'world-life' | 'unknown' {
+  if (isWorldLifeProgressOrNull(progress)) return 'world-life';
+  if (progress.missions.every((mission) => mission.id.startsWith('daily-' + progress.townDate + '-'))) {
+    return 'daily-board';
+  }
+  return 'unknown';
+}
+
+function parseProgress(value: unknown): NexusActivityProgressState | null {
+  return value === null ? null : parseNexusActivityProgress(JSON.stringify(value));
+}
+
+function migrateLegacyWorldSystemsSave(value: Record<string, unknown>): NexusWorldSystemsSave {
+  const legacyProgress = parseProgress(value.activityProgress);
+  const classification = legacyProgress ? classifyLegacyProgress(legacyProgress) : null;
+  return {
+    schemaVersion: NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA,
+    activityProgress: classification === 'daily-board' ? legacyProgress : null,
+    worldLifeProgress: classification === 'world-life' ? legacyProgress : null,
+    legacyActivityProgress: classification === 'unknown' ? legacyProgress : null,
+    worldseedGarden: parseWorldseedGardenState(value.worldseedGarden),
+    worldseedJournal: (value.worldseedJournal as readonly WorldseedJournalEntry[]).map((entry) => ({ ...entry })),
+    creatorStudio: parseNexusCreatorStudio(value.creatorStudio),
+    museumGalleryLayouts: (value.museumGalleryLayouts as unknown[]).map((layout) => parseAstrixMuseumGalleryState(layout))
+  };
+}
+
 export function parseNexusWorldSystemsSave(value: unknown): NexusWorldSystemsSave {
+  if (isValidLegacyNexusWorldSystemsSave(value)) {
+    return migrateLegacyWorldSystemsSave(value);
+  }
   if (!isValidNexusWorldSystemsSave(value)) {
     throw new Error('Nexus world systems save is invalid or unsupported.');
   }
   return {
     schemaVersion: NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA,
-    activityProgress: value.activityProgress
-      ? parseNexusActivityProgress(JSON.stringify(value.activityProgress))
-      : null,
+    activityProgress: parseProgress(value.activityProgress),
+    worldLifeProgress: parseProgress(value.worldLifeProgress),
+    legacyActivityProgress: parseProgress(value.legacyActivityProgress),
     worldseedGarden: parseWorldseedGardenState(value.worldseedGarden),
     worldseedJournal: value.worldseedJournal.map((entry) => ({ ...entry })),
     creatorStudio: parseNexusCreatorStudio(value.creatorStudio),

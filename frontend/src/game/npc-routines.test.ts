@@ -171,6 +171,27 @@ describe('NPC resident routines', () => {
     expect(next).not.toEqual({x:6,y:6});
   });
 
+  it('keeps a resident stationary when every adjacent path tile is blocked', () => {
+    const world = createNpcWorld();
+    const npc = world.decorations[0];
+    if (!npc) throw new Error('Test NPC was not created.');
+    const current = { x: npc.x, y: npc.y };
+    const blockers = [
+      { x: npc.x, y: npc.y - 1 },
+      { x: npc.x + 1, y: npc.y },
+      { x: npc.x, y: npc.y + 1 },
+      { x: npc.x - 1, y: npc.y }
+    ];
+    blockers.forEach((position, index) => world.decorations.push({
+      id: 'sealed-route-' + index, type: 'tree', x: position.x, y: position.y,
+      rotation: 0, scale: 1, locked: false
+    }));
+    for (let step = 0; step < 8; step += 1) {
+      expect(getNpcStepTowardTarget(world, npc, { x: 10, y: 10 }, { x: 0, y: 0 }, step))
+        .toEqual(current);
+    }
+  });
+
   it('does not let an indoor sleeping resident block the outdoor NPC route', () => {
     const world = createNpcWorld();
     world.decorations.push({

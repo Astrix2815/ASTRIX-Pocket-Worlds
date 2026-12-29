@@ -1938,7 +1938,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(dailyBoardPanel).toBeVisible();
   await expect.poll(() => dailyBoardCards.count()).toBeGreaterThanOrEqual(3);
   await expect(dailyBoardDate).toHaveText('2026-12-21');
-  await expect(page.locator('#play-daily-board-note')).toContainText('Suggestions only');
+  await expect(page.locator('#play-daily-board-note')).toContainText('manual cloud sync');
   const townClockLabel = page.locator('#play-world-clock-label');
   const townSleepButton = page.locator('#play-world-clock-sleep');
   await expect(page.locator('#play-world-clock-tools')).toBeVisible();
@@ -1955,7 +1955,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(townClockLabel).toContainText('Giờ trong thị trấn');
   await expect(townSleepButton).toHaveText('Ngủ đến sáng');
   await expect(dailyBoardToggleLabel).toHaveText('📋 Hoạt động hôm nay');
-  await expect(page.locator('#play-daily-board-note')).toContainText('gợi ý hoạt động');
+  await expect(page.locator('#play-daily-board-note')).toContainText('đồng bộ cloud thủ công');
   await townSleepButton.click();
   await expect(townClockLabel).toContainText('2026-12-22 · 06:00');
   await expect(dailyBoardDate).toHaveText('2026-12-22');
@@ -1972,26 +1972,41 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(sleptClock?.worldClock.worldTimeMs).toBeGreaterThan(initialTownTime);
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-nexus-bridge-art','2');
-  await expect.poll(async()=>{
-    const raw=await page.locator('html').getAttribute('data-nexus-city-building-art-coverage');
-    if(!raw)return 0;
-    try{return Object.keys(JSON.parse(raw) as Record<string,number>).length;}catch{return 0;}
-  },{timeout:20_000}).toBe(20);
-  const buildingAlphaCoverage=JSON.parse(
-    (await page.locator('html').getAttribute('data-nexus-city-building-art-coverage'))??'{}'
-  ) as Record<string,number>;
-  for(const [buildingId,coverage] of Object.entries(buildingAlphaCoverage)){
-    expect(coverage,buildingId+' must retain visible source artwork after background removal').toBeGreaterThan(0.05);
-  }
-  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(17);
-  expect(atlasResponses.map((item) => item.status)).toEqual(Array(17).fill(200));
-  await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBeGreaterThan(0);
-  expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(17);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-2px-pixel-fixtures');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','0/24');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','24/24');
+  // Outdoor architecture is assembled from the reviewed Magnific source atlas.
+  // Require all twenty assigned building cells to crop successfully so a missing
+  // atlas or accidental fallback cannot silently turn the city into placeholder art.
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-nexus-city-building-renderer',
+    'magnific-raster-source-cropped'
+  );
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-nexus-city-building-source-crop-count',
+    '20'
+  );
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-nexus-city-building-source-art-coverage',
+    '20/20'
+  );
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-nexus-city-building-code-blueprint-coverage',
+    '0/20'
+  );
+  // The reviewed runtime atlases are actual inputs to Nexus Play Mode. Each
+  // request must succeed; this also prevents CI from passing with missing art.
+  expect(atlasResponses).toHaveLength(3);
+  expect(atlasResponses.every((response) => response.status === 200)).toBe(true);
+  await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBe(0);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-renderer','20-unique-2px-pixel-rooms');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-outdoor-art-mode','raster-buildings-code-drawn-terrain');
   // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
     // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
-    // The source art is displayed as-is for review; this does not generate or
-    // alter character artwork, and no provisional mapping is auto-approved.
+    // Originals remain available for visual identity review; the live city
+    // uses native identity redraws until every source-to-NPC mapping is cleared.
     const npcReportPath=resolve(process.cwd(),'public/images/npc-character-sprites/npc-art-build-report.json');
     const npcReport=JSON.parse(await readFile(npcReportPath,'utf8')) as {
       characters:Array<{
@@ -2240,19 +2255,23 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await lobbyDetails.locator('summary').click();
   await expect(lobbyDetails).not.toHaveAttribute('open');
 
-  // Nexus loads only the exact/review-cleared source rigs. Unverified and
-  // flagged residents remain on the native identity renderer; both paths must
-  // cover the full canonical roster without borrowing another resident's art.
-  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(23);
-  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(23).fill(200));
-  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(23);
+  // Exactly 35 owner-review-cleared source rigs may load; all 45 remaining
+  // residents stay on the 16x32 native fallback. Both display at 64px tall.
+  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(35);
+  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(35).fill(200));
+  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(35);
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','23/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','57/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.56');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','35/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','45/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-state','45/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-reviewed-source-art-reference-state','35/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-procedural-style-state','32/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.5517');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-scale','2');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','2');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','13/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-verified-reference-source-state','12/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-supplemental-reference-source-state','16/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-art-review-required-state','5/80');
@@ -2477,7 +2496,11 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   }
 
   const interiorUiScale=Number(await page.locator('html').getAttribute('data-nexus-interior-ui-scale'));
-  expect(interiorUiScale).toBeCloseTo(testInfo.project.name==='mobile-chromium'?2:1,2);
+  const interiorCameraZoom=Number(await page.locator('html').getAttribute('data-nexus-interior-camera-zoom'));
+  expect(interiorCameraZoom).toBeGreaterThan(0);
+  expect(interiorUiScale).toBeGreaterThan(0);
+  // The HUD inverse-scales against the actual camera zoom; its screen size must remain constant on both devices.
+  expect(interiorUiScale*Math.max(0.5,interiorCameraZoom)).toBeCloseTo(1,2);
   const renderedRoomWidth=Number(await page.locator('html').getAttribute('data-nexus-interior-room-width'));
   const renderedRoomHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-room-height'));
   const renderedPanelHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-panel-height'));
@@ -2614,8 +2637,6 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(dailyBoard).toBeHidden();
   expect(pageErrors).toEqual([]);
 });
-
-
 test('claims the Snowglow gift only during the UTC+7 festival window on desktop and mobile', async ({page})=>{
   test.setTimeout(120_000);
   await page.clock.setFixedTime(new Date('2026-12-20T10:30:00.000Z'));
@@ -2803,3 +2824,50 @@ test('Worldseed Garden plants into Player Save v8 and survives a reload', async 
   await expect(page.locator('#play-worldseed-plots .worldseed-plot-card').first().getByRole('button', { name: 'Water' })).toBeVisible();
 });
 
+test('opens the six internal Nexus realm gates and saves a separate realm position', async ({ page }, testInfo) => {
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  const travelButton = page.locator('#play-nexus-realm-open');
+  await expect(travelButton).toBeVisible();
+  await travelButton.click();
+
+  const dialog = page.locator('#play-nexus-realm-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.nexus-realm-card')).toHaveCount(6);
+  const garden = dialog.locator('.nexus-realm-card').filter({ hasText: 'Astral Garden' });
+  await expect(garden).toBeVisible();
+  await garden.getByRole('button', { name: 'Enter realm' }).click();
+
+  await expect(dialog).not.toBeVisible();
+  await expect(page.locator('#play-position')).toBeVisible();
+  await expect(page.locator('#play-position')).toContainText('Position');
+  const before = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v8');
+    if (!raw) return null;
+    const save = JSON.parse(raw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
+    return save.profile.worldPositions['astrix-nexus-realm-astral-garden'] ?? null;
+  });
+  expect(before).not.toBeNull();
+
+  if (testInfo.project.name === 'mobile-chromium') {
+    await page.locator('[data-play-move="right"]').click();
+  } else {
+    await page.keyboard.press('ArrowRight');
+  }
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v8');
+    if (!raw) return null;
+    const save = JSON.parse(raw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
+    return save.profile.worldPositions['astrix-nexus-realm-astral-garden'] ?? null;
+  })).not.toEqual(before);
+
+  const savedPositions = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v8');
+    if (!raw) return null;
+    const save = JSON.parse(raw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
+    return save.profile.worldPositions;
+  });
+  expect(savedPositions?.['astrix-nexus-realm-astral-garden']).toBeTruthy();
+  expect(savedPositions?.['astrix-multiverse-lobby']).toBeTruthy();
+});

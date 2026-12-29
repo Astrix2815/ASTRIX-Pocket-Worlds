@@ -13,24 +13,122 @@ import {
 } from './nexus-creator-studio';
 
 describe('Nexus world systems Player Save envelope', () => {
-  it('round-trips the six-plot garden, empty Creator Studio and activity progress', () => {
-    let state = createDefaultNexusWorldSystemsSave();
-    let progress = createNexusActivityProgress('2026-12-29', [
-      { id: 'daily-residents', activityId: 'greet-resident', goal: 3, distinctTargets: true }
+  it('round-trips separate daily-board and world-life progress alongside the garden and Creator Studio', () => {
+    const state = createDefaultNexusWorldSystemsSave();
+    let dailyBoard = createNexusActivityProgress('2026-12-29', [
+      { id: 'daily-2026-12-29-greet-resident', activityId: 'greet-resident', goal: 1, targetId: 'npc_mira' }
     ]);
-    progress = recordNexusActivityAction(progress, {
-      actionId: 'greet:2026-12-29:npc-pip',
+    dailyBoard = recordNexusActivityAction(dailyBoard, {
+      actionId: 'daily-board:greet:2026-12-29:npc-mira',
+      townDate: '2026-12-29',
+      activityId: 'greet-resident',
+      targetId: 'npc_mira'
+    });
+    let worldLife = createNexusActivityProgress('2026-12-29', [
+      { id: 'daily-residents', activityId: 'greet-resident', goal: 3, distinctTargets: true },
+      { id: 'daily-stroll', activityId: 'stroll-together', goal: 10 },
+      { id: 'daily-shops', activityId: 'browse-shops', goal: 2, distinctTargets: true },
+      { id: 'daily-discoveries', activityId: 'hidden-object-hunt', goal: 3, distinctTargets: true }
+    ]);
+    worldLife = recordNexusActivityAction(worldLife, {
+      actionId: 'world-life:greet:2026-12-29:npc-pip',
       townDate: '2026-12-29',
       activityId: 'greet-resident',
       targetId: 'npc-pip'
     });
-    state = { ...state, activityProgress: progress };
-    const serialized = serializeNexusWorldSystemsSave(state);
-    const restored = parseNexusWorldSystemsSave(JSON.parse(serialized));
+    const withProgress = { ...state, activityProgress: dailyBoard, worldLifeProgress: worldLife };
+    const restored = parseNexusWorldSystemsSave(JSON.parse(serializeNexusWorldSystemsSave(withProgress)));
     expect(restored.activityProgress?.missions[0]?.progress).toBe(1);
+    expect(restored.worldLifeProgress?.missions[0]?.progress).toBe(1);
+    expect(restored.legacyActivityProgress).toBeNull();
     expect(Object.keys(restored.worldseedGarden.plots)).toHaveLength(6);
     expect(restored.creatorStudio.photos).toEqual([]);
     expect(isValidNexusWorldSystemsSave(restored)).toBe(true);
+  });
+
+  it('rejects a ledger stored under the wrong feature owner or with altered World Life goals', () => {
+    const state = createDefaultNexusWorldSystemsSave();
+    const dailyBoard = createNexusActivityProgress('2026-12-29', [
+      { id: 'daily-2026-12-29-photo', activityId: 'photo', goal: 1 }
+    ]);
+    const worldLife = createNexusActivityProgress('2026-12-29', [
+      { id: 'daily-residents', activityId: 'greet-resident', goal: 3, distinctTargets: true },
+      { id: 'daily-stroll', activityId: 'stroll-together', goal: 10 },
+      { id: 'daily-shops', activityId: 'browse-shops', goal: 2, distinctTargets: true },
+      { id: 'daily-discoveries', activityId: 'hidden-object-hunt', goal: 3, distinctTargets: true }
+    ]);
+    expect(isValidNexusWorldSystemsSave({
+      ...state, activityProgress: worldLife
+    })).toBe(false);
+    expect(isValidNexusWorldSystemsSave({
+      ...state, worldLifeProgress: dailyBoard
+    })).toBe(false);
+    expect(isValidNexusWorldSystemsSave({
+      ...state,
+      worldLifeProgress: {
+        ...worldLife,
+        missions: worldLife.missions.map((mission) =>
+          mission.id === 'daily-stroll' ? { ...mission, goal: 9 } : mission
+        )
+      }
+    })).toBe(false);
+  });
+
+  it('migrates schema-v1 world-life progress without confusing it with the daily board', () => {
+    const defaults = createDefaultNexusWorldSystemsSave();
+    let legacyProgress = createNexusActivityProgress('2026-12-29', [
+      { id: 'daily-residents', activityId: 'greet-resident', goal: 3, distinctTargets: true },
+      { id: 'daily-stroll', activityId: 'stroll-together', goal: 10 },
+      { id: 'daily-shops', activityId: 'browse-shops', goal: 2, distinctTargets: true },
+      { id: 'daily-discoveries', activityId: 'hidden-object-hunt', goal: 3, distinctTargets: true }
+    ]);
+    legacyProgress = recordNexusActivityAction(legacyProgress, {
+      actionId: 'legacy-world-life:greet',
+      townDate: '2026-12-29',
+      activityId: 'greet-resident',
+      targetId: 'npc-pip'
+    });
+    const legacy = {
+      schemaVersion: 1,
+      activityProgress: legacyProgress,
+      worldseedGarden: defaults.worldseedGarden,
+      worldseedJournal: defaults.worldseedJournal,
+      creatorStudio: defaults.creatorStudio,
+      museumGalleryLayouts: defaults.museumGalleryLayouts
+    };
+    const migrated = parseNexusWorldSystemsSave(legacy);
+    expect(migrated.activityProgress).toBeNull();
+    expect(migrated.worldLifeProgress?.missions[0]?.progress).toBe(1);
+    expect(migrated.legacyActivityProgress).toBeNull();
+    expect(migrated.schemaVersion).toBe(2);
+  });
+
+  it('migrates schema-v1 daily-board progress and preserves unknown legacy missions for recovery', () => {
+    const defaults = createDefaultNexusWorldSystemsSave();
+    const board = createNexusActivityProgress('2026-12-29', [
+      { id: 'daily-2026-12-29-photo', activityId: 'photo', goal: 1 }
+    ]);
+    const legacyBase = {
+      worldseedGarden: defaults.worldseedGarden,
+      worldseedJournal: defaults.worldseedJournal,
+      creatorStudio: defaults.creatorStudio,
+      museumGalleryLayouts: defaults.museumGalleryLayouts
+    };
+    const dailyMigrated = parseNexusWorldSystemsSave({
+      schemaVersion: 1, activityProgress: board, ...legacyBase
+    });
+    expect(dailyMigrated.activityProgress).toEqual(board);
+    expect(dailyMigrated.worldLifeProgress).toBeNull();
+
+    const unknown = createNexusActivityProgress('2026-12-29', [
+      { id: 'old-custom-mission', activityId: 'photo', goal: 1 }
+    ]);
+    const unknownMigrated = parseNexusWorldSystemsSave({
+      schemaVersion: 1, activityProgress: unknown, ...legacyBase
+    });
+    expect(unknownMigrated.activityProgress).toBeNull();
+    expect(unknownMigrated.worldLifeProgress).toBeNull();
+    expect(unknownMigrated.legacyActivityProgress).toEqual(unknown);
   });
 
   it('preserves harvested parent species and hybrid lineage in the garden save', () => {

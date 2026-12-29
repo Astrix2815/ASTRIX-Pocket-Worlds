@@ -233,6 +233,43 @@ test("validates legacy v2-v7 and complete v8 Player Save documents", () => {
   assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldSystems: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldSystems: { ...defaultWorldSystems, worldseedGarden: { ...defaultWorldSystems.worldseedGarden, plots: { 'unknown-bed': { id: 'unknown-bed', speciesId: null, plantedAt: null, lastWateredAt: null, growthMinutesAccrued: 0 } } } } }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldSystems: { ...defaultWorldSystems, creatorStudio: { schemaVersion: 1, photos: [], albums: [{ id: 'album-001', title: 'Forged', assetIds: ['missing'], createdAt: '2026-12-28T00:00:00.000Z', visibility: 'private' }], clips: [], lookbooks: [] } } }).ok, false);
+
+  const activityMission = (id, activityId, goal, distinctTargets = false) => ({
+    id, activityId, goal, ...(distinctTargets ? { distinctTargets: true } : {}),
+    progress: 0, completedActionIds: [], countedTargetIds: [], completed: false
+  });
+  const dailyBoardProgress = {
+    schemaVersion: 1, townDate: "2026-12-29",
+    missions: [
+      { ...activityMission("daily-2026-12-29-greet-resident", "greet-resident", 1), targetId: "npc_mira" },
+      { ...activityMission("daily-2026-12-29-festival-bloomlight", "attend-festival", 1), eventId: "bloomlight" }
+    ]
+  };
+  const worldLifeProgress = {
+    schemaVersion: 1, townDate: "2026-12-29",
+    missions: [
+      activityMission("daily-residents", "greet-resident", 3, true),
+      activityMission("daily-stroll", "stroll-together", 10),
+      activityMission("daily-shops", "browse-shops", 2, true),
+      activityMission("daily-discoveries", "hidden-object-hunt", 3, true)
+    ]
+  };
+  const splitLedgers = {
+    ...defaultWorldSystems,
+    schemaVersion: 2,
+    activityProgress: dailyBoardProgress,
+    worldLifeProgress,
+    legacyActivityProgress: null
+  };
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldSystems: splitLedgers }).ok, true);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(8),
+    worldSystems: { ...splitLedgers, activityProgress: worldLifeProgress, worldLifeProgress: null }
+  }).ok, false);
+  assert.equal(validatePlayerSaveDocument({
+    ...playerSave(8),
+    worldSystems: { ...splitLedgers, worldLifeProgress: dailyBoardProgress }
+  }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), playerCharacters: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), activePlayerCharacterId: 'player_character_ffffffffffffffff' }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), playerCharacters: { schemaVersion: 1, characters: [{ id: 'npc_mira' }] } }).ok, false);

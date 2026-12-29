@@ -410,9 +410,13 @@
                   <small class="play-voice-network-note">Each room supports up to 32 players. Use the same code to meet friends; a new code opens a separate room.</small>
                   <div id="play-lobby-players" class="play-voice-participants" aria-label="Players in this lobby"></div>
                   <small class="play-voice-network-note">Central Lobby presence only shares your display name and location in this room.</small>
-                  <button id="play-coop-open" class="button button-primary" type="button">Open co-op activities · 2–8 players</button>
-                  <button id="play-astrix-arcade-open" class="button button-quiet" type="button">Open Astral Arcade in Discord</button>
                 </details>
+                <div id="play-connected-systems" class="play-connected-systems" aria-label="Connected world systems">
+                  <button id="play-museum-open" class="button button-quiet" type="button">ASTRIX Museum</button>
+                  <button id="play-coop-open" class="button button-primary" type="button">Co-op · 2–8 players</button>
+                  <button id="play-astrix-arcade-open" class="button button-quiet" type="button">Astral Arcade</button>
+                </div>
+                <button id="play-nexus-realm-open" class="button button-quiet play-nexus-realm-open" type="button" hidden>Explore the 6 Nexus Realms</button>
                 <details id="play-voice-chat" class="play-voice-chat" hidden aria-label="Voice chat">
                   <summary class="play-voice-heading">
                     <strong>Voice Plaza</strong>
@@ -832,6 +836,7 @@
           <div id="play-museum-share-created" class="play-museum-share-created"></div>
           <div id="play-museum-share-list" class="play-museum-share-list"></div>
         </section>
+        <button id="play-museum-cloud-sync" class="button button-quiet play-museum-cloud-sync" type="button">Open Player Save cloud sync</button>
         <p class="play-museum-footnote">Only canonical ASTRIX Curios appear here. Characters and Armaments remain in the Multiverse Index. Display positions are saved in Player Save v8. Public links contain only the selected Curios and pedestal positions.</p>
       </div>
     </dialog>
@@ -846,6 +851,21 @@
         <p class="play-museum-footnote">Read-only display of Curios selected by the owner. This link does not grant access to the owner's Pocket Worlds or Discord account.</p>
       </div>
     </dialog>
+    <dialog id="play-nexus-realm-dialog" class="play-nexus-realm-dialog" aria-labelledby="nexus-realm-title">
+      <div class="play-nexus-realm-shell">
+        <header class="play-nexus-realm-heading">
+          <div>
+            <span class="eyebrow">ASTRIX · MULTIVERSE GATEWAY</span>
+            <h2 id="nexus-realm-title">Nexus Realm Gates</h2>
+            <p id="nexus-realm-subtitle">Travel between six original ASTRIX realms.</p>
+          </div>
+          <button id="nexus-realm-close" class="play-estate-close" type="button" aria-label="Close realm gates">×</button>
+        </header>
+        <p id="nexus-realm-status" class="play-nexus-realm-status" role="status" aria-live="polite"></p>
+        <div id="nexus-realm-cards" class="play-nexus-realm-cards"></div>
+        <p id="nexus-realm-note" class="play-nexus-realm-note">Your position is saved separately in every realm.</p>
+      </div>
+    </dialog>
     <script type="module" src="/src/game/nexus-city-daily-board-ui.ts"></script>
     <script type="module" src="/src/game/nexus-city-town-calendar-ui.ts"></script>
     <script type="module" src="/src/game/nexus-world-life-ui.ts"></script>
@@ -853,6 +873,8 @@
     <script type="module" src="/src/game/nexus-creator-studio-ui.ts"></script>
     <script type="module" src="/src/game/nexus-coop-ui.ts"></script>
     <script type="module" src="/src/game/astrix-arcade-launcher-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-world-travel-ui.ts"></script>
+    <script type="module" src="/src/game/connected-systems-localization.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
