@@ -16,7 +16,6 @@ import {
   WORLDSEED_JOURNAL_LIMIT,
   WORLDSEED_PLOT_IDS,
   type WorldseedGardenSave,
-  type WorldseedPlot,
   type WorldseedSpecies
 } from './nexus-worldseed';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
