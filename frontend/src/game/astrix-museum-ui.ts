@@ -10,6 +10,8 @@ import {
   type AstrixMuseumGalleryState
 } from './astrix-museum-gallery';
 import { getAstrixCurioExhibits, type AstrixMuseumSnapshot } from './astrix-museum-bridge';
+import { getSavedAppLanguage } from './language';
+import { getMuseumCopy, getMuseumGalleryTitle, localizeMuseumError } from './museum-localization';
 
 const LEGACY_STORAGE_PREFIX = 'astrix:museum-gallery:v1:';
 
@@ -114,6 +116,20 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     unlink, sharePanel, share, shareStatus, shareCreated, shareList
   };
   dialog.dataset.mounted = 'true';
+  const copy = () => getMuseumCopy(getSavedAppLanguage());
+  const translateError = (error: unknown) => localizeMuseumError(error instanceof Error ? error.message : copy().cannotReach, getSavedAppLanguage());
+  const museumTitle = element<HTMLElement>(dialog, '#play-museum-title');
+  const museumAccount = element<HTMLElement>(dialog, '#play-museum-account');
+  const ownerEyebrow = element<HTMLElement>(dialog, '#play-museum-owner-eyebrow');
+  const sectionTitles = dialog.querySelectorAll<HTMLElement>('.play-museum-section h3');
+  const chooseHelp = element<HTMLElement>(dialog, '#play-museum-choose-help');
+  const ownerFootnote = element<HTMLElement>(dialog, '#play-museum-owner-footnote');
+  const shareTitle = element<HTMLElement>(dialog, '#play-museum-share-title');
+  const shareHelp = element<HTMLElement>(dialog, '#play-museum-share-help');
+  const visitorTitle = element<HTMLElement>(root, '#play-museum-visitor-title');
+  const visitorEyebrow = element<HTMLElement>(root, '#play-museum-visitor-eyebrow');
+  const visitorSubtitle = element<HTMLElement>(root, '#play-museum-visitor-subtitle');
+  const visitorFootnote = element<HTMLElement>(root, '#play-museum-visitor-footnote');
   let snapshot: AstrixMuseumSnapshot | null = null;
   let state: AstrixMuseumGalleryState | null = null;
   let selectedRoom = ASTRIX_MUSEUM_GALLERIES[0]?.id ?? '';
@@ -142,27 +158,27 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
         row.className = 'play-museum-share-row';
         const details = document.createElement('div');
         const title = document.createElement('strong');
-        title.textContent = 'Visitor link · ' + item.shareId.slice(0, 8);
+        title.textContent = copy().shareLinkLabel + ' · ' + item.shareId.slice(0, 8);
         const meta = document.createElement('small');
         const expired = Date.parse(item.expiresAt) <= Date.now();
         meta.textContent = item.revokedAt
-          ? 'Revoked ' + new Date(item.revokedAt).toLocaleString()
+          ? copy().revoked + ' · ' + new Date(item.revokedAt).toLocaleString()
           : expired
-            ? 'Expired ' + new Date(item.expiresAt).toLocaleString()
-            : 'Expires ' + new Date(item.expiresAt).toLocaleString();
+            ? copy().expired + ' · ' + new Date(item.expiresAt).toLocaleString()
+            : copy().shareCreated(new Date(item.expiresAt).toLocaleString());
         details.append(title, meta);
         row.append(details);
         if (!item.revokedAt && !expired) {
-          const revoke = createButton('Revoke', 'museum-action museum-remove');
+          const revoke = createButton(copy().revoke, 'museum-action museum-remove');
           revoke.addEventListener('click', async () => {
             if (busy) return;
             setBusy(true);
             try {
               await getAstrixMuseumBridgeClient().revokePublicShare(item.shareId);
-              ui.shareStatus.textContent = 'Visitor link revoked.';
+              ui.shareStatus.textContent = copy().revoked;
               await renderShareList();
             } catch (error) {
-              ui.shareStatus.textContent = error instanceof Error ? error.message : 'Could not revoke this link.';
+              ui.shareStatus.textContent = error instanceof Error ? error.message : copy().revokeError;
             } finally {
               setBusy(false);
             }
@@ -174,18 +190,18 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       if (shares.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'museum-empty';
-        empty.textContent = 'No public visitor links yet.';
+        empty.textContent = copy().shareLinkLabel;
         ui.shareList.append(empty);
       }
     } catch (error) {
-      ui.shareStatus.textContent = error instanceof Error ? error.message : 'Visitor links could not be loaded.';
+      ui.shareStatus.textContent = error instanceof Error ? error.message : copy().revokeError;
     }
   };
 
   const createVisitorLink = async () => {
     if (!snapshot || !state || busy) return;
     setBusy(true);
-    ui.shareStatus.textContent = 'Checking the current ASTRIX collection and creating a visitor link…';
+    ui.shareStatus.textContent = copy().creating;
     ui.shareCreated.replaceChildren();
     try {
       const placements = state.placements.map((placement) => ({
@@ -201,21 +217,21 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       anchor.target = '_blank';
       anchor.rel = 'noopener noreferrer';
       anchor.referrerPolicy = 'no-referrer';
-      anchor.textContent = 'Open read-only visitor view · expires ' + new Date(created.expiresAt).toLocaleDateString();
-      const copy = createButton('Copy visitor link', 'museum-action');
+      anchor.textContent = copy().shareCreated(new Date(created.expiresAt).toLocaleDateString());
+      const copy = createButton(copy().share, 'museum-action');
       copy.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(url.toString());
-          ui.shareStatus.textContent = 'Visitor link copied. Anyone with this link can view the selected Curios until it expires or is revoked.';
+          ui.shareStatus.textContent = copy().shareCreated(new Date(created.expiresAt).toLocaleDateString());
         } catch {
-          ui.shareStatus.textContent = 'Clipboard access is unavailable. Open the visitor link and copy its address.';
+          ui.shareStatus.textContent = copy().createError;
         }
       });
       ui.shareCreated.append(anchor, copy);
-      ui.shareStatus.textContent = 'Read-only visitor link created. It expires after seven days and can be revoked here.';
+      ui.shareStatus.textContent = copy().shareCreated(new Date(created.expiresAt).toLocaleDateString());
       await renderShareList();
     } catch (error) {
-      ui.shareStatus.textContent = error instanceof Error ? error.message : 'Could not create a visitor link.';
+      ui.shareStatus.textContent = error instanceof Error ? error.message : copy().createError;
     } finally {
       setBusy(false);
     }
@@ -230,7 +246,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     ui.rooms.replaceChildren();
     for (const view of views) {
       const button = createButton(
-        view.definition.title + ' · ' + view.displayedCount + '/' + view.definition.capacity,
+        getMuseumGalleryTitle(getSavedAppLanguage(), view.definition.title) + ' · ' + view.displayedCount + '/' + view.definition.capacity,
         'museum-room' + (view.definition.id === active.definition.id ? ' is-active' : '')
       );
       button.setAttribute('aria-pressed', String(view.definition.id === active.definition.id));
@@ -247,7 +263,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     if (roomOwned.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'museum-empty';
-      empty.textContent = 'No Curios from this collection are owned on the linked ASTRIX account yet.';
+      empty.textContent = copy().noOwned;
       ui.owned.append(empty);
     }
     for (const item of roomOwned) {
@@ -276,24 +292,24 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
         const name = document.createElement('strong');
         name.textContent = placement.item.name;
         const id = document.createElement('small');
-        id.textContent = 'Pedestal ' + (index + 1) + ' · ' + placement.item.id;
-        const remove = createButton('Remove display', 'museum-action museum-remove');
+        id.textContent = copy().pedestal(index + 1, placement.item.id);
+        const remove = createButton(copy().remove, 'museum-action museum-remove');
         remove.addEventListener('click', () => {
           if (!snapshot || !state || busy) return;
           try {
             state = removeAstrixMuseumCurio(state, placement.item.canonicalId);
             saveLayout(snapshot, state);
-            setStatus('Removed from display. Your ASTRIX collection ownership is unchanged.');
+            setStatus(copy().removed);
             render();
           } catch (error) {
-            setStatus(error instanceof Error ? error.message : 'Could not remove this exhibit.', true);
+            setStatus(error instanceof Error ? error.message : copy().removeError, true);
           }
         });
         card.append(name, id, remove);
         ui.pedestals.append(card);
       } else {
         const button = createButton(
-          selectedCurio ? 'Place selected Curio' : 'Empty pedestal ' + (index + 1),
+          selectedCurio ? copy().placeSelected : copy().emptyPedestal(index + 1),
           'museum-pedestal'
         );
         button.disabled = !selectedCurio || busy;
@@ -305,22 +321,22 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
             );
             saveLayout(snapshot, state);
             selectedCurio = null;
-            setStatus('Curio placed. This changes only your Pocket Worlds display layout.');
+            setStatus(copy().placed);
             render();
           } catch (error) {
-            setStatus(error instanceof Error ? error.message : 'Could not place this Curio.', true);
+            setStatus(error instanceof Error ? error.message : copy().placeError, true);
           }
         });
         ui.pedestals.append(button);
       }
     }
-    ui.account.textContent = 'Linked ASTRIX account · ' + snapshot.accountLinkId.slice(0, 8);
+    ui.account.textContent = copy().linkedAccount(snapshot.accountLinkId.slice(0, 8));
   };
 
   const loadSnapshot = async () => {
     if (busy) return;
     setBusy(true);
-    setStatus('Connecting to the ASTRIX Curio archive…');
+    setStatus(copy().connecting);
     try {
       const fresh = await getAstrixMuseumBridgeClient().getSnapshot();
       const previous = loadLayout(fresh);
@@ -333,7 +349,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       }
       saveLayout(fresh, state);
       const total = getAstrixCurioExhibits(fresh).length;
-      setStatus('Collection synced · ' + total + ' owned Curios across six galleries.');
+      setStatus(copy().synced(total));
       ui.link.hidden = true;
       ui.unlink.hidden = false;
       ui.sharePanel.hidden = false;
@@ -349,14 +365,14 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       ui.unlink.hidden = true;
       ui.sharePanel.hidden = true;
       ui.shareCreated.replaceChildren();
-      const message = error instanceof Error ? error.message : 'The ASTRIX Museum could not be reached.';
+      const message = translateError(error);
       setStatus(message, true);
       if (/sign in to Pocket Worlds/i.test(message)) {
         document.querySelector<HTMLDialogElement>('#account-dialog')?.showModal();
       }
       needsDiscordLink = /link.*Discord|Discord account/i.test(message);
       ui.link.hidden = !needsDiscordLink;
-      ui.account.textContent = 'Connect your Pocket Worlds account to your ASTRIX Discord account.';
+      ui.account.textContent = copy().connectAccount;
     } finally {
       setBusy(false);
       ui.link.hidden = !needsDiscordLink;
@@ -371,23 +387,23 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   link.addEventListener('click', async () => {
     if (busy) return;
     setBusy(true);
-    setStatus('Opening Discord account linking…');
+    setStatus(copy().linking);
     try {
       await linkDiscordAccount();
       setBusy(false);
-      setStatus('Discord account linked. Refreshing the Museum…');
+      setStatus(copy().linked);
       await loadSnapshot();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not link the Discord account.', true);
+      setStatus(error instanceof Error ? error.message : copy().linkError, true);
     } finally {
       setBusy(false);
     }
   });
   share.addEventListener('click', () => void createVisitorLink());
   unlink.addEventListener('click', async () => {
-    if (busy || !window.confirm('Revoke every public Museum link and unlink Discord? You will need another sign-in method to keep access to this Pocket Worlds account.')) return;
+    if (busy || !window.confirm(copy().confirmUnlink)) return;
     setBusy(true);
-    setStatus('Revoking visitor links before unlinking Discord…');
+    setStatus(copy().unlinking);
     try {
       const revoked = await unlinkDiscordAccount();
       snapshot = null;
@@ -401,10 +417,10 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       ui.sharePanel.hidden = true;
       ui.unlink.hidden = true;
       ui.link.hidden = true;
-      ui.account.textContent = 'Discord unlinked. ' + revoked + ' public visitor link(s) revoked.';
-      setStatus('Discord account unlinked. Your ASTRIX collection remains unchanged.');
+      ui.account.textContent = copy().unlinked + ' (' + String(revoked) + ')';
+      setStatus(copy().unlinked);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Discord could not be unlinked.', true);
+      setStatus(error instanceof Error ? error.message : copy().unlinkError, true);
     } finally {
       setBusy(false);
     }
@@ -422,12 +438,12 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   const loadVisitorShare = async (token: string) => {
     if (!visitorDialog || !visitorStatus || !visitorGalleries) return;
     visitorDialog.showModal();
-    visitorStatus.textContent = 'Loading the owner’s read-only Curio display…';
+    visitorStatus.textContent = copy().loadingPublic;
     visitorGalleries.replaceChildren();
     try {
       const publicView = await getAstrixMuseumPublicVisitorShare(token);
       if (visitorTitle) visitorTitle.textContent = publicView.title;
-      if (visitorExpiry) visitorExpiry.textContent = 'Visitor link expires ' + new Date(publicView.expiresAt).toLocaleString();
+      if (visitorExpiry) visitorExpiry.textContent = copy().publicUpdated(new Date(publicView.expiresAt).toLocaleString());
       for (const gallery of publicView.galleries) {
         const section = document.createElement('section');
         section.className = 'play-museum-visitor-gallery';
@@ -438,14 +454,14 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
         if (gallery.items.length === 0) {
           const empty = document.createElement('p');
           empty.className = 'museum-empty';
-          empty.textContent = 'No Curios are displayed in this gallery.';
+          empty.textContent = copy().emptyPublic;
           grid.append(empty);
         }
         for (const item of gallery.items) {
           const card = document.createElement('article');
           card.className = 'play-museum-visitor-item';
           const pedestal = document.createElement('small');
-          pedestal.textContent = 'Pedestal ' + (item.pedestalIndex + 1);
+          pedestal.textContent = copy().pedestal(item.pedestalIndex + 1, item.id);
           const name = document.createElement('strong');
           name.textContent = item.name;
           const description = document.createElement('p');
@@ -456,9 +472,9 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
         section.append(heading, grid);
         visitorGalleries.append(section);
       }
-      visitorStatus.textContent = 'Read-only public display · ' + publicView.galleries.reduce((total, gallery) => total + gallery.items.length, 0) + ' Curios.';
+      visitorStatus.textContent = copy().publicSubtitle + ' · ' + String(publicView.galleries.reduce((total, gallery) => total + gallery.items.length, 0));
     } catch (error) {
-      visitorStatus.textContent = error instanceof Error ? error.message : 'This Museum visitor link is unavailable.';
+      visitorStatus.textContent = error instanceof Error ? error.message : copy().cannotReach;
       visitorStatus.dataset.state = 'error';
     } finally {
       const clean = new URL(window.location.href);
@@ -466,6 +482,34 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       window.history.replaceState({}, '', clean.pathname + clean.search + clean.hash);
     }
   };
+  const applyMuseumLanguage = () => {
+    const localized = copy();
+    if (museumTitle) museumTitle.textContent = localized.title;
+    if (museumAccount && !snapshot) museumAccount.textContent = localized.accountStart;
+    if (ownerEyebrow) ownerEyebrow.textContent = localized.ownerEyebrow;
+    if (sectionTitles[0]) sectionTitles[0].textContent = localized.galleries;
+    if (sectionTitles[1]) sectionTitles[1].textContent = localized.owned;
+    if (sectionTitles[2]) sectionTitles[2].textContent = localized.exhibition;
+    if (chooseHelp) chooseHelp.textContent = localized.choose;
+    if (ownerFootnote) ownerFootnote.textContent = localized.ownerFootnote;
+    if (shareTitle) shareTitle.textContent = localized.shareLinkLabel;
+    if (shareHelp) shareHelp.textContent = localized.publicFootnote;
+    close.setAttribute('aria-label', localized.close);
+    refresh.textContent = localized.sync;
+    link.textContent = localized.link;
+    unlink.textContent = localized.unlink;
+    share.textContent = localized.share;
+    if (visitorTitle) visitorTitle.textContent = localized.title;
+    if (visitorEyebrow) visitorEyebrow.textContent = localized.publicEyebrow;
+    if (visitorSubtitle) visitorSubtitle.textContent = localized.publicSubtitle;
+    if (visitorFootnote) visitorFootnote.textContent = localized.publicFootnote;
+    const visitorClose = element<HTMLButtonElement>(visitorDialog ?? root, '#play-museum-visitor-close');
+    visitorClose?.setAttribute('aria-label', localized.closePublic);
+    if (dialog.open && snapshot && state) render();
+  };
+  applyMuseumLanguage();
+  window.addEventListener('astrix:play-language', applyMuseumLanguage);
+  document.querySelector<HTMLSelectElement>('#app-language-select')?.addEventListener('change', applyMuseumLanguage);
   const visitorToken = new URL(window.location.href).searchParams.get('museum-share');
   if (visitorToken) void loadVisitorShare(visitorToken);
 
