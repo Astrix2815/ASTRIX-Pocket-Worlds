@@ -17,7 +17,13 @@ describe('offline Multiverse gateway destination previews',()=>{
       ['harvest','2026-09-22T05:00:00.000Z'],
       ['snowglow','2026-12-20T05:00:00.000Z']
     ] as const;
-    for(const [id,instant] of events)expect(getNexusCityFestival(new Date(instant))?.id).toBe(id);
+    for(const [id,instant] of events){
+      const festival=getNexusCityFestival(new Date(instant));
+      expect(festival?.id).toBe(id);
+      expect(festival?.activities).toHaveLength(3);
+      expect(new Set(festival?.activities.map(activity=>activity.id)).size).toBe(3);
+      expect(festival?.activities.every(activity=>activity.title&&activity.description&&activity.station&&activity.reward)).toBe(true);
+    }
     const seasonal=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.festival);
     expect(new Set(seasonal.map(fixture=>fixture.festival))).toEqual(new Set(['bloomlight','starfall','harvest','snowglow']));
     expect(NEXUS_CITY_FIXTURES.filter(fixture=>!fixture.festival).some(fixture=>fixture.type==='fern')).toBe(true);
