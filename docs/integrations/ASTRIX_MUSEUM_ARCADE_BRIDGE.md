@@ -22,14 +22,14 @@ The bridge uses two server-side steps:
 
 ### Public visitor links
 
-Pocket Worlds PR #156 adds a read-only public visitor flow:
+Pocket Worlds PR #157 adds the read-only public visitor and account-unlink lifecycle: 
 
-- Owner endpoint: `POST /api/pocket-worlds/museum/shares` creates a share from selected gallery/pedestal placements after current signed Curio ownership is rechecked.
-- `GET /api/pocket-worlds/museum/shares` lists the owner's links; `DELETE /api/pocket-worlds/museum/shares/{shareId}` revokes one link; `DELETE /api/pocket-worlds/museum/shares` revokes all links for the signed-in owner.
-- Visitor endpoint: `GET /api/pocket-worlds/museum/visitor/{token}`. It is read-only and requires no account session; the 256-bit bearer token is returned once to the owner and only its SHA-256 hash is stored.
-- Links expire after seven days. The owner can hold at most five active links. Revoked/expired tokens return not-found and responses are `no-store`.
+- Owner endpoint: `POST /api/pocket-worlds/museum/share` creates a share from selected gallery/pedestal placements after current signed Curio ownership is rechecked.
+- `GET /api/pocket-worlds/museum/shares` lists the owner's links; `DELETE /api/pocket-worlds/museum/shares/{shareId}` revokes one link; `POST /api/pocket-worlds/museum/shares/revoke-all` revokes all links for the signed-in owner.
+- Visitor endpoint: `GET /api/pocket-worlds/museum/visitor` with `Authorization: Bearer <token>`. It is read-only and requires no Pocket Worlds login; the 256-bit bearer token is returned once to the owner and only its SHA-256 hash is stored. The share token travels in the URL fragment (`#museum-share=...`) and is removed from browser history after the visitor fetch.
+- Links expire after seven days. The owner can hold at most five active links. Revoked/expired tokens return not-found and responses are `no-store`. Creation takes an owner-scoped database advisory lock so concurrent requests cannot exceed the active-link limit.
 - Public snapshots contain only selected canonical Curios and their pedestal positions, not the owner's Discord ID, Neon account ID, full collection or Player Save.
-- The unlink flow revokes all public Museum links before removing the Discord provider. It now requires another non-Discord sign-in provider so the user does not lose access to Pocket Worlds.
+- The unlink flow revokes all public Museum links before removing the Discord provider. It requires another non-Discord sign-in provider so the user does not lose access to Pocket Worlds. If link revocation fails, unlinking is stopped.
 
 ### Bot snapshot endpoint
 
@@ -41,7 +41,7 @@ ASTRIX Bot PR #482 adds `GET /v1/pocket-worlds/museum/snapshot`. It:
 
 ## Astral Arcade browser sessions
 
-Pocket Worlds PR #156 now includes the embedded browser adapter and launcher. It does not create a second game engine:
+Pocket Worlds PR #157 now includes the embedded browser adapter and launcher. It does not create a second game engine:
 
 - `POST /api/pocket-worlds/arcade/session` starts a canonical game/difficulty run; `GET` on the same route resumes the current Bot session.
 - `POST /api/pocket-worlds/arcade/action` forwards a validated control or form submission.
@@ -69,4 +69,4 @@ No production secrets were changed, no production Neon migration was applied, an
 
 ## Validation status
 
-The feature code and unit/integration tests are in draft PR #156 (Pocket Worlds) and draft PR #482 (ASTRIX Bot). Do not treat a green unit/API job as production readiness: the latest complete desktop/mobile smoke tests, screenshot review, reviewed migrations and deployment checks are still required.
+The feature code and unit/integration tests are in draft PR #157 (Pocket Worlds) and draft PR #482 (ASTRIX Bot). Do not treat a green unit/API job as production readiness: the latest complete desktop/mobile smoke tests, screenshot review, reviewed migrations and deployment checks are still required.

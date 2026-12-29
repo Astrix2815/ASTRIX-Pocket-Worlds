@@ -309,3 +309,23 @@ export function parseAstrixMuseumPublicShare(value: unknown): AstrixMuseumPublic
 export function getAstrixCurioExhibits(snapshot: AstrixMuseumSnapshot): readonly AstrixMuseumOwnedItem[] {
   return snapshot.ownedItems.filter((item) => item.kind === 'curio' && item.game === 'ASTRIX');
 }
+
+
+const PUBLIC_MUSEUM_VISITOR_TOKEN_PATTERN = /^[a-f0-9]{64}$/;
+
+/** Read new fragment-based visitor links, while accepting legacy query links. */
+export function getAstrixMuseumVisitorTokenFromUrl(url: URL): string | null {
+  const fragment = new URLSearchParams(url.hash.replace(/^#/, ""));
+  const token = fragment.get("museum-share") ?? url.searchParams.get("museum-share");
+  return token && PUBLIC_MUSEUM_VISITOR_TOKEN_PATTERN.test(token) ? token : null;
+}
+
+/** Remove only the visitor bearer token and retain unrelated URL state. */
+export function clearAstrixMuseumVisitorTokenFromUrl(url: URL): URL {
+  const clean = new URL(url.toString());
+  clean.searchParams.delete("museum-share");
+  const fragment = new URLSearchParams(clean.hash.replace(/^#/, ""));
+  fragment.delete("museum-share");
+  clean.hash = fragment.toString();
+  return clean;
+}

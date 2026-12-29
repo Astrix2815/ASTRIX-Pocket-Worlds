@@ -1,3 +1,4 @@
+import { getArcadeCopy } from './astrix-arcade-localization';
 import { getAstrixArcadeWebClient, linkDiscordAccount } from './auth-client';
 import {
   AstrixArcadeWebApiError,
@@ -9,31 +10,14 @@ import {
   type AstrixArcadeDifficulty,
   type AstrixArcadeGame
 } from './astrix-arcade-bridge';
-import { getSavedAppLanguage, type AppLanguage } from './language';
+import { getSavedAppLanguage } from './language';
 
 export const ASTRIX_DISCORD_BOT_PROFILE = 'https://discord.com/users/916666884201189376';
 export const ASTRIX_ARCADE_COMMAND = '/arcade';
 const DIFFICULTIES: readonly AstrixArcadeDifficulty[] = Object.freeze([
   'initiate', 'adept', 'expert', 'master', 'nightmare', 'impossible'
 ]);
-type ArcadeCopy = {
-  title:string; intro:string; game:string; difficulty:string; start:string; resume:string;
-  openBot:string; copyCommand:string; copied:string; linkDiscord:string; linking:string;
-  note:string; loading:string; noSession:string; encounter:string; completed:string;
-  abandoned:string; submit:string; cancel:string; confirm:string; back:string;
-  signIn:string; linkRequired:string; activeRun:string; commandFailure:string;
-  fallback:string; summary:string;
-  games:Record<AstrixArcadeGame,string>;
-  difficulties:Record<AstrixArcadeDifficulty,string>;
-};
-const COPY:Readonly<Record<AppLanguage,ArcadeCopy>>={
- en:{title:'Astral Arcade',intro:'Play the canonical ASTRIX Python Arcade here. The Bot owns every encounter, validation rule, checkpoint and reward.',game:'Game',difficulty:'Difficulty',start:'Start in Pocket Worlds',resume:'Resume active run',openBot:'Open ASTRIX Bot profile',copyCommand:'Copy /arcade command',copied:'Command copied. You can also play in Discord with /arcade.',linkDiscord:'Link Discord account',linking:'Opening Discord account linking…',note:'Your answers are checked by the ASTRIX Python engine. Pocket Worlds never calculates scores or grants AP.',loading:'Connecting to ASTRIX Arcade…',noSession:'No active run. Choose a game and difficulty to begin.',encounter:'Encounter',completed:'Run completed',abandoned:'Run ended',submit:'Submit',cancel:'Cancel',confirm:'Confirm selection',back:'Back to game list',signIn:'Sign in to Pocket Worlds before playing.',linkRequired:'Link your ASTRIX Discord account to play.',activeRun:'You already have an active run. Resuming it…',commandFailure:'Could not copy the command. Type /arcade in Discord.',fallback:'Play in Discord',summary:'ASTRIX result',games:{memory:'Astral Paradox',cipher:'Astral Cipher',expedition:'Geode Fracture Protocol',raid:'Astral Raid'},difficulties:{initiate:'Initiate',adept:'Adept',expert:'Expert',master:'Master',nightmare:'Nightmare',impossible:'Impossible'}},
- vi:{title:'Astral Arcade',intro:'Chơi Astral Arcade Python chính thức của ASTRIX ngay tại đây. Bot quản lý lượt chơi, kiểm tra đáp án, checkpoint và phần thưởng.',game:'Trò chơi',difficulty:'Độ khó',start:'Chơi trong Pocket Worlds',resume:'Tiếp tục lượt đang chơi',openBot:'Mở hồ sơ ASTRIX Bot',copyCommand:'Sao chép lệnh /arcade',copied:'Đã sao chép lệnh. Bạn cũng có thể chơi trong Discord bằng /arcade.',linkDiscord:'Liên kết tài khoản Discord',linking:'Đang mở liên kết tài khoản Discord…',note:'Engine Python ASTRIX kiểm tra mọi câu trả lời. Pocket Worlds không tự tính điểm hoặc cấp AP.',loading:'Đang kết nối ASTRIX Arcade…',noSession:'Chưa có lượt chơi. Chọn trò chơi và độ khó để bắt đầu.',encounter:'Màn',completed:'Đã hoàn thành lượt chơi',abandoned:'Lượt chơi đã kết thúc',submit:'Gửi',cancel:'Hủy',confirm:'Xác nhận lựa chọn',back:'Trở về danh sách trò chơi',signIn:'Hãy đăng nhập Pocket Worlds trước khi chơi.',linkRequired:'Hãy liên kết Discord với tài khoản ASTRIX để chơi.',activeRun:'Bạn đang có một lượt chơi. Đang khôi phục…',commandFailure:'Không thể sao chép lệnh. Hãy nhập /arcade trong Discord.',fallback:'Chơi trong Discord',summary:'Kết quả ASTRIX',games:{memory:'Astral Paradox',cipher:'Astral Cipher',expedition:'Geode Fracture Protocol',raid:'Astral Raid'},difficulties:{initiate:'Khởi đầu',adept:'Tinh thông',expert:'Chuyên gia',master:'Bậc thầy',nightmare:'Ác mộng',impossible:'Bất khả thi'}},
- ja:{title:'Astral Arcade',intro:'ASTRIXの公式Python Arcadeをここでプレイできます。問題、判定、チェックポイント、報酬はBotが管理します。',game:'ゲーム',difficulty:'難易度',start:'Pocket Worldsで開始',resume:'プレイ中のセッションを再開',openBot:'ASTRIX Botプロフィール',copyCommand:'/arcade コマンドをコピー',copied:'コマンドをコピーしました。Discordで /arcade を使ってプレイすることもできます。',linkDiscord:'Discordアカウントをリンク',linking:'Discordアカウントのリンクを開いています…',note:'回答はASTRIXのPythonエンジンが判定します。Pocket WorldsがスコアやAPを付与することはありません。',loading:'ASTRIX Arcadeに接続中…',noSession:'アクティブなセッションはありません。ゲームと難易度を選んでください。',encounter:'エンカウント',completed:'セッション完了',abandoned:'セッション終了',submit:'送信',cancel:'キャンセル',confirm:'選択を確定',back:'ゲーム一覧に戻る',signIn:'プレイするにはPocket Worldsにログインしてください。',linkRequired:'プレイするにはASTRIX Discordアカウントをリンクしてください。',activeRun:'進行中のセッションがあります。再開しています…',commandFailure:'コピーできませんでした。Discordで /arcade と入力してください。',fallback:'Discordでプレイ',summary:'ASTRIXの結果',games:{memory:'Astral Paradox',cipher:'Astral Cipher',expedition:'Geode Fracture Protocol',raid:'Astral Raid'},difficulties:{initiate:'入門',adept:'熟練',expert:'上級',master:'マスター',nightmare:'ナイトメア',impossible:'不可能'}},
- 'zh-CN':{title:'Astral Arcade',intro:'在此游玩 ASTRIX 官方 Python Arcade。Bot 负责所有关卡、答案验证、检查点和奖励。',game:'游戏',difficulty:'难度',start:'在 Pocket Worlds 中开始',resume:'继续当前挑战',openBot:'打开 ASTRIX Bot 资料',copyCommand:'复制 /arcade 命令',copied:'命令已复制。你也可以在 Discord 中使用 /arcade 游玩。',linkDiscord:'关联 Discord 账号',linking:'正在打开 Discord 账号关联…',note:'所有答案均由 ASTRIX Python 引擎验证。Pocket Worlds 不会自行计算分数或发放 AP。',loading:'正在连接 ASTRIX Arcade…',noSession:'当前没有进行中的挑战。请选择游戏和难度。',encounter:'关卡',completed:'挑战已完成',abandoned:'挑战已结束',submit:'提交',cancel:'取消',confirm:'确认选择',back:'返回游戏列表',signIn:'请先登录 Pocket Worlds。',linkRequired:'请先将 Discord 账号关联到 ASTRIX 账号。',activeRun:'检测到进行中的挑战，正在恢复…',commandFailure:'无法复制命令。请在 Discord 中输入 /arcade。',fallback:'在 Discord 中游玩',summary:'ASTRIX 结果',games:{memory:'Astral Paradox',cipher:'Astral Cipher',expedition:'Geode Fracture Protocol',raid:'Astral Raid'},difficulties:{initiate:'入门',adept:'熟练',expert:'专家',master:'大师',nightmare:'噩梦',impossible:'不可能'}},
- hi:{title:'Astral Arcade',intro:'यहाँ आधिकारिक ASTRIX Python Arcade खेलें। Bot हर encounter, उत्तर जाँच, checkpoint और पुरस्कार नियंत्रित करता है।',game:'गेम',difficulty:'कठिनाई',start:'Pocket Worlds में शुरू करें',resume:'चल रहा गेम फिर शुरू करें',openBot:'ASTRIX Bot प्रोफ़ाइल खोलें',copyCommand:'/arcade कमांड कॉपी करें',copied:'कमांड कॉपी हो गया। Discord में /arcade से भी खेल सकते हैं।',linkDiscord:'Discord खाता लिंक करें',linking:'Discord खाता लिंक खोला जा रहा है…',note:'हर उत्तर ASTRIX Python इंजन जाँचता है। Pocket Worlds स्वयं स्कोर या AP नहीं देता।',loading:'ASTRIX Arcade से जुड़ रहे हैं…',noSession:'कोई सक्रिय गेम नहीं है। शुरू करने के लिए गेम और कठिनाई चुनें।',encounter:'चरण',completed:'गेम पूरा हुआ',abandoned:'गेम समाप्त',submit:'जमा करें',cancel:'रद्द करें',confirm:'चयन की पुष्टि करें',back:'गेम सूची पर लौटें',signIn:'खेलने से पहले Pocket Worlds में साइन इन करें।',linkRequired:'खेलने के लिए अपना ASTRIX Discord खाता लिंक करें।',activeRun:'एक सक्रिय गेम मिला। उसे फिर से खोला जा रहा है…',commandFailure:'कमांड कॉपी नहीं हुआ। Discord में /arcade टाइप करें।',fallback:'Discord में खेलें',summary:'ASTRIX परिणाम',games:{memory:'Astral Paradox',cipher:'Astral Cipher',expedition:'Geode Fracture Protocol',raid:'Astral Raid'},difficulties:{initiate:'शुरुआती',adept:'कुशल',expert:'विशेषज्ञ',master:'मास्टर',nightmare:'दुःस्वप्न',impossible:'असंभव'}},
- ko:{title:'Astral Arcade',intro:'여기에서 ASTRIX 공식 Python Arcade를 플레이하세요. Bot이 모든 encounter, 답안 검증, 체크포인트와 보상을 관리합니다.',game:'게임',difficulty:'난이도',start:'Pocket Worlds에서 시작',resume:'진행 중인 게임 이어하기',openBot:'ASTRIX Bot 프로필 열기',copyCommand:'/arcade 명령 복사',copied:'명령을 복사했습니다. Discord에서 /arcade로 플레이할 수도 있습니다.',linkDiscord:'Discord 계정 연결',linking:'Discord 계정 연결을 여는 중…',note:'모든 답안은 ASTRIX Python 엔진이 검증합니다. Pocket Worlds는 점수나 AP를 직접 지급하지 않습니다.',loading:'ASTRIX Arcade에 연결하는 중…',noSession:'진행 중인 게임이 없습니다. 게임과 난이도를 선택하세요.',encounter:'단계',completed:'게임 완료',abandoned:'게임 종료',submit:'제출',cancel:'취소',confirm:'선택 확인',back:'게임 목록으로 돌아가기',signIn:'플레이하려면 Pocket Worlds에 로그인하세요.',linkRequired:'플레이하려면 ASTRIX Discord 계정을 연결하세요.',activeRun:'진행 중인 게임을 찾았습니다. 복원하는 중…',commandFailure:'명령을 복사하지 못했습니다. Discord에서 /arcade를 입력하세요.',fallback:'Discord에서 플레이',summary:'ASTRIX 결과',games:{memory:'Astral Paradox',cipher:'Astral Cipher',expedition:'Geode Fracture Protocol',raid:'Astral Raid'},difficulties:{initiate:'입문',adept:'숙련',expert:'전문가',master:'마스터',nightmare:'악몽',impossible:'불가능'}}
-};
+
 
 function option(value:string,label:string):HTMLOptionElement {
   const element=document.createElement('option');
@@ -49,6 +33,7 @@ const gameSelect=document.querySelector<HTMLSelectElement>('#astrix-arcade-game'
 const difficultySelect=document.querySelector<HTMLSelectElement>('#astrix-arcade-difficulty');
 const startButton=document.querySelector<HTMLButtonElement>('#astrix-arcade-start');
 const linkButton=document.querySelector<HTMLButtonElement>('#astrix-arcade-link-discord');
+const openButton=document.querySelector<HTMLButtonElement>('#play-astrix-arcade-open');
 const openLink=document.querySelector<HTMLAnchorElement>('#astrix-arcade-open-bot');
 const copyButton=document.querySelector<HTMLButtonElement>('#astrix-arcade-copy-command');
 const sessionPanel=document.querySelector<HTMLElement>('#astrix-arcade-session');
@@ -69,7 +54,7 @@ const back=document.querySelector<HTMLButtonElement>('#astrix-arcade-back');
 let activeSession:AstrixArcadeWebSession|null=null;
 let busy=false;
 let currentModalValues:Record<string,HTMLInputElement|HTMLTextAreaElement>={};
-const copy=()=>COPY[getSavedAppLanguage()];
+const copy=()=>getArcadeCopy(getSavedAppLanguage());
 const setStatus=(message:string,error=false)=>{
   if(!status)return;
   status.textContent=message;
@@ -141,7 +126,7 @@ function renderControls(session:AstrixArcadeWebSession):void {
     if(control.disabled)continue;
     if(control.type==='button'){
       const tone=control.style===1?'primary':control.style===3?'success':control.style===4?'danger':'quiet';
-      const item=button(control.label??'Continue','button button-'+tone,()=>submitControl(session,control));
+      const item=button(control.label??copy().continueText,'button button-'+tone,()=>submitControl(session,control));
       item.dataset.arcadeAction=control.id;
       item.dataset.serverDisabled='false';
       controls.append(item);
@@ -151,7 +136,7 @@ function renderControls(session:AstrixArcadeWebSession):void {
       const select=document.createElement('select');
       select.className='cloud-world-select';
       select.dataset.serverDisabled='false';
-      select.setAttribute('aria-label',control.placeholder??'Choose');
+      select.setAttribute('aria-label',control.placeholder??copy().choose);
       select.multiple=(control.maxValues??1)>1;
       for(const optionValue of control.options??[]){
         const entry=option(optionValue.value,optionValue.description?optionValue.label+' — '+optionValue.description:optionValue.label);
@@ -202,7 +187,7 @@ function renderSession(session:AstrixArcadeWebSession):void {
       summary.append(heading);
       const raw=session.summary??{};
       const values=[
-        ['correct_answers','Correct'],['wrong_answers','Incorrect'],['attempts','Attempts'],['score','Score']
+        ['correct_answers',copy().correct],['wrong_answers',copy().incorrect],['attempts',copy().attempts],['score',copy().score]
       ] as const;
       const metrics=values.flatMap(([key,label])=>{
         const value=raw[key];
@@ -276,8 +261,9 @@ async function startOrResume():Promise<void> {
 }
 
 if(openLink)openLink.href=ASTRIX_DISCORD_BOT_PROFILE;
-document.querySelector<HTMLButtonElement>('#play-astrix-arcade-open')?.addEventListener('click',()=>{
+openButton?.addEventListener('click',()=>{
   if(dialog&&!dialog.open)dialog.showModal();
+  if(openButton)openButton.textContent=copy().openButton;
   if(title)title.textContent=copy().title;
   if(intro)intro.textContent=copy().intro;
   if(note)note.textContent=copy().note;
@@ -346,6 +332,7 @@ window.addEventListener('astrix:play-language',()=>{
   }
 });
 document.querySelector<HTMLSelectElement>('#app-language-select')?.addEventListener('change',()=>{
+  if(openButton)openButton.textContent=copy().openButton;
   if(dialog?.open){
     if(title)title.textContent=copy().title;
     if(intro)intro.textContent=copy().intro;
