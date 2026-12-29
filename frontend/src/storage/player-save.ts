@@ -168,10 +168,10 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
         (typeof candidate.farm !== 'object' || candidate.farm === null)) ||
       (((candidate.schemaVersion as number) >= 6) &&
         (typeof candidate.worldClock !== 'object' || candidate.worldClock === null)) ||
-      (candidate.schemaVersion >= 7 &&
+      ((candidate.schemaVersion as number) >= 7 &&
         (typeof candidate.playerCharacters !== 'object' || candidate.playerCharacters === null ||
          !(candidate.activePlayerCharacterId === null || typeof candidate.activePlayerCharacterId === 'string'))) ||
-      (candidate.schemaVersion >= 8 &&
+      ((candidate.schemaVersion as number) >= 8 &&
         (typeof candidate.worldSystems !== 'object' || candidate.worldSystems === null))) {
     throw new Error('Player save document is invalid or unsupported.');
   }
