@@ -2288,7 +2288,6 @@ html[data-preview-mode="city"] .play-minimap-widget {
   .player-character-colours input { height:26px; }
 }
 
-
 /* Nexus City daily-life board. The panel is suggestion-only and stays compact on touch screens. */
 .play-daily-board-widget {
   display: grid;
@@ -2345,3 +2344,7 @@ html[data-preview-mode="city"] .play-minimap-widget {
   .play-daily-board-card { padding: 7px; }
   .play-daily-board-toggle { min-height: 34px; font-size: 10px; }
 }
+
+.play-npc-hangouts .play-npc-date-invite { border-color:rgba(241,154,190,.45); color:#ffe1ed; background:#55364a; }
+.play-npc-hangouts .play-npc-date-invite:hover { background:#70435d; }
+.play-npc-hangouts .play-npc-date-invite:disabled { opacity:.8; cursor:default; }

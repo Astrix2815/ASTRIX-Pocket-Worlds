@@ -147,7 +147,7 @@ function isMemory(value: unknown): value is NpcChatMemory {
     (memory.sharedMoments === undefined || (Array.isArray(memory.sharedMoments) &&
       memory.sharedMoments.length <= 12 && memory.sharedMoments.every((moment) =>
         moment === 'picnic' || moment === 'stargazing' || moment === 'photo' ||
-        moment === 'stroll' || moment === 'tea-date' || moment === 'dance')));
+        moment === 'stroll' || moment === 'tea-date' || moment === 'dance' || moment === 'special-date')));
 }
 
 export function isValidNpcChatSave(value: unknown): value is NpcChatSave {
@@ -385,12 +385,117 @@ function capturePlayerLike(text: string, language: NpcChatLanguage): string | nu
   return captured.slice(0, 60);
 }
 
-export function getNpcRapportLabel(rapport: number, language: NpcChatLanguage = 'en'): string {
+const NPC_DATING_LABELS: Record<NpcChatLanguage, string> = {
+  en: 'Dating',
+  vi: 'Đang hẹn hò',
+  ja: '交際中',
+  'zh-CN': '恋爱中',
+  hi: 'डेटिंग',
+  ko: '연애 중'
+};
+
+const SPECIAL_DATE_COPY: Record<NpcChatLanguage, {
+  request: string;
+  accepted: string;
+  locked: string;
+  already: string;
+}> = {
+  en: {
+    request: 'I asked if we could go on a special date together.',
+    accepted: 'I would love that. Let us make today our first special date.',
+    locked: 'I like spending time with you. Let us share a little more together before making it a special date.',
+    already: 'I still remember our first special date. I would love to share another day with you.'
+  },
+  vi: {
+    request: 'Mình ngỏ lời muốn chúng ta có một buổi hẹn hò đặc biệt.',
+    accepted: 'Mình cũng muốn thế. Hôm nay sẽ là buổi hẹn hò đặc biệt đầu tiên của chúng ta nhé.',
+    locked: 'Mình rất thích khoảng thời gian bên bạn. Chúng ta hãy cùng chia sẻ thêm nhiều khoảnh khắc trước nhé.',
+    already: 'Mình vẫn nhớ buổi hẹn hò đặc biệt đầu tiên của chúng ta. Mình muốn lại có một ngày thật vui bên bạn.'
+  },
+  ja: {
+    request: '一緒に特別なデートをしないかと誘った。',
+    accepted: 'ぜひ行きたいな。今日を私たちの初めての特別なデートにしよう。',
+    locked: '一緒に過ごす時間が好きだよ。特別なデートの前に、もう少し思い出を重ねよう。',
+    already: '初めての特別なデートを今でも覚えているよ。また一緒に素敵な一日を過ごしたいな。'
+  },
+  'zh-CN': {
+    request: '我邀请你一起度过一次特别的约会。',
+    accepted: '我很愿意。就把今天定为我们第一次特别约会吧。',
+    locked: '我很喜欢和你相处。让我们再一起创造一些回忆，再安排特别的约会吧。',
+    already: '我还记得我们的第一次特别约会。很期待再和你共度美好的一天。'
+  },
+  hi: {
+    request: 'मैंने तुम्हें साथ में एक खास डेट पर चलने के लिए पूछा।',
+    accepted: 'मुझे बहुत अच्छा लगेगा। आज को हमारी पहली खास डेट बनाते हैं।',
+    locked: 'मुझे तुम्हारे साथ समय बिताना पसंद है। खास डेट से पहले चलो कुछ और प्यारी यादें बनाएँ।',
+    already: 'मुझे हमारी पहली खास डेट अब भी याद है। तुम्हारे साथ फिर एक खूबसूरत दिन बिताना चाहूँगा।'
+  },
+  ko: {
+    request: '우리 함께 특별한 데이트를 해 보자고 초대했어요.',
+    accepted: '정말 좋아요. 오늘을 우리의 첫 특별한 데이트로 만들어요.',
+    locked: '함께 시간을 보내는 게 좋아요. 특별한 데이트 전에 추억을 조금 더 쌓아 봐요.',
+    already: '우리의 첫 특별한 데이트를 아직도 기억해요. 다시 함께 멋진 하루를 보내고 싶어요.'
+  }
+};
+
+export function getNpcRapportLabel(
+  rapport: number,
+  language: NpcChatLanguage = 'en',
+  dating = false
+): string {
+  if (dating) return NPC_DATING_LABELS[language];
   const key = rapport >= 14 ? 'Close pals'
     : rapport >= 8 ? 'Good friends'
     : rapport >= 4 ? 'Getting comfy'
     : rapport >= 1 ? 'Familiar' : 'New hello';
   return translate(key, language);
+}
+
+export function isNpcDating(memory: NpcChatMemory): boolean {
+  return (memory.sharedMoments ?? []).includes('special-date');
+}
+
+export function canInviteNpcOnSpecialDate(memory: NpcChatMemory): boolean {
+  const moments = memory.sharedMoments ?? [];
+  return memory.rapport >= 14 && moments.includes('tea-date') && !moments.includes('special-date');
+}
+
+/**
+ * Starts an optional, player-initiated relationship milestone after a close
+ * bond and at least one shared tea date. The milestone is stored as an
+ * ordinary shared memory so Player Save v7 needs no new schema or migration.
+ */
+export function inviteNpcOnSpecialDate(
+  save: NpcChatSave,
+  friendId: string,
+  language: NpcChatLanguage = 'en'
+): { save: NpcChatSave; response: string; rapport: number; changed: boolean } {
+  if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
+  const previous = getNpcChatMemory(save, friendId);
+  const copy = SPECIAL_DATE_COPY[language];
+  const friendName = getWorldCharacter(friendId).name;
+
+  if (isNpcDating(previous)) {
+    return { save, response: friendName + ': ' + copy.already, rapport: previous.rapport, changed: false };
+  }
+  if (!canInviteNpcOnSpecialDate(previous)) {
+    return { save, response: friendName + ': ' + copy.locked, rapport: previous.rapport, changed: false };
+  }
+
+  const rapport = Math.min(20, previous.rapport + 2);
+  const response = friendName + ': ' + copy.accepted;
+  const memory: NpcChatMemory = {
+    ...previous,
+    messageCount: Math.min(100000, previous.messageCount + 1),
+    rapport,
+    recentMessages: [
+      ...previous.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
+      { role: 'player' as const, text: copy.request },
+      { role: 'npc' as const, text: response }
+    ].slice(-MAX_SAVED_MESSAGES_PER_NPC),
+    sharedMoments: [...(previous.sharedMoments ?? []).filter((moment) => moment !== 'special-date'), 'special-date'].slice(-12)
+  };
+  return { save: withNpcChatMemory(save, friendId, memory), response, rapport, changed: true };
 }
 
 function storyReply(text: string, friendId: string, language: NpcChatLanguage): string {
@@ -996,14 +1101,15 @@ export function getNpcEmoteResponse(friendId: string, emote: NpcEmote, language:
 }
 
 export type NpcHangoutKind = 'picnic' | 'stargazing' | 'photo' | 'stroll' | 'tea-date' | 'dance';
+type NpcSharedMomentKind = NpcHangoutKind | 'special-date';
 
-const HANGOUT_ACTIVITY_LABELS: Record<AppLanguage, Record<NpcHangoutKind, string>> = {
-  en: { picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together', stroll: 'went for a relaxed walk together', 'tea-date': 'shared a cozy tea date', dance: 'danced together' },
-  vi: { picnic: 'đi picnic cùng nhau', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau', stroll: 'đi dạo thong thả cùng nhau', 'tea-date': 'cùng hẹn hò uống trà', dance: 'cùng nhảy với nhau' },
-  ja: { picnic: '一緒にピクニックに行った', stargazing: '一緒に星を眺めた', photo: '一緒に写真を撮った', stroll: '一緒にのんびり散歩した', 'tea-date': '一緒にお茶デートをした', dance: '一緒に踊った' },
-  'zh-CN': { picnic: '一起野餐', stargazing: '一起看星星', photo: '一起拍了照片', stroll: '一起悠闲地散步', 'tea-date': '一起喝茶约会', dance: '一起跳舞' },
-  hi: { picnic: 'साथ में पिकनिक मनाई', stargazing: 'साथ में तारे देखे', photo: 'साथ में तस्वीर ली', stroll: 'साथ में आराम से टहले', 'tea-date': 'साथ में चाय पर डेट की', dance: 'साथ में नाचे' },
-  ko: { picnic: '함께 소풍을 갔어', stargazing: '함께 별을 봤어', photo: '함께 사진을 찍었어', stroll: '함께 여유롭게 산책했어', 'tea-date': '함께 차 데이트를 했어', dance: '함께 춤췄어' }
+const HANGOUT_ACTIVITY_LABELS: Record<AppLanguage, Record<NpcSharedMomentKind, string>> = {
+  en: { picnic: 'went on a picnic', stargazing: 'watched the stars together', photo: 'took a photo together', stroll: 'went for a relaxed walk together', 'tea-date': 'shared a cozy tea date', dance: 'danced together', 'special-date': 'went on our first special date together' },
+  vi: { picnic: 'đi picnic cùng nhau', stargazing: 'cùng ngắm sao', photo: 'chụp ảnh cùng nhau', stroll: 'đi dạo thong thả cùng nhau', 'tea-date': 'cùng hẹn hò uống trà', dance: 'cùng nhảy với nhau', 'special-date': 'cùng có buổi hẹn hò đặc biệt đầu tiên' },
+  ja: { picnic: '一緒にピクニックに行った', stargazing: '一緒に星を眺めた', photo: '一緒に写真を撮った', stroll: '一緒にのんびり散歩した', 'tea-date': '一緒にお茶デートをした', dance: '一緒に踊った', 'special-date': '一緒に初めての特別なデートをした' },
+  'zh-CN': { picnic: '一起野餐', stargazing: '一起看星星', photo: '一起拍了照片', stroll: '一起悠闲地散步', 'tea-date': '一起喝茶约会', dance: '一起跳舞', 'special-date': '一起度过了第一次特别约会' },
+  hi: { picnic: 'साथ में पिकनिक मनाई', stargazing: 'साथ में तारे देखे', photo: 'साथ में तस्वीर ली', stroll: 'साथ में आराम से टहले', 'tea-date': 'साथ में चाय पर डेट की', dance: 'साथ में नाचे', 'special-date': 'साथ में पहली खास डेट पर गए' },
+  ko: { picnic: '함께 소풍을 갔어', stargazing: '함께 별을 봤어', photo: '함께 사진을 찍었어', stroll: '함께 여유롭게 산책했어', 'tea-date': '함께 차 데이트를 했어', dance: '함께 춤췄어', 'special-date': '함께 첫 특별한 데이트를 했어' }
 };
 
 const HANGOUT_MEMORY_SENTENCES: Record<AppLanguage, (activity: string) => string> = {
@@ -1020,9 +1126,9 @@ function sharedMomentMemoryReply(
   memory: NpcChatMemory,
   language: AppLanguage
 ): string | null {
-  const latest = [...(memory.sharedMoments ?? [])].reverse().find((value): value is NpcHangoutKind =>
+  const latest = [...(memory.sharedMoments ?? [])].reverse().find((value): value is NpcSharedMomentKind =>
     value === 'picnic' || value === 'stargazing' || value === 'photo' ||
-    value === 'stroll' || value === 'tea-date' || value === 'dance'
+    value === 'stroll' || value === 'tea-date' || value === 'dance' || value === 'special-date'
   );
   if (!latest) return null;
   const friend = getWorldCharacter(friendId);
