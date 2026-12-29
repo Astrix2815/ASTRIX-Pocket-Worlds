@@ -2171,7 +2171,7 @@ export class PlayScene extends Phaser.Scene {
         this.cityFixtureGraphics.push(graphic);
       }
       document.documentElement.dataset.nexusCityRasterTreeArt=String(
-        NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='tree'&&this.cityFixtureImages.has(fixture.id)).length+'/18'
+        NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='tree'&&this.cityFixtureImages.has(fixture.id)).length+'/'+NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='tree').length
       );
       document.documentElement.dataset.nexusCityRasterPropArt=String(
         NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type!=='tree'&&this.cityFixtureImages.has(fixture.id)).length
