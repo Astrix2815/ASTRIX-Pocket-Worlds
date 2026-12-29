@@ -32,6 +32,12 @@ function hasLeastPrivilegeMuseumIdentityGrant(source) {
     /GRANT SELECT \("accountId", "providerId", "userId"\) ON TABLE neon_auth\.account TO pocket_worlds_api;/i.test(normalized) &&
     !/GRANT SELECT ON TABLE neon_auth\.account TO pocket_worlds_api;/i.test(normalized);
 }
+function hasLeastPrivilegeMuseumShareGrant(source) {
+  const normalized = source.replace(/\\s+/g, " ");
+  return /CREATE TABLE IF NOT EXISTS public\\.pocket_museum_public_shares/i.test(normalized) &&
+    /token_hash text NOT NULL UNIQUE/i.test(normalized) &&
+    /GRANT SELECT, INSERT, UPDATE, DELETE ON public\\.pocket_museum_public_shares TO pocket_worlds_api;/i.test(normalized);
+}
 
 /** Static, read-only migration validation. It never connects to or modifies a database. */
 export function verifyMigrations(directory = MIGRATIONS_DIRECTORY) {
@@ -69,6 +75,10 @@ export function verifyMigrations(directory = MIGRATIONS_DIRECTORY) {
     if (migrations[index].filename === "0008_astrix_museum_identity.sql" &&
         !hasLeastPrivilegeMuseumIdentityGrant(source)) {
       throw new Error("0008_astrix_museum_identity.sql must grant only the Discord identity columns required by the Museum bridge.");
+    }
+    if (migrations[index].filename === "0009_astrix_museum_public_shares.sql" &&
+        !hasLeastPrivilegeMuseumShareGrant(source)) {
+      throw new Error("0009_astrix_museum_public_shares.sql must store only hashed public tokens in the scoped share table.");
     }
   }
 
