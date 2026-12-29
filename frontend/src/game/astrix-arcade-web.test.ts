@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  AstrixArcadeWebApiError,
   AstrixArcadeWebClient,
   parseAstrixArcadeWebSession
 } from './astrix-arcade-web';
