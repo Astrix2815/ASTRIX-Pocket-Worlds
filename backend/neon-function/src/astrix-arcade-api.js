@@ -96,7 +96,7 @@ function validateBody(pathname, body) {
     }
     if (type === "control") {
       const actionId = String(body.actionId ?? "");
-      if (!/^astrix-web:[a-f0-9]{8,32}:\d{1,3}$/.test(actionId) && actionId.length > 128) {
+      if (!actionId || actionId.length > 128) {
         return { error: json({ error: "Arcade control identifier is invalid.", code: "INVALID_CONTROL" }, 400) };
       }
       const values = body.values === undefined ? [] : body.values;
