@@ -1275,6 +1275,24 @@ export class PlayScene extends Phaser.Scene {
     });
   };
 
+  private getNexusCityDistrictAt(position: AvatarPosition): string | null {
+    if (this.world.id !== 'astrix-multiverse-lobby') return null;
+    let nearestId: string | null = null;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    for (const district of NEXUS_CITY_DISTRICTS) {
+      for (const point of district.spawnPoints) {
+        const dx = position.x - point.x;
+        const dy = position.y - point.y;
+        const distance = dx * dx + dy * dy;
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestId = district.id;
+        }
+      }
+    }
+    return nearestId;
+  }
+
   private recordDailyActivityAction(
     activityIds: readonly string[],
     targetId?: string,
@@ -1553,6 +1571,8 @@ export class PlayScene extends Phaser.Scene {
     this.centerCamera();
     this.persistPlayerPosition();
     this.recordDailyActivityAction(['stroll']);
+    const districtId = this.getNexusCityDistrictAt(next);
+    if (districtId) this.recordDailyActivityAction(['visit-districts'], districtId);
     this.emitPosition();
   }
 
