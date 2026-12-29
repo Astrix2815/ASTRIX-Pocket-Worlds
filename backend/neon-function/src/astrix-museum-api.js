@@ -358,8 +358,11 @@ async function handleVisitorShare(request, env, dependencies) {
   // be copied into proxy/access logs. Read the opaque share token from a
   // dedicated Bearer header instead of accepting the Managed Auth JWT.
   const authorization = request.headers.get("authorization") ?? "";
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
-  const token = match?.[1] ?? "";
+  const separator = authorization.indexOf(" ");
+  const scheme = separator >= 0 ? authorization.slice(0, separator).toLowerCase() : "";
+  const token = scheme === "bearer" && separator >= 0
+    ? authorization.slice(separator + 1).trim()
+    : "";
   if (!TOKEN_PATTERN.test(token)) return json({ error: "Museum visitor link is invalid or expired.", code: "MUSEUM_SHARE_NOT_FOUND" }, 404);
   if (!env.DATABASE_URL) return json({ error: "Museum visitor service is unavailable.", code: "MUSEUM_SHARE_UNAVAILABLE" }, 503);
   try {
