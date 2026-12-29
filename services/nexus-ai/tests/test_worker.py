@@ -99,6 +99,109 @@ def test_run_agent_task_falls_back_to_local_qwen_and_gemma_after_gemini_quota(mo
     assert result["specialists_consulted"] == ["independent_qa_review"]
 
 
+def test_ollama_relay_readiness_requires_both_exact_installed_model_tags(monkeypatch):
+    calls = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "status": "ok",
+                "models": [
+                    {"name": "qwen3.5:4b"},
+                    {"model": "gemma3:4b"}
+                ]
+            }
+
+    class FakeClient:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return False
+
+        async def get(self, url, headers):
+            calls["url"] = url
+            calls["headers"] = headers
+            return FakeResponse()
+
+    monkeypatch.setattr(worker.httpx, "AsyncClient", lambda **_kwargs: FakeClient())
+    configured = settings()
+    assert asyncio.run(worker.ollama_relay_has_required_models(configured)) is True
+    assert calls["url"] == "https://relay.example/health"
+    assert calls["headers"]["Authorization"] == "Bearer " + "y" * 32
+
+    missing_gemma = FakeClient()
+    async def get_missing(_url, headers):
+        return SimpleNamespace(
+            raise_for_status=lambda: None,
+            json=lambda: {"status": "ok", "models": [{"name": "qwen3.5:4b"}]}
+        )
+    missing_gemma.get = get_missing
+    monkeypatch.setattr(worker.httpx, "AsyncClient", lambda **_kwargs: missing_gemma)
+    assert asyncio.run(worker.ollama_relay_has_required_models(configured)) is False
+
+
+def test_quota_fallback_does_not_replay_after_a_primary_tool_call(monkeypatch):
+    calls = []
+    class PartiallyExecutedGeminiStream:
+        async def stream_events(self):
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_qwen_code_auditor"))
+            )
+            raise RuntimeError(
+                "MidStreamFallbackError 429 RESOURCE_EXHAUSTED "
+                "generate_content_free_tier_requests Free Tier quota"
+            )
+
+    primary = object()
+    monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
+    monkeypatch.setattr("app.agents.build_agents", lambda _settings: (None, None, None, primary))
+    monkeypatch.setattr(worker, "ollama_relay_has_required_models", lambda _settings: calls.append("health") or True)
+    monkeypatch.setattr(Runner, "run_streamed", staticmethod(lambda *_args, **_kwargs: PartiallyExecutedGeminiStream()))
+
+    with pytest.raises(worker.GeminiFreeTierQuotaError, match="after a tool call had started"):
+        asyncio.run(worker.run_agent_task(settings(), {"task": "Make a code change", "context": ""}))
+    assert calls == []
+
+
+def test_quota_fallback_does_not_report_success_without_a_gemma_tool_event(monkeypatch):
+    class FailedGeminiStream:
+        async def stream_events(self):
+            raise RuntimeError(
+                "MidStreamFallbackError 429 RESOURCE_EXHAUSTED "
+                "generate_content_free_tier_requests Free Tier quota"
+            )
+            yield None
+
+    class LocalStreamWithoutQa:
+        is_complete = True
+        final_output = "Qwen returned a summary without invoking Gemma."
+
+        async def stream_events(self):
+            if False:
+                yield None
+
+    primary, fallback = object(), object()
+    monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
+    monkeypatch.setattr("app.agents.build_agents", lambda _settings: (None, None, None, primary))
+    monkeypatch.setattr("app.agents.build_local_quota_fallback_supervisor", lambda _settings: fallback)
+    monkeypatch.setattr(worker, "ollama_relay_has_required_models", lambda _settings: _ready_local())
+    async def _ready_local():
+        return True
+
+    def fake_runner(supervisor, *_args, **_kwargs):
+        return FailedGeminiStream() if supervisor is primary else LocalStreamWithoutQa()
+    monkeypatch.setattr(Runner, "run_streamed", staticmethod(fake_runner))
+
+    with pytest.raises(worker.LocalQuotaFallbackError, match="Gemma QA tool was not observed"):
+        asyncio.run(worker.run_agent_task(settings(), {"task": "Audit code", "context": "Source diff"}))
+
+
 def test_run_agent_task_reports_gemini_quota_when_local_relay_is_unavailable(monkeypatch):
     class FailedGeminiStream:
         async def stream_events(self):
