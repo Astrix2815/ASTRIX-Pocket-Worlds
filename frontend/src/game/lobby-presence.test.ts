@@ -203,18 +203,18 @@ describe('public Central Lobby presence', () => {
     expect(client.isConnected).toBe(true);
     expect(client.joinedWithPrivateInvitation).toBe(false);
     expect(client.players).toEqual([
-      { id: 'local-player', displayName: 'Mira', x: 24, y: 18, self: true },
+      { id: 'local-player', displayName: 'Mira', x: 65, y: 65, self: true },
       { id: 'remote-player', displayName: 'Pip', x: 20, y: 18 }
     ]);
     expect(onPlayers).toHaveBeenCalledWith(client.players);
 
-    client.updatePosition(25, 18);
+    client.updatePosition(66, 65);
     client.sendEmote('wave');
     const socket = MockLobbyWebSocket.instances[0];
     expect(socket?.sent.filter((message) => ['join', 'move', 'emote'].includes(String(message.type)))
       .map((message) => message.type)).toEqual(['join', 'move', 'emote']);
-    expect(socket?.sent.find((message) => message.type === 'move')).toMatchObject({ x: 25, y: 18 });
-    expect(client.players.find((player) => player.self)).toMatchObject({ x: 25, y: 18 });
+    expect(socket?.sent.find((message) => message.type === 'move')).toMatchObject({ x: 66, y: 65 });
+    expect(client.players.find((player) => player.self)).toMatchObject({ x: 66, y: 65 });
     expect(socket?.sent.find((message) => message.type === 'emote')).toMatchObject({ emote: 'wave' });
 
     socket?.onmessage?.({ data: JSON.stringify({
@@ -251,7 +251,7 @@ describe('public Central Lobby presence', () => {
     const client = new LobbyPresenceClient('ws://localhost:8080/lobby', { onStatus }, testAccessToken);
     await client.join('Mira', 24, 18, 'friends-room');
     const firstSocket = MockLobbyWebSocket.instances[0];
-    client.updatePosition(25, 18);
+    client.updatePosition(66, 65);
     vi.advanceTimersByTime(20);
     client.updatePosition(27, 19);
     expect(firstSocket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
@@ -352,7 +352,7 @@ describe('public Central Lobby presence', () => {
     await client.join('Wanderer', 119, 119);
     const socket = MockLobbyWebSocket.instances[0];
 
-    client.updatePosition(25, 18);
+    client.updatePosition(66, 65);
     vi.advanceTimersByTime(20);
     client.updatePosition(26, 18);
     client.updatePosition(27, 18);
@@ -404,7 +404,7 @@ describe('public Central Lobby presence', () => {
     await client.join('Wanderer');
     const socket = MockLobbyWebSocket.instances[0];
 
-    client.updatePosition(25, 18);
+    client.updatePosition(66, 65);
     vi.advanceTimersByTime(10);
     client.updatePosition(26, 18);
     client.leave();
@@ -421,8 +421,8 @@ describe('public Central Lobby presence', () => {
     const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
     await client.join('Wanderer');
     const socket = MockLobbyWebSocket.instances[0];
-    client.updatePosition(25, 18);
-    client.updatePosition(25, 18);
+    client.updatePosition(66, 65);
+    client.updatePosition(66, 65);
     client.updatePosition(48, 18);
     expect(socket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
     client.leave();
