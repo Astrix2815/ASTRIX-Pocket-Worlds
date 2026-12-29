@@ -1051,8 +1051,6 @@ export function drawCityFixture(
 ): void {
   const x = Math.round(centerX);
   const y = Math.round(centerY);
-  const cx = x;
-  const cy = y;
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
 
   if(type==='world-tree'){
