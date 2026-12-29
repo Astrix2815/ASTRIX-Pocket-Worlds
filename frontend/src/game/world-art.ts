@@ -632,9 +632,7 @@ export function drawWorldDecoration(
                 : identity.includes('cottage') ? 0 : seed % 8
     : type === 'tree'
       ? explicitTreeVariant ? (Number(explicitTreeVariant[1]) - 1) % 12 : seed % 12
-      : seed % 4;
-
-  if (type === 'tree') {
+      : seed % 4;  if (type === 'tree') {
     // Twelve distinct code-drawn tree silhouettes replace mismatched smooth
     // atlas crops. Every crown uses the shared 2px pixel grammar, upper-left
     // highlights and grounded foot shadow as the buildings and residents.
@@ -718,14 +716,14 @@ export function drawWorldDecoration(
       const taper=row===0||row===rows.length-1?edgeInset*3:edgeInset;
       const rowWidth=Math.max(10,width-taper*2);
       const left=cx-Math.floor(rowWidth/2);
-      pixel(graphics,palette.shade,left-4,cy+2,rowWidth+8,rowHeight,0.98);
+      pixel(graphics,palette.shade,left-4,y+2,rowWidth+8,rowHeight,0.98);
       pixel(graphics,palette.base,left,y,rowWidth,rowHeight-2,0.99);
       if(row<=Math.floor(rows.length*0.58)){
         const highlightWidth=Math.max(6,Math.floor(rowWidth*0.36));
         pixel(graphics,palette.light,left+4+((seed>>(row%8))&3)*2,y,highlightWidth,2,0.88);
       }
       if(!pine&&row>1&&row<rows.length-2&&(seed>>(row+5))%3===0){
-        pixel(graphics,palette.shade,left+rowWidth-12,cy+2,8,2,0.78);
+        pixel(graphics,palette.shade,left+rowWidth-12,y+2,8,2,0.78);
       }
     });
 
@@ -754,8 +752,8 @@ export function drawWorldDecoration(
       ] as const;
       for(const bud of budPairs){
         pixel(graphics,0xf2c0b4,bud.x,bud.y,4,4,0.94);
-        pixel(graphics,0xffebc7,bud.cx+2,bud.cy+2,2,2,0.98);
-        pixel(graphics,0x8fb46d,bud.cx+2,bud.cy+4,2,2,0.86);
+        pixel(graphics,0xffebc7,bud.x+2,bud.y+2,2,2,0.98);
+        pixel(graphics,0x8fb46d,bud.x+2,bud.y+4,2,2,0.86);
       }
     }
     if(season==='winter'){
@@ -865,14 +863,14 @@ export function drawWorldDecoration(
       { x: cx + 13, y: cy + 1, color: variant & 2 ? 0x9f85c0 : 0x8c6aa0 }
     ];
     for (const [index,bloom] of blooms.entries()) {
-      stroke(graphics,0x477a45,2,bloom.x,bloom.cy+6,bloom.cx-1,cy+10,0.92);
-      oval(graphics,0x6b9e50,bloom.cx-8,cy+5,11,5,0.94);
-      oval(graphics,0x7eaa58,bloom.cx+1,cy+6,10,5,0.94);
-      oval(graphics,bloom.color,bloom.cx-5,bloom.cy-1,9,8,0.98);
-      oval(graphics,bloom.color,bloom.cx+1,bloom.cy-5,9,8,0.98);
-      oval(graphics,bloom.color,bloom.cx+5,bloom.cy+1,8,7,0.98);
+      stroke(graphics,0x477a45,2,bloom.x,bloom.y+6,bloom.x-1,cy+10,0.92);
+      oval(graphics,0x6b9e50,bloom.x-8,cy+5,11,5,0.94);
+      oval(graphics,0x7eaa58,bloom.x+1,cy+6,10,5,0.94);
+      oval(graphics,bloom.color,bloom.x-5,bloom.y-1,9,8,0.98);
+      oval(graphics,bloom.color,bloom.x+1,bloom.y-5,9,8,0.98);
+      oval(graphics,bloom.color,bloom.x+5,bloom.y+1,8,7,0.98);
       oval(graphics,index===1?0xffe3a0:0xf2d18d,bloom.x,bloom.y,5,5,1);
-      pixel(graphics,0x3d7044,bloom.cx+5,cy+5,5,2,0.90);
+      pixel(graphics,0x3d7044,bloom.x+5,cy+5,5,2,0.90);
     }
     return;
   }
@@ -1069,45 +1067,45 @@ export function drawCityFixture(
 
     // A broad ground shadow and five tiers of buttress roots make the landmark
     // read as a world-scale organism before the viewer reaches the trunk.
-    oval(graphics,0x1d342d,cx+4,cy+42,540,86,0.44);
-    oval(graphics,0x3c5942,x,cy+34,432,58,0.36);
+    oval(graphics,0x1d342d,x+4,y+42,540,86,0.44);
+    oval(graphics,0x3c5942,x,y+34,432,58,0.36);
     for(let root=0;root<12;root++){
       const side=root%2===0?-1:1;
       const lane=Math.floor(root/2);
       const reach=104+lane*19;
-      const endY=cy+48+(lane%3)*13;
-      const bendX=cx+side*(34+lane*5);
-      const midX=cx+side*(34+reach*0.42);
-      const farX=cx+side*reach;
-      stroke(graphics,0x392f2a,18,cx+side*13,cy+10,bendX,cy+28,0.98);
-      stroke(graphics,0x594333,16,bendX,cy+28,midX,endY-9,0.98);
+      const endY=y+48+(lane%3)*13;
+      const bendX=x+side*(34+lane*5);
+      const midX=x+side*(34+reach*0.42);
+      const farX=x+side*reach;
+      stroke(graphics,0x392f2a,18,x+side*13,y+10,bendX,y+28,0.98);
+      stroke(graphics,0x594333,16,bendX,y+28,midX,endY-9,0.98);
       stroke(graphics,0x76543a,12,midX,endY-9,farX,endY,0.99);
-      stroke(graphics,0xa47a4d,4,cx+side*17,cy+10,bendX+side*5,cy+26,0.96);
-      stroke(graphics,0xb98b56,2,bendX+side*4,cy+27,farX-side*15,endY-4,0.88);
+      stroke(graphics,0xa47a4d,4,x+side*17,y+10,bendX+side*5,y+26,0.96);
+      stroke(graphics,0xb98b56,2,bendX+side*4,y+27,farX-side*15,endY-4,0.88);
     }
     // Main trunk: layered, twisting bark columns, not a narrow brown rectangle.
-    stroke(graphics,0x332b27,112,cx-4,cy+18,cx-19,cy-130,0.99);
-    stroke(graphics,0x45352c,104,cx-19,cy-130,cx+4,cy-280,0.99);
-    stroke(graphics,0x513b2e,88,cx+4,cy-280,cx+24,cy-438,0.99);
-    stroke(graphics,0x6d4932,72,cx-15,cy+8,cx-26,cy-128,0.99);
-    stroke(graphics,0x815739,66,cx-26,cy-128,cx-1,cy-275,0.99);
-    stroke(graphics,0x946642,48,cx-1,cy-275,cx+20,cy-433,0.98);
-    stroke(graphics,0xb07d4a,18,cx-34,cy-12,cx-48,cy-150,0.94);
-    stroke(graphics,0xb88750,14,cx-45,cy-150,cx-22,cy-292,0.9);
-    stroke(graphics,0xc3965e,10,cx-18,cy-291,cx+6,cy-420,0.88);
-    stroke(graphics,0x3a2e28,24,cx+34,cy-8,cx+48,cy-148,0.96);
-    stroke(graphics,0x5c402f,20,cx+48,cy-148,cx+35,cy-290,0.96);
-    stroke(graphics,0x765139,16,cx+35,cy-290,cx+48,cy-430,0.94);
+    stroke(graphics,0x332b27,112,x-4,y+18,x-19,y-130,0.99);
+    stroke(graphics,0x45352c,104,x-19,y-130,x+4,y-280,0.99);
+    stroke(graphics,0x513b2e,88,x+4,y-280,x+24,y-438,0.99);
+    stroke(graphics,0x6d4932,72,x-15,y+8,x-26,y-128,0.99);
+    stroke(graphics,0x815739,66,x-26,y-128,x-1,y-275,0.99);
+    stroke(graphics,0x946642,48,x-1,y-275,x+20,y-433,0.98);
+    stroke(graphics,0xb07d4a,18,x-34,y-12,x-48,y-150,0.94);
+    stroke(graphics,0xb88750,14,x-45,y-150,x-22,y-292,0.9);
+    stroke(graphics,0xc3965e,10,x-18,y-291,x+6,y-420,0.88);
+    stroke(graphics,0x3a2e28,24,x+34,y-8,x+48,y-148,0.96);
+    stroke(graphics,0x5c402f,20,x+48,y-148,x+35,y-290,0.96);
+    stroke(graphics,0x765139,16,x+35,y-290,x+48,y-430,0.94);
     // Bark ridges and old scars follow the trunk's twisting grain.
     for(let ridge=0;ridge<13;ridge++){
       const offset=(ridge-6)*8;
       const drift=(ridge%3-1)*15;
       stroke(graphics,ridge%3===0?0x3b2e27:0x9a6b43,2,
-        snapPixel(cx+offset),snapPixel(cy+8),
-        snapPixel(cx+offset+drift),snapPixel(cy-112),0.88);
+        snapPixel(x+offset),snapPixel(y+8),
+        snapPixel(x+offset+drift),snapPixel(y-112),0.88);
       stroke(graphics,ridge%2===0?0x6f4a34:0xb18352,2,
-        snapPixel(cx+offset+drift),snapPixel(cy-112),
-        snapPixel(cx+offset-drift*0.35),snapPixel(cy-225),0.84);
+        snapPixel(x+offset+drift),snapPixel(y-112),
+        snapPixel(x+offset-drift*0.35),snapPixel(y-225),0.84);
     }
     // Huge primary limbs split into a network of branch arms that carry the crown.
     const branchPaths=[
@@ -1118,9 +1116,9 @@ export function drawCityFixture(
     for(let index=0;index<branchPaths.length;index++){
       const [sx,sy,mx,my,ex,ey]=branchPaths[index]!;
       const width=index<4?34:24;
-      stroke(graphics,0x3d3028,width,cx+sx,cy+sy,cx+mx,cy+my,0.99);
-      stroke(graphics,0x62422f,width-8,cx+mx,cy+my,cx+ex,cy+ey,0.99);
-      stroke(graphics,0x9a6b40,4,cx+sx-4,cy+sy,cx+mx-4,cy+my,0.9);
+      stroke(graphics,0x3d3028,width,x+sx,y+sy,x+mx,y+my,0.99);
+      stroke(graphics,0x62422f,width-8,x+mx,y+my,x+ex,y+ey,0.99);
+      stroke(graphics,0x9a6b40,4,x+sx-4,y+sy,x+mx-4,y+my,0.9);
     }
 
     // Separate canopy masses build a broad, layered crown with visible gaps
@@ -1140,22 +1138,22 @@ export function drawCityFixture(
     ];
     for(const [index,crown] of crowns.entries()){
       const [base,light]=palette[index%palette.length]!;
-      oval(graphics,0x1e3b31,cx+crown.dx+6,cy+crown.dy+12,crown.w+22,crown.h+18,0.66);
-      oval(graphics,0x274c37,cx+crown.dx,cy+crown.dy,crown.w+8,crown.h+8,0.98);
-      oval(graphics,base,cx+crown.dx-4,cy+crown.dy-6,crown.w,crown.h,0.99);
-      oval(graphics,light,cx+crown.dx-crown.w*0.16,cy+crown.dy-crown.h*0.23,crown.w*0.52,crown.h*0.34,0.9);
-      pixel(graphics,light,cx+crown.dx-crown.w*0.2,cy+crown.dy-crown.h*0.22,18,8,0.88);
+      oval(graphics,0x1e3b31,x+crown.dx+6,y+crown.dy+12,crown.w+22,crown.h+18,0.66);
+      oval(graphics,0x274c37,x+crown.dx,y+crown.dy,crown.w+8,crown.h+8,0.98);
+      oval(graphics,base,x+crown.dx-4,y+crown.dy-6,crown.w,crown.h,0.99);
+      oval(graphics,light,x+crown.dx-crown.w*0.16,y+crown.dy-crown.h*0.23,crown.w*0.52,crown.h*0.34,0.9);
+      pixel(graphics,light,x+crown.dx-crown.w*0.2,y+crown.dy-crown.h*0.22,18,8,0.88);
       for(let leaf=0;leaf<7;leaf++){
-        const lx=snapPixel(cx+crown.dx-crown.w*0.38+((seed>>>(leaf%8))&63)+leaf*3);
-        const ly=snapPixel(cy+crown.dy-crown.h*0.25+((seed>>>(leaf%7+1))&31));
+        const lx=snapPixel(x+crown.dx-crown.w*0.38+((seed>>>(leaf%8))&63)+leaf*3);
+        const ly=snapPixel(y+crown.dy-crown.h*0.25+((seed>>>(leaf%7+1))&31));
         pixel(graphics,index%3===1&&season==='spring'?0xe5a8bc:light,lx,ly,4,4,0.96);
       }
     }
     // Cascading secondary foliage, blossom points and small golden seed-lights.
     for(let leaf=0;leaf<92;leaf++){
       const hash=hashCell(leaf,Math.floor(x/2),seed);
-      const lx=snapPixel(cx-296+(hash%592));
-      const ly=snapPixel(cy-548+((hash>>>10)%208));
+      const lx=snapPixel(x-296+(hash%592));
+      const ly=snapPixel(y-548+((hash>>>10)%208));
       const seasonColor=season==='autumn'?(leaf%3===0?0xe7a65a:leaf%3===1?0xc97855:0xa75c43)
         :season==='winter'?(leaf%3===0?0xdce8d9:leaf%3===1?0xa8c8bf:0x789b91)
           :season==='spring'?(leaf%3===0?0xe8b2c1:leaf%3===1?0xc7de95:0x9fc979)
@@ -1165,79 +1163,79 @@ export function drawCityFixture(
     }
     // Draping vines and branch moss emphasise the vertical scale.
     for(let vine=0;vine<8;vine++){
-      const vx=cx-220+vine*62;
-      const startY=cy-400+(vine%3)*24;
+      const vx=x-220+vine*62;
+      const startY=y-400+(vine%3)*24;
       const endY=startY+38+(vine%4)*21;
       stroke(graphics,0x315c3d,4,vx,startY,vx+(vine%2?12:-10),endY,0.96);
       stroke(graphics,0x79a568,2,vx-2,startY+8,vx+(vine%2?9:-9),endY-4,0.82);
     }
     // An elevated living walkway with tiny cabins and warm hanging lanterns.
-    stroke(graphics,0x49372b,12,cx-184,cy-410,cx+178,cy-405,0.96);
-    stroke(graphics,0xb68a55,4,cx-184,cy-408,cx+178,cy-403,0.96);
+    stroke(graphics,0x49372b,12,x-184,y-410,x+178,y-405,0.96);
+    stroke(graphics,0xb68a55,4,x-184,y-408,x+178,y-403,0.96);
     for(let plank=0;plank<17;plank++){
-      const px=cx-166+plank*20;
-      stroke(graphics,0x61452f,3,px,cy-406,px+5,cy-394,0.95);
+      const px=x-166+plank*20;
+      stroke(graphics,0x61452f,3,px,y-406,px+5,y-394,0.95);
     }
     for(const cabin of [{dx:-164,dy:-442},{dx:154,dy:-435}]){
-      pixel(graphics,0x4a3c32,cx+cabin.dx-16,cy+cabin.dy,34,26,0.98);
-      pixel(graphics,0xa8764b,cx+cabin.dx-21,cy+cabin.dy-9,42,12,0.98);
-      pixel(graphics,0xd7b77c,cx+cabin.dx-4,cy+cabin.dy+7,8,14,0.99);
-      pixel(graphics,0xffd88b,cx+cabin.dx+2,cy+cabin.dy+10,3,6,0.95);
+      pixel(graphics,0x4a3c32,x+cabin.dx-16,y+cabin.dy,34,26,0.98);
+      pixel(graphics,0xa8764b,x+cabin.dx-21,y+cabin.dy-9,42,12,0.98);
+      pixel(graphics,0xd7b77c,x+cabin.dx-4,y+cabin.dy+7,8,14,0.99);
+      pixel(graphics,0xffd88b,x+cabin.dx+2,y+cabin.dy+10,3,6,0.95);
     }
     for(let lantern=0;lantern<7;lantern++){
-      const lx=cx-150+lantern*50,ly=cy-388+(lantern%2)*5;
+      const lx=x-150+lantern*50,ly=y-388+(lantern%2)*5;
       stroke(graphics,0x694b31,2,lx,ly-8,lx,ly,0.9);
       oval(graphics,0xe4b65f,lx,ly+4,14,18,0.22);
       pixel(graphics,0xffe2a0,lx-2,ly+2,4,6,0.99);
     }
 
     // Heartlight hollow in the upper trunk: warm core nested in living bark.
-    oval(graphics,0x201f2a,cx+8,cy-285,94,108,0.34);
-    oval(graphics,0x2b2929,cx+8,cy-286,66,82,0.98);
-    oval(graphics,0x9b6b3f,cx+8,cy-287,42,58,0.98);
-    oval(graphics,0xf0c16d,cx+8,cy-294,24,34,0.98);
-    pixel(graphics,0xffebba,cx+2,cy-302,12,12,0.98);
-    stroke(graphics,0x322923,6,cx-34,cy-240,cx-23,cy-326,0.96);
-    stroke(graphics,0x322923,6,cx+48,cy-246,cx+40,cy-327,0.96);
+    oval(graphics,0x201f2a,x+8,y-285,94,108,0.34);
+    oval(graphics,0x2b2929,x+8,y-286,66,82,0.98);
+    oval(graphics,0x9b6b3f,x+8,y-287,42,58,0.98);
+    oval(graphics,0xf0c16d,x+8,y-294,24,34,0.98);
+    pixel(graphics,0xffebba,x+2,y-302,12,12,0.98);
+    stroke(graphics,0x322923,6,x-34,y-240,x-23,y-326,0.96);
+    stroke(graphics,0x322923,6,x+48,y-246,x+40,y-327,0.96);
 
     // The base opens into a natural root arch, sanctuary stair and two falls.
-    oval(graphics,0x182d2a,cx+2,cy-12,88,104,0.98);
-    oval(graphics,0x4b392d,cx+2,cy-18,60,78,0.98);
-    oval(graphics,0x9b7bff,cx+2,cy-20,28,42,0.16);
-    pixel(graphics,0xf0cf85,cx-9,cy-30,18,31,0.99);
-    pixel(graphics,0x483b31,cx-29,cy+18,58,8,0.98);
+    oval(graphics,0x182d2a,x+2,y-12,88,104,0.98);
+    oval(graphics,0x4b392d,x+2,y-18,60,78,0.98);
+    oval(graphics,0x9b7bff,x+2,y-20,28,42,0.16);
+    pixel(graphics,0xf0cf85,x-9,y-30,18,31,0.99);
+    pixel(graphics,0x483b31,x-29,y+18,58,8,0.98);
     for(let step=0;step<6;step++){
       const width=58-step*7;
-      pixel(graphics,0x7c8977,cx-width/2,cy+28+step*7,width,4,0.96);
-      pixel(graphics,0xc1b894,cx-width/2,cy+28+step*7,width,2,0.86);
+      pixel(graphics,0x7c8977,x-width/2,y+28+step*7,width,4,0.96);
+      pixel(graphics,0xc1b894,x-width/2,y+28+step*7,width,2,0.86);
     }
     for(const side of [-1,1] as const){
-      const fallX=cx+side*220;
-      stroke(graphics,0x2d7284,8,fallX,cy-2,fallX+side*6,cy+65,0.9);
-      stroke(graphics,0x79c6c3,3,fallX+side*5,cy+4,fallX+side*8,cy+58,0.92);
-      oval(graphics,0x4e9ca3,fallX+side*8,cy+69,54,18,0.56);
-      pixel(graphics,0xd0eee0,fallX+side*9,cy+64,14,3,0.86);
+      const fallX=x+side*220;
+      stroke(graphics,0x2d7284,8,fallX,y-2,fallX+side*6,y+65,0.9);
+      stroke(graphics,0x79c6c3,3,fallX+side*5,y+4,fallX+side*8,y+58,0.92);
+      oval(graphics,0x4e9ca3,fallX+side*8,y+69,54,18,0.56);
+      pixel(graphics,0xd0eee0,fallX+side*9,y+64,14,3,0.86);
     }
     // Moss, flowers and crystal pin-lights cling to the oldest roots.
     for(let tuft=0;tuft<26;tuft++){
       const side=tuft%2===0?-1:1;
-      const tx=snapPixel(cx+side*(32+(tuft*17)%210));
-      const ty=snapPixel(cy+22+(tuft%5)*9);
+      const tx=snapPixel(x+side*(32+(tuft*17)%210));
+      const ty=snapPixel(y+22+(tuft%5)*9);
       pixel(graphics,tuft%3===0?0x9bc879:tuft%3===1?0x557f4e:0x739e5c,tx,ty,8,4,0.95);
       if(tuft%4===0)pixel(graphics,0xe3b7a7,tx+2,ty-4,4,4,0.96);
     }
-    pixel(graphics,0x9b7bff,cx-7,cy-90,14,18,0.88);
-    pixel(graphics,0xdcc9ff,cx-3,cy-88,6,10,0.98);
+    pixel(graphics,0x9b7bff,x-7,y-90,14,18,0.88);
+    pixel(graphics,0xdcc9ff,x-3,y-88,6,10,0.98);
     return;
   }
   if(type==='songbird'||type==='butterfly'||type==='rabbit'||type==='squirrel'||type==='pond-fish'||type==='bird-nest'||type==='firefly-cluster'){
-    if(type==='songbird'){oval(graphics,0x33463a,x,cy+8,26,8,0.18);oval(graphics,0x4d8e9a,x,cy-3,16,12,0.98);oval(graphics,0x80bac0,cx-2,cy-7,10,8,0.98);pixel(graphics,0x29343a,cx+2,cy-9,3,3,0.98);pixel(graphics,0xe6b56c,cx+7,cy-5,6,3,0.98);stroke(graphics,0x6b5540,2,cx-2,cy+3,cx-4,cy+9,0.96);stroke(graphics,0x6b5540,2,cx+3,cy+3,cx+4,cy+9,0.96);}
-    else if(type==='butterfly'){stroke(graphics,0x493c3a,2,x,cy-3,x,cy+7,0.98);oval(graphics,0xd88eaa,cx-8,cy-3,11,12,0.96);oval(graphics,0x9b7bff,cx+8,cy-3,11,12,0.96);oval(graphics,0xe9b45f,cx-7,cy-8,8,8,0.96);oval(graphics,0x55c8e8,cx+7,cy-8,8,8,0.96);pixel(graphics,0xffe6b4,cx-2,cy-4,3,3,0.98);pixel(graphics,0xffe6b4,cx+2,cy-4,3,3,0.98);}
-    else if(type==='rabbit'){oval(graphics,0x344638,x,cy+10,28,8,0.2);oval(graphics,0xe5dfd0,x,y,19,15,0.98);oval(graphics,0xe5dfd0,cx-5,cy-13,6,18,0.98);oval(graphics,0xe5dfd0,cx+5,cy-14,6,19,0.98);pixel(graphics,0x9f7180,cx-4,cy-16,3,10,0.95);pixel(graphics,0x9f7180,cx+6,cy-16,3,10,0.95);pixel(graphics,0x473a3b,cx+4,cy-2,3,3,0.98);pixel(graphics,0xd88eaa,cx+8,cy+2,3,3,0.98);}
-    else if(type==='squirrel'){oval(graphics,0x344638,x,cy+10,27,8,0.2);oval(graphics,0xa86d45,x,cy+1,15,18,0.98);oval(graphics,0xc58b59,cx-8,cy-11,12,14,0.98);oval(graphics,0xa86d45,cx+12,cy-7,10,18,0.98);pixel(graphics,0x49352d,cx+2,cy-8,3,3,0.98);pixel(graphics,0xd8b66b,cx+8,cy-1,5,3,0.98);pixel(graphics,0x76503a,cx-3,cy+13,5,3,0.98);}
-    else if(type==='pond-fish'){oval(graphics,0x2c7180,x,cy+5,36,15,0.22);oval(graphics,0xe5a45e,x,y,20,10,0.98);pixel(graphics,0xf4d49a,cx-5,cy-2,7,5,0.98);pixel(graphics,0xc97961,cx+7,cy-2,5,5,0.98);pixel(graphics,0x283b43,cx+5,cy-3,2,2,0.98);pixel(graphics,0xe5a45e,cx-14,cy-4,7,8,0.98);}
-    else if(type==='bird-nest'){oval(graphics,0x694a35,x,cy+2,30,12,0.98);for(let twig=0;twig<7;twig++)stroke(graphics,twig%2?0xb58a59:0x79563a,2,cx-12+twig*4,cy-4,cx-8+twig*4,cy+5,0.96);oval(graphics,0xd8b66b,cx-5,cy-4,8,7,0.98);oval(graphics,0xe5d8bb,cx+5,cy-4,8,7,0.98);}
-    else{for(let glow=0;glow<7;glow++){const gx=cx-18+glow*6,gy=cy-9+(glow%3)*5;oval(graphics,0x9b7bff,gx,gy,11,11,0.16);pixel(graphics,glow%2?0xf3e7a5:0x9fe5cf,gx,gy,3,3,0.98);}}
+    if(type==='songbird'){oval(graphics,0x33463a,x,y+8,26,8,0.18);oval(graphics,0x4d8e9a,x,y-3,16,12,0.98);oval(graphics,0x80bac0,x-2,y-7,10,8,0.98);pixel(graphics,0x29343a,x+2,y-9,3,3,0.98);pixel(graphics,0xe6b56c,x+7,y-5,6,3,0.98);stroke(graphics,0x6b5540,2,x-2,y+3,x-4,y+9,0.96);stroke(graphics,0x6b5540,2,x+3,y+3,x+4,y+9,0.96);}
+    else if(type==='butterfly'){stroke(graphics,0x493c3a,2,x,y-3,x,y+7,0.98);oval(graphics,0xd88eaa,x-8,y-3,11,12,0.96);oval(graphics,0x9b7bff,x+8,y-3,11,12,0.96);oval(graphics,0xe9b45f,x-7,y-8,8,8,0.96);oval(graphics,0x55c8e8,x+7,y-8,8,8,0.96);pixel(graphics,0xffe6b4,x-2,y-4,3,3,0.98);pixel(graphics,0xffe6b4,x+2,y-4,3,3,0.98);}
+    else if(type==='rabbit'){oval(graphics,0x344638,x,y+10,28,8,0.2);oval(graphics,0xe5dfd0,x,y,19,15,0.98);oval(graphics,0xe5dfd0,x-5,y-13,6,18,0.98);oval(graphics,0xe5dfd0,x+5,y-14,6,19,0.98);pixel(graphics,0x9f7180,x-4,y-16,3,10,0.95);pixel(graphics,0x9f7180,x+6,y-16,3,10,0.95);pixel(graphics,0x473a3b,x+4,y-2,3,3,0.98);pixel(graphics,0xd88eaa,x+8,y+2,3,3,0.98);}
+    else if(type==='squirrel'){oval(graphics,0x344638,x,y+10,27,8,0.2);oval(graphics,0xa86d45,x,y+1,15,18,0.98);oval(graphics,0xc58b59,x-8,y-11,12,14,0.98);oval(graphics,0xa86d45,x+12,y-7,10,18,0.98);pixel(graphics,0x49352d,x+2,y-8,3,3,0.98);pixel(graphics,0xd8b66b,x+8,y-1,5,3,0.98);pixel(graphics,0x76503a,x-3,y+13,5,3,0.98);}
+    else if(type==='pond-fish'){oval(graphics,0x2c7180,x,y+5,36,15,0.22);oval(graphics,0xe5a45e,x,y,20,10,0.98);pixel(graphics,0xf4d49a,x-5,y-2,7,5,0.98);pixel(graphics,0xc97961,x+7,y-2,5,5,0.98);pixel(graphics,0x283b43,x+5,y-3,2,2,0.98);pixel(graphics,0xe5a45e,x-14,y-4,7,8,0.98);}
+    else if(type==='bird-nest'){oval(graphics,0x694a35,x,y+2,30,12,0.98);for(let twig=0;twig<7;twig++)stroke(graphics,twig%2?0xb58a59:0x79563a,2,x-12+twig*4,y-4,x-8+twig*4,y+5,0.96);oval(graphics,0xd8b66b,x-5,y-4,8,7,0.98);oval(graphics,0xe5d8bb,x+5,y-4,8,7,0.98);}
+    else{for(let glow=0;glow<7;glow++){const gx=x-18+glow*6,gy=y-9+(glow%3)*5;oval(graphics,0x9b7bff,gx,gy,11,11,0.16);pixel(graphics,glow%2?0xf3e7a5:0x9fe5cf,gx,gy,3,3,0.98);}}
     return;
   }
   if(type==='tree'){
@@ -1247,111 +1245,111 @@ export function drawCityFixture(
 
   // Ecosystem and four-season festival props. Visual-only: no collision or save data.
   if (type === 'fern') {
-    oval(graphics,0x344d3b,x,cy+9,34,9,0.2);
+    oval(graphics,0x344d3b,x,y+9,34,9,0.2);
     for(let frond=0;frond<7;frond++){
-      const side=frond%2===0?-1:1, height=18+((seed>>>(frond*2))&3)*4, baseX=cx+(frond-3)*4;
-      stroke(graphics,0x426d49,3,baseX,cy+9,baseX+side*5,cy-height,0.96);
+      const side=frond%2===0?-1:1, height=18+((seed>>>(frond*2))&3)*4, baseX=x+(frond-3)*4;
+      stroke(graphics,0x426d49,3,baseX,y+9,baseX+side*5,y-height,0.96);
       for(let pair=0;pair<3;pair++){
-        const py=cy+5-pair*5;
+        const py=y+5-pair*5;
         pixel(graphics,pair%2?0x77a95f:0x5c9254,baseX+side*(pair*3+3),py,8,4,0.96);
         pixel(graphics,0xa9c779,baseX+side*(pair*3+4),py,4,2,0.9);
       }
     }
-    pixel(graphics,0xc2d9a0,cx-2,cy-18,4,2,0.9);
+    pixel(graphics,0xc2d9a0,x-2,y-18,4,2,0.9);
     return;
   }
   if (type === 'mushroom-cluster') {
-    oval(graphics,0x33483b,x,cy+8,38,10,0.22);
+    oval(graphics,0x33483b,x,y+8,38,10,0.22);
     for(let cap=0;cap<5;cap++){
-      const mx=cx-13+cap*7,my=cy-4-(cap%2)*5;
+      const mx=x-13+cap*7,my=y-4-(cap%2)*5;
       pixel(graphics,0xeee5c8,mx+2,my+4,4,9,0.98);
       pixel(graphics,cap%2?0xe1d8b8:0xc9c4a7,mx+2,my+6,4,5,0.98);
       pixel(graphics,cap%2?0xc77b72:0x9b7bff,mx,my,8,5,0.98);
       pixel(graphics,0xf1d6b4,mx+2,my,2,2,0.98);
     }
-    pixel(graphics,0x7fa56a,cx-18,cy+3,6,3,0.92);
-    pixel(graphics,0x7fa56a,cx+13,cy+4,6,3,0.92);
+    pixel(graphics,0x7fa56a,x-18,y+3,6,3,0.92);
+    pixel(graphics,0x7fa56a,x+13,y+4,6,3,0.92);
     return;
   }
   if (type === 'flower-arch') {
-    oval(graphics,0x344638,x,cy+13,62,12,0.2);
-    pixel(graphics,0x5b4030,cx-29,cy-26,6,42);
-    pixel(graphics,0xb98754,cx-27,cy-24,2,38);
-    pixel(graphics,0x5b4030,cx+23,cy-26,6,42);
-    pixel(graphics,0xb98754,cx+25,cy-24,2,38);
+    oval(graphics,0x344638,x,y+13,62,12,0.2);
+    pixel(graphics,0x5b4030,x-29,y-26,6,42);
+    pixel(graphics,0xb98754,x-27,y-24,2,38);
+    pixel(graphics,0x5b4030,x+23,y-26,6,42);
+    pixel(graphics,0xb98754,x+25,y-24,2,38);
     for(let step=0;step<9;step++){
-      const sx=cx-24+step*6,sy=cy-31+Math.abs(4-step)*3;
+      const sx=x-24+step*6,sy=y-31+Math.abs(4-step)*3;
       pixel(graphics,0x477b49,sx,sy,8,5,0.98);
       pixel(graphics,step%3===0?0xe9b45f:step%3===1?0xd88eaa:0x9f85c0,sx+2,sy-4,4,4,0.98);
       pixel(graphics,0xffe6ac,sx+2,sy-4,2,2,1);
     }
-    pixel(graphics,0x8b6544,cx-31,cy+11,10,4);
-    pixel(graphics,0x8b6544,cx+21,cy+11,10,4);
+    pixel(graphics,0x8b6544,x-31,y+11,10,4);
+    pixel(graphics,0x8b6544,x+21,y+11,10,4);
     return;
   }
   if (type === 'festival-bunting') {
-    oval(graphics,0x344638,x,cy+10,48,8,0.18);
-    stroke(graphics,0x6b513e,3,cx-24,cy-21,cx+24,cy-21,0.96);
+    oval(graphics,0x344638,x,y+10,48,8,0.18);
+    stroke(graphics,0x6b513e,3,x-24,y-21,x+24,y-21,0.96);
     for(let flag=0;flag<7;flag++){
-      const fx=cx-21+flag*7,fy=cy-19+(flag%2)*2;
+      const fx=x-21+flag*7,fy=y-19+(flag%2)*2;
       pixel(graphics,[0xd88eaa,0xe9b45f,0x9b7bff,0x55a7b7][flag%4]!,fx,fy,6,7,0.98);
       pixel(graphics,0xf3e5bd,fx+2,fy+2,2,2,0.96);
     }
     return;
   }
   if (type === 'pumpkin-crate' || type === 'harvest-crate') {
-    oval(graphics,0x344638,x,cy+12,42,9,0.2);
-    rounded(graphics,0x573d2d,cx-19,cy-4,38,19,2);
-    rounded(graphics,0x9a6b43,cx-17,cy-3,34,15,2);
-    for(let slat=0;slat<4;slat++)pixel(graphics,0x6e4933,cx-13+slat*9,cy-2,3,13,0.9);
-    pixel(graphics,0xc08a54,cx-18,cy-4,36,3,0.96);
+    oval(graphics,0x344638,x,y+12,42,9,0.2);
+    rounded(graphics,0x573d2d,x-19,y-4,38,19,2);
+    rounded(graphics,0x9a6b43,x-17,y-3,34,15,2);
+    for(let slat=0;slat<4;slat++)pixel(graphics,0x6e4933,x-13+slat*9,y-2,3,13,0.9);
+    pixel(graphics,0xc08a54,x-18,y-4,36,3,0.96);
     if(type==='pumpkin-crate'){
       for(let fruit=0;fruit<3;fruit++){
-        const fx=cx-12+fruit*12;
-        oval(graphics,0xb96e36,fx,cy-11,12,10,0.98);
-        pixel(graphics,0xe7a34c,fx-2,cy-11,4,6,0.96);
-        pixel(graphics,0x557346,fx+1,cy-17,3,5,0.98);
+        const fx=x-12+fruit*12;
+        oval(graphics,0xb96e36,fx,y-11,12,10,0.98);
+        pixel(graphics,0xe7a34c,fx-2,y-11,4,6,0.96);
+        pixel(graphics,0x557346,fx+1,y-17,3,5,0.98);
       }
     }else{
       for(let sack=0;sack<3;sack++){
-        const sx=cx-13+sack*12;
-        rounded(graphics,sack===1?0xd8b86d:0x8d9d63,sx,cy-12,10,9,3);
-        pixel(graphics,0xf1d8a0,sx+2,cy-10,5,2,0.9);
+        const sx=x-13+sack*12;
+        rounded(graphics,sack===1?0xd8b86d:0x8d9d63,sx,y-12,10,9,3);
+        pixel(graphics,0xf1d8a0,sx+2,y-10,5,2,0.9);
       }
     }
     return;
   }
   if (type === 'snowman') {
-    oval(graphics,0x344638,x,cy+12,30,8,0.2);
-    oval(graphics,0xb9c9c8,x,cy+1,22,20,0.98);
-    oval(graphics,0xe7eee5,x,cy-11,16,15,0.99);
-    pixel(graphics,0x4a4039,cx-5,cy-14,4,3);
-    pixel(graphics,0x4a4039,cx+3,cy-14,4,3);
-    pixel(graphics,0xe6a15e,cx+2,cy-10,6,3,0.98);
-    pixel(graphics,0x8b5261,cx-8,cy-5,16,3,0.98);
-    pixel(graphics,0x9b7bff,cx-10,cy-18,20,4,0.98);
-    pixel(graphics,0x9b7bff,cx-5,cy-24,10,7,0.98);
-    pixel(graphics,0x4d7048,cx+7,cy+2,4,2,0.98);
+    oval(graphics,0x344638,x,y+12,30,8,0.2);
+    oval(graphics,0xb9c9c8,x,y+1,22,20,0.98);
+    oval(graphics,0xe7eee5,x,y-11,16,15,0.99);
+    pixel(graphics,0x4a4039,x-5,y-14,4,3);
+    pixel(graphics,0x4a4039,x+3,y-14,4,3);
+    pixel(graphics,0xe6a15e,x+2,y-10,6,3,0.98);
+    pixel(graphics,0x8b5261,x-8,y-5,16,3,0.98);
+    pixel(graphics,0x9b7bff,x-10,y-18,20,4,0.98);
+    pixel(graphics,0x9b7bff,x-5,y-24,10,7,0.98);
+    pixel(graphics,0x4d7048,x+7,y+2,4,2,0.98);
     return;
   }
   if (type === 'star-map-table') {
-    oval(graphics,0x344638,x,cy+13,48,10,0.2);
-    rounded(graphics,0x4e3d36,cx-22,cy-5,44,10,3);
-    rounded(graphics,0x9a714e,cx-20,cy-8,40,9,3);
-    pixel(graphics,0x26334c,cx-16,cy-7,32,6,0.98);
+    oval(graphics,0x344638,x,y+13,48,10,0.2);
+    rounded(graphics,0x4e3d36,x-22,y-5,44,10,3);
+    rounded(graphics,0x9a714e,x-20,y-8,40,9,3);
+    pixel(graphics,0x26334c,x-16,y-7,32,6,0.98);
     for(let star=0;star<9;star++){
-      const sx=cx-13+(star*11)%27,sy=cy-6+((seed>>>(star%8))&1)*3;
+      const sx=x-13+(star*11)%27,sy=y-6+((seed>>>(star%8))&1)*3;
       pixel(graphics,star%3===0?0xffdf92:0x9b7bff,sx,sy,2,2,0.98);
     }
-    stroke(graphics,0xd8b454,2,cx-12,cy-9,cx+12,cy-9,0.92);
-    pixel(graphics,0x55c8e8,cx-2,cy-11,4,3,0.98);
+    stroke(graphics,0xd8b454,2,x-12,y-9,x+12,y-9,0.92);
+    pixel(graphics,0x55c8e8,x-2,y-11,4,3,0.98);
     return;
   }
 
   if (type === 'herb-patch' || type === 'wildflower-island' || type === 'clover-patch' || type === 'berry-bush') {
-    oval(graphics,0x344638,x,cy+10,42,10,0.2);
+    oval(graphics,0x344638,x,y+10,42,10,0.2);
     for(let sprig=0;sprig<7;sprig++){
-      const sx=cx-17+sprig*5,sy=cy+4-(sprig%3)*4;
+      const sx=x-17+sprig*5,sy=y+4-(sprig%3)*4;
       stroke(graphics,0x477b49,2,sx,sy+7,sx+(sprig%2?3:-3),sy-7,0.94);
       const leaf=type==='clover-patch'?0x79a95f:type==='berry-bush'?0x4d7547:0x72a45b;
       pixel(graphics,leaf,sx-4,sy-4,6,4,0.96);
@@ -1369,10 +1367,10 @@ export function drawCityFixture(
     return;
   }
   if (type === 'cattails') {
-    oval(graphics,0x344638,x,cy+10,36,9,0.2);
+    oval(graphics,0x344638,x,y+10,36,9,0.2);
     for(let stem=0;stem<6;stem++){
-      const sx=cx-14+stem*6,top=cy-24-(stem%3)*5;
-      stroke(graphics,0x47794b,3,sx,cy+5,sx+(stem%2?2:-2),top+8,0.96);
+      const sx=x-14+stem*6,top=y-24-(stem%3)*5;
+      stroke(graphics,0x47794b,3,sx,y+5,sx+(stem%2?2:-2),top+8,0.96);
       pixel(graphics,0x72543a,sx-2,top,4,12,0.98);
       pixel(graphics,0xb58a59,sx-2,top,2,3,0.96);
       pixel(graphics,0x8ab16a,sx+(stem%2?2:-4),top+11,5,3,0.92);
@@ -1380,35 +1378,35 @@ export function drawCityFixture(
     return;
   }
   if (type === 'fallen-log') {
-    oval(graphics,0x344638,x,cy+10,52,10,0.2);
-    rounded(graphics,0x64452f,cx-25,cy-7,50,16,6);
-    pixel(graphics,0x9b7049,cx-22,cy-5,42,4,0.96);
-    pixel(graphics,0x49382f,cx+17,cy-6,8,13,0.98);
-    oval(graphics,0xc39a68,cx+20,cy-1,8,9,0.98);
-    oval(graphics,0x795438,cx+20,cy-1,4,5,0.98);
-    pixel(graphics,0x688a52,cx-8,cy-10,12,4,0.9);
-    pixel(graphics,0x87a85f,cx+2,cy-9,8,3,0.9);
+    oval(graphics,0x344638,x,y+10,52,10,0.2);
+    rounded(graphics,0x64452f,x-25,y-7,50,16,6);
+    pixel(graphics,0x9b7049,x-22,y-5,42,4,0.96);
+    pixel(graphics,0x49382f,x+17,y-6,8,13,0.98);
+    oval(graphics,0xc39a68,x+20,y-1,8,9,0.98);
+    oval(graphics,0x795438,x+20,y-1,4,5,0.98);
+    pixel(graphics,0x688a52,x-8,y-10,12,4,0.9);
+    pixel(graphics,0x87a85f,x+2,y-9,8,3,0.9);
     return;
   }
   if (type === 'mossy-stone') {
-    oval(graphics,0x344638,x,cy+10,44,10,0.2);
+    oval(graphics,0x344638,x,y+10,44,10,0.2);
     oval(graphics,0x4e5a50,x,y,34,23,0.98);
-    pixel(graphics,0x89958a,cx-12,cy-7,14,5,0.96);
-    pixel(graphics,0x667d63,cx+2,cy-9,12,4,0.98);
-    pixel(graphics,0xa4bc7a,cx-9,cy-11,8,3,0.94);
-    pixel(graphics,0x3e6a4a,cx+10,cy-3,9,5,0.96);
+    pixel(graphics,0x89958a,x-12,y-7,14,5,0.96);
+    pixel(graphics,0x667d63,x+2,y-9,12,4,0.98);
+    pixel(graphics,0xa4bc7a,x-9,y-11,8,3,0.94);
+    pixel(graphics,0x3e6a4a,x+10,y-3,9,5,0.96);
     return;
   }
   if (type === 'lily-pad') {
-    oval(graphics,0x2c7180,x,cy+5,48,18,0.25);
+    oval(graphics,0x2c7180,x,y+5,48,18,0.25);
     for(let pad=0;pad<4;pad++){
-      const px=cx-15+(pad%2)*20,py=cy-5+Math.floor(pad/2)*9;
+      const px=x-15+(pad%2)*20,py=y-5+Math.floor(pad/2)*9;
       oval(graphics,pad%2?0x4f995f:0x70a969,px,py,18,9,0.98);
       pixel(graphics,0xa8ca78,px-4,py-2,6,2,0.92);
       pixel(graphics,0x2c7180,px+3,py-4,4,5,0.98);
     }
-    pixel(graphics,0xe9b45f,cx+5,cy-10,4,4,0.98);
-    pixel(graphics,0xffe6b4,cx+6,cy-10,2,2,1);
+    pixel(graphics,0xe9b45f,x+5,y-10,4,4,0.98);
+    pixel(graphics,0xffe6b4,x+6,y-10,2,2,1);
     return;
   }
 
@@ -1545,67 +1543,67 @@ export function drawCityFixture(
     // A stitched scallop valance, hanging price plaque and shaded produce bins
     // give each stall a little hand-built identity without readable lettering.
     for(let fringe=0;fringe<6;fringe++){
-      const fx=cx-22+fringe*8;
-      pixel(graphics,0x563c34,fx,cy-7,4,4,0.88);
-      pixel(graphics,fringe%2===0?0xe8d7b7:awning,fx+2,cy-5,4,2,0.96);
+      const fx=x-22+fringe*8;
+      pixel(graphics,0x563c34,fx,y-7,4,4,0.88);
+      pixel(graphics,fringe%2===0?0xe8d7b7:awning,fx+2,y-5,4,2,0.96);
     }
-    rounded(graphics,0x503c34,cx+20,cy-7,10,10,1);
-    rounded(graphics,0xe4c38e,cx+22,cy-5,6,6,1);
-    pixel(graphics,0x9b7bff,cx+24,cy-3,2,2,0.92);
-    pixel(graphics,0x49372f,cx-18,cy+7,12,3,0.86);
-    pixel(graphics,0xb47c4e,cx-16,cy+5,8,3,0.96);
-    pixel(graphics,0x4c6f47,cx-2,cy+6,8,4,0.92);
-    pixel(graphics,0xd8ad58,cx+2,cy+5,4,2,0.94);
+    rounded(graphics,0x503c34,x+20,y-7,10,10,1);
+    rounded(graphics,0xe4c38e,x+22,y-5,6,6,1);
+    pixel(graphics,0x9b7bff,x+24,y-3,2,2,0.92);
+    pixel(graphics,0x49372f,x-18,y+7,12,3,0.86);
+    pixel(graphics,0xb47c4e,x-16,y+5,8,3,0.96);
+    pixel(graphics,0x4c6f47,x-2,y+6,8,4,0.92);
+    pixel(graphics,0xd8ad58,x+2,y+5,4,2,0.94);
     return;
   }
 
   if (type === 'cafe-table') {
-    oval(graphics,0x344638,cx+1,cy+15,56,14,0.22);
-    rounded(graphics,0x6a4934,cx-4,cy-1,8,17,2);
-    rounded(graphics,0x9b714a,cx-24,cy-8,48,8,3);
-    rounded(graphics,0xc49665,cx-22,cy-11,44,6,2);
-    stroke(graphics,0xe2bd86,1,cx-18,cy-9,cx+18,cy-9,0.75);
+    oval(graphics,0x344638,x+1,y+15,56,14,0.22);
+    rounded(graphics,0x6a4934,x-4,y-1,8,17,2);
+    rounded(graphics,0x9b714a,x-24,y-8,48,8,3);
+    rounded(graphics,0xc49665,x-22,y-11,44,6,2);
+    stroke(graphics,0xe2bd86,1,x-18,y-9,x+18,y-9,0.75);
     for(const stoolX of [-28,24]){
-      oval(graphics,0x344638,cx+stoolX,cy+9,18,7,0.18);
-      rounded(graphics,0x725039,cx+stoolX-7,cy+1,14,5,2);
-      rounded(graphics,0x503e32,cx+stoolX-5,cy+5,3,9,1);
-      rounded(graphics,0x503e32,cx+stoolX+3,cy+5,3,9,1);
+      oval(graphics,0x344638,x+stoolX,y+9,18,7,0.18);
+      rounded(graphics,0x725039,x+stoolX-7,y+1,14,5,2);
+      rounded(graphics,0x503e32,x+stoolX-5,y+5,3,9,1);
+      rounded(graphics,0x503e32,x+stoolX+3,y+5,3,9,1);
     }
-    oval(graphics,0x8f6c4b,cx+3,cy-14,8,5,0.95);
-    oval(graphics,0xe5d9bf,cx+3,cy-15,6,4,0.95);
+    oval(graphics,0x8f6c4b,x+3,y-14,8,5,0.95);
+    oval(graphics,0xe5d9bf,x+3,y-15,6,4,0.95);
     // A tiny tea service and pastry plate make the café tables feel occupied.
-    pixel(graphics,0x4b6671,cx-14,cy-12,6,4,0.94);
-    pixel(graphics,0xe8dfc7,cx-12,cy-14,4,2,0.98);
-    pixel(graphics,0xb77b52,cx+12,cy-13,4,4,0.94);
-    pixel(graphics,0xffd98f,cx+14,cy-15,2,2,0.96);
+    pixel(graphics,0x4b6671,x-14,y-12,6,4,0.94);
+    pixel(graphics,0xe8dfc7,x-12,y-14,4,2,0.98);
+    pixel(graphics,0xb77b52,x+12,y-13,4,4,0.94);
+    pixel(graphics,0xffd98f,x+14,y-15,2,2,0.96);
     return;
   }
 
   if (type === 'notice-board') {
-    oval(graphics,0x344638,cx+1,cy+11,36,10,0.2);
-    rounded(graphics,0x533d32,cx-19,cy-31,38,38,2);
-    rounded(graphics,0x986c48,cx-16,cy-28,32,31,2);
-    rounded(graphics,0xe7d7b1,cx-13,cy-25,26,25,1);
-    pixel(graphics,0x76523b,cx-10,cy-19,20,2);
-    pixel(graphics,0xb78754,cx-9,cy-13,18,2);
-    pixel(graphics,0xb78754,cx-9,cy-7,14,2);
-    rounded(graphics,0x5a4335,cx-14,cy+5,4,16,1);
-    rounded(graphics,0x5a4335,cx+10,cy+5,4,16,1);
-    pixel(graphics,0xd4b078,cx-20,cy-34,40,4);
+    oval(graphics,0x344638,x+1,y+11,36,10,0.2);
+    rounded(graphics,0x533d32,x-19,y-31,38,38,2);
+    rounded(graphics,0x986c48,x-16,y-28,32,31,2);
+    rounded(graphics,0xe7d7b1,x-13,y-25,26,25,1);
+    pixel(graphics,0x76523b,x-10,y-19,20,2);
+    pixel(graphics,0xb78754,x-9,y-13,18,2);
+    pixel(graphics,0xb78754,x-9,y-7,14,2);
+    rounded(graphics,0x5a4335,x-14,y+5,4,16,1);
+    rounded(graphics,0x5a4335,x+10,y+5,4,16,1);
+    pixel(graphics,0xd4b078,x-20,y-34,40,4);
     return;
   }
 
   if (type === 'flower-cart') {
-    oval(graphics,0x344638,cx+2,cy+13,58,12,0.22);
-    rounded(graphics,0x614633,cx-24,cy-7,46,20,3);
-    rounded(graphics,0xa8784c,cx-21,cy-9,40,17,2);
-    rounded(graphics,0x6c5039,cx-20,cy-17,38,9,2);
+    oval(graphics,0x344638,x+2,y+13,58,12,0.22);
+    rounded(graphics,0x614633,x-24,y-7,46,20,3);
+    rounded(graphics,0xa8784c,x-21,y-9,40,17,2);
+    rounded(graphics,0x6c5039,x-20,y-17,38,9,2);
     for(const wheelX of [-17,17]){
-      oval(graphics,0x4a3b32,cx+wheelX,cy+12,12,12);
-      oval(graphics,0xb78a55,cx+wheelX,cy+12,5,5);
+      oval(graphics,0x4a3b32,x+wheelX,y+12,12,12);
+      oval(graphics,0xb78a55,x+wheelX,y+12,5,5);
     }
     for(let bloom=0;bloom<6;bloom++){
-      const bx=cx-16+(bloom%3)*12,by=cy-20-Math.floor(bloom/3)*7;
+      const bx=x-16+(bloom%3)*12,by=y-20-Math.floor(bloom/3)*7;
       oval(graphics,[0xd98cae,0xe8bd68,0x9b7bff][bloom%3]!,bx,by,7,7,0.98);
       oval(graphics,0xffe7b3,bx+2,by+2,3,3,1);
       stroke(graphics,0x4d8051,2,bx,by+5,bx+1,by+10,0.95);
@@ -1625,18 +1623,18 @@ export function drawCityFixture(
     oval(graphics, 0x9b7bff, x + 9, y - 10, 3, 3, 0.94);
     // Glazed rim, visible soil and a small hanging vine make the planter read
     // as a crafted ceramic vessel rather than a brown rectangle.
-    pixel(graphics,0x633b31,cx-10,cy-3,20,2,0.88);
-    pixel(graphics,0xe2a078,cx-8,cy-5,16,2,0.92);
-    pixel(graphics,0x51382f,cx-8,cy+6,16,2,0.84);
+    pixel(graphics,0x633b31,x-10,y-3,20,2,0.88);
+    pixel(graphics,0xe2a078,x-8,y-5,16,2,0.92);
+    pixel(graphics,0x51382f,x-8,y+6,16,2,0.84);
     if((seed&3)===0){
-      pixel(graphics,0x3c7048,cx-12,cy-12,4,8,0.92);
-      pixel(graphics,0x75ac68,cx-14,cy-14,4,4,0.94);
+      pixel(graphics,0x3c7048,x-12,y-12,4,8,0.92);
+      pixel(graphics,0x75ac68,x-14,y-14,4,4,0.94);
     }else if((seed&3)===1){
-      pixel(graphics,0x6f9f59,cx+8,cy-18,4,8,0.92);
-      pixel(graphics,0x9fc878,cx+10,cy-18,4,4,0.96);
+      pixel(graphics,0x6f9f59,x+8,y-18,4,8,0.92);
+      pixel(graphics,0x9fc878,x+10,y-18,4,4,0.96);
     }else{
-      pixel(graphics,0x8b6a9d,cx-2,cy-18,2,4,0.90);
-      pixel(graphics,0xf0d17b,cx-4,cy-20,4,4,0.96);
+      pixel(graphics,0x8b6a9d,x-2,y-18,2,4,0.90);
+      pixel(graphics,0xf0d17b,x-4,y-20,4,4,0.96);
     }
     return;
   }
@@ -1650,17 +1648,17 @@ export function drawCityFixture(
     // Faceted leaf clusters vary per fixture ID; sparse berries and dew give
     // the repeated hedge props different silhouettes at ordinary zoom.
     for(let leaf=0;leaf<4;leaf++){
-      const lx=cx-10+((seed>>>(leaf*3))&7)*2;
-      const ly=cy-3-((seed>>>(leaf*5+2))&3)*2;
+      const lx=x-10+((seed>>>(leaf*3))&7)*2;
+      const ly=y-3-((seed>>>(leaf*5+2))&3)*2;
       pixel(graphics,leaf%2===0?0x3c7045:0x578b50,lx,ly,4,2,0.86);
       pixel(graphics,0x91bd6c,lx+2,ly-2,2,2,0.84);
     }
     if((seed&3)===0){
-      pixel(graphics,0xe7c78d,cx+9,cy-4,4,4,0.9);
-      pixel(graphics,0xc77e8c,cx-10,cy+1,2,2,0.9);
+      pixel(graphics,0xe7c78d,x+9,y-4,4,4,0.9);
+      pixel(graphics,0xc77e8c,x-10,y+1,2,2,0.9);
     }else if((seed&3)===1){
-      pixel(graphics,0x82b8a1,cx+6,cy-11,4,2,0.92);
-      pixel(graphics,0xdce6ad,cx+8,cy-13,2,2,0.92);
+      pixel(graphics,0x82b8a1,x+6,y-11,4,2,0.92);
+      pixel(graphics,0xdce6ad,x+8,y-13,2,2,0.92);
     }
     return;
   }
@@ -1683,13 +1681,13 @@ export function drawCityFixture(
     }
     // A low stone edging and two mulch cuts turn the bed into a designed
     // garden border; the top flowers remain inside the current silhouette.
-    pixel(graphics,0x5a4939,cx-18,cy+8,36,2,0.88);
-    pixel(graphics,0xd4b488,cx-16,cy+6,32,2,0.92);
-    pixel(graphics,0x574334,cx-15,cy+2,2,4,0.76);
-    pixel(graphics,0x574334,cx+11,cy+1,2,4,0.76);
+    pixel(graphics,0x5a4939,x-18,y+8,36,2,0.88);
+    pixel(graphics,0xd4b488,x-16,y+6,32,2,0.92);
+    pixel(graphics,0x574334,x-15,y+2,2,4,0.76);
+    pixel(graphics,0x574334,x+11,y+1,2,4,0.76);
     if((seed&3)===0){
-      pixel(graphics,0xd88eaa,cx-17,cy-7,4,4,0.96);
-      pixel(graphics,0xf2d68d,cx+13,cy-10,4,4,0.96);
+      pixel(graphics,0xd88eaa,x-17,y-7,4,4,0.96);
+      pixel(graphics,0xf2d68d,x+13,y-10,4,4,0.96);
     }
     return;
   }
@@ -1703,13 +1701,13 @@ export function drawCityFixture(
     // Moss, lichen and mineral seams are deliberately clustered on the upper
     // planes so a rock reads as a material, not a plain grey blob.
     if((seed&3)!==2){
-      pixel(graphics,0x476b4a,cx-9,cy+1,6,4,0.92);
-      pixel(graphics,0x79a06a,cx-7,cy-1,4,2,0.92);
+      pixel(graphics,0x476b4a,x-9,y+1,6,4,0.92);
+      pixel(graphics,0x79a06a,x-7,y-1,4,2,0.92);
     }
-    pixel(graphics,0xd8ddc5,cx+5,cy-4,4,2,0.88);
-    pixel(graphics,0x50645e,cx+7,cy+3,4,2,0.74);
-    pixel(graphics,0xb1bba6,cx-1,cy-7,4,2,0.88);
-    if((seed&7)===3)pixel(graphics,0x8ac9c4,cx+10,cy-1,4,2,0.82);
+    pixel(graphics,0xd8ddc5,x+5,y-4,4,2,0.88);
+    pixel(graphics,0x50645e,x+7,y+3,4,2,0.74);
+    pixel(graphics,0xb1bba6,x-1,y-7,4,2,0.88);
+    if((seed&7)===3)pixel(graphics,0x8ac9c4,x+10,y-1,4,2,0.82);
     return;
   }
 
@@ -1723,16 +1721,16 @@ export function drawCityFixture(
       stroke(graphics, 0x81ad65, 1.2, rx + bend, y + 1, rx + 5 + bend, y - 7, 0.9);
       oval(graphics, 0x8d7551, rx + bend, y - 15 - (reed % 2) * 5, 3, 6, 0.95);
       if((seed&(1<<(reed+2)))!==0){
-        pixel(graphics,0xa6c779,rx-2,cy-4,2,4,0.84);
-        pixel(graphics,0x477b51,rx+2,cy+3,4,2,0.82);
+        pixel(graphics,0xa6c779,rx-2,y-4,2,4,0.84);
+        pixel(graphics,0x477b51,rx+2,y+3,4,2,0.82);
       }
     }
     // A few low waterline blades and seed heads make reed clumps less uniform.
-    pixel(graphics,0x4b805f,cx-13,cy+5,6,2,0.88);
-    pixel(graphics,0x83ac69,cx+8,cy+3,6,2,0.90);
+    pixel(graphics,0x4b805f,x-13,y+5,6,2,0.88);
+    pixel(graphics,0x83ac69,x+8,y+3,6,2,0.90);
     if((seed&7)===5){
-      pixel(graphics,0xc2d9a0,cx-5,cy-18,2,4,0.90);
-      pixel(graphics,0x7b8a55,cx-7,cy-20,4,2,0.86);
+      pixel(graphics,0xc2d9a0,x-5,y-18,2,4,0.90);
+      pixel(graphics,0x7b8a55,x-7,y-20,4,2,0.86);
     }
     return;
   }
@@ -1740,33 +1738,37 @@ export function drawCityFixture(
   if(type==='fence'){
     // A small fallback railing; runtime uses the individual PixAI-compatible
     // fence crops from the path atlas whenever their texture is available.
-    oval(graphics,0x344638,x,cy+10,48,8,0.18);
+    oval(graphics,0x344638,x,y+10,48,8,0.18);
     for(const postX of [-20,-2,16]){
-      pixel(graphics,0x4d3a2e,cx+postX,cy-8,4,20);
-      pixel(graphics,0xb27e4c,cx+postX+2,cy-6,2,16);
+      pixel(graphics,0x4d3a2e,x+postX,y-8,4,20);
+      pixel(graphics,0xb27e4c,x+postX+2,y-6,2,16);
     }
-    pixel(graphics,0x5b4030,cx-22,cy-7,42,4);
-    pixel(graphics,0xc18c58,cx-20,cy-5,38,2);
-    pixel(graphics,0x5b4030,cx-22,cy+3,42,4);
+    pixel(graphics,0x5b4030,x-22,y-7,42,4);
+    pixel(graphics,0xc18c58,x-20,y-5,38,2);
+    pixel(graphics,0x5b4030,x-22,y+3,42,4);
     return;
   }
 
   if(type==='waterfall'){
     // Fallback is a narrow stepped stream spilling over a stone lip.
-    rounded(graphics,0x627a72,cx-24,cy-6,48,12,3);
-    pixel(graphics,0xa5b4a3,cx-20,cy-6,40,2);
+    rounded(graphics,0x627a72,x-24,y-6,48,12,3);
+    pixel(graphics,0xa5b4a3,x-20,y-6,40,2);
     for(let column=0;column<5;column++){
-      const wx=cx-16+column*7;
-      pixel(graphics,column%2?0x55a9b7:0x72c8cc,wx,cy+4,3,20+(column%3)*4,0.92);
-      pixel(graphics,0xc2ece0,wx+1,cy+7,1,12+(column%2)*4,0.82);
+      const wx=x-16+column*7;
+      pixel(graphics,column%2?0x55a9b7:0x72c8cc,wx,y+4,3,20+(column%3)*4,0.92);
+      pixel(graphics,0xc2ece0,wx+1,y+7,1,12+(column%2)*4,0.82);
     }
-    oval(graphics,0x4f9fae,x,cy+26,42,12,0.48);
-    stroke(graphics,0xd3f1e5,2,cx-12,cy+24,cx+12,cy+24,0.9);
+    oval(graphics,0x4f9fae,x,y+26,42,12,0.48);
+    stroke(graphics,0xd3f1e5,2,x-12,y+24,x+12,y+24,0.9);
     // Step-shaped spray and edge foam add depth without widening the falls.
-    pixel(graphics,0xdaf3e7,cx-18,cy+24,6,2,0.9);
-    pixel(graphics,0xdaf3e7,cx+12,cy+27,8,2,0.84);
-    pixel(graphics,0x69c4c9,cx-6,cy+31,12,2,0.86);
-    pixel(graphics,0xeaf6e8,cx-2,cy  if(type==='sign'){
+    pixel(graphics,0xdaf3e7,x-18,y+24,6,2,0.9);
+    pixel(graphics,0xdaf3e7,x+12,y+27,8,2,0.84);
+    pixel(graphics,0x69c4c9,x-6,y+31,12,2,0.86);
+    pixel(graphics,0xeaf6e8,x-2,y+22,4,2,0.92);
+    return;
+  }
+
+  if(type==='sign'){
     // Carved district marker: broad wood frame, a readable emblem, and a
     // split directional plank. The icon changes by district, not at random.
     oval(graphics,0x344638,x+1,y+13,42,10,0.22);
