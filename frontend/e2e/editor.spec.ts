@@ -2717,3 +2717,45 @@ test('plants, waters over two town days and harvests the garden planter',async({
   expect(saved?.farm.planters).toEqual({});
   expect(saved?.inventory.harvestedNodes.some(key=>key.includes(':crop:'))).toBe(false);
 });
+
+
+test('Worldseed Garden plants into Player Save v8 and survives a reload', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(new Date('2026-12-29T05:00:00.000Z'));
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true', { timeout: 30_000 });
+  await page.locator('#app-language-select').selectOption('en');
+
+  const openGarden = () => page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('astrix:worldseed-open'));
+  });
+  await openGarden();
+  const dialog = page.locator('#play-worldseed-dialog');
+  await expect(dialog).toBeVisible();
+  const firstPlot = page.locator('#play-worldseed-plots .worldseed-plot-card').first();
+  await firstPlot.getByRole('button', { name: 'Plant seed' }).click();
+  await expect(page.locator('#play-worldseed-status')).toContainText('Seed planted');
+
+  const saved = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v8');
+    if (!raw) throw new Error('Worldseed action did not write Player Save v8.');
+    return JSON.parse(raw) as {
+      schemaVersion: number;
+      worldSystems: {
+        worldseedGarden: { plots: Record<string, { speciesId: string | null }> };
+        worldseedJournal: unknown[];
+      };
+    };
+  });
+  expect(saved.schemaVersion).toBe(8);
+  expect(saved.worldSystems.worldseedGarden.plots['worldseed-bed-01']?.speciesId).toBe('lumen-petal');
+  expect(saved.worldSystems.worldseedJournal).toEqual([]);
+  await expect(page.locator('astrix-pocket-worlds:worldseed-garden:v1')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await openGarden();
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('#play-worldseed-plots .worldseed-plot-card').first()).toContainText('Lumen Petal');
+  await expect(page.locator('#play-worldseed-plots .worldseed-plot-card').first().getByRole('button', { name: 'Water' })).toBeVisible();
+});
+
