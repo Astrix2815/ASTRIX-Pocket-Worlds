@@ -363,6 +363,25 @@ test("bounds unjoined WebSocket connections before accepting new sockets", async
   assert.equal(response.headers.get("retry-after"), "5");
 });
 
+test("uses the conservative 32-lobby/8-voice default WebSocket connection caps", async () => {
+  const { room, state } = createRoom();
+  for (let index = 0; index < 32; index += 1) {
+    state.acceptWebSocket(new FakeSocket("lobby-pending-" + index, "lobby", "room-one"));
+  }
+  const lobbyResponse = await room.fetch(new Request("https://worker.example/lobby?roomId=room-one", {
+    headers: { Upgrade: "websocket" }
+  }));
+  assert.equal(lobbyResponse.status, 503);
+
+  for (let index = 0; index < 8; index += 1) {
+    state.acceptWebSocket(new FakeSocket("voice-pending-" + index, "voice", "voice-room"));
+  }
+  const voiceResponse = await room.fetch(new Request("https://worker.example/voice?roomId=voice-room", {
+    headers: { Upgrade: "websocket" }
+  }));
+  assert.equal(voiceResponse.status, 503);
+});
+
 test("rejects oversized messages and closes sockets that exceed the message rate limit", async () => {
   const { room } = createRoom();
   const large = new FakeSocket("large", "lobby", "room-one");
