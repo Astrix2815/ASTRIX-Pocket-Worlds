@@ -1972,6 +1972,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(sleptClock?.worldClock.worldTimeMs).toBeGreaterThan(initialTownTime);
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-nexus-bridge-art','2');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-2px-pixel-fixtures');
   await expect.poll(async()=>{
     const raw=await page.locator('html').getAttribute('data-nexus-city-building-art-coverage');
     if(!raw)return 0;
