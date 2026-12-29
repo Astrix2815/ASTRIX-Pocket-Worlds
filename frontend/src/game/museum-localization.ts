@@ -312,3 +312,70 @@ const GALLERY_TITLES: Readonly<Record<AppLanguage, Readonly<Record<string, strin
 export function getMuseumGalleryTitle(language: AppLanguage, title: string): string {
   return GALLERY_TITLES[language]?.[title] ?? title;
 }
+
+
+const ERROR_COPY: Readonly<Record<AppLanguage, {
+  signIn: string; discord: string; expired: string; cloudSave: string; layoutSync: string; unavailable: string;
+}>> = {
+  en: {
+    signIn: "Sign in to Pocket Worlds before opening the ASTRIX Museum.",
+    discord: "Link your ASTRIX Discord account in Pocket Worlds account settings.",
+    expired: "This ASTRIX Museum visitor link is invalid, revoked or expired.",
+    cloudSave: "Sync your Player Save to cloud storage before creating a visitor link.",
+    layoutSync: "Sync your current ASTRIX Museum layout to cloud Player Save before sharing.",
+    unavailable: "The ASTRIX Museum service is temporarily unavailable."
+  },
+  vi: {
+    signIn: "Hãy đăng nhập Pocket Worlds trước khi mở Bảo tàng ASTRIX.",
+    discord: "Hãy liên kết tài khoản Discord ASTRIX trong phần cài đặt tài khoản Pocket Worlds.",
+    expired: "Liên kết khách xem Bảo tàng ASTRIX không hợp lệ, đã thu hồi hoặc hết hạn.",
+    cloudSave: "Hãy đồng bộ Player Save lên cloud trước khi tạo liên kết khách xem.",
+    layoutSync: "Hãy đồng bộ bố cục Bảo tàng ASTRIX hiện tại vào Player Save cloud trước khi chia sẻ.",
+    unavailable: "Dịch vụ Bảo tàng ASTRIX hiện tạm thời không khả dụng."
+  },
+  ja: {
+    signIn: "ASTRIX博物館を開く前にPocket Worldsへログインしてください。",
+    discord: "Pocket Worldsのアカウント設定でASTRIX Discordアカウントを連携してください。",
+    expired: "このASTRIX博物館の公開リンクは無効、取り消し済み、または期限切れです。",
+    cloudSave: "来場者リンクを作成する前にPlayer Saveをクラウドへ同期してください。",
+    layoutSync: "共有する前に現在のASTRIX博物館レイアウトをクラウドPlayer Saveへ同期してください。",
+    unavailable: "ASTRIX博物館サービスは一時的に利用できません。"
+  },
+  "zh-CN": {
+    signIn: "请先登录 Pocket Worlds，再打开 ASTRIX 博物馆。",
+    discord: "请在 Pocket Worlds 账号设置中关联 ASTRIX Discord 账号。",
+    expired: "此 ASTRIX 博物馆访客链接无效、已撤销或已过期。",
+    cloudSave: "创建访客链接前，请先将 Player Save 同步到云端。",
+    layoutSync: "分享前，请将当前 ASTRIX 博物馆布局同步到云端 Player Save。",
+    unavailable: "ASTRIX 博物馆服务暂时不可用。"
+  },
+  hi: {
+    signIn: "ASTRIX Museum खोलने से पहले Pocket Worlds में साइन इन करें।",
+    discord: "Pocket Worlds खाता सेटिंग में अपना ASTRIX Discord खाता लिंक करें।",
+    expired: "यह ASTRIX Museum विज़िटर लिंक अमान्य, रद्द या समाप्त हो चुका है।",
+    cloudSave: "विज़िटर लिंक बनाने से पहले Player Save को cloud में सिंक करें।",
+    layoutSync: "साझा करने से पहले मौजूदा ASTRIX Museum लेआउट को cloud Player Save में सिंक करें।",
+    unavailable: "ASTRIX Museum सेवा अभी अस्थायी रूप से उपलब्ध नहीं है।"
+  },
+  ko: {
+    signIn: "ASTRIX 박물관을 열기 전에 Pocket Worlds에 로그인하세요.",
+    discord: "Pocket Worlds 계정 설정에서 ASTRIX Discord 계정을 연결하세요.",
+    expired: "이 ASTRIX 박물관 방문자 링크는 잘못되었거나 취소 또는 만료되었습니다.",
+    cloudSave: "방문자 링크를 만들기 전에 Player Save를 클라우드에 동기화하세요.",
+    layoutSync: "공유하기 전에 현재 ASTRIX 박물관 레이아웃을 클라우드 Player Save에 동기화하세요.",
+    unavailable: "ASTRIX 박물관 서비스를 일시적으로 사용할 수 없습니다."
+  }
+};
+
+export function localizeMuseumError(message: string, language: AppLanguage): string {
+  const copy = ERROR_COPY[language] ?? ERROR_COPY.en;
+  const value = String(message ?? "").toLowerCase();
+  if (!value) return copy.unavailable;
+  if (/sign in|auth_required|authentication.*required|session.*expired/.test(value)) return copy.signIn;
+  if (/link.*discord|discord.*account.*required|discord_account_required/.test(value)) return copy.discord;
+  if (/museum share.*(not found|expired)|visitor link.*(expired|unavailable)|museum_share_not_found/.test(value)) return copy.expired;
+  if (/sync your player save|player_save.*cloud.*required|cloud.*player save/.test(value)) return copy.cloudSave;
+  if (/sync the linked astrix museum layout|museum_layout_not_synced|layout.*not.*synced/.test(value)) return copy.layoutSync;
+  if (/museum.*(unavailable|could not be reached)|bridge.*(unavailable|not configured)/.test(value)) return copy.unavailable;
+  return message;
+}
