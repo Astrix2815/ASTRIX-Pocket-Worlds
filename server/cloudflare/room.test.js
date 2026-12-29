@@ -416,7 +416,7 @@ test("keeps raw JWT subjects private and enforces blocked-player filtering in lo
   await send(room, first, { type: "set-block-list", blockedAccountIds: [] });
   assert.equal(lastMessage(first, "block-list-updated").peers[0].id, "p2");
   assert.equal(lastMessage(second, "player-joined").player.id, "p1");
-  await send(room, second, { type: "move", x: 66, y: 65 });
+  await send(room, second, { type: "move", x: 67, y: 65 });
   assert.equal(first.sent.filter((message) => message.type === "player-moved").length, before + 1);
 });
 
