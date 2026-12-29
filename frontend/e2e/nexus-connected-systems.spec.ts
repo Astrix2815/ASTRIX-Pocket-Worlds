@@ -74,8 +74,14 @@ test('opens Museum, co-op and Astral Arcade directly from offline Nexus City pla
   await expect(page.locator('#astrix-arcade-note')).toContainText('Python');
   await expect(page.locator('#astrix-arcade-game option')).toHaveCount(4);
   await expect(page.locator('#astrix-arcade-difficulty option')).toHaveCount(6);
+  const accountDialog = page.locator('#account-dialog');
+  if (await accountDialog.evaluate((element) => (element as HTMLDialogElement).open)) {
+    await page.locator('#account-close-button').click();
+    await expect(accountDialog).toBeHidden();
+  }
   await page.locator('#astrix-arcade-close').click();
   await expect(arcade).toBeHidden();
+  expect(pageErrors).toEqual([]);
 
   expect(pageErrors).toEqual([]);
 });
