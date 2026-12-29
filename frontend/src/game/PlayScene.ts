@@ -48,7 +48,7 @@ import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-cit
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityDecorationTextureKey, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, getNexusCityTreeFixtureDisplayScale, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { canDrawNexusCitySplineOnSurface, NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
   getNexusInteriorLayout,
@@ -79,6 +79,8 @@ const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
 const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = WORLD_CHARACTER_PIXEL_SCALE;
+// Fit imported full-colour avatar art to the same ~56px standard NPC height.
+const NEXUS_CITY_PLAYER_AVATAR_DISPLAY_SCALE = (28 * NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE) / 108;
 const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -72;
 const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -104;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
@@ -3701,7 +3703,7 @@ export class PlayScene extends Phaser.Scene {
       );
       if (isNexusCity) {
         this.avatarImage.setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
-          .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE).setDepth(2);
+          .setScale(NEXUS_CITY_PLAYER_AVATAR_DISPLAY_SCALE).setDepth(2);
       } else {
         this.avatarImage.setDisplaySize(30, 30).setDepth(2);
       }
