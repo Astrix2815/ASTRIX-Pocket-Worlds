@@ -48,9 +48,6 @@ const COPY: Readonly<Record<AppLanguage, {
   ko: { title: '월드시드 정원', season: '현재 계절', seed: '씨앗', first: '첫 번째 부모', second: '두 번째 부모', plant: '심기', water: '물 주기', harvest: '수확', hybrid: '교배종 만들기', empty: '이 밭에는 씨앗을 심을 수 있어요.', planted: '씨앗을 심었어요. 정원은 마을 공용 시계를 따릅니다.', watered: '물 주기를 기록했어요.', harvested: '수확을 개인 정원 일지에 기록했어요.', journal: '정원 일지', noHarvest: '아직 수확 기록이 없어요.', disclaimer: '정원 진행도와 수확 기록은 Player Save v8에 저장되며 기존 수동 클라우드 동기화에 포함됩니다. Farm v1, 인벤토리, 코인은 변경하지 않습니다.', plot: (n) => '밭 ' + n, stage: (value) => value, error: '지금은 이 정원 작업을 할 수 없어요.' }
 };
 const SPECIES = new Map(WORLDSEED_SPECIES.map((species) => [species.id, species]));
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
 function freshGarden(): SavedWorldseedGarden {
   return { schemaVersion: 1, garden: createWorldseedGarden(PLOT_IDS), journal: [] };
 }
