@@ -934,20 +934,20 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
     'scavenger-relay', 'arcade-party', 'community-cleanup'
   ]);
   const client = lobbyPresenceClient;
-  const reject = (message: string) => dispatch('astrix:coop-invite-result', { error: message });
+  const reject = (errorCode: 'INVALID_ACTIVITY' | 'NOT_CONNECTED' | 'ROOM_HAS_GUESTS' | 'INVITE_FAILED') => dispatch('astrix:coop-invite-result', { errorCode });
   if (typeof activityId !== 'string' || !allowedActivities.has(activityId)) {
-    reject('Choose a valid group activity.');
+    reject('INVALID_ACTIVITY');
     return;
   }
   if (!client?.isConnected) {
-    reject('Join the online Central Lobby before creating a co-op meetup.');
+    reject('NOT_CONNECTED');
     return;
   }
   // The first invitation changes a public room to private and disconnects
   // guests who joined without an invitation. Never do that unexpectedly.
   const roomIsAlreadyPrivate = Boolean(activeLobbyInviteCode || client.joinedWithPrivateInvitation);
   if (!roomIsAlreadyPrivate && client.players.length > 1) {
-    reject('This room already has guests. Create a new private room before inviting a co-op group, so existing players are not disconnected.');
+    reject('ROOM_HAS_GUESTS');
     return;
   }
   void client.createInvite({ ttlSeconds: 6 * 60 * 60, maxUses: 7 }).then((invite) => {
@@ -960,8 +960,8 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
       roomId: invite.roomId,
       expiresAt: invite.expiresAt
     });
-  }).catch((error: unknown) => {
-    reject(error instanceof Error ? error.message : 'Could not create a co-op meetup invitation.');
+  }).catch(() => {
+    reject('INVITE_FAILED');
   });
 });
 
