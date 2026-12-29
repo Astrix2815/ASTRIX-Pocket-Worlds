@@ -313,7 +313,7 @@ describe('Nexus City soft-isometric projection', () => {
     }
     for(const [detail,cell] of examples){
       let color=0;
-      const pixels:Array<[number,number,number,number]>=[];
+      const pixels:Array<[number,number,number,number,number]>=[];
       const graphics={
         fillStyle:(next:number)=>{color=next;},
         fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height])

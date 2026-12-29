@@ -82,7 +82,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   it('renders stable flowers as connected leaf beds with three readable blooms',()=>{
     const render=(identity:string)=>{
       let color=0;
-      const pixels:Array<[number,number,number,number]>= [];
+      const pixels:Array<[number,number,number,number,number]>= [];
       const graphics={
         fillStyle:(next:number)=>{color=next;},
         fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height])
