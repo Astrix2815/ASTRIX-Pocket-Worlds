@@ -146,7 +146,7 @@ describe('Nexus City world template', () => {
     expect(groveTrees.map(fixture=>fixture.id)).toContain('woods-tree-10');
     expect(groveTrees.find(fixture=>fixture.id==='woods-tree-09')).toMatchObject({x:92,y:90});
     expect(groveTrees.find(fixture=>fixture.id==='woods-tree-10')).toMatchObject({x:108,y:90});
-    expect(new Set(groveTrees.map(fixture=>fixture.id)).size).toBe(22);
+    expect(new Set(groveTrees.map(fixture=>fixture.id)).size).toBe(24);
     const inDistrict=(predicate:(fixture:typeof groveTrees[number])=>boolean)=>groveTrees.some(predicate);
     expect(inDistrict(fixture=>fixture.x<40&&fixture.y<40),'Meadow Homes canopy').toBe(true);
     expect(inDistrict(fixture=>fixture.x>=38&&fixture.x<=82&&fixture.y<40),'Market Street canopy').toBe(true);
@@ -286,7 +286,7 @@ describe('Nexus City world template', () => {
     const groveTrees=allTreeFixtures.filter((fixture)=>fixture.id.startsWith('woods-tree-'));
     expect(groveTrees).toHaveLength(8);
     expect(groveTrees.map(({x,y})=>[x,y])).toEqual([[92,100],[112,100],[80,80],[116,80],[80,96],[116,96],[88,108],[104,112]]);
-    expect(new Set(allTreeFixtures.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(22);
+    expect(new Set(allTreeFixtures.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(24);
     expect(allTreeFixtures.every((fixture)=>world.tiles[fixture.y]?.[fixture.x]==='grass')).toBe(true);
     const treeSourceKeys=allTreeFixtures.map((fixture)=>getNexusCityNatureTextureKey(fixture.id));
     expect(treeSourceKeys.every((key)=>typeof key==='string'&&key.startsWith('nexus-city-tree-v2-cell-'))).toBe(true);
