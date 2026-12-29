@@ -31,7 +31,7 @@ import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
-import { drawAstrixPlayerPixelCharacter } from './player-character-art';
+import { drawAstrixPlayerPixelCharacter, NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPLAY_SCALE } from './player-character-art';
 import type { PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
@@ -79,8 +79,6 @@ const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
 const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = WORLD_CHARACTER_PIXEL_SCALE;
-// Fit imported full-colour avatar art to the same ~56px standard NPC height.
-const NEXUS_CITY_PLAYER_AVATAR_DISPLAY_SCALE = (28 * NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE) / 108;
 const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -72;
 const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -104;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
@@ -3703,7 +3701,7 @@ export class PlayScene extends Phaser.Scene {
       );
       if (isNexusCity) {
         this.avatarImage.setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
-          .setScale(NEXUS_CITY_PLAYER_AVATAR_DISPLAY_SCALE).setDepth(2);
+          .setScale(NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPLAY_SCALE).setDepth(2);
       } else {
         this.avatarImage.setDisplaySize(30, 30).setDepth(2);
       }
