@@ -66,14 +66,16 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
         'schemaVersion', 'activityProgress', 'worldseedGarden', 'worldseedJournal', 'creatorStudio'
       ].includes(key))) return false;
 
-  const plotIds = Object.keys(value.worldseedGarden.plots);
+  const garden = value.worldseedGarden as NexusWorldSystemsSave['worldseedGarden'];
+  const journal = value.worldseedJournal as NexusWorldSystemsSave['worldseedJournal'];
+  const plotIds = Object.keys(garden.plots);
   if (plotIds.length !== NEXUS_WORLDSEED_PLOT_IDS.length ||
-      NEXUS_WORLDSEED_PLOT_IDS.some((id) => !Object.prototype.hasOwnProperty.call(value.worldseedGarden.plots, id)) ||
-      value.worldseedJournal.some((entry) =>
+      NEXUS_WORLDSEED_PLOT_IDS.some((id) => !Object.prototype.hasOwnProperty.call(garden.plots, id)) ||
+      journal.some((entry) =>
         !isRecord(entry) ||
         typeof entry.speciesId !== 'string' || !SPECIES_IDS.has(entry.speciesId) ||
         typeof entry.harvestedAt !== 'string' || !Number.isFinite(Date.parse(entry.harvestedAt)) ||
-        !Number.isInteger(entry.count) || entry.count < 1 || entry.count > 10_000 ||
+        typeof entry.count !== 'number' || !Number.isInteger(entry.count) || entry.count < 1 || entry.count > 10_000 ||
         Object.keys(entry).some((key) => !['speciesId', 'harvestedAt', 'count'].includes(key)))) {
     return false;
   }
