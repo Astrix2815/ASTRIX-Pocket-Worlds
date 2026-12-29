@@ -205,7 +205,11 @@ function isValidPlayerCharacterCollection(value, activeId) {
   return activeId === null || (typeof activeId === "string" && ids.includes(activeId));
 }
 
-const NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION = 1;
+const NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION = 2;
+const NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION = 1;
+const WORLD_LIFE_MISSION_IDS = new Set([
+  "daily-residents", "daily-stroll", "daily-shops", "daily-discoveries"
+]);
 const MAX_NEXUS_WORLD_SYSTEMS_BYTES = 384 * 1024;
 const WORLDSEED_PLOT_IDS = new Set([
   "worldseed-bed-01", "worldseed-bed-02", "worldseed-bed-03",
@@ -430,10 +434,33 @@ function isValidMuseumGalleryLayouts(value) {
   return true;
 }
 
+function isDailyBoardProgressOrNull(value) {
+  return value === null || (
+    isValidNexusActivityProgress(value) &&
+    value.missions.every((mission) => mission.id.startsWith("daily-" + value.townDate + "-"))
+  );
+}
+function isWorldLifeProgressOrNull(value) {
+  return value === null || (
+    isValidNexusActivityProgress(value) &&
+    value.missions.length === WORLD_LIFE_MISSION_IDS.size &&
+    value.missions.every((mission) => WORLD_LIFE_MISSION_IDS.has(mission.id))
+  );
+}
 function isValidNexusWorldSystems(value) {
-  if (!exactKeys(value, ["schemaVersion", "activityProgress", "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"]) ||
-      value.schemaVersion !== NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION ||
-      !(value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress)) ||
+  if (!isPlainObject(value)) return false;
+  const isLegacy = value.schemaVersion === NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION &&
+    exactKeys(value, ["schemaVersion", "activityProgress", "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"]) &&
+    (value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress));
+  const isCurrent = value.schemaVersion === NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION &&
+    exactKeys(value, [
+      "schemaVersion", "activityProgress", "worldLifeProgress", "legacyActivityProgress",
+      "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"
+    ]) &&
+    isDailyBoardProgressOrNull(value.activityProgress) &&
+    isWorldLifeProgressOrNull(value.worldLifeProgress) &&
+    (value.legacyActivityProgress === null || isValidNexusActivityProgress(value.legacyActivityProgress));
+  if ((!isLegacy && !isCurrent) ||
       !isValidWorldseedGarden(value.worldseedGarden) ||
       !Array.isArray(value.worldseedJournal) || value.worldseedJournal.length > 128 ||
       !isValidNexusCreatorStudio(value.creatorStudio) ||
