@@ -538,6 +538,7 @@ const playVoiceStatus = document.querySelector<HTMLElement>('#play-voice-status'
 const playVoiceParticipants = document.querySelector<HTMLElement>('#play-voice-participants');
 const playVoiceRoomCount = document.querySelector<HTMLElement>('#play-voice-room-count');
 const playLobbyPresence = document.querySelector<HTMLElement>('#play-lobby-presence');
+const playNexusRealmOpen = document.querySelector<HTMLButtonElement>('#play-nexus-realm-open');
 const playLobbyStatus = document.querySelector<HTMLElement>('#play-lobby-status');
 const playLobbyPlayers = document.querySelector<HTMLElement>('#play-lobby-players');
 const playLobbyCount = document.querySelector<HTMLElement>('#play-lobby-count');
@@ -1141,6 +1142,7 @@ window.addEventListener('astrix:play-lobby-state', (event) => {
     if (active && playVoiceSection instanceof HTMLDetailsElement) playVoiceSection.open = false;
   }
   if (playLobbyPresence) playLobbyPresence.hidden = !active;
+  if (playNexusRealmOpen) playNexusRealmOpen.hidden = !active;
   if (!active) {
     lobbyPresenceClient?.leave();
     lobbyPresenceClient = null;
