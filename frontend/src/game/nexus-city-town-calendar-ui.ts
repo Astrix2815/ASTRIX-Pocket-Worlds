@@ -5,6 +5,7 @@ import {
 } from '../core/world-clock';
 import { getNexusCityTownCalendar, type NexusTownCalendarEvent } from './nexus-city-town-calendar';
 import { getSavedAppLanguage, type AppLanguage } from './language';
+import { createNexusCityUiIcon } from './nexus-city-ui-icons';
 
 interface TownCalendarUiCopy {
   toggle: string;
@@ -124,9 +125,20 @@ function renderTownCalendar(force = false): void {
 
       const top = document.createElement('div');
       top.className = 'play-town-calendar-event-top';
+      const typeLabel=createTextElement(
+        'span',
+        'play-town-calendar-type play-town-calendar-type-' + event.type,
+        ''
+      );
+      const iconKind=event.type==='birthday'?'birthday'
+        :event.type==='festival'?'festival':'event';
+      typeLabel.append(
+        createNexusCityUiIcon(iconKind),
+        document.createTextNode(eventTypeLabel(event,copy))
+      );
       top.append(
         createTextElement('strong', 'play-town-calendar-event-title', event.title),
-        createTextElement('span', 'play-town-calendar-type play-town-calendar-type-' + event.type, eventTypeLabel(event, copy))
+        typeLabel
       );
 
       const meta = createTextElement(

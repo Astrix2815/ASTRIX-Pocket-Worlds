@@ -22,5 +22,6 @@ export const NEXUS_CITY_ARTWORK_FAMILIES = Object.freeze({
   botanical: ['broadleaf','pine','blossom','willow','autumn-gold','frost','fern','mushroom','shrub','flower-bed','reeds','mossy-rock','planter','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush'],
   festival: ['bloomlight','starfall','harvest','snowglow'],
   props: ['flower-arch','festival-bunting','pumpkin-crate','harvest-crate','snowman','star-map-table','star-lantern','astral-orrery'],
+  wildlife: ['songbird','bird-nest','butterfly','squirrel','rabbit','pond-fish','firefly-cluster'],
   districts: ['meadow-homes','market-street','central-atrium','riverside','observatory-hill','whispering-woods']
 } as const);
