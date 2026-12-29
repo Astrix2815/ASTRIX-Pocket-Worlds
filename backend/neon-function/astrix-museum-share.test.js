@@ -188,16 +188,16 @@ test("public visitor requests return only live snapshots and reject invalid or r
     galleries: [{ id: "starbound-atlas", title: "The Starbound Atlas", items: [{ id: "CUR-001", name: "The Atlas of Dying Stars", description: "A relic.", pedestalIndex: 0 }] }]
   };
   const database = createSqlRouter({ shareRows: [{ snapshot, expires_at: snapshot.expiresAt }] });
-  const ok = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor/" + token), env,
+  const ok = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor", { headers: { authorization: "Bearer " + token } }), env,
     { createSql: () => database.sql });
   assert.equal(ok.status, 200);
   assert.deepEqual(await ok.json(), snapshot);
   const lookup = database.statements.find((item) => item.text.includes("SELECT snapshot"));
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   assert.equal(lookup.values[0], [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, "0")).join(""));
-  const invalid = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor/not-a-token"), env, { createSql: () => database.sql });
+  const invalid = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor", { headers: { authorization: "Bearer not-a-token" } }), env, { createSql: () => database.sql });
   assert.equal(invalid.status, 404);
-  const revoked = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor/" + token), env,
+  const revoked = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor", { headers: { authorization: "Bearer " + token } }), env,
     { createSql: () => fakeNoRowsSql() });
   assert.equal(revoked.status, 404);
 });
@@ -210,7 +210,7 @@ test("public visitor links never expose a Discord identity or private share owne
     createdAt: "2026-12-29T00:00:00Z", expiresAt: "2027-01-05T00:00:00Z",
     galleries: []
   };
-  const response = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor/" + token), env,
+  const response = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor", { headers: { authorization: "Bearer " + token } }), env,
     { createSql: () => () => Promise.resolve([{ snapshot: publicSnapshot }]) });
   const payload = await response.json();
   assert.equal("ownerId" in payload, false);
