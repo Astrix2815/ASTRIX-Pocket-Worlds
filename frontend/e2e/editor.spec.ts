@@ -1130,6 +1130,33 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   const studio = page.locator('#player-character-studio');
   await expect(studio).toBeVisible();
+  await expect(studio.locator('#player-character-preview-label')).toHaveText(/Live preview/i);
+  await expect(studio.locator('#player-character-preview-hint')).toContainText('customize');
+  const liveCanvas = studio.locator('#player-character-live-canvas');
+  await expect(liveCanvas).toBeVisible();
+  const initialPreview = await liveCanvas.evaluate((canvas) => {
+    const context = (canvas as HTMLCanvasElement).getContext('2d');
+    if (!context) return 0;
+    const pixels = context.getImageData(0, 0, 48, 96).data;
+    let hash = 2166136261;
+    for (const value of pixels) hash = Math.imul(hash ^ value, 16777619);
+    return hash >>> 0;
+  });
+
+  await studio.locator('textarea[name="concept"]').fill('A small quiet cloud fox who loves sketching, wears oversized mint clothes and collects little stars.');
+  await studio.locator('#player-character-concept-draft').click();
+  await expect(studio.locator('input[name="name"]')).toHaveValue('Cloud Fox');
+  await expect(studio.locator('select[name="bodyBase"]')).toHaveValue('petite');
+  await expect(studio.locator('select[name="outfit"]')).toHaveValue('5');
+  await expect(studio.locator('input[name="outfitColour"]')).toHaveValue('#7bc8a4');
+  await expect(studio.locator('#player-character-status')).toContainText('Concept draft filled in');
+  const unsavedDraftCount = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v8');
+    if (!raw) return -1;
+    return JSON.parse(raw).playerCharacters.characters.length;
+  });
+  expect(unsavedDraftCount).toBe(0);
+
   await studio.locator('input[name="name"]').fill('Mây');
   await studio.locator('textarea[name="concept"]').fill('A gentle cloud fox who loves mint tea and quiet gardens.');
   await studio.locator('textarea[name="bio"]').fill('A quiet traveller from a sleepy cloud village.');
@@ -1142,8 +1169,26 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
   await studio.locator('select[name="bodyBase"]').selectOption('petite');
   await studio.locator('select[name="hair"]').selectOption({ value: '12' });
   await studio.locator('select[name="outfit"]').selectOption({ value: '5' });
-  await studio.locator('input[name="hairColour"]').fill('#9a80b4');
-  await studio.locator('input[name="outfitColour"]').fill('#77b89a');
+  await studio.locator('input[name="hairColour"]').evaluate((element) => {
+    const input = element as HTMLInputElement;
+    input.value = '#9a80b4';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await studio.locator('input[name="outfitColour"]').evaluate((element) => {
+    const input = element as HTMLInputElement;
+    input.value = '#77b89a';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect.poll(async () => liveCanvas.evaluate((canvas) => {
+    const context = (canvas as HTMLCanvasElement).getContext('2d');
+    if (!context) return 0;
+    const pixels = context.getImageData(0, 0, 48, 96).data;
+    let hash = 2166136261;
+    for (const value of pixels) hash = Math.imul(hash ^ value, 16777619);
+    return hash >>> 0;
+  })).not.toBe(initialPreview);
   await studio.locator('#player-character-save').click();
   await expect(studio.locator('#player-character-cards')).toContainText('Mây');
   await expect(studio.locator('#player-character-count')).toHaveText('1 / 3');
