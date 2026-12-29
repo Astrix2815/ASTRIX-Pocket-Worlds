@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getMuseumCopy, getMuseumGalleryTitle } from "./museum-localization";
+import { getMuseumCopy, getMuseumGalleryTitle, localizeMuseumError } from "./museum-localization";
 
 const LANGUAGES = ["en", "vi", "ja", "zh-CN", "hi", "ko"] as const;
 const GALLERIES = [
@@ -49,5 +49,17 @@ describe("six-language ASTRIX Museum UI", () => {
       expect(copy.shareCreated("30/12/2026")).toContain("30/12/2026");
       expect(copy.publicUpdated("30/12/2026")).toContain("30/12/2026");
     }
+  });
+
+  it("localizes sign-in, Discord link, cloud-sync and expired-link errors", () => {
+    expect(localizeMuseumError("Sign in to Pocket Worlds before connecting the ASTRIX Museum.", "vi"))
+      .toContain("đăng nhập");
+    expect(localizeMuseumError("Link your ASTRIX Discord account to Pocket Worlds.", "ja"))
+      .toContain("Discord");
+    expect(localizeMuseumError("Sync your Player Save to the cloud before sharing.", "zh-CN"))
+      .toContain("云端");
+    expect(localizeMuseumError("Museum share was not found or has expired.", "ko"))
+      .toContain("만료");
+    expect(localizeMuseumError("A new server error", "en")).toBe("A new server error");
   });
 });
