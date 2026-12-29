@@ -256,3 +256,59 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
 export function getMuseumCopy(language: AppLanguage): MuseumCopy {
   return COPY[language] ?? COPY.en;
 }
+
+
+const GALLERY_TITLES: Readonly<Record<AppLanguage, Readonly<Record<string, string>>>> = {
+  en: {
+    "The Starbound Atlas": "The Starbound Atlas",
+    "Chronicles Beyond Time": "Chronicles Beyond Time",
+    "Relics of the Abyss": "Relics of the Abyss",
+    "Echoes of Eternity": "Echoes of Eternity",
+    "Genesis Remnants": "Genesis Remnants",
+    "Heirlooms of the Firmament": "Heirlooms of the Firmament"
+  },
+  vi: {
+    "The Starbound Atlas": "Bản đồ sao",
+    "Chronicles Beyond Time": "Biên niên sử vượt thời gian",
+    "Relics of the Abyss": "Di vật vực sâu",
+    "Echoes of Eternity": "Tiếng vọng vĩnh cửu",
+    "Genesis Remnants": "Tàn tích khởi nguyên",
+    "Heirlooms of the Firmament": "Gia bảo thiên giới"
+  },
+  ja: {
+    "The Starbound Atlas": "星々の航海図",
+    "Chronicles Beyond Time": "時を超える年代記",
+    "Relics of the Abyss": "深淵の遺物",
+    "Echoes of Eternity": "永遠の残響",
+    "Genesis Remnants": "創世の残響",
+    "Heirlooms of the Firmament": "天空の家宝"
+  },
+  "zh-CN": {
+    "The Starbound Atlas": "星界图谱",
+    "Chronicles Beyond Time": "超越时空编年史",
+    "Relics of the Abyss": "深渊遗物",
+    "Echoes of Eternity": "永恒回响",
+    "Genesis Remnants": "创世残迹",
+    "Heirlooms of the Firmament": "苍穹传家宝"
+  },
+  hi: {
+    "The Starbound Atlas": "तारामंडल एटलस",
+    "Chronicles Beyond Time": "समय से परे इतिहास",
+    "Relics of the Abyss": "अथाह की धरोहर",
+    "Echoes of Eternity": "अनंत की प्रतिध्वनि",
+    "Genesis Remnants": "सृष्टि के अवशेष",
+    "Heirlooms of the Firmament": "आकाश की विरासत"
+  },
+  ko: {
+    "The Starbound Atlas": "별빛 항성도",
+    "Chronicles Beyond Time": "시간 너머의 연대기",
+    "Relics of the Abyss": "심연의 유물",
+    "Echoes of Eternity": "영원의 메아리",
+    "Genesis Remnants": "창세의 잔재",
+    "Heirlooms of the Firmament": "창공의 가보"
+  }
+};
+
+export function getMuseumGalleryTitle(language: AppLanguage, title: string): string {
+  return GALLERY_TITLES[language]?.[title] ?? title;
+}
