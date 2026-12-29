@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VITE_NEON_AUTH_URL: ""
-      VITE_CLOUD_API_URL: ""
+      VITE_CLOUD_API_URL: "https://ci-api.astrix.invalid"
       VITE_AUTH_SOCIAL_PROVIDERS: ""
     steps:
       - name: Checkout
