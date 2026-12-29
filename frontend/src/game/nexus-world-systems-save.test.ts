@@ -112,6 +112,50 @@ describe('Nexus world systems Player Save envelope', () => {
     })).toBe(false);
   });
 
+  it('rejects noncanonical timestamps, missing starter seeds and forged hybrid ancestry', () => {
+    const state = createDefaultNexusWorldSystemsSave();
+    expect(isValidNexusWorldSystemsSave({
+      ...state,
+      worldseedGarden: { ...state.worldseedGarden, unlockedSpecies: ['lumen-petal'] }
+    })).toBe(false);
+
+    const planted = {
+      ...state.worldseedGarden,
+      plots: {
+        ...state.worldseedGarden.plots,
+        'worldseed-bed-01': {
+          id: 'worldseed-bed-01',
+          speciesId: 'lumen-petal',
+          plantedAt: '2026-12-29T03:00:00Z',
+          lastWateredAt: '2026-12-29T03:00:00Z',
+          growthMinutesAccrued: 0
+        }
+      }
+    };
+    expect(isValidNexusWorldSystemsSave({ ...state, worldseedGarden: planted })).toBe(false);
+
+    const forgedHybrid = {
+      ...state.worldseedGarden,
+      unlockedSpecies: [...state.worldseedGarden.unlockedSpecies, 'aurora-bloom'],
+      plots: {
+        ...state.worldseedGarden.plots,
+        'worldseed-bed-01': {
+          id: 'worldseed-bed-01',
+          speciesId: 'aurora-bloom',
+          plantedAt: '2026-12-29T03:00:00.000Z',
+          lastWateredAt: '2026-12-29T03:00:00.000Z',
+          growthMinutesAccrued: 0,
+          hybridParents: ['moon-bloom', 'glass-daisy']
+        }
+      }
+    };
+    expect(isValidNexusWorldSystemsSave({ ...state, worldseedGarden: forgedHybrid })).toBe(false);
+    expect(isValidNexusWorldSystemsSave({
+      ...state,
+      worldseedJournal: [{ speciesId: 'moon-bloom', harvestedAt: '2026-12-29T03:00:00Z', count: 1 }]
+    })).toBe(false);
+  });
+
   it('rejects unknown plot IDs, oversized journals and malformed creator references', () => {
     const state = createDefaultNexusWorldSystemsSave();
     const badGarden = {
