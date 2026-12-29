@@ -253,3 +253,7 @@ export function createNexusRealmWorld(
 export function getNexusRealmPack(id: string): NexusWorldPack | null {
   return NEXUS_WORLD_PACKS.find((pack) => pack.id === id) ?? null;
 }
+
+export function isNexusRealmId(value: unknown): value is Exclude<NexusWorldId, 'nexus-city'> {
+  return typeof value === 'string' && value !== 'nexus-city' && REALM_IDS.has(value as NexusWorldId);
+}
