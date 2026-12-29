@@ -4,6 +4,7 @@ import { NEXUS_PLAYABLE_SOURCE_ART_IDS } from './fine-voxel-character';
 import {
   NPC_CHARACTER_ART_FOOT_PIVOT,
   NPC_CHARACTER_ART_DISPLAY_SCALE,
+  NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE,
   getNpcCharacterArtEmotionAnchorY,
   getNpcCharacterArtRigTopOffset,
   NPC_CHARACTER_ART_RIG_SIZE,
@@ -147,6 +148,8 @@ describe('NPC character-sheet runtime art', () => {
 
   it('keeps non-city source sheets on their compact shared scale',()=>{
     expect(NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.78,5);
+    expect(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE * NPC_CHARACTER_ART_FOOT_PIVOT.y).toBeCloseTo(64,8);
+    expect(getNpcCharacterArtEmotionAnchorY(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)).toBeCloseTo(-64,8);
     expect(getNpcCharacterArtRenderScale()).toBeCloseTo(0.78,5);
     expect(NPC_CHARACTER_ART_FOOT_PIVOT.y).toBe(116);
     expect(getNpcCharacterArtEmotionAnchorY()).toBeCloseTo(-90.48,2);
