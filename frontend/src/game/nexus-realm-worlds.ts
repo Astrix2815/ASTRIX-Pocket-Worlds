@@ -1,4 +1,6 @@
 import { createWorld, type WorldDocument, type PlacedDecoration, type TileType, type DecorationType } from '../core/world';
+import { getNexusBuildingFootprint } from './nexus-building-art';
+import { getNexusCityBuildingTextureKey } from './nexus-building-sprites';
 import { hasAvatarExit, findAvatarSpawn } from '../core/world-avatar';
 import {
   NEXUS_WORLD_PACKS,
@@ -141,6 +143,42 @@ const PALETTES: Readonly<Record<Exclude<NexusWorldId, 'nexus-city'>, RealmPalett
   }
 };
 
+export const NEXUS_REALM_BUILDING_SPRITES: Readonly<Record<Exclude<NexusWorldId, 'nexus-city'>, readonly string[]>> = Object.freeze({
+  'astral-garden': [
+    'city-building-greenhouse-02',
+    'city-building-observatory-09',
+    'city-building-garden-house-19'
+  ],
+  'urban-anomaly': [
+    'city-building-market-workshop-05',
+    'city-building-observatory-10',
+    'city-building-market-workshop-07',
+    'city-building-townhouse-16'
+  ],
+  'resonance-wilds': [
+    'city-building-forest-cabin-17',
+    'city-building-garden-house-19',
+    'city-building-forest-cabin-18'
+  ],
+  'industrial-enclave': [
+    'city-building-market-workshop-06',
+    'city-building-market-workshop-05',
+    'city-building-artisan-guild-08',
+    'city-building-riverside-inn-13'
+  ],
+  'celestial-archive': [
+    'city-building-observatory-11',
+    'city-building-observatory-09',
+    'city-building-artisan-guild-08',
+    'city-building-artisan-guild-12'
+  ],
+  'dreaming-frontier': [
+    'city-building-riverside-inn-15',
+    'city-building-cottage-14',
+    'city-building-cottage-20'
+  ]
+});
+
 const REALM_IDS = new Set(NEXUS_WORLD_PACKS.map((pack) => pack.id));
 
 function paintRectangle(world: WorldDocument, x: number, y: number, width: number, height: number, tile: TileType): void {
@@ -227,8 +265,29 @@ export function createNexusRealmWorld(
   paintPath(world, [[24, 18], [24, 25], [24, 29]], 2, palette.path);
 
   const buildingSpots = palette.buildings;
+  const buildingSprites = NEXUS_REALM_BUILDING_SPRITES[realmId];
+  if (buildingSprites.length !== buildingSpots.length) {
+    throw new Error('Nexus Realm building art assignments do not match its authored building spots.');
+  }
+  const occupiedBuildingTiles: Array<{ x: number; y: number; width: number; height: number }> = [];
   buildingSpots.forEach(([x, y], index) => {
-    addDecoration(world, 'realm-' + realmId + '-building-' + (index + 1), 'house', x, y);
+    const buildingId = buildingSprites[index]!;
+    const footprint = getNexusBuildingFootprint(buildingId);
+    if (!getNexusCityBuildingTextureKey(buildingId) || !footprint) {
+      throw new Error('Nexus Realm building is missing approved source art: ' + buildingId);
+    }
+    const [width, height] = footprint;
+    const overlaps = occupiedBuildingTiles.some((item) =>
+      x < item.x + item.width && x + width > item.x &&
+      y < item.y + item.height && y + height > item.y
+    );
+    if (x < 1 || y < 1 || x + width > world.width - 1 ||
+        y + height > world.height - 1 || overlaps) {
+      throw new Error('Nexus Realm building footprint is out of bounds or overlaps: ' + buildingId);
+    }
+    occupiedBuildingTiles.push({ x, y, width, height });
+    // Reuse the approved Magnific/PixAI source sprite and its existing stable ID.
+    addDecoration(world, buildingId, 'house', x, y);
   });
   palette.trees.forEach(([x, y], index) => {
     addDecoration(world, 'realm-' + realmId + '-tree-' + (index + 1), 'tree', x, y);
