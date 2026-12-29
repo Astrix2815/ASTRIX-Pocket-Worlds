@@ -113,6 +113,25 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     )).toBe(true);
   });
 
+  it('renders all wildlife as strict 2px pixel blocks instead of smoothed ellipses or vector strokes',()=>{
+    const wildlife=['songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster'] as const;
+    for(const type of wildlife){
+      const pixels:Array<{color:number;x:number;y:number;width:number;height:number;alpha:number}>=[];
+      let color=0,alpha=1;
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push({color,x,y,width,height,alpha})
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,type,128,96,'pixel-wildlife-'+type);
+      expect(pixels.length,type).toBeGreaterThanOrEqual(10);
+      expect(pixels.every(p=>
+        [p.x,p.y,p.width,p.height].every(value=>Number.isInteger(value)&&value%2===0)&&
+        p.width>=2&&p.height>=2&&p.alpha>=0&&p.alpha<=1
+      ),type+' must remain on the common 2px grid').toBe(true);
+      expect(new Set(pixels.map(p=>p.color)).size,type+' keeps a readable multi-tone palette').toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('gives existing wildlife fixtures gentle, bounded idle motion without animating static nests',()=>{
     expect(getCityFixtureAmbientMotion('songbird')).toMatchObject({offsetX:2,offsetY:-4,durationMs:860});
     expect(getCityFixtureAmbientMotion('butterfly')).toMatchObject({offsetX:5,offsetY:-6,durationMs:1240});

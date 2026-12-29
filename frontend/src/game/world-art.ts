@@ -1247,13 +1247,94 @@ export function drawCityFixture(
     return;
   }
   if(type==='songbird'||type==='butterfly'||type==='rabbit'||type==='squirrel'||type==='pond-fish'||type==='bird-nest'||type==='firefly-cluster'){
-    if(type==='songbird'){oval(graphics,0x33463a,x,y+8,26,8,0.18);oval(graphics,0x4d8e9a,x,y-3,16,12,0.98);oval(graphics,0x80bac0,x-2,y-7,10,8,0.98);pixel(graphics,0x29343a,x+2,y-9,3,3,0.98);pixel(graphics,0xe6b56c,x+7,y-5,6,3,0.98);stroke(graphics,0x6b5540,2,x-2,y+3,x-4,y+9,0.96);stroke(graphics,0x6b5540,2,x+3,y+3,x+4,y+9,0.96);}
-    else if(type==='butterfly'){stroke(graphics,0x493c3a,2,x,y-3,x,y+7,0.98);oval(graphics,0xd88eaa,x-8,y-3,11,12,0.96);oval(graphics,0x9b7bff,x+8,y-3,11,12,0.96);oval(graphics,0xe9b45f,x-7,y-8,8,8,0.96);oval(graphics,0x55c8e8,x+7,y-8,8,8,0.96);pixel(graphics,0xffe6b4,x-2,y-4,3,3,0.98);pixel(graphics,0xffe6b4,x+2,y-4,3,3,0.98);}
-    else if(type==='rabbit'){oval(graphics,0x344638,x,y+10,28,8,0.2);oval(graphics,0xe5dfd0,x,y,19,15,0.98);oval(graphics,0xe5dfd0,x-5,y-13,6,18,0.98);oval(graphics,0xe5dfd0,x+5,y-14,6,19,0.98);pixel(graphics,0x9f7180,x-4,y-16,3,10,0.95);pixel(graphics,0x9f7180,x+6,y-16,3,10,0.95);pixel(graphics,0x473a3b,x+4,y-2,3,3,0.98);pixel(graphics,0xd88eaa,x+8,y+2,3,3,0.98);}
-    else if(type==='squirrel'){oval(graphics,0x344638,x,y+10,27,8,0.2);oval(graphics,0xa86d45,x,y+1,15,18,0.98);oval(graphics,0xc58b59,x-8,y-11,12,14,0.98);oval(graphics,0xa86d45,x+12,y-7,10,18,0.98);pixel(graphics,0x49352d,x+2,y-8,3,3,0.98);pixel(graphics,0xd8b66b,x+8,y-1,5,3,0.98);pixel(graphics,0x76503a,x-3,y+13,5,3,0.98);}
-    else if(type==='pond-fish'){oval(graphics,0x2c7180,x,y+5,36,15,0.22);oval(graphics,0xe5a45e,x,y,20,10,0.98);pixel(graphics,0xf4d49a,x-5,y-2,7,5,0.98);pixel(graphics,0xc97961,x+7,y-2,5,5,0.98);pixel(graphics,0x283b43,x+5,y-3,2,2,0.98);pixel(graphics,0xe5a45e,x-14,y-4,7,8,0.98);}
-    else if(type==='bird-nest'){oval(graphics,0x694a35,x,y+2,30,12,0.98);for(let twig=0;twig<7;twig++)stroke(graphics,twig%2?0xb58a59:0x79563a,2,x-12+twig*4,y-4,x-8+twig*4,y+5,0.96);oval(graphics,0xd8b66b,x-5,y-4,8,7,0.98);oval(graphics,0xe5d8bb,x+5,y-4,8,7,0.98);}
-    else{for(let glow=0;glow<7;glow++){const gx=x-18+glow*6,gy=y-9+(glow%3)*5;oval(graphics,0x9b7bff,gx,gy,11,11,0.16);pixel(graphics,glow%2?0xf3e7a5:0x9fe5cf,gx,gy,3,3,0.98);}}
+    // Wildlife uses the same stepped 2px silhouette grammar as the trees,
+    // paths and buildings. No smoothed ellipses or vector strokes are used.
+    if(type==='songbird'){
+      pixel(graphics,0x294c4b,x-10,y-1,20,12,0.98);
+      pixel(graphics,0x4d8e9a,x-8,y-7,16,12,0.99);
+      pixel(graphics,0x80bac0,x-4,y-11,10,8,0.99);
+      pixel(graphics,0x2f6570,x-4,y+1,10,6,0.98);
+      pixel(graphics,0x8dc9c9,x-1,y-5,8,4,0.98);
+      pixel(graphics,0x29343a,x+3,y-7,3,3,1);
+      pixel(graphics,0xe6b56c,x+8,y-4,8,4,1);
+      pixel(graphics,0x3c6870,x-15,y-3,6,8,0.98);
+      pixel(graphics,0x6b5540,x-6,y+10,3,7,0.96);
+      pixel(graphics,0x6b5540,x+3,y+10,3,7,0.96);
+      pixel(graphics,0xe0c58d,x-8,y+16,6,2,0.92);
+      pixel(graphics,0xe0c58d,x+1,y+16,6,2,0.92);
+    }else if(type==='butterfly'){
+      pixel(graphics,0x9b5577,x-18,y-11,10,10,0.98);
+      pixel(graphics,0xd88eaa,x-16,y-15,12,12,0.98);
+      pixel(graphics,0xf0c0cf,x-12,y-11,6,6,0.98);
+      pixel(graphics,0x8d68a9,x+8,y-11,10,10,0.98);
+      pixel(graphics,0x9b7bff,x+8,y-15,12,12,0.98);
+      pixel(graphics,0xc8b7f1,x+12,y-11,6,6,0.98);
+      pixel(graphics,0xe9b45f,x-14,y-1,8,8,0.98);
+      pixel(graphics,0x55c8e8,x+8,y-1,8,8,0.98);
+      pixel(graphics,0x493c3a,x-2,y-7,4,16,0.98);
+      pixel(graphics,0xffe6b4,x-8,y-5,4,4,0.98);
+      pixel(graphics,0xffe6b4,x+4,y-5,4,4,0.98);
+      pixel(graphics,0x493c3a,x-4,y-13,2,6,0.9);
+      pixel(graphics,0x493c3a,x+2,y-13,2,6,0.9);
+    }else if(type==='rabbit'){
+      pixel(graphics,0x344638,x-17,y+12,34,6,0.2);
+      pixel(graphics,0xd2c8b7,x-9,y-7,20,20,0.99);
+      pixel(graphics,0xe5dfd0,x-7,y-9,18,18,1);
+      pixel(graphics,0xe5dfd0,x+5,y-15,6,16,1);
+      pixel(graphics,0xe5dfd0,x-7,y-17,6,18,1);
+      pixel(graphics,0x9f7180,x-5,y-15,2,12,0.96);
+      pixel(graphics,0x9f7180,x+7,y-13,2,10,0.96);
+      pixel(graphics,0xf2e9d8,x-13,y-1,8,8,0.98);
+      pixel(graphics,0x473a3b,x+7,y-3,3,3,1);
+      pixel(graphics,0xd88eaa,x+11,y+1,3,3,1);
+      pixel(graphics,0xe5dfd0,x-13,y+10,8,5,1);
+      pixel(graphics,0xe5dfd0,x+5,y+10,8,5,1);
+    }else if(type==='squirrel'){
+      pixel(graphics,0x344638,x-17,y+13,34,6,0.2);
+      // Curled tail is built as stepped blocks so it reads at low zoom.
+      pixel(graphics,0x76503a,x-17,y-14,10,18,0.98);
+      pixel(graphics,0xa86d45,x-15,y-22,12,12,0.99);
+      pixel(graphics,0xc58b59,x-11,y-18,8,8,0.98);
+      pixel(graphics,0xa86d45,x-9,y-11,12,10,0.98);
+      pixel(graphics,0xa86d45,x-3,y-3,16,18,0.99);
+      pixel(graphics,0xc58b59,x+1,y-7,10,12,0.98);
+      pixel(graphics,0xa86d45,x+7,y-17,12,12,0.99);
+      pixel(graphics,0x76503a,x+7,y-19,4,4,0.98);
+      pixel(graphics,0x76503a,x+15,y-17,4,4,0.98);
+      pixel(graphics,0x49352d,x+11,y-11,3,3,1);
+      pixel(graphics,0xd8b66b,x+16,y-4,6,4,0.98);
+      pixel(graphics,0xead19a,x-1,y+13,8,4,0.98);
+    }else if(type==='pond-fish'){
+      pixel(graphics,0x2c7180,x-23,y+9,46,5,0.2);
+      pixel(graphics,0xd18a46,x-10,y-3,22,12,0.99);
+      pixel(graphics,0xe5a45e,x-7,y-7,18,16,0.99);
+      pixel(graphics,0xf4d49a,x-3,y-5,8,6,1);
+      pixel(graphics,0xc97961,x+8,y-3,6,6,0.98);
+      pixel(graphics,0xe5a45e,x-18,y-5,10,14,0.99);
+      pixel(graphics,0xb87343,x-22,y-1,6,8,0.98);
+      pixel(graphics,0x283b43,x+8,y-3,3,3,1);
+      pixel(graphics,0xf5e0b5,x+1,y+3,6,2,0.96);
+      pixel(graphics,0xf5d28a,x-2,y-9,7,3,0.9);
+    }else if(type==='bird-nest'){
+      pixel(graphics,0x4e3829,x-19,y-1,38,12,0.98);
+      pixel(graphics,0x694a35,x-17,y-5,34,14,0.99);
+      for(let twig=0;twig<9;twig++){
+        const tx=x-18+twig*4;
+        pixel(graphics,twig%2?0xb58a59:0x79563a,tx,y-7+(twig%3)*2,6,2,0.98);
+        pixel(graphics,0x9a7047,tx-2,y+5+(twig%2)*2,6,2,0.96);
+      }
+      pixel(graphics,0xd8b66b,x-8,y-11,8,8,0.99);
+      pixel(graphics,0xe5d8bb,x+4,y-11,8,8,0.99);
+      pixel(graphics,0x92744e,x-6,y-9,4,2,0.95);
+      pixel(graphics,0xc8b897,x+6,y-9,4,2,0.95);
+    }else{
+      for(let glow=0;glow<7;glow++){
+        const gx=x-20+glow*6,gy=y-10+(glow%3)*5;
+        pixel(graphics,0x9b7bff,gx-2,gy-2,6,6,0.12);
+        pixel(graphics,glow%2?0xf3e7a5:0x9fe5cf,gx,gy,2,2,0.98);
+        if(glow%2===0)pixel(graphics,0xb7e7d2,gx+2,gy-2,2,2,0.9);
+      }
+    }
     return;
   }
   if(type==='tree'){

@@ -48,3 +48,10 @@ Desktop/mobile QA showed that several regions still read as broad generic lawns 
 ## Whispering Woods canopy extension — 29 December 2026
 
 Desktop QA on the 120×120 preview showed that the original eight-tree woods grove read as two isolated edge trees at the resident camera zoom. Added two 2px-pixel canopy fixtures at the northern shoulders of the clearing (x92/108, y90), outside cabin footprints and main path cells, bringing the stable district tree fixtures from 22 to 24. They are visual-only, use the existing reviewed seven-silhouette renderer and stay north of the woods social station; no NPC home/work/social coordinates, collision, pathing, tile or save data is changed. Browser tests assert 24/24 current fixture coverage and unique fixture coordinates.
+
+
+## Pixel wildlife and bespoke interaction props — 29 December 2026
+
+- Replaced smooth ellipse/stroke wildlife renderers with strictly stepped 2px pixel-block silhouettes for songbird, butterfly, rabbit, squirrel, pond fish, bird nest and firefly cluster. Existing fixture IDs and gentle idle-motion profiles are unchanged.
+- Added dedicated interior object art families for seed box, watering can, drying rack/herb bundles, star chart, tide chart, reading desk, dough table, mortar and keepsake display. These match the existing room interaction IDs and render at the existing interaction coordinates; no blocked tile, hitbox, exit or save data changed.
+- Unit coverage asserts the seven wildlife sprites only call the pixel-rectangle API and stay on the 2px grid, plus all eleven bespoke interior interaction IDs resolve to their intended art family.

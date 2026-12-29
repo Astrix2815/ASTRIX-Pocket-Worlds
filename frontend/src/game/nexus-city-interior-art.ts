@@ -42,6 +42,28 @@ export const NEXUS_CITY_INTERIOR_ART_SPECS:readonly NexusCityInteriorArtSpec[]=O
   {buildingId:'city-building-cottage-20',wall:'#aeb69a',wallShade:'#657454',floor:'#72583f',floorAlt:'#95724c',floorLine:'#42372d',accent:'#9b7b67',accentDark:'#594c3d',rug:'#b9a17d',pattern:'plank',motif:'woodland'}
 ]);
 
+
+export type NexusInteriorArtPropFamily =
+  | 'seed-box'|'watering-can'|'herb-rack'|'star-chart'|'tide-chart'
+  | 'reading-desk'|'dough-table'|'mortar'|'keepsake';
+
+const SPECIAL_PROP_FAMILIES:Readonly<Record<string,NexusInteriorArtPropFamily>>=Object.freeze({
+  'seed-box':'seed-box',
+  'watering':'watering-can',
+  'drying-rack':'herb-rack',
+  'herbs':'herb-rack',
+  'star-chart':'star-chart',
+  'tide-chart':'tide-chart',
+  'reading-desk':'reading-desk',
+  'blueprint':'reading-desk',
+  'dough-table':'dough-table',
+  'mortar':'mortar',
+  'keepsake':'keepsake'
+});
+export function getNexusInteriorArtPropFamily(interactionId:string):NexusInteriorArtPropFamily|undefined{
+  return SPECIAL_PROP_FAMILIES[interactionId.toLowerCase()];
+}
+
 const BY_ID=new Map(NEXUS_CITY_INTERIOR_ART_SPECS.map(spec=>[spec.buildingId,spec]));
 export function getNexusCityInteriorArtSpec(buildingId:string):NexusCityInteriorArtSpec|undefined{return BY_ID.get(buildingId);}
 export function getNexusCityInteriorArtKey(buildingId:string):string|undefined{
@@ -155,8 +177,111 @@ function drawHearth(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorAr
   rect(ctx,x-24,y+12,48,4,spec.rug);
   rect(ctx,x-19,y-20,38,3,spec.accent);
 }
+
+function drawSeedBox(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-18,y-10,36,23,spec.floorLine);
+  rect(ctx,x-16,y-8,32,18,spec.accentDark);
+  rect(ctx,x-14,y-7,28,7,spec.floorAlt);
+  rect(ctx,x-12,y+2,24,6,spec.rug);
+  for(let i=0;i<3;i++){
+    const px=x-10+i*10;
+    rect(ctx,px,y-18,8,12,spec.wall);
+    rect(ctx,px+2,y-16,4,8,i===1?spec.accent:spec.rug);
+    rect(ctx,px+3,y-14,2,2,'#e4d3a3');
+  }
+  rect(ctx,x-4,y-3,8,4,'#d8c28a');
+}
+function drawWateringCan(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-12,y-7,25,19,spec.accentDark);
+  rect(ctx,x-10,y-5,21,15,'#6c9e9b');
+  rect(ctx,x-7,y-2,15,8,'#9fc8b8');
+  rect(ctx,x+10,y-5,14,5,spec.floorLine);
+  rect(ctx,x+19,y-4,5,3,spec.accent);
+  rect(ctx,x-7,y-14,15,3,spec.floorLine);
+  rect(ctx,x-6,y-17,4,8,spec.floorLine);
+  rect(ctx,x-4,y-16,10,3,spec.rug);
+  rect(ctx,x-2,y-1,5,5,'#e2d4a6');
+  for(let drop=0;drop<3;drop++)rect(ctx,x+20+drop*4,y+2+drop*3,2,4,'#8ac8d0');
+}
+function drawHerbRack(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-22,y-20,44,4,spec.floorLine);
+  rect(ctx,x-20,y-17,40,3,spec.rug);
+  rect(ctx,x-19,y-13,3,19,spec.accentDark);
+  rect(ctx,x+16,y-13,3,19,spec.accentDark);
+  for(let bundle=0;bundle<5;bundle++){
+    const bx=x-17+bundle*8;
+    rect(ctx,bx,y-11,3,5,spec.accent);
+    rect(ctx,bx-2,y-6,7,8,bundle%2===0?'#7d9b5c':'#a5af67');
+    rect(ctx,bx-1,y+1,5,7,spec.accentDark);
+    rect(ctx,bx,y+7,3,5,spec.rug);
+    rect(ctx,bx-1,y+11,5,2,spec.floorLine);
+  }
+}
+function drawChartBoard(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec,kind:'star-chart'|'tide-chart'):void{
+  rect(ctx,x-20,y-14,40,30,spec.floorLine);
+  rect(ctx,x-18,y-12,36,26,spec.accentDark);
+  rect(ctx,x-15,y-9,30,21,'#e1d6ae');
+  rect(ctx,x-13,y-7,26,17,kind==='star-chart'?'#343d62':'#8ebcbe');
+  if(kind==='star-chart'){
+    const stars=[[x-8,y-3],[x+3,y-6],[x+10,y+2],[x-2,y+6],[x+7,y-1]] as const;
+    for(let i=0;i<stars.length;i++){
+      const [sx,sy]=stars[i]!;
+      rect(ctx,sx,sy,3,3,i%2===0?'#f4e7b6':'#b8a8ec');
+    }
+    rect(ctx,x-7,y+1,12,2,'#c8b8ec');rect(ctx,x+2,y-5,2,9,'#c8b8ec');
+  }else{
+    rect(ctx,x-12,y-4,24,2,'#e7e2c9');
+    rect(ctx,x-8,y+1,16,2,'#d5eadf');
+    rect(ctx,x-3,y-7,2,12,'#3d7887');
+    rect(ctx,x+5,y-3,2,10,'#3d7887');
+    rect(ctx,x-13,y+7,26,2,'#dfbd7d');
+  }
+  rect(ctx,x-3,y+17,6,4,spec.floorLine);
+}
+function drawReadingDesk(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  drawTable(ctx,x,y,spec,true);
+  rect(ctx,x-12,y-12,10,7,'#d8c9a1');
+  rect(ctx,x-10,y-10,6,3,'#7580a2');
+  rect(ctx,x+2,y-12,10,7,'#e7d8ad');
+  rect(ctx,x+4,y-10,6,3,'#7c9d9a');
+  rect(ctx,x-1,y-15,2,8,spec.floorLine);
+  rect(ctx,x-3,y-17,6,3,spec.accent);
+  rect(ctx,x+13,y-8,5,4,'#f2d58c');
+  rect(ctx,x-16,y-7,4,2,spec.rug);
+}
+function drawDoughTable(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  drawTable(ctx,x,y,spec,true);
+  rect(ctx,x-11,y-9,22,5,'#ead9b0');
+  rect(ctx,x-8,y-7,16,3,'#f4e8c6');
+  rect(ctx,x-14,y-13,9,3,spec.floorLine);
+  rect(ctx,x-12,y-15,14,2,spec.rug);
+  rect(ctx,x+9,y-12,12,3,spec.floorLine);
+  rect(ctx,x+13,y-15,4,8,spec.accent);
+  rect(ctx,x+14,y-18,2,4,spec.wall);
+}
+function drawMortar(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec):void{
+  rect(ctx,x-16,y+2,32,9,spec.floorLine);
+  rect(ctx,x-13,y-3,26,8,spec.accentDark);
+  rect(ctx,x-10,y-6,20,7,'#aeb49a');
+  rect(ctx,x-8,y-4,16,4,spec.rug);
+  rect(ctx,x+5,y-17,5,15,spec.floorLine);
+  rect(ctx,x+8,y-20,7,5,spec.wallShade);
+  rect(ctx,x+3,y-13,5,4,spec.accent);
+  rect(ctx,x-3,y-3,6,3,'#8aa45f');
+}
+
 function drawSpecialProp(ctx:CanvasContext,id:string,x:number,y:number,spec:NexusCityInteriorArtSpec,index:number):void{
   const lower=id.toLowerCase();
+  const artFamily=getNexusInteriorArtPropFamily(lower);
+  if(artFamily==='seed-box'){drawSeedBox(ctx,x,y,spec);return;}
+  if(artFamily==='watering-can'){drawWateringCan(ctx,x,y,spec);return;}
+  if(artFamily==='herb-rack'){drawHerbRack(ctx,x,y,spec);return;}
+  if(artFamily==='star-chart'){drawChartBoard(ctx,x,y,spec,'star-chart');return;}
+  if(artFamily==='tide-chart'){drawChartBoard(ctx,x,y,spec,'tide-chart');return;}
+  if(artFamily==='reading-desk'){drawReadingDesk(ctx,x,y,spec);return;}
+  if(artFamily==='dough-table'){drawDoughTable(ctx,x,y,spec);return;}
+  if(artFamily==='mortar'){drawMortar(ctx,x,y,spec);return;}
+  if(artFamily==='keepsake'){drawWallFrame(ctx,x-11,y-11,spec,index);return;}
   if(lower.includes('bed')||lower.includes('resting')){drawBed(ctx,x,y,spec);return;}
   if(lower.includes('hearth')){drawHearth(ctx,x,y,spec);return;}
   if(lower.includes('shelf')||lower.includes('catalogue')||lower.includes('ledger')||lower.includes('parts')||lower.includes('rack')){
