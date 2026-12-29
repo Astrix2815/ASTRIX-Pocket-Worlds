@@ -177,6 +177,7 @@ export class PlayScene extends Phaser.Scene {
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
   private pendingNexusCityAssets = false;
+  private pendingNexusRealmAssets = false;
   private cityFixtureGraphics: Phaser.GameObjects.Graphics[] = [];
   private cityFixtureImages = new Map<string, Phaser.GameObjects.Image>();
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
@@ -267,12 +268,15 @@ export class PlayScene extends Phaser.Scene {
 
   init(data: PlaySceneData = {}): void {
     const candidate = data.world;
-    this.pendingNexusCityAssets = typeof candidate === 'object' && candidate !== null &&
-      'id' in candidate && candidate.id === 'astrix-multiverse-lobby';
+    const candidateWorldId = typeof candidate === 'object' && candidate !== null && 'id' in candidate &&
+      typeof candidate.id === 'string' ? candidate.id : null;
+    this.pendingNexusCityAssets = candidateWorldId === 'astrix-multiverse-lobby';
+    this.pendingNexusRealmAssets = candidateWorldId !== null &&
+      getNexusRealmIdForWorldDocument(candidateWorldId) !== null;
     const rawWorld = candidate as { decorations?: unknown[] } | null;
     const decorations = Array.isArray(rawWorld?.decorations) ? rawWorld.decorations : [];
-    // Load only exact or review-cleared source rigs in Nexus City. Any
-    // resident without an approved source keeps the native identity renderer.
+    // Load the full reviewed city roster in Nexus City; realms load only the
+    // character source sheets actually used by their resident decorations.
     this.pendingNpcCharacterIds = this.pendingNexusCityAssets ? [...NEXUS_PLAYABLE_SOURCE_ART_IDS] : [...new Set(decorations.flatMap((item) => {
       if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
       const id = item.type === 'npc' ? 'npc_mira' : item.type;
@@ -281,7 +285,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   preload(): void {
-    if (this.pendingNexusCityAssets) {
+    if (this.pendingNexusCityAssets || this.pendingNexusRealmAssets) {
       for (const source of NEXUS_CITY_ATLAS_SOURCES) {
         if (!this.textures.exists(source.key)) this.load.image(source.key, source.file);
       }
@@ -395,7 +399,7 @@ export class PlayScene extends Phaser.Scene {
     try { this.playHud.updateInventory(readPlayerSave(window.localStorage).inventory); } catch { /* Preserve a readable empty HUD if a save is unavailable. */ }
 
     this.currentAtmosphere = getNexusWorldAtmosphere(this.getSimulationDate(), this.getActiveNexusPackId());
-    if (this.world.id === 'astrix-multiverse-lobby') registerNexusCityArtTextures(this);
+    if (this.pendingNexusCityAssets || this.pendingNexusRealmAssets) registerNexusCityArtTextures(this);
     registerNpcCharacterArtTextures(this, this.pendingNpcCharacterIds);
     this.drawWorld();
     this.drawNpcCharacters();
@@ -1935,7 +1939,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private usesNexusIsoProjection(): boolean {
-    return this.world.id === 'astrix-multiverse-lobby';
+    return this.pendingNexusCityAssets || this.pendingNexusRealmAssets;
   }
 
   private getWorldRenderPoint(worldX: number, worldY: number): { x: number; y: number } {
