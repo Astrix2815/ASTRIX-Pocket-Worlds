@@ -371,10 +371,6 @@ function isValidNexusWorldSystems(value) {
     typeof entry.speciesId === "string" && WORLDSEED_SPECIES_IDS.has(entry.speciesId) &&
     safeCreatorDate(entry.harvestedAt) && Number.isInteger(entry.count) &&
     entry.count >= 1 && entry.count <= 10_000)) return false;
-  if (value.schemaVersion === 8 && !isValidNexusWorldSystems(value.worldSystems)) {
-    return { ok: false, message: "Nexus world systems save is invalid." };
-  }
-
   let serialized;
   try { serialized = JSON.stringify(value); } catch { return false; }
   return new TextEncoder().encode(serialized).byteLength <= MAX_NEXUS_WORLD_SYSTEMS_BYTES;
@@ -533,7 +529,7 @@ export function validatePlayerSaveDocument(value) {
     }
   }
 
-  if (value.schemaVersion === 4 || value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7) {
+  if (value.schemaVersion === 4 || value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7 || value.schemaVersion === 8) {
     const estate = value.estate;
     const validPlotIds = new Set(["lot-northwest", "lot-northeast", "lot-southwest", "lot-southeast"]);
     const validHouseStyles = new Set(["cottage", "townhouse", "observatory", "forest-cabin", "garden-house"]);
@@ -557,7 +553,7 @@ export function validatePlayerSaveDocument(value) {
     }
   }
 
-  if ((value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7) && !isValidFarmState(value.farm)) {
+  if ((value.schemaVersion === 5 || value.schemaVersion === 6 || value.schemaVersion === 7 || value.schemaVersion === 8) && !isValidFarmState(value.farm)) {
     return { ok: false, message: "Player farm state is invalid." };
   }
 
@@ -568,6 +564,10 @@ export function validatePlayerSaveDocument(value) {
   if (value.schemaVersion >= 7 &&
       !isValidPlayerCharacterCollection(value.playerCharacters, value.activePlayerCharacterId)) {
     return { ok: false, message: "Player-owned character collection or active character is invalid." };
+  }
+
+  if (value.schemaVersion === 8 && !isValidNexusWorldSystems(value.worldSystems)) {
+    return { ok: false, message: "Nexus world systems save is invalid." };
   }
 
   let serialized;
