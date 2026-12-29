@@ -1989,7 +1989,12 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   // uses the hand-authored 2px building/fixture renderers and 20 saved room
   // layouts, so no archived source-atlas request should be made by the client.
   expect(atlasResponses).toHaveLength(0);
-  await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBeGreaterThan(0);
+    // The reviewed outdoor blueprint renderer intentionally does not load modular source atlases.
+  await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBe(0);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-renderer','20-unique-2px-pixel-rooms');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-source-crop-count','0');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-outdoor-art-mode','code-drawn');
   // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
     // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
