@@ -36,17 +36,18 @@ import type { PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
-import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
+import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE } from './world-art';
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
-import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, getNexusCityFestival, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
-import { drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
+import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
-import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityInteriorTextureKey, getNexusCityWeatherEffectTextureKeys, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityNatureTextureKey, getNexusCityDecorationTextureKey, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { canDrawNexusCitySplineOnSurface, NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
@@ -77,6 +78,9 @@ import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityE
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
+const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = 4.32;
+const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -148;
+const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -190;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 const NEXUS_NPC_INTERACTION_RANGE = 4;
 
@@ -171,9 +175,10 @@ export class PlayScene extends Phaser.Scene {
   private world!: WorldDocument;
   private position!: AvatarPosition;
   private worldTerrainBaseGraphic?: Phaser.GameObjects.Graphics;
+  private worldTerrainPathOverlay?: Phaser.GameObjects.Graphics;
   private worldTerrainChunks: TerrainRenderChunk[] = [];
   private worldTerrainSideChunks: TerrainRenderChunk[] = [];
-  private nexusAmbientSprites: Phaser.GameObjects.Image[] = [];
+  private nexusAmbientSprites: Phaser.GameObjects.Graphics[] = [];
   private worldDecorationGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
   private pendingNexusCityAssets = false;
@@ -928,27 +933,41 @@ export class PlayScene extends Phaser.Scene {
     for(const sprite of this.nexusAmbientSprites)sprite.destroy();
     this.nexusAmbientSprites=[];
     if(!this.usesNexusIsoProjection()||!this.currentAtmosphere)return;
-    const textureKeys=getNexusCityWeatherEffectTextureKeys(
-      this.currentAtmosphere.season,this.currentAtmosphere.weather,this.currentAtmosphere.dayPart
-    );
-    const anchors= this.currentAtmosphere.season==='winter'
-      ? [{x:14,y:38},{x:32,y:48},{x:36,y:88},{x:98,y:82},{x:106,y:106},{x:88,y:46}]
-      : this.currentAtmosphere.season==='autumn'
-        ? [{x:12,y:36},{x:34,y:44},{x:38,y:84},{x:94,y:84},{x:108,y:104},{x:84,y:48}]
-        : [{x:12,y:36},{x:34,y:44},{x:38,y:84},{x:94,y:84},{x:108,y:104},{x:84,y:48}];
-    const alpha=this.currentAtmosphere.weather==='drizzle'?0.18
-      :this.currentAtmosphere.dayPart==='night'?0.38:0.24;
+
+    // Draw deterministic native pixels instead of stretching atlas crops into
+    // diagonal streaks across the meadow. Each effect follows the shared
+    // World Clock's season, weather and day-part.
+    const effect=this.currentAtmosphere.weather==='drizzle'
+      ? 'drizzle-drop'
+      : this.currentAtmosphere.weather==='misty'
+        ? 'mist-puff'
+        : this.currentAtmosphere.dayPart==='night'
+          ? 'night-star'
+          : this.currentAtmosphere.season==='spring'
+            ? 'spring-petal'
+            : this.currentAtmosphere.season==='summer'
+              ? 'summer-mote'
+              : this.currentAtmosphere.season==='autumn'
+                ? 'autumn-leaf'
+                : 'winter-snow';
+    const anchors=effect==='winter-snow'
+      ? [{x:24,y:46},{x:72,y:88},{x:108,y:58}]
+      : [{x:12,y:36},{x:38,y:84},{x:84,y:48},{x:108,y:104}];
+    const alpha=this.currentAtmosphere.weather==='misty'?0.34
+      :this.currentAtmosphere.weather==='drizzle'?0.46
+        :this.currentAtmosphere.dayPart==='night'?0.62
+          :effect==='winter-snow'?0.42:0.5;
+
     for(let index=0;index<anchors.length;index++){
-      const anchor=anchors[index]!,textureKey=textureKeys[index%textureKeys.length];
-      if(!textureKey||!this.textures.exists(textureKey))continue;
+      const anchor=anchors[index]!;
       const worldX=(anchor.x+0.5)*TILE_SIZE,worldY=(anchor.y+0.5)*TILE_SIZE;
       const point=this.getWorldRenderPoint(worldX,worldY);
-      const sprite=this.add.image(point.x,point.y-12,textureKey)
-        .setOrigin(0.5,0.5).setDisplaySize(76,44).setAlpha(alpha)
-        .setDepth(this.getWorldRenderDepth(worldX,worldY)+0.25);
-      this.nexusAmbientSprites.push(sprite);
+      const graphic=this.add.graphics().setPosition(point.x,point.y-12);
+      drawNexusIsoAmbientEffect(graphic,0,0,effect,index,alpha);
+      graphic.setDepth(this.getWorldRenderDepth(worldX,worldY)+0.25);
+      this.nexusAmbientSprites.push(graphic);
       this.tweens.add({
-        targets:sprite,y:point.y-18,duration:2_800+(index%3)*450,
+        targets:graphic,y:point.y-16,duration:2_800+(index%3)*450,
         yoyo:true,repeat:-1,ease:'Sine.InOut'
       });
     }
@@ -1997,53 +2016,12 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private drawNexusNatureSprite(decoration: WorldDocument['decorations'][number]): boolean {
-    if(decoration.type==='portal')return false;
-    const anchor = this.getDecorationGroundAnchor(decoration);
-    const ground = this.getWorldRenderPoint(anchor.x, anchor.y);
-    let textureKey:string|undefined;
-    let targetWidth=72,targetHeight=64;
-    if(decoration.type==='tree'){
-      textureKey=getNexusCityNatureTextureKey(decoration.id);
-      targetHeight=112*Math.max(0.85,Math.min(1.12,decoration.scale||1));
-      targetWidth=72;
-    }else{
-      // Fixture IDs extend the saved decoration vocabulary; use a narrow string
-      // adapter here rather than widening the persisted world schema.
-      const decorationType=decoration.type as string;
-      textureKey=getNexusCityDecorationTextureKey(decorationType,decoration.id);
-      if(decorationType==='bridge'){targetWidth=112;targetHeight=76;}
-      else if(decorationType==='portal'){targetWidth=76;targetHeight=76;}
-      else if(decorationType==='flower-bed'||decorationType==='planter'||decorationType==='flower'){targetWidth=72;targetHeight=54;}
-      else if(decorationType==='shrub'||decorationType==='bush'){targetWidth=72;targetHeight=64;}
-      else if(decorationType==='reeds'){targetWidth=72;targetHeight=70;}
-      else if(decorationType==='rock'){targetWidth=72;targetHeight=56;}
-      else if(decorationType==='fence'){targetWidth=72;targetHeight=52;}
-    }
-    if(!textureKey||!this.textures.exists(textureKey))return false;
-    const source = this.textures.get(textureKey).getSourceImage() as { width:number; height:number };
-    if (source.width <= 0 || source.height <= 0) return false;
-
-    // Ground every tall nature/fixture sprite with a small pixel-oval shadow.
-    // Keep it in the decoration graphics map so camera culling hides the shadow
-    // at exactly the same time as its matching image.
-    const decorationKind=decoration.type as string;
-    const shadowWidth=decorationKind==='tree'?48
-      :decorationKind==='bridge'?72
-      :decorationKind==='fence'?36
-      :decorationKind==='rock'?22
-      :decorationKind==='flower-bed'||decorationKind==='planter'||decorationKind==='flower'?28
-      :32;
-    const shadowHeight=decorationKind==='tree'?12:8;
-    const shadow=this.add.graphics();
-    drawNexusIsoGroundShadow(shadow,0,0,shadowWidth,shadowHeight,0x263a35,decorationKind==='tree'?0.30:0.26);
-    shadow.setPosition(ground.x,ground.y+1).setDepth(nexusIsoDepth(anchor.x,anchor.y)+1.2);
-    this.worldDecorationGraphics.set(decoration.id,shadow);
-
-    const sprite=this.add.image(ground.x,ground.y,textureKey)
-      .setOrigin(0.5,1).setDisplaySize(targetWidth,targetHeight)
-      .setDepth(nexusIsoDepth(anchor.x,anchor.y)+2);
-    this.worldDecorationImages.set(decoration.id,sprite);
-    return true;
+    // Twenty-two stable legacy tree records remain in saved worlds for
+    // compatibility. Their old overlapping clusters are hidden in Nexus City;
+    // reviewed district fixtures below replace them with individual trees,
+    // ecology props and the single World Tree landmark.
+    return this.pendingNexusCityAssets && decoration.type === 'tree' &&
+      isNexusCityLegacyTreeDecorationId(decoration.id);
   }
 
   private drawNexusBuildingSprite(decoration: WorldDocument['decorations'][number]): boolean {
@@ -2099,10 +2077,60 @@ export class PlayScene extends Phaser.Scene {
     this.worldDecorationGraphics.set(decoration.id, graphic);
   }
 
+  private drawNexusCityPathOverlay(graphics:Phaser.GameObjects.Graphics):void{
+    const season=this.currentAtmosphere?.season??'summer';
+    const traceRuns=(
+      route:typeof NEXUS_CITY_SAND_ROUTES[number],
+      expectedTile:'sand'|'water',
+      color:number,
+      width:number,
+      alpha:number,
+      steps=24
+    ):void=>{
+      const samples=sampleNexusCitySpline(route,steps);
+      let run:Array<{x:number;y:number}>=[];
+      const strokeRun=():void=>{
+        if(run.length<2){run=[];return;}
+        graphics.lineStyle(width,color,alpha);
+        graphics.beginPath();
+        graphics.moveTo(run[0]!.x,run[0]!.y);
+        for(let index=1;index<run.length;index+=1){
+          const point=run[index]!;
+          graphics.lineTo(point.x,point.y);
+        }
+        graphics.strokePath();
+        run=[];
+      };
+      for(const sample of samples){
+        const cellX=Math.max(0,Math.min(this.world.width-1,Math.round(sample.x)));
+        const cellY=Math.max(0,Math.min(this.world.height-1,Math.round(sample.y)));
+        if(!canDrawNexusCitySplineOnSurface(expectedTile,this.world.tiles[cellY]?.[cellX])){
+          strokeRun();
+          continue;
+        }
+        run.push(this.getWorldRenderPoint((sample.x+0.5)*TILE_SIZE,(sample.y+0.5)*TILE_SIZE));
+      }
+      strokeRun();
+    };
+
+    for(const route of NEXUS_CITY_SAND_ROUTES){
+      // The road overlay follows authored splines over walkable meadow/sand,
+      // never across plazas, buildings or water.
+      traceRuns(route,'sand',0x665b49,15,0.22);
+      traceRuns(route,'sand',getNexusIsoPathColor(2,season),10.5,0.94);
+    }
+    traceRuns(NEXUS_CITY_RIVER_ROUTE as typeof NEXUS_CITY_SAND_ROUTES[number],
+      'water',0xc3e4d7,2.5,0.38,28);
+    document.documentElement.dataset.nexusCitySmoothRoadPaths=String(NEXUS_CITY_SAND_ROUTES.length);
+    document.documentElement.dataset.nexusCitySmoothRiverPaths='1';
+  }
+
   private drawWorld(): void {
     const isoProjection = this.usesNexusIsoProjection();
     this.worldTerrainBaseGraphic?.destroy();
     this.worldTerrainBaseGraphic=undefined;
+    this.worldTerrainPathOverlay?.destroy();
+    this.worldTerrainPathOverlay=undefined;
     for(const sprite of this.nexusAmbientSprites)sprite.destroy();
     this.nexusAmbientSprites=[];
     for (const chunk of this.worldTerrainChunks) chunk.graphic.destroy();
@@ -2163,6 +2191,12 @@ export class PlayScene extends Phaser.Scene {
       if (sideGraphic) this.worldTerrainSideChunks.push({ graphic: sideGraphic, ...bounds });
     }
 
+    if(isoProjection&&this.world.id==='astrix-multiverse-lobby'){
+      const overlay=this.add.graphics().setDepth(1.15);
+      this.drawNexusCityPathOverlay(overlay);
+      this.worldTerrainPathOverlay=overlay;
+    }
+
     // Props and buildings use their projected ground anchors; art remains upright.
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) continue;
@@ -2181,37 +2215,38 @@ export class PlayScene extends Phaser.Scene {
 
     if (this.pendingNexusCityAssets) {
       // Fixed street fixtures belong to Nexus City only; each realm renders its own authored decorations.
+      document.documentElement.dataset.nexusCityCodeFixtureArt=String(NEXUS_CITY_FIXTURES.length);
+      const activeFestival=getNexusCityFestival(this.getSimulationDate());
       for (const fixture of NEXUS_CITY_FIXTURES) {
+        if(fixture.festival&&fixture.festival!==activeFestival?.id)continue;
         const worldX = (fixture.x + 0.5) * TILE_SIZE;
         const worldY = (fixture.y + 0.5) * TILE_SIZE;
         const point = this.getWorldRenderPoint(worldX, worldY);
         const graphic = this.add.graphics();
-        const fixtureTextureKey=fixture.type==='tree'
-          ? getNexusCityNatureTextureKey(fixture.id)
-          : (fixture.type==='bridge'||fixture.type==='waterfall'||
-             fixture.type==='fence'||fixture.type==='rock')
-            ? getNexusCityDecorationTextureKey(fixture.type,fixture.id)
-            : undefined;
-        const hasFixtureArt=Boolean(fixtureTextureKey&&this.textures.exists(fixtureTextureKey));
-        if(!hasFixtureArt)drawCityFixture(graphic, fixture.type, point.x, point.y, fixture.id);
-        graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(!hasFixtureArt);
-        this.cityFixtureGraphics.push(graphic);
-        if(hasFixtureArt&&fixtureTextureKey){
-          const isBridge=fixture.type==='bridge';
-          const isWaterfall=fixture.type==='waterfall';
-          const isFence=fixture.type==='fence';
-          const isTree=fixture.type==='tree';
-          const displayWidth=isTree?86:isBridge?104:isWaterfall?88:isFence?78:66;
-          const displayHeight=isTree?124:isBridge?76:isWaterfall?78:isFence?48:54;
-          const offsetY=isTree?4:isBridge?12:isWaterfall?10:isFence?5:3;
-          const originY=isTree?0.96:isBridge?0.82:isWaterfall?0.84:isFence?0.92:1;
-          const sprite=this.add.image(point.x,point.y+offsetY,fixtureTextureKey)
-            .setOrigin(0.5,originY)
-            .setDisplaySize(displayWidth,displayHeight)
-            .setDepth(this.getWorldRenderDepth(worldX,worldY)+1.6);
-          this.cityFixtureImages.set(fixture.id,sprite);
+        const fixtureTextureKey=getNexusCityFixtureTextureKey(fixture.id,fixture.type);
+        if(fixtureTextureKey&&this.textures.exists(fixtureTextureKey)){
+          const spriteScale=fixture.type==='tree'?1.22
+            :fixture.type==='bridge'?1.20
+              :fixture.type==='waterfall'?1.16
+                :(fixture.type==='market-stall'||fixture.type==='flower-cart'?1.24:1.20);
+          const image=this.add.image(point.x,point.y+31,fixtureTextureKey)
+            .setOrigin(0.5,1)
+            .setScale(spriteScale)
+            .setDepth(this.getWorldRenderDepth(worldX,worldY)+1.5);
+          this.cityFixtureImages.set(fixture.id,image);
+          graphic.setDepth(this.getWorldRenderDepth(worldX,worldY)+1.5).setVisible(false);
+        }else{
+          const fixtureIdentity=fixture.type==='world-tree'
+            ? fixture.id+':'+(this.currentAtmosphere?.season??'summer')
+            : fixture.id;
+          drawCityFixture(graphic,fixture.type,point.x,point.y,fixtureIdentity);
+          graphic.setDepth(this.getWorldRenderDepth(worldX,worldY)+1.5).setVisible(true);
         }
+        this.cityFixtureGraphics.push(graphic);
       }
+      document.documentElement.dataset.nexusCityRasterTreeArt=String(
+        NEXUS_CITY_FIXTURES.filter(f=>f.type==='tree'||f.type==='world-tree').length
+      );
       document.documentElement.dataset.nexusBridgeArt=String(
         NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='bridge'&&this.cityFixtureImages.has(fixture.id)).length
       );
@@ -2275,7 +2310,11 @@ export class PlayScene extends Phaser.Scene {
       const worldX = (fixture.x + 0.5) * TILE_SIZE;
       const worldY = (fixture.y + 0.5) * TILE_SIZE;
       const point = this.getWorldRenderPoint(worldX, worldY);
-      const visible = intersects(point.x, point.y - TILE_SIZE * 4, point.x, point.y + TILE_SIZE, TILE_SIZE * 5);
+      const visualBounds=fixture.type==='world-tree'
+        ? getWorldTreeHeroRenderBounds(point.x,point.y)
+        : {left:point.x,top:point.y-(fixture.type==='tree'?TILE_SIZE*7:TILE_SIZE*4),
+           right:point.x,bottom:point.y+TILE_SIZE};
+      const visible=intersects(visualBounds.left,visualBounds.top,visualBounds.right,visualBounds.bottom,TILE_SIZE*5);
       const showVector=visible&&!this.cityFixtureImages.has(fixture.id);
       if (graphic.visible !== showVector) graphic.setVisible(showVector);
     }
@@ -2285,7 +2324,7 @@ export class PlayScene extends Phaser.Scene {
       const worldX=(fixture.x+0.5)*TILE_SIZE;
       const worldY=(fixture.y+0.5)*TILE_SIZE;
       const point=this.getWorldRenderPoint(worldX,worldY);
-      const topPadding=fixture.type==='tree'?TILE_SIZE*6:96;
+      const topPadding=fixture.type==='tree'?TILE_SIZE*6:fixture.type==='waterfall'?160:128;
       const visible=intersects(point.x-64,point.y-topPadding,point.x+64,point.y+TILE_SIZE,TILE_SIZE*5);
       if(image.visible!==visible)image.setVisible(visible);
     }
@@ -2341,7 +2380,7 @@ export class PlayScene extends Phaser.Scene {
           this.npcActorImages.delete(decoration.id);
           actorImage = undefined;
         }
-        graphic.setVisible(true);
+        graphic.setVisible(true).setScale(this.getNativeCharacterPixelScale());
       }
 
       if (!this.npcNextBlinkAt.has(decoration.id)) {
@@ -2387,7 +2426,7 @@ export class PlayScene extends Phaser.Scene {
 
       let label = this.npcNameLabels.get(decoration.id);
       if (!label || !label.scene) {
-        label = this.add.text(0, -92, character.name, {
+        label = this.add.text(0, this.getNpcNameLabelOffsetY(), character.name, {
           fontFamily: 'monospace',
           fontSize: '9px',
           color: '#f7f3ff',
@@ -2397,12 +2436,12 @@ export class PlayScene extends Phaser.Scene {
         }).setOrigin(0.5, 1).setVisible(false);
         this.npcNameLabels.set(decoration.id, label);
       } else {
-        label.setText(character.name).setPosition(0, -88);
+        label.setText(character.name).setPosition(0, this.getNpcNameLabelOffsetY());
       }
 
       let bubble = this.npcLifeBubbleLabels.get(decoration.id);
       if (!bubble || !bubble.scene) {
-        bubble = this.add.text(0, -112, '', {
+        bubble = this.add.text(0, this.getNpcLifeBubbleOffsetY(), '', {
           fontFamily: 'sans-serif',
           fontSize: '9px',
           color: '#2a2233',
@@ -2440,11 +2479,13 @@ export class PlayScene extends Phaser.Scene {
         drawPixelCharacter(
           graphic, 0, 0, characterId, 0,
           this.npcFacings.get(decoration.id) ?? 'down',
-          this.getNpcPose(decoration.id)
+          this.getNpcPose(decoration.id),
+          this.getNativeCharacterHorizontalOutputScale()
         );
+        graphic.setScale(this.getNativeCharacterPixelScale());
       }
-      label.setPosition(0, -88);
-      bubble.setPosition(0, -112);
+      label.setPosition(0, this.getNpcNameLabelOffsetY());
+      bubble.setPosition(0, this.getNpcLifeBubbleOffsetY());
       container.setDepth(groundDepth + 2).setVisible(!this.npcIndoorResidents.has(decoration.id));
     }
 
@@ -2684,6 +2725,24 @@ export class PlayScene extends Phaser.Scene {
     };
   }
 
+  private getNativeCharacterHorizontalOutputScale():number {
+    return this.pendingNexusCityAssets ? 1.5 : 1;
+  }
+
+  private getNativeCharacterPixelScale():number {
+    return this.pendingNexusCityAssets
+      ? NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE
+      : WORLD_CHARACTER_PIXEL_SCALE;
+  }
+
+  private getNpcNameLabelOffsetY():number {
+    return this.pendingNexusCityAssets ? NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y : -88;
+  }
+
+  private getNpcLifeBubbleOffsetY():number {
+    return this.pendingNexusCityAssets ? NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y : -112;
+  }
+
   private getNpcActorDisplayScale():number {
     return this.pendingNexusCityAssets
       ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE
@@ -2712,7 +2771,8 @@ export class PlayScene extends Phaser.Scene {
       graphic.clear().setVisible(false);
     } else {
       graphic.setVisible(true).clear();
-      drawPixelCharacter(graphic,0,0,characterId,frame,facing,this.getNpcPose(npcId,frame));
+      drawPixelCharacter(graphic,0,0,characterId,frame,facing,this.getNpcPose(npcId,frame),this.getNativeCharacterHorizontalOutputScale());
+      graphic.setScale(this.getNativeCharacterPixelScale());
     }
     this.updateNpcEmotionFace(npcId,0);
   }
@@ -2797,7 +2857,7 @@ export class PlayScene extends Phaser.Scene {
       const bob = breathing ? Math.round(Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5) : 0;
       if (actorImage?.visible) actorImage.setPosition(0, action === 'walk' ? 0 : bob).setScale(this.getNpcActorDisplayScale());
       this.updateNpcEmotionFace(npcId,action==='walk'?0:bob);
-      if (graphic.visible) graphic.setPosition(0, bob).setScale(WORLD_CHARACTER_PIXEL_SCALE);
+      if (graphic.visible) graphic.setPosition(0, bob).setScale(this.getNativeCharacterPixelScale());
     }
   }
 
