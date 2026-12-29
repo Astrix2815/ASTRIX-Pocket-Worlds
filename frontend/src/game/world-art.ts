@@ -617,9 +617,9 @@ export function drawWorldDecoration(
               : identity.includes('forest-cabin') ? 2
                 : identity.includes('cottage') ? 0 : seed % 8
     : type === 'tree'
-      ? explicitTreeVariant ? (Number(explicitTreeVariant[1]) - 1) % 8 : seed % 8
+      ? explicitTreeVariant ? (Number(explicitTreeVariant[1]) - 1) % 12 : seed % 12
       : seed % 4;  if (type === 'tree') {
-    // Eight distinct code-drawn tree silhouettes replace mismatched smooth
+    // Twelve distinct code-drawn tree silhouettes replace mismatched smooth
     // atlas crops. Every crown uses the shared 2px pixel grammar, upper-left
     // highlights and grounded foot shadow as the buildings and residents.
     const palettes = [
@@ -630,7 +630,11 @@ export function drawWorldDecoration(
       { shade:0x315d59, base:0x548f7b, light:0x9ac7a4, bark:0x66503b, barkLight:0xa27a52, accent:0xc7dfaa },
       { shade:0x754a6e, base:0xb878a0, light:0xe6b6c9, bark:0x70503e, barkLight:0xb18a62, accent:0xf1d2c9 },
       { shade:0x6b6334, base:0xb49a43, light:0xe5c86d, bark:0x66472f, barkLight:0xa87b43, accent:0xffe19a },
-      { shade:0x263f4d, base:0x3d6570, light:0x84aeb0, bark:0x594638, barkLight:0x96724e, accent:0xb7d8c8 }
+      { shade:0x263f4d, base:0x3d6570, light:0x84aeb0, bark:0x594638, barkLight:0x96724e, accent:0xb7d8c8 },
+      { shade:0x355b39, base:0x6e9c4d, light:0xb9d47b, bark:0x654a34, barkLight:0xa77b4d, accent:0xd6df92 },
+      { shade:0x625b2d, base:0xb39a42, light:0xe7cf75, bark:0x694a31, barkLight:0xa77a43, accent:0xffe3a0 },
+      { shade:0x75485b, base:0xb86b70, light:0xe9a18f, bark:0x684630, barkLight:0xa4774d, accent:0xf2c5a5 },
+      { shade:0x31545a, base:0x56878a, light:0xa5c6b6, bark:0x604c3a, barkLight:0xa17b55, accent:0xd4dfb0 }
     ] as const;
     const silhouettes = [
       [20,36,52,68,78,82,76,64,46,26],
@@ -640,7 +644,11 @@ export function drawWorldDecoration(
       [26,42,58,72,80,78,68,54,38],
       [18,34,52,70,80,78,68,52,34],
       [22,40,58,76,86,84,74,58,38,18],
-      [14,28,44,60,72,76,70,58,42,24]
+      [14,28,44,60,72,76,70,58,42,24],
+      [30,48,66,82,92,94,88,76,60,40,22],
+      [18,32,46,60,70,72,68,58,44,28,14],
+      [24,40,58,74,86,88,80,66,48,30,16],
+      [20,36,52,68,78,82,78,68,54,38,20]
     ] as const;
     const basePalette=palettes[variant]??palettes[0];
     const season=atmosphere?.season??'summer';
@@ -664,7 +672,7 @@ export function drawWorldDecoration(
       accent:mixRgb(basePalette.accent,accentTone,season==='summer'?0.04:0.32)
     };
     const rows=silhouettes[variant]??silhouettes[0];
-    const pine=variant===1||variant===7;
+    const pine=variant===1||variant===7||variant===9;
     const rowHeight=6;
     const canopyTop=cy-rows.length*rowHeight-11;
     const crownHeight=rows.length*rowHeight;
@@ -765,6 +773,27 @@ export function drawWorldDecoration(
         const by=canopyTop+8+((seed>>>(bloom*3+1))%Math.max(10,rows.length*5));
         pixel(graphics,palette.accent,bx,by,4,4,0.96);
         pixel(graphics,0xffe8c1,bx+2,by,2,2,0.98);
+      }
+    }else if(variant===8){
+      // Ginkgo: fan-shaped golden leaf clusters around a broad crown.
+      for(let fan=0;fan<7;fan++){
+        const fx=cx-36+fan*12,fy=canopyTop+10+(fan%3)*10;
+        pixel(graphics,palette.accent,fx,fy,8,4,0.96);
+        pixel(graphics,palette.light,fx+2,fy-2,4,2,0.94);
+      }
+    }else if(variant===10){
+      // Orchard: restrained fruit dots make the species readable at town zoom.
+      for(let fruit=0;fruit<7;fruit++){
+        const fx=cx-32+((seed>>>(fruit*3))%54),fy=canopyTop+16+((seed>>>(fruit*2+1))%Math.max(12,rows.length*5));
+        pixel(graphics,fruit%2===0?0xd66f5f:0xe6a45a,fx,fy,4,4,0.96);
+        pixel(graphics,0xffdfad,fx,fy,2,2,0.92);
+      }
+    }else if(variant===11){
+      // River alder: small pale catkins hang below the outer canopy.
+      for(let catkin=0;catkin<5;catkin++){
+        const side=catkin%2===0?-1:1,fx=cx+side*(24+Math.floor(catkin/2)*7);
+        pixel(graphics,palette.accent,fx,canopyTop+rows.length*rowHeight-4,3,8,0.92);
+        pixel(graphics,0xe5d6a7,fx-1,canopyTop+rows.length*rowHeight+2,4,3,0.94);
       }
     }else if(variant===3||variant===6){
       for(let leaf=0;leaf<9;leaf++){
