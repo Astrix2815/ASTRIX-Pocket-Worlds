@@ -2526,6 +2526,24 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await page.locator('#play-city-economy-close').click();
   await expect(cityService).toBeHidden();
 
+  // Worldseed now persists inside Player Save v8 rather than a separate
+  // device-only key. A garden action must survive the same cloud-sync envelope.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('astrix:worldseed-open', {
+    detail: { worldTimeMs: Date.parse('2027-03-20T08:00:00.000Z') }
+  })));
+  const worldseedDialog = page.locator('#play-worldseed-dialog');
+  await expect(worldseedDialog).toBeVisible();
+  const firstWorldseedPlot = page.locator('#play-worldseed-plots .worldseed-plot-card').first();
+  await firstWorldseedPlot.getByRole('button', { name: /Plant seed/i }).click();
+  await expect(page.locator('#play-worldseed-status')).toContainText('Seed planted');
+  const savedWorldseed = await page.evaluate(() => JSON.parse(
+    localStorage.getItem('astrix-pocket-worlds:player-save:v8') ?? '{}'
+  ));
+  expect(savedWorldseed.schemaVersion).toBe(8);
+  expect(savedWorldseed.worldseedGarden.garden.plots['worldseed-bed-01'].speciesId).toBe('lumen-petal');
+  await page.locator('#play-worldseed-close').click();
+  await expect(worldseedDialog).toBeHidden();
+
   // The fixed Monday 12:30 city clock places regular-shift resident npc_poppy
   // at the central social station (60,66). Stand on the adjacent open tile so
   // the NPC remains interactable without sharing the same cell.
