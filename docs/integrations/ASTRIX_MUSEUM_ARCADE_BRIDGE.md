@@ -1,88 +1,63 @@
 # ASTRIX Museum + Astral Arcade integration
 
-## Ownership boundary
+## Ownership and trust boundaries
 
-ASTRIX Bot remains the system of record for Curio ownership, Arcade sessions, AP, rewards and achievements. Pocket Worlds stores only its own exhibit layout and launcher preferences. It never infers Bot ownership or writes to Bot inventory.
+ASTRIX Bot remains the system of record for Curio ownership, Arcade sessions, scores, AP, rewards and achievements. Pocket Worlds stores only its own Museum display layout, cloud Player Save copy and embedded-game presentation state. It never infers Bot ownership or writes to Bot inventory.
 
-## Verified source contracts
-
-- ASTRIX museum/catalog.py owns the original Curio archive with stable IDs CUR-001 through CUR-030.
-- ASTRIX museum/arcade_session.py, museum/activities.py and museum/arcade_discord.py contain the existing session, gameplay and result flows.
-- Canonical Arcade game keys are memory, cipher, expedition, raid; difficulty tiers are initiate, adept, expert, master, nightmare, impossible.
+Pocket Worlds authenticates the user through Neon Managed Auth. The Neon Function resolves the linked Discord provider ID from `neon_auth.account`; it never accepts a browser-supplied Discord ID as proof of identity. The shared `POCKET_WORLDS_BRIDGE_TOKEN` is used only server-to-server and is never exposed to browser code.
 
 ## Curio Museum
 
-### Current implementation in Pocket Worlds PR #145
+### Owner experience
 
-1. Moon Archive opens the Curio Museum interface.
-2. The player signs in to Pocket Worlds using Neon Managed Auth and links their Discord provider identity via Neon Auth social-account linking.
-3. The Pocket Worlds Neon Function verifies the Managed Auth JWT, resolves the provider account ID from neon_auth.account, and calls the Bot endpoint server-to-server.
-4. The Bot returns a signed, read-only snapshot of the player's completed Curios. The Neon Function verifies HMAC before returning it to the browser.
-5. The UI shows six canonical galleries (one per Curio category), five pedestals each. Only currently owned Curios of the matching category can be placed.
-6. The placement layout is local to Pocket Worlds and keyed by the pseudonymous account link ID. Refresh removes placements for Curios no longer owned; changing account resets the previous layout.
-7. Removing an exhibit changes only the Pocket Worlds layout; ASTRIX inventory is untouched.
+The owner Museum contains six canonical Curio galleries, with five pedestals per gallery. Only first-party ASTRIX Curios from the signed Bot snapshot can be placed in the matching gallery. Characters and Armaments remain in the Multiverse Index.
 
-Characters and Armaments are not displayed in this Museum. They remain in their existing Index/collection flows. Public visitor views and shared public display profiles are not yet implemented.
+The Bot endpoint `GET /v1/pocket-worlds/museum/snapshot` returns a read-only, bounded snapshot of completed Curios. It contains stable Curio IDs, canonical categories, a catalogue revision, a pseudonymous account-link ID and an HMAC-SHA256 signature. The Pocket Worlds Neon Function verifies the signature before returning the snapshot to the browser.
 
-### Bot endpoint
+Museum placement state is stored in `worldSystems.museumGalleryLayouts` inside Player Save v8. It participates in the existing cloud Player Save upload/download and optimistic-version conflict handling; it is not background live sync. Before publishing a visitor link, the owner must have synced the current Player Save and matching Museum layout to cloud storage.
 
-GET /v1/pocket-worlds/museum/snapshot is added in ASTRIX PR #482. It:
-- Requires a private POCKET_WORLDS_BRIDGE_TOKEN of at least 32 characters.
-- Accepts the Discord user ID only through the trusted server-to-server header from Pocket Worlds; a browser header is never trusted.
-- Loads the actual Museum player snapshot read-only.
-- Filters against the canonical Curio registry and completed collection.
-- Returns at most 30 Curios with stable IDs, category, catalogue revision and snapshot ID.
-- Signs the canonical payload with HMAC-SHA256 and pseudonymizes the account ID with HMAC.
+On every owner refresh and public visitor request, the service obtains a fresh signed ownership snapshot from ASTRIX Bot and reconciles placements against still-owned Curios. Changing or unlinking the Discord identity prevents the old account's collection from being shown as the newly linked user's collection.
 
-Bot PR #482 adds direct unit tests for ownership filtering, canonical categories, signatures, mutation detection and pseudonymous account identity.
+### Public visitor links
 
-### Required server configuration (not performed)
+The authenticated owner can create or revoke one public share capability for their cloud Player Save. A generated link contains a 256-bit random token; only its SHA-256 hash is stored in `public.pocket_museum_public_shares`. The raw token is returned once to the owner. The capability expires after 30 days, can be replaced by creating a new link, and can be revoked immediately.
 
-Set the same high-entropy POCKET_WORLDS_BRIDGE_TOKEN only on:
-- ASTRIX Bot runtime.
-- Pocket Worlds Neon Function runtime.
+The unauthenticated visitor endpoint returns only the six gallery definitions and Curios that are both currently owned and placed on the shared layout. It does not return the owner's Neon subject, Discord ID, account-link ID, unplaced collection, Player Save, economy or other account data. It uses `Cache-Control: no-store`.
 
-Set ASTRIX_BOT_INTERNAL_URL on the Pocket Worlds Neon Function to the HTTPS/private Bot service base URL. Never expose the shared token to browser code.
+Unlinking Discord from the owner UI first revokes the public share and then unlinks the Discord provider identity. The Pocket Worlds Player Save is retained. If unlink fails, the UI reports the error rather than claiming that the operation completed.
 
-Migration 0008_astrix_museum_identity.sql grants the restricted API role read access only to accountId, providerId and userId on neon_auth.account. It deliberately grants no access to OAuth access/refresh tokens. It was validated on a temporary Neon branch and the temporary branch was discarded. Production main was not migrated.
+### Required database migrations
+
+- `0008_astrix_museum_identity.sql` grants the restricted API role read access only to `accountId`, `providerId` and `userId` on `neon_auth.account`; it does not grant table-wide access to OAuth tokens.
+- `0009_astrix_museum_public_shares.sql` creates the owner-scoped public-share capability table and stores only token hashes.
+
+Migration verification in CI is static and non-destructive. Neither migration has been applied to production by this work. Production migration application and Neon Function deployment require a separately reviewed release operation.
 
 ## Astral Arcade
 
-### Current Pocket Worlds integration
+### Embedded browser adapter
 
-The Central Lobby includes an Astral Arcade launcher with four canonical game choices and six difficulty tiers. It links to the real ASTRIX Bot profile and provides the /arcade command. Users select the same game/difficulty in Discord.
+Pocket Worlds now has an embedded Arcade launcher and session UI for the four canonical game keys (`memory`, `cipher`, `expedition`, `raid`) and six difficulty tiers (`initiate`, `adept`, `expert`, `master`, `nightmare`, `impossible`).
 
-This is an honest handoff, not an embedded game: no Pocket Worlds browser session, score or reward is created. The existing Python Arcade engine, game-specific interactions, anti-repeat rules, daily AP limits and reward/progression validation remain authoritative in Discord.
+The browser calls the authenticated Pocket Worlds Neon Function:
+- `POST /api/pocket-worlds/arcade/session` creates a session.
+- `GET /api/pocket-worlds/arcade/session` resumes the current session.
+- `POST /api/pocket-worlds/arcade/action` submits an existing control or modal action.
 
-### Future embedded-session service (not implemented)
+The Neon Function verifies the Managed Auth JWT, resolves the Discord provider ID server-side, then calls the private ASTRIX Bot endpoints. The Bot adapter reuses the existing Python `ArcadeSessionView`, game-specific controls, modal callbacks, checkpoints and resume logic. This is an adapter over the canonical engine, not a second browser-side game engine.
 
-A browser-native Arcade experience would require a narrow server API that adapts the actual Python engine and its game-specific actions:
-- Create/resume a signed, idempotent session tied to a verified Discord account.
-- Expose each game's complete mechanics (investigation, simulation, cipher actions, raid tactics) without allowing client-authoritative progress.
-- Persist authoritative checkpoints and validate encounter order server-side.
-- Finalize once and issue a signed receipt.
-- Claim the result idempotently through existing ASTRIX progression/reward logic.
+The browser cannot submit an owner ID, arbitrary score, reward, AP amount, checkpoint or trusted result. The Bot validates the active run, control IDs, select options, modal schema, encounter progression, scoring, reward eligibility and progression using its existing game logic. Multiplayer Arcade remains unavailable unless a game explicitly supports it.
 
-A generic answer-submit endpoint or client-supplied score would discard the existing mechanics and is explicitly not accepted as an implementation. No such API is included in PR #482 yet.
+### Operational requirements
 
-## Privacy and safety
+Set the same high-entropy `POCKET_WORLDS_BRIDGE_TOKEN` (minimum 32 characters) only on the ASTRIX Bot service and Pocket Worlds Neon Function runtime. Set `ASTRIX_BOT_INTERNAL_URL` on the Pocket Worlds Neon Function to the HTTPS/private Bot service base URL.
 
-- Neon Managed Auth identifies the signed-in Pocket Worlds account; Discord identity is resolved from Neon Auth server-side. Never accept a Discord user ID supplied by browser code as proof of identity.
-- Bot and Pocket Worlds bridge credentials stay server-side. Snapshots are signature-verified before browser use.
-- Museum ownership is read-only and does not clone inventory.
-- Gallery layouts are local-only for this first slice; public visitor profiles and cloud persistence are future work.
-- Arcade rewards and AP remain Bot-authoritative. The Pocket Worlds launcher never grants rewards.
+The Bot HTTP adapter requires the Bot to be ready and uses the authenticated bridge header. No deployment or secret configuration was performed as part of these branch changes.
 
-## Status
+## Tests and release boundaries
 
-**Implemented in draft PR #145 / #482**
-- Signed Curio-only Bot snapshot, HMAC verification, Neon identity resolution and least-privilege migration.
-- Moon Archive UI with ownership-aware galleries and local placements.
-- Real Discord Arcade handoff with canonical game/difficulty vocabulary.
-- Server and client-side tests for snapshot parsing, signatures and gallery ownership.
+Pocket Worlds CI covers the Neon Function routes, HMAC verification, public-share token storage/revocation, migration ordering, Player Save v8 validation, Cloudflare Durable Objects, voice signaling, typecheck, unit tests, MODNet inference, production build and desktop/mobile browser smoke tests.
 
-**Not yet complete**
-- Configure and end-to-end verify the production bridge secrets, then apply migration through reviewed release steps.
-- Public visitor Museum view, cross-device placement sync and unlink/revoke UX.
-- Embedded Arcade browser sessions/actions/result claims backed by the Python engine.
-- No merge or deployment has been performed.
+ASTRIX Bot CI covers Python compile/tests, the Museum snapshot signing and ownership filtering, Arcade adapter authorization/route registration, and the existing engine benchmarks.
+
+The code changes remain in Draft PRs. They have not been merged to `main`, production migrations have not been applied, bridge secrets have not been configured in production and no production deploy is claimed here.
