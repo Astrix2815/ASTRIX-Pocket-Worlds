@@ -75,8 +75,7 @@ import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityE
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
-// Match native fallback height to the reviewed 128px source rigs:
-// native targets 26/28/30 × 4.32 ≈ source crops 100/108/116 × 1.12.
+// Native fallback bodies render at 2× (52/56/64 world px), matching source-rig body caps.
 const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = 2;
 const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -78;
 const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -106;
@@ -3487,8 +3486,8 @@ export class PlayScene extends Phaser.Scene {
     const isMultiverseLobby = this.world.id === 'astrix-multiverse-lobby';
     // Custom fine-voxel player avatars are taller than the default sprite.
     // Keep the name tag and emote visibly above the character in every scene.
-    const nameLabelOffset = isMultiverseLobby ? 100 : this.activePlayerCharacter ? 96 : 52;
-    const emoteLabelOffset = isMultiverseLobby ? 124 : this.activePlayerCharacter ? 116 : 72;
+    const nameLabelOffset = isMultiverseLobby ? 78 : this.activePlayerCharacter ? 96 : 52;
+    const emoteLabelOffset = isMultiverseLobby ? 106 : this.activePlayerCharacter ? 116 : 72;
     this.avatarNameLabel?.setText(this.activePlayerCharacter?.name ?? this.profile.displayName).setPosition(
       renderPosition.x,
       renderPosition.y - nameLabelOffset
@@ -3649,7 +3648,7 @@ export class PlayScene extends Phaser.Scene {
       );
       if (isNexusCity) {
         this.avatarImage.setOrigin(0.5,NPC_CHARACTER_ART_FOOT_PIVOT.y/NPC_CHARACTER_ART_RIG_SIZE)
-          .setScale(NPC_CHARACTER_ART_DISPLAY_SCALE).setDepth(2);
+          .setScale(getNexusCityNpcCharacterArtDisplayScale('standard')).setDepth(2);
       } else {
         this.avatarImage.setDisplaySize(30, 30).setDepth(2);
       }
