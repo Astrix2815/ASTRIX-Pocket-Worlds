@@ -195,7 +195,7 @@ function addDecoration(world: WorldDocument, id: string, type: DecorationType, x
 export function getNexusRealmIdForWorldDocument(worldId: string): Exclude<NexusWorldId, 'nexus-city'> | null {
   if (!worldId.startsWith(NEXUS_REALM_WORLD_PREFIX)) return null;
   const id = worldId.slice(NEXUS_REALM_WORLD_PREFIX.length) as Exclude<NexusWorldId, 'nexus-city'>;
-  return REALM_IDS.has(id) && id !== 'nexus-city' ? id : null;
+  return REALM_IDS.has(id) ? id : null;
 }
 
 export function createNexusRealmWorld(
