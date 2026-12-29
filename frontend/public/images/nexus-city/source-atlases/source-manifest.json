@@ -10,6 +10,18 @@
   },
   "assets": [
     {
+      "id": "magnific-heartroot-world-tree-hero-20261229",
+      "path": "/images/nexus-city/ai-art/world-tree-heartroot-hero.png",
+      "role": "colossal-world-tree-hero-environment-concept",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-hero-concept; full-scene opaque artwork is not a sprite sheet",
+      "provider": "Magnific",
+      "creationId": "P3spE7142C",
+      "width": 1280,
+      "height": 720,
+      "runtimeIntegration": "Primary scale, silhouette and material reference for the Heartroot: huge multi-tier canopy, deeply ridged trunk, broad buttress roots, glowing heart hollow, root arch, branch walkway, tiny dwellings and waterfalls. Runtime landmark is hand-drawn in the shared 2px Phaser renderer; this full-scene concept is not blindly loaded as a sprite or background."
+    },
+    {
       "id": "magnific-interior-props-reference-atlas-20261229",
       "path": "/images/nexus-city/ai-art/interior-props-reference-atlas.jpg",
       "role": "interior-furniture-workshop-greenhouse-archive-bakery-reference-atlas",
@@ -21,7 +33,6 @@
       "height": 768,
       "runtimeIntegration": "Reference for room-specific prop families including archive, cottage, kitchen, bakery, workshop, greenhouse, observatory, inn, gallery, herbalist, boathouse and cafe. Kept reference-only until individual sprite bounds and transparent edges are verified."
     },
-
     {
       "id": "magnific-world-tree-wildlife-festival-atlas-20261229",
       "path": "/images/nexus-city/ai-art/world-tree-wildlife-festival-atlas.jpg",
@@ -34,7 +45,6 @@
       "height": 768,
       "runtimeIntegration": "Reference for the Heartroot World Tree, four seasonal canopy states, small wildlife, botanical props, festival decorations and cozy interior prop directions. Not loaded as a runtime atlas."
     },
-
     {
       "id": "pixai-complete-00",
       "path": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
@@ -396,7 +406,7 @@
       23,
       44
     ],
-    "codeDrawnTreeFixtures": 18,
+    "codeDrawnTreeFixtures": 22,
     "codeDrawnOutdoorFixturePositions": 150,
     "archivedNatureTreeSourceCells": [
       0,
@@ -421,9 +431,10 @@
   "liveCodeDrawnArt": {
     "buildings": "20/20 unique hand-authored NexusBuildingBlueprints are the active outdoor building renderer. Magnific building source cells are archived references and are not loaded into Play Mode.",
     "gateways": "9/9 stable destination gateways use hand-authored pixel geometry with one shared 2px palette and unchanged anchors.",
-    "trees": "18 existing stable tree fixtures use eight hand-authored code-drawn silhouettes with seasonal canopy palettes; outdoor tree atlases are reference-only.",
+    "trees": "22 ordinary stable district tree fixtures use eight hand-authored code-drawn silhouettes; the Heartroot is a separate 640x660 landmark-scale renderer with seasonal canopy palettes. Outdoor tree atlases remain reference-only.",
     "outdoorFixtures": "All 150 existing furniture, garden, market, landmark, bridge and waterfall positions use hand-authored drawCityFixture pixel geometry. No outdoor prop/path atlas is preloaded.",
     "terrainAndRoads": "64x32 isometric ground diamonds and road ribbons are drawn by the Phaser terrain/projection renderer.",
-    "npcRendering": "35 reviewed 128x128 26-frame source rigs at 1.12x; remaining 45/80 use the native identity renderer pending review."
+    "npcRendering": "35 reviewed 128x128 26-frame source rigs at 1.12x; remaining 45/80 use the native identity renderer pending review.",
+    "worldTree": "The Heartroot is drawn at 640x660 authored bounds with a 620px layered crown, 520px root flare, carved trunk, heartlight hollow, canopy walkway/cabins, vines, moss gardens and twin falls. Seasonal foliage palettes remain live."
   }
 }

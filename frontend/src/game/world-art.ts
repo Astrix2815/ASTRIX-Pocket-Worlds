@@ -76,6 +76,7 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
 });
 
 export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster';
+export const WORLD_TREE_HERO_ART_BOUNDS = Object.freeze({width:640,height:660,canopyWidth:620,rootWidth:520} as const);
 
 const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
 const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
@@ -1040,19 +1041,176 @@ export function drawCityFixture(
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
 
   if(type==='world-tree'){
-    oval(graphics,0x263d35,x+2,y+20,118,28,0.28);
-    for(let root=0;root<7;root++){const side=root%2===0?-1:1,offset=Math.floor(root/2)*10;stroke(graphics,root%3===0?0x654832:0x76563b,7,x+side*5,y+27,x+side*(25+offset),y+39-(root%3)*3,0.98);stroke(graphics,0x9b7650,2,x+side*7,y+27,x+side*(24+offset),y+37-(root%3)*3,0.9);}
-    pixel(graphics,0x49382f,x-15,y-43,30,74,0.99);pixel(graphics,0x775239,x-11,y-47,22,70,0.99);pixel(graphics,0xa77b4d,x-6,y-39,8,55,0.98);
-    stroke(graphics,0x4b392f,5,x-4,y-18,x-27,y-54,0.98);stroke(graphics,0x4b392f,5,x+4,y-20,x+30,y-58,0.98);stroke(graphics,0x4b392f,4,x,y-30,x+2,y-69,0.98);
     const season=identity.split(':').pop();
-    const palette=season==='autumn'?[[0x895b39,0xd99a4f],[0x9a613d,0xe0ad5d],[0x7b5039,0xc77c55],[0xa66d43,0xe9bd70],[0x985e3e,0xf0c67b]]
-      :season==='winter'?[[0x35545a,0x9bb8b1],[0x3f6463,0xb1c9b8],[0x31565d,0x8eaaa8],[0x476d6a,0xc2d1bd],[0x4a7470,0xd4dfca]]
-      :season==='spring'?[[0x3e704c,0xb4d27e],[0x477c53,0xd18eaa],[0x386c4c,0xe6a5b2],[0x4e8054,0xc6d98c],[0x4f8956,0xe6b4bd]]
-      :[[0x315c45,0x71985a],[0x3c704b,0x8eae68],[0x355f48,0x7da35f],[0x426f4e,0x9ab96d],[0x47794f,0xb2c77a]];
-    const crowns=[{dx:0,dy:-91,w:76,h:38},{dx:-34,dy:-72,w:60,h:34},{dx:34,dy:-72,w:60,h:34},{dx:-4,dy:-55,w:82,h:34},{dx:0,dy:-111,w:46,h:27}].map((crown,index)=>({...crown,c:palette[index]![0],l:palette[index]![1]}));
-    for(const crown of crowns){oval(graphics,0x263e34,x+crown.dx+2,y+crown.dy+4,crown.w+5,crown.h+4,0.5);oval(graphics,crown.c,x+crown.dx,y+crown.dy,crown.w,crown.h,0.99);pixel(graphics,crown.l,x+crown.dx-crown.w*0.24,y+crown.dy-crown.h*0.18,crown.w*0.42,crown.h*0.2,0.94);}
-    for(let leaf=0;leaf<13;leaf++){const lx=x-43+((seed>>>(leaf%8))&63),ly=y-111+((seed>>>(leaf%7+1))&49);pixel(graphics,season==='autumn'?(leaf%2?0xd98e52:0xc2764c):season==='winter'?(leaf%3?0x9bb8b1:0xe0e7d7):season==='spring'?(leaf%2?0xe6a5b2:0xb7d58b):(leaf%3===0?0xd8b66b:leaf%3===1?0x9dc77a:0xb6d58a),lx,ly,4,4,0.96);}
-    pixel(graphics,0x9b7bff,x-5,y-68,10,12,0.96);pixel(graphics,0xdcc9ff,x-2,y-65,4,6,0.98);stroke(graphics,0xd0a66b,2,x-6,y+1,x+5,y-5,0.9);stroke(graphics,0xd0a66b,2,x+5,y-5,x+7,y+5,0.9);
+    const palette:readonly (readonly [number,number])[]=season==='autumn'
+      ? [[0x754a35,0xc98545],[0x895239,0xe0a456],[0x87503c,0xd88761],[0x9a623f,0xf0bd6d],[0x76513d,0xc77d52],[0x9f6943,0xe9a85a]]
+      : season==='winter'
+        ? [[0x35515a,0x91b2a9],[0x3e6264,0xb3cbbb],[0x31545e,0x8aaba8],[0x496d69,0xc8d7c5],[0x3d625f,0xa8c2b8],[0x55766f,0xd8e3d6]]
+        : season==='spring'
+          ? [[0x376b49,0xaacb78],[0x477a50,0xd58eaa],[0x356846,0xe3a5b2],[0x4a8052,0xc1d98a],[0x3d744c,0xe9bac4],[0x55885b,0xe6d09a]]
+          : [[0x244d3d,0x63965b],[0x2e6046,0x80a965],[0x315e48,0x91b66b],[0x376d4d,0xa6c477],[0x285541,0x77a65f],[0x477c56,0xb2cd82]];
+
+    // A broad ground shadow and five tiers of buttress roots make the landmark
+    // read as a world-scale organism before the viewer reaches the trunk.
+    oval(graphics,0x1d342d,x+4,y+42,540,86,0.44);
+    oval(graphics,0x3c5942,x,y+34,432,58,0.36);
+    for(let root=0;root<12;root++){
+      const side=root%2===0?-1:1;
+      const lane=Math.floor(root/2);
+      const reach=104+lane*19;
+      const endY=y+48+(lane%3)*13;
+      const bendX=x+side*(34+lane*5);
+      const midX=x+side*(34+reach*0.42);
+      const farX=x+side*reach;
+      stroke(graphics,0x392f2a,18,x+side*13,y+10,bendX,y+28,0.98);
+      stroke(graphics,0x594333,16,bendX,y+28,midX,endY-9,0.98);
+      stroke(graphics,0x76543a,12,midX,endY-9,farX,endY,0.99);
+      stroke(graphics,0xa47a4d,4,x+side*17,y+10,bendX+side*5,y+26,0.96);
+      stroke(graphics,0xb98b56,2,bendX+side*4,y+27,farX-side*15,endY-4,0.88);
+    }
+    // Main trunk: layered, twisting bark columns, not a narrow brown rectangle.
+    stroke(graphics,0x332b27,112,x-4,y+18,x-19,y-130,0.99);
+    stroke(graphics,0x45352c,104,x-19,y-130,x+4,y-280,0.99);
+    stroke(graphics,0x513b2e,88,x+4,y-280,x+24,y-438,0.99);
+    stroke(graphics,0x6d4932,72,x-15,y+8,x-26,y-128,0.99);
+    stroke(graphics,0x815739,66,x-26,y-128,x-1,y-275,0.99);
+    stroke(graphics,0x946642,48,x-1,y-275,x+20,y-433,0.98);
+    stroke(graphics,0xb07d4a,18,x-34,y-12,x-48,y-150,0.94);
+    stroke(graphics,0xb88750,14,x-45,y-150,x-22,y-292,0.9);
+    stroke(graphics,0xc3965e,10,x-18,y-291,x+6,y-420,0.88);
+    stroke(graphics,0x3a2e28,24,x+34,y-8,x+48,y-148,0.96);
+    stroke(graphics,0x5c402f,20,x+48,y-148,x+35,y-290,0.96);
+    stroke(graphics,0x765139,16,x+35,y-290,x+48,y-430,0.94);
+    // Bark ridges and old scars follow the trunk's twisting grain.
+    for(let ridge=0;ridge<13;ridge++){
+      const offset=(ridge-6)*8;
+      const drift=(ridge%3-1)*15;
+      stroke(graphics,ridge%3===0?0x3b2e27:0x9a6b43,2,
+        snapPixel(x+offset),snapPixel(y+8),
+        snapPixel(x+offset+drift),snapPixel(y-112),0.88);
+      stroke(graphics,ridge%2===0?0x6f4a34:0xb18352,2,
+        snapPixel(x+offset+drift),snapPixel(y-112),
+        snapPixel(x+offset-drift*0.35),snapPixel(y-225),0.84);
+    }
+    // Huge primary limbs split into a network of branch arms that carry the crown.
+    const branchPaths=[
+      [-18,-250,-138,-330,-250,-374],[-4,-285,-106,-382,-176,-438],
+      [12,-300,132,-374,232,-408],[25,-258,126,-328,278,-348],
+      [-2,-365,-82,-446,-142,-478],[18,-380,90,-460,156,-503]
+    ] as const;
+    for(let index=0;index<branchPaths.length;index++){
+      const [sx,sy,mx,my,ex,ey]=branchPaths[index]!;
+      const width=index<4?34:24;
+      stroke(graphics,0x3d3028,width,x+sx,y+sy,x+mx,y+my,0.99);
+      stroke(graphics,0x62422f,width-8,x+mx,y+my,x+ex,y+ey,0.99);
+      stroke(graphics,0x9a6b40,4,x+sx-4,y+sy,x+mx-4,y+my,0.9);
+    }
+
+    // Separate canopy masses build a broad, layered crown with visible gaps
+    // between the branch tiers. Each mass has its own shadow, mid-tone and rim.
+    const crowns=[
+      {dx:0,dy:-520,w:214,h:122},
+      {dx:-138,dy:-480,w:228,h:148},
+      {dx:142,dy:-476,w:232,h:150},
+      {dx:-246,dy:-416,w:188,h:142},
+      {dx:246,dy:-408,w:188,h:142},
+      {dx:-82,dy:-424,w:226,h:144},
+      {dx:88,dy:-418,w:224,h:142},
+      {dx:-174,dy:-350,w:194,h:120},
+      {dx:174,dy:-346,w:198,h:122},
+      {dx:0,dy:-374,w:250,h:142},
+      {dx:-12,dy:-570,w:142,h:84}
+    ];
+    for(const [index,crown] of crowns.entries()){
+      const [base,light]=palette[index%palette.length]!;
+      oval(graphics,0x1e3b31,x+crown.dx+6,y+crown.dy+12,crown.w+22,crown.h+18,0.66);
+      oval(graphics,0x274c37,x+crown.dx,y+crown.dy,crown.w+8,crown.h+8,0.98);
+      oval(graphics,base,x+crown.dx-4,y+crown.dy-6,crown.w,crown.h,0.99);
+      oval(graphics,light,x+crown.dx-crown.w*0.16,y+crown.dy-crown.h*0.23,crown.w*0.52,crown.h*0.34,0.9);
+      pixel(graphics,light,x+crown.dx-crown.w*0.2,y+crown.dy-crown.h*0.22,18,8,0.88);
+      for(let leaf=0;leaf<7;leaf++){
+        const lx=snapPixel(x+crown.dx-crown.w*0.38+((seed>>>(leaf%8))&63)+leaf*3);
+        const ly=snapPixel(y+crown.dy-crown.h*0.25+((seed>>>(leaf%7+1))&31));
+        pixel(graphics,index%3===1&&season==='spring'?0xe5a8bc:light,lx,ly,4,4,0.96);
+      }
+    }
+    // Cascading secondary foliage, blossom points and small golden seed-lights.
+    for(let leaf=0;leaf<92;leaf++){
+      const hash=hashCell(leaf,Math.floor(x/2),seed);
+      const lx=snapPixel(x-296+(hash%592));
+      const ly=snapPixel(y-548+((hash>>>10)%208));
+      const seasonColor=season==='autumn'?(leaf%3===0?0xe7a65a:leaf%3===1?0xc97855:0xa75c43)
+        :season==='winter'?(leaf%3===0?0xdce8d9:leaf%3===1?0xa8c8bf:0x789b91)
+          :season==='spring'?(leaf%3===0?0xe8b2c1:leaf%3===1?0xc7de95:0x9fc979)
+            :(leaf%4===0?0xe5c47a:leaf%4===1?0x9ac76f:leaf%4===2?0x6d9e63:0xb4d38a);
+      pixel(graphics,seasonColor,lx,ly,4,4,0.94);
+      if(leaf%11===0)pixel(graphics,0xf1d79c,lx+4,ly-2,2,2,0.95);
+    }
+    // Draping vines and branch moss emphasise the vertical scale.
+    for(let vine=0;vine<8;vine++){
+      const vx=x-220+vine*62;
+      const startY=y-400+(vine%3)*24;
+      const endY=startY+38+(vine%4)*21;
+      stroke(graphics,0x315c3d,4,vx,startY,vx+(vine%2?12:-10),endY,0.96);
+      stroke(graphics,0x79a568,2,vx-2,startY+8,vx+(vine%2?9:-9),endY-4,0.82);
+    }
+    // An elevated living walkway with tiny cabins and warm hanging lanterns.
+    stroke(graphics,0x49372b,12,x-184,y-410,x+178,y-405,0.96);
+    stroke(graphics,0xb68a55,4,x-184,y-408,x+178,y-403,0.96);
+    for(let plank=0;plank<17;plank++){
+      const px=x-166+plank*20;
+      stroke(graphics,0x61452f,3,px,y-406,px+5,y-394,0.95);
+    }
+    for(const cabin of [{dx:-164,dy:-442},{dx:154,dy:-435}]){
+      pixel(graphics,0x4a3c32,x+cabin.dx-16,y+cabin.dy,34,26,0.98);
+      pixel(graphics,0xa8764b,x+cabin.dx-21,y+cabin.dy-9,42,12,0.98);
+      pixel(graphics,0xd7b77c,x+cabin.dx-4,y+cabin.dy+7,8,14,0.99);
+      pixel(graphics,0xffd88b,x+cabin.dx+2,y+cabin.dy+10,3,6,0.95);
+    }
+    for(let lantern=0;lantern<7;lantern++){
+      const lx=x-150+lantern*50,ly=y-388+(lantern%2)*5;
+      stroke(graphics,0x694b31,2,lx,ly-8,lx,ly,0.9);
+      oval(graphics,0xe4b65f,lx,ly+4,14,18,0.22);
+      pixel(graphics,0xffe2a0,lx-2,ly+2,4,6,0.99);
+    }
+
+    // Heartlight hollow in the upper trunk: warm core nested in living bark.
+    oval(graphics,0x201f2a,x+8,y-285,94,108,0.34);
+    oval(graphics,0x2b2929,x+8,y-286,66,82,0.98);
+    oval(graphics,0x9b6b3f,x+8,y-287,42,58,0.98);
+    oval(graphics,0xf0c16d,x+8,y-294,24,34,0.98);
+    pixel(graphics,0xffebba,x+2,y-302,12,12,0.98);
+    stroke(graphics,0x322923,6,x-34,y-240,x-23,y-326,0.96);
+    stroke(graphics,0x322923,6,x+48,y-246,x+40,y-327,0.96);
+
+    // The base opens into a natural root arch, sanctuary stair and two falls.
+    oval(graphics,0x182d2a,x+2,y-12,88,104,0.98);
+    oval(graphics,0x4b392d,x+2,y-18,60,78,0.98);
+    oval(graphics,0x9b7bff,x+2,y-20,28,42,0.16);
+    pixel(graphics,0xf0cf85,x-9,y-30,18,31,0.99);
+    pixel(graphics,0x483b31,x-29,y+18,58,8,0.98);
+    for(let step=0;step<6;step++){
+      const width=58-step*7;
+      pixel(graphics,0x7c8977,x-width/2,y+28+step*7,width,4,0.96);
+      pixel(graphics,0xc1b894,x-width/2,y+28+step*7,width,2,0.86);
+    }
+    for(const side of [-1,1] as const){
+      const fallX=x+side*220;
+      stroke(graphics,0x2d7284,8,fallX,y-2,fallX+side*6,y+65,0.9);
+      stroke(graphics,0x79c6c3,3,fallX+side*5,y+4,fallX+side*8,y+58,0.92);
+      oval(graphics,0x4e9ca3,fallX+side*8,y+69,54,18,0.56);
+      pixel(graphics,0xd0eee0,fallX+side*9,y+64,14,3,0.86);
+    }
+    // Moss, flowers and crystal pin-lights cling to the oldest roots.
+    for(let tuft=0;tuft<26;tuft++){
+      const side=tuft%2===0?-1:1;
+      const tx=snapPixel(x+side*(32+(tuft*17)%210));
+      const ty=snapPixel(y+22+(tuft%5)*9);
+      pixel(graphics,tuft%3===0?0x9bc879:tuft%3===1?0x557f4e:0x739e5c,tx,ty,8,4,0.95);
+      if(tuft%4===0)pixel(graphics,0xe3b7a7,tx+2,ty-4,4,4,0.96);
+    }
+    pixel(graphics,0x9b7bff,x-7,y-90,14,18,0.88);
+    pixel(graphics,0xdcc9ff,x-3,y-88,6,10,0.98);
     return;
   }
   if(type==='songbird'||type==='butterfly'||type==='rabbit'||type==='squirrel'||type==='pond-fish'||type==='bird-nest'||type==='firefly-cluster'){

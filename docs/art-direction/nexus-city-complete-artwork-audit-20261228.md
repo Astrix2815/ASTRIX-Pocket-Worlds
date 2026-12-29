@@ -262,3 +262,12 @@ This is a renderer-only change. No grass/sand/stone/water tile assignments, road
 - Automated tests cover the new fixture renderers and Heartroot's four seasons/activity identities. This does not claim the wildlife is animated or that all indoor prop sets are complete; those remain follow-on runtime art tasks.
 
 - Added a second reviewed Magnific reference atlas dedicated to twelve room-specific interior prop families (archive, cottage living room, kitchen, bakery, workshop, greenhouse, observatory, inn, gallery, herbalist, boathouse and café). It is archived as reference-only; no unverified cell crops are used in Play Mode.
+
+
+## 2026-12-29 Heartroot monumental landmark scale pass
+
+- Added a full-width 1280×720 hero environment concept for the Heartroot. It is the primary silhouette/material reference: massive multi-tier canopy, broad buttress roots, carved trunk, amber heart hollow, branch walkway, small dwellings and water at the roots.
+- Rebuilt the in-game Heartroot as a dedicated 640×660 Phaser pixel-art landmark, more than nine ground-tile widths across and more than ten projected tile heights. The separate authored layers include a 620px crown, 520px root flare, twisting trunk and primary limbs, seasonal canopy clusters, 2px leaf highlights, draping vines, tiny branch cabins, lantern walkway, root sanctuary arch, steps, moss/flowers and paired falls.
+- Kept the 2px native pixel grid, projected ground anchor, live season palette and existing fixture ID/coordinate. The full-scene Magnific concept remains reference-only because it is opaque environment art, not a transparent sprite or runtime atlas.
+- Fixed the CI tree-source mapping contract: four stable district tree IDs were already in the 22-position fixture list but absent from the deterministic seven-silhouette lookup. All 22 now resolve through the same seven archived source candidates.
+- No terrain, walkability, collision, navigation, resident anchors, gateway positions, map dimensions, save schema or player data changed.

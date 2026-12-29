@@ -77,10 +77,11 @@ const NEXUS_CITY_TREE_FIXTURE_IDS = Object.freeze([
   'market-tree-west-edge','market-tree-east-edge',
   'atrium-tree-west-edge','atrium-tree-east-edge',
   'observatory-tree-west-approach','observatory-tree-east-approach',
-  'riverside-tree-west-bank','riverside-tree-west-south-bank'
+  'riverside-tree-west-bank','riverside-tree-west-south-bank',
+  'meadow-tree-09','market-tree-10','riverside-tree-11','observatory-tree-12'
 ] as const);
 
-/** Seven reviewed tree silhouettes rotate deterministically across eighteen stable fixture IDs. */
+/** Seven reviewed tree silhouettes rotate deterministically across all twenty-two stable district tree fixture IDs. */
 export function getNexusCityNatureTextureKey(decorationId:string):string|undefined {
   const fixtureIndex=NEXUS_CITY_TREE_FIXTURE_IDS.indexOf(decorationId as typeof NEXUS_CITY_TREE_FIXTURE_IDS[number]);
   if(fixtureIndex<0)return undefined;
