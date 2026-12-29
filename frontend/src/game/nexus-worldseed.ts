@@ -74,5 +74,48 @@ export function crossbreedWorldseed(state: WorldseedGardenState, plotId: string,
   const recipe = WORLDSEED_HYBRIDS.find((item) => item.parents.includes(firstParent as never) && item.parents.includes(secondParent as never));
   if (!plot || plot.speciesId || !recipe || !Number.isFinite(Date.parse(createdAt)) || firstParent === secondParent ||
       !state.unlockedSpecies.includes(firstParent) || !state.unlockedSpecies.includes(secondParent)) throw new RangeError('Worldseed hybrid recipe is unavailable');
-  return { ...state, plots: { ...state.plots, [plotId]: { ...plot, speciesId: recipe.result, plantedAt: createdAt, lastWateredAt: createdAt, hybridParents: [firstParent, secondParent] } } };
+  return { ...state, unlockedSpecies: state.unlockedSpecies.includes(recipe.result) ? [...state.unlockedSpecies] : [...state.unlockedSpecies, recipe.result], plots: { ...state.plots, [plotId]: { ...plot, speciesId: recipe.result, plantedAt: createdAt, lastWateredAt: createdAt, hybridParents: [firstParent, secondParent] } } };
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Strict, bounded validator used when Worldseed state enters the unified player save. */
+export function isValidWorldseedGardenState(value: unknown): value is WorldseedGardenState {
+  if (!isPlainRecord(value) || value.schemaVersion !== WORLDSEED_SCHEMA_VERSION ||
+      !isPlainRecord(value.plots) || !Array.isArray(value.unlockedSpecies) ||
+      Object.keys(value).some((key) => !['schemaVersion', 'plots', 'unlockedSpecies'].includes(key))) return false;
+  const speciesIds = new Set(WORLDSEED_SPECIES.map((item) => item.id));
+  if (Object.keys(value.plots).length < 1 || Object.keys(value.plots).length > 64 ||
+      value.unlockedSpecies.length > WORLDSEED_SPECIES.length ||
+      !value.unlockedSpecies.every((id) => typeof id === 'string' && speciesIds.has(id)) ||
+      new Set(value.unlockedSpecies).size !== value.unlockedSpecies.length) return false;
+  for (const [plotId, raw] of Object.entries(value.plots)) {
+    if (!isPlainRecord(raw) || raw.id !== plotId || !/^[a-z0-9][a-z0-9_-]{0,95}$/i.test(plotId) ||
+        !(raw.speciesId === null || (typeof raw.speciesId === 'string' && speciesIds.has(raw.speciesId))) ||
+        !(raw.plantedAt === null || (typeof raw.plantedAt === 'string' && Number.isFinite(Date.parse(raw.plantedAt)))) ||
+        !(raw.lastWateredAt === null || (typeof raw.lastWateredAt === 'string' && Number.isFinite(Date.parse(raw.lastWateredAt)))) ||
+        !Number.isFinite(raw.growthMinutesAccrued) || (raw.growthMinutesAccrued as number) < 0 ||
+        (raw.growthMinutesAccrued as number) > 10_000_000 ||
+        (raw.hybridParents !== undefined && (!Array.isArray(raw.hybridParents) ||
+          raw.hybridParents.length !== 2 ||
+          !raw.hybridParents.every((id) => typeof id === 'string' && speciesIds.has(id)))) ||
+        Object.keys(raw).some((key) => !['id', 'speciesId', 'plantedAt', 'lastWateredAt', 'growthMinutesAccrued', 'hybridParents'].includes(key))) return false;
+    if (raw.speciesId === null && (raw.plantedAt !== null || raw.lastWateredAt !== null)) return false;
+    if (raw.speciesId !== null && (raw.plantedAt === null || raw.lastWateredAt === null)) return false;
+  }
+  return true;
+}
+
+export function parseWorldseedGardenState(value: unknown): WorldseedGardenState {
+  if (!isValidWorldseedGardenState(value)) throw new Error('Worldseed Garden save is invalid or unsupported.');
+  return {
+    schemaVersion: WORLDSEED_SCHEMA_VERSION,
+    plots: Object.fromEntries(Object.entries(value.plots).map(([id, plot]) => [id, {
+      ...plot,
+      ...(plot.hybridParents ? { hybridParents: [...plot.hybridParents] as [string, string] } : {})
+    }])),
+    unlockedSpecies: [...value.unlockedSpecies]
+  };
 }
