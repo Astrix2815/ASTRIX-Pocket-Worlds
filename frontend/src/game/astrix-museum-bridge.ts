@@ -175,7 +175,8 @@ function parseAstrixMuseumPublicView(value: unknown): AstrixMuseumPublicView {
           exhibit.canonicalId !== "ASTRIX:" + exhibit.id ||
           !nonEmpty(exhibit.name, 180) ||
           typeof exhibit.description !== "string" || exhibit.description.length > 4000 ||
-          !Number.isInteger(exhibit.pedestalIndex) || exhibit.pedestalIndex < 0 || exhibit.pedestalIndex >= 5) {
+          typeof exhibit.pedestalIndex !== "number" || !Number.isInteger(exhibit.pedestalIndex) ||
+          exhibit.pedestalIndex < 0 || exhibit.pedestalIndex >= 5) {
         throw new TypeError("Invalid public Museum exhibit");
       }
       const slot = gallery.id + ":" + exhibit.pedestalIndex;
