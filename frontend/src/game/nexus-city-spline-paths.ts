@@ -3,6 +3,18 @@ export type NexusCitySplinePoint = readonly [x:number,y:number];
 export type NexusCitySplineRoute = readonly NexusCitySplinePoint[];
 export interface NexusCitySplineSample { x:number; y:number; }
 
+export type NexusCitySplineSurface='grass'|'sand'|'stone'|'water';
+
+/** Roads may cross meadow/sand displays; river highlights stay strictly on water. */
+export function canDrawNexusCitySplineOnSurface(
+  routeKind:'sand'|'water',
+  surface:NexusCitySplineSurface|undefined
+):boolean{
+  return routeKind==='sand'
+    ? surface==='grass'||surface==='sand'
+    : surface==='water';
+}
+
 export const NEXUS_CITY_SAND_ROUTES:readonly NexusCitySplineRoute[]=[
   [[60,2],[58,14],[60,27],[59,40],[60,52],[60,60],[62,73],[59,87],[61,103],[60,118]],
   [[2,60],[15,58],[29,60],[43,62],[60,60],[76,58],[90,60],[104,62],[118,60]],

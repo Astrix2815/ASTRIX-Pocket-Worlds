@@ -172,6 +172,24 @@ describe('Nexus native reference-guided pixel character designs', () => {
     expect(torsoWidth).toBeGreaterThanOrEqual(Math.ceil(headWidth*0.56));
   });
 
+  it('uses a stepped shoulder-waist-hip profile instead of a rectangular native torso',()=>{
+    let colour=0;
+    const pixels:Array<[number,number,number,number,number]>=[];
+    const graphics={
+      fillStyle:(nextColour:number)=>{colour=nextColour;},
+      fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawFineVoxelCharacter(graphics,0,120,getWorldCharacter('npc_quill'),0,'down',{emotion:'neutral'});
+    const maxWidth=(minY:number,maxY:number)=>Math.max(0,...pixels
+      .filter(([, ,y])=>y>=minY&&y<=maxY)
+      .map(([, , ,width])=>width));
+    const shoulder=maxWidth(108,110);
+    const waist=maxWidth(111,113);
+    const hip=maxWidth(114,116);
+    expect(shoulder).toBeGreaterThan(waist);
+    expect(hip).toBeGreaterThan(waist);
+  });
+
   it('renders different full-body native poses for work, rest, reading, gardening, cooking, fishing, stargazing and celebration',()=>{
     const render=(action:'idle'|'sit'|'sleep'|'work_craft'|'read'|'garden'|'cook'|'fish'|'stargaze'|'celebrate')=>{
       let colour=0;

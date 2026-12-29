@@ -365,12 +365,15 @@ export function drawFineVoxelCharacter(
     : getFineVoxelCharacterStyleIndices(character.id);
   const bodyBase = character.bodyBase ?? 'standard';
   const bodyScaleY = bodyBase === 'petite' ? 0.84 : bodyBase === 'tall' ? 1.14 : 1;
-  const headScale = bodyBase === 'petite' ? 0.76 : bodyBase === 'tall' ? 0.68 : 0.72;
-  // Native fallbacks were reading as narrow blocks beside the reviewed source rigs.
-  // Broaden torso/leg planes while retaining the 16×32 authoring canvas and foot pivot.
-  const shoulderScale = bodyBase === 'petite' ? 0.44 : bodyBase === 'tall' ? 0.54 : 0.50;
-  const armScale = bodyBase === 'petite' ? 0.68 : bodyBase === 'tall' ? 0.78 : 0.74;
-  const legScale = bodyBase === 'petite' ? 0.70 : bodyBase === 'tall' ? 0.98 : 0.90;
+  const headScale = bodyBase === 'petite' ? 0.78 : bodyBase === 'tall' ? 0.72 : 0.75;
+  // The native renderer builds a rounded chibi silhouette from stepped blocks.
+  // Keep the foot pivot fixed while shaping a broad shoulder, tucked waist,
+  // fuller hip and separated arms/legs rather than one tall rectangular torso.
+  const shoulderScale = bodyBase === 'petite' ? 0.52 : bodyBase === 'tall' ? 0.62 : 0.58;
+  const waistScale = bodyBase === 'petite' ? 0.44 : bodyBase === 'tall' ? 0.52 : 0.49;
+  const hipScale = bodyBase === 'petite' ? 0.54 : bodyBase === 'tall' ? 0.64 : 0.60;
+  const armScale = bodyBase === 'petite' ? 0.72 : bodyBase === 'tall' ? 0.82 : 0.78;
+  const legScale = bodyBase === 'petite' ? 0.78 : bodyBase === 'tall' ? 1.00 : 0.94;
   const hairStyle = styleIndices.hair;
   const outfitStyle = styleIndices.outfit;
   const accessoryStyle = styleIndices.accessory;
@@ -417,27 +420,46 @@ export function drawFineVoxelCharacter(
     const mirroredX = mirror ? 128 - sourceX - sourceWidth : sourceX;
     const sourceTop = sourceY + bob * 2;
     const sourceBottom = sourceTop + sourceHeight;
-    const top = projectRigY(mapSourceY(sourceTop));
-    const bottom = projectRigY(mapSourceY(sourceBottom));
-    const horizontalScale = sourceTop < 80
-      ? headScale
-      : sourceTop < 150
-        ? (sourceX <= 34 || sourceX + sourceWidth >= 94 ? armScale : shoulderScale)
-        : legScale;
+    const sideLimb = sourceWidth <= 36 && (sourceX <= 34 || sourceX + sourceWidth >= 94);
     const actionLean = ['work_craft','read','garden','cook','fish'].includes(pose.action ?? '') &&
       sourceTop >= 80 && sourceTop < 160
       ? ((pose.frame ?? 0) % 2 === 0 ? 2 : -2)
       : 0;
-    const scaledX = 64 + (mirroredX - 64) * horizontalScale + actionLean;
-    const scaledWidth = sourceWidth * horizontalScale;
-    const sittingOffset = pose.action === 'sit' && sourceTop >= 148 ? 6 * bodyScaleY : 0;
-    graphics.fillStyle(quantizePixelColor(color), alpha);
-    graphics.fillRect(
-      x0 + Math.round(scaledX * 0.125),
-      y0 + Math.round((top - 14 + sittingOffset) * outputYScale),
-      Math.max(1, Math.round(scaledWidth * 0.125)),
-      Math.max(1, Math.round((bottom - top) * outputYScale))
-    );
+    // Split large authored torso blocks where the silhouette changes profile.
+    // Shared boundaries are calculated identically so the stepped pixel edges
+    // join without seams at all four foot-facing directions.
+    const cuts = [
+      sourceTop,
+      ...[80,104,132,150].filter(boundary=>boundary>sourceTop&&boundary<sourceBottom),
+      sourceBottom
+    ];
+    for(let index=0;index<cuts.length-1;index+=1){
+      const segmentTop=cuts[index]!;
+      const segmentBottom=cuts[index+1]!;
+      const horizontalScale = segmentTop < 80
+        ? headScale
+        : segmentTop < 150
+          ? sideLimb
+            ? armScale
+            : segmentTop < 104
+              ? shoulderScale
+              : segmentTop < 132
+                ? waistScale
+                : hipScale
+          : legScale;
+      const scaledX = 64 + (mirroredX - 64) * horizontalScale + actionLean;
+      const scaledWidth = sourceWidth * horizontalScale;
+      const top = projectRigY(mapSourceY(segmentTop));
+      const bottom = projectRigY(mapSourceY(segmentBottom));
+      const sittingOffset = pose.action === 'sit' && segmentTop >= 148 ? 6 * bodyScaleY : 0;
+      graphics.fillStyle(quantizePixelColor(color), alpha);
+      graphics.fillRect(
+        x0 + Math.round(scaledX * 0.125),
+        y0 + Math.round((top - 14 + sittingOffset) * outputYScale),
+        Math.max(1, Math.round(scaledWidth * 0.125)),
+        Math.max(1, Math.round((bottom - top) * outputYScale))
+      );
+    }
   };
 
   // A stepped contact shadow remains attached to the shoe line.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
+import { canDrawNexusCitySplineOnSurface, NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 
 describe('Nexus City continuous display paths',()=>{
   it('shares fifteen stable logical road routes and one river route',()=>{
@@ -23,6 +23,20 @@ describe('Nexus City continuous display paths',()=>{
       expect(distance).toBeGreaterThan(0);
       expect(distance).toBeLessThan(1.5);
     }
+  });
+  it('keeps road splines continuous across meadow and sand while protecting water and stone',()=>{
+    expect(canDrawNexusCitySplineOnSurface('sand','grass')).toBe(true);
+    expect(canDrawNexusCitySplineOnSurface('sand','sand')).toBe(true);
+    expect(canDrawNexusCitySplineOnSurface('sand','water')).toBe(false);
+    expect(canDrawNexusCitySplineOnSurface('sand','stone')).toBe(false);
+    expect(canDrawNexusCitySplineOnSurface('sand',undefined)).toBe(false);
+  });
+  it('limits river highlights to water cells only',()=>{
+    expect(canDrawNexusCitySplineOnSurface('water','water')).toBe(true);
+    expect(canDrawNexusCitySplineOnSurface('water','sand')).toBe(false);
+    expect(canDrawNexusCitySplineOnSurface('water','grass')).toBe(false);
+    expect(canDrawNexusCitySplineOnSurface('water','stone')).toBe(false);
+    expect(canDrawNexusCitySplineOnSurface('water',undefined)).toBe(false);
   });
   it('handles empty, single-point and short routes safely',()=>{
     expect(sampleNexusCitySpline([],12)).toEqual([]);

@@ -161,3 +161,15 @@ This follow-up changes only display rendering:
 - Native fallback characters get a broader torso and leg proportion while retaining their fixed foot pivot, authoring canvas, identity-specific native pixel designs, and action/emotion logic. No source-rig assignment, NPC identity, palette, save or resident position changes.
 
 Unit tests now cover spline-only road painting, deterministic meadow-cluster density, 12px water transitions and a minimum native torso/head width ratio. Fresh desktop/mobile screenshots for all six districts are still required; this pass does not declare final visual acceptance.
+
+
+## 2026-12-29 visual-review pass 3 — route continuity and native resident silhouette
+
+CI #2640 passed all automated jobs and Preview deployment, but its screenshots still showed broken spline roads and overly rectangular fallback residents. The root cause was renderer-side, not world data: road samples were discarded on every grass tile even when the authored road route passed through it.
+
+- Road spline samples now render over either grass or sand underlays and still stop at stone plazas, water and missing/out-of-bounds tiles. The river highlight remains water-only. The 15 stable road routes and collision/walkability map remain unchanged.
+- Native pixel blocks are vertically segmented at shoulder, waist and hip boundaries before rasterization. This lets large coat/body blocks follow a stepped chibi silhouette instead of one fixed-width rectangle. Arms and legs remain separate profile classes; head shape, 16×32 authoring coordinates, foot pivot, height classes, identity palette, poses and the 35 reviewed source-rig mappings remain intact.
+- Unit tests assert road-vs-river surface rules and a shoulder/waist/hip width relationship. Browser assertions expose the live route surface policy.
+- No resident IDs, map tiles, fixture positions, collision/navigation, schedules, dialogue, player saves, schema, Neon, Voice or multiplayer contracts change.
+
+The latest exact-HEAD desktop/mobile screenshots must still be visually reviewed for all six districts. This is not final art acceptance.

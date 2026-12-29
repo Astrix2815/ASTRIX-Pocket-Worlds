@@ -46,7 +46,7 @@ import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFac
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, isNexusCityLegacyTreeDecorationId, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
-import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
+import { canDrawNexusCitySplineOnSurface, NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityBuildingPixelCanvasSize, getNexusCityBuildingDisplayScale, getNexusCityBuildingGroundOffset, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
@@ -2010,7 +2010,7 @@ export class PlayScene extends Phaser.Scene {
       for(const sample of samples){
         const cellX=Math.max(0,Math.min(this.world.width-1,Math.round(sample.x)));
         const cellY=Math.max(0,Math.min(this.world.height-1,Math.round(sample.y)));
-        if(this.world.tiles[cellY]?.[cellX]!==expectedTile){
+        if(!canDrawNexusCitySplineOnSurface(expectedTile,this.world.tiles[cellY]?.[cellX])){
           strokeRun();
           continue;
         }
@@ -2023,8 +2023,8 @@ export class PlayScene extends Phaser.Scene {
     };
 
     for(const route of NEXUS_CITY_SAND_ROUTES){
-      // Split at plazas or any non-sand tile: the overlay never paints over
-      // stone courts, water, building approaches or other authored surfaces.
+      // Road splines remain continuous over meadow/sand underlays but still
+      // split cleanly at stone plazas, water and out-of-world samples.
       traceRuns(route,'sand',0x665b49,15,0.22);
       traceRuns(route,'sand',getNexusIsoPathColor(2,season),10.5,0.94);
     }
@@ -2034,6 +2034,8 @@ export class PlayScene extends Phaser.Scene {
 
     document.documentElement.dataset.nexusCitySmoothRoadPaths=String(NEXUS_CITY_SAND_ROUTES.length);
     document.documentElement.dataset.nexusCitySmoothRiverPaths='1';
+    document.documentElement.dataset.nexusCityRoadOverlaySurfaces='grass+sand';
+    document.documentElement.dataset.nexusCityRiverOverlaySurface='water';
   }
 
   private drawWorld(): void {
