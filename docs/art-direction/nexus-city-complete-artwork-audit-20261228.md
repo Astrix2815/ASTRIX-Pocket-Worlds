@@ -143,3 +143,8 @@ Fifteen complete cells from the reviewed 9×4 nature/props source sheet now prov
 ## Riverside bridge and waterfall activation — 2026-12-29
 
 Two complete source crops from the reviewed 9×5 path sheet now render the two arched footbridges and two waterfall fixtures in Riverside. Cell 23 supplies the wooden bridge; cell 44 supplies the waterfall chute. No raised ground/path tile is used. The fixture images use the existing stable positions and render depth. The source sprites for trees/furniture/garden props are also slightly enlarged (without changing source proportions). Logical path, collision, map geometry and saves remain unchanged.
+
+
+## 2026-12-29 runtime correction after CI #2547 visual review
+
+The 2026-12-29 source-crop activation introduced a mixed outdoor visual language in the actual six-district screenshots. It is superseded by the unified code-drawn runtime: 20 hand-authored building blueprints, nine stable-ID gateway designs, eight tree variants across eighteen fixtures, and code-drawn outdoor props/bridges/waterfalls. Only the interiors atlas remains runtime-loaded. Source sheets and their crop mappings are retained for provenance/contact sheets but are not fetched by Play Mode. No tile, map, collision, pathfinding, resident identity, fixture position, stable ID or save data changes. This correction requires a new exact-HEAD desktop/mobile CI run and fresh six-district visual review; it is not an approval that the artwork is complete.

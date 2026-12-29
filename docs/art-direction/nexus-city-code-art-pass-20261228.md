@@ -59,3 +59,17 @@ The owner asked for existing artwork to be corrected directly in code rather tha
 - The two bridge fixtures and two waterfall fixtures use those transparent, individually cropped 2px-grid images. All other terrain/path cells remain archived because raised side faces do not match the live flat 64×32 ground grid.
 - The two source cells do not change river tiles, navigation, collision, fixture positions or save data. Four existing Riverside visuals are now image-backed with the code painter retained as fallback.
 - Source fixture scale is increased modestly across trees and props to make the existing art readable at the normal camera zoom.
+
+
+## 2026-12-29 unified outdoor renderer — supersedes source-crop activation notes above
+
+The CI #2547 six-district screenshots exposed a style mismatch after the 2026-12-29 source-crop activation: semi-3D raster buildings, generated tree/prop sprites and hand-authored gateway/fixture graphics were mixed in the same outdoor scene. The live Play Mode renderer is therefore restored to one coherent code-drawn outdoor art system:
+
+- All 20 stable building IDs use their dedicated hand-authored `NexusBuildingBlueprint` through `drawNexusBuilding`; the Magnific 10×5 source-cell mapping remains provenance/contact-sheet metadata only.
+- All nine gateway identities remain distinct and are drawn by the stable-ID-aware Phaser pixel renderer.
+- All 18 fixed tree fixtures use the eight code-drawn tree silhouettes; all outdoor furniture, plants, signs, market props, crystals, bridge and waterfall fixtures use `drawCityFixture`.
+- Grass, sand, stone, water, route ribbons, river highlights, shore transitions, elevation faces and seasonal ambience remain code-drawn on the existing 64×32 isometric projection and 2px palette grid.
+- Only the Magnific interior preview atlas loads in Play Mode. The building, generated nature/props and paths/bridges atlases are kept in the repository but marked reference-only.
+- NPC behavior is unchanged: 35 individually reviewed resident rigs stay mapped to their canonical identities; 45 residents retain their native identity renderer. The flagged source-sheet issues and provisional pairings are not auto-approved.
+
+The 120×120 map, stable building/gateway/tree/fixture/NPC IDs, fixture/building coordinates, footprints, resident homes/schedules/dialogue, collision/navigation, save schema, player saves and multiplayer contracts are not modified by this renderer correction. This is a code-art consistency pass, not visual sign-off: fresh CI screenshots for all six districts on desktop and mobile must be reviewed before the PR can be considered complete.

@@ -6,13 +6,12 @@ export interface NexusCityAtlasSource { key: string; file: string; kind: 'interi
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 /**
- * Load only reviewed, individually-cropped sources that match the live town's
- * pixel-art grammar. Mixed or incomplete atlases remain archived.
+ * Only interior preview plates are raster-loaded. All outdoor city art is
+ * painted by the shared Phaser 2px renderer so buildings, gateways, trees,
+ * paths, bridges and props use one camera, palette and pixel grammar.
+ * Source atlases remain in the repository for provenance and future review.
  */
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
-  { key: 'nexus-city-magnific-buildings-grid', file: '/images/nexus-city/source-atlases/magnific/buildings.jpg', kind: 'buildings' },
-  { key: 'nexus-city-generated-nature-atlas', file: '/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg', kind: 'nature' },
-  { key: 'nexus-city-generated-paths-atlas', file: '/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg', kind: 'paths' },
   { key: 'nexus-city-interior-atlas', file: '/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg', kind: 'interiors' }
 ]);
 
@@ -60,19 +59,15 @@ export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([] as const);
 export function getNexusCityBuildingSpriteAssignment(id: string): NexusCityBuildingSpriteAssignment | undefined {
   return NEXUS_CITY_BUILDING_SPRITES.find((item) => item.id === id);
 }
-/** Reviewed raster building sprites are live; authored blueprints remain identity-safe fallbacks. */
-export function getNexusCityBuildingTextureKey(id: string): string | undefined {
-  if (!getNexusBuildingBlueprint(id)) return undefined;
-  return NEXUS_CITY_BUILDING_SPRITES.some((item) => item.id === id)
-    ? 'nexus-city-building-' + id
-    : undefined;
+/** Outdoor building atlas cells are retained as provenance, never loaded by Play Mode. */
+export function getNexusCityBuildingTextureKey(_id: string): string | undefined {
+  return undefined;
 }
 
-export type NexusCityBuildingArtMode = 'raster' | 'code-fallback';
+export type NexusCityBuildingArtMode = 'code';
 
 export function getNexusCityBuildingArtMode(id:string):NexusCityBuildingArtMode|undefined {
-  if (!getNexusBuildingBlueprint(id)) return undefined;
-  return getNexusCityBuildingTextureKey(id) ? 'raster' : 'code-fallback';
+  return getNexusBuildingBlueprint(id) ? 'code' : undefined;
 }
 
 const NEXUS_CITY_TREE_FIXTURE_IDS = Object.freeze([
@@ -95,8 +90,13 @@ export function getNexusCityNatureTextureKey(decorationId:string):string|undefin
 
 export function getNexusCityBuildingArtCoverage():{total:number;raster:number;codeFallback:number;archivedSource:number;covered:number}{
   const total=NEXUS_BUILDING_BLUEPRINTS.length;
-  const raster=NEXUS_CITY_BUILDING_SPRITES.filter(item=>getNexusCityBuildingTextureKey(item.id)).length;
-  return {total,raster,codeFallback:total,archivedSource:NEXUS_CITY_BUILDING_SPRITES.length,covered:raster};
+  return {
+    total,
+    raster:0,
+    codeFallback:total,
+    archivedSource:NEXUS_CITY_BUILDING_SPRITES.length,
+    covered:total
+  };
 }
 
 /**
@@ -755,10 +755,9 @@ export function getNexusCityPathFixtureTextureKey(fixtureId:string,fixtureType:s
   return sourceCell===undefined?undefined:'nexus-city-path-fixture-v2-cell-'+sourceCell;
 }
 
-export function getNexusCityFixtureTextureKey(fixtureId:string,fixtureType:string):string|undefined {
-  if(fixtureType==='tree')return getNexusCityNatureTextureKey(fixtureId);
-  const pathFixtureKey=getNexusCityPathFixtureTextureKey(fixtureId,fixtureType);
-  return pathFixtureKey??getNexusCityPropTextureKey(fixtureId,fixtureType);
+/** Outdoor source crops are archived; Play Mode always calls drawCityFixture instead. */
+export function getNexusCityFixtureTextureKey(_fixtureId:string,_fixtureType:string):string|undefined {
+  return undefined;
 }
 
 /** Stable per-tree species assignment; the saved world only stores the tree ID. */
@@ -769,10 +768,12 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   const buildingAlphaCoverage:Record<string,number>=Object.fromEntries(
     NEXUS_BUILDING_BLUEPRINTS.map((blueprint)=>[blueprint.id,0])
   );
-  document.documentElement.dataset.nexusCityBuildingSourceArtCoverage=NEXUS_CITY_BUILDING_SPRITES.length+'/20';
-  document.documentElement.dataset.nexusCityBuildingRenderer='reviewed-magnific-source-crops';
-  document.documentElement.dataset.nexusCityGatewayRenderer='hand-authored-pixel';
-  document.documentElement.dataset.nexusCityFixtureRenderer='reviewed-pixel-sprite-trees-plus-code-props';
+  document.documentElement.dataset.nexusCityBuildingSourceArtCoverage='0/20';
+  document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage='20/20';
+  document.documentElement.dataset.nexusCityBuildingRenderer='hand-authored-20-pixel-blueprints';
+  document.documentElement.dataset.nexusCityGatewayRenderer='hand-authored-nine-pixel-gateways';
+  document.documentElement.dataset.nexusCityFixtureRenderer='hand-authored-2px-pixel-fixtures';
+  document.documentElement.dataset.nexusCityOutdoorArtMode='code-drawn';
   for(const item of NEXUS_CITY_BUILDING_SPRITES){
     const key=getNexusCityBuildingTextureKey(item.id);
     if(!key||scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;

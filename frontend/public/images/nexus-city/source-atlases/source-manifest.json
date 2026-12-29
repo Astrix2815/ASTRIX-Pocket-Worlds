@@ -115,13 +115,13 @@
       "id": "magnific-buildings",
       "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
       "role": "primary-isometric-building-source-atlas",
-      "runtimeLoaded": true,
+      "runtimeLoaded": false,
       "reviewStatus": "Twenty distinct complete Magnific 16-bit building cells are live source crops. Each cell is cropped inward, border-keyed, quantized to the shared 32-colour palette and 2px pixel grid at runtime; hand-authored blueprints remain a safe fallback.",
       "provider": "Magnific",
       "creationId": "CqX6X5kEEy",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "Live Play Mode source: twenty unique bottom-anchored isometric building sprites, cropped by stable building ID."
+      "runtimeIntegration": "Archived source/reference only. Live outdoor Nexus City art is painted by the shared Phaser pixel renderer; this atlas remains available for provenance and future review."
     },
     {
       "id": "magnific-ground-tiles",
@@ -303,11 +303,11 @@
       "id": "magnific-generated-paths-20261228",
       "path": "/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg",
       "role": "paths-bridges-water-source-candidate",
-      "runtimeLoaded": true,
+      "runtimeLoaded": false,
       "provider": "Magnific",
       "creationId": "MBABJ8ODCm",
       "reviewStatus": "Only two isolated complete cells are live: cell 23 is the wooden arched footbridge and cell 44 is the stone waterfall chute. The remaining raised ground/path tiles and clipped cells stay archived.",
-      "runtimeIntegration": "Live Play Mode source: 9×5 source cells 23 and 44 are individually cropped, paper-keyed and pixel-quantized into bridge and waterfall sprites for four fixed Riverside fixtures; no terrain tiles are stamped."
+      "runtimeIntegration": "Archived source/reference only. Live outdoor Nexus City art is painted by the shared Phaser pixel renderer; this atlas remains available for provenance and future review."
     },
     {
       "id": "magnific-generated-buildings-20261228",
@@ -323,11 +323,11 @@
       "id": "magnific-generated-nature-20261228",
       "path": "/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg",
       "role": "nature-tree-and-props-source-atlas",
-      "runtimeLoaded": true,
+      "runtimeLoaded": false,
       "provider": "Magnific",
       "creationId": "rgugX6vxtc",
       "reviewStatus": "Seven complete, isolated first-row tree silhouettes are live. Their 9x4 source cells are cropped individually, paper-keyed and reduced to the shared pixel palette; incomplete lower-row props stay archived.",
-      "runtimeIntegration": "Live Play Mode source: seven tree variants assigned deterministically to eighteen fixed city tree-fixture IDs."
+      "runtimeIntegration": "Archived source/reference only. Live outdoor Nexus City art is painted by the shared Phaser pixel renderer; this atlas remains available for provenance and future review."
     }
   ],
   "sourceInventory": {
