@@ -115,7 +115,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(rectangles.every(rect=>rect.every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
   });
 
-  it('renders eight distinct, pixel-snapped code-drawn tree species for the woods clearing',()=>{
+  it('renders twelve distinct, pixel-snapped code-drawn tree species across the city',()=>{
     const render=(identity:string)=>{
       let color=0,alpha=1;
       const pixels:Array<[number,number,number,number,number,number]>=[];
@@ -126,9 +126,9 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
       drawWorldDecoration(graphics,'tree',128,160,identity);
       return pixels;
     };
-    const ids=Array.from({length:8},(_,index)=>'woods-tree-'+String(index+1).padStart(2,'0'));
+    const ids=Array.from({length:12},(_,index)=>index<8?'woods-tree-'+String(index+1).padStart(2,'0'):['meadow-tree-09','market-tree-10','riverside-tree-11','observatory-tree-12'][index-8]!);
     const variants=ids.map(render);
-    expect(new Set(variants.map(pixels=>JSON.stringify(pixels))).size).toBe(8);
+    expect(new Set(variants.map(pixels=>JSON.stringify(pixels))).size).toBe(12);
     for(const pixels of variants){
       expect(pixels.length).toBeGreaterThan(90);
       expect(pixels.every(([color,x,y,width,height,alpha])=>
@@ -138,7 +138,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     }
   });
 
-  it('repaints the same eight tree silhouettes with four seasonal canopy palettes',()=>{
+  it('repaints the same twelve tree silhouettes with four seasonal canopy palettes',()=>{
     const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
       let color=0;
       const rects:Array<[number,number,number,number,number]>=[];
