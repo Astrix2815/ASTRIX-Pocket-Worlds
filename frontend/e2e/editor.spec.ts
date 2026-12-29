@@ -2488,7 +2488,11 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   }
 
   const interiorUiScale=Number(await page.locator('html').getAttribute('data-nexus-interior-ui-scale'));
-  expect(interiorUiScale).toBeCloseTo(testInfo.project.name==='mobile-chromium'?2:1,2);
+  const interiorCameraZoom=Number(await page.locator('html').getAttribute('data-nexus-interior-camera-zoom'));
+  expect(interiorCameraZoom).toBeGreaterThan(0);
+  expect(interiorUiScale).toBeGreaterThan(0);
+  // The HUD inverse-scales against the actual camera zoom; its screen size must remain constant on both devices.
+  expect(interiorUiScale*Math.max(0.5,interiorCameraZoom)).toBeCloseTo(1,2);
   const renderedRoomWidth=Number(await page.locator('html').getAttribute('data-nexus-interior-room-width'));
   const renderedRoomHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-room-height'));
   const renderedPanelHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-panel-height'));
