@@ -2712,3 +2712,17 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 }
 
 .play-nexus-realm-open { width:100%; margin-top:8px; font-size:10px; }
+
+/* Public ASTRIX Museum links are read-only and reveal exhibited Curios only. */
+.play-museum-share-url { width:100%; min-width:0; box-sizing:border-box; padding:9px 11px; border:1px solid rgba(85,200,232,.28); border-radius:9px; color:#cceff7; background:#101522; font:10px ui-monospace,monospace; }
+.play-museum-public-galleries { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.play-museum-public-gallery { min-width:0; padding:12px; border:1px solid rgba(155,123,255,.2); border-radius:11px; background:rgba(20,22,42,.72); }
+.play-museum-public-gallery h3 { margin:0 0 8px; color:#e9e1ff; font-size:12px; }
+.play-museum-public-exhibits { display:grid; gap:7px; }
+.play-museum-public-exhibit { display:grid; gap:3px; padding:9px; border:1px solid rgba(167,169,194,.14); border-radius:8px; background:rgba(10,12,25,.3); }
+.play-museum-public-exhibit strong { color:#f3f1ff; font-size:10px; }
+.play-museum-public-exhibit small { color:#a7dce8; font-size:8px; }
+.play-museum-public-exhibit p { margin:0; color:#a7a9c2; font-size:9px; line-height:1.45; }
+.play-museum-public-empty { color:#777b9b; font-size:9px; font-style:italic; }
+@media(max-width:640px) { .play-museum-public-galleries { grid-template-columns:1fr; } }
+
