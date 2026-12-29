@@ -422,7 +422,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   const loadVisitorShare = async (token: string) => {
     if (!visitorDialog || !visitorStatus || !visitorGalleries) return;
     visitorDialog.showModal();
-    visitorStatus.textContent = 'Loading the owner's read-only Curio display…';
+    visitorStatus.textContent = 'Loading the owner’s read-only Curio display…';
     visitorGalleries.replaceChildren();
     try {
       const publicView = await getAstrixMuseumPublicVisitorShare(token);
