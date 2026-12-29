@@ -7,12 +7,17 @@ export interface NexusCityAtlasSource { key: string; file: string; kind: 'interi
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 /**
- * No generated source atlas is runtime-loaded. Twenty unique interiors are
- * painted from their stable room layouts; outdoor buildings, gateways, trees,
- * paths, bridges and props use the shared Phaser 2px renderer. Source atlases
- * remain archived for provenance and future visual review.
+ * Reviewed source art already in the repository is loaded only for Nexus Play
+ * Mode. The twenty assigned Magnific building cells are cropped to transparent
+ * pixel textures; any failed crop safely falls back to its stable blueprint.
  */
-export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([]);
+export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
+  {
+    key: 'nexus-city-magnific-buildings-grid',
+    file: '/images/nexus-city/source-atlases/magnific/buildings.jpg',
+    kind: 'buildings'
+  }
+]);
 
 /** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
 export const NEXUS_CITY_BUILDING_DISPLAY_SCALE = 0.84;
@@ -58,12 +63,12 @@ export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([] as const);
 export function getNexusCityBuildingSpriteAssignment(id: string): NexusCityBuildingSpriteAssignment | undefined {
   return NEXUS_CITY_BUILDING_SPRITES.find((item) => item.id === id);
 }
-/** Outdoor building atlas cells are retained as provenance, never loaded by Play Mode. */
-export function getNexusCityBuildingTextureKey(_id: string): string | undefined {
-  return undefined;
+/** Stable texture keys are independent of atlas cell coordinates and saved world IDs. */
+export function getNexusCityBuildingTextureKey(id: string): string | undefined {
+  return getNexusCityBuildingSpriteAssignment(id) ? 'nexus-city-building-' + id : undefined;
 }
 
-export type NexusCityBuildingArtMode = 'code';
+export type NexusCityBuildingArtMode = 'raster' | 'code';
 
 export const NEXUS_CITY_TREE_DISPLAY_SCALE=1.38;
 export const NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE=1.52;
@@ -74,6 +79,7 @@ export function getNexusCityTreeFixtureDisplayScale(fixtureId:string):number{
 }
 
 export function getNexusCityBuildingArtMode(id:string):NexusCityBuildingArtMode|undefined {
+  if (getNexusCityBuildingSpriteAssignment(id)) return 'raster';
   return getNexusBuildingBlueprint(id) ? 'code' : undefined;
 }
 
@@ -101,9 +107,9 @@ export function getNexusCityBuildingArtCoverage():{total:number;raster:number;co
   const total=NEXUS_BUILDING_BLUEPRINTS.length;
   return {
     total,
-    raster:0,
-    codeFallback:total,
-    archivedSource:NEXUS_CITY_BUILDING_SPRITES.length,
+    raster:NEXUS_CITY_BUILDING_SPRITES.length,
+    codeFallback:Math.max(0,total-NEXUS_CITY_BUILDING_SPRITES.length),
+    archivedSource:0,
     covered:total
   };
 }
@@ -787,8 +793,8 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   }
   document.documentElement.dataset.nexusCityInteriorArtCoverage=String(interiorArtCount)+'/20';
   document.documentElement.dataset.nexusCityInteriorRenderer='20-unique-2px-pixel-rooms';
-  document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage='20/20';
-  document.documentElement.dataset.nexusCityBuildingRenderer='hand-authored-20-pixel-blueprints';
+  document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage='0/20';
+  document.documentElement.dataset.nexusCityBuildingRenderer='magnific-raster-source-crops-with-blueprint-fallback';
   document.documentElement.dataset.nexusCityGatewayRenderer='hand-authored-nine-pixel-gateways';
   document.documentElement.dataset.nexusCityFixtureRenderer='hand-authored-2px-pixel-fixtures';
   document.documentElement.dataset.nexusCityOutdoorArtMode='code-drawn';
@@ -811,10 +817,21 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     const rendered=scene.textures.get(key).getSourceImage() as CanvasImageSource&{width:number;height:number};
     buildingAlphaCoverage[item.id]=getCanvasAlphaCoverage(rendered);
   }
+  const sourceCropCount=NEXUS_CITY_BUILDING_SPRITES.filter(item=>
+    scene.textures.exists(getNexusCityBuildingTextureKey(item.id)??'')
+  ).length;
   document.documentElement.dataset.nexusCityBuildingArtCoverage=JSON.stringify(buildingAlphaCoverage);
-  document.documentElement.dataset.nexusCityBuildingSourceCropCount=String(
-    NEXUS_CITY_BUILDING_SPRITES.filter(item=>scene.textures.exists(getNexusCityBuildingTextureKey(item.id)??'')).length
-  );
+  document.documentElement.dataset.nexusCityBuildingSourceCropCount=String(sourceCropCount);
+  document.documentElement.dataset.nexusCityBuildingSourceArtCoverage=String(sourceCropCount)+'/20';
+  document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage=String(
+    Math.max(0,NEXUS_BUILDING_BLUEPRINTS.length-sourceCropCount)
+  )+'/20';
+  document.documentElement.dataset.nexusCityBuildingRenderer=sourceCropCount===20
+    ? 'magnific-raster-source-cropped'
+    : 'magnific-raster-with-blueprint-fallback';
+  document.documentElement.dataset.nexusCityOutdoorArtMode=sourceCropCount===20
+    ? 'raster-buildings-code-drawn-terrain'
+    : 'code-fallback-buildings';
   let modularComponentCount=0;
   for(let i=0;i<4;i++){
     const sourceKey='nexus-city-modular-buildings-'+i, targetKey='nexus-city-modular-transparent-'+i;
