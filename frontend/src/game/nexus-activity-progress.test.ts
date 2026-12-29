@@ -75,4 +75,27 @@ describe('Nexus activity mission progress', () => {
     expect(isValidNexusActivityProgress({ ...valid, extra: true })).toBe(false);
     expect(() => parseNexusActivityProgress('{broken')).toThrow();
   });
+
+  it('supports daily-board mission IDs and enforces their specific NPC or event target', () => {
+    const initial = createNexusActivityProgress('2027-01-04', [
+      { id: 'daily-2027-01-04-greet-resident', activityId: 'greet-resident', goal: 1, targetId: 'npc_mira' },
+      { id: 'daily-2027-01-04-festival-bloomlight', activityId: 'attend-festival', goal: 1, eventId: 'bloomlight' }
+    ]);
+    const wrongNpc = recordNexusActivityAction(initial, {
+      actionId: 'wave:wrong', activityId: 'greet-resident', targetId: 'npc_clover', townDate: '2027-01-04'
+    });
+    const rightNpc = recordNexusActivityAction(wrongNpc, {
+      actionId: 'wave:right', activityId: 'greet-resident', targetId: 'npc_mira', townDate: '2027-01-04'
+    });
+    const wrongFestival = recordNexusActivityAction(rightNpc, {
+      actionId: 'festival:wrong', activityId: 'attend-festival', eventId: 'starfall', townDate: '2027-01-04'
+    });
+    const rightFestival = recordNexusActivityAction(wrongFestival, {
+      actionId: 'festival:right', activityId: 'attend-festival', eventId: 'bloomlight', townDate: '2027-01-04'
+    });
+    expect(rightNpc.missions[0]).toMatchObject({ progress: 1, completed: true });
+    expect(wrongFestival.missions[1]?.progress).toBe(0);
+    expect(rightFestival.missions[1]).toMatchObject({ progress: 1, completed: true });
+    expect(parseNexusActivityProgress(serializeNexusActivityProgress(rightFestival))).toEqual(rightFestival);
+  });
 });

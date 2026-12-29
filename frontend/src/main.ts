@@ -160,6 +160,7 @@ async function bootGame(): Promise<void> {
 void bootGame();
 
 const playModeButton = document.querySelector<HTMLButtonElement>('#play-mode-button');
+const playNexusRealmOpen = document.querySelector<HTMLButtonElement>('#play-nexus-realm-open');
 const multiverseLobbyButton = document.querySelector<HTMLButtonElement>('#multiverse-lobby-button');
 const playHud = document.querySelector<HTMLElement>('#play-hud');
 const playStatus = document.querySelector<HTMLElement>('#play-status');
@@ -2323,6 +2324,7 @@ window.addEventListener('astrix:play-state', (event) => {
   document.documentElement.dataset.playMode = String(active);
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
+  if (playNexusRealmOpen) playNexusRealmOpen.hidden = !active;
   dispatch('astrix:play-map-request', {
     open: active && Boolean(playMinimapPanel && !playMinimapPanel.hidden)
   });

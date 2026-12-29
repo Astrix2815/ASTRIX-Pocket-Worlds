@@ -75,6 +75,7 @@ jobs:
           path: |
             frontend/test-results/**/nexus-city-*.png
             frontend/test-results/**/npc-art-build-report.json
+            frontend/public/images/npc-character-sprites/npc-art-build-report.json
           if-no-files-found: warn
           retention-days: 7
 

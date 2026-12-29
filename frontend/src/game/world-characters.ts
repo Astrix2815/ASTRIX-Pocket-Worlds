@@ -283,7 +283,8 @@ export function drawPixelCharacter(
   characterId: string,
   walkFrame = 0,
   facing: ActorFacingDirection = 'down',
-  pose: FineVoxelCharacterPose = {}
+  pose: FineVoxelCharacterPose = {},
+  horizontalOutputScale = 1
 ): void {
-  drawFineVoxelCharacter(graphics, centerX, centerY, getWorldCharacter(characterId), walkFrame, facing, pose);
+  drawFineVoxelCharacter(graphics, centerX, centerY, getWorldCharacter(characterId), walkFrame, facing, pose, horizontalOutputScale);
 }

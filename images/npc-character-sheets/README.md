@@ -29,7 +29,7 @@ The nine explicit mapping-review IDs are `npc_aster`, `npc_velvet`, `npc_saffron
 
 The production build checks source dimensions, background removal, transparent bounds, palette reduction and foot alignment. The desktop/mobile Preview also checks that all **80 unique NPC sprite URLs** load and saves a contact sheet comparing the showcase, front-view and action frames. CI reports authored expression/action counts and lists incomplete source frames separately.
 
-Before sign-off, review the contact sheet against `frontend/src/game/world-characters.ts` and the individual source sheets. Verify face/hair/outfit, species, height archetype, action identity and that no pose contains a second character or detached prop. Do not claim 80/80 likeness verification from the URL coverage check alone.
+Before sign-off, review `nexus-city-npc-source-contact-sheet.png` against `frontend/src/game/world-characters.ts` and the individual source sheets. Review `nexus-city-npc-unassigned-alternates-contact-sheet.png` separately; those 16 files are alternates, not unassigned residents. Verify face/hair/outfit, species, height archetype, action identity and that no pose contains a second character or detached prop. Do not claim 80/80 likeness verification from the URL coverage check alone.
 
 See `production-source-manifest.json`, `frontend/src/game/npc-character-art.ts` and `docs/art-direction/nexus-city-npc-raster-integration.md` for source-to-ID mapping and review status.
 

@@ -2,7 +2,9 @@ import {
   getWorldClockTownDate,
   type WorldClockState
 } from '../core/world-clock';
-import { getNexusCityDailyActivityBoard, type NexusDailyActivity } from './nexus-city-daily-board';
+import { getNexusCityDailyActivityBoard, type NexusDailyActivity, type NexusDailyActivityId } from './nexus-city-daily-board';
+import { createNexusActivityProgress, recordNexusActivityAction, type NexusActivityProgressState } from './nexus-activity-progress';
+import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 
 interface DailyBoardUiCopy {
@@ -12,6 +14,7 @@ interface DailyBoardUiCopy {
   cozy: string;
   event: string;
   goal: (value: number) => string;
+  progress: (value: number, goal: number, completed: boolean) => string;
   note: string;
 }
 
@@ -23,7 +26,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     cozy: 'Lifestyle',
     event: 'Town event',
     goal: (value) => 'Try it · ' + value,
-    note: 'Suggestions only. Daily rewards and completion tracking are not enabled yet.'
+    progress: (value, goal, completed) => completed ? 'Completed · ' + value + '/' + goal : 'Progress · ' + value + '/' + goal,
+    note: 'Verified actions are saved in Player Save v8 and included in manual cloud sync. Daily rewards are not enabled.'
   },
   vi: {
     toggle: '📋 Hoạt động hôm nay',
@@ -32,7 +36,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     cozy: 'Thư giãn',
     event: 'Sự kiện',
     goal: (value) => 'Thử nhé · ' + value,
-    note: 'Đây là gợi ý hoạt động. Theo dõi hoàn thành và nhận thưởng hằng ngày chưa được bật.'
+    progress: (value, goal, completed) => completed ? 'Đã hoàn thành · ' + value + '/' + goal : 'Tiến độ · ' + value + '/' + goal,
+    note: 'Hành động được xác minh sẽ lưu trong Player Save v8 và đi theo đồng bộ cloud thủ công. Phần thưởng hằng ngày chưa bật.'
   },
   ja: {
     toggle: '📋 今日のアイデア',
@@ -41,7 +46,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     cozy: 'のんびり',
     event: '街のイベント',
     goal: (value) => '目標 · ' + value,
-    note: 'これは活動の提案です。デイリー報酬と達成記録はまだ利用できません。'
+    progress: (value, goal, completed) => completed ? '達成 · ' + value + '/' + goal : '進行 · ' + value + '/' + goal,
+    note: '確認できた行動はPlayer Save v8に保存され、手動クラウド同期に含まれます。デイリー報酬はまだありません。'
   },
   'zh-CN': {
     toggle: '📋 今日活动',
@@ -50,7 +56,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     cozy: '休闲',
     event: '城镇活动',
     goal: (value) => '目标 · ' + value,
-    note: '这里只提供活动建议。每日奖励和完成记录尚未开放。'
+    progress: (value, goal, completed) => completed ? '已完成 · ' + value + '/' + goal : '进度 · ' + value + '/' + goal,
+    note: '已验证的行动会保存在 Player Save v8 中，并包含在手动云同步里。每日奖励尚未开放。'
   },
   hi: {
     toggle: '📋 आज के सुझाव',
@@ -59,7 +66,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     cozy: 'आराम',
     event: 'शहर का आयोजन',
     goal: (value) => 'लक्ष्य · ' + value,
-    note: 'ये केवल गतिविधि सुझाव हैं। दैनिक इनाम और प्रगति दर्ज करना अभी उपलब्ध नहीं है।'
+    progress: (value, goal, completed) => completed ? 'पूरा · ' + value + '/' + goal : 'प्रगति · ' + value + '/' + goal,
+    note: 'सत्यापित गतिविधियाँ Player Save v8 में सहेजी जाती हैं और मैन्युअल क्लाउड सिंक में शामिल हैं। दैनिक इनाम अभी उपलब्ध नहीं हैं।'
   },
   ko: {
     toggle: '📋 오늘의 활동',
@@ -68,7 +76,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     cozy: '휴식',
     event: '마을 행사',
     goal: (value) => '목표 · ' + value,
-    note: '활동 제안만 제공됩니다. 일일 보상과 완료 기록은 아직 지원되지 않습니다.'
+    progress: (value, goal, completed) => completed ? '완료 · ' + value + '/' + goal : '진행 · ' + value + '/' + goal,
+    note: '확인된 활동은 Player Save v8에 저장되며 수동 클라우드 동기화에 포함됩니다. 일일 보상은 아직 제공되지 않습니다.'
   }
 };
 
@@ -106,6 +115,33 @@ let lobbyActive = false;
 let panelOpen = false;
 let latestClock: WorldClockState | null = null;
 let lastRenderKey = '';
+let currentBoard: ReturnType<typeof getNexusCityDailyActivityBoard> | null = null;
+let currentProgress: NexusActivityProgressState | null = null;
+
+function getOrCreateProgress(board: ReturnType<typeof getNexusCityDailyActivityBoard>): NexusActivityProgressState {
+  const save = readPlayerSave(window.localStorage);
+  const existing = save.worldSystems.activityProgress;
+  if (existing?.townDate === board.townDate) return existing;
+  const fresh = createNexusActivityProgress(board.townDate, board.activities.map((activity) => ({
+    id: activity.id,
+    activityId: activity.activityId,
+    goal: activity.goal,
+    ...(activity.activityId === 'visit-districts' || activity.activityId === 'visit-homes' ? { distinctTargets: true } : {}),
+    ...(activity.targetNpcId ? { targetId: activity.targetNpcId } : {}),
+    ...(activity.eventId ? { eventId: activity.eventId } : {})
+  })));
+  updatePlayerSave(window.localStorage, {
+    worldSystems: { ...save.worldSystems, activityProgress: fresh }
+  });
+  return fresh;
+}
+
+function saveProgress(progress: NexusActivityProgressState): void {
+  const save = readPlayerSave(window.localStorage);
+  updatePlayerSave(window.localStorage, {
+    worldSystems: { ...save.worldSystems, activityProgress: progress }
+  });
+}
 
 function renderDailyBoard(force = false): void {
   if (!root || !toggle || !toggleLabel || !panel || !title || !date ||
@@ -120,6 +156,9 @@ function renderDailyBoard(force = false): void {
   if (!force && renderKey === lastRenderKey) return;
 
   const board = getNexusCityDailyActivityBoard(latestClock, language);
+  currentBoard = board;
+  try { currentProgress = getOrCreateProgress(board); }
+  catch { currentProgress = null; }
   const copy = UI_COPY[language];
   toggleLabel.textContent = copy.toggle;
   toggle.setAttribute('aria-expanded', String(panelOpen));
@@ -141,11 +180,16 @@ function renderDailyBoard(force = false): void {
       createTextElement('span', 'play-daily-board-category', categoryLabel(activity, copy))
     );
 
+    const mission = currentProgress?.missions.find((item) => item.id === activity.id);
     card.append(
       top,
       createTextElement('p', '', activity.description),
-      createTextElement('small', 'play-daily-board-goal', copy.goal(activity.goal))
+      createTextElement('small', 'play-daily-board-goal', copy.goal(activity.goal)),
+      createTextElement('small', 'play-daily-board-progress', copy.progress(
+        mission?.progress ?? 0, activity.goal, mission?.completed ?? false
+      ))
     );
+    if (mission?.completed) card.dataset.completed = 'true';
     cards.append(card);
   }
   activities.replaceChildren(cards);
@@ -189,6 +233,66 @@ window.addEventListener('astrix:play-state', (event) => {
     if (panel) panel.hidden = true;
     toggle?.setAttribute('aria-expanded', 'false');
     lastRenderKey = '';
+  }
+});
+
+window.addEventListener('astrix:daily-activity-action', (event) => {
+  if (!lobbyActive || !latestClock || !currentBoard) return;
+  const detail = (event as CustomEvent<{
+    actionId?: unknown;
+    activityIds?: unknown;
+    targetId?: unknown;
+    eventId?: unknown;
+  }>).detail;
+  if (typeof detail?.actionId !== 'string' || !Array.isArray(detail.activityIds)) return;
+  if (!detail.activityIds.every((value) => typeof value === 'string')) return;
+
+  const townDate = getWorldClockTownDate(latestClock);
+  let next = currentProgress;
+  if (!next || next.townDate !== townDate) {
+    try { next = getOrCreateProgress(currentBoard); }
+    catch { return; }
+  }
+  const targetId = typeof detail.targetId === 'string' ? detail.targetId : undefined;
+  const eventId = typeof detail.eventId === 'string' ? detail.eventId : undefined;
+  const activityIds = [...new Set(detail.activityIds as string[])];
+  for (const activityId of activityIds) {
+    try {
+      next = recordNexusActivityAction(next, {
+        actionId: detail.actionId,
+        townDate,
+        activityId: activityId as NexusDailyActivityId,
+        ...(targetId ? { targetId } : {}),
+        ...(eventId ? { eventId } : {})
+      });
+    } catch {
+      // Unknown or malformed activity identifiers never alter the saved progress.
+    }
+  }
+
+  // Greeting the birthday resident completes the matching birthday mission too.
+  if (activityIds.includes('greet-resident') && targetId &&
+      currentBoard.activities.some((item) =>
+        item.activityId === 'celebrate-birthday' && item.targetNpcId === targetId
+      )) {
+    try {
+      next = recordNexusActivityAction(next, {
+        actionId: detail.actionId,
+        townDate,
+        activityId: 'celebrate-birthday',
+        targetId
+      });
+    } catch { /* A malformed event cannot affect other missions. */ }
+  }
+
+  if (next !== currentProgress) {
+    try {
+      saveProgress(next);
+      currentProgress = next;
+      renderDailyBoard(true);
+    } catch {
+      // Keep the local game playable when browser storage is unavailable.
+    }
   }
 });
 
