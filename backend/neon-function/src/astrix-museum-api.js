@@ -386,7 +386,8 @@ function methodNotAllowed(allow) {
 export async function handleAstrixMuseumApi(request, env, dependencies = {}) {
   const url = new URL(request.url);
   const path = url.pathname;
-  if (path === "/api/pocket-worlds/museum/visitor") return handleVisitorShare(request, env, dependencies);  if (path === "/api/pocket-worlds/museum/snapshot") return handleSnapshot(request, env, dependencies);
+  if (path === "/api/pocket-worlds/museum/visitor") return handleVisitorShare(request, env, dependencies);
+  if (path === "/api/pocket-worlds/museum/snapshot") return handleSnapshot(request, env, dependencies);
   if (path === "/api/pocket-worlds/museum/share") return handleCreateShare(request, env, dependencies);
   if (path === "/api/pocket-worlds/museum/shares") return handleListShares(request, env, dependencies);
   if (path === "/api/pocket-worlds/museum/shares/revoke-all") return handleRevokeAllShares(request, env, dependencies);
