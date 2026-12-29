@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isValidWorldDocument } from '../core/world';
 import { getNexusBuildingFootprint } from './nexus-building-art';
-import { getNexusCityBuildingTextureKey } from './nexus-building-sprites';
+import { getNexusCityBuildingArtMode } from './nexus-building-sprites';
 import { findAvatarSpawn, hasAvatarExit } from '../core/world-avatar';
 import { NEXUS_WORLD_PACKS, getNexusDailyActivitySet, getNexusWorldClockView } from './nexus-world-content';
 import { createDefaultWorldClock } from '../core/world-clock';
@@ -38,7 +38,7 @@ describe('Nexus internal realm worlds', () => {
     }
   });
 
-  it('assigns approved Nexus City sprite IDs and valid, non-overlapping footprints to every realm building', () => {
+  it('assigns approved Nexus City code-art blueprints and valid, non-overlapping footprints to every realm building', () => {
     for (const realmId of REALM_IDS) {
       const world = createNexusRealmWorld(realmId);
       const buildings = world.decorations.filter((item) => item.type === 'house');
@@ -49,7 +49,7 @@ describe('Nexus internal realm worlds', () => {
       for (const id of assignedIds) {
         const building = buildings.find((item) => item.id === id)!;
         const footprint = getNexusBuildingFootprint(id);
-        expect(getNexusCityBuildingTextureKey(id)).toBe('nexus-city-sprite-' + id);
+        expect(getNexusCityBuildingArtMode(id)).toBe('code');
         expect(footprint).toBeDefined();
         const [width, height] = footprint!;
         expect(building.x).toBeGreaterThanOrEqual(1);
