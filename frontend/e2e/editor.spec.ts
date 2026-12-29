@@ -2804,3 +2804,50 @@ test('Worldseed Garden plants into Player Save v8 and survives a reload', async 
   await expect(page.locator('#play-worldseed-plots .worldseed-plot-card').first().getByRole('button', { name: 'Water' })).toBeVisible();
 });
 
+test('opens the six internal Nexus realm gates and saves a separate realm position', async ({ page }, testInfo) => {
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  const travelButton = page.locator('#play-nexus-realm-open');
+  await expect(travelButton).toBeVisible();
+  await travelButton.click();
+
+  const dialog = page.locator('#play-nexus-realm-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.nexus-realm-card')).toHaveCount(6);
+  const garden = dialog.locator('.nexus-realm-card').filter({ hasText: 'Astral Garden' });
+  await expect(garden).toBeVisible();
+  await garden.getByRole('button', { name: 'Enter realm' }).click();
+
+  await expect(dialog).not.toBeVisible();
+  await expect(page.locator('#play-position')).toBeVisible();
+  await expect(page.locator('#play-position')).toContainText('Position');
+  const before = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v8');
+    if (!raw) return null;
+    const save = JSON.parse(raw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
+    return save.profile.worldPositions['astrix-nexus-realm-astral-garden'] ?? null;
+  });
+  expect(before).not.toBeNull();
+
+  if (testInfo.project.name === 'mobile-chromium') {
+    await page.locator('[data-play-move="right"]').click();
+  } else {
+    await page.keyboard.press('ArrowRight');
+  }
+  await expect.poll(async () => page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v8');
+    if (!raw) return null;
+    const save = JSON.parse(raw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
+    return save.profile.worldPositions['astrix-nexus-realm-astral-garden'] ?? null;
+  })).not.toEqual(before);
+
+  const savedPositions = await page.evaluate(() => {
+    const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v8');
+    if (!raw) return null;
+    const save = JSON.parse(raw) as { profile: { worldPositions: Record<string, { x: number; y: number }> } };
+    return save.profile.worldPositions;
+  });
+  expect(savedPositions?.['astrix-nexus-realm-astral-garden']).toBeTruthy();
+  expect(savedPositions?.['astrix-multiverse-lobby']).toBeTruthy();
+});

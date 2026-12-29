@@ -57,6 +57,8 @@ import {
 } from './nexus-city-interiors';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { ASTRIX_MUSEUM_GALLERY_BUILDING_ID } from './astrix-museum-gallery';
+import { createNexusRealmWorld, isNexusRealmId, getNexusRealmIdForWorldDocument, NEXUS_REALM_RETURN_PORTAL_ID } from './nexus-realm-worlds';
+import { getNexusWorldClockView } from './nexus-world-content';
 import { getNexusNpcEventAttendance } from './nexus-npc-events';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -392,7 +394,7 @@ export class PlayScene extends Phaser.Scene {
     this.hudInventoryRefreshMs = 0;
     try { this.playHud.updateInventory(readPlayerSave(window.localStorage).inventory); } catch { /* Preserve a readable empty HUD if a save is unavailable. */ }
 
-    this.currentAtmosphere = getNexusWorldAtmosphere(this.getSimulationDate(), this.world.id);
+    this.currentAtmosphere = getNexusWorldAtmosphere(this.getSimulationDate(), this.getActiveNexusPackId());
     if (this.world.id === 'astrix-multiverse-lobby') registerNexusCityArtTextures(this);
     registerNpcCharacterArtTextures(this, this.pendingNpcCharacterIds);
     this.drawWorld();
@@ -427,6 +429,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-language', this.onPlayLanguage);
     window.addEventListener('astrix:world-clock-sleep', this.onWorldClockSleep);
     window.addEventListener('astrix:play-exit', this.onPlayExit);
+    window.addEventListener('astrix:nexus-world-travel', this.onNexusWorldTravel);
     window.addEventListener('astrix:lobby-players', this.onLobbyPlayers);
     window.addEventListener('astrix:lobby-player-joined', this.onLobbyPlayerJoined);
     window.addEventListener('astrix:lobby-player-moved', this.onLobbyPlayerMoved);
@@ -439,7 +442,8 @@ export class PlayScene extends Phaser.Scene {
       worldTimeMs: this.worldClock.worldTimeMs,
       townDate: getWorldClockTownDate(this.worldClock),
       minuteOfDay: getWorldClockMinuteOfDay(this.worldClock),
-      economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation'
+      economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation',
+      worldId: getNexusRealmIdForWorldDocument(this.world.id) ?? (this.world.id === 'astrix-multiverse-lobby' ? 'nexus-city' : this.world.id)
     });
     dispatchWindowEvent('astrix:play-state', { active: true });
     this.emitPosition();
@@ -466,7 +470,13 @@ export class PlayScene extends Phaser.Scene {
 
 
 
+  private getActiveNexusPackId() {
+    return getNexusRealmIdForWorldDocument(this.world.id) ?? 'nexus-city';
+  }
+
   private getSimulationDate(): Date {
+    const realmId = getNexusRealmIdForWorldDocument(this.world.id);
+    if (realmId) return new Date(getNexusWorldClockView(this.worldClock, realmId).worldTimeMs);
     return getWorldClockDate(this.worldClock);
   }
 
@@ -504,7 +514,8 @@ export class PlayScene extends Phaser.Scene {
       dispatchWindowEvent('astrix:world-clock', {
         worldTimeMs: this.worldClock.worldTimeMs,
         townDate: getWorldClockDate(this.worldClock).toISOString(),
-        economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation'
+        economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation',
+      worldId: getNexusRealmIdForWorldDocument(this.world.id) ?? (this.world.id === 'astrix-multiverse-lobby' ? 'nexus-city' : this.world.id)
       });
     } catch {
       // Keep the in-memory clock moving; the next tick or visibility transition retries persistence.
@@ -941,7 +952,7 @@ export class PlayScene extends Phaser.Scene {
 
   private updateWorldAtmosphere = (): void => {
     const previousSeason=this.currentAtmosphere?.season;
-    const next = getNexusWorldAtmosphere(this.getSimulationDate(), this.world.id);
+    const next = getNexusWorldAtmosphere(this.getSimulationDate(), this.getActiveNexusPackId());
     const changed = !this.currentAtmosphere ||
       this.currentAtmosphere.dayPart !== next.dayPart ||
       this.currentAtmosphere.weather !== next.weather ||
@@ -1437,6 +1448,27 @@ export class PlayScene extends Phaser.Scene {
     this.exitToBuild();
   };
 
+  private onNexusWorldTravel = (event: Event): void => {
+    if (this.isShuttingDown || this.world.id !== 'astrix-multiverse-lobby') return;
+    const detail = (event as CustomEvent<{ worldId?: unknown }>).detail;
+    if (!isNexusRealmId(detail?.worldId)) return;
+    let destination: WorldDocument;
+    try {
+      destination = createNexusRealmWorld(detail.worldId);
+      if (!isValidWorldDocument(destination)) return;
+    } catch {
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: translateNexusCityCopy('This realm could not be opened. Please try again.', this.npcLanguage)
+      });
+      return;
+    }
+    this.persistPlayerPosition();
+    this.scene.start('PlayScene', {
+      world: destination,
+      arrivalWorldName: destination.name
+    });
+  };
+
   private move(direction: AvatarDirection): void {
     if(this.nexusInteriorOverlay){
       this.moveNexusCityInterior(direction);
@@ -1521,6 +1553,14 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     if(target.type==='portal'){
+      if(target.id===NEXUS_REALM_RETURN_PORTAL_ID){
+        this.persistPlayerPosition();
+        this.scene.start('PlayScene',{
+          world:createMultiverseLobbyWorld(),
+          returnedToNexusCity:true
+        });
+        return;
+      }
       if(target.id==='multiverse-return-to-nexus-city'){
         this.persistPlayerPosition();
         this.scene.start('PlayScene',{
@@ -1574,7 +1614,7 @@ export class PlayScene extends Phaser.Scene {
       const dialogue = this.npcLanguage === 'en' || this.npcLanguage === 'vi'
         ? getWorldCharacterDialogue(characterId)
         : getNpcLocalizedDialogue(characterId, this.npcLanguage);
-      const lines = [...dialogue, getNpcAmbientDialogue(characterId, this.world.id, this.getSimulationDate(), this.npcLanguage)];
+      const lines = [...dialogue, getNpcAmbientDialogue(characterId, this.getActiveNexusPackId(), this.getSimulationDate(), this.npcLanguage)];
       const step = this.dialogueProgress.get(target.id) ?? 0;
       const lineIndex = step % lines.length;
       this.dialogueProgress.set(target.id, step + 1);
@@ -3540,6 +3580,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:play-language', this.onPlayLanguage);
     window.removeEventListener('astrix:world-clock-sleep', this.onWorldClockSleep);
     window.removeEventListener('astrix:play-exit', this.onPlayExit);
+    window.removeEventListener('astrix:nexus-world-travel', this.onNexusWorldTravel);
     window.removeEventListener('astrix:lobby-players', this.onLobbyPlayers);
     window.removeEventListener('astrix:lobby-player-joined', this.onLobbyPlayerJoined);
     window.removeEventListener('astrix:lobby-player-moved', this.onLobbyPlayerMoved);
