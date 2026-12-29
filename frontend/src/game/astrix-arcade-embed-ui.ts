@@ -246,7 +246,8 @@ function renderSession(session: AstrixArcadeWebSession): void {
   } else {
     setStatus(copy().sessionSaved);
   }
-  const lastNotice = session.notices?.filter((notice) => notice.content).at(-1);
+  const notices = session.notices?.filter((notice) => notice.content) ?? [];
+  const lastNotice = notices.length ? notices[notices.length - 1] : null;
   if (lastNotice) setStatus(lastNotice.content);
 }
 async function sendControl(session: AstrixArcadeWebSession, control: AstrixArcadeWebControl, values: readonly string[]): Promise<void> {
