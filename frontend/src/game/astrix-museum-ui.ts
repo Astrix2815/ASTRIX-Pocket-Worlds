@@ -165,7 +165,7 @@ function mountAstrixMuseumVisitorUi(root: ParentNode): void {
   };
   window.addEventListener("astrix:play-language", refreshLanguage);
   document.querySelector<HTMLSelectElement>("#app-language-select")?.addEventListener("change", refreshLanguage);
-  void getAstrixMuseumPublicClient().getView(token).then((fresh) => {
+  void Promise.resolve().then(() => getAstrixMuseumPublicClient().getView(token)).then((fresh) => {
     view = fresh;
     render();
   }).catch((error) => {
