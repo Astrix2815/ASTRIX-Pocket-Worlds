@@ -131,29 +131,148 @@ export function createAstrixMuseumExhibit(
   };
 }
 
+export interface AstrixMuseumPublicExhibit {
+  id: string;
+  canonicalId: string;
+  name: string;
+  description: string;
+  pedestalIndex: number;
+}
+
+export interface AstrixMuseumPublicGallery {
+  id: string;
+  title: string;
+  capacity: 5;
+  exhibits: readonly AstrixMuseumPublicExhibit[];
+}
+
+export interface AstrixMuseumPublicView {
+  schemaVersion: 1;
+  title: string;
+  source: typeof ASTRIX_MUSEUM_SOURCE;
+  generatedAt: string;
+  galleries: readonly AstrixMuseumPublicGallery[];
+}
+
+function parseAstrixMuseumPublicView(value: unknown): AstrixMuseumPublicView {
+  if (!isRecord(value) || value.schemaVersion !== 1 ||
+      value.title !== "ASTRIX Curio Museum" || value.source !== ASTRIX_MUSEUM_SOURCE ||
+      !isIsoDate(value.generatedAt) || !Array.isArray(value.galleries) ||
+      value.galleries.length !== 6) {
+    throw new TypeError("Invalid public ASTRIX Museum view");
+  }
+  const galleryIds = new Set<string>();
+  const slots = new Set<string>();
+  for (const gallery of value.galleries) {
+    if (!isRecord(gallery) || !nonEmpty(gallery.id, 96) ||
+        !nonEmpty(gallery.title, 180) || gallery.capacity !== 5 ||
+        !Array.isArray(gallery.exhibits) || gallery.exhibits.length > 5 ||
+        galleryIds.has(gallery.id)) throw new TypeError("Invalid public Museum gallery");
+    galleryIds.add(gallery.id);
+    for (const exhibit of gallery.exhibits) {
+      if (!isRecord(exhibit) ||
+          !/^CUR-\d{3}$/.test(String(exhibit.id ?? "")) ||
+          exhibit.canonicalId !== "ASTRIX:" + exhibit.id ||
+          !nonEmpty(exhibit.name, 180) ||
+          typeof exhibit.description !== "string" || exhibit.description.length > 4000 ||
+          !Number.isInteger(exhibit.pedestalIndex) || exhibit.pedestalIndex < 0 || exhibit.pedestalIndex >= 5) {
+        throw new TypeError("Invalid public Museum exhibit");
+      }
+      const slot = gallery.id + ":" + exhibit.pedestalIndex;
+      if (slots.has(slot)) throw new TypeError("Duplicate public Museum pedestal");
+      slots.add(slot);
+    }
+  }
+  return value as unknown as AstrixMuseumPublicView;
+}
+
 export class AstrixMuseumBridgeClient {
   constructor(
     private readonly baseUrl: string,
     private readonly fetcher: AstrixMuseumBridgeFetch
   ) {}
 
+  private async request(path: string, method: "POST" | "DELETE", signal?: AbortSignal): Promise<Record<string, unknown>> {
+    if (!nonEmpty(this.baseUrl, 500)) throw new TypeError("Museum bridge is not configured");
+    const response = await this.fetcher(this.baseUrl.replace(/\/+$/, "") + path, {
+      method,
+      headers: { accept: "application/json" },
+      credentials: "include",
+      signal
+    });
+    let payload: Record<string, unknown> = {};
+    try {
+      const body = await response.json();
+      if (isRecord(body)) payload = body;
+    } catch { /* Use the generic error below for non-JSON proxy failures. */ }
+    if (!response.ok) {
+      throw new Error(nonEmpty(payload.error, 500) ? payload.error : "ASTRIX Museum request failed");
+    }
+    return payload;
+  }
+
   async getSnapshot(signal?: AbortSignal): Promise<AstrixMuseumSnapshot> {
-    if (!nonEmpty(this.baseUrl, 500)) throw new TypeError('Museum bridge is not configured');
-    const response = await this.fetcher(this.baseUrl.replace(/\/+$/, '') + '/api/pocket-worlds/museum/snapshot', {
-      headers: { accept: 'application/json' },
-      credentials: 'include',
+    if (!nonEmpty(this.baseUrl, 500)) throw new TypeError("Museum bridge is not configured");
+    const response = await this.fetcher(this.baseUrl.replace(/\/+$/, "") + "/api/pocket-worlds/museum/snapshot", {
+      headers: { accept: "application/json" },
+      credentials: "include",
       signal
     });
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        throw new Error('Sign in to Pocket Worlds before connecting the ASTRIX Museum.');
+        throw new Error("Sign in to Pocket Worlds before connecting the ASTRIX Museum.");
       }
       if (response.status === 409) {
-        throw new Error('Link your ASTRIX Discord account to Pocket Worlds to load owned Curios.');
+        throw new Error("Link your ASTRIX Discord account to Pocket Worlds to load owned Curios.");
       }
-      throw new Error('ASTRIX Museum bridge request failed');
+      throw new Error("ASTRIX Museum bridge request failed");
     }
     return parseAstrixMuseumSnapshot(await response.json());
+  }
+
+  async createPublicShare(signal?: AbortSignal): Promise<{ shareToken: string; expiresAt: string }> {
+    const payload = await this.request("/api/pocket-worlds/museum/share", "POST", signal);
+    if (!/^[a-f0-9]{64}$/.test(String(payload.shareToken ?? "")) || !isIsoDate(payload.expiresAt)) {
+      throw new TypeError("Museum share service returned an invalid link");
+    }
+    return { shareToken: String(payload.shareToken), expiresAt: String(payload.expiresAt) };
+  }
+
+  async revokePublicShare(signal?: AbortSignal): Promise<void> {
+    await this.request("/api/pocket-worlds/museum/share", "DELETE", signal);
+  }
+}
+
+export class AstrixMuseumPublicClient {
+  private readonly baseUrl: string;
+  private readonly fetcher: AstrixMuseumBridgeFetch;
+
+  constructor(baseUrl: string, fetcher: AstrixMuseumBridgeFetch = fetch) {
+    if (!nonEmpty(baseUrl, 500)) throw new TypeError("Museum visitor service is not configured");
+    const parsed = new URL(baseUrl);
+    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
+      throw new TypeError("Museum visitor service must use HTTPS outside localhost");
+    }
+    this.baseUrl = parsed.toString().replace(/\/+$/, "");
+    this.fetcher = fetcher;
+  }
+
+  async getView(token: string, signal?: AbortSignal): Promise<AstrixMuseumPublicView> {
+    if (!/^[a-f0-9]{64}$/.test(token)) throw new TypeError("Museum share link is invalid");
+    const response = await this.fetcher(this.baseUrl + "/api/pocket-worlds/museum/public/" + token, {
+      headers: { accept: "application/json" },
+      credentials: "omit",
+      signal
+    });
+    if (!response.ok) {
+      let message = "This ASTRIX Museum share link is unavailable or has expired.";
+      try {
+        const body = await response.json();
+        if (isRecord(body) && nonEmpty(body.error, 500)) message = body.error;
+      } catch { /* Keep the safe generic visitor message. */ }
+      throw new Error(message);
+    }
+    return parseAstrixMuseumPublicView(await response.json());
   }
 }
 
