@@ -10,7 +10,7 @@ import {
   parseWorldseedGardenState,
   type WorldseedGardenState
 } from './nexus-worldseed';
-import { parseAstrixMuseumGalleryState, type AstrixMuseumGalleryState } from './astrix-museum-gallery';
+import { ASTRIX_MUSEUM_GALLERIES, parseAstrixMuseumGalleryState, type AstrixMuseumGalleryState } from './astrix-museum-gallery';
 import {
   createNexusCreatorStudio,
   isValidNexusCreatorStudio,
@@ -87,7 +87,11 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
   for (const raw of value.museumGalleryLayouts) {
     let layout: AstrixMuseumGalleryState;
     try { layout = parseAstrixMuseumGalleryState(raw); } catch { return false; }
-    if (!/^[a-f0-9]{24}$/i.test(layout.accountLinkId) || layoutAccountIds.has(layout.accountLinkId)) return false;
+    if (!/^[a-f0-9]{24}$/i.test(layout.accountLinkId) ||
+        layoutAccountIds.has(layout.accountLinkId) ||
+        !layout.placements.every((placement) =>
+          /^ASTRIX:CUR-(?:00[1-9]|0[12][0-9]|030)$/.test(placement.canonicalId) &&
+          ASTRIX_MUSEUM_GALLERIES.some((gallery) => gallery.id === placement.galleryId))) return false;
     layoutAccountIds.add(layout.accountLinkId);
   }
   try {
