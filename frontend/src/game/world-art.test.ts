@@ -242,6 +242,36 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(new Set(signatures).size).toBe(9);
   });
 
+  it('renders district-specific wayfinding signs with distinct readable pixel emblems',()=>{
+    const render=(identity:string)=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'sign',128,96,identity);
+      return pixels;
+    };
+    const identities=[
+      'meadow-district-sign','market-district-sign',
+      'riverside-district-sign','central-district-sign'
+    ];
+    const variants=identities.map(render);
+    expect(variants.every(pixels=>pixels.length>28)).toBe(true);
+    expect(new Set(variants.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
+    for(const pixels of variants){
+      expect(pixels.every(([,x,y,width,height,alpha])=>
+        [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)&&
+        Number.isFinite(alpha)&&alpha>=0&&alpha<=1
+      )).toBe(true);
+      const minY=Math.min(...pixels.map(([, ,y])=>y));
+      const maxY=Math.max(...pixels.map(([, ,y,,h])=>y+h));
+      expect(96-minY).toBeGreaterThanOrEqual(25);
+      expect(maxY-96).toBeGreaterThanOrEqual(18);
+    }
+  });
+
   it('keeps house foundations at ground contact instead of drawing a large raised slab', async () => {
     const { drawNexusIsoBuildingFoundation } = await import('./nexus-city-projection');
     const rectangles: Array<[number,number,number,number]> = [];
