@@ -4,7 +4,7 @@ import { CloudWorldsClient } from "./cloud-worlds";
 import { PlayerAssetsClient } from "./player-assets";
 import { PlayerSaveCloudClient } from "./player-save-cloud";
 import { PlayerSafetyClient } from "./player-safety";
-import { AstrixMuseumBridgeClient } from "./astrix-museum-bridge";
+import { AstrixMuseumBridgeClient, AstrixMuseumPublicClient } from "./astrix-museum-bridge";
 import { parseSocialAuthProviders, type SocialAuthProvider } from "./auth-providers";
 
 // Online identity and cloud storage are opt-in deployment settings. Never let
@@ -30,6 +30,7 @@ let playerAssetsClient: PlayerAssetsClient | null = null;
 let playerSaveCloudClient: PlayerSaveCloudClient | null = null;
 let playerSafetyClient: PlayerSafetyClient | null = null;
 let astrixMuseumBridgeClient: AstrixMuseumBridgeClient | null = null;
+let astrixMuseumPublicClient: AstrixMuseumPublicClient | null = null;
 
 export function getAuthClient(): ManagedAuthClient {
   if (!authClient) authClient = createManagedAuthClient();
@@ -89,6 +90,17 @@ export function getPlayerSafetyClient(): PlayerSafetyClient {
 }
 
 /** Return a Museum client that sends a short-lived Managed Auth token only to the Pocket Worlds API. */
+export function getAstrixMuseumPublicClient(): AstrixMuseumPublicClient {
+  if (!cloudApiUrl) {
+    throw new Error("The ASTRIX Museum visitor service is not configured for this build.");
+  }
+  if (!astrixMuseumPublicClient) {
+    astrixMuseumPublicClient = new AstrixMuseumPublicClient(cloudApiUrl, (url, init) =>
+      fetch(url, { ...init, credentials: "omit" }));
+  }
+  return astrixMuseumPublicClient;
+}
+
 export function getAstrixMuseumBridgeClient(): AstrixMuseumBridgeClient {
   if (!cloudApiUrl) {
     throw new Error("The ASTRIX Museum bridge is not configured for this build.");
@@ -120,6 +132,19 @@ export async function linkDiscordAccount(): Promise<void> {
     provider: "discord" as ManagedSocialAuthProvider,
     callbackURL: new URL(window.location.pathname + window.location.search, window.location.origin).toString()
   });
+  if (result.error) throw result.error;
+}
+
+export async function unlinkDiscordAccount(): Promise<void> {
+  if (!isAuthConfigured()) {
+    throw new Error("Pocket Worlds account sign-in is not configured for this deployment.");
+  }
+  const auth = getAuthClient();
+  const accounts = await auth.listAccounts();
+  if (accounts.error) throw accounts.error;
+  const discord = accounts.data?.find((account) => account.providerId === "discord");
+  if (!discord) return;
+  const result = await auth.unlinkAccount({ accountId: discord.id });
   if (result.error) throw result.error;
 }
 
