@@ -313,7 +313,9 @@ test("public visitor endpoint accepts only an unexpired bearer token and returns
       : []
   );
   const response = await handleAstrixMuseumApi(
-    new Request("https://api.example/api/pocket-worlds/museum/visitor/" + token),
+    new Request("https://api.example/api/pocket-worlds/museum/visitor", {
+      headers: { authorization: "Bearer " + token }
+    }),
     env, { createSql: () => database.sql }
   );
   assert.equal(response.status, 200);
@@ -325,16 +327,32 @@ test("public visitor endpoint accepts only an unexpired bearer token and returns
 
   const expiredDb = routedSql(() => []);
   const expired = await handleAstrixMuseumApi(
-    new Request("https://api.example/api/pocket-worlds/museum/visitor/" + token),
+    new Request("https://api.example/api/pocket-worlds/museum/visitor", {
+      headers: { authorization: "Bearer " + token }
+    }),
     env, { createSql: () => expiredDb.sql }
   );
   assert.equal(expired.status, 404);
   assert.equal((await expired.json()).code, "MUSEUM_SHARE_NOT_FOUND");
 });
 
+test("public visitor endpoint never accepts tokens from URL paths or queries", async () => {
+  const database = routedSql(() => {
+    throw new Error("URL-supplied tokens must not query the share table");
+  });
+  const response = await handleAstrixMuseumApi(
+    new Request("https://api.example/api/pocket-worlds/museum/visitor?token=" + "a".repeat(64)),
+    env,
+    { createSql: () => database.sql }
+  );
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).code, "MUSEUM_SHARE_NOT_FOUND");
+  assert.equal(database.statements.length, 0);
+});
+
 test("public visitor links never accept mutation methods", async () => {
   const response = await handleAstrixMuseumApi(
-    new Request("https://api.example/api/pocket-worlds/museum/visitor/" + "a".repeat(64), { method: "POST" }),
+    new Request("https://api.example/api/pocket-worlds/museum/visitor", { method: "POST" }),
     env
   );
   assert.equal(response.status, 405);
