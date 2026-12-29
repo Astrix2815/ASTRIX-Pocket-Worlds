@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { extrudeIsoActorFrame, NEXUS_ISO_ACTOR_FRAME_INDICES } from './npc-iso-extrusion.mjs';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -1098,7 +1099,12 @@ async function buildOne(id,file,archetype) {
     ...details.map((frame, index) => frame ?? actions[index] ?? directions[index] ?? showcase)
   ];
   if (frames.length !== 26) throw new Error('Invalid frame contract for '+id+'.');
-  const atlas = makeNpcAtlas(frames);
+  // A subtle lower-right bevel adds 2.5D volume only to body/direction/action
+  // slots. Portraits, expressions and detail callouts keep their authored pixels.
+  const isoFrames=frames.map((frame,index)=>NEXUS_ISO_ACTOR_FRAME_INDICES.includes(index)
+    ? Buffer.from(extrudeIsoActorFrame(frame,128,128,116))
+    : frame);
+  const atlas = makeNpcAtlas(isoFrames);
   await sharp(atlas.data,{raw:{width:atlas.width,height:atlas.height,channels:4}})
     .webp({lossless:true,effort:6})
     .toFile(path.join(outputDir,id+'-production.webp'));
@@ -1123,7 +1129,8 @@ async function buildOne(id,file,archetype) {
     actionFallbackSource:actions[0]?'authored-action':frontView?'same-character-front-view':'same-character-showcase',
     detailCalloutsFound:details.filter(Boolean).length,
     detailCalloutSources,
-    fallbackDetailFrames:details.map((frame,index)=>frame?-1:index).filter(index=>index>=0)
+    fallbackDetailFrames:details.map((frame,index)=>frame?-1:index).filter(index=>index>=0),
+    isoDepthExtrudedFrames:[...NEXUS_ISO_ACTOR_FRAME_INDICES]
   };
 }
 
