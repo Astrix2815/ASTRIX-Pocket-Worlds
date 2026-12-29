@@ -234,6 +234,7 @@ export class PlayScene extends Phaser.Scene {
   private profile: PlayerProfile = createDefaultPlayerProfile();
   private activePlayerCharacter: PlayerCharacter | null = null;
   private worldClock: WorldClockState = createDefaultWorldClock();
+  private dailyActivityActionSequence = 0;
   private dialogueProgress = new Map<string, number>();
   private atmosphereTimer?: Phaser.Time.TimerEvent;
   private currentAtmosphere?: WorldAtmosphere;
@@ -881,6 +882,15 @@ export class PlayScene extends Phaser.Scene {
         }
       }
 
+      if (result.ok && detail.action === 'city-gather') {
+        this.recordDailyActivityAction(['gather-materials'], detail.buildingId + ':' + detail.interactionId);
+      }
+      if (result.ok && detail.action === 'city-crop') {
+        this.recordDailyActivityAction(['tend-garden'], detail.buildingId + ':' + detail.interactionId);
+      }
+      if (result.ok && detail.action === 'city-festival') {
+        this.recordDailyActivityAction(['attend-festival'], undefined, detail.festivalId);
+      }
       dispatchWindowEvent('astrix:play-interaction',{message:translateNexusCityCopy(result.message,this.npcLanguage)});
       if(detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'){
         dispatchWindowEvent('astrix:city-economy-result',{
@@ -1265,6 +1275,21 @@ export class PlayScene extends Phaser.Scene {
     });
   };
 
+  private recordDailyActivityAction(
+    activityIds: readonly string[],
+    targetId?: string,
+    eventId?: string
+  ): void {
+    if (this.world.id !== 'astrix-multiverse-lobby' || activityIds.length === 0) return;
+    this.dailyActivityActionSequence += 1;
+    dispatchWindowEvent('astrix:daily-activity-action', {
+      actionId: 'city:' + Math.floor(Date.now()) + ':' + this.dailyActivityActionSequence,
+      activityIds: [...new Set(activityIds)],
+      ...(targetId ? { targetId } : {}),
+      ...(eventId ? { eventId } : {})
+    });
+  }
+
   private onPlayNpcInteraction = (event: Event): void => {
     const action = (event as CustomEvent<string>).detail;
     const actions: Record<string, {
@@ -1392,6 +1417,12 @@ export class PlayScene extends Phaser.Scene {
         npcChat: hangout.save,
         friendAdventure: friendship.state
       });
+      const hangoutActivities = selected.hangout === 'picnic' ? ['share-hangout', 'picnic']
+        : selected.hangout === 'stargazing' ? ['share-hangout', 'stargazing']
+          : selected.hangout === 'stroll' ? ['share-hangout', 'stroll']
+            : selected.hangout === 'tea-date' ? ['share-hangout', 'tea-date']
+              : selected.hangout === 'dance' ? ['share-hangout', 'dance'] : ['share-hangout'];
+      this.recordDailyActivityAction(hangoutActivities, characterId);
       const relationshipEmotion = getNpcCharacterRapportEmotion(hangout.rapport);
       if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
       message = hangout.response + ' · ' + getNpcRapportLabel(hangout.rapport, this.npcLanguage);
@@ -1429,6 +1460,13 @@ export class PlayScene extends Phaser.Scene {
       const nextChat = withNpcChatMemory(currentSave.npcChat, characterId, turn.memory);
       const friendship = syncFriendshipBond(currentSave.friendAdventure, characterId, turn.memory.rapport);
       updatePlayerSave(window.localStorage, { npcChat: nextChat, friendAdventure: friendship.state });
+      if (action === 'wave' || action === 'high-five' || action === 'hug') {
+        this.recordDailyActivityAction(['greet-resident'], characterId);
+      } else if (action === 'compliment' || action === 'joke') {
+        this.recordDailyActivityAction(['kind-reply'], characterId);
+      } else if (action === 'dance') {
+        this.recordDailyActivityAction(['dance'], characterId);
+      }
       const relationshipEmotion = getNpcCharacterRapportEmotion(turn.memory.rapport);
       if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
       message = turn.reply + ' · ' + getNpcRapportLabel(turn.memory.rapport, this.npcLanguage);
@@ -1514,6 +1552,7 @@ export class PlayScene extends Phaser.Scene {
     this.drawAvatar();
     this.centerCamera();
     this.persistPlayerPosition();
+    this.recordDailyActivityAction(['stroll']);
     this.emitPosition();
   }
 
