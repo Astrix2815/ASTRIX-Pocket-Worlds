@@ -29,6 +29,7 @@ interface AdventureCopy {
     chooseReply: string;
     chooseReplyAgain(friendName: string): string;
     giftAgain(friendName: string): string;
+    calendarUnavailable: string;
     chooseValidGift: string;
     needSeeds(cost: number): string;
     giftLoved(friendName: string, gift: string, favorite: boolean, bond: number): string;
