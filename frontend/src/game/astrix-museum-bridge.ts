@@ -279,7 +279,7 @@ export function parseAstrixMuseumPublicShare(value: unknown): AstrixMuseumPublic
     if (galleryIds.has(raw.id)) throw new TypeError('Duplicate public Museum gallery');
     galleryIds.add(raw.id);
     const items = raw.items.map((item) => {
-      if (!isRecord(item) || typeof item.id !== 'string' || !/^CUR-\\d{3}$/.test(item.id) ||
+      if (!isRecord(item) || typeof item.id !== 'string' || !/^CUR-\d{3}$/.test(item.id) ||
           !nonEmpty(item.name, 180) || !nonEmpty(item.description, 1200) && item.description !== '' ||
           !Number.isInteger(item.pedestalIndex) || Number(item.pedestalIndex) < 0 || Number(item.pedestalIndex) > 4) {
         throw new TypeError('Invalid public ASTRIX Museum exhibit');
