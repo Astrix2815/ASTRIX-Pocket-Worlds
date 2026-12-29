@@ -2033,7 +2033,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     const sourceManifest=JSON.parse(await readFile(sourceManifestPath,'utf8')) as {unmappedSourceFiles:string[]};
     expect(sourceManifest.unmappedSourceFiles).toHaveLength(16);
     const alternateCells=await Promise.all(sourceManifest.unmappedSourceFiles.map(async(file,index)=>{
-      const thumbnail=await sharp(resolve(process.cwd(),'..','images','npc-character-sheets',file))
+      const thumbnail=await sharp(resolve(process.cwd(),'..','images',file))
         .resize(208,136,{fit:'contain',background:{r:32,g:34,b:56,alpha:1}}).png().toBuffer();
       const label=Buffer.from(
         '<svg width="224" height="36" xmlns="http://www.w3.org/2000/svg">'+
