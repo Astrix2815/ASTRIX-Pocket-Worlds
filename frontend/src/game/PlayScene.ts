@@ -59,6 +59,7 @@ import { getNexusBuildingFootprint } from './nexus-building-art';
 import { ASTRIX_MUSEUM_GALLERY_BUILDING_ID } from './astrix-museum-gallery';
 import { createNexusRealmWorld, isNexusRealmId, getNexusRealmIdForWorldDocument, NEXUS_REALM_RETURN_PORTAL_ID } from './nexus-realm-worlds';
 import { getNexusNpcEventAttendance } from './nexus-npc-events';
+import { getNexusWorldClockView } from './nexus-world-content';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
   buyEstateMaterial,
@@ -393,7 +394,7 @@ export class PlayScene extends Phaser.Scene {
     this.hudInventoryRefreshMs = 0;
     try { this.playHud.updateInventory(readPlayerSave(window.localStorage).inventory); } catch { /* Preserve a readable empty HUD if a save is unavailable. */ }
 
-    this.currentAtmosphere = getNexusWorldAtmosphere(this.getSimulationDate(), this.world.id);
+    this.currentAtmosphere = getNexusWorldAtmosphere(this.getSimulationDate(), this.getActiveNexusPackId());
     if (this.world.id === 'astrix-multiverse-lobby') registerNexusCityArtTextures(this);
     registerNpcCharacterArtTextures(this, this.pendingNpcCharacterIds);
     this.drawWorld();
@@ -469,7 +470,15 @@ export class PlayScene extends Phaser.Scene {
 
 
 
+  private getActiveNexusPackId() {
+    return getNexusRealmIdForWorldDocument(this.world.id) ?? 'nexus-city';
+  }
+
   private getSimulationDate(): Date {
+    const realmId = getNexusRealmIdForWorldDocument(this.world.id);
+    if (realmId) {
+      return new Date(getNexusWorldClockView(this.worldClock, realmId).worldTimeMs);
+    }
     return getWorldClockDate(this.worldClock);
   }
 
@@ -945,7 +954,7 @@ export class PlayScene extends Phaser.Scene {
 
   private updateWorldAtmosphere = (): void => {
     const previousSeason=this.currentAtmosphere?.season;
-    const next = getNexusWorldAtmosphere(this.getSimulationDate(), this.world.id);
+    const next = getNexusWorldAtmosphere(this.getSimulationDate(), this.getActiveNexusPackId());
     const changed = !this.currentAtmosphere ||
       this.currentAtmosphere.dayPart !== next.dayPart ||
       this.currentAtmosphere.weather !== next.weather ||
@@ -1608,7 +1617,7 @@ export class PlayScene extends Phaser.Scene {
       const dialogue = this.npcLanguage === 'en' || this.npcLanguage === 'vi'
         ? getWorldCharacterDialogue(characterId)
         : getNpcLocalizedDialogue(characterId, this.npcLanguage);
-      const lines = [...dialogue, getNpcAmbientDialogue(characterId, this.world.id, this.getSimulationDate(), this.npcLanguage)];
+      const lines = [...dialogue, getNpcAmbientDialogue(characterId, this.getActiveNexusPackId(), this.getSimulationDate(), this.npcLanguage)];
       const step = this.dialogueProgress.get(target.id) ?? 0;
       const lineIndex = step % lines.length;
       this.dialogueProgress.set(target.id, step + 1);
