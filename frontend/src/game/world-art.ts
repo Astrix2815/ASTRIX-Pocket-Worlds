@@ -76,6 +76,26 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
 });
 
 export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster';
+
+export interface CityFixtureAmbientMotion {
+  offsetX:number;
+  offsetY:number;
+  alpha:number;
+  durationMs:number;
+}
+
+/** Gentle deterministic idle motion for living nature fixtures already in the source art. */
+const CITY_FIXTURE_AMBIENT_MOTION:Readonly<Partial<Record<CityFixtureType,CityFixtureAmbientMotion>>>=Object.freeze({
+  songbird:{offsetX:2,offsetY:-4,alpha:0.90,durationMs:860},
+  butterfly:{offsetX:5,offsetY:-6,alpha:0.88,durationMs:1240},
+  rabbit:{offsetX:0,offsetY:-2,alpha:0.94,durationMs:1080},
+  squirrel:{offsetX:3,offsetY:-3,alpha:0.94,durationMs:960},
+  'pond-fish':{offsetX:5,offsetY:1,alpha:0.88,durationMs:1580},
+  'firefly-cluster':{offsetX:0,offsetY:-2,alpha:0.54,durationMs:1740}
+});
+export function getCityFixtureAmbientMotion(type:CityFixtureType):CityFixtureAmbientMotion|undefined{
+  return CITY_FIXTURE_AMBIENT_MOTION[type];
+}
 export const WORLD_TREE_HERO_ART_BOUNDS = Object.freeze({width:704,height:720,canopyWidth:680,rootWidth:520} as const);
 
 export interface WorldTreeHeroRenderBounds {left:number;top:number;right:number;bottom:number;}

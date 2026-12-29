@@ -17,7 +17,12 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
 /** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
 export const NEXUS_CITY_BUILDING_DISPLAY_SCALE = 0.84;
 /** Ordinary tree sprites are slightly enlarged so the wooded district reads as a grove at play zoom. */
-export const NEXUS_CITY_TREE_DISPLAY_SCALE=1.30;
+export const NEXUS_CITY_TREE_DISPLAY_SCALE=1.38;
+/** A denser, taller canopy language is reserved for the Whispering Woods grove. */
+export const NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE=1.52;
+export function getNexusCityTreeFixtureDisplayScale(fixtureId:string):number{
+  return fixtureId.startsWith('woods-tree-')?NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE:NEXUS_CITY_TREE_DISPLAY_SCALE;
+}
 
 export function getNexusCityBuildingDisplayScale(
   sourceWidth:number,

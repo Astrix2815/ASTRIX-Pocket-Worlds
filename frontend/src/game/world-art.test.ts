@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { quantizePixelColor } from './pixel-art-palette';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds } from './world-art';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getCityFixtureAmbientMotion, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds } from './world-art';
 
 describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   it('keeps the Heartroot at landmark scale rather than ordinary tree-prop scale',()=>{
@@ -111,6 +111,25 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect([...a,...b].every(([,x,y,width,height])=>
       [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)
     )).toBe(true);
+  });
+
+  it('gives existing wildlife fixtures gentle, bounded idle motion without animating static nests',()=>{
+    expect(getCityFixtureAmbientMotion('songbird')).toMatchObject({offsetX:2,offsetY:-4,durationMs:860});
+    expect(getCityFixtureAmbientMotion('butterfly')).toMatchObject({offsetX:5,offsetY:-6,durationMs:1240});
+    expect(getCityFixtureAmbientMotion('rabbit')).toMatchObject({offsetX:0,offsetY:-2});
+    expect(getCityFixtureAmbientMotion('squirrel')).toMatchObject({offsetX:3,offsetY:-3});
+    expect(getCityFixtureAmbientMotion('pond-fish')).toMatchObject({offsetX:5,offsetY:1});
+    expect(getCityFixtureAmbientMotion('firefly-cluster')).toMatchObject({alpha:0.54});
+    expect(getCityFixtureAmbientMotion('bird-nest')).toBeUndefined();
+    expect(getCityFixtureAmbientMotion('tree')).toBeUndefined();
+    for(const type of ['songbird','butterfly','rabbit','squirrel','pond-fish','firefly-cluster'] as const){
+      const motion=getCityFixtureAmbientMotion(type);
+      expect(motion?.durationMs).toBeGreaterThanOrEqual(800);
+      expect(Math.abs(motion?.offsetX??0)).toBeLessThanOrEqual(5);
+      expect(Math.abs(motion?.offsetY??0)).toBeLessThanOrEqual(6);
+      expect(motion?.alpha).toBeGreaterThan(0.5);
+      expect(motion?.alpha).toBeLessThanOrEqual(1);
+    }
   });
 
   it('renders large layered grove crowns taller than a player sprite', () => {
