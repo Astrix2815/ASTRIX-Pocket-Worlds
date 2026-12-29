@@ -26,7 +26,8 @@ const defaultWorldSystems = {
     unlockedSpecies: ['lumen-petal', 'moon-bloom', 'resonance-vine', 'stardust-orchid', 'glass-daisy']
   },
   worldseedJournal: [],
-  creatorStudio: { schemaVersion: 1, photos: [], albums: [], clips: [], lookbooks: [] }
+  creatorStudio: { schemaVersion: 1, photos: [], albums: [], clips: [], lookbooks: [] },
+  museumGalleryLayouts: []
 };
 
 function playerSave(schemaVersion = 7) {
