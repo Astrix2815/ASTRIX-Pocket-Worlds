@@ -13,6 +13,7 @@ import {
   getNexusIsoWaterCornerJoinMask,
   getNexusIsoDistrictArtZone,
   getNexusIsoDistrictGroundAccent,
+  isNexusIsoDistrictGroundPatchCell,
   getNexusIsoWaterDetail,
   isNexusCityRiversideCourtTrimCell,
   isNexusCityCivicPlazaTrimCell,
@@ -384,16 +385,46 @@ describe('Nexus City soft-isometric projection', () => {
       'meadow-clover','market-leaf','atrium-crystal',
       'observatory-star','riverside-reeds','woods-moss'
     ])expect(counts.get(accent)??0,accent+' must occur in its district').toBeGreaterThan(20);
-    expect(counts.get('meadow-clover')??0).toBeGreaterThan(150);
-    expect(counts.get('market-leaf')??0).toBeGreaterThan(60);
+    expect(counts.get('meadow-clover')??0).toBeGreaterThan(350);
+    expect(counts.get('market-leaf')??0).toBeGreaterThan(140);
     expect(counts.get('atrium-crystal')??0).toBeGreaterThan(60);
-    expect(counts.get('observatory-star')??0).toBeGreaterThan(150);
+    expect(counts.get('observatory-star')??0).toBeGreaterThan(350);
     expect(counts.get('riverside-reeds')??0).toBeGreaterThan(100);
-    expect(counts.get('woods-moss')??0).toBeGreaterThan(140);
+    expect(counts.get('woods-moss')??0).toBeGreaterThan(180);
     for(const count of counts.values())expect(count).toBeGreaterThan(20);
     expect(getNexusIsoDistrictGroundAccent(100,100)).toBe(
       getNexusIsoDistrictGroundAccent(100,100)
     );
+
+    // Each selected macro-cell creates one seven-tile connected bed, never
+    // isolated checkerboard pixels. Four zone salts keep motifs distinct.
+    for(const salt of [1,2,3,4]){
+      let selectedPatches=0;
+      for(let patchY=0;patchY<40;patchY++)for(let patchX=0;patchX<40;patchX++){
+        const cells:Array<[number,number]>=[];
+        for(let localY=0;localY<3;localY++)for(let localX=0;localX<3;localX++){
+          const x=patchX*3+localX,y=patchY*3+localY;
+          if(isNexusIsoDistrictGroundPatchCell(x,y,salt))cells.push([localX,localY]);
+        }
+        expect([0,7]).toContain(cells.length);
+        if(cells.length===0)continue;
+        selectedPatches++;
+        const pending=[cells[0]!],seen=new Set([cells[0]!.join(',')]);
+        while(pending.length){
+          const [x,y]=pending.pop()!;
+          for(const neighbour of cells){
+            const key=neighbour.join(',');
+            if(Math.abs(neighbour[0]-x)+Math.abs(neighbour[1]-y)===1&&!seen.has(key)){
+              seen.add(key);pending.push(neighbour);
+            }
+          }
+        }
+        expect(seen.size).toBe(7);
+      }
+      expect(selectedPatches).toBeGreaterThan(180);
+    }
+    expect(isNexusIsoDistrictGroundPatchCell(-1,0)).toBe(false);
+    expect(isNexusIsoDistrictGroundPatchCell(120,120)).toBe(false);
   });
 
   it('keeps grass one continuous seasonal meadow colour while clustering harder materials',()=>{

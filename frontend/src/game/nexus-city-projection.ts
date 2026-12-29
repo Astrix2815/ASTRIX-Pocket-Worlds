@@ -50,6 +50,24 @@ export function getNexusIsoDistrictArtZone(cellX:number,cellY:number):NexusIsoDi
 }
 
 /** Stable, low-density ground motifs. Reeds are eligible only beside existing water. */
+const DISTRICT_GROUND_PATCH_MASKS:readonly (readonly (readonly [number,number])[])[]=Object.freeze([
+  Object.freeze([[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2]] as const),
+  Object.freeze([[0,0],[1,0],[1,1],[2,1],[0,2],[1,2],[2,2]] as const),
+  Object.freeze([[0,0],[1,0],[2,0],[1,1],[2,1],[0,2],[1,2]] as const),
+  Object.freeze([[0,0],[1,0],[0,1],[1,1],[2,1],[1,2],[2,2]] as const)
+]);
+
+/** Selected 3×3 macro-cells paint irregular, connected groundcover beds. */
+export function isNexusIsoDistrictGroundPatchCell(cellX:number,cellY:number,zoneSalt=0):boolean{
+  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return false;
+  const patchX=Math.floor(cellX/3),patchY=Math.floor(cellY/3);
+  const seed=hashCell(patchX+zoneSalt*17,patchY+zoneSalt*31);
+  if(seed%6!==0)return false;
+  const localX=cellX-patchX*3,localY=cellY-patchY*3;
+  const mask=DISTRICT_GROUND_PATCH_MASKS[(seed>>>4)&3]!;
+  return mask.some(([x,y])=>x===localX&&y===localY);
+}
+
 export function getNexusIsoDistrictGroundAccent(
   cellX:number,
   cellY:number,
@@ -59,15 +77,14 @@ export function getNexusIsoDistrictGroundAccent(
   if(!zone)return undefined;
   const seed=hashCell(cellX,cellY);
   switch(zone){
-    // The old one-in-32 accents looked too sparse at normal gameplay zoom.
-    // Meadow, market and observatory now carry a more visible motif cadence;
-    // the Woods receives a lush one-in-eight moss undergrowth layer.
-    case 'meadow-homes': return (seed&15)===9?'meadow-clover':undefined;
-    case 'market-street': return (seed&15)===11?'market-leaf':undefined;
+    // Organic 3×3 groundcover patches connect adjacent tile details into
+    // readable meadow gardens and a continuous shaded woodland understory.
+    case 'meadow-homes': return isNexusIsoDistrictGroundPatchCell(cellX,cellY,1)?'meadow-clover':undefined;
+    case 'market-street': return isNexusIsoDistrictGroundPatchCell(cellX,cellY,2)?'market-leaf':undefined;
     case 'central-atrium': return (seed&31)===19?'atrium-crystal':undefined;
-    case 'observatory-hill': return (seed&15)===9?'observatory-star':undefined;
+    case 'observatory-hill': return isNexusIsoDistrictGroundPatchCell(cellX,cellY,3)?'observatory-star':undefined;
     case 'riverside-district': return hasWaterEdge&&(seed&7)===1?'riverside-reeds':undefined;
-    case 'whispering-woods': return (seed&7)===1?'woods-moss':undefined;
+    case 'whispering-woods': return isNexusIsoDistrictGroundPatchCell(cellX,cellY,4)?'woods-moss':undefined;
   }
 }
 
