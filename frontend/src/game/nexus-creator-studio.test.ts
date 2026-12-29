@@ -15,7 +15,7 @@ describe('Nexus Creator Studio', () => {
   });
   it('distinguishes a cloud Creator Studio from a conflicting legacy local copy', () => {
     const empty = createNexusCreatorStudio();
-    const same = parseState(serializeNexusCreatorStudio(empty));
+    const same = parseState(JSON.parse(serializeNexusCreatorStudio(empty)));
     expect(areNexusCreatorStudioStatesEqual(empty, same)).toBe(true);
     const localOnly = addNexusPhoto(empty, {
       id: 'photo-local-01', worldId: 'nexus-city', sceneId: 'market-street',
