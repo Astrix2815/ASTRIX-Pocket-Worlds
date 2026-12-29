@@ -227,6 +227,36 @@ describe('versioned player save document', () => {
     expect(cloudStorage.getItem(WORLDSEED_GARDEN_STORAGE_KEY)).toBeNull();
   });
 
+  it('retains standalone Garden bytes when a cloud v8 Garden already has distinct progress', () => {
+    const garden = createWorldseedGarden(WORLDSEED_PLOT_IDS);
+    const legacyGarden = {
+      schemaVersion: 1,
+      garden: plantWorldseed(garden, 'worldseed-bed-01', 'lumen-petal',
+        '2026-12-29T03:00:00.000Z', 'spring'),
+      journal: []
+    };
+    const current = readPlayerSave(memoryStorage());
+    const cloudSave = {
+      ...current,
+      worldSystems: {
+        ...current.worldSystems,
+        worldseedGarden: {
+          ...current.worldSystems.worldseedGarden,
+          unlockedSpecies: [...current.worldSystems.worldseedGarden.unlockedSpecies, 'aurora-bloom']
+        }
+      }
+    };
+    const storage = memoryStorage({
+      [WORLDSEED_GARDEN_STORAGE_KEY]: JSON.stringify(legacyGarden)
+    });
+
+    const written = writePlayerSave(storage, cloudSave);
+
+    expect(written.worldSystems.worldseedGarden.unlockedSpecies).toContain('aurora-bloom');
+    expect(written.worldSystems.worldseedGarden.plots['worldseed-bed-01']?.speciesId).toBeNull();
+    expect(storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY)).not.toBeNull();
+  });
+
   it('keeps a valid v8 save readable when a legacy Garden import cannot be persisted', () => {
     const current = readPlayerSave(memoryStorage());
     const garden = createWorldseedGarden(WORLDSEED_PLOT_IDS);
