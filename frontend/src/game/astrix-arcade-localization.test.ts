@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getArcadeCopy } from './astrix-arcade-launcher-ui';
+import { getArcadeCopy } from './astrix-arcade-localization';
 import type { AppLanguage } from './language';
 
 const LANGUAGES: AppLanguage[] = ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'];
