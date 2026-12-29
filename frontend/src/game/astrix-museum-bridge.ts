@@ -197,7 +197,7 @@ export class AstrixMuseumBridgeClient {
   }
 
   private async ownerRequest<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-    const response = await this.fetcher(this.baseUrl.replace(/\\/+$/, '') + path, {
+    const response = await this.fetcher(this.baseUrl.replace(/\/+$/, '') + path, {
       method,
       headers: { accept: 'application/json', ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
