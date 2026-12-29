@@ -233,6 +233,21 @@
                     <small id="play-daily-board-note" class="play-daily-board-note"></small>
                   </div>
                 </section>
+                <section id="play-town-calendar-widget" class="play-town-calendar-widget" hidden aria-label="Town calendar">
+                  <button id="play-town-calendar-toggle" class="play-town-calendar-toggle" type="button" aria-expanded="false" aria-controls="play-town-calendar-panel">
+                    <span id="play-town-calendar-toggle-label">🗓 Town calendar</span>
+                    <span class="play-town-calendar-chevron" aria-hidden="true">⌄</span>
+                  </button>
+                  <div id="play-town-calendar-panel" class="play-town-calendar-panel" hidden>
+                    <header class="play-town-calendar-heading">
+                      <strong id="play-town-calendar-title">Coming up in Nexus City</strong>
+                      <small id="play-town-calendar-range"></small>
+                    </header>
+                    <p id="play-town-calendar-subtitle"></p>
+                    <div id="play-town-calendar-events" class="play-town-calendar-events"></div>
+                    <small id="play-town-calendar-note" class="play-town-calendar-note"></small>
+                  </div>
+                </section>
                 <small id="play-player-name">Playing as Wanderer</small>
                 <small id="play-position">Position —</small>
                 <section class="play-inventory-tools" aria-label="Player inventory">
@@ -643,6 +658,7 @@
       </div>
     </dialog>
     <script type="module" src="/src/game/nexus-city-daily-board-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-city-town-calendar-ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
