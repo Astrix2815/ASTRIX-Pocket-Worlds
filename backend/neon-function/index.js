@@ -3,6 +3,7 @@ import { handlePlayerAssetsApi } from "./src/player-assets.js";
 import { handlePlayerSaveApi } from "./src/player-save-api.js";
 import { handlePlayerSafetyApi } from "./src/player-safety-api.js";
 import { handleAstrixMuseumApi } from "./src/astrix-museum-api.js";
+import { handleAstrixMuseumShareApi } from "./src/astrix-museum-api.js";
 
 const API_VERSION = "1";
 
@@ -104,6 +105,8 @@ export default {
     const apiPath = new URL(apiRequest.url).pathname;
     const response = apiPath === "/api/pocket-worlds/museum/snapshot"
       ? await handleAstrixMuseumApi(apiRequest, process.env)
+      : apiPath === "/api/pocket-worlds/museum/share" || apiPath.startsWith("/api/pocket-worlds/museum/public/")
+        ? await handleAstrixMuseumShareApi(apiRequest, process.env)
       : apiPath === "/api/assets" || apiPath.startsWith("/api/assets/")
       ? await handlePlayerAssetsApi(apiRequest, process.env)
       : apiPath === "/api/player-save" || apiPath === "/api/player-save/estate"
