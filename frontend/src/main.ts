@@ -2288,6 +2288,7 @@ window.addEventListener('astrix:play-atmosphere', (event) => {
     playAtmosphereOverlay.dataset.time = atmosphere.dayPart;
     playAtmosphereOverlay.dataset.weather = atmosphere.weather;
     playAtmosphereOverlay.dataset.season = atmosphere.season;
+    playAtmosphereOverlay.dataset.worldId = atmosphere.worldId ?? '';
   }
 });
 

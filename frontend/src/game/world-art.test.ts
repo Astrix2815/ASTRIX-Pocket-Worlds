@@ -1,8 +1,69 @@
 import { describe, expect, it } from 'vitest';
 import { quantizePixelColor } from './pixel-art-palette';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds } from './world-art';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getCityFixtureAmbientMotion, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds } from './world-art';
 
 describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
+  it('renders Heartroot as a broad stepped canopy with legible timber cabins',()=>{
+    const calls:Array<{color:number;x:number;y:number;width:number;height:number;alpha:number}>=[];
+    let color=0,alpha=1;
+    const graphics={
+      fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+      fillRect:(x:number,y:number,width:number,height:number)=>calls.push({color,x,y,width,height,alpha})
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawCityFixture(graphics,'world-tree',512,640,'world-tree:summer');
+    const canopy=calls.filter(call=>call.y>=80&&call.y<=230);
+    const cabinPixels=calls.filter(call=>call.y>=165&&call.y<=245&&call.width>=8);
+    expect(calls.length).toBeGreaterThan(1200);
+    expect(canopy.length).toBeGreaterThan(150);
+    expect(cabinPixels.length).toBeGreaterThan(20);
+    expect(new Set(calls.map(call=>call.color)).size).toBeGreaterThan(18);
+    expect(calls.every(call=>[call.x,call.y,call.width,call.height].every(value=>Number.isFinite(value)&&value%2===0))).toBe(true);
+  });
+
+  it('keeps the city tree body and foliage seasonal palette in sync',()=>{
+    const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
+      const calls:Array<[number,number,number,number,number,number]>=[];
+      let color=0,alpha=1;
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>calls.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'tree',512,640,'woods-tree-03',{season,dayPart:'morning',weather:'sunny'});
+      return calls;
+    };
+    const seasons=(['spring','summer','autumn','winter'] as const).map(render);
+    expect(new Set(seasons.map(calls=>JSON.stringify(calls))).size).toBeGreaterThanOrEqual(3);
+    expect(seasons.every(calls=>calls.length>100)).toBe(true);
+  });
+
+  it('draws a separate seasonal foreground bough for depth-sorted resident occlusion',()=>{
+    const calls:Array<{color:number;x:number;y:number;width:number;height:number;alpha:number}>=[];
+    let color=0,alpha=1;
+    const graphics={
+      fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+      fillRect:(x:number,y:number,width:number,height:number)=>calls.push({color,x,y,width,height,alpha})
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawTreeCanopyForeground(graphics,512,640,'woods-tree-03',{season:'autumn'});
+    expect(calls.length).toBeGreaterThan(35);
+    expect(calls.every(call=>[call.x,call.y,call.width,call.height].every(Number.isFinite))).toBe(true);
+    expect(calls.some(call=>call.y>630&&call.y<650)).toBe(true);
+    expect(new Set(calls.map(call=>call.color)).size).toBeGreaterThan(3);
+  });
+
+  it('keeps the Heartroot at landmark scale rather than ordinary tree-prop scale',()=>{
+    expect(WORLD_TREE_HERO_ART_BOUNDS.width).toBeGreaterThan(9*WORLD_ART_STYLE.renderTileWidth);
+    expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);
+    expect(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth).toBeGreaterThan(500);
+    expect(WORLD_TREE_HERO_ART_BOUNDS.rootWidth).toBeGreaterThan(450);
+  });
+
+  it('keeps the entire Heartroot crown, trunk, roots and waterfall footprint inside camera culling bounds',()=>{
+    const bounds=getWorldTreeHeroRenderBounds(1000,800);
+    expect(bounds).toEqual({left:648,top:176,right:1352,bottom:896});
+    expect(bounds.right-bounds.left).toBeGreaterThanOrEqual(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth);
+    expect(bounds.bottom-bounds.top).toBeGreaterThanOrEqual(WORLD_TREE_HERO_ART_BOUNDS.height);
+  });
+
   it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {
     expect(WORLD_ART_STYLE.tileSize).toBe(32);
     expect(WORLD_ART_STYLE.sourceTileSize).toBe(16);
@@ -56,6 +117,93 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(calls.lines).toBe(0);
   });
 
+  it('gives gardens, shrubs, rocks and reeds distinct pixel details by fixture identity',()=>{
+    const render=(type:Parameters<typeof drawCityFixture>[1],identity:string)=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(nextColor:number,nextAlpha=1)=>{color=nextColor;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,type,128,96,identity);
+      return pixels;
+    };
+    const identities=['meadow-planter-a','woods-planter-b','market-flower-border','riverside-reeds-west'];
+    for(const type of ['planter','shrub','flower-bed','rock','reeds','market-stall'] as const){
+      const variants=identities.map(id=>render(type,id));
+      expect(variants.every(pixels=>pixels.length>25),type).toBe(true);
+      expect(new Set(variants.map(pixels=>JSON.stringify(pixels))).size,type).toBeGreaterThan(1);
+      expect(variants.flat().every(([,x,y,width,height,alpha])=>
+        [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)&&
+        Number.isFinite(alpha)&&alpha>=0&&alpha<=1
+      ),type).toBe(true);
+    }
+  });
+
+  it('renders stable flowers as connected leaf beds with three readable blooms',()=>{
+    const render=(identity:string)=>{
+      let color=0;
+      const pixels:Array<[number,number,number,number,number]>= [];
+      const graphics={
+        fillStyle:(next:number)=>{color=next;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldDecoration(graphics,'flower',128,160,identity);
+      return pixels;
+    };
+    const a=render('city-flower-01'),b=render('city-flower-02');
+    expect(a.length).toBeGreaterThan(70);
+    expect(b.length).toBeGreaterThan(70);
+    expect(a).not.toEqual(b);
+    expect([...a,...b].every(([,x,y,width,height])=>
+      [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)
+    )).toBe(true);
+  });
+
+  it('renders all wildlife as strict 2px pixel blocks instead of smoothed ellipses or vector strokes',()=>{
+    const wildlife=['songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster','fox','owl','hedgehog','cat','duck','dragonfly'] as const;
+    for(const type of wildlife){
+      const pixels:Array<{color:number;x:number;y:number;width:number;height:number;alpha:number}>=[];
+      let color=0,alpha=1;
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push({color,x,y,width,height,alpha})
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,type,128,96,'pixel-wildlife-'+type);
+      expect(pixels.length,type).toBeGreaterThanOrEqual(10);
+      expect(pixels.every(p=>
+        [p.x,p.y,p.width,p.height].every(value=>Number.isInteger(value)&&value%2===0)&&
+        p.width>=2&&p.height>=2&&p.alpha>=0&&p.alpha<=1
+      ),type+' must remain on the common 2px grid').toBe(true);
+      expect(new Set(pixels.map(p=>p.color)).size,type+' keeps a readable multi-tone palette').toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('gives existing wildlife fixtures gentle, bounded idle motion without animating static nests',()=>{
+    expect(getCityFixtureAmbientMotion('songbird')).toMatchObject({offsetX:2,offsetY:-4,durationMs:860});
+    expect(getCityFixtureAmbientMotion('butterfly')).toMatchObject({offsetX:5,offsetY:-6,durationMs:1240});
+    expect(getCityFixtureAmbientMotion('rabbit')).toMatchObject({offsetX:0,offsetY:-2});
+    expect(getCityFixtureAmbientMotion('squirrel')).toMatchObject({offsetX:3,offsetY:-3});
+    expect(getCityFixtureAmbientMotion('pond-fish')).toMatchObject({offsetX:5,offsetY:1});
+    expect(getCityFixtureAmbientMotion('firefly-cluster')).toMatchObject({alpha:0.54});
+    expect(getCityFixtureAmbientMotion('bird-nest')).toBeUndefined();
+    expect(getCityFixtureAmbientMotion('fox')).toMatchObject({offsetX:2,offsetY:-2,durationMs:1320});
+    expect(getCityFixtureAmbientMotion('owl')).toMatchObject({offsetX:0,offsetY:-2,durationMs:1880});
+    expect(getCityFixtureAmbientMotion('hedgehog')).toMatchObject({offsetX:0,offsetY:-1,durationMs:1520});
+    expect(getCityFixtureAmbientMotion('cat')).toMatchObject({offsetX:2,offsetY:-1,durationMs:1440});
+    expect(getCityFixtureAmbientMotion('duck')).toMatchObject({offsetX:2,offsetY:0,durationMs:1700});
+    expect(getCityFixtureAmbientMotion('dragonfly')).toMatchObject({offsetX:4,offsetY:-4,durationMs:1180});
+    expect(getCityFixtureAmbientMotion('tree')).toBeUndefined();
+    for(const type of ['songbird','butterfly','rabbit','squirrel','pond-fish','firefly-cluster','fox','owl','hedgehog','cat','duck','dragonfly'] as const){
+      const motion=getCityFixtureAmbientMotion(type);
+      expect(motion?.durationMs).toBeGreaterThanOrEqual(800);
+      expect(Math.abs(motion?.offsetX??0)).toBeLessThanOrEqual(5);
+      expect(Math.abs(motion?.offsetY??0)).toBeLessThanOrEqual(6);
+      expect(motion?.alpha).toBeGreaterThan(0.5);
+      expect(motion?.alpha).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('renders large layered grove crowns taller than a player sprite', () => {
     const rectangles: Array<[number,number,number,number]> = [];
     const graphics = {
@@ -70,6 +218,51 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(maxX-minX).toBeGreaterThanOrEqual(70);
     expect(maxY-minY).toBeGreaterThanOrEqual(78);
     expect(rectangles.every(rect=>rect.every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
+  });
+
+  it('renders twelve distinct, pixel-snapped code-drawn tree species across the city',()=>{
+    const render=(identity:string)=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(nextColor:number,nextAlpha=1)=>{color=nextColor;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldDecoration(graphics,'tree',128,160,identity);
+      return pixels;
+    };
+    const ids=Array.from({length:12},(_,index)=>index<8?'woods-tree-'+String(index+1).padStart(2,'0'):['meadow-tree-09','market-tree-10','riverside-tree-11','observatory-tree-12'][index-8]!);
+    const variants=ids.map(render);
+    expect(new Set(variants.map(pixels=>JSON.stringify(pixels))).size).toBe(12);
+    for(const pixels of variants){
+      expect(pixels.length).toBeGreaterThan(90);
+      expect(pixels.every(([color,x,y,width,height,alpha])=>
+        Number.isInteger(color)&&[x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)&&
+        Number.isFinite(alpha)&&alpha>=0&&alpha<=1
+      )).toBe(true);
+    }
+  });
+
+  it('repaints the same twelve tree silhouettes with four seasonal canopy palettes',()=>{
+    const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
+      let color=0;
+      const rects:Array<[number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(nextColor:number)=>{color=nextColor;},
+        fillRect:(x:number,y:number,width:number,height:number)=>rects.push([color,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      const atmosphere={season,dayPart:'morning',weather:'sunny'} as Parameters<typeof drawWorldDecoration>[5];
+      drawWorldDecoration(graphics,'tree',128,160,'woods-tree-03',atmosphere);
+      const minX=Math.min(...rects.map(([,x])=>x));
+      const maxX=Math.max(...rects.map(([,x,,w])=>x+w));
+      const minY=Math.min(...rects.map(([, ,y])=>y));
+      const maxY=Math.max(...rects.map(([, ,y,,h])=>y+h));
+      return {rects,bounds:[minX,maxX,minY,maxY]};
+    };
+    const seasons=(['spring','summer','autumn','winter'] as const).map(render);
+    expect(new Set(seasons.map(item=>JSON.stringify(item.rects))).size).toBe(4);
+    expect(new Set(seasons.map(item=>JSON.stringify(item.bounds))).size).toBe(1);
+    expect(seasons.every(item=>item.rects.length>100)).toBe(true);
   });
 
   it('builds a 2.5D diamond bridge deck with a pixel-snapped front fascia and abutments', () => {
@@ -113,6 +306,61 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(112 - minY).toBeGreaterThanOrEqual(90);
     expect(maxY).toBeGreaterThan(120);
     expect(rectangles.every((rect) => rect.every((value) => Number.isInteger(value) && value % 2 === 0))).toBe(true);
+  });
+
+  it('draws nine geometrically distinct destination gateways with one grounded pixel anchor',()=>{
+    const ids=['genshin','hsr','zzz','wuwa','endfield','storybook','community','voice','creator'];
+    const signatures:string[]=[];
+    for(const id of ids){
+      let activeColor=0;
+      const rectangles:Array<[number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(color:number)=>{activeColor=color;},
+        fillRect:(x:number,y:number,width:number,height:number)=>rectangles.push([activeColor,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldDecoration(graphics,'portal',128,112,'lobby-portal-'+id);
+      const minY=Math.min(...rectangles.map(([, ,y])=>y));
+      const maxY=Math.max(...rectangles.map(([, ,y,,height])=>y+height));
+      const minX=Math.min(...rectangles.map(([,x])=>x));
+      const maxX=Math.max(...rectangles.map(([,x,,width])=>x+width));
+      expect(rectangles.length,id+' must contain authored pixel geometry').toBeGreaterThan(40);
+      expect(maxX-minX,id+' must read as a monumental architectural entrance, not a signboard').toBeGreaterThanOrEqual(112);
+      expect(112-minY,id+' must be tall enough to read as a gateway').toBeGreaterThanOrEqual(90);
+      expect(maxY,id+' must meet the ground contact line').toBeGreaterThan(120);
+      expect(rectangles.every(([,x,y,width,height])=>[x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
+      signatures.push(rectangles.map(([,x,y,width,height])=>[x,y,width,height].join(':')).join('|'));
+    }
+    expect(new Set(signatures).size).toBe(9);
+  });
+
+  it('renders district-specific wayfinding signs with distinct readable pixel emblems',()=>{
+    const render=(identity:string)=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'sign',128,96,identity);
+      return pixels;
+    };
+    const identities=[
+      'meadow-district-sign','market-district-sign',
+      'riverside-district-sign','central-district-sign'
+    ];
+    const variants=identities.map(render);
+    expect(variants.every(pixels=>pixels.length>20)).toBe(true);
+    expect(new Set(variants.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
+    for(const pixels of variants){
+      expect(pixels.every(([,x,y,width,height,alpha])=>
+        [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)&&
+        Number.isFinite(alpha)&&alpha>=0&&alpha<=1
+      )).toBe(true);
+      const minY=Math.min(...pixels.map(([, ,y])=>y));
+      const maxY=Math.max(...pixels.map(([, ,y,,h])=>y+h));
+      expect(96-minY).toBeGreaterThanOrEqual(25);
+      expect(maxY-96).toBeGreaterThanOrEqual(18);
+    }
   });
 
   it('keeps house foundations at ground contact instead of drawing a large raised slab', async () => {
@@ -259,5 +507,21 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     const plotWidth = Math.max(...plot.map((rect) => rect[0] + rect[2])) - Math.min(...plot.map((rect) => rect[0]));
     expect(plotWidth).toBeGreaterThanOrEqual(180);
   });
+
+  it('renders the expanded botanical and four-season festival fixture family', () => {
+    const types = ['fern','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','harvest-crate','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush','world-tree','songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster','fox','owl','hedgehog','cat','duck','dragonfly'] as const;
+    for (const type of types) {
+      const pixels: Array<{ color:number;x:number;y:number;width:number;height:number;alpha:number }> = [];
+      let color=0,alpha=1;
+      const graphics = {
+        fillStyle: (next:number,nextAlpha=1) => { color=next; alpha=nextAlpha; },
+        fillRect: (x:number,y:number,width:number,height:number) => pixels.push({color,x,y,width,height,alpha})
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,type,128,96,'seasonal-'+type);
+      expect(pixels.length, type).toBeGreaterThanOrEqual(10);
+      expect(pixels.every(p=>Number.isInteger(p.color)&&[p.x,p.y,p.width,p.height].every(Number.isFinite)&&p.width>0&&p.height>0&&p.alpha>=0&&p.alpha<=1),type).toBe(true);
+    }
+  });
+
 
 });

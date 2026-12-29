@@ -26,10 +26,30 @@ export const NPC_CHARACTER_ART_RIG_SIZE = 128;
 export const NPC_CHARACTER_ART_FRAME_COUNT = 26;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
-/** Nexus City's native fallback renderer is about 28px tall at 2× (56px). The authored
- * 128px source rig occupies roughly 102px between hair and foot pivot, so 0.56 keeps
- * both renderer paths at the same playable height without shrinking player avatars. */
-export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = 0.56;
+/** Nexus City resident rigs are enlarged for readability without changing other worlds. */
+export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = 0.52;
+
+/**
+ * Normalize source-rig body caps (100/108/116px) to the same 52/56/64px
+ * world-space heights as the native 26/28/32px actor canvas at 2×.
+ * The shared foot pivot remains unchanged; only display size is corrected.
+ */
+export function getNexusCityNpcCharacterArtDisplayScale(
+  bodyArchetype: NpcCharacterBodyArchetype = 'standard'
+): number {
+  switch (bodyArchetype) {
+    case 'petite': return 52 / 100;
+    case 'tall': return 64 / 116;
+    default: return 56 / 108;
+  }
+}
+
+/** Align a cropped NPC body to the shared 128px rig's foot pivot. */
+export function getNpcCharacterArtRigTopOffset(drawHeight:number):number {
+  if(!Number.isFinite(drawHeight)||drawHeight<=0)return NPC_CHARACTER_ART_FOOT_PIVOT.y;
+  return Math.max(0,Math.min(NPC_CHARACTER_ART_RIG_SIZE-1,
+    Math.round(NPC_CHARACTER_ART_FOOT_PIVOT.y-drawHeight)));
+}
 /** Head-only crops use an independent head anchor instead of the shared foot pivot. */
 export const NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE = 0.42;
 export function getNpcCharacterArtEmotionAnchorY(displayScale = NPC_CHARACTER_ART_DISPLAY_SCALE): number {
@@ -367,7 +387,9 @@ function buildRigCanvas(
   const rigContext = rig.getContext('2d');
   if (!rigContext) return;
   rigContext.imageSmoothingEnabled = false;
-  rigContext.drawImage(reduced, Math.floor((16 - drawWidth) / 2), 32 - drawHeight);
+  // The Phaser origin uses the shared foot pivot (64,116). Align the crop
+  // against that baseline instead of row 32, which floated non-prebuilt rigs.
+  rigContext.drawImage(reduced, Math.floor((16 - drawWidth) / 2), getNpcCharacterArtRigTopOffset(drawHeight));
   return rig;
 }
 

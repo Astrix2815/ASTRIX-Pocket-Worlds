@@ -4,6 +4,7 @@ import {
 } from '../core/world-clock';
 import { getNexusCityDailyActivityBoard, type NexusDailyActivity } from './nexus-city-daily-board';
 import { getSavedAppLanguage, type AppLanguage } from './language';
+import { createNexusCityUiIcon } from './nexus-city-ui-icons';
 
 interface DailyBoardUiCopy {
   toggle: string;
@@ -72,6 +73,12 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
   }
 };
 
+function activityIconKind(activity:NexusDailyActivity):'social'|'explore'|'cozy'|'event'{
+  return activity.category==='event'?'event'
+    :activity.category==='social'?'social'
+      :activity.category==='explore'?'explore':'cozy';
+}
+
 function categoryLabel(activity: NexusDailyActivity, copy: DailyBoardUiCopy): string {
   return activity.category === 'event'
     ? copy.event
@@ -136,10 +143,9 @@ function renderDailyBoard(force = false): void {
 
     const top = document.createElement('div');
     top.className = 'play-daily-board-card-top';
-    top.append(
-      createTextElement('strong', '', activity.title),
-      createTextElement('span', 'play-daily-board-category', categoryLabel(activity, copy))
-    );
+    const category=createTextElement('span','play-daily-board-category','');
+    category.append(createNexusCityUiIcon(activityIconKind(activity)),document.createTextNode(categoryLabel(activity,copy)));
+    top.append(createTextElement('strong', '', activity.title),category);
 
     card.append(
       top,

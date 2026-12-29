@@ -26,6 +26,13 @@ export interface NexusCityDistrict {
 }
 
 export type NexusCityFestivalId='bloomlight'|'starfall'|'harvest'|'snowglow';
+export interface NexusCityFestivalActivity {
+  id:string;
+  title:string;
+  description:string;
+  station:string;
+  reward:string;
+}
 export interface NexusCityFestival {
   id:NexusCityFestivalId;
   name:string;
@@ -36,6 +43,7 @@ export interface NexusCityFestival {
   endHour:number;
   district:NexusDistrictId;
   description:string;
+  activities:readonly NexusCityFestivalActivity[];
 }
 
 export interface NexusNpcBirthday {
@@ -72,11 +80,45 @@ export interface NexusNpcRoutine {
 }
 
 const NEXUS_CITY_FESTIVALS:readonly NexusCityFestival[] = Object.freeze([
-  {id:'bloomlight',name:'Bloomlight Gathering',season:'spring',month:3,day:20,startHour:10,endHour:18,district:'meadow-homes',description:'A spring gathering for seeds, flowers and new beginnings.'},
-  {id:'starfall',name:'Starfall Observatory Night',season:'summer',month:6,day:21,startHour:18,endHour:23,district:'observatory-hill',description:'Residents gather to watch the sky and share wishes.'},
-  {id:'harvest',name:'Harvest Market',season:'autumn',month:9,day:22,startHour:10,endHour:18,district:'market-street',description:'Makers and growers share seasonal goods and recipes.'},
-  {id:'snowglow',name:'Snowglow Evening',season:'winter',month:12,day:20,startHour:17,endHour:22,district:'central-atrium',description:'Lanterns and warm drinks brighten the longest nights.'}
+  {id:'bloomlight',name:'Bloomlight Gathering',season:'spring',month:3,day:20,startHour:10,endHour:18,district:'meadow-homes',description:'A spring gathering for seeds, flowers and new beginnings.',activities:[
+    {id:'seed-swap',title:'Seed & Story Exchange',description:'Trade a seed packet and tell the story of something you hope to grow.',station:'Meadow seed pavilion',reward:'Bloomlight seed pouch'},
+    {id:'flower-weaving',title:'Petal Weaving',description:'Arrange local blossoms into a small keepsake for a neighbour.',station:'Flower arch workshop',reward:'Woven petal charm'},
+    {id:'pollinator-trail',title:'Pollinator Trail',description:'Follow the garden markers and record three visiting pollinators.',station:'Meadow garden path',reward:'Little gardener badge'}
+  ]},
+  {id:'starfall',name:'Starfall Observatory Night',season:'summer',month:6,day:21,startHour:18,endHour:23,district:'observatory-hill',description:'Residents gather to watch the sky and share wishes.',activities:[
+    {id:'constellation-sketch',title:'Constellation Sketchbook',description:'Connect the visible stars and compare your drawing with the observatory guide.',station:'Observatory terrace',reward:'Pocket star chart'},
+    {id:'wish-lantern',title:'Wish Lantern',description:'Write a quiet wish and add it to the community lantern wall.',station:'Starfall lantern rail',reward:'Starlit wish charm'},
+    {id:'meteor-watch',title:'Meteor Watch',description:'Share the telescope and mark the brightest streak in the night sky.',station:'Upper telescope deck',reward:'Skywatcher pin'}
+  ]},
+  {id:'harvest',name:'Harvest Market',season:'autumn',month:9,day:22,startHour:10,endHour:18,district:'market-street',description:'Makers and growers share seasonal goods and recipes.',activities:[
+    {id:'market-tasting',title:'Harvest Tasting Table',description:'Sample three local ingredients and vote for the town’s seasonal favourite.',station:'Market tasting lane',reward:'Harvest sampler basket'},
+    {id:'recipe-exchange',title:'Recipe Exchange',description:'Contribute a family-style recipe card to the shared market cookbook.',station:'Community kitchen stall',reward:'Keepsake recipe card'},
+    {id:'pumpkin-weigh-in',title:'Pumpkin Weigh-In',description:'Estimate the weight of the giant pumpkin before the growers reveal it.',station:'Harvest display square',reward:'Golden gourd ribbon'}
+  ]},
+  {id:'snowglow',name:'Snowglow Evening',season:'winter',month:12,day:20,startHour:17,endHour:22,district:'central-atrium',description:'Lanterns and warm drinks brighten the longest nights.',activities:[
+    {id:'lantern-craft',title:'Lantern Crafting',description:'Choose a paper pattern and help decorate the central lantern canopy.',station:'Atrium lantern workshop',reward:'Snowglow paper lantern'},
+    {id:'warm-drink-share',title:'Warm Cup Exchange',description:'Share a favourite warm drink recipe with a resident from another district.',station:'Winter drinks counter',reward:'Keepsake cocoa cup'},
+    {id:'snow-sculpture',title:'Snow Sculpture Walk',description:'Visit the small sculptures and vote for the most imaginative creation.',station:'Whispering Woods snow path',reward:'Snowflake festival pin'}
+  ]}
 ]);
+
+export interface NexusCityWorldTreeSeason {season:'spring'|'summer'|'autumn'|'winter';canopy:string;detail:string;communityRitual:string;}
+export const NEXUS_CITY_WORLD_TREE = Object.freeze({
+ id:'nexus-world-tree',title:'The Heartroot',district:'central-atrium' as const,
+ lore:'Older than the first town path, the Heartroot grew where the first travellers chose to share a place to rest. Its roots remember every neighbour who helped the city grow.',
+ seasons:[
+ {season:'spring',canopy:'fresh jade leaves and rose-gold blossoms',detail:'new buds and drifting petals',communityRitual:'Residents tie a wish ribbon to the low branch and plant a seed for someone else.'},
+ {season:'summer',canopy:'deep emerald leaves and cool turquoise shade',detail:'songbirds, butterflies and tiny seed-lights',communityRitual:'Neighbours share a picnic beneath the crown and refill the little bird baths.'},
+ {season:'autumn',canopy:'amber, copper and muted berry leaves',detail:'glowing seed pods and fallen leaf carpets',communityRitual:'The community gathers fallen seeds and trades them at the harvest table.'},
+ {season:'winter',canopy:'quiet blue-green boughs with soft frost',detail:'warm lanterns and a few persistent golden leaves',communityRitual:'Residents hang paper stars and leave warm drinks for late visitors.'}
+ ] satisfies readonly NexusCityWorldTreeSeason[],
+ activities:[
+ {id:'heartroot-wish-ribbon',title:'Wish Ribbon',description:'Leave a kind wish for another resident beneath the Heartroot.',reward:'Heartroot ribbon'},
+ {id:'heartroot-seed-share',title:'Seed Share',description:'Give a seed packet to a neighbour and add one to the community seed box.',reward:'Shared-garden seed pouch'},
+ {id:'heartroot-birdwatch',title:'Canopy Birdwatch',description:'Spot a songbird and listen for its call from the low branches.',reward:'Little birdwatcher pin'},
+ {id:'heartroot-leaf-press',title:'Pressed Leaf Keepsake',description:'Collect a fallen leaf and preserve its seasonal colour in a keepsake page.',reward:'Heartroot leaf page'}
+ ]
+});
 
 export function getNexusCityFestival(date:Date):NexusCityFestival|null{
   const local=toNexusCityDate(date);

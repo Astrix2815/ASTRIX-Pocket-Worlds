@@ -10,6 +10,7 @@ import {
   type AvatarPosition
 } from '../src/core/world-avatar';
 import { createMultiverseLobbyWorld, NEXUS_CITY_PREVIEW_DISTRICTS } from '../src/game/multiverse-lobby';
+import { getNexusCityCameraZoom } from '../src/game/nexus-city-camera';
 
 const NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid(createMultiverseLobbyWorld());
 const NEXUS_CITY_TEST_DIRECTIONS: readonly { direction: AvatarDirection; dx: number; dy: number }[] = [
@@ -1191,6 +1192,22 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
   // Direct Nexus City Preview loads the same selected character from Player Save.
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
+  const drizzlePatternByWorld = await page.evaluate(() => {
+    const overlay = document.querySelector<HTMLElement>('#play-atmosphere-overlay');
+    if (!overlay) throw new Error('Missing play atmosphere overlay.');
+    const originalWeather = overlay.dataset.weather;
+    const originalWorld = overlay.dataset.worldId;
+    overlay.dataset.weather = 'drizzle';
+    overlay.dataset.worldId = 'astrix-multiverse-lobby';
+    const cityPattern = getComputedStyle(overlay).backgroundImage;
+    overlay.dataset.worldId = 'local-world';
+    const otherWorldPattern = getComputedStyle(overlay).backgroundImage;
+    overlay.dataset.weather = originalWeather ?? '';
+    overlay.dataset.worldId = originalWorld ?? '';
+    return { cityPattern, otherWorldPattern };
+  });
+  expect(drizzlePatternByWorld.cityPattern).not.toContain('repeating-linear-gradient');
+  expect(drizzlePatternByWorld.otherWorldPattern).toContain('repeating-linear-gradient');
   await expect(page.locator('html')).toHaveAttribute('data-player-character-id', saved?.activeId ?? '');
   await moveNexusPreviewTo(page, 10, 6);
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
@@ -1895,6 +1912,12 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect.poll(() => dailyBoardCards.count()).toBeGreaterThanOrEqual(3);
   await expect(dailyBoardDate).toHaveText('2026-12-21');
   await expect(page.locator('#play-daily-board-note')).toContainText('Suggestions only');
+  if(testInfo.project.name==='mobile-chromium'){
+    const mobileHudBounds=await page.locator('.play-hud-copy').boundingBox();
+    expect(mobileHudBounds).not.toBeNull();
+    expect(mobileHudBounds!.width).toBeLessThanOrEqual(176);
+    expect(mobileHudBounds!.height).toBeLessThanOrEqual(196);
+  }
   const townClockLabel = page.locator('#play-world-clock-label');
   const townSleepButton = page.locator('#play-world-clock-sleep');
   await expect(page.locator('#play-world-clock-tools')).toBeVisible();
@@ -1937,12 +1960,22 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     (await page.locator('html').getAttribute('data-nexus-city-building-art-coverage'))??'{}'
   ) as Record<string,number>;
   for(const [buildingId,coverage] of Object.entries(buildingAlphaCoverage)){
-    expect(coverage,buildingId+' must retain visible source artwork after background removal').toBeGreaterThan(0.05);
+    expect(coverage,buildingId+' must use the hand-authored blueprint instead of a source-cropped raster').toBe(0);
   }
-  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(17);
-  expect(atlasResponses.map((item) => item.status)).toEqual(Array(17).fill(200));
-  await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBeGreaterThan(0);
-  expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(17);
+  // Play Mode deliberately loads no source-atlas images. Outdoor assets use
+  // the shared 2px Phaser renderer, and each of the twenty room canvases is
+  // generated from its canonical interior layout instead of a shared preview.
+  await expect.poll(() => atlasResponses.length, { timeout: 5_000 }).toBe(0);
+  expect(atlasResponses).toEqual([]);
+  await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBe(0);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-renderer','20-unique-2px-pixel-rooms');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-source-crop-count','0');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-tree-art-v2','0/7');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-prop-art-v2','0/15');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-path-fixture-art-v2','0/2');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-prop-art','0');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-path-fixture-art','0/4');
   // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
     // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
@@ -1954,9 +1987,21 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
         id:string;sourceFile:string;sourceTier:string;sourceLayout?:string;
         directionsFound:number;expressionsFound:number;actionsFound:number;
         fallbackEmotionFrames:number[];fallbackActionFrames:number[];
+        lowerPanelClassifications?:Array<{panelIndex:number;classification:string;frameIndex:number|null}>;
       }>;
     };
     expect(npcReport.characters).toHaveLength(80);
+    const npcBuildById=new Map(npcReport.characters.map(character=>[character.id,character]));
+    const puddleBuild=npcBuildById.get('npc_puddle');
+    const wispBuild=npcBuildById.get('npc_wisp');
+    const sproutBuild=npcBuildById.get('npc_sprout');
+    expect(puddleBuild?.actionsFound).toBe(0);
+    expect(puddleBuild?.lowerPanelClassifications?.filter(panel=>panel.classification==='ignored-identity-risk').map(panel=>panel.panelIndex)).toEqual([0,2,3,5,6]);
+    expect(puddleBuild?.lowerPanelClassifications?.find(panel=>panel.panelIndex===1)?.classification).toBe('detail');
+    expect(wispBuild?.actionsFound).toBe(2);
+    expect(wispBuild?.lowerPanelClassifications?.filter(panel=>panel.classification==='ignored-identity-risk').map(panel=>panel.panelIndex)).toEqual([1,2,4]);
+    expect(sproutBuild?.actionsFound).toBe(4);
+    expect(sproutBuild?.lowerPanelClassifications?.filter(panel=>panel.classification==='ignored-identity-risk').map(panel=>panel.panelIndex)).toEqual([1]);
     const xmlSafe=(value:string):string=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     const npcSourceCells:Buffer[]=[];
     for(let start=0;start<npcReport.characters.length;start+=8){
@@ -1992,6 +2037,35 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
         channels:4,background:{r:16,g:17,b:27,alpha:1}
       }
     }).composite(npcSourceLayers).png().toFile(testInfo.outputPath('nexus-city-npc-source-contact-sheet.png'));
+
+    // The 16 unassigned numbered sheets are alternates, not 16 missing
+    // residents. Export them separately so the owner can visually match them
+    // to canonical identities instead of assigning them by filename order.
+    const sourceManifestPath=resolve(process.cwd(),'..','images','npc-character-sheets','production-source-manifest.json');
+    const sourceManifest=JSON.parse(await readFile(sourceManifestPath,'utf8')) as {unmappedSourceFiles:string[]};
+    expect(sourceManifest.unmappedSourceFiles).toHaveLength(16);
+    const alternateCells=await Promise.all(sourceManifest.unmappedSourceFiles.map(async(file,index)=>{
+      const thumbnail=await sharp(resolve(process.cwd(),'..','images',file))
+        .resize(208,136,{fit:'contain',background:{r:32,g:34,b:56,alpha:1}}).png().toBuffer();
+      const label=Buffer.from(
+        '<svg width="224" height="36" xmlns="http://www.w3.org/2000/svg">'+
+        '<rect width="224" height="36" fill="#202238"/>'+
+        '<text x="7" y="13" fill="#f3f1ff" font-size="10" font-family="monospace">alternate '+String(index+1).padStart(2,'0')+'</text>'+
+        '<text x="7" y="27" fill="#a7a9c2" font-size="8" font-family="monospace">'+xmlSafe(file)+'</text>'+
+        '</svg>'
+      );
+      return sharp({create:{width:224,height:176,channels:4,background:{r:32,g:34,b:56,alpha:1}}})
+        .composite([{input:thumbnail,left:8,top:3},{input:label,left:0,top:140}]).png().toBuffer();
+    }));
+    const alternateColumns=4,alternateWidth=224,alternateHeight=176;
+    const alternateLayers=alternateCells.map((input,index)=>({
+      input,left:(index%alternateColumns)*alternateWidth,
+      top:Math.floor(index/alternateColumns)*alternateHeight
+    }));
+    await sharp({
+      create:{width:alternateColumns*alternateWidth,height:Math.ceil(alternateCells.length/alternateColumns)*alternateHeight,
+        channels:4,background:{r:16,g:17,b:27,alpha:1}}
+    }).composite(alternateLayers).png().toFile(testInfo.outputPath('nexus-city-npc-unassigned-alternates-contact-sheet.png'));
 
     // Preview the compiled source-derived runtime rigs beside their showcase,
     // front and walk frames. Nexus City currently uses the native fallback;
@@ -2199,16 +2273,37 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   // Nexus loads only the exact/review-cleared source rigs. Unverified and
   // flagged residents remain on the native identity renderer; both paths must
   // cover the full canonical roster without borrowing another resident's art.
-  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(23);
-  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(23).fill(200));
-  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(23);
+  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(35);
+  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(35).fill(200));
+  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(35);
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','23/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','57/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.56');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','35/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','45/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.52');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-actor-depth-plane','source-rig-extruded+native-shaded');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','2');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-source-art-coverage','0/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-renderer','20-unique-2px-pixel-rooms');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-code-blueprint-coverage','20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer','hand-authored-20-pixel-blueprints');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-outdoor-art-mode','code-drawn');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-raster-sprite-count','0');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','0/24');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-gateway-renderer','hand-authored-nine-pixel-gateways');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-2px-pixel-fixtures');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-gateway-art','9/9');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','24/24');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-pixel-road-paths','15');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-pixel-river-paths','1');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-road-overlay-surfaces','grass+sand');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-river-overlay-surface','water');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-fixture-art',/^[1-9]\d*$/);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-animated-wildlife-fixtures','13');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-legacy-tree-art-suppressed',/^[1-9]\d*$/);
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','57/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-verified-reference-source-state','12/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-supplemental-reference-source-state','16/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-art-review-required-state','5/80');
@@ -2407,6 +2502,20 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
     });
   }
 
+  // Heartroot is a true landmark, so capture it from a camera position beside
+  // its root arch rather than relying on a distant district overview.
+  await moveNexusPreviewTo(page,40,80);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-camera-mode','heartroot-landmark');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-nexus-city-camera-zoom',
+    testInfo.project.name==='mobile-chromium'?'0.5':'1'
+  );
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-camera-focus-offset-y','264');
+  await page.locator('#game-canvas canvas').screenshot({
+    path:testInfo.outputPath('nexus-city-heartroot-landmark.png'),
+    timeout:15_000
+  });
+
   // Enter a residential building and verify that its room is independently walkable.
   // Interior motion is temporary and must never change the saved city coordinates.
   await moveNexusPreviewTo(page,10,6);
@@ -2433,7 +2542,9 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   }
 
   const interiorUiScale=Number(await page.locator('html').getAttribute('data-nexus-interior-ui-scale'));
-  expect(interiorUiScale).toBeCloseTo(testInfo.project.name==='mobile-chromium'?2:1,2);
+  // Interior UI is inverse-scaled against the responsive world camera so its
+  // CSS-pixel footprint stays stable on both desktop and mobile viewports.
+  expect(interiorUiScale).toBeCloseTo(1/getNexusCityCameraZoom(viewport.width),2);
   const renderedRoomWidth=Number(await page.locator('html').getAttribute('data-nexus-interior-room-width'));
   const renderedRoomHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-room-height'));
   const renderedPanelHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-panel-height'));
