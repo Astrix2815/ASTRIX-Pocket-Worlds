@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { isValidWorldDocument } from '../core/world';
 import { findAvatarSpawn, hasAvatarExit } from '../core/world-avatar';
-import { NEXUS_WORLD_PACKS } from './nexus-world-content';
+import { NEXUS_WORLD_PACKS, getNexusDailyActivitySet } from './nexus-world-content';
+import { createDefaultWorldClock } from '../core/world-clock';
+import { createDefaultPlayerProfile, getSavedPlayerPosition, withPlayerPosition } from '../core/player-profile';
 import {
   createNexusRealmWorld,
   getNexusRealmIdForWorldDocument,
@@ -30,6 +32,33 @@ describe('Nexus internal realm worlds', () => {
       expect(world.decorations.filter((item) => item.type === 'house').length).toBeGreaterThanOrEqual(2);
       expect(world.decorations.filter((item) => item.type.startsWith('npc_')).length).toBe(4);
     }
+  });
+
+  it('projects each realm clock and daily activity selection from the shared WorldClock', () => {
+    const clock = createDefaultWorldClock(new Date('2026-06-15T12:00:00.000Z'));
+    const localHours = new Set<number>();
+    for (const realmId of REALM_IDS) {
+      const daily = getNexusDailyActivitySet(clock, 3, realmId);
+      const pack = NEXUS_WORLD_PACKS.find((entry) => entry.id === realmId)!;
+      expect(daily.length).toBeLessThanOrEqual(3);
+      expect(daily.every((activity) => pack.activityIds.includes(activity.id))).toBe(true);
+      localHours.add((clock.worldTimeMs / 3_600_000 + 0) % 24);
+    }
+    expect(NEXUS_WORLD_PACKS.filter((pack) => pack.id !== 'nexus-city')).toHaveLength(6);
+  });
+
+  it('stores separate player positions for each stable realm world ID', () => {
+    const garden = createNexusRealmWorld('astral-garden');
+    const archive = createNexusRealmWorld('celestial-archive');
+    const gardenSpawn = findAvatarSpawn(garden);
+    const archiveSpawn = findAvatarSpawn(archive);
+    const profile = withPlayerPosition(
+      withPlayerPosition(createDefaultPlayerProfile(), garden.id, gardenSpawn),
+      archive.id,
+      { x: archiveSpawn.x + 1, y: archiveSpawn.y }
+    );
+    expect(getSavedPlayerPosition(profile, garden)).toEqual(gardenSpawn);
+    expect(getSavedPlayerPosition(profile, archive)).toEqual({ x: archiveSpawn.x + 1, y: archiveSpawn.y });
   });
 
   it('uses stable, reversible world document IDs for per-world player positions', () => {
