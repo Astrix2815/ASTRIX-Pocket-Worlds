@@ -80,9 +80,9 @@ function isWorldLifeProgressOrNull(value: unknown): boolean {
     isValidNexusActivityProgress(value) &&
     value.missions.length === WORLD_LIFE_MISSION_DEFINITIONS.size &&
     value.missions.every((mission) => {
-      const expected = WORLD_LIFE_MISSION_DEFINITIONS.get(mission.id as keyof typeof WORLD_LIFE_MISSION_DEFINITIONS);
-      return Boolean(expected) &&
-        mission.activityId === expected.activityId &&
+      const expected = WORLD_LIFE_MISSION_DEFINITIONS.get(mission.id);
+      if (!expected) return false;
+      return mission.activityId === expected.activityId &&
         mission.goal === expected.goal &&
         mission.distinctTargets === expected.distinctTargets &&
         mission.targetId === undefined &&
