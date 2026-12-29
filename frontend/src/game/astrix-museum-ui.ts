@@ -9,7 +9,7 @@ import {
   removeAstrixMuseumCurio,
   type AstrixMuseumGalleryState
 } from './astrix-museum-gallery';
-import { getAstrixCurioExhibits, type AstrixMuseumSnapshot } from './astrix-museum-bridge';
+import { getAstrixCurioExhibits, getAstrixMuseumVisitorTokenFromUrl, clearAstrixMuseumVisitorTokenFromUrl, type AstrixMuseumSnapshot } from './astrix-museum-bridge';
 import { getSavedAppLanguage } from './language';
 import { getMuseumCopy, getMuseumGalleryTitle, localizeMuseumError } from './museum-localization';
 
@@ -489,11 +489,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       visitorStatus.textContent = error instanceof Error ? error.message : copy().cannotReach;
       visitorStatus.dataset.state = 'error';
     } finally {
-      const clean = new URL(window.location.href);
-      clean.searchParams.delete('museum-share'); // Legacy query links are cleaned too.
-      const cleanFragment = new URLSearchParams(clean.hash.replace(/^#/, ''));
-      cleanFragment.delete('museum-share');
-      clean.hash = cleanFragment.toString();
+      const clean = clearAstrixMuseumVisitorTokenFromUrl(new URL(window.location.href));
       window.history.replaceState({}, '', clean.pathname + clean.search + clean.hash);
     }
   };
@@ -526,9 +522,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   applyMuseumLanguage();
   window.addEventListener('astrix:play-language', applyMuseumLanguage);
   document.querySelector<HTMLSelectElement>('#app-language-select')?.addEventListener('change', applyMuseumLanguage);
-  const visitorUrl = new URL(window.location.href);
-  const visitorFragment = new URLSearchParams(visitorUrl.hash.replace(/^#/, ''));
-  const visitorToken = visitorFragment.get('museum-share') ?? visitorUrl.searchParams.get('museum-share');
+  const visitorToken = getAstrixMuseumVisitorTokenFromUrl(new URL(window.location.href));
   if (visitorToken) void loadVisitorShare(visitorToken);
 
   window.addEventListener('astrix:museum-open', () => {
