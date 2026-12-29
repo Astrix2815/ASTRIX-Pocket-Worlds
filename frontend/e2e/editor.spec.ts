@@ -1987,9 +1987,21 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
         id:string;sourceFile:string;sourceTier:string;sourceLayout?:string;
         directionsFound:number;expressionsFound:number;actionsFound:number;
         fallbackEmotionFrames:number[];fallbackActionFrames:number[];
+        lowerPanelClassifications?:Array<{panelIndex:number;classification:string;frameIndex:number|null}>;
       }>;
     };
     expect(npcReport.characters).toHaveLength(80);
+    const npcBuildById=new Map(npcReport.characters.map(character=>[character.id,character]));
+    const puddleBuild=npcBuildById.get('npc_puddle');
+    const wispBuild=npcBuildById.get('npc_wisp');
+    const sproutBuild=npcBuildById.get('npc_sprout');
+    expect(puddleBuild?.actionsFound).toBe(0);
+    expect(puddleBuild?.lowerPanelClassifications?.filter(panel=>panel.classification==='ignored-identity-risk').map(panel=>panel.panelIndex)).toEqual([0,2,3,5,6]);
+    expect(puddleBuild?.lowerPanelClassifications?.find(panel=>panel.panelIndex===1)?.classification).toBe('detail');
+    expect(wispBuild?.actionsFound).toBe(2);
+    expect(wispBuild?.lowerPanelClassifications?.filter(panel=>panel.classification==='ignored-identity-risk').map(panel=>panel.panelIndex)).toEqual([1,2,4]);
+    expect(sproutBuild?.actionsFound).toBe(4);
+    expect(sproutBuild?.lowerPanelClassifications?.filter(panel=>panel.classification==='ignored-identity-risk').map(panel=>panel.panelIndex)).toEqual([1]);
     const xmlSafe=(value:string):string=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     const npcSourceCells:Buffer[]=[];
     for(let start=0;start<npcReport.characters.length;start+=8){

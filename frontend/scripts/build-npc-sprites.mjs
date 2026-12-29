@@ -748,8 +748,13 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_nori:   {expression:[], action:[0,1,2,3,4,5,6]},
   npc_tofu:   {expression:[], action:[0,1,2,3,4]},
   npc_kiko:   {expression:[], action:[0,1,2,4,5]},
-  npc_puddle: {expression:[], action:[0,1,2,3,5,6]},
-  npc_wisp:   {expression:[], action:[0,1,2,3,4]},
+  // Puddle's lower-row frog-like poses conflict with the canonical humanoid
+  // pond-sprite turnaround. Keep the umbrella close-up as a detail, but never
+  // feed those alternate species poses into the 26-frame actor rig.
+  npc_puddle: {expression:[], action:[], detail:[1], ignore:[0,2,3,5,6]},
+  // Only two Wisp action panels preserve the pale lavender-haired night-light
+  // identity. Three costume/face-drift panels are explicitly excluded.
+  npc_wisp:   {expression:[], action:[0,3], ignore:[1,2,4]},
   npc_sunny:  {expression:[], action:[0,1,2,3,4,5]},
   npc_biscuit:{expression:[0,1,2,3,4,5], action:[], detail:[6]},
   npc_pebble: {expression:[0,1,2,3], action:[], detail:[4]},
@@ -757,7 +762,8 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_clover: {expression:[0,1,2,3], action:[], detail:[4,5,6,7]},
   npc_miso:   {expression:[], action:[0,1,2,3,4]},
   npc_button: {expression:[], action:[0,1,2,3,4]},
-  npc_sprout: {expression:[], action:[0,1,2,3,4]},
+  // Panel 1 contains two characters; keep it out of Sprout's identity rig.
+  npc_sprout: {expression:[], action:[0,2,3,4], ignore:[1]},
   npc_bubbles:{expression:[], action:[0,1,2,3,4]}
 });
 
@@ -883,7 +889,8 @@ async function buildOne(id,file,archetype) {
       const aspectRatio=componentBounds.height/Math.max(1,componentBounds.width);
       const relativeHeight=componentBounds.height/Math.max(1,height*lowerCellHeight);
       const relativeWidth=componentBounds.width/Math.max(1,width*lowerCellWidth);
-      const explicitRole=roleOverride?.expression.includes(index)?'expression'
+      const explicitRole=roleOverride?.ignore?.includes(index)?'ignore'
+        :roleOverride?.expression.includes(index)?'expression'
         :roleOverride?.action.includes(index)?'action'
         :roleOverride?.detail?.includes(index)?'detail'
         :undefined;
@@ -891,6 +898,20 @@ async function buildOne(id,file,archetype) {
       // fallback only for future sheets that have not yet received an override.
       const role=explicitRole??(relativeHeight>=0.50||(relativeHeight>=0.45&&aspectRatio>=1.22)?'action':'expression');
       const sourceBounds={left:componentBounds.left,top:componentBounds.top,width:componentBounds.width,height:componentBounds.height};
+      if(role==='ignore'){
+        // Identity-risk panels (an extra character or a species/costume drift)
+        // must be excluded from actor poses AND accessory discovery. Missing
+        // runtime slots then fall back only to this same NPC's own turnaround.
+        detailExclusionBounds.push(componentBounds);
+        lowerPanelClassifications.push({
+          panelIndex:index,classification:'ignored-identity-risk',frameIndex:null,
+          aspectRatio:Number(aspectRatio.toFixed(3)),
+          relativeHeight:Number(relativeHeight.toFixed(3)),
+          relativeWidth:Number(relativeWidth.toFixed(3)),
+          sourceBounds
+        });
+        continue;
+      }
       if(role==='detail'){
         const frameIndex=lowerPanelDetailBounds.length;
         lowerPanelDetailBounds.push(componentBounds);

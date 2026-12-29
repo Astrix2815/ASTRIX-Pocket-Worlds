@@ -68,3 +68,16 @@ All twenty 1024px review sheets were opened and inspected, rather than relying o
 - A Magnific correction batch was attempted on 2026-12-28 using the original five sheets as references. Magnific rejected it before generation because today's free Auto text-to-image allowance is exhausted (zero uses remain until 00:00 UTC); no credits were charged and no retry was made. Keep the five original review sheets unchanged until the free allowance resets or another explicitly available model is approved.
 
 Do not mark any of these five as corrected or owner-approved yet.
+
+
+## Frame-level NPC safety pass — 29 December 2026
+
+The latest generated build report (schema v8) was inspected from the downloadable CI build rather than inferred from the 26-frame atlas count. It contains 80 rigs, but only 60 source grids provide all 8 authored expressions and 8 authored actions; overall the current 80-sheet library yields 516/640 authored expressions and 550/640 authored actions. Missing slots are filled only from the same resident's own face/front/action frame and remain marked as fallback.
+
+The lower-row panel classifier has now been corrected for three identity-risk sheets:
+
+- **Puddle**: preserve the humanoid pond-sprite turnaround as the body identity. Exclude the frog-like lower-row panels from actor/action and accessory discovery; retain the small umbrella close-up as a detail. Action slots now fall back to Puddle's own front-view humanoid instead of switching species.
+- **Wisp**: retain only lower panels 0 and 3 as the visually consistent pale lavender-haired night-light poses. Exclude panels 1, 2 and 4 because their face/costume treatment drifts from the canonical sheet.
+- **Sprout**: retain four single-character action panels and exclude panel 1, which contains two characters.
+
+Browser QA now asserts the exact ignored-panel lists and authored action counts from the generated build report. This does **not** claim that the original source sheets have been corrected: the five Magnific sheets remain owner-review items, and no AI image-generation call was made. The source originals and stable NPC IDs remain unchanged.
