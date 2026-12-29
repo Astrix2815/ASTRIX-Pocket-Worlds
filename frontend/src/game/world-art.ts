@@ -75,7 +75,7 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush';
 
 const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
 const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
@@ -1144,6 +1144,70 @@ export function drawCityFixture(
     }
     stroke(graphics,0xd8b454,2,x-12,y-9,x+12,y-9,0.92);
     pixel(graphics,0x55c8e8,x-2,y-11,4,3,0.98);
+    return;
+  }
+
+  if (type === 'herb-patch' || type === 'wildflower-island' || type === 'clover-patch' || type === 'berry-bush') {
+    oval(graphics,0x344638,x,y+10,42,10,0.2);
+    for(let sprig=0;sprig<7;sprig++){
+      const sx=x-17+sprig*5,sy=y+4-(sprig%3)*4;
+      stroke(graphics,0x477b49,2,sx,sy+7,sx+(sprig%2?3:-3),sy-7,0.94);
+      const leaf=type==='clover-patch'?0x79a95f:type==='berry-bush'?0x4d7547:0x72a45b;
+      pixel(graphics,leaf,sx-4,sy-4,6,4,0.96);
+      pixel(graphics,leaf,sx+1,sy-7,6,4,0.96);
+      if(type==='wildflower-island'){
+        pixel(graphics,sprig%2?0xd88eaa:0xe9b45f,sx-1,sy-11,4,4,0.98);
+        pixel(graphics,0xffe6b4,sx,sy-10,2,2,1);
+      }else if(type==='berry-bush'&&sprig%2===0){
+        pixel(graphics,0xc76e82,sx,sy-2,4,4,0.98);
+        pixel(graphics,0xe7a0a4,sx,sy-2,2,2,0.9);
+      }else if(type==='clover-patch'){
+        pixel(graphics,0x9acb72,sx-2,sy-8,4,4,0.98);
+      }
+    }
+    return;
+  }
+  if (type === 'cattails') {
+    oval(graphics,0x344638,x,y+10,36,9,0.2);
+    for(let stem=0;stem<6;stem++){
+      const sx=x-14+stem*6,top=y-24-(stem%3)*5;
+      stroke(graphics,0x47794b,3,sx,y+5,sx+(stem%2?2:-2),top+8,0.96);
+      pixel(graphics,0x72543a,sx-2,top,4,12,0.98);
+      pixel(graphics,0xb58a59,sx-2,top,2,3,0.96);
+      pixel(graphics,0x8ab16a,sx+(stem%2?2:-4),top+11,5,3,0.92);
+    }
+    return;
+  }
+  if (type === 'fallen-log') {
+    oval(graphics,0x344638,x,y+10,52,10,0.2);
+    rounded(graphics,0x64452f,x-25,y-7,50,16,6);
+    pixel(graphics,0x9b7049,x-22,y-5,42,4,0.96);
+    pixel(graphics,0x49382f,x+17,y-6,8,13,0.98);
+    oval(graphics,0xc39a68,x+20,y-1,8,9,0.98);
+    oval(graphics,0x795438,x+20,y-1,4,5,0.98);
+    pixel(graphics,0x688a52,x-8,y-10,12,4,0.9);
+    pixel(graphics,0x87a85f,x+2,y-9,8,3,0.9);
+    return;
+  }
+  if (type === 'mossy-stone') {
+    oval(graphics,0x344638,x,y+10,44,10,0.2);
+    oval(graphics,0x4e5a50,x,y,34,23,0.98);
+    pixel(graphics,0x89958a,x-12,y-7,14,5,0.96);
+    pixel(graphics,0x667d63,x+2,y-9,12,4,0.98);
+    pixel(graphics,0xa4bc7a,x-9,y-11,8,3,0.94);
+    pixel(graphics,0x3e6a4a,x+10,y-3,9,5,0.96);
+    return;
+  }
+  if (type === 'lily-pad') {
+    oval(graphics,0x2c7180,x,y+5,48,18,0.25);
+    for(let pad=0;pad<4;pad++){
+      const px=x-15+(pad%2)*20,py=y-5+Math.floor(pad/2)*9;
+      oval(graphics,pad%2?0x4f995f:0x70a969,px,py,18,9,0.98);
+      pixel(graphics,0xa8ca78,px-4,py-2,6,2,0.92);
+      pixel(graphics,0x2c7180,px+3,py-4,4,5,0.98);
+    }
+    pixel(graphics,0xe9b45f,x+5,y-10,4,4,0.98);
+    pixel(graphics,0xffe6b4,x+6,y-10,2,2,1);
     return;
   }
 
