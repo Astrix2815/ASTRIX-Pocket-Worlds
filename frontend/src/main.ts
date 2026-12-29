@@ -950,7 +950,7 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
       roomId: invite.roomId,
       expiresAt: invite.expiresAt
     });
-  }).catch((error: unknown) => {
+  }).catch(() => {
     reject('INVITE_FAILED');
   });
 });
