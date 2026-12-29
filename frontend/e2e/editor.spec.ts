@@ -2491,6 +2491,12 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   // Heartroot is a true landmark, so capture it from a camera position beside
   // its root arch rather than relying on a distant district overview.
   await moveNexusPreviewTo(page,40,80);
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-camera-mode','heartroot-landmark');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-nexus-city-camera-zoom',
+    testInfo.project.name==='mobile-chromium'?'0.5':'1.2'
+  );
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-camera-focus-offset-y','264');
   await page.locator('#game-canvas canvas').screenshot({
     path:testInfo.outputPath('nexus-city-heartroot-landmark.png'),
     timeout:15_000

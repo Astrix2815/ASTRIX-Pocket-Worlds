@@ -1,6 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import {
   getNexusCityCameraZoom,
+  getNexusCityCameraFrame,
+  NEXUS_CITY_HEARTROOT_CAMERA_RADIUS,
+  NEXUS_CITY_HEARTROOT_FOCUS_OFFSET_Y,
+  NEXUS_CITY_HEARTROOT_MOBILE_ZOOM,
   NEXUS_CITY_MOBILE_CAMERA_BREAKPOINT,
   NEXUS_CITY_MOBILE_CAMERA_ZOOM,
   NEXUS_CITY_DESKTOP_CAMERA_ZOOM
@@ -23,5 +27,32 @@ describe('Nexus City responsive pixel-grid camera',()=>{
     expect(getNexusCityCameraZoom(-1)).toBe(1.2);
     expect(getNexusCityCameraZoom(Number.NaN)).toBe(1.2);
     expect(getNexusCityCameraZoom(Number.POSITIVE_INFINITY)).toBe(1.2);
+  });
+  it('frames the entire Heartroot on desktop using the full canopy-to-root vertical envelope',()=>{
+    expect(getNexusCityCameraFrame(1440,{x:40,y:80})).toEqual({
+      mode:'heartroot-landmark',zoom:NEXUS_CITY_DESKTOP_CAMERA_ZOOM,
+      focusOffsetY:NEXUS_CITY_HEARTROOT_FOCUS_OFFSET_Y
+    });
+    expect(getNexusCityCameraFrame(1024,{x:40+NEXUS_CITY_HEARTROOT_CAMERA_RADIUS,y:80})).toMatchObject({
+      mode:'heartroot-landmark',zoom:1.2
+    });
+  });
+  it('fits the full Heartroot width and height on a portrait phone',()=>{
+    const frame=getNexusCityCameraFrame(390,{x:40,y:80});
+    expect(frame).toEqual({
+      mode:'heartroot-landmark',zoom:NEXUS_CITY_HEARTROOT_MOBILE_ZOOM,
+      focusOffsetY:NEXUS_CITY_HEARTROOT_FOCUS_OFFSET_Y
+    });
+    expect(704*frame.zoom).toBeLessThan(390);
+    expect(720*frame.zoom).toBeLessThan(844);
+  });
+  it('returns to normal player-follow framing outside the landmark radius',()=>{
+    expect(getNexusCityCameraFrame(390,{x:49,y:80})).toEqual({
+      mode:'city-follow',zoom:NEXUS_CITY_MOBILE_CAMERA_ZOOM,focusOffsetY:0
+    });
+    expect(getNexusCityCameraFrame(1440,{x:40,y:89})).toEqual({
+      mode:'city-follow',zoom:NEXUS_CITY_DESKTOP_CAMERA_ZOOM,focusOffsetY:0
+    });
+    expect(getNexusCityCameraFrame(1440,undefined).mode).toBe('city-follow');
   });
 });

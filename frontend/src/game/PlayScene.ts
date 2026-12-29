@@ -40,7 +40,7 @@ import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChu
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
-import { getNexusCityCameraZoom } from './nexus-city-camera';
+import { getNexusCityCameraFrame, getNexusCityCameraZoom } from './nexus-city-camera';
 import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
@@ -3363,14 +3363,34 @@ export class PlayScene extends Phaser.Scene {
     )
       .setDepth(renderDepth + 5);
     this.playHud?.updatePlayerPosition(this.renderX, this.renderY);
-    this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
+    this.applyCameraFrame(renderPosition);
+  }
+
+  private applyCameraFrame(renderPosition:{x:number;y:number}):void{
+    const camera=this.cameras.main;
+    if(!this.usesNexusIsoProjection()){
+      camera.centerOn(renderPosition.x,renderPosition.y);
+      delete document.documentElement.dataset.nexusCityCameraMode;
+      delete document.documentElement.dataset.nexusCityCameraZoom;
+      delete document.documentElement.dataset.nexusCityCameraFocusOffsetY;
+      return;
+    }
+    const frame=getNexusCityCameraFrame(
+      this.scale.displaySize.width,
+      this.nexusInteriorOverlay?undefined:this.position
+    );
+    if(Math.abs(camera.zoom-frame.zoom)>0.0001)camera.setZoom(frame.zoom);
+    camera.centerOn(renderPosition.x,renderPosition.y-frame.focusOffsetY);
+    document.documentElement.dataset.nexusCityCameraMode=frame.mode;
+    document.documentElement.dataset.nexusCityCameraZoom=String(frame.zoom);
+    document.documentElement.dataset.nexusCityCameraFocusOffsetY=String(frame.focusOffsetY);
   }
 
   private centerCamera(): void {
     const renderPosition = this.usesNexusIsoProjection()
       ? this.getWorldRenderPoint(this.renderX, this.renderY)
       : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
-    this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
+    this.applyCameraFrame(renderPosition);
   }
 
   private updateCameraBounds(): void {
