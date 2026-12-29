@@ -207,8 +207,11 @@ function isValidPlayerCharacterCollection(value, activeId) {
 
 const NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION = 2;
 const NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION = 1;
-const WORLD_LIFE_MISSION_IDS = new Set([
-  "daily-residents", "daily-stroll", "daily-shops", "daily-discoveries"
+const WORLD_LIFE_MISSION_DEFINITIONS = new Map([
+  ["daily-residents", { activityId: "greet-resident", goal: 3, distinctTargets: true }],
+  ["daily-stroll", { activityId: "stroll-together", goal: 10, distinctTargets: undefined }],
+  ["daily-shops", { activityId: "browse-shops", goal: 2, distinctTargets: true }],
+  ["daily-discoveries", { activityId: "hidden-object-hunt", goal: 3, distinctTargets: true }]
 ]);
 const MAX_NEXUS_WORLD_SYSTEMS_BYTES = 384 * 1024;
 const WORLDSEED_PLOT_IDS = new Set([
@@ -448,8 +451,16 @@ function isDailyBoardProgressOrNull(value) {
 function isWorldLifeProgressOrNull(value) {
   return value === null || (
     isValidNexusActivityProgress(value) &&
-    value.missions.length === WORLD_LIFE_MISSION_IDS.size &&
-    value.missions.every((mission) => WORLD_LIFE_MISSION_IDS.has(mission.id))
+    value.missions.length === WORLD_LIFE_MISSION_DEFINITIONS.size &&
+    value.missions.every((mission) => {
+      const expected = WORLD_LIFE_MISSION_DEFINITIONS.get(mission.id);
+      return Boolean(expected) &&
+        mission.activityId === expected.activityId &&
+        mission.goal === expected.goal &&
+        mission.distinctTargets === expected.distinctTargets &&
+        mission.targetId === undefined &&
+        mission.eventId === undefined;
+    })
   );
 }
 function isValidNexusWorldSystems(value) {
