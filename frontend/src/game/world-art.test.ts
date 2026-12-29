@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { quantizePixelColor } from './pixel-art-palette';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getCityFixtureAmbientMotion, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds } from './world-art';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getCityFixtureAmbientMotion, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds } from './world-art';
 
 describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   it('renders Heartroot as a broad stepped canopy with legible timber cabins',()=>{
@@ -18,6 +18,20 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(cabinPixels.length).toBeGreaterThan(20);
     expect(new Set(calls.map(call=>call.color)).size).toBeGreaterThan(18);
     expect(calls.every(call=>[call.x,call.y,call.width,call.height].every(value=>Number.isFinite(value)&&value%2===0))).toBe(true);
+  });
+
+  it('draws a separate seasonal foreground bough for depth-sorted resident occlusion',()=>{
+    const calls:Array<{color:number;x:number;y:number;width:number;height:number;alpha:number}>=[];
+    let color=0,alpha=1;
+    const graphics={
+      fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+      fillRect:(x:number,y:number,width:number,height:number)=>calls.push({color,x,y,width,height,alpha})
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawTreeCanopyForeground(graphics,512,640,'woods-tree-03',{season:'autumn'});
+    expect(calls.length).toBeGreaterThan(35);
+    expect(calls.every(call=>[call.x,call.y,call.width,call.height].every(Number.isFinite))).toBe(true);
+    expect(calls.some(call=>call.y>630&&call.y<650)).toBe(true);
+    expect(new Set(calls.map(call=>call.color)).size).toBeGreaterThan(3);
   });
 
   it('keeps the Heartroot at landmark scale rather than ordinary tree-prop scale',()=>{

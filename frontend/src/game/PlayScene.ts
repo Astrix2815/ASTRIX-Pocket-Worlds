@@ -36,7 +36,7 @@ import { getPlayerCharacterAppearanceCacheKey, type PlayerCharacter } from './pl
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
-import { drawCityFixture, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE } from './world-art';
+import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE } from './world-art';
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
@@ -182,6 +182,7 @@ export class PlayScene extends Phaser.Scene {
   private worldDecorationImages = new Map<string, Phaser.GameObjects.Image>();
   private pendingNexusCityAssets = false;
   private cityFixtureGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private cityTreeCanopyGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private cityFixtureImages = new Map<string, Phaser.GameObjects.Image>();
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcShadowGraphics = new Map<string, Phaser.GameObjects.Graphics>();
@@ -2070,6 +2071,8 @@ export class PlayScene extends Phaser.Scene {
       graphic.destroy();
     }
     this.cityFixtureGraphics.clear();
+    for (const canopy of this.cityTreeCanopyGraphics.values()) canopy.destroy();
+    this.cityTreeCanopyGraphics.clear();
     for (const image of this.cityFixtureImages.values()) image.destroy();
     this.cityFixtureImages.clear();
 
@@ -2177,6 +2180,17 @@ export class PlayScene extends Phaser.Scene {
             // Graphics commands use world coordinates; offset the transformed
             // object so its trunk/ground contact stays pinned to the same tile.
             graphic.setPosition(point.x*(1-treeScale),point.y*(1-treeScale)).setScale(treeScale);
+            const canopy=this.add.graphics();
+            drawTreeCanopyForeground(
+              canopy,point.x,point.y,fixture.id,
+              getNexusWorldAtmosphere(new Date(),this.world.id)
+            );
+            canopy.setPosition(point.x*(1-treeScale),point.y*(1-treeScale))
+              .setScale(treeScale)
+              // The front bough gets its own depth just above the root anchor.
+              // A resident one tile forward still sorts in front of it.
+              .setDepth(this.getWorldRenderDepth(worldX,worldY)+2.25);
+            this.cityTreeCanopyGraphics.set(fixture.id,canopy);
           }
           graphic.setDepth(this.getWorldRenderDepth(worldX, worldY) + 1.5).setVisible(true);
         }
@@ -2285,6 +2299,8 @@ export class PlayScene extends Phaser.Scene {
       );
       const showVector=visible&&!this.cityFixtureImages.has(fixture.id);
       if(graphic.visible!==showVector)graphic.setVisible(showVector);
+      const canopy=this.cityTreeCanopyGraphics.get(fixture.id);
+      if(canopy&&canopy.visible!==showVector)canopy.setVisible(showVector);
     }
     for(const [fixtureId,image] of this.cityFixtureImages){
       const fixture=NEXUS_CITY_FIXTURES.find(item=>item.id===fixtureId);
@@ -3666,6 +3682,8 @@ export class PlayScene extends Phaser.Scene {
       graphic.destroy();
     }
     this.cityFixtureGraphics.clear();
+    for (const canopy of this.cityTreeCanopyGraphics.values()) canopy.destroy();
+    this.cityTreeCanopyGraphics.clear();
     for (const image of this.cityFixtureImages.values()) image.destroy();
     this.cityFixtureImages.clear();
     delete document.documentElement.dataset.nexusBridgeArt;

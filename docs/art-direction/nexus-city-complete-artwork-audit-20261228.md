@@ -97,6 +97,12 @@ No atlas should be loaded as a full-screen map background or blindly cropped by 
 - Keep HUDs compact and readable, controls accessible, NPC names/interactions clear, and map/navigation information useful without covering the city.
 - Validate camera framing, building scale, resident scale, text readability and touch controls on both desktop and mobile screenshots.
 
+## Runtime depth-layer follow-up — 2026-12-29
+
+- District relief adds shallow projection-only mounds to Meadow, Market, Riverside and Whispering Woods while Observatory Hill stays tallest; the Central Atrium/spawn and all water cells stay level.
+- Ordinary tree fixtures now have a separately rendered lower-canopy bough layer. The trunk/crown stay at the ground anchor; the small foreground foliage object gets its own depth just above the root anchor so nearby residents can pass behind or in front according to the isometric ground diagonal.
+- The overlay reuses the same deterministic species ID and seasonal palette family as its parent tree. It adds no collider, tile, navigation rule, stable ID or saved-world field.
+
 ## Acceptance and safety constraints
 
 - No changes to stable world IDs, player saves, NPC IDs, home coordinates, schedules, dialogue keys, navigation/collision grid or world dimensions as a side effect of artwork work.

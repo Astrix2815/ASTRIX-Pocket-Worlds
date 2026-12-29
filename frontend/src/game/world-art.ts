@@ -1067,6 +1067,76 @@ export function drawWorldDecoration(
   }
 }
 
+/**
+ * Foreground leaf fringe for depth-sorted tree overlap. The trunk and crown
+ * remain on the tree's ground depth; this small front bough is a separate
+ * Game Object so a resident standing under the crown can be partially hidden.
+ */
+export function drawTreeCanopyForeground(
+  graphics: Phaser.GameObjects.Graphics,
+  centerX = 0,
+  centerY = 0,
+  identity = '',
+  atmosphere?: Pick<WorldAtmosphere, 'season'>
+): void {
+  const cx=Math.round(centerX),cy=Math.round(centerY);
+  const seed=hashCell(Math.floor(cx/32),Math.floor(cy/32),hashText(identity));
+  const explicitTreeVariant=/^[a-z0-9-]*tree-(\d+)$/.exec(identity);
+  const variant=explicitTreeVariant
+    ? (Number(explicitTreeVariant[1])-1)%12
+    : seed%12;
+  const palettes:readonly (readonly [number,number,number])[]=[
+    [0x315b3e,0x5c8b50,0xa8c879],[0x244f3d,0x397451,0x78ad72],
+    [0x915f71,0xd18d91,0xf0b6a7],[0x75492f,0xa56d43,0xe0a55e],
+    [0x315d59,0x548f7b,0x9ac7a4],[0x754a6e,0xb878a0,0xe6b6c9],
+    [0x6b6334,0xb49a43,0xe5c86d],[0x263f4d,0x3d6570,0x84aeb0],
+    [0x355b39,0x6e9c4d,0xb9d47b],[0x625b2d,0xb39a42,0xe7cf75],
+    [0x75485b,0xb86b70,0xe9a18f],[0x31545a,0x56878a,0xa5c6b6]
+  ];
+  const [sourceShade,sourceBase,sourceLight]=palettes[variant]??palettes[0]!;
+  const season=atmosphere?.season??'summer';
+  const seasonalBase=season==='autumn'?0xc18746:season==='winter'?0x839e91:season==='spring'?0x86b86b:sourceBase;
+  const seasonalLight=season==='autumn'?0xe8bf76:season==='winter'?0xd6e4d9:season==='spring'?0xc5dc91:sourceLight;
+  const seasonalShade=season==='autumn'?0x705139:season==='winter'?0x526f63:season==='spring'?0x4a784e:sourceShade;
+  const shadeColor=mixRgb(sourceShade,seasonalShade,season==='summer'?0.04:0.30);
+  const baseColor=mixRgb(sourceBase,seasonalBase,season==='summer'?0.04:0.24);
+  const lightColor=mixRgb(sourceLight,seasonalLight,season==='summer'?0.04:0.28);
+  const pine=variant===1||variant===7||variant===9;
+  const width=variant===8?84:variant===4?76:68;
+  const y=cy-10;
+
+  // A dark, stepped underside and overlapping leaf pads make the front crown
+  // visibly sit in front of the trunk without adding collision geometry.
+  oval(graphics,shadeColor,cx+2,y+7,width,20,0.96);
+  const lobes=[
+    {x:-28,y:2,w:22,h:14},{x:-12,y:6,w:24,h:16},
+    {x:10,y:5,w:24,h:16},{x:27,y:1,w:18,h:14}
+  ] as const;
+  for(let index=0;index<lobes.length;index++){
+    const lobe=lobes[index]!;
+    if(pine&&index%2===1)continue;
+    const drift=((seed>>>(index*3))&3)-1;
+    oval(graphics,baseColor,cx+lobe.x+drift*2,y+lobe.y,lobe.w,lobe.h,0.98);
+    pixel(graphics,shadeColor,cx+lobe.x+drift*2-2,y+lobe.y+lobe.h-3,Math.max(8,lobe.w-4),3,0.94);
+    if(index!==3){
+      pixel(graphics,lightColor,cx+lobe.x+4+drift*2,y+lobe.y+1,Math.max(6,Math.floor(lobe.w*0.42)),2,0.90);
+    }
+  }
+  pixel(graphics,shadeColor,cx-width/2+8,y+15,width-16,3,0.82);
+  pixel(graphics,baseColor,cx-17,y+13,34,4,0.96);
+  pixel(graphics,lightColor,cx-9,y+12,14,2,0.92);
+  if(season==='spring'){
+    pixel(graphics,0xf0c0b4,cx-21,y+5,4,4,0.96);
+    pixel(graphics,0xffebc7,cx+17,y+8,4,4,0.96);
+  }else if(season==='autumn'){
+    pixel(graphics,0xd99a4c,cx-20,y+7,4,4,0.96);
+    pixel(graphics,0xf0c77b,cx+16,y+5,4,4,0.96);
+  }else if(season==='winter'){
+    pixel(graphics,0xe5eee3,cx-19,y+2,10,2,0.88);
+    pixel(graphics,0xf7faf5,cx+12,y+4,8,2,0.88);
+  }
+}
+
 /** Street furniture is part of the shared starter-city renderer, not saved world data. */
 export function drawCityFixture(
   graphics: Phaser.GameObjects.Graphics,
