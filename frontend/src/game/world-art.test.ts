@@ -103,7 +103,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
         fillStyle:(nextColor:number)=>{color=nextColor;},
         fillRect:(x:number,y:number,width:number,height:number)=>rects.push([color,x,y,width,height])
       } as unknown as import('phaser').GameObjects.Graphics;
-      const atmosphere={season,dayPart:'day',weather:'clear'} as Parameters<typeof drawWorldDecoration>[5];
+      const atmosphere={season,dayPart:'morning',weather:'sunny'} as Parameters<typeof drawWorldDecoration>[5];
       drawWorldDecoration(graphics,'tree',128,160,'woods-tree-03',atmosphere);
       const minX=Math.min(...rects.map(([,x])=>x));
       const maxX=Math.max(...rects.map(([,x,,w])=>x+w));
