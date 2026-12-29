@@ -250,3 +250,13 @@ No fixture IDs/coordinates, map dimensions, ground tiles, road/river routes, col
 The exact-HEAD meadow screenshot showed that the previous 1/16 leaf marks and 1/64 petal clusters still read as tiny dots at the gameplay zoom. The ground layer now uses mutually exclusive, deterministic cluster types at a combined rate of roughly 7% of grass cells: meadow tufts (1/32), fern patches (1/64), moss islands (1/64), and connected three-head wildflower beds (1/128). Each occupies a larger 18–30px visual cluster made from stepped 2px blocks. The former isolated leaf flecks and tiny tile-top flower marks have been removed. The 36 existing legacy flower decorations are redrawn as planted islands with a connected leaf base and three larger blooms; their IDs and coordinates are unchanged.
 
 This is a renderer-only change. No grass/sand/stone/water tile assignments, roads, navigation, resident anchors, estate plots, buildings, gateways, tree anchors or save data change.
+
+
+## 2026-12-29 Heartroot World Tree and living-biome expansion
+
+- Added the Heartroot as a distinct oversized landmark fixture at the southern edge of Central Atrium. Its wide root flare, carved trunk, five-tier canopy and restrained violet heartlight are code-drawn in the existing 2px pixel grid; it is not one of the twelve ordinary tree species.
+- The World Tree reads the live Nexus season and switches canopy palettes for spring blossom, summer jade, autumn amber/copper and winter blue-green/frost.
+- Added a small visual ecosystem around the landmark and across the districts: songbird, nest, butterflies, squirrel, rabbit, pond fish and firefly cluster. These are visual-only fixtures and do not alter collision, navigation or resident anchors.
+- Added the four-season Heartroot lore and four community activities with collectible rewards: Wish Ribbon, Seed Share, Canopy Birdwatch and Pressed Leaf Keepsake.
+- Generated and visually reviewed a 4×3 Magnific reference atlas covering the World Tree seasonal states, wildlife, botanical props, festival dressing and interior prop direction. It is stored in the repository as reference-only; no incomplete atlas cell is blindly sliced or loaded into runtime.
+- Automated tests cover the new fixture renderers and Heartroot's four seasons/activity identities. This does not claim the wildlife is animated or that all indoor prop sets are complete; those remain follow-on runtime art tasks.
