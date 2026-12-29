@@ -412,6 +412,7 @@
                   <small class="play-voice-network-note">Central Lobby presence only shares your display name and location in this room.</small>
                   <button id="play-coop-open" class="button button-primary" type="button">Open co-op activities · 2–8 players</button>
                   <button id="play-astrix-arcade-open" class="button button-quiet" type="button">Open Astral Arcade in Discord</button>
+                <button id="play-nexus-realm-open" class="button button-quiet play-nexus-realm-open" type="button" hidden>Explore the 6 Nexus Realms</button>
                 </details>
                 <details id="play-voice-chat" class="play-voice-chat" hidden aria-label="Voice chat">
                   <summary class="play-voice-heading">
@@ -660,6 +661,21 @@
         <p class="account-privacy-note">Do not share your password. ASTRIX stores your account session with Neon Auth; world documents are stored separately from your login credentials.</p>
       </div>
     </dialog>
+    <dialog id="play-nexus-realm-dialog" class="play-nexus-realm-dialog" aria-labelledby="nexus-realm-title">
+      <div class="play-nexus-realm-shell">
+        <header class="play-nexus-realm-heading">
+          <div>
+            <span class="eyebrow">ASTRIX · MULTIVERSE GATEWAY</span>
+            <h2 id="nexus-realm-title">Nexus Realm Gates</h2>
+            <p id="nexus-realm-subtitle">Travel between six original ASTRIX realms.</p>
+          </div>
+          <button id="nexus-realm-close" class="play-estate-close" type="button" aria-label="Close realm gates">×</button>
+        </header>
+        <p id="nexus-realm-status" class="play-nexus-realm-status" role="status" aria-live="polite"></p>
+        <div id="nexus-realm-cards" class="play-nexus-realm-cards"></div>
+        <p id="nexus-realm-note" class="play-nexus-realm-note">Your position is saved separately in every realm.</p>
+      </div>
+    </dialog>
     <dialog id="play-astrix-arcade-dialog" class="play-astrix-arcade-dialog" aria-labelledby="astrix-arcade-title">
       <div class="play-astrix-arcade-shell">
         <header class="play-astrix-arcade-heading">
@@ -820,6 +836,7 @@
     <script type="module" src="/src/game/nexus-creator-studio-ui.ts"></script>
     <script type="module" src="/src/game/nexus-coop-ui.ts"></script>
     <script type="module" src="/src/game/astrix-arcade-launcher-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-world-travel-ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
