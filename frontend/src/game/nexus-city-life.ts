@@ -91,7 +91,7 @@ const NEXUS_CITY_FESTIVALS:readonly NexusCityFestival[] = Object.freeze([
     {id:'meteor-watch',title:'Meteor Watch',description:'Share the telescope and mark the brightest streak in the night sky.',station:'Upper telescope deck',reward:'Skywatcher pin'}
   ]},
   {id:'harvest',name:'Harvest Market',season:'autumn',month:9,day:22,startHour:10,endHour:18,district:'market-street',description:'Makers and growers share seasonal goods and recipes.',activities:[
-    {id:'market-tasting',title:'Harvest Tasting Table',description:'Sample three local ingredients and vote for the town's seasonal favourite.',station:'Market tasting lane',reward:'Harvest sampler basket'},
+    {id:'market-tasting',title:'Harvest Tasting Table',description:'Sample three local ingredients and vote for the town’s seasonal favourite.',station:'Market tasting lane',reward:'Harvest sampler basket'},
     {id:'recipe-exchange',title:'Recipe Exchange',description:'Contribute a family-style recipe card to the shared market cookbook.',station:'Community kitchen stall',reward:'Keepsake recipe card'},
     {id:'pumpkin-weigh-in',title:'Pumpkin Weigh-In',description:'Estimate the weight of the giant pumpkin before the growers reveal it.',station:'Harvest display square',reward:'Golden gourd ribbon'}
   ]},
