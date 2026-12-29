@@ -59,14 +59,15 @@ export function getNexusIsoDistrictGroundAccent(
   if(!zone)return undefined;
   const seed=hashCell(cellX,cellY);
   switch(zone){
-    // Roughly double the old one-in-64 frequency so each identity motif is
-    // visible in a normal camera view without carpeting the entire district.
-    case 'meadow-homes': return (seed&31)===9?'meadow-clover':undefined;
-    case 'market-street': return (seed&31)===27?'market-leaf':undefined;
+    // The old one-in-32 accents looked too sparse at normal gameplay zoom.
+    // Meadow, market and observatory now carry a more visible motif cadence;
+    // the Woods receives a lush one-in-eight moss undergrowth layer.
+    case 'meadow-homes': return (seed&15)===9?'meadow-clover':undefined;
+    case 'market-street': return (seed&15)===11?'market-leaf':undefined;
     case 'central-atrium': return (seed&31)===19?'atrium-crystal':undefined;
-    case 'observatory-hill': return (seed&31)===9?'observatory-star':undefined;
+    case 'observatory-hill': return (seed&15)===9?'observatory-star':undefined;
     case 'riverside-district': return hasWaterEdge&&(seed&7)===1?'riverside-reeds':undefined;
-    case 'whispering-woods': return (seed&15)===1?'woods-moss':undefined;
+    case 'whispering-woods': return (seed&7)===1?'woods-moss':undefined;
   }
 }
 

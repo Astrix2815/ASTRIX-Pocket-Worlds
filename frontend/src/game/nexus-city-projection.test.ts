@@ -383,7 +383,13 @@ describe('Nexus City soft-isometric projection', () => {
     for(const accent of [
       'meadow-clover','market-leaf','atrium-crystal',
       'observatory-star','riverside-reeds','woods-moss'
-    ])expect(counts.get(accent)??0,accent+' must occur in its district').toBeGreaterThan(5);
+    ])expect(counts.get(accent)??0,accent+' must occur in its district').toBeGreaterThan(20);
+    expect(counts.get('meadow-clover')??0).toBeGreaterThan(150);
+    expect(counts.get('market-leaf')??0).toBeGreaterThan(60);
+    expect(counts.get('atrium-crystal')??0).toBeGreaterThan(60);
+    expect(counts.get('observatory-star')??0).toBeGreaterThan(150);
+    expect(counts.get('riverside-reeds')??0).toBeGreaterThan(100);
+    expect(counts.get('woods-moss')??0).toBeGreaterThan(140);
     for(const count of counts.values())expect(count).toBeGreaterThan(20);
     expect(getNexusIsoDistrictGroundAccent(100,100)).toBe(
       getNexusIsoDistrictGroundAccent(100,100)

@@ -38,3 +38,8 @@ Run TypeScript, unit tests, art-manifest validation, production build, desktop/m
 The source repository already contains a design source for every canonical resident. The 45/80 city-native fallback count must not be described as 45 missing character artworks. The build pipeline compiles 80/80 128×128, 26-frame source-derived rigs, while the city intentionally loads only 35 identities whose source pairing/quality is sufficiently reviewed. The other 45 stay on their native renderer until matching and frame quality are audited. The numbered source library also contains 16 unassigned alternate sheets (10–13 and 61–72); these are candidate alternatives, not missing NPC designs.
 
 This batch keeps all 80 existing source mappings and all 16 alternates intact. CI now exports a 16-sheet alternate contact sheet next to the 80-character source and compiled-rig contact sheets. No image-generation call is made for this audit.
+
+
+## District identity density pass — 29 December 2026
+
+Desktop/mobile QA showed that several regions still read as broad generic lawns even though their props were distinct. The district ground accents are now more visible at gameplay zoom: Meadow clover and Observatory stars use one-in-sixteen masks, Market leaf details use one-in-sixteen, Central Atrium crystals stay one-in-thirty-two to keep the plaza clear, Riverside reeds remain limited to water edges, and Whispering Woods moss increases to one-in-eight. This keeps the six palettes/ground motifs distinct without adding decorative sprites to walkable or collision data. Ordinary tree display scale is now 1.30 (from 1.22), a restrained increase so groves have more canopy presence without turning the trunks into path blockers.

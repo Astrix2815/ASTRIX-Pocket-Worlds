@@ -16,6 +16,8 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
 
 /** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
 export const NEXUS_CITY_BUILDING_DISPLAY_SCALE = 0.84;
+/** Ordinary tree sprites are slightly enlarged so the wooded district reads as a grove at play zoom. */
+export const NEXUS_CITY_TREE_DISPLAY_SCALE=1.30;
 
 export function getNexusCityBuildingDisplayScale(
   sourceWidth:number,
