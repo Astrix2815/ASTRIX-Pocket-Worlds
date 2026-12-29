@@ -689,18 +689,18 @@ export function drawNexusIsoTileTop(
     }else if(detail==='wildflower-bed'){
       // Three connected flower heads rise from a wide green leaf base; none
       // are rendered as solitary pale 2px specks.
-      const x=centerX-14+offsetX,y=centerY-6+offsetY;
+      const x=centerX-10+offsetX,y=centerY-4+offsetY;
       const [petal,core]=getNexusIsoGrassFlowerPalette(season);
-      pixel(graphics,0x355c42,x+2,y+9,24,2,0.48);
-      pixel(graphics,leaf,x+2,y+5,8,5,0.92);
-      pixel(graphics,leafLight,x+4,y+3,6,4,0.94);
-      pixel(graphics,leaf,x+10,y+4,8,6,0.94);
-      pixel(graphics,leafLight,x+14,y+2,6,4,0.94);
-      pixel(graphics,leaf,x+20,y+5,6,4,0.92);
-      const flowers=[{x:x+5,y:y+1},{x:x+13,y:y-2},{x:x+21,y:y+2}];
+      pixel(graphics,0x355c42,x+1,y+7,18,2,0.48);
+      pixel(graphics,leaf,x+2,y+3,8,5,0.92);
+      pixel(graphics,leafLight,x+5,y+1,6,4,0.94);
+      pixel(graphics,leaf,x+9,y+2,8,5,0.94);
+      pixel(graphics,leafLight,x+13,y,6,4,0.94);
+      pixel(graphics,leaf,x+15,y+4,5,4,0.92);
+      const flowers=[{x:x+4,y:y+1},{x:x+10,y:y-2},{x:x+16,y:y+1}];
       for(const bloom of flowers){
-        pixel(graphics,petal,bloom.x-2,bloom.y,6,4,0.96);
-        pixel(graphics,petal,bloom.x,bloom.y-2,4,8,0.96);
+        pixel(graphics,petal,bloom.x-2,bloom.y,4,4,0.96);
+        pixel(graphics,petal,bloom.x,bloom.y-2,4,6,0.96);
         pixel(graphics,core,bloom.x,bloom.y+2,2,2,0.98);
       }
     }
