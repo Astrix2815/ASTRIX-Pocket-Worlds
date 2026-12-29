@@ -1188,7 +1188,7 @@ window.addEventListener('astrix:play-lobby-state', (event) => {
     if (active && playVoiceSection instanceof HTMLDetailsElement) playVoiceSection.open = false;
   }
   if (playLobbyPresence) playLobbyPresence.hidden = !active;
-  if (playNexusRealmOpen) playNexusRealmOpen.hidden = !active;
+  // Realm travel is an offline Nexus City feature; online lobby state must not hide it.
   if (!active) {
     lobbyPresenceClient?.leave();
     lobbyPresenceClient = null;
@@ -2323,6 +2323,7 @@ window.addEventListener('astrix:play-state', (event) => {
     else delete document.documentElement.dataset.previewMode;
   }
   document.documentElement.dataset.playMode = String(active);
+  if (playNexusRealmOpen) playNexusRealmOpen.hidden = !active;
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
   dispatch('astrix:play-map-request', {
