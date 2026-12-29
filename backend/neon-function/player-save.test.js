@@ -91,6 +91,42 @@ function request(method, body, token = "signed-token", path = "/api/player-save"
   });
 }
 
+test("v8 Museum layouts allow canonical Curio pedestal placements only", () => {
+  const valid = playerSave(8);
+  valid.worldSystems.museumGalleryLayouts = [{
+    schemaVersion: 1,
+    source: "astrix-bot-museum",
+    accountLinkId: "abcdef0123456789abcdef01",
+    snapshotId: "snapshot-test-0001",
+    updatedAt: "2026-12-29T03:00:00.000Z",
+    placements: [{
+      canonicalId: "ASTRIX:CUR-001",
+      galleryId: "starbound-atlas",
+      pedestalIndex: 0,
+      placedAt: "2026-12-29T03:00:00.000Z",
+      snapshotId: "snapshot-test-0001"
+    }]
+  }];
+  assert.equal(validatePlayerSaveDocument(valid).ok, true);
+
+  const forgedItem = structuredClone(valid);
+  forgedItem.worldSystems.museumGalleryLayouts[0].placements[0].canonicalId = "HSR:CHAR:robin";
+  assert.equal(validatePlayerSaveDocument(forgedItem).ok, false);
+
+  const duplicateSlot = structuredClone(valid);
+  duplicateSlot.worldSystems.museumGalleryLayouts[0].placements.push({
+    ...duplicateSlot.worldSystems.museumGalleryLayouts[0].placements[0],
+    canonicalId: "ASTRIX:CUR-002"
+  });
+  assert.equal(validatePlayerSaveDocument(duplicateSlot).ok, false);
+
+  const duplicateAccount = structuredClone(valid);
+  duplicateAccount.worldSystems.museumGalleryLayouts.push(
+    structuredClone(duplicateAccount.worldSystems.museumGalleryLayouts[0])
+  );
+  assert.equal(validatePlayerSaveDocument(duplicateAccount).ok, false);
+});
+
 test("validates legacy v2-v7 and complete v8 Player Save documents", () => {
   assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(3)).ok, true);
