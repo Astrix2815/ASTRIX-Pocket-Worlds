@@ -297,9 +297,9 @@ const TERRAIN_TRANSITION_COLORS: Record<TileType, Partial<Record<TileType, numbe
   water: { grass: 0x438291, sand: 0x4b8791, stone: 0x4b808c }
 };
 
-/** Wider transition lips are reserved for water boundaries to soften riverbanks. */
+/** A 12px muted lip eases isometric riverbanks; non-water joins stay fine. */
 export function getNexusIsoTransitionFringeWidth(tile:TileType,neighbour:TileType):number{
-  return tile==='water'||neighbour==='water'?8:4;
+  return tile==='water'||neighbour==='water'?12:4;
 }
 
 function drawIsoTerrainTransitions(
@@ -459,7 +459,8 @@ export function drawNexusIsoTileTop(
   const base = terrainColor(groundTile, patchSeed, season);
   pixelPolygon(graphics, points, base);
   // Sand and stone court margins fade into planted meadow while logical map
-  // cells remain untouched and walkable. Ordinary path cells stay narrow ribbons.
+  // cells remain untouched and walkable. Narrow road cells are a meadow underlay;
+  // the shared Catmull–Rom route overlay paints their sole visible road ribbon.
   if (neighbours && !narrowSandPath && !trimmedCourt && !trimmedPlaza) {
     drawIsoTerrainTransitions(graphics, points, visualTile, neighbours, season);
   }
@@ -486,81 +487,64 @@ export function drawNexusIsoTileTop(
       pixel(graphics, 0xa8b39f, paver.x, paver.y+2, paver.w, 2, 0.44);
     }
     if ((seed & 15) === 3) pixel(graphics, 0xd4d4bd, centerX-18, centerY+5, 4, 2, 0.28);
-  } else if (visualTile === 'sand') {
-    const pathPalette=SEASONAL_PATH_PALETTES[season]??SEASONAL_PATH_PALETTES.summer;
-    const pathBase=pathPalette.surface[seed&3]!;
-    if (narrowSandPath) {
-      // Rounded joins remove the repeated diamond/plank look while retaining
-      // the exact one-cell navigation and collision footprint underneath.
-      const join=[
-        {x:centerX-8,y:centerY-1},{x:centerX-6,y:centerY-4},
-        {x:centerX+6,y:centerY-4},{x:centerX+8,y:centerY-1},
-        {x:centerX+8,y:centerY+1},{x:centerX+6,y:centerY+4},
-        {x:centerX-6,y:centerY+4},{x:centerX-8,y:centerY+1}
-      ];
-      const outerJoin=join.map((point)=>({
-        x:centerX+(point.x-centerX)*1.2,
-        y:centerY+(point.y-centerY)*1.35
-      }));
-      pixelPolygon(graphics,outerJoin,pathPalette.edge,0.28);
-      pixelPolygon(graphics,join,pathBase,0.98);
-
-      const ribbonTo = (endX:number,endY:number,halfWidth=3.8):void => {
-        const dx=endX-centerX,dy=endY-centerY;
-        const length=Math.hypot(dx,dy);
-        if(length<1)return;
-        const nx=-(dy/length)*halfWidth;
-        const ny=(dx/length)*halfWidth;
-        const outerNx=-(dy/length)*(halfWidth+1.15);
-        const outerNy=(dx/length)*(halfWidth+1.15);
-        const polygon=(offsetX:number,offsetY:number)=>[
-          {x:centerX+offsetX,y:centerY+offsetY},
-          {x:endX+offsetX,y:endY+offsetY},
-          {x:endX-offsetX,y:endY-offsetY},
-          {x:centerX-offsetX,y:centerY-offsetY}
-        ];
-        pixelPolygon(graphics,polygon(outerNx,outerNy),pathPalette.edge,0.24);
-        pixelPolygon(graphics,polygon(nx,ny),pathBase,0.98);
-      };
-
-      // Cardinal links receive a soft rounded edge; diagonal links keep the
-      // same visual weight so spline turns do not break into dotted stair-steps.
-      if(neighbours?.north==='sand')ribbonTo(centerX+16,centerY-8);
-      if(neighbours?.east==='sand')ribbonTo(centerX+16,centerY+8);
-      if(neighbours?.south==='sand')ribbonTo(centerX-16,centerY+8);
-      if(neighbours?.west==='sand')ribbonTo(centerX-16,centerY-8);
-      if(neighbours?.northEast==='sand')ribbonTo(centerX+32,centerY,3.6);
-      if(neighbours?.southWest==='sand')ribbonTo(centerX-32,centerY,3.6);
-      if(neighbours?.northWest==='sand')ribbonTo(centerX,centerY-16,3.6);
-      if(neighbours?.southEast==='sand')ribbonTo(centerX,centerY+16,3.6);
-
-      // A few low-contrast grit pixels break up long uniform strips without
-      // turning each 32px logic cell into a visible paving tile.
-      if((seed&7)===1)pixel(graphics,pathPalette.edge,centerX+3,centerY+1,2,2,0.34);
-      if((seed&15)===6)pixel(graphics,0xd1bc92,centerX-4,centerY-1,2,2,0.32);
-    } else {
-      // The only open sand surfaces are the Riverside courtyard and the shore
-      // around its pond. They keep broad ground material and sparse gravel.
-      const grains = [
-        [centerX-18+(seed&7)*2,centerY-2],
-        [centerX-5+((seed>>>4)&7)*2,centerY+5],
-        [centerX+10+((seed>>>8)&3)*2,centerY-5],
-        [centerX+1+((seed>>>12)&7),centerY-1]
-      ];
-      for(let index=0;index<grains.length;index+=1){
-        const [gx,gy]=grains[index]!;
-        pixel(graphics,index&1?0xb58e5c:0xf1d8a5,gx,gy,2,2,0.58);
-      }
-      if((seed&7)===2)pixel(graphics,0xe7d3a5,centerX+14,centerY+1,4,2,0.58);
+  } else if (visualTile === 'sand' && !narrowSandPath) {
+    // Only broad Riverside court/shore sand is painted per tile. Narrow route
+    // cells are intentionally omitted here so the spline overlay has one
+    // continuous, non-duplicated surface instead of chunky tile joins.
+    const grains = [
+      [centerX-18+(seed&7)*2,centerY-2],
+      [centerX-5+((seed>>>4)&7)*2,centerY+5],
+      [centerX+10+((seed>>>8)&3)*2,centerY-5],
+      [centerX+1+((seed>>>12)&7),centerY-1]
+    ];
+    for(let index=0;index<grains.length;index+=1){
+      const [gx,gy]=grains[index]!;
+      pixel(graphics,index&1?0xb58e5c:0xf1d8a5,gx,gy,2,2,0.58);
     }
+    if((seed&7)===2)pixel(graphics,0xe7d3a5,centerX+14,centerY+1,4,2,0.58);
   } else if (visualTile === 'grass') {
-    // Sparse clumps, not a repeated tuft on every diamond, keep large meadows calm.
-    if ((seed & 3) === 0) {
-      const tuftX=centerX-17+((seed>>>3)&15)*2;
-      const tuftY=centerY-1+((seed>>>8)&3)*2;
-      pixel(graphics,0x4c7946,tuftX,tuftY+2,2,4,0.62);
-      pixel(graphics,0x82ad61,tuftX+2,tuftY,2,6,0.72);
-      pixel(graphics,0xb5d183,tuftX+4,tuftY+2,2,4,0.66);
+    // Larger, grouped tufts give broad meadows a readable natural texture
+    // without tinting every tile or making a visible checkerboard.
+    if((seed&7)===0){
+      const clumpX=centerX-16+((seed>>>3)&7)*2;
+      const clumpY=centerY-5+((seed>>>8)&3)*2;
+      const clumpPalette:readonly [number,number,number]=season==='autumn'
+        ? [0x75583b,0xa77e3e,0xd7aa5c]
+        : season==='winter'
+          ? [0x657d63,0x9aa889,0xd0d9c4]
+          : season==='spring'
+            ? [0x46734a,0x77a95f,0xc1d78a]
+            : [0x436f43,0x6d9b52,0xa5c978];
+      const [dark,mid,light]=clumpPalette;
+      pixel(graphics,dark,clumpX+2,clumpY+6,10,2,0.72);
+      pixel(graphics,mid,clumpX,clumpY+4,4,4,0.82);
+      pixel(graphics,mid,clumpX+4,clumpY,4,8,0.88);
+      pixel(graphics,light,clumpX+8,clumpY+2,4,6,0.84);
+      pixel(graphics,light,clumpX+12,clumpY+4,4,4,0.68);
+    }else if((seed&7)===4){
+      const tuftX=centerX-15+((seed>>>3)&7)*2;
+      const tuftY=centerY-2+((seed>>>8)&3)*2;
+      pixel(graphics,0x4c7946,tuftX,tuftY+2,4,2,0.66);
+      pixel(graphics,0x82ad61,tuftX+2,tuftY-2,2,6,0.82);
+      pixel(graphics,0xb5d183,tuftX+4,tuftY,2,4,0.76);
+    }
+    // Small flower beds are more visible than isolated pale flecks at gameplay zoom.
+    if((seed&63)===37){
+      const bloomX=centerX+5+((seed>>>12)&3)*2;
+      const bloomY=centerY-4+((seed>>>16)&3)*2;
+      const petal=season==='autumn'?0xd88c46:season==='winter'?0xe0e7df:season==='spring'?0xe8aabb:0xdca0a6;
+      pixel(graphics,petal,bloomX,bloomY,4,4,0.96);
+      pixel(graphics,petal,bloomX+4,bloomY+2,4,4,0.94);
+      pixel(graphics,petal,bloomX+2,bloomY+4,4,2,0.92);
+      pixel(graphics,season==='autumn'?0xffd17a:0xffe3a0,bloomX+2,bloomY+2,2,2,0.98);
+      pixel(graphics,season==='winter'?0xf0f2e9:0x5d8847,bloomX+4,bloomY+6,2,2,0.92);
+    }
+    if((seed&31)===11){
+      const leafX=centerX+9+((seed>>>11)&3)*2;
+      const leafY=centerY+2+((seed>>>17)&1)*2;
+      const leaf=season==='autumn'?0xb9853f:season==='winter'?0xdfe5dc:0x5d914e;
+      pixel(graphics,leaf,leafX,leafY,6,2,0.78);
+      pixel(graphics,season==='autumn'?0xd7a05a:season==='winter'?0xf0f2e9:0xa9c97a,leafX+2,leafY-2,2,6,0.86);
     }
     if(season==='winter'&&(seed&255)===0x8b){
       const frostX=centerX-20+((seed>>>6)&7)*4;
@@ -600,7 +584,7 @@ export function drawNexusIsoTileTop(
         pixel(graphics,0xf7faf5,centerX-7,centerY-7,6,2,0.82);
       }
     }
-  } else {
+  } else if (visualTile === 'water') {
     // Short horizontal glints suggest shallow moving water; no repeated checker pattern.
     const rippleX=centerX-20+((seed>>>5)&7)*4;
     const rippleY=centerY-4+((seed>>>11)&5)*2;

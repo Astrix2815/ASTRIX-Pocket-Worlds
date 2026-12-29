@@ -148,3 +148,16 @@ Two complete source crops from the reviewed 9×5 path sheet now render the two a
 ## 2026-12-29 runtime correction after CI #2547 visual review
 
 The 2026-12-29 source-crop activation introduced a mixed outdoor visual language in the actual six-district screenshots. It is superseded by the unified code-drawn runtime: 20 hand-authored building blueprints, nine stable-ID gateway designs, eight tree variants across eighteen fixtures, and code-drawn outdoor props/bridges/waterfalls. Only the interiors atlas remains runtime-loaded. Source sheets and their crop mappings are retained for provenance/contact sheets but are not fetched by Play Mode. No tile, map, collision, pathfinding, resident identity, fixture position, stable ID or save data changes. This correction requires a new exact-HEAD desktop/mobile CI run and fresh six-district visual review; it is not an approval that the artwork is complete.
+
+
+## 2026-12-29 visual-review pass 2 — targeted renderer corrections
+
+CI #2623 passed its tests and generated desktop/mobile screenshots, but visual inspection did not meet the art-quality bar. The six districts still showed broad flat lawns, road joins looked segmented where per-tile ribbons overlapped the spline, Riverside water edges remained too abrupt, and native-renderer NPCs read noticeably narrower than the 35 reviewed source rigs.
+
+This follow-up changes only display rendering:
+- Narrow logical sand-road cells now stay as grass underlay; the existing 15 Catmull–Rom route ribbons are their single visible road layer. Open Riverside court/shore sand remains tile-rendered. Collision/navigation and the 120×120 tile map are unchanged.
+- Water/land transition lips increase from 8px to 12px in display space; non-water seams stay at 4px.
+- Grass detail is painted as deterministic 2px-grid clusters, with seasonal palettes and more legible small flower beds. The ground base remains one continuous seasonal meadow color to avoid checkerboard tiling.
+- Native fallback characters get a broader torso and leg proportion while retaining their fixed foot pivot, authoring canvas, identity-specific native pixel designs, and action/emotion logic. No source-rig assignment, NPC identity, palette, save or resident position changes.
+
+Unit tests now cover spline-only road painting, deterministic meadow-cluster density, 12px water transitions and a minimum native torso/head width ratio. Fresh desktop/mobile screenshots for all six districts are still required; this pass does not declare final visual acceptance.

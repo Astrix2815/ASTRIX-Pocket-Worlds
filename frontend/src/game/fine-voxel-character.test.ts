@@ -156,6 +156,22 @@ describe('Nexus native reference-guided pixel character designs', () => {
     expect(new Set(signatures).size).toBe(8);
   });
 
+  it('keeps native fallback torso volume proportionate beside the head at gameplay scale',()=>{
+    let colour=0;
+    const pixels:Array<[number,number,number,number,number]>=[];
+    const graphics={
+      fillStyle:(nextColour:number)=>{colour=nextColour;},
+      fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height])
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawFineVoxelCharacter(graphics,0,120,getWorldCharacter('npc_mira'),0,'down',{emotion:'neutral'});
+    const headRects=pixels.filter(([, ,y])=>y>=96&&y<=108);
+    const torsoRects=pixels.filter(([, ,y])=>y>=109&&y<=118);
+    const headWidth=Math.max(...headRects.map(([, , ,width])=>width));
+    const torsoWidth=Math.max(...torsoRects.map(([, , ,width])=>width));
+    expect(headWidth).toBeGreaterThan(0);
+    expect(torsoWidth).toBeGreaterThanOrEqual(Math.ceil(headWidth*0.56));
+  });
+
   it('renders different full-body native poses for work, rest, reading, gardening, cooking, fishing, stargazing and celebration',()=>{
     const render=(action:'idle'|'sit'|'sleep'|'work_craft'|'read'|'garden'|'cook'|'fish'|'stargaze'|'celebrate')=>{
       let colour=0;

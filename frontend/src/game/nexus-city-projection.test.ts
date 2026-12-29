@@ -91,9 +91,9 @@ describe('Nexus City soft-isometric projection', () => {
   });
 
   it('uses a broad muted shoreline lip only where water meets land',()=>{
-    expect(getNexusIsoTransitionFringeWidth('water','grass')).toBe(8);
-    expect(getNexusIsoTransitionFringeWidth('sand','water')).toBe(8);
-    expect(getNexusIsoTransitionFringeWidth('stone','water')).toBe(8);
+    expect(getNexusIsoTransitionFringeWidth('water','grass')).toBe(12);
+    expect(getNexusIsoTransitionFringeWidth('sand','water')).toBe(12);
+    expect(getNexusIsoTransitionFringeWidth('stone','water')).toBe(12);
     expect(getNexusIsoTransitionFringeWidth('grass','sand')).toBe(4);
     expect(getNexusIsoTransitionFringeWidth('stone','grass')).toBe(4);
   });
@@ -124,24 +124,25 @@ describe('Nexus City soft-isometric projection', () => {
     }
   });
 
-  it('renders rounded natural dirt-path joins without changing the one-cell ground footprint',()=>{
-    let activeColor=0;
-    const pathColor=getNexusIsoPathColor(2,'summer');
-    const pathRects:Array<[number,number,number,number]>=[];
-    const graphics={
-      fillStyle:(color:number)=>{activeColor=color;},
-      fillRect:(x:number,y:number,width:number,height:number)=>{
-        if(activeColor===pathColor)pathRects.push([x,y,width,height]);
-      }
-    } as unknown as import('phaser').GameObjects.Graphics;
-    drawNexusIsoTileTop(graphics,640,320,'sand',20,20);
-    const minX=Math.min(...pathRects.map(([x])=>x));
-    const maxX=Math.max(...pathRects.map(([x,,width])=>x+width));
-    const minY=Math.min(...pathRects.map(([,y])=>y));
-    const maxY=Math.max(...pathRects.map(([,y,,height])=>y+height));
-    expect(pathRects.length).toBeGreaterThan(0);
-    expect(maxX-minX).toBeLessThanOrEqual(20);
-    expect(maxY-minY).toBeLessThanOrEqual(12);
+  it('leaves narrow logical road cells to the single continuous Catmull–Rom overlay',()=>{
+    const routeColors=new Set(['spring','summer','autumn','winter'].map(
+      season=>getNexusIsoPathColor(2,season as 'spring'|'summer'|'autumn'|'winter')
+    ));
+    const render=(neighbours:{north?:'sand';east?:'sand';south?:'sand';west?:'sand';northEast?:'sand';southEast?:'sand';southWest?:'sand';northWest?:'sand'})=>{
+      let activeColor=0;
+      const roadRects:Array<[number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(color:number)=>{activeColor=color;},
+        fillRect:(x:number,y:number,width:number,height:number)=>{
+          if(routeColors.has(activeColor))roadRects.push([x,y,width,height]);
+        }
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawNexusIsoTileTop(graphics,640,320,'sand',20,20,neighbours);
+      return roadRects;
+    };
+    expect(render({})).toHaveLength(0);
+    expect(render({north:'sand',east:'sand'})).toHaveLength(0);
+    expect(render({northEast:'sand',southWest:'sand',northWest:'sand',southEast:'sand'})).toHaveLength(0);
     for(const season of ['spring','summer','autumn','winter'] as const){
       expect(getNexusIsoPathColor(0,season)).toBeDefined();
     }
@@ -211,6 +212,35 @@ describe('Nexus City soft-isometric projection', () => {
     expect(snowRects.every(([, ,width,height])=>width>=4&&height>=2&&width%2===0&&height%2===0)).toBe(true);
   });
 
+  it('paints deterministic grouped grass clusters and flower beds across open meadow cells',()=>{
+    const accentColors=new Set([0x436f43,0x6d9b52,0xa5c978,0xffe3a0]);
+    const render=(cellX:number,cellY:number)=>{
+      let activeColor=0;
+      const accents:Array<[number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(color:number)=>{activeColor=color;},
+        fillRect:(x:number,y:number,width:number,height:number)=>{
+          if(accentColors.has(activeColor))accents.push([activeColor,x,y,width,height]);
+        }
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawNexusIsoTileTop(graphics,640,320,'grass',cellX,cellY,undefined,'summer');
+      return accents;
+    };
+    expect(render(17,23)).toEqual(render(17,23));
+    let grassClusterRoots=0;
+    let flowerCentres=0;
+    for(let y=0;y<48;y++){
+      for(let x=0;x<48;x++){
+        for(const [color] of render(x,y)){
+          if(color===0x436f43)grassClusterRoots+=1;
+          if(color===0xffe3a0)flowerCentres+=1;
+        }
+      }
+    }
+    expect(grassClusterRoots).toBeGreaterThan(150);
+    expect(flowerCentres).toBeGreaterThan(15);
+  });
+
   it('keeps grass one continuous seasonal meadow colour while clustering harder materials',()=>{
     expect(getNexusIsoTerrainPatchSeed('grass',0,0)).toBe(0);
     expect(getNexusIsoTerrainPatchSeed('grass',3,3)).toBe(0);
@@ -240,43 +270,6 @@ describe('Nexus City soft-isometric projection', () => {
     drawNexusIsoTileTop(plain.graphics,640,320,'grass',20,20);
     drawNexusIsoTileTop(blended.graphics,640,320,'grass',20,20,{north:'sand'});
     expect(blended.rects.length).toBeGreaterThan(plain.rects.length);
-  });
-
-  it('connects diagonal packed-earth neighbours with narrow continuous ribbons',()=>{
-    const pathColor=getNexusIsoPathColor(2,'summer');
-    const render=(neighbours:{northEast?:'sand';southEast?:'sand';southWest?:'sand';northWest?:'sand'})=>{
-      let activeColor=0;
-      const rects:Array<[number,number,number,number]>=[];
-      const graphics={
-        fillStyle:(color:number)=>{activeColor=color;},
-        fillRect:(x:number,y:number,width:number,height:number)=>{
-          if(activeColor===pathColor)rects.push([x,y,width,height]);
-        }
-      } as unknown as import('phaser').GameObjects.Graphics;
-      drawNexusIsoTileTop(graphics,640,320,'sand',20,20,neighbours);
-      return rects;
-    };
-    const plain=render({});
-    const northEast=render({northEast:'sand'});
-    const southWest=render({southWest:'sand'});
-    const northWest=render({northWest:'sand'});
-    const southEast=render({southEast:'sand'});
-    const extents=(rects:Array<[number,number,number,number]>)=>({
-      left:Math.min(...rects.map(([x])=>x)),
-      right:Math.max(...rects.map(([x,,width])=>x+width)),
-      top:Math.min(...rects.map(([,y])=>y)),
-      bottom:Math.max(...rects.map(([,y,,height])=>y+height))
-    });
-    const base=extents(plain);
-    expect(extents(northEast).right).toBeGreaterThan(base.right);
-    expect(extents(southWest).left).toBeLessThan(base.left);
-    expect(extents(northWest).top).toBeLessThan(base.top);
-    expect(extents(southEast).bottom).toBeGreaterThan(base.bottom);
-    const horizontalBridge=extents(northEast.slice(plain.length));
-    const verticalBridge=extents(northWest.slice(plain.length));
-    expect(horizontalBridge.right-horizontalBridge.left).toBeGreaterThan(horizontalBridge.bottom-horizontalBridge.top);
-    expect(verticalBridge.bottom-verticalBridge.top).toBeGreaterThan(verticalBridge.right-verticalBridge.left);
-    expect(render({northEast:'sand'})).toEqual(render({northEast:'sand'}));
   });
 
   it('draws contact shadows as four crisp pixel-snapped rows', () => {

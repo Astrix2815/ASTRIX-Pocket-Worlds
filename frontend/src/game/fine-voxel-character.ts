@@ -366,9 +366,11 @@ export function drawFineVoxelCharacter(
   const bodyBase = character.bodyBase ?? 'standard';
   const bodyScaleY = bodyBase === 'petite' ? 0.84 : bodyBase === 'tall' ? 1.14 : 1;
   const headScale = bodyBase === 'petite' ? 0.76 : bodyBase === 'tall' ? 0.68 : 0.72;
-  const shoulderScale = bodyBase === 'petite' ? 0.32 : bodyBase === 'tall' ? 0.42 : 0.36;
+  // Native fallbacks were reading as narrow blocks beside the reviewed source rigs.
+  // Broaden torso/leg planes while retaining the 16×32 authoring canvas and foot pivot.
+  const shoulderScale = bodyBase === 'petite' ? 0.44 : bodyBase === 'tall' ? 0.54 : 0.50;
   const armScale = bodyBase === 'petite' ? 0.68 : bodyBase === 'tall' ? 0.78 : 0.74;
-  const legScale = bodyBase === 'petite' ? 0.64 : bodyBase === 'tall' ? 1 : 0.82;
+  const legScale = bodyBase === 'petite' ? 0.70 : bodyBase === 'tall' ? 0.98 : 0.90;
   const hairStyle = styleIndices.hair;
   const outfitStyle = styleIndices.outfit;
   const accessoryStyle = styleIndices.accessory;
