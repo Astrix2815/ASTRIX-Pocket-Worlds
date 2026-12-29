@@ -2406,7 +2406,7 @@ export class PlayScene extends Phaser.Scene {
       let emotionImage=this.npcEmotionImages.get(decoration.id);
       if(textureKey&&this.textures.exists(textureKey)&&authoredEmotionFrame!==undefined){
         if(!emotionImage||!emotionImage.scene){
-          emotionImage=this.add.sprite(0,this.getNpcActorEmotionAnchorY(npcId),textureKey,authoredEmotionFrame)
+          emotionImage=this.add.sprite(0,this.getNpcActorEmotionAnchorY(decoration.id),textureKey,authoredEmotionFrame)
             .setOrigin(0.5,0)
             .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
@@ -2416,7 +2416,7 @@ export class PlayScene extends Phaser.Scene {
             .setFrame(authoredEmotionFrame)
             .setOrigin(0.5,0)
             .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
-            .setPosition(0,this.getNpcActorEmotionAnchorY(npcId))
+            .setPosition(0,this.getNpcActorEmotionAnchorY(decoration.id))
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
             .setVisible(true);
         }
