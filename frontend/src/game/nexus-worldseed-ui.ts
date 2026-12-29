@@ -116,6 +116,17 @@ function saveGarden(state: SavedWorldseedGarden): void {
     }
   }
 }
+let dailyGardenActionSequence = 0;
+function recordDailyGardenAction(action: 'plant' | 'crossbreed' | 'water' | 'harvest', plotId: string): void {
+  dailyGardenActionSequence += 1;
+  window.dispatchEvent(new CustomEvent('astrix:daily-activity-action', {
+    detail: {
+      actionId: 'garden:' + action + ':' + plotId + ':' + Math.floor(Date.now()) + ':' + dailyGardenActionSequence,
+      activityIds: ['tend-garden']
+    }
+  }));
+}
+
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, label: string): HTMLElementTagNameMap[K] {
   const item = document.createElement(tag);
   item.className = className;
@@ -210,6 +221,7 @@ function render(): void {
         try {
           saved.garden = plantWorldseed(saved.garden, plotId, selectedSeed, nowIso(), currentSeason);
           saveGarden(saved);
+          recordDailyGardenAction('plant', plotId);
           status.textContent = copy.planted;
           render();
         } catch (error) { status.textContent = error instanceof Error ? error.message : copy.error; }
@@ -221,6 +233,7 @@ function render(): void {
         try {
           saved.garden = crossbreedWorldseed(saved.garden, plotId, selectedParents[0], selectedParents[1], nowIso());
           saveGarden(saved);
+          recordDailyGardenAction('crossbreed', plotId);
           status.textContent = copy.planted;
           render();
         } catch (error) { status.textContent = error instanceof Error ? error.message : copy.error; }
@@ -233,6 +246,7 @@ function render(): void {
         try {
           saved.garden = waterWorldseed(saved.garden, plotId, nowIso());
           saveGarden(saved);
+          recordDailyGardenAction('water', plotId);
           status.textContent = copy.watered;
           render();
         } catch (error) { status.textContent = error instanceof Error ? error.message : copy.error; }
@@ -253,6 +267,7 @@ function render(): void {
           };
           try {
             saveGarden(saved);
+            recordDailyGardenAction('harvest', plotId);
             status.textContent = copy.harvested;
             render();
           } catch (error) { status.textContent = error instanceof Error ? error.message : copy.error; }
