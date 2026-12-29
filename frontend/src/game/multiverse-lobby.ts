@@ -1,7 +1,8 @@
 import { createWorld, type DecorationType, type PlacedDecoration, type WorldDocument } from '../core/world';
 import type { CityFixtureType } from './world-art';
-import { getNexusCityResidentPositions } from './nexus-city-life';
+import { getNexusCityResidentPositions, type NexusCityFestivalId } from './nexus-city-life';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
+import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 
 export interface LobbyGateway {
   id: string;
@@ -18,9 +19,16 @@ export interface LobbyCityFixture {
   type: CityFixtureType;
   x: number;
   y: number;
+  /** Seasonal set dressing is rendered only on its matching town festival. */
+  festival?: NexusCityFestivalId;
 }
 
 export const NEXUS_CITY_SIZE = Object.freeze({ width: 120, height: 120, tileSize: 32 });
+
+/** Legacy saved tree anchors now visually covered by the newer spaced woods perimeter. */
+export function isNexusCityLegacyTreeDecorationId(decorationId:string):boolean{
+  return /^city-tree-\d+$/.test(decorationId);
+}
 export const NEXUS_CITY_SPAWN = Object.freeze({ x: 65, y: 65 });
 
 export interface NexusCityPreviewDistrict {
@@ -65,6 +73,11 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id: 'market-stall-b', type: 'market-stall', x: 72, y: 8 },
   { id: 'market-stall-c', type: 'market-stall', x: 48, y: 34 },
   { id: 'market-stall-d', type: 'market-stall', x: 72, y: 34 },
+  // The unused cells in the sixteen-piece art sheet now become lived-in market props.
+  { id: 'market-cafe-table-west', type: 'cafe-table', x: 56, y: 28 },
+  { id: 'market-cafe-table-east', type: 'cafe-table', x: 64, y: 28 },
+  { id: 'market-flower-cart', type: 'flower-cart', x: 40, y: 24 },
+  { id: 'atrium-notice-board', type: 'notice-board', x: 48, y: 84 },
   { id: 'meadow-planter-a', type: 'planter', x: 8, y: 34 },
   { id: 'meadow-planter-b', type: 'planter', x: 32, y: 34 },
   { id: 'river-bridge-west', type: 'bridge', x: 40, y: 92 },
@@ -189,32 +202,61 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-south-moonflower-bed',type:'flower-bed',x:100,y:116 },
   { id:'woods-north-clearing-shrub',type:'shrub',x:100,y:80 },
   { id:'woods-east-approach-planter',type:'planter',x:116,y:100 },
-  // Mature atlas-derived trees form a layered perimeter and a dense grove.
-  // These are purely visual: no saved decoration or collision footprint changes.
-  { id:'woods-tree-01',type:'tree',x:88,y:76 },
-  { id:'woods-tree-02',type:'tree',x:92,y:76 },
-  { id:'woods-tree-03',type:'tree',x:96,y:76 },
-  { id:'woods-tree-04',type:'tree',x:104,y:76 },
-  { id:'woods-tree-05',type:'tree',x:108,y:76 },
-  { id:'woods-tree-06',type:'tree',x:112,y:76 },
-  { id:'woods-tree-07',type:'tree',x:88,y:80 },
-  { id:'woods-tree-08',type:'tree',x:92,y:80 },
-  { id:'woods-tree-09',type:'tree',x:96,y:80 },
-  { id:'woods-tree-10',type:'tree',x:104,y:80 },
-  { id:'woods-tree-11',type:'tree',x:108,y:80 },
-  { id:'woods-tree-12',type:'tree',x:112,y:80 },
-  { id:'woods-tree-13',type:'tree',x:88,y:84 },
-  { id:'woods-tree-14',type:'tree',x:92,y:84 },
-  { id:'woods-tree-15',type:'tree',x:96,y:84 },
-  { id:'woods-tree-16',type:'tree',x:104,y:84 },
-  { id:'woods-tree-17',type:'tree',x:108,y:84 },
-  { id:'woods-tree-18',type:'tree',x:112,y:84 },
-  { id:'woods-tree-19',type:'tree',x:88,y:88 },
-  { id:'woods-tree-20',type:'tree',x:92,y:88 },
-  { id:'woods-tree-21',type:'tree',x:96,y:88 },
-  { id:'woods-tree-22',type:'tree',x:104,y:88 },
-  { id:'woods-tree-23',type:'tree',x:108,y:88 },
-  { id:'woods-tree-24',type:'tree',x:112,y:88 },
+  // Eight identity-stable pixel trees frame the woods clearing; two sit nearer the camera-facing edges for visible canopy coverage.
+  // These remain visual-only decorations and do not create collision or navigation blockers.
+  { id:'woods-tree-01',type:'tree',x:92,y:100 },
+  { id:'woods-tree-02',type:'tree',x:112,y:100 },
+  { id:'woods-tree-03',type:'tree',x:80,y:80 },
+  { id:'woods-tree-04',type:'tree',x:116,y:80 },
+  { id:'woods-tree-05',type:'tree',x:80,y:96 },
+  { id:'woods-tree-06',type:'tree',x:116,y:96 },
+  { id:'woods-tree-07',type:'tree',x:88,y:108 },
+  { id:'woods-tree-08',type:'tree',x:104,y:112 },
+  { id:'meadow-tree-09',type:'tree',x:6,y:14 },
+  { id:'market-tree-10',type:'tree',x:90,y:6 },
+  { id:'riverside-tree-11',type:'tree',x:6,y:90 },
+  { id:'observatory-tree-12',type:'tree',x:116,y:6 },
+  { id:'nexus-world-tree',type:'world-tree',x:40,y:80 },
+  { id:'world-tree-songbird',type:'songbird',x:32,y:72 },
+  { id:'world-tree-bird-nest',type:'bird-nest',x:48,y:68 },
+  { id:'world-tree-butterfly-a',type:'butterfly',x:30,y:84 },
+  { id:'world-tree-butterfly-b',type:'butterfly',x:50,y:84 },
+  { id:'world-tree-squirrel',type:'squirrel',x:48,y:88 },
+  { id:'meadow-rabbit',type:'rabbit',x:20,y:30 },
+  { id:'riverside-pond-fish',type:'pond-fish',x:20,y:108 },
+  { id:'woods-firefly-cluster',type:'firefly-cluster',x:104,y:100 },
+  // A light canopy layer in the other districts breaks up long green corridors.
+  // These fixtures are visual-only and do not move residents or building footprints.
+  { id:'meadow-tree-west-edge',type:'tree',x:2,y:24 },
+  { id:'meadow-tree-east-edge',type:'tree',x:38,y:24 },
+  { id:'market-tree-west-edge',type:'tree',x:38,y:20 },
+  { id:'market-tree-east-edge',type:'tree',x:82,y:20 },
+  { id:'atrium-tree-west-edge',type:'tree',x:38,y:52 },
+  { id:'atrium-tree-east-edge',type:'tree',x:82,y:52 },
+  { id:'observatory-tree-west-approach',type:'tree',x:82,y:56 },
+  { id:'observatory-tree-east-approach',type:'tree',x:114,y:68 },
+  { id:'riverside-tree-west-bank',type:'tree',x:2,y:96 },
+  { id:'riverside-tree-west-south-bank',type:'tree',x:2,y:108 },
+  // Four-season town props, layered at the district edges as visual-only dressing.
+  { id:'meadow-fern-garden',type:'fern',x:10,y:24 },
+  { id:'meadow-bloomlight-arch',type:'flower-arch',x:20,y:56,festival:'bloomlight' },
+  { id:'market-harvest-crates',type:'harvest-crate',x:60,y:18,festival:'harvest' },
+  { id:'market-festival-bunting',type:'festival-bunting',x:60,y:4,festival:'harvest' },
+  { id:'atrium-seasonal-bunting',type:'festival-bunting',x:60,y:96,festival:'snowglow' },
+  { id:'observatory-star-map-table',type:'star-map-table',x:100,y:36,festival:'starfall' },
+  { id:'riverside-flower-arch',type:'flower-arch',x:20,y:96,festival:'bloomlight' },
+  { id:'woods-mushroom-ring',type:'mushroom-cluster',x:100,y:104 },
+  { id:'woods-snowglow-snowman',type:'snowman',x:108,y:88,festival:'snowglow' },
+  { id:'woods-autumn-pumpkin-crate',type:'pumpkin-crate',x:88,y:112,festival:'harvest'},
+  { id:'meadow-herb-patch',type:'herb-patch',x:24,y:14 },
+  { id:'meadow-wildflower-island',type:'wildflower-island',x:28,y:28 },
+  { id:'market-clover-border',type:'clover-patch',x:88,y:24 },
+  { id:'market-berry-bush',type:'berry-bush',x:84,y:30 },
+  { id:'riverside-cattails',type:'cattails',x:28,y:108 },
+  { id:'riverside-lily-pad',type:'lily-pad',x:12,y:104 },
+  { id:'woods-fallen-log',type:'fallen-log',x:96,y:116 },
+  { id:'woods-mossy-stone',type:'mossy-stone',x:84,y:96}
+
 ] as const;
 
 function paintRect(
@@ -292,17 +334,7 @@ function paintSplinePath(
   width: number,
   tile: 'stone' | 'sand' | 'water'
 ): void {
-  if (points.length < 3) { paintPath(world, points, width, tile); return; }
-  const samples: (readonly [number, number])[] = [];
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const p0=points[Math.max(0,index-1)]!,p1=points[index]!,p2=points[index+1]!,p3=points[Math.min(points.length-1,index+2)]!;
-    for (let step=0;step<=12;step++) {
-      if(index>0&&step===0)continue;
-      const t=step/12,t2=t*t,t3=t2*t;
-      const catmull=(a:number,b:number,c:number,d:number)=>0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);
-      samples.push([Math.round(catmull(p0[0],p1[0],p2[0],p3[0])),Math.round(catmull(p0[1],p1[1],p2[1],p3[1]))]);
-    }
-  }
+  const samples=sampleNexusCitySpline(points,12).map(({x,y})=>[Math.round(x),Math.round(y)] as const);
   paintPath(world,samples,width,tile);
 }
 
@@ -338,34 +370,17 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintRect(world, 0, 0, 2, 120, 'water');
   paintRect(world, 118, 0, 2, 120, 'water');
 
-  // The two civic avenues are broad enough to read as continuous walkable roads
-  // in the 64×32 isometric projection instead of one-cell zigzag ribbons.
-  paintSplinePath(world, [[60,2],[58,14],[60,27],[59,40],[60,52],[60,60],[62,73],[59,87],[61,103],[60,118]], 2, 'sand');
-  paintSplinePath(world, [[2,60],[15,58],[29,60],[43,62],[60,60],[76,58],[90,60],[104,62],[118,60]], 2, 'sand');
-
-  // Branch paths make each district reachable without filling its garden clearing.
-  paintSplinePath(world, [[20,2],[22,13],[20,24],[26,34],[37,43],[48,52],[60,60]], 1, 'sand');
-  paintSplinePath(world, [[44,20],[50,18],[60,20],[70,18],[78,20]], 1, 'sand');
-  paintSplinePath(world, [[100,2],[98,12],[100,22],[95,32],[88,42],[77,52],[60,60]], 1, 'sand');
-  paintSplinePath(world, [[12,108],[22,106],[31,101],[37,96],[40,92],[44,86],[52,74],[60,60]], 1, 'sand');
-  paintSplinePath(world, [[118,108],[106,108],[94,104],[86,98],[80,92],[76,86],[68,76],[60,60]], 1, 'sand');
-
-  // Short neighborhood loops and garden promenades add variety without paving
-  // over resident homes, farm plots or the green spaces between districts.
-  paintSplinePath(world, [[8,32],[14,30],[22,31],[30,30],[36,26]], 1, 'sand');
-  paintSplinePath(world, [[84,32],[92,30],[104,31],[112,28]], 1, 'sand');
-  paintSplinePath(world, [[8,88],[18,90],[30,88],[38,82]], 1, 'sand');
-  paintSplinePath(world, [[84,82],[94,84],[104,86],[114,84]], 1, 'sand');
-  paintSplinePath(world, [[32,40],[37,43],[40,49],[41,56],[45,60]], 1, 'sand');
-  paintSplinePath(world, [[88,40],[83,44],[80,50],[79,56],[75,60]], 1, 'sand');
-  paintSplinePath(world, [[34,82],[39,87],[41,94],[39,101],[34,106]], 1, 'sand');
-  paintSplinePath(world, [[86,82],[81,87],[79,94],[81,101],[86,106]], 1, 'sand');
+  // Main avenues, district branches and garden promenades share one authored
+  // spline source with the continuous isometric road overlay. The map is still
+  // rasterized to the original one-cell-wide walkability paths.
+  for(const route of NEXUS_CITY_SAND_ROUTES)paintSplinePath(world,route,1,'sand');
 
   // Compact civic courts: the plaza, market forecourt and observatory terrace.
-  paintEllipse(world, 60, 60, 6.2, 5.0, 'stone');
-  paintEllipse(world, 60, 20, 5.5, 3.2, 'stone');
-  paintEllipse(world, 100, 20, 6.0, 6.0, 'stone');
-  paintEllipse(world, 20, 100, 6.0, 3.4, 'sand');
+  paintEllipse(world, 60, 60, 5.5, 4.6, 'stone');
+  // Compact market court leaves room for planted edges and clear storefront approaches.
+  paintEllipse(world, 60, 20, 3.5, 2.0, 'stone');
+  paintEllipse(world, 100, 20, 5.2, 5.2, 'stone');
+  paintEllipse(world, 20, 100, 4.8, 2.8, 'sand');
 
   // Riverside pond with a pale stone lip; its eastern edge stays clear of the
   // original resident anchors at x=14 and the waterfront footpath.
@@ -377,7 +392,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   // The Riverside pond feeds a continuous one-cell creek through the south
   // greenway. Both bridge fixtures sit directly on water and are the only
   // walkable crossings, so the scenery and collision map describe the same river.
-  paintSplinePath(world, [[8,94],[16,96],[25,96],[34,94],[40,92],[50,90],[60,90],[70,92],[80,92],[90,96],[100,99],[110,98],[118,94]], 1, 'water');
+  paintSplinePath(world,NEXUS_CITY_RIVER_ROUTE,1,'water');
   for (const gateway of MULTIVERSE_GATEWAYS) {
     addDecoration(world, 'lobby-portal-' + gateway.id, 'portal', gateway.x, gateway.y);
   }

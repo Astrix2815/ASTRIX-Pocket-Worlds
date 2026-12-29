@@ -2745,3 +2745,34 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
   .play-museum-visitor-galleries { grid-template-columns:1fr; }
 }
 
+/* Internal Nexus Realm Gates — six original playable destinations, responsive and localized. */
+.play-nexus-realm-dialog {
+  width:min(900px,calc(100vw - 24px)); max-width:900px;
+  max-height:min(900px,calc(100dvh - 24px)); padding:0; overflow:hidden;
+  border:1px solid rgba(85,200,232,.42); border-radius:18px;
+  color:#f3f1ff; background:linear-gradient(145deg,#191b2b,#101522 70%,#15202e);
+  box-shadow:0 28px 90px rgba(0,0,0,.62);
+}
+.play-nexus-realm-dialog::backdrop { background:rgba(5,7,16,.78); backdrop-filter:blur(5px); }
+.play-nexus-realm-shell { display:grid; gap:13px; max-height:min(900px,calc(100dvh - 24px)); overflow:auto; padding:20px; }
+.play-nexus-realm-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.play-nexus-realm-heading h2 { margin:4px 0; color:#f3f1ff; font-size:clamp(19px,3vw,25px); }
+.play-nexus-realm-heading p { margin:0; color:#a7a9c2; font-size:10px; line-height:1.5; }
+.play-nexus-realm-status { margin:0; padding:9px 12px; border:1px solid rgba(85,200,232,.22); border-radius:9px; color:#cceff7; background:rgba(85,200,232,.06); font-size:10px; }
+.play-nexus-realm-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.nexus-realm-card { display:grid; align-content:start; gap:8px; min-width:0; padding:13px; border:1px solid rgba(155,123,255,.24); border-radius:12px; background:linear-gradient(145deg,rgba(155,123,255,.075),rgba(255,255,255,.025)); }
+.nexus-realm-card-title { margin:0; color:#e9e5ff; font-size:13px; }
+.nexus-realm-card-copy { min-height:32px; margin:0; color:#a7a9c2; font-size:10px; line-height:1.5; }
+.nexus-realm-card-pillars { color:#b9dce7; font-size:9px; line-height:1.45; }
+.nexus-realm-card-meta { margin:0; padding-top:6px; border-top:1px solid rgba(167,169,194,.13); color:#c5c4dc; font-size:9px; font-variant-numeric:tabular-nums; }
+.nexus-realm-card-activities { color:#8e91ae; font-size:9px; }
+.nexus-realm-enter { width:100%; min-height:34px; font-size:10px; }
+.play-nexus-realm-note { margin:0; padding-top:9px; border-top:1px solid rgba(167,169,194,.14); color:#a7a9c2; font-size:9px; line-height:1.5; }
+#play-nexus-realm-open { width:100%; margin-top:8px; font-size:10px; }
+@media(max-width:620px) {
+  .play-nexus-realm-shell { gap:10px; padding:14px; }
+  .play-nexus-realm-cards { grid-template-columns:1fr; }
+  .nexus-realm-card-copy { min-height:0; }
+}
+
+.play-nexus-realm-open { width:100%; margin-top:8px; font-size:10px; }

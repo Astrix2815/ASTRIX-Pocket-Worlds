@@ -748,8 +748,13 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_nori:   {expression:[], action:[0,1,2,3,4,5,6]},
   npc_tofu:   {expression:[], action:[0,1,2,3,4]},
   npc_kiko:   {expression:[], action:[0,1,2,4,5]},
-  npc_puddle: {expression:[], action:[0,1,2,3,5,6]},
-  npc_wisp:   {expression:[], action:[0,1,2,3,4]},
+  // Puddle's lower-row frog-like poses conflict with the canonical humanoid
+  // pond-sprite turnaround. Keep the umbrella close-up as a detail, but never
+  // feed those alternate species poses into the 26-frame actor rig.
+  npc_puddle: {expression:[], action:[], detail:[1], ignore:[0,2,3,5,6]},
+  // Only two Wisp action panels preserve the pale lavender-haired night-light
+  // identity. Three costume/face-drift panels are explicitly excluded.
+  npc_wisp:   {expression:[], action:[0,3], ignore:[1,2,4]},
   npc_sunny:  {expression:[], action:[0,1,2,3,4,5]},
   npc_biscuit:{expression:[0,1,2,3,4,5], action:[], detail:[6]},
   npc_pebble: {expression:[0,1,2,3], action:[], detail:[4]},
@@ -757,7 +762,8 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_clover: {expression:[0,1,2,3], action:[], detail:[4,5,6,7]},
   npc_miso:   {expression:[], action:[0,1,2,3,4]},
   npc_button: {expression:[], action:[0,1,2,3,4]},
-  npc_sprout: {expression:[], action:[0,1,2,3,4]},
+  // Panel 1 contains two characters; keep it out of Sprout's identity rig.
+  npc_sprout: {expression:[], action:[0,2,3,4], ignore:[1]},
   npc_bubbles:{expression:[], action:[0,1,2,3,4]}
 });
 
