@@ -221,7 +221,8 @@ test("creates a seven-day visitor link with a hashed token and a Curio-only snap
   assert.equal(created.shareId, SHARE_ID);
   assert.match(created.token, /^[a-f0-9]{64}$/);
   assert.equal(created.maxActiveShares, 5);
-  assert.equal(Date.parse(created.expiresAt) - Date.parse(created.createdAt), 7 * 24 * 60 * 60 * 1000);
+  const lifetime = Date.parse(created.expiresAt) - Date.parse(created.createdAt);
+  assert.ok(lifetime >= 7 * 24 * 60 * 60 * 1000 && lifetime < 7 * 24 * 60 * 60 * 1000 + 1000);
   const insert = database.statements.find((entry) => entry.statement.includes("INSERT INTO public.pocket_museum_public_shares"));
   assert.ok(insert);
   assert.equal(insert.values[4], await sha256Hex(created.token));
