@@ -294,6 +294,10 @@ export class AstrixArcadeWebClient {
         if (raw && typeof raw === "object" && !Array.isArray(raw)) payload = raw as Record<string, unknown>;
       } catch { /* Use the bounded generic API error below. */ }
       if (!response.ok) {
+        if (response.status === 409 && payload.code === "ACTIVE_SESSION" &&
+            payload.session && typeof payload.session === "object") {
+          return parseAstrixArcadeWebSession(payload.session);
+        }
         throw new AstrixArcadeWebApiError(
           typeof payload.error === "string" ? payload.error.slice(0, 500) : "ASTRIX Arcade request failed.",
           response.status,
