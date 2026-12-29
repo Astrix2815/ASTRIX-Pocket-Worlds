@@ -218,7 +218,7 @@ test("disconnects slow consumers before their outbound WebSocket queue grows wit
   }
 
   slow.bufferedAmount = 256 * 1024 + 1;
-  await send(room, fast, { type: "move", x: 25, y: 19 });
+  await send(room, fast, { type: "move", x: 66, y: 65 });
 
   assert.equal(slow.closed.code, 1013);
   assert.equal(slow.closed.reason, "Slow consumer");
@@ -410,13 +410,13 @@ test("keeps raw JWT subjects private and enforces blocked-player filtering in lo
   assert.equal(second.sent.some((message) => JSON.stringify(message).includes("raw-subject-one")), false);
 
   const before = first.sent.filter((message) => message.type === "player-moved").length;
-  await send(room, second, { type: "move", x: 25, y: 19 });
+  await send(room, second, { type: "move", x: 66, y: 65 });
   assert.equal(first.sent.filter((message) => message.type === "player-moved").length, before);
 
   await send(room, first, { type: "set-block-list", blockedAccountIds: [] });
   assert.equal(lastMessage(first, "block-list-updated").peers[0].id, "p2");
   assert.equal(lastMessage(second, "player-joined").player.id, "p1");
-  await send(room, second, { type: "move", x: 26, y: 19 });
+  await send(room, second, { type: "move", x: 66, y: 65 });
   assert.equal(first.sent.filter((message) => message.type === "player-moved").length, before + 1);
 });
 
