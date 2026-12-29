@@ -74,7 +74,7 @@ function renderSession():void{
   const summary=document.createElement('p');summary.textContent=copy.participants(s.participants.length);sessionParticipants.append(summary);
   for(const p of s.participants){const row=document.createElement('p');row.textContent=p.displayName+' · '+(p.ready?copy.readyMark:copy.notReady);sessionParticipants.append(row);}
  }}
- if(sessionStartButton){sessionStartButton.textContent=copy.start;sessionStartButton.hidden=!!s;sessionStartButton.disabled=!connected;}
+ if(sessionStartButton){sessionStartButton.textContent=copy.start;sessionStartButton.hidden=!!s&&['waiting','active'].includes(s.state);sessionStartButton.disabled=!connected;}
  if(sessionJoinButton){sessionJoinButton.textContent=copy.join;sessionJoinButton.hidden=!s||s.selfJoined||!['waiting','active'].includes(s.state);}
  if(sessionReadyButton){sessionReadyButton.textContent=copy.ready;sessionReadyButton.hidden=!s||!s.selfJoined||s.selfReady||s.state!=='waiting';}
  if(sessionLeaveButton){sessionLeaveButton.textContent=copy.leave;sessionLeaveButton.hidden=!s||!s.selfJoined||!['waiting','active'].includes(s.state);}
@@ -128,6 +128,10 @@ window.addEventListener('astrix:coop-lobby-state',(event)=>{
  connected=detail?.connected===true;
  playerCount=Number.isInteger(detail?.playerCount)?Math.max(0,Math.min(32,detail.playerCount as number)):0;
  if(dialog?.open)render();
+});
+window.addEventListener('astrix:coop-session-error',(event)=>{
+ const message=(event as CustomEvent<unknown>).detail;
+ if(typeof message==='string')setStatus(message,true);
 });
 window.addEventListener('astrix:coop-session-state',(event)=>{
  const detail=(event as CustomEvent<unknown>).detail;
