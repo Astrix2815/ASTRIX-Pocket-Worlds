@@ -40,7 +40,7 @@ NPC event attendance is a deterministic schedule overlay. It filters residents b
 
 The new Worldseed Garden opens from the Glasshouse Conservatory and Sunroom Garden House. It has six fixed plots, season-filtered starter seeds, planting, watering, growth stages, harvest and a private garden journal. Hybrid breeding requires parent species that the player has actually harvested and follows the canonical hybrid recipe registry.
 
-Garden state is stored in Player Save v8 with strict six-plot/species/timestamp/hybrid-lineage validation and bounded journal limits. The former standalone Garden v1 record is imported losslessly when the unified Garden is empty and is removed only after a successful v8 write. The Garden therefore follows the existing explicit cloud upload/download flow. Harvests do not grant Pocket Inventory items or coins. Farm v1 and its original planter save contract remain separate and unchanged.
+Garden state is stored in Player Save v8 with strict six-plot/species/timestamp/hybrid-lineage validation and bounded journal limits. The former standalone Garden v1 record is imported losslessly only when the unified Garden is empty, including the starter-species unlock state. A conflicting local Garden is kept as a recovery copy instead of being deleted by a later save. The Garden follows the existing explicit cloud upload/download flow. Harvests do not grant Pocket Inventory items or coins. Farm v1 and its original planter save contract remain separate and unchanged.
 
 ## Creator Studio
 
