@@ -1760,6 +1760,9 @@ export class PlayScene extends Phaser.Scene {
       });
       return;
     }
+    if (sourceLayout.kind === 'cottage' || sourceLayout.kind === 'forest-cabin' || sourceLayout.kind === 'garden-house') {
+      this.recordDailyActivityAction(['visit-homes'], buildingId);
+    }
     const layout=localizeNexusInteriorLayout(sourceLayout,this.npcLanguage);
     // Translate only display copy; geometry, IDs and saved world coordinates
     // remain the canonical values from the source layout.
