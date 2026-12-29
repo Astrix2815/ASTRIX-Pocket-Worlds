@@ -41,3 +41,7 @@ an explicit release action.
 ## ASTRIX Museum identity lookup (0008)
 
 Migration `0008_astrix_museum_identity.sql` grants the restricted API role access only to the `neon_auth.account` schema and the three columns needed to resolve an already-authenticated Discord identity (`userId`, `providerId`, `accountId`). It deliberately does not grant table-wide reads of OAuth access tokens or refresh tokens. The migration is additive and must be applied through the reviewed Neon migration procedure above; the PR does not apply it to production.
+
+## ASTRIX Museum public shares (0009)
+
+Migration `0009_astrix_museum_public_shares.sql` creates one replaceable share capability per cloud Player Save owner. Only a SHA-256 token hash is stored; the raw 256-bit token is returned once when the owner creates a link. The owner can revoke the link by deleting the row, and each link expires after 30 days. The table is scoped to the Pocket Worlds API role and cascades with the owner Player Save. Migration verification remains static and does not apply SQL to production.
