@@ -169,6 +169,34 @@ describe('versioned player save document', () => {
     expect(cloudStorage.getItem(WORLDSEED_GARDEN_STORAGE_KEY)).toBeNull();
   });
 
+  it('keeps a valid v8 save readable when a legacy Garden import cannot be persisted', () => {
+    const current = readPlayerSave(memoryStorage());
+    const garden = createWorldseedGarden(WORLDSEED_PLOT_IDS);
+    const legacy = {
+      schemaVersion: 1,
+      garden: plantWorldseed(garden, 'worldseed-bed-01', 'lumen-petal',
+        '2026-12-29T03:00:00.000Z', 'spring'),
+      journal: []
+    };
+    const storage = memoryStorage({
+      [PLAYER_SAVE_STORAGE_KEY]: serializePlayerSave(current),
+      [WORLDSEED_GARDEN_STORAGE_KEY]: JSON.stringify(legacy)
+    });
+    const originalSetItem = storage.setItem;
+    storage.setItem = (key, value) => {
+      if (key === PLAYER_SAVE_STORAGE_KEY) throw new Error('QuotaExceededError');
+      originalSetItem(key, value);
+    };
+
+    const loaded = readPlayerSave(storage);
+
+    expect(loaded.schemaVersion).toBe(8);
+    expect(loaded.worldSystems.worldseedGarden.plots['worldseed-bed-01']?.speciesId).toBeNull();
+    expect(storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY)).not.toBeNull();
+    expect(parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '').worldSystems)
+      .toEqual(current.worldSystems);
+  });
+
   it('migrates an existing v5 Farm save to v8 without offline clock catch-up', () => {
     const updatedAt = '2026-12-27T14:00:00.000Z';
     const farm = {
