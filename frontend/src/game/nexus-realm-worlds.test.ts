@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isValidWorldDocument } from '../core/world';
 import { findAvatarSpawn, hasAvatarExit } from '../core/world-avatar';
-import { NEXUS_WORLD_PACKS, getNexusDailyActivitySet } from './nexus-world-content';
+import { NEXUS_WORLD_PACKS, getNexusDailyActivitySet, getNexusWorldClockView } from './nexus-world-content';
 import { createDefaultWorldClock } from '../core/world-clock';
 import { createDefaultPlayerProfile, getSavedPlayerPosition, withPlayerPosition } from '../core/player-profile';
 import {
@@ -42,9 +42,10 @@ describe('Nexus internal realm worlds', () => {
       const pack = NEXUS_WORLD_PACKS.find((entry) => entry.id === realmId)!;
       expect(daily.length).toBeLessThanOrEqual(3);
       expect(daily.every((activity) => pack.activityIds.includes(activity.id))).toBe(true);
-      localHours.add((clock.worldTimeMs / 3_600_000 + 0) % 24);
+      localHours.add(getNexusWorldClockView(clock, realmId).hour);
     }
     expect(NEXUS_WORLD_PACKS.filter((pack) => pack.id !== 'nexus-city')).toHaveLength(6);
+    expect(localHours.size).toBeGreaterThan(1);
   });
 
   it('stores separate player positions for each stable realm world ID', () => {
