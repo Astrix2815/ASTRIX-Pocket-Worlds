@@ -53,3 +53,77 @@ def test_relay_health_fails_closed_when_local_ollama_is_unavailable(monkeypatch)
     assert response.status_code == 503
     assert 'Local Ollama is unavailable.' in response.text
 
+
+
+def test_relay_health_returns_only_bounded_model_names(monkeypatch):
+    monkeypatch.setenv('OLLAMA_RELAY_TOKEN', 'x' * 40)
+    calls = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                'models': [
+                    {'name': 'qwen3.5:4b'},
+                    {'model': 'gemma3:4b'},
+                    {'name': ''},
+                    {'name': 'x' * 161},
+                    'invalid'
+                ]
+            }
+
+    class FakeAsyncClient:
+        def __init__(self, **kwargs):
+            calls['timeout'] = kwargs.get('timeout')
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return False
+
+        async def get(self, url):
+            calls['url'] = url
+            return FakeResponse()
+
+    monkeypatch.setattr(ollama_relay.httpx, 'AsyncClient', FakeAsyncClient)
+    client = TestClient(ollama_relay.app)
+    response = client.get('/health', headers={'Authorization': 'Bearer ' + 'x' * 40})
+    assert response.status_code == 200
+    assert calls['url'] == ollama_relay.OLLAMA_LOCAL_URL + '/api/tags'
+    assert response.json() == {
+        'status': 'ok',
+        'models': [{'name': 'qwen3.5:4b'}, {'name': 'gemma3:4b'}]
+    }
+
+
+def test_relay_health_rejects_invalid_model_metadata(monkeypatch):
+    monkeypatch.setenv('OLLAMA_RELAY_TOKEN', 'x' * 40)
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {'models': 'not-a-list'}
+
+    class FakeAsyncClient:
+        def __init__(self, **_kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return False
+
+        async def get(self, _url):
+            return FakeResponse()
+
+    monkeypatch.setattr(ollama_relay.httpx, 'AsyncClient', FakeAsyncClient)
+    client = TestClient(ollama_relay.app)
+    response = client.get('/health', headers={'Authorization': 'Bearer ' + 'x' * 40})
+    assert response.status_code == 503
+    assert 'invalid model metadata' in response.text
