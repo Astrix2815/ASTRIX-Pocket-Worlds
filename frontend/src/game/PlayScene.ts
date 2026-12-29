@@ -48,7 +48,7 @@ import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-cit
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityDecorationTextureKey, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, getNexusCityTreeFixtureDisplayScale, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { canDrawNexusCitySplineOnSurface, NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
   getNexusInteriorLayout,
@@ -78,9 +78,9 @@ import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityE
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
-const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = 4.32;
-const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -148;
-const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -190;
+const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = WORLD_CHARACTER_PIXEL_SCALE;
+const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -72;
+const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -104;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 const NEXUS_NPC_INTERACTION_RANGE = 4;
 
@@ -282,9 +282,11 @@ export class PlayScene extends Phaser.Scene {
       getNexusRealmIdForWorldDocument(candidateWorldId) !== null;
     const rawWorld = candidate as { decorations?: unknown[] } | null;
     const decorations = Array.isArray(rawWorld?.decorations) ? rawWorld.decorations : [];
-    // Load the full reviewed city roster in Nexus City; realms load only the
-    // character source sheets actually used by their resident decorations.
-    this.pendingNpcCharacterIds = this.pendingNexusCityAssets ? [...NEXUS_PLAYABLE_SOURCE_ART_IDS] : [...new Set(decorations.flatMap((item) => {
+    // Nexus City renders the complete resident roster through one native
+    // 16x32 identity renderer. Reviewed source art remains in the repository
+    // and CI contact sheets, but is not fetched as a second live actor style.
+    // Other realms may still load exact resident source sheets.
+    this.pendingNpcCharacterIds = this.pendingNexusCityAssets ? [] : [...new Set(decorations.flatMap((item) => {
       if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
       const id = item.type === 'npc' ? 'npc_mira' : item.type;
       return getNpcCharacterArtTextureKey(id) ? [id] : [];
@@ -2461,7 +2463,7 @@ export class PlayScene extends Phaser.Scene {
       const groundDepth = this.getWorldRenderDepth(logicalCenterX, logicalCenterY);
       const characterId = decoration.type === 'npc' ? 'npc_mira' : decoration.type;
       const character = getWorldCharacter(characterId);
-      const textureKey = getNpcCharacterArtTextureKey(characterId);
+      const textureKey = this.pendingNexusCityAssets ? undefined : getNpcCharacterArtTextureKey(characterId);
       let actorImage = this.npcActorImages.get(decoration.id);
       let shadowGraphic = this.npcShadowGraphics.get(decoration.id);
       if (!shadowGraphic || !shadowGraphic.scene) {
@@ -2627,27 +2629,45 @@ export class PlayScene extends Phaser.Scene {
     }
     const totalNpcCount = this.npcDecorationsById.size;
     const sourceRigCount=this.pendingNexusCityAssets?this.npcActorImages.size:0;
-    const nativeFallbackCount=this.pendingNexusCityAssets?Math.max(0,totalNpcCount-sourceRigCount):0;
-    // Count actually rendered residents, not source-sheet URLs or extracted
-    // textures. Nexus uses reference-guided native pixel drawing; other worlds
-    // keep their existing sprite-sheet renderer.
+    const nativeRendererCount=this.pendingNexusCityAssets?Math.max(0,totalNpcCount-sourceRigCount):0;
+    const nativeIdentityIds=new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS);
+    const nativeIdentityCount=this.pendingNexusCityAssets
+      ? [...this.npcDecorationsById.values()].filter((decoration)=>nativeIdentityIds.has(
+          decoration.type==='npc'?'npc_mira':decoration.type
+        )).length
+      : 0;
+    const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount);
+    // Nexus City intentionally uses one renderer and one 16x32 pixel contract
+    // for all residents. Forty-eight have hand-authored identity redraws; the
+    // rest use deterministic roster-derived styles. Source boards remain
+    // available to CI review contact sheets, never as oversized live sprites.
     document.documentElement.dataset.npcArtState = getNpcCharacterArtCoverage(
       this.pendingNexusCityAssets ? [...this.npcGraphics.keys()] : [...this.npcActorImages.keys()],
       totalNpcCount
     );
     document.documentElement.dataset.npcArtMode = this.pendingNexusCityAssets
-      ? 'mixed-reviewed-source-rigs'
+      ? 'native-pixel-identity-redraw'
       : 'sprite-sheet';
     document.documentElement.dataset.npcSourceArtState = this.pendingNexusCityAssets
       ? sourceRigCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcNativeFallbackState = this.pendingNexusCityAssets
-      ? nativeFallbackCount + '/' + totalNpcCount
+      ? nativeRendererCount + '/' + totalNpcCount
       : 'not-applicable';
-    document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets
-      ? String(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)
+    document.documentElement.dataset.npcNativeRendererState = this.pendingNexusCityAssets
+      ? nativeRendererCount + '/' + totalNpcCount
       : 'not-applicable';
-    // Native identity redraws use the same four-and-a-half-ish pixel output scale as the live fallback renderer.
+    document.documentElement.dataset.npcReviewedSourceArtReferenceState = this.pendingNexusCityAssets
+      ? NEXUS_PLAYABLE_SOURCE_ART_IDS.length + '/80'
+      : 'not-applicable';
+    document.documentElement.dataset.npcNativeProceduralStyleState = this.pendingNexusCityAssets
+      ? nativeProceduralCount + '/' + totalNpcCount
+      : 'not-applicable';
+    document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets ? 'not-used' : 'not-applicable';
+    document.documentElement.dataset.npcNativeRendererScale = this.pendingNexusCityAssets
+      ? String(NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE)
+      : 'not-applicable';
+    // Backward-compatible diagnostic: the city now uses one native scale for all NPCs.
     document.documentElement.dataset.npcNativeFallbackDisplayScale = this.pendingNexusCityAssets
       ? String(NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE)
       : 'not-applicable';
@@ -2655,7 +2675,7 @@ export class PlayScene extends Phaser.Scene {
       ? NEXUS_REFERENCE_GUIDED_CHARACTER_IDS.length + '/80'
       : 'not-applicable';
     document.documentElement.dataset.npcNativeIdentityRedrawState = this.pendingNexusCityAssets
-      ? NEXUS_NATIVE_IDENTITY_REDRAW_IDS.length + '/80'
+      ? nativeIdentityCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcVerifiedReferenceSourceState = this.pendingNexusCityAssets
       ? NEXUS_VERIFIED_REFERENCE_SOURCE_IDS.length + '/80'
@@ -2861,9 +2881,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private getNpcActorDisplayScale():number {
-    return this.pendingNexusCityAssets
-      ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE
-      : getNpcCharacterArtRenderScale();
+    return getNpcCharacterArtRenderScale();
   }
 
   private getNpcActorEmotionAnchorY():number {
