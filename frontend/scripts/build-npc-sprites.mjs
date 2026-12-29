@@ -1155,7 +1155,7 @@ for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),
 await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
   JSON.stringify({
-    schemaVersion:9,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,actorDepthExtrusion:'lower-right-4px-4px',
+    schemaVersion:8,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,actorDepthExtrusion:'lower-right-4px-4px',
     expressionRig:'head-only-overlay-on-independent-head-anchor',
     legacyReferenceCharacters:buildReports.filter((c)=>c.sourceTier==='legacy-review').map((c)=>c.id),
     magnificProductionCharacters:buildReports.filter((c)=>c.sourceTier==='magnific-production-sheet').map((c)=>c.id),
