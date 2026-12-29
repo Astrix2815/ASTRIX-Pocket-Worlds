@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
-import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions } from './nexus-city-life';
+import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions, getNexusCityFestival } from './nexus-city-life';
 import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES } from './nexus-city-spline-paths';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
@@ -10,6 +10,19 @@ import { getNexusCityNatureTextureKey } from './nexus-building-sprites';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
 describe('offline Multiverse gateway destination previews',()=>{
+  it('keeps festival-only props tied to the correct UTC+7 town event',()=>{
+    const events=[
+      ['bloomlight','2026-03-20T05:00:00.000Z'],
+      ['starfall','2026-06-21T05:00:00.000Z'],
+      ['harvest','2026-09-22T05:00:00.000Z'],
+      ['snowglow','2026-12-20T05:00:00.000Z']
+    ] as const;
+    for(const [id,instant] of events)expect(getNexusCityFestival(new Date(instant))?.id).toBe(id);
+    const seasonal=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.festival);
+    expect(new Set(seasonal.map(fixture=>fixture.festival))).toEqual(new Set(['bloomlight','starfall','harvest','snowglow']));
+    expect(NEXUS_CITY_FIXTURES.filter(fixture=>!fixture.festival).some(fixture=>fixture.type==='fern')).toBe(true);
+  });
+
   it('provides five stable, valid, original offline destination worlds',()=>{
     expect(MULTIVERSE_DESTINATION_IDS).toEqual(['genshin','hsr','zzz','wuwa','endfield']);
     expect(new Set(MULTIVERSE_DESTINATION_IDS.map(id=>MULTIVERSE_DESTINATIONS[id].worldId)).size).toBe(5);
