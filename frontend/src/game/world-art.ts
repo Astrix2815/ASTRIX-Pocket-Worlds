@@ -76,7 +76,20 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
 });
 
 export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster';
-export const WORLD_TREE_HERO_ART_BOUNDS = Object.freeze({width:640,height:660,canopyWidth:620,rootWidth:520} as const);
+export const WORLD_TREE_HERO_ART_BOUNDS = Object.freeze({width:704,height:720,canopyWidth:680,rootWidth:520} as const);
+
+export interface WorldTreeHeroRenderBounds {left:number;top:number;right:number;bottom:number;}
+/** Full canopy-to-buttress footprint, anchored at the tree's root point. */
+export function getWorldTreeHeroRenderBounds(centerX:number,centerY:number):WorldTreeHeroRenderBounds{
+  const lowerExtent=96;
+  const topExtent=WORLD_TREE_HERO_ART_BOUNDS.height-lowerExtent;
+  return {
+    left:centerX-WORLD_TREE_HERO_ART_BOUNDS.width/2,
+    top:centerY-topExtent,
+    right:centerX+WORLD_TREE_HERO_ART_BOUNDS.width/2,
+    bottom:centerY+lowerExtent
+  };
+}
 
 const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
 const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });

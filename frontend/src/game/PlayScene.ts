@@ -36,7 +36,7 @@ import { getPlayerCharacterAppearanceCacheKey, type PlayerCharacter } from './pl
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
-import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
+import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE } from './world-art';
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
@@ -2241,8 +2241,17 @@ export class PlayScene extends Phaser.Scene {
       const worldX = (fixture.x + 0.5) * TILE_SIZE;
       const worldY = (fixture.y + 0.5) * TILE_SIZE;
       const point = this.getWorldRenderPoint(worldX, worldY);
-      const topPadding=fixture.type==='tree'?TILE_SIZE*7:TILE_SIZE*4;
-      const visible = intersects(point.x, point.y - topPadding, point.x, point.y + TILE_SIZE, TILE_SIZE * 5);
+      const visualBounds=fixture.type==='world-tree'
+        ? getWorldTreeHeroRenderBounds(point.x,point.y)
+        : {
+            left:point.x,
+            top:point.y-(fixture.type==='tree'?TILE_SIZE*7:TILE_SIZE*4),
+            right:point.x,
+            bottom:point.y+TILE_SIZE
+          };
+      const visible=intersects(
+        visualBounds.left,visualBounds.top,visualBounds.right,visualBounds.bottom,TILE_SIZE*5
+      );
       const showVector=visible&&!this.cityFixtureImages.has(fixture.id);
       if (graphic.visible !== showVector) graphic.setVisible(showVector);
     }

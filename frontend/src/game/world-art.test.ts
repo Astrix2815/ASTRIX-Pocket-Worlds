@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { quantizePixelColor } from './pixel-art-palette';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds } from './world-art';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds } from './world-art';
 
 describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   it('keeps the Heartroot at landmark scale rather than ordinary tree-prop scale',()=>{
@@ -8,6 +8,13 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);
     expect(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth).toBeGreaterThan(500);
     expect(WORLD_TREE_HERO_ART_BOUNDS.rootWidth).toBeGreaterThan(450);
+  });
+
+  it('keeps the entire Heartroot crown, trunk, roots and waterfall footprint inside camera culling bounds',()=>{
+    const bounds=getWorldTreeHeroRenderBounds(1000,800);
+    expect(bounds).toEqual({left:648,top:176,right:1352,bottom:896});
+    expect(bounds.right-bounds.left).toBeGreaterThanOrEqual(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth);
+    expect(bounds.bottom-bounds.top).toBeGreaterThanOrEqual(WORLD_TREE_HERO_ART_BOUNDS.height);
   });
 
   it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {
