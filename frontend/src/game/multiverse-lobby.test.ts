@@ -282,7 +282,7 @@ describe('Nexus City world template', () => {
     const groveTrees=allTreeFixtures.filter((fixture)=>fixture.id.startsWith('woods-tree-'));
     expect(groveTrees).toHaveLength(8);
     expect(groveTrees.map(({x,y})=>[x,y])).toEqual([[92,100],[112,100],[80,80],[116,80],[80,96],[116,96],[88,108],[104,112]]);
-    expect(new Set(allTreeFixtures.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(18);
+    expect(new Set(allTreeFixtures.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(22);
     expect(allTreeFixtures.every((fixture)=>world.tiles[fixture.y]?.[fixture.x]==='grass')).toBe(true);
     const treeSourceKeys=allTreeFixtures.map((fixture)=>getNexusCityNatureTextureKey(fixture.id));
     expect(treeSourceKeys.every((key)=>typeof key==='string'&&key.startsWith('nexus-city-tree-v2-cell-'))).toBe(true);
