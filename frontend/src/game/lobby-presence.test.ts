@@ -59,6 +59,8 @@ class MockLobbyWebSocket {
           worldId: 'astrix-multiverse-lobby',
           roomId: message.roomId ?? DEFAULT_LOBBY_ROOM_ID,
           playerId: 'local-player',
+          x: 65,
+          y: 65,
           maxPlayers: 32,
           players: [{ id: 'remote-player', displayName: 'Pip', x: 20, y: 18 }]
         })
