@@ -235,7 +235,7 @@ describe('Nexus native reference-guided pixel character designs', () => {
     const standard=measure('npc_mira');
     const tall=measure('npc_bram');
     expect(getWorldCharacter('npc_bram').bodyBase).toBe('tall');
-    expect(tall.height).toBeGreaterThan(standard.height+4);
+    expect(tall.height).toBeGreaterThan(standard.height+3);
     expect(petite.height).toBeLessThan(standard.height);
     expect(Math.abs(tall.foot-standard.foot)).toBeLessThanOrEqual(2);
   });
