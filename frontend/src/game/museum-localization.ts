@@ -4,7 +4,7 @@ export interface MuseumCopy {
   ownerEyebrow: string; title: string; accountStart: string; close: string;
   intro: string; sync: string; link: string; share: string; revoke: string; unlink: string;
   shareLinkLabel: string; galleries: string; owned: string; choose: string; exhibition: string;
-  ownerFootnote: string; publicEyebrow: string; publicSubtitle: string; closePublic: string;
+  ownerFootnote: string; openCloudSync: string; publicEyebrow: string; publicSubtitle: string; closePublic: string;
   loadingPublic: string; publicFootnote: string; emptyPublic: string; noShares: string; publicUpdated(date: string): string;
   pedestal(index: number, id: string): string; ownedTag: string; noOwned: string;
   remove: string; removed: string; removeError: string; placeSelected: string;
@@ -26,6 +26,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "Galleries", owned: "Owned Curios",
     choose: "Choose a Curio, then place it on an empty pedestal in its matching gallery.",
     exhibition: "Exhibition",
+    openCloudSync: "Open Player Save cloud sync",
     ownerFootnote: "Only canonical ASTRIX Curios appear here. Characters and Armaments remain in the Multiverse Index. Display positions are stored in Player Save v8; sync your cloud save before sharing with visitors.",
     publicEyebrow: "ASTRIX · PUBLIC EXHIBITION", publicSubtitle: "Visitor view · only displayed Curios are shown",
     closePublic: "Close public Museum", loadingPublic: "Loading public exhibition…",
@@ -67,6 +68,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "Phòng trưng bày", owned: "Curio đang sở hữu",
     choose: "Chọn một Curio rồi đặt lên bệ trống trong phòng tương ứng.",
     exhibition: "Khu triển lãm",
+    openCloudSync: "Mở đồng bộ Player Save lên cloud",
     ownerFootnote: "Chỉ Curio ASTRIX chính thức được trưng bày. Nhân vật và Vũ khí vẫn nằm trong Multiverse Index. Vị trí trưng bày lưu trong Player Save v8; hãy đồng bộ cloud save trước khi chia sẻ.",
     publicEyebrow: "ASTRIX · TRIỂN LÃM CÔNG KHAI", publicSubtitle: "Chế độ khách xem · chỉ hiện Curio đã trưng bày",
     closePublic: "Đóng bảo tàng công khai", loadingPublic: "Đang tải khu triển lãm công khai…",
@@ -108,6 +110,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "ギャラリー", owned: "所有キュリオ",
     choose: "キュリオを選び、対応するギャラリーの空いている台座に置いてください。",
     exhibition: "展示",
+    openCloudSync: "Player Saveのクラウド同期を開く",
     ownerFootnote: "ここに展示できるのは公式ASTRIXキュリオのみです。キャラクターと武装はMultiverse Indexに残ります。展示位置はPlayer Save v8に保存されます。公開前にクラウドセーブを同期してください。",
     publicEyebrow: "ASTRIX · 公開展示", publicSubtitle: "来場者ビュー · 展示中のキュリオのみ表示",
     closePublic: "公開博物館を閉じる", loadingPublic: "公開展示を読み込んでいます…",
@@ -149,6 +152,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "展厅", owned: "已拥有的奇物",
     choose: "选择一件奇物，然后将它放在对应展厅的空展台上。",
     exhibition: "展览",
+    openCloudSync: "打开 Player Save 云端同步",
     ownerFootnote: "这里只展示 ASTRIX 正式奇物。角色和武装仍保留在 Multiverse Index 中。陈列位置保存在 Player Save v8；分享给访客前请先同步云端存档。",
     publicEyebrow: "ASTRIX · 公开展览", publicSubtitle: "访客视图 · 仅显示已陈列的奇物",
     closePublic: "关闭公开博物馆", loadingPublic: "正在加载公开展览…",
@@ -190,6 +194,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "गैलरी", owned: "आपके Curios",
     choose: "एक Curio चुनें और उसे उसकी गैलरी के खाली पेडस्टल पर रखें।",
     exhibition: "प्रदर्शनी",
+    openCloudSync: "Player Save क्लाउड सिंक खोलें",
     ownerFootnote: "यहाँ केवल आधिकारिक ASTRIX Curios दिखते हैं। Characters और Armaments Multiverse Index में रहते हैं। प्रदर्शन स्थान Player Save v8 में सहेजे जाते हैं; साझा करने से पहले cloud save सिंक करें।",
     publicEyebrow: "ASTRIX · सार्वजनिक प्रदर्शनी", publicSubtitle: "विज़िटर दृश्य · केवल प्रदर्शित Curios दिखते हैं",
     closePublic: "सार्वजनिक संग्रहालय बंद करें", loadingPublic: "सार्वजनिक प्रदर्शनी लोड हो रही है…",
@@ -231,6 +236,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "갤러리", owned: "보유 Curio",
     choose: "Curio를 선택한 뒤 해당 갤러리의 빈 전시대에 배치하세요.",
     exhibition: "전시",
+    openCloudSync: "Player Save 클라우드 동기화 열기",
     ownerFootnote: "공식 ASTRIX Curio만 여기에 전시됩니다. 캐릭터와 무장은 Multiverse Index에 남아 있습니다. 전시 위치는 Player Save v8에 저장되므로 공유하기 전에 클라우드 저장을 동기화하세요.",
     publicEyebrow: "ASTRIX · 공개 전시", publicSubtitle: "방문자 보기 · 전시된 Curio만 표시됩니다",
     closePublic: "공개 박물관 닫기", loadingPublic: "공개 전시를 불러오는 중…",
