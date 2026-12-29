@@ -2179,7 +2179,8 @@ export class PlayScene extends Phaser.Scene {
       this.worldDecorationGraphics.set(decoration.id, graphic);
     }
 
-    if (isoProjection) {
+    if (this.pendingNexusCityAssets) {
+      // Fixed street fixtures belong to Nexus City only; each realm renders its own authored decorations.
       for (const fixture of NEXUS_CITY_FIXTURES) {
         const worldX = (fixture.x + 0.5) * TILE_SIZE;
         const worldY = (fixture.y + 0.5) * TILE_SIZE;
