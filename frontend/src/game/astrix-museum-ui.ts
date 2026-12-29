@@ -65,6 +65,9 @@ function loadLayout(snapshot: AstrixMuseumSnapshot): AstrixMuseumGalleryState | 
 }
 
 function saveLayout(snapshot: AstrixMuseumSnapshot, state: AstrixMuseumGalleryState): void {
+  if (state.accountLinkId !== snapshot.accountLinkId || state.snapshotId !== snapshot.snapshotId) {
+    throw new Error('Museum layout cannot be saved against a different ownership snapshot.');
+  }
   const save = readPlayerSave(window.localStorage);
   const layouts = [...save.worldSystems.museumGalleryLayouts];
   const index = layouts.findIndex((layout) => layout.accountLinkId === snapshot.accountLinkId);
