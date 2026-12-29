@@ -5,6 +5,7 @@ import { PlayerAssetsClient } from "./player-assets";
 import { PlayerSaveCloudClient } from "./player-save-cloud";
 import { PlayerSafetyClient } from "./player-safety";
 import { AstrixMuseumBridgeClient, AstrixMuseumPublicClient } from "./astrix-museum-bridge";
+import { AstrixArcadeWebClient } from "./astrix-arcade-bridge";
 import { parseSocialAuthProviders, type SocialAuthProvider } from "./auth-providers";
 
 // Online identity and cloud storage are opt-in deployment settings. Never let
@@ -31,6 +32,7 @@ let playerSaveCloudClient: PlayerSaveCloudClient | null = null;
 let playerSafetyClient: PlayerSafetyClient | null = null;
 let astrixMuseumBridgeClient: AstrixMuseumBridgeClient | null = null;
 let astrixMuseumPublicClient: AstrixMuseumPublicClient | null = null;
+let astrixArcadeWebClient: AstrixArcadeWebClient | null = null;
 
 export function getAuthClient(): ManagedAuthClient {
   if (!authClient) authClient = createManagedAuthClient();
@@ -90,6 +92,16 @@ export function getPlayerSafetyClient(): PlayerSafetyClient {
 }
 
 /** Return a Museum client that sends a short-lived Managed Auth token only to the Pocket Worlds API. */
+export function getAstrixArcadeWebClient(): AstrixArcadeWebClient {
+  if (!cloudApiUrl) {
+    throw new Error("ASTRIX Arcade browser sessions are not configured for this build.");
+  }
+  if (!astrixArcadeWebClient) {
+    astrixArcadeWebClient = new AstrixArcadeWebClient(cloudApiUrl, getFreshAccessToken);
+  }
+  return astrixArcadeWebClient;
+}
+
 export function getAstrixMuseumPublicClient(): AstrixMuseumPublicClient {
   if (!cloudApiUrl) {
     throw new Error("The ASTRIX Museum visitor service is not configured for this build.");
