@@ -21,6 +21,22 @@ test('opens Museum, co-op and Astral Arcade directly from offline Nexus City pla
     animations: 'disabled'
   });
 
+  const languageSelect = page.locator('#app-language-select');
+  const localizedLabels = [
+    ['vi', 'Bảo tàng ASTRIX', 'Hoạt động hợp tác · 2–8 người chơi', 'Đấu trường Tinh Tú'],
+    ['ja', 'ASTRIXミュージアム', '協力アクティビティ · 2～8人', 'アストラル・アーケード'],
+    ['zh-CN', 'ASTRIX 收藏馆', '合作活动 · 2–8 名玩家', '星界街机'],
+    ['hi', 'ASTRIX संग्रहालय', 'सहकारी गतिविधियाँ · 2–8 खिलाड़ी', 'एस्ट्रल आर्केड'],
+    ['ko', 'ASTRIX 박물관', '협동 활동 · 2–8명', '아스트랄 아케이드']
+  ] as const;
+  for (const [language, museumLabel, coopLabel, arcadeLabel] of localizedLabels) {
+    await languageSelect.selectOption(language);
+    await expect(page.locator('#play-museum-open')).toHaveText(museumLabel);
+    await expect(page.locator('#play-coop-open')).toHaveText(coopLabel);
+    await expect(page.locator('#play-astrix-arcade-open')).toHaveText(arcadeLabel);
+  }
+  await languageSelect.selectOption('en');
+
   await page.locator('#play-museum-open').click();
   const museum = page.locator('#play-museum-dialog');
   await expect(museum).toBeVisible();
