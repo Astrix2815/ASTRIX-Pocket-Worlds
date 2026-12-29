@@ -658,7 +658,7 @@ export function drawNexusIsoTileTop(
       pixel(graphics,highlight,leafX+4,leafY,4,2,0.84);
       pixel(graphics,leaf,leafX+8,leafY+2,2,2,0.72);
     }
-    if(season==='winter'&&(seed&255)===0x8b){
+    if(season==='winter'&&(seed&2047)===0x8b){
       const frostX=centerX-20+((seed>>>6)&7)*4;
       const frostY=centerY-8+((seed>>>10)&5)*2;
       pixel(graphics,0xe4eee6,frostX,frostY,10,4,0.70);
@@ -753,14 +753,14 @@ export function drawNexusIsoTileTop(
     if(season==='winter'){
       // Winter snow is painted as occasional larger drifts, not thousands of
       // tiny white dashes. Most meadow cells stay visibly green and walkable.
-      if((seed&255)===0x35){
+      if((seed&2047)===0x35){
         const driftX=centerX-19+(seed%5)*4;
         const driftY=centerY-7+((seed>>>9)&1)*4;
         pixel(graphics,0xeaf1ec,driftX,driftY,14,4,0.86);
         pixel(graphics,0xf7faf5,driftX+4,driftY-2,8,2,0.94);
         pixel(graphics,0xdce7e2,driftX+6,driftY+4,8,2,0.76);
         pixel(graphics,0xf7faf5,centerX+7,centerY+5,6,2,0.76);
-      }else if((seed&511)===0x1a5){
+      }else if((seed&4095)===0x1a5){
         pixel(graphics,0xe7efeb,centerX-11,centerY-5,10,4,0.72);
         pixel(graphics,0xf7faf5,centerX-7,centerY-7,6,2,0.82);
       }

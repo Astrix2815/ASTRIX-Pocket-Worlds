@@ -76,3 +76,6 @@ Winter flower clusters use muted rose and ochre rather than near-white petals, a
 
 
 Riverside shoreline width is intentionally asymmetric: 12px on the land side for a soft bank and 4px on the water side for a thin inner accent. Corner joins must contract on water tiles to match the narrower inner lip.
+
+
+Keep static winter frost and snow very sparse: the primary drift and small frost patch use 1-in-2048 deterministic cell frequency, and the secondary drift uses 1-in-4096. The moving seasonal ambience anchors provide the visible snow-life signal; do not replace them with a dense static white-fleck field.

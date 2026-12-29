@@ -232,8 +232,8 @@ describe('Nexus City soft-isometric projection', () => {
     const snowColors=new Set([0xe4eee6,0xf2f6f0,0xd4e3d8,0xeaf1ec,0xf7faf5,0xdce7e2,0xe7efeb]);
     let currentColor=0;
     const snowRects:Array<[number,number,number,number]>= [];
-    for(let y=0;y<40;y++){
-      for(let x=0;x<40;x++){
+    for(let y=0;y<80;y++){
+      for(let x=0;x<80;x++){
         const graphics={
           fillStyle:(color:number)=>{currentColor=color;},
           fillRect:(left:number,top:number,width:number,height:number)=>{
@@ -244,7 +244,9 @@ describe('Nexus City soft-isometric projection', () => {
       }
     }
     expect(snowRects.length).toBeGreaterThan(0);
-    expect(snowRects.length).toBeLessThan(100);
+    // Three low-frequency winter overlays total roughly 22 raster runs in
+    // this 80×80 sample, rather than a dense field of white specks.
+    expect(snowRects.length).toBeLessThan(40);
     expect(snowRects.every(([, ,width,height])=>width>=4&&height>=2&&width%2===0&&height%2===0)).toBe(true);
   });
 

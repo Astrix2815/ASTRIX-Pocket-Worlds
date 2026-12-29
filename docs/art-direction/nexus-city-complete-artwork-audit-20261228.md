@@ -224,3 +224,6 @@ The screenshot review also showed that winter flower clusters were frequent enou
 
 
 A final Riverside refinement makes the shore transition asymmetric: the existing land tile paints the broad 12px muted bank, while a water tile paints only a 4px inner lip. Corner joins contract to the same water-side scale, preventing two full-width ribbons from stacking along one shoreline.
+
+
+The exact-HEAD preview still showed too many pale surface specks in winter. Hash sampling measured roughly 298 snow/frost rectangles across the 120×120 map. The three static winter ground overlays now use 1-in-2048 (frost and main drift) and 1-in-4096 (secondary drift) deterministic cell frequencies, reducing the full-map estimate to about 67 rectangles. Three animated ambience anchors continue to provide seasonal movement; this change only reduces static ground noise.
