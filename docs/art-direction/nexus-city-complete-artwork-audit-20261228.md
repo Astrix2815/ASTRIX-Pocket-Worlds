@@ -277,3 +277,45 @@ This is a renderer-only change. No grass/sand/stone/water tile assignments, road
 
 - The 22 stable ordinary district trees are now correctly reported as 22/22 by PlayScene's code-tree coverage metric. The mobile/desktop E2E expectations now assert 0/22 raster trees and 22/22 code-drawn trees, matching the current renderer and fixture registry.
 - This corrects a stale 18-tree constant only; no fixture is added, moved or removed by this validation fix.
+
+
+---
+
+## 2026-12-29 current-state correction — source coverage vs runtime completion
+
+This section supersedes earlier progress statements in this historical audit where they conflict with the exact current PR #144 implementation. Earlier sections are retained as dated history, not current acceptance claims.
+
+### Current live runtime artwork
+
+- Nexus Play Mode currently loads **zero generated source-atlas images**. The 35 atlas records remain in the repository as references/provenance. This is deliberate: the six-district live environment follows one code-drawn Phaser pixel-art grammar rather than mixing incomplete painterly/3D atlases with the 2px renderer.
+- The 120×120 world keeps its established 64×32 isometric visual projection, 32px logical navigation/collision grid, route splines and stable fixture positions.
+- Current authored city fixtures cover **51 distinct fixture types**, and every registered type has a drawing branch in `world-art.ts`; there are no known unhandled fixture types in the current registry. The registry includes the 24 ordinary district-tree fixtures, Heartroot, nine multiverse gateways, the four-season festival props and wildlife families.
+- All 20 stable building IDs have distinct outdoor blueprint rendering and **20 unique 256×192 interiors**. The 2026-12-29 room-detail pass adds two wall sconces, one room-specific keepsake frame and up to four secondary props per room. Ambient props are filtered away from the three existing interaction anchors and exit; no new interactive station is introduced.
+- Heartroot has its own large seasonal landmark renderer and camera framing. Its full canopy/trunk/root envelope is included in culling; desktop and mobile use a dedicated landmark frame while nearby, then return to the normal player-follow camera after leaving the landmark area.
+- District flora uses deterministic connected ground-cover patches and identity-specific material motifs. Wildlife fixtures have ambient animation through the shared renderer; they remain visual-only.
+
+### NPC source, rig and identity counts — do not conflate these
+
+- The canonical roster contains **80 stable NPC identities**. The build produces an 80-entry set of 128×128, 26-frame WebP rigs. A generated rig is not proof that all 26 frames are unique hand-authored animation poses or that the source association has owner approval.
+- The source build report records 60 numbered/dedicated production sheets with complete authored expression/action coverage, and 20 Magnific source sheets with same-resident fallback frames for gaps. Across the set, authored expressions/actions are incomplete in some slots; same-resident fallbacks are used rather than borrowing another character's face or costume.
+- Nexus City enables **35 curated source rigs**. The other **45 residents do not lack portraits**: they use the identity-safe native renderer while source mapping or sheet quality remains under review.
+- The 16 numbered alternate sheets (10–13 and 61–72) are unassigned alternate candidates, not extra NPCs. Sheets 65–68 are near-duplicate/variant alternatives to 61–64. They are never mapped by numeric sequence alone.
+- Nine provisional numbered-sheet pairings have visible role/motif mismatch. They now have separate hand-authored native pixel-art rescue identities derived from each canonical roster palette and occupation. Their original images and provisional source mappings remain unchanged; the rescue art does **not** promote those sources to the 35-rig allow-list.
+- Five source sheets remain open owner-review items: Puddle, Sprout, Wisp, Bram and Berry. Existing source-panel exclusions protect Puddle, Sprout and Wisp from identity drift; this is not a claim that their original sheets are corrected. Bram's height archetype and Berry's visual distinction still need final review.
+- NPC IDs, species, authored palettes, positions, homes, work/social/outing stations, schedules, dialogue and player-save identity remain unchanged.
+
+### Other artwork and UI inventory
+
+- The 20 room interiors now include four categories of secondary decor (plants, books, lamps and storage) and a resident-specific wall keepsake; no interaction or exit is blocked by these decorations.
+- Existing ecosystem fixtures include 13 wildlife families, 21 botanical families and the four seasonal festival dressing sets. The code renderer is the production representation; the Magnific wildlife/interior atlases are references.
+- The 16×16 pixel UI icon family (social, explore, cozy, event, birthday, festival) is integrated into the daily-activity board and town-calendar widgets. Both widgets retain localized EN/VI/JA/ZH-CN/HI/KO labels.
+- All 51 current fixture kinds have renderer coverage. This does not imply every conceivable object/animation in the design brief exists; the remaining visual review queue is the five original NPC source sheets and any defects found in fresh exact-head screenshots/contact sheets.
+
+### Art-generation and independent-review record
+
+- No image-generation model was invoked in the current artwork batch. The team reused repository sources for reference, added code-drawn art and native identity rescue details, and preserved the archived originals. No generation credits were spent.
+- This session did not have a live local Ollama/Qwen/Gemma relay or independent-model-review connector; no second model is claimed to have reviewed or approved the assets. The art direction was cross-checked against public pixel-art/game-art references and Stardew Valley's natural, lived-in environment principles, without copying sprites or maps.
+
+### Release gate
+
+PR #144 remains Draft. Do not merge or deploy Production until the exact current head's TypeScript, unit, production-build, Cloudflare, Neon, Voice and desktop/mobile browser checks complete successfully, and the exact-head screenshots/contact sheets have been visually checked. Source-art owner approval is still separate from automated build success.
