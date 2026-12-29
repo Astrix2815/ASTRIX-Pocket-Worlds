@@ -253,11 +253,22 @@ window.addEventListener('astrix:play-state', (event) => {
   if (!active && dialog?.open) dialog.close();
 });
 window.addEventListener('astrix:play-language', (event) => {
-  const detail = (event as CustomEvent<{ language?: unknown }>).detail;
-  if (typeof detail?.language === 'string' && isAppLanguage(detail.language)) language = detail.language;
+  // main.ts dispatches the selected language as a string. Accept the object
+  // form as well so other callers can pass { language } without a mismatch.
+  const detail = (event as CustomEvent<unknown>).detail;
+  const selected = typeof detail === 'string'
+    ? detail
+    : detail && typeof detail === 'object' && 'language' in detail
+      ? (detail as { language?: unknown }).language
+      : undefined;
+  if (typeof selected === 'string' && isAppLanguage(selected)) language = selected;
   if (dialog?.open) render();
 });
-document.querySelector<HTMLSelectElement>('#app-language-select')?.addEventListener('change', () => {
-  language = getSavedAppLanguage();
+const languageSelect = document.querySelector<HTMLSelectElement>('#app-language-select');
+languageSelect?.addEventListener('change', () => {
+  // This listener runs before main.ts persists the change. Read the select
+  // value directly instead of the previous language from localStorage.
+  const selected = languageSelect.value;
+  if (isAppLanguage(selected)) language = selected;
   if (dialog?.open) render();
 });

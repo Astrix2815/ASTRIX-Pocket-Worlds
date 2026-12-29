@@ -129,6 +129,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   const shareTitle = element<HTMLElement>(dialog, '#play-museum-share-title');
   const shareHelp = element<HTMLElement>(dialog, '#play-museum-share-help');
   const visitorTitle = element<HTMLElement>(root, '#play-museum-visitor-title');
+  let visitorPublicTitle: string | null = null;
   const visitorEyebrow = element<HTMLElement>(root, '#play-museum-visitor-eyebrow');
   const visitorSubtitle = element<HTMLElement>(root, '#play-museum-visitor-subtitle');
   const visitorFootnote = element<HTMLElement>(root, '#play-museum-visitor-footnote');
@@ -454,6 +455,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     visitorGalleries.replaceChildren();
     try {
       const publicView = await getAstrixMuseumPublicVisitorShare(token);
+      visitorPublicTitle = publicView.title;
       if (visitorTitle) visitorTitle.textContent = publicView.title;
       if (visitorExpiry) visitorExpiry.textContent = copy().publicUpdated(new Date(publicView.expiresAt).toLocaleString());
       for (const gallery of publicView.galleries) {
@@ -511,7 +513,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     unlink.textContent = localized.unlink;
     share.textContent = localized.share;
     cloudSync.textContent = localized.openCloudSync;
-    if (visitorTitle) visitorTitle.textContent = localized.title;
+    if (visitorTitle) visitorTitle.textContent = visitorPublicTitle ?? localized.title;
     if (visitorEyebrow) visitorEyebrow.textContent = localized.publicEyebrow;
     if (visitorSubtitle) visitorSubtitle.textContent = localized.publicSubtitle;
     if (visitorFootnote) visitorFootnote.textContent = localized.publicFootnote;

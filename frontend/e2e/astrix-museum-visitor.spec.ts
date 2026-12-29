@@ -31,9 +31,11 @@ test('opens a read-only public Curio visitor page from a bearer link without an 
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   let requested = '';
+  let authorization = '';
 
-  await page.route('**/api/pocket-worlds/museum/visitor/**', async (route) => {
+  await page.route(/\/api\/pocket-worlds\/museum\/visitor$/, async (route) => {
     requested = route.request().url();
+    authorization = route.request().headers()['authorization'] ?? '';
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -50,7 +52,8 @@ test('opens a read-only public Curio visitor page from a bearer link without an 
   await expect(page.locator('.play-museum-visitor-gallery')).toHaveCount(6);
   await expect(page.locator('.play-museum-visitor-item')).toHaveCount(1);
   await expect(page.locator('.play-museum-visitor-item')).toContainText('The Atlas of Dying Stars');
-  expect(requested).toContain('/api/pocket-worlds/museum/visitor/' + TOKEN);
+  expect(requested).toContain('/api/pocket-worlds/museum/visitor');
+  expect(authorization).toBe('Bearer ' + TOKEN);
   await expect.poll(() => new URL(page.url()).searchParams.has('museum-share')).toBe(false);
   expect(pageErrors).toEqual([]);
 });
