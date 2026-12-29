@@ -2612,6 +2612,10 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets
       ? String(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)
       : 'not-applicable';
+    // Native identity redraws use the same four-and-a-half-ish pixel output scale as the live fallback renderer.
+    document.documentElement.dataset.npcNativeFallbackDisplayScale = this.pendingNexusCityAssets
+      ? String(NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE)
+      : 'not-applicable';
     document.documentElement.dataset.npcReferenceProfileState = this.pendingNexusCityAssets
       ? NEXUS_REFERENCE_GUIDED_CHARACTER_IDS.length + '/80'
       : 'not-applicable';
