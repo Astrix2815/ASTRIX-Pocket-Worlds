@@ -103,7 +103,7 @@ export default {
 
     const apiRequest = routed.request;
     const apiPath = new URL(apiRequest.url).pathname;
-    const response = apiPath === "/api/pocket-worlds/museum/snapshot"
+    const response = apiPath.startsWith("/api/pocket-worlds/museum/")
       ? await handleAstrixMuseumApi(apiRequest, process.env)
       : apiPath.startsWith("/api/pocket-worlds/arcade/")
         ? await handleAstrixArcadeApi(apiRequest, process.env)
