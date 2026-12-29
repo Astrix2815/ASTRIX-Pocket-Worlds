@@ -18,23 +18,23 @@
 ## Nexus City NPC source-rig rollout — 29 December 2026
 
 - The repository contains a design source for every one of the **80 canonical NPCs**, and the build script compiles **80/80** source-to-ID rigs into 128×128, 26-frame WebP atlases. Those generated runtime WebPs are build outputs, not a second missing-art count.
-- Nexus City now renders **80/80** residents through one native 16×32 pixel renderer, avoiding the visual mismatch between large 128×128 source rigs and native fallback actors.
-- **48/80** residents have hand-authored native identity redraw profiles; the remaining **32/80** use deterministic roster-derived variants within the same renderer. The 35 exact/review-cleared source rigs remain preserved as reference artwork and CI contact sheets, but are not fetched as live actors.
+- Nexus City loads the **35 exact/review-cleared source rigs** at a calculated **0.5517×** scale, matching the 64px foot-to-head height of the 16×32 native fallback at 2×. The other **45/80** residents remain on native rendering; no provisional source mapping is promoted.
+- The 45 native residents comprise **13/80** hand-authored native identity redraws and **32/80** deterministic roster-derived styles. All 80 residents therefore share the same display-height contract while retaining approved source artwork where its identity match is verified.
 - The remaining 45 source-to-NPC associations stay review-gated: five supplemental sheets have quality flags and 40 numbered-sheet pairings are provisional. Nine of those 40 have explicit role/motif mismatches recorded in `nexus-city-npc-source-review.md`; no provisional source is promoted by this rendering change.
 - The original numbered PNG library contains 16 additional unassigned alternate sheets (10–13 and 61–72). They are not missing NPCs and must not be mapped by sequence guess. Desktop CI now exports a separate `nexus-city-npc-unassigned-alternates-contact-sheet.png` for visual matching.
 - The 16 Magnific supplement sheets are separate named design references, not extra roster records. Five carry known quality flags (Puddle, Sprout, Wisp, Bram and Berry); eleven are currently eligible for the city source-rig preview.
 - No source is reassigned across NPC IDs. NPC names, species, schedules, dialogue, home/work/social anchors, pathfinding, map coordinates and Player Save remain unchanged.
 - The four earliest named Magnific rigs remain exact identity matches, but their source sheets do not contain every authored expression/action frame. Missing slots use the same resident's fallback frames; the build report continues to distinguish authored frames from fallbacks.
 - No source is reassigned across NPC IDs. NPC names, IDs, species/profile flags, schedules, dialogue, home/work/social anchors, pathfinding, map coordinates and Player Save remain unchanged.
-- The browser test checks that Nexus City makes zero NPC source-rig requests, renders all 80 residents through one native renderer, preserves the 35 reviewed source references, and reports 48 identity redraws plus 32 deterministic styles on desktop and mobile.
+- The browser test checks that exactly 35 reviewed NPC rig URLs load, all 45 remaining residents stay on native fallback, source and native display heights are matched, and 80/80 resident coverage holds on desktop and mobile.
 
 ### Unified Nexus City NPC scale and renderer — 29 December 2026
 
-- Nexus City uses the shared native character grid at **2×**, matching WORLD_CHARACTER_PIXEL_SCALE instead of the previous city-only 4.32× enlargement. A standard 16×32 resident therefore occupies roughly two projected tile-heights rather than nearly four.
-- All 80 NPCs share the same native voxel/pixel renderer and foot-contact behavior. Forty-eight use hand-authored identity profiles and thirty-two use deterministic roster-derived styles. The reviewed source rigs and all original uploaded artwork remain unchanged in the repository and CI contact sheets.
+- Native fallback actors use the shared 16×32 grid at **2×**. The 35 exact/review-cleared 128×128 source rigs use a calculated **0.5517×** scale so their 116px foot-pivot height matches the same 64px native actor height.
+- The live renderer uses 35 reviewed source rigs plus 45 native fallbacks. The 45 fallback residents comprise 13 hand-authored identity redraws and 32 deterministic roster-derived styles. Original uploaded artwork remains unchanged.
 - The five flagged supplemental sheets and forty provisional source mappings stay review-only; none are reassigned to another stable NPC ID. Other realms retain their existing sprite-sheet loading behavior and 0.78 source-art scale.
 - Name labels and life bubbles are repositioned for the 2× actor height. Player saves, positions, routine schedules, dialogue, world coordinates and collision rules are unchanged.
-- CI asserts zero live NPC source-rig downloads in Nexus City, 80/80 native renderer coverage, 48/80 identity redraws, 32/80 deterministic styles, and desktop/mobile screenshots.
+- CI asserts 35 successful reviewed source-rig loads, 45/80 native fallback coverage, the calculated matching display scale, 80/80 resident coverage, and desktop/mobile screenshots.
 
 ## Nexus City building artwork status
 
