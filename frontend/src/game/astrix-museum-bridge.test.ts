@@ -65,7 +65,7 @@ describe('ASTRIX Museum bridge', () => {
     expect(() => parseAstrixMuseumPublicShare({ ...valid, galleries: valid.galleries.slice(0, 5) })).toThrow();
     expect(() => parseAstrixMuseumPublicShare({
       ...valid, galleries: valid.galleries.map((gallery, index) => index === 0
-        ? { ...gallery, items: [{ id: 'CUR-001', name: 'One', description: '', pedestalIndex: 0 }, { id: 'CUR-001', name: 'Two', description: '', pedestalIndex: 1 }]
+        ? { ...gallery, items: [{ id: 'CUR-001', name: 'One', description: '', pedestalIndex: 0 }, { id: 'CUR-001', name: 'Two', description: '', pedestalIndex: 1 }] }
         : gallery)
     })).toThrow();
     expect(() => parseAstrixMuseumPublicShare({
