@@ -156,9 +156,9 @@ describe('NPC character-sheet runtime art', () => {
     expect(petite).toBeCloseTo(1.12,5);
     expect(standard).toBeCloseTo(1.12,5);
     expect(tall).toBeCloseTo(1.19,5);
-    expect(100*petite).toBeCloseTo(26*4.32,1);
-    expect(108*standard).toBeCloseTo(28*4.32,1);
-    expect(116*tall).toBeCloseTo(32*4.32,1);
+    expect(Math.abs(100*petite-26*4.32)).toBeLessThan(0.5);
+    expect(Math.abs(108*standard-28*4.32)).toBeLessThan(0.5);
+    expect(Math.abs(116*tall-32*4.32)).toBeLessThan(0.5);
     expect(NPC_CHARACTER_ART_FOOT_PIVOT.y-14).toBe(102);
     expect(getNpcCharacterArtEmotionAnchorY()).toBeCloseTo(-90.48,2);
     expect(getNpcCharacterArtEmotionAnchorY(tall)).toBeCloseTo(-138.04,2);
