@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAstrixMuseumExhibit, getAstrixCurioExhibits, parseAstrixMuseumSnapshot } from './astrix-museum-bridge';
+import { createAstrixMuseumExhibit, getAstrixCurioExhibits, parseAstrixMuseumSnapshot, parseAstrixMuseumPublicShare } from './astrix-museum-bridge';
 const snapshot = () => parseAstrixMuseumSnapshot({
   schemaVersion: 1, source: 'astrix-bot-museum', accountLinkId: 'link-1', snapshotId: 'snap-1',
   generatedAt: '2027-01-01T00:00:00.000Z', catalogRevision: 'catalog-main',
@@ -27,5 +27,51 @@ describe('ASTRIX Museum bridge', () => {
     expect(() => parseAstrixMuseumSnapshot({ ...value, schemaVersion: 2 })).toThrow();
     expect(() => parseAstrixMuseumSnapshot({ ...value, ownedItems: [...value.ownedItems, value.ownedItems[0]] })).toThrow();
     expect(() => parseAstrixMuseumSnapshot({ ...value, ownedItems: [{ ...value.ownedItems[0], quantity: 1000 }] })).toThrow();
+  });
+
+  it('accepts a bounded visitor snapshot with exactly six galleries and no account identity', () => {
+    const shared = parseAstrixMuseumPublicShare({
+      schemaVersion: 1,
+      source: 'astrix-museum-public-view',
+      title: 'ASTRIX Curio Museum',
+      createdAt: '2026-12-29T00:00:00.000Z',
+      expiresAt: '2027-01-05T00:00:00.000Z',
+      galleries: [
+        { id: 'starbound-atlas', title: 'The Starbound Atlas', items: [{ id: 'CUR-001', name: 'The Atlas of Dying Stars', description: 'An atlas.', pedestalIndex: 0 }] },
+        { id: 'chronicles-beyond-time', title: 'Chronicles Beyond Time', items: [] },
+        { id: 'relics-of-the-abyss', title: 'Relics of the Abyss', items: [] },
+        { id: 'echoes-of-eternity', title: 'Echoes of Eternity', items: [] },
+        { id: 'genesis-remnants', title: 'Genesis Remnants', items: [] },
+        { id: 'heirlooms-of-the-firmament', title: 'Heirlooms of the Firmament', items: [] }
+      ]
+    });
+    expect(shared.galleries).toHaveLength(6);
+    expect(shared.galleries[0]?.items[0]?.id).toBe('CUR-001');
+    expect('accountLinkId' in shared).toBe(false);
+  });
+  it('rejects malformed, duplicated or oversized public visitor exhibits', () => {
+    const valid = {
+      schemaVersion: 1, source: 'astrix-museum-public-view', title: 'ASTRIX Curio Museum',
+      createdAt: '2026-12-29T00:00:00.000Z', expiresAt: '2027-01-05T00:00:00.000Z',
+      galleries: [
+        { id: 'starbound-atlas', title: 'The Starbound Atlas', items: [] },
+        { id: 'chronicles-beyond-time', title: 'Chronicles Beyond Time', items: [] },
+        { id: 'relics-of-the-abyss', title: 'Relics of the Abyss', items: [] },
+        { id: 'echoes-of-eternity', title: 'Echoes of Eternity', items: [] },
+        { id: 'genesis-remnants', title: 'Genesis Remnants', items: [] },
+        { id: 'heirlooms-of-the-firmament', title: 'Heirlooms of the Firmament', items: [] }
+      ]
+    };
+    expect(() => parseAstrixMuseumPublicShare({ ...valid, galleries: valid.galleries.slice(0, 5) })).toThrow();
+    expect(() => parseAstrixMuseumPublicShare({
+      ...valid, galleries: valid.galleries.map((gallery, index) => index === 0
+        ? { ...gallery, items: [{ id: 'CUR-001', name: 'One', description: '', pedestalIndex: 0 }, { id: 'CUR-001', name: 'Two', description: '', pedestalIndex: 1 }]
+        : gallery)
+    })).toThrow();
+    expect(() => parseAstrixMuseumPublicShare({
+      ...valid, galleries: valid.galleries.map((gallery, index) => index === 0
+        ? { ...gallery, items: [{ id: 'CUR-001', name: 'One', description: '', pedestalIndex: 6 }] }
+        : gallery)
+    })).toThrow();
   });
 });
