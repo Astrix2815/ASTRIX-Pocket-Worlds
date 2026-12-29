@@ -407,7 +407,7 @@ export function drawFineVoxelCharacter(
   const bodyBase = character.bodyBase ?? 'standard';
   // Tall residents need a readable silhouette, not a nearly invisible 2px change.
   // The foot anchor stays fixed while the torso and legs gain height.
-  const bodyScaleY = bodyBase === 'petite' ? 0.82 : bodyBase === 'tall' ? 1.22 : 1;
+  const bodyScaleY = bodyBase === 'petite' ? 0.84 : bodyBase === 'tall' ? 1.22 : 1;
   // Native torso is drawn as a broad shoulder, tucked waist and fuller hip;
   // the profile helper is also tested independently for each height class.
   const hairStyle = styleIndices.hair;
@@ -445,7 +445,7 @@ export function drawFineVoxelCharacter(
   // Body height changes below the face plane while the source foot pivot
   // remains at y=116, so every body type stands on the same ground line.
   const footPivotY = 74 + (116 - 74) * bodyScaleY;
-  const targetCharacterHeight = bodyBase === 'petite' ? 24 : bodyBase === 'tall' ? 34 : 28;
+  const targetCharacterHeight = bodyBase === 'petite' ? 26 : bodyBase === 'tall' ? 34 : 28;
   const outputYScale = targetCharacterHeight / Math.max(1, footPivotY - 14);
   const y0 = Math.round(centerY - targetCharacterHeight);
   const mapSourceY = (y: number): number => y <= 80
