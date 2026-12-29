@@ -48,8 +48,15 @@ import {
   serializePlayerCharacterCollection,
   type PlayerCharacterCollection
 } from '../game/player-character';
+import {
+  createDefaultNexusWorldSystemsSave,
+  parseNexusWorldSystemsSave,
+  serializeNexusWorldSystemsSave,
+  type NexusWorldSystemsSave
+} from '../game/nexus-world-systems-save';
 
-export const PLAYER_SAVE_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v7';
+export const PLAYER_SAVE_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v8';
+export const LEGACY_PLAYER_SAVE_V7_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v7';
 export const LEGACY_PLAYER_SAVE_V6_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v6';
 export const LEGACY_PLAYER_SAVE_V5_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v5';
 export const LEGACY_PLAYER_SAVE_V4_STORAGE_KEY = 'astrix-pocket-worlds:player-save:v4';
@@ -61,7 +68,7 @@ export const LEGACY_PLAYER_PROFILE_STORAGE_KEY = 'astrix-pocket-worlds:player-pr
 export const LEGACY_FRIEND_ADVENTURE_STORAGE_KEY = 'astrix-pocket-worlds:friend-adventures:v1';
 export const LEGACY_STORYBOOK_STORAGE_KEY = 'astrix-pocket-worlds:storybook:v1';
 export const LEGACY_NPC_CHAT_STORAGE_KEY = 'astrix-pocket-worlds:npc-chat:v1';
-export const PLAYER_SAVE_SCHEMA_VERSION = 7 as const;
+export const PLAYER_SAVE_SCHEMA_VERSION = 8 as const;
 export const MAX_PLAYER_SAVE_BYTES = 512 * 1024;
 
 export interface PlayerSaveDocument {
@@ -77,9 +84,10 @@ export interface PlayerSaveDocument {
   worldClock: WorldClockState;
   playerCharacters: PlayerCharacterCollection;
   activePlayerCharacterId: string | null;
+  worldSystems: NexusWorldSystemsSave;
 }
 
-type PlayerSavePatch = Partial<Pick<PlayerSaveDocument, 'profile' | 'friendAdventure' | 'storybook' | 'npcChat' | 'inventory' | 'estate' | 'farm' | 'worldClock' | 'playerCharacters' | 'activePlayerCharacterId'>>;
+type PlayerSavePatch = Partial<Pick<PlayerSaveDocument, 'profile' | 'friendAdventure' | 'storybook' | 'npcChat' | 'inventory' | 'estate' | 'farm' | 'worldClock' | 'playerCharacters' | 'activePlayerCharacterId' | 'worldSystems'>>;
 type PlayerSaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export function createDefaultPlayerSave(now = new Date()): PlayerSaveDocument {
@@ -95,7 +103,8 @@ export function createDefaultPlayerSave(now = new Date()): PlayerSaveDocument {
     farm: createDefaultFarmState(),
     worldClock: createDefaultWorldClock(now),
     playerCharacters: createDefaultPlayerCharacterCollection(),
-    activePlayerCharacterId: null
+    activePlayerCharacterId: null,
+    worldSystems: createDefaultNexusWorldSystemsSave()
   };
 }
 
@@ -116,7 +125,8 @@ export function serializePlayerSave(save: PlayerSaveDocument): string {
     farm: parseFarmState(serializeFarmState(save.farm)),
     worldClock: parseWorldClock(serializeWorldClock(save.worldClock)),
     playerCharacters: parsePlayerCharacterCollection(serializePlayerCharacterCollection(save.playerCharacters)),
-    activePlayerCharacterId: save.activePlayerCharacterId
+    activePlayerCharacterId: save.activePlayerCharacterId,
+    worldSystems: parseNexusWorldSystemsSave(JSON.parse(serializeNexusWorldSystemsSave(save.worldSystems)))
   };
   if (normalized.activePlayerCharacterId !== null &&
       !normalized.playerCharacters.characters.some((character) => character.id === normalized.activePlayerCharacterId)) {
@@ -143,7 +153,7 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
     throw new Error('Player save document is invalid.');
   }
   const candidate = value as Record<string, unknown>;
-  if (![2, 3, 4, 5, 6, PLAYER_SAVE_SCHEMA_VERSION].includes(candidate.schemaVersion as number) ||
+  if (![2, 3, 4, 5, 6, 7, PLAYER_SAVE_SCHEMA_VERSION].includes(candidate.schemaVersion as number) ||
       typeof candidate.updatedAt !== 'string' ||
       !Number.isFinite(Date.parse(candidate.updatedAt)) ||
       typeof candidate.profile !== 'object' || candidate.profile === null ||
@@ -158,9 +168,11 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
         (typeof candidate.farm !== 'object' || candidate.farm === null)) ||
       (((candidate.schemaVersion as number) >= 6) &&
         (typeof candidate.worldClock !== 'object' || candidate.worldClock === null)) ||
-      (candidate.schemaVersion === PLAYER_SAVE_SCHEMA_VERSION &&
+      (candidate.schemaVersion >= 7 &&
         (typeof candidate.playerCharacters !== 'object' || candidate.playerCharacters === null ||
-         !(candidate.activePlayerCharacterId === null || typeof candidate.activePlayerCharacterId === 'string')))) {
+         !(candidate.activePlayerCharacterId === null || typeof candidate.activePlayerCharacterId === 'string'))) ||
+      (candidate.schemaVersion >= 8 &&
+        (typeof candidate.worldSystems !== 'object' || candidate.worldSystems === null))) {
     throw new Error('Player save document is invalid or unsupported.');
   }
 
@@ -190,6 +202,9 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
   const activePlayerCharacterId = (candidate.schemaVersion as number) >= 7
     ? candidate.activePlayerCharacterId as string | null
     : null;
+  const worldSystems = (candidate.schemaVersion as number) >= 8
+    ? parseNexusWorldSystemsSave(candidate.worldSystems)
+    : createDefaultNexusWorldSystemsSave();
   if (activePlayerCharacterId !== null &&
       !playerCharacters.characters.some((character) => character.id === activePlayerCharacterId)) {
     throw new Error('Player save active character does not exist in its collection.');
@@ -205,13 +220,14 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
     // v2 predates inventory; v3 predates estate; v4 stores planter markers in
     // bounded harvest history. v4 migration moves those markers into Farm v1.
     // v5 has Farm v1; v6 adds the UTC+7 deterministic simulation clock;
-    // v7 adds a bounded player-owned character collection without changing NPC identities.
+    // v7 adds a bounded player-owned character collection; v8 stores Nexus world-life progress.
     inventory: normalizedInventory,
     estate,
     farm,
     worldClock,
     playerCharacters,
-    activePlayerCharacterId
+    activePlayerCharacterId,
+    worldSystems
   };
 }
 
@@ -262,6 +278,7 @@ function parseLegacyPlayerSaveV1Profile(serialized: string): PlayerProfile {
 
 function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
   const validators: Array<{ key: string; validate: (serialized: string) => unknown }> = [
+    { key: LEGACY_PLAYER_SAVE_V7_STORAGE_KEY, validate: parsePlayerSave },
     { key: LEGACY_PLAYER_SAVE_V6_STORAGE_KEY, validate: parsePlayerSave },
     { key: LEGACY_PLAYER_SAVE_V5_STORAGE_KEY, validate: parsePlayerSave },
     { key: LEGACY_PLAYER_SAVE_V4_STORAGE_KEY, validate: parsePlayerSave },
@@ -287,8 +304,8 @@ function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
 
 /**
  * Load one player-owned save document. Migrate the former profile, NPC bonds,
- * Storybook progress, NPC conversations, inventory, estate, farm, WorldClock and player-owned characters together. Legacy
- * keys are removed only after the complete v7 document has been written successfully.
+ * Storybook progress, NPC conversations, inventory, estate, farm, WorldClock and player-owned characters and Nexus world systems together. Legacy
+ * keys are removed only after the complete v8 document has been written successfully.
  */
 export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
   try {
@@ -298,7 +315,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     // Preserve a malformed current save before any later write replaces it.
   }
 
-  // v6 is the latest legacy envelope with the deterministic UTC+7 WorldClock.
+  // v7 is the latest legacy envelope with player-owned characters; v8 adds bounded world-life progress.
   // v7 adds an empty player-owned collection by default; all existing data is preserved.
   const legacyV6Raw = storage.getItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY);
   if (legacyV6Raw !== null) {
@@ -313,7 +330,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV6));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY); } catch { /* The v7 save is already committed. */ }
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
       removeValidLegacyPlayerKeys(storage);
       return migratedV6;
     } catch {
@@ -335,7 +352,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV5));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V5_STORAGE_KEY); } catch { /* The v6 save is already committed. */ }
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V5_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
       removeValidLegacyPlayerKeys(storage);
       return migratedV5;
     } catch {
@@ -357,7 +374,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV4));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V4_STORAGE_KEY); } catch { /* The v5 save is already committed. */ }
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V4_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
       removeValidLegacyPlayerKeys(storage);
       return migratedV4;
     } catch {
@@ -379,7 +396,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV3));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V3_STORAGE_KEY); } catch { /* The v5 save is already committed. */ }
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V3_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
       removeValidLegacyPlayerKeys(storage);
       return migratedV3;
     } catch {
@@ -403,7 +420,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
       };
       preserveMalformedCurrentSave(storage);
       storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV2));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY); } catch { /* The v5 save is already committed. */ }
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
       removeValidLegacyPlayerKeys(storage);
       return migratedV2;
     } catch {
@@ -458,7 +475,8 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     farm: createDefaultFarmState(),
     worldClock: createDefaultWorldClock(),
     playerCharacters: createDefaultPlayerCharacterCollection(),
-    activePlayerCharacterId: null
+    activePlayerCharacterId: null,
+    worldSystems: createDefaultNexusWorldSystemsSave()
   };
   try {
     preserveMalformedCurrentSave(storage);
