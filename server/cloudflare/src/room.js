@@ -21,6 +21,17 @@ const MAX_ROOM_INVITES = 20;
 const DEFAULT_INVITE_TTL_SECONDS = 24 * 60 * 60;
 const DEFAULT_INVITE_USES = 5;
 const MAX_INVITE_USES = 32;
+const COOP_SESSION_KEY = "lobby:coop-session";
+const COOP_SESSION_TTL_MS = 6 * 60 * 60 * 1000;
+const COOP_MAX_PARTICIPANTS = 8;
+const COOP_OBJECTIVES = Object.freeze({
+  "festival-parade": ["route-markers", "float-ready", "crowd-cheer"],
+  "garden-tending": ["prepare-soil", "water-plots", "collect-seeds"],
+  "photo-expedition": ["landmark-shot", "wildlife-shot", "group-photo"],
+  "scavenger-relay": ["find-first-clue", "find-second-clue", "return-relic"],
+  "arcade-party": ["choose-arcade-game", "complete-round", "share-result"],
+  "community-cleanup": ["collect-litter", "sort-recycling", "restore-square"]
+});
 
 function normalizeBlockedAccountIds(value) {
   if (value === undefined) return [];
@@ -570,6 +581,11 @@ export class PocketWorldRoom {
       return;
     }
 
+    if (meta.channel === "lobby" && typeof message.type === "string" && message.type.startsWith("coop-")) {
+      await this.handleCoopMessage(socket, meta, message);
+      return;
+    }
+
     if (meta.channel === "lobby") await this.handleLobbyMessage(socket, meta, message);
     else this.handleVoiceMessage(socket, meta, message);
   }
@@ -663,6 +679,180 @@ export class PocketWorldRoom {
     }
   }
 
+  async sendCoopSessionState(socket, recipient, suppliedSession = undefined) {
+    let session = suppliedSession;
+    if (session === undefined) session = await this.state.storage.get(COOP_SESSION_KEY);
+    if (!session || !Number.isFinite(session.expiresAt) || session.expiresAt <= Date.now()) {
+      if (session) await this.state.storage.delete(COOP_SESSION_KEY);
+      sendJson(socket, { type: "coop-session-state", session: null });
+      return;
+    }
+    const visibleParticipants = (Array.isArray(session.participants) ? session.participants : [])
+      .filter((participant) => !playersAreBlocked(recipient, participant));
+    sendJson(socket, {
+      type: "coop-session-state",
+      session: {
+        sessionId: session.sessionId,
+        activityId: session.activityId,
+        state: session.state,
+        createdAt: session.createdAt,
+        expiresAt: session.expiresAt,
+        isHost: session.hostAccountId === recipient.publicAccountId,
+        selfJoined: (session.participants ?? []).some((item) => item.accountId === recipient.publicAccountId),
+        selfReady: Boolean((session.participants ?? []).find((item) => item.accountId === recipient.publicAccountId)?.ready),
+        participants: visibleParticipants.map((item) => ({
+          playerId: item.playerId,
+          displayName: item.displayName,
+          ready: Boolean(item.ready)
+        })),
+        objectives: (COOP_OBJECTIVES[session.activityId] ?? []).map((id) => ({
+          id,
+          contributions: Array.isArray(session.contributions?.[id]) ? session.contributions[id].length : 0,
+          required: 2,
+          complete: (session.contributions?.[id]?.length ?? 0) >= 2
+        }))
+      }
+    });
+  }
+
+  async broadcastCoopSession(session) {
+    const peers = this.joinedPeers("lobby");
+    if (!peers.length) return;
+    for (const { socket, meta } of peers) {
+      await this.sendCoopSessionState(socket, meta, session);
+    }
+  }
+
+  async handleCoopMessage(socket, meta, message) {
+    if (meta.channel !== "lobby" || !meta.joined || !meta.publicAccountId) {
+      sendJson(socket, { type: "error", code: "COOP_NOT_IN_LOBBY", message: "Join the shared lobby before using co-op activities." });
+      return;
+    }
+    const now = Date.now();
+    const result = await this.state.storage.transaction(async (txn) => {
+      let session = await txn.get(COOP_SESSION_KEY);
+      if (session && (!Number.isFinite(session.expiresAt) || session.expiresAt <= now)) {
+        await txn.delete(COOP_SESSION_KEY);
+        session = null;
+      }
+
+      if (message.type === "coop-create") {
+        if (!Object.prototype.hasOwnProperty.call(COOP_OBJECTIVES, message.activityId)) {
+          return { error: "INVALID_COOP_ACTIVITY", message: "Choose a supported group activity." };
+        }
+        if (session && ["waiting", "active"].includes(session.state)) {
+          return { error: "COOP_SESSION_EXISTS", message: "This room already has an active co-op session." };
+        }
+        session = {
+          sessionId: crypto.randomUUID(),
+          roomId: meta.roomId,
+          activityId: message.activityId,
+          state: "waiting",
+          hostAccountId: meta.publicAccountId,
+          createdAt: now,
+          expiresAt: now + COOP_SESSION_TTL_MS,
+          participants: [{
+            accountId: meta.publicAccountId,
+            playerId: meta.id,
+            displayName: meta.displayName,
+            blockedAccountIds: meta.blockedAccountIds ?? [],
+            ready: false,
+            joinedAt: now
+          }],
+          contributions: Object.fromEntries(COOP_OBJECTIVES[message.activityId].map((id) => [id, []]))
+        };
+        await txn.put(COOP_SESSION_KEY, session);
+        return { session };
+      }
+
+      if (!session || session.roomId !== meta.roomId || session.sessionId !== message.sessionId) {
+        return { error: "COOP_SESSION_NOT_FOUND", message: "The co-op session is no longer available. Refresh the meetup." };
+      }
+      if (["cancelled", "completed"].includes(session.state)) {
+        return { error: "COOP_SESSION_CLOSED", message: "This co-op session has already ended." };
+      }
+
+      const participantIndex = session.participants.findIndex((item) => item.accountId === meta.publicAccountId);
+      if (message.type === "coop-join") {
+        if (participantIndex >= 0) {
+          session.participants[participantIndex] = {
+            ...session.participants[participantIndex],
+            playerId: meta.id,
+            displayName: meta.displayName,
+            blockedAccountIds: meta.blockedAccountIds ?? []
+          };
+        } else {
+          if (session.participants.length >= COOP_MAX_PARTICIPANTS) {
+            return { error: "COOP_SESSION_FULL", message: "This co-op activity already has eight participants." };
+          }
+          session.participants.push({
+            accountId: meta.publicAccountId,
+            playerId: meta.id,
+            displayName: meta.displayName,
+            blockedAccountIds: meta.blockedAccountIds ?? [],
+            ready: false,
+            joinedAt: now
+          });
+        }
+        session.state = session.participants.length >= 2 && session.participants.every((item) => item.ready)
+          ? "active"
+          : "waiting";
+      } else {
+        if (participantIndex < 0) {
+          return { error: "COOP_NOT_PARTICIPANT", message: "Join this co-op activity before changing its state." };
+        }
+        if (message.type === "coop-ready") {
+          session.participants[participantIndex].ready = message.ready === true;
+          session.participants[participantIndex].playerId = meta.id;
+          session.state = session.participants.length >= 2 && session.participants.every((item) => item.ready)
+            ? "active"
+            : "waiting";
+        } else if (message.type === "coop-objective") {
+          if (session.state !== "active" || !session.participants[participantIndex].ready) {
+            return { error: "COOP_NOT_ACTIVE", message: "All participants must be ready before check-ins can be recorded." };
+          }
+          const objectiveIds = COOP_OBJECTIVES[session.activityId] ?? [];
+          if (typeof message.objectiveId !== "string" || !objectiveIds.includes(message.objectiveId)) {
+            return { error: "INVALID_COOP_OBJECTIVE", message: "That objective is not part of this activity." };
+          }
+          const contributors = Array.isArray(session.contributions?.[message.objectiveId])
+            ? session.contributions[message.objectiveId]
+            : [];
+          if (!contributors.includes(meta.publicAccountId)) contributors.push(meta.publicAccountId);
+          session.contributions[message.objectiveId] = contributors;
+          if (objectiveIds.every((id) => (session.contributions?.[id]?.length ?? 0) >= 2)) {
+            session.state = "completed";
+          }
+        } else if (message.type === "coop-leave") {
+          const leavingHost = meta.publicAccountId === session.hostAccountId;
+          session.participants.splice(participantIndex, 1);
+          if (leavingHost) {
+            session.state = "cancelled";
+          } else {
+            session.state = session.participants.length >= 2 && session.participants.every((item) => item.ready)
+              ? "active"
+              : "waiting";
+          }
+        } else if (message.type === "coop-cancel") {
+          if (meta.publicAccountId !== session.hostAccountId) {
+            return { error: "COOP_HOST_REQUIRED", message: "Only the meetup host can end this activity." };
+          }
+          session.state = "cancelled";
+        } else {
+          return { error: "UNKNOWN_COOP_ACTION", message: "Unsupported co-op action." };
+        }
+      }
+      await txn.put(COOP_SESSION_KEY, session);
+      return { session };
+    });
+
+    if (result.error) {
+      sendJson(socket, { type: "error", code: result.error, message: result.message });
+      return;
+    }
+    await this.broadcastCoopSession(result.session);
+  }
+
   async handleLobbyMessage(socket, meta, message) {
     if (message.type === "join") {
       if (meta.joined) {
@@ -725,6 +915,7 @@ export class PocketWorldRoom {
         maxPlayers
       });
       this.broadcast("lobby", { type: "player-joined", player: lobbyPlayer(next) }, socket);
+      await this.sendCoopSessionState(socket, next);
       return;
     }
 
