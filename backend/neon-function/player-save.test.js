@@ -240,7 +240,10 @@ test("validates legacy v2-v7 and complete v8 Player Save documents", () => {
   });
   const dailyBoardProgress = {
     schemaVersion: 1, townDate: "2026-12-29",
-    missions: [activityMission("daily-2026-12-29-greet-resident", "greet-resident", 1)]
+    missions: [
+      { ...activityMission("daily-2026-12-29-greet-resident", "greet-resident", 1), targetId: "npc_mira" },
+      { ...activityMission("daily-2026-12-29-festival-bloomlight", "attend-festival", 1), eventId: "bloomlight" }
+    ]
   };
   const worldLifeProgress = {
     schemaVersion: 1, townDate: "2026-12-29",
