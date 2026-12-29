@@ -14,6 +14,21 @@ const env = {
 };
 const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
 
+const defaultWorldSystems = {
+  schemaVersion: 1,
+  activityProgress: null,
+  worldseedGarden: {
+    schemaVersion: 1,
+    plots: Object.fromEntries(Array.from({ length: 6 }, (_, index) => {
+      const id = 'worldseed-bed-' + String(index + 1).padStart(2, '0');
+      return [id, { id, speciesId: null, plantedAt: null, lastWateredAt: null, growthMinutesAccrued: 0 }];
+    })),
+    unlockedSpecies: ['lumen-petal', 'moon-bloom', 'resonance-vine', 'stardust-orchid', 'glass-daisy']
+  },
+  worldseedJournal: [],
+  creatorStudio: { schemaVersion: 1, photos: [], albums: [], clips: [], lookbooks: [] }
+};
+
 function playerSave(schemaVersion = 7) {
   return {
     schemaVersion,
@@ -36,7 +51,8 @@ function playerSave(schemaVersion = 7) {
       : {}),
     ...(schemaVersion >= 7
       ? { playerCharacters: { schemaVersion: 1, characters: [] }, activePlayerCharacterId: null }
-      : {})
+      : {}),
+    ...(schemaVersion >= 8 ? { worldSystems: structuredClone(defaultWorldSystems) } : {})
   };
 }
 
@@ -74,13 +90,17 @@ function request(method, body, token = "signed-token", path = "/api/player-save"
   });
 }
 
-test("validates legacy v2-v6 and complete v7 Player Save documents", () => {
+test("validates legacy v2-v7 and complete v8 Player Save documents", () => {
   assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(3)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(4)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(5)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(6)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(7)).ok, true);
+  assert.equal(validatePlayerSaveDocument(playerSave(8)).ok, true);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldSystems: undefined }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldSystems: { ...defaultWorldSystems, worldseedGarden: { ...defaultWorldSystems.worldseedGarden, plots: { 'unknown-bed': { id: 'unknown-bed', speciesId: null, plantedAt: null, lastWateredAt: null, growthMinutesAccrued: 0 } } } } }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldSystems: { ...defaultWorldSystems, creatorStudio: { schemaVersion: 1, photos: [], albums: [{ id: 'album-001', title: 'Forged', assetIds: ['missing'], createdAt: '2026-12-28T00:00:00.000Z', visibility: 'private' }], clips: [], lookbooks: [] } } }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), playerCharacters: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), activePlayerCharacterId: 'player_character_ffffffffffffffff' }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), playerCharacters: { schemaVersion: 1, characters: [{ id: 'npc_mira' }] } }).ok, false);
@@ -614,6 +634,57 @@ test("generic v7 uploads cannot change server-managed estate, inventory or farm"
 });
 
 
+
+test("allows v7-to-v8 world-life migration while preserving all server-managed fields", async () => {
+  const legacy = playerSave(7);
+  legacy.inventory.items.wood = 27;
+  legacy.estate.coins = 1780;
+  const migrated = {
+    ...legacy,
+    schemaVersion: 8,
+    worldSystems: structuredClone(defaultWorldSystems)
+  };
+  migrated.worldSystems.activityProgress = {
+    schemaVersion: 1,
+    townDate: "2026-12-29",
+    missions: [{
+      id: "daily-residents",
+      activityId: "greet-resident",
+      goal: 3,
+      distinctTargets: true,
+      progress: 1,
+      completedActionIds: ["greet:2026-12-29:npc-pip"],
+      countedTargetIds: ["npc-pip"],
+      completed: false
+    }]
+  };
+  const database = fakeDatabase([
+    [{ document: legacy, version: 14 }],
+    [{ version: 15, updated_at: "2026-12-29T00:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 14, document: migrated
+  }), env, { verifyToken: signedIn, createSql: database.createSql });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, 15);
+  assert.equal(database.statements.length, 2);
+});
+
+test("v8 generic writes cannot alter economy or the authoritative WorldClock", async () => {
+  const current = playerSave(8);
+  const forgedEconomy = playerSave(8);
+  forgedEconomy.estate.coins += 1000;
+  const forgedClock = playerSave(8);
+  forgedClock.worldClock.worldTimeMs += 60_000;
+  for (const document of [forgedEconomy, forgedClock]) {
+    const database = fakeDatabase([[{ document: current, version: 9 }]]);
+    const response = await handlePlayerSaveApi(request("PUT", {
+      expectedVersion: 9, document
+    }), env, { verifyToken: signedIn, createSql: database.createSql });
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).code, "PLAYER_SAVE_ECONOMY_SERVER_MANAGED");
+  }
+});
 
 test("allows a v6-to-v7 character-save migration while preserving economy, farm and WorldClock", async () => {
   const legacy = playerSave(6);
