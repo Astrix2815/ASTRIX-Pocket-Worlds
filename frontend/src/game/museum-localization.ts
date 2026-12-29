@@ -5,13 +5,13 @@ export interface MuseumCopy {
   intro: string; sync: string; link: string; share: string; revoke: string; unlink: string;
   shareLinkLabel: string; galleries: string; owned: string; choose: string; exhibition: string;
   ownerFootnote: string; publicEyebrow: string; publicSubtitle: string; closePublic: string;
-  loadingPublic: string; publicFootnote: string; emptyPublic: string; publicUpdated(date: string): string;
+  loadingPublic: string; publicFootnote: string; emptyPublic: string; noShares: string; publicUpdated(date: string): string;
   pedestal(index: number, id: string): string; ownedTag: string; noOwned: string;
   remove: string; removed: string; removeError: string; placeSelected: string;
   emptyPedestal(index: number): string; placed: string; placeError: string;
   linkedAccount(id: string): string; connecting: string; synced(count: number): string;
   cannotReach: string; connectAccount: string; creating: string; shareCreated(date: string): string;
-  createError: string; revoking: string; revoked: string; revokeError: string;
+  createError: string; revoking: string; revoked: string; expired: string; revokeError: string;
   confirmUnlink: string; unlinking: string; notLinked: string; unlinked: string; unlinkError: string;
   linking: string; linked: string; linkError: string;
 }
@@ -31,6 +31,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     closePublic: "Close public Museum", loadingPublic: "Loading public exhibition…",
     publicFootnote: "This public link reveals displayed ASTRIX Curios only. It does not reveal the owner's account, other collection items or Pocket Worlds save data.",
     emptyPublic: "No Curios are displayed in this gallery.",
+    noShares: "No public visitor links yet.",
     publicUpdated: (date) => "Public exhibition · updated " + date,
     pedestal: (n, id) => "Pedestal " + n + " · " + id, ownedTag: "owned",
     noOwned: "No Curios from this collection are owned on the linked ASTRIX account yet.",
@@ -47,6 +48,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     shareCreated: (date) => "Visitor link created. It expires " + date + ". Copy the link below to share it.",
     createError: "Could not create the public Museum link.", revoking: "Revoking the public visitor link…",
     revoked: "Public visitor link revoked. Existing links no longer open this Museum.",
+    expired: "Visitor link expired.",
     revokeError: "Could not revoke the public Museum link.",
     confirmUnlink: "Revoke the public Museum link and unlink the ASTRIX Discord account from Pocket Worlds?",
     unlinking: "Revoking public sharing before unlinking Discord…",
@@ -70,6 +72,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     closePublic: "Đóng bảo tàng công khai", loadingPublic: "Đang tải khu triển lãm công khai…",
     publicFootnote: "Liên kết công khai chỉ hiển thị Curio ASTRIX đã trưng bày, không tiết lộ tài khoản, vật phẩm khác hay dữ liệu Player Save.",
     emptyPublic: "Chưa có Curio nào được trưng bày trong phòng này.",
+    noShares: "Chưa có liên kết khách xem nào.",
     publicUpdated: (date) => "Triển lãm công khai · cập nhật " + date,
     pedestal: (n, id) => "Bệ " + n + " · " + id, ownedTag: "đã sở hữu",
     noOwned: "Tài khoản ASTRIX đã liên kết chưa sở hữu Curio nào thuộc bộ sưu tập này.",
@@ -86,6 +89,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     shareCreated: (date) => "Đã tạo liên kết khách xem. Liên kết hết hạn " + date + ". Sao chép liên kết bên dưới để chia sẻ.",
     createError: "Không thể tạo liên kết bảo tàng công khai.", revoking: "Đang thu hồi liên kết khách xem…",
     revoked: "Đã thu hồi liên kết khách xem. Các liên kết cũ không thể mở bảo tàng này nữa.",
+    expired: "Liên kết khách xem đã hết hạn.",
     revokeError: "Không thể thu hồi liên kết bảo tàng.",
     confirmUnlink: "Thu hồi liên kết công khai và hủy liên kết tài khoản Discord ASTRIX khỏi Pocket Worlds?",
     unlinking: "Đang thu hồi chia sẻ công khai trước khi hủy liên kết Discord…",
@@ -109,6 +113,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     closePublic: "公開博物館を閉じる", loadingPublic: "公開展示を読み込んでいます…",
     publicFootnote: "公開リンクでは展示中のASTRIXキュリオのみ表示され、所有者のアカウント、他のコレクション、Player Saveデータは公開されません。",
     emptyPublic: "このギャラリーにはキュリオが展示されていません。",
+    noShares: "公開来場者リンクはまだありません。",
     publicUpdated: (date) => "公開展示 · 更新 " + date,
     pedestal: (n, id) => "台座 " + n + " · " + id, ownedTag: "所有済み",
     noOwned: "連携されたASTRIXアカウントには、このコレクションのキュリオがまだありません。",
@@ -125,6 +130,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     shareCreated: (date) => "公開リンクを作成しました。有効期限は " + date + " です。下のリンクをコピーして共有してください。",
     createError: "公開博物館リンクを作成できませんでした。", revoking: "公開リンクを取り消しています…",
     revoked: "公開リンクを取り消しました。以前のリンクから博物館を開くことはできません。",
+    expired: "公開リンクの有効期限が切れました。",
     revokeError: "公開博物館リンクを取り消せませんでした。",
     confirmUnlink: "公開リンクを取り消し、Pocket WorldsからASTRIX Discordアカウントの連携を解除しますか？",
     unlinking: "Discord連携を解除する前に公開共有を取り消しています…",
@@ -148,6 +154,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     closePublic: "关闭公开博物馆", loadingPublic: "正在加载公开展览…",
     publicFootnote: "此公开链接仅显示已陈列的 ASTRIX 奇物，不会公开所有者账号、其他收藏或 Pocket Worlds 存档数据。",
     emptyPublic: "此展厅暂未陈列奇物。",
+    noShares: "目前还没有访客链接。",
     publicUpdated: (date) => "公开展览 · 更新于 " + date,
     pedestal: (n, id) => "展台 " + n + " · " + id, ownedTag: "已拥有",
     noOwned: "已关联的 ASTRIX 账号尚未拥有此收藏类别中的奇物。",
@@ -164,6 +171,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     shareCreated: (date) => "访客链接已创建，将于 " + date + " 过期。请复制下方链接分享。",
     createError: "无法创建公开博物馆链接。", revoking: "正在撤销访客链接…",
     revoked: "访客链接已撤销。旧链接将无法再打开此博物馆。",
+    expired: "访客链接已过期。",
     revokeError: "无法撤销公开博物馆链接。",
     confirmUnlink: "撤销公开博物馆链接并解除 Pocket Worlds 与 ASTRIX Discord 账号的关联吗？",
     unlinking: "正在撤销公开分享，然后解除 Discord 关联…",
@@ -187,6 +195,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     closePublic: "सार्वजनिक संग्रहालय बंद करें", loadingPublic: "सार्वजनिक प्रदर्शनी लोड हो रही है…",
     publicFootnote: "यह लिंक केवल प्रदर्शित ASTRIX Curios दिखाता है। मालिक का खाता, अन्य संग्रह या Pocket Worlds save data उजागर नहीं होता।",
     emptyPublic: "इस गैलरी में कोई Curio प्रदर्शित नहीं है।",
+    noShares: "अभी कोई सार्वजनिक विज़िटर लिंक नहीं है।",
     publicUpdated: (date) => "सार्वजनिक प्रदर्शनी · अपडेट " + date,
     pedestal: (n, id) => "पेडस्टल " + n + " · " + id, ownedTag: "स्वामित्व में",
     noOwned: "लिंक किए गए ASTRIX खाते में इस संग्रह का कोई Curio अभी नहीं है।",
@@ -203,6 +212,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     shareCreated: (date) => "विज़िटर लिंक बनाया गया। यह " + date + " को समाप्त होगा। साझा करने के लिए नीचे कॉपी करें।",
     createError: "सार्वजनिक Museum लिंक नहीं बनाया जा सका।", revoking: "विज़िटर लिंक रद्द किया जा रहा है…",
     revoked: "सार्वजनिक विज़िटर लिंक रद्द किया गया। पुराने लिंक अब यह संग्रहालय नहीं खोलेंगे।",
+    expired: "विज़िटर लिंक की समय-सीमा समाप्त हो गई है।",
     revokeError: "सार्वजनिक Museum लिंक रद्द नहीं किया जा सका।",
     confirmUnlink: "क्या सार्वजनिक Museum लिंक रद्द करके ASTRIX Discord खाते को Pocket Worlds से अनलिंक करना है?",
     unlinking: "Discord अनलिंक करने से पहले सार्वजनिक शेयर रद्द हो रहा है…",
@@ -226,6 +236,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     closePublic: "공개 박물관 닫기", loadingPublic: "공개 전시를 불러오는 중…",
     publicFootnote: "공개 링크는 전시된 ASTRIX Curio만 보여 줍니다. 소유자 계정, 다른 컬렉션 또는 Pocket Worlds 저장 데이터는 공개하지 않습니다.",
     emptyPublic: "이 갤러리에 전시된 Curio가 없습니다.",
+    noShares: "아직 공개 방문자 링크가 없습니다。",
     publicUpdated: (date) => "공개 전시 · 업데이트 " + date,
     pedestal: (n, id) => "전시대 " + n + " · " + id, ownedTag: "보유",
     noOwned: "연결된 ASTRIX 계정에 아직 이 컬렉션의 Curio가 없습니다.",
@@ -242,6 +253,7 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     shareCreated: (date) => "방문자 링크를 만들었습니다. " + date + "에 만료됩니다. 아래 링크를 복사해 공유하세요.",
     createError: "공개 박물관 링크를 만들지 못했습니다.", revoking: "방문자 링크를 취소하는 중…",
     revoked: "공개 방문자 링크를 취소했습니다. 기존 링크로는 박물관을 열 수 없습니다.",
+    expired: "방문자 링크가 만료되었습니다。",
     revokeError: "공개 박물관 링크를 취소하지 못했습니다.",
     confirmUnlink: "공개 박물관 링크를 취소하고 Pocket Worlds에서 ASTRIX Discord 계정 연결을 해제할까요?",
     unlinking: "Discord 연결 해제 전에 공개 공유를 취소하는 중…",

@@ -190,7 +190,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       if (shares.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'museum-empty';
-        empty.textContent = copy().shareLinkLabel;
+        empty.textContent = copy().noShares;
         ui.shareList.append(empty);
       }
     } catch (error) {
@@ -218,8 +218,8 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       anchor.rel = 'noopener noreferrer';
       anchor.referrerPolicy = 'no-referrer';
       anchor.textContent = copy().shareCreated(new Date(created.expiresAt).toLocaleDateString());
-      const copy = createButton(copy().share, 'museum-action');
-      copy.addEventListener('click', async () => {
+      const copyButton = createButton(copy().share, 'museum-action');
+      copyButton.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(url.toString());
           ui.shareStatus.textContent = copy().shareCreated(new Date(created.expiresAt).toLocaleDateString());
@@ -227,7 +227,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
           ui.shareStatus.textContent = copy().createError;
         }
       });
-      ui.shareCreated.append(anchor, copy);
+      ui.shareCreated.append(anchor, copyButton);
       ui.shareStatus.textContent = copy().shareCreated(new Date(created.expiresAt).toLocaleDateString());
       await renderShareList();
     } catch (error) {
@@ -428,7 +428,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
 
   const visitorDialog = element<HTMLDialogElement>(root, '#play-museum-visitor-dialog');
   const visitorStatus = element<HTMLElement>(visitorDialog ?? root, '#play-museum-visitor-status');
-  const visitorTitle = element<HTMLElement>(visitorDialog ?? root, '#play-museum-visitor-title');
+
   const visitorExpiry = element<HTMLElement>(visitorDialog ?? root, '#play-museum-visitor-expiry');
   const visitorGalleries = element<HTMLElement>(visitorDialog ?? root, '#play-museum-visitor-galleries');
   const visitorClose = element<HTMLButtonElement>(visitorDialog ?? root, '#play-museum-visitor-close');
