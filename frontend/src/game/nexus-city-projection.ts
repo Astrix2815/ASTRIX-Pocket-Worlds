@@ -30,6 +30,44 @@ export interface NexusIsoTileNeighbours {
 }
 
 /** Match the canvas below the diamond grid to the meadow's base colour. */
+export type NexusIsoDistrictArtZone =
+  | 'meadow-homes' | 'market-street' | 'central-atrium'
+  | 'observatory-hill' | 'riverside-district' | 'whispering-woods';
+
+export type NexusIsoDistrictGroundAccent =
+  | 'meadow-clover' | 'market-leaf' | 'atrium-crystal'
+  | 'observatory-star' | 'riverside-reeds' | 'woods-moss';
+
+/** Display regions follow the existing 120×120 district plan; they never edit tiles. */
+export function getNexusIsoDistrictArtZone(cellX:number,cellY:number):NexusIsoDistrictArtZone|undefined{
+  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
+  if(cellX>=80&&cellY>=80)return 'whispering-woods';
+  if(cellX<40&&cellY>=80)return 'riverside-district';
+  if(cellX>=80)return 'observatory-hill';
+  if(cellX>=40&&cellX<80&&cellY<40)return 'market-street';
+  if(cellX>=40&&cellX<80)return 'central-atrium';
+  return 'meadow-homes';
+}
+
+/** Stable, low-density ground motifs. Reeds are eligible only beside existing water. */
+export function getNexusIsoDistrictGroundAccent(
+  cellX:number,
+  cellY:number,
+  hasWaterEdge=false
+):NexusIsoDistrictGroundAccent|undefined{
+  const zone=getNexusIsoDistrictArtZone(cellX,cellY);
+  if(!zone)return undefined;
+  const seed=hashCell(cellX,cellY);
+  switch(zone){
+    case 'meadow-homes': return (seed&63)===9?'meadow-clover':undefined;
+    case 'market-street': return (seed&63)===27?'market-leaf':undefined;
+    case 'central-atrium': return (seed&63)===19?'atrium-crystal':undefined;
+    case 'observatory-hill': return (seed&63)===41?'observatory-star':undefined;
+    case 'riverside-district': return hasWaterEdge&&(seed&3)===1?'riverside-reeds':undefined;
+    case 'whispering-woods': return (seed&31)===17?'woods-moss':undefined;
+  }
+}
+
 export const NEXUS_ISO_BASE_GRASS_COLOR = 0x6d9758;
 
 const HALF_W = NEXUS_2_5D_STYLE.tileWidth / 2;
@@ -302,6 +340,21 @@ export function getNexusIsoTransitionFringeWidth(tile:TileType,neighbour:TileTyp
   return tile==='water'||neighbour==='water'?12:4;
 }
 
+/** Four corner bits: NW=1, NE=2, SE=4, SW=8. */
+export function getNexusIsoWaterCornerJoinMask(
+  tile:TileType,
+  neighbours:Pick<NexusIsoTileNeighbours,'north'|'east'|'south'|'west'>
+):number{
+  const waterEdge=(neighbour:TileType|undefined)=>Boolean(
+    neighbour&&neighbour!==tile&&(tile==='water'||neighbour==='water')
+  );
+  const north=waterEdge(neighbours.north);
+  const east=waterEdge(neighbours.east);
+  const south=waterEdge(neighbours.south);
+  const west=waterEdge(neighbours.west);
+  return (north&&west?1:0)|(north&&east?2:0)|(east&&south?4:0)|(south&&west?8:0);
+}
+
 function drawIsoTerrainTransitions(
   graphics: Phaser.GameObjects.Graphics,
   points: readonly NexusIsoPoint[],
@@ -323,6 +376,26 @@ function drawIsoTerrainTransitions(
     const color = TERRAIN_TRANSITION_COLORS[tile][edge.neighbour] ?? terrainColor(tile, 0, season);
     // Broader muted sand/teal lips soften water edges; other materials keep a fine seam.
     pixelPolygon(graphics, [edge.a, edge.b, innerB, innerA], color, fringeScale>1?0.56:0.46);
+  }
+
+  // Join adjoining shoreline ribbons at diamond corners, avoiding stair-step gaps.
+  const cornerMask=getNexusIsoWaterCornerJoinMask(tile,neighbours);
+  const joins=[
+    {bit:1,corner:points[0]!,first:{x:-12,y:6},middle:{x:0,y:12},last:{x:12,y:6},neighbour:neighbours.north},
+    {bit:2,corner:points[1]!,first:{x:-12,y:6},middle:{x:-24,y:0},last:{x:-12,y:-6},neighbour:neighbours.east},
+    {bit:4,corner:points[2]!,first:{x:-12,y:-6},middle:{x:0,y:-12},last:{x:12,y:-6},neighbour:neighbours.south},
+    {bit:8,corner:points[3]!,first:{x:12,y:-6},middle:{x:24,y:0},last:{x:12,y:6},neighbour:neighbours.west}
+  ] as const;
+  for(const join of joins){
+    if(!(cornerMask&join.bit)||!join.neighbour)continue;
+    const c=join.corner;
+    const color=TERRAIN_TRANSITION_COLORS[tile][join.neighbour]??terrainColor(tile,0,season);
+    pixelPolygon(graphics,[
+      c,
+      {x:c.x+join.first.x,y:c.y+join.first.y},
+      {x:c.x+join.middle.x,y:c.y+join.middle.y},
+      {x:c.x+join.last.x,y:c.y+join.last.y}
+    ],color,0.62);
   }
 }
 
@@ -568,6 +641,70 @@ export function drawNexusIsoTileTop(
       const leafOrGrass=season==='autumn'?0xb9853f:season==='winter'?0xdfe5dc:0x5d914e;
       pixel(graphics,leafOrGrass,centerX-7,centerY+4,4,2,0.88);
       pixel(graphics,season==='autumn'?0xd7a05a:season==='winter'?0xf0f2e9:0xa9c97a,centerX-5,centerY+2,2,4,0.92);
+    }
+    // Small district-specific ground motifs sit only on the existing grass layer.
+    const hasWaterEdge=Boolean(neighbours&&[
+      neighbours.north,neighbours.east,neighbours.south,neighbours.west
+    ].some(value=>value==='water'));
+    const hasHardEdge=Boolean(neighbours&&[
+      neighbours.north,neighbours.east,neighbours.south,neighbours.west
+    ].some(value=>value==='sand'||value==='stone'));
+    const districtAccent=!hasHardEdge
+      ? getNexusIsoDistrictGroundAccent(cellX,cellY,hasWaterEdge)
+      : undefined;
+    if(districtAccent){
+      switch(districtAccent){
+        case 'meadow-clover':{
+          const x=centerX-7+((seed>>>8)&3)*2,y=centerY+2+((seed>>>12)&1)*2;
+          pixel(graphics,season==='autumn'?0x9c8946:0x5a8d4b,x,y,4,2,0.84);
+          pixel(graphics,season==='autumn'?0xd8b766:0x8fbd65,x+2,y-2,2,4,0.92);
+          pixel(graphics,0xf2dca0,x+6,y+1,2,2,0.90);
+          break;
+        }
+        case 'market-leaf':{
+          const x=centerX-5+((seed>>>9)&3)*2,y=centerY-3+((seed>>>13)&3)*2;
+          pixel(graphics,0xb57b43,x,y+2,6,2,0.82);
+          pixel(graphics,0xe1b05f,x+2,y,4,2,0.90);
+          pixel(graphics,0x7c8b56,x+6,y+2,2,2,0.88);
+          break;
+        }
+        case 'atrium-crystal':{
+          const x=centerX-3+((seed>>>8)&3)*2,y=centerY-5+((seed>>>12)&3)*2;
+          pixel(graphics,0x53638b,x,y+2,6,4,0.42);
+          pixel(graphics,0x9b7bff,x+2,y,2,6,0.78);
+          pixel(graphics,0x8acfd0,x+4,y+2,4,2,0.82);
+          pixel(graphics,0xf0e5bd,x+2,y+2,2,2,0.94);
+          break;
+        }
+        case 'observatory-star':{
+          const x=centerX-5+((seed>>>8)&3)*2,y=centerY-5+((seed>>>12)&3)*2;
+          pixel(graphics,0x8a8050,x,y+2,8,2,0.44);
+          pixel(graphics,0xe3c879,x+2,y,4,6,0.94);
+          pixel(graphics,0xffefc1,x+3,y+2,2,2,0.98);
+          pixel(graphics,0x83aabd,x+7,y+4,2,2,0.88);
+          break;
+        }
+        case 'riverside-reeds':{
+          const edge=neighbours?.north==='water'?'north'
+            :neighbours?.east==='water'?'east'
+              :neighbours?.south==='water'?'south':'west';
+          const x=edge==='east'?centerX+14:edge==='west'?centerX-18:centerX-8+((seed>>>8)&3)*2;
+          const y=edge==='north'?centerY-10:edge==='south'?centerY+4:centerY-2+((seed>>>12)&3)*2;
+          pixel(graphics,0x476d58,x,y,2,8,0.82);
+          pixel(graphics,0x5e936b,x+4,y-2,2,10,0.88);
+          pixel(graphics,0xb4a36a,x+6,y-4,2,6,0.88);
+          pixel(graphics,0x6f9771,x-2,y+4,4,2,0.80);
+          break;
+        }
+        case 'woods-moss':{
+          const x=centerX-9+((seed>>>8)&7)*2,y=centerY+2+((seed>>>12)&3)*2;
+          pixel(graphics,0x3f6949,x,y+2,10,2,0.82);
+          pixel(graphics,0x7d9e57,x+2,y,4,4,0.90);
+          pixel(graphics,0x9b6850,x+8,y-2,4,4,0.94);
+          pixel(graphics,0xf0d0a0,x+10,y-2,2,2,0.94);
+          break;
+        }
+      }
     }
     if(season==='winter'){
       // Winter snow is painted as occasional larger drifts, not thousands of

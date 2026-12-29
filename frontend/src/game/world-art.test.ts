@@ -95,6 +95,28 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     }
   });
 
+  it('repaints the same eight tree silhouettes with four seasonal canopy palettes',()=>{
+    const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
+      let color=0;
+      const rects:Array<[number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(nextColor:number)=>{color=nextColor;},
+        fillRect:(x:number,y:number,width:number,height:number)=>rects.push([color,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      const atmosphere={season,dayPart:'day',weather:'clear'} as Parameters<typeof drawWorldDecoration>[5];
+      drawWorldDecoration(graphics,'tree',128,160,'woods-tree-03',atmosphere);
+      const minX=Math.min(...rects.map(([,x])=>x));
+      const maxX=Math.max(...rects.map(([,x,,w])=>x+w));
+      const minY=Math.min(...rects.map(([, ,y])=>y));
+      const maxY=Math.max(...rects.map(([, ,y,,h])=>y+h));
+      return {rects,bounds:[minX,maxX,minY,maxY]};
+    };
+    const seasons=(['spring','summer','autumn','winter'] as const).map(render);
+    expect(new Set(seasons.map(item=>JSON.stringify(item.rects))).size).toBe(4);
+    expect(new Set(seasons.map(item=>JSON.stringify(item.bounds))).size).toBe(1);
+    expect(seasons.every(item=>item.rects.length>100)).toBe(true);
+  });
+
   it('builds a 2.5D diamond bridge deck with a pixel-snapped front fascia and abutments', () => {
     const rectangles: Array<[number, number, number, number]> = [];
     const graphics = {

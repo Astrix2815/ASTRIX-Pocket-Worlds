@@ -10,6 +10,9 @@ import {
   getNexusCityElevationLevel,
   isNexusCityOpenSandSurface,
   getNexusIsoTransitionFringeWidth,
+  getNexusIsoWaterCornerJoinMask,
+  getNexusIsoDistrictArtZone,
+  getNexusIsoDistrictGroundAccent,
   isNexusCityRiversideCourtTrimCell,
   isNexusCityCivicPlazaTrimCell,
   getNexusIsoTerrainColor,
@@ -96,6 +99,16 @@ describe('Nexus City soft-isometric projection', () => {
     expect(getNexusIsoTransitionFringeWidth('stone','water')).toBe(12);
     expect(getNexusIsoTransitionFringeWidth('grass','sand')).toBe(4);
     expect(getNexusIsoTransitionFringeWidth('stone','grass')).toBe(4);
+  });
+
+  it('joins the four waterbank corners only when both adjacent edges meet water',()=>{
+    expect(getNexusIsoWaterCornerJoinMask('grass',{north:'water',west:'water'})).toBe(1);
+    expect(getNexusIsoWaterCornerJoinMask('sand',{north:'water',east:'water'})).toBe(2);
+    expect(getNexusIsoWaterCornerJoinMask('stone',{east:'water',south:'water'})).toBe(4);
+    expect(getNexusIsoWaterCornerJoinMask('grass',{south:'water',west:'water'})).toBe(8);
+    expect(getNexusIsoWaterCornerJoinMask('water',{north:'grass',east:'sand'})).toBe(2);
+    expect(getNexusIsoWaterCornerJoinMask('grass',{north:'sand',west:'stone'})).toBe(0);
+    expect(getNexusIsoWaterCornerJoinMask('grass',{north:'water',west:'sand'})).toBe(0);
   });
 
   it('keeps seasonal ambience as small local pixel clusters rather than long streak overlays',()=>{
@@ -239,6 +252,30 @@ describe('Nexus City soft-isometric projection', () => {
     }
     expect(grassClusterRoots).toBeGreaterThan(350);
     expect(flowerCentres).toBeGreaterThan(50);
+  });
+
+  it('assigns deterministic ground motifs to all six existing district regions',()=>{
+    expect(getNexusIsoDistrictArtZone(12,24)).toBe('meadow-homes');
+    expect(getNexusIsoDistrictArtZone(60,16)).toBe('market-street');
+    expect(getNexusIsoDistrictArtZone(60,60)).toBe('central-atrium');
+    expect(getNexusIsoDistrictArtZone(100,20)).toBe('observatory-hill');
+    expect(getNexusIsoDistrictArtZone(20,100)).toBe('riverside-district');
+    expect(getNexusIsoDistrictArtZone(100,100)).toBe('whispering-woods');
+    expect(getNexusIsoDistrictArtZone(-1,20)).toBeUndefined();
+    expect(getNexusIsoDistrictArtZone(120,120)).toBeUndefined();
+
+    const counts=new Map<string,number>();
+    for(let y=0;y<120;y++)for(let x=0;x<120;x++){
+      const accent=getNexusIsoDistrictGroundAccent(x,y,true);
+      if(accent)counts.set(accent,(counts.get(accent)??0)+1);
+    }
+    for(const accent of [
+      'meadow-clover','market-leaf','atrium-crystal',
+      'observatory-star','riverside-reeds','woods-moss'
+    ])expect(counts.get(accent)??0,accent+' must occur in its district').toBeGreaterThan(5);
+    expect(getNexusIsoDistrictGroundAccent(100,100)).toBe(
+      getNexusIsoDistrictGroundAccent(100,100)
+    );
   });
 
   it('keeps grass one continuous seasonal meadow colour while clustering harder materials',()=>{

@@ -165,6 +165,14 @@ function tint(color: number, amount: number): number {
   return (r << 16) | (g << 8) | b;
 }
 
+function mixRgb(source:number,target:number,amount:number):number{
+  const t=Math.max(0,Math.min(1,amount));
+  const channel=(shift:number)=>Math.round(
+    ((source>>>shift)&0xff)*(1-t)+((target>>>shift)&0xff)*t
+  );
+  return (channel(16)<<16)|(channel(8)<<8)|channel(0);
+}
+
 function pixel(graphics: Phaser.GameObjects.Graphics, color: number, x: number, y: number, width: number, height: number, alpha = 1): void {
   graphics.fillStyle(quantizePixelColor(color), alpha);
   graphics.fillRect(snapPixel(x), snapPixel(y), Math.max(PIXEL_STEP, snapPixel(width)), Math.max(PIXEL_STEP, snapPixel(height)));
@@ -634,7 +642,27 @@ export function drawWorldDecoration(
       [22,40,58,76,86,84,74,58,38,18],
       [14,28,44,60,72,76,70,58,42,24]
     ] as const;
-    const palette=palettes[variant]??palettes[0];
+    const basePalette=palettes[variant]??palettes[0];
+    const season=atmosphere?.season??'summer';
+    const leafTone=season==='autumn'?0xc18746
+      :season==='winter'?0x839e91
+        :season==='spring'?0x86b86b:basePalette.base;
+    const lightTone=season==='autumn'?0xe8bf76
+      :season==='winter'?0xd6e4d9
+        :season==='spring'?0xc5dc91:basePalette.light;
+    const shadeTone=season==='autumn'?0x705139
+      :season==='winter'?0x526f63
+        :season==='spring'?0x4a784e:basePalette.shade;
+    const accentTone=season==='autumn'?0xd9a351
+      :season==='winter'?0xdde9dc
+        :season==='spring'?0xf0c0b4:basePalette.accent;
+    const palette={
+      ...basePalette,
+      shade:mixRgb(basePalette.shade,shadeTone,season==='summer'?0.04:0.30),
+      base:mixRgb(basePalette.base,leafTone,season==='summer'?0.04:0.24),
+      light:mixRgb(basePalette.light,lightTone,season==='summer'?0.04:0.28),
+      accent:mixRgb(basePalette.accent,accentTone,season==='summer'?0.04:0.32)
+    };
     const rows=silhouettes[variant]??silhouettes[0];
     const pine=variant===1||variant===7;
     const rowHeight=6;
@@ -693,7 +721,24 @@ export function drawWorldDecoration(
       }
     }
 
-    // Willow boughs hang downward; blossom and autumn species get restrained accents.
+    if(season==='winter'){
+      // Small frost highlights catch the upper-left canopy plane only.
+      for(let frost=0;frost<Math.min(4,rows.length);frost++){
+        if(((seed>>>(frost*3))&3)!==0)continue;
+        const rowY=canopyTop+frost*rowHeight;
+        const width=rows[frost]??maxWidth;
+        pixel(graphics,0xe5eee3,cx-Math.floor(width*0.30)+frost*2,rowY,10,2,0.78);
+      }
+    }else if(season==='autumn'){
+      for(let leaf=0;leaf<3;leaf++){
+        if(((seed>>>(leaf*4))&3)!==1)continue;
+        const leafX=cx-34+leaf*28+((seed>>>(leaf*3+1))&3)*2;
+        const leafY=canopyTop+crownHeight-8+leaf*3;
+        pixel(graphics,leaf%2===0?0xd99a4c:0xb9783e,leafX,leafY,4,2,0.90);
+        pixel(graphics,0xf0c77b,leafX+2,leafY-2,2,2,0.88);
+      }
+    }
+    // Willow boughs hang downward; blossom and autumn species get restrained accents.    // Willow boughs hang downward; blossom and autumn species get restrained accents.
     if(variant===4){
       for(let branch=0;branch<5;branch++){
         const side=branch%2===0?-1:1;

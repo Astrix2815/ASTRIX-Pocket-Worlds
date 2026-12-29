@@ -195,3 +195,14 @@ CI #2647 passed, but its screenshots still showed the 45 native identity-safe re
 - Art-direction documentation now records the one-atlas Play Mode runtime and 4.32× native scale accurately.
 
 Unit tests verify the optional fallback canvas expansion, a minimum 112px gateway envelope across all nine distinct designs, and the increased deterministic meadow detail. This is a renderer-only pass; fresh desktop/mobile CI screenshots across all six districts still require visual review.
+
+
+## 2026-12-29 visual-review pass 5 — six-district ground art, joined banks and seasonal canopies
+
+This renderer-only pass addresses remaining visual dead space without adding placed objects:
+- Six district-specific ground motifs are drawn as deterministic pixel accents on existing grass surfaces: clover in Meadow Homes, leaf/seed details in Market Street, muted astral minerals in Central Atrium, starlight in Observatory Hill, reeds on existing water-adjacent Riverside grass, and moss/understory marks in Whispering Woods.
+- Motifs are suppressed next to hard-surface borders. They are not WorldDocument decorations, fixtures, collision, navigation or save data.
+- Shoreline transition ribbons are joined at adjacent water-corner pairs with small 2px-raster polygons, retaining the existing 12px lip.
+- The same eight tree species are seasonally recoloured; winter frost and autumn leaf accents remain sparse and confined to the upper canopy. All 18 tree anchors and silhouette bounds stay fixed.
+
+Unit tests assert six-district classification/motif coverage, four shoreline corner masks and seasonal tree palette changes with invariant geometry. No map dimensions, tile data, paths, collision, resident IDs/anchors, gateway IDs, estate plots, player saves, backend schemas or multiplayer contracts change.

@@ -54,3 +54,14 @@ Use one original cozy 2.5D pixel-art language across terrain, roads, bridges, tr
 - The eighteen visual-only tree fixtures use eight distinct code-drawn silhouettes distributed across all six districts; two Woods anchors are deliberately brought into the regular camera frame so the clearing reads as wooded during play. Legacy city-tree-* records are retained in saves but suppressed only by Nexus City rendering.
 - The 20 original ASTRIX NPC sheets remain identity references, not runtime sprite sheets. Keep the 128×128/26-frame rig and shared (64,116) foot pivot; Nexus City uses 35 reviewed source rigs at 1.12× and 45 native-rendered residents. The five flagged identities (Bram, Puddle, Wisp, Berry and Sprout) remain under review.
 - The visual design and safety requirements above remain unchanged: six connected districts, nine gateways, four estate plots, 80 stable resident identities, 120×120 world, 32px walkability/collision and no save/world schema mutation.
+
+
+## 2026-12-29 district ground dressing and seasonal tree pass
+
+The next art pass adds deterministic, display-only motifs to existing grass cells rather than adding props or moving fixtures:
+- Meadow Homes gets clover/seed details, Market Street warm leaf and herb flecks, Central Atrium restrained indigo/cyan mineral glints, Observatory Hill star-like light accents, Riverside reeds only beside existing water, and Whispering Woods moss/understory marks.
+- All motifs use the existing 2px pixel step and are suppressed beside hard-surface edges; they are not WorldDocument decorations, fixtures, collision or navigation blockers.
+- Adjacent water-edge bands receive small raster corner joins so the 12px shoreline lip no longer stops as isolated stair-step strips.
+- The same eight tree species receive spring/summer/autumn/winter canopy palettes. Frost and falling leaves are sparse and do not change tree shape or bounds.
+
+Tests cover the six district regions, deterministic motif coverage, four shoreline corner masks and seasonal tree recolouring with invariant silhouette bounds. The 120×120 map, 18 tree fixture IDs/positions, all other fixtures, 80 resident anchors, nine gateways, four estate plots, collision and save data remain unchanged.
