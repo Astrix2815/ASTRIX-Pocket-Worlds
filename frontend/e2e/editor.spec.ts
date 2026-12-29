@@ -2255,23 +2255,23 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await lobbyDetails.locator('summary').click();
   await expect(lobbyDetails).not.toHaveAttribute('open');
 
-  // All 80 residents use the same 16x32 native renderer in Nexus City. The
-  // reviewed 35 source rigs remain unchanged in the repository and CI contact
-  // sheets; none are fetched as a second, differently-sized live actor style.
-  await expect.poll(() => npcArtResponses.length, { timeout: 5_000 }).toBe(0);
-  expect(npcArtResponses).toHaveLength(0);
-  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','native-pixel-identity-redraw');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','0/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','80/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-state','80/80');
+  // Exactly 35 owner-review-cleared source rigs may load; all 45 remaining
+  // residents stay on the 16x32 native fallback. Both display at 64px tall.
+  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(35);
+  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(35).fill(200));
+  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(35);
+  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','35/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','45/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-state','45/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reviewed-source-art-reference-state','35/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-procedural-style-state','32/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','not-used');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.5517');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-scale','2');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','2');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','13/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-verified-reference-source-state','12/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-supplemental-reference-source-state','16/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-art-review-required-state','5/80');
