@@ -57,7 +57,7 @@ function playerSave(schemaVersion = 7) {
 }
 
 function starterPlayerSave() {
-  const save = playerSave(7);
+  const save = playerSave(8);
   save.inventory = { schemaVersion: 1, items: {}, harvestedNodes: [] };
   return save;
 }
