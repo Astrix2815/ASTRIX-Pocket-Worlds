@@ -21,8 +21,8 @@ function withMigrations(files, run) {
 test("validates the repository's ordered transactional migrations without connecting to Neon", () => {
   const directory = fileURLToPath(new URL("../migrations/", import.meta.url));
   const result = verifyMigrations(directory);
-  assert.deepEqual(result.versions, [1, 2, 3, 4, 5, 6, 7, 8]);
-  assert.equal(result.files.length, 8);
+  assert.deepEqual(result.versions, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(result.files.length, 9);
 });
 
 test("rejects a missing migration version", () => {
