@@ -25,6 +25,10 @@ function isRecord(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+function isIsoDate(value) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+
 function stableJson(value) {
   if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
   if (isRecord(value)) {
