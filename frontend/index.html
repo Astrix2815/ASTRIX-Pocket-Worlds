@@ -230,6 +230,7 @@
                     </header>
                     <p id="play-daily-board-subtitle"></p>
                     <div id="play-daily-board-activities" class="play-daily-board-activities"></div>
+                    <section id="play-daily-board-progress" class="play-daily-board-progress" aria-live="polite"></section>
                     <small id="play-daily-board-note" class="play-daily-board-note"></small>
                   </div>
                 </section>
@@ -409,6 +410,8 @@
                   <small class="play-voice-network-note">Each room supports up to 32 players. Use the same code to meet friends; a new code opens a separate room.</small>
                   <div id="play-lobby-players" class="play-voice-participants" aria-label="Players in this lobby"></div>
                   <small class="play-voice-network-note">Central Lobby presence only shares your display name and location in this room.</small>
+                  <button id="play-coop-open" class="button button-primary" type="button">Open co-op activities · 2–8 players</button>
+                  <button id="play-astrix-arcade-open" class="button button-quiet" type="button">Open Astral Arcade in Discord</button>
                 </details>
                 <details id="play-voice-chat" class="play-voice-chat" hidden aria-label="Voice chat">
                   <summary class="play-voice-heading">
@@ -657,8 +660,153 @@
         <p class="account-privacy-note">Do not share your password. ASTRIX stores your account session with Neon Auth; world documents are stored separately from your login credentials.</p>
       </div>
     </dialog>
+    <dialog id="play-astrix-arcade-dialog" class="play-astrix-arcade-dialog" aria-labelledby="astrix-arcade-title">
+      <div class="play-astrix-arcade-shell">
+        <header class="play-astrix-arcade-heading">
+          <div><span class="eyebrow">NEXUS CITY · ASTRAL ARCADE GATE</span><h2 id="astrix-arcade-title">Astral Arcade</h2></div>
+          <button id="astrix-arcade-close" class="play-estate-close" type="button" aria-label="Close Astral Arcade launcher">×</button>
+        </header>
+        <p id="astrix-arcade-intro" class="play-astrix-arcade-intro"></p>
+        <div class="play-astrix-arcade-selects">
+          <label>Game<select id="astrix-arcade-game">
+            <option value="memory">Astral Paradox</option><option value="cipher">Astral Cipher</option>
+            <option value="expedition">Geode Fracture Protocol</option><option value="raid">Astral Raid</option>
+          </select></label>
+          <label>Difficulty<select id="astrix-arcade-difficulty">
+            <option value="initiate">Initiate</option><option value="adept">Adept</option>
+            <option value="expert">Expert</option><option value="master">Master</option>
+            <option value="nightmare">Nightmare</option><option value="impossible">Impossible</option>
+          </select></label>
+        </div>
+        <div class="play-astrix-arcade-actions">
+          <a id="astrix-arcade-open-bot" class="button button-primary" target="_blank" rel="noopener noreferrer" href="https://discord.com/users/916666884201189376">Open ASTRIX Bot profile</a>
+          <button id="astrix-arcade-copy-command" class="button button-quiet" type="button">Copy /arcade command</button>
+        </div>
+        <p class="play-astrix-arcade-command">Command: <code>/arcade</code></p>
+        <p id="astrix-arcade-status" class="play-astrix-arcade-status" role="status" aria-live="polite"></p>
+        <p id="astrix-arcade-note" class="play-astrix-arcade-note">This launcher does not create web sessions, scores or rewards.</p>
+      </div>
+    </dialog>
+    <dialog id="play-coop-dialog" class="play-coop-dialog" aria-labelledby="coop-title">
+      <div class="play-coop-shell">
+        <header class="play-coop-heading">
+          <div><span class="eyebrow">NEXUS CITY · CENTRAL LOBBY</span><h2 id="coop-title">Co-op Meetups</h2><p id="coop-player-count">0 players in this lobby</p></div>
+          <button id="coop-close" class="play-estate-close" type="button" aria-label="Close co-op meetups">×</button>
+        </header>
+        <p class="play-coop-status" id="coop-status" role="status" aria-live="polite">Connect to Central Lobby first.</p>
+        <label class="play-coop-activity-label" for="coop-activity-select">Choose a group activity
+          <select id="coop-activity-select">
+            <option value="festival-parade">Festival Parade · 2–8</option>
+            <option value="garden-tending">Community Garden · 2–8</option>
+            <option value="photo-expedition">Photo Expedition · 2–8</option>
+            <option value="scavenger-relay">Scavenger Relay · 2–8</option>
+            <option value="arcade-party">Astral Arcade Party · 2–8</option>
+            <option value="community-cleanup">Community Cleanup · 2–8</option>
+          </select>
+        </label>
+        <div class="play-coop-actions">
+          <button id="coop-create-invite" class="button button-primary" type="button">Create private meetup invite</button>
+          <button id="coop-copy-invite" class="button button-quiet" type="button" disabled>Copy meetup details</button>
+        </div>
+        <p id="coop-invite-preview" class="play-coop-invite-preview"></p>
+        <p class="play-coop-footnote">Invitations bring players into the same lobby, with up to 8 people per meetup and optional voice. Each player must select the same activity. Shared objectives, synchronized progress and co-op rewards are not implemented yet; this board does not grant rewards.</p>
+      </div>
+    </dialog>
+    <dialog id="play-creator-dialog" class="play-creator-dialog" aria-labelledby="creator-dialog-title">
+      <div class="play-creator-shell">
+        <header class="play-creator-heading">
+          <div>
+            <span class="eyebrow">NEXUS CITY · CREATOR GALLERY</span>
+            <h2 id="creator-dialog-title" data-creator-copy="title">Creator Studio</h2>
+            <p id="creator-location"></p>
+          </div>
+          <button id="creator-close" class="play-estate-close" type="button" aria-label="Close Creator Studio">×</button>
+        </header>
+        <p id="creator-status" class="play-creator-status" role="status" aria-live="polite"></p>
+        <div class="play-creator-columns">
+          <section class="play-creator-card">
+            <h3 data-creator-copy="photos">Memory notes</h3>
+            <label><span data-creator-copy="shotTitle">Memory title</span><input id="creator-memory-title" maxlength="64" /></label>
+            <label><span data-creator-copy="caption">Caption / moment</span><textarea id="creator-memory-caption" maxlength="240"></textarea></label>
+            <button id="creator-save-memory" class="button button-primary" type="button" data-creator-copy="saveMemory">Save private memory note</button>
+            <div id="creator-memories" class="play-creator-list"></div>
+          </section>
+          <section class="play-creator-card">
+            <h3 data-creator-copy="clips">Storyboards</h3>
+            <label><span data-creator-copy="clipTitle">Short-clip storyboard</span><input id="creator-clip-title" maxlength="64" placeholder="A day in Nexus City" /></label>
+            <button id="creator-save-clip" class="button button-primary" type="button" data-creator-copy="makeClip">Create storyboard</button>
+            <div id="creator-storyboards" class="play-creator-list"></div>
+          </section>
+          <section class="play-creator-card">
+            <h3 data-creator-copy="looks">Lookbooks</h3>
+            <label><span data-creator-copy="lookbookTitle">Fashion lookbook</span><input id="creator-lookbook-title" maxlength="64" placeholder="My city outfit" /></label>
+            <button id="creator-save-lookbook" class="button button-primary" type="button" data-creator-copy="makeLookbook">Create lookbook</button>
+            <div id="creator-lookbooks" class="play-creator-list"></div>
+          </section>
+        </div>
+        <p class="play-creator-footnote" data-creator-copy="privateNote">Creator records stay private on this device.</p>
+      </div>
+    </dialog>
+    <dialog id="play-worldseed-dialog" class="play-worldseed-dialog" aria-labelledby="play-worldseed-title">
+      <div class="play-worldseed-shell">
+        <header class="play-worldseed-heading">
+          <div>
+            <span class="eyebrow">NEXUS CITY · GLASSHOUSE CONSERVATORY</span>
+            <h2 id="play-worldseed-title">Worldseed Garden</h2>
+            <p id="play-worldseed-season">Current season · spring</p>
+          </div>
+          <button id="play-worldseed-close" class="play-estate-close" type="button" aria-label="Close garden">×</button>
+        </header>
+        <p id="play-worldseed-status" class="play-worldseed-status" role="status" aria-live="polite">Care for seasonal plants and discover new hybrid blooms.</p>
+        <section class="play-worldseed-controls" aria-label="Seed selection">
+          <div id="play-worldseed-seed-select"></div>
+          <div id="play-worldseed-parent-selects"></div>
+        </section>
+        <section id="play-worldseed-plots" class="play-worldseed-plots" aria-label="Garden plots"></section>
+        <section id="play-worldseed-journal" class="play-worldseed-journal" aria-label="Harvest journal"></section>
+        <p class="play-worldseed-footnote">Garden progress is separate from Farm v1 and Pocket Inventory. Harvest records stay in this device’s garden journal; they do not grant coins or cloud inventory items.</p>
+      </div>
+    </dialog>
+    <dialog id="play-museum-dialog" class="play-museum-dialog" aria-labelledby="play-museum-title">
+      <div class="play-museum-shell">
+        <header class="play-museum-heading">
+          <div>
+            <span class="eyebrow">NEXUS CITY · MOON ARCHIVE</span>
+            <h2 id="play-museum-title">ASTRIX Curio Museum</h2>
+            <p id="play-museum-account">Link your ASTRIX Discord collection to begin.</p>
+          </div>
+          <button id="play-museum-close" class="play-estate-close" type="button" aria-label="Close Museum">×</button>
+        </header>
+        <p id="play-museum-status" class="play-museum-status" role="status" aria-live="polite">Your exhibits are a display of Curios you already own in ASTRIX. Arranging them never changes your Bot inventory.</p>
+        <div class="play-museum-toolbar">
+          <button id="play-museum-refresh" class="button button-quiet" type="button">Sync collection</button>
+          <button id="play-museum-link-discord" class="button button-primary" type="button" hidden>Link Discord account</button>
+        </div>
+        <section class="play-museum-section" aria-label="Museum galleries">
+          <h3>Galleries</h3>
+          <div id="play-museum-rooms" class="play-museum-rooms"></div>
+        </section>
+        <div class="play-museum-columns">
+          <section class="play-museum-section" aria-label="Owned Curios">
+            <h3>Owned Curios</h3>
+            <p class="play-museum-help">Choose a Curio, then place it on an empty pedestal in its matching gallery.</p>
+            <div id="play-museum-owned" class="play-museum-owned"></div>
+          </section>
+          <section class="play-museum-section" aria-label="Exhibition pedestals">
+            <h3>Exhibition</h3>
+            <div id="play-museum-pedestals" class="play-museum-pedestals"></div>
+          </section>
+        </div>
+        <p class="play-museum-footnote">Only canonical ASTRIX Curios appear here. Characters and Armaments remain in the Multiverse Index. Display positions are saved locally for this linked account.</p>
+      </div>
+    </dialog>
     <script type="module" src="/src/game/nexus-city-daily-board-ui.ts"></script>
     <script type="module" src="/src/game/nexus-city-town-calendar-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-world-life-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-worldseed-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-creator-studio-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-coop-ui.ts"></script>
+    <script type="module" src="/src/game/astrix-arcade-launcher-ui.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

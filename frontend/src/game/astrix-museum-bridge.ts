@@ -1,0 +1,166 @@
+/**
+ * Read-only bridge contract for ASTRIX Bot's canonical Museum catalogue.
+ *
+ * The Pocket Worlds client never reads Discord bot saves directly and never
+ * treats a locally supplied ownership list as authoritative. A verified bridge
+ * response is required before exhibits can be placed or synchronized.
+ */
+export const ASTRIX_MUSEUM_BRIDGE_SCHEMA = 1 as const;
+export const ASTRIX_MUSEUM_SOURCE = 'astrix-bot-museum' as const;
+
+export type AstrixMuseumItemKind = 'curio' | 'character' | 'armament' | 'relic-set';
+
+export interface AstrixMuseumCatalogItem {
+  id: string;
+  canonicalId: string;
+  name: string;
+  kind: AstrixMuseumItemKind;
+  game?: 'HSR' | 'GI' | 'WUWA' | 'ZZZ' | 'AE' | 'ASTRIX';
+  category: string;
+  rarity?: string;
+  description?: string;
+  artwork?: string;
+}
+
+export interface AstrixMuseumOwnedItem extends AstrixMuseumCatalogItem {
+  quantity: number;
+  firstObtainedAt?: string;
+}
+
+export interface AstrixMuseumSnapshot {
+  schemaVersion: typeof ASTRIX_MUSEUM_BRIDGE_SCHEMA;
+  source: typeof ASTRIX_MUSEUM_SOURCE;
+  accountLinkId: string;
+  snapshotId: string;
+  generatedAt: string;
+  catalogRevision: string;
+  ownedItems: readonly AstrixMuseumOwnedItem[];
+  signature: string;
+}
+
+export interface AstrixMuseumExhibit {
+  slotId: string;
+  source: typeof ASTRIX_MUSEUM_SOURCE;
+  sourceItemId: string;
+  canonicalId: string;
+  displayName: string;
+  roomId: string;
+  pedestalId: string;
+  placedAt: string;
+  snapshotId: string;
+}
+
+export type AstrixMuseumBridgeStatus =
+  | { state: 'unlinked' }
+  | { state: 'link-required'; authorizationUrl: string }
+  | { state: 'linked'; accountLinkId: string; lastSyncAt: string | null }
+  | { state: 'unavailable'; reason: 'not-configured' | 'network' | 'invalid-response' | 'expired-link' };
+
+export interface AstrixMuseumBridgeFetchResponse {
+  ok: boolean;
+  status: number;
+  json(): Promise<unknown>;
+}
+export type AstrixMuseumBridgeFetch = (url: string, init?: {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+  credentials?: 'include' | 'omit' | 'same-origin';
+}) => Promise<AstrixMuseumBridgeFetchResponse>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+function nonEmpty(value: unknown, max = 180): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+}
+function isIsoDate(value: unknown): value is string {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value));
+}
+function isOwnedItem(value: unknown): value is AstrixMuseumOwnedItem {
+  if (!isRecord(value)) return false;
+  return nonEmpty(value.id) && nonEmpty(value.canonicalId) &&
+    nonEmpty(value.name) && nonEmpty(value.category) &&
+    ['curio', 'character', 'armament', 'relic-set'].includes(String(value.kind)) &&
+    Number.isSafeInteger(value.quantity) && Number(value.quantity) > 0 &&
+    Number(value.quantity) <= 999;
+}
+
+/** Validate a signed snapshot envelope before rendering any owned exhibits.
+ * Signature verification belongs to the server; the client only checks that
+ * the server attested to a bounded, versioned payload and has not omitted its
+ * signature. Never treat this check as cryptographic verification.
+ */
+export function parseAstrixMuseumSnapshot(value: unknown): AstrixMuseumSnapshot {
+  if (!isRecord(value) ||
+      value.schemaVersion !== ASTRIX_MUSEUM_BRIDGE_SCHEMA ||
+      value.source !== ASTRIX_MUSEUM_SOURCE ||
+      !nonEmpty(value.accountLinkId, 128) ||
+      !nonEmpty(value.snapshotId, 128) ||
+      !nonEmpty(value.catalogRevision, 128) ||
+      !isIsoDate(value.generatedAt) ||
+      !nonEmpty(value.signature, 2048) ||
+      !Array.isArray(value.ownedItems) ||
+      value.ownedItems.length > 5000 ||
+      !value.ownedItems.every(isOwnedItem)) {
+    throw new TypeError('Invalid ASTRIX Museum bridge snapshot');
+  }
+  const ids = value.ownedItems.map((item) => (item as AstrixMuseumOwnedItem).canonicalId);
+  if (new Set(ids).size !== ids.length) throw new TypeError('Duplicate Museum canonical IDs');
+  return value as unknown as AstrixMuseumSnapshot;
+}
+
+export function createAstrixMuseumExhibit(
+  snapshot: AstrixMuseumSnapshot,
+  canonicalId: string,
+  roomId: string,
+  pedestalId: string,
+  slotId: string,
+  placedAt: string
+): AstrixMuseumExhibit {
+  const item = snapshot.ownedItems.find((entry) => entry.canonicalId === canonicalId);
+  if (!item) throw new RangeError('This item is not present in the linked ASTRIX Museum collection');
+  if (!nonEmpty(roomId, 96) || !nonEmpty(pedestalId, 96) || !nonEmpty(slotId, 96) || !isIsoDate(placedAt)) {
+    throw new TypeError('Invalid Museum exhibit placement');
+  }
+  return {
+    slotId, source: ASTRIX_MUSEUM_SOURCE, sourceItemId: item.id,
+    canonicalId: item.canonicalId, displayName: item.name, roomId,
+    pedestalId, placedAt, snapshotId: snapshot.snapshotId
+  };
+}
+
+export class AstrixMuseumBridgeClient {
+  constructor(
+    private readonly baseUrl: string,
+    private readonly fetcher: AstrixMuseumBridgeFetch
+  ) {}
+
+  async getSnapshot(signal?: AbortSignal): Promise<AstrixMuseumSnapshot> {
+    if (!nonEmpty(this.baseUrl, 500)) throw new TypeError('Museum bridge is not configured');
+    const response = await this.fetcher(this.baseUrl.replace(/\/+$/, '') + '/api/pocket-worlds/museum/snapshot', {
+      headers: { accept: 'application/json' },
+      credentials: 'include',
+      signal
+    });
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new Error('Sign in to Pocket Worlds before connecting the ASTRIX Museum.');
+      }
+      if (response.status === 409) {
+        throw new Error('Link your ASTRIX Discord account to Pocket Worlds to load owned Curios.');
+      }
+      throw new Error('ASTRIX Museum bridge request failed');
+    }
+    return parseAstrixMuseumSnapshot(await response.json());
+  }
+}
+
+/** Only canonical Curios are displayable in the first Museum room release.
+ * Characters and armaments remain discoverable in the Index, not misfiled as
+ * Curio exhibits. Future galleries can explicitly opt into other item kinds.
+ */
+export function getAstrixCurioExhibits(snapshot: AstrixMuseumSnapshot): readonly AstrixMuseumOwnedItem[] {
+  return snapshot.ownedItems.filter((item) => item.kind === 'curio' && item.game === 'ASTRIX');
+}

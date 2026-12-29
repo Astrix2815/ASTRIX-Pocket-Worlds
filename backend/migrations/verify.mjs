@@ -26,6 +26,13 @@ function hasRestrictedModerationGrants(source) {
   return required.every((pattern) => pattern.test(normalized));
 }
 
+function hasLeastPrivilegeMuseumIdentityGrant(source) {
+  const normalized = source.replace(/\s+/g, " ");
+  return /GRANT USAGE ON SCHEMA neon_auth TO pocket_worlds_api;/i.test(normalized) &&
+    /GRANT SELECT \("accountId", "providerId", "userId"\) ON TABLE neon_auth\.account TO pocket_worlds_api;/i.test(normalized) &&
+    !/GRANT SELECT ON TABLE neon_auth\.account TO pocket_worlds_api;/i.test(normalized);
+}
+
 /** Static, read-only migration validation. It never connects to or modifies a database. */
 export function verifyMigrations(directory = MIGRATIONS_DIRECTORY) {
   const entries = readdirSync(directory, { withFileTypes: true });
@@ -58,6 +65,10 @@ export function verifyMigrations(directory = MIGRATIONS_DIRECTORY) {
     if (migrations[index].filename === "0006_moderation_review.sql" &&
         !hasRestrictedModerationGrants(source)) {
       throw new Error("0006_moderation_review.sql must revoke broad API-role privileges and limit report updates to review columns.");
+    }
+    if (migrations[index].filename === "0008_astrix_museum_identity.sql" &&
+        !hasLeastPrivilegeMuseumIdentityGrant(source)) {
+      throw new Error("0008_astrix_museum_identity.sql must grant only the Discord identity columns required by the Museum bridge.");
     }
   }
 

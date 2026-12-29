@@ -36,3 +36,8 @@ Never put Neon API keys or database URLs in frontend variables, commits or logs.
 Do not automatically run production migrations from a pull_request or push
 workflow. The verifier is intentionally non-destructive; production apply remains
 an explicit release action.
+
+
+## ASTRIX Museum identity lookup (0008)
+
+Migration `0008_astrix_museum_identity.sql` grants the restricted API role access only to the `neon_auth.account` schema and the three columns needed to resolve an already-authenticated Discord identity (`userId`, `providerId`, `accountId`). It deliberately does not grant table-wide reads of OAuth access tokens or refresh tokens. The migration is additive and must be applied through the reviewed Neon migration procedure above; the PR does not apply it to production.

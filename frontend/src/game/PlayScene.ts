@@ -38,7 +38,7 @@ import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawWorldDecoration, drawWorldTile, getWorldTerrainChunkBounds, WORLD_ART_STYLE } from './world-art';
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
-import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
 import { drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
@@ -56,6 +56,8 @@ import {
   type NexusInteriorLayout
 } from './nexus-city-interiors';
 import { getNexusBuildingFootprint } from './nexus-building-art';
+import { ASTRIX_MUSEUM_GALLERY_BUILDING_ID } from './astrix-museum-gallery';
+import { getNexusNpcEventAttendance } from './nexus-npc-events';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
   buyEstateMaterial,
@@ -1766,6 +1768,41 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.nexusInteriorLastAction=action.kind==='interact'?action.id:'none';
     if(action.kind==='interact'){
       const buildingId=this.nexusInteriorLayout.buildingId;
+      if(buildingId===ASTRIX_MUSEUM_GALLERY_BUILDING_ID){
+        dispatchWindowEvent('astrix:museum-open',{
+          buildingId,
+          interactionId:action.id,
+          interactionLabel:action.label
+        });
+        dispatchWindowEvent('astrix:play-interaction',{
+          message:translateNexusCityCopy('The Moon Archive opens its Curio galleries.',this.npcLanguage)
+        });
+        return;
+      }
+      if(buildingId==='city-building-greenhouse-02'||buildingId==='city-building-garden-house-19'){
+        dispatchWindowEvent('astrix:worldseed-open',{
+          buildingId,
+          interactionId:action.id,
+          worldTimeMs:this.worldClock.worldTimeMs
+        });
+        dispatchWindowEvent('astrix:play-interaction',{
+          message:translateNexusCityCopy('The Worldseed Garden is ready for seasonal planting.',this.npcLanguage)
+        });
+        return;
+      }
+      if(buildingId==='city-building-artisan-guild-12'){
+        dispatchWindowEvent('astrix:creator-studio-open',{
+          buildingId,
+          interactionId:action.id,
+          worldId:this.world.id,
+          sceneId:buildingId,
+          worldTimeMs:this.worldClock.worldTimeMs
+        });
+        dispatchWindowEvent('astrix:play-interaction',{
+          message:translateNexusCityCopy('The Creator Studio is ready for your private memories and storyboards.',this.npcLanguage)
+        });
+        return;
+      }
       const save=readPlayerSave(window.localStorage);
       const offers=getNexusCityEconomyOffers(
         buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,this.getSimulationDate(),save.farm
@@ -2460,6 +2497,13 @@ export class PlayScene extends Phaser.Scene {
     const isNexusCity = this.world.id === 'astrix-multiverse-lobby' && this.world.width >= 120 && this.world.height >= 120;
     const now = this.getSimulationDate();
     const clock = this.time.now;
+    const eventAttendanceByResident = isNexusCity
+      ? new Map(getNexusNpcEventAttendance(
+          this.worldClock,
+          residents.map((npc) => npc.id),
+          getSavedAppLanguage()
+        ).map((attendance) => [attendance.residentId, attendance]))
+      : new Map();
     const start = this.npcWanderCursor % residents.length;
     let checked = 0;
     let moved = 0;
@@ -2472,13 +2516,23 @@ export class PlayScene extends Phaser.Scene {
       if (!npc) continue;
       if (isNexusCity) {
         if ((this.npcSocialPauseUntil.get(npc.id) ?? 0) > clock) continue;
-        const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
+        const characterId = npc.id;
         const routine = getNexusNpcRoutine(characterId, now);
         if (!routine) continue;
-        this.npcRoutineActions.set(npc.id, this.getRoutineVisualAction(routine.action));
-        if (this.npcRoutineMoodActions.get(npc.id) !== routine.action) {
-          this.npcRoutineMoodActions.set(npc.id,routine.action);
-          this.showNpcEmotion(npc.id,getNpcCharacterRoutineEmotion(routine.action),3_800);
+        const attendance = eventAttendanceByResident.get(characterId);
+        const eventDistrict = attendance
+          ? NEXUS_CITY_DISTRICTS.find((district) => district.id === attendance.district)
+          : undefined;
+        const eventPoints = eventDistrict?.socialPoints ?? eventDistrict?.outingPoints ?? [];
+        const eventTarget = eventPoints.length
+          ? eventPoints[this.hashNpcId(characterId) % eventPoints.length]
+          : undefined;
+        const action = attendance ? 'community' : routine.action;
+        const target = eventTarget ?? routine.target;
+        this.npcRoutineActions.set(npc.id, this.getRoutineVisualAction(action));
+        if (this.npcRoutineMoodActions.get(npc.id) !== action) {
+          this.npcRoutineMoodActions.set(npc.id,action);
+          this.showNpcEmotion(npc.id,getNpcCharacterRoutineEmotion(action),3_800);
         }
         const indoors=shouldHideNpcForIndoorSleep(routine,npc);
         if(indoors){
@@ -2504,7 +2558,7 @@ export class PlayScene extends Phaser.Scene {
         const destination = getNpcStepTowardTarget(
           this.world,
           npc,
-          routine.target,
+          target,
           this.position,
           nextStep,
           this.npcPreviousPositions.get(npc.id),

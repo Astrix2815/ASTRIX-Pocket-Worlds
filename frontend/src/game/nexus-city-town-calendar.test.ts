@@ -37,6 +37,25 @@ describe('Nexus City upcoming town calendar', () => {
     }));
   });
 
+  it('shows recurring weekly gatherings and their available activities in the calendar', () => {
+    const clock = createWorldClockAtTownDate('2026-12-28', 8, 0);
+    const calendar = getNexusCityTownCalendar(clock, 'vi', 14);
+    const market = calendar.events.find((event) =>
+      event.type === 'gathering' && event.eventId === 'midweek-market'
+    );
+
+    expect(market).toMatchObject({
+      id: 'midweek-market:2026-12-30',
+      date: '2026-12-30',
+      type: 'gathering',
+      typeLabel: 'Hoạt động',
+      title: 'Dạo Chợ Phố',
+      district: 'Phố Chợ',
+      timeLabel: '09:00–18:00'
+    });
+    expect(market?.activityIds).toContain('browse-shops');
+  });
+
   it('does not include events outside the requested range and crosses year boundaries safely', () => {
     const clock = createWorldClockAtTownDate('2026-12-28', 12, 0);
     const calendar = getNexusCityTownCalendar(clock, 'en', 14);

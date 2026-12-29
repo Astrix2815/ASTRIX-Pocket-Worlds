@@ -4,6 +4,7 @@ import { CloudWorldsClient } from "./cloud-worlds";
 import { PlayerAssetsClient } from "./player-assets";
 import { PlayerSaveCloudClient } from "./player-save-cloud";
 import { PlayerSafetyClient } from "./player-safety";
+import { AstrixMuseumBridgeClient } from "./astrix-museum-bridge";
 import { parseSocialAuthProviders, type SocialAuthProvider } from "./auth-providers";
 
 // Online identity and cloud storage are opt-in deployment settings. Never let
@@ -28,6 +29,7 @@ let cloudClient: CloudWorldsClient | null = null;
 let playerAssetsClient: PlayerAssetsClient | null = null;
 let playerSaveCloudClient: PlayerSaveCloudClient | null = null;
 let playerSafetyClient: PlayerSafetyClient | null = null;
+let astrixMuseumBridgeClient: AstrixMuseumBridgeClient | null = null;
 
 export function getAuthClient(): ManagedAuthClient {
   if (!authClient) authClient = createManagedAuthClient();
@@ -84,6 +86,41 @@ export function getPlayerSafetyClient(): PlayerSafetyClient {
     playerSafetyClient = new PlayerSafetyClient(cloudApiUrl, getFreshAccessToken);
   }
   return playerSafetyClient;
+}
+
+/** Return a Museum client that sends a short-lived Managed Auth token only to the Pocket Worlds API. */
+export function getAstrixMuseumBridgeClient(): AstrixMuseumBridgeClient {
+  if (!cloudApiUrl) {
+    throw new Error("The ASTRIX Museum bridge is not configured for this build.");
+  }
+  if (!astrixMuseumBridgeClient) {
+    astrixMuseumBridgeClient = new AstrixMuseumBridgeClient(cloudApiUrl, async (url, init) => {
+      const token = await getFreshAccessToken();
+      if (!token) throw new Error("Sign in to Pocket Worlds before connecting the ASTRIX Museum.");
+      return fetch(url, {
+        ...init,
+        credentials: "omit",
+        headers: {
+          ...init?.headers,
+          authorization: "Bearer " + token
+        }
+      });
+    });
+  }
+  return astrixMuseumBridgeClient;
+}
+
+/** Attach the Discord provider identity to the current Pocket Worlds account. */
+export async function linkDiscordAccount(): Promise<void> {
+  if (!isAuthConfigured()) {
+    throw new Error("Pocket Worlds account sign-in is not configured for this deployment.");
+  }
+  const auth = getAuthClient();
+  const result = await auth.linkSocial({
+    provider: "discord" as ManagedSocialAuthProvider,
+    callbackURL: new URL(window.location.pathname + window.location.search, window.location.origin).toString()
+  });
+  if (result.error) throw result.error;
 }
 
 export function getPlayerAssetsClient(): PlayerAssetsClient {

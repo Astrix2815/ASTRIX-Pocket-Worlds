@@ -23,6 +23,7 @@ import { buildNpcChatTurn, clearNpcChatConversation, createDefaultNpcChatSave, d
 import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, loadNpcLocalAi } from './game/npc-local-ai';
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { mountPlayerCharacterStudio } from './game/player-character-studio';
+import { mountAstrixMuseumUi } from './game/astrix-museum-ui';
 import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
@@ -87,6 +88,7 @@ if (appLanguageSelect) {
 }
 applyAppLanguage(appLanguage);
 mountPlayerCharacterStudio(document.querySelector<HTMLElement>('#player-character-studio'), () => appLanguage);
+mountAstrixMuseumUi(document);
 const languageObserver = new MutationObserver((records) => {
   if (appLanguage === 'en') return;
   for (const record of records) {
@@ -732,6 +734,10 @@ function renderLobbyPlayers(players: LobbyPlayer[]): void {
   const displayedPlayerCount = Math.max(1, visiblePlayers.length);
   if (playLobbyCount) playLobbyCount.textContent = displayedPlayerCount + ' / 32';
   dispatch('astrix:lobby-players', visiblePlayers);
+  dispatch('astrix:coop-lobby-state', {
+    connected: Boolean(lobbyPresenceClient?.isConnected),
+    playerCount: lobbyPresenceClient?.players.length ?? 0
+  });
 }
 
 function connectLobbyPresence(
@@ -904,6 +910,51 @@ playLobbyMakePublic?.addEventListener('click', () => {
     setLobbyPresenceStatus(error instanceof Error ? error.message : 'Could not make the lobby public.', 'error');
   }).finally(refreshLobbyPresenceControls);
 });
+window.addEventListener('astrix:coop-refresh', () => {
+  dispatch('astrix:coop-lobby-state', {
+    connected: Boolean(lobbyPresenceClient?.isConnected),
+    playerCount: lobbyPresenceClient?.players.length ?? 0
+  });
+});
+window.addEventListener('astrix:coop-create-invite', (event) => {
+  const detail = (event as CustomEvent<{ activityId?: unknown }>).detail;
+  const activityId = detail?.activityId;
+  const allowedActivities = new Set([
+    'festival-parade', 'garden-tending', 'photo-expedition',
+    'scavenger-relay', 'arcade-party', 'community-cleanup'
+  ]);
+  const client = lobbyPresenceClient;
+  const reject = (errorCode: 'INVALID_ACTIVITY' | 'NOT_CONNECTED' | 'ROOM_HAS_GUESTS' | 'INVITE_FAILED') => dispatch('astrix:coop-invite-result', { errorCode });
+  if (typeof activityId !== 'string' || !allowedActivities.has(activityId)) {
+    reject('INVALID_ACTIVITY');
+    return;
+  }
+  if (!client?.isConnected) {
+    reject('NOT_CONNECTED');
+    return;
+  }
+  // The first invitation changes a public room to private and disconnects
+  // guests who joined without an invitation. Never do that unexpectedly.
+  const roomIsAlreadyPrivate = Boolean(activeLobbyInviteCode || client.joinedWithPrivateInvitation);
+  if (!roomIsAlreadyPrivate && client.players.length > 1) {
+    reject('ROOM_HAS_GUESTS');
+    return;
+  }
+  void client.createInvite({ ttlSeconds: 6 * 60 * 60, maxUses: 7 }).then((invite) => {
+    activeLobbyInviteCode = invite.code;
+    if (playLobbyCreatedInvite) playLobbyCreatedInvite.value = invite.code;
+    setLobbyPresenceStatus('Private co-op meetup invitation created.', 'ready');
+    dispatch('astrix:coop-invite-result', {
+      activityId,
+      code: invite.code,
+      roomId: invite.roomId,
+      expiresAt: invite.expiresAt
+    });
+  }).catch(() => {
+    reject('INVITE_FAILED');
+  });
+});
+
 playLobbyLeave?.addEventListener('click', () => {
   lobbyPresenceClient?.leave();
   lobbyPresenceClient = null;
@@ -2472,6 +2523,11 @@ window.addEventListener('astrix:play-interaction', (event) => {
           getInventoryItemCopy(drop.itemId, appLanguage).name + ' ×' + drop.amount
         ).join(' · ');
         if (playStatus) playStatus.textContent = copy.collected(summary) + (detail.message ? ' · ' + detail.message : '');
+        dispatch('astrix:nexus-world-action', {
+          activityId: 'hidden-object-hunt',
+          targetId: detail.id,
+          actionId: 'collect:' + detail.id
+        });
       }
     } else if (gathered.status === 'already-collected') {
       if (playStatus) playStatus.textContent = copy.alreadyCollected + (detail.message ? ' · ' + detail.message : '');
