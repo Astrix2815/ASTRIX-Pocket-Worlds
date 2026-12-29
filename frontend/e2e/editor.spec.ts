@@ -2276,11 +2276,11 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer','hand-authored-20-pixel-blueprints');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-outdoor-art-mode','code-drawn');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-raster-sprite-count','0');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','0/26');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','0/24');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-gateway-renderer','hand-authored-nine-pixel-gateways');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-2px-pixel-fixtures');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-gateway-art','9/9');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','26/26');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','24/24');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-smooth-road-paths','15');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-smooth-river-paths','1');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-road-overlay-surfaces','grass+sand');
