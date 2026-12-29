@@ -287,6 +287,21 @@ function worldseedGardenHasProgress(save: NexusWorldSystemsSave): boolean {
     Object.values(save.worldseedGarden.plots).some((plot) => plot.speciesId !== null);
 }
 
+function hasImportableLegacyWorldseedGarden(
+  storage: PlayerSaveStorage,
+  save: PlayerSaveDocument
+): boolean {
+  if (worldseedGardenHasProgress(save.worldSystems)) return false;
+  const raw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
+  if (raw === null) return false;
+  try {
+    parseLegacyWorldseedGardenSave(raw);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function mergeLegacyWorldseedGarden(
   storage: PlayerSaveStorage,
   save: PlayerSaveDocument
@@ -323,7 +338,6 @@ function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
     { key: LEGACY_FRIEND_ADVENTURE_STORAGE_KEY, validate: parseFriendAdventureState },
     { key: LEGACY_STORYBOOK_STORAGE_KEY, validate: parseStorybookProgress },
     { key: LEGACY_NPC_CHAT_STORAGE_KEY, validate: parseNpcChatSave },
-    { key: WORLDSEED_GARDEN_STORAGE_KEY, validate: (serialized) => parseLegacyWorldseedGardenSave(serialized) }
   ];
   for (const entry of validators) {
     const raw = storage.getItem(entry.key);
@@ -347,10 +361,9 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     const current = storage.getItem(PLAYER_SAVE_STORAGE_KEY);
     if (current !== null) {
       const parsed = parsePlayerSave(current);
-      const merged = mergeLegacyWorldseedGarden(storage, parsed);
-      if (merged === parsed) return parsed;
+      if (!hasImportableLegacyWorldseedGarden(storage, parsed)) return parsed;
       try {
-        return writePlayerSave(storage, merged);
+        return writePlayerSave(storage, parsed);
       } catch {
         // Keep returning the last valid v8 document; the untouched legacy Garden key can retry later.
         return parsed;
@@ -532,6 +545,7 @@ export function writePlayerSave(
   save: PlayerSaveDocument,
   now = new Date()
 ): PlayerSaveDocument {
+  const shouldRemoveLegacyGarden = hasImportableLegacyWorldseedGarden(storage, save);
   const next = mergeLegacyWorldseedGarden(storage, {
     ...save,
     schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
@@ -540,6 +554,10 @@ export function writePlayerSave(
   preserveMalformedCurrentSave(storage);
   storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(next));
   removeValidLegacyPlayerKeys(storage);
+  if (shouldRemoveLegacyGarden) {
+    try { storage.removeItem(WORLDSEED_GARDEN_STORAGE_KEY); }
+    catch { /* The committed v8 save already contains the imported Garden. */ }
+  }
   return next;
 }
 
