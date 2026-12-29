@@ -31,11 +31,11 @@ import { serializeInventoryState } from './inventory';
 import { PlayHud } from './play-hud';
 import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
-import { drawAstrixPlayerPixelCharacter } from './player-character-art';
+import { ASTRIX_PLAYER_PIXEL_CHARACTER, drawAstrixPlayerPixelCharacter } from './player-character-art';
 import { getPlayerCharacterAppearanceCacheKey, type PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
-import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
+import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, drawFineVoxelCharacterDepthSide, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE } from './world-art';
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
@@ -49,7 +49,7 @@ import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-cit
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, isNexusCityLegacyTreeDecorationId, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId } from './multiverse-lobby';
 import { canDrawNexusCitySplineOnSurface, NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityBuildingPixelCanvasSize, getNexusCityBuildingDisplayScale, getNexusCityBuildingGroundOffset, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, getNexusCityTreeFixtureDisplayScale, registerNexusCityArtTextures } from './nexus-building-sprites';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, NPC_CHARACTER_ART_DISPLAY_SCALE, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNexusCityNpcCharacterArtDisplayScale, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
   getNexusInteriorLayout,
@@ -185,6 +185,7 @@ export class PlayScene extends Phaser.Scene {
   private cityTreeCanopyGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private cityFixtureImages = new Map<string, Phaser.GameObjects.Image>();
   private npcGraphics = new Map<string, Phaser.GameObjects.Graphics>();
+  private npcDepthGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcShadowGraphics = new Map<string, Phaser.GameObjects.Graphics>();
   private npcActorImages = new Map<string, Phaser.GameObjects.Sprite>();
   private npcEmotionImages = new Map<string, Phaser.GameObjects.Sprite>();
@@ -224,6 +225,7 @@ export class PlayScene extends Phaser.Scene {
   };
   private remotePlayers = new Map<string, RemotePlayerVisual>();
   private avatarGraphics!: Phaser.GameObjects.Graphics;
+  private avatarDepthGraphics?: Phaser.GameObjects.Graphics;
   private avatarShadowGraphics?: Phaser.GameObjects.Graphics;
   private avatarNameLabel?: Phaser.GameObjects.Text;
   private playHud?: PlayHud;
@@ -383,6 +385,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.usesNexusIsoProjection()) {
       this.avatarShadowGraphics = this.add.graphics();
       drawNexusIsoGroundShadow(this.avatarShadowGraphics,0,0,28,10,0x263a35,0.34);
+      this.avatarDepthGraphics = this.add.graphics();
     }
     this.avatarGraphics = this.add.graphics().setDepth(2);
     this.avatarNameLabel = this.add.text(0, 0, this.profile.displayName, {
@@ -2336,6 +2339,11 @@ export class PlayScene extends Phaser.Scene {
       const centerX = projectedCenter.x;
       const centerY = projectedCenter.y;
       const groundDepth = this.getWorldRenderDepth(logicalCenterX, logicalCenterY);
+      let depthGraphic=this.npcDepthGraphics.get(decoration.id);
+      if(this.usesNexusIsoProjection()&&(!depthGraphic||!depthGraphic.scene)){
+        depthGraphic=this.add.graphics();
+        this.npcDepthGraphics.set(decoration.id,depthGraphic);
+      }
       const characterId = decoration.type === 'npc' ? 'npc_mira' : decoration.type;
       const character = getWorldCharacter(characterId);
       const textureKey = getNpcCharacterArtTextureKey(characterId);
@@ -2351,19 +2359,20 @@ export class PlayScene extends Phaser.Scene {
         if (!actorImage || !actorImage.scene) {
           actorImage = this.add.sprite(0, 0, textureKey, getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-            .setScale(this.getNpcActorDisplayScale())
+            .setScale(this.getNpcActorDisplayScale(npcId))
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
           this.npcActorImages.set(decoration.id, actorImage);
         } else {
           if (actorImage.texture.key !== textureKey) actorImage.setTexture(textureKey);
           actorImage
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-            .setScale(this.getNpcActorDisplayScale())
+            .setScale(this.getNpcActorDisplayScale(npcId))
             .setFrame(getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
             .setPosition(0, 0);
         }
         graphic.clear().setVisible(false);
+        depthGraphic?.clear().setVisible(false);
       } else {
         if (actorImage) {
           actorImage.destroy();
@@ -2396,7 +2405,7 @@ export class PlayScene extends Phaser.Scene {
       let emotionImage=this.npcEmotionImages.get(decoration.id);
       if(textureKey&&this.textures.exists(textureKey)&&authoredEmotionFrame!==undefined){
         if(!emotionImage||!emotionImage.scene){
-          emotionImage=this.add.sprite(0,this.getNpcActorEmotionAnchorY(),textureKey,authoredEmotionFrame)
+          emotionImage=this.add.sprite(0,this.getNpcActorEmotionAnchorY(npcId),textureKey,authoredEmotionFrame)
             .setOrigin(0.5,0)
             .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
@@ -2406,7 +2415,7 @@ export class PlayScene extends Phaser.Scene {
             .setFrame(authoredEmotionFrame)
             .setOrigin(0.5,0)
             .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
-            .setPosition(0,this.getNpcActorEmotionAnchorY())
+            .setPosition(0,this.getNpcActorEmotionAnchorY(npcId))
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
             .setVisible(true);
         }
@@ -2448,7 +2457,9 @@ export class PlayScene extends Phaser.Scene {
 
       let container = this.npcActorContainers.get(decoration.id);
       if (!container || !container.scene) {
-        const children: Phaser.GameObjects.GameObject[] = [shadowGraphic,graphic];
+        const children: Phaser.GameObjects.GameObject[] = [shadowGraphic];
+        if(depthGraphic)children.push(depthGraphic);
+        children.push(graphic);
         if (actorImage) children.push(actorImage);
         if (emotionImage) children.push(emotionImage);
         children.push(label,bubble);
@@ -2457,6 +2468,7 @@ export class PlayScene extends Phaser.Scene {
       } else {
         container.setPosition(centerX, centerY);
         if (!container.list.includes(shadowGraphic)) container.addAt(shadowGraphic,0);
+        if(depthGraphic&&!container.list.includes(depthGraphic))container.addAt(depthGraphic,1);
         if (actorImage && !container.list.includes(actorImage)) container.add(actorImage);
         if (emotionImage && !container.list.includes(emotionImage)) container.add(emotionImage);
       }
@@ -2466,11 +2478,12 @@ export class PlayScene extends Phaser.Scene {
         actorImage.setPosition(0, 0);
       } else {
         graphic.setPosition(0, 0).setVisible(true).clear();
+        const facing=this.npcFacings.get(decoration.id)??'down';
+        const pose=this.getNpcPose(decoration.id);
+        this.drawNativeCharacterDepthSide(depthGraphic,characterId,0,facing,pose,this.getNativeCharacterHorizontalOutputScale());
         drawPixelCharacter(
           graphic, 0, 0, characterId, 0,
-          this.npcFacings.get(decoration.id) ?? 'down',
-          this.getNpcPose(decoration.id),
-          this.getNativeCharacterHorizontalOutputScale()
+          facing,pose,this.getNativeCharacterHorizontalOutputScale()
         );
         graphic.setScale(this.getNativeCharacterPixelScale());
       }
@@ -2485,6 +2498,7 @@ export class PlayScene extends Phaser.Scene {
       this.npcActorContainers.delete(id);
       this.npcIndoorResidents.delete(id);
       this.npcGraphics.delete(id);
+      this.npcDepthGraphics.delete(id);
       this.npcActorImages.delete(id);
       this.npcShadowGraphics.delete(id);
       this.npcEmotionImages.delete(id);
@@ -2711,10 +2725,30 @@ export class PlayScene extends Phaser.Scene {
       : WORLD_CHARACTER_PIXEL_SCALE;
   }
 
-  private getNpcActorDisplayScale():number {
-    return this.pendingNexusCityAssets
-      ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE
-      : getNpcCharacterArtRenderScale();
+  private drawNativeCharacterDepthSide(
+    graphics:Phaser.GameObjects.Graphics|undefined,
+    characterId:string,
+    frame:number,
+    facing:ActorFacingDirection,
+    pose:FineVoxelCharacterPose,
+    horizontalScale=this.getNativeCharacterHorizontalOutputScale()
+  ):void{
+    if(!graphics)return;
+    graphics.clear();
+    if(!this.usesNexusIsoProjection()){
+      graphics.setVisible(false);
+      return;
+    }
+    drawFineVoxelCharacterDepthSide(
+      graphics,0,0,getWorldCharacter(characterId),frame,facing,pose,horizontalScale
+    );
+    graphics.setScale(this.getNativeCharacterPixelScale()).setVisible(true);
+  }
+
+  private getNpcActorDisplayScale(npcId='npc_mira'):number {
+    if(!this.pendingNexusCityAssets)return getNpcCharacterArtRenderScale();
+    const bodyBase=getWorldCharacter(npcId).bodyBase??'standard';
+    return getNexusCityNpcCharacterArtDisplayScale(bodyBase);
   }
 
   private getNpcNameLabelOffsetY():number {
@@ -2725,13 +2759,14 @@ export class PlayScene extends Phaser.Scene {
     return this.pendingNexusCityAssets ? NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y : -112;
   }
 
-  private getNpcActorEmotionAnchorY():number {
-    return getNpcCharacterArtEmotionAnchorY(this.getNpcActorDisplayScale());
+  private getNpcActorEmotionAnchorY(npcId='npc_mira'):number {
+    return getNpcCharacterArtEmotionAnchorY(this.getNpcActorDisplayScale(npcId));
   }
 
   private renderNpcCharacter(npcId: string, frame = 0): void {
     const npc = this.npcDecorationsById.get(npcId);
     const graphic = this.npcGraphics.get(npcId);
+    const depthGraphic = this.npcDepthGraphics.get(npcId);
     if (!npc || !graphic) return;
     const facing = this.npcFacings.get(npcId) ?? 'down';
     const actorImage = this.npcActorImages.get(npcId);
@@ -2740,14 +2775,20 @@ export class PlayScene extends Phaser.Scene {
     const walking = action === 'walk' || Boolean(container && this.tweens.isTweening(container));
     const characterId = npc.type === 'npc' ? 'npc_mira' : npc.type;
     if (actorImage) {
+      depthGraphic?.clear().setVisible(false);
       actorImage.setVisible(true).setFrame(
         walking ? getNpcCharacterArtMotionFrameIndex(facing,'walk',frame)
           : getNpcCharacterArtFrameIndex(facing,toSpriteSheetNpcAction(action))
       ).setFlipX(false).setPosition(0,0);
       graphic.clear().setVisible(false);
     } else {
+      const pose=this.getNpcPose(npcId,frame);
+      this.drawNativeCharacterDepthSide(
+        depthGraphic,characterId,frame,facing,pose,this.getNativeCharacterHorizontalOutputScale()
+      );
       graphic.setVisible(true).clear();
-      drawPixelCharacter(graphic,0,0,characterId,frame,facing,this.getNpcPose(npcId,frame),this.getNativeCharacterHorizontalOutputScale());
+      drawPixelCharacter(graphic,0,0,characterId,frame,facing,pose,this.getNativeCharacterHorizontalOutputScale());
+      graphic.setScale(this.getNativeCharacterPixelScale());
     }
     this.updateNpcEmotionFace(npcId,0);
   }
@@ -2765,7 +2806,7 @@ export class PlayScene extends Phaser.Scene {
     const frontFacing=facing==='down'||facing==='down-left'||facing==='down-right';
     image.setFrame(frame)
       .setOrigin(0.5,0)
-      .setPosition(0,this.getNpcActorEmotionAnchorY()+bob)
+      .setPosition(0,this.getNpcActorEmotionAnchorY(npcId)+bob)
       .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
       .setFlipX(npcArtFacesLeft(facing))
       .setVisible(frontalAction||frontFacing);
@@ -2822,6 +2863,7 @@ export class PlayScene extends Phaser.Scene {
       const signature = [action, frame, this.npcFacings.get(npcId) ?? 'down', blinking ? 'blink' : 'open',
         this.npcEmotionStates.get(npcId) ?? 'neutral', coldAfternoon ? 'winter' : 'clear'].join('|');
       const actorImage = this.npcActorImages.get(npcId);
+      const depthGraphic=this.npcDepthGraphics.get(npcId);
       const poseChanged = this.npcPoseSignatures.get(npcId) !== signature;
       if (poseChanged || isTweening) {
         this.renderNpcCharacter(npcId, frame);
@@ -2830,9 +2872,10 @@ export class PlayScene extends Phaser.Scene {
       }
       const breathing = action === 'idle' || action === 'sit' || action === 'work_craft';
       const bob = breathing ? Math.round(Math.sin(now / 650 + (this.hashNpcId(npcId) % 100) / 100) * 1.5) : 0;
-      if (actorImage?.visible) actorImage.setPosition(0, action === 'walk' ? 0 : bob).setScale(this.getNpcActorDisplayScale());
+      if (actorImage?.visible) actorImage.setPosition(0, action === 'walk' ? 0 : bob).setScale(this.getNpcActorDisplayScale(npcId));
       this.updateNpcEmotionFace(npcId,action==='walk'?0:bob);
       if (graphic.visible) graphic.setPosition(0, bob).setScale(this.getNativeCharacterPixelScale());
+      if(depthGraphic?.visible)depthGraphic.setPosition(0,bob).setScale(this.getNativeCharacterPixelScale());
     }
   }
 
@@ -3262,6 +3305,7 @@ export class PlayScene extends Phaser.Scene {
     let visual = this.remotePlayers.get(player.id);
     if (!visual) {
       const graphic = this.add.graphics();
+      const depthGraphic=this.add.graphics();
       const shadow = this.add.graphics();
       drawNexusIsoGroundShadow(shadow,0,2,24,8,0x263a35,0.34);
       const label = this.add.text(0, -96, player.displayName, {
@@ -3272,8 +3316,8 @@ export class PlayScene extends Phaser.Scene {
         padding: { x: 3, y: 2 },
         align: 'center'
       }).setOrigin(0.5, 1);
-      const container = this.add.container(centerX, centerY, [shadow, graphic, label]);
-      visual = { container, graphic, shadow, label, characterId: 'npc_mira', targetX: centerX, targetY: centerY, depth: this.getWorldRenderDepth(logicalX, logicalY) + 2.5, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
+      const container = this.add.container(centerX, centerY, [shadow, depthGraphic, graphic, label]);
+      visual = { container, graphic, depthGraphic, shadow, label, characterId: 'npc_mira', targetX: centerX, targetY: centerY, depth: this.getWorldRenderDepth(logicalX, logicalY) + 2.5, facing: 'down', walkFrame: 0, lastFrameAt: 0, emoteVersion: 0 };
       this.remotePlayers.set(player.id, visual);
     } else {
       // WebSocket messages arrive in order. Retarget the render transform and
@@ -3294,7 +3338,9 @@ export class PlayScene extends Phaser.Scene {
     const resident = WORLD_CHARACTERS[hash % WORLD_CHARACTERS.length] ?? WORLD_CHARACTERS[0];
     visual.characterId = resident.id;
     visual.graphic.clear();
-    drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
+    const pose:FineVoxelCharacterPose={action:visual.walkFrame>0?'walk':'idle',frame:visual.walkFrame};
+    this.drawNativeCharacterDepthSide(visual.depthGraphic,resident.id,visual.walkFrame,visual.facing,pose,1.5);
+    drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing,pose,1.5);
     visual.graphic.setScale(this.getNativeCharacterPixelScale());
     visual.container.setDepth(this.getWorldRenderDepth(logicalX, logicalY) + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
@@ -3319,13 +3365,18 @@ export class PlayScene extends Phaser.Scene {
         visual.graphic.clear();
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
-        drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
+        const pose:FineVoxelCharacterPose={action:'walk',frame:visual.walkFrame};
+        this.drawNativeCharacterDepthSide(visual.depthGraphic,resident.id,visual.walkFrame,visual.facing,pose,1.5);
+        drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing,pose,1.5);
+        visual.graphic.setScale(this.getNativeCharacterPixelScale());
       } else if (!moving && visual.walkFrame !== 0) {
         visual.walkFrame = 0;
         visual.graphic.clear();
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
-        drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing);
+        const pose:FineVoxelCharacterPose={action:'idle',frame:0};
+        this.drawNativeCharacterDepthSide(visual.depthGraphic,resident.id,0,visual.facing,pose,1.5);
+        drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing,pose,1.5);
         visual.graphic.setScale(this.getNativeCharacterPixelScale());
       }
     }
@@ -3345,11 +3396,13 @@ export class PlayScene extends Phaser.Scene {
 
   private drawAvatar(): void {
     if (this.avatarImage) {
+      this.avatarDepthGraphics?.clear().setVisible(false);
       this.avatarGraphics.setVisible(false);
       this.positionAvatarVisual();
       return;
     }
     this.avatarGraphics.clear();
+    this.avatarDepthGraphics?.clear();
     const now = this.time.now;
     const action: CharacterActionState = this.playerEmoteUntil > now
       ? this.playerEmote === 'wave' ? 'wave' : 'emote'
@@ -3367,17 +3420,26 @@ export class PlayScene extends Phaser.Scene {
     // world offset, pushing the avatar away as the player travels.
     if (this.activePlayerCharacter) {
       const character = this.activePlayerCharacter;
-      drawFineVoxelCharacter(this.avatarGraphics, 0, 0, {
+      const fineCharacter={
         id: character.id,
         bodyBase: character.appearance.bodyBase,
         style: character.appearance.style,
         palette: character.appearance.palette
-      }, this.walkFrame, this.facing, pose);
-      // Keep the player's fine-voxel avatar aligned with Nexus City's enlarged NPC pixel scale.
+      };
+      if(this.avatarDepthGraphics)drawFineVoxelCharacterDepthSide(
+        this.avatarDepthGraphics,0,0,fineCharacter,this.walkFrame,this.facing,pose
+      );
+      drawFineVoxelCharacter(this.avatarGraphics, 0, 0, fineCharacter, this.walkFrame, this.facing, pose);
+      this.avatarDepthGraphics?.setScale(this.getNativeCharacterPixelScale()).setVisible(true);
+      // Keep the player's fine-voxel avatar aligned with the shared Nexus actor scale.
       this.avatarGraphics.setScale(this.getNativeCharacterPixelScale());
       document.documentElement.dataset.playerCharacterId = character.id;
     } else {
+      if(this.avatarDepthGraphics)drawFineVoxelCharacterDepthSide(
+        this.avatarDepthGraphics,0,0,ASTRIX_PLAYER_PIXEL_CHARACTER,this.walkFrame,this.facing,pose
+      );
       drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
+      this.avatarDepthGraphics?.setScale(this.getNativeCharacterPixelScale()).setVisible(true);
       this.avatarGraphics.setScale(this.getNativeCharacterPixelScale());
       document.documentElement.dataset.playerCharacterId = '';
     }
@@ -3394,6 +3456,9 @@ export class PlayScene extends Phaser.Scene {
     const renderDepth = this.getWorldRenderDepth(this.renderX, this.renderY);
     this.avatarShadowGraphics?.setPosition(renderPosition.x,renderPosition.y+2)
       .setDepth(renderDepth+1.5).setVisible(this.usesNexusIsoProjection() && !this.nexusInteriorOverlay);
+    this.avatarDepthGraphics?.setPosition(renderPosition.x,renderPosition.y)
+      .setDepth(renderDepth+2.75)
+      .setVisible(this.usesNexusIsoProjection()&&!this.nexusInteriorOverlay&&!this.avatarImage);
     if (this.avatarImage) {
       this.avatarImage.setPosition(renderPosition.x, renderPosition.y).setDepth(renderDepth + 3).setVisible(true);
     } else if (this.avatarGraphics) {
