@@ -53,15 +53,21 @@ describe('Nexus City soft-isometric projection', () => {
     expect(south.y - origin.y).toBe(16);
   });
 
-  it('raises only Observatory Hill and leaves the five town districts on level ground', () => {
+  it('sculpts low district relief while keeping the central atrium and water plane calm', () => {
     expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(2);
     expect(getNexusCityElevationLevel(106, 20, 'stone')).toBe(1);
-    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(0);
-    expect(getNexusCityElevationLevel(65, 20, 'stone')).toBe(0);
+    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(0.75);
+    expect(getNexusCityElevationLevel(60, 20, 'grass')).toBe(0.5);
+    expect(getNexusCityElevationLevel(20, 104, 'sand')).toBe(0.75);
+    expect(getNexusCityElevationLevel(100, 102, 'grass')).toBe(1);
     expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(0);
-    expect(getNexusCityElevationLevel(20, 100, 'sand')).toBe(0);
     expect(getNexusCityElevationLevel(60, 60, 'stone')).toBe(0);
+    expect(getNexusCityElevationLevel(65, 65, 'grass')).toBe(0);
     expect(getNexusCityElevationLevel(0, 0, 'grass')).toBe(0);
+    expect(getNexusCityElevationLevel(20, 20, 'water')).toBe(0);
+    expect(getNexusCityElevationLevel(60, 20, 'water')).toBe(0);
+    expect(getNexusCityElevationLevel(20, 104, 'water')).toBe(0);
+    expect(getNexusCityElevationLevel(100, 102, 'water')).toBe(0);
     expect(getNexusCityElevationLevel(100, 20, 'water')).toBe(0);
     const low = nexusGridToIso(100, 20, 0);
     const raised = nexusGridToIso(100, 20, 2);

@@ -115,7 +115,20 @@ export function nexusGridToIso(
   };
 }
 
-/** Observatory Hill is the only raised district; the five town districts stay on a calm shared meadow plane. */
+/**
+ * Small, display-only relief pockets stop the town from reading as one endless
+ * flat diamond plane. Their centres sit in existing landscaped clearings:
+ * Meadow gardens, the Market forecourt, Riverside's planted bank and the Woods
+ * grove. They never alter tiles, collision, navigation or saved coordinates.
+ */
+const NEXUS_CITY_LANDSCAPE_RISES = Object.freeze([
+  { id: 'meadow-garden-rise', x: 20, y: 20, radiusX: 14, radiusY: 11, maxLevel: 0.75 },
+  { id: 'market-forecourt-rise', x: 60, y: 20, radiusX: 14, radiusY: 10, maxLevel: 0.5 },
+  { id: 'riverside-bank-rise', x: 20, y: 104, radiusX: 11, radiusY: 12, maxLevel: 0.75 },
+  { id: 'whispering-woods-rise', x: 100, y: 102, radiusX: 16, radiusY: 14, maxLevel: 1 }
+] as const);
+
+/** Observatory Hill remains the tallest landmark; natural rises are lower and gently stepped. */
 export function getNexusCityElevationLevel(
   cellX: number,
   cellY: number,
@@ -123,13 +136,20 @@ export function getNexusCityElevationLevel(
 ): number {
   if (!Number.isFinite(cellX) || !Number.isFinite(cellY) || tile === 'water') return 0;
 
-  // Keep the observatory as a compact raised landmark, not a broad plateau:
-  // two small terraces frame the orrery while preserving the surrounding meadow.
-  // A 12px step keeps the exposed faces readable without forming tall green walls.
-  const distance = Math.hypot((cellX - 100) / 12, (cellY - 20) / 12);
-  if (distance <= 0.22) return 2;
-  if (distance <= 0.55) return 1;
-  return 0;
+  // The two-tier observatory terrace frames the orrery without forming a broad plateau.
+  const observatoryDistance = Math.hypot((cellX - 100) / 12, (cellY - 20) / 12);
+  let level = observatoryDistance <= 0.22 ? 2 : observatoryDistance <= 0.55 ? 1 : 0;
+
+  // Quarter-level steps create shallow mounds rather than abrupt one-cell cliffs.
+  // Water is always returned to level zero, preserving river and pond surfaces.
+  for (const rise of NEXUS_CITY_LANDSCAPE_RISES) {
+    const distance = Math.hypot((cellX - rise.x) / rise.radiusX, (cellY - rise.y) / rise.radiusY);
+    if (distance >= 1) continue;
+    const candidate = Math.round((1 - distance) * rise.maxLevel * 4) / 4;
+    level = Math.max(level, candidate);
+  }
+
+  return level;
 }
 
 export function nexusWorldToIso(
