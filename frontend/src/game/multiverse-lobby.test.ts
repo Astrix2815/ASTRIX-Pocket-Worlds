@@ -346,7 +346,7 @@ describe('Nexus City world template', () => {
       {id:'riverside-duck',type:'duck',x:2,y:84},
       {id:'riverside-dragonfly',type:'dragonfly',x:20,y:114},
       {id:'observatory-owl',type:'owl',x:114,y:16},
-      {id:'woods-fox',type:'fox',x:90,y:102}
+      {id:'woods-fox',type:'fox',x:92,y:116}
     ] as const;
     const residents=getNexusCityResidentPositions();
     for(const item of expected){
