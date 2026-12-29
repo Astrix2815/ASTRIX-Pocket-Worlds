@@ -67,6 +67,7 @@ export type AstrixMuseumBridgeFetch = (url: string, init?: {
   body?: string;
   signal?: AbortSignal;
   credentials?: 'include' | 'omit' | 'same-origin';
+  referrerPolicy?: ReferrerPolicy;
 }) => Promise<AstrixMuseumBridgeFetchResponse>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -263,6 +264,7 @@ export class AstrixMuseumPublicClient {
     const response = await this.fetcher(this.baseUrl + "/api/pocket-worlds/museum/public/" + token, {
       headers: { accept: "application/json" },
       credentials: "omit",
+      referrerPolicy: "no-referrer",
       signal
     });
     if (!response.ok) {
