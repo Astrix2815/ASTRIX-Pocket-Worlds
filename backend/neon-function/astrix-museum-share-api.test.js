@@ -139,6 +139,7 @@ test("public visitor view contains only still-owned Curios placed on the shared 
   const database = fakeSql((statement, values) => {
     if (statement.includes("pocket_museum_public_shares")) {
       assert.equal(values[0], tokenHash);
+      assert.match(statement, /token_hash = \? AND revoked_at IS NULL AND expires_at > now\(\)/);
       return [{ owner_id: USER_ID, account_link_id: ACCOUNT_LINK_ID }];
     }
     if (statement.includes("pocket_player_saves")) return [{ document: OWNER_SAVE }];
@@ -182,6 +183,50 @@ test("revokes a public Museum share by deleting the owner's capability", async (
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, revoked: true });
   assert.equal(deleted, true);
+});
+
+test("rejects expired or revoked capability tokens before loading owner data", async () => {
+  let ownerReads = 0;
+  const database = fakeSql((statement, values) => {
+    if (statement.includes("pocket_museum_public_shares")) {
+      assert.equal(values[0].length, 64);
+      assert.match(statement, /revoked_at IS NULL AND expires_at > now\(\)/);
+      return [];
+    }
+    if (statement.includes("pocket_player_saves") || statement.includes("neon_auth.account")) {
+      ownerReads += 1;
+      return [];
+    }
+    throw new Error("Unexpected SQL: " + statement);
+  });
+  const response = await handleAstrixMuseumShareApi(
+    new Request("https://api.example/api/pocket-worlds/museum/public/" + "b".repeat(64)),
+    env,
+    dependencies(database)
+  );
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).code, "MUSEUM_SHARE_NOT_FOUND");
+  assert.equal(ownerReads, 0);
+});
+
+test("invalidates a public share immediately when its linked Discord identity changes", async () => {
+  const otherAccountLinkId = "1234567890abcdef12345678";
+  const database = fakeSql((statement, values) => {
+    if (statement.includes("pocket_museum_public_shares")) {
+      assert.match(statement, /revoked_at IS NULL AND expires_at > now\(\)/);
+      return [{ owner_id: USER_ID, account_link_id: ACCOUNT_LINK_ID }];
+    }
+    if (statement.includes("pocket_player_saves")) return [{ document: OWNER_SAVE }];
+    if (statement.includes("neon_auth.account")) return [{ discord_user_id: DISCORD_ID }];
+    throw new Error("Unexpected SQL: " + statement);
+  });
+  const response = await handleAstrixMuseumShareApi(
+    new Request("https://api.example/api/pocket-worlds/museum/public/" + "c".repeat(64)),
+    env,
+    dependencies(database, { ...SNAPSHOT, accountLinkId: otherAccountLinkId })
+  );
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).code, "MUSEUM_SHARE_UNLINKED");
 });
 
 test("refuses public shares until the owner has a cloud-synced v8 Museum layout", async () => {
