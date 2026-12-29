@@ -2421,6 +2421,30 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 }
 
 
+/* Keep the Explore card inside the left gutter so Nexus City stays visible.
+   Expanded Daily Ideas and town-calendar content scroll inside this bounded card. */
+html[data-preview-mode="city"] .play-hud-copy {
+  width: min(238px, calc(100vw - 32px));
+  max-width: 238px;
+}
+html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
+html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
+  max-height: min(32dvh, 280px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 620px) {
+  html[data-preview-mode="city"] .play-hud-copy {
+    width: min(190px, calc(100vw - 148px));
+    max-width: none;
+  }
+  html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
+  html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
+    max-height: min(22dvh, 170px);
+    overflow-y: auto;
+  }
+}
+
 /* ASTRIX Curio Museum — accessible, responsive Moon Archive overlay. */
 .play-museum-dialog {
   width: min(920px, calc(100vw - 24px));
@@ -2584,7 +2608,7 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 @media(max-width:720px) { .play-creator-columns { grid-template-columns:1fr; } .play-creator-shell { padding:14px; gap:10px; } }
 
 
-/* Co-op meetups reuse authenticated Central Lobby invitations, not fake task state. */
+/* Co-op sessions use the authenticated room to synchronize participant check-ins. */
 .play-coop-dialog { width:min(560px,calc(100vw - 24px)); max-width:560px; padding:0; overflow:hidden; border:1px solid rgba(85,200,232,.38); border-radius:16px; color:#f3f1ff; background:linear-gradient(145deg,#191b2b,#101522 72%,#14212a); box-shadow:0 28px 90px rgba(0,0,0,.62); }
 .play-coop-dialog::backdrop { background:rgba(5,7,16,.76); backdrop-filter:blur(5px); }
 .play-coop-shell { display:grid; gap:13px; padding:18px; }
@@ -2598,6 +2622,15 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 .play-coop-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .play-coop-actions button { width:100%; min-height:36px; font-size:10px; }
 .play-coop-invite-preview { margin:0; color:#a7dce8; font-size:9px; line-height:1.5; overflow-wrap:anywhere; }
+.play-coop-session { display:grid; gap:8px; padding:12px; border:1px solid rgba(155,123,255,.24); border-radius:11px; background:rgba(155,123,255,.055); }
+.play-coop-session h3 { margin:0; color:#e9e1ff; font-size:12px; }
+#coop-session-status { margin:0; color:#cceff7; font-size:10px; line-height:1.45; }
+.play-coop-participants { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 10px; }
+.play-coop-participants p { margin:0; color:#a7a9c2; font-size:9px; overflow-wrap:anywhere; }
+.play-coop-session-objectives { display:grid; gap:6px; }
+.play-coop-objective { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:7px 8px; border:1px solid rgba(167,169,194,.14); border-radius:8px; background:rgba(10,12,25,.25); }
+.play-coop-objective span { color:#d8d8eb; font-size:9px; line-height:1.4; }
+.play-coop-objective button { width:auto; min-width:96px; min-height:30px; font-size:9px; }
 .play-coop-footnote { margin:0; padding-top:9px; border-top:1px solid rgba(167,169,194,.14); color:#a7a9c2; font-size:9px; line-height:1.5; }
 #play-coop-open { width:100%; margin-top:8px; font-size:10px; }
 @media(max-width:540px) { .play-coop-actions { grid-template-columns:1fr; } .play-coop-shell { padding:14px; } }
@@ -2621,3 +2654,68 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 .play-astrix-arcade-note { padding-top:9px; border-top:1px solid rgba(167,169,194,.14); }
 #play-astrix-arcade-open { width:100%; margin-top:8px; font-size:10px; }
 @media(max-width:520px) { .play-astrix-arcade-shell { padding:14px; } .play-astrix-arcade-selects,.play-astrix-arcade-actions { grid-template-columns:1fr; } }
+
+
+/* Embedded ASTRIX Arcade controls mirror the active Bot encounter. */
+.astrix-arcade-session { display:grid; gap:12px; max-height:min(64vh,680px); overflow:auto; padding:13px; border:1px solid rgba(85,200,232,.24); border-radius:12px; background:rgba(10,15,28,.72); }
+.astrix-arcade-session-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.astrix-arcade-session-heading h3 { margin:4px 0 0; color:#f3f1ff; font-size:17px; }
+#astrix-arcade-progress { color:#80d5e9; font-size:9px; letter-spacing:.12em; text-transform:uppercase; }
+#astrix-arcade-back { flex:0 0 auto; min-height:30px; padding:6px 9px; font-size:9px; }
+.astrix-arcade-session-description { margin:0; color:#e3e4f2; font-size:12px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
+.astrix-arcade-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.astrix-arcade-controls button { width:100%; min-height:38px; font-size:10px; white-space:normal; }
+.astrix-arcade-select-action { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; }
+.astrix-arcade-select-action select { min-width:0; width:100%; }
+.astrix-arcade-modal-form { display:grid; gap:10px; padding:12px; border:1px solid rgba(155,123,255,.3); border-radius:10px; background:rgba(155,123,255,.06); }
+.astrix-arcade-modal-fields { display:grid; gap:10px; }
+.astrix-arcade-field { display:grid; gap:6px; color:#dfe2f2; font-size:10px; }
+.astrix-arcade-field input,.astrix-arcade-field textarea { width:100%; min-width:0; padding:10px; border:1px solid rgba(167,169,194,.25); border-radius:8px; color:#f3f1ff; background:#111525; font:inherit; font-size:12px; resize:vertical; }
+.astrix-arcade-summary { display:grid; gap:7px; padding:11px; border:1px solid rgba(85,200,232,.25); border-radius:9px; background:rgba(85,200,232,.06); color:#e7f8fb; font-size:11px; }
+.astrix-arcade-summary p { margin:0; color:#b6c8d4; font-size:10px; }
+.play-astrix-arcade-status[data-state="error"] { color:#ffd1d1; }
+@media(max-width:540px) {
+  .astrix-arcade-session { max-height:68vh; padding:10px; }
+  .astrix-arcade-controls { grid-template-columns:1fr; }
+  .astrix-arcade-select-action { grid-template-columns:1fr; }
+  .astrix-arcade-session-heading { flex-direction:column; }
+  #astrix-arcade-back { width:100%; }
+}
+
+
+/* Public visitor links are bearer-token views with no account controls. */
+.play-museum-toolbar { flex-wrap:wrap; }
+.play-museum-share-panel { display:grid; gap:10px; padding:12px; border:1px solid rgba(85,200,232,.2); border-radius:12px; background:rgba(12,17,31,.58); }
+.play-museum-share-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.play-museum-share-heading h3 { margin:0 0 5px; color:#f3f1ff; font-size:12px; }
+.play-museum-share-heading .play-museum-help { margin:0; }
+.play-museum-share-status { margin:0; color:#a7dce8; font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+.play-museum-share-created { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+.play-museum-share-created a { min-width:0; color:#8fdcf0; font-size:10px; overflow-wrap:anywhere; }
+.play-museum-share-list { display:grid; gap:7px; }
+.play-museum-share-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 10px; border:1px solid rgba(167,169,194,.16); border-radius:9px; background:rgba(18,22,39,.7); }
+.play-museum-share-row div { display:grid; min-width:0; gap:4px; }
+.play-museum-share-row strong { color:#e9e7fa; font-size:10px; overflow-wrap:anywhere; }
+.play-museum-share-row small { color:#a7a9c2; font-size:9px; }
+.play-museum-share-row button { flex:0 0 auto; min-height:30px; padding:6px 10px; font-size:9px; }
+.play-museum-visitor-dialog { width:min(820px,calc(100vw - 24px)); max-width:820px; max-height:88vh; padding:0; overflow:hidden; border:1px solid rgba(85,200,232,.35); border-radius:16px; color:#f3f1ff; background:linear-gradient(145deg,#191b2b,#101522 72%,#14212a); box-shadow:0 28px 90px rgba(0,0,0,.62); }
+.play-museum-visitor-dialog::backdrop { background:rgba(5,7,16,.78); backdrop-filter:blur(5px); }
+.play-museum-visitor-shell { display:grid; gap:14px; max-height:88vh; overflow:auto; padding:18px; }
+.play-museum-visitor-galleries { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.play-museum-visitor-gallery { display:grid; align-content:start; gap:8px; min-width:0; padding:12px; border:1px solid rgba(155,123,255,.2); border-radius:11px; background:rgba(12,15,30,.6); }
+.play-museum-visitor-gallery h3 { margin:0; color:#e6dcff; font-size:12px; }
+.play-museum-visitor-items { display:grid; gap:7px; }
+.play-museum-visitor-item { display:grid; gap:4px; padding:9px; border:1px solid rgba(167,169,194,.13); border-radius:8px; background:rgba(255,255,255,.025); }
+.play-museum-visitor-item small { color:#72cfdf; font-size:8px; text-transform:uppercase; letter-spacing:.08em; }
+.play-museum-visitor-item strong { color:#f3f1ff; font-size:11px; }
+.play-museum-visitor-item p { margin:0; color:#a7a9c2; font-size:9px; line-height:1.5; }
+#play-museum-visitor-expiry { margin:0; color:#a7a9c2; font-size:9px; }
+#play-museum-visitor-status[data-state="error"] { color:#ffd7d7; }
+@media(max-width:620px) {
+  .play-museum-share-heading { align-items:stretch; flex-direction:column; }
+  .play-museum-share-heading button { width:100%; }
+  .play-museum-share-row { align-items:flex-start; }
+  .play-museum-visitor-shell { padding:12px; }
+  .play-museum-visitor-galleries { grid-template-columns:1fr; }
+}
+

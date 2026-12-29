@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addNexusPhoto, createNexusClipStoryboard, createNexusCreatorStudio, createNexusLookbook, createNexusPhotoAlbum, serializeNexusCreatorStudio } from './nexus-creator-studio';
+import { parseNexusCreatorStudio as parseState, addNexusPhoto, createNexusClipStoryboard, createNexusCreatorStudio, createNexusLookbook, createNexusPhotoAlbum, serializeNexusCreatorStudio, areNexusCreatorStudioStatesEqual } from './nexus-creator-studio';
 describe('Nexus Creator Studio', () => {
   it('creates a photo, album, short-clip storyboard and fashion lookbook', () => {
     let state = createNexusCreatorStudio();
@@ -12,6 +12,18 @@ describe('Nexus Creator Studio', () => {
     expect(state.clips[0]?.sceneIds).toHaveLength(2);
     expect(state.lookbooks[0]?.poseIds).toHaveLength(2);
     expect(JSON.parse(serializeNexusCreatorStudio(state)).schemaVersion).toBe(1);
+  });
+  it('distinguishes a cloud Creator Studio from a conflicting legacy local copy', () => {
+    const empty = createNexusCreatorStudio();
+    const same = parseState(JSON.parse(serializeNexusCreatorStudio(empty)));
+    expect(areNexusCreatorStudioStatesEqual(empty, same)).toBe(true);
+    const localOnly = addNexusPhoto(empty, {
+      id: 'photo-local-01', worldId: 'nexus-city', sceneId: 'market-street',
+      capturedAt: '2027-01-01T10:00:00Z', poseId: 'wave-pose',
+      outfitId: 'starlight-outfit', caption: 'Local-only memory', visibility: 'private'
+    });
+    expect(areNexusCreatorStudioStatesEqual(empty, localOnly)).toBe(false);
+    expect(areNexusCreatorStudioStatesEqual(empty, { ...empty, photos: [{}] } as never)).toBe(false);
   });
   it('rejects duplicate photo IDs and invalid visibility values', () => {
     const photo = { id: 'photo-001', worldId: 'nexus-city', sceneId: 'market-street',

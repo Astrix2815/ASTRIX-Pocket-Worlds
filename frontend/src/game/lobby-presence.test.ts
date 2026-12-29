@@ -59,6 +59,8 @@ class MockLobbyWebSocket {
           worldId: 'astrix-multiverse-lobby',
           roomId: message.roomId ?? DEFAULT_LOBBY_ROOM_ID,
           playerId: 'local-player',
+          x: 65,
+          y: 65,
           maxPlayers: 32,
           players: [{ id: 'remote-player', displayName: 'Pip', x: 20, y: 18 }]
         })
@@ -201,18 +203,18 @@ describe('public Central Lobby presence', () => {
     expect(client.isConnected).toBe(true);
     expect(client.joinedWithPrivateInvitation).toBe(false);
     expect(client.players).toEqual([
-      { id: 'local-player', displayName: 'Mira', x: 24, y: 18, self: true },
+      { id: 'local-player', displayName: 'Mira', x: 65, y: 65, self: true },
       { id: 'remote-player', displayName: 'Pip', x: 20, y: 18 }
     ]);
     expect(onPlayers).toHaveBeenCalledWith(client.players);
 
-    client.updatePosition(25, 18);
+    client.updatePosition(66, 65);
     client.sendEmote('wave');
     const socket = MockLobbyWebSocket.instances[0];
     expect(socket?.sent.filter((message) => ['join', 'move', 'emote'].includes(String(message.type)))
       .map((message) => message.type)).toEqual(['join', 'move', 'emote']);
-    expect(socket?.sent.find((message) => message.type === 'move')).toMatchObject({ x: 25, y: 18 });
-    expect(client.players.find((player) => player.self)).toMatchObject({ x: 25, y: 18 });
+    expect(socket?.sent.find((message) => message.type === 'move')).toMatchObject({ x: 66, y: 65 });
+    expect(client.players.find((player) => player.self)).toMatchObject({ x: 66, y: 65 });
     expect(socket?.sent.find((message) => message.type === 'emote')).toMatchObject({ emote: 'wave' });
 
     socket?.onmessage?.({ data: JSON.stringify({
@@ -249,7 +251,7 @@ describe('public Central Lobby presence', () => {
     const client = new LobbyPresenceClient('ws://localhost:8080/lobby', { onStatus }, testAccessToken);
     await client.join('Mira', 24, 18, 'friends-room');
     const firstSocket = MockLobbyWebSocket.instances[0];
-    client.updatePosition(25, 18);
+    client.updatePosition(66, 65);
     vi.advanceTimersByTime(20);
     client.updatePosition(27, 19);
     expect(firstSocket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
@@ -350,7 +352,7 @@ describe('public Central Lobby presence', () => {
     await client.join('Wanderer', 119, 119);
     const socket = MockLobbyWebSocket.instances[0];
 
-    client.updatePosition(25, 18);
+    client.updatePosition(66, 65);
     vi.advanceTimersByTime(20);
     client.updatePosition(26, 18);
     client.updatePosition(27, 18);
@@ -402,7 +404,7 @@ describe('public Central Lobby presence', () => {
     await client.join('Wanderer');
     const socket = MockLobbyWebSocket.instances[0];
 
-    client.updatePosition(25, 18);
+    client.updatePosition(66, 65);
     vi.advanceTimersByTime(10);
     client.updatePosition(26, 18);
     client.leave();
@@ -419,8 +421,8 @@ describe('public Central Lobby presence', () => {
     const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
     await client.join('Wanderer');
     const socket = MockLobbyWebSocket.instances[0];
-    client.updatePosition(25, 18);
-    client.updatePosition(25, 18);
+    client.updatePosition(66, 65);
+    client.updatePosition(66, 65);
     client.updatePosition(48, 18);
     expect(socket?.sent.filter((message) => message.type === 'move')).toHaveLength(1);
     client.leave();
@@ -530,6 +532,63 @@ describe('public Central Lobby presence', () => {
     await expect(client.join('Mira', 24, 18, 'friends-room', 'not-a-code'))
       .rejects.toThrow(/64 lowercase hexadecimal/);
     expect(MockLobbyWebSocket.instances).toHaveLength(0);
+  });
+
+  it('syncs co-op session snapshots and sends only the typed participant actions', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const onCoopSession = vi.fn();
+    const client = new LobbyPresenceClient(
+      'ws://localhost:8080/lobby',
+      { onCoopSession },
+      testAccessToken
+    );
+    await client.join('Mira', 24, 18, 'friends-room');
+    const socket = MockLobbyWebSocket.instances[0]!;
+
+    client.createCoopSession('garden-tending');
+    expect(socket.sent.at(-1)).toMatchObject({ type: 'coop-create', activityId: 'garden-tending' });
+
+    const session = {
+      sessionId: 'coop-session-01',
+      activityId: 'garden-tending',
+      state: 'waiting',
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 21_600_000,
+      isHost: true,
+      selfJoined: true,
+      selfReady: false,
+      participants: [{ playerId: 'local-player', displayName: 'Mira', ready: false }],
+      objectives: [{ id: 'prepare-soil', contributions: 0, required: 2, complete: false, selfContributed: false }]
+    };
+    socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session }) });
+    expect(client.coopSession).toMatchObject({
+      sessionId: 'coop-session-01',
+      activityId: 'garden-tending',
+      state: 'waiting',
+      isHost: true,
+      selfJoined: true
+    });
+    expect(onCoopSession).toHaveBeenLastCalledWith(client.coopSession);
+
+    client.joinCoopSession();
+    expect(socket.sent.at(-1)).toMatchObject({ type: 'coop-join', sessionId: 'coop-session-01' });
+    client.setCoopReady(true);
+    expect(socket.sent.at(-1)).toMatchObject({ type: 'coop-ready', sessionId: 'coop-session-01', ready: true });
+    client.contributeCoopObjective('prepare-soil');
+    expect(socket.sent.at(-1)).toMatchObject({
+      type: 'coop-objective',
+      sessionId: 'coop-session-01',
+      objectiveId: 'prepare-soil'
+    });
+    client.cancelCoopSession();
+    expect(socket.sent.at(-1)).toMatchObject({ type: 'coop-cancel', sessionId: 'coop-session-01' });
+
+    socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session: null }) });
+    expect(client.coopSession).toBeNull();
+    client.leave();
   });
 
   it('creates, revokes and removes private lobby invitations through confirmed server actions', async () => {

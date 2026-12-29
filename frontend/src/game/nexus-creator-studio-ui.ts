@@ -5,10 +5,12 @@ import {
   createNexusLookbook,
   createNexusPhotoAlbum,
   serializeNexusCreatorStudio,
+  parseNexusCreatorStudio,
   type NexusCreatorStudioState
 } from './nexus-creator-studio';
 import type { WorldClockState } from '../core/world-clock';
 import { getSavedAppLanguage, type AppLanguage } from './language';
+import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 
 const STORAGE_KEY = 'astrix:nexus-creator-studio:v1';
 const COPY: Readonly<Record<AppLanguage, {
@@ -24,26 +26,32 @@ const COPY: Readonly<Record<AppLanguage, {
   hi:{title:'क्रिएटर स्टूडियो',location:'वर्तमान दृश्य',shotTitle:'याद का शीर्षक',caption:'कैप्शन / पल',saveMemory:'निजी याद नोट सहेजें',clipTitle:'शॉर्ट-क्लिप स्टोरीबोर्ड',makeClip:'स्टोरीबोर्ड बनाएँ',lookbookTitle:'फ़ैशन लुकबुक',makeLookbook:'लुकबुक बनाएँ',photos:'याद नोट',clips:'स्टोरीबोर्ड',looks:'लुकबुक',privateNote:'ये निजी रिकॉर्ड इसी डिवाइस पर सहेजे जाते हैं। फोटो प्रविष्टियाँ केवल शॉट नोट हैं, छवि फ़ाइलें नहीं; स्टोरीबोर्ड वीडियो रेंडर नहीं करता। सार्वजनिक साझा या क्लाउड अपलोड नहीं होता।',empty:'अभी कुछ नहीं बनाया गया।',saved:'निजी Creator Studio में सहेजा गया।',error:'रिकॉर्ड सहेजा नहीं जा सका।',placeholder:'इस पल का वर्णन करें…'},
   ko:{title:'크리에이터 스튜디오',location:'현재 장면',shotTitle:'추억 제목',caption:'캡션 / 순간',saveMemory:'비공개 추억 메모 저장',clipTitle:'숏클립 스토리보드',makeClip:'스토리보드 만들기',lookbookTitle:'패션 룩북',makeLookbook:'룩북 만들기',photos:'추억 메모',clips:'스토리보드',looks:'룩북',privateNote:'기록은 이 기기에 비공개로 저장됩니다. 사진 항목은 촬영 메모이며 이미지 파일이 아닙니다. 스토리보드는 계획일 뿐 렌더링된 영상이 아닙니다. 공개 공유나 클라우드 업로드는 없습니다.',empty:'아직 만든 항목이 없습니다.',saved:'비공개 크리에이터 스튜디오에 저장했습니다.',error:'기록을 저장하지 못했습니다.',placeholder:'이 순간을 설명하세요…'}
 };
-function isRecord(value:unknown):value is Record<string,unknown>{return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
 function newId(prefix:string):string{return prefix+'-'+crypto.randomUUID().replaceAll('-','').slice(0,18);}
 function emptyState():NexusCreatorStudioState{return createNexusCreatorStudio();}
 function loadState():NexusCreatorStudioState{
+  const save=readPlayerSave(window.localStorage);
+  const canonical=save.worldSystems.creatorStudio;
+  const hasUnifiedRecords=canonical.photos.length>0||canonical.albums.length>0||
+    canonical.clips.length>0||canonical.lookbooks.length>0;
+  if(hasUnifiedRecords)return canonical;
   try{
-    const raw=localStorage.getItem(STORAGE_KEY);
-    if(!raw||raw.length>256*1024)return emptyState();
-    const value:unknown=JSON.parse(raw);
-    if(!isRecord(value)||value.schemaVersion!==1||!Array.isArray(value.photos)||
-       !Array.isArray(value.albums)||!Array.isArray(value.clips)||!Array.isArray(value.lookbooks))return emptyState();
-    let state=emptyState();
-    for(const photo of value.photos) state=addNexusPhoto(state,photo as never);
-    for(const album of value.albums) state=createNexusPhotoAlbum(state,album as never);
-    for(const clip of value.clips) state=createNexusClipStoryboard(state,clip as never);
-    for(const lookbook of value.lookbooks) state=createNexusLookbook(state,lookbook as never);
-    return state;
-  }catch{return emptyState();}
+    const raw=window.localStorage.getItem(STORAGE_KEY);
+    if(!raw||raw.length>256*1024)return canonical;
+    const restored=parseNexusCreatorStudio(JSON.parse(raw));
+    updatePlayerSave(window.localStorage,{
+      worldSystems:{...save.worldSystems,creatorStudio:restored}
+    });
+    window.localStorage.removeItem(STORAGE_KEY);
+    return restored;
+  }catch{return canonical;}
 }
 function saveState(state:NexusCreatorStudioState):void{
-  localStorage.setItem(STORAGE_KEY,serializeNexusCreatorStudio(state));
+  serializeNexusCreatorStudio(state);
+  const save=readPlayerSave(window.localStorage);
+  updatePlayerSave(window.localStorage,{
+    worldSystems:{...save.worldSystems,creatorStudio:state}
+  });
+  try{window.localStorage.removeItem(STORAGE_KEY);}catch{/* The v8 envelope already contains Creator Studio. */}
 }
 function makeNode<K extends keyof HTMLElementTagNameMap>(tag:K,cls:string,label:string):HTMLElementTagNameMap[K]{
   const node=document.createElement(tag);node.className=cls;node.textContent=label;return node;

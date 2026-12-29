@@ -71,7 +71,7 @@ export function createNexusClipStoryboard(state: NexusCreatorStudioState, clip: 
       !validId(clip.templateId) || !clip.title.trim() || clip.title.length > 64 ||
       !clip.sceneIds.length || clip.sceneIds.length > 8 || !unique(clip.sceneIds) ||
       clip.soundCueIds.length > 8 || clip.soundCueIds.some((id) => !validId(id)) ||
-      !Number.isInteger(clip.durationSeconds) || clip.durationSeconds < 5 || clip.durationSeconds > 60 ||
+      typeof clip.durationSeconds !== 'number' || !Number.isInteger(clip.durationSeconds) || clip.durationSeconds < 5 || clip.durationSeconds > 60 ||
       !validDate(clip.createdAt)) throw new TypeError('Invalid short-clip storyboard');
   return { ...state, clips: [...state.clips, { ...clip, sceneIds: [...clip.sceneIds], soundCueIds: [...clip.soundCueIds] }] };
 }
@@ -85,7 +85,116 @@ export function createNexusLookbook(state: NexusCreatorStudioState, lookbook: Ne
   return { ...state, lookbooks: [...state.lookbooks, { ...lookbook, poseIds: [...lookbook.poseIds], tags: [...lookbook.tags] }] };
 }
 export function serializeNexusCreatorStudio(state: NexusCreatorStudioState): string {
+  if (!isValidNexusCreatorStudio(state)) throw new TypeError('Cannot serialize an invalid Creator Studio state.');
   const payload = JSON.stringify(state);
-  if (payload.length > 256 * 1024) throw new RangeError('Creator Studio data exceeds 256 KB');
+  if (new TextEncoder().encode(payload).byteLength > 256 * 1024) throw new RangeError('Creator Studio data exceeds 256 KB');
   return payload;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function exactKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
+  return Object.keys(value).every((key) => allowed.includes(key));
+}
+function validText(value: unknown, max: number, required = true): value is string {
+  return typeof value === 'string' && value.length <= max && (!required || value.trim().length > 0);
+}
+function validVisibility(value: unknown): value is 'private' | 'friends' | 'public' {
+  return value === 'private' || value === 'friends' || value === 'public';
+}
+
+/** Validate creator metadata before accepting it into a unified or cloud Player Save. */
+export function isValidNexusCreatorStudio(value: unknown): value is NexusCreatorStudioState {
+  if (!isRecord(value) || value.schemaVersion !== NEXUS_CREATOR_SCHEMA ||
+      !Array.isArray(value.photos) || !Array.isArray(value.albums) ||
+      !Array.isArray(value.clips) || !Array.isArray(value.lookbooks) ||
+      value.photos.length > MAX_PHOTOS || value.albums.length > MAX_ALBUMS ||
+      value.clips.length > MAX_CLIPS || value.lookbooks.length > MAX_LOOKBOOKS ||
+      !exactKeys(value, ['schemaVersion', 'photos', 'albums', 'clips', 'lookbooks'])) return false;
+  const photoIds = new Set<string>();
+  for (const photo of value.photos) {
+    if (!isRecord(photo) ||
+        !validText(photo.id, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(photo.id) ||
+        photoIds.has(photo.id) ||
+        !validText(photo.worldId, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(photo.worldId) ||
+        !validText(photo.sceneId, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(photo.sceneId) ||
+        !validText(photo.poseId, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(photo.poseId) ||
+        !validText(photo.outfitId, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(photo.outfitId) ||
+        !validText(photo.capturedAt, 64) || !Number.isFinite(Date.parse(photo.capturedAt)) ||
+        !validText(photo.caption, 240, false) || !validVisibility(photo.visibility) ||
+        !exactKeys(photo, ['id', 'worldId', 'sceneId', 'capturedAt', 'poseId', 'outfitId', 'caption', 'visibility'])) return false;
+    photoIds.add(photo.id);
+  }
+  const albumIds = new Set<string>();
+  for (const album of value.albums) {
+    if (!isRecord(album) || !validText(album.id, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(album.id) ||
+        albumIds.has(album.id) || !validText(album.title, 64) ||
+        !Array.isArray(album.assetIds) || album.assetIds.length < 1 || album.assetIds.length > 60 ||
+        !album.assetIds.every((id) => typeof id === 'string' && photoIds.has(id)) ||
+        new Set(album.assetIds).size !== album.assetIds.length ||
+        !validText(album.createdAt, 64) || !Number.isFinite(Date.parse(album.createdAt)) ||
+        !validVisibility(album.visibility) ||
+        !exactKeys(album, ['id', 'title', 'assetIds', 'createdAt', 'visibility'])) return false;
+    albumIds.add(album.id);
+  }
+  const clipIds = new Set<string>();
+  for (const clip of value.clips) {
+    if (!isRecord(clip) || !validText(clip.id, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(clip.id) ||
+        clipIds.has(clip.id) || !validText(clip.title, 64) ||
+        !validText(clip.templateId, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(clip.templateId) ||
+        !Array.isArray(clip.sceneIds) || clip.sceneIds.length < 1 || clip.sceneIds.length > 8 ||
+        !clip.sceneIds.every((id) => typeof id === 'string' && /^[a-z0-9][a-z0-9_-]{2,63}$/i.test(id)) ||
+        new Set(clip.sceneIds).size !== clip.sceneIds.length ||
+        !Array.isArray(clip.soundCueIds) || clip.soundCueIds.length > 8 ||
+        !clip.soundCueIds.every((id) => typeof id === 'string' && /^[a-z0-9][a-z0-9_-]{2,63}$/i.test(id)) ||
+        typeof clip.durationSeconds !== 'number' || !Number.isInteger(clip.durationSeconds) || clip.durationSeconds < 5 || clip.durationSeconds > 60 ||
+        !validText(clip.createdAt, 64) || !Number.isFinite(Date.parse(clip.createdAt)) ||
+        !validVisibility(clip.visibility) ||
+        !exactKeys(clip, ['id', 'title', 'templateId', 'sceneIds', 'soundCueIds', 'durationSeconds', 'visibility', 'createdAt'])) return false;
+    clipIds.add(clip.id);
+  }
+  const lookbookIds = new Set<string>();
+  for (const book of value.lookbooks) {
+    if (!isRecord(book) || !validText(book.id, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(book.id) ||
+        lookbookIds.has(book.id) || !validText(book.title, 64) ||
+        !validText(book.outfitId, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(book.outfitId) ||
+        !validText(book.sceneId, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(book.sceneId) ||
+        !Array.isArray(book.poseIds) || book.poseIds.length < 1 || book.poseIds.length > 12 ||
+        !book.poseIds.every((id) => typeof id === 'string' && /^[a-z0-9][a-z0-9_-]{2,63}$/i.test(id)) ||
+        new Set(book.poseIds).size !== book.poseIds.length ||
+        !Array.isArray(book.tags) || book.tags.length > 12 ||
+        !book.tags.every((tag) => validText(tag, 24)) ||
+        !validText(book.createdAt, 64) || !Number.isFinite(Date.parse(book.createdAt)) ||
+        !exactKeys(book, ['id', 'title', 'outfitId', 'poseIds', 'sceneId', 'tags', 'createdAt'])) return false;
+    lookbookIds.add(book.id);
+  }
+  try {
+    return new TextEncoder().encode(JSON.stringify(value)).byteLength <= 256 * 1024;
+  } catch {
+    return false;
+  }
+}
+
+export function areNexusCreatorStudioStatesEqual(
+  left: NexusCreatorStudioState,
+  right: NexusCreatorStudioState
+): boolean {
+  if (!isValidNexusCreatorStudio(left) || !isValidNexusCreatorStudio(right)) return false;
+  return serializeNexusCreatorStudio(left) === serializeNexusCreatorStudio(right);
+}
+
+export function parseNexusCreatorStudio(value: unknown): NexusCreatorStudioState {
+  if (!isValidNexusCreatorStudio(value)) throw new TypeError('Creator Studio save is invalid or unsupported.');
+  return {
+    schemaVersion: NEXUS_CREATOR_SCHEMA,
+    photos: value.photos.map((photo) => ({ ...photo })),
+    albums: value.albums.map((album) => ({ ...album, assetIds: [...album.assetIds] })),
+    clips: value.clips.map((clip) => ({
+      ...clip, sceneIds: [...clip.sceneIds], soundCueIds: [...clip.soundCueIds]
+    })),
+    lookbooks: value.lookbooks.map((book) => ({
+      ...book, poseIds: [...book.poseIds], tags: [...book.tags]
+    }))
+  };
 }

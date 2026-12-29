@@ -41,3 +41,7 @@ an explicit release action.
 ## ASTRIX Museum identity lookup (0008)
 
 Migration `0008_astrix_museum_identity.sql` grants the restricted API role access only to the `neon_auth.account` schema and the three columns needed to resolve an already-authenticated Discord identity (`userId`, `providerId`, `accountId`). It deliberately does not grant table-wide reads of OAuth access tokens or refresh tokens. The migration is additive and must be applied through the reviewed Neon migration procedure above; the PR does not apply it to production.
+
+## Museum visitor links (0009)
+
+Migration `0009_museum_public_shares.sql` adds a bounded public-share table. It stores only SHA-256 hashes of 256-bit random bearer tokens and a read-only Curio exhibit snapshot. The API role is granted access only to this table. The API enforces a seven-day expiry, a five-active-link limit per account, owner-checked revocation, and a public visitor response that omits Discord identity and private ownership-link metadata. The migration verifier checks the transactional envelope, hash column and least-privilege grant; it does not apply the SQL to Neon.

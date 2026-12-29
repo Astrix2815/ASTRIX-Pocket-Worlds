@@ -1,6 +1,6 @@
 # Nexus World Life Systems v1
 
-Scope: code-only expansion for Nexus City living-world systems. The implementation is stacked on the Town Calendar work and does not alter artwork, player-save schemas, production data or current Farm v1 behavior.
+Scope: code-only expansion for Nexus City living-world systems. The implementation is stacked on the Town Calendar work and does not alter artwork, production data or current Farm v1 behavior. Player Save v8 adds a lossless, versioned `worldSystems` section; Friend Adventure v4 and NPC daily-hangout stamps are preserved inside that unified save.
 
 ## Shared world time and realm profiles
 
@@ -18,7 +18,17 @@ The City HUD now records four concrete local progress goals from real gameplay e
 - Visit two different shops.
 - Collect three distinct discoverable objects after inventory persistence succeeds.
 
-Progress is bounded, idempotent and stored locally per town date. It does not grant coins, items, friendship, AP or cloud rewards. Server-authoritative reward claims remain future work.
+Progress is bounded, idempotent and keyed by the saved simulated town date. It is persisted in the Player Save v8 `worldSystems` section and follows the existing explicit user-controlled cloud upload/download flow. It does not grant coins, items, friendship, AP or account-wide rewards. Server-authoritative reward claims remain future work.
+
+## Social interaction cadence
+
+Resident gifts, conversation replies and shared hangouts use the same simulated UTC+7 town date as the World Clock:
+- A resident can receive one gift per town day; a rejected repeat does not spend Star Seeds or friendship.
+- Deterministic favourite, neutral and disliked gift preferences grant +2, +1 or +0 friendship respectively. Disliked gifts do not reduce existing friendship.
+- Listen, cheer and joke are each available once per resident per town day. Legacy reply history is preserved but is no longer a permanent lifetime lock.
+- Each of the six hangout types can grant its bounded rapport increase once per resident per town day. NPC chat stores a bounded daily stamp while preserving existing shared-moment history.
+- Friend Adventure's inner schema migrates v1-v3 to v4 without changing the outer Player Save version or resetting friendship, seeds, quest progress, gift totals or conversation history.
+- These are client-side progression rules, not server-authoritative online rewards. No coins, AP or external account rewards are minted.
 
 ## Calendar, festivals and NPC attendance
 
@@ -30,7 +40,7 @@ NPC event attendance is a deterministic schedule overlay. It filters residents b
 
 The new Worldseed Garden opens from the Glasshouse Conservatory and Sunroom Garden House. It has six fixed plots, season-filtered starter seeds, planting, watering, growth stages, harvest and a private garden journal. Hybrid breeding requires parent species that the player has actually harvested and follows the canonical hybrid recipe registry.
 
-Garden state is stored separately on the current device with strict validation and size limits. Harvests do not grant Pocket Inventory items or coins. Farm v1 and the old single-planter save contract remain unchanged; a lossless cloud migration is still required before this can become account-wide.
+Garden state is stored in Player Save v8 with strict six-plot/species/timestamp/hybrid-lineage validation and bounded journal limits. The former standalone Garden v1 record is imported losslessly only when the unified Garden is empty, including the starter-species unlock state. A conflicting local Garden is kept as a recovery copy instead of being deleted by a later save. The Garden follows the existing explicit cloud upload/download flow. Harvests do not grant Pocket Inventory items or coins. Farm v1 and its original planter save contract remain separate and unchanged.
 
 ## Creator Studio
 
@@ -39,17 +49,17 @@ The Creator Gallery opens the Creator Studio. It currently supports:
 - Short-clip storyboard metadata.
 - Fashion lookbook metadata with outfit and pose IDs.
 
-This is a private local metadata workspace. A memory note is not an image file, a storyboard is not a rendered video, and there is no external social upload, public sharing or cloud sync yet. Actual image capture/asset storage and preview rendering remain future work.
+This is a private metadata workspace stored in Player Save v8 and included in the existing explicit cloud upload/download flow. Legacy standalone Creator Studio records are imported when the v8 section is empty. A memory note is not an image file, a storyboard is not a rendered video, and there is no external social upload or public sharing. Actual image capture/asset storage and preview rendering remain future work.
 
 ## Co-op activities
 
 Six activity contracts cover festival parades, community gardening, photo expeditions, scavenger relays, Arcade parties and community cleanups. The current UI reuses the existing Central Lobby private invite protocol, allows up to eight participants and keeps voice optional.
 
-The first invite in a public room is refused when other guests are present if changing the room to private would disconnect them. The current release slice is a meetup/lobby handoff only: shared objectives, synchronized activity progress, Durable Object co-op task state and co-op rewards are not implemented.
+The first invite in a public room is refused when other guests are present if changing the room to private would disconnect them. Shared sessions now use authenticated Durable Object room state: a host starts one of six activities, participants explicitly join and mark themselves ready, and three activity-specific team check-ins synchronize to every connected player. Each check-in requires two distinct signed-in accounts, duplicate check-ins are idempotent, and sessions are limited to eight participants with a six-hour logical expiry. The Durable Object uses server-anchored lobby positions: a first join receives the server spawn, reconnects restore the last server-saved tile, and each move is speed-limited to reject teleporting. A check-in is accepted only when another distinct, ready, authenticated participant is currently connected in the same room, is not blocked, and is within eight Manhattan tiles. This verifies live co-presence, not completion of a specific in-game action. The activity grants no AP, items, coins or rewards, and no economy or inventory APIs are called.
 
 ## ASTRIX Museum and Arcade links
 
-Moon Archive opens the ownership-gated ASTRIX Curio Museum. The six Curio categories each have five pedestals. Only canonical Curios currently owned in the linked ASTRIX Bot account can be placed. Gallery placements are local-only and never mutate Bot inventory. Characters and Armaments stay outside this Curio-only Museum.
+Moon Archive opens the ownership-gated ASTRIX Curio Museum. The six Curio categories each have five pedestals. Only canonical Curios currently owned in the linked ASTRIX Bot account can be placed. Gallery placements are stored as account-bound layouts in Player Save v8 and follow its explicit cloud upload/download flow; ownership is rechecked against a fresh signed snapshot before rendering. They never mutate Bot inventory. Characters and Armaments stay outside this Curio-only Museum.
 
 The Museum server bridge and least-privilege Neon identity grant are documented in docs/integrations/ASTRIX_MUSEUM_ARCADE_BRIDGE.md. It requires a reviewed Bot deployment and shared server-side secret before production sync can work. Public visitor profiles and cloud exhibit layout sync remain future work.
 
@@ -57,25 +67,18 @@ The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, sho
 
 ## Security and persistence boundaries
 
-- Client-only activity progress, Garden, Creator Studio and gallery layouts do not grant account-wide rewards.
-- No new data is written to the existing player-save schema.
-- No changes are made to Farm v1, ASTRIX Bot ownership, Bot AP, production Neon data, Cloudflare Durable Objects or deployment configuration.
+- Daily progress, Garden, Creator Studio metadata and Museum layouts are part of Player Save v8 and use the existing explicit cloud sync; they do not grant account-wide rewards.
+- Player Save v8 adds a bounded `worldSystems` envelope and losslessly migrates v7 plus legacy standalone Garden, Daily Life and Creator Studio records when their unified sections are empty.
+- No changes are made to Farm v1, ASTRIX Bot ownership, Bot AP, production Neon data, or deployment configuration. Cloudflare Durable Object code now stores only the bounded, six-hour co-op session/check-in state for its existing room.
 - Museum snapshots are read-only and server-signature verified.
 - Co-op invite credentials are created by the existing lobby server; no client-generated invite tokens are trusted.
+- Co-op participation and check-ins use the authenticated socket's server-derived pseudonymous account ID; the client cannot choose a contributor ID or submit an arbitrary progress count.
+- Lobby coordinates are server-issued and persisted by pseudonymous account ID. Client-provided join coordinates are ignored; movement is bounded by elapsed time, and co-op check-ins require an online, nearby teammate.
 - Voice remains optional and explicit.
 
 ## Implementation/validation status
 
-The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Central Lobby meetup UI, Curio Museum UI and official Discord Arcade launcher.
+The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Central Lobby meetup UI with authenticated shared session/check-in synchronization, Curio Museum UI and official Discord Arcade launcher.
 
-Latest validation on the current Pocket Worlds head:
-- TypeScript typecheck: passed.
-- Frontend unit tests: passed.
-- Pinned MODNet CPU inference: passed.
-- Production frontend build: passed.
-- Neon Function API and ordered migration tests: passed.
-- Voice signaling tests: passed.
-- Cloudflare protocol/config tests: passed; repository-root deploy-layout validation was still running at the time of this update.
-- Desktop/mobile browser smoke tests and visual screenshot review were still running at the time of this update.
-
+Validation is tracked against the exact PR head in GitHub Actions; earlier green runs are not used as a substitute for checking the latest commit.
 Do not merge or deploy until the complete latest CI run, desktop/mobile smoke tests and screenshot review have passed. The feature is still a draft and the remaining gaps above are explicit.

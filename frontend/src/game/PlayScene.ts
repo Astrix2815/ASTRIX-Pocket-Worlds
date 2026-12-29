@@ -1352,7 +1352,7 @@ export class PlayScene extends Phaser.Scene {
       const alignedChat = startingBond === previousMemory.rapport
         ? currentSave.npcChat
         : withNpcChatMemory(currentSave.npcChat, characterId, { ...previousMemory, rapport: startingBond });
-      const hangout = shareNpcHangout(alignedChat, characterId, selected.hangout, this.npcLanguage);
+      const hangout = shareNpcHangout(alignedChat, characterId, selected.hangout, this.npcLanguage, getWorldClockTownDate(this.worldClock));
       const friendship = syncFriendshipBond(currentSave.friendAdventure, characterId, hangout.rapport);
       updatePlayerSave(window.localStorage, {
         npcChat: hangout.save,

@@ -14,12 +14,39 @@ const env = {
 };
 const signedIn = async () => ({ sub: "verified-user-42", role: "authenticated" });
 
+const defaultWorldSystems = {
+  schemaVersion: 1,
+  activityProgress: null,
+  worldseedGarden: {
+    schemaVersion: 1,
+    plots: Object.fromEntries(Array.from({ length: 6 }, (_, index) => {
+      const id = 'worldseed-bed-' + String(index + 1).padStart(2, '0');
+      return [id, { id, speciesId: null, plantedAt: null, lastWateredAt: null, growthMinutesAccrued: 0 }];
+    })),
+    unlockedSpecies: ['lumen-petal', 'moon-bloom', 'resonance-vine', 'stardust-orchid', 'glass-daisy']
+  },
+  worldseedJournal: [],
+  creatorStudio: { schemaVersion: 1, photos: [], albums: [], clips: [], lookbooks: [] },
+  museumGalleryLayouts: []
+};
+
 function playerSave(schemaVersion = 7) {
   return {
     schemaVersion,
     updatedAt: "2026-12-23T00:00:00.000Z",
     profile: { displayName: "Mira" },
-    friendAdventure: { schemaVersion: 1, seeds: 8 },
+    friendAdventure: schemaVersion >= 8
+      ? {
+          schemaVersion: 4,
+          seeds: 8,
+          activeQuest: null,
+          completedQuestIds: [],
+          friendship: {},
+          repliesUsed: {},
+          giftsGiven: 0,
+          dailyInteractions: { townDate: null, repliesUsed: {}, giftedFriendIds: [] }
+        }
+      : { schemaVersion: 1, seeds: 8 },
     storybook: { schemaVersion: 1, storiesHeard: 2 },
     npcChat: { schemaVersion: 1, conversations: {} },
     ...(schemaVersion >= 3
@@ -36,12 +63,13 @@ function playerSave(schemaVersion = 7) {
       : {}),
     ...(schemaVersion >= 7
       ? { playerCharacters: { schemaVersion: 1, characters: [] }, activePlayerCharacterId: null }
-      : {})
+      : {}),
+    ...(schemaVersion >= 8 ? { worldSystems: structuredClone(defaultWorldSystems) } : {})
   };
 }
 
 function starterPlayerSave() {
-  const save = playerSave(7);
+  const save = playerSave(8);
   save.inventory = { schemaVersion: 1, items: {}, harvestedNodes: [] };
   return save;
 }
@@ -74,13 +102,137 @@ function request(method, body, token = "signed-token", path = "/api/player-save"
   });
 }
 
-test("validates legacy v2-v6 and complete v7 Player Save documents", () => {
+test("v8 Museum layouts allow canonical Curio pedestal placements only", () => {
+  const valid = playerSave(8);
+  valid.worldSystems.museumGalleryLayouts = [{
+    schemaVersion: 1,
+    source: "astrix-bot-museum",
+    accountLinkId: "abcdef0123456789abcdef01",
+    snapshotId: "snapshot-test-0001",
+    updatedAt: "2026-12-29T03:00:00.000Z",
+    placements: [{
+      canonicalId: "ASTRIX:CUR-001",
+      galleryId: "starbound-atlas",
+      pedestalIndex: 0,
+      placedAt: "2026-12-29T03:00:00.000Z",
+      snapshotId: "snapshot-test-0001"
+    }]
+  }];
+  assert.equal(validatePlayerSaveDocument(valid).ok, true);
+
+  const forgedItem = structuredClone(valid);
+  forgedItem.worldSystems.museumGalleryLayouts[0].placements[0].canonicalId = "HSR:CHAR:robin";
+  assert.equal(validatePlayerSaveDocument(forgedItem).ok, false);
+
+  const duplicateSlot = structuredClone(valid);
+  duplicateSlot.worldSystems.museumGalleryLayouts[0].placements.push({
+    ...duplicateSlot.worldSystems.museumGalleryLayouts[0].placements[0],
+    canonicalId: "ASTRIX:CUR-002"
+  });
+  assert.equal(validatePlayerSaveDocument(duplicateSlot).ok, false);
+
+  const duplicateAccount = structuredClone(valid);
+  duplicateAccount.worldSystems.museumGalleryLayouts.push(
+    structuredClone(duplicateAccount.worldSystems.museumGalleryLayouts[0])
+  );
+  assert.equal(validatePlayerSaveDocument(duplicateAccount).ok, false);
+});
+
+test("v8 Worldseed accepts only canonical six-plot gardens and authentic hybrid ancestry", () => {
+  const valid = playerSave(8);
+  const garden = valid.worldSystems.worldseedGarden;
+
+  const missingStarter = structuredClone(valid);
+  missingStarter.worldSystems.worldseedGarden.unlockedSpecies = ["lumen-petal"];
+  assert.equal(validatePlayerSaveDocument(missingStarter).ok, false);
+
+  const noncanonicalDate = structuredClone(valid);
+  noncanonicalDate.worldSystems.worldseedGarden.plots["worldseed-bed-01"] = {
+    id: "worldseed-bed-01",
+    speciesId: "lumen-petal",
+    plantedAt: "2026-12-29T03:00:00Z",
+    lastWateredAt: "2026-12-29T03:00:00Z",
+    growthMinutesAccrued: 0
+  };
+  assert.equal(validatePlayerSaveDocument(noncanonicalDate).ok, false);
+
+  const forgedHybrid = structuredClone(valid);
+  forgedHybrid.worldSystems.worldseedGarden.unlockedSpecies.push("aurora-bloom");
+  forgedHybrid.worldSystems.worldseedGarden.plots["worldseed-bed-01"] = {
+    id: "worldseed-bed-01",
+    speciesId: "aurora-bloom",
+    plantedAt: "2026-12-29T03:00:00.000Z",
+    lastWateredAt: "2026-12-29T03:00:00.000Z",
+    growthMinutesAccrued: 0,
+    hybridParents: ["moon-bloom", "glass-daisy"]
+  };
+  assert.equal(validatePlayerSaveDocument(forgedHybrid).ok, false);
+
+  const validHybrid = structuredClone(valid);
+  validHybrid.worldSystems.worldseedGarden.unlockedSpecies.push("aurora-bloom");
+  validHybrid.worldSystems.worldseedGarden.plots["worldseed-bed-01"] = {
+    id: "worldseed-bed-01",
+    speciesId: "aurora-bloom",
+    plantedAt: "2026-12-29T03:00:00.000Z",
+    lastWateredAt: "2026-12-29T03:00:00.000Z",
+    growthMinutesAccrued: 0,
+    hybridParents: ["lumen-petal", "moon-bloom"]
+  };
+  assert.equal(validatePlayerSaveDocument(validHybrid).ok, true);
+
+  const invalidJournal = structuredClone(valid);
+  invalidJournal.worldSystems.worldseedJournal = [{
+    speciesId: "moon-bloom", harvestedAt: "2026-12-29T03:00:00Z", count: 1
+  }];
+  assert.equal(validatePlayerSaveDocument(invalidJournal).ok, false);
+  assert.equal(Object.keys(garden.plots).length, 6);
+});
+
+test("v8 Player Save requires a bounded, canonical Friend Adventure v4 ledger", () => {
+  const valid = playerSave(8);
+  assert.equal(validatePlayerSaveDocument(valid).ok, true);
+
+  const oldInnerSchema = structuredClone(valid);
+  oldInnerSchema.friendAdventure = {
+    schemaVersion: 3, seeds: 8, activeQuest: null, completedQuestIds: [],
+    friendship: {}, repliesUsed: {}, giftsGiven: 0
+  };
+  assert.equal(validatePlayerSaveDocument(oldInnerSchema).ok, false);
+
+  const validTownDate = structuredClone(valid);
+  validTownDate.friendAdventure.dailyInteractions.townDate = "2026-12-29";
+  validTownDate.friendAdventure.dailyInteractions.repliesUsed = { npc_mira: ["listen"] };
+  validTownDate.friendAdventure.dailyInteractions.giftedFriendIds = ["npc_mira"];
+  assert.equal(validatePlayerSaveDocument(validTownDate).ok, true);
+
+  const invalidDate = structuredClone(valid);
+  invalidDate.friendAdventure.dailyInteractions.townDate = "2026-02-30";
+  assert.equal(validatePlayerSaveDocument(invalidDate).ok, false);
+
+  const invalidReply = structuredClone(valid);
+  invalidReply.friendAdventure.dailyInteractions.repliesUsed = { npc_mira: ["listen", "admin"] };
+  assert.equal(validatePlayerSaveDocument(invalidReply).ok, false);
+
+  const duplicateGift = structuredClone(valid);
+  duplicateGift.friendAdventure.dailyInteractions.giftedFriendIds = ["npc_mira", "npc_mira"];
+  assert.equal(validatePlayerSaveDocument(duplicateGift).ok, false);
+
+  const invalidBond = structuredClone(valid);
+  invalidBond.friendAdventure.friendship = { npc_mira: 21 };
+  assert.equal(validatePlayerSaveDocument(invalidBond).ok, false);
+});
+
+test("validates legacy v2-v7 and complete v8 Player Save documents", () => {
   assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(3)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(4)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(5)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(6)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(7)).ok, true);
+  assert.equal(validatePlayerSaveDocument(playerSave(8)).ok, true);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldSystems: undefined }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldSystems: { ...defaultWorldSystems, worldseedGarden: { ...defaultWorldSystems.worldseedGarden, plots: { 'unknown-bed': { id: 'unknown-bed', speciesId: null, plantedAt: null, lastWateredAt: null, growthMinutesAccrued: 0 } } } } }).ok, false);
+  assert.equal(validatePlayerSaveDocument({ ...playerSave(8), worldSystems: { ...defaultWorldSystems, creatorStudio: { schemaVersion: 1, photos: [], albums: [{ id: 'album-001', title: 'Forged', assetIds: ['missing'], createdAt: '2026-12-28T00:00:00.000Z', visibility: 'private' }], clips: [], lookbooks: [] } } }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), playerCharacters: undefined }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), activePlayerCharacterId: 'player_character_ffffffffffffffff' }).ok, false);
   assert.equal(validatePlayerSaveDocument({ ...playerSave(7), playerCharacters: { schemaVersion: 1, characters: [{ id: 'npc_mira' }] } }).ok, false);
@@ -614,6 +766,67 @@ test("generic v7 uploads cannot change server-managed estate, inventory or farm"
 });
 
 
+
+test("allows v7-to-v8 world-life migration while preserving all server-managed fields", async () => {
+  const legacy = playerSave(7);
+  legacy.inventory.items.wood = 27;
+  legacy.estate.coins = 1780;
+  const migrated = {
+    ...legacy,
+    schemaVersion: 8,
+    friendAdventure: {
+      schemaVersion: 4,
+      seeds: legacy.friendAdventure.seeds,
+      activeQuest: null,
+      completedQuestIds: [],
+      friendship: {},
+      repliesUsed: {},
+      giftsGiven: 0,
+      dailyInteractions: { townDate: null, repliesUsed: {}, giftedFriendIds: [] }
+    },
+    worldSystems: structuredClone(defaultWorldSystems)
+  };
+  migrated.worldSystems.activityProgress = {
+    schemaVersion: 1,
+    townDate: "2026-12-29",
+    missions: [{
+      id: "daily-residents",
+      activityId: "greet-resident",
+      goal: 3,
+      distinctTargets: true,
+      progress: 1,
+      completedActionIds: ["greet:2026-12-29:npc-pip"],
+      countedTargetIds: ["npc-pip"],
+      completed: false
+    }]
+  };
+  const database = fakeDatabase([
+    [{ document: legacy, version: 14 }],
+    [{ version: 15, updated_at: "2026-12-29T00:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 14, document: migrated
+  }), env, { verifyToken: signedIn, createSql: database.createSql });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).version, 15);
+  assert.equal(database.statements.length, 2);
+});
+
+test("v8 generic writes cannot alter economy or the authoritative WorldClock", async () => {
+  const current = playerSave(8);
+  const forgedEconomy = playerSave(8);
+  forgedEconomy.estate.coins += 1000;
+  const forgedClock = playerSave(8);
+  forgedClock.worldClock.worldTimeMs += 60_000;
+  for (const document of [forgedEconomy, forgedClock]) {
+    const database = fakeDatabase([[{ document: current, version: 9 }]]);
+    const response = await handlePlayerSaveApi(request("PUT", {
+      expectedVersion: 9, document
+    }), env, { verifyToken: signedIn, createSql: database.createSql });
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).code, "PLAYER_SAVE_ECONOMY_SERVER_MANAGED");
+  }
+});
 
 test("allows a v6-to-v7 character-save migration while preserving economy, farm and WorldClock", async () => {
   const legacy = playerSave(6);

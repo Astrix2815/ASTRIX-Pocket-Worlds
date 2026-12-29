@@ -34,6 +34,7 @@ export interface NpcChatMemory {
   playerLikes: string[];
   recentMessages: NpcChatMessage[];
   sharedMoments: string[];
+  dailyHangouts?: { townDate: string; kinds: NpcHangoutKind[] };
 }
 
 export interface NpcChatSave {
@@ -118,8 +119,14 @@ function isWorldFriend(id: string): boolean {
   return WORLD_CHARACTERS.some((character) => character.id === id);
 }
 
+function isCanonicalNpcTownDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const timestamp = Date.parse(value + 'T00:00:00.000Z');
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+}
+
 export function createDefaultNpcChatMemory(): NpcChatMemory {
-  return { messageCount: 0, rapport: 0, lastIntent: null, recentIntents: [], playerLikes: [], recentMessages: [], sharedMoments: [] };
+  return { messageCount: 0, rapport: 0, lastIntent: null, recentIntents: [], playerLikes: [], recentMessages: [], sharedMoments: [], dailyHangouts: undefined };
 }
 
 export function createDefaultNpcChatSave(): NpcChatSave {
@@ -144,6 +151,16 @@ function isMemory(value: unknown): value is NpcChatMemory {
       typeof (item as Record<string, unknown>).text === 'string' &&
       ((item as Record<string, unknown>).text as string).length <=
         ((item as Record<string, unknown>).role === 'player' ? NPC_CHAT_MAX_MESSAGE_LENGTH : NPC_CHAT_MAX_REPLY_LENGTH)) &&
+    (memory.dailyHangouts === undefined || (
+      typeof memory.dailyHangouts === 'object' && memory.dailyHangouts !== null && !Array.isArray(memory.dailyHangouts) &&
+      isCanonicalNpcTownDate((memory.dailyHangouts as Record<string, unknown>).townDate) &&
+      Array.isArray((memory.dailyHangouts as Record<string, unknown>).kinds) &&
+      ((memory.dailyHangouts as Record<string, unknown>).kinds as unknown[]).length <= 6 &&
+      ((memory.dailyHangouts as Record<string, unknown>).kinds as unknown[]).every((kind) =>
+        kind === 'picnic' || kind === 'stargazing' || kind === 'photo' || kind === 'stroll' || kind === 'tea-date' || kind === 'dance') &&
+      new Set((memory.dailyHangouts as Record<string, unknown>).kinds as unknown[]).size ===
+        ((memory.dailyHangouts as Record<string, unknown>).kinds as unknown[]).length
+    )) &&
     (memory.sharedMoments === undefined || (Array.isArray(memory.sharedMoments) &&
       memory.sharedMoments.length <= 12 && memory.sharedMoments.every((moment) =>
         moment === 'picnic' || moment === 'stargazing' || moment === 'photo' ||
@@ -1217,11 +1234,18 @@ export function shareNpcHangout(
   save: NpcChatSave,
   friendId: string,
   kind: NpcHangoutKind,
-  language: NpcChatLanguage = 'en'
+  language: NpcChatLanguage = 'en',
+  townDate = '1970-01-01'
 ): { save: NpcChatSave; response: string; rapport: number; repeated: boolean } {
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
   const previous = getNpcChatMemory(save, friendId);
-  const repeated = (previous.sharedMoments ?? []).includes(kind);
+  if (!isCanonicalNpcTownDate(townDate)) {
+    throw new Error('Town date must use the canonical YYYY-MM-DD format.');
+  }
+  const today = previous.dailyHangouts?.townDate === townDate
+    ? previous.dailyHangouts
+    : { townDate, kinds: [] as NpcHangoutKind[] };
+  const repeated = today.kinds.includes(kind);
   const rapport = Math.min(20, previous.rapport + (repeated ? 0 : 2));
   const response = hangoutReply(friendId, kind, language);
   const activityLabel = HANGOUT_ACTIVITY_LABELS[language][kind];
@@ -1229,6 +1253,7 @@ export function shareNpcHangout(
     ...previous,
     messageCount: Math.min(100000, previous.messageCount + 1),
     rapport,
+    dailyHangouts: { townDate, kinds: repeated ? [...today.kinds] : [...today.kinds, kind] },
     recentMessages: [
       ...previous.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC + 2),
       { role: 'player' as const, text: HANGOUT_MEMORY_SENTENCES[language](activityLabel) },

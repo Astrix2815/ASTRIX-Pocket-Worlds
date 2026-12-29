@@ -160,6 +160,8 @@ test("isolates lobby players by Durable Object room and synchronizes join, movem
     displayName: " Mira ", x: 60, y: 60
   });
   assert.deepEqual(lastMessage(first, "lobby-joined").players, []);
+  assert.equal(lastMessage(first, "lobby-joined").x, 65);
+  assert.equal(lastMessage(first, "lobby-joined").y, 65);
   assert.equal(first.state.joined, true);
 
   await send(room, second, {
@@ -171,20 +173,25 @@ test("isolates lobby players by Durable Object room and synchronizes join, movem
       id: "p1",
       accountId: await createPublicPlayerAccountId("user-1"),
       displayName: "Mira",
-      x: 60,
-      y: 60
+      x: 65,
+      y: 65
     }
   ]);
   assert.equal(lastMessage(first, "player-joined").player.id, "p2");
   assert.equal(elsewhere.sent.filter((message) => message.type === "player-joined").length, 0);
 
   await send(room, first, { type: "move", x: 119, y: 119 });
+  assert.equal(lastMessage(first, "error").code, "MOVEMENT_TOO_FAST");
+  assert.equal(first.state.x, 65);
+  await send(room, first, { type: "move", x: 66, y: 65 });
   assert.deepEqual(lastMessage(second, "player-moved"), {
     type: "player-moved", playerId: "p1",
-    accountId: await createPublicPlayerAccountId("user-1"), x: 119, y: 119
+    accountId: await createPublicPlayerAccountId("user-1"), x: 66, y: 65
   });
-  assert.equal(first.state.x, 119);
-  await send(room, first, { type: "move", x: 119, y: 119 });
+  assert.equal(first.state.x, 66);
+  const savedPosition = await state.storage.get("lobby:position:" + await createPublicPlayerAccountId("user-1"));
+  assert.deepEqual({ x: savedPosition.x, y: savedPosition.y }, { x: 66, y: 65 });
+  await send(room, first, { type: "move", x: 66, y: 65 });
   assert.equal(second.sent.filter((message) => message.type === "player-moved").length, 1);
 
   await send(room, first, { type: "emote", emote: "wave" });
@@ -211,7 +218,7 @@ test("disconnects slow consumers before their outbound WebSocket queue grows wit
   }
 
   slow.bufferedAmount = 256 * 1024 + 1;
-  await send(room, fast, { type: "move", x: 25, y: 19 });
+  await send(room, fast, { type: "move", x: 66, y: 65 });
 
   assert.equal(slow.closed.code, 1013);
   assert.equal(slow.closed.reason, "Slow consumer");
@@ -403,13 +410,13 @@ test("keeps raw JWT subjects private and enforces blocked-player filtering in lo
   assert.equal(second.sent.some((message) => JSON.stringify(message).includes("raw-subject-one")), false);
 
   const before = first.sent.filter((message) => message.type === "player-moved").length;
-  await send(room, second, { type: "move", x: 25, y: 19 });
+  await send(room, second, { type: "move", x: 66, y: 65 });
   assert.equal(first.sent.filter((message) => message.type === "player-moved").length, before);
 
   await send(room, first, { type: "set-block-list", blockedAccountIds: [] });
   assert.equal(lastMessage(first, "block-list-updated").peers[0].id, "p2");
   assert.equal(lastMessage(second, "player-joined").player.id, "p1");
-  await send(room, second, { type: "move", x: 26, y: 19 });
+  await send(room, second, { type: "move", x: 67, y: 65 });
   assert.equal(first.sent.filter((message) => message.type === "player-moved").length, before + 1);
 });
 
@@ -563,6 +570,153 @@ test("room owner can make a private Lobby public again and revoke its invitation
 });
 
 
+
+
+test("rejects co-op check-ins when a ready teammate is offline or farther than eight server-anchored tiles", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("host", "lobby", "coop-nearby");
+  const guest = new FakeSocket("guest", "lobby", "coop-nearby");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "near-host");
+  await authenticate(room, guest, "near-guest");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-nearby", x: 2, y: 2 });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-nearby", x: 110, y: 110 });
+  assert.deepEqual(
+    [lastMessage(host, "lobby-joined").x, lastMessage(host, "lobby-joined").y],
+    [65, 65],
+    "the server must ignore a client-supplied starting coordinate"
+  );
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, host, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+
+  // Simulate a legitimate interval between movement updates, then move the
+  // guest twelve tiles away: the movement is valid, but not close enough to
+  // authorize a shared check-in.
+  guest.serializeAttachment({ ...guest.state, lastPositionAt: Date.now() - 2000 });
+  await send(room, guest, { type: "move", x: 77, y: 65 });
+  assert.equal(guest.state.x, 77);
+  await send(room, host, { type: "coop-objective", sessionId, objectiveId: "prepare-soil" });
+  assert.equal(lastMessage(host, "error").code, "COOP_TEAMMATE_NOT_NEARBY");
+
+  guest.serializeAttachment({ ...guest.state, lastPositionAt: Date.now() - 2000 });
+  await send(room, guest, { type: "move", x: 73, y: 65 });
+  await send(room, host, { type: "coop-objective", sessionId, objectiveId: "prepare-soil" });
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
+
+  guest.close(1000, "test disconnect");
+  await room.webSocketClose(guest);
+  await send(room, host, { type: "coop-objective", sessionId, objectiveId: "water-plots" });
+  assert.equal(lastMessage(host, "error").code, "COOP_TEAMMATE_NOT_NEARBY");
+});
+
+test("restores the server-owned lobby position after reconnect and ignores a new client start position", async () => {
+  const { room, state } = createRoom();
+  const first = new FakeSocket("first", "lobby", "persisted-position");
+  state.acceptWebSocket(first);
+  await authenticate(room, first, "persistent-player");
+  await send(room, first, {
+    type: "join", worldId: "astrix-multiverse-lobby", roomId: "persisted-position", x: 1, y: 1
+  });
+  assert.equal(lastMessage(first, "lobby-joined").x, 65);
+  await send(room, first, { type: "move", x: 66, y: 65 });
+  assert.equal(first.state.x, 66);
+  first.close(1000, "reconnect");
+  await room.webSocketClose(first);
+
+  const second = new FakeSocket("second", "lobby", "persisted-position");
+  state.acceptWebSocket(second);
+  await authenticate(room, second, "persistent-player");
+  await send(room, second, {
+    type: "join", worldId: "astrix-multiverse-lobby", roomId: "persisted-position", x: 4, y: 4
+  });
+  assert.deepEqual(
+    [lastMessage(second, "lobby-joined").x, lastMessage(second, "lobby-joined").y],
+    [66, 65]
+  );
+});
+
+test("synchronizes co-op meetup readiness and requires distinct participants for each shared objective", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("host", "lobby", "coop-room");
+  const guest = new FakeSocket("guest", "lobby", "coop-room");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "coop-host");
+  await authenticate(room, guest, "coop-guest");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-room" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-room" });
+
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const created = lastMessage(host, "coop-session-state").session;
+  assert.equal(created.state, "waiting");
+  assert.equal(created.activityId, "garden-tending");
+  assert.equal(created.participants.length, 1);
+  assert.equal(created.selfJoined, true);
+  assert.equal(created.isHost, true);
+  assert.equal(lastMessage(guest, "coop-session-state").session.sessionId, created.sessionId);
+
+  await send(room, guest, { type: "coop-join", sessionId: created.sessionId });
+  await send(room, host, { type: "coop-ready", sessionId: created.sessionId, ready: true });
+  assert.equal(lastMessage(host, "coop-session-state").session.state, "waiting");
+  await send(room, guest, { type: "coop-ready", sessionId: created.sessionId, ready: true });
+  assert.equal(lastMessage(host, "coop-session-state").session.state, "active");
+
+  await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].complete, false);
+  await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
+  await send(room, guest, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].complete, true);
+  assert.equal(lastMessage(guest, "coop-session-state").session.objectives[0].complete, true);
+});
+
+test("requires the host to cancel a co-op session and rejects objectives outside the activity", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("host", "lobby", "coop-room-two");
+  const guest = new FakeSocket("guest", "lobby", "coop-room-two");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "coop-host-two");
+  await authenticate(room, guest, "coop-guest-two");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-room-two" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-room-two" });
+  await send(room, host, { type: "coop-create", activityId: "photo-expedition" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, host, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-cancel", sessionId });
+  assert.equal(lastMessage(guest, "error").code, "COOP_HOST_REQUIRED");
+  await send(room, host, { type: "coop-objective", sessionId, objectiveId: "water-plots" });
+  assert.equal(lastMessage(host, "error").code, "INVALID_COOP_OBJECTIVE");
+  await send(room, host, { type: "coop-cancel", sessionId });
+  assert.equal(lastMessage(host, "coop-session-state").session.state, "cancelled");
+});
+
+test("prevents non-participants and extra players from changing a co-op session", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("host", "lobby", "coop-room-three");
+  const guest = new FakeSocket("guest", "lobby", "coop-room-three");
+  const stranger = new FakeSocket("stranger", "lobby", "coop-room-three");
+  [host, guest, stranger].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "coop-host-three");
+  await authenticate(room, guest, "coop-guest-three");
+  await authenticate(room, stranger, "coop-stranger-three");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-room-three" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-room-three" });
+  await send(room, stranger, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-room-three" });
+  await send(room, host, { type: "coop-create", activityId: "community-cleanup" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, stranger, { type: "coop-ready", sessionId, ready: true });
+  assert.equal(lastMessage(stranger, "error").code, "COOP_NOT_PARTICIPANT");
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, stranger, { type: "coop-join", sessionId });
+  const snapshot = lastMessage(host, "coop-session-state").session;
+  assert.equal(snapshot.participants.length, 3);
+  assert.equal(snapshot.participants.some((item) => item.playerId === "stranger"), true);
+});
 
 test("limits stored private invitation records to 20 until each expires or is revoked", async () => {
   const { room, state } = createRoom();

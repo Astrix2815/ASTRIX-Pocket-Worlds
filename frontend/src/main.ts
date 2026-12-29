@@ -15,6 +15,7 @@ import { detectCharacterImageMime, readCharacterImageDimensions, validateCharact
 import { deleteCharacterImage, listCharacterImages, saveCharacterImage, saveCharacterImageEdit, resetCharacterImageEdit } from './storage/characterAssetStore';
 import { createDefaultPlayerProfile, withPlayerAvatar, withPlayerDisplayName, type PlayerProfile } from './core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave } from './storage/player-save';
+import { getWorldClockTownDate } from './core/world-clock';
 import { backupPlayerSaveBeforeCloudReplace } from './storage/player-save-backup';
 import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, syncFriendshipBond, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, type CrossGameStory } from './game/storybook';
@@ -26,7 +27,7 @@ import { mountPlayerCharacterStudio } from './game/player-character-studio';
 import { mountAstrixMuseumUi } from './game/astrix-museum-ui';
 import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
-import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
+import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer, type LobbyCoopActivityId } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { translateNexusCityCopy, translateNexusGatewaySubtitle } from './game/nexus-city-localization';
 import { getNexusCityEconomyOffers } from './game/nexus-city-economy';
@@ -167,6 +168,15 @@ const playWorldClockTools = document.querySelector<HTMLElement>('#play-world-clo
 const playWorldClockLabel = document.querySelector<HTMLElement>('#play-world-clock-label');
 const playWorldClockSleep = document.querySelector<HTMLButtonElement>('#play-world-clock-sleep');
 let latestWorldClockMs: number | null = null;
+function currentTownDate(): string {
+  try {
+    const savedClock = readPlayerSave(window.localStorage).worldClock;
+    if (latestWorldClockMs === null) return getWorldClockTownDate(savedClock);
+    return getWorldClockTownDate({ ...savedClock, worldTimeMs: latestWorldClockMs });
+  } catch {
+    return '2000-01-01';
+  }
+}
 let latestWorldClockEconomySource: 'live' | 'simulation' = 'simulation';
 let currentCityEconomy: {buildingId:string;interactionId:string;title:string;interactionTitle:string}|null=null;
 function cityEconomyHourBucket(date: Date): string {
@@ -778,7 +788,11 @@ function connectLobbyPresence(
         onPlayerMoved: (player) => dispatch('astrix:lobby-player-moved', player),
         onPlayerLeft: (playerId) => dispatch('astrix:lobby-player-left', playerId),
         onPlayerEmote: (playerId, emote) => dispatch('astrix:lobby-player-emote', { playerId, emote }),
-        onError: (message) => setLobbyPresenceStatus(translate(message, appLanguage), 'error')
+        onCoopSession: (session) => dispatch('astrix:coop-session-state', session),
+        onError: (message) => {
+          setLobbyPresenceStatus(translate(message, appLanguage), 'error');
+          dispatch('astrix:coop-session-error', translate(message, appLanguage));
+        }
       }, getFreshAccessToken, async () => ensurePlayerSafetyReady());
     }
   } catch (error) {
@@ -915,6 +929,7 @@ window.addEventListener('astrix:coop-refresh', () => {
     connected: Boolean(lobbyPresenceClient?.isConnected),
     playerCount: lobbyPresenceClient?.players.length ?? 0
   });
+  dispatch('astrix:coop-session-state', lobbyPresenceClient?.coopSession ?? null);
 });
 window.addEventListener('astrix:coop-create-invite', (event) => {
   const detail = (event as CustomEvent<{ activityId?: unknown }>).detail;
@@ -953,6 +968,47 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
   }).catch(() => {
     reject('INVITE_FAILED');
   });
+});
+
+window.addEventListener('astrix:coop-start-session', (event) => {
+  const client = lobbyPresenceClient;
+  const activityId = (event as CustomEvent<{ activityId?: unknown }>).detail?.activityId;
+  const allowed = new Set<LobbyCoopActivityId>([
+    'festival-parade', 'garden-tending', 'photo-expedition',
+    'scavenger-relay', 'arcade-party', 'community-cleanup'
+  ]);
+  if (!client?.isConnected) {
+    setLobbyPresenceStatus('Join the online Central Lobby before starting a co-op activity.', 'error');
+    return;
+  }
+  if (typeof activityId !== 'string' || !allowed.has(activityId as LobbyCoopActivityId)) {
+    setLobbyPresenceStatus('Choose a valid group activity.', 'error');
+    return;
+  }
+  client.createCoopSession(activityId as LobbyCoopActivityId);
+});
+window.addEventListener('astrix:coop-join-session', () => {
+  const client = lobbyPresenceClient;
+  if (!client?.isConnected || !client.coopSession) {
+    setLobbyPresenceStatus('The shared co-op activity is no longer available.', 'error');
+    return;
+  }
+  client.joinCoopSession();
+});
+window.addEventListener('astrix:coop-ready-session', () => {
+  if (!lobbyPresenceClient?.isConnected) return;
+  lobbyPresenceClient.setCoopReady(true);
+});
+window.addEventListener('astrix:coop-objective', (event) => {
+  const objectiveId = (event as CustomEvent<{ objectiveId?: unknown }>).detail?.objectiveId;
+  if (typeof objectiveId !== 'string' || !lobbyPresenceClient?.isConnected) return;
+  lobbyPresenceClient.contributeCoopObjective(objectiveId);
+});
+window.addEventListener('astrix:coop-leave-session', () => {
+  lobbyPresenceClient?.leaveCoopSession();
+});
+window.addEventListener('astrix:coop-cancel-session', () => {
+  lobbyPresenceClient?.cancelCoopSession();
 });
 
 playLobbyLeave?.addEventListener('click', () => {
@@ -1585,7 +1641,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-han
       const language = npcChatLanguagePreference;
       if (kind === 'photo') {
         if (!downloadPlayPhoto()) return;
-        const result = shareNpcHangout(npcChatSave, friendId, kind, language);
+        const result = shareNpcHangout(npcChatSave, friendId, kind, language, currentTownDate());
         persistNpcChatSave(result.save);
         renderNpcChat(friendId);
         if (playStatus) playStatus.textContent = result.response +
@@ -2160,7 +2216,7 @@ playFriendQuestButton?.addEventListener('click', () => {
 
 playFriendGiftButton?.addEventListener('click', () => {
   if (!currentFriendId || !playFriendGiftSelect) return;
-  const result = giveFriendGift(friendAdventureState, currentFriendId, playFriendGiftSelect.value);
+  const result = giveFriendGift(friendAdventureState, currentFriendId, playFriendGiftSelect.value, currentTownDate());
   if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
   else showAdventureMessage(result.message);
 });
@@ -2170,7 +2226,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-
     if (!currentFriendId) return;
     const reply = button.dataset.friendReply as FriendReplyId | undefined;
     if (!reply) return;
-    const result = chooseFriendReply(friendAdventureState, currentFriendId, reply);
+    const result = chooseFriendReply(friendAdventureState, currentFriendId, reply, currentTownDate());
     if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
     else showAdventureMessage(result.message);
   });

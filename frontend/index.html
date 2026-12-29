@@ -664,27 +664,39 @@
       <div class="play-astrix-arcade-shell">
         <header class="play-astrix-arcade-heading">
           <div><span class="eyebrow">NEXUS CITY · ASTRAL ARCADE GATE</span><h2 id="astrix-arcade-title">Astral Arcade</h2></div>
-          <button id="astrix-arcade-close" class="play-estate-close" type="button" aria-label="Close Astral Arcade launcher">×</button>
+          <button id="astrix-arcade-close" class="play-estate-close" type="button" aria-label="Close Astral Arcade">×</button>
         </header>
         <p id="astrix-arcade-intro" class="play-astrix-arcade-intro"></p>
-        <div class="play-astrix-arcade-selects">
-          <label>Game<select id="astrix-arcade-game">
-            <option value="memory">Astral Paradox</option><option value="cipher">Astral Cipher</option>
-            <option value="expedition">Geode Fracture Protocol</option><option value="raid">Astral Raid</option>
-          </select></label>
-          <label>Difficulty<select id="astrix-arcade-difficulty">
-            <option value="initiate">Initiate</option><option value="adept">Adept</option>
-            <option value="expert">Expert</option><option value="master">Master</option>
-            <option value="nightmare">Nightmare</option><option value="impossible">Impossible</option>
-          </select></label>
+        <div id="astrix-arcade-launch" class="play-astrix-arcade-launch">
+          <div class="play-astrix-arcade-selects">
+            <label>Game<select id="astrix-arcade-game"><option value="memory">Astral Paradox</option><option value="cipher">Astral Cipher</option><option value="expedition">Geode Fracture Protocol</option><option value="raid">Astral Raid</option></select></label>
+            <label>Difficulty<select id="astrix-arcade-difficulty"><option value="initiate">Initiate</option><option value="adept">Adept</option><option value="expert">Expert</option><option value="master">Master</option><option value="nightmare">Nightmare</option><option value="impossible">Impossible</option></select></label>
+          </div>
+          <div class="play-astrix-arcade-actions">
+            <button id="astrix-arcade-start" class="button button-primary" type="button">Start in Pocket Worlds</button>
+            <button id="astrix-arcade-link-discord" class="button button-quiet" type="button" hidden>Link Discord account</button>
+            <a id="astrix-arcade-open-bot" class="button button-quiet" target="_blank" rel="noopener noreferrer" href="https://discord.com/users/916666884201189376">Open ASTRIX Bot profile</a>
+            <button id="astrix-arcade-copy-command" class="button button-quiet" type="button">Copy /arcade command</button>
+          </div>
         </div>
-        <div class="play-astrix-arcade-actions">
-          <a id="astrix-arcade-open-bot" class="button button-primary" target="_blank" rel="noopener noreferrer" href="https://discord.com/users/916666884201189376">Open ASTRIX Bot profile</a>
-          <button id="astrix-arcade-copy-command" class="button button-quiet" type="button">Copy /arcade command</button>
-        </div>
-        <p class="play-astrix-arcade-command">Command: <code>/arcade</code></p>
+        <section id="astrix-arcade-session" class="astrix-arcade-session" hidden aria-live="polite">
+          <div class="astrix-arcade-session-heading">
+            <div><span id="astrix-arcade-progress" class="eyebrow"></span><h3 id="astrix-arcade-session-title"></h3></div>
+            <button id="astrix-arcade-back" class="button button-quiet" type="button">Back to game list</button>
+          </div>
+          <p id="astrix-arcade-session-description" class="astrix-arcade-session-description"></p>
+          <div id="astrix-arcade-controls" class="astrix-arcade-controls"></div>
+          <form id="astrix-arcade-modal-form" class="astrix-arcade-modal-form" hidden>
+            <div id="astrix-arcade-modal-fields" class="astrix-arcade-modal-fields"></div>
+            <div class="play-astrix-arcade-actions">
+              <button id="astrix-arcade-modal-submit" class="button button-primary" type="submit">Submit</button>
+              <button id="astrix-arcade-modal-cancel" class="button button-quiet" type="button">Cancel</button>
+            </div>
+          </form>
+          <div id="astrix-arcade-summary" class="astrix-arcade-summary" hidden></div>
+        </section>
         <p id="astrix-arcade-status" class="play-astrix-arcade-status" role="status" aria-live="polite"></p>
-        <p id="astrix-arcade-note" class="play-astrix-arcade-note">This launcher does not create web sessions, scores or rewards.</p>
+        <p id="astrix-arcade-note" class="play-astrix-arcade-note">The Python Arcade engine owns every encounter, checkpoint and reward.</p>
       </div>
     </dialog>
     <dialog id="play-coop-dialog" class="play-coop-dialog" aria-labelledby="coop-title">
@@ -709,7 +721,20 @@
           <button id="coop-copy-invite" class="button button-quiet" type="button" disabled>Copy meetup details</button>
         </div>
         <p id="coop-invite-preview" class="play-coop-invite-preview"></p>
-        <p class="play-coop-footnote">Invitations bring players into the same lobby, with up to 8 people per meetup and optional voice. Each player must select the same activity. Shared objectives, synchronized progress and co-op rewards are not implemented yet; this board does not grant rewards.</p>
+        <section class="play-coop-session" aria-label="Shared co-op activity">
+          <h3 id="coop-session-title">Shared activity</h3>
+          <p id="coop-session-status" role="status" aria-live="polite">No shared activity is running in this room.</p>
+          <div id="coop-session-participants" class="play-coop-participants"></div>
+          <div class="play-coop-actions">
+            <button id="coop-start-session" class="button button-primary" type="button">Start shared activity</button>
+            <button id="coop-join-session" class="button button-primary" type="button" hidden>Join activity</button>
+            <button id="coop-ready-session" class="button button-quiet" type="button" hidden>I am ready</button>
+            <button id="coop-leave-session" class="button button-quiet" type="button" hidden>Leave activity</button>
+            <button id="coop-cancel-session" class="button button-quiet" type="button" hidden>End activity</button>
+          </div>
+          <div id="coop-session-objectives" class="play-coop-session-objectives"></div>
+        </section>
+        <p id="coop-session-footnote" class="play-coop-footnote">Progress syncs participant check-ins only. Two different players must check in for each objective. Check-ins do not verify in-game actions and grant no AP, items or rewards.</p>
       </div>
     </dialog>
     <dialog id="play-creator-dialog" class="play-creator-dialog" aria-labelledby="creator-dialog-title">
@@ -781,6 +806,7 @@
         <div class="play-museum-toolbar">
           <button id="play-museum-refresh" class="button button-quiet" type="button">Sync collection</button>
           <button id="play-museum-link-discord" class="button button-primary" type="button" hidden>Link Discord account</button>
+          <button id="play-museum-unlink-discord" class="button button-quiet" type="button" hidden>Revoke visitor links and unlink Discord</button>
         </div>
         <section class="play-museum-section" aria-label="Museum galleries">
           <h3>Galleries</h3>
@@ -797,7 +823,27 @@
             <div id="play-museum-pedestals" class="play-museum-pedestals"></div>
           </section>
         </div>
-        <p class="play-museum-footnote">Only canonical ASTRIX Curios appear here. Characters and Armaments remain in the Multiverse Index. Display positions are saved locally for this linked account.</p>
+        <section id="play-museum-share-panel" class="play-museum-share-panel" hidden aria-label="Public visitor links">
+          <div class="play-museum-share-heading">
+            <div><h3>Visitor display links</h3><p class="play-museum-help">Create a read-only Curio gallery link. Links expire after seven days and can be revoked at any time.</p></div>
+            <button id="play-museum-create-share" class="button button-primary" type="button">Create visitor link</button>
+          </div>
+          <p id="play-museum-share-status" class="play-museum-share-status" role="status" aria-live="polite"></p>
+          <div id="play-museum-share-created" class="play-museum-share-created"></div>
+          <div id="play-museum-share-list" class="play-museum-share-list"></div>
+        </section>
+        <p class="play-museum-footnote">Only canonical ASTRIX Curios appear here. Characters and Armaments remain in the Multiverse Index. Display positions are saved in Player Save v8. Public links contain only the selected Curios and pedestal positions.</p>
+      </div>
+    </dialog>
+    <dialog id="play-museum-visitor-dialog" class="play-museum-visitor-dialog" aria-labelledby="play-museum-visitor-title">
+      <div class="play-museum-visitor-shell">
+        <header class="play-museum-heading">
+          <div><span class="eyebrow">ASTRIX · PUBLIC VISITOR VIEW</span><h2 id="play-museum-visitor-title">ASTRIX Curio Museum</h2><p id="play-museum-visitor-expiry"></p></div>
+          <button id="play-museum-visitor-close" class="play-estate-close" type="button" aria-label="Close visitor view">×</button>
+        </header>
+        <p id="play-museum-visitor-status" class="play-museum-status" role="status" aria-live="polite">Loading shared Museum…</p>
+        <div id="play-museum-visitor-galleries" class="play-museum-visitor-galleries"></div>
+        <p class="play-museum-footnote">Read-only display of Curios selected by the owner. This link does not grant access to the owner's Pocket Worlds or Discord account.</p>
       </div>
     </dialog>
     <script type="module" src="/src/game/nexus-city-daily-board-ui.ts"></script>

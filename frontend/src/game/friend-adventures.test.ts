@@ -105,7 +105,7 @@ describe('friend adventures', () => {
       giftsGiven: 3
     };
     const migrated = parseFriendAdventureState(JSON.stringify(legacy));
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.activeQuest).toBeNull();
     expect(migrated.completedQuestIds).toEqual(['quest-npc_mira']);
     expect(migrated.friendship).toMatchObject({ npc_fable: 4, npc_mira: 2 });
@@ -149,7 +149,7 @@ describe('friend adventures', () => {
       giftsGiven: 4
     };
     const migrated = parseFriendAdventureState(JSON.stringify(legacy));
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.activeQuest).toEqual({
       questId: 'quest-npc_mira',
       friendId: 'npc_mira',
@@ -161,6 +161,26 @@ describe('friend adventures', () => {
     expect(migrated.friendship).toMatchObject({ npc_mira: 5, npc_pip: 3 });
     expect(migrated.repliesUsed).toMatchObject({ npc_mira: ['listen'] });
     expect(migrated.giftsGiven).toBe(4);
+  });
+
+  it('migrates v3 social progress without resetting friendship, reply history or gifts', () => {
+    const previous = createDefaultFriendAdventureState();
+    const legacy = {
+      ...previous,
+      schemaVersion: 3,
+      activeQuest: { questId: 'quest-npc_mira', friendId: 'npc_mira', progress: 1, visitedTargetIds: ['tree-west'] },
+      friendship: { npc_mira: 12 },
+      repliesUsed: { npc_mira: ['listen', 'cheer'] },
+      giftsGiven: 9
+    };
+    delete (legacy as Record<string, unknown>).dailyInteractions;
+    const migrated = parseFriendAdventureState(JSON.stringify(legacy));
+    expect(migrated.schemaVersion).toBe(4);
+    expect(migrated.activeQuest).toEqual(legacy.activeQuest);
+    expect(migrated.friendship).toEqual({ npc_mira: 12 });
+    expect(migrated.repliesUsed).toEqual({ npc_mira: ['listen', 'cheer'] });
+    expect(migrated.giftsGiven).toBe(9);
+    expect(migrated.dailyInteractions).toEqual({ townDate: null, repliesUsed: {}, giftedFriendIds: [] });
   });
 
   it('counts distinct residents rather than repeated conversations', () => {
@@ -228,27 +248,53 @@ describe('friend adventures', () => {
     expect(result.state.completedQuestIds).toContain('quest-npc_mira');
   });
 
-  it('rewards favorite gifts more and prevents gifting without enough seeds', () => {
+  it('rewards favorite gifts, caps gifts per resident by town day, and resets next day', () => {
     const initial = createDefaultFriendAdventureState();
     const gift = FRIEND_GIFTS[0];
-    const result = giveFriendGift(initial, 'npc_mira', gift.id);
+    const result = giveFriendGift(initial, 'npc_mira', gift.id, '2026-12-29');
     expect(result.changed).toBe(true);
     expect(result.state.seeds).toBe(6);
     expect(result.state.friendship.npc_mira).toBe(2);
-    const poor = giveFriendGift({ ...result.state, seeds: 0 }, 'npc_mira', gift.id);
+    const sameDay = giveFriendGift(result.state, 'npc_mira', gift.id, '2026-12-29');
+    expect(sameDay.changed).toBe(false);
+    expect(sameDay.state.seeds).toBe(6);
+    expect(sameDay.message).toContain('today');
+    const nextDay = giveFriendGift(result.state, 'npc_mira', gift.id, '2026-12-30');
+    expect(nextDay.changed).toBe(true);
+    expect(nextDay.state.seeds).toBe(4);
+    const poor = giveFriendGift({ ...nextDay.state, seeds: 0 }, 'npc_pip', gift.id, '2026-12-30');
     expect(poor.changed).toBe(false);
     expect(poor.state.seeds).toBe(0);
   });
 
-  it('offers three non-repeatable reply styles per friend', () => {
+  it('distinguishes favorite, neutral and disliked gifts without penalizing the player', () => {
+    const profile = getFriendProfile('npc_mira');
+    if (!profile) throw new Error('Mira profile missing.');
+    expect(profile.dislikedGiftId).not.toBe(profile.favoriteGiftId);
+    const disliked = giveFriendGift(createDefaultFriendAdventureState(), 'npc_mira', profile.dislikedGiftId, '2026-12-29');
+    expect(disliked.changed).toBe(true);
+    expect(disliked.state.seeds).toBe(6);
+    expect(disliked.state.friendship.npc_mira ?? 0).toBe(0);
+    expect(disliked.message).toContain('not really their thing');
+    const neutralGift = FRIEND_GIFTS.find((gift) => gift.id !== profile.favoriteGiftId && gift.id !== profile.dislikedGiftId);
+    if (!neutralGift) throw new Error('Neutral gift missing.');
+    const neutral = giveFriendGift(createDefaultFriendAdventureState(), 'npc_mira', neutralGift.id, '2026-12-29');
+    expect(neutral.state.friendship.npc_mira).toBe(1);
+  });
+
+  it('allows each reply style once per resident per town day, then resets next day', () => {
     let state = createDefaultFriendAdventureState();
-    state = chooseFriendReply(state, 'npc_pip', 'listen').state;
-    state = chooseFriendReply(state, 'npc_pip', 'cheer').state;
-    state = chooseFriendReply(state, 'npc_pip', 'joke').state;
+    state = chooseFriendReply(state, 'npc_pip', 'listen', '2026-12-29').state;
+    state = chooseFriendReply(state, 'npc_pip', 'cheer', '2026-12-29').state;
+    state = chooseFriendReply(state, 'npc_pip', 'joke', '2026-12-29').state;
     expect(state.friendship.npc_pip).toBe(3);
-    const repeated = chooseFriendReply(state, 'npc_pip', 'joke');
+    const repeated = chooseFriendReply(state, 'npc_pip', 'joke', '2026-12-29');
     expect(repeated.changed).toBe(false);
     expect(repeated.state.friendship.npc_pip).toBe(3);
+    const nextDay = chooseFriendReply(state, 'npc_pip', 'joke', '2026-12-30');
+    expect(nextDay.changed).toBe(true);
+    expect(nextDay.state.friendship.npc_pip).toBe(4);
+    expect(nextDay.state.repliesUsed.npc_pip).toEqual(['listen', 'cheer', 'joke']);
   });
 
   it('round-trips valid progress and rejects corrupted or oversized state', () => {
@@ -259,5 +305,13 @@ describe('friend adventures', () => {
     expect(() => parseFriendAdventureState('{bad json')).toThrow();
     expect(() => parseFriendAdventureState('x'.repeat(65537))).toThrow();
     expect(isValidFriendAdventureState({ ...state, seeds: -1 })).toBe(false);
+    expect(isValidFriendAdventureState({
+      ...state,
+      dailyInteractions: { townDate: '2026-02-30', repliesUsed: {}, giftedFriendIds: [] }
+    })).toBe(false);
+    expect(isValidFriendAdventureState({
+      ...state,
+      dailyInteractions: { townDate: '2026-12-29', repliesUsed: {}, giftedFriendIds: ['npc_mira', 'npc_mira'] }
+    })).toBe(false);
   });
 });

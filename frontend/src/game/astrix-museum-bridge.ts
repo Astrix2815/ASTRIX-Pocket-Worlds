@@ -7,6 +7,7 @@
  */
 export const ASTRIX_MUSEUM_BRIDGE_SCHEMA = 1 as const;
 export const ASTRIX_MUSEUM_SOURCE = 'astrix-bot-museum' as const;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type AstrixMuseumItemKind = 'curio' | 'character' | 'armament' | 'relic-set';
 
@@ -36,6 +37,45 @@ export interface AstrixMuseumSnapshot {
   catalogRevision: string;
   ownedItems: readonly AstrixMuseumOwnedItem[];
   signature: string;
+}
+
+export interface AstrixMuseumSharePlacement {
+  canonicalId: string;
+  galleryId: string;
+  pedestalIndex: number;
+}
+export interface AstrixMuseumShareRecord {
+  shareId: string;
+  createdAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+}
+export interface AstrixMuseumShareCreation {
+  ok: true;
+  shareId: string;
+  token: string;
+  createdAt: string;
+  expiresAt: string;
+  maxActiveShares: number;
+}
+export interface AstrixMuseumPublicShareItem {
+  id: string;
+  name: string;
+  description: string;
+  pedestalIndex: number;
+}
+export interface AstrixMuseumPublicShareGallery {
+  id: string;
+  title: string;
+  items: readonly AstrixMuseumPublicShareItem[];
+}
+export interface AstrixMuseumPublicShare {
+  schemaVersion: 1;
+  source: 'astrix-museum-public-view';
+  title: string;
+  createdAt: string;
+  expiresAt: string;
+  galleries: readonly AstrixMuseumPublicShareGallery[];
 }
 
 export interface AstrixMuseumExhibit {
@@ -155,6 +195,111 @@ export class AstrixMuseumBridgeClient {
     }
     return parseAstrixMuseumSnapshot(await response.json());
   }
+
+  private async ownerRequest<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+    const response = await this.fetcher(this.baseUrl.replace(/\/+$/, '') + path, {
+      method,
+      headers: { accept: 'application/json', ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      credentials: 'include'
+    });
+    let payload: unknown;
+    try { payload = await response.json(); } catch { payload = undefined; }
+    if (!response.ok) {
+      const detail = isRecord(payload) && typeof payload.error === 'string'
+        ? payload.error : 'ASTRIX Museum request failed';
+      throw new Error(detail);
+    }
+    return payload as T;
+  }
+
+  async createPublicShare(placements: readonly AstrixMuseumSharePlacement[]): Promise<AstrixMuseumShareCreation> {
+    const value = await this.ownerRequest<unknown>('/api/pocket-worlds/museum/share', 'POST', { placements });
+    if (!isRecord(value) || value.ok !== true ||
+        typeof value.shareId !== 'string' || !UUID_PATTERN.test(value.shareId) ||
+        typeof value.token !== 'string' || !/^[a-f0-9]{64}$/.test(value.token) ||
+        !isIsoDate(value.createdAt) || !isIsoDate(value.expiresAt) ||
+        !Number.isSafeInteger(value.maxActiveShares)) {
+      throw new TypeError('ASTRIX Museum returned an invalid visitor link.');
+    }
+    return value as unknown as AstrixMuseumShareCreation;
+  }
+
+  async listPublicShares(): Promise<readonly AstrixMuseumShareRecord[]> {
+    const value = await this.ownerRequest<unknown>('/api/pocket-worlds/museum/shares');
+    if (!isRecord(value) || !Array.isArray(value.shares) || value.shares.length > 10) {
+      throw new TypeError('ASTRIX Museum returned an invalid visitor-link list.');
+    }
+    return value.shares.map((item) => {
+      if (!isRecord(item) || typeof item.shareId !== 'string' || !UUID_PATTERN.test(item.shareId) ||
+          !isIsoDate(item.createdAt) || !isIsoDate(item.expiresAt) ||
+          !(item.revokedAt === null || isIsoDate(item.revokedAt))) {
+        throw new TypeError('ASTRIX Museum returned an invalid visitor-link record.');
+      }
+      return {
+        shareId: item.shareId,
+        createdAt: item.createdAt,
+        expiresAt: item.expiresAt,
+        revokedAt: item.revokedAt as string | null
+      };
+    });
+  }
+
+  async revokePublicShare(shareId: string): Promise<void> {
+    if (!UUID_PATTERN.test(shareId)) throw new TypeError('Museum share ID is invalid.');
+    await this.ownerRequest('/api/pocket-worlds/museum/shares/' + encodeURIComponent(shareId), 'DELETE');
+  }
+
+  async revokeAllPublicShares(): Promise<number> {
+    const value = await this.ownerRequest<unknown>('/api/pocket-worlds/museum/shares/revoke-all', 'POST', {});
+    if (!isRecord(value) || value.ok !== true ||
+        !Number.isSafeInteger(value.revokedCount) || Number(value.revokedCount) < 0) {
+      throw new TypeError('ASTRIX Museum returned an invalid revocation result.');
+    }
+    return Number(value.revokedCount);
+  }
+}
+
+export function parseAstrixMuseumPublicShare(value: unknown): AstrixMuseumPublicShare {
+  if (!isRecord(value) || value.schemaVersion !== 1 ||
+      value.source !== 'astrix-museum-public-view' ||
+      value.title !== 'ASTRIX Curio Museum' ||
+      !isIsoDate(value.createdAt) || !isIsoDate(value.expiresAt) ||
+      Date.parse(value.expiresAt) <= Date.parse(value.createdAt) ||
+      !Array.isArray(value.galleries) || value.galleries.length !== 6) {
+    throw new TypeError('Invalid public ASTRIX Museum view');
+  }
+  const galleryIds = new Set<string>();
+  const curioIds = new Set<string>();
+  const galleries = value.galleries.map((raw) => {
+    if (!isRecord(raw) || typeof raw.id !== 'string' || !nonEmpty(raw.title, 120) ||
+        !Array.isArray(raw.items) || raw.items.length > 5) {
+      throw new TypeError('Invalid public ASTRIX Museum gallery');
+    }
+    if (galleryIds.has(raw.id)) throw new TypeError('Duplicate public Museum gallery');
+    galleryIds.add(raw.id);
+    const items = raw.items.map((item) => {
+      if (!isRecord(item) || typeof item.id !== 'string' || !/^CUR-\d{3}$/.test(item.id) ||
+          !nonEmpty(item.name, 180) || !nonEmpty(item.description, 1200) && item.description !== '' ||
+          !Number.isInteger(item.pedestalIndex) || Number(item.pedestalIndex) < 0 || Number(item.pedestalIndex) > 4) {
+        throw new TypeError('Invalid public ASTRIX Museum exhibit');
+      }
+      if (curioIds.has(item.id)) throw new TypeError('Duplicate public Museum Curio');
+      curioIds.add(item.id);
+      return {
+        id: item.id, name: item.name,
+        description: typeof item.description === 'string' ? item.description : '',
+        pedestalIndex: Number(item.pedestalIndex)
+      };
+    });
+    return { id: raw.id, title: raw.title, items };
+  });
+  const expectedIds = ['starbound-atlas', 'chronicles-beyond-time', 'relics-of-the-abyss', 'echoes-of-eternity', 'genesis-remnants', 'heirlooms-of-the-firmament'];
+  if (expectedIds.some((id) => !galleryIds.has(id))) throw new TypeError('Public Museum galleries are incomplete');
+  return {
+    schemaVersion: 1, source: 'astrix-museum-public-view', title: value.title,
+    createdAt: value.createdAt, expiresAt: value.expiresAt, galleries
+  };
 }
 
 /** Only canonical Curios are displayable in the first Museum room release.

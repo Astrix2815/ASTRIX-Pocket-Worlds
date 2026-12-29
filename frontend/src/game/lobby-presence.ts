@@ -7,6 +7,91 @@ export interface LobbyPlayer {
   accountId?: string;
 }
 
+export type LobbyCoopActivityId =
+  | 'festival-parade' | 'garden-tending' | 'photo-expedition'
+  | 'scavenger-relay' | 'arcade-party' | 'community-cleanup';
+export type LobbyCoopSessionState = 'waiting' | 'active' | 'completed' | 'cancelled';
+export interface LobbyCoopParticipant {
+  playerId: string;
+  displayName: string;
+  ready: boolean;
+}
+export interface LobbyCoopObjective {
+  id: string;
+  contributions: number;
+  required: number;
+  complete: boolean;
+  selfContributed: boolean;
+}
+export interface LobbyCoopSession {
+  sessionId: string;
+  activityId: LobbyCoopActivityId;
+  state: LobbyCoopSessionState;
+  createdAt: number;
+  expiresAt: number;
+  isHost: boolean;
+  selfJoined: boolean;
+  selfReady: boolean;
+  participants: LobbyCoopParticipant[];
+  objectives: LobbyCoopObjective[];
+}
+
+function normalizeLobbyCoopSession(value: unknown): LobbyCoopSession | null {
+  if (value === null) return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const activities: LobbyCoopActivityId[] = [
+    'festival-parade', 'garden-tending', 'photo-expedition',
+    'scavenger-relay', 'arcade-party', 'community-cleanup'
+  ];
+  const states: LobbyCoopSessionState[] = ['waiting', 'active', 'completed', 'cancelled'];
+  if (typeof raw.sessionId !== 'string' || raw.sessionId.length > 80 ||
+      !activities.includes(raw.activityId as LobbyCoopActivityId) ||
+      !states.includes(raw.state as LobbyCoopSessionState) ||
+      !Number.isFinite(raw.createdAt) || !Number.isFinite(raw.expiresAt) ||
+      !Array.isArray(raw.participants) || raw.participants.length > 8 ||
+      !Array.isArray(raw.objectives) || raw.objectives.length > 3) return null;
+  const participants: LobbyCoopParticipant[] = [];
+  for (const item of raw.participants) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    const participant = item as Record<string, unknown>;
+    if (typeof participant.playerId !== 'string' || typeof participant.displayName !== 'string' ||
+        typeof participant.ready !== 'boolean') return null;
+    participants.push({
+      playerId: participant.playerId.slice(0, 64),
+      displayName: sanitizeLobbyDisplayName(participant.displayName),
+      ready: participant.ready
+    });
+  }
+  const objectives: LobbyCoopObjective[] = [];
+  for (const item of raw.objectives) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    const objective = item as Record<string, unknown>;
+    if (typeof objective.id !== 'string' || !Number.isInteger(objective.contributions) ||
+        !Number.isInteger(objective.required) || typeof objective.complete !== 'boolean' ||
+        typeof objective.selfContributed !== 'boolean') return null;
+    objectives.push({
+      id: objective.id.slice(0, 48),
+      contributions: Math.max(0, Math.min(8, objective.contributions as number)),
+      required: Math.max(2, Math.min(8, objective.required as number)),
+      complete: objective.complete,
+      selfContributed: objective.selfContributed
+    });
+  }
+  return {
+    sessionId: raw.sessionId,
+    activityId: raw.activityId as LobbyCoopActivityId,
+    state: raw.state as LobbyCoopSessionState,
+    createdAt: raw.createdAt as number,
+    expiresAt: raw.expiresAt as number,
+    isHost: raw.isHost === true,
+    selfJoined: raw.selfJoined === true,
+    selfReady: raw.selfReady === true,
+    participants,
+    objectives
+  };
+}
+
 export type LobbyAccessTokenProvider = () => Promise<string | null>;
 
 export interface LobbyPresenceCallbacks {
@@ -16,6 +101,7 @@ export interface LobbyPresenceCallbacks {
   onPlayerMoved?: (player: LobbyPlayer) => void;
   onPlayerLeft?: (playerId: string) => void;
   onPlayerEmote?: (playerId: string, emote: LobbyEmote) => void;
+  onCoopSession?: (session: LobbyCoopSession | null) => void;
   onError?: (message: string) => void;
 }
 
@@ -112,6 +198,7 @@ export class LobbyPresenceClient {
     timer: ReturnType<typeof setTimeout>;
   } | null = null;
   private invitationCode: string | null = null;
+  private activeCoopSession: LobbyCoopSession | null = null;
   private readonly getAccessToken: LobbyAccessTokenProvider;
   private readonly getBlockedAccountIds: () => Promise<string[]>;
 
@@ -142,6 +229,10 @@ export class LobbyPresenceClient {
   /** Whether this client joined using a server-issued private-room invitation. */
   get joinedWithPrivateInvitation(): boolean {
     return Boolean(this.invitationCode);
+  }
+
+  get coopSession(): LobbyCoopSession | null {
+    return this.activeCoopSession;
   }
 
   get isConnecting(): boolean {
@@ -390,6 +481,9 @@ export class LobbyPresenceClient {
   }
 
   leave(): void {
+    if (this.activeCoopSession?.selfJoined) {
+      this.send({ type: 'coop-leave', sessionId: this.activeCoopSession.sessionId });
+    }
     this.rejectInviteAction(new Error("Lobby connection was closed."));
     this.invitationCode = null;
     this.shouldReconnect = false;
@@ -436,24 +530,40 @@ export class LobbyPresenceClient {
       return;
     }
 
+    if (message.type === 'coop-session-state') {
+      const session = normalizeLobbyCoopSession(message.session);
+      if (message.session !== null && !session) {
+        this.callbacks.onError?.('The co-op session state returned by the server is invalid.');
+        return;
+      }
+      this.activeCoopSession = session;
+      this.callbacks.onCoopSession?.(session);
+      return;
+    }
+
     if (message.type === 'lobby-joined') {
       if (message.worldId !== CENTRAL_LOBBY_WORLD_ID || message.roomId !== this.lobbyRoomId ||
-          typeof message.playerId !== 'string' || !Array.isArray(message.players)) {
+          typeof message.playerId !== 'string' || !Array.isArray(message.players) ||
+          !Number.isInteger(message.x) || (message.x as number) < 0 || (message.x as number) >= CENTRAL_LOBBY_WIDTH ||
+          !Number.isInteger(message.y) || (message.y as number) < 0 || (message.y as number) >= CENTRAL_LOBBY_HEIGHT) {
         this.rejectPendingJoin(new Error('The online lobby returned an invalid response.'));
         return;
       }
       this.playerId = message.playerId;
+      const authoritativePosition = { x: message.x as number, y: message.y as number };
+      this.lastPosition = authoritativePosition;
       this.playersById.clear();
-      this.playersById.set(this.playerId, {
+      const selfPlayer: LobbyPlayer = {
         id: this.playerId,
-        accountId: typeof message.accountId === "string" && /^pw_[0-9a-f]{32}$/.test(message.accountId)
-          ? message.accountId
-          : undefined,
         displayName: this.displayName,
-        x: this.lastPosition?.x ?? 24,
-        y: this.lastPosition?.y ?? 18,
+        x: authoritativePosition.x,
+        y: authoritativePosition.y,
         self: true
-      });
+      };
+      if (typeof message.accountId === "string" && /^pw_[0-9a-f]{32}$/.test(message.accountId)) {
+        selfPlayer.accountId = message.accountId;
+      }
+      this.playersById.set(this.playerId, selfPlayer);
       for (const rawPlayer of message.players) {
         const player = normalizeLobbyPlayer(rawPlayer);
         if (player) this.playersById.set(player.id, player);
@@ -587,6 +697,40 @@ export class LobbyPresenceClient {
     await this.requestInviteAction("room-public", { type: "make-room-public" });
   }
 
+  createCoopSession(activityId: LobbyCoopActivityId): void {
+    if (!this.isConnected) {
+      this.callbacks.onError?.('Join the shared lobby before starting a co-op activity.');
+      return;
+    }
+    this.send({ type: 'coop-create', activityId });
+  }
+
+  joinCoopSession(): void {
+    if (!this.isConnected || !this.activeCoopSession) return;
+    this.send({ type: 'coop-join', sessionId: this.activeCoopSession.sessionId });
+  }
+
+  setCoopReady(ready: boolean): void {
+    if (!this.isConnected || !this.activeCoopSession?.selfJoined) return;
+    this.send({ type: 'coop-ready', sessionId: this.activeCoopSession.sessionId, ready });
+  }
+
+  contributeCoopObjective(objectiveId: string): void {
+    if (!this.isConnected || !this.activeCoopSession?.selfJoined ||
+        !/^[a-z0-9-]{3,48}$/.test(objectiveId)) return;
+    this.send({ type: 'coop-objective', sessionId: this.activeCoopSession.sessionId, objectiveId });
+  }
+
+  leaveCoopSession(): void {
+    if (!this.isConnected || !this.activeCoopSession?.selfJoined) return;
+    this.send({ type: 'coop-leave', sessionId: this.activeCoopSession.sessionId });
+  }
+
+  cancelCoopSession(): void {
+    if (!this.isConnected || !this.activeCoopSession?.isHost) return;
+    this.send({ type: 'coop-cancel', sessionId: this.activeCoopSession.sessionId });
+  }
+
   updateBlockedAccountIds(accountIds: string[]): void {
     const valid = Array.isArray(accountIds)
       ? [...new Set(accountIds.filter((id) => typeof id === "string" && /^pw_[0-9a-f]{32}$/.test(id)))].slice(0, 500)
@@ -652,6 +796,8 @@ export class LobbyPresenceClient {
   }
 
   private resetPlayers(): void {
+    this.activeCoopSession = null;
+    this.callbacks.onCoopSession?.(null);
     this.playerId = null;
     this.lobbyRoomId = null;
     this.playersById.clear();
