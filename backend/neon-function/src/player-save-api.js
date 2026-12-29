@@ -205,6 +205,181 @@ function isValidPlayerCharacterCollection(value, activeId) {
   return activeId === null || (typeof activeId === "string" && ids.includes(activeId));
 }
 
+const NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION = 1;
+const MAX_NEXUS_WORLD_SYSTEMS_BYTES = 384 * 1024;
+const WORLDSEED_PLOT_IDS = new Set([
+  "worldseed-bed-01", "worldseed-bed-02", "worldseed-bed-03",
+  "worldseed-bed-04", "worldseed-bed-05", "worldseed-bed-06"
+]);
+const WORLDSEED_SPECIES_IDS = new Set([
+  "lumen-petal", "moon-bloom", "resonance-vine", "stardust-orchid",
+  "glass-daisy", "aurora-bloom", "echo-orchid"
+]);
+const NEXUS_ACTIVITY_IDS = new Set([
+  "greet-resident", "companion-date", "coffee-chat", "picnic-together",
+  "stroll-together", "dance-together", "write-a-letter", "browse-shops",
+  "deliver-parcel", "ride-transit", "taste-street-food", "visit-hidden-shop",
+  "decorate-home", "cook-together", "read-together", "care-for-pet",
+  "tea-at-home", "photo-walk", "short-clip-remix", "reaction-photo",
+  "duet-performance", "fashion-lookbook", "tend-worldseed", "crossbreed-worldseed",
+  "butterfly-watch", "pond-fishing", "echo-creature-care", "stargazing",
+  "arcade-round", "karaoke", "board-game", "baking-contest", "hidden-object-hunt",
+  "collect-postcards", "museum-donation", "community-cleanup", "flower-arrangement",
+  "craft-furniture", "workshop-production", "cloud-watching"
+]);
+function exactKeys(value, allowed) {
+  return isPlainObject(value) && Object.keys(value).every((key) => allowed.includes(key)) &&
+    allowed.every((key) => Object.prototype.hasOwnProperty.call(value, key));
+}
+function isStableWorldSystemId(value) {
+  return typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,127}$/.test(value);
+}
+function isValidNexusActivityProgress(value) {
+  if (!exactKeys(value, ["schemaVersion", "townDate", "missions"]) ||
+      value.schemaVersion !== 1 || !isCanonicalFarmDay(value.townDate) ||
+      !Array.isArray(value.missions) || value.missions.length < 1 || value.missions.length > 20) return false;
+  const missionIds = new Set();
+  for (const mission of value.missions) {
+    if (!isPlainObject(mission) ||
+        !["id", "activityId", "goal", "distinctTargets", "progress",
+          "completedActionIds", "countedTargetIds", "completed"].every((key) =>
+          key === "distinctTargets" || Object.prototype.hasOwnProperty.call(mission, key)) ||
+        Object.keys(mission).some((key) => ![
+          "id", "activityId", "goal", "distinctTargets", "progress",
+          "completedActionIds", "countedTargetIds", "completed"
+        ].includes(key)) ||
+        !isStableWorldSystemId(mission.id) || missionIds.has(mission.id) ||
+        typeof mission.activityId !== "string" || !NEXUS_ACTIVITY_IDS.has(mission.activityId) ||
+        !Number.isInteger(mission.goal) || mission.goal < 1 || mission.goal > 64 ||
+        (mission.distinctTargets !== undefined && typeof mission.distinctTargets !== "boolean") ||
+        !Number.isInteger(mission.progress) || mission.progress < 0 || mission.progress > mission.goal ||
+        typeof mission.completed !== "boolean" || mission.completed !== (mission.progress >= mission.goal) ||
+        !Array.isArray(mission.completedActionIds) || mission.completedActionIds.length > 64 ||
+        !mission.completedActionIds.every(isStableWorldSystemId) ||
+        new Set(mission.completedActionIds).size !== mission.completedActionIds.length ||
+        !Array.isArray(mission.countedTargetIds) || mission.countedTargetIds.length > 64 ||
+        !mission.countedTargetIds.every(isStableWorldSystemId) ||
+        new Set(mission.countedTargetIds).size !== mission.countedTargetIds.length ||
+        mission.progress !== mission.completedActionIds.length ||
+        (mission.distinctTargets === true && mission.progress !== mission.countedTargetIds.length) ||
+        (mission.distinctTargets !== true && mission.countedTargetIds.length !== 0)) return false;
+    missionIds.add(mission.id);
+  }
+  return true;
+}
+function isValidWorldseedGarden(value) {
+  if (!exactKeys(value, ["schemaVersion", "plots", "unlockedSpecies"]) ||
+      value.schemaVersion !== 1 || !isPlainObject(value.plots) ||
+      Object.keys(value.plots).length !== WORLDSEED_PLOT_IDS.size ||
+      !Array.isArray(value.unlockedSpecies) || value.unlockedSpecies.length > WORLDSEED_SPECIES_IDS.size ||
+      !value.unlockedSpecies.every((id) => typeof id === "string" && WORLDSEED_SPECIES_IDS.has(id)) ||
+      new Set(value.unlockedSpecies).size !== value.unlockedSpecies.length ||
+      [...WORLDSEED_PLOT_IDS].some((id) => !Object.prototype.hasOwnProperty.call(value.plots, id)) ||
+      Object.keys(value.plots).some((id) => !WORLDSEED_PLOT_IDS.has(id))) return false;
+  for (const [id, plot] of Object.entries(value.plots)) {
+    if (!exactKeys(plot, ["id", "speciesId", "plantedAt", "lastWateredAt", "growthMinutesAccrued"]) &&
+        !(isPlainObject(plot) && exactKeys(plot, [
+          "id", "speciesId", "plantedAt", "lastWateredAt", "growthMinutesAccrued", "hybridParents"
+        ]))) return false;
+    if (plot.id !== id ||
+        !(plot.speciesId === null || (typeof plot.speciesId === "string" && WORLDSEED_SPECIES_IDS.has(plot.speciesId))) ||
+        !(plot.plantedAt === null || (typeof plot.plantedAt === "string" && Number.isFinite(Date.parse(plot.plantedAt)))) ||
+        !(plot.lastWateredAt === null || (typeof plot.lastWateredAt === "string" && Number.isFinite(Date.parse(plot.lastWateredAt)))) ||
+        !Number.isFinite(plot.growthMinutesAccrued) || plot.growthMinutesAccrued < 0 || plot.growthMinutesAccrued > 10_000_000 ||
+        (plot.speciesId === null && (plot.plantedAt !== null || plot.lastWateredAt !== null)) ||
+        (plot.speciesId !== null && (plot.plantedAt === null || plot.lastWateredAt === null)) ||
+        (plot.hybridParents !== undefined && (!Array.isArray(plot.hybridParents) ||
+          plot.hybridParents.length !== 2 ||
+          !plot.hybridParents.every((parent) => typeof parent === "string" && WORLDSEED_SPECIES_IDS.has(parent))))) return false;
+  }
+  return true;
+}
+function safeCreatorId(value) {
+  return typeof value === "string" && /^[a-z0-9][a-z0-9_-]{2,63}$/i.test(value);
+}
+function safeCreatorDate(value) {
+  return typeof value === "string" && value.length <= 64 && Number.isFinite(Date.parse(value));
+}
+function safeCreatorText(value, max, required = true) {
+  return typeof value === "string" && value.length <= max && (!required || value.trim().length > 0);
+}
+function validVisibility(value) {
+  return value === "private" || value === "friends" || value === "public";
+}
+function isValidNexusCreatorStudio(value) {
+  if (!exactKeys(value, ["schemaVersion", "photos", "albums", "clips", "lookbooks"]) ||
+      value.schemaVersion !== 1 || !Array.isArray(value.photos) || value.photos.length > 300 ||
+      !Array.isArray(value.albums) || value.albums.length > 40 ||
+      !Array.isArray(value.clips) || value.clips.length > 30 ||
+      !Array.isArray(value.lookbooks) || value.lookbooks.length > 60) return false;
+  const photoIds = new Set();
+  for (const photo of value.photos) {
+    if (!exactKeys(photo, ["id", "worldId", "sceneId", "capturedAt", "poseId", "outfitId", "caption", "visibility"]) ||
+        !safeCreatorId(photo.id) || photoIds.has(photo.id) ||
+        !safeCreatorId(photo.worldId) || !safeCreatorId(photo.sceneId) ||
+        !safeCreatorId(photo.poseId) || !safeCreatorId(photo.outfitId) ||
+        !safeCreatorDate(photo.capturedAt) || !safeCreatorText(photo.caption, 240, false) ||
+        !validVisibility(photo.visibility)) return false;
+    photoIds.add(photo.id);
+  }
+  const albumIds = new Set();
+  for (const album of value.albums) {
+    if (!exactKeys(album, ["id", "title", "assetIds", "createdAt", "visibility"]) ||
+        !safeCreatorId(album.id) || albumIds.has(album.id) ||
+        !safeCreatorText(album.title, 64) || !Array.isArray(album.assetIds) ||
+        album.assetIds.length < 1 || album.assetIds.length > 60 ||
+        !album.assetIds.every((id) => typeof id === "string" && photoIds.has(id)) ||
+        new Set(album.assetIds).size !== album.assetIds.length ||
+        !safeCreatorDate(album.createdAt) || !validVisibility(album.visibility)) return false;
+    albumIds.add(album.id);
+  }
+  const clipIds = new Set();
+  for (const clip of value.clips) {
+    if (!exactKeys(clip, ["id", "title", "templateId", "sceneIds", "soundCueIds", "durationSeconds", "visibility", "createdAt"]) ||
+        !safeCreatorId(clip.id) || clipIds.has(clip.id) ||
+        !safeCreatorText(clip.title, 64) || !safeCreatorId(clip.templateId) ||
+        !Array.isArray(clip.sceneIds) || clip.sceneIds.length < 1 || clip.sceneIds.length > 8 ||
+        !clip.sceneIds.every(safeCreatorId) || new Set(clip.sceneIds).size !== clip.sceneIds.length ||
+        !Array.isArray(clip.soundCueIds) || clip.soundCueIds.length > 8 ||
+        !clip.soundCueIds.every(safeCreatorId) ||
+        !Number.isInteger(clip.durationSeconds) || clip.durationSeconds < 5 || clip.durationSeconds > 60 ||
+        !validVisibility(clip.visibility) || !safeCreatorDate(clip.createdAt)) return false;
+    clipIds.add(clip.id);
+  }
+  const lookbookIds = new Set();
+  for (const book of value.lookbooks) {
+    if (!exactKeys(book, ["id", "title", "outfitId", "poseIds", "sceneId", "tags", "createdAt"]) ||
+        !safeCreatorId(book.id) || lookbookIds.has(book.id) ||
+        !safeCreatorText(book.title, 64) || !safeCreatorId(book.outfitId) || !safeCreatorId(book.sceneId) ||
+        !Array.isArray(book.poseIds) || book.poseIds.length < 1 || book.poseIds.length > 12 ||
+        !book.poseIds.every(safeCreatorId) || new Set(book.poseIds).size !== book.poseIds.length ||
+        !Array.isArray(book.tags) || book.tags.length > 12 ||
+        !book.tags.every((tag) => safeCreatorText(tag, 24)) || !safeCreatorDate(book.createdAt)) return false;
+    lookbookIds.add(book.id);
+  }
+  return true;
+}
+function isValidNexusWorldSystems(value) {
+  if (!exactKeys(value, ["schemaVersion", "activityProgress", "worldseedGarden", "worldseedJournal", "creatorStudio"]) ||
+      value.schemaVersion !== NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION ||
+      !(value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress)) ||
+      !isValidWorldseedGarden(value.worldseedGarden) ||
+      !Array.isArray(value.worldseedJournal) || value.worldseedJournal.length > 128 ||
+      !isValidNexusCreatorStudio(value.creatorStudio)) return false;
+  if (!value.worldseedJournal.every((entry) =>
+    exactKeys(entry, ["speciesId", "harvestedAt", "count"]) &&
+    typeof entry.speciesId === "string" && WORLDSEED_SPECIES_IDS.has(entry.speciesId) &&
+    safeCreatorDate(entry.harvestedAt) && Number.isInteger(entry.count) &&
+    entry.count >= 1 && entry.count <= 10_000)) return false;
+  if (value.schemaVersion === 8 && !isValidNexusWorldSystems(value.worldSystems)) {
+    return { ok: false, message: "Nexus world systems save is invalid." };
+  }
+
+  let serialized;
+  try { serialized = JSON.stringify(value); } catch { return false; }
+  return new TextEncoder().encode(serialized).byteLength <= MAX_NEXUS_WORLD_SYSTEMS_BYTES;
+}
+
 function validateInitialPlayerSaveEconomy(document) {
   if (document.schemaVersion === 2) return { ok: true };
   if (document.schemaVersion === 3 &&
@@ -216,7 +391,7 @@ function validateInitialPlayerSaveEconomy(document) {
       sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE)) {
     return { ok: true };
   }
-  if ((document.schemaVersion === 5 || document.schemaVersion === 6 || document.schemaVersion === 7) &&
+  if ((document.schemaVersion === 5 || document.schemaVersion === 6 || document.schemaVersion === 7 || document.schemaVersion === 8) &&
       sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY) &&
       sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE) &&
       sameJsonValue(document.farm, DEFAULT_PLAYER_FARM)) {
@@ -243,13 +418,15 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
     };
   }
 
-  if (currentVersion === 5 || currentVersion === 6 || currentVersion === 7) {
-    const allowedNextVersions = currentVersion === 5 ? [5, 6, 7] : currentVersion === 6 ? [6, 7] : [7];
+  if (currentVersion === 5 || currentVersion === 6 || currentVersion === 7 || currentVersion === 8) {
+    const allowedNextVersions = currentVersion === 5 ? [5, 6, 7, 8] :
+      currentVersion === 6 ? [6, 7, 8] : currentVersion === 7 ? [7, 8] : [8];
     if (!allowedNextVersions.includes(nextVersion) ||
         !sameJsonValue(currentDocument.estate, nextDocument.estate) ||
         !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
         !sameJsonValue(currentDocument.farm, nextDocument.farm) ||
-        (currentVersion === 6 && nextVersion === 7 && !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock))) {
+        ((currentVersion === 6 && nextVersion >= 7) || (currentVersion >= 7 && nextVersion >= 8)) &&
+          !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock)) {
       return {
         ok: false,
         code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
@@ -317,7 +494,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
 
 export function validatePlayerSaveDocument(value) {
   if (!isPlainObject(value)) return { ok: false, message: "Player save must be a JSON object." };
-  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6 && value.schemaVersion !== 7) {
+  if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6 && value.schemaVersion !== 7 && value.schemaVersion !== 8) {
     return { ok: false, message: "Player save schema version is not supported." };
   }
   if (typeof value.updatedAt !== "string" || !Number.isFinite(Date.parse(value.updatedAt))) {
@@ -384,11 +561,11 @@ export function validatePlayerSaveDocument(value) {
     return { ok: false, message: "Player farm state is invalid." };
   }
 
-  if ((value.schemaVersion === 6 || value.schemaVersion === 7) && !isValidWorldClockState(value.worldClock)) {
+  if ((value.schemaVersion === 6 || value.schemaVersion === 7 || value.schemaVersion === 8) && !isValidWorldClockState(value.worldClock)) {
     return { ok: false, message: "Player WorldClock state is invalid." };
   }
 
-  if (value.schemaVersion === 7 &&
+  if (value.schemaVersion >= 7 &&
       !isValidPlayerCharacterCollection(value.playerCharacters, value.activePlayerCharacterId)) {
     return { ok: false, message: "Player-owned character collection or active character is invalid." };
   }
