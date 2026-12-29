@@ -23,6 +23,20 @@ export interface LobbyCoopObjective {
   complete: boolean;
   selfContributed: boolean;
 }
+/** Bounded exponential reconnect backoff with ±20% jitter after the first attempt. */
+export function calculateLobbyReconnectDelay(
+  attempt: number,
+  random: () => number = Math.random
+): number {
+  const safeAttempt = Number.isSafeInteger(attempt) ? Math.max(0, Math.min(6, attempt)) : 0;
+  const baseDelay = Math.min(500 * (2 ** safeAttempt), 15_000);
+  if (safeAttempt === 0) return baseDelay;
+  const sample = random();
+  const normalized = Number.isFinite(sample) ? Math.max(0, Math.min(1, sample)) : 0.5;
+  const jittered = Math.round(baseDelay * (0.8 + normalized * 0.4));
+  return Math.max(100, Math.min(15_000, jittered));
+}
+
 export interface LobbyCoopSession {
   sessionId: string;
   activityId: LobbyCoopActivityId;
@@ -411,7 +425,7 @@ export class LobbyPresenceClient {
 
   private scheduleReconnect(): void {
     if (!this.shouldReconnect || this.reconnectTimer || !this.lobbyRoomId) return;
-    const delay = Math.min(500 * (2 ** this.reconnectAttempt), 15_000);
+    const delay = calculateLobbyReconnectDelay(this.reconnectAttempt);
     this.reconnectAttempt = Math.min(this.reconnectAttempt + 1, 6);
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
