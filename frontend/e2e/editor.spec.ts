@@ -2244,6 +2244,8 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','1.12');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','4.32');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-source-art-coverage','0/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-renderer','20-unique-2px-pixel-rooms');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-code-blueprint-coverage','20/20');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer','hand-authored-20-pixel-blueprints');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-outdoor-art-mode','code-drawn');
@@ -2459,6 +2461,14 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
       timeout: 15_000
     });
   }
+
+  // Heartroot is a true landmark, so capture it from a camera position beside
+  // its root arch rather than relying on a distant district overview.
+  await moveNexusPreviewTo(page,40,80);
+  await page.locator('#game-canvas canvas').screenshot({
+    path:testInfo.outputPath('nexus-city-heartroot-landmark.png'),
+    timeout:15_000
+  });
 
   // Enter a residential building and verify that its room is independently walkable.
   // Interior motion is temporary and must never change the saved city coordinates.
