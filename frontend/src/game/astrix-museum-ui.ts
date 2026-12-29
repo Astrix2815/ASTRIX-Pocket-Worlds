@@ -11,7 +11,7 @@ import {
 } from './astrix-museum-gallery';
 import { getAstrixCurioExhibits, type AstrixMuseumSnapshot, type AstrixMuseumPublicView } from './astrix-museum-bridge';
 import { getSavedAppLanguage, type AppLanguage } from './language';
-import { getMuseumCopy } from './museum-localization';
+import { getMuseumCopy, getMuseumGalleryTitle } from './museum-localization';
 
 const LEGACY_STORAGE_PREFIX = 'astrix:museum-gallery:v1:';
 
@@ -110,6 +110,8 @@ function mountAstrixMuseumVisitorUi(root: ParentNode): void {
     if (eyebrow) eyebrow.textContent = copy.publicEyebrow;
     if (subtitle) subtitle.textContent = copy.publicSubtitle;
     if (title) title.textContent = copy.title;
+    const footnote = dialog.querySelector<HTMLElement>(".play-museum-footnote");
+    if (footnote) footnote.textContent = copy.publicFootnote;
     close.setAttribute("aria-label", copy.closePublic);
     if (!view) status.textContent = copy.loadingPublic;
     else render();
@@ -123,7 +125,7 @@ function mountAstrixMuseumVisitorUi(root: ParentNode): void {
       const section = document.createElement("section");
       section.className = "play-museum-public-gallery";
       const title = document.createElement("h3");
-      title.textContent = gallery.title;
+      title.textContent = getMuseumGalleryTitle(activeMuseumLanguage, gallery.title);
       const exhibits = document.createElement("div");
       exhibits.className = "play-museum-public-exhibits";
       if (gallery.exhibits.length === 0) {
@@ -209,6 +211,9 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     if (ownedHelp) ownedHelp.textContent = copy.choose;
     if (exhibitionHeading) exhibitionHeading.textContent = copy.exhibition;
     if (footnote) footnote.textContent = copy.ownerFootnote;
+    dialog.querySelector<HTMLElement>('[aria-label="Museum galleries"]')?.setAttribute("aria-label", copy.galleries);
+    dialog.querySelector<HTMLElement>('[aria-label="Owned Curios"]')?.setAttribute("aria-label", copy.owned);
+    dialog.querySelector<HTMLElement>('[aria-label="Exhibition pedestals"]')?.setAttribute("aria-label", copy.exhibition);
     if (!snapshot && !busy) status.textContent = copy.intro;
     account.textContent = snapshot ? copy.linkedAccount(snapshot.accountLinkId.slice(0, 8)) : copy.accountStart;
     close.setAttribute("aria-label", copy.close);
@@ -249,7 +254,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     ui.rooms.replaceChildren();
     for (const view of views) {
       const button = createButton(
-        view.definition.title + ' · ' + view.displayedCount + '/' + view.definition.capacity,
+        getMuseumGalleryTitle(activeMuseumLanguage, view.definition.title) + ' · ' + view.displayedCount + '/' + view.definition.capacity,
         'museum-room' + (view.definition.id === active.definition.id ? ' is-active' : '')
       );
       button.setAttribute('aria-pressed', String(view.definition.id === active.definition.id));
