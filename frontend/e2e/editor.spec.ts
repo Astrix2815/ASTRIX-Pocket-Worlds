@@ -2721,7 +2721,7 @@ test('plants, waters over two town days and harvests the garden planter',async({
 
 test('Worldseed Garden plants into Player Save v8 and survives a reload', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.clock.setFixedTime(new Date('2026-12-29T05:00:00.000Z'));
+  await page.clock.setFixedTime(new Date('2027-03-20T08:00:00.000Z'));
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true', { timeout: 30_000 });
   await page.locator('#app-language-select').selectOption('en');
