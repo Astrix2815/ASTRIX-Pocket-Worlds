@@ -127,6 +127,56 @@ test("v8 Museum layouts allow canonical Curio pedestal placements only", () => {
   assert.equal(validatePlayerSaveDocument(duplicateAccount).ok, false);
 });
 
+test("v8 Worldseed accepts only canonical six-plot gardens and authentic hybrid ancestry", () => {
+  const valid = playerSave(8);
+  const garden = valid.worldSystems.worldseedGarden;
+
+  const missingStarter = structuredClone(valid);
+  missingStarter.worldSystems.worldseedGarden.unlockedSpecies = ["lumen-petal"];
+  assert.equal(validatePlayerSaveDocument(missingStarter).ok, false);
+
+  const noncanonicalDate = structuredClone(valid);
+  noncanonicalDate.worldSystems.worldseedGarden.plots["worldseed-bed-01"] = {
+    id: "worldseed-bed-01",
+    speciesId: "lumen-petal",
+    plantedAt: "2026-12-29T03:00:00Z",
+    lastWateredAt: "2026-12-29T03:00:00Z",
+    growthMinutesAccrued: 0
+  };
+  assert.equal(validatePlayerSaveDocument(noncanonicalDate).ok, false);
+
+  const forgedHybrid = structuredClone(valid);
+  forgedHybrid.worldSystems.worldseedGarden.unlockedSpecies.push("aurora-bloom");
+  forgedHybrid.worldSystems.worldseedGarden.plots["worldseed-bed-01"] = {
+    id: "worldseed-bed-01",
+    speciesId: "aurora-bloom",
+    plantedAt: "2026-12-29T03:00:00.000Z",
+    lastWateredAt: "2026-12-29T03:00:00.000Z",
+    growthMinutesAccrued: 0,
+    hybridParents: ["moon-bloom", "glass-daisy"]
+  };
+  assert.equal(validatePlayerSaveDocument(forgedHybrid).ok, false);
+
+  const validHybrid = structuredClone(valid);
+  validHybrid.worldSystems.worldseedGarden.unlockedSpecies.push("aurora-bloom");
+  validHybrid.worldSystems.worldseedGarden.plots["worldseed-bed-01"] = {
+    id: "worldseed-bed-01",
+    speciesId: "aurora-bloom",
+    plantedAt: "2026-12-29T03:00:00.000Z",
+    lastWateredAt: "2026-12-29T03:00:00.000Z",
+    growthMinutesAccrued: 0,
+    hybridParents: ["lumen-petal", "moon-bloom"]
+  };
+  assert.equal(validatePlayerSaveDocument(validHybrid).ok, true);
+
+  const invalidJournal = structuredClone(valid);
+  invalidJournal.worldSystems.worldseedJournal = [{
+    speciesId: "moon-bloom", harvestedAt: "2026-12-29T03:00:00Z", count: 1
+  }];
+  assert.equal(validatePlayerSaveDocument(invalidJournal).ok, false);
+  assert.equal(Object.keys(garden.plots).length, 6);
+});
+
 test("validates legacy v2-v7 and complete v8 Player Save documents", () => {
   assert.equal(validatePlayerSaveDocument(playerSave(2)).ok, true);
   assert.equal(validatePlayerSaveDocument(playerSave(3)).ok, true);
