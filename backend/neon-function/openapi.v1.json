@@ -26,6 +26,12 @@
     },
     {
       "name": "Owner administration"
+    },
+    {
+      "name": "ASTRIX Museum"
+    },
+    {
+      "name": "ASTRIX Arcade"
     }
   ],
   "paths": {
@@ -1114,6 +1120,381 @@
           }
         }
       }
+    },
+    "/api/v1/pocket-worlds/museum/snapshot": {
+      "get": {
+        "tags": [
+          "ASTRIX Museum"
+        ],
+        "operationId": "getAstrixMuseumSnapshot",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed, verified, Curio-only ownership snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AstrixMuseumSnapshot"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Pocket Worlds sign-in required"
+          },
+          "409": {
+            "description": "Discord account must be linked"
+          },
+          "503": {
+            "description": "Bridge not configured or upstream unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/pocket-worlds/museum/share": {
+      "post": {
+        "tags": [
+          "ASTRIX Museum"
+        ],
+        "operationId": "createAstrixMuseumVisitorShare",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MuseumShareCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "One-time raw visitor token; token hash only is stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuseumShareCreation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid placements"
+          },
+          "401": {
+            "description": "Pocket Worlds sign-in required"
+          },
+          "409": {
+            "description": "Ownership changed or active share limit reached"
+          },
+          "503": {
+            "description": "Museum service unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/pocket-worlds/museum/shares": {
+      "get": {
+        "tags": [
+          "ASTRIX Museum"
+        ],
+        "operationId": "listAstrixMuseumVisitorShares",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner's visitor shares",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "shares"
+                  ],
+                  "properties": {
+                    "shares": {
+                      "type": "array",
+                      "maxItems": 10,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "shareId",
+                          "createdAt",
+                          "expiresAt",
+                          "revokedAt"
+                        ],
+                        "properties": {
+                          "shareId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "revokedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Pocket Worlds sign-in required"
+          }
+        }
+      }
+    },
+    "/api/v1/pocket-worlds/museum/shares/{shareId}": {
+      "parameters": [
+        {
+          "name": "shareId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "delete": {
+        "tags": [
+          "ASTRIX Museum"
+        ],
+        "operationId": "revokeAstrixMuseumVisitorShare",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Visitor link revoked"
+          },
+          "401": {
+            "description": "Pocket Worlds sign-in required"
+          },
+          "404": {
+            "description": "Share not found, not owned, or already revoked"
+          }
+        }
+      }
+    },
+    "/api/v1/pocket-worlds/museum/shares/revoke-all": {
+      "post": {
+        "tags": [
+          "ASTRIX Museum"
+        ],
+        "operationId": "revokeAllAstrixMuseumVisitorShares",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "All active visitor links for this owner were revoked"
+          },
+          "401": {
+            "description": "Pocket Worlds sign-in required"
+          }
+        }
+      }
+    },
+    "/api/v1/pocket-worlds/museum/visitor/{token}": {
+      "parameters": [
+        {
+          "name": "token",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "ASTRIX Museum"
+        ],
+        "operationId": "getPublicAstrixMuseumVisitorView",
+        "responses": {
+          "200": {
+            "description": "Read-only public snapshot with selected Curios only.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MuseumSharePublicSnapshot"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invalid, expired or revoked link"
+          },
+          "503": {
+            "description": "Visitor service unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/pocket-worlds/arcade/session": {
+      "get": {
+        "tags": [
+          "ASTRIX Arcade"
+        ],
+        "operationId": "resumeAstrixArcadeSession",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current Python Bot game session, if present.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AstrixArcadeWebSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Pocket Worlds sign-in required"
+          },
+          "503": {
+            "description": "Bot bridge unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ASTRIX Arcade"
+        ],
+        "operationId": "createAstrixArcadeSession",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AstrixArcadeCreateSession"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing or newly created canonical Bot session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AstrixArcadeWebSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported game or difficulty"
+          },
+          "401": {
+            "description": "Pocket Worlds sign-in required"
+          },
+          "409": {
+            "description": "An active run already exists"
+          },
+          "503": {
+            "description": "Bot bridge unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/pocket-worlds/arcade/action": {
+      "post": {
+        "tags": [
+          "ASTRIX Arcade"
+        ],
+        "operationId": "actOnAstrixArcadeSession",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AstrixArcadeAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated Bot-owned session state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AstrixArcadeWebSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid action payload"
+          },
+          "401": {
+            "description": "Pocket Worlds sign-in required"
+          },
+          "404": {
+            "description": "Session or action not found"
+          },
+          "503": {
+            "description": "Bot bridge unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1232,7 +1613,7 @@
       },
       "PlayerSaveDocument": {
         "type": "object",
-        "description": "Player Save v2 through v7. v3 adds inventory v1; v4 adds estate v1; v5 adds Farm v1; v6 adds the deterministic UTC+7 WorldClock; v7 adds a bounded player-owned character collection. Maximum serialized size 512 KiB.",
+        "description": "Player Save v2 through v8. v3 adds inventory v1; v4 adds estate v1; v5 adds Farm v1; v6 adds the deterministic UTC+7 WorldClock; v7 adds up to three player-owned characters; v8 adds validated Nexus world-life, Garden, Creator Studio and Curio Museum gallery layout state. Maximum serialized size 512 KiB.",
         "required": [
           "schemaVersion",
           "updatedAt",
@@ -1250,7 +1631,8 @@
               4,
               5,
               6,
-              7
+              7,
+              8
             ]
           },
           "updatedAt": {
@@ -1284,7 +1666,7 @@
           "worldClock": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Required for schemaVersion 6 and 7. WorldClock v1 stores a simulated UTC instant and fractional real-time tick remainder. The game calendar always projects to UTC+07:00; offline time does not advance.",
+            "description": "Required for schemaVersion 6 through 8. WorldClock v1 stores a simulated UTC instant and fractional real-time tick remainder. The game calendar projects to UTC+07:00; offline time does not advance.",
             "required": [
               "schemaVersion",
               "worldTimeMs",
@@ -1312,7 +1694,8 @@
             }
           },
           "playerCharacters": {
-            "$ref": "#/components/schemas/PlayerCharacterCollection"
+            "$ref": "#/components/schemas/PlayerCharacterCollection",
+            "description": "Required for schemaVersion 7 and 8. Bounded collection of up to three private Player Character records."
           },
           "activePlayerCharacterId": {
             "type": [
@@ -1320,7 +1703,11 @@
               "null"
             ],
             "pattern": "^player_character_[0-9a-f]{16}$",
-            "description": "The selected player-owned character ID, or null to use the default avatar. Must identify a member of playerCharacters."
+            "description": "Required for schemaVersion 7 and 8. Selected player-owned character ID, or null to use the default avatar."
+          },
+          "worldSystems": {
+            "$ref": "#/components/schemas/NexusWorldSystemsSave",
+            "description": "Required for schemaVersion 8. Bounded world-life/Garden/Creator/Museum data. It is player-owned metadata and cannot change server-managed inventory, estate or online economy."
           }
         },
         "allOf": [
@@ -1330,7 +1717,8 @@
                 "schemaVersion": {
                   "enum": [
                     6,
-                    7
+                    7,
+                    8
                   ]
                 }
               },
@@ -1348,7 +1736,10 @@
             "if": {
               "properties": {
                 "schemaVersion": {
-                  "const": 7
+                  "enum": [
+                    7,
+                    8
+                  ]
                 }
               },
               "required": [
@@ -1359,6 +1750,23 @@
               "required": [
                 "playerCharacters",
                 "activePlayerCharacterId"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "schemaVersion": {
+                  "const": 8
+                }
+              },
+              "required": [
+                "schemaVersion"
+              ]
+            },
+            "then": {
+              "required": [
+                "worldSystems"
               ]
             }
           }
@@ -2165,6 +2573,719 @@
             "items": {
               "$ref": "#/components/schemas/PlayerCharacterDocument"
             }
+          }
+        }
+      },
+      "NexusWorldSystemsSave": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Nexus World Systems v1. Maximum 384 KiB; contains bounded activity progress, six Worldseed plots, journal, Creator Studio metadata and up to eight account-bound Museum layouts.",
+        "required": [
+          "schemaVersion",
+          "activityProgress",
+          "worldseedGarden",
+          "worldseedJournal",
+          "creatorStudio",
+          "museumGalleryLayouts"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "activityProgress": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "description": "Bounded daily mission ledger for a canonical town date; action counts and target IDs are validated by the server."
+              }
+            ]
+          },
+          "worldseedGarden": {
+            "$ref": "#/components/schemas/WorldseedGarden"
+          },
+          "worldseedJournal": {
+            "type": "array",
+            "maxItems": 128,
+            "items": {
+              "$ref": "#/components/schemas/WorldseedJournalEntry"
+            }
+          },
+          "creatorStudio": {
+            "$ref": "#/components/schemas/NexusCreatorStudio"
+          },
+          "museumGalleryLayouts": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/AstrixMuseumGalleryLayout"
+            }
+          }
+        }
+      },
+      "WorldseedGarden": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion",
+          "plots",
+          "unlockedSpecies"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "plots": {
+            "type": "object",
+            "description": "Exactly six canonical Nexus City Worldseed plots.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/WorldseedPlot"
+            }
+          },
+          "unlockedSpecies": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 7,
+            "items": {
+              "type": "string",
+              "enum": [
+                "lumen-petal",
+                "moon-bloom",
+                "resonance-vine",
+                "stardust-orchid",
+                "glass-daisy",
+                "aurora-bloom",
+                "echo-orchid"
+              ]
+            }
+          }
+        }
+      },
+      "WorldseedPlot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "speciesId",
+          "plantedAt",
+          "lastWateredAt",
+          "growthMinutesAccrued"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 96
+          },
+          "speciesId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "lumen-petal",
+              "moon-bloom",
+              "resonance-vine",
+              "stardust-orchid",
+              "glass-daisy",
+              "aurora-bloom",
+              "echo-orchid",
+              null
+            ]
+          },
+          "plantedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastWateredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "growthMinutesAccrued": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 525600
+          },
+          "hybridParents": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "WorldseedJournalEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "speciesId",
+          "harvestedAt",
+          "count"
+        ],
+        "properties": {
+          "speciesId": {
+            "type": "string",
+            "enum": [
+              "lumen-petal",
+              "moon-bloom",
+              "resonance-vine",
+              "stardust-orchid",
+              "glass-daisy",
+              "aurora-bloom",
+              "echo-orchid"
+            ]
+          },
+          "harvestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        }
+      },
+      "NexusCreatorStudio": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion",
+          "photos",
+          "albums",
+          "clips",
+          "lookbooks"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "photos": {
+            "type": "array",
+            "maxItems": 300,
+            "items": {
+              "type": "object"
+            }
+          },
+          "albums": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object"
+            }
+          },
+          "clips": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object"
+            }
+          },
+          "lookbooks": {
+            "type": "array",
+            "maxItems": 60,
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "description": "Private creator metadata only. This does not embed/upload photo binary data or render video files."
+      },
+      "AstrixMuseumGalleryLayout": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion",
+          "source",
+          "accountLinkId",
+          "snapshotId",
+          "updatedAt",
+          "placements"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "source": {
+            "type": "string",
+            "const": "astrix-bot-museum"
+          },
+          "accountLinkId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "snapshotId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "placements": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/AstrixMuseumGalleryPlacement"
+            }
+          }
+        }
+      },
+      "AstrixMuseumGalleryPlacement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "canonicalId",
+          "galleryId",
+          "pedestalIndex",
+          "placedAt",
+          "snapshotId"
+        ],
+        "properties": {
+          "canonicalId": {
+            "type": "string",
+            "pattern": "^ASTRIX:CUR-(?:00[1-9]|0[12][0-9]|030)$"
+          },
+          "galleryId": {
+            "type": "string",
+            "enum": [
+              "starbound-atlas",
+              "chronicles-beyond-time",
+              "relics-of-the-abyss",
+              "echoes-of-eternity",
+              "genesis-remnants",
+              "heirlooms-of-the-firmament"
+            ]
+          },
+          "pedestalIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "snapshotId": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "MuseumSharePlacement": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "canonicalId",
+          "galleryId",
+          "pedestalIndex"
+        ],
+        "properties": {
+          "canonicalId": {
+            "type": "string",
+            "pattern": "^ASTRIX:CUR-(?:00[1-9]|0[12][0-9]|030)$"
+          },
+          "galleryId": {
+            "type": "string",
+            "enum": [
+              "starbound-atlas",
+              "chronicles-beyond-time",
+              "relics-of-the-abyss",
+              "echoes-of-eternity",
+              "genesis-remnants",
+              "heirlooms-of-the-firmament"
+            ]
+          },
+          "pedestalIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4
+          }
+        }
+      },
+      "MuseumShareCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "placements"
+        ],
+        "properties": {
+          "placements": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/MuseumSharePlacement"
+            }
+          }
+        }
+      },
+      "MuseumShareCreation": {
+        "type": "object",
+        "required": [
+          "ok",
+          "shareId",
+          "token",
+          "createdAt",
+          "expiresAt",
+          "maxActiveShares"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "shareId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "description": "Shown once to the owner; only its SHA-256 hash is stored."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxActiveShares": {
+            "type": "integer",
+            "const": 5
+          }
+        }
+      },
+      "MuseumSharePublicSnapshot": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schemaVersion",
+          "source",
+          "title",
+          "createdAt",
+          "expiresAt",
+          "galleries"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "source": {
+            "type": "string",
+            "const": "astrix-museum-public-view"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "galleries": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "items"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "maxItems": 5,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "description",
+                      "pedestalIndex"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "pedestalIndex": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 4
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "AstrixArcadeCreateSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "game",
+          "difficulty"
+        ],
+        "properties": {
+          "game": {
+            "type": "string",
+            "enum": [
+              "memory",
+              "cipher",
+              "expedition",
+              "raid"
+            ]
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "initiate",
+              "adept",
+              "expert",
+              "master",
+              "nightmare",
+              "impossible"
+            ]
+          }
+        }
+      },
+      "AstrixArcadeAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runId",
+          "type"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "control",
+              "modal-submit"
+            ]
+          },
+          "actionId": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "values": {
+            "oneOf": [
+              {
+                "type": "array",
+                "maxItems": 30,
+                "items": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              }
+            ]
+          }
+        }
+      },
+      "AstrixArcadeWebSession": {
+        "type": "object",
+        "required": [
+          "runId",
+          "game",
+          "difficulty",
+          "finished",
+          "controls",
+          "notices",
+          "rewardEligible"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "game": {
+            "type": "string",
+            "enum": [
+              "memory",
+              "cipher",
+              "expedition",
+              "raid"
+            ]
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "initiate",
+              "adept",
+              "expert",
+              "master",
+              "nightmare",
+              "impossible"
+            ]
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "abandoned"
+            ]
+          },
+          "controls": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "content",
+                "ephemeral"
+              ],
+              "properties": {
+                "content": {
+                  "type": "string"
+                },
+                "ephemeral": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "rewardEligible": {
+            "type": "boolean",
+            "description": "Bot-authored eligibility flag; Pocket Worlds never calculates or grants Bot rewards."
+          }
+        }
+      },
+      "AstrixMuseumSnapshot": {
+        "type": "object",
+        "required": [
+          "schemaVersion",
+          "source",
+          "accountLinkId",
+          "snapshotId",
+          "generatedAt",
+          "catalogRevision",
+          "ownedItems",
+          "signature"
+        ],
+        "properties": {
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "source": {
+            "type": "string",
+            "const": "astrix-bot-museum"
+          },
+          "accountLinkId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{24}$"
+          },
+          "snapshotId": {
+            "type": "string"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "catalogRevision": {
+            "type": "string"
+          },
+          "ownedItems": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "canonicalId",
+                "name",
+                "kind",
+                "game",
+                "category",
+                "quantity"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "canonicalId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "curio"
+                },
+                "game": {
+                  "type": "string",
+                  "const": "ASTRIX"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "const": 1
+                }
+              }
+            }
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
           }
         }
       }

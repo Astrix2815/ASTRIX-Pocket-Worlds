@@ -50,35 +50,57 @@ history.
 - `GET /api/v1/assets/:id` and `DELETE /api/v1/assets/:id`
 - `GET /api/v1/player-save` and `PUT /api/v1/player-save`
 
-### Player Save v5 through v7 (Draft feature branches)
+### Player Save v5 through v8 (Draft feature branches)
 
-Draft PR #112 adds Player Save v5 with a separately validated Farm v1 section.
-Stable planter IDs, crop IDs, the planted town day and watered town days live in
-Farm v1 rather than in the bounded 512-entry `inventory.harvestedNodes` history.
-The v4-to-v5 migration moves only valid legacy planter markers and preserves
-unrelated inventory history, items, estate, profile, NPC bonds, Storybook and
-conversation memory. Online farm/economy actions are server-authored, owner-scoped
-and guarded by the expected save version.
+Player Save v5 adds Farm v1, v6 adds the deterministic UTC+07:00 WorldClock,
+and v7 adds up to three private player-owned characters. Player Save v8 is an
+additive envelope containing the validated `worldSystems` section. It preserves
+the existing profile, Friend Adventure v4, Storybook, NPC chat, inventory,
+estate, Farm v1, WorldClock and Player Character collection.
 
-Draft PR #114 adds Player Save v6 with WorldClock v1. The v5-to-v6 migration
-initializes its simulated instant from the last saved `updatedAt`. The fixed
-UTC+07:00 calendar runs at one in-game minute per active real second, pauses while
-the game is hidden/closed, and supports deliberate sleep to the next town morning.
-Draft PR #116 synchronizes the offline economy panels with that clock and adds
-cozy NPC hangouts, including strolls, tea dates and dancing.
+The v8 `worldSystems` section stores:
+- daily activity progress keyed to the simulated town date;
+- six Worldseed plots, unlocked species and a bounded harvest journal;
+- Creator Studio metadata (photo/album/clip storyboard/lookbook references,
+  not uploaded binary images or rendered video);
+- up to eight account-bound ASTRIX Curio Museum gallery layouts.
 
-Draft PR #118 (stacked on #116) adds Player Save v7 with a player-owned collection
-of up to three validated characters and an optional active character ID. The
-v6-to-v7 migration preserves profile, friend progression, Storybook, NPC chat,
-inventory, estate, Farm v1 and WorldClock v1, and initializes an empty character
-collection. The Neon Function validates the bounded character document, player ID
-namespace, appearance palette/style, multilingual text, and active-ID membership;
-generic Player Save uploads still cannot change server-managed online economy
-sections. The OpenAPI 3.1 schema describes the v7 fields and validation bounds.
+The Neon Function validates the complete v8 document and the nested Friend
+Adventure v4 state. Online inventory, coins, estate, Farm and WorldClock remain
+server-managed; a generic save upload cannot mint rewards or rewrite economy.
+The world systems section is capped at 384 KiB and the complete Player Save at
+512 KiB. Existing cloud sync remains an explicit upload/download flow with
+optimistic version checks; it is not automatic background sync.
 
-All v5-v7 changes are source/CI Draft branches only. They have not been merged,
-deployed to Neon Production, or applied to any hosted player save. Do not run a
-production migration or deploy the Function as part of these Draft PRs.
+All Player Save v5-v8 features in the current stack are still draft source/CI
+branches. The v8 envelope does not require a new Neon table or migration because
+the existing `pocket_player_saves.document` column stores the validated JSONB.
+
+### ASTRIX Museum and Astral Arcade bridge (Draft feature branch)
+
+The Museum owner API uses `GET /api/v1/pocket-worlds/museum/snapshot` to load
+a signed Curio-only Bot snapshot. Public visitor links are created with
+`POST /api/v1/pocket-worlds/museum/share`, listed with
+`GET /api/v1/pocket-worlds/museum/shares`, revoked individually with
+`DELETE /api/v1/pocket-worlds/museum/shares/{shareId}`, or revoked together
+with `POST /api/v1/pocket-worlds/museum/shares/revoke-all`. A visitor opens
+`GET /api/v1/pocket-worlds/museum/visitor/{token}` without an account session.
+Tokens are random 256-bit values; only SHA-256 hashes are stored. Links expire
+after seven days and each owner may hold at most five active links.
+
+The Arcade browser adapter proxies to the existing ASTRIX Python game engine:
+`POST|GET /api/v1/pocket-worlds/arcade/session` creates/resumes a run and
+`POST /api/v1/pocket-worlds/arcade/action` forwards a validated control or
+modal submission. Neon Managed Auth resolves the linked Discord provider ID
+server-side. Pocket Worlds never accepts a client-supplied score or grants Bot
+AP/items. A pending modal is process-memory state in the Bot adapter and may
+need reopening after a Bot restart.
+
+Both bridges require the Bot PR #482 release, shared server-only
+`POCKET_WORLDS_BRIDGE_TOKEN`, private HTTPS `ASTRIX_BOT_INTERNAL_URL`,
+and reviewed migrations `0008_astrix_museum_identity.sql` and
+`0009_museum_public_shares.sql`. These production migrations/secrets have
+not been applied/configured by this feature work.
 - `GET /api/v1/moderation/identity` (register/retrieve the authenticated player's opaque public ID)
 - `GET|POST|DELETE /api/v1/moderation/blocks`
 - `POST /api/v1/moderation/reports`

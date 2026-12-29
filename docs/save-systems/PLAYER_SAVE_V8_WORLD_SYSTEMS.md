@@ -28,14 +28,17 @@ The Neon Function validates every Friend Adventure v4 field and daily ledger, ac
 
 Generic client writes cannot change server-managed inventory, coins, estate, Farm v1 or the WorldClock. A v7-to-v8 migration must preserve all those sections byte-for-byte. A v8 update may modify only validated player-owned non-economy sections. Economy mutations still go through the existing server-authored estate/inventory transactions.
 
-## Current limitations
+## Current limitations and release gates
 
-- World systems now travel with the explicitly uploaded/downloaded cloud Player Save, but there is no automatic background sync.
-- Activity progress remains informational and does not grant rewards.
+- World systems travel with the explicitly uploaded/downloaded cloud Player Save, but there is no automatic background sync.
+- Daily activity progress is saved by town date; it does not currently grant daily rewards. Co-op session check-ins synchronize across authenticated players but are self-reported coordination, not proof of in-game actions, and grant no AP/items.
 - Worldseed harvest journal entries do not mint Pocket Inventory items or currencies.
-- Creator records are metadata, not uploaded photo files or rendered videos.
-- Museum placements remain scoped to the linked ASTRIX Curio account and local layout until a separate visitor/profile model is designed.
-- Co-op shared objectives and synchronized server-side task progress remain separate work.
+- Creator Studio records are metadata and lookbook/storyboard references, not uploaded photo binaries or rendered video files.
+- Museum owner layouts are saved in Player Save v8 and transferred by explicit cloud sync. Read-only public visitor links are implemented in draft PR #156 (seven-day expiry, five active links per owner, revoke-one/revoke-all); production still requires the reviewed migrations and Bot/Neon secrets.
+- Astral Arcade includes a browser UI backed by the existing Python Bot game engine. The Bot remains authoritative for gameplay, anti-repeat rules, score, AP and reward eligibility. A pending modal is held in Bot process memory and may need reopening after a Bot restart.
+- The six internal Nexus realms have separate travel/world-clock/position state. Their maps, activity content and art still need final visual review; six-realm travel does not imply every realm's planned gameplay systems are complete.
+- NPC art atlases compile for all 80 identities, but only 35/80 source rigs are currently enabled in Nexus City. The other 45 use the native identity renderer pending source mapping/review. The latest art build report also finds 20/80 Magnific sheets with incomplete authored expression/action frames; fallback frames are safe same-character placeholders, not completed animation sets.
+- Production use still requires merge/release of the Pocket Worlds feature chain, Bot PR #482, review/application of migrations 0008/0009, configuration of server-only bridge secrets, authenticated end-to-end smoke tests and screenshot review.
 
 ## Tests
 
