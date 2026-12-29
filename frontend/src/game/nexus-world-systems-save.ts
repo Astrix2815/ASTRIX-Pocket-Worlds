@@ -65,8 +65,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isActivityProgressOrNull(value: unknown): boolean {
-  return value === null || isValidNexusActivityProgress(value);
+function isDailyBoardProgressOrNull(value: unknown): boolean {
+  return value === null || (
+    isValidNexusActivityProgress(value) &&
+    value.missions.every((mission) => mission.id.startsWith('daily-' + value.townDate + '-'))
+  );
+}
+
+function isWorldLifeProgressOrNull(value: unknown): boolean {
+  return value === null || (
+    isValidNexusActivityProgress(value) &&
+    value.missions.length === WORLD_LIFE_MISSION_IDS.size &&
+    value.missions.every((mission) => WORLD_LIFE_MISSION_IDS.has(mission.id))
+  );
 }
 
 function hasValidWorldSystemsContent(value: Record<string, unknown>): boolean {
@@ -115,9 +126,9 @@ function hasValidWorldSystemsContent(value: Record<string, unknown>): boolean {
 /** Current schema: activity progress is partitioned by feature owner. */
 export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorldSystemsSave {
   if (!isRecord(value) || value.schemaVersion !== NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA ||
-      !isActivityProgressOrNull(value.activityProgress) ||
-      !isActivityProgressOrNull(value.worldLifeProgress) ||
-      !isActivityProgressOrNull(value.legacyActivityProgress) ||
+      !isDailyBoardProgressOrNull(value.activityProgress) ||
+      !isWorldLifeProgressOrNull(value.worldLifeProgress) ||
+      !(value.legacyActivityProgress === null || isValidNexusActivityProgress(value.legacyActivityProgress)) ||
       Object.keys(value).some((key) => ![
         'schemaVersion', 'activityProgress', 'worldLifeProgress', 'legacyActivityProgress',
         'worldseedGarden', 'worldseedJournal', 'creatorStudio', 'museumGalleryLayouts'
@@ -129,7 +140,7 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
 /** Schema v1 had one shared activityProgress field; detect its owner before splitting it. */
 function isValidLegacyNexusWorldSystemsSave(value: unknown): value is Record<string, unknown> {
   if (!isRecord(value) || value.schemaVersion !== 1 ||
-      !isActivityProgressOrNull(value.activityProgress) ||
+      !(value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress)) ||
       Object.keys(value).some((key) => ![
         'schemaVersion', 'activityProgress', 'worldseedGarden', 'worldseedJournal',
         'creatorStudio', 'museumGalleryLayouts'
