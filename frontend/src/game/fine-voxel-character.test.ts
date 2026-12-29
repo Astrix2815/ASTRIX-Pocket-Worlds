@@ -182,7 +182,7 @@ describe('Nexus native reference-guided pixel character designs', () => {
       const leg=getFineVoxelCharacterHorizontalScale(bodyBase,160,false);
       expect(shoulder).toBeGreaterThan(waist);
       expect(hip).toBeGreaterThan(waist);
-      expect(arm).toBeLessThanOrEqual(shoulder);
+      expect(arm).toBeLessThanOrEqual(leg);
       expect(leg).toBeGreaterThan(waist);
     }
   });

@@ -178,3 +178,8 @@ The latest exact-HEAD desktop/mobile screenshots must still be visually reviewed
 ## 2026-12-29 CI #2644 correction — profile contract and fixed canvas bounds
 
 The first segmented silhouette implementation exposed two constraints in CI: output tests caught the player sprite reaching 17px on one direction, and a raster-bin profile assertion was measuring mixed block edges rather than the intended waist. The renderer now clamps every mirrored/leaning rectangle to the exact 128-unit source canvas before mapping to the 16px footprint. Shoulder/waist/hip scale selection is exposed as a pure profile helper and tested for petite, standard and tall bodies. The shared 16×32 canvas and player-footprint assertion remain unchanged; no canvas size or character identity was altered.
+
+
+## 2026-12-29 CI #2646 footprint fix
+
+The exact 16px player-grid test caught the rear cyber clasp extending 2px beyond the shared canvas after the wider NPC silhouette pass. The clasp is now inset while preserving its cyan/violet design. The profile contract compares arm and leg multipliers on their different authored source widths; the original player 16×32 footprint assertion remains unchanged and strict.
