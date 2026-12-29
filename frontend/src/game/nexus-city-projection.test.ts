@@ -237,8 +237,8 @@ describe('Nexus City soft-isometric projection', () => {
         }
       }
     }
-    expect(grassClusterRoots).toBeGreaterThan(150);
-    expect(flowerCentres).toBeGreaterThan(15);
+    expect(grassClusterRoots).toBeGreaterThan(350);
+    expect(flowerCentres).toBeGreaterThan(50);
   });
 
   it('keeps grass one continuous seasonal meadow colour while clustering harder materials',()=>{

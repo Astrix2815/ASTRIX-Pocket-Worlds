@@ -505,7 +505,7 @@ export function drawNexusIsoTileTop(
   } else if (visualTile === 'grass') {
     // Larger, grouped tufts give broad meadows a readable natural texture
     // without tinting every tile or making a visible checkerboard.
-    if((seed&7)===0){
+    if((seed&3)===0){
       const clumpX=centerX-16+((seed>>>3)&7)*2;
       const clumpY=centerY-5+((seed>>>8)&3)*2;
       const clumpPalette:readonly [number,number,number]=season==='autumn'
@@ -529,7 +529,7 @@ export function drawNexusIsoTileTop(
       pixel(graphics,0xb5d183,tuftX+4,tuftY,2,4,0.76);
     }
     // Small flower beds are more visible than isolated pale flecks at gameplay zoom.
-    if((seed&63)===37){
+    if((seed&31)===21){
       const bloomX=centerX+5+((seed>>>12)&3)*2;
       const bloomY=centerY-4+((seed>>>16)&3)*2;
       const petal=season==='autumn'?0xd88c46:season==='winter'?0xe0e7df:season==='spring'?0xe8aabb:0xdca0a6;
@@ -539,7 +539,7 @@ export function drawNexusIsoTileTop(
       pixel(graphics,season==='autumn'?0xffd17a:0xffe3a0,bloomX+2,bloomY+2,2,2,0.98);
       pixel(graphics,season==='winter'?0xf0f2e9:0x5d8847,bloomX+4,bloomY+6,2,2,0.92);
     }
-    if((seed&31)===11){
+    if((seed&15)===11){
       const leafX=centerX+9+((seed>>>11)&3)*2;
       const leafY=centerY+2+((seed>>>17)&1)*2;
       const leaf=season==='autumn'?0xb9853f:season==='winter'?0xdfe5dc:0x5d914e;

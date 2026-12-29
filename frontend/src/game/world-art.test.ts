@@ -154,7 +154,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
       const minX=Math.min(...rectangles.map(([,x])=>x));
       const maxX=Math.max(...rectangles.map(([,x,,width])=>x+width));
       expect(rectangles.length,id+' must contain authored pixel geometry').toBeGreaterThan(40);
-      expect(maxX-minX,id+' must keep a full entrance silhouette').toBeGreaterThanOrEqual(60);
+      expect(maxX-minX,id+' must read as a monumental architectural entrance, not a signboard').toBeGreaterThanOrEqual(112);
       expect(112-minY,id+' must be tall enough to read as a gateway').toBeGreaterThanOrEqual(90);
       expect(maxY,id+' must meet the ground contact line').toBeGreaterThan(120);
       expect(rectangles.every(([,x,y,width,height])=>[x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);

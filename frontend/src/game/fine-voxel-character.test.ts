@@ -157,6 +157,26 @@ describe('Nexus native reference-guided pixel character designs', () => {
     expect(new Set(signatures).size).toBe(8);
   });
 
+  it('widens only the requested native fallback render while keeping the 16px default',()=>{
+    const measureWidth=(horizontalScale:number)=>{
+      const rectangles:Array<[number,number,number,number]>=[];
+      const graphics={
+        fillStyle:()=>undefined,
+        fillRect:(x:number,y:number,width:number,height:number)=>rectangles.push([x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawFineVoxelCharacter(graphics,128,120,getWorldCharacter('npc_mira'),0,'down',{emotion:'neutral'},horizontalScale);
+      const minX=Math.min(...rectangles.map(([x])=>x));
+      const maxX=Math.max(...rectangles.map(([x,,width])=>x+width));
+      return maxX-minX;
+    };
+    const defaultWidth=measureWidth(1);
+    const nexusWidth=measureWidth(1.5);
+    expect(defaultWidth).toBeLessThanOrEqual(16);
+    expect(nexusWidth).toBeGreaterThan(defaultWidth);
+    expect(nexusWidth).toBeLessThanOrEqual(24);
+    expect(measureWidth(Number.NaN)).toBe(defaultWidth);
+  });
+
   it('keeps native fallback torso volume proportionate beside the head at gameplay scale',()=>{
     let colour=0;
     const pixels:Array<[number,number,number,number,number]>=[];

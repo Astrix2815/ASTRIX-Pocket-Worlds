@@ -376,7 +376,8 @@ export function drawFineVoxelCharacter(
   character: FineVoxelCharacter,
   walkFrame = 0,
   facing: ActorFacingDirection = 'down',
-  pose: FineVoxelCharacterPose = {}
+  pose: FineVoxelCharacterPose = {},
+  horizontalOutputScale = 1
 ): void {
   const p = character.palette;
   const idHash = hashIdentity(character.id);
@@ -407,13 +408,18 @@ export function drawFineVoxelCharacter(
   const backFacing = facing === 'up' || facing === 'up-left' || facing === 'up-right';
   const sideFacing = facing === 'left' || facing === 'right';
   const mirror = facing.endsWith('left');
+  const safeHorizontalOutputScale=Number.isFinite(horizontalOutputScale)
+    ? Math.min(1.5,Math.max(1,horizontalOutputScale))
+    : 1;
+  const nativeCanvasWidth=128*safeHorizontalOutputScale;
+  const nativeCanvasCenter=nativeCanvasWidth/2;
   const phase = walkFrame > 0 ? (walkFrame - 1) & 3 : -1;
   const bob = phase === 0 || phase === 2 ? -1 : phase === 1 ? 1 : 0;
   const faceEmotion=pose.emotion??'neutral';
   // Native 128×128 rig: hair starts at y=14, the facial plane is about 20–74,
   // torso/legs continue to y=116, and the foot pivot is fixed at (64,116).
   // Profile tables are promoted from compact authoring units before projection.
-  const x0 = Math.round(centerX - 8);
+  const x0 = Math.round(centerX - 8*safeHorizontalOutputScale);
   // Body height changes below the face plane while the source foot pivot
   // remains at y=116, so every body type stands on the same ground line.
   const footPivotY = 74 + (116 - 74) * bodyScaleY;
@@ -450,10 +456,10 @@ export function drawFineVoxelCharacter(
       const segmentTop=cuts[index]!;
       const segmentBottom=cuts[index+1]!;
       const horizontalScale=getFineVoxelCharacterHorizontalScale(bodyBase,segmentTop,sideLimb);
-      const scaledX=64+(mirroredX-64)*horizontalScale+actionLean;
-      const scaledWidth=sourceWidth*horizontalScale;
+      const scaledX=nativeCanvasCenter+(mirroredX-64)*horizontalScale*safeHorizontalOutputScale+actionLean*safeHorizontalOutputScale;
+      const scaledWidth=sourceWidth*horizontalScale*safeHorizontalOutputScale;
       const clippedLeft=Math.max(0,scaledX);
-      const clippedRight=Math.min(128,scaledX+scaledWidth);
+      const clippedRight=Math.min(nativeCanvasWidth,scaledX+scaledWidth);
       if(clippedRight<=clippedLeft)continue;
       const leftPixel=x0+Math.round(clippedLeft*0.125);
       const rightPixel=x0+Math.round(clippedRight*0.125);

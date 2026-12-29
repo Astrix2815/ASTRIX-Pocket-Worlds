@@ -327,6 +327,34 @@ function drawNexusGateway(
 ): boolean {
   const shadow=0x293b3c;
   const dark=0x292d39;
+  const isNamedDestination=[
+    'genshin','hsr','zzz','wuwa','endfield','storybook','community','voice','creator'
+  ].some(name=>identity.includes(name));
+  if(!isNamedDestination)return false;
+
+  // Monumental shared forecourt and portal frame sit behind each identity
+  // silhouette: broad stepped stonework, paired buttress towers, capitals,
+  // lantern recesses and lintel. These display pixels do not alter collision.
+  oval(graphics,shadow,cx+2,cy+17,116,18,0.28);
+  pixel(graphics,0x454849,cx-60,cy+6,120,12);
+  pixel(graphics,0x938d7b,cx-56,cy+2,112,8);
+  pixel(graphics,0xd0c4a8,cx-52,cy+2,104,2);
+  pixel(graphics,0x665c52,cx-58,cy+12,116,4);
+  pixel(graphics,0x3a3d43,cx-56,cy-88,112,10);
+  pixel(graphics,0xb3a58d,cx-52,cy-86,104,4);
+  pixel(graphics,0xd8c9a7,cx-46,cy-94,92,6);
+  for(const side of [-1,1] as const){
+    const towerX=side<0?cx-54:cx+36;
+    pixel(graphics,0x343c40,towerX,cy-78,18,82);
+    pixel(graphics,0x8a8678,towerX+4,cy-74,10,78);
+    pixel(graphics,0xd0c4a8,towerX+6,cy-70,2,68);
+    pixel(graphics,0x3a3d43,towerX-4,cy-82,26,8);
+    pixel(graphics,0x6c6257,towerX-6,cy-4,30,10);
+    pixel(graphics,0xc3b18b,towerX-2,cy-2,22,4);
+    pixel(graphics,0x6b6960,towerX-2,cy-34,22,12);
+    pixel(graphics,0xe6d6ac,towerX+4,cy-60,10,14);
+    pixel(graphics,0xffe5a1,towerX+6,cy-58,6,8,0.96);
+  }
 
   if(identity.includes('genshin')){
     // Living-tree arch, branch crown and mossy roots.

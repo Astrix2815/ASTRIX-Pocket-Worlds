@@ -2404,7 +2404,8 @@ export class PlayScene extends Phaser.Scene {
         drawPixelCharacter(
           graphic, 0, 0, characterId, 0,
           this.npcFacings.get(decoration.id) ?? 'down',
-          this.getNpcPose(decoration.id)
+          this.getNpcPose(decoration.id),
+          this.getNativeCharacterHorizontalOutputScale()
         );
         graphic.setScale(this.getNativeCharacterPixelScale());
       }
@@ -2635,6 +2636,10 @@ export class PlayScene extends Phaser.Scene {
     };
   }
 
+  private getNativeCharacterHorizontalOutputScale():number {
+    return this.pendingNexusCityAssets ? 1.5 : 1;
+  }
+
   private getNativeCharacterPixelScale():number {
     return this.pendingNexusCityAssets
       ? NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE
@@ -2677,7 +2682,7 @@ export class PlayScene extends Phaser.Scene {
       graphic.clear().setVisible(false);
     } else {
       graphic.setVisible(true).clear();
-      drawPixelCharacter(graphic,0,0,characterId,frame,facing,this.getNpcPose(npcId,frame));
+      drawPixelCharacter(graphic,0,0,characterId,frame,facing,this.getNpcPose(npcId,frame),this.getNativeCharacterHorizontalOutputScale());
     }
     this.updateNpcEmotionFace(npcId,0);
   }

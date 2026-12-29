@@ -183,3 +183,15 @@ The first segmented silhouette implementation exposed two constraints in CI: out
 ## 2026-12-29 CI #2646 footprint fix
 
 The exact 16px player-grid test caught the rear cyber clasp extending 2px beyond the shared canvas after the wider NPC silhouette pass. The clasp is now inset while preserving its cyan/violet design. The profile contract compares arm and leg multipliers on their different authored source widths; the original player 16×32 footprint assertion remains unchanged and strict.
+
+
+## 2026-12-29 visual-review pass 4 — NPC visual width, monumental gateways and meadow density
+
+CI #2647 passed, but its screenshots still showed the 45 native identity-safe residents much narrower than the 35 reviewed source rigs and the nine destination gateways reading as narrow signs. The latest render pass addresses those differences without changing logical world data:
+
+- Native fallback rendering accepts an optional horizontal output multiplier. Nexus City alone uses 1.5× horizontal output (24px rendered canvas) at the unchanged 4.32× actor scale and unchanged y-height/foot pivot. Player characters, 16×32 interior portraits and every non-Nexus render keep the original width. All 80 resident IDs, poses, palettes and source mappings remain unchanged.
+- Each of the nine destination gateways now receives a shared monumental forecourt, stepped plinth, buttress towers, capitals, lantern recesses and lintel behind its unique identity-specific silhouette. No gateway ID, anchor, map tile or collision footprint changes.
+- Grass keeps its continuous seasonal base but larger grouped tufts appear more often; flower beds and small leaf clusters have modestly higher density to reduce empty lawns without adding new fixtures or changing walkability.
+- Art-direction documentation now records the one-atlas Play Mode runtime and 4.32× native scale accurately.
+
+Unit tests verify the optional fallback canvas expansion, a minimum 112px gateway envelope across all nine distinct designs, and the increased deterministic meadow detail. This is a renderer-only pass; fresh desktop/mobile CI screenshots across all six districts still require visual review.
