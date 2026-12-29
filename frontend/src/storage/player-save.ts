@@ -49,6 +49,10 @@ import {
   type PlayerCharacterCollection
 } from '../game/player-character';
 import {
+  parseLegacyWorldseedGardenSave,
+  WORLDSEED_GARDEN_STORAGE_KEY
+} from '../game/nexus-worldseed';
+import {
   createDefaultNexusWorldSystemsSave,
   parseNexusWorldSystemsSave,
   serializeNexusWorldSystemsSave,
@@ -276,6 +280,34 @@ function parseLegacyPlayerSaveV1Profile(serialized: string): PlayerProfile {
   return parsePlayerProfile(JSON.stringify((value as Record<string, unknown>).profile));
 }
 
+function worldseedGardenHasProgress(save: NexusWorldSystemsSave): boolean {
+  return save.worldseedJournal.length > 0 ||
+    Object.values(save.worldseedGarden.plots).some((plot) => plot.speciesId !== null);
+}
+
+function mergeLegacyWorldseedGarden(
+  storage: PlayerSaveStorage,
+  save: PlayerSaveDocument
+): PlayerSaveDocument {
+  if (worldseedGardenHasProgress(save.worldSystems)) return save;
+  const raw = storage.getItem(WORLDSEED_GARDEN_STORAGE_KEY);
+  if (raw === null) return save;
+  try {
+    const legacy = parseLegacyWorldseedGardenSave(raw);
+    return {
+      ...save,
+      worldSystems: {
+        ...save.worldSystems,
+        worldseedGarden: legacy.garden,
+        worldseedJournal: legacy.journal
+      }
+    };
+  } catch {
+    // Keep invalid standalone bytes untouched for manual recovery.
+    return save;
+  }
+}
+
 function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
   const validators: Array<{ key: string; validate: (serialized: string) => unknown }> = [
     { key: LEGACY_PLAYER_SAVE_V7_STORAGE_KEY, validate: parsePlayerSave },
@@ -288,7 +320,8 @@ function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
     { key: LEGACY_PLAYER_PROFILE_STORAGE_KEY, validate: parsePlayerProfile },
     { key: LEGACY_FRIEND_ADVENTURE_STORAGE_KEY, validate: parseFriendAdventureState },
     { key: LEGACY_STORYBOOK_STORAGE_KEY, validate: parseStorybookProgress },
-    { key: LEGACY_NPC_CHAT_STORAGE_KEY, validate: parseNpcChatSave }
+    { key: LEGACY_NPC_CHAT_STORAGE_KEY, validate: parseNpcChatSave },
+    { key: WORLDSEED_GARDEN_STORAGE_KEY, validate: (serialized) => parseLegacyWorldseedGardenSave(serialized) }
   ];
   for (const entry of validators) {
     const raw = storage.getItem(entry.key);
@@ -310,7 +343,11 @@ function removeValidLegacyPlayerKeys(storage: PlayerSaveStorage): void {
 export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
   try {
     const current = storage.getItem(PLAYER_SAVE_STORAGE_KEY);
-    if (current !== null) return parsePlayerSave(current);
+    if (current !== null) {
+      const parsed = parsePlayerSave(current);
+      const merged = mergeLegacyWorldseedGarden(storage, parsed);
+      return merged === parsed ? parsed : writePlayerSave(storage, merged);
+    }
   } catch {
     // Preserve a malformed current save before any later write replaces it.
   }
@@ -327,11 +364,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         updatedAt: new Date().toISOString(),
         worldSystems: createDefaultNexusWorldSystemsSave()
       };
-      preserveMalformedCurrentSave(storage);
-      storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV7));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V7_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
-      removeValidLegacyPlayerKeys(storage);
-      return migratedV7;
+      return writePlayerSave(storage, migratedV7);
     } catch {
       // Keep unsupported or malformed v7 bytes untouched for recovery.
     }
@@ -499,15 +532,11 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     worldSystems: createDefaultNexusWorldSystemsSave()
   };
   try {
-    preserveMalformedCurrentSave(storage);
-    storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migrated));
-    for (const key of migratedKeys) {
-      try { storage.removeItem(key); } catch { /* The unified save is already safe. */ }
-    }
+    return writePlayerSave(storage, migrated);
   } catch {
     // Storage quota/privacy mode: retain every legacy key for the next load.
+    return migrated;
   }
-  return migrated;
 }
 
 export function writePlayerSave(
@@ -515,11 +544,11 @@ export function writePlayerSave(
   save: PlayerSaveDocument,
   now = new Date()
 ): PlayerSaveDocument {
-  const next: PlayerSaveDocument = {
+  const next = mergeLegacyWorldseedGarden(storage, {
     ...save,
     schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
     updatedAt: now.toISOString()
-  };
+  });
   preserveMalformedCurrentSave(storage);
   storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(next));
   removeValidLegacyPlayerKeys(storage);
