@@ -381,11 +381,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         playerCharacters: createDefaultPlayerCharacterCollection(),
         activePlayerCharacterId: null
       };
-      preserveMalformedCurrentSave(storage);
-      storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV6));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
-      removeValidLegacyPlayerKeys(storage);
-      return migratedV6;
+      return writePlayerSave(storage, migratedV6);
     } catch {
       // Keep unsupported or malformed v6 bytes untouched for recovery.
     }
@@ -403,11 +399,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
         updatedAt: new Date().toISOString()
       };
-      preserveMalformedCurrentSave(storage);
-      storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV5));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V5_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
-      removeValidLegacyPlayerKeys(storage);
-      return migratedV5;
+      return writePlayerSave(storage, migratedV5);
     } catch {
       // Keep unsupported or malformed v5 bytes untouched for recovery.
     }
@@ -425,11 +417,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
         updatedAt: new Date().toISOString()
       };
-      preserveMalformedCurrentSave(storage);
-      storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV4));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V4_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
-      removeValidLegacyPlayerKeys(storage);
-      return migratedV4;
+      return writePlayerSave(storage, migratedV4);
     } catch {
       // Keep unsupported or malformed v4 bytes untouched for recovery.
     }
@@ -447,11 +435,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         updatedAt: new Date().toISOString(),
         farm: createDefaultFarmState()
       };
-      preserveMalformedCurrentSave(storage);
-      storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV3));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V3_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
-      removeValidLegacyPlayerKeys(storage);
-      return migratedV3;
+      return writePlayerSave(storage, migratedV3);
     } catch {
       // Keep unsupported or malformed v3 bytes untouched for recovery.
     }
@@ -471,11 +455,7 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
         farm: createDefaultFarmState(),
         updatedAt: new Date().toISOString()
       };
-      preserveMalformedCurrentSave(storage);
-      storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV2));
-      try { storage.removeItem(LEGACY_PLAYER_SAVE_V2_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
-      removeValidLegacyPlayerKeys(storage);
-      return migratedV2;
+      return writePlayerSave(storage, migratedV2);
     } catch {
       // Keep unsupported or malformed v2 bytes untouched; older valid keys may still recover data.
     }
