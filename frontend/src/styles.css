@@ -2652,3 +2652,5 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
   .play-nexus-realm-cards { grid-template-columns:1fr; }
   .nexus-realm-card-copy { min-height:0; }
 }
+
+.play-nexus-realm-open { width:100%; margin-top:8px; font-size:10px; }
