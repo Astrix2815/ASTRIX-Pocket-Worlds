@@ -56,7 +56,7 @@ describe('versioned player save document', () => {
     const npcChat = createDefaultNpcChatSave();
     const inventory = addInventoryItem(createDefaultInventory(), 'wood', 7).inventory;
     const serialized = serializePlayerSave({
-      schemaVersion: 7,
+      schemaVersion: 8,
       updatedAt: '2026-12-22T00:00:00.000Z',
       profile,
       friendAdventure,
