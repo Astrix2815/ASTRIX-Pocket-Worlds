@@ -271,19 +271,18 @@ window.addEventListener('astrix:daily-activity-action', (event) => {
   }
 
   // Greeting the birthday resident completes the matching birthday mission too.
-  if (activityIds.includes('greet-resident') && targetId) {
-    for (const birthday of currentBoard.activities.filter((item) =>
-      item.activityId === 'celebrate-birthday' && item.targetNpcId === targetId
-    )) {
-      try {
-        next = recordNexusActivityAction(next, {
-          actionId: detail.actionId,
-          townDate,
-          activityId: 'celebrate-birthday',
-          targetId
-        });
-      } catch { /* A malformed event cannot affect other missions. */ }
-    }
+  if (activityIds.includes('greet-resident') && targetId &&
+      currentBoard.activities.some((item) =>
+        item.activityId === 'celebrate-birthday' && item.targetNpcId === targetId
+      )) {
+    try {
+      next = recordNexusActivityAction(next, {
+        actionId: detail.actionId,
+        townDate,
+        activityId: 'celebrate-birthday',
+        targetId
+      });
+    } catch { /* A malformed event cannot affect other missions. */ }
   }
 
   if (next !== currentProgress) {
