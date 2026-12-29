@@ -33,10 +33,10 @@ function hasLeastPrivilegeMuseumIdentityGrant(source) {
     !/GRANT SELECT ON TABLE neon_auth\.account TO pocket_worlds_api;/i.test(normalized);
 }
 function hasLeastPrivilegeMuseumShareGrant(source) {
-  const normalized = source.replace(/\\s+/g, " ");
-  return /CREATE TABLE IF NOT EXISTS public\\.pocket_museum_public_shares/i.test(normalized) &&
+  const normalized = source.replace(/\s+/g, " ");
+  return /CREATE TABLE IF NOT EXISTS public\.pocket_museum_public_shares/i.test(normalized) &&
     /token_hash text NOT NULL UNIQUE/i.test(normalized) &&
-    /GRANT SELECT, INSERT, UPDATE, DELETE ON public\\.pocket_museum_public_shares TO pocket_worlds_api;/i.test(normalized);
+    /GRANT SELECT, INSERT, UPDATE, DELETE ON public\.pocket_museum_public_shares TO pocket_worlds_api;/i.test(normalized);
 }
 
 /** Static, read-only migration validation. It never connects to or modifies a database. */
