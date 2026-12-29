@@ -5,7 +5,9 @@ Player Save v8 is an additive JSON envelope upgrade. It does not require a new N
 ## New worldSystems section
 
 `worldSystems` is versioned independently and contains:
-- `activityProgress`: one bounded town-date ledger, or null before the first activity is recorded.
+- `activityProgress`: the rotating Daily Activity Board ledger, keyed by stable daily mission IDs and town date.
+- `worldLifeProgress`: the four persistent Nexus City life-goal ledger, stored separately so movement/resident/shop progress cannot overwrite the rotating Daily Activity Board.
+- `legacyActivityProgress`: recovery-only holding area for pre-v2 progress whose mission IDs cannot be safely classified during migration.
 - `worldseedGarden`: six canonical Worldseed plots and the unlocked species list.
 - `worldseedJournal`: at most 128 bounded harvest records.
 - `creatorStudio`: bounded private memory/shot notes, albums, clip storyboards and lookbooks.
@@ -15,6 +17,7 @@ Museum layouts contain only pseudonymous linked-account IDs, canonical Curio IDs
 
 ## Migration guarantees
 
+- `worldSystems` schema v1 migrates to v2 without changing the outer Player Save v8: known daily-board mission IDs stay in `activityProgress`, the four known World Life IDs move to `worldLifeProgress`, and unrecognized legacy missions are retained in `legacyActivityProgress` rather than discarded.
 - Existing v7 records keep profile, relationship/quest progress, Storybook, NPC conversations, inventory, estate, Farm v1, WorldClock and Player Character collection. Friend Adventure v1-v3 migrate losslessly to v4: seeds, active/completed quests, friendship bonds, reply history and gift totals are preserved, while a new per-town-day gift/reply ledger starts empty.
 - v7 receives an empty Worldseed/Garden/Creator/Daily Life section. Existing v2-v6 records follow their existing migration path and then receive the same defaults.
 - A legacy v7 local storage key is removed only after the v8 document has been serialized and stored successfully.
@@ -31,7 +34,7 @@ Generic client writes cannot change server-managed inventory, coins, estate, Far
 ## Current limitations and release gates
 
 - World systems travel with the explicitly uploaded/downloaded cloud Player Save, but there is no automatic background sync.
-- Daily activity progress is saved by town date; it does not currently grant daily rewards. Co-op check-ins require two distinct authenticated players who are currently online in the same lobby, ready, unblocked and within eight Manhattan tiles; the Durable Object anchors/persists positions and rejects teleport-like movement. This verifies live co-presence, not completion of a specific game action, and grants no AP/items.
+- Daily Activity Board and World Life progress are saved in independent town-date ledgers; neither currently grants daily rewards. Co-op check-ins require two distinct authenticated players who are currently online in the same lobby, ready, unblocked and within eight Manhattan tiles; the Durable Object anchors/persists positions and rejects teleport-like movement. This verifies live co-presence, not completion of a specific game action, and grants no AP/items.
 - Worldseed harvest journal entries do not mint Pocket Inventory items or currencies.
 - Creator Studio records are metadata and lookbook/storyboard references, not uploaded photo binaries or rendered video files.
 - Museum owner layouts are saved in Player Save v8 and transferred by explicit cloud sync. Read-only public visitor links and the unlink/revoke lifecycle are implemented in draft PR #157 (seven-day expiry, five active links per owner, revoke-one/revoke-all); public views expose only selected Curios and positions, with hashed bearer tokens and no-store responses. Production still requires the reviewed migrations and Bot/Neon secrets.
