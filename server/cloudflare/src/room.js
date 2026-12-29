@@ -709,7 +709,9 @@ export class PocketWorldRoom {
           id,
           contributions: Array.isArray(session.contributions?.[id]) ? session.contributions[id].length : 0,
           required: 2,
-          complete: (session.contributions?.[id]?.length ?? 0) >= 2
+          complete: (session.contributions?.[id]?.length ?? 0) >= 2,
+          selfContributed: Array.isArray(session.contributions?.[id]) &&
+            session.contributions[id].includes(recipient.publicAccountId)
         }))
       }
     });
