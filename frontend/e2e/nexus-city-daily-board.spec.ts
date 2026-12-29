@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+
+test('shows the Nexus City daily activity board on desktop and mobile', async ({ page }, testInfo) => {
+  test.setTimeout(180_000);
+  await page.clock.setFixedTime(new Date('2026-12-28T05:00:00.000Z'));
+
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
+
+  const widget = page.locator('#play-daily-board-widget');
+  const toggle = page.locator('#play-daily-board-toggle');
+  const panel = page.locator('#play-daily-board-panel');
+  const cards = page.locator('.play-daily-board-card');
+
+  await expect(widget).toBeVisible();
+  await expect(toggle).toContainText('Daily ideas');
+  await expect(panel).toBeHidden();
+
+  await toggle.click();
+  await expect(panel).toBeVisible();
+  await expect(page.locator('#play-daily-board-title')).toHaveText('Today in Nexus City');
+  await expect(page.locator('#play-daily-board-date')).toHaveText('2026-12-28');
+  await expect(cards).toHaveCount(3);
+  await expect(page.locator('#play-daily-board-note')).toContainText('Suggestions only');
+
+  await page.screenshot({
+    path: testInfo.outputPath('nexus-city-daily-board-en.png'),
+    animations: 'disabled'
+  });
+
+  await page.locator('#app-language-select').selectOption('vi');
+  await expect(toggle).toContainText('Hoạt động hôm nay');
+  await expect(page.locator('#play-daily-board-title')).toHaveText('Hôm nay ở Nexus City');
+  await expect(page.locator('#play-daily-board-note')).toContainText('gợi ý hoạt động');
+
+  await page.screenshot({
+    path: testInfo.outputPath('nexus-city-daily-board-vi.png'),
+    animations: 'disabled'
+  });
+  await expect(cards).toHaveCount(3);
+
+  await toggle.click();
+  await expect(panel).toBeHidden();
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
+  await expect(widget).toBeHidden();
+  expect(pageErrors).toEqual([]);
+});
