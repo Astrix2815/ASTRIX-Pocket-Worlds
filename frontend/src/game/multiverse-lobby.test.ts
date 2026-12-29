@@ -141,8 +141,8 @@ describe('Nexus City world template', () => {
     expect(isNexusCityLegacyTreeDecorationId('woods-tree-01')).toBe(false);
     expect(isNexusCityLegacyTreeDecorationId('destination-hsr-tree-01')).toBe(false);
     const groveTrees=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='tree');
-    expect(groveTrees).toHaveLength(22);
-    expect(new Set(groveTrees.map(fixture=>fixture.id)).size).toBe(22);
+    expect(groveTrees).toHaveLength(24);
+    expect(new Set(groveTrees.map(fixture=>fixture.id)).size).toBe(24);
     const inDistrict=(predicate:(fixture:typeof groveTrees[number])=>boolean)=>groveTrees.some(predicate);
     expect(inDistrict(fixture=>fixture.x<40&&fixture.y<40),'Meadow Homes canopy').toBe(true);
     expect(inDistrict(fixture=>fixture.x>=38&&fixture.x<=82&&fixture.y<40),'Market Street canopy').toBe(true);
