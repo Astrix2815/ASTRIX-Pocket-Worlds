@@ -26,7 +26,7 @@ import {
 } from '../src/core/player-profile';
 import { createDefaultFriendAdventureState } from '../src/game/friend-adventures';
 import { createDefaultStorybookProgress } from '../src/game/storybook';
-import { createDefaultNpcChatMemory, createDefaultNpcChatSave } from '../src/game/npc-chat';
+import { createDefaultNpcChatMemory, createDefaultNpcChatSave, type NpcChatMemory } from '../src/game/npc-chat';
 import { addInventoryItem, createDefaultInventory } from '../src/game/inventory';
 import { createDefaultEstateState } from '../src/game/estate';
 import { createDefaultFarmState } from '../src/game/farm-state';
@@ -166,20 +166,20 @@ describe('versioned player save document', () => {
 
   it('reconciles legacy relationship counters to one bond without discarding NPC memories', () => {
     const initial = readPlayerSave(memoryStorage());
-    const miraMemory = {
+    const miraMemory: NpcChatMemory = {
       ...createDefaultNpcChatMemory(),
       messageCount: 6,
       rapport: 12,
-      recentIntents: ['greeting', 'mood'] as const,
+      recentIntents: ['greeting', 'mood'],
       playerLikes: ['mint tea'],
       recentMessages: [
         { role: 'player' as const, text: 'I like mint tea.' },
         { role: 'npc' as const, text: 'I will remember that.' }
       ],
       sharedMoments: ['tea-date', 'picnic'],
-      dailyHangouts: { townDate: '2026-12-29', kinds: ['tea-date'] as const }
+      dailyHangouts: { townDate: '2026-12-29', kinds: ['tea-date'] }
     };
-    const pipMemory = {
+    const pipMemory: NpcChatMemory = {
       ...createDefaultNpcChatMemory(),
       messageCount: 3,
       rapport: 4,
