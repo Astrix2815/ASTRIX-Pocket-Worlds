@@ -161,7 +161,7 @@ export async function getAstrixMuseumPublicVisitorShare(token: string): Promise<
   if (!cloudApiUrl) throw new Error("The ASTRIX Museum bridge is not configured for this build.");
   let response: Response;
   try {
-    response = await fetch(cloudApiUrl.replace(/\\/+$/, "") + "/api/pocket-worlds/museum/visitor/" + token, {
+    response = await fetch(cloudApiUrl.replace(/\/+$/, "") + "/api/pocket-worlds/museum/visitor/" + token, {
       method: "GET",
       headers: { accept: "application/json" },
       credentials: "omit",
