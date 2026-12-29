@@ -22,7 +22,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
 
   it('keeps the city tree body and foliage seasonal palette in sync',()=>{
     const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
-      const calls:Array<[number,number,number,number,number]>=[];
+      const calls:Array<[number,number,number,number,number,number]>=[];
       let color=0,alpha=1;
       const graphics={
         fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
