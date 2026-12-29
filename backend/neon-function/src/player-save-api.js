@@ -560,6 +560,66 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
   return { ok: true };
 }
 
+const FRIEND_ADVENTURE_REPLY_IDS = new Set(["listen", "cheer", "joke"]);
+const FRIEND_ADVENTURE_MAX_RESIDENTS = 128;
+
+function isCanonicalFriendTownDate(value) {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function isFriendResidentId(value) {
+  return typeof value === "string" && /^npc_[a-z0-9_-]{1,64}$/.test(value);
+}
+
+function isValidFriendReplyMap(value) {
+  if (!isPlainObject(value)) return false;
+  const entries = Object.entries(value);
+  return entries.length <= FRIEND_ADVENTURE_MAX_RESIDENTS &&
+    entries.every(([residentId, replies]) =>
+      isFriendResidentId(residentId) && Array.isArray(replies) && replies.length <= 3 &&
+      replies.every((reply) => FRIEND_ADVENTURE_REPLY_IDS.has(reply)) &&
+      new Set(replies).size === replies.length
+    );
+}
+
+function isValidFriendAdventureV4(value) {
+  if (!exactKeys(value, [
+    "schemaVersion", "seeds", "activeQuest", "completedQuestIds",
+    "friendship", "repliesUsed", "giftsGiven", "dailyInteractions"
+  ]) || value.schemaVersion !== 4 ||
+      !Number.isSafeInteger(value.seeds) || value.seeds < 0 || value.seeds > 10_000 ||
+      !Number.isSafeInteger(value.giftsGiven) || value.giftsGiven < 0 || value.giftsGiven > 10_000 ||
+      !Array.isArray(value.completedQuestIds) || value.completedQuestIds.length > 512 ||
+      !value.completedQuestIds.every((id) => typeof id === "string" && /^quest-[a-z0-9_-]{1,120}$/.test(id)) ||
+      new Set(value.completedQuestIds).size !== value.completedQuestIds.length ||
+      !isPlainObject(value.friendship) || Object.keys(value.friendship).length > FRIEND_ADVENTURE_MAX_RESIDENTS ||
+      !Object.entries(value.friendship).every(([id, bond]) =>
+        isFriendResidentId(id) && Number.isSafeInteger(bond) && bond >= 0 && bond <= 20
+      ) ||
+      !isValidFriendReplyMap(value.repliesUsed) ||
+      !exactKeys(value.dailyInteractions, ["townDate", "repliesUsed", "giftedFriendIds"]) ||
+      !(value.dailyInteractions.townDate === null || isCanonicalFriendTownDate(value.dailyInteractions.townDate)) ||
+      !isValidFriendReplyMap(value.dailyInteractions.repliesUsed) ||
+      !Array.isArray(value.dailyInteractions.giftedFriendIds) ||
+      value.dailyInteractions.giftedFriendIds.length > FRIEND_ADVENTURE_MAX_RESIDENTS ||
+      !value.dailyInteractions.giftedFriendIds.every(isFriendResidentId) ||
+      new Set(value.dailyInteractions.giftedFriendIds).size !== value.dailyInteractions.giftedFriendIds.length) {
+    return false;
+  }
+
+  if (value.activeQuest === null) return true;
+  const quest = value.activeQuest;
+  return exactKeys(quest, ["questId", "friendId", "progress", "visitedTargetIds"]) &&
+    typeof quest.questId === "string" && /^quest-[a-z0-9_-]{1,120}$/.test(quest.questId) &&
+    isFriendResidentId(quest.friendId) &&
+    Number.isSafeInteger(quest.progress) && quest.progress >= 0 && quest.progress <= 100 &&
+    Array.isArray(quest.visitedTargetIds) && quest.visitedTargetIds.length <= 100 &&
+    quest.visitedTargetIds.every((id) => typeof id === "string" && id.length >= 1 && id.length <= 180) &&
+    new Set(quest.visitedTargetIds).size === quest.visitedTargetIds.length;
+}
+
 export function validatePlayerSaveDocument(value) {
   if (!isPlainObject(value)) return { ok: false, message: "Player save must be a JSON object." };
   if (value.schemaVersion !== 2 && value.schemaVersion !== 3 && value.schemaVersion !== 4 && value.schemaVersion !== 5 && value.schemaVersion !== 6 && value.schemaVersion !== 7 && value.schemaVersion !== 8) {
@@ -636,6 +696,10 @@ export function validatePlayerSaveDocument(value) {
   if (value.schemaVersion >= 7 &&
       !isValidPlayerCharacterCollection(value.playerCharacters, value.activePlayerCharacterId)) {
     return { ok: false, message: "Player-owned character collection or active character is invalid." };
+  }
+
+  if (value.schemaVersion === 8 && !isValidFriendAdventureV4(value.friendAdventure)) {
+    return { ok: false, message: "Friend Adventure v4 progress is invalid." };
   }
 
   if (value.schemaVersion === 8 && !isValidNexusWorldSystems(value.worldSystems)) {
