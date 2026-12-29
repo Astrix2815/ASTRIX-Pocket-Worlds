@@ -76,7 +76,7 @@ function validateState(state: AstrixMuseumGalleryState): void {
         typeof placement.galleryId !== 'string' ||
         !Number.isInteger(placement.pedestalIndex) ||
         placement.pedestalIndex < 0 || placement.pedestalIndex >= ASTRIX_MUSEUM_GALLERY_CAPACITY ||
-        !isIsoDate(placement.placedAt) || typeof placement.snapshotId !== 'string' || placement.snapshotId.length < 1 || placement.snapshotId.length > 128) {
+        !isIsoDate(placement.placedAt) || typeof placement.snapshotId !== 'string' || placement.snapshotId.length < 1 || placement.snapshotId.length > 128 || placement.snapshotId !== state.snapshotId) {
       throw new TypeError('Invalid ASTRIX Museum pedestal placement');
     }
     const slot = placement.galleryId + ':' + placement.pedestalIndex;
