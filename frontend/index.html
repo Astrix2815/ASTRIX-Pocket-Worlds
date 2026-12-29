@@ -810,7 +810,11 @@
         <div class="play-museum-toolbar">
           <button id="play-museum-refresh" class="button button-quiet" type="button">Sync collection</button>
           <button id="play-museum-link-discord" class="button button-primary" type="button" hidden>Link Discord account</button>
+          <button id="play-museum-share" class="button button-primary" type="button" hidden>Create visitor link</button>
+          <button id="play-museum-revoke-share" class="button button-quiet" type="button" hidden>Revoke visitor link</button>
+          <button id="play-museum-unlink-discord" class="button button-quiet" type="button" hidden>Unlink Discord</button>
         </div>
+        <input id="play-museum-share-url" class="play-museum-share-url" type="url" readonly aria-label="Public Museum visitor link" hidden>
         <section class="play-museum-section" aria-label="Museum galleries">
           <h3>Galleries</h3>
           <div id="play-museum-rooms" class="play-museum-rooms"></div>
@@ -826,7 +830,22 @@
             <div id="play-museum-pedestals" class="play-museum-pedestals"></div>
           </section>
         </div>
-        <p class="play-museum-footnote">Only canonical ASTRIX Curios appear here. Characters and Armaments remain in the Multiverse Index. Display positions are saved locally for this linked account.</p>
+        <p class="play-museum-footnote">Only canonical ASTRIX Curios appear here. Characters and Armaments remain in the Multiverse Index. Display positions are stored in Player Save v8; sync your cloud save before sharing with visitors.</p>
+      </div>
+    </dialog>
+    <dialog id="play-museum-public-dialog" class="play-museum-dialog play-museum-public-dialog" aria-labelledby="play-museum-public-title">
+      <div class="play-museum-shell">
+        <header class="play-museum-heading">
+          <div>
+            <span class="eyebrow">ASTRIX · PUBLIC EXHIBITION</span>
+            <h2 id="play-museum-public-title">ASTRIX Curio Museum</h2>
+            <p>Visitor view · only displayed Curios are shown</p>
+          </div>
+          <button id="play-museum-public-close" class="play-estate-close" type="button" aria-label="Close public Museum">×</button>
+        </header>
+        <p id="play-museum-public-status" class="play-museum-status" role="status" aria-live="polite">Loading public exhibition…</p>
+        <div id="play-museum-public-galleries" class="play-museum-public-galleries"></div>
+        <p class="play-museum-footnote">This public link reveals displayed ASTRIX Curios only. It does not reveal the owner's account, other collection items or Pocket Worlds save data.</p>
       </div>
     </dialog>
     <script type="module" src="/src/game/nexus-city-daily-board-ui.ts"></script>
