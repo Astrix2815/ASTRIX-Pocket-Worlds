@@ -79,3 +79,10 @@ Riverside shoreline width is intentionally asymmetric: 12px on the land side for
 
 
 Keep static winter frost and snow very sparse: the primary drift and small frost patch use 1-in-2048 deterministic cell frequency, and the secondary drift uses 1-in-4096. The moving seasonal ambience anchors provide the visible snow-life signal; do not replace them with a dense static white-fleck field.
+
+
+### Rich environmental dressing and source/runtime separation
+
+Use small clustered pixels to add visual stories inside existing props: stitched stall valances and hanging signs in Market Street; ceramic planter rims, layered leaves and varied flower-bed stems in Meadow Homes and the civic gardens; mossy mineral seams on rocks and more natural reed heads along Riverside; staggered planks and iron pegs on the existing bridges; stepped splash foam below existing waterfalls. Water surfaces may receive sparse lily pads and small fish silhouettes, but only on existing water cells. These are renderer details, not new fixtures or blockers.
+
+The generated six-district composition board is a reference image under `source-atlases/generated-20261229`, not a runtime atlas. Current Nexus Play Mode preloads only the general-store interior preview image; outdoor buildings, gateways, trees and 150 fixture positions are code-drawn. Keep the source manifest in sync with `NEXUS_CITY_ATLAS_SOURCES`.

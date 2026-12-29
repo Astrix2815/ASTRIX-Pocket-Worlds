@@ -56,6 +56,29 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(calls.lines).toBe(0);
   });
 
+  it('gives gardens, shrubs, rocks and reeds distinct pixel details by fixture identity',()=>{
+    const render=(type:Parameters<typeof drawCityFixture>[1],identity:string)=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(nextColor:number,nextAlpha=1)=>{color=nextColor;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,type,128,96,identity);
+      return pixels;
+    };
+    const identities=['meadow-planter-a','woods-planter-b','market-flower-border','riverside-reeds-west'];
+    for(const type of ['planter','shrub','flower-bed','rock','reeds','market-stall'] as const){
+      const variants=identities.map(id=>render(type,id));
+      expect(variants.every(pixels=>pixels.length>25),type).toBe(true);
+      expect(new Set(variants.map(pixels=>JSON.stringify(pixels))).size,type).toBeGreaterThan(1);
+      expect(variants.flat().every(([,x,y,width,height,alpha])=>
+        [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)&&
+        Number.isFinite(alpha)&&alpha>=0&&alpha<=1
+      ),type).toBe(true);
+    }
+  });
+
   it('renders large layered grove crowns taller than a player sprite', () => {
     const rectangles: Array<[number,number,number,number]> = [];
     const graphics = {

@@ -372,6 +372,17 @@ export function getNexusIsoTransitionFringeWidth(tile:TileType,neighbour:TileTyp
   return 4;
 }
 
+export type NexusIsoWaterDetail = 'lily-pad' | 'small-fish';
+
+/** Stable low-density life motifs for existing water cells only. */
+export function getNexusIsoWaterDetail(cellX:number,cellY:number):NexusIsoWaterDetail|undefined{
+  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
+  const seed=hashCell(cellX,cellY);
+  if((seed&63)===0x2b)return 'small-fish';
+  if((seed&31)===0x13)return 'lily-pad';
+  return undefined;
+}
+
 /** Four corner bits: NW=1, NE=2, SE=4, SW=8. */
 export function getNexusIsoWaterCornerJoinMask(
   tile:TileType,
@@ -766,12 +777,45 @@ export function drawNexusIsoTileTop(
       }
     }
   } else if (visualTile === 'water') {
-    // Short horizontal glints suggest shallow moving water; no repeated checker pattern.
+    // Short directional glints keep the river surface moving without a tile grid.
     const rippleX=centerX-20+((seed>>>5)&7)*4;
     const rippleY=centerY-4+((seed>>>11)&5)*2;
     pixel(graphics,0x8ac8d1,rippleX,rippleY,12,2,0.72);
     pixel(graphics,0x1f6481,centerX+8,centerY+4,10,2,0.52);
     if ((seed & 3) === 1) pixel(graphics,0xd1eef0,centerX+12,centerY-6,6,2,0.78);
+    const waterDetail=getNexusIsoWaterDetail(cellX,cellY);
+    if(waterDetail==='lily-pad'){
+      const padX=centerX-16+((seed>>>8)&3)*8;
+      const padY=centerY-3+((seed>>>12)&1)*6;
+      pixel(graphics,0x214f4a,padX-2,padY+4,14,6,0.9);
+      pixel(graphics,0x34775c,padX,padY+2,10,6,0.96);
+      pixel(graphics,0x5e9f72,padX+2,padY,6,4,0.96);
+      pixel(graphics,0x9bc68b,padX+4,padY+2,4,2,0.9);
+      pixel(graphics,0x244f4c,padX+8,padY+4,2,2,0.84);
+      if((seed>>>16&3)===1){
+        pixel(graphics,0xe4c88e,padX+10,padY-2,4,4,0.96);
+        pixel(graphics,0xffe8b6,padX+12,padY,2,2,0.98);
+      }
+    }else if(waterDetail==='small-fish'){
+      const fishX=centerX-14+((seed>>>9)&3)*8;
+      const fishY=centerY+1+((seed>>>14)&1)*6;
+      const fishColor=(seed&0x10000)!==0?0xe5c27c:0xa9d7d1;
+      pixel(graphics,0x285b68,fishX-2,fishY+2,12,4,0.64);
+      pixel(graphics,fishColor,fishX,fishY,8,4,0.96);
+      pixel(graphics,0xf2e2be,fishX+6,fishY,2,2,0.98);
+      pixel(graphics,fishColor,fishX+8,fishY-2,4,2,0.92);
+      pixel(graphics,0x284957,fishX+2,fishY,2,2,0.96);
+    }
+    const hasBank=Boolean(neighbours&&[
+      neighbours.north,neighbours.east,neighbours.south,neighbours.west
+    ].some(value=>value==='grass'||value==='sand'));
+    if(hasBank&&(seed&15)===5){
+      const bankX=centerX-16+((seed>>>6)&7)*4;
+      const bankY=centerY-8+((seed>>>10)&3)*4;
+      pixel(graphics,0xbce5dc,bankX,bankY,4,2,0.82);
+      pixel(graphics,0xe4f3e5,bankX+4,bankY-2,2,2,0.9);
+      pixel(graphics,0x79bfca,bankX+8,bankY+2,4,2,0.76);
+    }
   }
 }
 

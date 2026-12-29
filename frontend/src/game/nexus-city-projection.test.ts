@@ -13,6 +13,7 @@ import {
   getNexusIsoWaterCornerJoinMask,
   getNexusIsoDistrictArtZone,
   getNexusIsoDistrictGroundAccent,
+  getNexusIsoWaterDetail,
   isNexusCityRiversideCourtTrimCell,
   isNexusCityCivicPlazaTrimCell,
   getNexusIsoTerrainColor,
@@ -226,6 +227,42 @@ describe('Nexus City soft-isometric projection', () => {
       drawNexusIsoTileTop(graphics,640+x*64,320+y*32,'grass',x,y,undefined,'winter');
     }
     expect(foliagePixels).toBeGreaterThan(20);
+  });
+
+  it('adds sparse, deterministic lily pads and fish only on water cells',()=>{
+    const counts={pads:0,fish:0};
+    let firstPad:readonly [number,number]|undefined;
+    let firstFish:readonly [number,number]|undefined;
+    for(let y=0;y<120;y++)for(let x=0;x<120;x++){
+      const detail=getNexusIsoWaterDetail(x,y);
+      if(detail==='lily-pad'){counts.pads++;firstPad??=[x,y];}
+      if(detail==='small-fish'){counts.fish++;firstFish??=[x,y];}
+    }
+    expect(counts.pads).toBeGreaterThan(350);
+    expect(counts.pads).toBeLessThan(550);
+    expect(counts.fish).toBeGreaterThan(150);
+    expect(counts.fish).toBeLessThan(300);
+    expect(getNexusIsoWaterDetail(-1,4)).toBeUndefined();
+    expect(getNexusIsoWaterDetail(120,120)).toBeUndefined();
+    expect(getNexusIsoWaterDetail(32,48)).toBe(getNexusIsoWaterDetail(32,48));
+    expect(firstPad).toBeDefined();
+    expect(firstFish).toBeDefined();
+    const render=(tile:'water'|'grass',cell:readonly [number,number],palette:Set<number>)=>{
+      let color=0;
+      const hits:number[]=[];
+      const graphics={
+        fillStyle:(next:number)=>{color=next;},
+        fillRect:()=>{if(palette.has(color))hits.push(color);}
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawNexusIsoTileTop(graphics,640,320,tile,cell[0],cell[1],undefined,'summer');
+      return hits;
+    };
+    const padPalette=new Set([0x214f4a,0x34775c,0x5e9f72,0x9bc68b,0xe4c88e]);
+    const fishPalette=new Set([0x285b68,0xe5c27c,0xa9d7d1]);
+    expect(render('water',firstPad!,padPalette).length).toBeGreaterThan(3);
+    expect(render('water',firstFish!,fishPalette).length).toBeGreaterThan(3);
+    expect(render('grass',firstPad!,padPalette)).toHaveLength(0);
+    expect(render('grass',firstFish!,fishPalette)).toHaveLength(0);
   });
 
   it('keeps winter snow as sparse readable drifts instead of dense white flecks',()=>{

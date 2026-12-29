@@ -227,3 +227,19 @@ A final Riverside refinement makes the shore transition asymmetric: the existing
 
 
 The exact-HEAD preview still showed too many pale surface specks in winter. Hash sampling measured roughly 298 snow/frost rectangles across the 120×120 map. The three static winter ground overlays now use 1-in-2048 (frost and main drift) and 1-in-4096 (secondary drift) deterministic cell frequencies, reducing the full-map estimate to about 67 rectangles. Three animated ambience anchors continue to provide seasonal movement; this change only reduces static ground noise.
+
+
+## 2026-12-29 visual-review pass 7 — six-district prop richness and water life
+
+The six-panel AI composition reference is stored under `source-atlases/generated-20261229` for art direction only. It is not a runtime atlas: it mixes high-resolution illustration with the game's 2px rendering grammar and is therefore used only to guide hand-authored Phaser redraws.
+
+This batch enriches the existing, stable scene without introducing a new placed object or changing a tile:
+- Market stalls gain a stitched awning valance, hanging enamel sign and individually shaded produce bins; café tables gain a tiny tea/pastry service.
+- Existing planters, shrubs and flower beds gain ceramic rims, soil cuts, layered leaves, varied berries/petals, stem details and low edging.
+- Existing rocks, reeds and waterfalls gain moss/lichen, reed seed-head variants and stepped splash/foam clusters.
+- Existing bridge decks gain staggered plank grain and iron pegs, kept within their prior 64px visual envelope.
+- Existing water cells can now host deterministic, low-frequency lily pads or tiny fish silhouettes, plus occasional shore foam. The effect is rendered only on water tiles.
+
+A provenance correction records that the active Nexus Play Mode atlas preload currently includes only the general-store interior preview. All outdoor buildings, gateways, trees and 150 fixture positions are code-drawn; outdoor source atlases and the new six-district concept remain archived references. Automated tests cover deterministic water detail frequency, water-only placement, identity-driven prop variation and 2px-snapped fixture pixels.
+
+No fixture IDs/coordinates, map dimensions, ground tiles, road/river routes, collision/navigation, gateway anchors, building footprints, resident IDs/positions, save data, estate plots, schemas or multiplayer contracts change.

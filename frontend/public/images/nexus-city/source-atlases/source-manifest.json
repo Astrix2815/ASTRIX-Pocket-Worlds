@@ -114,14 +114,14 @@
     {
       "id": "magnific-buildings",
       "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-      "role": "primary-isometric-building-source-atlas",
+      "role": "reviewed-isometric-building-source-atlas-reference",
       "runtimeLoaded": false,
-      "reviewStatus": "Twenty distinct complete Magnific 16-bit building cells are live source crops. Each cell is cropped inward, border-keyed, quantized to the shared 32-colour palette and 2px pixel grid at runtime; hand-authored blueprints remain a safe fallback.",
+      "reviewStatus": "Twenty source cells were reviewed and mapped for comparison. Current Play Mode renders all twenty buildings from hand-authored NexusBuildingBlueprints; these source cells are not loaded.",
       "provider": "Magnific",
       "creationId": "CqX6X5kEEy",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "Archived source/reference only. Live outdoor Nexus City art is painted by the shared Phaser pixel renderer; this atlas remains available for provenance and future review."
+      "runtimeIntegration": "Archived source/reference only. No outdoor building texture is loaded at runtime."
     },
     {
       "id": "magnific-ground-tiles",
@@ -306,8 +306,8 @@
       "runtimeLoaded": false,
       "provider": "Magnific",
       "creationId": "MBABJ8ODCm",
-      "reviewStatus": "Only two isolated complete cells are live: cell 23 is the wooden arched footbridge and cell 44 is the stone waterfall chute. The remaining raised ground/path tiles and clipped cells stay archived.",
-      "runtimeIntegration": "Archived source/reference only. Live outdoor Nexus City art is painted by the shared Phaser pixel renderer; this atlas remains available for provenance and future review."
+      "reviewStatus": "Cell 23 (arched bridge) and cell 44 (waterfall chute) remain archived reference candidates. Current bridge and waterfall fixtures are hand-drawn in code.",
+      "runtimeIntegration": "Reference-only; the active Play Mode preload list does not load this atlas."
     },
     {
       "id": "magnific-generated-buildings-20261228",
@@ -326,14 +326,24 @@
       "runtimeLoaded": false,
       "provider": "Magnific",
       "creationId": "rgugX6vxtc",
-      "reviewStatus": "Seven complete, isolated first-row tree silhouettes are live. Their 9x4 source cells are cropped individually, paper-keyed and reduced to the shared pixel palette; incomplete lower-row props stay archived.",
-      "runtimeIntegration": "Archived source/reference only. Live outdoor Nexus City art is painted by the shared Phaser pixel renderer; this atlas remains available for provenance and future review."
+      "reviewStatus": "Seven complete first-row tree silhouettes and fifteen prop cells were reviewed as source candidates. Current Play Mode does not load this outdoor atlas; tree and prop visuals are hand-drawn in the shared Phaser renderer.",
+      "runtimeIntegration": "Archived source/reference only. No runtime tree/prop crops are registered by the active preload list."
+    },
+    {
+      "id": "magnific-generated-district-art-direction-20261229",
+      "path": "/images/nexus-city/source-atlases/generated-20261229/nexus-city-six-district-art-direction.jpg",
+      "role": "six-district-environment-art-direction-reference",
+      "runtimeLoaded": false,
+      "provider": "Magnific",
+      "creationId": "lJbzu8Lgv9",
+      "reviewStatus": "Six-panel composition and prop-density reference for Meadow Homes, Market Street, Central Atrium, Observatory Hill, Riverside and Whispering Woods; illustration still requires hand-redrawing in the shared 2px Phaser style.",
+      "runtimeIntegration": "Reference-only. Never preload or use as a runtime atlas; individual environment details are hand-redrawn in the existing Phaser pixel renderer."
     }
   ],
   "sourceInventory": {
     "magnificBuildingAtlasCells": 50,
     "magnificSpecialtyBuildingCellsUsed": 20,
-    "runtimeBuildingSprites": 20,
+    "runtimeBuildingSprites": 0,
     "unassignedPixAICompletedBuildingQuadrants": 16,
     "magnificGeneratedNatureTreeCells": [
       0,
@@ -344,50 +354,50 @@
       7,
       8
     ],
-    "liveRuntimeAtlasCount": 4,
+    "liveRuntimeAtlasCount": 1,
     "liveRuntimeAtlases": [
-      "magnific-buildings",
-      "magnific-generated-nature-20261228",
-      "magnific-generated-paths-20261228",
       "magnific-store-interiors"
     ],
     "archivedOutdoorAtlases": 26,
     "codeDrawnBuildingBlueprints": 20,
     "codeDrawnGatewayVariants": 9,
     "codeDrawnTreeVariants": 8,
-    "codeDrawnOutdoorFixtureRenderer": "drawCityFixture-fallback-plus-reviewed-source-fixture-sprites",
-    "runtimeNatureTreeSprites": 7,
-    "runtimeNaturePropSprites": 15,
-    "runtimePathFixtureSprites": 2,
+    "codeDrawnOutdoorFixtureRenderer": "drawCityFixture plus drawWorldDecoration; all 150 stable fixtures use the 2px Phaser renderer",
+    "runtimeNatureTreeSprites": 0,
+    "runtimeNaturePropSprites": 0,
+    "runtimePathFixtureSprites": 0,
     "pathFixtureSourceCells": [
+      23,
+      44
+    ],
+    "codeDrawnTreeFixtures": 18,
+    "codeDrawnOutdoorFixturePositions": 150,
+    "archivedNatureTreeSourceCells": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8
+    ],
+    "archivedPathFixtureSourceCells": [
       23,
       44
     ]
   },
   "liveRuntimeSources": [
     {
-      "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-      "role": "20 reviewed isometric building source cells; individually cropped and pixel-quantized"
-    },
-    {
-      "path": "/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg",
-      "role": "7 complete tree variants and 15 clean prop cells, assigned to 116 existing tree/market/garden fixture sprites"
-    },
-    {
-      "path": "/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg",
-      "role": "only complete cell 23 arched footbridge and cell 44 waterfall chute; no ground/path tiles are stamped"
-    },
-    {
       "path": "/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg",
-      "role": "interior preview plates"
+      "role": "interior preview plates; only image source in the active Nexus Play Mode atlas preload registry"
     }
   ],
   "liveCodeDrawnArt": {
-    "buildings": "20/20 unique Magnific building source cells are cropped into runtime textures; hand-authored NexusBuildingBlueprints remain the no-texture fallback.",
-    "gateways": "9/9 stable destination gateways",
-    "trees": "7/7 reviewed source tree variants are runtime sprites across 18 stable district fixture IDs; the existing eight code silhouettes remain the fallback.",
-    "outdoorFixtures": "18 tree fixtures use seven reviewed tree cells; 98 garden, furniture, market and landmark fixtures use fifteen prop cells; four Riverside bridge/waterfall fixtures use two path-atlas cells. The remaining 30 fixture positions use the deterministic code renderer as a fallback. All visuals share 2px quantization and 32-colour palette.",
-    "terrainAndRoads": "64x32 isometric ground diamonds rendered by drawNexusIsoTileTop",
-    "npcRendering": "35 reviewed 128x128 26-frame source rigs at 1.12x; remaining 45/80 on native identity renderer pending review"
+    "buildings": "20/20 unique hand-authored NexusBuildingBlueprints are the active outdoor building renderer. Magnific building source cells are archived references and are not loaded into Play Mode.",
+    "gateways": "9/9 stable destination gateways use hand-authored pixel geometry with one shared 2px palette and unchanged anchors.",
+    "trees": "18 existing stable tree fixtures use eight hand-authored code-drawn silhouettes with seasonal canopy palettes; outdoor tree atlases are reference-only.",
+    "outdoorFixtures": "All 150 existing furniture, garden, market, landmark, bridge and waterfall positions use hand-authored drawCityFixture pixel geometry. No outdoor prop/path atlas is preloaded.",
+    "terrainAndRoads": "64x32 isometric ground diamonds and road ribbons are drawn by the Phaser terrain/projection renderer.",
+    "npcRendering": "35 reviewed 128x128 26-frame source rigs at 1.12x; remaining 45/80 use the native identity renderer pending review."
   }
 }

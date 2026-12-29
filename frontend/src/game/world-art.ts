@@ -1137,6 +1137,20 @@ export function drawCityFixture(
     oval(graphics, 0x84a95b, x - 1, y - 2, 9, 7, 0.98);
     oval(graphics, 0xe7c56f, x + 12, y - 1, 8, 6, 0.98);
     stroke(graphics, 0xf6e4bd, 2, x - 18, y - 5, x + 18, y - 5, 0.9);
+    // A stitched scallop valance, hanging price plaque and shaded produce bins
+    // give each stall a little hand-built identity without readable lettering.
+    for(let fringe=0;fringe<6;fringe++){
+      const fx=x-22+fringe*8;
+      pixel(graphics,0x563c34,fx,y-7,4,4,0.88);
+      pixel(graphics,fringe%2===0?0xe8d7b7:awning,fx+2,y-5,4,2,0.96);
+    }
+    rounded(graphics,0x503c34,x+20,y-7,10,10,1);
+    rounded(graphics,0xe4c38e,x+22,y-5,6,6,1);
+    pixel(graphics,0x9b7bff,x+24,y-3,2,2,0.92);
+    pixel(graphics,0x49372f,x-18,y+7,12,3,0.86);
+    pixel(graphics,0xb47c4e,x-16,y+5,8,3,0.96);
+    pixel(graphics,0x4c6f47,x-2,y+6,8,4,0.92);
+    pixel(graphics,0xd8ad58,x+2,y+5,4,2,0.94);
     return;
   }
 
@@ -1154,6 +1168,11 @@ export function drawCityFixture(
     }
     oval(graphics,0x8f6c4b,x+3,y-14,8,5,0.95);
     oval(graphics,0xe5d9bf,x+3,y-15,6,4,0.95);
+    // A tiny tea service and pastry plate make the café tables feel occupied.
+    pixel(graphics,0x4b6671,x-14,y-12,6,4,0.94);
+    pixel(graphics,0xe8dfc7,x-12,y-14,4,2,0.98);
+    pixel(graphics,0xb77b52,x+12,y-13,4,4,0.94);
+    pixel(graphics,0xffd98f,x+14,y-15,2,2,0.96);
     return;
   }
 
@@ -1199,6 +1218,21 @@ export function drawCityFixture(
     oval(graphics, 0xd88eaa, x - 6, y - 13, 4, 4, 0.98);
     oval(graphics, 0xf0d17b, x + 4, y - 16, 4, 4, 0.98);
     oval(graphics, 0x9b7bff, x + 9, y - 10, 3, 3, 0.94);
+    // Glazed rim, visible soil and a small hanging vine make the planter read
+    // as a crafted ceramic vessel rather than a brown rectangle.
+    pixel(graphics,0x633b31,x-10,y-3,20,2,0.88);
+    pixel(graphics,0xe2a078,x-8,y-5,16,2,0.92);
+    pixel(graphics,0x51382f,x-8,y+6,16,2,0.84);
+    if((seed&3)===0){
+      pixel(graphics,0x3c7048,x-12,y-12,4,8,0.92);
+      pixel(graphics,0x75ac68,x-14,y-14,4,4,0.94);
+    }else if((seed&3)===1){
+      pixel(graphics,0x6f9f59,x+8,y-18,4,8,0.92);
+      pixel(graphics,0x9fc878,x+10,y-18,4,4,0.96);
+    }else{
+      pixel(graphics,0x8b6a9d,x-2,y-18,2,4,0.90);
+      pixel(graphics,0xf0d17b,x-4,y-20,4,4,0.96);
+    }
     return;
   }
 
@@ -1208,7 +1242,21 @@ export function drawCityFixture(
     oval(graphics, 0x5c9254, x + 5, y - 5, 22, 23);
     oval(graphics, 0x75a65f, x - 1, y - 9, 18, 16, 0.98);
     oval(graphics, 0xa9c779, x - 5, y - 8, 9, 6, 0.82);
-    if ((seed & 3) === 0) oval(graphics, 0xe7c78d, x + 9, y - 4, 4, 4, 0.9);
+    // Faceted leaf clusters vary per fixture ID; sparse berries and dew give
+    // the repeated hedge props different silhouettes at ordinary zoom.
+    for(let leaf=0;leaf<4;leaf++){
+      const lx=x-10+((seed>>>(leaf*3))&7)*2;
+      const ly=y-3-((seed>>>(leaf*5+2))&3)*2;
+      pixel(graphics,leaf%2===0?0x3c7045:0x578b50,lx,ly,4,2,0.86);
+      pixel(graphics,0x91bd6c,lx+2,ly-2,2,2,0.84);
+    }
+    if((seed&3)===0){
+      pixel(graphics,0xe7c78d,x+9,y-4,4,4,0.9);
+      pixel(graphics,0xc77e8c,x-10,y+1,2,2,0.9);
+    }else if((seed&3)===1){
+      pixel(graphics,0x82b8a1,x+6,y-11,4,2,0.92);
+      pixel(graphics,0xdce6ad,x+8,y-13,2,2,0.92);
+    }
     return;
   }
 
@@ -1221,8 +1269,22 @@ export function drawCityFixture(
     for (let bloom = 0; bloom < 5; bloom += 1) {
       const bx = x - 14 + bloom * 7;
       const by = y - 8 - ((seed >>> (bloom * 3)) & 3);
-      oval(graphics, colors[(seed + bloom) % colors.length]!, bx, by, 6, 6, 0.98);
+      oval(graphics, colors[(seed + bloom + ((seed>>>8)&3)) % colors.length]!, bx, by, 6, 6, 0.98);
       oval(graphics, 0xffe6ac, bx + 2, by + 2, 2, 2, 1);
+      if(bloom%2===0){
+        pixel(graphics,0x3c7046,bx+2,by+5,2,5,0.92);
+        pixel(graphics,0x79ad64,bx-2,by+6,4,2,0.88);
+      }
+    }
+    // A low stone edging and two mulch cuts turn the bed into a designed
+    // garden border; the top flowers remain inside the current silhouette.
+    pixel(graphics,0x5a4939,x-18,y+8,36,2,0.88);
+    pixel(graphics,0xd4b488,x-16,y+6,32,2,0.92);
+    pixel(graphics,0x574334,x-15,y+2,2,4,0.76);
+    pixel(graphics,0x574334,x+11,y+1,2,4,0.76);
+    if((seed&3)===0){
+      pixel(graphics,0xd88eaa,x-17,y-7,4,4,0.96);
+      pixel(graphics,0xf2d68d,x+13,y-10,4,4,0.96);
     }
     return;
   }
@@ -1233,6 +1295,16 @@ export function drawCityFixture(
     oval(graphics, 0xa7b2a5, x - 3, y - 4, 17, 11, 0.98);
     oval(graphics, 0xd6d8c1, x - 7, y - 5, 8, 4, 0.8);
     stroke(graphics, 0x53645f, 1, x - 2, y + 1, x + 6, y + 5, 0.55);
+    // Moss, lichen and mineral seams are deliberately clustered on the upper
+    // planes so a rock reads as a material, not a plain grey blob.
+    if((seed&3)!==2){
+      pixel(graphics,0x476b4a,x-9,y+1,6,4,0.92);
+      pixel(graphics,0x79a06a,x-7,y-1,4,2,0.92);
+    }
+    pixel(graphics,0xd8ddc5,x+5,y-4,4,2,0.88);
+    pixel(graphics,0x50645e,x+7,y+3,4,2,0.74);
+    pixel(graphics,0xb1bba6,x-1,y-7,4,2,0.88);
+    if((seed&7)===3)pixel(graphics,0x8ac9c4,x+10,y-1,4,2,0.82);
     return;
   }
 
@@ -1245,6 +1317,17 @@ export function drawCityFixture(
       stroke(graphics, 0x81ad65, 1.2, rx + bend, y - 1, rx - 5 + bend, y - 8, 0.9);
       stroke(graphics, 0x81ad65, 1.2, rx + bend, y + 1, rx + 5 + bend, y - 7, 0.9);
       oval(graphics, 0x8d7551, rx + bend, y - 15 - (reed % 2) * 5, 3, 6, 0.95);
+      if((seed&(1<<(reed+2)))!==0){
+        pixel(graphics,0xa6c779,rx-2,y-4,2,4,0.84);
+        pixel(graphics,0x477b51,rx+2,y+3,4,2,0.82);
+      }
+    }
+    // A few low waterline blades and seed heads make reed clumps less uniform.
+    pixel(graphics,0x4b805f,x-13,y+5,6,2,0.88);
+    pixel(graphics,0x83ac69,x+8,y+3,6,2,0.90);
+    if((seed&7)===5){
+      pixel(graphics,0xc2d9a0,x-5,y-18,2,4,0.90);
+      pixel(graphics,0x7b8a55,x-7,y-20,4,2,0.86);
     }
     return;
   }
@@ -1274,6 +1357,11 @@ export function drawCityFixture(
     }
     oval(graphics,0x4f9fae,x,y+26,42,12,0.48);
     stroke(graphics,0xd3f1e5,2,x-12,y+24,x+12,y+24,0.9);
+    // Step-shaped spray and edge foam add depth without widening the falls.
+    pixel(graphics,0xdaf3e7,x-18,y+24,6,2,0.9);
+    pixel(graphics,0xdaf3e7,x+12,y+27,8,2,0.84);
+    pixel(graphics,0x69c4c9,x-6,y+31,12,2,0.86);
+    pixel(graphics,0xeaf6e8,x-2,y+22,4,2,0.92);
     return;
   }
 
@@ -1323,6 +1411,13 @@ export function drawCityFixture(
     pixel(graphics,0x654536,x+17,y-22,7,3);
     pixel(graphics,0xb98754,x-21,y-22,4,2);
     pixel(graphics,0xb98754,x+19,y-22,4,2);
+    // Small iron peg heads and staggered plank grain distinguish the deck
+    // boards while keeping the original 64px bridge envelope untouched.
+    for(const pegX of [-18,-6,6,18]){
+      pixel(graphics,0xd0a06b,x+pegX,y-11,2,2,0.9);
+    }
+    pixel(graphics,0xd0a06b,x-8,y-3,6,2,0.76);
+    pixel(graphics,0x684832,x+7,y+3,8,2,0.72);
     return;
   }
 
