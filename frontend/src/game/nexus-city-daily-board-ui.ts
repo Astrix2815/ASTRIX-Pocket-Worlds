@@ -118,10 +118,25 @@ let lastRenderKey = '';
 let currentBoard: ReturnType<typeof getNexusCityDailyActivityBoard> | null = null;
 let currentProgress: NexusActivityProgressState | null = null;
 
+function matchesDailyBoard(progress: NexusActivityProgressState | null, board: ReturnType<typeof getNexusCityDailyActivityBoard>): progress is NexusActivityProgressState {
+  if (!progress || progress.townDate !== board.townDate || progress.missions.length !== board.activities.length) return false;
+  return progress.missions.every((mission, index) => {
+    const activity = board.activities[index];
+    if (!activity) return false;
+    const distinctTargets = activity.activityId === 'visit-districts' || activity.activityId === 'visit-homes';
+    return mission.id === activity.id &&
+      mission.activityId === activity.activityId &&
+      mission.goal === activity.goal &&
+      mission.distinctTargets === (distinctTargets ? true : undefined) &&
+      mission.targetId === activity.targetNpcId &&
+      mission.eventId === activity.eventId;
+  });
+}
+
 function getOrCreateProgress(board: ReturnType<typeof getNexusCityDailyActivityBoard>): NexusActivityProgressState {
   const save = readPlayerSave(window.localStorage);
   const existing = save.worldSystems.activityProgress;
-  if (existing?.townDate === board.townDate) return existing;
+  if (matchesDailyBoard(existing, board)) return existing;
   const fresh = createNexusActivityProgress(board.townDate, board.activities.map((activity) => ({
     id: activity.id,
     activityId: activity.activityId,
