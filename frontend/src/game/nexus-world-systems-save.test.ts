@@ -103,6 +103,13 @@ describe('Nexus world systems Player Save envelope', () => {
       ...state,
       museumGalleryLayouts: [layout, layout]
     })).toBe(false);
+    expect(isValidNexusWorldSystemsSave({
+      ...state,
+      museumGalleryLayouts: [{
+        ...layout,
+        placements: [{ ...layout.placements[0], snapshotId: 'snapshot-from-another-refresh' }]
+      }]
+    })).toBe(false);
   });
 
   it('rejects unknown plot IDs, oversized journals and malformed creator references', () => {
