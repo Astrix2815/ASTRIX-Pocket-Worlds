@@ -664,27 +664,39 @@
       <div class="play-astrix-arcade-shell">
         <header class="play-astrix-arcade-heading">
           <div><span class="eyebrow">NEXUS CITY · ASTRAL ARCADE GATE</span><h2 id="astrix-arcade-title">Astral Arcade</h2></div>
-          <button id="astrix-arcade-close" class="play-estate-close" type="button" aria-label="Close Astral Arcade launcher">×</button>
+          <button id="astrix-arcade-close" class="play-estate-close" type="button" aria-label="Close Astral Arcade">×</button>
         </header>
         <p id="astrix-arcade-intro" class="play-astrix-arcade-intro"></p>
-        <div class="play-astrix-arcade-selects">
-          <label>Game<select id="astrix-arcade-game">
-            <option value="memory">Astral Paradox</option><option value="cipher">Astral Cipher</option>
-            <option value="expedition">Geode Fracture Protocol</option><option value="raid">Astral Raid</option>
-          </select></label>
-          <label>Difficulty<select id="astrix-arcade-difficulty">
-            <option value="initiate">Initiate</option><option value="adept">Adept</option>
-            <option value="expert">Expert</option><option value="master">Master</option>
-            <option value="nightmare">Nightmare</option><option value="impossible">Impossible</option>
-          </select></label>
+        <div id="astrix-arcade-launch" class="play-astrix-arcade-launch">
+          <div class="play-astrix-arcade-selects">
+            <label>Game<select id="astrix-arcade-game"><option value="memory">Astral Paradox</option><option value="cipher">Astral Cipher</option><option value="expedition">Geode Fracture Protocol</option><option value="raid">Astral Raid</option></select></label>
+            <label>Difficulty<select id="astrix-arcade-difficulty"><option value="initiate">Initiate</option><option value="adept">Adept</option><option value="expert">Expert</option><option value="master">Master</option><option value="nightmare">Nightmare</option><option value="impossible">Impossible</option></select></label>
+          </div>
+          <div class="play-astrix-arcade-actions">
+            <button id="astrix-arcade-start" class="button button-primary" type="button">Start in Pocket Worlds</button>
+            <button id="astrix-arcade-link-discord" class="button button-quiet" type="button" hidden>Link Discord account</button>
+            <a id="astrix-arcade-open-bot" class="button button-quiet" target="_blank" rel="noopener noreferrer" href="https://discord.com/users/916666884201189376">Open ASTRIX Bot profile</a>
+            <button id="astrix-arcade-copy-command" class="button button-quiet" type="button">Copy /arcade command</button>
+          </div>
         </div>
-        <div class="play-astrix-arcade-actions">
-          <a id="astrix-arcade-open-bot" class="button button-primary" target="_blank" rel="noopener noreferrer" href="https://discord.com/users/916666884201189376">Open ASTRIX Bot profile</a>
-          <button id="astrix-arcade-copy-command" class="button button-quiet" type="button">Copy /arcade command</button>
-        </div>
-        <p class="play-astrix-arcade-command">Command: <code>/arcade</code></p>
+        <section id="astrix-arcade-session" class="astrix-arcade-session" hidden aria-live="polite">
+          <div class="astrix-arcade-session-heading">
+            <div><span id="astrix-arcade-progress" class="eyebrow"></span><h3 id="astrix-arcade-session-title"></h3></div>
+            <button id="astrix-arcade-back" class="button button-quiet" type="button">Back to game list</button>
+          </div>
+          <p id="astrix-arcade-session-description" class="astrix-arcade-session-description"></p>
+          <div id="astrix-arcade-controls" class="astrix-arcade-controls"></div>
+          <form id="astrix-arcade-modal-form" class="astrix-arcade-modal-form" hidden>
+            <div id="astrix-arcade-modal-fields" class="astrix-arcade-modal-fields"></div>
+            <div class="play-astrix-arcade-actions">
+              <button id="astrix-arcade-modal-submit" class="button button-primary" type="submit">Submit</button>
+              <button id="astrix-arcade-modal-cancel" class="button button-quiet" type="button">Cancel</button>
+            </div>
+          </form>
+          <div id="astrix-arcade-summary" class="astrix-arcade-summary" hidden></div>
+        </section>
         <p id="astrix-arcade-status" class="play-astrix-arcade-status" role="status" aria-live="polite"></p>
-        <p id="astrix-arcade-note" class="play-astrix-arcade-note">This launcher does not create web sessions, scores or rewards.</p>
+        <p id="astrix-arcade-note" class="play-astrix-arcade-note">The Python Arcade engine owns every encounter, checkpoint and reward.</p>
       </div>
     </dialog>
     <dialog id="play-coop-dialog" class="play-coop-dialog" aria-labelledby="coop-title">

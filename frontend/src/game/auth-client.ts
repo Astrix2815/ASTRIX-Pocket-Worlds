@@ -5,6 +5,7 @@ import { PlayerAssetsClient } from "./player-assets";
 import { PlayerSaveCloudClient } from "./player-save-cloud";
 import { PlayerSafetyClient } from "./player-safety";
 import { AstrixMuseumBridgeClient } from "./astrix-museum-bridge";
+import { AstrixArcadeWebClient } from "./astrix-arcade-web";
 import { parseSocialAuthProviders, type SocialAuthProvider } from "./auth-providers";
 
 // Online identity and cloud storage are opt-in deployment settings. Never let
@@ -30,6 +31,7 @@ let playerAssetsClient: PlayerAssetsClient | null = null;
 let playerSaveCloudClient: PlayerSaveCloudClient | null = null;
 let playerSafetyClient: PlayerSafetyClient | null = null;
 let astrixMuseumBridgeClient: AstrixMuseumBridgeClient | null = null;
+let astrixArcadeWebClient: AstrixArcadeWebClient | null = null;
 
 export function getAuthClient(): ManagedAuthClient {
   if (!authClient) authClient = createManagedAuthClient();
@@ -108,6 +110,17 @@ export function getAstrixMuseumBridgeClient(): AstrixMuseumBridgeClient {
     });
   }
   return astrixMuseumBridgeClient;
+}
+
+/** Return the browser Arcade adapter; the Neon Function keeps the Bot bridge secret server-side. */
+export function getAstrixArcadeWebClient(): AstrixArcadeWebClient {
+  if (!cloudApiUrl) {
+    throw new Error("The ASTRIX Arcade bridge is not configured for this build.");
+  }
+  if (!astrixArcadeWebClient) {
+    astrixArcadeWebClient = new AstrixArcadeWebClient(cloudApiUrl, getFreshAccessToken);
+  }
+  return astrixArcadeWebClient;
 }
 
 /** Attach the Discord provider identity to the current Pocket Worlds account. */
