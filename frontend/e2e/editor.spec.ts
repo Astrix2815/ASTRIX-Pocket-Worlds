@@ -2719,7 +2719,7 @@ test('plants, waters over two town days and harvests the garden planter',async({
 });
 
 
-test('opens the six internal Nexus realm gates and saves a separate realm position', async ({ page }) => {
+test('opens the six internal Nexus realm gates and saves a separate realm position', async ({ page }, testInfo) => {
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
