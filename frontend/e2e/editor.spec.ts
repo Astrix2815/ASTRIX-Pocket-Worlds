@@ -2750,7 +2750,7 @@ test('Worldseed Garden plants into Player Save v8 and survives a reload', async 
   expect(saved.schemaVersion).toBe(8);
   expect(saved.worldSystems.worldseedGarden.plots['worldseed-bed-01']?.speciesId).toBe('lumen-petal');
   expect(saved.worldSystems.worldseedJournal).toEqual([]);
-  await expect(page.locator('astrix-pocket-worlds:worldseed-garden:v1')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('astrix:nexus-worldseed-garden:v1'))).toBeNull();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   await openGarden();
