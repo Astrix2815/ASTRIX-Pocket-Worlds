@@ -171,7 +171,8 @@ function render(): void {
   if (note) note.textContent = copy.note + ' ' + copy.returnHint;
   cards.replaceChildren();
 
-  const activeRealmId = getNexusRealmIdForWorldDocument(currentWorldId) ?? 'nexus-city';
+  const directPack = NEXUS_WORLD_PACKS.find((pack) => pack.id === currentWorldId);
+  const activeRealmId = directPack?.id ?? getNexusRealmIdForWorldDocument(currentWorldId) ?? 'nexus-city';
   const activeView = getNexusWorldClockView(worldClock, activeRealmId);
   const currentTitle = activeRealmId === 'nexus-city'
     ? copy.nexusCity
