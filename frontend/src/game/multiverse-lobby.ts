@@ -202,7 +202,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-south-moonflower-bed',type:'flower-bed',x:100,y:116 },
   { id:'woods-north-clearing-shrub',type:'shrub',x:100,y:80 },
   { id:'woods-east-approach-planter',type:'planter',x:116,y:100 },
-  // Eight identity-stable pixel trees frame the woods clearing; two sit nearer the camera-facing edges for visible canopy coverage.
+  // Ten identity-stable pixel trees frame the woods clearing, including two north-edge canopy trees for visible coverage.
   // These remain visual-only decorations and do not create collision or navigation blockers.
   { id:'woods-tree-01',type:'tree',x:92,y:100 },
   { id:'woods-tree-02',type:'tree',x:112,y:100 },
