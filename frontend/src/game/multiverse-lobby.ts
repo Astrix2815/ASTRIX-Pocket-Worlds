@@ -216,6 +216,15 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'market-tree-10',type:'tree',x:90,y:6 },
   { id:'riverside-tree-11',type:'tree',x:6,y:90 },
   { id:'observatory-tree-12',type:'tree',x:116,y:6 },
+  { id:'nexus-world-tree',type:'world-tree',x:40,y:80 },
+  { id:'world-tree-songbird',type:'songbird',x:32,y:72 },
+  { id:'world-tree-bird-nest',type:'bird-nest',x:48,y:68 },
+  { id:'world-tree-butterfly-a',type:'butterfly',x:30,y:84 },
+  { id:'world-tree-butterfly-b',type:'butterfly',x:50,y:84 },
+  { id:'world-tree-squirrel',type:'squirrel',x:48,y:88 },
+  { id:'meadow-rabbit',type:'rabbit',x:20,y:30 },
+  { id:'riverside-pond-fish',type:'pond-fish',x:20,y:108 },
+  { id:'woods-firefly-cluster',type:'firefly-cluster',x:104,y:100 },
   // A light canopy layer in the other districts breaks up long green corridors.
   // These fixtures are visual-only and do not move residents or building footprints.
   { id:'meadow-tree-west-edge',type:'tree',x:2,y:24 },
