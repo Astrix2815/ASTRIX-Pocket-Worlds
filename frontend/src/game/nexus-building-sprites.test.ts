@@ -49,9 +49,13 @@ describe('Nexus City source-art integration',()=>{
     expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
     expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
   });
-  it('renders unique room art directly and keeps every generated source atlas reference-only',()=>{
-    expect(NEXUS_CITY_ATLAS_SOURCES).toEqual([]);
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(0);
+  it('loads the reviewed Magnific building atlas while keeping unique interior room art',()=>{
+    expect(NEXUS_CITY_ATLAS_SOURCES).toEqual([{
+      key:'nexus-city-magnific-buildings-grid',
+      file:'/images/nexus-city/source-atlases/magnific/buildings.jpg',
+      kind:'buildings'
+    }]);
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(1);
     expect(getNexusCityNatureTextureKey('woods-tree-01')).toBe('nexus-city-tree-v2-cell-0');
     expect(getNexusCityNatureTextureKey('woods-tree-08')).toBe('nexus-city-tree-v2-cell-0');
     expect(getNexusCityNatureTextureKey('unknown-tree-id')).toBeUndefined();
