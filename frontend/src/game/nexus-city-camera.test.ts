@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import { NEXUS_2_5D_STYLE } from './nexus-city-projection';
 import {
   getNexusCityCameraZoom,
   NEXUS_CITY_MOBILE_CAMERA_BREAKPOINT,
@@ -7,6 +8,10 @@ import {
 } from './nexus-city-camera';
 
 describe('Nexus City responsive pixel-grid camera',()=>{
+  it('keeps 2.5D projection metadata aligned with the active responsive camera',()=>{
+    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(NEXUS_CITY_DESKTOP_CAMERA_ZOOM);
+    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(NEXUS_CITY_MOBILE_CAMERA_ZOOM);
+  });
   it('increases desktop world-tile display size while keeping the existing grid unchanged',()=>{
     expect(getNexusCityCameraZoom(1440)).toBe(NEXUS_CITY_DESKTOP_CAMERA_ZOOM);
     expect(getNexusCityCameraZoom(1024)).toBe(1.2);
