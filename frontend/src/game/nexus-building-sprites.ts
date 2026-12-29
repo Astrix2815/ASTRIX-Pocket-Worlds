@@ -65,6 +65,14 @@ export function getNexusCityBuildingTextureKey(_id: string): string | undefined 
 
 export type NexusCityBuildingArtMode = 'code';
 
+export const NEXUS_CITY_TREE_DISPLAY_SCALE=1.38;
+export const NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE=1.52;
+export function getNexusCityTreeFixtureDisplayScale(fixtureId:string):number{
+  return fixtureId.startsWith('woods-tree-')
+    ? NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE
+    : NEXUS_CITY_TREE_DISPLAY_SCALE;
+}
+
 export function getNexusCityBuildingArtMode(id:string):NexusCityBuildingArtMode|undefined {
   return getNexusBuildingBlueprint(id) ? 'code' : undefined;
 }
@@ -80,7 +88,7 @@ const NEXUS_CITY_TREE_FIXTURE_IDS = Object.freeze([
   'meadow-tree-09','market-tree-10','riverside-tree-11','observatory-tree-12'
 ] as const);
 
-/** Seven reviewed tree silhouettes rotate deterministically across all twenty-two stable district tree fixture IDs. */
+/** Seven reviewed tree silhouettes rotate deterministically across all twenty-two fixed district tree fixture IDs. */
 export function getNexusCityNatureTextureKey(decorationId:string):string|undefined {
   const fixtureIndex=NEXUS_CITY_TREE_FIXTURE_IDS.indexOf(decorationId as typeof NEXUS_CITY_TREE_FIXTURE_IDS[number]);
   if(fixtureIndex<0)return undefined;
