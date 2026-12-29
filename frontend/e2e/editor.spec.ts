@@ -1051,6 +1051,8 @@ test('Character Studio avatar and player name persist with the last safe positio
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
   const studio = page.locator('#player-character-studio');
   await expect(studio).toBeVisible();
+  await expect(studio.locator('#player-character-preview-label')).toHaveText(/Live preview/i);
+  await expect(studio.locator('#player-character-preview-hint')).toContainText('customize');
   const liveCanvas = studio.locator('#player-character-live-canvas');
   await expect(liveCanvas).toBeVisible();
   const initialPreview = await liveCanvas.evaluate((canvas) => {
