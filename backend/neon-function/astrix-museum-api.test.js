@@ -312,12 +312,15 @@ test("public visitor endpoint accepts only an unexpired bearer token and returns
       ? [{ snapshot: publicSnapshot, expires_at: SHARE_EXPIRES }]
       : []
   );
+  const visitorRequest = new Request("https://api.example/api/pocket-worlds/museum/visitor", {
+    headers: { authorization: "Bearer " + token }
+  });
+  assert.equal(visitorRequest.headers.get("authorization"), "Bearer " + token);
   const response = await handleAstrixMuseumApi(
-    new Request("https://api.example/api/pocket-worlds/museum/visitor", {
-      headers: { authorization: "Bearer " + token }
-    }),
+    visitorRequest,
     env, { createSql: () => database.sql }
   );
+  assert.equal(database.statements.length, 1);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.deepEqual(await response.json(), publicSnapshot);
