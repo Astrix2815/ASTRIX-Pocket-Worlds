@@ -55,7 +55,7 @@ This is a private metadata workspace stored in Player Save v8 and included in th
 
 Six activity contracts cover festival parades, community gardening, photo expeditions, scavenger relays, Arcade parties and community cleanups. The current UI reuses the existing Central Lobby private invite protocol, allows up to eight participants and keeps voice optional.
 
-The first invite in a public room is refused when other guests are present if changing the room to private would disconnect them. Shared sessions now use authenticated Durable Object room state: a host starts one of six activities, participants explicitly join and mark themselves ready, and three activity-specific team check-ins synchronize to every connected player. Each check-in requires two distinct signed-in accounts, duplicate check-ins are idempotent, and sessions are limited to eight participants with a six-hour logical expiry. These are self-reported coordination check-ins, not proof of in-game actions. They grant no AP, items, coins or rewards, and no economy or inventory APIs are called.
+The first invite in a public room is refused when other guests are present if changing the room to private would disconnect them. Shared sessions now use authenticated Durable Object room state: a host starts one of six activities, participants explicitly join and mark themselves ready, and three activity-specific team check-ins synchronize to every connected player. Each check-in requires two distinct signed-in accounts, duplicate check-ins are idempotent, and sessions are limited to eight participants with a six-hour logical expiry. The Durable Object uses server-anchored lobby positions: a first join receives the server spawn, reconnects restore the last server-saved tile, and each move is speed-limited to reject teleporting. A check-in is accepted only when another distinct, ready, authenticated participant is currently connected in the same room, is not blocked, and is within eight Manhattan tiles. This verifies live co-presence, not completion of a specific in-game action. The activity grants no AP, items, coins or rewards, and no economy or inventory APIs are called.
 
 ## ASTRIX Museum and Arcade links
 
@@ -73,6 +73,7 @@ The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, sho
 - Museum snapshots are read-only and server-signature verified.
 - Co-op invite credentials are created by the existing lobby server; no client-generated invite tokens are trusted.
 - Co-op participation and check-ins use the authenticated socket's server-derived pseudonymous account ID; the client cannot choose a contributor ID or submit an arbitrary progress count.
+- Lobby coordinates are server-issued and persisted by pseudonymous account ID. Client-provided join coordinates are ignored; movement is bounded by elapsed time, and co-op check-ins require an online, nearby teammate.
 - Voice remains optional and explicit.
 
 ## Implementation/validation status
