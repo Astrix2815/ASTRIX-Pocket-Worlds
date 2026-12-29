@@ -10,6 +10,19 @@
   },
   "assets": [
     {
+      "id": "magnific-world-tree-wildlife-festival-atlas-20261229",
+      "path": "/images/nexus-city/ai-art/world-tree-wildlife-festival-atlas.jpg",
+      "role": "world-tree-wildlife-seasonal-props-interiors-reference-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-reference-only; individual runtime sprites must be redrawn or cropped only after bounds and transparency are verified",
+      "provider": "Magnific",
+      "creationId": "jUFATuCLD0",
+      "width": 1344,
+      "height": 768,
+      "runtimeIntegration": "Reference for the Heartroot World Tree, four seasonal canopy states, small wildlife, botanical props, festival decorations and cozy interior prop directions. Not loaded as a runtime atlas."
+    },
+
+    {
       "id": "pixai-complete-00",
       "path": "/images/nexus-city/source-atlases/from-PixAI-2092839781952793032-0.png",
       "role": "complete-building-atlas",
