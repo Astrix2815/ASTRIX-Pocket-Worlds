@@ -19,6 +19,15 @@ test("publishes an OpenAPI 3.1 contract for the supported v1 routes", () => {
     "/api/v1/assets",
     "/api/v1/assets/{id}",
     "/api/v1/player-save",
+    "/api/v1/player-save/estate",
+    "/api/v1/pocket-worlds/museum/snapshot",
+    "/api/v1/pocket-worlds/museum/share",
+    "/api/v1/pocket-worlds/museum/shares",
+    "/api/v1/pocket-worlds/museum/shares/{shareId}",
+    "/api/v1/pocket-worlds/museum/shares/revoke-all",
+    "/api/v1/pocket-worlds/museum/visitor/{token}",
+    "/api/v1/pocket-worlds/arcade/session",
+    "/api/v1/pocket-worlds/arcade/action",
     "/api/v1/moderation/identity",
     "/api/v1/moderation/blocks",
     "/api/v1/moderation/reports",
@@ -34,10 +43,16 @@ test("documents authentication on every cloud-data operation and unique operatio
   for (const [route, pathItem] of Object.entries(contract.paths)) {
     for (const [method, operation] of Object.entries(pathItem)) {
       if (!["get", "post", "put", "delete", "patch"].includes(method)) continue;
-      assert.deepEqual(operation.security, [{ BearerAuth: [] }], route + " " + method);
+      const isPublicMuseumVisitor = route === "/api/v1/pocket-worlds/museum/visitor/{token}";
+      if (isPublicMuseumVisitor) {
+        assert.equal(operation.security, undefined, "visitor links authenticate with their high-entropy bearer token, not a Pocket Worlds login");
+        assert.ok(operation.responses?.["404"], "expired or revoked visitor tokens must return 404");
+      } else {
+        assert.deepEqual(operation.security, [{ BearerAuth: [] }], route + " " + method);
+        assert.ok(operation.responses?.["401"], route + " " + method + " has no 401 response");
+      }
       assert.ok(operation.operationId, route + " " + method + " has no operationId");
       operationIds.push(operation.operationId);
-      assert.ok(operation.responses?.["401"], route + " " + method + " has no 401 response");
     }
   }
   assert.equal(new Set(operationIds).size, operationIds.length, "operationId values must be unique");
