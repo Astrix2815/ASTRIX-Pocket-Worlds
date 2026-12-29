@@ -238,7 +238,15 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'riverside-flower-arch',type:'flower-arch',x:20,y:96,festival:'bloomlight' },
   { id:'woods-mushroom-ring',type:'mushroom-cluster',x:100,y:104 },
   { id:'woods-snowglow-snowman',type:'snowman',x:108,y:88,festival:'snowglow' },
-  { id:'woods-autumn-pumpkin-crate',type:'pumpkin-crate',x:88,y:112,festival:'harvest'}
+  { id:'woods-autumn-pumpkin-crate',type:'pumpkin-crate',x:88,y:112,festival:'harvest'},
+  { id:'meadow-herb-patch',type:'herb-patch',x:24,y:14 },
+  { id:'meadow-wildflower-island',type:'wildflower-island',x:28,y:28 },
+  { id:'market-clover-border',type:'clover-patch',x:88,y:24 },
+  { id:'market-berry-bush',type:'berry-bush',x:84,y:30 },
+  { id:'riverside-cattails',type:'cattails',x:28,y:108 },
+  { id:'riverside-lily-pad',type:'lily-pad',x:12,y:104 },
+  { id:'woods-fallen-log',type:'fallen-log',x:96,y:116 },
+  { id:'woods-mossy-stone',type:'mossy-stone',x:84,y:96}
 
 ] as const;
 
