@@ -57,6 +57,7 @@ import {
 } from './nexus-city-interiors';
 import { getNexusBuildingFootprint } from './nexus-building-art';
 import { ASTRIX_MUSEUM_GALLERY_BUILDING_ID } from './astrix-museum-gallery';
+import { createNexusRealmWorld, isNexusRealmId, getNexusRealmIdForWorldDocument, NEXUS_REALM_RETURN_PORTAL_ID } from './nexus-realm-worlds';
 import { getNexusNpcEventAttendance } from './nexus-npc-events';
 import { type LobbyPlayer, type LobbyEmote } from './lobby-presence';
 import {
@@ -427,6 +428,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-language', this.onPlayLanguage);
     window.addEventListener('astrix:world-clock-sleep', this.onWorldClockSleep);
     window.addEventListener('astrix:play-exit', this.onPlayExit);
+    window.addEventListener('astrix:nexus-world-travel', this.onNexusWorldTravel);
     window.addEventListener('astrix:lobby-players', this.onLobbyPlayers);
     window.addEventListener('astrix:lobby-player-joined', this.onLobbyPlayerJoined);
     window.addEventListener('astrix:lobby-player-moved', this.onLobbyPlayerMoved);
@@ -439,7 +441,8 @@ export class PlayScene extends Phaser.Scene {
       worldTimeMs: this.worldClock.worldTimeMs,
       townDate: getWorldClockTownDate(this.worldClock),
       minuteOfDay: getWorldClockMinuteOfDay(this.worldClock),
-      economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation'
+      economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation',
+      worldId: getNexusRealmIdForWorldDocument(this.world.id) ?? (this.world.id === 'astrix-multiverse-lobby' ? 'nexus-city' : this.world.id)
     });
     dispatchWindowEvent('astrix:play-state', { active: true });
     this.emitPosition();
@@ -450,7 +453,7 @@ export class PlayScene extends Phaser.Scene {
     if(data.arrivalWorldName){
       dispatchWindowEvent('astrix:play-interaction',{
         message:translateNexusCityCopy(
-          'Entered {world}, a local preview world. Explore the paths and use the return gate to travel back to Nexus City.',
+          'Entered {world}. Explore the realm, meet its residents and use the return portal to travel back to Nexus City.',
           this.npcLanguage,{world:translateNexusCityCopy(data.arrivalWorldName,this.npcLanguage)}
         )
       });
@@ -504,7 +507,8 @@ export class PlayScene extends Phaser.Scene {
       dispatchWindowEvent('astrix:world-clock', {
         worldTimeMs: this.worldClock.worldTimeMs,
         townDate: getWorldClockDate(this.worldClock).toISOString(),
-        economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation'
+        economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation',
+        worldId: getNexusRealmIdForWorldDocument(this.world.id) ?? (this.world.id === 'astrix-multiverse-lobby' ? 'nexus-city' : this.world.id)
       });
     } catch {
       // Keep the in-memory clock moving; the next tick or visibility transition retries persistence.
@@ -1437,6 +1441,28 @@ export class PlayScene extends Phaser.Scene {
     this.exitToBuild();
   };
 
+  private onNexusWorldTravel = (event: Event): void => {
+    if (this.isShuttingDown || this.world.id !== 'astrix-multiverse-lobby') return;
+    const detail = (event as CustomEvent<{ worldId?: unknown }>).detail;
+    if (!isNexusRealmId(detail?.worldId)) return;
+    let destination: WorldDocument;
+    try {
+      destination = createNexusRealmWorld(detail.worldId);
+      if (!isValidWorldDocument(destination)) return;
+    } catch {
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: translateNexusCityCopy('This realm could not be opened. Please try again.', this.npcLanguage)
+      });
+      return;
+    }
+    this.persistPlayerPosition();
+    this.scene.start('PlayScene', {
+      world: destination,
+      arrivalWorldName: destination.name
+    });
+  };
+
+
   private move(direction: AvatarDirection): void {
     if(this.nexusInteriorOverlay){
       this.moveNexusCityInterior(direction);
@@ -1521,6 +1547,14 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     if(target.type==='portal'){
+      if(target.id===NEXUS_REALM_RETURN_PORTAL_ID){
+        this.persistPlayerPosition();
+        this.scene.start('PlayScene',{
+          world:createMultiverseLobbyWorld(),
+          returnedToNexusCity:true
+        });
+        return;
+      }
       if(target.id==='multiverse-return-to-nexus-city'){
         this.persistPlayerPosition();
         this.scene.start('PlayScene',{
@@ -3540,6 +3574,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:play-language', this.onPlayLanguage);
     window.removeEventListener('astrix:world-clock-sleep', this.onWorldClockSleep);
     window.removeEventListener('astrix:play-exit', this.onPlayExit);
+    window.removeEventListener('astrix:nexus-world-travel', this.onNexusWorldTravel);
     window.removeEventListener('astrix:lobby-players', this.onLobbyPlayers);
     window.removeEventListener('astrix:lobby-player-joined', this.onLobbyPlayerJoined);
     window.removeEventListener('astrix:lobby-player-moved', this.onLobbyPlayerMoved);
