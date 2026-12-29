@@ -248,7 +248,9 @@ window.addEventListener('astrix:world-clock', (event) => {
 });
 window.addEventListener('astrix:play-state', (event) => {
   const detail = (event as CustomEvent<{ active?: unknown }>).detail;
-  if (detail?.active === false && dialog?.open) dialog.close();
+  const active = detail?.active === true;
+  if (openButton) openButton.hidden = !active;
+  if (!active && dialog?.open) dialog.close();
 });
 window.addEventListener('astrix:play-language', (event) => {
   const detail = (event as CustomEvent<{ language?: unknown }>).detail;
