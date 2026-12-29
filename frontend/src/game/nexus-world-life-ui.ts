@@ -8,6 +8,7 @@ import {
   type NexusActivityProgressState
 } from './nexus-activity-progress';
 import { getSavedAppLanguage, type AppLanguage } from './language';
+import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 
 const STORAGE_KEY = 'astrix:nexus-world-activity-progress:v1';
 const MISSIONS: readonly NexusActivityMissionDefinition[] = Object.freeze([
@@ -29,6 +30,15 @@ const COPY: Readonly<Record<AppLanguage, {
   ko: { title: '오늘의 생활 진행도', residents: '서로 다른 주민 3명에게 인사하기', stroll: '마을에서 10걸음 걷기', shops: '서로 다른 상점 2곳 방문하기', discoveries: '서로 다른 발견물 3개 모으기', completed: '완료', progress: (a,b) => a + ' / ' + b, note: '진행도는 마을 날짜별로 이 기기에 저장됩니다. 아직 재화나 아이템 보상은 없습니다.' }
 };
 function readState(date: string): NexusActivityProgressState {
+  const save = readPlayerSave(window.localStorage);
+  const current = save.worldSystems.activityProgress;
+  if (current && current.townDate === date && isValidNexusActivityProgress(current) &&
+      current.missions.length === MISSIONS.length &&
+      current.missions.every((entry, index) => entry.id === MISSIONS[index]?.id &&
+        entry.activityId === MISSIONS[index]?.activityId && entry.goal === MISSIONS[index]?.goal)) {
+    return current;
+  }
+  // Import a valid legacy local ledger once; the unified v8 save becomes canonical.
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -36,10 +46,15 @@ function readState(date: string): NexusActivityProgressState {
       if (isValidNexusActivityProgress(parsed) && parsed.townDate === date &&
           parsed.missions.length === MISSIONS.length &&
           parsed.missions.every((entry, index) => entry.id === MISSIONS[index]?.id &&
-            entry.activityId === MISSIONS[index]?.activityId &&
-            entry.goal === MISSIONS[index]?.goal)) return parsed;
+            entry.activityId === MISSIONS[index]?.activityId && entry.goal === MISSIONS[index]?.goal)) {
+        updatePlayerSave(window.localStorage, {
+          worldSystems: { ...save.worldSystems, activityProgress: parsed }
+        });
+        window.localStorage.removeItem(STORAGE_KEY);
+        return parsed;
+      }
     }
-  } catch { /* Start a clean day if local state is damaged or unavailable. */ }
+  } catch { /* Ignore malformed legacy bytes; the v8 save remains authoritative. */ }
   return createNexusActivityProgress(date, MISSIONS);
 }
 function textNode(tag: keyof HTMLElementTagNameMap, className: string, text: string): HTMLElement {
@@ -96,7 +111,11 @@ function record(activityId: NexusActivityMissionDefinition['activityId'], target
     const next = recordNexusActivityAction(current, { actionId, townDate: date, activityId, ...(targetId ? { targetId } : {}) });
     if (next === current) return;
     state = next;
-    window.localStorage.setItem(STORAGE_KEY, serializeNexusActivityProgress(next));
+    const save = readPlayerSave(window.localStorage);
+    updatePlayerSave(window.localStorage, {
+      worldSystems: { ...save.worldSystems, activityProgress: next }
+    });
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* A successful v8 write already contains the ledger. */ }
     render();
   } catch { /* Invalid event payloads never corrupt progress. */ }
 }
