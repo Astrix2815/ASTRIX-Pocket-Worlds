@@ -31,3 +31,40 @@ These are visible mismatches, not proof that a source belongs to another NPC. Ke
 - Do not borrow another character's face, body, prop or outfit.
 - Preserve the shared 32-colour palette, 2px source-pixel alignment, transparent background and common 128px foot-pivot rig.
 - Reconcile the nine flagged mappings against their original prompts before marking them confirmed.
+
+
+## Visual re-review of the 20 older Magnific NPC sheets — 2026-12-28
+
+All twenty 1024px review sheets were opened and inspected, rather than relying only on filenames or manifest metadata. The collection has a consistent polished chibi/anime character-sheet language and strong canonical identity cues, but it is not itself a pixel-art runtime sprite atlas. It remains a design reference for the existing 2px/32-colour game rigs.
+
+| Character | Visual review |
+|---|---|
+| Mira | Strong front/side/back identity and recognizable violet guide outfit; keep as the visual anchor for Mira only. |
+| Pip | Clear tinkerer silhouette, goggles, mint work coat and tool props; preserve these details in the rig. |
+| Mochi | Clear baker identity, pink apron, brown hair and food props; preserve the petite proportions. |
+| Lumi | Strong stargazer identity, blue hooded star cloak and telescope/star accessories. |
+| Fern | Strong garden-keeper identity, green hair and layered leaf/green outfit; watering/plant props fit the role. |
+| Bram | Rust-red long coat and dark hair are clear, but the turnaround does not read distinctly taller than standard residents; retain the tall archetype and correct the rig proportion, not the ID. |
+| Nori | Clear river courier identity with teal coat, blue hair, bag and water accessories. |
+| Tofu | Clear cloud-dreamer identity with silver hair, cream/blue outfit and cloud motif; preserve petite scale. |
+| Kiko | Strong fox-like forest scout silhouette, orange coat and tail; keep the same species cues across every animation. |
+| Puddle | Confirmed severe mismatch: top-row turnaround is a humanoid green-haired pond sprite, while lower action panels switch to a frog-like creature. The canonical humanoid turnaround should anchor every action pose unless the owner later specifies otherwise. |
+| Wisp | Confirmed expression/identity drift: some lower-row panels change face/hair treatment and one panel diverges in costume. Lock every expression to the pale lavender-haired night-light identity. |
+| Sunny | Clear yellow/orange gardener design with watering can and plant basket; good role readability. |
+| Biscuit | Clear sleepy dog-like café helper with bread and apron; preserve animal ears/muzzle and sleepy face. |
+| Pebble | Clear petite geologist with grey hair, magnifier and crystal/mineral props; good role readability. |
+| Berry | Berry basket and magenta palette identify the role, but the hairstyle/accessory silhouette overlaps the dark-haired violet/gold visual family used by Mira. Increase berry-picker costume cues without changing Berry's canonical face or identity. |
+| Clover | Clear green wanderer silhouette, leaf-pattern coat and travel backpack; keep distinct from Fern and Sprout. |
+| Miso | Clear noodle-chef identity with tied-up hair, orange cook jacket, apron, bowls and utensils. |
+| Button | Clear tailor identity with violet hair, lilac dress/apron and sewing tools; preserve the simple silhouette. |
+| Sprout | Confirmed extra-character defect: one action panel contains a second character. Every panel must contain exactly one Sprout. |
+| Bubbles | Clear bath-time inventor identity with lavender hair, goggles, aqua lab coat and bubble/soap props. |
+
+### Correction queue and generation limit
+
+- Puddle, Sprout and Wisp require corrected sheets anchored to their own original reference.
+- Bram needs a clearer tall-body turnaround; the logical rig remains 128×128 with the same foot pivot, but the character's body proportions can be adjusted within that rig.
+- Berry needs stronger berry-picker silhouette cues while preserving face, hair colour family and stable identity.
+- A Magnific correction batch was attempted on 2026-12-28 using the original five sheets as references. Magnific rejected it before generation because today's free Auto text-to-image allowance is exhausted (zero uses remain until 00:00 UTC); no credits were charged and no retry was made. Keep the five original review sheets unchanged until the free allowance resets or another explicitly available model is approved.
+
+Do not mark any of these five as corrected or owner-approved yet.

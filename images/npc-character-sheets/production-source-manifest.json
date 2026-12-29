@@ -37,35 +37,70 @@
       "name": "Comet",
       "sourceFile": "npc_sheet_05_input_file_4.png",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_maple",
       "name": "Maple",
       "sourceFile": "npc_sheet_06_input_file_5.png",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_cocoa",
       "name": "Cocoa",
       "sourceFile": "npc_sheet_07_input_file_6.png",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_daisy",
       "name": "Daisy",
       "sourceFile": "npc_sheet_08_input_file_7.png",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_socks",
       "name": "Socks",
       "sourceFile": "npc_sheet_09_input_file_8.png",
       "bodyArchetype": "petite",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_marsh",
@@ -100,49 +135,98 @@
       "name": "Soda",
       "sourceFile": "npc_sheet_14_input_file_13.png",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_lilac",
       "name": "Lilac",
       "sourceFile": "npc_sheet_15_input_file_14.png",
       "bodyArchetype": "petite",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_oreo",
       "name": "Oreo",
       "sourceFile": "npc_sheet_16_input_file_15.png",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_moonie",
       "name": "Moonie",
       "sourceFile": "npc_sheet_17_input_file_16.png",
       "bodyArchetype": "petite",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_rusty",
       "name": "Rusty",
       "sourceFile": "npc_sheet_18_input_file_17.png",
       "bodyArchetype": "tall",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_poppy",
       "name": "Poppy",
       "sourceFile": "npc_sheet_19_input_file_18.png",
       "bodyArchetype": "standard",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_sprinkles",
       "name": "Sprinkles",
       "sourceFile": "npc_sheet_20_input_file_19.png",
       "bodyArchetype": "petite",
-      "status": "runtime-mapped"
+      "status": "visual-qa-reviewed-runtime-map",
+      "visualQa": {
+        "date": "2026-12-28",
+        "result": "pass",
+        "scope": "Matched the source sheet's visible character identity, role-related props and primary palette against the canonical roster entry.",
+        "previewRuntimeEnabled": true,
+        "ownerSignOff": "pending"
+      }
     },
     {
       "id": "npc_kiwi",

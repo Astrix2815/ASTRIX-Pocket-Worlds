@@ -66,9 +66,9 @@ export function drawAstrixPlayerPixelCharacter(
     pixel(graphics, 0xe6f7ff, centerX + side * 2, centerY - 18, 2, 2, 0.82);
   } else {
     // Rear-facing characters keep a visible cybernetic hair clasp.
-    pixel(graphics, 0x171b2c, centerX + 4, centerY - 25, 6, 4);
-    pixel(graphics, 0x55c8e8, centerX + 6, centerY - 23, 2, 2);
-    pixel(graphics, 0x9b7bff, centerX + 4, centerY - 25, 2, 2);
+    pixel(graphics, 0x171b2c, centerX + 2, centerY - 25, 6, 4);
+    pixel(graphics, 0x55c8e8, centerX + 4, centerY - 23, 2, 2);
+    pixel(graphics, 0x9b7bff, centerX + 2, centerY - 25, 2, 2);
   }
 
   // Small asymmetric chest node keeps the player identity legible at game scale.

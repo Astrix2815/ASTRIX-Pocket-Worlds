@@ -1,0 +1,33 @@
+# Nexus City artwork batch — 29 December 2026
+
+## Art direction
+
+Use a cozy, hand-authored 2.5D pixel-art language: warm timber and stone, calm green meadows, distinct foliage silhouettes, readable water edges, clear foreground/background separation, and locally varied interiors. The Stardew Valley reference is its natural, unhurried sense of place and the way paths, plants, water, buildings and seasonal touches form one lived-in environment—not copied sprites or a copied map. Eric Barone described the intended feel as natural and rooted in the Pacific Northwest countryside in a 2025 interview.
+
+Reference principles:
+- Every district should have a distinct natural identity and a readable path network.
+- Prefer grouped plants and material variation over random single-pixel noise.
+- Keep each room's fixtures aligned to its interaction positions and walkable floor plan.
+- Preserve the same pixel-step, light direction, character scale and visual hierarchy between rooms and outdoor scenes.
+
+## Implemented in this batch
+
+- Added a native, deterministic 256×192 pixel-art room painter with a unique palette, wall/floor treatment, architectural motif and furniture arrangement for each of the 20 stable building IDs.
+- The room painter reads each existing Nexus interior layout and paints the three authored interaction props in their existing positions. The exit remains aligned to the existing (128,176) exit anchor.
+- Replaced the shared 13-plate room-atlas mapping with 20 unique runtime texture keys. The old general-store interior image remains archived as a visual reference; Play Mode no longer loads the shared painterly plate.
+- Increased the deterministic meadow detail masks: tufts appear in roughly one cell in ten after the mutually exclusive fern/moss/flower masks, fern and moss patches each use 1/32 masks, and flower beds use a 1/64 mask. These overlays do not edit terrain, path, collision or navigation data.
+
+## Deliberately unchanged
+
+- World size remains 120×120; the 32px logical grid, collision, navigation, paths, building footprints and gateway anchors are unchanged.
+- The Heartroot fixture and resident positions/IDs/schedules remain unchanged.
+- No player-save schema, account data, Neon schema, Cloudflare Worker protocol or multiplayer behavior is changed.
+- No unreviewed NPC source sheet is auto-approved. The current 35 source-rig/45 native-fallback policy remains in place.
+
+## Remaining artwork review
+
+This is a substantial runtime artwork pass, not a claim that every artwork item is finished. The next visual review must inspect the actual Heartroot camera view at desktop and mobile scales, verify canopy clearance and the complete root/waterfall silhouette, then review the role identity of the flagged resident source sheets. The six-district screenshots should also be checked for tree overlap, path readability, visual clutter and room-object placement before merge or deployment.
+
+## Validation expected
+
+Run TypeScript, unit tests, art-manifest validation, production build, desktop/mobile browser smoke tests and Cloudflare/Neon/Voice bundle checks on this exact commit. Review newly generated desktop and mobile screenshots, not screenshots from the prior commit. Keep PR #144 Draft until visual approval; no Production deployment is part of this batch.
