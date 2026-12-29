@@ -726,15 +726,29 @@ export function drawWorldDecoration(
     stroke(graphics,0x49392f,4,cx-3,cy-13,cx-22,cy-37,0.82);
     stroke(graphics,0x49392f,4,cx+3,cy-10,cx+22,cy-34,0.82);
 
-    // Rounded masses sit behind stepped leaf clusters to soften the perimeter.
-    oval(graphics,palette.shade,cx,canopyTop+crownHeight*0.53,maxWidth+24,crownHeight+22,0.96);
-    if(variant===4){
-      oval(graphics,palette.base,cx-27,canopyTop+crownHeight*0.55,34,crownHeight*0.72,0.98);
-      oval(graphics,palette.base,cx+28,canopyTop+crownHeight*0.58,36,crownHeight*0.75,0.98);
-    }else{
-      oval(graphics,palette.base,cx-22,canopyTop+crownHeight*0.48,Math.max(30,maxWidth*0.62),crownHeight*0.62,0.98);
-      oval(graphics,palette.base,cx+24,canopyTop+crownHeight*0.5,Math.max(30,maxWidth*0.58),crownHeight*0.6,0.98);
-    }
+    // Four offset canopy lobes replace the single round backing mass.
+    // The gaps expose branches and give each species a broken, layered outline.
+    const crownLobes=[
+      {x:-0.28,y:0.52,w:0.50,h:0.54},
+      {x:-0.08,y:0.29,w:0.54,h:0.66},
+      {x:0.20,y:0.39,w:0.48,h:0.58},
+      {x:0.35,y:0.61,w:0.34,h:0.42}
+    ] as const;
+    crownLobes.forEach((lobe,index)=>{
+      const lobeX=cx+Math.round(maxWidth*lobe.x);
+      const lobeY=canopyTop+Math.round(crownHeight*lobe.y);
+      const lobeWidth=Math.round(maxWidth*lobe.w);
+      const lobeHeight=Math.round(crownHeight*lobe.h);
+      oval(graphics,palette.shade,lobeX+2,lobeY+2,lobeWidth+6,lobeHeight+4,0.94);
+      oval(graphics,index%2===0?palette.base:palette.shade,
+        lobeX,lobeY,lobeWidth,lobeHeight,0.97);
+      if(index!==3){
+        oval(graphics,palette.light,lobeX-Math.round(lobeWidth*0.16),
+          lobeY-Math.round(lobeHeight*0.16),
+          Math.max(12,Math.round(lobeWidth*0.44)),
+          Math.max(8,Math.round(lobeHeight*0.24)),0.42);
+      }
+    });
 
     rows.forEach((width,row)=>{
       const y=canopyTop+row*rowHeight;
@@ -742,14 +756,31 @@ export function drawWorldDecoration(
       const taper=row===0||row===rows.length-1?edgeInset*3:edgeInset;
       const rowWidth=Math.max(10,width-taper*2);
       const left=cx-Math.floor(rowWidth/2);
-      pixel(graphics,palette.shade,left-4,y+2,rowWidth+8,rowHeight,0.98);
-      pixel(graphics,palette.base,left,y,rowWidth,rowHeight-2,0.99);
-      if(row<=Math.floor(rows.length*0.58)){
-        const highlightWidth=Math.max(6,Math.floor(rowWidth*0.36));
-        pixel(graphics,palette.light,left+4+((seed>>(row%8))&3)*2,y,highlightWidth,2,0.88);
-      }
-      if(!pine&&row>1&&row<rows.length-2&&(seed>>(row+5))%3===0){
-        pixel(graphics,palette.shade,left+rowWidth-12,y+2,8,2,0.78);
+      const segmentCount=rowWidth>=68?3:rowWidth>=38?2:1;
+      const gap=segmentCount===3?6:segmentCount===2?4:0;
+      const usableWidth=Math.max(segmentCount*8,rowWidth-gap*(segmentCount-1));
+      const baseSegmentWidth=Math.floor(usableWidth/segmentCount);
+      let cursor=left;
+      for(let segment=0;segment<segmentCount;segment++){
+        const extra=segment<usableWidth%segmentCount?1:0;
+        const segmentWidth=Math.max(8,baseSegmentWidth+extra);
+        const verticalJitter=((seed>>>(row*2+segment*3))&1)*2;
+        const segmentY=y+verticalJitter;
+        const segmentHeight=segment===0||segment===segmentCount-1?rowHeight-2:rowHeight;
+        pixel(graphics,palette.shade,cursor-2,segmentY+2,segmentWidth+4,
+          Math.max(2,segmentHeight-2),0.98);
+        pixel(graphics,palette.base,cursor,segmentY,segmentWidth,
+          Math.max(2,segmentHeight-2),0.99);
+        if(row<=Math.floor(rows.length*0.58)&&((row+segment+variant)%3!==1)){
+          const highlightWidth=Math.max(4,Math.floor(segmentWidth*0.36));
+          pixel(graphics,palette.light,cursor+2+((seed>>(row%8))&1)*2,
+            segmentY,highlightWidth,2,0.88);
+        }
+        if(!pine&&row>1&&row<rows.length-2&&
+          (seed>>(row+segment+5))%4===0){
+          pixel(graphics,palette.shade,cursor+segmentWidth-8,segmentY+2,6,2,0.78);
+        }
+        cursor+=segmentWidth+gap;
       }
     });
 
@@ -799,7 +830,7 @@ export function drawWorldDecoration(
         pixel(graphics,0xf0c77b,leafX+2,leafY-2,2,2,0.88);
       }
     }
-    // Willow boughs hang downward; blossom and autumn species get restrained accents.    // Willow boughs hang downward; blossom and autumn species get restrained accents.
+    // Willow boughs hang downward; blossom and autumn species get restrained accents.
     if(variant===4){
       for(let branch=0;branch<5;branch++){
         const side=branch%2===0?-1:1;
