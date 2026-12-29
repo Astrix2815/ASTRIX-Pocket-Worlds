@@ -10,6 +10,19 @@
   },
   "assets": [
     {
+      "id": "magnific-interior-props-reference-atlas-20261229",
+      "path": "/images/nexus-city/ai-art/interior-props-reference-atlas.jpg",
+      "role": "interior-furniture-workshop-greenhouse-archive-bakery-reference-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-reference-only; do not crop by assumed grid cells",
+      "provider": "Magnific",
+      "creationId": "DoGbl7Epcl",
+      "width": 1344,
+      "height": 768,
+      "runtimeIntegration": "Reference for room-specific prop families including archive, cottage, kitchen, bakery, workshop, greenhouse, observatory, inn, gallery, herbalist, boathouse and cafe. Kept reference-only until individual sprite bounds and transparent edges are verified."
+    },
+
+    {
       "id": "magnific-world-tree-wildlife-festival-atlas-20261229",
       "path": "/images/nexus-city/ai-art/world-tree-wildlife-festival-atlas.jpg",
       "role": "world-tree-wildlife-seasonal-props-interiors-reference-atlas",
