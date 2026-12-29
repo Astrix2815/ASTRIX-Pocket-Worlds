@@ -346,7 +346,13 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     if (current !== null) {
       const parsed = parsePlayerSave(current);
       const merged = mergeLegacyWorldseedGarden(storage, parsed);
-      return merged === parsed ? parsed : writePlayerSave(storage, merged);
+      if (merged === parsed) return parsed;
+      try {
+        return writePlayerSave(storage, merged);
+      } catch {
+        // Keep returning the last valid v8 document; the untouched legacy Garden key can retry later.
+        return parsed;
+      }
     }
   } catch {
     // Preserve a malformed current save before any later write replaces it.
