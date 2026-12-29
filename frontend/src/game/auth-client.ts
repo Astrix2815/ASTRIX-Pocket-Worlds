@@ -4,7 +4,7 @@ import { CloudWorldsClient } from "./cloud-worlds";
 import { PlayerAssetsClient } from "./player-assets";
 import { PlayerSaveCloudClient } from "./player-save-cloud";
 import { PlayerSafetyClient } from "./player-safety";
-import { AstrixMuseumBridgeClient } from "./astrix-museum-bridge";
+import { AstrixMuseumBridgeClient, parseAstrixMuseumPublicShare, type AstrixMuseumPublicShare } from "./astrix-museum-bridge";
 import { AstrixArcadeWebClient } from "./astrix-arcade-web";
 import { parseSocialAuthProviders, type SocialAuthProvider } from "./auth-providers";
 
@@ -134,6 +134,48 @@ export async function linkDiscordAccount(): Promise<void> {
     callbackURL: new URL(window.location.pathname + window.location.search, window.location.origin).toString()
   });
   if (result.error) throw result.error;
+}
+
+/** Revoke public Museum links before unlinking; retain another login method. */
+export async function unlinkDiscordAccount(): Promise<number> {
+  const auth = getAuthClient();
+  const accountsResult = await auth.listAccounts();
+  if (accountsResult.error) throw accountsResult.error;
+  const accounts = accountsResult.data ?? [];
+  const discord = accounts.find((account) => account.providerId === "discord");
+  if (!discord) return 0;
+  if (!accounts.some((account) => account.id !== discord.id)) {
+    throw new Error("Add another sign-in method before unlinking Discord so you do not lose access to Pocket Worlds.");
+  }
+  const revokedCount = await getAstrixMuseumBridgeClient().revokeAllPublicShares();
+  const result = await auth.unlinkAccount({ accountId: discord.id });
+  if (result.error) {
+    throw new Error("Public Museum links were revoked, but the Discord account could not be unlinked: " + result.error.message);
+  }
+  return revokedCount;
+}
+
+/** Public visitor pages use a bearer URL only; no Pocket Worlds or Discord identity is sent. */
+export async function getAstrixMuseumPublicVisitorShare(token: string): Promise<AstrixMuseumPublicShare> {
+  if (!/^[a-f0-9]{64}$/.test(token)) throw new TypeError("Museum visitor link is invalid.");
+  if (!cloudApiUrl) throw new Error("The ASTRIX Museum bridge is not configured for this build.");
+  let response: Response;
+  try {
+    response = await fetch(cloudApiUrl.replace(/\\/+$/, "") + "/api/pocket-worlds/museum/visitor/" + token, {
+      method: "GET",
+      headers: { accept: "application/json" },
+      credentials: "omit",
+      cache: "no-store",
+      referrerPolicy: "no-referrer"
+    });
+  } catch {
+    throw new Error("The public ASTRIX Museum could not be reached.");
+  }
+  if (!response.ok) {
+    if (response.status === 404) throw new Error("This Museum visitor link has expired or was revoked.");
+    throw new Error("The public ASTRIX Museum could not be loaded.");
+  }
+  return parseAstrixMuseumPublicShare(await response.json());
 }
 
 export function getPlayerAssetsClient(): PlayerAssetsClient {
