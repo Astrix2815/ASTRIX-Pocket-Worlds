@@ -418,7 +418,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
           pixels.push({ color, x: x-width/2, y: y-height/2, width, height, alpha });
         }
       } as unknown as import('phaser').GameObjects.Graphics;
-      drawWorldDecoration(graphics, 'sign', 128, 96, identity);
+      drawCityFixture(graphics, 'sign', 128, 96, identity);
       return { pixels, ellipses };
     };
     const signs = ['meadow', 'market', 'river', 'observatory']
