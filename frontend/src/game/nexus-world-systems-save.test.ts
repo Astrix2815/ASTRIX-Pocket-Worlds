@@ -46,6 +46,34 @@ describe('Nexus world systems Player Save envelope', () => {
     expect(isValidNexusWorldSystemsSave(restored)).toBe(true);
   });
 
+  it('rejects a ledger stored under the wrong feature owner or with altered World Life goals', () => {
+    const state = createDefaultNexusWorldSystemsSave();
+    const dailyBoard = createNexusActivityProgress('2026-12-29', [
+      { id: 'daily-2026-12-29-photo', activityId: 'photo', goal: 1 }
+    ]);
+    const worldLife = createNexusActivityProgress('2026-12-29', [
+      { id: 'daily-residents', activityId: 'greet-resident', goal: 3, distinctTargets: true },
+      { id: 'daily-stroll', activityId: 'stroll-together', goal: 10 },
+      { id: 'daily-shops', activityId: 'browse-shops', goal: 2, distinctTargets: true },
+      { id: 'daily-discoveries', activityId: 'hidden-object-hunt', goal: 3, distinctTargets: true }
+    ]);
+    expect(isValidNexusWorldSystemsSave({
+      ...state, activityProgress: worldLife
+    })).toBe(false);
+    expect(isValidNexusWorldSystemsSave({
+      ...state, worldLifeProgress: dailyBoard
+    })).toBe(false);
+    expect(isValidNexusWorldSystemsSave({
+      ...state,
+      worldLifeProgress: {
+        ...worldLife,
+        missions: worldLife.missions.map((mission) =>
+          mission.id === 'daily-stroll' ? { ...mission, goal: 9 } : mission
+        )
+      }
+    })).toBe(false);
+  });
+
   it('migrates schema-v1 world-life progress without confusing it with the daily board', () => {
     const defaults = createDefaultNexusWorldSystemsSave();
     let legacyProgress = createNexusActivityProgress('2026-12-29', [
