@@ -199,6 +199,12 @@ test("v8 Player Save requires a bounded, canonical Friend Adventure v4 ledger", 
   };
   assert.equal(validatePlayerSaveDocument(oldInnerSchema).ok, false);
 
+  const validTownDate = structuredClone(valid);
+  validTownDate.friendAdventure.dailyInteractions.townDate = "2026-12-29";
+  validTownDate.friendAdventure.dailyInteractions.repliesUsed = { npc_mira: ["listen"] };
+  validTownDate.friendAdventure.dailyInteractions.giftedFriendIds = ["npc_mira"];
+  assert.equal(validatePlayerSaveDocument(validTownDate).ok, true);
+
   const invalidDate = structuredClone(valid);
   invalidDate.friendAdventure.dailyInteractions.townDate = "2026-02-30";
   assert.equal(validatePlayerSaveDocument(invalidDate).ok, false);
