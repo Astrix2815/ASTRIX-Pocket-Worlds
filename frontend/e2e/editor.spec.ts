@@ -1984,10 +1984,12 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     'data-nexus-city-building-code-blueprint-coverage',
     '20/20'
   );
-  await expect.poll(() => atlasResponses.length, { timeout: 15_000 }).toBe(17);
-  expect(atlasResponses.map((item) => item.status)).toEqual(Array(17).fill(200));
+  // Source atlases are retained as provenance/reference only (the reviewed
+  // source manifest marks every one runtimeLoaded:false). Play Mode deliberately
+  // uses the hand-authored 2px building/fixture renderers and 20 saved room
+  // layouts, so no archived source-atlas request should be made by the client.
+  expect(atlasResponses).toHaveLength(0);
   await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBeGreaterThan(0);
-  expect(new Set(atlasResponses.map((item) => new URL(item.url).pathname)).size).toBe(17);
   // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
     // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
