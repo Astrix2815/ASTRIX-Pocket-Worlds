@@ -71,7 +71,7 @@ describe('Nexus City soft-isometric projection', () => {
     expect(getNexusCityElevationLevel(100, 102, 'water')).toBe(0);
     expect(getNexusCityElevationLevel(100, 20, 'water')).toBe(0);
     const low = nexusGridToIso(100, 20, 0);
-    const raised = nexusGridToIso(100, 20, 2);
+    const raised = nexusGridToIso(100, 20, NEXUS_2_5D_STYLE.maximumElevationLevels);
     expect(low.x).toBe(raised.x);
     expect(low.y - raised.y).toBe(48);
     const halfHeight = nexusGridToIso(100, 20, 0.5);
