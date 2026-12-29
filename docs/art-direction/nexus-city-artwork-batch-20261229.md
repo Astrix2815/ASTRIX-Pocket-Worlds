@@ -43,3 +43,8 @@ This batch keeps all 80 existing source mappings and all 16 alternates intact. C
 ## District identity density pass — 29 December 2026
 
 Desktop/mobile QA showed that several regions still read as broad generic lawns even though their props were distinct. The district ground accents are now more visible at gameplay zoom: Meadow clover and Observatory stars use one-in-sixteen masks, Market leaf details use one-in-sixteen, Central Atrium crystals stay one-in-thirty-two to keep the plaza clear, Riverside reeds remain limited to water edges, and Whispering Woods moss increases to one-in-eight. This keeps the six palettes/ground motifs distinct without adding decorative sprites to walkable or collision data. Ordinary tree display scale is now 1.30 (from 1.22), a restrained increase so groves have more canopy presence without turning the trunks into path blockers.
+
+
+## Whispering Woods canopy extension — 29 December 2026
+
+Desktop QA on the 120×120 preview showed that the original eight-tree woods grove read as two isolated edge trees at the resident camera zoom. Added four 2px-pixel canopy fixtures across the northern edge of the clearing (x88/96/104/112, y84), bringing the stable district tree fixtures from 22 to 26. They are visual-only, use the existing reviewed seven-silhouette renderer and stay north of the woods social station; no NPC home/work/social coordinates, collision, pathing, tile or save data is changed. Browser tests now assert 26/26 tree coverage and unique fixture coordinates.

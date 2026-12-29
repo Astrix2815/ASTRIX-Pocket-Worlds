@@ -212,6 +212,13 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-tree-06',type:'tree',x:116,y:96 },
   { id:'woods-tree-07',type:'tree',x:88,y:108 },
   { id:'woods-tree-08',type:'tree',x:104,y:112 },
+  // Four north-edge canopy trees fill the wooded skyline behind the social clearing.
+  // Their roots stay four cells north of the resident social station and never
+  // become saved decorations or navigation blockers.
+  { id:'woods-tree-09',type:'tree',x:88,y:84 },
+  { id:'woods-tree-10',type:'tree',x:96,y:84 },
+  { id:'woods-tree-11',type:'tree',x:104,y:84 },
+  { id:'woods-tree-12',type:'tree',x:112,y:84 },
   { id:'meadow-tree-09',type:'tree',x:6,y:14 },
   { id:'market-tree-10',type:'tree',x:90,y:6 },
   { id:'riverside-tree-11',type:'tree',x:6,y:90 },

@@ -74,6 +74,7 @@ export function getNexusCityBuildingArtMode(id:string):NexusCityBuildingArtMode|
 const NEXUS_CITY_TREE_FIXTURE_IDS = Object.freeze([
   'woods-tree-01','woods-tree-02','woods-tree-03','woods-tree-04',
   'woods-tree-05','woods-tree-06','woods-tree-07','woods-tree-08',
+  'woods-tree-09','woods-tree-10','woods-tree-11','woods-tree-12',
   'meadow-tree-west-edge','meadow-tree-east-edge',
   'market-tree-west-edge','market-tree-east-edge',
   'atrium-tree-west-edge','atrium-tree-east-edge',
@@ -82,7 +83,7 @@ const NEXUS_CITY_TREE_FIXTURE_IDS = Object.freeze([
   'meadow-tree-09','market-tree-10','riverside-tree-11','observatory-tree-12'
 ] as const);
 
-/** Seven reviewed tree silhouettes rotate deterministically across all twenty-two stable district tree fixture IDs. */
+/** Seven reviewed tree silhouettes rotate deterministically across all twenty-six stable district tree fixture IDs. */
 export function getNexusCityNatureTextureKey(decorationId:string):string|undefined {
   const fixtureIndex=NEXUS_CITY_TREE_FIXTURE_IDS.indexOf(decorationId as typeof NEXUS_CITY_TREE_FIXTURE_IDS[number]);
   if(fixtureIndex<0)return undefined;

@@ -141,8 +141,8 @@ describe('Nexus City world template', () => {
     expect(isNexusCityLegacyTreeDecorationId('woods-tree-01')).toBe(false);
     expect(isNexusCityLegacyTreeDecorationId('destination-hsr-tree-01')).toBe(false);
     const groveTrees=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='tree');
-    expect(groveTrees).toHaveLength(22);
-    expect(new Set(groveTrees.map(fixture=>fixture.id)).size).toBe(22);
+    expect(groveTrees).toHaveLength(26);
+    expect(new Set(groveTrees.map(fixture=>fixture.id)).size).toBe(26);
     const inDistrict=(predicate:(fixture:typeof groveTrees[number])=>boolean)=>groveTrees.some(predicate);
     expect(inDistrict(fixture=>fixture.x<40&&fixture.y<40),'Meadow Homes canopy').toBe(true);
     expect(inDistrict(fixture=>fixture.x>=38&&fixture.x<=82&&fixture.y<40),'Market Street canopy').toBe(true);
@@ -278,11 +278,11 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(3);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
     const allTreeFixtures=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='tree');
-    expect(allTreeFixtures).toHaveLength(22);
+    expect(allTreeFixtures).toHaveLength(26);
     const groveTrees=allTreeFixtures.filter((fixture)=>fixture.id.startsWith('woods-tree-'));
-    expect(groveTrees).toHaveLength(8);
-    expect(groveTrees.map(({x,y})=>[x,y])).toEqual([[92,100],[112,100],[80,80],[116,80],[80,96],[116,96],[88,108],[104,112]]);
-    expect(new Set(allTreeFixtures.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(22);
+    expect(groveTrees).toHaveLength(12);
+    expect(groveTrees.map(({x,y})=>[x,y])).toEqual([[92,100],[112,100],[80,80],[116,80],[80,96],[116,96],[88,108],[104,112],[88,84],[96,84],[104,84],[112,84]]);
+    expect(new Set(allTreeFixtures.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(26);
     expect(allTreeFixtures.every((fixture)=>world.tiles[fixture.y]?.[fixture.x]==='grass')).toBe(true);
     const treeSourceKeys=allTreeFixtures.map((fixture)=>getNexusCityNatureTextureKey(fixture.id));
     expect(treeSourceKeys.every((key)=>typeof key==='string'&&key.startsWith('nexus-city-tree-v2-cell-'))).toBe(true);
