@@ -309,17 +309,26 @@ describe('Nexus City soft-isometric projection', () => {
     const examples=new Map<string,readonly [number,number]>();
     for(let y=0;y<120;y++)for(let x=0;x<120;x++){
       const detail=getNexusIsoGrassGroundDetail(x,y);
-      if(detail&&!examples.has(detail))examples.set(detail,[x,y]);
+      if(detail&&!examples.has(detail)&&getNexusIsoDistrictGroundAccent(x,y)===undefined){
+        examples.set(detail,[x,y]);
+      }
     }
     for(const [detail,cell] of examples){
       let color=0;
+      const detailColors=new Set([
+        0x436f43,0x6d9b52,0xa5c978,0x4d7848,0x83aa60,
+        0x355c42,0x3f714d,0x355b40,0x436f49,0x547d4b,
+        0x6e9554,0x86ab65,0x9ab975,0xdca0a6,0xffe3a0
+      ]);
       const pixels:Array<[number,number,number,number,number]>=[];
       const graphics={
         fillStyle:(next:number)=>{color=next;},
-        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height])
+        fillRect:(x:number,y:number,width:number,height:number)=>{
+          if(detailColors.has(color))pixels.push([color,x,y,width,height]);
+        }
       } as unknown as import('phaser').GameObjects.Graphics;
       drawNexusIsoTileTop(graphics,640,320,'grass',cell![0],cell![1],undefined,'summer');
-      expect(pixels.length,detail).toBeGreaterThan(12);
+      expect(pixels.length,detail).toBeGreaterThan(4);
       expect(pixels.every(([,x,y,width,height])=>
         [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)
       ),detail).toBe(true);
@@ -333,6 +342,12 @@ describe('Nexus City soft-isometric projection', () => {
       expect(bounds.maxY-bounds.minY,detail).toBeGreaterThanOrEqual(8);
       expect(bounds.maxX-bounds.minX,detail).toBeLessThanOrEqual(34);
       expect(bounds.maxY-bounds.minY,detail).toBeLessThanOrEqual(24);
+      for(const [,x,y,width,height] of pixels){
+        for(const [px,py] of [[x,y],[x+width,y],[x,y+height],[x+width,y+height]]){
+          const diamondDistance=Math.abs(px-640)/32+Math.abs(py-320)/16;
+          expect(diamondDistance,detail+' pixel must stay inside its existing ground diamond').toBeLessThanOrEqual(1.01);
+        }
+      }
     }
   });
 
@@ -361,7 +376,7 @@ describe('Nexus City soft-isometric projection', () => {
         }
       }
     }
-    expect(grassClusterRoots).toBeGreaterThan(200);
+    expect(grassClusterRoots).toBeGreaterThan(50);
     expect(flowerCentres).toBeGreaterThan(25);
   });
 

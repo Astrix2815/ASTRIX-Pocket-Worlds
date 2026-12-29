@@ -654,7 +654,7 @@ export function drawNexusIsoTileTop(
 
     if(detail==='meadow-tuft'){
       // A wider, irregular five-blade clump reads as grass at gameplay zoom.
-      const x=centerX-13+offsetX,y=centerY-4+offsetY;
+      const x=centerX-13+offsetX,y=centerY-6+offsetY;
       pixel(graphics,dark,x+2,y+8,18,2,0.52);
       pixel(graphics,mid,x,y+4,4,6,0.86);
       pixel(graphics,mid,x+4,y+1,4,9,0.90);
@@ -665,7 +665,7 @@ export function drawNexusIsoTileTop(
       pixel(graphics,leafLight,x+14,y+2,2,4,0.86);
     }else if(detail==='fern-patch'){
       // Two layered fern fans share a dark root and broad, stepped leaflets.
-      const x=centerX-16+offsetX,y=centerY-3+offsetY;
+      const x=centerX-16+offsetX,y=centerY-7+offsetY;
       pixel(graphics,0x355c42,x+2,y+8,24,3,0.54);
       pixel(graphics,leaf,x+4,y+4,8,5,0.92);
       pixel(graphics,leafLight,x+2,y+2,6,3,0.90);
@@ -678,7 +678,7 @@ export function drawNexusIsoTileTop(
     }else if(detail==='moss-patch'){
       // A low, broad moss island adds texture to the grass without looking
       // like another flower or a row of horizontal bars.
-      const x=centerX-14+offsetX,y=centerY-3+offsetY;
+      const x=centerX-14+offsetX,y=centerY-5+offsetY;
       pixel(graphics,0x355b40,x+2,y+6,22,4,0.50);
       pixel(graphics,0x436f49,x,y+3,8,5,0.86);
       pixel(graphics,0x547d4b,x+4,y,8,7,0.92);
@@ -689,7 +689,7 @@ export function drawNexusIsoTileTop(
     }else if(detail==='wildflower-bed'){
       // Three connected flower heads rise from a wide green leaf base; none
       // are rendered as solitary pale 2px specks.
-      const x=centerX-16+offsetX,y=centerY-4+offsetY;
+      const x=centerX-14+offsetX,y=centerY-6+offsetY;
       const [petal,core]=getNexusIsoGrassFlowerPalette(season);
       pixel(graphics,0x355c42,x+2,y+9,24,2,0.48);
       pixel(graphics,leaf,x+2,y+5,8,5,0.92);
