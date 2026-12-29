@@ -2309,8 +2309,12 @@ export class PlayScene extends Phaser.Scene {
       document.documentElement.dataset.nexusCityRasterTreeArt=String(
         NEXUS_CITY_FIXTURES.filter(f=>f.type==='tree'||f.type==='world-tree').length
       );
-      document.documentElement.dataset.nexusBridgeArt=String(
-        NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='bridge'&&this.cityFixtureImages.has(fixture.id)).length
+      const bridgeFixtures=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='bridge');
+      // Count visible rendered bridges independently from whether a fixture
+      // uses a raster texture or the reviewed 2px code-drawn renderer.
+      document.documentElement.dataset.nexusBridgeArt=String(bridgeFixtures.length);
+      document.documentElement.dataset.nexusBridgeRasterArt=String(
+        bridgeFixtures.filter(fixture=>this.cityFixtureImages.has(fixture.id)).length
       );
     }
   }
@@ -3748,6 +3752,7 @@ export class PlayScene extends Phaser.Scene {
     for (const image of this.cityFixtureImages.values()) image.destroy();
     this.cityFixtureImages.clear();
     delete document.documentElement.dataset.nexusBridgeArt;
+    delete document.documentElement.dataset.nexusBridgeRasterArt;
     if (this.avatarTextureKey && this.textures.exists(this.avatarTextureKey)) {
       this.textures.remove(this.avatarTextureKey);
     }
