@@ -5,6 +5,9 @@ export const WORLDSEED_PLOT_IDS = Object.freeze([
   'worldseed-bed-01', 'worldseed-bed-02', 'worldseed-bed-03',
   'worldseed-bed-04', 'worldseed-bed-05', 'worldseed-bed-06'
 ] as const);
+export const WORLDSEED_STARTER_SPECIES_IDS = Object.freeze([
+  'lumen-petal', 'moon-bloom', 'resonance-vine', 'stardust-orchid', 'glass-daisy'
+] as const);
 export const WORLDSEED_GARDEN_STORAGE_KEY = 'astrix:nexus-worldseed-garden:v1';
 export const WORLDSEED_JOURNAL_LIMIT = 128;
 export interface WorldseedJournalEntry {
@@ -119,8 +122,7 @@ export function isValidWorldseedGardenState(value: unknown): value is WorldseedG
       value.unlockedSpecies.length > WORLDSEED_SPECIES.length) return false;
   const unlockedSpecies = value.unlockedSpecies as unknown[];
   const speciesIds = new Set(WORLDSEED_SPECIES.map((item) => item.id));
-  const starterSpecies = ['lumen-petal', 'moon-bloom', 'resonance-vine', 'stardust-orchid', 'glass-daisy'];
-  if (!starterSpecies.every((id) => unlockedSpecies.includes(id)) ||
+  if (!WORLDSEED_STARTER_SPECIES_IDS.every((id) => unlockedSpecies.includes(id)) ||
       !unlockedSpecies.every((id) => typeof id === 'string' && speciesIds.has(id)) ||
       new Set(unlockedSpecies).size !== unlockedSpecies.length) return false;
   const plotKeys = Object.keys(value.plots);
@@ -191,6 +193,37 @@ export function parseLegacyWorldseedGardenSave(serialized: string): LegacyWorlds
     garden: parseWorldseedGardenState(value.garden),
     journal: value.journal.map((entry) => ({ ...entry }))
   };
+}
+
+export function areLegacyWorldseedGardenSavesEqual(
+  left: LegacyWorldseedGardenSave,
+  right: LegacyWorldseedGardenSave
+): boolean {
+  if (!isValidLegacyWorldseedGardenSave(left) || !isValidLegacyWorldseedGardenSave(right)) return false;
+  const sameUnlockedSpecies = left.garden.unlockedSpecies.length === right.garden.unlockedSpecies.length &&
+    left.garden.unlockedSpecies.every((id) => right.garden.unlockedSpecies.includes(id));
+  if (!sameUnlockedSpecies) return false;
+
+  const samePlots = WORLDSEED_PLOT_IDS.every((id) => {
+    const a = left.garden.plots[id];
+    const b = right.garden.plots[id];
+    const aParents = a.hybridParents ?? [];
+    const bParents = b.hybridParents ?? [];
+    return a.id === b.id &&
+      a.speciesId === b.speciesId &&
+      a.plantedAt === b.plantedAt &&
+      a.lastWateredAt === b.lastWateredAt &&
+      a.growthMinutesAccrued === b.growthMinutesAccrued &&
+      aParents.length === bParents.length &&
+      aParents.every((parent, index) => parent === bParents[index]);
+  });
+  if (!samePlots || left.journal.length !== right.journal.length) return false;
+  return left.journal.every((entry, index) => {
+    const other = right.journal[index];
+    return entry.speciesId === other.speciesId &&
+      entry.harvestedAt === other.harvestedAt &&
+      entry.count === other.count;
+  });
 }
 
 export function parseWorldseedGardenState(value: unknown): WorldseedGardenState {
