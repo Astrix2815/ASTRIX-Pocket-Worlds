@@ -9,8 +9,9 @@ Player Save v8 is an additive JSON envelope upgrade. It does not require a new N
 - `worldseedGarden`: six canonical Worldseed plots and the unlocked species list.
 - `worldseedJournal`: at most 128 bounded harvest records.
 - `creatorStudio`: bounded private memory/shot notes, albums, clip storyboards and lookbooks.
+- `museumGalleryLayouts`: up to eight account-bound Curio gallery layouts, with canonical Curio IDs and unique gallery pedestal positions.
 
-The combined section is limited to 384 KiB. The complete player save retains its 512 KiB cap.
+Museum layouts contain only pseudonymous linked-account IDs, canonical Curio IDs, gallery/pedestal positions and timestamps; a fresh signed Bot ownership snapshot is still required before an exhibit is rendered. The combined section is limited to 384 KiB. The complete player save retains its 512 KiB cap.
 
 ## Migration guarantees
 
