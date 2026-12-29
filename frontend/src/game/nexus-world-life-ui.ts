@@ -3,7 +3,6 @@ import {
   createNexusActivityProgress,
   isValidNexusActivityProgress,
   recordNexusActivityAction,
-  serializeNexusActivityProgress,
   type NexusActivityMissionDefinition,
   type NexusActivityProgressState
 } from './nexus-activity-progress';
