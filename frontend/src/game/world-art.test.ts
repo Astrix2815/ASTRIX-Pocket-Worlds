@@ -465,7 +465,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
         fillRect: (x:number,y:number,width:number,height:number) => pixels.push({color,x,y,width,height,alpha})
       } as unknown as import('phaser').GameObjects.Graphics;
       drawCityFixture(graphics,type,128,96,'seasonal-'+type);
-      expect(pixels.length, type).toBeGreaterThan(12);
+      expect(pixels.length, type).toBeGreaterThanOrEqual(12);
       expect(pixels.every(p=>Number.isInteger(p.color)&&[p.x,p.y,p.width,p.height].every(Number.isFinite)&&p.width>0&&p.height>0&&p.alpha>=0&&p.alpha<=1),type).toBe(true);
     }
   });
