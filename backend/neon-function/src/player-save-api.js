@@ -841,7 +841,7 @@ function estateFailure(code, message, status = 409) {
  */
 export function applyPlayerEstateAction(document, action, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
-  if (!validated.ok || (document.schemaVersion !== 5 && document.schemaVersion !== 6 && document.schemaVersion !== 7)) {
+  if (!validated.ok || (document.schemaVersion !== 5 && document.schemaVersion !== 6 && document.schemaVersion !== 7 && document.schemaVersion !== 8)) {
     return estateFailure("PLAYER_SAVE_UPGRADE_REQUIRED", "Upgrade your Player Save to v5 or later before using online city and estate actions.", 409);
   }
   if (!isPlainObject(action) || typeof action.action !== "string") {
