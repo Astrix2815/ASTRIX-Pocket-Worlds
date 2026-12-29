@@ -1044,9 +1044,14 @@ export function drawCityFixture(
     for(let root=0;root<7;root++){const side=root%2===0?-1:1,offset=Math.floor(root/2)*10;stroke(graphics,root%3===0?0x654832:0x76563b,7,x+side*5,y+27,x+side*(25+offset),y+39-(root%3)*3,0.98);stroke(graphics,0x9b7650,2,x+side*7,y+27,x+side*(24+offset),y+37-(root%3)*3,0.9);}
     pixel(graphics,0x49382f,x-15,y-43,30,74,0.99);pixel(graphics,0x775239,x-11,y-47,22,70,0.99);pixel(graphics,0xa77b4d,x-6,y-39,8,55,0.98);
     stroke(graphics,0x4b392f,5,x-4,y-18,x-27,y-54,0.98);stroke(graphics,0x4b392f,5,x+4,y-20,x+30,y-58,0.98);stroke(graphics,0x4b392f,4,x,y-30,x+2,y-69,0.98);
-    const crowns=[{dx:0,dy:-91,w:76,h:38,c:0x315c45,l:0x71985a},{dx:-34,dy:-72,w:60,h:34,c:0x3c704b,l:0x8eae68},{dx:34,dy:-72,w:60,h:34,c:0x355f48,l:0x7da35f},{dx:-4,dy:-55,w:82,h:34,c:0x426f4e,l:0x9ab96d},{dx:0,dy:-111,w:46,h:27,c:0x47794f,l:0xb2c77a}];
+    const season=identity.split(':').pop();
+    const palette=season==='autumn'?[[0x895b39,0xd99a4f],[0x9a613d,0xe0ad5d],[0x7b5039,0xc77c55],[0xa66d43,0xe9bd70],[0x985e3e,0xf0c67b]]
+      :season==='winter'?[[0x35545a,0x9bb8b1],[0x3f6463,0xb1c9b8],[0x31565d,0x8eaaa8],[0x476d6a,0xc2d1bd],[0x4a7470,0xd4dfca]]
+      :season==='spring'?[[0x3e704c,0xb4d27e],[0x477c53,0xd18eaa],[0x386c4c,0xe6a5b2],[0x4e8054,0xc6d98c],[0x4f8956,0xe6b4bd]]
+      :[[0x315c45,0x71985a],[0x3c704b,0x8eae68],[0x355f48,0x7da35f],[0x426f4e,0x9ab96d],[0x47794f,0xb2c77a]];
+    const crowns=[{dx:0,dy:-91,w:76,h:38},{dx:-34,dy:-72,w:60,h:34},{dx:34,dy:-72,w:60,h:34},{dx:-4,dy:-55,w:82,h:34},{dx:0,dy:-111,w:46,h:27}].map((crown,index)=>({...crown,c:palette[index]![0],l:palette[index]![1]}));
     for(const crown of crowns){oval(graphics,0x263e34,x+crown.dx+2,y+crown.dy+4,crown.w+5,crown.h+4,0.5);oval(graphics,crown.c,x+crown.dx,y+crown.dy,crown.w,crown.h,0.99);pixel(graphics,crown.l,x+crown.dx-crown.w*0.24,y+crown.dy-crown.h*0.18,crown.w*0.42,crown.h*0.2,0.94);}
-    for(let leaf=0;leaf<13;leaf++){const lx=x-43+((seed>>>(leaf%8))&63),ly=y-111+((seed>>>(leaf%7+1))&49);pixel(graphics,leaf%3===0?0xd8b66b:leaf%3===1?0x9dc77a:0xb6d58a,lx,ly,4,4,0.96);}
+    for(let leaf=0;leaf<13;leaf++){const lx=x-43+((seed>>>(leaf%8))&63),ly=y-111+((seed>>>(leaf%7+1))&49);pixel(graphics,season==='autumn'?(leaf%2?0xd98e52:0xc2764c):season==='winter'?(leaf%3?0x9bb8b1:0xe0e7d7):season==='spring'?(leaf%2?0xe6a5b2:0xb7d58b):(leaf%3===0?0xd8b66b:leaf%3===1?0x9dc77a:0xb6d58a),lx,ly,4,4,0.96);}
     pixel(graphics,0x9b7bff,x-5,y-68,10,12,0.96);pixel(graphics,0xdcc9ff,x-2,y-65,4,6,0.98);stroke(graphics,0xd0a66b,2,x-6,y+1,x+5,y-5,0.9);stroke(graphics,0xd0a66b,2,x+5,y-5,x+7,y+5,0.9);
     return;
   }
