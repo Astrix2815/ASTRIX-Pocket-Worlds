@@ -2323,7 +2323,6 @@ window.addEventListener('astrix:play-state', (event) => {
     else delete document.documentElement.dataset.previewMode;
   }
   document.documentElement.dataset.playMode = String(active);
-  if (playNexusRealmOpen) playNexusRealmOpen.hidden = !active;
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
   dispatch('astrix:play-map-request', {
@@ -3612,7 +3611,6 @@ window.addEventListener('astrix:workspace-state', (event) => {
     cityPreviewStarted = true;
     document.documentElement.dataset.previewMode = 'city';
     // Branch previews enter playable Nexus City directly; keep offline realm travel available.
-    if (playNexusRealmOpen) playNexusRealmOpen.hidden = false;
     dispatch('astrix:lobby-start', true);
   }
 
