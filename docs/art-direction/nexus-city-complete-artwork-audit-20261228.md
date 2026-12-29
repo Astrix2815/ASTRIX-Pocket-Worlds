@@ -260,3 +260,5 @@ This is a renderer-only change. No grass/sand/stone/water tile assignments, road
 - Added the four-season Heartroot lore and four community activities with collectible rewards: Wish Ribbon, Seed Share, Canopy Birdwatch and Pressed Leaf Keepsake.
 - Generated and visually reviewed a 4×3 Magnific reference atlas covering the World Tree seasonal states, wildlife, botanical props, festival dressing and interior prop direction. It is stored in the repository as reference-only; no incomplete atlas cell is blindly sliced or loaded into runtime.
 - Automated tests cover the new fixture renderers and Heartroot's four seasons/activity identities. This does not claim the wildlife is animated or that all indoor prop sets are complete; those remain follow-on runtime art tasks.
+
+- Added a second reviewed Magnific reference atlas dedicated to twelve room-specific interior prop families (archive, cottage living room, kitchen, bakery, workshop, greenhouse, observatory, inn, gallery, herbalist, boathouse and café). It is archived as reference-only; no unverified cell crops are used in Play Mode.
