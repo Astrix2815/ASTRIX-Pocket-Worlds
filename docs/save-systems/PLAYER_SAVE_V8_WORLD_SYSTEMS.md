@@ -19,7 +19,7 @@ Museum layouts contain only pseudonymous linked-account IDs, canonical Curio IDs
 - v7 receives an empty Worldseed/Garden/Creator/Daily Life section. Existing v2-v6 records follow their existing migration path and then receive the same defaults.
 - A legacy v7 local storage key is removed only after the v8 document has been serialized and stored successfully.
 - A malformed current v8 save is preserved in the existing recovery key before any replacement is attempted.
-- Old isolated activity, garden and Creator Studio localStorage values are imported only when the v8 sub-section is empty; the old key is removed only after a successful v8 write.
+- Old isolated activity, garden and Creator Studio localStorage values are imported only when the v8 sub-section is empty; Garden emptiness also checks unlocked species, not only planted plots or journal entries. A conflicting legacy Garden is retained as a recovery copy and is removed only when the committed v8 Garden is semantically identical or the import has completed successfully.
 - Cloud upload/download uses the existing versioned Player Save client, so the new section travels with the same explicit user-controlled sync and optimistic concurrency workflow.
 
 ## Server validation and authority
