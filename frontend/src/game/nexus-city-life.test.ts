@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
-import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusNpcBirthday, getNexusCityBirthdaysOnDate, getNexusCityFestival, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, NEXUS_CITY_UTC_OFFSET_MINUTES, NEXUS_NPC_RELATIONSHIP_COUNT, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
+import { getNexusAmbientExchange, getNexusBarkCondition, getNexusNpcRelationship, getNexusNpcRoutine, getNexusNpcBirthday, getNexusCityBirthdaysOnDate, getNexusCityFestival, NEXUS_CITY_WORLD_TREE, getNexusCityBusinessHours, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, NEXUS_CITY_UTC_OFFSET_MINUTES, NEXUS_NPC_RELATIONSHIP_COUNT, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_COUNT, NEXUS_CITY_RESIDENT_IDS, stripNexusAmbientSpeaker } from './nexus-city-life';
 
 const CARDINAL_ROUTE_STEPS = [
   {x:0,y:-1},{x:1,y:0},{x:0,y:1},{x:-1,y:0}
@@ -34,6 +34,14 @@ function canReachResidentStation(
 }
 
 describe('Nexus City resident template and free daily routines', () => {
+  it('defines the Heartroot as a four-season landmark with community activities',()=>{
+    expect(NEXUS_CITY_WORLD_TREE.id).toBe('nexus-world-tree');
+    expect(NEXUS_CITY_WORLD_TREE.seasons.map(season=>season.season)).toEqual(['spring','summer','autumn','winter']);
+    expect(NEXUS_CITY_WORLD_TREE.activities).toHaveLength(4);
+    expect(new Set(NEXUS_CITY_WORLD_TREE.activities.map(activity=>activity.id)).size).toBe(4);
+    expect(NEXUS_CITY_WORLD_TREE.activities.every(activity=>activity.reward&&activity.description)).toBe(true);
+  });
+
   it('assigns all 80 distinct residents exactly once across the six districts', () => {
     expect(NEXUS_CITY_DISTRICTS.map((district) => district.residentIds.length)).toEqual([15,20,12,15,8,10]);
     expect(NEXUS_CITY_RESIDENT_COUNT).toBe(80);
