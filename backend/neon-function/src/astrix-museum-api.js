@@ -274,12 +274,15 @@ async function handleCreateShare(request, env, dependencies) {
     const publicSnapshot = buildPublicMuseum(snapshot, placements, createdAt, expiresAt);
     if (!publicSnapshot) return json({ error: "Museum exhibits no longer match the current collection.", code: "MUSEUM_OWNERSHIP_CHANGED" }, 409);
     const rows = await run(sql,
-      "INSERT INTO public.pocket_museum_public_shares (share_id, owner_id, token_hash, snapshot, expires_at) " +
-      "SELECT ?::uuid, ?, ?, ?::jsonb, ?::timestamptz " +
-      "WHERE (SELECT count(*) FROM public.pocket_museum_public_shares " +
-      "WHERE owner_id = ? AND revoked_at IS NULL AND expires_at > clock_timestamp()) < ? " +
-      "RETURNING share_id, created_at, expires_at",
-      [shareId, auth.user.sub, tokenHash, JSON.stringify(publicSnapshot), expiresAt, auth.user.sub, MAX_ACTIVE_SHARES]);
+      "WITH owner_lock AS MATERIALIZED (" +
+      "SELECT pg_advisory_xact_lock(hashtextextended(?::text, 0))" +
+      "), active_shares AS MATERIALIZED (" +
+      "SELECT count(*) AS active_count FROM public.pocket_museum_public_shares, owner_lock " +
+      "WHERE owner_id = ? AND revoked_at IS NULL AND expires_at > clock_timestamp()" +
+      ") INSERT INTO public.pocket_museum_public_shares (share_id, owner_id, token_hash, snapshot, expires_at) " +
+      "SELECT ?::uuid, ?, ?, ?::jsonb, ?::timestamptz FROM active_shares " +
+      "WHERE active_count < ? RETURNING share_id, created_at, expires_at",
+      [auth.user.sub, auth.user.sub, shareId, auth.user.sub, tokenHash, JSON.stringify(publicSnapshot), expiresAt, MAX_ACTIVE_SHARES]);
     if (!rows[0]) return json({ error: "You already have the maximum number of active Museum visitor links.", code: "MUSEUM_SHARE_LIMIT" }, 409);
     return json({
       ok: true,
