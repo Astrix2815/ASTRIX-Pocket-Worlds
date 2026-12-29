@@ -18,7 +18,7 @@ The City HUD now records four concrete local progress goals from real gameplay e
 - Visit two different shops.
 - Collect three distinct discoverable objects after inventory persistence succeeds.
 
-Progress is bounded, idempotent and keyed by the saved simulated town date. It is persisted in the Player Save v8 `worldSystems` section and follows the existing explicit user-controlled cloud upload/download flow. It does not grant coins, items, friendship, AP or account-wide rewards. Server-authoritative reward claims remain future work.
+Progress is bounded, idempotent and keyed by the saved simulated town date. It is persisted in the dedicated Player Save v8 `worldSystems.worldLifeProgress` ledger, separate from `worldSystems.activityProgress` used by the rotating Daily Activity Board. World Systems schema v1 migration classifies the four known World Life mission IDs and moves unknown progress into a recovery-only field, so the two systems can no longer overwrite each other. Both ledgers follow the existing explicit user-controlled cloud upload/download flow. It does not grant coins, items, friendship, AP or account-wide rewards. Server-authoritative reward claims remain future work.
 
 ## Social interaction cadence
 
