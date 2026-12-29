@@ -38,7 +38,10 @@ Use this document together with the current source branch, not an older README o
 | Item | Verified state on 29 Dec 2026 |
 |---|---|
 | Default branch main | Head f36f1c275498e4f5b7061ffc858de272d13f791d; its README is an older product snapshot |
-| PR #156 | Open, Draft; branch feat/nexus-realms-on-player-save-v8-20261229; head 085ca754cd656cc82a87c15d538b5b4d88ccc64b |
+| PR #145 | Open, Draft; living-world systems + Museum/Arcade links. This is the upstream world-life branch under the save work. |
+| PR #150 | Open, Draft; Player Save v8 for world-life systems; base is PR #145's branch. |
+| PR #155 | Open, Draft; Character Studio concepts/live preview on Save v8; base is PR #150's branch. |
+| PR #156 | Open, Draft; six internal realms; base is PR #155's branch; head 085ca754cd656cc82a87c15d538b5b4d88ccc64b |
 | PR #156 CI | Run 52557425723; four of four jobs passed on the exact head |
 | PR #144 | Open, Draft; head 405202c49fb3b5b0bdaee3e4d09b5bef2b85f4c0; separate artwork overhaul |
 | PR #144 integration risk | Its branch history diverges from the PR #156 stack. PR #156 already contains the same 19 public artwork/manifest paths, so do not merge #144 wholesale. Review and transfer only a clearly needed, non-duplicated change. |
@@ -130,8 +133,8 @@ The Garden harvest journal does not automatically mint Pocket Inventory items or
 
 The PR #156 run produced six separate desktop district screenshots at 1440 × 960, six responsive mobile captures, map/minimap previews, a building contact sheet, NPC source/compiled sheets, interior previews and system UI captures. The following is a review of the actual gameplay screenshots, not the atlas thumbnails:
 
-- **Central Atrium:** the portal structures read more strongly than the city square; the arriving player does not yet feel surrounded by the city's civic centre and Heartroot identity. Open grass and isolated props dominate the frame.
-- **Market Street:** scattered NPCs and props do not yet form a convincing continuous shopping street. Storefront rhythm, awnings, stalls and pedestrian paths need to read as one place.
+- **Central Atrium:** the portal structures read more strongly than the city square; open grass and isolated props dominate the frame. The Heartroot fixture is at (40,80), while the normal Central Atrium preview is centered at (61,50); the dedicated Heartroot screenshot moves to (41,81). Thus the tree and portal plaza are currently separate gameplay camera views, not one coherent civic heart. This is a confirmed layout/composition gap, not a missing texture.
+- **Market Street:** the four main building anchors are at (42,4), (74,4), (42,27) and (74,27), with the preview camera centered at (65,20). The screenshot still reads as a broad grass field with isolated NPCs and an over-dominant large structure/fixture rather than a continuous shopping street. The four market-stall fixtures at (48,8), (72,8), (48,34) and (72,34) also fail to read as one connected storefront corridor from the tested frame. Storefront scale, placement, awnings, stalls, path topology and camera framing must be redesigned together.
 - **Meadow Homes:** the screenshot reads more like an open field than a lived-in residential lane with houses, fences, greenhouse, gardens and player lots.
 - **Riverside:** water is visible, but the shore, bridge approaches and waterside destinations need a more coherent promenade and stronger contact transitions.
 - **Observatory Hill:** the raised area and major telescope/observatory silhouette do not yet command the frame as a distinct high place.
@@ -470,7 +473,15 @@ The source roster has 80 stable NPC IDs and role labels. The district membership
 | \`voice\` | Voice Plaza | (68,72) |
 | \`creator\` | Creator Gallery | (60,54) |
 
-The five original destination previews in the uploaded design are Windward Isles (Genshin), Astral Transit Garden (HSR), Neon Echo District (ZZZ), Echoing Tide Reach (Wuthering Waves) and Frostglass Frontier (Endfield). These five game-universe previews must not be confused with the six newer local/offline Nexus realms delivered in PR #156; those are separate destination concepts and have different world IDs, maps and return flows.
+The five original destination previews in the uploaded design are Windward Isles (Genshin), Astral Transit Garden (HSR), Neon Echo District (ZZZ), Echoing Tide Reach (Wuthering Waves) and Frostglass Frontier (Endfield). These five game-universe previews must not be confused with the six newer local/offline Nexus realms delivered in PR #156; those are separate destination concepts and have different world IDs, maps and return flows. The six PR #156 local/offline realm destinations are:
+- **Astral Garden** — \`astrix-nexus-realm-astral-garden\`
+- **Urban Anomaly** — \`astrix-nexus-realm-urban-anomaly\`
+- **Resonance Wilds** — \`astrix-nexus-realm-resonance-wilds\`
+- **Industrial Enclave** — \`astrix-nexus-realm-industrial-enclave\`
+- **Celestial Archive** — \`astrix-nexus-realm-celestial-archive\`
+- **Dreaming Frontier** — \`astrix-nexus-realm-dreaming-frontier\`
+
+Each is generated as a 48×36 local/offline WorldDocument with four resident characters and a return portal. Its independent saved position is keyed by the stable world document ID. These spaces reuse the resident catalogue and runtime renderer; the realm implementation does not supply six new original artwork packs.
 
 ### 13.3 Twenty buildings and room identities
 
