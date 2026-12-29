@@ -214,8 +214,8 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-tree-08',type:'tree',x:104,y:112 },
   // Two north-edge canopy trees frame the social clearing without touching
   // the entrance spline or resident work/social anchors. They remain visual-only.
-  { id:'woods-tree-09',type:'tree',x:88,y:88 },
-  { id:'woods-tree-10',type:'tree',x:112,y:88 },
+  { id:'woods-tree-09',type:'tree',x:92,y:90 },
+  { id:'woods-tree-10',type:'tree',x:108,y:90 },
   { id:'meadow-tree-09',type:'tree',x:6,y:14 },
   { id:'market-tree-10',type:'tree',x:90,y:6 },
   { id:'riverside-tree-11',type:'tree',x:6,y:90 },

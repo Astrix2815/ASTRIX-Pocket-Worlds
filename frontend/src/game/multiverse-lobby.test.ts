@@ -281,9 +281,19 @@ describe('Nexus City world template', () => {
     expect(allTreeFixtures).toHaveLength(24);
     const groveTrees=allTreeFixtures.filter((fixture)=>fixture.id.startsWith('woods-tree-'));
     expect(groveTrees).toHaveLength(10);
-    expect(groveTrees.map(({x,y})=>[x,y])).toEqual([[92,100],[112,100],[80,80],[116,80],[80,96],[116,96],[88,108],[104,112],[88,88],[112,88]]);
+    expect(groveTrees.map(({x,y})=>[x,y])).toEqual([[92,100],[112,100],[80,80],[116,80],[80,96],[116,96],[88,108],[104,112],[92,90],[108,90]]);
     expect(new Set(allTreeFixtures.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(24);
     expect(allTreeFixtures.every((fixture)=>world.tiles[fixture.y]?.[fixture.x]==='grass')).toBe(true);
+    const forestBuildings=world.decorations.filter(item=>item.id.startsWith('city-building-forest-cabin-')||
+      item.id==='city-building-garden-house-19'||item.id==='city-building-cottage-20');
+    for(const tree of groveTrees.filter(fixture=>fixture.id==='woods-tree-09'||fixture.id==='woods-tree-10')){
+      expect(forestBuildings.some(building=>{
+        const blueprint=NEXUS_BUILDING_BLUEPRINTS.find(item=>item.id===building.id);
+        const width=blueprint?.footprint[0]??1,height=blueprint?.footprint[1]??1;
+        return tree.x>=building.x&&tree.x<building.x+width&&
+          tree.y>=building.y&&tree.y<building.y+height;
+      }),tree.id+' must stay outside every Woods building footprint').toBe(false);
+    }
     const treeSourceKeys=allTreeFixtures.map((fixture)=>getNexusCityNatureTextureKey(fixture.id));
     expect(treeSourceKeys.every((key)=>typeof key==='string'&&key.startsWith('nexus-city-tree-v2-cell-'))).toBe(true);
     expect(new Set(treeSourceKeys).size).toBe(7);
