@@ -7,8 +7,10 @@ import {
   WORLDSEED_SPECIES,
   createWorldseedGarden,
   isValidWorldseedGardenState,
+  isValidWorldseedTimestamp,
   parseWorldseedGardenState,
-  type WorldseedGardenState
+  type WorldseedGardenState,
+  type WorldseedJournalEntry
 } from './nexus-worldseed';
 import { ASTRIX_MUSEUM_GALLERIES, parseAstrixMuseumGalleryState, type AstrixMuseumGalleryState } from './astrix-museum-gallery';
 import {
@@ -25,12 +27,6 @@ export const NEXUS_WORLDSEED_PLOT_IDS = Object.freeze([
   'worldseed-bed-01', 'worldseed-bed-02', 'worldseed-bed-03',
   'worldseed-bed-04', 'worldseed-bed-05', 'worldseed-bed-06'
 ]);
-
-export interface WorldseedJournalEntry {
-  speciesId: string;
-  harvestedAt: string;
-  count: number;
-}
 
 export interface NexusWorldSystemsSave {
   schemaVersion: typeof NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA;
@@ -78,7 +74,7 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
       journal.some((entry) =>
         !isRecord(entry) ||
         typeof entry.speciesId !== 'string' || !SPECIES_IDS.has(entry.speciesId) ||
-        typeof entry.harvestedAt !== 'string' || !Number.isFinite(Date.parse(entry.harvestedAt)) ||
+        !isValidWorldseedTimestamp(entry.harvestedAt) ||
         typeof entry.count !== 'number' || !Number.isInteger(entry.count) || entry.count < 1 || entry.count > 10_000 ||
         Object.keys(entry).some((key) => !['speciesId', 'harvestedAt', 'count'].includes(key)))) {
     return false;
