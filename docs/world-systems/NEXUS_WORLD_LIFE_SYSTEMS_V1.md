@@ -55,7 +55,7 @@ This is a private metadata workspace stored in Player Save v8 and included in th
 
 Six activity contracts cover festival parades, community gardening, photo expeditions, scavenger relays, Arcade parties and community cleanups. The current UI reuses the existing Central Lobby private invite protocol, allows up to eight participants and keeps voice optional.
 
-The first invite in a public room is refused when other guests are present if changing the room to private would disconnect them. The current release slice is a meetup/lobby handoff only: shared objectives, synchronized activity progress, Durable Object co-op task state and co-op rewards are not implemented.
+The first invite in a public room is refused when other guests are present if changing the room to private would disconnect them. Shared sessions now use authenticated Durable Object room state: a host starts one of six activities, participants explicitly join and mark themselves ready, and three activity-specific team check-ins synchronize to every connected player. Each check-in requires two distinct signed-in accounts, duplicate check-ins are idempotent, and sessions are limited to eight participants with a six-hour logical expiry. These are self-reported coordination check-ins, not proof of in-game actions. They grant no AP, items, coins or rewards, and no economy or inventory APIs are called.
 
 ## ASTRIX Museum and Arcade links
 
@@ -69,14 +69,15 @@ The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, sho
 
 - Daily progress, Garden, Creator Studio metadata and Museum layouts are part of Player Save v8 and use the existing explicit cloud sync; they do not grant account-wide rewards.
 - Player Save v8 adds a bounded `worldSystems` envelope and losslessly migrates v7 plus legacy standalone Garden, Daily Life and Creator Studio records when their unified sections are empty.
-- No changes are made to Farm v1, ASTRIX Bot ownership, Bot AP, production Neon data, Cloudflare Durable Objects or deployment configuration.
+- No changes are made to Farm v1, ASTRIX Bot ownership, Bot AP, production Neon data, or deployment configuration. Cloudflare Durable Object code now stores only the bounded, six-hour co-op session/check-in state for its existing room.
 - Museum snapshots are read-only and server-signature verified.
 - Co-op invite credentials are created by the existing lobby server; no client-generated invite tokens are trusted.
+- Co-op participation and check-ins use the authenticated socket's server-derived pseudonymous account ID; the client cannot choose a contributor ID or submit an arbitrary progress count.
 - Voice remains optional and explicit.
 
 ## Implementation/validation status
 
-The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Central Lobby meetup UI, Curio Museum UI and official Discord Arcade launcher.
+The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Central Lobby meetup UI with authenticated shared session/check-in synchronization, Curio Museum UI and official Discord Arcade launcher.
 
 Validation is tracked against the exact PR head in GitHub Actions; earlier green runs are not used as a substitute for checking the latest commit.
 Do not merge or deploy until the complete latest CI run, desktop/mobile smoke tests and screenshot review have passed. The feature is still a draft and the remaining gaps above are explicit.

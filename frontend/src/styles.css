@@ -2608,7 +2608,7 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 @media(max-width:720px) { .play-creator-columns { grid-template-columns:1fr; } .play-creator-shell { padding:14px; gap:10px; } }
 
 
-/* Co-op meetups reuse authenticated Central Lobby invitations, not fake task state. */
+/* Co-op sessions use the authenticated room to synchronize participant check-ins. */
 .play-coop-dialog { width:min(560px,calc(100vw - 24px)); max-width:560px; padding:0; overflow:hidden; border:1px solid rgba(85,200,232,.38); border-radius:16px; color:#f3f1ff; background:linear-gradient(145deg,#191b2b,#101522 72%,#14212a); box-shadow:0 28px 90px rgba(0,0,0,.62); }
 .play-coop-dialog::backdrop { background:rgba(5,7,16,.76); backdrop-filter:blur(5px); }
 .play-coop-shell { display:grid; gap:13px; padding:18px; }
@@ -2622,6 +2622,15 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 .play-coop-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .play-coop-actions button { width:100%; min-height:36px; font-size:10px; }
 .play-coop-invite-preview { margin:0; color:#a7dce8; font-size:9px; line-height:1.5; overflow-wrap:anywhere; }
+.play-coop-session { display:grid; gap:8px; padding:12px; border:1px solid rgba(155,123,255,.24); border-radius:11px; background:rgba(155,123,255,.055); }
+.play-coop-session h3 { margin:0; color:#e9e1ff; font-size:12px; }
+#coop-session-status { margin:0; color:#cceff7; font-size:10px; line-height:1.45; }
+.play-coop-participants { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 10px; }
+.play-coop-participants p { margin:0; color:#a7a9c2; font-size:9px; overflow-wrap:anywhere; }
+.play-coop-session-objectives { display:grid; gap:6px; }
+.play-coop-objective { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:7px 8px; border:1px solid rgba(167,169,194,.14); border-radius:8px; background:rgba(10,12,25,.25); }
+.play-coop-objective span { color:#d8d8eb; font-size:9px; line-height:1.4; }
+.play-coop-objective button { width:auto; min-width:96px; min-height:30px; font-size:9px; }
 .play-coop-footnote { margin:0; padding-top:9px; border-top:1px solid rgba(167,169,194,.14); color:#a7a9c2; font-size:9px; line-height:1.5; }
 #play-coop-open { width:100%; margin-top:8px; font-size:10px; }
 @media(max-width:540px) { .play-coop-actions { grid-template-columns:1fr; } .play-coop-shell { padding:14px; } }
