@@ -7,10 +7,10 @@ export interface NexusCityAtlasSource { key: string; file: string; kind: 'interi
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; }
 
 /**
- * Only interior preview plates are raster-loaded. All outdoor city art is
- * painted by the shared Phaser 2px renderer so buildings, gateways, trees,
- * paths, bridges and props use one camera, palette and pixel grammar.
- * Source atlases remain in the repository for provenance and future review.
+ * No generated source atlas is runtime-loaded. Twenty unique interiors are
+ * painted from their stable room layouts; outdoor buildings, gateways, trees,
+ * paths, bridges and props use the shared Phaser 2px renderer. Source atlases
+ * remain archived for provenance and future visual review.
  */
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([]);
 
@@ -552,8 +552,7 @@ export function getNexusCityPathTextureKey(_tile:'sand'|'stone',_x:number,_y:num
   return undefined;
 }
 
-/** Select a real room from the inspected interior atlas for each building family. */
-/** Every stable city building has a room plate chosen for its actual role. */
+/** Stable room art keys are derived from canonical building IDs, not saved data. */
 const NEXUS_CITY_INTERIOR_ASSIGNMENTS:Readonly<Record<string,number>>=Object.freeze({
   'city-building-cottage-01':0,
   'city-building-greenhouse-02':1,

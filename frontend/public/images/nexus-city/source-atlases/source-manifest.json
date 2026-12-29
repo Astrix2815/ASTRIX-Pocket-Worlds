@@ -234,14 +234,14 @@
     {
       "id": "magnific-store-interiors",
       "path": "/images/nexus-city/source-atlases/magnific/general-store-interiors.jpg",
-      "role": "live-interior-preview-source-atlas",
+      "role": "archived-interior-reference-atlas",
       "runtimeLoaded": false,
-      "reviewStatus": "runtime-loaded-and-family-mapped-to-interior-previews",
+      "reviewStatus": "reference-only",
       "provider": "Magnific",
       "creationId": "lJqD5C4gv9",
       "width": 1280,
       "height": 720,
-      "runtimeIntegration": "Live Play Mode source: interior preview plates only.",
+      "runtimeIntegration": "Not loaded in Play Mode; twenty bespoke room canvases are generated from the canonical interior layouts.",
       "purpose": "Archived visual reference only; Nexus Play Mode now generates twenty unique 2px pixel-art interiors from the stable building layouts.",
       "notes": "Not runtime-loaded. Retained for provenance and mood reference; no shared painterly plate is used in-game."
     },

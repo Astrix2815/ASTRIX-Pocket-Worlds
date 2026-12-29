@@ -15,7 +15,7 @@ Reference principles:
 - Added a native, deterministic 256×192 pixel-art room painter with a unique palette, wall/floor treatment, architectural motif and furniture arrangement for each of the 20 stable building IDs.
 - The room painter reads each existing Nexus interior layout and paints the three authored interaction props in their existing positions. The exit remains aligned to the existing (128,176) exit anchor.
 - Replaced the shared 13-plate room-atlas mapping with 20 unique runtime texture keys. The old general-store interior image remains archived as a visual reference; Play Mode no longer loads the shared painterly plate.
-- Increased the deterministic meadow detail masks: meadow tufts are approximately 1/8 eligible cells, fern and moss patches 1/32 each, and flower beds 1/64. The masks remain mutually exclusive and do not edit terrain, path, collision or navigation data.
+- Increased the deterministic meadow detail masks: tufts appear in roughly one cell in ten after the mutually exclusive fern/moss/flower masks, fern and moss patches each use 1/32 masks, and flower beds use a 1/64 mask. These overlays do not edit terrain, path, collision or navigation data.
 
 ## Deliberately unchanged
 
