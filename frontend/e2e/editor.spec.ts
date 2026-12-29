@@ -2005,8 +2005,8 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
     // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
-    // The source art is displayed as-is for review; this does not generate or
-    // alter character artwork, and no provisional mapping is auto-approved.
+    // Originals remain available for visual identity review; the live city
+    // uses native identity redraws until every source-to-NPC mapping is cleared.
     const npcReportPath=resolve(process.cwd(),'public/images/npc-character-sprites/npc-art-build-report.json');
     const npcReport=JSON.parse(await readFile(npcReportPath,'utf8')) as {
       characters:Array<{
@@ -2255,17 +2255,20 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await lobbyDetails.locator('summary').click();
   await expect(lobbyDetails).not.toHaveAttribute('open');
 
-  // Nexus loads only the exact/review-cleared source rigs. Unverified and
-  // flagged residents remain on the native identity renderer; both paths must
-  // cover the full canonical roster without borrowing another resident's art.
-  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(35);
-  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(35).fill(200));
-  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(35);
-  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','35/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','45/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','1.2');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','4.32');
+  // All 80 residents use the same 16x32 native renderer in Nexus City. The
+  // reviewed 35 source rigs remain unchanged in the repository and CI contact
+  // sheets; none are fetched as a second, differently-sized live actor style.
+  await expect.poll(() => npcArtResponses.length, { timeout: 5_000 }).toBe(0);
+  expect(npcArtResponses).toHaveLength(0);
+  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','native-pixel-identity-redraw');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','0/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','80/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-state','80/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-reviewed-source-art-reference-state','35/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-procedural-style-state','32/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','not-used');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-scale','2');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','2');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','48/80');
