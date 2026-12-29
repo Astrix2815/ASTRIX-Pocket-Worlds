@@ -243,6 +243,7 @@ describe('public Central Lobby presence', () => {
 
   it('reconnects automatically to the same room and restores the last position', async () => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     vi.setSystemTime(new Date(1_000));
     Object.defineProperty(globalThis, 'WebSocket', {
       configurable: true,
@@ -306,6 +307,7 @@ describe('public Central Lobby presence', () => {
 
   it('reconnects Lobby after a transient token-refresh network failure', async () => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     const getAccessToken = vi.fn()
       .mockResolvedValueOnce('initial-neon-jwt')
       .mockRejectedValueOnce(new Error('Temporary auth network failure'))
@@ -371,6 +373,7 @@ describe('public Central Lobby presence', () => {
 
   it('stops Lobby reconnect when the account session has expired', async () => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     Object.defineProperty(globalThis, 'WebSocket', {
       configurable: true,
       value: MockLobbyWebSocket
@@ -504,6 +507,7 @@ describe('public Central Lobby presence', () => {
 
   it('joins a private lobby with an invitation code and preserves it across reconnects', async () => {
     vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
     Object.defineProperty(globalThis, 'WebSocket', {
       configurable: true,
       value: MockLobbyWebSocket
