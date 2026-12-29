@@ -61,9 +61,9 @@ The first invite in a public room is refused when other guests are present if ch
 
 Moon Archive opens the ownership-gated ASTRIX Curio Museum. The six Curio categories each have five pedestals. Only canonical Curios currently owned in the linked ASTRIX Bot account can be placed. Gallery placements are stored as account-bound layouts in Player Save v8 and follow its explicit cloud upload/download flow; ownership is rechecked against a fresh signed snapshot before rendering. They never mutate Bot inventory. Characters and Armaments stay outside this Curio-only Museum.
 
-The Museum server bridge and least-privilege Neon identity grant are documented in docs/integrations/ASTRIX_MUSEUM_ARCADE_BRIDGE.md. It requires a reviewed Bot deployment and shared server-side secret before production sync can work. Public visitor profiles and cloud exhibit layout sync remain future work.
+The Museum owner bridge, read-only public visitor links and unlink/revoke lifecycle are implemented in draft PR #157 and documented in docs/integrations/ASTRIX_MUSEUM_ARCADE_BRIDGE.md. Owners can publish selected Curios through seven-day, revocable bearer links; only token hashes are stored server-side, visitor tokens travel in the URL fragment and are removed from browser history after use. Public snapshots contain only the selected Curios and pedestal positions, not the owner's full collection or account identity. Gallery layouts remain part of Player Save v8 and move between devices through explicit cloud upload/download, not background sync. Production still requires the reviewed Neon migrations and a deployed Bot bridge with matching server-only secrets.
 
-The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, showing its four canonical game keys and six difficulty tiers. It is not a browser game. The Python session engine, its game-specific actions, anti-repeat rules, AP caps and reward validation remain Discord-authoritative. Embedded browser session/action/result APIs are outstanding.
+The Astral Arcade launcher now opens an embedded browser session backed by the canonical ASTRIX Python engine through the Neon Function and Bot web adapter. Pocket Worlds resolves the linked Discord identity server-side and forwards validated actions; it never accepts client-supplied scores or grants AP/items. The Bot remains authoritative for game-specific validation, checkpoints, anti-repeat rules, progression and reward eligibility. A pending Bot modal may need reopening after a Bot restart. Production browser play still requires Bot PR #482 to be released, matching server-only bridge credentials and authenticated end-to-end verification.
 
 ## Security and persistence boundaries
 
@@ -78,7 +78,7 @@ The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, sho
 
 ## Implementation/validation status
 
-The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Central Lobby meetup UI with authenticated shared session/check-in synchronization, Curio Museum UI and official Discord Arcade launcher.
+The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Character Studio live preview/concept drafts, six internal Nexus realm gates/travel, server-verified nearby Co-op presence checks, Curio Museum owner/public visitor views, Player Save cloud-sync controls and the embedded ASTRIX Arcade browser adapter. Twenty of the 80 NPC sheets still use safe same-character fallback expression/action frames and remain an art-review item; they are not considered fully authored final animation sets.
 
 Validation is tracked against the exact PR head in GitHub Actions; earlier green runs are not used as a substitute for checking the latest commit.
 Do not merge or deploy until the complete latest CI run, desktop/mobile smoke tests and screenshot review have passed. The feature is still a draft and the remaining gaps above are explicit.

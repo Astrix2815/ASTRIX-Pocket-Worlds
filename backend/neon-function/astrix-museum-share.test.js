@@ -92,12 +92,16 @@ test("creates a seven-day public visitor link from a currently signed Bot snapsh
   assert.equal(result.shareId, "4d692c5a-09df-45b7-9f33-09f21f18b0b7");
   const insert = database.statements.find((statement) => statement.text.includes("INSERT INTO"));
   assert.ok(insert);
-  assert.equal(insert.values[1], USER_ID);
-  assert.match(insert.values[2], /^[a-f0-9]{64}$/);
-  assert.notEqual(insert.values[2], result.token);
+  assert.match(insert.text, /WITH owner_lock AS MATERIALIZED/);
+  assert.match(insert.text, /pg_advisory_xact_lock\(hashtextextended/);
+  assert.match(insert.text, /active_shares AS MATERIALIZED/);
+  assert.deepEqual(insert.values.slice(0, 2), [USER_ID, USER_ID]);
+  assert.equal(insert.values[3], USER_ID);
+  assert.match(insert.values[4], /^[a-f0-9]{64}$/);
+  assert.notEqual(insert.values[4], result.token);
   const expectedHash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(result.token));
-  assert.equal(insert.values[2], [...new Uint8Array(expectedHash)].map((v) => v.toString(16).padStart(2, "0")).join(""));
-  const publicSnapshot = JSON.parse(insert.values[3]);
+  assert.equal(insert.values[4], [...new Uint8Array(expectedHash)].map((v) => v.toString(16).padStart(2, "0")).join(""));
+  const publicSnapshot = JSON.parse(insert.values[5]);
   assert.equal(publicSnapshot.source, "astrix-museum-public-view");
   assert.equal(publicSnapshot.galleries.length, 6);
   assert.equal(publicSnapshot.galleries[0].items[0].id, "CUR-001");
@@ -184,16 +188,16 @@ test("public visitor requests return only live snapshots and reject invalid or r
     galleries: [{ id: "starbound-atlas", title: "The Starbound Atlas", items: [{ id: "CUR-001", name: "The Atlas of Dying Stars", description: "A relic.", pedestalIndex: 0 }] }]
   };
   const database = createSqlRouter({ shareRows: [{ snapshot, expires_at: snapshot.expiresAt }] });
-  const ok = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor/" + token), env,
+  const ok = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor", { headers: { authorization: "Bearer " + token } }), env,
     { createSql: () => database.sql });
   assert.equal(ok.status, 200);
   assert.deepEqual(await ok.json(), snapshot);
   const lookup = database.statements.find((item) => item.text.includes("SELECT snapshot"));
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   assert.equal(lookup.values[0], [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2, "0")).join(""));
-  const invalid = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor/not-a-token"), env, { createSql: () => database.sql });
+  const invalid = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor", { headers: { authorization: "Bearer not-a-token" } }), env, { createSql: () => database.sql });
   assert.equal(invalid.status, 404);
-  const revoked = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor/" + token), env,
+  const revoked = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor", { headers: { authorization: "Bearer " + token } }), env,
     { createSql: () => fakeNoRowsSql() });
   assert.equal(revoked.status, 404);
 });
@@ -206,7 +210,7 @@ test("public visitor links never expose a Discord identity or private share owne
     createdAt: "2026-12-29T00:00:00Z", expiresAt: "2027-01-05T00:00:00Z",
     galleries: []
   };
-  const response = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor/" + token), env,
+  const response = await handleAstrixMuseumApi(new Request("https://api.example/api/pocket-worlds/museum/visitor", { headers: { authorization: "Bearer " + token } }), env,
     { createSql: () => () => Promise.resolve([{ snapshot: publicSnapshot }]) });
   const payload = await response.json();
   assert.equal("ownerId" in payload, false);

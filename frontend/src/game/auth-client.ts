@@ -144,7 +144,7 @@ export async function unlinkDiscordAccount(): Promise<number> {
   const accounts = accountsResult.data ?? [];
   const discord = accounts.find((account) => account.providerId === "discord");
   if (!discord) return 0;
-  if (!accounts.some((account) => account.id !== discord.id)) {
+  if (!accounts.some((account) => account.providerId !== "discord")) {
     throw new Error("Add another sign-in method before unlinking Discord so you do not lose access to Pocket Worlds.");
   }
   const revokedCount = await getAstrixMuseumBridgeClient().revokeAllPublicShares();
@@ -161,9 +161,10 @@ export async function getAstrixMuseumPublicVisitorShare(token: string): Promise<
   if (!cloudApiUrl) throw new Error("The ASTRIX Museum bridge is not configured for this build.");
   let response: Response;
   try {
-    response = await fetch(cloudApiUrl.replace(/\/+$/, "") + "/api/pocket-worlds/museum/visitor/" + token, {
+    const visitorEndpoint = new URL("/api/pocket-worlds/museum/visitor", cloudApiUrl).toString();
+    response = await fetch(visitorEndpoint, {
       method: "GET",
-      headers: { accept: "application/json" },
+      headers: { accept: "application/json", authorization: "Bearer " + token },
       credentials: "omit",
       cache: "no-store",
       referrerPolicy: "no-referrer"
