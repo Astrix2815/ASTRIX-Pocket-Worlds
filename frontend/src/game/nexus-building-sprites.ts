@@ -16,6 +16,16 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
     key: 'nexus-city-magnific-buildings-grid',
     file: '/images/nexus-city/source-atlases/magnific/buildings.jpg',
     kind: 'buildings'
+  },
+  {
+    key: 'nexus-city-generated-nature-atlas',
+    file: '/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg',
+    kind: 'nature'
+  },
+  {
+    key: 'nexus-city-generated-paths-atlas',
+    file: '/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg',
+    kind: 'paths'
   }
 ]);
 

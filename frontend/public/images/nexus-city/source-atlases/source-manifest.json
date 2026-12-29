@@ -340,12 +340,14 @@
     {
       "id": "magnific-generated-paths-20261228",
       "path": "/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg",
-      "role": "paths-bridges-water-source-candidate",
-      "runtimeLoaded": false,
+      "role": "reviewed-paths-bridge-waterfall-runtime-source-atlas",
+      "runtimeLoaded": true,
       "provider": "Magnific",
       "creationId": "MBABJ8ODCm",
-      "reviewStatus": "Cell 23 (arched bridge) and cell 44 (waterfall chute) remain archived reference candidates. Current bridge and waterfall fixtures are hand-drawn in code.",
-      "runtimeIntegration": "Reference-only; the active Play Mode preload list does not load this atlas."
+      "reviewStatus": "Only complete arched-bridge cell 23 and waterfall-chute cell 44 are runtime-mapped; raised ground and road tiles remain archived because their geometry does not match the live 64x32 walkable grid.",
+      "runtimeIntegration": "Loaded as nexus-city-generated-paths-atlas in Nexus Play Mode. Only reviewed 9x5 cells 23 and 44 are cropped to stable bridge and waterfall fixture keys; all other cells remain reference-only.",
+      "width": 1024,
+      "height": 585
     },
     {
       "id": "magnific-generated-buildings-20261228",
@@ -360,12 +362,14 @@
     {
       "id": "magnific-generated-nature-20261228",
       "path": "/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg",
-      "role": "nature-tree-and-props-source-atlas",
-      "runtimeLoaded": false,
+      "role": "reviewed-nature-and-prop-runtime-source-atlas",
+      "runtimeLoaded": true,
       "provider": "Magnific",
       "creationId": "rgugX6vxtc",
-      "reviewStatus": "Seven complete first-row tree silhouettes and fifteen prop cells were reviewed as source candidates. Current Play Mode does not load this outdoor atlas; tree and prop visuals are hand-drawn in the shared Phaser renderer.",
-      "runtimeIntegration": "Archived source/reference only. No runtime tree/prop crops are registered by the active preload list."
+      "reviewStatus": "Seven complete first-row tree silhouettes and fifteen mapped furniture, market, garden and landmark prop cells are reviewed and loaded for runtime cropping; code-drawn fixtures remain fallback.",
+      "runtimeIntegration": "Loaded as nexus-city-generated-nature-atlas in Nexus Play Mode. Seven tree cells (9x4 atlas) and fifteen reviewed prop cells are keyed, alpha-trimmed and palette-quantized into stable fixture textures.",
+      "width": 1024,
+      "height": 585
     },
     {
       "id": "magnific-generated-district-art-direction-20261229",
