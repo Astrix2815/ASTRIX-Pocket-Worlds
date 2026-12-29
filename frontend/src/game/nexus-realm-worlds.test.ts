@@ -28,7 +28,8 @@ describe('Nexus internal realm worlds', () => {
         item.id === NEXUS_REALM_RETURN_PORTAL_ID && item.type === 'portal'
       )).toBe(true);
       expect(hasAvatarExit(world, findAvatarSpawn(world))).toBe(true);
-      expect(hasAvatarExit(world, { x: 24, y: 31 })).toBe(true);
+      // The portal itself is a solid decoration; the adjacent approach tile must be walkable.
+      expect(hasAvatarExit(world, { x: 24, y: 30 })).toBe(true);
       expect(world.decorations.filter((item) => item.type === 'house').length).toBeGreaterThanOrEqual(2);
       expect(world.decorations.filter((item) => item.type.startsWith('npc_')).length).toBe(4);
     }
