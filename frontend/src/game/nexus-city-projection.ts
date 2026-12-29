@@ -59,12 +59,14 @@ export function getNexusIsoDistrictGroundAccent(
   if(!zone)return undefined;
   const seed=hashCell(cellX,cellY);
   switch(zone){
-    case 'meadow-homes': return (seed&63)===9?'meadow-clover':undefined;
-    case 'market-street': return (seed&63)===27?'market-leaf':undefined;
-    case 'central-atrium': return (seed&63)===19?'atrium-crystal':undefined;
-    case 'observatory-hill': return (seed&63)===41?'observatory-star':undefined;
-    case 'riverside-district': return hasWaterEdge&&(seed&3)===1?'riverside-reeds':undefined;
-    case 'whispering-woods': return (seed&31)===17?'woods-moss':undefined;
+    // Roughly double the old one-in-64 frequency so each identity motif is
+    // visible in a normal camera view without carpeting the entire district.
+    case 'meadow-homes': return (seed&31)===9?'meadow-clover':undefined;
+    case 'market-street': return (seed&31)===27?'market-leaf':undefined;
+    case 'central-atrium': return (seed&31)===19?'atrium-crystal':undefined;
+    case 'observatory-hill': return (seed&31)===9?'observatory-star':undefined;
+    case 'riverside-district': return hasWaterEdge&&(seed&7)===1?'riverside-reeds':undefined;
+    case 'whispering-woods': return (seed&15)===1?'woods-moss':undefined;
   }
 }
 
@@ -261,6 +263,20 @@ export function isNexusCityOpenSandSurface(cellX:number,cellY:number):boolean{
 }
 
 export type NexusIsoSeason = 'spring' | 'summer' | 'autumn' | 'winter';
+
+/** Ordinary meadow foliage stays in the living plant palette, including winter.
+ * Pale near-white tones are reserved for the deliberately sparse frost drifts.
+ */
+export function getNexusIsoGrassLeafPalette(
+  season:NexusIsoSeason='summer'
+):readonly [number,number]{
+  switch(season){
+    case 'spring': return [0x54834f,0x8dbb68];
+    case 'summer': return [0x4d7848,0x83aa60];
+    case 'autumn': return [0x986d38,0xc08f4d];
+    case 'winter': return [0x71866e,0x92a587];
+  }
+}
 
 const SEASONAL_TERRAIN_PALETTES:Readonly<Record<NexusIsoSeason,Readonly<Record<TileType,readonly [number,number,number,number]>>>>=Object.freeze({
   spring:{
@@ -578,28 +594,33 @@ export function drawNexusIsoTileTop(
   } else if (visualTile === 'grass') {
     // Larger, grouped tufts give broad meadows a readable natural texture
     // without tinting every tile or making a visible checkerboard.
-    if((seed&3)===0){
+    const clumpPalette:readonly [number,number,number]=season==='autumn'
+      ? [0x75583b,0xa77e3e,0xd7aa5c]
+      : season==='winter'
+        ? [0x657d63,0x9aa889,0xd0d9c4]
+        : season==='spring'
+          ? [0x46734a,0x77a95f,0xc1d78a]
+          : [0x436f43,0x6d9b52,0xa5c978];
+    const [dark,mid,light]=clumpPalette;
+    if((seed&7)===0){
+      // Asymmetric low meadow clumps: short broken shadows and stepped leaves
+      // replace the repeated long horizontal bars seen at gameplay zoom.
       const clumpX=centerX-16+((seed>>>3)&7)*2;
       const clumpY=centerY-5+((seed>>>8)&3)*2;
-      const clumpPalette:readonly [number,number,number]=season==='autumn'
-        ? [0x75583b,0xa77e3e,0xd7aa5c]
-        : season==='winter'
-          ? [0x657d63,0x9aa889,0xd0d9c4]
-          : season==='spring'
-            ? [0x46734a,0x77a95f,0xc1d78a]
-            : [0x436f43,0x6d9b52,0xa5c978];
-      const [dark,mid,light]=clumpPalette;
-      pixel(graphics,dark,clumpX+2,clumpY+6,10,2,0.72);
-      pixel(graphics,mid,clumpX,clumpY+4,4,4,0.82);
+      pixel(graphics,dark,clumpX+2,clumpY+7,6,2,0.56);
+      pixel(graphics,mid,clumpX,clumpY+3,4,4,0.82);
       pixel(graphics,mid,clumpX+4,clumpY,4,8,0.88);
-      pixel(graphics,light,clumpX+8,clumpY+2,4,6,0.84);
-      pixel(graphics,light,clumpX+12,clumpY+4,4,4,0.68);
+      pixel(graphics,light,clumpX+8,clumpY+2,4,6,0.82);
+      pixel(graphics,light,clumpX+12,clumpY+5,2,3,0.68);
     }else if((seed&7)===4){
+      // A second silhouette is now reachable and gives the meadow a lighter,
+      // three-blade rhythm instead of repeating the same clump on every tile.
       const tuftX=centerX-15+((seed>>>3)&7)*2;
       const tuftY=centerY-2+((seed>>>8)&3)*2;
-      pixel(graphics,0x4c7946,tuftX,tuftY+2,4,2,0.66);
-      pixel(graphics,0x82ad61,tuftX+2,tuftY-2,2,6,0.82);
-      pixel(graphics,0xb5d183,tuftX+4,tuftY,2,4,0.76);
+      pixel(graphics,dark,tuftX,tuftY+3,2,3,0.64);
+      pixel(graphics,mid,tuftX+2,tuftY+1,2,5,0.82);
+      pixel(graphics,light,tuftX+4,tuftY-2,2,8,0.86);
+      pixel(graphics,mid,tuftX+6,tuftY+2,4,2,0.68);
     }
     // Small flower beds are more visible than isolated pale flecks at gameplay zoom.
     if((seed&31)===21){
@@ -615,9 +636,10 @@ export function drawNexusIsoTileTop(
     if((seed&15)===11){
       const leafX=centerX+9+((seed>>>11)&3)*2;
       const leafY=centerY+2+((seed>>>17)&1)*2;
-      const leaf=season==='autumn'?0xb9853f:season==='winter'?0xdfe5dc:0x5d914e;
-      pixel(graphics,leaf,leafX,leafY,6,2,0.78);
-      pixel(graphics,season==='autumn'?0xd7a05a:season==='winter'?0xf0f2e9:0xa9c97a,leafX+2,leafY-2,2,6,0.86);
+      const [leaf,highlight]=getNexusIsoGrassLeafPalette(season);
+      pixel(graphics,leaf,leafX+2,leafY+2,6,2,0.82);
+      pixel(graphics,highlight,leafX+4,leafY,4,2,0.84);
+      pixel(graphics,leaf,leafX+8,leafY+2,2,2,0.72);
     }
     if(season==='winter'&&(seed&255)===0x8b){
       const frostX=centerX-20+((seed>>>6)&7)*4;
@@ -637,10 +659,10 @@ export function drawNexusIsoTileTop(
       pixel(graphics,petal,bloomX+2,bloomY+4,4,2,0.92);
       pixel(graphics,season==='autumn'?0xffd17a:0xffe3a0,bloomX+2,bloomY+2,2,2,0.98);
       pixel(graphics,season==='winter'?0xf0f2e9:0x5d8847,bloomX+4,bloomY+6,2,2,0.92);
-    } else if ((seed & 7) === 1) {
-      const leafOrGrass=season==='autumn'?0xb9853f:season==='winter'?0xdfe5dc:0x5d914e;
-      pixel(graphics,leafOrGrass,centerX-7,centerY+4,4,2,0.88);
-      pixel(graphics,season==='autumn'?0xd7a05a:season==='winter'?0xf0f2e9:0xa9c97a,centerX-5,centerY+2,2,4,0.92);
+    } else if ((seed & 31) === 1) {
+      const [leaf,highlight]=getNexusIsoGrassLeafPalette(season);
+      pixel(graphics,leaf,centerX-7,centerY+4,4,2,0.78);
+      pixel(graphics,highlight,centerX-5,centerY+2,2,4,0.80);
     }
     // Small district-specific ground motifs sit only on the existing grass layer.
     const hasWaterEdge=Boolean(neighbours&&[
@@ -656,32 +678,36 @@ export function drawNexusIsoTileTop(
       switch(districtAccent){
         case 'meadow-clover':{
           const x=centerX-7+((seed>>>8)&3)*2,y=centerY+2+((seed>>>12)&1)*2;
-          pixel(graphics,season==='autumn'?0x9c8946:0x5a8d4b,x,y,4,2,0.84);
-          pixel(graphics,season==='autumn'?0xd8b766:0x8fbd65,x+2,y-2,2,4,0.92);
-          pixel(graphics,0xf2dca0,x+6,y+1,2,2,0.90);
+          pixel(graphics,season==='autumn'?0x927a3e:0x4e8249,x,y+2,6,2,0.78);
+          pixel(graphics,season==='autumn'?0xc4a653:0x78ac5e,x+2,y,4,4,0.92);
+          pixel(graphics,0xf2dca0,x+8,y+2,2,2,0.88);
+          pixel(graphics,0x628d4b,x+4,y+4,4,2,0.76);
           break;
         }
         case 'market-leaf':{
           const x=centerX-5+((seed>>>9)&3)*2,y=centerY-3+((seed>>>13)&3)*2;
-          pixel(graphics,0xb57b43,x,y+2,6,2,0.82);
-          pixel(graphics,0xe1b05f,x+2,y,4,2,0.90);
-          pixel(graphics,0x7c8b56,x+6,y+2,2,2,0.88);
+          pixel(graphics,0x805b39,x,y+4,8,2,0.78);
+          pixel(graphics,0xb57b43,x+2,y+2,6,4,0.90);
+          pixel(graphics,0xe1b05f,x+4,y,4,2,0.92);
+          pixel(graphics,0x7c8b56,x+8,y+2,2,2,0.86);
           break;
         }
         case 'atrium-crystal':{
           const x=centerX-3+((seed>>>8)&3)*2,y=centerY-5+((seed>>>12)&3)*2;
-          pixel(graphics,0x53638b,x,y+2,6,4,0.42);
-          pixel(graphics,0x9b7bff,x+2,y,2,6,0.78);
-          pixel(graphics,0x8acfd0,x+4,y+2,4,2,0.82);
-          pixel(graphics,0xf0e5bd,x+2,y+2,2,2,0.94);
+          pixel(graphics,0x53638b,x,y+4,8,4,0.46);
+          pixel(graphics,0x9b7bff,x+2,y+2,2,6,0.82);
+          pixel(graphics,0x8acfd0,x+4,y,4,4,0.88);
+          pixel(graphics,0xd2e8e2,x+6,y+2,2,4,0.82);
+          pixel(graphics,0xf0e5bd,x+4,y+2,2,2,0.96);
           break;
         }
         case 'observatory-star':{
           const x=centerX-5+((seed>>>8)&3)*2,y=centerY-5+((seed>>>12)&3)*2;
-          pixel(graphics,0x8a8050,x,y+2,8,2,0.44);
-          pixel(graphics,0xe3c879,x+2,y,4,6,0.94);
-          pixel(graphics,0xffefc1,x+3,y+2,2,2,0.98);
-          pixel(graphics,0x83aabd,x+7,y+4,2,2,0.88);
+          pixel(graphics,0x8a8050,x,y+4,10,2,0.48);
+          pixel(graphics,0xe3c879,x+4,y,2,8,0.92);
+          pixel(graphics,0xe3c879,x+2,y+2,6,4,0.94);
+          pixel(graphics,0xffefc1,x+4,y+2,2,2,0.98);
+          pixel(graphics,0x83aabd,x+8,y+5,2,2,0.84);
           break;
         }
         case 'riverside-reeds':{
@@ -698,10 +724,11 @@ export function drawNexusIsoTileTop(
         }
         case 'woods-moss':{
           const x=centerX-9+((seed>>>8)&7)*2,y=centerY+2+((seed>>>12)&3)*2;
-          pixel(graphics,0x3f6949,x,y+2,10,2,0.82);
-          pixel(graphics,0x7d9e57,x+2,y,4,4,0.90);
-          pixel(graphics,0x9b6850,x+8,y-2,4,4,0.94);
-          pixel(graphics,0xf0d0a0,x+10,y-2,2,2,0.94);
+          pixel(graphics,0x355b40,x,y+3,12,3,0.82);
+          pixel(graphics,0x547d4b,x+2,y,6,5,0.92);
+          pixel(graphics,0x7d9e57,x+6,y+1,4,4,0.92);
+          pixel(graphics,0x9b6850,x+10,y-2,4,5,0.96);
+          pixel(graphics,0xf0d0a0,x+12,y-2,2,2,0.94);
           break;
         }
       }

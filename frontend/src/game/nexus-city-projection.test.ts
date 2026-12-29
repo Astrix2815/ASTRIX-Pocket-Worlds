@@ -16,6 +16,7 @@ import {
   isNexusCityRiversideCourtTrimCell,
   isNexusCityCivicPlazaTrimCell,
   getNexusIsoTerrainColor,
+  getNexusIsoGrassLeafPalette,
   getNexusIsoPathColor,
   getNexusIsoTerrainPatchSeed,
   getNexusIsoChunkBounds,
@@ -205,6 +206,24 @@ describe('Nexus City soft-isometric projection', () => {
     expect(getNexusIsoTerrainColor('sand',2,'winter')).not.toBe(getNexusIsoTerrainColor('sand',2,'summer'));
   });
 
+  it('keeps ordinary winter foliage in a subdued living sage palette',()=>{
+    const palette=getNexusIsoGrassLeafPalette('winter');
+    const paleSnow=new Set([0xe4eee6,0xf2f6f0,0xd4e3d8,0xeaf1ec,0xf7faf5,0xdce7e2,0xe7efeb]);
+    const luminance=(color:number)=>0.2126*((color>>>16)&255)+0.7152*((color>>>8)&255)+0.0722*(color&255);
+    expect(palette).toEqual([0x71866e,0x92a587]);
+    expect(palette.every(color=>!paleSnow.has(color)&&luminance(color)<170)).toBe(true);
+    let foliagePixels=0;
+    for(let y=0;y<40;y++)for(let x=0;x<40;x++){
+      let activeColor=0;
+      const graphics={
+        fillStyle:(color:number)=>{activeColor=color;},
+        fillRect:()=>{if(palette.some(color=>color===activeColor))foliagePixels+=1;}
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawNexusIsoTileTop(graphics,640+x*64,320+y*32,'grass',x,y,undefined,'winter');
+    }
+    expect(foliagePixels).toBeGreaterThan(20);
+  });
+
   it('keeps winter snow as sparse readable drifts instead of dense white flecks',()=>{
     const snowColors=new Set([0xe4eee6,0xf2f6f0,0xd4e3d8,0xeaf1ec,0xf7faf5,0xdce7e2,0xe7efeb]);
     let currentColor=0;
@@ -250,7 +269,7 @@ describe('Nexus City soft-isometric projection', () => {
         }
       }
     }
-    expect(grassClusterRoots).toBeGreaterThan(350);
+    expect(grassClusterRoots).toBeGreaterThan(200);
     expect(flowerCentres).toBeGreaterThan(50);
   });
 
@@ -273,6 +292,7 @@ describe('Nexus City soft-isometric projection', () => {
       'meadow-clover','market-leaf','atrium-crystal',
       'observatory-star','riverside-reeds','woods-moss'
     ])expect(counts.get(accent)??0,accent+' must occur in its district').toBeGreaterThan(5);
+    for(const count of counts.values())expect(count).toBeGreaterThan(20);
     expect(getNexusIsoDistrictGroundAccent(100,100)).toBe(
       getNexusIsoDistrictGroundAccent(100,100)
     );

@@ -206,3 +206,15 @@ This renderer-only pass addresses remaining visual dead space without adding pla
 - The same eight tree species are seasonally recoloured; winter frost and autumn leaf accents remain sparse and confined to the upper canopy. All 18 tree anchors and silhouette bounds stay fixed.
 
 Unit tests assert six-district classification/motif coverage, four shoreline corner masks and seasonal tree palette changes with invariant geometry. No map dimensions, tile data, paths, collision, resident IDs/anchors, gateway IDs, estate plots, player saves, backend schemas or multiplayer contracts change.
+
+
+## 2026-12-29 visual-review pass 6 — meadow silhouette cleanup and district identity
+
+The fresh desktop/mobile previews across all six districts exposed overly regular horizontal grass bars, scattered pale winter leaf marks, and district motifs that were too rare to read at ordinary camera zoom. This renderer-only pass:
+- Replaces the long grass-clump bars with two distinct stepped plant silhouettes; the previously shadowed/unreachable secondary tuft branch is now reachable.
+- Moves ordinary foliage in winter to darker sage greens. Near-white tones are reserved for the existing low-frequency frost drifts and snow details.
+- Reduces the fallback leaf-fleck frequency and reshapes individual leaf marks into small coherent clusters.
+- Doubles the base frequency of Meadow Homes, Market Street, Central Atrium and Observatory Hill motifs; Riverside reeds and Woods understory marks also become more visible. Existing grass cells only are used.
+- Enlarges and clarifies the clover, market herb, astral crystal, observatory star and woodland moss/mushroom pixel clusters without adding fixtures.
+
+Unit tests cover the seasonal foliage contrast, deterministic grass silhouettes, and stronger six-district motif presence. No tile data, path samples, collision/navigation, world dimensions, fixture positions, resident IDs/anchors, gateway IDs, estate plots, saves, schemas or multiplayer contracts change. Fresh exact-HEAD desktop/mobile screenshots remain the final acceptance evidence; no merge or Production deployment is implied.
