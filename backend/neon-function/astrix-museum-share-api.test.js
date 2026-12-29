@@ -117,8 +117,8 @@ test("creates a 256-bit public visitor capability and stores only its SHA-256 ha
     env,
     dependencies(database)
   );
-  assert.equal(response.status, 200);
   const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
   assert.equal(body.ok, true);
   assert.match(body.shareToken, /^[a-f0-9]{64}$/);
   assert.ok(Date.parse(body.expiresAt) > Date.now());
@@ -150,8 +150,8 @@ test("public visitor view contains only still-owned Curios placed on the shared 
     env,
     dependencies(database)
   );
-  assert.equal(response.status, 200);
   const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
   assert.equal(body.title, "ASTRIX Curio Museum");
   assert.equal(body.galleries.length, 6);
   const atlas = body.galleries.find((gallery) => gallery.id === "starbound-atlas");
