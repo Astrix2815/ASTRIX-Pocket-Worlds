@@ -26,7 +26,6 @@ const COPY: Readonly<Record<AppLanguage, {
   hi:{title:'क्रिएटर स्टूडियो',location:'वर्तमान दृश्य',shotTitle:'याद का शीर्षक',caption:'कैप्शन / पल',saveMemory:'निजी याद नोट सहेजें',clipTitle:'शॉर्ट-क्लिप स्टोरीबोर्ड',makeClip:'स्टोरीबोर्ड बनाएँ',lookbookTitle:'फ़ैशन लुकबुक',makeLookbook:'लुकबुक बनाएँ',photos:'याद नोट',clips:'स्टोरीबोर्ड',looks:'लुकबुक',privateNote:'ये निजी रिकॉर्ड इसी डिवाइस पर सहेजे जाते हैं। फोटो प्रविष्टियाँ केवल शॉट नोट हैं, छवि फ़ाइलें नहीं; स्टोरीबोर्ड वीडियो रेंडर नहीं करता। सार्वजनिक साझा या क्लाउड अपलोड नहीं होता।',empty:'अभी कुछ नहीं बनाया गया।',saved:'निजी Creator Studio में सहेजा गया।',error:'रिकॉर्ड सहेजा नहीं जा सका।',placeholder:'इस पल का वर्णन करें…'},
   ko:{title:'크리에이터 스튜디오',location:'현재 장면',shotTitle:'추억 제목',caption:'캡션 / 순간',saveMemory:'비공개 추억 메모 저장',clipTitle:'숏클립 스토리보드',makeClip:'스토리보드 만들기',lookbookTitle:'패션 룩북',makeLookbook:'룩북 만들기',photos:'추억 메모',clips:'스토리보드',looks:'룩북',privateNote:'기록은 이 기기에 비공개로 저장됩니다. 사진 항목은 촬영 메모이며 이미지 파일이 아닙니다. 스토리보드는 계획일 뿐 렌더링된 영상이 아닙니다. 공개 공유나 클라우드 업로드는 없습니다.',empty:'아직 만든 항목이 없습니다.',saved:'비공개 크리에이터 스튜디오에 저장했습니다.',error:'기록을 저장하지 못했습니다.',placeholder:'이 순간을 설명하세요…'}
 };
-function isRecord(value:unknown):value is Record<string,unknown>{return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
 function newId(prefix:string):string{return prefix+'-'+crypto.randomUUID().replaceAll('-','').slice(0,18);}
 function emptyState():NexusCreatorStudioState{return createNexusCreatorStudio();}
 function loadState():NexusCreatorStudioState{
