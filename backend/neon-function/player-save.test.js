@@ -35,7 +35,18 @@ function playerSave(schemaVersion = 7) {
     schemaVersion,
     updatedAt: "2026-12-23T00:00:00.000Z",
     profile: { displayName: "Mira" },
-    friendAdventure: { schemaVersion: 1, seeds: 8 },
+    friendAdventure: schemaVersion >= 8
+      ? {
+          schemaVersion: 4,
+          seeds: 8,
+          activeQuest: null,
+          completedQuestIds: [],
+          friendship: {},
+          repliesUsed: {},
+          giftsGiven: 0,
+          dailyInteractions: { townDate: null, repliesUsed: {}, giftedFriendIds: [] }
+        }
+      : { schemaVersion: 1, seeds: 8 },
     storybook: { schemaVersion: 1, storiesHeard: 2 },
     npcChat: { schemaVersion: 1, conversations: {} },
     ...(schemaVersion >= 3
@@ -175,6 +186,34 @@ test("v8 Worldseed accepts only canonical six-plot gardens and authentic hybrid 
   }];
   assert.equal(validatePlayerSaveDocument(invalidJournal).ok, false);
   assert.equal(Object.keys(garden.plots).length, 6);
+});
+
+test("v8 Player Save requires a bounded, canonical Friend Adventure v4 ledger", () => {
+  const valid = playerSave(8);
+  assert.equal(validatePlayerSaveDocument(valid).ok, true);
+
+  const oldInnerSchema = structuredClone(valid);
+  oldInnerSchema.friendAdventure = {
+    schemaVersion: 3, seeds: 8, activeQuest: null, completedQuestIds: [],
+    friendship: {}, repliesUsed: {}, giftsGiven: 0
+  };
+  assert.equal(validatePlayerSaveDocument(oldInnerSchema).ok, false);
+
+  const invalidDate = structuredClone(valid);
+  invalidDate.friendAdventure.dailyInteractions.townDate = "2026-02-30";
+  assert.equal(validatePlayerSaveDocument(invalidDate).ok, false);
+
+  const invalidReply = structuredClone(valid);
+  invalidReply.friendAdventure.dailyInteractions.repliesUsed = { npc_mira: ["listen", "admin"] };
+  assert.equal(validatePlayerSaveDocument(invalidReply).ok, false);
+
+  const duplicateGift = structuredClone(valid);
+  duplicateGift.friendAdventure.dailyInteractions.giftedFriendIds = ["npc_mira", "npc_mira"];
+  assert.equal(validatePlayerSaveDocument(duplicateGift).ok, false);
+
+  const invalidBond = structuredClone(valid);
+  invalidBond.friendAdventure.friendship = { npc_mira: 21 };
+  assert.equal(validatePlayerSaveDocument(invalidBond).ok, false);
 });
 
 test("validates legacy v2-v7 and complete v8 Player Save documents", () => {
