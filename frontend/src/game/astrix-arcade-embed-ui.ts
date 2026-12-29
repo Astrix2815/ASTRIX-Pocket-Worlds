@@ -25,6 +25,25 @@ interface ArcadeCopy {
   sessionSaved: string;
   footnote: string;
 }
+interface ArcadeLiveCopy {
+  stateAttention: string;
+  stateProcessing: string;
+  stateComplete: string;
+  stateLive: string;
+  stateReady: string;
+  encounter: (current: number, total: number) => string;
+  resultSummary: (correct: number, total: number, attempts: number, score: number) => string;
+  yourAnswer: string;
+  cipherKeyLab: string;
+  answerPlaceholder: string;
+  keyPlaceholder: string;
+  routeCountPlaceholder: string;
+  continueLabel: string;
+  chooseOption: string;
+  networkError: string;
+  timeout: string;
+  difficulties: Record<AstrixArcadeDifficulty, string>;
+}
 const COPY: Readonly<Record<AppLanguage, ArcadeCopy>> = {
   en: {
     title: "Play in Pocket Worlds", caption: "The official ASTRIX Python game engine",
@@ -94,6 +113,63 @@ const COPY: Readonly<Record<AppLanguage, ArcadeCopy>> = {
   }
 };
 
+const LIVE_COPY: Readonly<Record<AppLanguage, ArcadeLiveCopy>> = {
+  en: {
+    stateAttention: "Attention", stateProcessing: "Processing", stateComplete: "Complete", stateLive: "Live", stateReady: "Ready",
+    encounter: (current, total) => "Encounter " + current + " / " + total,
+    resultSummary: (correct, total, attempts, score) => "Correct " + correct + "/" + total + " · Attempts " + attempts + " · Score " + score,
+    yourAnswer: "Your answer", cipherKeyLab: "Cipher Key Lab", answerPlaceholder: "Enter the answer only",
+    keyPlaceholder: "Recovered key", routeCountPlaceholder: "2, 3 or 4", continueLabel: "Continue", chooseOption: "Choose an option",
+    networkError: "The ASTRIX Arcade service is unavailable. Your saved run is still on the Bot.", timeout: "The Arcade request timed out. Your run remains saved on the Bot.",
+    difficulties: { initiate: "Initiate", adept: "Adept", expert: "Expert", master: "Master", nightmare: "Nightmare", impossible: "Impossible" }
+  },
+  vi: {
+    stateAttention: "Cần chú ý", stateProcessing: "Đang xử lý", stateComplete: "Hoàn tất", stateLive: "Đang chơi", stateReady: "Sẵn sàng",
+    encounter: (current, total) => "Lượt " + current + " / " + total,
+    resultSummary: (correct, total, attempts, score) => "Đúng " + correct + "/" + total + " · Lần thử " + attempts + " · Điểm " + score,
+    yourAnswer: "Đáp án của bạn", cipherKeyLab: "Phòng giải mã", answerPlaceholder: "Chỉ nhập đáp án",
+    keyPlaceholder: "Khóa đã khôi phục", routeCountPlaceholder: "2, 3 hoặc 4", continueLabel: "Tiếp tục", chooseOption: "Chọn một phương án",
+    networkError: "Dịch vụ ASTRIX Arcade hiện không khả dụng. Phiên đã lưu vẫn nằm trên Bot.", timeout: "Yêu cầu Arcade hết thời gian chờ. Phiên vẫn được lưu trên Bot.",
+    difficulties: { initiate: "Khởi đầu", adept: "Tinh thông", expert: "Chuyên gia", master: "Bậc thầy", nightmare: "Ác mộng", impossible: "Bất khả thi" }
+  },
+  ja: {
+    stateAttention: "確認が必要", stateProcessing: "処理中", stateComplete: "完了", stateLive: "プレイ中", stateReady: "準備完了",
+    encounter: (current, total) => "ラウンド " + current + " / " + total,
+    resultSummary: (correct, total, attempts, score) => "正解 " + correct + "/" + total + " · 試行 " + attempts + " · スコア " + score,
+    yourAnswer: "あなたの回答", cipherKeyLab: "暗号キーラボ", answerPlaceholder: "回答のみを入力",
+    keyPlaceholder: "復元したキー", routeCountPlaceholder: "2、3、または4", continueLabel: "続ける", chooseOption: "選択してください",
+    networkError: "ASTRIX Arcadeサービスを利用できません。保存済みセッションはBotに残っています。", timeout: "Arcadeの要求がタイムアウトしました。セッションはBotに保存されています。",
+    difficulties: { initiate: "入門", adept: "熟練", expert: "上級", master: "マスター", nightmare: "悪夢", impossible: "不可能" }
+  },
+  "zh-CN": {
+    stateAttention: "需要注意", stateProcessing: "处理中", stateComplete: "已完成", stateLive: "进行中", stateReady: "就绪",
+    encounter: (current, total) => "回合 " + current + " / " + total,
+    resultSummary: (correct, total, attempts, score) => "正确 " + correct + "/" + total + " · 尝试 " + attempts + " · 分数 " + score,
+    yourAnswer: "你的答案", cipherKeyLab: "密码钥匙实验室", answerPlaceholder: "只填写答案",
+    keyPlaceholder: "已恢复的密钥", routeCountPlaceholder: "2、3 或 4", continueLabel: "继续", chooseOption: "请选择",
+    networkError: "ASTRIX Arcade 服务暂不可用。已保存的进度仍保存在 Bot 中。", timeout: "Arcade 请求超时。你的进度仍保存在 Bot 中。",
+    difficulties: { initiate: "入门", adept: "熟练", expert: "专家", master: "大师", nightmare: "噩梦", impossible: "不可能" }
+  },
+  hi: {
+    stateAttention: "ध्यान दें", stateProcessing: "प्रक्रिया जारी", stateComplete: "पूरा", stateLive: "चल रहा है", stateReady: "तैयार",
+    encounter: (current, total) => "चरण " + current + " / " + total,
+    resultSummary: (correct, total, attempts, score) => "सही " + correct + "/" + total + " · प्रयास " + attempts + " · स्कोर " + score,
+    yourAnswer: "आपका उत्तर", cipherKeyLab: "सिफर कुंजी लैब", answerPlaceholder: "केवल उत्तर लिखें",
+    keyPlaceholder: "पुनर्प्राप्त कुंजी", routeCountPlaceholder: "2, 3 या 4", continueLabel: "जारी रखें", chooseOption: "एक विकल्प चुनें",
+    networkError: "ASTRIX Arcade सेवा उपलब्ध नहीं है। आपका सहेजा गया रन Bot पर सुरक्षित है।", timeout: "Arcade अनुरोध का समय समाप्त हुआ। आपका रन Bot पर सहेजा हुआ है।",
+    difficulties: { initiate: "शुरुआती", adept: "कुशल", expert: "विशेषज्ञ", master: "मास्टर", nightmare: "दुःस्वप्न", impossible: "असंभव" }
+  },
+  ko: {
+    stateAttention: "확인 필요", stateProcessing: "처리 중", stateComplete: "완료", stateLive: "진행 중", stateReady: "준비",
+    encounter: (current, total) => "진행 " + current + " / " + total,
+    resultSummary: (correct, total, attempts, score) => "정답 " + correct + "/" + total + " · 시도 " + attempts + " · 점수 " + score,
+    yourAnswer: "정답 입력", cipherKeyLab: "암호 키 실험실", answerPlaceholder: "정답만 입력하세요",
+    keyPlaceholder: "복구한 키", routeCountPlaceholder: "2, 3 또는 4", continueLabel: "계속", chooseOption: "옵션을 선택하세요",
+    networkError: "ASTRIX Arcade 서비스를 사용할 수 없습니다. 저장된 실행은 Bot에 남아 있습니다.", timeout: "Arcade 요청 시간이 초과되었습니다. 실행은 Bot에 저장되어 있습니다.",
+    difficulties: { initiate: "입문", adept: "숙련", expert: "전문가", master: "마스터", nightmare: "악몽", impossible: "불가능" }
+  }
+};
+
 const openButton = document.querySelector<HTMLButtonElement>("#play-astrix-arcade-open");
 const gameSelect = document.querySelector<HTMLSelectElement>("#astrix-arcade-game");
 const difficultySelect = document.querySelector<HTMLSelectElement>("#astrix-arcade-difficulty");
@@ -121,15 +197,26 @@ let activeModal: AstrixArcadeWebModal | null = null;
 let busy = false;
 
 function copy(): ArcadeCopy { return COPY[getSavedAppLanguage()]; }
+function liveCopy(): ArcadeLiveCopy { return LIVE_COPY[getSavedAppLanguage()]; }
 function setStatus(message: string, error = false): void {
   if (status) {
     status.textContent = message;
     status.dataset.state = error ? "error" : "ready";
   }
   if (engineState) {
-    engineState.textContent = error ? "Attention" : busy ? "Processing" : activeSession?.finished ? "Complete" : activeSession ? "Live" : "Ready";
+    engineState.textContent = error ? liveCopy().stateAttention : busy ? liveCopy().stateProcessing : activeSession?.finished ? liveCopy().stateComplete : activeSession ? liveCopy().stateLive : liveCopy().stateReady;
     engineState.dataset.state = error ? "error" : activeSession?.finished ? "success" : "ready";
   }
+}
+function localizeArcadeError(error: unknown, c: ArcadeCopy, live: ArcadeLiveCopy): string {
+  if (error && typeof error === "object") {
+    const value = error as { status?: unknown; code?: unknown };
+    if (value.code === "AUTH_REQUIRED" || value.status === 401 || value.status === 403) return c.signedOut;
+    if (value.code === "REQUEST_TIMEOUT" || value.status === 408) return live.timeout;
+    if (value.code === "NETWORK_ERROR" || value.status === 0 || value.status === 502 || value.status === 503) return live.networkError;
+    if (value.status === 404) return c.noRun;
+  }
+  return error instanceof Error ? error.message : live.networkError;
 }
 function setBusy(value: boolean, message?: string): void {
   busy = value;
@@ -137,7 +224,7 @@ function setBusy(value: boolean, message?: string): void {
   if (resumeButton) resumeButton.disabled = value;
   if (answerSubmit) answerSubmit.disabled = value;
   if (message) setStatus(message);
-  if (engineState) engineState.textContent = value ? "Processing" : activeSession?.finished ? "Complete" : activeSession ? "Live" : "Ready";
+  if (engineState) engineState.textContent = value ? liveCopy().stateProcessing : activeSession?.finished ? liveCopy().stateComplete : activeSession ? liveCopy().stateLive : liveCopy().stateReady;
 }
 function styleButton(button: HTMLButtonElement, style = 2): void {
   button.className = "astrix-arcade-control";
@@ -151,7 +238,7 @@ function renderModal(modal: AstrixArcadeWebModal | null | undefined): void {
   answerFields.replaceChildren();
   answerForm.hidden = !activeModal;
   if (!activeModal) return;
-  if (answerTitle) answerTitle.textContent = activeModal.title || (activeModal.type === "answer" ? "Your answer" : "Cipher Key Lab");
+  if (answerTitle) answerTitle.textContent = activeModal.title || (activeModal.type === "answer" ? liveCopy().yourAnswer : liveCopy().cipherKeyLab);
   for (const field of activeModal.fields) {
     const label = document.createElement("label");
     label.className = "play-astrix-arcade-answer-field";
@@ -163,9 +250,9 @@ function renderModal(modal: AstrixArcadeWebModal | null | undefined): void {
     input.required = field.required;
     input.autocomplete = "off";
     input.spellcheck = false;
-    if (field.id === "answer") input.placeholder = "Enter the answer only";
-    else if (field.id === "key") input.placeholder = "Recovered key";
-    else input.placeholder = "2, 3 or 4";
+    if (field.id === "answer") input.placeholder = liveCopy().answerPlaceholder;
+    else if (field.id === "key") input.placeholder = liveCopy().keyPlaceholder;
+    else input.placeholder = liveCopy().routeCountPlaceholder;
     label.append(input);
     answerFields.append(label);
   }
@@ -177,7 +264,7 @@ function renderControls(session: AstrixArcadeWebSession): void {
     if (control.type === "button") {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = control.label ?? "Continue";
+      button.textContent = control.label ?? liveCopy().continueLabel;
       button.disabled = control.disabled || busy;
       styleButton(button, control.style);
       button.addEventListener("click", () => void sendControl(session, control, []));
@@ -186,7 +273,7 @@ function renderControls(session: AstrixArcadeWebSession): void {
     }
     const wrapper = document.createElement("label");
     wrapper.className = "play-astrix-arcade-choice";
-    wrapper.append(document.createTextNode(control.placeholder ?? "Choose an option"));
+    wrapper.append(document.createTextNode(control.placeholder ?? liveCopy().chooseOption));
     const select = document.createElement("select");
     select.disabled = control.disabled || busy;
     select.required = (control.minValues ?? 1) > 0;
@@ -209,7 +296,7 @@ function renderControls(session: AstrixArcadeWebSession): void {
 function renderSession(session: AstrixArcadeWebSession): void {
   activeSession = session;
   if (sessionPanel) sessionPanel.hidden = false;
-  if (sessionDifficulty) sessionDifficulty.textContent = session.difficulty.toUpperCase();
+  if (sessionDifficulty) sessionDifficulty.textContent = liveCopy().difficulties[session.difficulty];
   if (sessionTitle) {
     sessionTitle.textContent = session.finished
       ? (session.state === "abandoned" ? copy().abandoned : (session.resultTitle || copy().completed))
@@ -218,8 +305,7 @@ function renderSession(session: AstrixArcadeWebSession): void {
   if (progress) {
     const done = session.progress?.completed ?? session.summary?.encounters_completed ?? 0;
     const total = session.progress?.total ?? session.summary?.encounters_total ?? 0;
-    progress.textContent = session.finished ? (String(done) + " / " + String(total) + " encounters")
-      : ("Encounter " + String(Math.min(done + 1, total)) + " / " + String(total));
+    progress.textContent = liveCopy().encounter(session.finished ? done : Math.min(done + 1, total), total);
   }
   if (description) description.textContent = session.finished ? "" : (session.description ?? "");
   renderControls(session);
@@ -233,8 +319,8 @@ function renderSession(session: AstrixArcadeWebSession): void {
       else {
         const summary = session.summary;
         resultPanel.textContent = summary
-          ? ("Correct " + String(summary.correct_answers ?? 0) + "/" + String(summary.encounters_total ?? 0) +
-            " · Attempts " + String(summary.attempts ?? 0) + " · Score " + String(summary.performance_score ?? 0))
+          ? liveCopy().resultSummary(summary.correct_answers ?? 0, summary.encounters_total ?? 0,
+            summary.attempts ?? 0, summary.performance_score ?? 0)
           : copy().completed;
       }
     }
@@ -257,7 +343,7 @@ async function sendControl(session: AstrixArcadeWebSession, control: AstrixArcad
     const next = await getAstrixArcadeWebClient().control(session.runId, control.id, values);
     renderSession(next);
   } catch (error) {
-    setStatus(error instanceof Error ? error.message : "ASTRIX Arcade action failed.", true);
+    setStatus(localizeArcadeError(error, copy(), liveCopy()), true);
   } finally {
     setBusy(false);
     if (activeSession) renderSession(activeSession);
@@ -273,7 +359,7 @@ async function startSession(): Promise<void> {
     );
     renderSession(session);
   } catch (error) {
-    setStatus(error instanceof Error ? error.message : "ASTRIX Arcade could not start.", true);
+    setStatus(localizeArcadeError(error, copy(), liveCopy()), true);
     if (error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "AUTH_REQUIRED") {
       document.querySelector<HTMLDialogElement>("#account-dialog")?.showModal();
     }
@@ -288,7 +374,7 @@ async function resumeSession(): Promise<void> {
     const session = await getAstrixArcadeWebClient().resume();
     renderSession(session);
   } catch (error) {
-    setStatus(error instanceof Error ? error.message : copy().noRun, true);
+    setStatus(localizeArcadeError(error, copy(), liveCopy()), true);
   } finally {
     setBusy(false);
   }
@@ -316,7 +402,7 @@ answerForm?.addEventListener("submit", (event) => {
   if (activeModal.type === "cipher-key" && !values.key?.trim()) return;
   setBusy(true, copy().sending);
   void getAstrixArcadeWebClient().submitModal(activeSession.runId, values).then(renderSession).catch((error) => {
-    setStatus(error instanceof Error ? error.message : "ASTRIX Arcade answer could not be submitted.", true);
+    setStatus(localizeArcadeError(error, copy(), liveCopy()), true);
   }).finally(() => {
     setBusy(false);
     if (activeSession) renderSession(activeSession);
