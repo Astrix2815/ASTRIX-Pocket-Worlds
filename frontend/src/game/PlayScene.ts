@@ -2093,6 +2093,12 @@ export class PlayScene extends Phaser.Scene {
     }
 
     for (const bounds of getWorldTerrainChunkBounds(this.world.width, this.world.height)) {
+      // Raised faces on one i+j diagonal share depth and can be batched safely.
+      // Keep batches local to this terrain chunk so off-screen culling stays tight.
+      const cliffGraphicsByDiagonal = new Map<number, {
+        graphic: Phaser.GameObjects.Graphics;
+        minX: number; minY: number; maxX: number; maxY: number; hasFace: boolean;
+      }>();
       const graphic = this.add.graphics()
         .setPosition(isoProjection ? 0 : bounds.startX * TILE_SIZE, isoProjection ? 0 : bounds.startY * TILE_SIZE)
         .setDepth(0);
@@ -2117,21 +2123,27 @@ export class PlayScene extends Phaser.Scene {
             const season=this.currentAtmosphere?.season??'summer';
             drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season);
             // Raised faces are occluding objects, not part of a flat terrain batch.
-            // Sort every exposed face on its diagonal anchor so actors can walk
-            // behind a ledge or in front of it according to their foot position.
+            // Faces on the same i+j diagonal have identical depth, so render them
+            // together. Adjacent diagonals remain independent and sort against actors.
             if (elevation > 0.015) {
-              const cliffGraphic = this.add.graphics();
-              const hasCliffFace = drawNexusIsoTileCliffs(
-                cliffGraphic,x,y,tile,neighbours.east,neighbours.south,
+              const diagonal = x + y + 2;
+              let batch = cliffGraphicsByDiagonal.get(diagonal);
+              if (!batch) {
+                batch = {
+                  graphic: this.add.graphics(),
+                  minX: x, minY: y, maxX: x, maxY: y, hasFace: false
+                };
+                cliffGraphicsByDiagonal.set(diagonal,batch);
+              }
+              if (drawNexusIsoTileCliffs(
+                batch.graphic,x,y,tile,neighbours.east,neighbours.south,
                 this.world.height,this.currentAtmosphere?.season??'summer'
-              );
-              if (hasCliffFace) {
-                const cliffAnchorX = (x + 1) * TILE_SIZE;
-                const cliffAnchorY = (y + 1) * TILE_SIZE;
-                cliffGraphic.setDepth(this.getWorldRenderDepth(cliffAnchorX,cliffAnchorY) + 1);
-                this.worldTerrainSideChunks.push({graphic:cliffGraphic,startX:x,startY:y,width:1,height:1});
-              } else {
-                cliffGraphic.destroy();
+              )) {
+                batch.minX = Math.min(batch.minX,x);
+                batch.minY = Math.min(batch.minY,y);
+                batch.maxX = Math.max(batch.maxX,x);
+                batch.maxY = Math.max(batch.maxY,y);
+                batch.hasFace = true;
               }
             }
           } else {
@@ -2140,6 +2152,20 @@ export class PlayScene extends Phaser.Scene {
         }
       }
       this.worldTerrainChunks.push({ graphic, ...bounds });
+      for (const [diagonal,batch] of cliffGraphicsByDiagonal) {
+        if (!batch.hasFace) {
+          batch.graphic.destroy();
+          continue;
+        }
+        batch.graphic.setDepth(this.getWorldRenderDepth(diagonal*TILE_SIZE,0)+1);
+        this.worldTerrainSideChunks.push({
+          graphic:batch.graphic,
+          startX:batch.minX,
+          startY:batch.minY,
+          width:batch.maxX-batch.minX+1,
+          height:batch.maxY-batch.minY+1
+        });
+      }
     }
 
     if(isoProjection&&this.world.id==='astrix-multiverse-lobby'){
