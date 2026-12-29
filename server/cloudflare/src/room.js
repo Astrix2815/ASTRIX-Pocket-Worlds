@@ -24,6 +24,8 @@ const MAX_INVITE_USES = 32;
 const COOP_SESSION_KEY = "lobby:coop-session";
 const COOP_SESSION_TTL_MS = 6 * 60 * 60 * 1000;
 const COOP_MAX_PARTICIPANTS = 8;
+const COOP_PROXIMITY_TILES = 8;
+const LOBBY_POSITION_PREFIX = "lobby:position:";
 const COOP_OBJECTIVES = Object.freeze({
   "festival-parade": ["route-markers", "float-ready", "crowd-cheer"],
   "garden-tending": ["prepare-soil", "water-plots", "collect-seeds"],
@@ -131,6 +133,17 @@ function updateAttachment(socket, value) {
 
 function lobbyPlayer(meta) {
   return { id: meta.id, accountId: meta.publicAccountId ?? null, displayName: meta.displayName, x: meta.x, y: meta.y };
+}
+
+function normalizeLobbyPosition(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      !Number.isInteger(value.x) || value.x < 0 || value.x >= CENTRAL_LOBBY_WIDTH ||
+      !Number.isInteger(value.y) || value.y < 0 || value.y >= CENTRAL_LOBBY_HEIGHT) return null;
+  return { x: value.x, y: value.y };
+}
+
+function lobbyPositionKey(publicAccountId) {
+  return LOBBY_POSITION_PREFIX + publicAccountId;
 }
 
 export class PocketWorldRoom {
@@ -725,6 +738,23 @@ export class PocketWorldRoom {
     }
   }
 
+  hasNearbyReadyCoopParticipant(socket, meta, session, now = Date.now()) {
+    const readyAccounts = new Set((session.participants ?? [])
+      .filter((participant) => participant.ready && participant.accountId !== meta.publicAccountId)
+      .map((participant) => participant.accountId));
+    if (!Number.isInteger(meta.x) || !Number.isInteger(meta.y)) return false;
+    return this.joinedPeers("lobby", socket).some(({ socket: peerSocket, meta: peer }) => {
+      if (peerSocket.readyState !== OPEN || peer.channel !== "lobby" ||
+          peer.roomId !== meta.roomId || !peer.joined || !peer.authenticated ||
+          !Number.isFinite(peer.authExpiresAt) || peer.authExpiresAt <= now ||
+          !peer.publicAccountId || !readyAccounts.has(peer.publicAccountId) ||
+          !Number.isInteger(peer.x) || !Number.isInteger(peer.y) ||
+          playersAreBlocked(meta, peer)) return false;
+      const distance = Math.abs(peer.x - meta.x) + Math.abs(peer.y - meta.y);
+      return distance <= COOP_PROXIMITY_TILES;
+    });
+  }
+
   async handleCoopMessage(socket, meta, message) {
     if (meta.channel !== "lobby" || !meta.joined || !meta.publicAccountId) {
       sendJson(socket, { type: "error", code: "COOP_NOT_IN_LOBBY", message: "Join the shared lobby before using co-op activities." });
@@ -817,6 +847,9 @@ export class PocketWorldRoom {
           if (typeof message.objectiveId !== "string" || !objectiveIds.includes(message.objectiveId)) {
             return { error: "INVALID_COOP_OBJECTIVE", message: "That objective is not part of this activity." };
           }
+          if (!this.hasNearbyReadyCoopParticipant(socket, meta, session, now)) {
+            return { error: "COOP_TEAMMATE_NOT_NEARBY", message: "A different ready teammate must be online in this lobby and within eight tiles when you check in." };
+          }
           const contributors = Array.isArray(session.contributions?.[message.objectiveId])
             ? session.contributions[message.objectiveId]
             : [];
@@ -875,12 +908,20 @@ export class PocketWorldRoom {
         sendJson(socket, { type: "error", code: "INVALID_BLOCK_LIST", message: "Your blocked-player list is invalid. Refresh your safety settings and reconnect." });
         return;
       }
+      // Position is restored from server storage or assigned to the server spawn.
+      // Client-supplied x/y is display intent only and is never authoritative.
+      const savedPosition = meta.publicAccountId
+        ? normalizeLobbyPosition(await this.state.storage.get(lobbyPositionKey(meta.publicAccountId)))
+        : null;
+      const serverPosition = savedPosition ?? CENTRAL_LOBBY_SPAWN;
+      const joinedAt = Date.now();
       const next = {
         ...meta,
         joined: true,
         displayName: sanitizeDisplayName(message.displayName),
-        x: Number.isInteger(message.x) && message.x >= 0 && message.x < CENTRAL_LOBBY_WIDTH ? message.x : CENTRAL_LOBBY_SPAWN.x,
-        y: Number.isInteger(message.y) && message.y >= 0 && message.y < CENTRAL_LOBBY_HEIGHT ? message.y : CENTRAL_LOBBY_SPAWN.y,
+        x: serverPosition.x,
+        y: serverPosition.y,
+        lastPositionAt: joinedAt,
         blockedAccountIds
       };
       const peers = this.joinedPeers("lobby", socket);
@@ -904,14 +945,21 @@ export class PocketWorldRoom {
         }
       }
 
-      next.joinedAt = Date.now();
+      next.joinedAt = joinedAt;
       updateAttachment(socket, next);
+      if (next.publicAccountId) {
+        await this.state.storage.put(lobbyPositionKey(next.publicAccountId), {
+          x: next.x, y: next.y, updatedAt: joinedAt
+        });
+      }
       sendJson(socket, {
         type: "lobby-joined",
         worldId: "astrix-multiverse-lobby",
         roomId: meta.roomId,
         playerId: meta.id,
         accountId: next.publicAccountId ?? null,
+        x: next.x,
+        y: next.y,
         players: peers.filter(({ meta: peer }) => !playersAreBlocked(next, peer))
           .map(({ meta: peer }) => lobbyPlayer(peer)),
         maxPlayers
@@ -933,8 +981,22 @@ export class PocketWorldRoom {
         return;
       }
       if (meta.x === message.x && meta.y === message.y) return;
-      const next = { ...meta, x: message.x, y: message.y };
+      const now = Date.now();
+      const lastPositionAt = Number.isFinite(meta.lastPositionAt) ? meta.lastPositionAt : now;
+      const elapsed = Math.max(0, now - lastPositionAt);
+      const maxStep = Math.min(12, Math.max(1, Math.ceil(elapsed / 100) * 2));
+      const distance = Math.abs(message.x - meta.x) + Math.abs(message.y - meta.y);
+      if (distance > maxStep) {
+        sendJson(socket, { type: "error", code: "MOVEMENT_TOO_FAST", message: "Move through nearby lobby tiles instead of teleporting." });
+        return;
+      }
+      const next = { ...meta, x: message.x, y: message.y, lastPositionAt: now };
       updateAttachment(socket, next);
+      if (next.publicAccountId) {
+        await this.state.storage.put(lobbyPositionKey(next.publicAccountId), {
+          x: next.x, y: next.y, updatedAt: now
+        });
+      }
       this.broadcast("lobby", { type: "player-moved", playerId: meta.id, accountId: meta.publicAccountId ?? null, x: next.x, y: next.y }, socket);
       return;
     }
