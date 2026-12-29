@@ -48,7 +48,8 @@ test('opens a read-only public Curio visitor page from a bearer link without an 
   const dialog = page.locator('#play-museum-visitor-dialog');
   await expect(dialog).toBeVisible();
   await expect(page.locator('#play-museum-visitor-title')).toHaveText('ASTRIX Curio Museum');
-  await expect(page.locator('#play-museum-visitor-status')).toContainText('Read-only public display');
+  await expect(page.locator('#play-museum-visitor-status')).toHaveText('Visitor view · only displayed Curios are shown · 1');
+  await expect(page.locator('#play-museum-visitor-status')).not.toHaveAttribute('data-state', 'error');
   await expect(page.locator('.play-museum-visitor-gallery')).toHaveCount(6);
   await expect(page.locator('.play-museum-visitor-item')).toHaveCount(1);
   await expect(page.locator('.play-museum-visitor-item')).toContainText('The Atlas of Dying Stars');
