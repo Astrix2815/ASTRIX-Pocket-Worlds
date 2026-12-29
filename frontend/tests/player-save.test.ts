@@ -216,7 +216,7 @@ describe('versioned player save document', () => {
     const storage = memoryStorage({ [LEGACY_PLAYER_SAVE_V6_STORAGE_KEY]: JSON.stringify(v6) });
     const migrated = readPlayerSave(storage);
 
-    expect(migrated.schemaVersion).toBe(7);
+    expect(migrated.schemaVersion).toBe(8);
     expect(migrated.profile.displayName).toBe('Saved Explorer');
     expect(migrated.friendAdventure).toEqual(friendAdventure);
     expect(migrated.friendAdventure.activeQuest).toEqual({
