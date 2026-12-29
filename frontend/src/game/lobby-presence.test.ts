@@ -9,6 +9,7 @@ import {
   CENTRAL_LOBBY_SPAWN,
   CENTRAL_LOBBY_MAX_PLAYERS,
   CENTRAL_LOBBY_MAX_VOICE_PARTICIPANTS,
+  calculateLobbyReconnectDelay,
   normalizeLobbyRoomId,
   normalizeLobbyPlayer,
   resolveLobbyPresenceUrl,
@@ -109,6 +110,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 
 
+});
+
+describe('lobby reconnect backoff', () => {
+  it('keeps the first retry predictable and adds bounded jitter to subsequent retries', () => {
+    expect(calculateLobbyReconnectDelay(0, () => 0)).toBe(500);
+    expect(calculateLobbyReconnectDelay(1, () => 0)).toBe(800);
+    expect(calculateLobbyReconnectDelay(1, () => 0.5)).toBe(1000);
+    expect(calculateLobbyReconnectDelay(1, () => 1)).toBe(1200);
+    expect(calculateLobbyReconnectDelay(6, () => 0)).toBe(12_000);
+    expect(calculateLobbyReconnectDelay(6, () => 1)).toBe(15_000);
+    expect(calculateLobbyReconnectDelay(-5, () => 0)).toBe(500);
+    expect(calculateLobbyReconnectDelay(99, () => 0.5)).toBe(15_000);
+  });
 });
 
 describe('public Central Lobby presence', () => {
