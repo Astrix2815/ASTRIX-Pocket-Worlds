@@ -211,7 +211,11 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       }));
       const created = await getAstrixMuseumBridgeClient().createPublicShare(placements);
       const url = new URL(window.location.href);
-      url.searchParams.set('museum-share', created.token);
+      // Keep the bearer token in the URL fragment: fragments are not sent in
+      // HTTP requests, proxy access logs or Referer headers.
+      const shareFragment = new URLSearchParams(url.hash.replace(/^#/, ''));
+      shareFragment.set('museum-share', created.token);
+      url.hash = shareFragment.toString();
       const anchor = document.createElement('a');
       anchor.href = url.toString();
       anchor.target = '_blank';
@@ -478,7 +482,10 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
       visitorStatus.dataset.state = 'error';
     } finally {
       const clean = new URL(window.location.href);
-      clean.searchParams.delete('museum-share');
+      clean.searchParams.delete('museum-share'); // Legacy query links are cleaned too.
+      const cleanFragment = new URLSearchParams(clean.hash.replace(/^#/, ''));
+      cleanFragment.delete('museum-share');
+      clean.hash = cleanFragment.toString();
       window.history.replaceState({}, '', clean.pathname + clean.search + clean.hash);
     }
   };
@@ -510,7 +517,9 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   applyMuseumLanguage();
   window.addEventListener('astrix:play-language', applyMuseumLanguage);
   document.querySelector<HTMLSelectElement>('#app-language-select')?.addEventListener('change', applyMuseumLanguage);
-  const visitorToken = new URL(window.location.href).searchParams.get('museum-share');
+  const visitorUrl = new URL(window.location.href);
+  const visitorFragment = new URLSearchParams(visitorUrl.hash.replace(/^#/, ''));
+  const visitorToken = visitorFragment.get('museum-share') ?? visitorUrl.searchParams.get('museum-share');
   if (visitorToken) void loadVisitorShare(visitorToken);
 
   window.addEventListener('astrix:museum-open', () => {
