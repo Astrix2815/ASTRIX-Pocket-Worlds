@@ -294,16 +294,10 @@ async def process_job(
         logger.exception("Nexus AI task %s failed", job["id"])
         if isinstance(exc, GeminiFreeTierQuotaError):
             error_code = "GEMINI_FREE_TIER_QUOTA_EXHAUSTED"
-            error_message = (
-                "Gemini Free Tier daily quota is exhausted and local Qwen/Gemma fallback is unavailable. "
-                "No paid provider was used; retry after quota reset or when the local relay is online."
-            )
+            error_message = str(exc)[:600]
         elif isinstance(exc, LocalQuotaFallbackError):
             error_code = "LOCAL_QUOTA_FALLBACK_FAILED"
-            error_message = (
-                "Gemini Free Tier quota is exhausted and the local Qwen/Gemma fallback failed. "
-                "No paid provider was used; check the relay and model logs."
-            )
+            error_message = str(exc)[:600]
         else:
             error_code = type(exc).__name__
             error_message = "The AI task failed. Check the Gateway logs for the sanitized failure class."
