@@ -13,7 +13,7 @@ const GALLERY_IDS = [
 const PUBLIC_VIEW = {
   schemaVersion: 1,
   source: 'astrix-museum-public-view',
-  title: 'A Traveler’s Curio Gallery',
+  title: 'ASTRIX Curio Museum',
   createdAt: '2026-12-29T03:00:00.000Z',
   expiresAt: '2027-01-05T03:00:00.000Z',
   galleries: GALLERY_IDS.map((id, index) => ({
@@ -47,7 +47,7 @@ test('opens a read-only public Curio visitor page from a bearer link without an 
   await page.goto('/?museum-share=' + TOKEN);
   const dialog = page.locator('#play-museum-visitor-dialog');
   await expect(dialog).toBeVisible();
-  await expect(page.locator('#play-museum-visitor-title')).toHaveText('A Traveler’s Curio Gallery');
+  await expect(page.locator('#play-museum-visitor-title')).toHaveText('ASTRIX Curio Museum');
   await expect(page.locator('#play-museum-visitor-status')).toContainText('Read-only public display');
   await expect(page.locator('.play-museum-visitor-gallery')).toHaveCount(6);
   await expect(page.locator('.play-museum-visitor-item')).toHaveCount(1);
