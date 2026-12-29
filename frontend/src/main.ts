@@ -950,8 +950,8 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
       roomId: invite.roomId,
       expiresAt: invite.expiresAt
     });
-  }).catch((error: unknown) => {
-    reject(error instanceof Error ? error.message : 'Could not create a co-op meetup invitation.');
+  }).catch(() => {
+    reject('INVITE_FAILED');
   });
 });
 
