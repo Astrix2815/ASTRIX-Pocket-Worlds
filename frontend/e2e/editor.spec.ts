@@ -1166,7 +1166,7 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
       characters: value.playerCharacters.characters
     };
   });
-  expect(saved?.schemaVersion).toBe(7);
+  expect(saved?.schemaVersion).toBe(8);
   expect(saved?.characters).toHaveLength(1);
   expect(saved?.characters[0]).toMatchObject({
     name: 'Mây',
@@ -1271,7 +1271,7 @@ test('gathers world resources into the separate player save, keeps nodes one-tim
       worldContainsPlayerInventory: workspace.worlds.some((world) => Object.prototype.hasOwnProperty.call(world, 'inventory'))
     };
   });
-  expect(persisted?.save.schemaVersion).toBe(7);
+  expect(persisted?.save.schemaVersion).toBe(8);
   expect(persisted?.save.inventory.items).toMatchObject({ wood: 1, leaf: 1 });
   expect(persisted?.save.inventory.harvestedNodes).toContain('e2e-inventory-world/e2e-resource-node');
   expect(persisted?.worldContainsPlayerInventory).toBe(false);
@@ -1688,7 +1688,7 @@ test('mini-map opens and estate purchase, materials and house construction persi
       )
     };
   });
-  expect(persisted?.save.schemaVersion).toBe(7);
+  expect(persisted?.save.schemaVersion).toBe(8);
   expect(persisted?.save.estate.ownedPlots).toContain('lot-northwest');
   expect(persisted?.save.estate.buildings).toContainEqual({
     plotId: 'lot-northwest',
@@ -1924,7 +1924,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     const raw = localStorage.getItem('astrix-pocket-worlds:player-save:v8');
     return raw ? (JSON.parse(raw) as { schemaVersion: number; worldClock: { worldTimeMs: number } }) : null;
   });
-  expect(sleptClock?.schemaVersion).toBe(7);
+  expect(sleptClock?.schemaVersion).toBe(8);
   expect(sleptClock?.worldClock.worldTimeMs).toBeGreaterThan(initialTownTime);
   await expect(page.locator('#play-lobby-presence')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-nexus-bridge-art','2');
