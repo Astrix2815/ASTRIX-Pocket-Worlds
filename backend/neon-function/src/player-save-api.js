@@ -220,7 +220,10 @@ const WORLDSEED_SPECIES_IDS = new Set([
   "glass-daisy", "aurora-bloom", "echo-orchid"
 ]);
 const NEXUS_ACTIVITY_IDS = new Set([
-  "greet-resident", "companion-date", "coffee-chat", "picnic-together",
+  "greet-resident", "share-hangout", "kind-reply", "visit-districts", "stroll",
+  "visit-homes", "gather-materials", "picnic", "tea-date", "stargazing", "photo",
+  "dance", "tend-garden", "celebrate-birthday", "attend-festival",
+  "companion-date", "coffee-chat", "picnic-together",
   "stroll-together", "dance-together", "write-a-letter", "browse-shops",
   "deliver-parcel", "ride-transit", "taste-street-food", "visit-hidden-shop",
   "decorate-home", "cook-together", "read-together", "care-for-pet",
@@ -245,17 +248,19 @@ function isValidNexusActivityProgress(value) {
   const missionIds = new Set();
   for (const mission of value.missions) {
     if (!isPlainObject(mission) ||
-        !["id", "activityId", "goal", "distinctTargets", "progress",
+        !["id", "activityId", "goal", "progress",
           "completedActionIds", "countedTargetIds", "completed"].every((key) =>
-          key === "distinctTargets" || Object.prototype.hasOwnProperty.call(mission, key)) ||
+          Object.prototype.hasOwnProperty.call(mission, key)) ||
         Object.keys(mission).some((key) => ![
-          "id", "activityId", "goal", "distinctTargets", "progress",
+          "id", "activityId", "goal", "distinctTargets", "targetId", "eventId", "progress",
           "completedActionIds", "countedTargetIds", "completed"
         ].includes(key)) ||
         !isStableWorldSystemId(mission.id) || missionIds.has(mission.id) ||
         typeof mission.activityId !== "string" || !NEXUS_ACTIVITY_IDS.has(mission.activityId) ||
         !Number.isInteger(mission.goal) || mission.goal < 1 || mission.goal > 64 ||
         (mission.distinctTargets !== undefined && typeof mission.distinctTargets !== "boolean") ||
+        (mission.targetId !== undefined && !isStableWorldSystemId(mission.targetId)) ||
+        (mission.eventId !== undefined && !isStableWorldSystemId(mission.eventId)) ||
         !Number.isInteger(mission.progress) || mission.progress < 0 || mission.progress > mission.goal ||
         typeof mission.completed !== "boolean" || mission.completed !== (mission.progress >= mission.goal) ||
         !Array.isArray(mission.completedActionIds) || mission.completedActionIds.length > 64 ||
