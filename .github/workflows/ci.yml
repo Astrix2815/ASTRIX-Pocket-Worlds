@@ -67,6 +67,46 @@ jobs:
       - name: Desktop and mobile browser smoke tests
         working-directory: frontend
         run: npm run e2e
+      - name: Prepare downloadable Nexus City experiment package
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          rm -rf experiment-package
+          mkdir -p experiment-package/www
+          cp -a dist/. experiment-package/www/
+          cp ../preview/serve.mjs ../preview/Start-NexusCity-Test.ps1 ../preview/README.md experiment-package/
+          node --check ../preview/serve.mjs
+          ASTRIX_PREVIEW_PORT=4179 node experiment-package/serve.mjs > /tmp/astrix-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:4179/?preview=city -o /tmp/astrix-preview-index.html; then
+              ready=1
+              break
+            fi
+            sleep 0.25
+          done
+          if [ "$ready" != "1" ]; then
+            cat /tmp/astrix-preview.log
+            echo "::error::The local experiment server did not serve the production build."
+            exit 1
+          fi
+          grep -qi "astrix" /tmp/astrix-preview-index.html
+          asset_path=$(node --input-type=module -e 'import fs from "node:fs"; const html=fs.readFileSync("/tmp/astrix-preview-index.html","utf8"); const match=html.match(/<script[^>]+src="([^"]+\.js)"/i) || html.match(/<link[^>]+href="([^"]+\.css)"/i); if(!match) process.exit(1); process.stdout.write(match[1]);')
+          asset_path="${asset_path#./}"
+          asset_path="${asset_path#/}"
+          curl --fail --silent "http://127.0.0.1:4179/$asset_path" -o /tmp/astrix-preview-asset
+          test -s /tmp/astrix-preview-asset
+          printf '%s\n' "Source commit: $GITHUB_SHA" "CI run: $GITHUB_RUN_NUMBER" > experiment-package/BUILD.txt
+      - name: Upload downloadable Nexus City experiment build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-city-experimental-build-${{ github.run_number }}
+          path: frontend/experiment-package/
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload Nexus City visual review screenshots
         if: always()
         uses: actions/upload-artifact@v4
