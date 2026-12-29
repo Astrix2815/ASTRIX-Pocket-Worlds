@@ -48,7 +48,7 @@ import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-cit
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityDecorationTextureKey, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, getNexusCityTreeFixtureDisplayScale, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { canDrawNexusCitySplineOnSurface, NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
-import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
+import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
   getNexusInteriorAction,
   getNexusInteriorLayout,
@@ -282,15 +282,16 @@ export class PlayScene extends Phaser.Scene {
       getNexusRealmIdForWorldDocument(candidateWorldId) !== null;
     const rawWorld = candidate as { decorations?: unknown[] } | null;
     const decorations = Array.isArray(rawWorld?.decorations) ? rawWorld.decorations : [];
-    // Nexus City renders the complete resident roster through one native
-    // 16x32 identity renderer. Reviewed source art remains in the repository
-    // and CI contact sheets, but is not fetched as a second live actor style.
-    // Other realms may still load exact resident source sheets.
-    this.pendingNpcCharacterIds = this.pendingNexusCityAssets ? [] : [...new Set(decorations.flatMap((item) => {
-      if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
-      const id = item.type === 'npc' ? 'npc_mira' : item.type;
-      return getNpcCharacterArtTextureKey(id) ? [id] : [];
-    }))];
+    // Load only exact/review-cleared resident rigs in Nexus City. Their
+    // 128px source atlases are scaled to the same 64px foot-to-head height as
+    // the native 16x32 renderer at 2x. Unverified IDs stay on native fallback.
+    this.pendingNpcCharacterIds = this.pendingNexusCityAssets
+      ? [...NEXUS_PLAYABLE_SOURCE_ART_IDS]
+      : [...new Set(decorations.flatMap((item) => {
+          if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
+          const id = item.type === 'npc' ? 'npc_mira' : item.type;
+          return getNpcCharacterArtTextureKey(id) ? [id] : [];
+        }))];
   }
 
   preload(): void {
@@ -2463,7 +2464,7 @@ export class PlayScene extends Phaser.Scene {
       const groundDepth = this.getWorldRenderDepth(logicalCenterX, logicalCenterY);
       const characterId = decoration.type === 'npc' ? 'npc_mira' : decoration.type;
       const character = getWorldCharacter(characterId);
-      const textureKey = this.pendingNexusCityAssets ? undefined : getNpcCharacterArtTextureKey(characterId);
+      const textureKey = getNpcCharacterArtTextureKey(characterId);
       let actorImage = this.npcActorImages.get(decoration.id);
       let shadowGraphic = this.npcShadowGraphics.get(decoration.id);
       if (!shadowGraphic || !shadowGraphic.scene) {
@@ -2523,7 +2524,7 @@ export class PlayScene extends Phaser.Scene {
         if(!emotionImage||!emotionImage.scene){
           emotionImage=this.add.sprite(0,this.getNpcActorEmotionAnchorY(),textureKey,authoredEmotionFrame)
             .setOrigin(0.5,0)
-            .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+            .setScale(this.getNpcActorEmotionDisplayScale())
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
           this.npcEmotionImages.set(decoration.id,emotionImage);
         }else{
@@ -2631,22 +2632,23 @@ export class PlayScene extends Phaser.Scene {
     const sourceRigCount=this.pendingNexusCityAssets?this.npcActorImages.size:0;
     const nativeRendererCount=this.pendingNexusCityAssets?Math.max(0,totalNpcCount-sourceRigCount):0;
     const nativeIdentityIds=new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS);
+    const playableSourceIds=new Set(NEXUS_PLAYABLE_SOURCE_ART_IDS);
     const nativeIdentityCount=this.pendingNexusCityAssets
-      ? [...this.npcDecorationsById.values()].filter((decoration)=>nativeIdentityIds.has(
-          decoration.type==='npc'?'npc_mira':decoration.type
-        )).length
+      ? [...this.npcDecorationsById.values()].filter((decoration)=>{
+          const id=decoration.type==='npc'?'npc_mira':decoration.type;
+          return !playableSourceIds.has(id)&&nativeIdentityIds.has(id);
+        }).length
       : 0;
     const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount);
-    // Nexus City intentionally uses one renderer and one 16x32 pixel contract
-    // for all residents. Forty-eight have hand-authored identity redraws; the
-    // rest use deterministic roster-derived styles. Source boards remain
-    // available to CI review contact sheets, never as oversized live sprites.
+    // Nexus City combines only exact/review-cleared source rigs with the native
+    // renderer. Both use a shared 64px foot-to-head display height; flagged and
+    // provisional mappings never become live assets automatically.
     document.documentElement.dataset.npcArtState = getNpcCharacterArtCoverage(
       this.pendingNexusCityAssets ? [...this.npcGraphics.keys()] : [...this.npcActorImages.keys()],
       totalNpcCount
     );
     document.documentElement.dataset.npcArtMode = this.pendingNexusCityAssets
-      ? 'native-pixel-identity-redraw'
+      ? 'mixed-reviewed-source-rigs'
       : 'sprite-sheet';
     document.documentElement.dataset.npcSourceArtState = this.pendingNexusCityAssets
       ? sourceRigCount + '/' + totalNpcCount
@@ -2663,7 +2665,9 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.npcNativeProceduralStyleState = this.pendingNexusCityAssets
       ? nativeProceduralCount + '/' + totalNpcCount
       : 'not-applicable';
-    document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets ? 'not-used' : 'not-applicable';
+    document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets
+      ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE.toFixed(4)
+      : 'not-applicable';
     document.documentElement.dataset.npcNativeRendererScale = this.pendingNexusCityAssets
       ? String(NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE)
       : 'not-applicable';
@@ -2881,7 +2885,15 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private getNpcActorDisplayScale():number {
-    return getNpcCharacterArtRenderScale();
+    return this.pendingNexusCityAssets
+      ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE
+      : getNpcCharacterArtRenderScale();
+  }
+
+  private getNpcActorEmotionDisplayScale():number {
+    return this.pendingNexusCityAssets
+      ? NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE * (NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE / NPC_CHARACTER_ART_DISPLAY_SCALE)
+      : NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE;
   }
 
   private getNpcActorEmotionAnchorY():number {
