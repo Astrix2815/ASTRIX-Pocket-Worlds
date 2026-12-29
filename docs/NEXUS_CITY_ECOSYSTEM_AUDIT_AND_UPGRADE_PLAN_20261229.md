@@ -337,3 +337,274 @@ This order is deliberate. Do not combine renderer rewrites, social save migratio
 - Phaser 4 Game Objects guide — display-list depth, Layer and Container ordering: https://www.phaser.io/oss/docs/phaser/concepts/gameobjects#depth-and-render-order
 - Repository evidence — PR #156 exact-head CI artifacts, six-district screenshots, NPC build report, source manifests, Player Save v8/world-life/integration docs and current renderer/camera source, all checked against the 29 Dec 2026 feature-chain head.
 
+
+## 13. Full world catalogue — exact roster and feature inventory
+
+This appendix preserves the detailed design inventory from the uploaded 1,727-line specification and cross-checks exact names/IDs against the PR #156 source snapshot. It is a catalogue, not a claim that every listed art frame, reward, gateway destination or Production integration is complete.
+
+### 13.1 The 80 Nexus City residents
+
+The source roster has 80 stable NPC IDs and role labels. The district membership below is taken from \`NEXUS_CITY_DISTRICTS\`; names/roles are read from \`WORLD_CHARACTERS\`. Preserve the ID, not only the display name, in saves and mappings.
+
+**Central Atrium / Plaza — 15 residents**
+
+| Resident | Role |
+|---|---|
+| Mira (`npc_mira`) | The little guide |
+| Clover (`npc_clover`) | The lucky wanderer |
+| Daisy (`npc_daisy`) | The flower musician |
+| Socks (`npc_socks`) | The wandering cat |
+| Tinsel (`npc_tinsel`) | The festival decorator |
+| Sprinkles (`npc_sprinkles`) | The party planner |
+| Fable (`npc_fable`) | The travelling librarian |
+| Locket (`npc_locket`) | The memory collector |
+| Echo (`npc_echo`) | The plaza sound collector |
+| Postmark (`npc_postmark`) | The keeper of lost letters |
+| Sol (`npc_sol`) | The lantern festival guide |
+| Emberly (`npc_emberly`) | The travelling storyteller |
+| Poppy (`npc_poppy`) | The cheerful mail carrier |
+| Momo (`npc_momo`) | The red-panda postkeeper |
+| Rocket (`npc_rocket`) | The backyard astronaut |
+
+**Market Street — 20 residents**
+
+| Resident | Role |
+|---|---|
+| Pip (`npc_pip`) | The curious tinkerer |
+| Mochi (`npc_mochi`) | The sweet baker |
+| Miso (`npc_miso`) | The noodle chef |
+| Button (`npc_button`) | The tiny tailor |
+| Bubbles (`npc_bubbles`) | The bath-time inventor |
+| Marsh (`npc_marsh`) | The marshmallow maker |
+| Ginger (`npc_ginger`) | The gingerbread builder |
+| Soda (`npc_soda`) | The fizzy drink mixer |
+| Oreo (`npc_oreo`) | The midnight baker |
+| Rusty (`npc_rusty`) | The clockwork mechanic |
+| Taffy (`npc_taffy`) | The candy artist |
+| Mint (`npc_mint`) | The tea shop helper |
+| Doodle (`npc_doodle`) | The sketchbook artist |
+| Pancake (`npc_pancake`) | The breakfast champion |
+| Waffle (`npc_waffle`) | The breakfast cart owner |
+| Sushi (`npc_sushi`) | The picnic chef |
+| Fizz (`npc_fizz`) | The bubble scientist |
+| Cinder (`npc_cinder`) | The kiln and pottery artist |
+| Fennel (`npc_fennel`) | The little bakery gardener |
+| Velvet (`npc_velvet`) | The velvet-cloak tailor |
+
+**Riverside District — 12 residents**
+
+| Resident | Role |
+|---|---|
+| Nori (`npc_nori`) | The river courier |
+| Puddle (`npc_puddle`) | The pond pal |
+| Biscuit (`npc_biscuit`) | The sleepy café pup |
+| Berry (`npc_berry`) | The berry picker |
+| Peko (`npc_peko`) | The tiny bird watcher |
+| Ripple (`npc_ripple`) | The pond researcher |
+| Coral (`npc_coral`) | The reef keeper |
+| Captain (`npc_captain`) | The paper boat sailor |
+| Marina (`npc_marina`) | The lakeside boat keeper |
+| Bloop (`npc_bloop`) | The pond’s axolotl pal |
+| Mistral (`npc_mistral`) | The bridge and wind watcher |
+| Cocoa (`npc_cocoa`) | The hot chocolate maker |
+
+**Meadow Homes — 15 residents**
+
+| Resident | Role |
+|---|---|
+| Fern (`npc_fern`) | The garden keeper |
+| Bram (`npc_bram`) | The gentle helper |
+| Sunny (`npc_sunny`) | The cheerful gardener |
+| Pebble (`npc_pebble`) | The pocket-sized geologist |
+| Sprout (`npc_sprout`) | The seedling sprite |
+| Maple (`npc_maple`) | The autumn storyteller |
+| Lilac (`npc_lilac`) | The dream gardener |
+| Snowdrop (`npc_snowdrop`) | The winter explorer |
+| Bean (`npc_bean`) | The tiny farm keeper |
+| Sable (`npc_sable`) | The night garden watcher |
+| Thistle (`npc_thistle`) | The forest herbalist |
+| Iris (`npc_iris`) | The glasshouse botanist |
+| Peri (`npc_peri`) | The mushroom grove caretaker |
+| Acorn (`npc_acorn`) | The shy hedgehog |
+| Tulip (`npc_tulip`) | The springtime poet |
+
+**Observatory Hill — 8 residents**
+
+| Resident | Role |
+|---|---|
+| Lumi (`npc_lumi`) | The stargazer |
+| Tofu (`npc_tofu`) | The cloud dreamer |
+| Wisp (`npc_wisp`) | The tiny night light |
+| Comet (`npc_comet`) | The sky messenger |
+| Moonie (`npc_moonie`) | The moon rabbit |
+| Aster (`npc_aster`) | The rooftop astronomer |
+| Orbit (`npc_orbit`) | The tiny observatory mechanic |
+| Quill (`npc_quill`) | The wandering cartographer |
+
+**Whispering Woods — 10 residents**
+
+| Resident | Role |
+|---|---|
+| Kiko (`npc_kiko`) | The forest scout |
+| Finch (`npc_finch`) | The little bird courier |
+| Ember (`npc_ember`) | The campfire keeper |
+| Mallow (`npc_mallow`) | The soft cloud collector |
+| Zuzu (`npc_zuzu`) | The playful wind spirit |
+| Peep (`npc_peep`) | The tiny chick explorer |
+| Moth (`npc_moth`) | The lantern-wing artist |
+| Kumo (`npc_kumo`) | The cloud-forest tanuki |
+| Kiwi (`npc_kiwi`) | The forest fruit fan |
+| Saffron (`npc_saffron`) | The spice-garden keeper |
+
+### 13.2 Nine gateways and five universe previews
+
+| Gateway ID | Current label | Grid coordinate |
+|---|---|---:|
+| \`genshin\` | Genshin Impact | (52,48) |
+| \`hsr\` | Honkai: Star Rail | (60,48) |
+| \`zzz\` | Zenless Zone Zero | (68,48) |
+| \`wuwa\` | Wuthering Waves | (52,60) |
+| \`endfield\` | Arknights: Endfield | (68,60) |
+| \`storybook\` | Multiverse Storybook | (52,72) |
+| \`community\` | Community Commons | (60,72) |
+| \`voice\` | Voice Plaza | (68,72) |
+| \`creator\` | Creator Gallery | (60,54) |
+
+The five original destination previews in the uploaded design are Windward Isles (Genshin), Astral Transit Garden (HSR), Neon Echo District (ZZZ), Echoing Tide Reach (Wuthering Waves) and Frostglass Frontier (Endfield). These five game-universe previews must not be confused with the six newer local/offline Nexus realms delivered in PR #156; those are separate destination concepts and have different world IDs, maps and return flows.
+
+### 13.3 Twenty buildings and room identities
+
+| Stable building ID | Building | Footprint |
+|---|---|---:|
+| `city-building-cottage-01` | Meadow Cottage | 4×4 |
+| `city-building-greenhouse-02` | Glasshouse Conservatory | 5×5 |
+| `city-building-townhouse-03` | Meadow Rowhouse | 5×6 |
+| `city-building-cottage-04` | Riverside Cottage | 4×4 |
+| `city-building-market-workshop-05` | Market Hall | 5×4 |
+| `city-building-market-workshop-06` | Clockwork Workshop | 5×4 |
+| `city-building-market-workshop-07` | Village Bakery | 5×4 |
+| `city-building-artisan-guild-08` | Artisan Guildhall | 5×5 |
+| `city-building-observatory-09` | Astral Dome Observatory | 7×7 |
+| `city-building-observatory-10` | Meridian Clocktower | 7×7 |
+| `city-building-observatory-11` | Moon Archive | 7×7 |
+| `city-building-artisan-guild-12` | Creator Gallery | 5×5 |
+| `city-building-riverside-inn-13` | Willowbank Inn | 6×5 |
+| `city-building-cottage-14` | Willow Cottage | 4×4 |
+| `city-building-riverside-inn-15` | Harbour Boathouse | 6×5 |
+| `city-building-townhouse-16` | Canal Corner House | 5×6 |
+| `city-building-forest-cabin-17` | Pinecrest A-Frame | 4×4 |
+| `city-building-forest-cabin-18` | Herbalist Cabin | 4×4 |
+| `city-building-garden-house-19` | Sunroom Garden House | 5×5 |
+| `city-building-cottage-20` | Whisperwood Cottage | 4×4 |
+
+There are 20 unique interior layouts in the current system. The design canvases are 256×192, with a dedicated spawn/exit, palette, floor/wall treatment, furnishing motif and up to three primary interaction stations. Shop/workshop/bakery/cottage/greenhouse/inn/guild/observatory/clocktower/archive/gallery/boathouse/forest/herbalist/garden room types are deliberately distinct. Decorative furniture should not be presented as functional unless an interaction/action exists.
+
+### 13.4 Storybook cross-universe cast
+
+The current Storybook source contains 15 stories. It is a text/story feature and must not be interpreted as importing copyrighted game characters as 3D/2D NPCs into the city.
+
+| Game | Story characters |
+|---|---|
+| Genshin Impact | Zhongli, Nahida, Furina, Yae Miko |
+| Honkai: Star Rail | March 7th, Dan Heng, Himeko |
+| Zenless Zone Zero | Anby Demara, Nicole Demara, Von Lycaon |
+| Wuthering Waves | Jiyan, The Shorekeeper, Changli, Jinhsi |
+| Arknights: Endfield | Perlica |
+
+### 13.5 Friend Adventures
+
+Eight gift definitions are present, and each costs two Friend Seeds:
+
+| Gift | Cost |
+|---|---:|
+| Pressed-flower bookmark (`pressed-flower`) | 2 Friend Seeds |
+| Cloudberry tart (`berry-tart`) | 2 Friend Seeds |
+| Polished lucky stone (`polished-stone`) | 2 Friend Seeds |
+| Tiny star charm (`star-charm`) | 2 Friend Seeds |
+| Wind-up toy (`clockwork-toy`) | 2 Friend Seeds |
+| Warm mint tea (`warm-tea`) | 2 Friend Seeds |
+| Shimmering seashell (`sea-shell`) | 2 Friend Seeds |
+| Cloud-soft plush (`soft-plush`) | 2 Friend Seeds |
+
+The source defines 24 quest-giver residents: Mira, Pip, Mochi, Fern, Bram, Nori, Kiko, Puddle, Sunny, Biscuit, Clover, Miso, Button, Sprout, Rusty, Poppy, Momo, Peep, Rocket, Mint, Aster, Velvet, Saffron, Quill. The player starts with eight Friend Seeds in the current Friend Adventure default state. Keep the existing 20-point friendship ceiling, daily interaction limits, gift preferences, reply choices (listen/cheer/joke), and active/completed quest migration behavior. A new relationship design must preserve the historic quest IDs and the original stable character ordering.
+
+### 13.6 Festivals and Heartroot
+
+| Festival | Town date | Town hours | District |
+|---|---:|---:|---|
+| Bloomlight Gathering | 3/20 | 10–18 | meadow-homes |
+| Starfall Observatory Night | 6/21 | 18–23 | observatory-hill |
+| Harvest Market | 9/22 | 10–18 | market-street |
+| Snowglow Evening | 12/20 | 17–22 | central-atrium |
+
+The four festival activity families in the original specification are:
+- Bloomlight: seed exchange, flower weaving and pollinator trail.
+- Starfall: constellation sketchbook, wish lantern and meteor watch.
+- Harvest: seasonal tasting, recipe exchange and pumpkin weigh-in.
+- Snowglow: lantern crafting, warm-drink sharing and snow-sculpture walk.
+
+Heartroot is the city's world-tree landmark. Its four recurring interaction IDs are Wish Ribbon, Seed Share, Canopy Birdwatch and Pressed Leaf Keepsake. Seasonal visual motifs in the uploaded specification: Spring jade leaves/yellow-rose flowers/ribbons; Summer emerald canopy/turquoise shade/birds/butterflies; Autumn amber/copper leaves and glowing nuts; Winter frost, warm lamps and paper stars. Keep the world-tree fixture identity and its interaction IDs stable.
+
+### 13.7 Materials, plots, orders and garden
+
+The current source has six resource materials and four 6×6 estate plots. The initial estate balance is 2,400 coins. Each plot is 450 coins. Five player house styles are supported: cottage, townhouse, observatory, forest-cabin and garden-house. The current build-cost copy requires 40 Wood, 10 Leaf, 5 Thread and 5 Glass Beads.
+
+| Material | Buy price | Pack size | Sell-back policy |
+|---|---:|---:|---|
+| wood | 8 coins | 10 | Half the buy price |
+| leaf | 3 coins | 10 | Half the buy price |
+| petal | 4 coins | 10 | Half the buy price |
+| seed | 2 coins | 10 | Half the buy price |
+| thread | 12 coins | 5 | Half the buy price |
+| glass_bead | 16 coins | 5 | Half the buy price |
+
+| City order | Required materials | Reward |
+|---|---|---:|
+| Bakery Morning Batch | 4 Leaf + 2 Petal | 42 coins |
+| Guildhall Supply Delivery | 8 Wood + 2 Thread | 90 coins |
+| Clocktower Gear Repair | 5 Wood + 2 Glass Bead | 65 coins |
+| Willowbank Evening Supper | 3 Leaf + 2 Petal | 38 coins |
+
+The Sunroom Garden House has one planter: spend one Seed to plant, water it on two different town days, then harvest three Petals, two Leaves and one Seed. Farm v1 and the Worldseed Garden remain separate contracts until a deliberate, tested bridge is implemented; do not merge their journals or mint duplicate resources.
+
+### 13.8 Natural life, fixtures and atmosphere
+
+The original artwork/design inventory lists 13 wildlife families: songbird, butterfly, rabbit, squirrel, pond fish, bird nest, firefly cluster, fox, owl, hedgehog, cat, duck and dragonfly. These are ambience agents: small seasonal movement and sound/visual presence, not collision blockers or inventory authority.
+
+The six-language production set is English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean. Keep all UI labels, generated prompts, NPC dialogue, festival notices, dates, error messages, accessibility labels and responsive controls in parity.
+
+The uploaded design's town clock contract is UTC+7, one real second per simulated minute, with a 24-minute active game day starting at 08:00; it pauses when the game is hidden/closed and does not silently catch up offline. Confirm the current \`WorldClock\` implementation before changing any of these semantics; saved daily keys, birthdays, festivals and social cooldowns must all use the same town date.
+
+### 13.9 World builder boundaries
+
+The world document remains schema v1, maximum dimension 128×128, and maximum 4,096 decorations/objects. Nexus City at 120×120 is within that contract. The original design describes up to 20 local worlds in a workspace, autosave, undo/redo, JSON import/export, workspace backup/restore and validated import. Do not increase limits or change document shape just to make the central map appear larger; use the existing world budget and performance tests.
+
+## 14. Research addendum — engineering and usability guardrails (29 Dec 2026)
+
+### Phaser depth and occlusion
+
+Phaser's current Game Objects documentation says the display list is drawn back-to-front by depth, but children of a Container are rendered in the Container's internal list order; a Layer has its own depth-sorted display list. Consequently, Nexus should not put a tree canopy, actor, bridge rail and roof-front into a single Container and assume each child \`setDepth\` will interleave. Keep world actors and height-bearing artwork on a common sortable Layer or explicit split foreground/background objects, all using the same ground-contact anchor. Sources: https://phaser.io/oss/docs/phaser/concepts/gameobjects and https://phaser.io/oss/docs/phaser/concepts/gameobjects/layer
+
+### Eastward and handcrafted top-down composition
+
+Pixpil described Eastward as a 3D environment seen from a 2D perspective, with lighting/weather/time layers and buildings split into roof and wall components. Its fixed camera makes occlusion and screen-direction navigation design problems, not polish tasks; controlled elevation can add density while retaining readable paths. Apply the method, not the game's art: https://www.gamedeveloper.com/art/eastward-s-creators-share-insights-on-making-pixel-art-adventures
+
+### Stardew Valley and non-grindy life systems
+
+In an App Store interview, Eric Barone described the appeal of a small town where neighbours know one another and each system should create a fun incentive rather than an aggravating or perverse incentive. Apply this as: friendly dialogue and town access are not gated behind streaks; daily tasks stay optional; rewards do not make one activity economically mandatory; missed days should not punish casual players. Source: https://apps.apple.com/ml/iphone/story/id1440669118
+
+### Durable Objects / Lobby reconnect
+
+Cloudflare's Durable Objects WebSocket guidance (updated 22 Dec 2026) recommends hibernatable WebSockets for idle connections, but warns that in-memory state is discarded during hibernation; reconnect logic should use backoff with jitter, restore session state from storage/attachments, and keep presence accurate with heartbeats and deadlines. Apply to Lobby/co-op: treat WebSocket connection presence as ephemeral, restore the canonical participant/session snapshot, expire abandoned members deterministically and make repeated check-ins idempotent. Source: https://developers.cloudflare.com/durable-objects/best-practices/websockets/
+
+### WebRTC TURN reality
+
+MDN's WebRTC protocols guide explains that STUN may discover a public address yet still fail under restrictive/symmetric NAT; TURN relays media through a server when direct peer connectivity is unavailable. Therefore, seeing peers in Lobby does not prove voice works. Verify ICE candidate selection, TURN credentials/expiry, reconnect and cross-network calls with real clients. Source: https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Protocols
+
+### Mobile accessibility / touch controls
+
+WCAG 2.2 Success Criterion 2.5.8 (AA) sets a 24×24 CSS-pixel minimum target-size requirement, subject to stated spacing/equivalent/inline/user-agent/essential exceptions. For Pocket Worlds, map movement can be a single spatial target, but small toolbar buttons, inventory slots, dialogs and NPC action chips still need large enough hit areas or an equivalent accessible control. WCAG 2.2 also requires a single-pointer alternative to dragging unless dragging is essential (2.5.7). Source: https://www.w3.org/TR/WCAG22/
+
+### Release interpretation
+
+External design guides are not proof that a feature exists. Each researched recommendation has been translated into a testable rule in the workstream/acceptance sections above. Repository source, CI artifacts and real authenticated Production tests remain the authority for implementation status.
