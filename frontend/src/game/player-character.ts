@@ -58,6 +58,14 @@ export interface PlayerCharacterDraft {
   greeting?: string;
 }
 
+export interface CompletePlayerCharacterDraft extends PlayerCharacterDraft {
+  bio: string;
+  appearance: PlayerCharacterAppearance;
+  personality: PlayerCharacterPersonality;
+  background: string;
+  greeting: string;
+}
+
 export interface PlayerCharacterCollection {
   schemaVersion: typeof PLAYER_CHARACTER_COLLECTION_SCHEMA_VERSION;
   characters: PlayerCharacter[];
@@ -343,7 +351,7 @@ const CONCEPT_COPY: Record<PlayerCharacterLanguage, {
 export function createPlayerCharacterDraftFromConcept(
   conceptInput: string,
   language: PlayerCharacterLanguage = 'en'
-): PlayerCharacterDraft {
+): CompletePlayerCharacterDraft {
   const concept = normalizeText(conceptInput, 1000, true);
   if (concept === null) throw new Error('Enter a safe character concept before creating a draft.');
   const text = concept.toLocaleLowerCase();
@@ -411,7 +419,25 @@ export function createPlayerCharacterDraftFromConcept(
     background: bio,
     greeting: copy.greetings
   };
-  return parsePlayerCharacterDraft(JSON.stringify(draft));
+  const normalized = parsePlayerCharacterDraft(JSON.stringify(draft));
+  const appearance = normalized.appearance;
+  const paletteResult = appearance?.palette;
+  const styleResult = appearance?.style;
+  const personalityResult = normalized.personality;
+  if (
+    normalized.bio === undefined ||
+    !appearance || appearance.bodyBase === undefined ||
+    !paletteResult || paletteResult.skin === undefined || paletteResult.hair === undefined ||
+    paletteResult.outfit === undefined || paletteResult.trim === undefined || paletteResult.accent === undefined ||
+    !styleResult || styleResult.hair === undefined || styleResult.outfit === undefined ||
+    styleResult.accessory === undefined || styleResult.eye === undefined || styleResult.head === undefined ||
+    !personalityResult || personalityResult.traits === undefined || personalityResult.hobbies === undefined ||
+    personalityResult.likes === undefined || personalityResult.dislikes === undefined ||
+    normalized.background === undefined || normalized.greeting === undefined
+  ) {
+    throw new Error('Generated character concept draft is incomplete.');
+  }
+  return normalized as CompletePlayerCharacterDraft;
 }
 
 export function isValidPlayerCharacterDraft(value: unknown): value is PlayerCharacterDraft {
