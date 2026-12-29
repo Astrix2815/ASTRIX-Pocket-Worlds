@@ -403,4 +403,29 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   });
 
 
+  it('renders distinct pixel-art wayfinding signs for each Nexus City district', () => {
+    const render = (identity: string) => {
+      const pixels: Array<{ color:number; x:number; y:number; width:number; height:number; alpha:number }> = [];
+      let color = 0;
+      let alpha = 1;
+      let ellipses = 0;
+      const graphics = {
+        fillStyle: (next:number, nextAlpha=1) => { color=next; alpha=nextAlpha; },
+        fillRect: (x:number, y:number, width:number, height:number) =>
+          pixels.push({ color, x, y, width, height, alpha }),
+        fillEllipse: (x:number, y:number, width:number, height:number) => {
+          ellipses += 1;
+          pixels.push({ color, x: x-width/2, y: y-height/2, width, height, alpha });
+        }
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldDecoration(graphics, 'sign', 128, 96, identity);
+      return { pixels, ellipses };
+    };
+    const signs = ['meadow', 'market', 'river', 'observatory']
+      .map((district) => render('district-' + district + '-wayfinding'));
+    expect(signs.every((sign) => sign.pixels.length > 25)).toBe(true);
+    expect(signs.every((sign) => sign.ellipses === 1)).toBe(true);
+    expect(new Set(signs.map((sign) => JSON.stringify(sign.pixels))).size).toBe(4);
+  });
+
 });
