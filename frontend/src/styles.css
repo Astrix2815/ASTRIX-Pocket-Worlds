@@ -2682,3 +2682,40 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
   #astrix-arcade-back { width:100%; }
 }
 
+
+/* Public visitor links are bearer-token views with no account controls. */
+.play-museum-toolbar { flex-wrap:wrap; }
+.play-museum-share-panel { display:grid; gap:10px; padding:12px; border:1px solid rgba(85,200,232,.2); border-radius:12px; background:rgba(12,17,31,.58); }
+.play-museum-share-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.play-museum-share-heading h3 { margin:0 0 5px; color:#f3f1ff; font-size:12px; }
+.play-museum-share-heading .play-museum-help { margin:0; }
+.play-museum-share-status { margin:0; color:#a7dce8; font-size:10px; line-height:1.5; overflow-wrap:anywhere; }
+.play-museum-share-created { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+.play-museum-share-created a { min-width:0; color:#8fdcf0; font-size:10px; overflow-wrap:anywhere; }
+.play-museum-share-list { display:grid; gap:7px; }
+.play-museum-share-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 10px; border:1px solid rgba(167,169,194,.16); border-radius:9px; background:rgba(18,22,39,.7); }
+.play-museum-share-row div { display:grid; min-width:0; gap:4px; }
+.play-museum-share-row strong { color:#e9e7fa; font-size:10px; overflow-wrap:anywhere; }
+.play-museum-share-row small { color:#a7a9c2; font-size:9px; }
+.play-museum-share-row button { flex:0 0 auto; min-height:30px; padding:6px 10px; font-size:9px; }
+.play-museum-visitor-dialog { width:min(820px,calc(100vw - 24px)); max-width:820px; max-height:88vh; padding:0; overflow:hidden; border:1px solid rgba(85,200,232,.35); border-radius:16px; color:#f3f1ff; background:linear-gradient(145deg,#191b2b,#101522 72%,#14212a); box-shadow:0 28px 90px rgba(0,0,0,.62); }
+.play-museum-visitor-dialog::backdrop { background:rgba(5,7,16,.78); backdrop-filter:blur(5px); }
+.play-museum-visitor-shell { display:grid; gap:14px; max-height:88vh; overflow:auto; padding:18px; }
+.play-museum-visitor-galleries { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.play-museum-visitor-gallery { display:grid; align-content:start; gap:8px; min-width:0; padding:12px; border:1px solid rgba(155,123,255,.2); border-radius:11px; background:rgba(12,15,30,.6); }
+.play-museum-visitor-gallery h3 { margin:0; color:#e6dcff; font-size:12px; }
+.play-museum-visitor-items { display:grid; gap:7px; }
+.play-museum-visitor-item { display:grid; gap:4px; padding:9px; border:1px solid rgba(167,169,194,.13); border-radius:8px; background:rgba(255,255,255,.025); }
+.play-museum-visitor-item small { color:#72cfdf; font-size:8px; text-transform:uppercase; letter-spacing:.08em; }
+.play-museum-visitor-item strong { color:#f3f1ff; font-size:11px; }
+.play-museum-visitor-item p { margin:0; color:#a7a9c2; font-size:9px; line-height:1.5; }
+#play-museum-visitor-expiry { margin:0; color:#a7a9c2; font-size:9px; }
+#play-museum-visitor-status[data-state="error"] { color:#ffd7d7; }
+@media(max-width:620px) {
+  .play-museum-share-heading { align-items:stretch; flex-direction:column; }
+  .play-museum-share-heading button { width:100%; }
+  .play-museum-share-row { align-items:flex-start; }
+  .play-museum-visitor-shell { padding:12px; }
+  .play-museum-visitor-galleries { grid-template-columns:1fr; }
+}
+
