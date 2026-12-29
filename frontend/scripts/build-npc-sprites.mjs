@@ -889,7 +889,8 @@ async function buildOne(id,file,archetype) {
       const aspectRatio=componentBounds.height/Math.max(1,componentBounds.width);
       const relativeHeight=componentBounds.height/Math.max(1,height*lowerCellHeight);
       const relativeWidth=componentBounds.width/Math.max(1,width*lowerCellWidth);
-      const explicitRole=roleOverride?.expression.includes(index)?'expression'
+      const explicitRole=roleOverride?.ignore?.includes(index)?'ignore'
+        :roleOverride?.expression.includes(index)?'expression'
         :roleOverride?.action.includes(index)?'action'
         :roleOverride?.detail?.includes(index)?'detail'
         :undefined;
@@ -897,6 +898,19 @@ async function buildOne(id,file,archetype) {
       // fallback only for future sheets that have not yet received an override.
       const role=explicitRole??(relativeHeight>=0.50||(relativeHeight>=0.45&&aspectRatio>=1.22)?'action':'expression');
       const sourceBounds={left:componentBounds.left,top:componentBounds.top,width:componentBounds.width,height:componentBounds.height};
+      if(role==='ignore'){
+        // Extra-character panels, species drift and costume mismatches must
+        // never enter an NPC's expression/action rig or accessory discovery.
+        detailExclusionBounds.push(componentBounds);
+        lowerPanelClassifications.push({
+          panelIndex:index,classification:'ignored-identity-risk',frameIndex:null,
+          aspectRatio:Number(aspectRatio.toFixed(3)),
+          relativeHeight:Number(relativeHeight.toFixed(3)),
+          relativeWidth:Number(relativeWidth.toFixed(3)),
+          sourceBounds
+        });
+        continue;
+      }
       if(role==='detail'){
         const frameIndex=lowerPanelDetailBounds.length;
         lowerPanelDetailBounds.push(componentBounds);
