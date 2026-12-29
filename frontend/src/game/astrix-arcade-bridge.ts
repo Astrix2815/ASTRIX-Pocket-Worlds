@@ -126,6 +126,7 @@ export interface AstrixArcadeWebSession {
   game: AstrixArcadeGame;
   difficulty: AstrixArcadeDifficulty;
   finished: boolean;
+  state?: "completed" | "abandoned";
   progress?: { completed: number; total: number; index: number };
   title?: string;
   description?: string;
