@@ -522,6 +522,9 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
   applyMuseumLanguage();
   window.addEventListener('astrix:play-language', applyMuseumLanguage);
   document.querySelector<HTMLSelectElement>('#app-language-select')?.addEventListener('change', applyMuseumLanguage);
+  root.querySelector<HTMLButtonElement>('#play-museum-open')?.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('astrix:museum-open'));
+  });
   const visitorToken = getAstrixMuseumVisitorTokenFromUrl(new URL(window.location.href));
   if (visitorToken) void loadVisitorShare(visitorToken);
 
