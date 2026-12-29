@@ -123,6 +123,64 @@ describe('versioned player save document', () => {
       .toEqual(createDefaultNexusWorldSystemsSave());
   });
 
+  it('migrates an old v7 save with Friend Adventure v3 into v8 Friend Adventure v4', () => {
+    const previous = createDefaultFriendAdventureState();
+    const legacyFriendAdventure: Record<string, unknown> = {
+      ...previous,
+      schemaVersion: 3,
+      seeds: 41,
+      friendship: { npc_mira: 11 },
+      repliesUsed: { npc_mira: ['listen', 'cheer'] },
+      giftsGiven: 8
+    };
+    delete legacyFriendAdventure.dailyInteractions;
+    const v7 = {
+      schemaVersion: 7,
+      updatedAt: '2026-12-28T12:00:00.000Z',
+      profile: createDefaultPlayerProfile(),
+      friendAdventure: legacyFriendAdventure,
+      storybook: createDefaultStorybookProgress(),
+      npcChat: createDefaultNpcChatSave(),
+      inventory: createDefaultInventory(),
+      estate: createDefaultEstateState(),
+      farm: createDefaultFarmState(),
+      worldClock: createDefaultWorldClock(new Date('2026-12-28T12:00:00.000Z')),
+      playerCharacters: createDefaultPlayerCharacterCollection(),
+      activePlayerCharacterId: null
+    };
+    const storage = memoryStorage({ [LEGACY_PLAYER_SAVE_V7_STORAGE_KEY]: JSON.stringify(v7) });
+
+    const migrated = readPlayerSave(storage);
+
+    expect(migrated.schemaVersion).toBe(8);
+    expect(migrated.friendAdventure.schemaVersion).toBe(4);
+    expect(migrated.friendAdventure.seeds).toBe(41);
+    expect(migrated.friendAdventure.friendship).toEqual({ npc_mira: 11 });
+    expect(migrated.friendAdventure.repliesUsed).toEqual({ npc_mira: ['listen', 'cheer'] });
+    expect(migrated.friendAdventure.giftsGiven).toBe(8);
+    expect(migrated.friendAdventure.dailyInteractions).toEqual({
+      townDate: null, repliesUsed: {}, giftedFriendIds: []
+    });
+  });
+
+  it('round-trips daily gift and reply limits inside the unified v8 Player Save', () => {
+    const storage = memoryStorage();
+    const initial = readPlayerSave(storage);
+    const social = {
+      ...initial.friendAdventure,
+      dailyInteractions: {
+        townDate: '2026-12-29',
+        repliesUsed: { npc_mira: ['listen', 'cheer'] },
+        giftedFriendIds: ['npc_mira']
+      }
+    };
+    const updated = updatePlayerSave(storage, { friendAdventure: social });
+    const restored = parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '');
+
+    expect(updated.friendAdventure.dailyInteractions).toEqual(social.dailyInteractions);
+    expect(restored.friendAdventure.dailyInteractions).toEqual(social.dailyInteractions);
+  });
+
   it('preserves a planted legacy Worldseed Garden while migrating v7 and restoring cloud v8 saves', () => {
     let garden = createWorldseedGarden(WORLDSEED_PLOT_IDS);
     garden = plantWorldseed(
