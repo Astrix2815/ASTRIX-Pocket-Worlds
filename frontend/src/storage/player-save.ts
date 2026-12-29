@@ -315,8 +315,28 @@ export function readPlayerSave(storage: PlayerSaveStorage): PlayerSaveDocument {
     // Preserve a malformed current save before any later write replaces it.
   }
 
-  // v7 is the latest legacy envelope with player-owned characters; v8 adds bounded world-life progress.
-  // v7 adds an empty player-owned collection by default; all existing data is preserved.
+  // v7 already contains player-owned characters; v8 adds Nexus world-life progress.
+  // Never remove v7 bytes until the complete v8 document has been persisted.
+  const legacyV7Raw = storage.getItem(LEGACY_PLAYER_SAVE_V7_STORAGE_KEY);
+  if (legacyV7Raw !== null) {
+    try {
+      const legacyV7 = parsePlayerSave(legacyV7Raw);
+      const migratedV7: PlayerSaveDocument = {
+        ...legacyV7,
+        schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
+        updatedAt: new Date().toISOString(),
+        worldSystems: createDefaultNexusWorldSystemsSave()
+      };
+      preserveMalformedCurrentSave(storage);
+      storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(migratedV7));
+      try { storage.removeItem(LEGACY_PLAYER_SAVE_V7_STORAGE_KEY); } catch { /* The v8 save is already committed. */ }
+      removeValidLegacyPlayerKeys(storage);
+      return migratedV7;
+    } catch {
+      // Keep unsupported or malformed v7 bytes untouched for recovery.
+    }
+  }
+
   const legacyV6Raw = storage.getItem(LEGACY_PLAYER_SAVE_V6_STORAGE_KEY);
   if (legacyV6Raw !== null) {
     try {
