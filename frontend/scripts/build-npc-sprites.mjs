@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { extrudeIsoActorFrame } from './npc-iso-extrusion.mjs';
+import { extrudeIsoActorFrame, NEXUS_ISO_ACTOR_FRAME_INDICES } from './npc-iso-extrusion.mjs';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -1102,8 +1102,7 @@ async function buildOne(id,file,archetype) {
   if (frames.length !== 26) throw new Error('Invalid frame contract for '+id+'.');
   // Body, direction and action slots receive the same subtle lower-right
   // bevel. Portrait/emotion/detail frames stay flat because they are not actors.
-  const isoActorFrameIndexes=new Set([0,1,2,3,4,5,14,15,16,17,18,19,20,21]);
-  const isoFrames=frames.map((frame,index)=>isoActorFrameIndexes.has(index)
+  const isoFrames=frames.map((frame,index)=>NEXUS_ISO_ACTOR_FRAME_INDICES.includes(index)
     ? Buffer.from(extrudeIsoActorFrame(frame,128,128,116))
     : frame);
   const atlas = makeNpcAtlas(isoFrames);

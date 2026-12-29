@@ -100,6 +100,7 @@ interface TerrainRenderChunk {
 interface RemotePlayerVisual {
   container: Phaser.GameObjects.Container;
   graphic: Phaser.GameObjects.Graphics;
+  depthGraphic: Phaser.GameObjects.Graphics;
   shadow: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text;
   characterId: string;
@@ -2359,14 +2360,14 @@ export class PlayScene extends Phaser.Scene {
         if (!actorImage || !actorImage.scene) {
           actorImage = this.add.sprite(0, 0, textureKey, getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-            .setScale(this.getNpcActorDisplayScale(npcId))
+            .setScale(this.getNpcActorDisplayScale(decoration.id))
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'));
           this.npcActorImages.set(decoration.id, actorImage);
         } else {
           if (actorImage.texture.key !== textureKey) actorImage.setTexture(textureKey);
           actorImage
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
-            .setScale(this.getNpcActorDisplayScale(npcId))
+            .setScale(this.getNpcActorDisplayScale(decoration.id))
             .setFrame(getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
             .setPosition(0, 0);

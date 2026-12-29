@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getWorldCharacter, WORLD_CHARACTERS } from './world-characters';
 import {
   drawFineVoxelCharacter,
+  drawFineVoxelCharacterDepthSide,
   getFineVoxelCharacterCreatureTrait,
   getFineVoxelCharacterHorizontalScale,
   getFineVoxelCharacterStyleIndices,
@@ -238,6 +239,29 @@ describe('Nexus native reference-guided pixel character designs', () => {
     expect(tall.height).toBeGreaterThan(standard.height+3);
     expect(petite.height).toBeLessThan(standard.height);
     expect(Math.abs(tall.foot-standard.foot)).toBeLessThanOrEqual(2);
+  });
+
+  it('draws a dark, foot-aligned side plane behind the matching native identity',()=>{
+    const render=(depth:boolean)=>{
+      let colour=0;
+      const pixels:Array<[number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number)=>{colour=next;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      const character=getWorldCharacter('npc_bram');
+      if(depth)drawFineVoxelCharacterDepthSide(graphics,0,0,character,2,'down',{action:'walk',frame:2},1.5);
+      else drawFineVoxelCharacter(graphics,0,0,character,2,'down',{action:'walk',frame:2},1.5);
+      return pixels;
+    };
+    const front=render(false),side=render(true);
+    expect(side.length).toBe(front.length);
+    const min=(items:Array<[number,number,number,number,number]>,at:1|2)=>Math.min(...items.map(p=>p[at]));
+    expect(min(side,1)).toBeGreaterThanOrEqual(min(front,1)+1);
+    expect(min(side,2)).toBeGreaterThanOrEqual(min(front,2)+1);
+    const mean=(items:Array<[number,number,number,number,number]>)=>items.reduce((sum,p)=>sum+
+      ((p[0]>>>16)&255)+((p[0]>>>8)&255)+(p[0]&255),0)/(items.length*3);
+    expect(mean(side)).toBeLessThan(mean(front));
   });
 
   it('renders different full-body native poses for work, rest, reading, gardening, cooking, fishing, stargazing and celebration',()=>{

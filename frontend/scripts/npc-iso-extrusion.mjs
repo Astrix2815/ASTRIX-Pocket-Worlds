@@ -3,6 +3,10 @@
  * character frame. The original face pixels stay untouched and the foot line
  * is clamped so the projected actor keeps its shared ground anchor.
  */
+export const NEXUS_ISO_ACTOR_FRAME_INDICES = Object.freeze([
+  0,1,2,3,4,5,14,15,16,17,18,19,20,21
+]);
+
 export function extrudeIsoActorFrame(frame, width = 128, height = 128, footPivotY = 116) {
   if (!(frame instanceof Uint8Array) || frame.length !== width * height * 4) {
     throw new TypeError('Expected one RGBA actor frame.');

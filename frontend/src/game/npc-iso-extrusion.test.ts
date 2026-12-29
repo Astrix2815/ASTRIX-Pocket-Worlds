@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extrudeIsoActorFrame } from '../../scripts/npc-iso-extrusion.mjs';
+import { NEXUS_ISO_ACTOR_FRAME_INDICES, extrudeIsoActorFrame } from '../../scripts/npc-iso-extrusion.mjs';
 
 describe('Nexus 2.5D actor-frame extrusion',()=>{
   it('adds a lower-right side plane without changing the front face or foot pivot',()=>{
@@ -24,11 +24,12 @@ describe('Nexus 2.5D actor-frame extrusion',()=>{
     }
   });
 
-  it('leaves a face-only portrait unchanged and rejects malformed RGBA frames',()=>{
-    const portrait=new Uint8Array(8*8*4);
-    portrait.set([120,160,200,255],(2*8+3)*4);
-    const result=extrudeIsoActorFrame(portrait,8,8,7);
-    expect(result).toEqual(portrait);
+  it('extrudes only full-body/direction/action slots, never portrait or detail slots',()=>{
+    expect(NEXUS_ISO_ACTOR_FRAME_INDICES).toEqual([0,1,2,3,4,5,14,15,16,17,18,19,20,21]);
+    expect(NEXUS_ISO_ACTOR_FRAME_INDICES).not.toContain(6);
+    expect(NEXUS_ISO_ACTOR_FRAME_INDICES).not.toContain(13);
+    expect(NEXUS_ISO_ACTOR_FRAME_INDICES).not.toContain(22);
+    expect(NEXUS_ISO_ACTOR_FRAME_INDICES).not.toContain(25);
     expect(()=>extrudeIsoActorFrame(new Uint8Array(3),8,8,7)).toThrow();
     expect(()=>extrudeIsoActorFrame(new Uint8Array(8*8*4),8,8,8)).toThrow();
   });

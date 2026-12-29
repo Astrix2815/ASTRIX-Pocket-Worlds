@@ -389,6 +389,42 @@ export function getFineVoxelCharacterHorizontalScale(
   return hipScale;
 }
 
+/**
+ * Draw the lower-right shaded side plane behind a front-facing actor.
+ * The front plane is drawn separately afterwards, so identity pixels remain
+ * exact while both source and native rigs gain the same small 2.5D thickness.
+ */
+export function drawFineVoxelCharacterDepthSide(
+  graphics:Phaser.GameObjects.Graphics,
+  centerX:number,
+  centerY:number,
+  character:FineVoxelCharacter,
+  walkFrame=0,
+  facing:ActorFacingDirection='down',
+  pose:FineVoxelCharacterPose={},
+  horizontalOutputScale=1
+):void{
+  const darken=(color:number):number=>{
+    const red=Math.round(((color>>>16)&0xff)*0.42);
+    const green=Math.round(((color>>>8)&0xff)*0.42);
+    const blue=Math.round((color&0xff)*0.42);
+    return quantizePixelColor((red<<16)|(green<<8)|blue);
+  };
+  const sideCharacter:FineVoxelCharacter={
+    ...character,
+    palette:{
+      skin:darken(character.palette.skin),
+      hair:darken(character.palette.hair),
+      outfit:darken(character.palette.outfit),
+      trim:darken(character.palette.trim),
+      accent:darken(character.palette.accent)
+    }
+  };
+  drawFineVoxelCharacter(
+    graphics,centerX+1,centerY+1,sideCharacter,walkFrame,facing,pose,horizontalOutputScale
+  );
+}
+
 export function drawFineVoxelCharacter(
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
