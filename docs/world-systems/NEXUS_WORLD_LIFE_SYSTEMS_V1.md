@@ -61,9 +61,9 @@ The first invite in a public room is refused when other guests are present if ch
 
 Moon Archive opens the ownership-gated ASTRIX Curio Museum. The six Curio categories each have five pedestals. Only canonical Curios currently owned in the linked ASTRIX Bot account can be placed. Gallery placements are stored as account-bound layouts in Player Save v8 and follow its explicit cloud upload/download flow; ownership is rechecked against a fresh signed snapshot before rendering. They never mutate Bot inventory. Characters and Armaments stay outside this Curio-only Museum.
 
-The Museum server bridge and least-privilege Neon identity grant are documented in docs/integrations/ASTRIX_MUSEUM_ARCADE_BRIDGE.md. It requires a reviewed Bot deployment and shared server-side secret before production sync can work. Public visitor profiles and cloud exhibit layout sync remain future work.
+The Museum server bridge, public visitor links and unlink/revoke flow are implemented in draft PR #156 and documented in docs/integrations/ASTRIX_MUSEUM_ARCADE_BRIDGE.md. Owners can create read-only visitor links from selected Curios; links contain only selected Curios and pedestal positions, expire after seven days, allow at most five active links per owner and can be revoked individually or together. Layout itself is saved in Player Save v8 and transferred between devices through the existing explicit cloud upload/download flow (not automatic background sync). The Bot snapshot remains signed and ownership is rechecked before sharing.
 
-The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, showing its four canonical game keys and six difficulty tiers. It is not a browser game. The Python session engine, its game-specific actions, anti-repeat rules, AP caps and reward validation remain Discord-authoritative. Embedded browser session/action/result APIs are outstanding.
+The Astral Arcade launcher now opens a browser session backed by the canonical ASTRIX Python engine. Neon Managed Auth identifies the Pocket Worlds user; the Neon Function resolves the linked Discord provider ID and proxies create/resume/action requests to the Bot's web adapter. The Bot resumes its own checkpoint and invokes existing game-specific view/modal callbacks. Pocket Worlds never accepts a client score or grants rewards. A pending modal is held in the Bot process and may need to be reopened after a Bot restart. Production still requires the Bot release, shared server-only token, private HTTPS Bot URL and reviewed Neon migrations.
 
 ## Security and persistence boundaries
 
@@ -77,7 +77,7 @@ The Astral Arcade launcher links to the real ASTRIX Bot and /arcade command, sho
 
 ## Implementation/validation status
 
-The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Central Lobby meetup UI with authenticated shared session/check-in synchronization, Curio Museum UI and official Discord Arcade launcher.
+The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, six internal Nexus realm gates/travel, Character Studio live preview/concept drafts, Central Lobby meetup sessions, Curio Museum owner/visitor views and browser Arcade sessions backed by the Bot Python engine. NPC sprite builds produce 80 production atlases; the latest asset validator still reports 20/80 characters using generated fallback emotion/action frames, so those animation sets remain an art-review item rather than fully authored final animation.
 
 Validation is tracked against the exact PR head in GitHub Actions; earlier green runs are not used as a substitute for checking the latest commit.
-Do not merge or deploy until the complete latest CI run, desktop/mobile smoke tests and screenshot review have passed. The feature is still a draft and the remaining gaps above are explicit.
+Do not merge or deploy until the complete latest CI run, desktop/mobile smoke tests and screenshot review have passed. The feature is still a draft; production secrets, reviewed migrations and deployment are not complete.
