@@ -2,7 +2,7 @@
 
 A cozy, social, multi-universe sandbox built with Phaser 4, TypeScript and original pixel-art environments. The core experience is creating a home, exploring connected places, meeting residents, collecting memories, gardening, decorating and spending time with friends—not a combat-first loop.
 
-> **Current development baseline — 29 December 2026.** This README follows the integrated feature branch behind Draft PR #156, not the older default-branch snapshot. PR #156 is still Draft and has not been merged or deployed. The exact head tested here is \`085ca754cd656cc82a87c15d538b5b4d88ccc64b\`. Its four CI groups passed; that does not constitute visual approval or Production verification.
+> **Current development baseline — 29 December 2026.** This README follows the integrated feature branch behind Draft PR #156, not the older default-branch snapshot. PR #156 is still Draft and has not been merged or deployed. The exact head tested here is `085ca754cd656cc82a87c15d538b5b4d88ccc64b`. Its four CI groups passed; that does not constitute visual approval or Production verification.
 
 ## Current system snapshot
 
@@ -21,9 +21,9 @@ A cozy, social, multi-universe sandbox built with Phaser 4, TypeScript and origi
 
 | Area | Verified state |
 |---|---|
-| Integrated feature chain | Draft PR #156, head \`085ca754cd656cc82a87c15d538b5b4d88ccc64b\` |
+| Integrated feature chain | Draft PR #156, head `085ca754cd656cc82a87c15d538b5b4d88ccc64b` |
 | Exact-head CI for PR #156 | PASS — TypeScript/tests/build, Neon Function, Cloudflare Durable Objects and Voice |
-| Nexus artwork branch | Draft PR #144, head \`405202c49fb3b5b0bdaee3e4d09b5bef2b85f4c0\`; it diverges from the #156 chain and must not be merged wholesale |
+| Nexus artwork branch | Draft PR #144, head `405202c49fb3b5b0bdaee3e4d09b5bef2b85f4c0`; it diverges from the #156 chain and must not be merged wholesale |
 | Artwork source overlap | The #156 chain already contains the same 19 public artwork/manifest paths identified in #144; code and branch history still require selective review |
 | Museum visitor-link hardening | PR #157 was merged into the #156 feature branch, not into default-branch Production |
 | ASTRIX Bot bridge | ASTRIX PR #482 remains Draft; live Museum and Arcade calls are not yet proven |
@@ -77,18 +77,18 @@ Before calling this feature production-ready, complete real-browser smoke tests 
 
 Pocket Worlds uses Neon Managed Better Auth for one canonical player identity. Discord is the primary planned social login; email/password remains available. OAuth client secrets and bridge credentials belong only in Neon Auth or server-side runtimes—never in browser variables, Git or the frontend bundle.
 
-For local frontend development, set the following in an untracked \`frontend/.env.local\` file, using values from the same environment:
+For local frontend development, set the following in an untracked `frontend/.env.local` file, using values from the same environment:
 
-- \`VITE_NEON_AUTH_URL\`: Neon Managed Auth base URL.
-- \`VITE_CLOUD_API_URL\`: matching Neon Function URL.
-- \`VITE_MULTIPLAYER_URL\`: Cloudflare Worker WSS endpoint ending in \`/lobby\`.
-- \`VITE_VOICE_SIGNALING_URL\`: the same Worker origin ending in \`/voice\`.
+- `VITE_NEON_AUTH_URL`: Neon Managed Auth base URL.
+- `VITE_CLOUD_API_URL`: matching Neon Function URL.
+- `VITE_MULTIPLAYER_URL`: Cloudflare Worker WSS endpoint ending in `/lobby`.
+- `VITE_VOICE_SIGNALING_URL`: the same Worker origin ending in `/voice`.
 
 When the Neon variables are absent, sign-in and cloud controls should report **NOT CONFIGURED** rather than silently using a production or test-project fallback. See [server/cloudflare/README.md](server/cloudflare/README.md) and [backend/neon-function/README.md](backend/neon-function/README.md).
 
 The current feature chain includes the Cloudflare Worker/Durable Object Lobby and Voice implementation, but Production rollout, cross-network TURN relay, signed-in browser sessions and two-device cloud-save round-trips are separate release checks. Lobby presence and co-op check-ins do not synchronize player-built world edits, and WebRTC voice does not synthesize NPC speech.
 
-Museum and Arcade integration require ASTRIX Bot PR #482 to be released, matching high-entropy server-only \`POCKET_WORLDS_BRIDGE_TOKEN\` values in the Bot and Neon Function runtimes, the private HTTPS Bot URL, reviewed migrations \`0008_astrix_museum_identity.sql\` and \`0009_museum_public_shares.sql\`, and authenticated end-to-end verification. None of those Production changes is performed by a Pocket Worlds feature-branch CI run.
+Museum and Arcade integration require ASTRIX Bot PR #482 to be released, matching high-entropy server-only `POCKET_WORLDS_BRIDGE_TOKEN` values in the Bot and Neon Function runtimes, the private HTTPS Bot URL, reviewed migrations `0008_astrix_museum_identity.sql` and `0009_museum_public_shares.sql`, and authenticated end-to-end verification. None of those Production changes is performed by a Pocket Worlds feature-branch CI run.
 
 ## Requirements
 
