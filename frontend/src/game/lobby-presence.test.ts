@@ -12,7 +12,8 @@ import {
   normalizeLobbyRoomId,
   normalizeLobbyPlayer,
   resolveLobbyPresenceUrl,
-  sanitizeLobbyDisplayName
+  sanitizeLobbyDisplayName,
+  getLobbyReconnectDelay
 } from './lobby-presence';
 
 
@@ -614,5 +615,20 @@ describe('public Central Lobby presence', () => {
       .toMatchObject({ type: 'make-room-public' });
     client.leave();
   });
+
+
+  it('uses bounded jitter for exponential reconnect delays', () => {
+    expect(getLobbyReconnectDelay(0, () => 0)).toBe(400);
+    expect(getLobbyReconnectDelay(0, () => 0.5)).toBe(500);
+    expect(getLobbyReconnectDelay(0, () => 1)).toBe(600);
+    expect(getLobbyReconnectDelay(1, () => 0.5)).toBe(1000);
+    expect(getLobbyReconnectDelay(3, () => 0.5)).toBe(4000);
+    expect(getLobbyReconnectDelay(6, () => 0)).toBe(12000);
+    expect(getLobbyReconnectDelay(6, () => 1)).toBe(15000);
+    expect(getLobbyReconnectDelay(-10, () => 0.5)).toBe(500);
+    expect(getLobbyReconnectDelay(Number.NaN, () => Number.NaN)).toBe(500);
+    expect(getLobbyReconnectDelay(0, () => { throw new Error('entropy unavailable'); })).toBe(500);
+  });
+
 
 });
