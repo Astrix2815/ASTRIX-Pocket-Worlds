@@ -1291,7 +1291,7 @@ export function drawFineVoxelCharacter(
       for(let leaf=0;leaf<5;leaf++)draw(0xbedc85,18+leaf*6,77-(leaf%2)*2,4,4);
       draw(0xe8d5a0,22,79,3,3);draw(0xf0e4b9,43,78,3,3);
       draw(outline,29,43,10,12);draw(0xc39a55,31,45,6,8);
-      draw(0xf4e4a2,33,47,3,4);draw(0x5d9d60,23,59,17,3);
+      draw(0xf4e4a2,33,47,3,4);draw(0x5d9d60,23,59,17,3);break;
     case 'npc_bubbles':
       // Bubbles reference: lilac bob, crown goggles, seafoam scientist coat,
       // pocket panels, crossed belt, flask and softly glowing bubble accents.
