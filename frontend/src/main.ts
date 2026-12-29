@@ -779,7 +779,10 @@ function connectLobbyPresence(
         onPlayerLeft: (playerId) => dispatch('astrix:lobby-player-left', playerId),
         onPlayerEmote: (playerId, emote) => dispatch('astrix:lobby-player-emote', { playerId, emote }),
         onCoopSession: (session) => dispatch('astrix:coop-session-state', session),
-        onError: (message) => setLobbyPresenceStatus(translate(message, appLanguage), 'error')
+        onError: (message) => {
+          setLobbyPresenceStatus(translate(message, appLanguage), 'error');
+          dispatch('astrix:coop-session-error', translate(message, appLanguage));
+        }
       }, getFreshAccessToken, async () => ensurePlayerSafetyReady());
     }
   } catch (error) {
