@@ -281,7 +281,9 @@ function parseLegacyPlayerSaveV1Profile(serialized: string): PlayerProfile {
 }
 
 function worldseedGardenHasProgress(save: NexusWorldSystemsSave): boolean {
+  const starterSpeciesCount = 5;
   return save.worldseedJournal.length > 0 ||
+    save.worldseedGarden.unlockedSpecies.length > starterSpeciesCount ||
     Object.values(save.worldseedGarden.plots).some((plot) => plot.speciesId !== null);
 }
 
