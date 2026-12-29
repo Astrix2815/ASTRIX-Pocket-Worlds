@@ -25,11 +25,6 @@ import { generateNpcLocalAiReply, isNpcLocalAiReady, isNpcLocalAiSupported, load
 import { applyAppLanguage, getSavedAppLanguage, isAppLanguage, LANGUAGE_OPTIONS, saveAppLanguage, translate, type AppLanguage } from './game/language';
 import { mountPlayerCharacterStudio } from './game/player-character-studio';
 import { mountAstrixMuseumUi } from './game/astrix-museum-ui';
-import './game/nexus-world-travel-ui';
-import './game/nexus-world-life-ui';
-import './game/nexus-city-daily-board-ui';
-import './game/nexus-city-town-calendar-ui';
-import './game/astrix-arcade-launcher-ui';
 import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
 import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer, type LobbyCoopActivityId } from './game/lobby-presence';
