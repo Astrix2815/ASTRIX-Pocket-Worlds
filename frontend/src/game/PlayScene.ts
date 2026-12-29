@@ -2530,6 +2530,9 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.npcArtMode = this.pendingNexusCityAssets
       ? 'mixed-reviewed-source-rigs'
       : 'sprite-sheet';
+    document.documentElement.dataset.npcActorDepthPlane = this.pendingNexusCityAssets
+      ? 'source-rig-extruded+native-shaded'
+      : 'not-applicable';
     document.documentElement.dataset.npcSourceArtState = this.pendingNexusCityAssets
       ? sourceRigCount + '/' + totalNpcCount
       : 'not-applicable';
