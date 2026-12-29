@@ -632,7 +632,63 @@ export function drawWorldDecoration(
                 : identity.includes('cottage') ? 0 : seed % 8
     : type === 'tree'
       ? explicitTreeVariant ? (Number(explicitTreeVariant[1]) - 1) % 12 : seed % 12
-      : seed % 4;  if (type === 'tree') {
+      : seed % 4;
+
+  if(type==='sign'){
+    // Carved district marker: broad wood frame, a readable emblem, and a
+    // split directional plank. The icon changes by district, not at random.
+    oval(graphics,0x344638,x+1,y+13,42,10,0.22);
+    pixel(graphics,0x4a362b,x-3,y-13,6,35,0.98);
+    pixel(graphics,0x815638,x-1,y-12,2,30,0.98);
+    pixel(graphics,0xb98754,x-7,y+16,14,4,0.98);
+    pixel(graphics,0x5a4436,x-11,y+20,22,3,0.92);
+    // The plaque sits above the player's head at city zoom and has a double
+    // timber rim so its silhouette remains distinct from a notice board.
+    pixel(graphics,0x49352b,x-26,y-31,52,26,0.98);
+    pixel(graphics,0xb27a4a,x-24,y-29,48,22,0.99);
+    pixel(graphics,0x5b4030,x-21,y-26,42,16,0.99);
+    pixel(graphics,0xe0c18b,x-19,y-24,38,12,0.98);
+    pixel(graphics,0x8a5d3b,x-17,y-22,34,8,0.96);
+    pixel(graphics,0x4e3c31,x-29,y-33,58,4,0.98);
+    pixel(graphics,0xd1a06b,x-25,y-31,50,2,0.98);
+    pixel(graphics,0x4c382d,x-23,y-7,46,4,0.98);
+    pixel(graphics,0xc08a54,x-21,y-7,42,2,0.96);
+    // Brass pins and a small hanging finial give it a handcrafted finish.
+    pixel(graphics,0xf1d18d,x-21,y-25,3,3,0.98);
+    pixel(graphics,0xf1d18d,x+18,y-25,3,3,0.98);
+    pixel(graphics,0x6a4932,x-2,y-3,4,6,0.96);
+    const district=identity.toLowerCase();
+    if(district.includes('meadow')){
+      pixel(graphics,0x3f7549,x-2,y-21,4,10,0.98);
+      pixel(graphics,0x73a85c,x-10,y-22,8,4,0.98);
+      pixel(graphics,0x8dbb69,x+2,y-25,8,4,0.98);
+      pixel(graphics,0xe7b86d,x-4,y-27,8,4,0.98);
+    }else if(district.includes('market')){
+      pixel(graphics,0x9b5d55,x-14,y-23,28,4,0.98);
+      pixel(graphics,0xf1dfb7,x-12,y-19,8,5,0.98);
+      pixel(graphics,0xc17c61,x-3,y-19,8,5,0.98);
+      pixel(graphics,0xf1dfb7,x+6,y-19,7,5,0.98);
+      pixel(graphics,0xe5bd73,x-2,y-13,4,4,0.98);
+    }else if(district.includes('river')){
+      pixel(graphics,0x377d91,x-14,y-22,28,3,0.98);
+      pixel(graphics,0x79c4c4,x-10,y-17,20,3,0.98);
+      pixel(graphics,0x377d91,x-14,y-12,28,3,0.98);
+      pixel(graphics,0xf0d28b,x+6,y-22,4,4,0.98);
+    }else{
+      pixel(graphics,0x493d72,x-2,y-25,4,16,0.98);
+      pixel(graphics,0x493d72,x-10,y-19,20,4,0.98);
+      pixel(graphics,0x9b7bff,x-4,y-23,8,8,0.98);
+      pixel(graphics,0xf3e6b7,x-2,y-21,4,4,0.98);
+      pixel(graphics,0x65aeb8,x+12,y-24,4,4,0.94);
+    }
+    // Small direction chevrons on each end distinguish a wayfinding sign
+    // from the larger public notice board elsewhere in the atrium.
+    pixel(graphics,0xe6c78e,x-23,y-3,4,2,0.9);
+    pixel(graphics,0xe6c78e,x+19,y-3,4,2,0.9);
+    return;
+  }
+
+  if (type === 'tree') {
     // Twelve distinct code-drawn tree silhouettes replace mismatched smooth
     // atlas crops. Every crown uses the shared 2px pixel grammar, upper-left
     // highlights and grounded foot shadow as the buildings and residents.
