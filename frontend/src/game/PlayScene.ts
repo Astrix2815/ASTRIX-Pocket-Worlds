@@ -2287,7 +2287,7 @@ export class PlayScene extends Phaser.Scene {
         const graphic = this.add.graphics();
         const fixtureTextureKey=getNexusCityFixtureTextureKey(fixture.id,fixture.type);
         if(fixtureTextureKey&&this.textures.exists(fixtureTextureKey)){
-          const spriteScale=fixture.type==='tree'?1.22
+          const spriteScale=fixture.type==='tree'?1.30
             :fixture.type==='bridge'?1.20
               :fixture.type==='waterfall'?1.16
                 :(fixture.type==='market-stall'||fixture.type==='flower-cart'?1.24:1.20);
