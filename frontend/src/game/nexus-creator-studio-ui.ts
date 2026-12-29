@@ -5,10 +5,12 @@ import {
   createNexusLookbook,
   createNexusPhotoAlbum,
   serializeNexusCreatorStudio,
+  parseNexusCreatorStudio,
   type NexusCreatorStudioState
 } from './nexus-creator-studio';
 import type { WorldClockState } from '../core/world-clock';
 import { getSavedAppLanguage, type AppLanguage } from './language';
+import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 
 const STORAGE_KEY = 'astrix:nexus-creator-studio:v1';
 const COPY: Readonly<Record<AppLanguage, {
@@ -28,22 +30,29 @@ function isRecord(value:unknown):value is Record<string,unknown>{return Boolean(
 function newId(prefix:string):string{return prefix+'-'+crypto.randomUUID().replaceAll('-','').slice(0,18);}
 function emptyState():NexusCreatorStudioState{return createNexusCreatorStudio();}
 function loadState():NexusCreatorStudioState{
+  const save=readPlayerSave(window.localStorage);
+  const canonical=save.worldSystems.creatorStudio;
+  const hasUnifiedRecords=canonical.photos.length>0||canonical.albums.length>0||
+    canonical.clips.length>0||canonical.lookbooks.length>0;
+  if(hasUnifiedRecords)return canonical;
   try{
-    const raw=localStorage.getItem(STORAGE_KEY);
-    if(!raw||raw.length>256*1024)return emptyState();
-    const value:unknown=JSON.parse(raw);
-    if(!isRecord(value)||value.schemaVersion!==1||!Array.isArray(value.photos)||
-       !Array.isArray(value.albums)||!Array.isArray(value.clips)||!Array.isArray(value.lookbooks))return emptyState();
-    let state=emptyState();
-    for(const photo of value.photos) state=addNexusPhoto(state,photo as never);
-    for(const album of value.albums) state=createNexusPhotoAlbum(state,album as never);
-    for(const clip of value.clips) state=createNexusClipStoryboard(state,clip as never);
-    for(const lookbook of value.lookbooks) state=createNexusLookbook(state,lookbook as never);
-    return state;
-  }catch{return emptyState();}
+    const raw=window.localStorage.getItem(STORAGE_KEY);
+    if(!raw||raw.length>256*1024)return canonical;
+    const restored=parseNexusCreatorStudio(JSON.parse(raw));
+    updatePlayerSave(window.localStorage,{
+      worldSystems:{...save.worldSystems,creatorStudio:restored}
+    });
+    window.localStorage.removeItem(STORAGE_KEY);
+    return restored;
+  }catch{return canonical;}
 }
 function saveState(state:NexusCreatorStudioState):void{
-  localStorage.setItem(STORAGE_KEY,serializeNexusCreatorStudio(state));
+  serializeNexusCreatorStudio(state);
+  const save=readPlayerSave(window.localStorage);
+  updatePlayerSave(window.localStorage,{
+    worldSystems:{...save.worldSystems,creatorStudio:state}
+  });
+  try{window.localStorage.removeItem(STORAGE_KEY);}catch{/* The v8 envelope already contains Creator Studio. */}
 }
 function makeNode<K extends keyof HTMLElementTagNameMap>(tag:K,cls:string,label:string):HTMLElementTagNameMap[K]{
   const node=document.createElement(tag);node.className=cls;node.textContent=label;return node;
