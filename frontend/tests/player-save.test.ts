@@ -33,6 +33,12 @@ import { createDefaultFarmState } from '../src/game/farm-state';
 import { createDefaultWorldClock } from '../src/core/world-clock';
 import { createDefaultPlayerCharacterCollection, confirmPlayerCharacterDraft, createPlayerCharacterId, parsePlayerCharacterDraft } from '../src/game/player-character';
 import { createDefaultNexusWorldSystemsSave } from '../src/game/nexus-world-systems-save';
+import {
+  WORLDSEED_GARDEN_STORAGE_KEY,
+  WORLDSEED_PLOT_IDS,
+  createWorldseedGarden,
+  plantWorldseed
+} from '../src/game/nexus-worldseed';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -115,6 +121,52 @@ describe('versioned player save document', () => {
     expect(storage.getItem(LEGACY_PLAYER_SAVE_V7_STORAGE_KEY)).toBeNull();
     expect(parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '').worldSystems)
       .toEqual(createDefaultNexusWorldSystemsSave());
+  });
+
+  it('preserves a planted legacy Worldseed Garden while migrating v7 and restoring cloud v8 saves', () => {
+    let garden = createWorldseedGarden(WORLDSEED_PLOT_IDS);
+    garden = plantWorldseed(
+      garden, 'worldseed-bed-01', 'lumen-petal', '2026-12-29T03:00:00.000Z', 'spring'
+    );
+    const legacyGarden = {
+      schemaVersion: 1,
+      garden,
+      journal: [{ speciesId: 'moon-bloom', harvestedAt: '2026-12-28T03:00:00.000Z', count: 2 }]
+    };
+    const v7 = {
+      schemaVersion: 7,
+      updatedAt: '2026-12-28T12:00:00.000Z',
+      profile: createDefaultPlayerProfile(),
+      friendAdventure: createDefaultFriendAdventureState(),
+      storybook: createDefaultStorybookProgress(),
+      npcChat: createDefaultNpcChatSave(),
+      inventory: createDefaultInventory(),
+      estate: createDefaultEstateState(),
+      farm: createDefaultFarmState(),
+      worldClock: createDefaultWorldClock(new Date('2026-12-28T12:00:00.000Z')),
+      playerCharacters: createDefaultPlayerCharacterCollection(),
+      activePlayerCharacterId: null
+    };
+    const migrationStorage = memoryStorage({
+      [LEGACY_PLAYER_SAVE_V7_STORAGE_KEY]: JSON.stringify(v7),
+      [WORLDSEED_GARDEN_STORAGE_KEY]: JSON.stringify(legacyGarden)
+    });
+
+    const migrated = readPlayerSave(migrationStorage);
+    expect(migrated.worldSystems.worldseedGarden.plots['worldseed-bed-01']?.speciesId).toBe('lumen-petal');
+    expect(migrated.worldSystems.worldseedJournal).toEqual(legacyGarden.journal);
+    expect(migrationStorage.getItem(LEGACY_PLAYER_SAVE_V7_STORAGE_KEY)).toBeNull();
+    expect(migrationStorage.getItem(WORLDSEED_GARDEN_STORAGE_KEY)).toBeNull();
+
+    // A valid, but empty remote v8 save must not erase a still-local legacy garden.
+    const cloudStorage = memoryStorage({
+      [WORLDSEED_GARDEN_STORAGE_KEY]: JSON.stringify(legacyGarden)
+    });
+    const emptyCloudSave = readPlayerSave(memoryStorage());
+    const restored = writePlayerSave(cloudStorage, emptyCloudSave);
+    expect(restored.worldSystems.worldseedGarden.plots['worldseed-bed-01']?.speciesId).toBe('lumen-petal');
+    expect(restored.worldSystems.worldseedJournal).toEqual(legacyGarden.journal);
+    expect(cloudStorage.getItem(WORLDSEED_GARDEN_STORAGE_KEY)).toBeNull();
   });
 
   it('migrates an existing v5 Farm save to v8 without offline clock catch-up', () => {
