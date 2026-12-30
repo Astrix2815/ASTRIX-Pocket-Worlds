@@ -1341,7 +1341,11 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
   }
 
   const skillAward = getNexusSkillAward(action, now, previousPlantedDay);
-  if (skillAward) next.worldSystems = recordNexusSkillAward(next.worldSystems, skillAward);
+  // Skill progression lives in Player Save v8+. Older supported economy saves
+  // remain transaction-compatible but are not silently upgraded by this action.
+  if (skillAward && next.schemaVersion === 8 && next.worldSystems) {
+    next.worldSystems = recordNexusSkillAward(next.worldSystems, skillAward);
+  }
   next.updatedAt = now.toISOString();
   const nextValidation = validatePlayerSaveDocument(next);
   if (!nextValidation.ok) {
