@@ -248,8 +248,8 @@ def test_manus_specialist_waits_for_stopped_task_and_returns_assistant_report(mo
     assert captured["payload"]["agent_profile"] == "lite"
     assert captured["payload"]["share_visibility"] == "private"
     prompt = captured["payload"]["message"]["content"][0]["text"]
-    assert "READ-ONLY advisory task" in prompt
-    assert "MUST NOT edit" in prompt
+    assert "read-only advisory task" in prompt.lower()
+    assert "NEVER edit" in prompt
     assert "Review the resident memory migration" in prompt
     assert "app/social/memory.ts" in prompt
     assert '"status": "completed"' in result
@@ -338,7 +338,8 @@ def test_remote_specialist_prompt_redacts_credentials_and_has_no_connector_acces
     assert "bearer-secret-value" not in prompt
     assert "GEMINI_API_KEY=[REDACTED]" in prompt
     assert "Bearer [REDACTED]" in prompt
-    assert "No repository, GitHub connector, browser" in prompt
+    assert "does not select a repository" in prompt
+    assert "GitHub connector" in prompt
     assert "MUST NOT" in prompt
 
 
@@ -374,3 +375,31 @@ def test_gemini_is_not_reported_as_its_own_independent_qa_model():
     )
     assert settings.effective_supervisor_model == "gemini/gemini-3.8-flash"
     assert settings.effective_qa_reviewer_model == "unavailable"
+
+
+
+def test_remote_specialist_prompt_bounds_large_context():
+    prompt = remote_agents._remote_prompt("OpenHands", "Review this", "x" * 20000)
+    assert len(prompt) < 26000
+    assert "[Context truncated by Nexus AI Gateway.]" in prompt
+
+
+def test_manus_stopped_without_assistant_text_is_not_marked_success(monkeypatch):
+    def handler(request):
+        if request.method == "POST":
+            return httpx.Response(200, json={"task_id": "manus-empty-report"})
+        if request.url.path.endswith("/task.detail"):
+            return httpx.Response(200, json={"task": {
+                "status": "stopped",
+                "has_running_background_jobs": False,
+            }})
+        if request.url.path.endswith("/task.listMessages"):
+            return httpx.Response(200, json={"messages": []})
+        return httpx.Response(404)
+
+    patch_httpx(monkeypatch, handler)
+    result = asyncio.run(remote_agents.run_manus_specialist(
+        make_settings(), "Review a simple API contract", ""
+    ))
+    assert '"status": "no_assistant_response"' in result
+    assert "not a successful review" in result
