@@ -35,7 +35,7 @@ async def _request_json(
     headers: dict[str, str],
     params: dict[str, str] | None = None,
     json: dict[str, Any] | None = None,
-) -> dict[str, Any]:
+) -> dict[str, Any] | list[Any]:
     try:
         async with httpx.AsyncClient(
             timeout=PROVIDER_TIMEOUT,
@@ -149,6 +149,8 @@ async def start_openhands_smoke_test(settings: Settings) -> dict[str, Any]:
     if not isinstance(start_task_id, str) or not start_task_id:
         if not isinstance(conversation_id, str) or not conversation_id:
             raise RemoteAgentError("OpenHands: API returned no start-task or conversation ID")
+    if str(data.get("status", "")).upper() == "ERROR":
+        raise RemoteAgentError("OpenHands: conversation startup failed")
     opaque_task_id = f"conversation:{conversation_id}" if conversation_id else f"start:{start_task_id}"
     return {
         "provider": "openhands",
