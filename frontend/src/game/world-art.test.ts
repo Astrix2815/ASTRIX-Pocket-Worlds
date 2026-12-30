@@ -49,8 +49,8 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_ART_STYLE.renderTileWidth).toBe(64);
     expect(WORLD_ART_STYLE.renderTileHeight).toBe(32);
     expect(WORLD_ART_STYLE.depthSortAnchor).toBe('projected-ground-contact');
-    expect(WORLD_ART_STYLE.elevationStepPx).toBe(18);
-    expect(WORLD_ART_STYLE.maximumVisualElevationPx).toBe(36);
+    expect(WORLD_ART_STYLE.elevationStepPx).toBe(20);
+    expect(WORLD_ART_STYLE.maximumVisualElevationPx).toBe(40);
     expect(WORLD_ART_STYLE.structureSideFacePx).toBe(12);
     expect(WORLD_ART_STYLE.tileBevelPx).toBe(2);
     expect(WORLD_ART_STYLE.lighting).toMatchObject({
