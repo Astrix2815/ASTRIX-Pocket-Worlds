@@ -2,7 +2,7 @@ import { AuthorizationError, OAuthAuthorizationServer } from "@cloudflare/worker
 import { WorkerEntrypoint, env } from "cloudflare:workers";
 import { constantTimeEqual, renderConsentPage, renderRetryPage, securityHeaders } from "./auth-ui.js";
 
-const SCOPES = ["mcp:read", "mcp:write"];
+const SCOPES = ["mcp:read", "mcp:write", "offline_access"];
 const authorizationServer = new OAuthAuthorizationServer({
   issuer: env.ISSUER,
   resources: [env.MCP_SERVER_URL],
