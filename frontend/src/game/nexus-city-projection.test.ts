@@ -72,12 +72,16 @@ describe('Nexus City soft-isometric projection', () => {
     expect(low.y - halfHeight.y).toBe(10);
   });
 
-  it('uses stepped crowns and broad lower terraces instead of leaving five districts flat', () => {
+  it('uses stepped crowns and broad lower terraces across all six districts', () => {
     const outer = getNexusCityElevationLevel(106, 20, 'grass');
     const inner = getNexusCityElevationLevel(102, 20, 'grass');
     expect(outer).toBe(1);
     expect(inner).toBe(2);
     expect(getNexusCityElevationLevel(110,20,'grass')).toBe(0);
+    // Riverside bluff is raised behind the floodplain, not through the water.
+    expect(getNexusCityElevationLevel(28,88,'grass')).toBe(2);
+    expect(getNexusCityElevationLevel(34,88,'grass')).toBe(1);
+    expect(getNexusCityElevationLevel(20,100,'water')).toBe(0);
     expect(Number.isInteger(outer)).toBe(true);
     expect(Number.isInteger(inner)).toBe(true);
     expect(getNexusCityElevationLevel(100,20,'water')).toBe(0);
