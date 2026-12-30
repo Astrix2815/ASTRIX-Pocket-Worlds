@@ -156,7 +156,7 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
       ecoPixel(g,0x59465a,x-2,y-9,4,18);
       ecoPixel(g,0xe7a4b4,x-15,y-11,13,12);ecoPixel(g,0xf0d08a,x+2,y-11,13,12);
       ecoPixel(g,0x9b7bff,x-13,y+1,11,8);ecoPixel(g,0x65bfd0,x+2,y+1,11,8);
-      ecoPixel(g,0xffedbd,x-10,y-7,3,3);ecoPixel(g,0xffedbd,x+7,y-7,3,3);ecoPixel(g,0x9b7bff,x-12,y-4,4,3);ecoPixel(g,0x65bfd0,x+8,y-4,4,3);ecoPixel(g,0xe7a4b4,x-10,y+5,4,2);ecoPixel(g,0xf0d08a,x+6,y+5,4,2);ecoPixel(g,0xffedbd,x-1,y-1,2,2);return true;
+      ecoPixel(g,0xffedbd,x-10,y-7,3,3);ecoPixel(g,0xffedbd,x+7,y-7,3,3);ecoPixel(g,0x9b7bff,x-12,y-4,4,3);ecoPixel(g,0x65bfd0,x+8,y-4,4,3);ecoPixel(g,0xe7a4b4,x-10,y+5,4,2);ecoPixel(g,0xf0d08a,x+6,y+5,4,2);ecoPixel(g,0xffedbd,x-1,y-1,2,2);ecoPixel(g,0x59465a,x-4,y-13,2,4);ecoPixel(g,0x59465a,x+3,y-13,2,4);return true;
     }
     if(type==='rabbit'){
       ecoOval(g,shadow,x+2,y+8,30,8,.3);ecoPixel(g,0xe4d6c2,x-11,y-2,23,14);
