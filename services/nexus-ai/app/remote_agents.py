@@ -451,7 +451,7 @@ async def run_openhands_specialist(settings: Settings, task: str, context: str =
     )
     start_id = created.get("id") if isinstance(created, dict) else None
     conversation_id = created.get("app_conversation_id") if isinstance(created, dict) else None
-    if not isinstance(start_id, str) and not isinstance(conversation_id, str):
+    if not (isinstance(start_id, str) and start_id) and not (isinstance(conversation_id, str) and conversation_id):
         raise RemoteAgentError("OpenHands: API returned no start-task or conversation ID")
     if isinstance(created, dict) and str(created.get("status", "")).upper() == "ERROR":
         raise RemoteAgentError("OpenHands: conversation startup failed")
@@ -464,6 +464,7 @@ async def run_openhands_specialist(settings: Settings, task: str, context: str =
         state = await get_openhands_task(settings, task_id)
         status = str(state.get("status") or "unknown").lower()
         task_id = str(state.get("task_id") or task_id)
+        task_url = state.get("task_url") or task_url
         report = _openhands_report(state.get("events", []))
         if status in {"failed", "error"}:
             return _specialist_result("openhands", "failed", report, task_url, "OpenHands conversation failed.")
