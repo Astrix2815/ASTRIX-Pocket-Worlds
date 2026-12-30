@@ -105,11 +105,15 @@ test("task status and provider identifiers can be updated after submission", asy
   assert.equal(updated.task.status, "working");
 });
 
-test("locks remain until explicitly released after completion is confirmed", async () => {
+test("locks cannot be released until provider status is terminal and confirmed", async () => {
   const ledger = createLedger();
   const task = (await ledger.reserve(reserve("openhands-task-005", ["frontend/src/game"], { provider: "openhands" }))).task;
-  const rejected = await ledger.release({ task_id: task.task_id, confirmed_complete: false });
-  assert.equal(rejected.ok, false);
+  const early = await ledger.release({ task_id: task.task_id, confirmed_complete: true });
+  assert.equal(early.ok, false);
+  assert.match(early.error, /Poll agent_status/);
+  await ledger.complete({ task_id: task.task_id, status: "awaiting_release" });
+  const unconfirmed = await ledger.release({ task_id: task.task_id, confirmed_complete: false });
+  assert.equal(unconfirmed.ok, false);
   const released = await ledger.release({ task_id: task.task_id, confirmed_complete: true, note: "Provider reported execution finished." });
   assert.equal(released.task.status, "released");
   const next = await ledger.reserve(reserve("openhands-task-006", ["frontend/src/game"], { provider: "openhands" }));
