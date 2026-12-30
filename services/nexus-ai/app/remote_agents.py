@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import quote
 
 import httpx
 
@@ -148,11 +147,13 @@ async def start_openhands_smoke_test(settings: Settings) -> dict[str, Any]:
     if not isinstance(start_task_id, str) or not start_task_id:
         if not isinstance(conversation_id, str) or not conversation_id:
             raise RemoteAgentError("OpenHands: API returned no start-task or conversation ID")
+    opaque_task_id = f"conversation:{conversation_id}" if conversation_id else f"start:{start_task_id}"
     return {
         "provider": "openhands",
         "status": str(data.get("status") or "starting").lower(),
         "start_task_id": start_task_id,
-        "task_id": conversation_id,
+        "conversation_id": conversation_id,
+        "task_id": opaque_task_id,
         "task_url": data.get("conversation_ui_url")
         or (f"https://app.all-hands.dev/conversations/{conversation_id}" if conversation_id else None),
     }
@@ -207,47 +208,55 @@ async def get_manus_task(settings: Settings, task_id: str) -> dict[str, Any]:
     }
 
 
-async def get_openhands_task(settings: Settings, task_id: str) -> dict[str, Any]:
+async def get_openhands_task(settings: Settings, opaque_task_id: str) -> dict[str, Any]:
     if not settings.openhands_api_key:
         raise RemoteAgentError("OpenHands: OPENHAND_API_KEY is not configured")
-    if not task_id or len(task_id) > 200:
+    if not opaque_task_id or len(opaque_task_id) > 220:
         raise RemoteAgentError("OpenHands: invalid task ID")
     headers = {"authorization": f"Bearer {settings.openhands_api_key}"}
-    conversation_id = task_id
-    start_task = None
 
-    # A start-task ID is not a conversation ID. Resolve it first.
-    start_data = await _request_json(
-        "OpenHands", "GET",
-        f"{OPENHANDS_BASE_URL}/app-conversations/start-tasks",
-        headers=headers, params={"ids": task_id},
-    )
-    if isinstance(start_data.get("start_tasks"), list) and start_data["start_tasks"]:
-        start_task = start_data["start_tasks"][0]
-    elif start_data.get("id") or start_data.get("app_conversation_id"):
-        start_task = start_data
-    if isinstance(start_task, dict) and start_task.get("app_conversation_id"):
-        conversation_id = str(start_task["app_conversation_id"])
-    elif start_task and str(start_task.get("status", "")).upper() not in ("READY", "COMPLETED"):
-        return {
-            "provider": "openhands",
-            "task_id": task_id,
-            "status": str(start_task.get("status") or "starting").lower(),
-            "start_task": start_task,
-        }
+    if opaque_task_id.startswith("start:"):
+        start_task_id = opaque_task_id.removeprefix("start:")
+        if not start_task_id:
+            raise RemoteAgentError("OpenHands: invalid start-task ID")
+        start_data = await _request_json(
+            "OpenHands", "GET",
+            f"{OPENHANDS_BASE_URL}/app-conversations/start-tasks",
+            headers=headers, params={"ids": start_task_id},
+        )
+        if isinstance(start_data.get("start_tasks"), list) and start_data["start_tasks"]:
+            start_task = start_data["start_tasks"][0]
+        else:
+            start_task = start_data
+        if not isinstance(start_task, dict):
+            raise RemoteAgentError("OpenHands: unexpected start-task response")
+        conversation_id = start_task.get("app_conversation_id")
+        if not conversation_id:
+            state = str(start_task.get("status") or "working").lower()
+            return {
+                "provider": "openhands",
+                "task_id": opaque_task_id,
+                "status": "failed" if state == "error" else state,
+                "start_task": start_task,
+            }
+    elif opaque_task_id.startswith("conversation:"):
+        conversation_id = opaque_task_id.removeprefix("conversation:")
+        start_task = None
+    else:
+        raise RemoteAgentError("OpenHands: task ID must include its ID type")
 
     conversations = await _request_json(
         "OpenHands", "GET",
         f"{OPENHANDS_BASE_URL}/app-conversations",
-        headers=headers, params={"ids": conversation_id},
+        headers=headers, params={"ids": str(conversation_id)},
     )
     conversation = conversations.get("conversation") if isinstance(conversations.get("conversation"), dict) else conversations
     if isinstance(conversation.get("items"), list) and conversation["items"]:
         conversation = conversation["items"][0]
     return {
         "provider": "openhands",
-        "task_id": conversation_id,
-        "status": conversation.get("execution_status") or conversation.get("status"),
+        "task_id": f"conversation:{conversation_id}",
+        "status": conversation.get("execution_status") or conversation.get("status") or "unknown",
         "sandbox_status": conversation.get("sandbox_status"),
         "task_url": conversation.get("conversation_ui_url")
         or f"https://app.all-hands.dev/conversations/{conversation_id}",
