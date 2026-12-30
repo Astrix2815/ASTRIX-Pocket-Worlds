@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
 from typing import Any
 
@@ -349,23 +350,32 @@ def _openhands_report(events: list[Any]) -> str:
     return "\n\n".join(reports)[-12000:]
 
 
-def _remote_prompt(provider: str, task: str, context: str, repository: str, branch: str) -> str:
+def _redact_remote_text(value: str) -> str:
+    """Remove common credential assignments before source context leaves the Gateway."""
+    redacted = re.sub(
+        r'(?im)([A-Z0-9_]*(?:API[_-]?KEY|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|TOKEN|SECRET|PASSWORD|CREDENTIAL)[A-Z0-9_]*\s*[:=]\s*)(["\']?)[^\r\n,;]+',
+        r'\1[REDACTED]',
+        value,
+    )
+    return re.sub(r'(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+', "Bearer [REDACTED]", redacted)
+
+
+def _remote_prompt(provider: str, task: str, context: str) -> str:
     return (
         f"You are the {provider} independent specialist in the ASTRIX Nexus AI team. "
-        "This is a READ-ONLY advisory task. You may inspect the selected repository and supplied context, "
-        "but MUST NOT edit/create/delete files, run write operations, commit, push, open or update PRs, "
-        "merge, deploy, or alter databases, player data, secrets, or service settings. "
-        "If implementation is requested, return a proposed plan or patch guidance only. "
-        "Never claim tests ran unless you actually ran them and can state exact evidence. "
-        "Separate verified facts from assumptions, cite file paths/symbols where available, "
-        "and answer in the same language as the task.\n\n"
-        f"Repository: {repository}\nRead-only branch: {branch}\n\n"
-        f"ASSIGNMENT:\n{task.strip()}\n\n"
-        f"SUPPLIED CONTEXT:\n{context.strip() if context.strip() else '(No source context supplied.)'}\n\n"
+        "This is a read-only advisory task. Review ONLY the supplied assignment and source context. "
+        "No repository, GitHub connector, browser, external app, or write-capable tool is attached "
+        "or authorized for this task. Do not try to connect one. NEVER edit/create/delete files, "
+        "run write operations, commit, push, open/update PRs, merge, deploy, or alter databases, "
+        "player data, secrets, or service settings. If implementation is requested, return a plan "
+        "or patch guidance only. Never claim tests ran unless you actually ran them and can state "
+        "exact evidence. Separate verified facts from assumptions. Answer in the same language "
+        "as the task.\n\n"
+        f"ASSIGNMENT:\n{_redact_remote_text(task.strip())}\n\n"
+        f"SUPPLIED SOURCE CONTEXT:\n{_redact_remote_text(context.strip()) if context.strip() else '(No source context supplied.)'}\n\n"
         "Return an independent assessment, risks/defects, recommended changes, tests needed, "
         "and uncertainties or missing evidence."
     )
-
 
 def _specialist_result(provider: str, status: str, report: str = "", task_url: str | None = None, detail: str | None = None) -> str:
     return json.dumps({
@@ -381,9 +391,7 @@ async def run_manus_specialist(settings: Settings, task: str, context: str = "")
     """Create a private Manus task and wait for its final assistant response."""
     if not settings.manus_api_key:
         raise RemoteAgentError("Manus: MANUS_API_KEY is not configured")
-    repository = settings.github_repository or "Astrix2815/ASTRIX-Pocket-Worlds"
-    branch = settings.github_base_branch or "main"
-    prompt = _remote_prompt("Manus", task, context, repository, branch)
+    prompt = _remote_prompt("Manus", task, context)
     created = await _request_json(
         "Manus", "POST", f"{MANUS_BASE_URL}/task.create",
         headers={"content-type": "application/json", "x-manus-api-key": settings.manus_api_key},
@@ -421,16 +429,12 @@ async def run_openhands_specialist(settings: Settings, task: str, context: str =
     """Create an OpenHands Cloud conversation and wait for the assistant report."""
     if not settings.openhands_api_key:
         raise RemoteAgentError("OpenHands: OPENHAND_API_KEY is not configured")
-    repository = settings.github_repository or "Astrix2815/ASTRIX-Pocket-Worlds"
-    branch = settings.github_base_branch or "main"
-    prompt = _remote_prompt("OpenHands", task, context, repository, branch)
+    prompt = _remote_prompt("OpenHands", task, context)
     created = await _request_json(
         "OpenHands", "POST", f"{OPENHANDS_BASE_URL}/app-conversations",
         headers={"authorization": f"Bearer {settings.openhands_api_key}", "content-type": "application/json"},
         json={
             "initial_message": {"content": [{"type": "text", "text": prompt}]},
-            "selected_repository": repository,
-            "selected_branch": branch,
         },
     )
     start_id = created.get("id") if isinstance(created, dict) else None
