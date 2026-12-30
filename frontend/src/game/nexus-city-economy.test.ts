@@ -10,7 +10,8 @@ import {
   getNexusCityEconomyOffers,
   NEXUS_CITY_ORDERS,
   NEXUS_CITY_CRAFT_RECIPES,
-  NEXUS_CITY_CRAFT_STATION
+  NEXUS_CITY_CRAFT_STATION,
+  NEXUS_CITY_CRAFT_GOODS
 } from './nexus-city-economy';
 
 const NOW=new Date('2026-12-27T09:00:00.000Z');
@@ -285,6 +286,21 @@ describe('Nexus City daily interior economy',()=>{
       NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
     );
     expect(missing).toMatchObject({ok:false,code:'NOT_ENOUGH_MATERIALS'});
+  });
+
+  it('offers crafted-good buyback at the Market Hall ledger with fixed sale values',()=>{
+    const inventory=addInventoryItem(createDefaultInventory(),'petal_bookmark',2).inventory;
+    const offers=getNexusCityEconomyOffers('city-building-market-workshop-05','ledger',inventory,2400,'en',NOW);
+    const crafted=offers.filter(offer=>offer.id.startsWith('sell-crafted-'));
+    expect(crafted).toHaveLength(NEXUS_CITY_CRAFT_GOODS.length);
+    expect(crafted.find(offer=>offer.id==='sell-crafted-petal_bookmark')?.enabled).toBe(true);
+    expect(crafted.find(offer=>offer.id==='sell-crafted-woven_lantern')?.enabled).toBe(false);
+    const sold=applyNexusCityEconomyAction(createDefaultEstateState(),inventory,{
+      action:'city-sell-crafted',buildingId:'city-building-market-workshop-05',
+      interactionId:'ledger',itemId:'petal_bookmark'
+    },NOW);
+    expect(sold.ok).toBe(true);
+    if(sold.ok){expect(sold.inventory.items.petal_bookmark).toBe(1);expect(sold.state.coins).toBe(2402);}
   });
 
 });
