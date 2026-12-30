@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   agent-bridge:
-    name: Remote agent bridge tests
+    name: Remote agent bridge and OAuth tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -34,14 +34,27 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check bridge source syntax
-        working-directory: services/agent-bridge
+      - name: Install bridge and OAuth dependencies
         run: |
-          node --check src/index.js
-          node --check src/task-ledger.js
-      - name: Run durable ledger and MCP contract tests
+          npm install --prefix services/agent-bridge --no-package-lock --no-audit --no-fund
+          npm install --prefix services/agent-bridge-auth --no-package-lock --no-audit --no-fund
+      - name: Check Worker source syntax
+        run: |
+          node --check services/agent-bridge/src/index.js
+          node --check services/agent-bridge/src/worker.js
+          node --check services/agent-bridge/src/task-ledger.js
+          node --check services/agent-bridge-auth/src/index.js
+          node --check services/agent-bridge-auth/src/auth-ui.js
+      - name: Test provider dispatch contracts and OAuth consent UI
+        run: |
+          npm --prefix services/agent-bridge test
+          npm --prefix services/agent-bridge-auth test
+      - name: Bundle isolated MCP resource Worker
         working-directory: services/agent-bridge
-        run: npm test
+        run: npx --yes wrangler@4.176.0 deploy --dry-run --outdir /tmp/agent-bridge-bundle
+      - name: Bundle isolated OAuth authorization Worker
+        working-directory: services/agent-bridge-auth
+        run: npx --yes wrangler@4.176.0 deploy --dry-run --outdir /tmp/agent-auth-bundle
 
   frontend:
     name: Typecheck, test and build
