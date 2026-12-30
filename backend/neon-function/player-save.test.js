@@ -1777,6 +1777,8 @@ test("WorldClock endpoint rejects client time injection and malformed action fie
 test("server-authoritative resident gifts spend fixed seeds, apply favourite rules and enforce the town-day gift cap", async () => {
   const at = new Date("2026-12-30T02:00:00.000Z");
   const save = starterPlayerSave(at.toISOString());
+  // Legacy NPC Chat rapport must be retained as the starting canonical bond.
+  save.npcChat.conversations.npc_mira = { rapport: 3 };
   const database = fakeDatabase([
     [{ document: save, version: 1 }],
     [{ version: 2, updated_at: at.toISOString() }]
@@ -1801,7 +1803,7 @@ test("server-authoritative resident gifts spend fixed seeds, apply favourite rul
   assert.equal(payload.townDate, "2026-12-30");
   assert.equal(payload.save.friendAdventure.seeds, 6);
   assert.equal(payload.save.friendAdventure.giftsGiven, 1);
-  assert.equal(payload.save.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(payload.save.friendAdventure.friendship.npc_mira, 5);\n  assert.equal(payload.save.npcChat.conversations.npc_mira.rapport, 5);
   assert.deepEqual(payload.save.friendAdventure.dailyInteractions, {
     townDate: "2026-12-30",
     repliesUsed: {},
@@ -1941,9 +1943,9 @@ test("generic cloud uploads cannot mint online Star Seeds, gifts or canonical fr
   const saved = JSON.parse(database.statements[1].values[0]);
   assert.equal(saved.friendAdventure.seeds, 4);
   assert.equal(saved.friendAdventure.giftsGiven, 1);
-  assert.equal(saved.friendAdventure.friendship.npc_mira, 3);
+  assert.equal(saved.friendAdventure.friendship.npc_mira, 4);
   assert.deepEqual(saved.friendAdventure.dailyInteractions.giftedFriendIds, ["npc_mira"]);
-  assert.equal(saved.npcChat.conversations.npc_mira.rapport, 3);
+  assert.equal(saved.npcChat.conversations.npc_mira.rapport, 4);
   assert.equal(payload.version, 6);
 });
 
