@@ -21,6 +21,7 @@ export interface NexusSkillActionInput {
   festivalId?: string;
   step?: string;
   plotId?: string;
+  recipeId?: string;
 }
 
 export interface NexusSkillAward {
@@ -159,6 +160,22 @@ export function getNexusSkillAwardForEstateAction(
       skillId: 'crafting',
       xp: 30,
       actionId: 'crafting:order:' + day + ':' + action.orderId
+    };
+  }
+
+  if (action.action === 'city-craft' && typeof action.recipeId === 'string') {
+    const recipeXp: Readonly<Record<string, number>> = {
+      'petal-bookmark': 20,
+      'woven-lantern': 30,
+      'garden-stool': 40,
+      'starwind-chime': 50
+    };
+    const xp = recipeXp[action.recipeId];
+    if (xp === undefined) return null;
+    return {
+      skillId: 'crafting',
+      xp,
+      actionId: 'crafting:recipe:' + day + ':' + action.recipeId
     };
   }
 
