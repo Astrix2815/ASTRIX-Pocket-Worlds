@@ -24,6 +24,9 @@ class Settings:
     github_write_enabled: bool
     agent_max_turns: int
     task_timeout_seconds: int
+    manus_api_key: str = ""
+    openhands_api_key: str = ""
+    manus_agent_profile: str = "lite"
 
     @property
     def github_enabled(self) -> bool:
@@ -111,4 +114,12 @@ def get_settings() -> Settings:
         github_write_enabled=os.getenv("GITHUB_WRITE_ENABLED", "false").strip().lower() in {"1", "true", "yes"},
         agent_max_turns=max(1, min(int(os.getenv("NEXUS_AI_AGENT_MAX_TURNS", "8")), 20)),
         task_timeout_seconds=max(60, min(int(os.getenv("NEXUS_AI_TASK_TIMEOUT_SECONDS", "720")), 1200)),
+        manus_api_key=os.getenv("MANUS_API_KEY", "").strip(),
+        openhands_api_key=os.getenv("OPENHAND_API_KEY", "").strip(),
+        manus_agent_profile=(
+            os.getenv("MANUS_AGENT_PROFILE", "lite").strip().lower()
+            if os.getenv("MANUS_AGENT_PROFILE", "lite").strip().lower()
+            in {"lite", "standard", "max", "flex", "max-medium", "max-high", "max-extra", "max-ultra"}
+            else "lite"
+        ),
     )
