@@ -46,16 +46,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function isValidNexusSkillProgress(value: unknown): value is NexusSkillProgressState {
   if (!isRecord(value) || value.schemaVersion !== 1 ||
       Object.keys(value).some((key) => !['schemaVersion', 'xp', 'awardedActionIds'].includes(key)) ||
-      !isRecord(value.xp) ||
-      Object.keys(value.xp).length !== NEXUS_SKILL_IDS.length ||
-      NEXUS_SKILL_IDS.some((id) => !Object.prototype.hasOwnProperty.call(value.xp, id)) ||
-      Object.keys(value.xp).some((key) => !(NEXUS_SKILL_IDS as readonly string[]).includes(key)) ||
-      !NEXUS_SKILL_IDS.every((id) => Number.isSafeInteger(value.xp[id]) &&
-        (value.xp[id] as number) >= 0 && (value.xp[id] as number) <= NEXUS_SKILL_MAX_XP) ||
-      !Array.isArray(value.awardedActionIds) ||
-      value.awardedActionIds.length > NEXUS_SKILL_ACTION_LEDGER_LIMIT ||
-      !value.awardedActionIds.every((id) => typeof id === 'string' && ACTION_ID_PATTERN.test(id)) ||
-      new Set(value.awardedActionIds).size !== value.awardedActionIds.length) return false;
+      !isRecord(value.xp) || !Array.isArray(value.awardedActionIds)) return false;
+  const xp = value.xp;
+  const awardedActionIds = value.awardedActionIds;
+  if (Object.keys(xp).length !== NEXUS_SKILL_IDS.length ||
+      NEXUS_SKILL_IDS.some((id) => !Object.prototype.hasOwnProperty.call(xp, id)) ||
+      Object.keys(xp).some((key) => !(NEXUS_SKILL_IDS as readonly string[]).includes(key)) ||
+      !NEXUS_SKILL_IDS.every((id) => Number.isSafeInteger(xp[id]) &&
+        (xp[id] as number) >= 0 && (xp[id] as number) <= NEXUS_SKILL_MAX_XP) ||
+      awardedActionIds.length > NEXUS_SKILL_ACTION_LEDGER_LIMIT ||
+      !awardedActionIds.every((id) => typeof id === 'string' && ACTION_ID_PATTERN.test(id)) ||
+      new Set(awardedActionIds).size !== awardedActionIds.length) return false;
   return true;
 }
 
