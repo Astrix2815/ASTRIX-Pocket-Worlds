@@ -1,21 +1,23 @@
 # ASTRIX Remote AI Agent Bridge
 
-An isolated Cloudflare Worker exposing a remote MCP endpoint for ChatGPT to dispatch and monitor tasks on Manus and OpenHands Cloud. WorkBuddy is intentionally excluded because its onboarding requires a China phone number. It is deliberately separate from the production game Worker and does not touch game saves, Neon, or player data.
+An isolated Cloudflare Worker exposing a remote MCP endpoint for ChatGPT to dispatch and monitor tasks on Manus and OpenHands Cloud. WorkBuddy is excluded. It is deliberately separate from the production game Worker and does not touch game saves, Neon, or player data.
 
 ## Current tools
 
 - `agent_dispatch`: starts exactly one provider task for the fixed repository `Astrix2815/ASTRIX-Pocket-Worlds`.
 - `agent_status`: checks a previously returned task/conversation ID.
 
-Every dispatched prompt includes the repository identity, exclusive scope, forbidden paths, and branch/PR-only safety requirements. Provider credentials and ACP task tickets are never returned to the MCP caller.
+Every dispatched prompt includes the repository identity, exclusive scope, forbidden paths, and branch/PR-only safety requirements. Provider credentials and task tickets are never returned to the MCP caller.
 
 ## Required Worker secrets
 
-Set these with Wrangler secrets or Cloudflare Worker Settings → Variables and Secrets. Never commit them or paste them into GitHub.
+Set these exact, case-sensitive names with Wrangler secrets or Cloudflare Worker Settings → Variables and Secrets. Never commit them or paste them into GitHub.
 
 - `MCP_ACCESS_TOKEN`: a long random secret used by ChatGPT to authenticate to this MCP endpoint.
-- `MANUS_API_KEY`: generated in Manus Developer Settings. This key grants full access to the Manus account; treat it as highly sensitive.
-- `OPENHANDS_API_KEY`: generated in OpenHands Cloud → Settings → API Keys.
+- `MAUS_API_KEY`: the Manus API key, using the exact secret name already configured in Cloudflare.
+- `OPENHAND_API_KEY`: the OpenHands Cloud API key, using the exact secret name already configured in Cloudflare.
+
+The Worker reads `env.MAUS_API_KEY` for Manus and `env.OPENHAND_API_KEY` for OpenHands. Do not rename these secrets unless the Worker code and deployment configuration are changed together.
 
 ## Deploy (not run by this PR)
 
@@ -24,12 +26,12 @@ This Worker has its own Wrangler configuration and must be deployed as a separat
 ```sh
 cd services/agent-bridge
 npx wrangler secret put MCP_ACCESS_TOKEN
-npx wrangler secret put MANUS_API_KEY
-npx wrangler secret put OPENHANDS_API_KEY
+npx wrangler secret put MAUS_API_KEY
+npx wrangler secret put OPENHAND_API_KEY
 npx wrangler deploy
 ```
 
-The repository does not contain these values. A production deployment is intentionally not part of the initial PR.
+The repository does not contain these values. A production deployment is intentionally not part of this PR.
 
 ## Connect to ChatGPT
 
