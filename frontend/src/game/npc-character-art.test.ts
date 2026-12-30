@@ -1,4 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+const npcProductionManifest=JSON.parse(readFileSync(new URL('../../../images/npc-character-sheets/production-source-manifest.json',import.meta.url),'utf8')) as {
+  sourceCount:number;confirmedMappings:Array<{id:string;sourceFile:string;bodyArchetype:string;status:string}>;
+  supplementalMagnificMappings:Array<{id:string;sourceFile:string}>;unmappedCount:number;unmappedSourceFiles:string[];
+};
+const npcSpriteBuildScript=readFileSync(new URL('../../scripts/build-npc-sprites.mjs',import.meta.url),'utf8');
+const npcSpriteBuildMappings=[...npcSpriteBuildScript.matchAll(/\\['(npc_[^']+)','([^']+)','(standard|petite|tall)'\\]/g)].map(match=>({id:match[1]!,sourceFile:match[2]!,bodyArchetype:match[3]!}));
 import { WORLD_CHARACTERS } from './world-characters';
 import { NEXUS_PLAYABLE_SOURCE_ART_IDS } from './fine-voxel-character';
 import {
@@ -45,6 +53,27 @@ describe('NPC character-sheet runtime art', () => {
     }
   });
 
+  it('keeps the 80-resident source manifest, build script and unresolved identity audit in sync',()=>{
+    const primary=npcProductionManifest.confirmedMappings;
+    const supplemental=npcProductionManifest.supplementalMagnificMappings;
+    expect(npcProductionManifest.sourceCount).toBe(80);
+    expect(primary).toHaveLength(64);
+    expect(new Set(primary.map(item=>item.id)).size).toBe(64);
+    expect(new Set(primary.map(item=>item.sourceFile)).size).toBe(64);
+    expect(supplemental).toHaveLength(16);
+    expect(new Set([...primary.map(item=>item.id),...supplemental.map(item=>item.id)]).size).toBe(80);
+    expect(npcProductionManifest.unmappedCount).toBe(16);
+    expect(npcProductionManifest.unmappedSourceFiles).toHaveLength(16);
+    expect(new Set([...primary.map(item=>item.sourceFile),...npcProductionManifest.unmappedSourceFiles]).size).toBe(80);
+    expect(npcSpriteBuildMappings).toHaveLength(64);
+    for(const source of npcSpriteBuildMappings){
+      const mapping=primary.find(item=>item.id===source.id);
+      expect(mapping?.sourceFile).toBe(source.sourceFile);
+      expect(mapping?.bodyArchetype).toBe(source.bodyArchetype);
+    }
+    expect(primary.filter(item=>item.status==='visual-qa-reviewed-runtime-map')).toHaveLength(49);
+    expect(primary.filter(item=>item.status==='provisional-order-role-match').map(item=>item.id).sort()).toEqual(['npc_aster','npc_orbit','npc_postmark']);
+  });
   it('loads all eighty eligible production art sources', () => {
     const eligible = NPC_CHARACTER_ART_SHEETS.filter((sheet) => sheet.runtimePreviewEligible);
     const flagged = NPC_CHARACTER_ART_SHEETS.filter((sheet) => !sheet.runtimePreviewEligible);
