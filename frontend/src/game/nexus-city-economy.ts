@@ -25,6 +25,7 @@ export type NexusCityEconomyAction =
   | { action:'city-festival'; buildingId:string; interactionId:string; festivalId:NexusCityFestivalId }
   | { action:'city-crop'; buildingId:string; interactionId:string; step:NexusCityCropStep }
   | { action:'city-craft'; buildingId:string; interactionId:string; recipeId:string };
+  | { action:'city-sell-crafted'; buildingId:string; interactionId:string; itemId:'petal_bookmark'|'woven_lantern'|'garden_stool'|'starwind_chime' };
 
 export type NexusCityCropStep='plant'|'water'|'harvest';
 
@@ -227,6 +228,13 @@ export const NEXUS_CITY_CRAFT_RECIPES:readonly NexusCityCraftRecipe[]=Object.fre
   {id:'starwind-chime',title:'Starwind chime',minCraftingLevel:6,requirements:{glass_bead:2,thread:2,petal:1},outputItemId:'starwind_chime',xp:50}
 ]);
 
+export const NEXUS_CITY_CRAFT_GOODS = Object.freeze([
+  {id:'petal_bookmark',resalePrice:2},
+  {id:'woven_lantern',resalePrice:6},
+  {id:'garden_stool',resalePrice:4},
+  {id:'starwind_chime',resalePrice:8}
+] as const);
+
 const MATERIAL_IDS=new Set<InventoryItemId>(ESTATE_MATERIALS.map(item=>item.id));
 const COIN_LIMIT=2_000_000_000;
 
@@ -368,6 +376,17 @@ export function getNexusCityEconomyOffers(
   }
 
   if(isMarketSellStation(buildingId,interactionId)){
+    for(const good of NEXUS_CITY_CRAFT_GOODS){
+      const count=inventory.items[good.id]??0;
+      const name=getInventoryItemCopy(good.id,language).name;
+      offers.push({
+        id:'sell-crafted-'+good.id,
+        label:translateNexusCityCopy('Sell crafted {item} · {price} coins',language,{item:name,price:good.resalePrice}),
+        description:translateNexusCityCopy(count>0?'Crafted keepsake · {count} owned.':'You do not have this crafted item.',language,{count}),
+        enabled:count>0,
+        action:{action:'city-sell-crafted',buildingId,interactionId,itemId:good.id}
+      });
+    }
     for(const material of ESTATE_MATERIALS){
       const canSell=(inventory.items[material.id]??0)>=material.pack;
       const salePrice=Math.floor(material.price/2);
@@ -503,6 +522,18 @@ export function applyNexusCityEconomyAction(
       inventory:added.inventory,
       message:'Market purchase complete. Your materials are in your Pocket Inventory.'
     };
+  }
+  if(action.action==='city-sell-crafted'){
+    if(!isMarketSellStation(action.buildingId,action.interactionId)){
+      return fail(estate,inventory,'INVALID_CRAFTED_SALE','Choose the Market Hall ledger to sell a crafted item.',farm);
+    }
+    const good=NEXUS_CITY_CRAFT_GOODS.find(item=>item.id===action.itemId);
+    if(!good)return fail(estate,inventory,'INVALID_CRAFTED_SALE','This crafted item cannot be sold here.',farm);
+    const removed=removeInventoryItem(inventory,good.id,1);
+    if(removed.removed!==1)return fail(estate,inventory,'NOT_ENOUGH_CRAFTED_GOODS','You do not have this crafted item.',farm);
+    if(estate.coins>COIN_LIMIT-good.resalePrice)return fail(estate,inventory,'COIN_LIMIT_REACHED','Your coin balance is at its limit.',farm);
+    return {ok:true,state:{...estate,coins:estate.coins+good.resalePrice},
+      inventory:removed.inventory,message:'Crafted item sold. Coins were added to your wallet.'};
   }
   if(action.action==='city-sell-stock'){
     if(!isMarketSellStation(action.buildingId,action.interactionId)||!MATERIAL_IDS.has(action.materialId)){
