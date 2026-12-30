@@ -833,10 +833,11 @@ export class PocketWorldRoom {
       const existing = await txn.get(COOP_SESSION_KEY);
       if (existing && existing.expiresAt > now &&
           existing.state !== "completed" && existing.state !== "cancelled") {
-        return { status: "exists", session: existing };
+        return { status: existing.creationRequestId === requestId ? "created" : "exists", session: existing };
       }
       const session = {
         sessionId: crypto.randomUUID(),
+        creationRequestId: requestId,
         activityId: message.activityId,
         roomId: meta.roomId,
         hostAccountId: meta.publicAccountId,
@@ -885,6 +886,14 @@ export class PocketWorldRoom {
       this.sendCoopActionResult(socket, requestId, false, session, meta, "HOST_ONLY");
       return;
     }
+    if (session.state === "active" && session.lastStartRequestId === requestId) {
+      this.sendCoopActionResult(socket, requestId, true, session, meta);
+      return;
+    }
+    if (Number.isInteger(message.expectedVersion) && message.expectedVersion !== session.version) {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "STALE_VERSION");
+      return;
+    }
     const connectedAccounts = new Set(this.joinedPeers("lobby").map(({ meta: peer }) => peer.publicAccountId));
     connectedAccounts.add(meta.publicAccountId);
     const connectedCount = session.participants.filter((participant) =>
@@ -901,6 +910,7 @@ export class PocketWorldRoom {
       current.state = "active";
       current.startedAt = Date.now();
       current.updatedAt = current.startedAt;
+      current.lastStartRequestId = requestId;
       current.version += 1;
       await txn.put(COOP_SESSION_KEY, current);
       return current;
@@ -970,6 +980,14 @@ export class PocketWorldRoom {
       this.sendCoopActionResult(socket, requestId, false, session, meta, "HOST_ONLY");
       return;
     }
+    if (session.state === "completed" && session.lastFinishRequestId === requestId) {
+      this.sendCoopActionResult(socket, requestId, true, session, meta);
+      return;
+    }
+    if (Number.isInteger(message.expectedVersion) && message.expectedVersion !== session.version) {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "STALE_VERSION");
+      return;
+    }
     if (session.state !== "active" || session.participants.length < 2 ||
         !session.participants.every((participant) => Boolean(participant.checkedInAt))) {
       this.sendCoopActionResult(socket, requestId, false, session, meta, "CHECK_INS_INCOMPLETE");
@@ -982,6 +1000,7 @@ export class PocketWorldRoom {
       current.state = "completed";
       current.completedAt = Date.now();
       current.updatedAt = current.completedAt;
+      current.lastFinishRequestId = requestId;
       current.version += 1;
       await txn.put(COOP_SESSION_KEY, current);
       return current;
@@ -1011,6 +1030,14 @@ export class PocketWorldRoom {
       this.sendCoopActionResult(socket, requestId, false, session, meta, "HOST_ONLY");
       return;
     }
+    if (session.state === "cancelled" && session.lastCancelRequestId === requestId) {
+      this.sendCoopActionResult(socket, requestId, true, session, meta);
+      return;
+    }
+    if (Number.isInteger(message.expectedVersion) && message.expectedVersion !== session.version) {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "STALE_VERSION");
+      return;
+    }
     if (session.state === "completed" || session.state === "cancelled") {
       this.sendCoopActionResult(socket, requestId, false, session, meta, "SESSION_CLOSED");
       return;
@@ -1020,6 +1047,7 @@ export class PocketWorldRoom {
       if (!current || current.sessionId !== session.sessionId) return null;
       current.state = "cancelled";
       current.updatedAt = Date.now();
+      current.lastCancelRequestId = requestId;
       current.version += 1;
       await txn.put(COOP_SESSION_KEY, current);
       return current;
