@@ -13,9 +13,12 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
 
   it('keeps the entire Heartroot crown, trunk, roots and waterfall footprint inside camera culling bounds',()=>{
     const bounds=getWorldTreeHeroRenderBounds(1000,800);
-    expect(bounds).toEqual({left:852.16,top:537.92,right:1147.84,bottom:840.32});
-    expect(bounds.right-bounds.left).toBe(WORLD_TREE_HERO_ART_BOUNDS.width*WORLD_TREE_HERO_DISPLAY_SCALE);
-    expect(bounds.bottom-bounds.top).toBe(WORLD_TREE_HERO_ART_BOUNDS.height*WORLD_TREE_HERO_DISPLAY_SCALE);
+    expect(bounds.left).toBeCloseTo(852.16,8);
+    expect(bounds.top).toBeCloseTo(537.92,8);
+    expect(bounds.right).toBeCloseTo(1147.84,8);
+    expect(bounds.bottom).toBeCloseTo(840.32,8);
+    expect(bounds.right-bounds.left).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.width*WORLD_TREE_HERO_DISPLAY_SCALE,8);
+    expect(bounds.bottom-bounds.top).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.height*WORLD_TREE_HERO_DISPLAY_SCALE,8);
   });
 
   it('uses the exact Heartroot display scale for alternate camera-culling bounds',()=>{
@@ -25,8 +28,11 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(getWorldTreeHeroRenderBounds(1000,800,2))
       .toEqual({left:648,top:176,right:1352,bottom:896});
     // Invalid scales fall back to the same 0.42× bounds used by the renderer.
-    expect(getWorldTreeHeroRenderBounds(1000,800,0))
-      .toEqual({left:852.16,top:537.92,right:1147.84,bottom:840.32});
+    const fallback=getWorldTreeHeroRenderBounds(1000,800,0);
+    expect(fallback.left).toBeCloseTo(852.16,8);
+    expect(fallback.top).toBeCloseTo(537.92,8);
+    expect(fallback.right).toBeCloseTo(1147.84,8);
+    expect(fallback.bottom).toBeCloseTo(840.32,8);
   });
 
   it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {
