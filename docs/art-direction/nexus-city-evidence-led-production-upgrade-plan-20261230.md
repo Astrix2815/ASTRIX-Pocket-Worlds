@@ -97,6 +97,22 @@ Reference: https://phaser.io/oss/docs/phaser/concepts/gameobjects/components
 A GDC level-design roundtable recommends treating environmental art and level design as one language: geometry, lighting, contrast and landmarks should help players understand what an object is and where to go. It also recommends framing a major landmark with secondary forms and using controlled movement to lead the eye. Apply this to entrances, bridges, social hubs, shops and district transitions; decoration density must reinforce the route, not obscure it.
 Reference: https://www.gamedeveloper.com/design/gdc-2018-level-design-workshop-an-expert-roundtable-q-a
 
+### District planning, route hierarchy and landmarks
+A recent isometric-city-art design article argues that routes, plazas, rivers and zoning are part of visual composition: main routes need a stronger hierarchy, neighborhood streets should feed into those routes, and plazas should make important destinations feel intentional. It also recommends differentiating zones through silhouette and density—not colour alone—and placing recognizable landmarks at composition anchors.
+Reference: https://sunstrikestudios.com/en/blog/isometric-city-builder-art/
+
+For this 120×120 city, the immediate application is:
+- Define a readable civic spine from the Central Atrium to the districts; make each branch visibly terminate at a destination rather than disappearing into grass.
+- Use different path widths/material treatment for main avenues, neighborhood lanes and garden paths, while retaining the current one-cell logical walkability contract.
+- Build neighborhoods as coherent blocks around a small number of hero buildings; don't scatter unrelated houses at the edges of a camera view.
+- Anchor each district with a landmark visible from its approach. Verify that camera framing includes the landmark and the entrance/route that leads to it.
+- Let the central plaza, market forecourt, riverside bridge/landing, observatory terrace and woodland clearing each have a different spatial rhythm.
+- Treat the river as a continuous town-shaping boundary: bridges, docks, walks and water-edge planting must align visually with existing walkable crossings.
+
+### A living town needs readable resident activity
+The official Gourdlets press kit describes residents entering buildings and doing everyday activities such as fishing, reading, camping and resting, alongside day/night and customizable weather. Those are useful product-level comparison points: residents should visibly belong to the spaces around them, not just be sprites scattered across grass. ASTRIX already has resident routines, social interactions and activity systems; the art pass must make those systems visible through workplace clusters, social seating, home approaches and habitat-specific wildlife. Do not copy Gourdlets characters, art, map or UI.
+Reference: https://press.futurefriendsgames.com/gourdlets
+
 ### Modular architecture without visual repetition
 A 2022 open-access study on modular game-environment architecture highlights consistent grid/measurements, planning modular kits early, and using asset variations plus level design to reduce art fatigue. For ASTRIX, use shared construction rules for wall/roof/foundation/door/window/trim interfaces, but keep each of the 20 buildings' silhouette and signature details individually authored. Modular standards should make pieces fit; they should not collapse the city into repeated buildings.
 Reference: https://www.sciencedirect.com/science/article/pii/S1875952121000732
