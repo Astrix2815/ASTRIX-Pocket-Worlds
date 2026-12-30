@@ -59,6 +59,12 @@ test("tools/list exposes the four bridge tools and provider profile options", as
   assert.deepEqual(schema.agent_profile.enum,
     ["lite", "standard", "max", "flex", "max-medium", "max-high", "max-extra", "max-ultra"]);
   assert.equal(schema.llm_profile.maxLength, 128);
+  assert.deepEqual(body.result.tools[0]._meta.securitySchemes, [
+    { type: "oauth2", scopes: ["mcp:read", "mcp:write"] }
+  ]);
+  assert.deepEqual(body.result.tools[1]._meta.securitySchemes, [
+    { type: "oauth2", scopes: ["mcp:read"] }
+  ]);
 });
 
 test("Manus dispatch fails closed when its API key is absent", async () => {
