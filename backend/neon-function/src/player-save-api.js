@@ -1582,7 +1582,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     next.worldSystems = recordNexusSkillAward(next.worldSystems, skillAward);
   }
   if (next.schemaVersion === 8 && next.worldSystems &&
-      ["city-buy-stock", "city-sell-stock", "city-order", "city-craft"].includes(action.action) &&
+      ["city-buy-stock", "city-sell-stock", "city-sell-crafted", "city-order", "city-craft"].includes(action.action) &&
       typeof action.buildingId === "string") {
     next.worldSystems = recordNexusDailyShopVisit(next.worldSystems, action.buildingId, cityDayKey(new Date(next.worldClock?.worldTimeMs ?? townNow.getTime())));
   }
