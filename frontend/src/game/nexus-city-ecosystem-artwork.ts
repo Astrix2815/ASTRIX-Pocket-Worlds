@@ -42,7 +42,11 @@ function ecoPixel(g:Phaser.GameObjects.Graphics,c:number,x:number,y:number,w:num
   g.fillStyle(c,a);g.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,Math.max(2,Math.round(w/2)*2),Math.max(2,Math.round(h/2)*2));
 }
 function ecoOval(g:Phaser.GameObjects.Graphics,c:number,x:number,y:number,w:number,h:number,a=1):void{
-  g.fillStyle(c,a);g.fillEllipse(x,y,w,h);
+  const rx=w/2,ry=h/2;g.fillStyle(c,a);
+  for(let row=-ry;row<ry;row+=2){const n=(row+1)/ry;const span=rx*Math.sqrt(Math.max(0,1-n*n));
+    const left=Math.round((x-span)/2)*2,right=Math.round((x+span)/2)*2;
+    g.fillRect(left,Math.round((y+row)/2)*2,Math.max(2,right-left),2);
+  }
 }
 /** Deterministic, 2px-grid outdoor dressing. Visual-only; never affects navigation. */
 export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:string,x:number,y:number,identity=''):boolean{
