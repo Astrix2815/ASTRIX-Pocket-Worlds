@@ -2481,7 +2481,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   }
 
   // Capture each district at a real playable camera position, not just the spawn tile.
-  const districtShots=NEXUS_CITY_PREVIEW_DISTRICTS.map((district)=>({
+  const districtShots=NEXUS_CITY_REVIEW_CAPTURE_TARGETS.map((district)=>({
     name:district.id,x:district.x,y:district.y,via:district.via
   }));
   for (const district of districtShots) {
