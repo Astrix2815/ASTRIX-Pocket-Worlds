@@ -1,6 +1,10 @@
 const REPOSITORY = "Astrix2815/ASTRIX-Pocket-Worlds";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const MAX_PROMPT_LENGTH = 20000;
+const PROVIDER_SECRET_NAMES = {
+  manus: "MAUS_API_KEY",
+  openhands: "OPENHAND_API_KEY"
+};
 
 const TOOLS = [
   {
@@ -84,20 +88,24 @@ async function dispatch(provider, args, env) {
   ].join("\n");
 
   if (provider === "manus") {
-    if (!env.MANUS_API_KEY) throw new Error("MANUS_API_KEY is not configured.");
+    const secretName = PROVIDER_SECRET_NAMES.manus;
+    const apiKey = env[secretName];
+    if (!apiKey) throw new Error(secretName + " is not configured.");
     const data = await providerRequest("https://api.manus.ai/v2/task.create", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-manus-api-key": env.MANUS_API_KEY },
+      headers: { "content-type": "application/json", "x-manus-api-key": apiKey },
       body: JSON.stringify({ message: { content: task }, locale: "en", interactive_mode: false })
     });
     return { provider, task_id: data.task_id, status: "submitted", task_url: data.task_url, share_url: data.share_url };
   }
 
   if (provider === "openhands") {
-    if (!env.OPENHANDS_API_KEY) throw new Error("OPENHANDS_API_KEY is not configured.");
+    const secretName = PROVIDER_SECRET_NAMES.openhands;
+    const apiKey = env[secretName];
+    if (!apiKey) throw new Error(secretName + " is not configured.");
     const data = await providerRequest("https://app.all-hands.dev/api/v1/app-conversations", {
       method: "POST",
-      headers: { authorization: "Bearer " + env.OPENHANDS_API_KEY, "content-type": "application/json" },
+      headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" },
       body: JSON.stringify({
         initial_message: { content: [{ type: "text", text: task }] },
         selected_repository: REPOSITORY
@@ -116,20 +124,24 @@ async function dispatch(provider, args, env) {
 async function status(provider, taskId, env) {
   if (!safeText(taskId, 200)) throw new Error("Invalid task_id.");
   if (provider === "manus") {
-    if (!env.MANUS_API_KEY) throw new Error("MANUS_API_KEY is not configured.");
+    const secretName = PROVIDER_SECRET_NAMES.manus;
+    const apiKey = env[secretName];
+    if (!apiKey) throw new Error(secretName + " is not configured.");
     const url = new URL("https://api.manus.ai/v2/task.listMessages");
     url.searchParams.set("task_id", taskId);
     url.searchParams.set("order", "desc");
     url.searchParams.set("limit", "10");
     return { provider, task_id: taskId, ...(await providerRequest(url, {
-      headers: { "x-manus-api-key": env.MANUS_API_KEY }
+      headers: { "x-manus-api-key": apiKey }
     })) };
   }
   if (provider === "openhands") {
-    if (!env.OPENHANDS_API_KEY) throw new Error("OPENHANDS_API_KEY is not configured.");
+    const secretName = PROVIDER_SECRET_NAMES.openhands;
+    const apiKey = env[secretName];
+    if (!apiKey) throw new Error(secretName + " is not configured.");
     const url = new URL("https://app.all-hands.dev/api/v1/app-conversations");
     url.searchParams.set("ids", taskId);
-    const data = await providerRequest(url, { headers: { authorization: "Bearer " + env.OPENHANDS_API_KEY } });
+    const data = await providerRequest(url, { headers: { authorization: "Bearer " + apiKey } });
     return { provider, task_id: taskId, conversation: Array.isArray(data) ? data[0] || null : data };
   }
   throw new Error("Unsupported provider.");
