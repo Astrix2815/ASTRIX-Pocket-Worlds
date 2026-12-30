@@ -7,7 +7,9 @@
  * Callers must pause the clock when the game is hidden, closed or paused; this
  * module deliberately has no offline catch-up mechanism.
  */
-export const WORLD_CLOCK_SCHEMA_VERSION = 1 as const;
+export const WORLD_CLOCK_SCHEMA_VERSION = 2 as const;
+export const WORLD_CLOCK_SERVER_HEARTBEAT_INTERVAL_MS = 5_000;
+export const WORLD_CLOCK_SERVER_MAX_TICK_GAP_MS = 10_000;
 export const NEXUS_CITY_UTC_OFFSET_MINUTES = 7 * 60;
 export const WORLD_CLOCK_REAL_MS_PER_GAME_MINUTE = 1_000;
 export const WORLD_CLOCK_GAME_MS_PER_REAL_SECOND = 60_000;
@@ -29,6 +31,8 @@ export interface WorldClockState {
   /** Unconsumed real milliseconds, always in the inclusive range 0..999. */
   realMsRemainder: number;
   paused: boolean;
+  /** Server-stamped heartbeat instant; null until the first authenticated sync. */
+  serverSyncAt: string | null;
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -50,12 +54,44 @@ export function isValidWorldClockState(value: unknown): value is WorldClockState
       (value.realMsRemainder as number) < 0 ||
       (value.realMsRemainder as number) >= WORLD_CLOCK_REAL_MS_PER_GAME_MINUTE ||
       typeof value.paused !== 'boolean' ||
+      !(value.serverSyncAt === null ||
+        (typeof value.serverSyncAt === 'string' &&
+         Number.isFinite(Date.parse(value.serverSyncAt)) &&
+         new Date(value.serverSyncAt).toISOString() === value.serverSyncAt)) ||
       Object.keys(value).some((key) =>
         key !== 'schemaVersion' && key !== 'worldTimeMs' &&
-        key !== 'realMsRemainder' && key !== 'paused')) {
+        key !== 'realMsRemainder' && key !== 'paused' && key !== 'serverSyncAt')) {
     return false;
   }
   return true;
+}
+
+function isValidLegacyWorldClockState(value: unknown): value is {
+  schemaVersion: 1; worldTimeMs: number; realMsRemainder: number; paused: boolean;
+} {
+  return isPlainRecord(value) && value.schemaVersion === 1 &&
+    Number.isSafeInteger(value.worldTimeMs) &&
+    Math.abs(value.worldTimeMs as number) <= WORLD_CLOCK_MAX_DATE_MS &&
+    Number.isSafeInteger(value.realMsRemainder) &&
+    (value.realMsRemainder as number) >= 0 &&
+    (value.realMsRemainder as number) < WORLD_CLOCK_REAL_MS_PER_GAME_MINUTE &&
+    typeof value.paused === 'boolean' &&
+    Object.keys(value).every((key) =>
+      ['schemaVersion', 'worldTimeMs', 'realMsRemainder', 'paused'].includes(key));
+}
+
+export function migrateWorldClockState(value: unknown): WorldClockState {
+  if (isValidWorldClockState(value)) return { ...value };
+  if (isValidLegacyWorldClockState(value)) {
+    return {
+      schemaVersion: WORLD_CLOCK_SCHEMA_VERSION,
+      worldTimeMs: value.worldTimeMs,
+      realMsRemainder: value.realMsRemainder,
+      paused: value.paused,
+      serverSyncAt: null
+    };
+  }
+  throw new Error('World clock state is invalid or unsupported.');
 }
 
 export function createWorldClockAtTownDate(
@@ -78,7 +114,8 @@ export function createWorldClockAtTownDate(
     schemaVersion: WORLD_CLOCK_SCHEMA_VERSION,
     worldTimeMs: townWallTime - NEXUS_CITY_UTC_OFFSET_MINUTES * 60_000,
     realMsRemainder: 0,
-    paused: false
+    paused: false,
+    serverSyncAt: null
   };
 }
 
@@ -101,8 +138,7 @@ export function parseWorldClock(serialized: string): WorldClockState {
   } catch {
     throw new Error('World clock state contains invalid JSON.');
   }
-  if (!isValidWorldClockState(parsed)) throw new Error('World clock state is invalid or unsupported.');
-  return { ...parsed };
+  return migrateWorldClockState(parsed);
 }
 
 export function serializeWorldClock(clock: WorldClockState): string {
@@ -111,7 +147,8 @@ export function serializeWorldClock(clock: WorldClockState): string {
     schemaVersion: WORLD_CLOCK_SCHEMA_VERSION,
     worldTimeMs: clock.worldTimeMs,
     realMsRemainder: clock.realMsRemainder,
-    paused: clock.paused
+    paused: clock.paused,
+    serverSyncAt: clock.serverSyncAt
   });
 }
 
