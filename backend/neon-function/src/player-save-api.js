@@ -1659,8 +1659,8 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
   if (!validated.ok || document.schemaVersion !== 8) {
     return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before online resident interactions." };
   }
-  if (!isPlainObject(action) || !["gift", "reply"].includes(action.type) ||
-      !SOCIAL_RESIDENT_IDS.includes(action.residentId)) {
+  if (!isPlainObject(action) || !["gift", "reply", "claim-daily-social"].includes(action.type) ||
+      (action.type !== "claim-daily-social" && !SOCIAL_RESIDENT_IDS.includes(action.residentId))) {
     return { ok: false, status: 400, code: "INVALID_SOCIAL_ACTION", message: "Choose a valid resident interaction." };
   }
 
@@ -1677,6 +1677,41 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
   const currentDaily = state.dailyInteractions.townDate === townDate
     ? state.dailyInteractions
     : { townDate, repliesUsed: {}, giftedFriendIds: [] };
+  if (action.type === "claim-daily-social") {
+    if (Object.keys(action).some((key) => key !== "type")) {
+      return { ok: false, status: 400, code: "INVALID_DAILY_SOCIAL_CLAIM", message: "This daily reward request is invalid." };
+    }
+    const distinctResidents = new Set([
+      ...Object.keys(currentDaily.repliesUsed),
+      ...currentDaily.giftedFriendIds
+    ]);
+    if (distinctResidents.size < 3) {
+      return { ok: false, status: 409, code: "DAILY_SOCIAL_MISSION_INCOMPLETE", message: "Interact with three different residents before claiming this reward." };
+    }
+    const claimId = "quest-daily-social-" + townDate;
+    if (state.completedQuestIds.includes(claimId)) {
+      return { ok: false, status: 409, code: "DAILY_SOCIAL_REWARD_ALREADY_CLAIMED", message: "You have already claimed today's social reward." };
+    }
+    if (state.seeds > 9_998) {
+      return { ok: false, status: 409, code: "STAR_SEEDS_CAP_REACHED", message: "Make room in your Star Seed pouch before claiming this reward." };
+    }
+    next.friendAdventure = {
+      ...state,
+      seeds: state.seeds + 2,
+      completedQuestIds: [...state.completedQuestIds, claimId].slice(-512),
+      dailyInteractions: currentDaily
+    };
+    next.updatedAt = now.toISOString();
+    const claimValidation = validatePlayerSaveDocument(next);
+    if (!claimValidation.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: claimValidation.message };
+    return {
+      ok: true,
+      document: JSON.parse(claimValidation.serialized),
+      message: "Daily social reward claimed: +2 Star Seeds.",
+      townDate,
+      bondGain: 0
+    };
+  }
   const friendship = { ...state.friendship };
   const existingConversation = next.npcChat.conversations[action.residentId];
   const priorCanonicalBond = Math.min(20, Math.max(
@@ -1776,7 +1811,9 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
 }
 
 function isValidPlayerSocialAction(action) {
-  if (!isPlainObject(action) || !SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
+  if (!isPlainObject(action)) return false;
+  if (action.type === "claim-daily-social") return exactKeys(action, ["type"]);
+  if (!SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
   if (action.type === "gift") {
     return exactKeys(action, ["type", "residentId", "giftId"]) &&
       SOCIAL_GIFTS.some((gift) => gift.id === action.giftId);
