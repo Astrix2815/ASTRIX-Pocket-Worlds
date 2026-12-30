@@ -625,8 +625,9 @@
       "name": "Aster",
       "sourceFile": "npc_sheet_49_input_file_48.png",
       "bodyArchetype": "petite",
-      "status": "provisional-order-role-match",
-      "reviewNote": "Source sheet 49 depicts a fruit/harvest gatherer rather than the rooftop astronomer; correct source still required."
+      "status": "provisional-runtime-blocked",
+      "reviewNote": "Source identity does not match the canonical resident role; excluded from runtime until a verified existing source is identified.",
+      "runtimePreviewEligible": false
     },
     {
       "id": "npc_velvet",
@@ -689,8 +690,9 @@
       "name": "Orbit",
       "sourceFile": "npc_sheet_54_input_file_53.png",
       "bodyArchetype": "tall",
-      "status": "provisional-order-role-match",
-      "reviewNote": "Source sheet 54 depicts a bottle-and-tool workshop character rather than the observatory mechanic; correct source still required."
+      "status": "provisional-runtime-blocked",
+      "reviewNote": "Source identity does not match the canonical resident role; excluded from runtime until a verified existing source is identified.",
+      "runtimePreviewEligible": false
     },
     {
       "id": "npc_marina",
@@ -739,8 +741,9 @@
       "name": "Postmark",
       "sourceFile": "npc_sheet_58_input_file_57.png",
       "bodyArchetype": "standard",
-      "status": "provisional-order-role-match",
-      "reviewNote": "Source sheet 58 depicts a garden keeper rather than the keeper of lost letters; correct source still required."
+      "status": "provisional-runtime-blocked",
+      "reviewNote": "Source identity does not match the canonical resident role; excluded from runtime until a verified existing source is identified.",
+      "runtimePreviewEligible": false
     },
     {
       "id": "npc_echo",
