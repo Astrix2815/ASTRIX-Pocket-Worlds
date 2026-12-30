@@ -126,7 +126,8 @@ export function createDefaultWorldClock(now = new Date()): WorldClockState {
     schemaVersion: WORLD_CLOCK_SCHEMA_VERSION,
     worldTimeMs: now.getTime(),
     realMsRemainder: 0,
-    paused: false
+    paused: false,
+    serverSyncAt: null
   };
 }
 
