@@ -27,6 +27,8 @@ class Settings:
     manus_api_key: str = ""
     openhands_api_key: str = ""
     manus_agent_profile: str = "lite"
+    remote_agent_timeout_seconds: int = 240
+    remote_agent_poll_interval_seconds: int = 8
 
     @property
     def github_enabled(self) -> bool:
@@ -122,4 +124,6 @@ def get_settings() -> Settings:
             in {"lite", "standard", "max", "flex", "max-medium", "max-high", "max-extra", "max-ultra"}
             else "lite"
         ),
+        remote_agent_timeout_seconds=max(30, min(int(os.getenv("NEXUS_AI_REMOTE_AGENT_TIMEOUT_SECONDS", "240")), 600)),
+        remote_agent_poll_interval_seconds=max(2, min(int(os.getenv("NEXUS_AI_REMOTE_AGENT_POLL_INTERVAL_SECONDS", "8")), 20)),
     )
