@@ -170,19 +170,29 @@ async def agents_status() -> dict[str, object]:
             "gemini_research": settings.gemini_enabled,
             "ollama_qwen_engineering": settings.ollama_enabled,
             "ollama_gemma_qa_reviewer": settings.effective_qa_reviewer_model == f"ollama_chat/{settings.ollama_qa_model}",
-            "independent_qa_reviewer": settings.effective_qa_reviewer_model != "unavailable",
+            "independent_qa_reviewer": (
+                settings.effective_qa_reviewer_model != "unavailable"
+                or bool(settings.manus_api_key)
+                or bool(settings.openhands_api_key)
+            ),
             "qa_reviewer_model": settings.effective_qa_reviewer_model,
+            "independent_qa_review_channels": [
+                *([settings.effective_qa_reviewer_model] if settings.effective_qa_reviewer_model != "unavailable" else []),
+                *(["manus"] if settings.manus_api_key else []),
+                *(["openhands"] if settings.openhands_api_key else []),
+            ],
             "openai_qa_reviewer": settings.openai_qa_enabled,
             "paid_openai_enabled": settings.allow_paid_openai and bool(settings.openai_api_key),
             "openai_supervisor_model": settings.effective_supervisor_model.startswith("openai/"),
             "manus_remote_agent": bool(settings.manus_api_key),
             "openhands_remote_agent": bool(settings.openhands_api_key),
+            "remote_agents_read_only": True,
             "manus_agent_profile": settings.manus_agent_profile,
         },
         "note": (
-            "OpenAI Agents SDK is the orchestration framework, not a model provider. "
-            "The default free setup uses Gemini for research/supervision, Qwen via Ollama "
-            "for engineering, and a separate Gemma model via the same Ollama relay for QA. "
+            "Gemini supervises and delegates to configured remote Manus/OpenHands read-only specialists. "
+            "A distinct QA model is reported only when configured; otherwise the remote specialists "
+            "provide independent advisory QA. Qwen/Gemma are optional and require a secure Ollama relay. "
             "Paid OpenAI calls remain disabled unless NEXUS_AI_ALLOW_PAID_OPENAI=true."
         ),
     }
