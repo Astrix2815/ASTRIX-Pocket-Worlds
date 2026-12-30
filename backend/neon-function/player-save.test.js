@@ -1318,7 +1318,7 @@ test("server rejects festival gifts outside the event window, at wrong stations 
   }, "signed-token", "/api/player-save/estate"), env, {
     verifyToken: signedIn,
     createSql: duplicateDatabase.createSql,
-    now: () => new Date("2026-03-20T10:30:00.000Z")
+    now: () => new Date("2026-03-20T03:00:00.000Z")
   });
   assert.equal(duplicate.status, 409);
   assert.equal((await duplicate.json()).code, "CITY_FESTIVAL_ALREADY_CLAIMED");
