@@ -294,8 +294,8 @@ def test_openhands_specialist_waits_for_conversation_and_extracts_assistant_repo
         "services/nexus-ai/app/worker.py",
     ))
 
-    assert captured["payload"]["selected_repository"] == "Astrix2815/ASTRIX-Pocket-Worlds"
-    assert captured["payload"]["selected_branch"] == "main"
+    assert "selected_repository" not in captured["payload"]
+    assert "selected_branch" not in captured["payload"]
     prompt = captured["payload"]["initial_message"]["content"][0]["text"]
     assert "READ-ONLY advisory task" in prompt
     assert "MUST NOT edit" in prompt
@@ -325,3 +325,52 @@ def test_manus_specialist_does_not_auto_confirm_waiting_tasks(monkeypatch):
 
     assert '"status": "waiting_for_user"' in result
     assert "No action was auto-confirmed" in result
+
+
+
+def test_remote_specialist_prompt_redacts_credentials_and_has_no_connector_access():
+    prompt = remote_agents._remote_prompt(
+        "Manus",
+        "Review the API design",
+        "GEMINI_API_KEY=super-secret-value\nAuthorization: Bearer bearer-secret-value",
+    )
+    assert "super-secret-value" not in prompt
+    assert "bearer-secret-value" not in prompt
+    assert "GEMINI_API_KEY=[REDACTED]" in prompt
+    assert "Bearer [REDACTED]" in prompt
+    assert "No repository, GitHub connector, browser" in prompt
+    assert "MUST NOT" in prompt
+
+
+def test_gemini_supervisor_registers_remote_tools_without_falling_back_to_self_as_qa():
+    from dataclasses import replace
+    from app.agents import build_agents
+
+    settings = replace(
+        make_settings(),
+        ollama_base_url="",
+        ollama_api_key="",
+        openai_api_key="",
+        allow_paid_openai=False,
+    )
+    research, engineering, qa_reviewer, supervisor = build_agents(settings)
+
+    assert research is not None
+    assert engineering is None
+    assert qa_reviewer is None
+    assert supervisor is not None
+    tool_names = {tool.name for tool in supervisor.tools}
+    assert "ask_manus_specialist" in tool_names
+    assert "ask_openhands_specialist" in tool_names
+    assert "ask_independent_qa_review" not in tool_names
+
+
+def test_gemini_is_not_reported_as_its_own_independent_qa_model():
+    settings = make_settings(
+        ollama_base_url="",
+        ollama_api_key="",
+        openai_api_key="",
+        allow_paid_openai=False,
+    )
+    assert settings.effective_supervisor_model == "gemini/gemini-3.8-flash"
+    assert settings.effective_qa_reviewer_model == "unavailable"
