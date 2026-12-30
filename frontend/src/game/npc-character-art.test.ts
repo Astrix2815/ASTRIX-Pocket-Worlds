@@ -266,7 +266,7 @@ describe('NPC character-sheet runtime art', () => {
   });
 
   it('flags visual source-to-roster mismatches without changing stable NPC identifiers', () => {
-    expect(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS).toHaveLength(9);
+    expect(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS).toEqual(['npc_aster','npc_orbit','npc_postmark']);
     for(const id of NPC_CHARACTER_ART_MAPPING_REVIEW_IDS){
       expect(getNpcCharacterArtSheet(id)?.id).toBe(id);
       expect(getNpcCharacterArtMappingReview(id)).toContain('owner confirmation');
