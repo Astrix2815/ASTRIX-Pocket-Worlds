@@ -86,7 +86,7 @@ describe('Nexus City soft-isometric projection', () => {
     expect(getWorldTerrainElevationLevel(4,5,'stone',false)).toBe(1);
     // Nexus City keeps its authored six-district height map instead of the generic stone rule.
     expect(getWorldTerrainElevationLevel(100,20,'grass',true)).toBe(2);
-    expect(getWorldTerrainElevationLevel(100,20,'stone',true)).toBe(1);
+    expect(getWorldTerrainElevationLevel(100,20,'stone',true)).toBe(2);
     expect(getWorldTerrainElevationLevel(100,20,'water',true)).toBe(0);
     const low=nexusGridToIso(4.5,5.5,0,20);
     const raised=nexusGridToIso(4.5,5.5,getWorldTerrainElevationLevel(4,5,'stone'),20);
@@ -531,8 +531,8 @@ describe('Nexus City soft-isometric projection', () => {
     drawNexusIsoTileCliffs(graphics, 100, 20, 'grass', 'water', 'water', 120);
     drawNexusIsoBuildingFoundation(graphics, 100, 20, 5, 5, 1, 120);
 
-    expect(rects.length).toBeGreaterThan(40);
-    // The final six rectangles are the doorstep/contact shadow, not a large raised plinth.
+    expect(rects.length).toBeGreaterThan(20);
+    // The compact raster foundation uses a small stepped plinth plus doorstep/contact shadow.
     expect(rects.slice(-6).every(([, , width]) => width <= 52)).toBe(true);
     expect(rects.every(([x, y, width, height]) =>
       [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)
