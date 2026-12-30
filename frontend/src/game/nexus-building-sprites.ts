@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 import { createNexusCityInteriorCanvas, getNexusCityInteriorArtKey } from './nexus-city-interior-art';
@@ -30,7 +31,7 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
 ]);
 
 /** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
-export const NEXUS_CITY_BUILDING_DISPLAY_SCALE = 0.84;
+export const NEXUS_CITY_BUILDING_DISPLAY_SCALE = NEXUS_CITY_VISUAL_SCALE.buildingFit;
 
 export function getNexusCityBuildingDisplayScale(
   sourceWidth:number,
@@ -80,8 +81,8 @@ export function getNexusCityBuildingTextureKey(id: string): string | undefined {
 
 export type NexusCityBuildingArtMode = 'raster' | 'code';
 
-export const NEXUS_CITY_TREE_DISPLAY_SCALE=1.38;
-export const NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE=1.52;
+export const NEXUS_CITY_TREE_DISPLAY_SCALE=NEXUS_CITY_VISUAL_SCALE.tree;
+export const NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE=NEXUS_CITY_VISUAL_SCALE.woodlandTree;
 export function getNexusCityTreeFixtureDisplayScale(fixtureId:string):number{
   return fixtureId.startsWith('woods-tree-')
     ? NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE

@@ -35,10 +35,10 @@ describe('Nexus City soft-isometric projection', () => {
     expect(NEXUS_2_5D_STYLE.tileHeight).toBe(32);
     expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
     expect(NEXUS_2_5D_STYLE.pixelStep).toBe(2);
-    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(12);
+    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(20);
     expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
-    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.125);
-    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.625);
+    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.45);
+    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.9);
   });
 
   it('projects adjacent logical cells onto 2:1 diamond axes', () => {
@@ -52,30 +52,32 @@ describe('Nexus City soft-isometric projection', () => {
     expect(south.y - origin.y).toBe(16);
   });
 
-  it('raises only Observatory Hill and leaves the five town districts on level ground', () => {
+  it('raises all six authored districts into visible 2.5D terraces without changing logical cells', () => {
     expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(2);
     expect(getNexusCityElevationLevel(106, 20, 'stone')).toBe(1);
-    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(0);
-    expect(getNexusCityElevationLevel(65, 20, 'stone')).toBe(0);
-    expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(0);
+    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(2);
+    expect(getNexusCityElevationLevel(65, 20, 'stone')).toBe(1);
+    expect(getNexusCityElevationLevel(68, 68, 'grass')).toBe(2);
     expect(getNexusCityElevationLevel(20, 100, 'sand')).toBe(0);
-    expect(getNexusCityElevationLevel(60, 60, 'stone')).toBe(0);
+    expect(getNexusCityElevationLevel(14, 102, 'sand')).toBe(1);
+    expect(getNexusCityElevationLevel(100, 100, 'grass')).toBe(2);
+    expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(0);
     expect(getNexusCityElevationLevel(0, 0, 'grass')).toBe(0);
     expect(getNexusCityElevationLevel(100, 20, 'water')).toBe(0);
     const low = nexusGridToIso(100, 20, 0);
     const raised = nexusGridToIso(100, 20, 2);
     expect(low.x).toBe(raised.x);
-    expect(low.y - raised.y).toBe(24);
+    expect(low.y - raised.y).toBe(40);
     const halfHeight = nexusGridToIso(100, 20, 0.5);
-    expect(low.y - halfHeight.y).toBe(6);
+    expect(low.y - halfHeight.y).toBe(10);
   });
 
-  it('uses one compact two-tier Observatory terrace instead of six wide contour bands', () => {
+  it('uses stepped crowns and broad lower terraces instead of leaving five districts flat', () => {
     const outer = getNexusCityElevationLevel(106, 20, 'grass');
     const inner = getNexusCityElevationLevel(102, 20, 'grass');
     expect(outer).toBe(1);
     expect(inner).toBe(2);
-    expect(getNexusCityElevationLevel(107,20,'grass')).toBe(0);
+    expect(getNexusCityElevationLevel(110,20,'grass')).toBe(0);
     expect(Number.isInteger(outer)).toBe(true);
     expect(Number.isInteger(inner)).toBe(true);
     expect(getNexusCityElevationLevel(100,20,'water')).toBe(0);
@@ -294,14 +296,26 @@ describe('Nexus City soft-isometric projection', () => {
       const detail=getNexusIsoGrassGroundDetail(x,y);
       if(detail)counts.set(detail,(counts.get(detail)??0)+1);
     }
-    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(1300);
-    expect(counts.get('meadow-tuft')??0).toBeLessThan(1420);
-    expect(counts.get('fern-patch')??0).toBeGreaterThan(410);
-    expect(counts.get('fern-patch')??0).toBeLessThan(490);
-    expect(counts.get('moss-patch')??0).toBeGreaterThan(420);
-    expect(counts.get('moss-patch')??0).toBeLessThan(510);
-    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(210);
-    expect(counts.get('wildflower-bed')??0).toBeLessThan(280);
+    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(700);
+    expect(counts.get('meadow-tuft')??0).toBeLessThan(850);
+    expect(counts.get('fern-patch')??0).toBeGreaterThan(600);
+    expect(counts.get('fern-patch')??0).toBeLessThan(750);
+    expect(counts.get('moss-patch')??0).toBeGreaterThan(800);
+    expect(counts.get('moss-patch')??0).toBeLessThan(950);
+    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(300);
+    expect(counts.get('wildflower-bed')??0).toBeLessThan(450);
+    const adjacentPatchCells={fern:0,moss:0,flowers:0};
+    for(let y=0;y<120;y++)for(let x=0;x<119;x++){
+      const current=getNexusIsoGrassGroundDetail(x,y);
+      if(current&&current===getNexusIsoGrassGroundDetail(x+1,y)){
+        if(current==='fern-patch')adjacentPatchCells.fern++;
+        else if(current==='moss-patch')adjacentPatchCells.moss++;
+        else if(current==='wildflower-bed')adjacentPatchCells.flowers++;
+      }
+    }
+    expect(adjacentPatchCells.fern).toBeGreaterThan(200);
+    expect(adjacentPatchCells.moss).toBeGreaterThan(250);
+    expect(adjacentPatchCells.flowers).toBeGreaterThan(80);
     expect(getNexusIsoGrassGroundDetail(-1,0)).toBeUndefined();
     expect(getNexusIsoGrassGroundDetail(120,120)).toBeUndefined();
     expect(getNexusIsoGrassGroundDetail(31,48)).toBe(getNexusIsoGrassGroundDetail(31,48));
@@ -384,7 +398,7 @@ describe('Nexus City soft-isometric projection', () => {
       'meadow-clover','market-leaf','atrium-crystal',
       'observatory-star','riverside-reeds','woods-moss'
     ])expect(counts.get(accent)??0,accent+' must occur in its district').toBeGreaterThan(5);
-    for(const count of counts.values())expect(count).toBeGreaterThan(20);
+    for(const count of counts.values())expect(count).toBeGreaterThan(40);
     expect(getNexusIsoDistrictGroundAccent(100,100)).toBe(
       getNexusIsoDistrictGroundAccent(100,100)
     );

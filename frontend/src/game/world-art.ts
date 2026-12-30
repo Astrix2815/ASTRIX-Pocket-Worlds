@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { quantizePixelColor } from './pixel-art-palette';
 import type { DecorationType, TileType } from '../core/world';
 import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
@@ -97,16 +98,30 @@ export function getCityFixtureAmbientMotion(type: CityFixtureType): CityFixtureA
   return CITY_FIXTURE_AMBIENT_MOTION[type];
 }
 export const WORLD_TREE_HERO_ART_BOUNDS = Object.freeze({width:704,height:720,canopyWidth:680,rootWidth:520} as const);
+/**
+ * Render Heartroot as a clear town landmark without letting its raw 704×720
+ * source drawing swallow the player, gateways or the surrounding plaza.
+ * Its art bounds remain unchanged; only the projected presentation is scaled.
+ */
+export const WORLD_TREE_HERO_DISPLAY_SCALE = NEXUS_CITY_VISUAL_SCALE.heartroot;
 
 export interface WorldTreeHeroRenderBounds {left:number;top:number;right:number;bottom:number;}
-/** Full canopy-to-buttress footprint, anchored at the tree's root point. */
-export function getWorldTreeHeroRenderBounds(centerX:number,centerY:number):WorldTreeHeroRenderBounds{
-  const lowerExtent=96;
-  const topExtent=WORLD_TREE_HERO_ART_BOUNDS.height-lowerExtent;
+/** Scaled canopy-to-buttress footprint, anchored at the tree's root point. */
+export function getWorldTreeHeroRenderBounds(
+  centerX:number,
+  centerY:number,
+  displayScale:number = WORLD_TREE_HERO_DISPLAY_SCALE
+):WorldTreeHeroRenderBounds{
+  const scale=Number.isFinite(displayScale)&&displayScale>0
+    ? Math.min(1,displayScale)
+    : WORLD_TREE_HERO_DISPLAY_SCALE;
+  const lowerExtent=96*scale;
+  const topExtent=(WORLD_TREE_HERO_ART_BOUNDS.height-96)*scale;
+  const width=WORLD_TREE_HERO_ART_BOUNDS.width*scale;
   return {
-    left:centerX-WORLD_TREE_HERO_ART_BOUNDS.width/2,
+    left:centerX-width/2,
     top:centerY-topExtent,
-    right:centerX+WORLD_TREE_HERO_ART_BOUNDS.width/2,
+    right:centerX+width/2,
     bottom:centerY+lowerExtent
   };
 }

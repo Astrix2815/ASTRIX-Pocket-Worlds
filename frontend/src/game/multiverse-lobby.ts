@@ -219,15 +219,53 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'market-tree-10',type:'tree',x:90,y:6 },
   { id:'riverside-tree-11',type:'tree',x:6,y:90 },
   { id:'observatory-tree-12',type:'tree',x:116,y:6 },
-  { id:'nexus-world-tree',type:'world-tree',x:40,y:80 },
-  { id:'world-tree-songbird',type:'songbird',x:32,y:72 },
-  { id:'world-tree-bird-nest',type:'bird-nest',x:48,y:68 },
-  { id:'world-tree-butterfly-a',type:'butterfly',x:30,y:84 },
-  { id:'world-tree-butterfly-b',type:'butterfly',x:50,y:84 },
-  { id:'world-tree-squirrel',type:'squirrel',x:48,y:88 },
+  // Heartroot belongs to the Central Atrium. Keep the stable fixture IDs,
+  // but bring its grounded base into the plaza camera neighborhood.
+  { id:'nexus-world-tree',type:'world-tree',x:68,y:68 },
+  { id:'world-tree-songbird',type:'songbird',x:68,y:56 },
+  { id:'world-tree-bird-nest',type:'bird-nest',x:74,y:60 },
+  { id:'world-tree-butterfly-a',type:'butterfly',x:62,y:78 },
+  { id:'world-tree-butterfly-b',type:'butterfly',x:78,y:78 },
+  { id:'world-tree-squirrel',type:'squirrel',x:72,y:72 },
   { id:'meadow-rabbit',type:'rabbit',x:20,y:30 },
   { id:'riverside-pond-fish',type:'pond-fish',x:20,y:108 },
   { id:'woods-firefly-cluster',type:'firefly-cluster',x:104,y:100 },
+
+  // Heartroot's small wish garden keeps the landmark connected to the civic
+  // square; all of these are visual-only fixtures and do not block navigation.
+  { id:'heartroot-bench-west',type:'bench',x:52,y:68 },
+  { id:'heartroot-bench-east',type:'bench',x:78,y:68 },
+  { id:'heartroot-planter-west',type:'planter',x:56,y:76 },
+  { id:'heartroot-planter-east',type:'planter',x:72,y:78 },
+  { id:'heartroot-flower-bed-west',type:'flower-bed',x:56,y:56 },
+  { id:'heartroot-flower-bed-east',type:'flower-bed',x:78,y:56 },
+  { id:'heartroot-lantern-north',type:'star-lantern',x:64,y:48 },
+  { id:'heartroot-wish-sign',type:'sign',x:68,y:78 },
+  { id:'heartroot-garden-rock',type:'mossy-stone',x:52,y:76 },
+
+  // Market Street gains small street furniture at the shop approaches rather
+  // than another broad strip of paved ground.
+  { id:'market-west-awning-lamp',type:'lamp',x:44,y:20 },
+  { id:'market-east-awning-lamp',type:'lamp',x:76,y:20 },
+  { id:'market-front-bench-west',type:'bench',x:52,y:36 },
+  { id:'market-front-bench-east',type:'bench',x:68,y:36 },
+  { id:'market-courtyard-herbs',type:'herb-patch',x:56,y:12 },
+
+  // Meadow Homes, Riverside, Observatory and Woods receive recognisable
+  // rest/garden/biome pockets while preserving their current resident anchors.
+  { id:'meadow-courtyard-bench',type:'bench',x:20,y:58 },
+  { id:'meadow-garden-planter-east',type:'planter',x:32,y:58 },
+  { id:'meadow-wildflower-border',type:'flower-bed',x:20,y:12 },
+  { id:'riverside-promenade-bench-north',type:'bench',x:20,y:88 },
+  { id:'riverside-dock-lantern',type:'lamp',x:32,y:104 },
+  { id:'riverside-reed-garden',type:'reeds',x:12,y:96 },
+  { id:'observatory-step-lantern-west',type:'lamp',x:96,y:40 },
+  { id:'observatory-step-lantern-east',type:'lamp',x:108,y:40 },
+  { id:'observatory-overlook-planter',type:'planter',x:108,y:56 },
+  { id:'woods-mushroom-clearing-west',type:'mushroom-cluster',x:92,y:116 },
+  { id:'woods-mossy-log',type:'fallen-log',x:104,y:84 },
+  { id:'woods-firefly-lantern',type:'star-lantern',x:116,y:108 },
+
   // A light canopy layer in the other districts breaks up long green corridors.
   // These fixtures are visual-only and do not move residents or building footprints.
   { id:'meadow-tree-west-edge',type:'tree',x:2,y:24 },

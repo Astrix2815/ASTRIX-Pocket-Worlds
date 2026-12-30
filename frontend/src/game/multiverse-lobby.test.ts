@@ -184,6 +184,34 @@ describe('Nexus City world template', () => {
     expect(buildings).toEqual(blueprints);
   });
 
+  it('centres the scaled Heartroot in the Central Atrium and gives each district its own gathering details',()=>{
+    const heartroot=NEXUS_CITY_FIXTURES.find((fixture)=>fixture.id==='nexus-world-tree');
+    expect(heartroot).toMatchObject({type:'world-tree',x:68,y:68});
+    expect(heartroot!.x).toBeGreaterThanOrEqual(40);
+    expect(heartroot!.x).toBeLessThan(80);
+    expect(heartroot!.y).toBeGreaterThanOrEqual(40);
+    expect(heartroot!.y).toBeLessThan(80);
+
+    const heartrootGarden=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.id.startsWith('heartroot-'));
+    expect(heartrootGarden).toHaveLength(9);
+    expect(heartrootGarden.every((fixture)=>fixture.x>=40&&fixture.x<80&&fixture.y>=40&&fixture.y<80)).toBe(true);
+    expect(NEXUS_CITY_FIXTURES.find((fixture)=>fixture.id==='world-tree-songbird')).toMatchObject({x:68,y:56});
+    expect(NEXUS_CITY_FIXTURES.find((fixture)=>fixture.id==='world-tree-bird-nest')).toMatchObject({x:74,y:60});
+
+    const districtDetails=[
+      ['market-',5],['meadow-',3],['riverside-',3],['observatory-',3],['woods-',3]
+    ] as const;
+    for(const [prefix,minimum] of districtDetails){
+      expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.id.startsWith(prefix)).length).toBeGreaterThanOrEqual(minimum);
+    }
+
+    const world=createMultiverseLobbyWorld();
+    // Fixtures are still renderer-only: no saved world decorations or collision data change.
+    expect(world.decorations.some((item)=>item.id.startsWith('heartroot-'))).toBe(false);
+    expect(world.width).toBe(120);
+    expect(world.height).toBe(120);
+  });
+
   it('keeps the civic atrium open and distributes all twenty buildings into coherent district clusters',()=>{
     const world=createMultiverseLobbyWorld();
     const buildings=world.decorations.filter((item)=>item.id.startsWith('city-building-'));
@@ -279,7 +307,7 @@ describe('Nexus City world template', () => {
     // so they enrich the scene without changing pathfinding or player/NPC collision.
     expect(world.decorations.some((item)=>addedGardenFixtureIds.has(item.id))).toBe(false);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
-    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(3);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(5);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
     const allTreeFixtures=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='tree');
     expect(allTreeFixtures).toHaveLength(24);

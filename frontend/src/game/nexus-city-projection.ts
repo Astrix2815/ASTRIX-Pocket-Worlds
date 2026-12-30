@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { TileType } from '../core/world';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 /** Display projection only; saved data and navigation remain on the 32px grid. */
 export const NEXUS_2_5D_STYLE = Object.freeze({
@@ -8,12 +9,12 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
   tileWidth: 64,
   tileHeight: 32,
   pixelStep: 2,
-  elevationStepPx: 12,
+  elevationStepPx: NEXUS_CITY_VISUAL_SCALE.elevationStepPx,
   maximumElevationLevels: 2,
-  foundationDepthPx: 12,
-  lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8 }),
-  desktopZoom: 1.125,
-  mobileZoom: 0.625
+  foundationDepthPx: 16,
+  lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 8, shadowOffsetY: 10 }),
+  desktopZoom: NEXUS_CITY_VISUAL_SCALE.desktopCameraZoom,
+  mobileZoom: NEXUS_CITY_VISUAL_SCALE.mobileCameraZoom
 } as const);
 
 export interface NexusIsoPoint { x: number; y: number; }
@@ -49,7 +50,7 @@ export function getNexusIsoDistrictArtZone(cellX:number,cellY:number):NexusIsoDi
   return 'meadow-homes';
 }
 
-/** Stable, low-density ground motifs. Reeds are eligible only beside existing water. */
+/** Stable district motifs use deliberate cluster rates; reeds stay beside existing water. */
 export function getNexusIsoDistrictGroundAccent(
   cellX:number,
   cellY:number,
@@ -59,14 +60,12 @@ export function getNexusIsoDistrictGroundAccent(
   if(!zone)return undefined;
   const seed=hashCell(cellX,cellY);
   switch(zone){
-    // Roughly double the old one-in-64 frequency so each identity motif is
-    // visible in a normal camera view without carpeting the entire district.
-    case 'meadow-homes': return (seed&31)===9?'meadow-clover':undefined;
-    case 'market-street': return (seed&31)===27?'market-leaf':undefined;
-    case 'central-atrium': return (seed&31)===19?'atrium-crystal':undefined;
-    case 'observatory-hill': return (seed&31)===9?'observatory-star':undefined;
-    case 'riverside-district': return hasWaterEdge&&(seed&7)===1?'riverside-reeds':undefined;
-    case 'whispering-woods': return (seed&15)===1?'woods-moss':undefined;
+    case 'meadow-homes': return (seed&15)===9?'meadow-clover':undefined;
+    case 'market-street': return (seed&15)===11?'market-leaf':undefined;
+    case 'central-atrium': return (seed&15)===3?'atrium-crystal':undefined;
+    case 'observatory-hill': return (seed&15)===13?'observatory-star':undefined;
+    case 'riverside-district': return hasWaterEdge&&(seed&3)===1?'riverside-reeds':undefined;
+    case 'whispering-woods': return (seed&7)===1?'woods-moss':undefined;
   }
 }
 
@@ -97,7 +96,11 @@ export function nexusGridToIso(
   };
 }
 
-/** Observatory Hill is the only raised district; the five town districts stay on a calm shared meadow plane. */
+/**
+ * Six distinct soft-isometric terraces give every district readable height.
+ * They affect rendering only: navigation, walkability and saved cell positions
+ * remain on the original 32px grid. Water always stays at level zero.
+ */
 export function getNexusCityElevationLevel(
   cellX: number,
   cellY: number,
@@ -105,12 +108,27 @@ export function getNexusCityElevationLevel(
 ): number {
   if (!Number.isFinite(cellX) || !Number.isFinite(cellY) || tile === 'water') return 0;
 
-  // Keep the observatory as a compact raised landmark, not a broad plateau:
-  // two small terraces frame the orrery while preserving the surrounding meadow.
-  // A 12px step keeps the exposed faces readable without forming tall green walls.
-  const distance = Math.hypot((cellX - 100) / 12, (cellY - 20) / 12);
-  if (distance <= 0.22) return 2;
-  if (distance <= 0.55) return 1;
+  const terraces = [
+    { centerX: 100, centerY: 20, radiusX: 12, radiusY: 12, crown: 0.24, edge: 0.78 }, // Observatory
+    { centerX: 68, centerY: 68, radiusX: 12, radiusY: 10, crown: 0.22, edge: 0.88 }, // Central Atrium
+    { centerX: 60, centerY: 20, radiusX: 13, radiusY: 9, crown: 0.20, edge: 0.82 }, // Market
+    { centerX: 20, centerY: 22, radiusX: 13, radiusY: 11, crown: 0.22, edge: 0.82 }, // Meadow
+    { centerX: 100, centerY: 100, radiusX: 13, radiusY: 13, crown: 0.24, edge: 0.90 } // Woods
+  ] as const;
+
+  for (const terrace of terraces) {
+    const distance = Math.hypot(
+      (cellX - terrace.centerX) / terrace.radiusX,
+      (cellY - terrace.centerY) / terrace.radiusY
+    );
+    if (distance <= terrace.crown) return 2;
+    if (distance <= terrace.edge) return 1;
+  }
+
+  // The Riverside pond has a shallow raised natural bank; its water cells
+  // remain level zero so the shoreline and creek read as lower terrain.
+  const riverbank = Math.hypot((cellX - 8.5) / 6.2, (cellY - 102) / 9.0);
+  if (riverbank <= 1.15) return 1;
   return 0;
 }
 
@@ -303,11 +321,17 @@ export function getNexusIsoGrassGroundDetail(
   cellY:number
 ):NexusIsoGrassGroundDetail|undefined{
   if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
-  const seed=hashCell(cellX,cellY);
-  if((seed&63)===0x25)return 'wildflower-bed'; // 1/64 cells: connected flower groups
-  if((seed&31)===0x13)return 'fern-patch';     // 1/32 cells: broad fern fans
-  if((seed&31)===0x07)return 'moss-patch';     // 1/32 cells: low moss islands
-  if((seed&7)===0x03)return 'meadow-tuft';     // 1/8 cells: short, sparse meadow blades
+  // 8×8 macro-cells create connected beds instead of independent scattered pixels.
+  const blockX=Math.floor(cellX/8),blockY=Math.floor(cellY/8);
+  const patchSeed=hashCell(blockX,blockY);
+  const centerX=1+((patchSeed>>>8)%6),centerY=1+((patchSeed>>>13)%6);
+  const dx=Math.abs((cellX%8)-centerX),dy=Math.abs((cellY%8)-centerY);
+  const roll=patchSeed%100;
+  if(roll<12&&dx+dy<=2)return 'wildflower-bed';
+  if(roll>=12&&roll<27&&((dx<=2&&dy<=1)||(dx<=1&&dy<=2)))return 'fern-patch';
+  if(roll>=27&&roll<45&&dx<=2&&dy<=2&&dx+dy<=3)return 'moss-patch';
+  const tuftSeed=hashCell(cellX+509,cellY+701);
+  if((tuftSeed&15)===0)return 'meadow-tuft';
   return undefined;
 }
 
@@ -644,7 +668,7 @@ export function drawNexusIsoTileTop(
     const seasonalPlantPalette:readonly [number,number,number]=season==='autumn'
       ? [0x75583b,0xa77e3e,0xd7aa5c]
       : season==='winter'
-        ? [0x657d63,0x9aa889,0xd0d9c4]
+        ? [0x657d63,0x9aa889,0xb7c5a8]
         : season==='spring'
           ? [0x46734a,0x77a95f,0xc1d78a]
           : [0x436f43,0x6d9b52,0xa5c978];
@@ -654,15 +678,17 @@ export function drawNexusIsoTileTop(
 
     if(detail==='meadow-tuft'){
       // A wider, irregular five-blade clump reads as grass at gameplay zoom.
-      const x=centerX-13+offsetX,y=centerY-6+offsetY;
-      pixel(graphics,dark,x+2,y+8,18,2,0.52);
-      pixel(graphics,mid,x,y+4,4,6,0.86);
-      pixel(graphics,mid,x+4,y+1,4,9,0.90);
-      pixel(graphics,light,x+8,y-2,4,12,0.92);
-      pixel(graphics,mid,x+12,y+1,4,9,0.90);
-      pixel(graphics,light,x+16,y+4,4,6,0.82);
-      pixel(graphics,leafLight,x+6,y,2,4,0.90);
-      pixel(graphics,leafLight,x+14,y+2,2,4,0.86);
+      const x=centerX-20+offsetX,y=centerY-7+offsetY;
+      // A broad low clump with uneven leaf heights and connected ground cover.
+      pixel(graphics,dark,x+2,y+11,26,4,0.50);
+      pixel(graphics,mid,x,y+7,6,7,0.88);
+      pixel(graphics,leaf,x+4,y+3,6,11,0.92);
+      pixel(graphics,light,x+9,y+1,5,13,0.92);
+      pixel(graphics,mid,x+14,y+4,6,10,0.90);
+      pixel(graphics,leafLight,x+19,y+7,5,7,0.84);
+      pixel(graphics,leaf,x+23,y+9,5,5,0.86);
+      pixel(graphics,leafLight,x+8,y+5,2,4,0.86);
+      pixel(graphics,leafLight,x+17,y+7,2,4,0.82);
     }else if(detail==='fern-patch'){
       // Two layered fern fans share a dark root and broad, stepped leaflets.
       const x=centerX-16+offsetX,y=centerY-7+offsetY;
