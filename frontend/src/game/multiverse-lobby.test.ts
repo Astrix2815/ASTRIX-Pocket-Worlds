@@ -194,6 +194,7 @@ describe('Nexus City world template', () => {
 
   it('adds ten visual-only house fronts to tighten five neighbourhoods without changing the canonical building or save layout',()=>{
     const infill=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='residential-house');
+    expect(NEXUS_CITY_FIXTURES).toHaveLength(219);
     expect(infill).toHaveLength(10);
     expect(new Set(infill.map(fixture=>fixture.id)).size).toBe(10);
     const districtCounts={
