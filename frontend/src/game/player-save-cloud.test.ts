@@ -199,4 +199,44 @@ describe("PlayerSaveCloudClient", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it('sends only a typed WorldClock action and accepts a server-stamped save response', async () => {
+    const payloadSave = {
+      schemaVersion: 8,
+      worldClock: {
+        schemaVersion: 2,
+        worldTimeMs: 1_798_600_000_000,
+        realMsRemainder: 0,
+        paused: false,
+        serverSyncAt: "2026-12-30T01:00:00.000Z"
+      }
+    };
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save/world-clock");
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion: 7,
+        action: { type: "tick" }
+      });
+      return response({
+        ok: true, save: payloadSave, version: 8,
+        updatedAt: "2026-12-30T01:00:00.000Z", message: "Town clock synchronized."
+      });
+    });
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "signed-jwt", fetcher);
+    const result = await client.syncWorldClock(7, "tick");
+    expect(result.version).toBe(8);
+    expect(result.save).toEqual(payloadSave);
+  });
+
+  it('rejects invalid client WorldClock actions and malformed server confirmations', async () => {
+    const fetcher = vi.fn(async () => response({
+      ok: true, save: {}, version: 3,
+      updatedAt: "2026-12-30T01:00:00.000Z", message: "ok"
+    }));
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "token", fetcher);
+    await expect(client.syncWorldClock(2, 'warp' as never)).rejects.toThrow(/invalid/i);
+    expect(fetcher).not.toHaveBeenCalled();
+    await expect(client.syncWorldClock(2, "tick")).resolves.toMatchObject({ version: 3 });
+  });
+
 });
