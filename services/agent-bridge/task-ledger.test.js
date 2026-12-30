@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TaskLedger } from "./task-ledger.js";
+import { TaskLedger } from "./src/task-ledger.js";
 
 class MemoryStorage {
   constructor() { this.values = new Map(); this.tail = Promise.resolve(); }
