@@ -192,6 +192,36 @@ describe('Nexus City world template', () => {
     expect(buildings).toEqual(blueprints);
   });
 
+  it('adds ten visual-only house fronts to tighten five neighbourhoods without changing the canonical building or save layout',()=>{
+    const infill=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='residential-house');
+    expect(infill).toHaveLength(10);
+    expect(new Set(infill.map(fixture=>fixture.id)).size).toBe(10);
+    const districtCounts={
+      meadow:infill.filter(fixture=>fixture.id.startsWith('meadow-')).length,
+      market:infill.filter(fixture=>fixture.id.startsWith('market-')).length,
+      observatory:infill.filter(fixture=>fixture.id.startsWith('observatory-')).length,
+      riverside:infill.filter(fixture=>fixture.id.startsWith('riverside-')).length,
+      woods:infill.filter(fixture=>fixture.id.startsWith('forest-')).length
+    };
+    expect(districtCounts).toEqual({meadow:2,market:2,observatory:2,riverside:2,woods:2});
+    const world=createMultiverseLobbyWorld();
+    expect(world.width).toBe(120);
+    expect(world.height).toBe(120);
+    expect(world.schemaVersion).toBe(1);
+    expect(world.decorations.filter(item=>item.id.startsWith('city-building-'))).toHaveLength(20);
+    // These small street-front houses render as fixed fixtures only: they do
+    // not become saved decorations or collision blockers.
+    for(const fixture of infill){
+      expect(fixture.x).toBeGreaterThanOrEqual(0);
+      expect(fixture.x).toBeLessThan(world.width);
+      expect(fixture.y).toBeGreaterThanOrEqual(0);
+      expect(fixture.y).toBeLessThan(world.height);
+      expect(world.decorations.some(item=>item.id===fixture.id)).toBe(false);
+      expect(isAvatarCellWalkable(world,{x:fixture.x,y:fixture.y}),fixture.id+' must remain a walkable visual anchor').toBe(true);
+    }
+    expect(NEXUS_CITY_SPAWN).toEqual({x:65,y:65});
+  });
+
   it('centres the scaled Heartroot in the Central Atrium and gives each district its own gathering details',()=>{
     const heartroot=NEXUS_CITY_FIXTURES.find((fixture)=>fixture.id==='nexus-world-tree');
     expect(heartroot).toMatchObject({type:'world-tree',x:68,y:68});

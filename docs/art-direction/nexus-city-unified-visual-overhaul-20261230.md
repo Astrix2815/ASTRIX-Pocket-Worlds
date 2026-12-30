@@ -4,12 +4,12 @@
 
 The artwork source tree contains 183 raster image files with 140 unique Git blob contents; 28 groups are exact-content duplicates in legacy/public paths. The source set includes 72 numbered character sheets, 8 additional named NPC PNG sheets, 20 resident reference sheets, 20 Magnific resident sheets, 26 city source atlases, 10 runtime/reference art sheets and eight PixAI building source sheets. These are source/reference files, not 183 independent in-game sprites.
 
-The current city runtime covers 80 canonical residents with 128×128, 26-frame rigs. 35 reviewed source rigs are loaded directly; 45 residents still use the native identity renderer pending source-mapping approval. The city has 20 stable building IDs and 209 visual-only fixed fixtures. More files are not needed before the existing art library is fitted, scaled and placed consistently.
+The current city runtime covers 80 canonical residents with 128×128, 26-frame rigs. 35 reviewed source rigs are loaded directly; 45 residents still use the native identity renderer pending source-mapping approval. The city has 20 stable, interior-bearing building IDs and 219 visual-only fixed fixtures, including 10 compact secondary house fronts used only to close neighbourhood gaps. More files are not needed before the existing art library is fitted, scaled and placed consistently.
 
 ## One presentation contract
 
 - The canonical visible resident/player body height is 84 screen-world pixels. Source rigs keep the (64,116) foot pivot and exclude the transparent 14px head margin (102px visible body); native characters are authored at 28px; imported avatars use their 108px crop height. All resolve to 84px.
-- Desktop camera zoom is 1.45 and mobile zoom is 0.90. Projection metadata reads the same values as the live camera.
+- Desktop camera zoom is 1.20 and mobile zoom is 0.70. Projection metadata reads the same values as the live camera.
 - Heartroot is reduced to 0.30× so it remains a landmark without dwarfing residents.
 - Building texture fitting uses the same helper in both the building-art module and Play renderer; the separate renderer formula is removed.
 - Small garden props, utility fixtures, trees, woodland trees and Heartroot each use explicit scale tokens. Scaling stays around established ground anchors.
@@ -17,11 +17,11 @@ The current city runtime covers 80 canonical residents with 128×128, 26-frame r
 
 ## Soft-isometric 2.5D terrain
 
-The 32px logical navigation grid remains unchanged. The display is a 64×32 diamond projection, with a 16px per-level vertical step, maximum two levels, 2px pixel-art snapping, ground-contact depth sorting, upper-left lighting and visible side faces at height transitions. The six districts now have their own stepped terrain crowns/terraces; Riverside water remains level zero while its natural bank is raised. Paths, actors, buildings and fixtures use the same projected ground-point function, so their display heights stay aligned without moving saved world coordinates.
+The 32px logical navigation grid remains unchanged. The display is a 64×32 diamond projection, with a 20px per-level vertical step, maximum two levels, 2px pixel-art snapping, ground-contact depth sorting, upper-left lighting and visible side faces at height transitions. The six districts now have their own stepped terrain crowns/terraces; Riverside water remains level zero while its natural bank is raised. Paths, actors, buildings and fixtures use the same projected ground-point function, so their display heights stay aligned without moving saved world coordinates.
 
 ## Density and composition
 
-Ground dressing favors connected plant clusters rather than isolated specks: meadow tufts occur more often, with fern/moss patches and connected flower beds layered over seasonal grass. District-specific flora signatures appear more frequently, with reeds constrained to water edges. Existing fixture artwork is displayed at a larger, explicit gameplay scale, including garden props and utility pieces.
+Ground dressing favors connected plant clusters rather than isolated specks: meadow tufts occur more often, with fern/moss patches and connected flower beds layered over seasonal grass. District-specific flora signatures appear more frequently, with reeds constrained to water edges. Existing fixture artwork is displayed at a larger, explicit gameplay scale, including garden props and utility pieces. Ten small, code-drawn residential fronts now infill the Meadow, Market, Observatory, Riverside and Woods blocks (two per district); they reuse the established district building-family painter and remain visual-only, leaving the 20 canonical interiors and collision grid unchanged.
 
 ## Compatibility and review boundary
 

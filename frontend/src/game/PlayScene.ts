@@ -93,6 +93,8 @@ function getNexusCityProceduralFixtureDisplayScale(type:string):number {
     case 'wildflower-island': case 'clover-patch': case 'berry-bush':
     case 'cattails': case 'lily-pad': case 'fallen-log': case 'flower-arch':
       return NEXUS_CITY_VISUAL_SCALE.fixtureSmall;
+    case 'residential-house':
+      return 0.72;
     case 'bench': case 'lamp': case 'sign': case 'fountain': case 'notice-board':
     case 'cafe-table': case 'star-lantern': case 'astral-crystal': case 'astral-orrery':
     case 'songbird': case 'butterfly': case 'rabbit': case 'squirrel': case 'pond-fish':

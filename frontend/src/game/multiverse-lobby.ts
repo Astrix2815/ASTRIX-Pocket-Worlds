@@ -623,7 +623,21 @@ export function createMultiverseDestinationWorld(gatewayId:string):WorldDocument
 
   const residentPositions:ReadonlyArray<readonly [number,number]>=[
     [20,18],[44,18],[20,32],[44,32]
-  ];
+  
+  // Compact visual-only infill closes the oversized gaps between canonical
+  // landmarks. Each small house uses the district's existing architectural
+  // family; it does not add collision, save records or new interior IDs.
+  { id:'meadow-townhouse-row-01', type:'residential-house', x:16, y:6 },
+  { id:'meadow-townhouse-row-02', type:'residential-house', x:16, y:34 },
+  { id:'market-workshop-row-01', type:'residential-house', x:52, y:27 },
+  { id:'market-workshop-row-02', type:'residential-house', x:68, y:27 },
+  { id:'observatory-rowhouse-01', type:'residential-house', x:96, y:2 },
+  { id:'observatory-rowhouse-02', type:'residential-house', x:96, y:34 },
+  { id:'riverside-inn-row-01', type:'residential-house', x:37, y:102 },
+  { id:'riverside-inn-row-02', type:'residential-house', x:37, y:110 },
+  { id:'forest-cabin-row-01', type:'residential-house', x:99, y:86 },
+  { id:'forest-cabin-row-02', type:'residential-house', x:99, y:112 }
+];
   definition.primaryNpcIds.forEach((npcId,index)=>{
     const [x,y]=residentPositions[index]!;
     addDecoration(world,'destination-'+gatewayId+'-'+npcId,npcId,x,y);
