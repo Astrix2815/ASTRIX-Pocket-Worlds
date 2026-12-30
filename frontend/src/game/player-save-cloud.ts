@@ -1,3 +1,5 @@
+import { isWorldCharacterId } from "./world-characters";
+
 export interface CloudPlayerSaveSnapshot<TSave = unknown> {
   save: TSave | null;
   version: number;
@@ -170,7 +172,7 @@ export class PlayerSaveCloudClient {
           : action.type === "reply"
             ? !["listen", "cheer", "joke"].includes(action.replyId)
             : true) ||
-        !/^npc_[a-z0-9_-]{1,64}$/.test(action.residentId)) {
+        !isWorldCharacterId(action.residentId)) {
       throw new RangeError("Online resident action is invalid.");
     }
     const payload = await this.request<CloudPlayerEstateResult<TSave> & { townDate: string; bondGain: number }>(
