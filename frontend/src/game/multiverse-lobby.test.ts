@@ -90,9 +90,17 @@ describe('offline Multiverse gateway destination previews',()=>{
     expect(createMultiverseDestinationWorld('not-a-game')).toBeNull();
   });
 
-  it('marks only the five locally playable game gateways plus the existing Storybook preview as ready',()=>{
+  it('keeps incomplete game destination previews closed until their full worlds pass release QA',()=>{
     const ready=MULTIVERSE_GATEWAYS.filter(item=>item.destinationReady).map(item=>item.id).sort();
-    expect(ready).toEqual(['endfield','genshin','hsr','storybook','wuwa','zzz'].sort());
+    expect(ready).toEqual(['storybook']);
+    const gameGateways=MULTIVERSE_GATEWAYS.filter(item=>item.zone==='game');
+    expect(gameGateways.map(item=>item.id).sort()).toEqual([...MULTIVERSE_DESTINATION_IDS].sort());
+    expect(gameGateways.every(item=>item.destinationReady===false)).toBe(true);
+    // The lightweight prototypes remain available to automated world tests,
+    // but they must not be advertised or launched as completed destinations.
+    for(const id of MULTIVERSE_DESTINATION_IDS){
+      expect(createMultiverseDestinationWorld(id)).not.toBeNull();
+    }
   });
 });
 
