@@ -1,123 +1,113 @@
 # AI agent collaboration and GitHub handoff
 
-This repository uses GitHub as the shared task ledger. External agents do not share memory or automatically coordinate merely because they sign in with the same GitHub account. A task is assigned only after the selected service acknowledges it, and completed only after its output is independently checked.
+GitHub is the shared task ledger for ASTRIX Pocket Worlds. Signing in to an AI service with GitHub or ChatGPT does not by itself authorize that service to read this repository, dispatch a coding session, or open a PR. Treat a service as connected only after its own repository permission flow succeeds; treat a task as assigned only after an acknowledgement/session exists.
 
-## Non-negotiable project rules
+## Project guardrails
 
-- Read AGENTS.md and the current open issues/PRs before changing code.
-- Work only on a dedicated branch and open a pull request. Never push to main, merge, deploy, or change production settings.
-- Do not duplicate work. This repository has a substantial existing PR backlog.
-- One agent owns one bounded task and explicit paths. Do not let two agents edit the same files concurrently.
+- Read \`AGENTS.md\` and the current open issues/PRs before changing code. This repository has a large existing PR backlog; do not create duplicate feature work.
+- One agent owns one bounded task and explicit paths. Never let two agents edit the same paths concurrently.
+- Work on a dedicated branch and open a PR. Never push to \`main\`, merge, deploy, or change production settings.
 - Preserve player saves, world IDs, asset IDs, migrations and deployed data.
-- For frontend code PRs run npm run typecheck, npm test and npm run build from frontend/. Run relevant backend/Worker/browser tests when the changed subsystem requires them.
-- Report actual commands and outcomes. Never claim a test passed unless it was run.
-- No paid API, paid credits, new local model, model download, WhatsApp link, phone number or heavy local software. Stop and report a blocker if a service requires payment, a paid API key or an unexpected identity requirement.
+- For frontend code PRs run \`npm run typecheck\`, \`npm test\` and \`npm run build\` from \`frontend/\`; run relevant backend/Worker/browser tests when needed.
+- Report only tests actually executed. A green CI run does not replace visual review, live-account tests or data-safety checks.
+- No paid API, paid credits, new local model, model download, WhatsApp, phone verification or heavy local software. Stop if a service requires any of these.
 - Never put tokens, passwords, OAuth secrets, database URLs, player data or private uploads in issues, comments, prompts, logs or commits.
 
-## Current connection facts
+## Connection status as last checked
 
-A provider sign-in is not proof that it can access this repository.
-
-| Tool/service | Known state | Evidence still required |
+| Service | Known state | What remains unverified |
 | --- | --- | --- |
-| ChatGPT GitHub connector | Connected; this session can read the repo and has admin/push permissions through the connector | A GitHub read/write action and returned repository result |
-| Devin | Owner reported signing in with ChatGPT | Connect GitHub in Devin Settings > Connections; allow this repo in Settings > Repositories; verify a /devin command is acknowledged on a PR |
-| Manus | Owner reported signing in with GitHub | Connect the Manus GitHub connector and allow only this repo; verify it can read the repo and return a branch/PR |
-| OpenHands Cloud | Owner reported signing in with GitHub | In the repo picker choose + Add GitHub Repos, select this repo and Install & Authorize; verify an @openhands issue comment receives a session acknowledgement |
-| CodeBuddy at codebuddy.ai | Owner reported signing in with GitHub | Verify browser Agent Mode can open this repo and create a branch/PR; GitHub sign-in alone does not prove repository write access |
-| Tencent WorkBuddy | Separate product from CodeBuddy | Do not treat it as the codebuddy.ai account. Only add it if the owner separately chooses WorkBuddy and configures its GitHub connector |
+| ChatGPT GitHub connector | Connected to this repo; this session verified repository read/write/admin permission | External services are not automatically connected through this connector |
+| Devin | Owner reported logging in through ChatGPT. A \`/devin review\` test comment was posted on PR #183 | No Devin bot acknowledgement/session was visible at last check. GitHub PR comment triggers are documented in the Devin Enterprise guide; do not assume they are available on a self-serve account |
+| Manus | Owner reported signing in with GitHub | GitHub Connector must be enabled in Manus and this repository explicitly allowed in GitHub App authorization. No Manus session/branch/PR has yet been verified |
+| OpenHands Cloud | Owner reported signing in with GitHub. An \`@openhands\` test comment was posted on Issue #184 | No OpenHands acknowledgement/session was visible at last check. Confirm the OpenHands GitHub App is installed for this repository |
+| CodeBuddy (\`codebuddy.ai\`) | Owner reported signing in with GitHub | Official Agent Mode quickstart requires CodeBuddy IDE installed and a local project opened. Because this project uses a no-new-software rule, CodeBuddy is currently blocked for coding work unless the user's actual browser app offers a separate documented browser-only repository agent. No such capability is verified |
+| Tencent WorkBuddy | Separate product from CodeBuddy | Not part of the four accounts confirmed by the owner; do not conflate it with CodeBuddy or add it without explicit choice |
 
-## Connect each agent to this repository
+## Manus — cloud GitHub connector
 
-### Manus
+Manus is the best candidate here for browser-only GitHub task work, subject to repository authorization and the account's available plan/quota.
 
 1. Open https://manus.im/connectors/github.
-2. In Manus, open Connectors, choose GitHub and connect the GitHub account.
-3. On GitHub's authorization screen, select only Astrix2815/ASTRIX-Pocket-Worlds when repository selection is offered.
-4. Start a task by selecting this repository or pasting the relevant GitHub Issue URL.
-5. Ask Manus to work on a dedicated branch and open a PR to the exact base branch in the Issue. Explicitly forbid direct pushes to main.
-6. Optional: configure a Manus GitHub-triggered automation for pull request opened, restricted to this repository and a review label. Test it once before routine use.
+2. In Manus, open **Connectors** → **GitHub** → **Connect**.
+3. On GitHub's authorization screen, allow only \`Astrix2815/ASTRIX-Pocket-Worlds\` if repository-level selection is offered. If the app already has broad access, use **Configure** to restrict it.
+4. Start a Manus task, select the repository from the GitHub menu, and paste the GitHub Issue URL.
+5. Use the task prompt below. Ask for a dedicated branch and PR; Manus has write access and could push directly if instructed to.
+6. Verify a Manus session and its resulting branch/PR in GitHub. A sign-in or connector badge alone is not proof of a task being dispatched.
 
-Task instruction:
+Task prompt:
 
-> Work only on the task in [Issue URL]. Read AGENTS.md and current open PRs first. Use a new branch from the exact base branch in the Issue. Do not push to main, merge, deploy, change secrets or edit unrelated files. Open a PR and report its URL, branch, head SHA, changed paths, exact test commands/results, limitations and Manus session link. Stop if this requires payment or a paid API.
+> Work only on GitHub Issue [ISSUE URL] in Astrix2815/ASTRIX-Pocket-Worlds. First read AGENTS.md and inspect open issues and PRs for overlap. Use a new branch from the exact base branch stated in the Issue. Never push to main, merge, deploy, alter secrets, change production data, or edit paths outside the Issue scope. Open a draft PR. Report the Manus session URL, branch, head SHA, changed paths, exact tests run and their results, plus any remaining limitations. Stop if the task requires a paid upgrade, paid credits or a paid API.
 
-Manus documents a built-in GitHub connector that can read/write issues and PRs, make code changes on a branch and open PRs. Keep the branch/PR instruction explicit because the connector can also write directly when asked.
+Manus documents a built-in GitHub connector that can read/write code, issues and PRs, work on a branch, and open PRs. It also documents an optional PR-open/ready-for-review automation. Such an automation runs a Manus task, not a GitHub Actions model job. Keep it disabled until a one-off manual test succeeds.
 
-### Devin
-
-1. Open Devin Settings > Connections and connect GitHub.
-2. Open Settings > Repositories and allow only Astrix2815/ASTRIX-Pocket-Worlds.
-3. Open the PR for the bounded task and add a PR comment:
-   - /devin <specific implementation request> to start a Devin session on that PR.
-   - /devin review to request a review.
-4. Confirm Devin replies or provides a session link before treating it as assigned.
-5. Keep one PR to one subsystem and a clearly named file scope.
-
-If the command is not acknowledged, verify the Devin GitHub app has repository access. Do not create a paid API key as a workaround.
-
-### OpenHands Cloud
+## OpenHands Cloud — GitHub issue/PR handoff
 
 1. Open https://app.all-hands.dev/.
-2. In the repository selector, choose + Add GitHub Repos.
-3. Select Astrix2815/ASTRIX-Pocket-Worlds, then Install & Authorize.
-4. Open a GitHub Issue created from the AI Agent Task template.
-5. Add a comment beginning with @openhands, followed by the exact task and base branch.
-6. Verify the bot acknowledgement and session URL. If it cannot access the repo or asks for paid credits, stop and report that rather than silently switching to a paid model.
-7. For follow-up review or questions on a PR, comment @openhands on that PR.
+2. Check the repository selector. If the repo is absent, choose **+ Add GitHub Repos** (or the equivalent repository installation control), select \`Astrix2815/ASTRIX-Pocket-Worlds\`, and authorize the OpenHands GitHub App for that repository.
+3. Create an Issue from \`.github/ISSUE_TEMPLATE/ai-agent-task.yml\`.
+4. Mention \`@openhands\` in the Issue or PR comment with the exact task and base branch. OpenHands documents this comment/label workflow for Cloud.
+5. Wait for an OpenHands acknowledgement/session link. If no response appears, inspect the app's repository selection and GitHub App installation; do not mark the task assigned.
+6. Require a dedicated branch and PR. If free usage is exhausted or a paid credit prompt appears, stop rather than enabling paid usage.
 
-### CodeBuddy (codebuddy.ai)
+The verification test is Issue #184, which asks OpenHands to review Draft PR #183 without touching runtime code, secrets, migrations, player data or production settings.
 
-CodeBuddy and Tencent WorkBuddy are separate products. The owner signed in to CodeBuddy at codebuddy.ai, so this handoff refers to CodeBuddy, not WorkBuddy.
+## Devin — verify account and repository capability first
 
-1. Open the CodeBuddy browser workspace and enter Agent Mode.
-2. Use its GitHub/repository connection or repository import flow if offered, selecting only Astrix2815/ASTRIX-Pocket-Worlds.
-3. Select a dedicated working branch, or ask the agent to create one from the exact Issue base branch.
-4. Paste the Issue URL and task instructions from the template.
-5. Require a PR link, branch, head SHA, changed file list and test results.
-6. If the browser workspace cannot connect to GitHub and create a PR without installing a local IDE/CLI, record "blocked — no supported cloud GitHub handoff verified". Do not install software or introduce another service just to force this connection.
+1. Open https://app.devin.ai/ using the account you already signed into.
+2. Check whether your account exposes **Settings → Connections → GitHub** and a repository allowlist/selection. Connect only this repository if the option is available.
+3. Confirm the repository is actually visible in the Devin workspace/environment; repository indexing alone is not the same as a configured coding environment.
+4. The \`/devin <prompt>\` and \`/devin review\` PR-comment commands are described in Devin's **Enterprise** getting-started documentation. They may not be enabled for an individual/self-serve account. We posted a \`/devin review\` probe on PR #183, but there was no bot acknowledgement/session at the last check. Do not treat that comment as a successful dispatch.
+5. If your account has no cloud session or repository connection path without installing Devin Desktop or paying, record Devin as blocked for this workflow. Do not install extra software or buy a key to work around it.
 
-Published CodeBuddy Agent Mode documentation describes task-based and potentially parallel development in the IDE. That is not by itself evidence of a GitHub issue-comment trigger. Verify the capability shown in the actual account before relying on it.
+For any available Devin web task, use the same Issue URL, exact base branch, branch-only, no-merge and no-deploy restrictions above. Require a session link and PR before counting work as started/completed.
 
-### Tencent WorkBuddy (separate optional product)
+## CodeBuddy at codebuddy.ai — currently blocked by no-install rule
 
-WorkBuddy is not the same as CodeBuddy. Its connector documentation describes third-party services through connectors/MCP; WorkBuddy Enterprise documentation lists GitHub as a supported connector. This is not required for the current four-agent setup. Do not create a fifth account or enterprise configuration unless the owner explicitly chooses it.
+CodeBuddy and Tencent WorkBuddy are separate products. The account the owner mentioned is CodeBuddy at \`codebuddy.ai\`.
 
-## How tasks move through GitHub
+The official CodeBuddy Agent Mode quickstart says CodeBuddy IDE must be installed and a local project opened in the IDE. It describes Agent Mode tasks and parallel tasks in that IDE. It does not establish a browser-only cloud agent that can be dispatched by GitHub Issue or \`@mention\`.
 
-1. Create one Issue using .github/ISSUE_TEMPLATE/ai-agent-task.yml.
-2. Choose one owner agent and define a narrow scope, exact base branch, acceptance criteria and required evidence.
-3. Dispatch using the method for that provider above.
-4. Record the acknowledgement/session URL in the Issue. No acknowledgement means not assigned.
-5. The agent works on its own branch and opens a draft or normal PR.
-6. A second agent may review the PR only after the implementer stops editing the same paths.
-7. ChatGPT checks the exact PR head SHA, diff, tests, CI and scope. Green CI does not replace visual review, live-account testing or data-safety checks.
-8. The owner decides whether to merge. AI agents and automation must not merge or deploy.
+Because the owner does not want additional software installed, do not install CodeBuddy IDE or a CLI. CodeBuddy can join this workflow only if the signed-in website itself presents a documented browser-only GitHub repository connection and branch/PR workflow. Verify that in the account first; otherwise keep it marked **Blocked — local IDE required by published workflow**.
 
-## Status definitions
+## Tencent WorkBuddy is not CodeBuddy
 
-- Not connected — no repository authorization is confirmed.
-- Connected — repository is visible to the agent, but no task has started.
-- Assigned — the agent acknowledged the exact Issue and supplied a session link or equivalent trace.
-- Working — a session is active and/or a task branch has commits.
-- Submitted — a PR exists and identifies its source branch and head SHA.
-- Verified — the PR diff and exact-head checks were independently reviewed.
-- Blocked — the service requires missing permission, payment, a key, unsupported software installation or another unmet prerequisite.
+WorkBuddy is a separate Tencent product with its own connector ecosystem. The owner has not confirmed a WorkBuddy login. Do not replace the CodeBuddy slot with WorkBuddy or ask the owner to create another account unless they explicitly choose to.
 
-A login screenshot, natural-language promise or unverified "working" message is not proof of code delivery.
+## How tasks are assigned and verified
 
-## ChatGPT and connected tools
+1. Create one bounded Issue using \`.github/ISSUE_TEMPLATE/ai-agent-task.yml\`.
+2. Choose exactly one implementation owner and set the exact base branch plus allowed paths.
+3. Send the Issue URL through that service's own integration (Manus task UI, OpenHands Issue comment, or a verified Devin mechanism).
+4. Record the service acknowledgement and session URL in the Issue. No acknowledgement means **not assigned**.
+5. The agent creates a dedicated branch and opens a PR. A second agent may review only after implementation has stopped editing the same paths.
+6. ChatGPT checks the exact head SHA, diff, allowed paths, tests and CI. The owner decides whether to merge.
+7. No agent or automation may merge or deploy.
 
-ChatGPT's GitHub connector is the shared project ledger and can inspect Issues, PRs, diffs, commits and check results. Available Railway and Neon tools can help inspect deployment/database state where authorized; they do not automatically dispatch Manus, Devin, OpenHands or CodeBuddy sessions. Railway cloud-agent/automation calls are not used for this free-only workflow because agent runs can incur workspace costs. Magnific and fal are media-generation tools, not replacements for code agents.
+Status definitions:
 
-The repository already contains a Nexus AI Gateway designed around Gemini plus local Ollama Qwen/Gemma and an optional paid OpenAI route. That is a separate subsystem, not a connection to these four external accounts. Do not silently route tasks through it: the current no-local-model/free-only requirement does not match its documented default setup.
+- **Not connected** — no repository authorization confirmed.
+- **Connected** — repository is visible in the provider, but no task has started.
+- **Assigned** — the provider acknowledges the exact task and exposes a session or trace.
+- **Working** — session is active and/or the agent's task branch has commits.
+- **Submitted** — PR exists and has a source branch and head SHA.
+- **Verified** — exact PR head, diff, tests and scope have been independently checked.
+- **Blocked** — missing permission, paid requirement, unsupported install requirement or another unmet prerequisite.
+
+A login, a comment written by the repository owner, or an unverified "working" message is not proof of external agent activity.
+
+## Existing Nexus AI Gateway is separate
+
+The repository already contains a Nexus AI Gateway and durable task queue, but its documented default setup uses Gemini plus local Ollama Qwen/Gemma; it also includes an optional paid OpenAI route. This is **not** a bridge to the four external SaaS accounts and does not satisfy the owner's current no-local-model/free-only requirements. Do not route external-agent tasks through it or activate Railway agent automations (which may incur workspace costs) without explicit approval.
+
+The ChatGPT GitHub connector can inspect and manage GitHub Issues, branches and PRs. Railway and Neon connectors may be used for authorized read-only deployment/database checks. None of these tools automatically launches Manus, Devin, OpenHands or CodeBuddy sessions.
 
 ## Official provider documentation
 
-- https://manus.im/connectors/github
-- https://help.manus.im/en/articles/12231777-how-can-i-use-manus-connectors
-- https://docs.devin.ai/enterprise/getting-started/get-started
-- https://docs.openhands.dev/openhands/usage/cloud/openhands-cloud
-- https://hub.openhands.dev/blog/introducing-the-openhands-cloud
-- https://www.codebuddy.ai/docs/ide/User-guide/Agent-Mode/Overview
-- https://open.workbuddy.cn/en/docs/connector
+- Manus GitHub connector: https://manus.im/connectors/github
+- OpenHands Cloud getting started: https://docs.openhands.dev/openhands/usage/cloud/openhands-cloud
+- OpenHands Cloud GitHub integration: https://hub.openhands.dev/blog/introducing-the-openhands-cloud
+- Devin Enterprise GitHub integration: https://docs.devin.ai/enterprise/getting-started/get-started
+- Devin Cloud availability/plan notes: https://docs.devin.ai/desktop/devin
+- CodeBuddy Agent Mode quickstart: https://www.codebuddy.ai/docs/ide/User-guide/Agent-Mode/Quickstart
+- Tencent WorkBuddy connector guide: https://open.workbuddy.cn/en/docs/connector
