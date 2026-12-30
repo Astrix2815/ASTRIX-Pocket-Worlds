@@ -840,4 +840,37 @@ describe('versioned player save document', () => {
     expect(storage.getItem(LEGACY_PLAYER_PROFILE_STORAGE_KEY)).toBeNull();
     expect(storage.getItem(LEGACY_STORYBOOK_STORAGE_KEY)).toBeNull();
   });
+  it('migrates WorldClock v1 to v2 without changing the saved town instant', () => {
+    const now = '2026-12-30T01:00:00.000Z';
+    const base = JSON.parse(serializePlayerSave({
+      schemaVersion: 8,
+      updatedAt: now,
+      profile: createDefaultPlayerProfile(),
+      friendAdventure: createDefaultFriendAdventureState(),
+      storybook: createDefaultStorybookProgress(),
+      npcChat: createDefaultNpcChatSave(),
+      inventory: createDefaultInventory(),
+      estate: createDefaultEstateState(),
+      farm: createDefaultFarmState(),
+      worldClock: createDefaultWorldClock(new Date(now)),
+      playerCharacters: createDefaultPlayerCharacterCollection(),
+      activePlayerCharacterId: null,
+      worldSystems: createDefaultNexusWorldSystemsSave()
+    }));
+    base.worldClock = {
+      schemaVersion: 1,
+      worldTimeMs: Date.parse('2026-12-28T20:59:59.000Z'),
+      realMsRemainder: 432,
+      paused: true
+    };
+    const migrated = parsePlayerSave(JSON.stringify(base));
+    expect(migrated.worldClock).toEqual({
+      schemaVersion: 2,
+      worldTimeMs: Date.parse('2026-12-28T20:59:59.000Z'),
+      realMsRemainder: 432,
+      paused: true,
+      serverSyncAt: null
+    });
+  });
+
 });
