@@ -75,7 +75,7 @@ describe('NPC character-sheet runtime art', () => {
     expect(primary.filter(item=>item.status==='visual-qa-reviewed-runtime-map')).toHaveLength(49);
     expect(primary.filter(item=>item.status==='provisional-runtime-blocked').map(item=>item.id).sort()).toEqual(['npc_aster','npc_orbit','npc_postmark']);
   });
-  it('loads all eighty eligible production art sources', () => {
+  it('loads every runtime-eligible art source and excludes the three provisional mappings', () => {
     const eligible = NPC_CHARACTER_ART_SHEETS.filter((sheet) => sheet.runtimePreviewEligible);
     const flagged = NPC_CHARACTER_ART_SHEETS.filter((sheet) => !sheet.runtimePreviewEligible);
     expect(eligible).toHaveLength(77);
