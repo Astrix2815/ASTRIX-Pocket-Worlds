@@ -113,7 +113,9 @@ export function getNexusCityElevationLevel(
     { centerX: 68, centerY: 68, radiusX: 12, radiusY: 10, crown: 0.22, edge: 0.88 }, // Central Atrium
     { centerX: 60, centerY: 20, radiusX: 13, radiusY: 9, crown: 0.20, edge: 0.82 }, // Market
     { centerX: 20, centerY: 22, radiusX: 13, radiusY: 11, crown: 0.22, edge: 0.82 }, // Meadow
-    { centerX: 100, centerY: 100, radiusX: 13, radiusY: 13, crown: 0.24, edge: 0.90 } // Woods
+    { centerX: 100, centerY: 100, radiusX: 13, radiusY: 13, crown: 0.24, edge: 0.90 }, // Woods
+    // Riverside rises gently behind the floodplain; the river and pond stay low.
+    { centerX: 28, centerY: 88, radiusX: 10, radiusY: 12, crown: 0.18, edge: 0.78 } // Riverside bluff
   ] as const;
 
   for (const terrace of terraces) {
