@@ -342,6 +342,10 @@ export class PlayScene extends Phaser.Scene {
     // mutating the saved editor document or creating accidental save changes.
     this.world = copyWorldForPlay(data.world);
     document.documentElement.dataset.worldProjectionMode = this.usesNexusIsoProjection() ? 'isometric' : 'orthographic';
+    document.documentElement.dataset.worldProjectionStyle = this.usesNexusIsoProjection() ? 'astrix-soft-isometric-2.5d' : 'orthographic-editor';
+    document.documentElement.dataset.worldProjectionWorldId = this.world.id;
+    document.documentElement.dataset.worldProjectionWorldSize = `${this.world.width}x${this.world.height}`;
+    document.documentElement.dataset.worldProjectionTileSize = '64x32';
     try {
       this.worldClock = setWorldClockPaused(readPlayerSave(window.localStorage).worldClock, document.hidden);
     } catch {
@@ -1875,6 +1879,8 @@ export class PlayScene extends Phaser.Scene {
     this.avatarNameLabel?.setVisible(false);
     this.playerEmoteLabel?.setVisible(false);
     document.documentElement.dataset.nexusInterior=buildingId;
+    document.documentElement.dataset.nexusInteriorProjection='room-perspective';
+    document.documentElement.dataset.nexusInteriorLayoutKind=layout.kind;
     document.documentElement.dataset.nexusInteriorAvatar=this.activePlayerCharacter
       ? 'player-character'
       : this.avatarTextureKey?'custom':'astrix-default';
@@ -2033,6 +2039,8 @@ export class PlayScene extends Phaser.Scene {
     delete document.documentElement.dataset.nexusInteriorActorHeight;
     delete document.documentElement.dataset.nexusInteriorFacing;
     delete document.documentElement.dataset.nexusInteriorWalkFrame;
+    delete document.documentElement.dataset.nexusInteriorProjection;
+    delete document.documentElement.dataset.nexusInteriorLayoutKind;
     delete document.documentElement.dataset.nexusInteriorUiScale;
     delete document.documentElement.dataset.nexusInteriorCameraZoom;
     delete document.documentElement.dataset.nexusInteriorRoomWidth;
