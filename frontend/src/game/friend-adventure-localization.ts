@@ -331,37 +331,73 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       'Create or upload your Player Save before interacting with residents online.': 'Create or upload your Player Save before interacting with residents online.',
       'Your gift could not be saved online. Please synchronize your Player Save and try again.': 'Your gift could not be saved online. Please synchronize your Player Save and try again.',
       'Your reply could not be saved online. Please synchronize your Player Save and try again.': 'Your reply could not be saved online. Please synchronize your Player Save and try again.',
-      'A newer Player Save already exists. Sync it before interacting with residents.': 'A newer Player Save already exists. Sync it before interacting with residents.'
+      'A newer Player Save already exists. Sync it before interacting with residents.': 'A newer Player Save already exists. Sync it before interacting with residents.',
+      'Daily social reward claimed: +2 Star Seeds.': 'Daily social reward claimed: +2 Star Seeds.',
+      'Interact with three different residents before claiming this reward.': 'Interact with three different residents before claiming this reward.',
+      "You have already claimed today's social reward.": "You have already claimed today's social reward.",
+      'Make room in your Star Seed pouch before claiming this reward.': 'Make room in your Star Seed pouch before claiming this reward.',
+      'Sign in and synchronize your Player Save to claim the online daily social reward.': 'Sign in and synchronize your Player Save to claim the online daily social reward.',
+      'Create or upload your Player Save before claiming online rewards.': 'Create or upload your Player Save before claiming online rewards.'
     },
     vi: {
       'Create or upload your Player Save before interacting with residents online.': 'Hãy tạo hoặc tải lên Player Save trước khi tương tác với cư dân khi online.',
       'Your gift could not be saved online. Please synchronize your Player Save and try again.': 'Không thể lưu quà tặng online. Hãy đồng bộ Player Save rồi thử lại.',
       'Your reply could not be saved online. Please synchronize your Player Save and try again.': 'Không thể lưu phản hồi online. Hãy đồng bộ Player Save rồi thử lại.',
-      'A newer Player Save already exists. Sync it before interacting with residents.': 'Đã có Player Save mới hơn. Hãy đồng bộ trước khi tương tác với cư dân.'
+      'A newer Player Save already exists. Sync it before interacting with residents.': 'Đã có Player Save mới hơn. Hãy đồng bộ trước khi tương tác với cư dân.',
+      'Daily social reward claimed: +2 Star Seeds.': 'Đã nhận thưởng xã hội hôm nay: +2 Star Seeds.',
+      'Interact with three different residents before claiming this reward.': 'Hãy tương tác với 3 cư dân khác nhau trước khi nhận thưởng.',
+      "You have already claimed today's social reward.": 'Bạn đã nhận thưởng xã hội hôm nay rồi.',
+      'Make room in your Star Seed pouch before claiming this reward.': 'Hãy dùng bớt Star Seeds để còn chỗ nhận thưởng.',
+      'Sign in and synchronize your Player Save to claim the online daily social reward.': 'Hãy đăng nhập và đồng bộ Player Save để nhận thưởng xã hội online.',
+      'Create or upload your Player Save before claiming online rewards.': 'Hãy tạo hoặc tải Player Save lên trước khi nhận thưởng online.'
     },
     ja: {
       'Create or upload your Player Save before interacting with residents online.': 'オンラインで住民と交流する前に、Player Saveを作成またはアップロードしてください。',
       'Your gift could not be saved online. Please synchronize your Player Save and try again.': 'オンラインで贈り物を保存できませんでした。Player Saveを同期して再試行してください。',
       'Your reply could not be saved online. Please synchronize your Player Save and try again.': 'オンラインで返事を保存できませんでした。Player Saveを同期して再試行してください。',
-      'A newer Player Save already exists. Sync it before interacting with residents.': '新しいPlayer Saveがあります。住民と交流する前に同期してください。'
+      'A newer Player Save already exists. Sync it before interacting with residents.': '新しいPlayer Saveがあります。住民と交流する前に同期してください。',
+      'Daily social reward claimed: +2 Star Seeds.': '今日の交流報酬を受け取りました：Star Seeds +2。',
+      'Interact with three different residents before claiming this reward.': '報酬を受け取るには、異なる住民3人と交流してください。',
+      "You have already claimed today's social reward.": '今日の交流報酬は受け取り済みです。',
+      'Make room in your Star Seed pouch before claiming this reward.': '報酬を受け取る前にStar Seedsの所持数を減らしてください。',
+      'Sign in and synchronize your Player Save to claim the online daily social reward.': 'オンライン交流報酬を受け取るにはログインしてPlayer Saveを同期してください。',
+      'Create or upload your Player Save before claiming online rewards.': 'オンライン報酬を受け取る前にPlayer Saveを作成またはアップロードしてください。'
     },
     'zh-CN': {
       'Create or upload your Player Save before interacting with residents online.': '在线与居民互动前，请先创建或上传 Player Save。',
       'Your gift could not be saved online. Please synchronize your Player Save and try again.': '在线礼物保存失败，请同步 Player Save 后重试。',
       'Your reply could not be saved online. Please synchronize your Player Save and try again.': '在线回复保存失败，请同步 Player Save 后重试。',
-      'A newer Player Save already exists. Sync it before interacting with residents.': '已有更新的 Player Save。请先同步，再与居民互动。'
+      'A newer Player Save already exists. Sync it before interacting with residents.': '已有更新的 Player Save。请先同步，再与居民互动。',
+      'Daily social reward claimed: +2 Star Seeds.': '已领取今日社交奖励：+2 Star Seeds。',
+      'Interact with three different residents before claiming this reward.': '与三位不同居民互动后即可领取奖励。',
+      "You have already claimed today's social reward.": '今日社交奖励已领取。',
+      'Make room in your Star Seed pouch before claiming this reward.': '请先腾出 Star Seeds 空间再领取奖励。',
+      'Sign in and synchronize your Player Save to claim the online daily social reward.': '登录并同步 Player Save 后即可领取在线每日社交奖励。',
+      'Create or upload your Player Save before claiming online rewards.': '领取在线奖励前，请先创建或上传 Player Save。'
     },
     hi: {
       'Create or upload your Player Save before interacting with residents online.': 'ऑनलाइन निवासियों से बातचीत करने से पहले Player Save बनाएँ या अपलोड करें।',
       'Your gift could not be saved online. Please synchronize your Player Save and try again.': 'ऑनलाइन उपहार सहेजा नहीं जा सका। Player Save सिंक करके फिर कोशिश करें।',
       'Your reply could not be saved online. Please synchronize your Player Save and try again.': 'ऑनलाइन जवाब सहेजा नहीं जा सका। Player Save सिंक करके फिर कोशिश करें।',
-      'A newer Player Save already exists. Sync it before interacting with residents.': 'एक नया Player Save मौजूद है। निवासियों से बातचीत करने से पहले उसे सिंक करें।'
+      'A newer Player Save already exists. Sync it before interacting with residents.': 'एक नया Player Save मौजूद है। निवासियों से बातचीत करने से पहले उसे सिंक करें।',
+      'Daily social reward claimed: +2 Star Seeds.': 'आज का सामाजिक इनाम मिला: +2 Star Seeds।',
+      'Interact with three different residents before claiming this reward.': 'इनाम लेने से पहले 3 अलग-अलग निवासियों से बातचीत करें।',
+      "You have already claimed today's social reward.": 'आज का सामाजिक इनाम पहले ही लिया जा चुका है।',
+      'Make room in your Star Seed pouch before claiming this reward.': 'इनाम लेने से पहले Star Seeds के लिए जगह बनाएँ।',
+      'Sign in and synchronize your Player Save to claim the online daily social reward.': 'ऑनलाइन दैनिक सामाजिक इनाम लेने के लिए साइन इन करें और Player Save सिंक करें।',
+      'Create or upload your Player Save before claiming online rewards.': 'ऑनलाइन इनाम लेने से पहले Player Save बनाएँ या अपलोड करें।'
     },
     ko: {
       'Create or upload your Player Save before interacting with residents online.': '온라인에서 주민과 교류하기 전에 Player Save를 만들거나 업로드하세요.',
       'Your gift could not be saved online. Please synchronize your Player Save and try again.': '온라인 선물을 저장하지 못했어요. Player Save를 동기화한 뒤 다시 시도하세요.',
       'Your reply could not be saved online. Please synchronize your Player Save and try again.': '온라인 답장을 저장하지 못했어요. Player Save를 동기화한 뒤 다시 시도하세요.',
-      'A newer Player Save already exists. Sync it before interacting with residents.': '더 최신 Player Save가 있어요. 주민과 교류하기 전에 동기화하세요.'
+      'A newer Player Save already exists. Sync it before interacting with residents.': '더 최신 Player Save가 있어요. 주민과 교류하기 전에 동기화하세요.',
+      'Daily social reward claimed: +2 Star Seeds.': '오늘의 소셜 보상을 받았어요: Star Seeds +2.',
+      'Interact with three different residents before claiming this reward.': '보상을 받으려면 서로 다른 주민 3명과 교류하세요.',
+      "You have already claimed today's social reward.": '오늘의 소셜 보상은 이미 받았어요.',
+      'Make room in your Star Seed pouch before claiming this reward.': '보상을 받기 전에 Star Seeds 보관 공간을 비워 주세요.',
+      'Sign in and synchronize your Player Save to claim the online daily social reward.': '온라인 일일 소셜 보상을 받으려면 로그인하고 Player Save를 동기화하세요.',
+      'Create or upload your Player Save before claiming online rewards.': '온라인 보상을 받기 전에 Player Save를 만들거나 업로드하세요.'
     }
   };
   return fixed[message] ?? onlineMessages[language][message] ?? message;
