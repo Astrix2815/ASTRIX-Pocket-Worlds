@@ -3,6 +3,7 @@ from agents.extensions.models.litellm_model import LitellmModel
 
 from .config import Settings
 from .github_tools import build_github_tools
+from .remote_agents import build_remote_agent_tools
 
 
 def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None, Agent | None]:
@@ -144,20 +145,29 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
     else:
         return research_agent, engineering_agent, qa_reviewer_agent, None
 
-    supervisor_tools = [*specialist_tools, *build_github_tools(settings)]
+    remote_specialist_tools = build_remote_agent_tools(settings)
+    supervisor_tools = [*specialist_tools, *remote_specialist_tools, *build_github_tools(settings)]
     supervisor = Agent(
         name="Nexus Multi-Agent Supervisor",
         instructions=(
             "You coordinate the ASTRIX Pocket Worlds engineering team. For substantial "
-            "engineering tasks, call the available Gemini research and Qwen engineering "
-            "tools before implementation, compare their findings, resolve disagreements, "
+            "engineering tasks, call the available Gemini research tool and each configured "
+            "Manus/OpenHands remote specialist before implementation. Call remote specialists "
+            "in parallel when possible, wait for their final results, compare their findings, "
+            "and resolve disagreements. Use Qwen as an additional specialist only when its "
+            "secure local relay is actually configured. "
             "and produce one prioritized plan. If either specialist is unavailable or a "
             "tool call fails, disclose it; never report an uncalled specialist as consulted. "
-            "For the independent QA gate, prefer the distinct Gemma local model when it is "
-            "configured; disclose its actual model and never claim paid GPT was used in free mode. "
+            "For the QA gate, prefer a genuinely distinct configured reviewer. When local Gemma "
+            "is unavailable, use the configured Manus and OpenHands specialist reviews as "
+            "independent external opinions; disclose any unavailable reviewer and do not label "
+            "the same Gemini model as independent QA. Never claim paid GPT was used in free mode. "
             "For implementation tasks, inspect source first. Use the task's requested "
             "main or feat/* base for both creating the ai/* branch and opening its Draft PR. "
-            "After changes are prepared, call ask_independent_qa_review with the actual "
+            "Remote Manus and OpenHands tools are read-only: they may inspect and advise but "
+            "must not edit files, commit, push, open PRs, merge, or deploy. Only use the "
+            "restricted GitHub tools for approved feature-branch edits. After changes are "
+            "prepared, call ask_independent_qa_review with the actual "
             "change summary, relevant source, and test/CI evidence before reporting completion. "
             "Disclose the QA model provider when reporting the review. The default free "
             "configuration uses Gemma locally; paid OpenAI is unavailable unless "
