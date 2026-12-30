@@ -2,11 +2,15 @@ import {describe,expect,it} from 'vitest';
 import {APP_LANGUAGES} from './language';
 import {createDefaultInventory} from './inventory';
 import {createDefaultEstateState} from './estate';
+import {createDefaultFarmState} from './farm-state';
+import {createDefaultNexusSkillProgress} from './nexus-skill-progress';
 import {
   applyNexusCityEconomyAction,
   getNexusCityDayKey,
   getNexusCityEconomyOffers,
-  NEXUS_CITY_ORDERS
+  NEXUS_CITY_ORDERS,
+  NEXUS_CITY_CRAFT_RECIPES,
+  NEXUS_CITY_CRAFT_STATION
 } from './nexus-city-economy';
 
 const NOW=new Date('2026-12-27T09:00:00.000Z');
@@ -214,4 +218,63 @@ describe('Nexus City daily interior economy',()=>{
       }
     }
   });
+  it('offers Workshop recipes with translated outputs, ingredient checks and Crafting level gates',()=>{
+    const state=createDefaultInventory();
+    const supplied={schemaVersion:1,items:{petal:2,thread:1},harvestedNodes:[]};
+    const offers=getNexusCityEconomyOffers(
+      NEXUS_CITY_CRAFT_STATION.buildingId,
+      NEXUS_CITY_CRAFT_STATION.interactionId,
+      supplied,2400,'en',NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
+    );
+    expect(NEXUS_CITY_CRAFT_RECIPES).toHaveLength(4);
+    expect(offers).toHaveLength(4);
+    expect(offers[0]).toMatchObject({id:'craft-petal-bookmark',enabled:true});
+    expect(offers[0]?.label).toContain('Petal bookmark');
+    expect(offers.slice(1).every(offer=>!offer.enabled)).toBe(true);
+    expect(offers[1]?.description).toContain('Crafting level 2');
+
+    const levelTwo={...createDefaultNexusSkillProgress(),xp:{...createDefaultNexusSkillProgress().xp,crafting:380}};
+    const unlocked=getNexusCityEconomyOffers(
+      NEXUS_CITY_CRAFT_STATION.buildingId,
+      NEXUS_CITY_CRAFT_STATION.interactionId,
+      {schemaVersion:1,items:{wood:2,thread:2,glass_bead:1},harvestedNodes:[]},
+      2400,'en',NOW,createDefaultFarmState(),levelTwo
+    );
+    expect(unlocked.find(offer=>offer.id==='craft-woven-lantern')?.enabled).toBe(true);
+    expect(unlocked.find(offer=>offer.id==='craft-garden-stool')?.enabled).toBe(false);
+
+    for(const language of APP_LANGUAGES){
+      const localized=getNexusCityEconomyOffers(
+        NEXUS_CITY_CRAFT_STATION.buildingId,
+        NEXUS_CITY_CRAFT_STATION.interactionId,
+        state,2400,language,NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
+      );
+      expect(localized).toHaveLength(4);
+      expect(localized.every(offer=>offer.label.length>0&&offer.description.length>0)).toBe(true);
+    }
+  });
+
+  it('crafts the server-defined recipe offline, consumes exact ingredients and respects skill gates',()=>{
+    const estate=createDefaultEstateState();
+    const inventory={schemaVersion:1,items:{petal:2,thread:1},harvestedNodes:[]};
+    const action={action:'city-craft' as const,buildingId:NEXUS_CITY_CRAFT_STATION.buildingId,
+      interactionId:NEXUS_CITY_CRAFT_STATION.interactionId,recipeId:'petal-bookmark'};
+    const result=applyNexusCityEconomyAction(
+      estate,inventory,action,NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
+    );
+    expect(result.ok).toBe(true);
+    if(!result.ok)return;
+    expect(result.inventory.items).toEqual({petal_bookmark:1});
+    const locked=applyNexusCityEconomyAction(
+      estate,{schemaVersion:1,items:{wood:2,thread:2,glass_bead:1},harvestedNodes:[]},
+      {...action,recipeId:'woven-lantern'},NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
+    );
+    expect(locked).toMatchObject({ok:false,code:'CRAFTING_LEVEL_REQUIRED'});
+    const missing=applyNexusCityEconomyAction(
+      estate,{schemaVersion:1,items:{petal:1},harvestedNodes:[]},action,
+      NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
+    );
+    expect(missing).toMatchObject({ok:false,code:'NOT_ENOUGH_MATERIALS'});
+  });
+
 });
