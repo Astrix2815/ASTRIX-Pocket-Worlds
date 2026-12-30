@@ -87,15 +87,22 @@ These are real provider task runs, not model-name aliases or mocked replies:
 - Manus runs with the configured `MANUS_AGENT_PROFILE` (default: `lite`).
 - OpenHands uses the Agent/LLM profile saved in the connected OpenHands Cloud account.
 - Both tools poll the provider lifecycle and pass the assistant's final message
-  back to Gemini. A task that is still running, waiting for a person, or times
-  out is reported as such; the Gateway does not auto-confirm actions.
+  back to Gemini. Manus may briefly report `waiting` before reaching its final
+  `stopped` state; the Gateway continues polling within its time budget and only
+  reports `waiting_for_user` if the provider remains waiting until that budget
+  expires. No confirmation is ever auto-submitted.
+- OpenHands Cloud V1 final text is read from `MessageEvent.kind` and
+  `llm_message.content` blocks. An `execution_status=finished` with no
+  assistant text is reported as `no_assistant_response`, never as a successful review.
 - Remote specialists receive only bounded text arguments. The Gateway does not
-  send a selected repository/branch or attach a GitHub connector/browser/write tool.
-  Their prompts require read-only analysis and prohibit edits, commits, pushes, PRs,
+  send a selected repository/branch or attach a source-control connector, browser,
+  or write-capable tool. Integration-name trigger words are normalized before
+  handoff to avoid accidentally activating unrelated account-level skills. Their
+  prompts require read-only analysis and prohibit edits, commits, pushes, PRs,
   merges, deploys, and data changes. Repository writes remain with the restricted
-  Gateway GitHub tools and its feature-branch policy. Provider-account defaults are
-  controlled by the Manus/OpenHands accounts themselves; do not grant those accounts
-  unnecessary repository permissions.
+  Gateway GitHub tools and its feature-branch policy. Provider-account defaults
+  remain controlled by the Manus/OpenHands accounts themselves; keep those accounts
+  limited to the minimum permissions required.
 
 Remote runs can consume provider quota or credits. They are invoked by Gemini
 for substantial work rather than for every short prompt. The default remote
