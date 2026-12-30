@@ -1299,7 +1299,21 @@ function estateFailure(code, message, status = 409) {
  * Apply a player-owned estate/city transaction to a server-loaded Player Save v5.
  * The browser never supplies balances, farm progress, yields, or resulting inventory.
  */
-export function applyPlayerEstateAction(document, action, now = new Date()) {
+export function recordNexusDailyShopVisit(worldSystems, buildingId, townDate) {
+  if (typeof buildingId !== "string" || !/^[a-zA-Z0-9:_-]{1,120}$/.test(buildingId)) return worldSystems;
+  const upgraded = upgradeNexusWorldSystemsForSkills(worldSystems);
+  const actionId = "daily-shop:" + townDate + ":" + buildingId;
+  if (upgraded.skillProgress.awardedActionIds.includes(actionId)) return upgraded;
+  return {
+    ...upgraded,
+    skillProgress: {
+      ...upgraded.skillProgress,
+      awardedActionIds: [...upgraded.skillProgress.awardedActionIds, actionId].slice(-512)
+    }
+  };
+}
+
+function applyPlayerEstateAction(document, action, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
   if (!validated.ok || (document.schemaVersion !== 5 && document.schemaVersion !== 6 && document.schemaVersion !== 7 && document.schemaVersion !== 8)) {
     return estateFailure("PLAYER_SAVE_UPGRADE_REQUIRED", "Upgrade your Player Save to v5 or later before using online city and estate actions.", 409);
@@ -1566,6 +1580,11 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
   // remain transaction-compatible but are not silently upgraded by this action.
   if (skillAward && next.schemaVersion === 8 && next.worldSystems) {
     next.worldSystems = recordNexusSkillAward(next.worldSystems, skillAward);
+  }
+  if (next.schemaVersion === 8 && next.worldSystems &&
+      ["city-buy-stock", "city-sell-stock", "city-order", "city-craft"].includes(action.action) &&
+      typeof action.buildingId === "string") {
+    next.worldSystems = recordNexusDailyShopVisit(next.worldSystems, action.buildingId, cityDayKey(townNow));
   }
   next.updatedAt = now.toISOString();
   const nextValidation = validatePlayerSaveDocument(next);
