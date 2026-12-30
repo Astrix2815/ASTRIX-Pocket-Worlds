@@ -11,6 +11,13 @@ from pydantic import BaseModel, Field
 from .config import get_settings
 from .task_store import enqueue_task, get_task, open_pool
 from .worker import task_worker_loop
+from .remote_agents import (
+    RemoteAgentError,
+    get_manus_task,
+    get_openhands_task,
+    remote_agent_status,
+    start_remote_smoke_tests,
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("nexus-ai")
@@ -137,6 +144,8 @@ async def health() -> dict[str, str]:
         "ollama": "configured" if settings.ollama_enabled else "not_configured",
         "ollama_gemma_qa_reviewer": "configured" if settings.effective_qa_reviewer_model == f"ollama_chat/{settings.ollama_qa_model}" else "not_configured",
         "openai_qa_reviewer": "configured" if settings.openai_qa_enabled else "disabled_by_default",
+        "manus": "configured" if settings.manus_api_key else "not_configured",
+        "openhands": "configured" if settings.openhands_api_key else "not_configured",
         "supervisor_model": settings.effective_supervisor_model,
         "github_read": "enabled" if settings.github_enabled else "not_configured",
         "github_write": (
@@ -166,6 +175,9 @@ async def agents_status() -> dict[str, object]:
             "openai_qa_reviewer": settings.openai_qa_enabled,
             "paid_openai_enabled": settings.allow_paid_openai and bool(settings.openai_api_key),
             "openai_supervisor_model": settings.effective_supervisor_model.startswith("openai/"),
+            "manus_remote_agent": bool(settings.manus_api_key),
+            "openhands_remote_agent": bool(settings.openhands_api_key),
+            "manus_agent_profile": settings.manus_agent_profile,
         },
         "note": (
             "OpenAI Agents SDK is the orchestration framework, not a model provider. "
@@ -174,6 +186,35 @@ async def agents_status() -> dict[str, object]:
             "Paid OpenAI calls remain disabled unless NEXUS_AI_ALLOW_PAID_OPENAI=true."
         ),
     }
+
+
+@app.get("/v1/agents/remote/status", dependencies=[Depends(require_api_token)])
+async def remote_agents_status() -> dict[str, object]:
+    return remote_agent_status(get_settings())
+
+
+@app.post("/v1/agents/remote/smoke-test", dependencies=[Depends(require_api_token)])
+async def remote_agents_smoke_test() -> dict[str, object]:
+    # This submits one minimal, read-only confirmation task to each configured
+    # provider. It does not clone the repository or change any files.
+    results = await start_remote_smoke_tests(get_settings())
+    return results
+
+
+@app.get(
+    "/v1/agents/remote/tasks/{provider}/{task_id:path}",
+    dependencies=[Depends(require_api_token)],
+)
+async def remote_agent_task_status(provider: str, task_id: str) -> dict[str, object]:
+    settings = get_settings()
+    try:
+        if provider == "manus":
+            return await get_manus_task(settings, task_id)
+        if provider == "openhands":
+            return await get_openhands_task(settings, task_id)
+    except RemoteAgentError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    raise HTTPException(status_code=404, detail="Unknown remote agent provider.")
 
 
 @app.post(
