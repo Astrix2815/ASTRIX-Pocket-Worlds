@@ -1106,7 +1106,7 @@ function upgradeNexusWorldSystemsForSkills(value) {
 }
 
 function getNexusSkillAward(action, townNow, previousPlantedDay) {
-  const day = cityDayKey(now);
+  const day = cityDayKey(townNow);
   if (action.action === "city-gather" && typeof action.buildingId === "string" && typeof action.interactionId === "string") {
     return { skillId: "foraging", xp: 20, actionId: "foraging:gather:" + day + ":" + action.buildingId + ":" + action.interactionId };
   }
@@ -1474,7 +1474,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     if (!festival || action.buildingId !== festival.buildingId || action.interactionId !== festival.interactionId) {
       return estateFailure("CITY_FESTIVAL_NOT_FOUND", "This seasonal festival service is not available here.", 400);
     }
-    const cityTime = new Date(now.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000);
+    const cityTime = new Date(townNow.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000);
     const month = cityTime.getUTCMonth() + 1;
     const day = cityTime.getUTCDate();
     const hour = cityTime.getUTCHours() + cityTime.getUTCMinutes() / 60;
@@ -1505,7 +1505,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
   }
 
-  const skillAward = getNexusSkillAward(action, now, previousPlantedDay);
+  const skillAward = getNexusSkillAward(action, townNow, previousPlantedDay);
   // Skill progression lives in Player Save v8+. Older supported economy saves
   // remain transaction-compatible but are not silently upgraded by this action.
   if (skillAward && next.schemaVersion === 8 && next.worldSystems) {
