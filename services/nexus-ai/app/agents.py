@@ -1,9 +1,26 @@
-from agents import Agent
+from agents import Agent, ModelRetrySettings, ModelSettings, retry_policies
 from agents.extensions.models.litellm_model import LitellmModel
 
 from .config import Settings
 from .github_tools import build_github_tools
 from .remote_agents import build_remote_agent_tools
+
+
+
+def _gemini_model_settings() -> ModelSettings:
+    """Retry only transient Gemini 503 overloads, without replaying completed tools."""
+    return ModelSettings(
+        retry=ModelRetrySettings(
+            max_retries=2,
+            backoff={
+                "initial_delay": 1.0,
+                "max_delay": 4.0,
+                "multiplier": 2.0,
+                "jitter": False,
+            },
+            policy=retry_policies.http_status([503]),
+        )
+    )
 
 
 def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None, Agent | None]:
@@ -33,6 +50,7 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
                 model=f"gemini/{settings.gemini_model}",
                 api_key=settings.gemini_api_key,
             ),
+            model_settings=_gemini_model_settings(),
         )
         specialist_tools.append(
             research_agent.as_tool(
@@ -178,6 +196,11 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
             "Never merge or deploy. Never claim tests passed without CI evidence."
         ),
         model=supervisor_model,
+        model_settings=(
+            _gemini_model_settings()
+            if supervisor_model_name.startswith("gemini/")
+            else None
+        ),
         tools=supervisor_tools,
     )
     return research_agent, engineering_agent, qa_reviewer_agent, supervisor

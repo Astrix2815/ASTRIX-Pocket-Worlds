@@ -403,3 +403,40 @@ def test_manus_stopped_without_assistant_text_is_not_marked_success(monkeypatch)
     ))
     assert '"status": "no_assistant_response"' in result
     assert "not a successful review" in result
+
+
+
+def test_gemini_supervisor_and_research_retry_only_transient_503s():
+    from dataclasses import replace
+    from agents.retry import ModelRetryNormalizedError, RetryPolicyContext
+    from app.agents import build_agents
+
+    settings = replace(
+        make_settings(),
+        ollama_base_url="",
+        ollama_api_key="",
+        openai_api_key="",
+        allow_paid_openai=False,
+    )
+    research, _engineering, _qa_reviewer, supervisor = build_agents(settings)
+    assert research is not None
+    assert supervisor is not None
+
+    for agent in (research, supervisor):
+        retry = agent.model_settings.retry
+        assert retry is not None
+        assert retry.max_retries == 2
+        assert retry.policy is not None
+
+        def context_for(status_code):
+            return RetryPolicyContext(
+                error=RuntimeError(f"HTTP {status_code}"),
+                attempt=1,
+                max_retries=2,
+                stream=True,
+                normalized=ModelRetryNormalizedError(status_code=status_code),
+            )
+
+        assert retry.policy(context_for(503)) is True
+        assert retry.policy(context_for(429)) is False
+        assert retry.policy(context_for(400)) is False
