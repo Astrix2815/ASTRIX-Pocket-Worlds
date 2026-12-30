@@ -8,6 +8,7 @@ import {
   drawNexusIsoTileCliffs,
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
+  getWorldProjectionMode,
   isNexusCityOpenSandSurface,
   getNexusIsoTransitionFringeWidth,
   getNexusIsoWaterCornerJoinMask,
@@ -30,6 +31,11 @@ import {
 } from './nexus-city-projection';
 
 describe('Nexus City soft-isometric projection', () => {
+  it('uses 2.5D for every playable world while keeping the precision editor orthographic',()=>{
+    expect(getWorldProjectionMode('play')).toBe('isometric');
+    expect(getWorldProjectionMode('editor')).toBe('orthographic');
+  });
+
   it('locks the render plane to 64×32 diamonds while preserving the 32px logic cell', () => {
     expect(NEXUS_2_5D_STYLE.tileWidth).toBe(64);
     expect(NEXUS_2_5D_STYLE.tileHeight).toBe(32);
