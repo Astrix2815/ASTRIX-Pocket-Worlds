@@ -8,6 +8,7 @@ test('opens Museum, co-op and Astral Arcade directly from offline Nexus City pla
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-world-projection-mode', 'isometric');
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
 
   const gates = page.locator('#play-connected-systems');
