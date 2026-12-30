@@ -37,6 +37,71 @@ def test_protected_status_requires_bearer_token(monkeypatch) -> None:
     assert response.json()["orchestrator"] == "openai-agents-sdk"
 
 
+
+def test_remote_agent_status_exposes_configuration_flags_not_credentials(monkeypatch):
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "x" * 40)
+    monkeypatch.setenv("MANUS_API_KEY", "manus-secret")
+    monkeypatch.setenv("OPENHAND_API_KEY", "openhands-secret")
+    get_settings.cache_clear()
+
+    response = client.get(
+        "/v1/agents/remote/status",
+        headers={"Authorization": "Bearer " + "x" * 40},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["manus"]["configured"] is True
+    assert data["manus"]["agent_profile"] == "lite"
+    assert data["openhands"]["configured"] is True
+    assert "manus-secret" not in response.text
+    assert "openhands-secret" not in response.text
+
+
+def test_remote_agent_status_requires_gateway_bearer_token(monkeypatch):
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "x" * 40)
+    get_settings.cache_clear()
+
+    assert client.get("/v1/agents/remote/status").status_code == 401
+
+
+def test_remote_smoke_endpoint_requires_gateway_bearer_token(monkeypatch):
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "x" * 40)
+    get_settings.cache_clear()
+
+    response = client.post("/v1/agents/remote/smoke-test")
+
+    assert response.status_code == 401
+
+
+def test_remote_smoke_endpoint_calls_both_providers(monkeypatch):
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "x" * 40)
+    monkeypatch.setenv("MANUS_API_KEY", "manus-secret")
+    monkeypatch.setenv("OPENHAND_API_KEY", "openhands-secret")
+    get_settings.cache_clear()
+
+    async def fake_smoke(_settings):
+        return {
+            "submitted": 2,
+            "results": {
+                "manus": {"provider": "manus", "status": "submitted", "task_id": "manus-123"},
+                "openhands": {"provider": "openhands", "status": "working", "task_id": "start:openhands-123"},
+            },
+        }
+
+    monkeypatch.setattr("app.main.start_remote_smoke_tests", fake_smoke)
+    response = client.post(
+        "/v1/agents/remote/smoke-test",
+        headers={"Authorization": "Bearer " + "x" * 40},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["submitted"] == 2
+    assert data["results"]["manus"]["task_id"] == "manus-123"
+    assert data["results"]["openhands"]["task_id"] == "start:openhands-123"
+
+
 def test_free_agent_status_uses_gemma_and_ignores_openai_key_by_default(monkeypatch):
     monkeypatch.setenv("NEXUS_AI_API_TOKEN", "x" * 40)
     monkeypatch.setenv("GEMINI_API_KEY", "gemini-test-key")
