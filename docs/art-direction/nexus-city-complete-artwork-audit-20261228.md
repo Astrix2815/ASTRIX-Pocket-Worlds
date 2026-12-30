@@ -1,5 +1,7 @@
 # Nexus City — complete artwork and visual brief audit (2026-12-28)
 
+> **Version note (29 Dec 2026):** this is a historical artwork/source review captured on 28 December. Its art inventory, fixture counts and runtime status are not the current branch authority. For the exact PR #156 baseline, current runtime asset mappings, 35/45 NPC split, 24 tree IDs and visual-review outcome, see [the 29 Dec system-wide audit](../NEXUS_CITY_ECOSYSTEM_AUDIT_AND_UPGRADE_PLAN_20261229.md) and [the current map composition record](nexus-city-map-layout.md). Do not use this historical sheet to infer Production status.
+
 ## Scope and source inventory
 
 This audit consolidates the user's previously approved direction, the existing artwork in the repository and Magnific project, and the new Magnific batch created on 2026-12-28. It is a development-branch record only; it does not authorize merge or production deployment.

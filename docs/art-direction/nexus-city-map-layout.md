@@ -6,7 +6,7 @@
 - Native art grid: **16 × 16 source pixels per tile**, rendered at an exact **2×** scale into the existing **32 × 32 px** world cell. Every world renderer shares the fixed 32-colour ASTRIX palette.
 - Runtime navigation and collision grid: **32 × 32 px per cell**. Keep existing saved coordinates and collision semantics; do not migrate them to 64 px.
 - Camera framing: prioritize readable nearby world detail over fitting the entire city into one screen. Nexus City uses **1.2× on desktop and 0.7× on phone widths (<560 CSS px)** so characters and landmarks remain legible; at phone zoom, a 32px navigation cell occupies 22.4 CSS px. Use the minimap/overview for city-wide navigation. Keep player centering and safe isometric bounds aligned to the actual viewport width.
-- Resident art source/runtime: the 80 canonical NPCs compile into a shared **128 × 128 px, 26-frame WebP rig** with bottom-foot pivot **(64,116)**. Nexus City source rigs render at **1.12×**; 45 identity-safe native fallback residents use a 24 × 26–30 px horizontal/vertical display canvas at **4.32×** with the same foot line and two-pixel palette snapping. The optional width expansion applies only to those Nexus City fallback renders; player and interior portraits retain the 16 × 32 authored canvas. Keep the 32 × 32 px navigation/collision cell, stable resident IDs and anchors unchanged.
+- Resident art source/runtime (PR #156 head): all 80 canonical residents retain the shared **128 × 128 px, 26-frame rig contract** and bottom-foot pivot **(64,116)**. Thirty-five exact/review-cleared source rigs render at **0.5517×**, matching the 64 px display-height contract of the 16 × 32 native identity renderer at 2×. The other 45 residents stay on native fallback artwork: 13 hand-authored identity redraws and 32 deterministic roster-derived styles. Five flagged identities (Bram, Puddle, Wisp, Berry and Sprout) and 40 provisional source mappings are not auto-assigned. Keep stable resident IDs, 32 px collision cells and saved anchors unchanged.
 - Raster sprite layers use palette reduction, nearest-neighbour display and two-pixel anchor snapping. Non-prebuilt NPC crops align to the shared `(64,116)` foot pivot; do not position cropped bodies relative to row 32. Procedural terrain and fixture details use the same limited palette and pixel-step drawing helpers; some small fixture shapes still use Phaser Graphics primitives, so do not describe the whole renderer as hand-redrawn sprite art. Keep large silhouettes and high-contrast details readable at actual gameplay zoom.
 - Standard house reference: **4 × 4 tiles** (64 × 64 source pixels, rendered to 128 × 128 world pixels). Larger authored footprints remain 5×6, 5×5, 5×4, 6×5 and 7×7 tiles as specified by building family.
 - Multiplayer lobby capacity: **32 players**, with **8 voice participants**.
@@ -47,12 +47,12 @@ Use one original cozy 2.5D pixel-art language across terrain, roads, bridges, tr
 
 ## Current runtime asset audit (2026-12-28)
 
-- The live outdoor renderer is code-drawn; Play Mode loads only one atlas: Magnific general-store interiors (interior preview plates). Outdoor building, nature/props and paths/bridges atlases remain archived references and are not fetched by the runtime.
-- All 20 stable building IDs render from unique NexusBuildingBlueprint records. The 20 Magnific source-cell assignments remain archived provenance and are not loaded as live textures.
+- The live outdoor renderer is hybrid: Phaser pixel painters draw terrain, gateways and many fixtures, while Play Mode registers selected reviewed cells from the Magnific building atlas and generated nature/path atlases. The selected source cells are cropped, background-cleaned where required and quantized to the shared 2 px pixel grid before display; unreviewed cells remain references.
+- All 20 stable building IDs have blueprint fallback coverage and 20 selected Magnific building-cell assignments are cropped into live pixel textures when source loading succeeds. A failed/missing crop falls back to the stable blueprint renderer; keep the ID, footprint and ground anchor unchanged.
 - All nine gateway IDs render from the hand-authored Phaser pixel gateway painter. The old six-gate and supplementary gateway atlases are references only.
-- Terrain, paths, trees, bridges, waterfalls, rocks, fences and every outdoor fixture render through drawNexusIsoTileTop, drawWorldDecoration or drawCityFixture. The old ground/path/props/nature atlases are not loaded.
-- The eighteen visual-only tree fixtures use eight distinct code-drawn silhouettes distributed across all six districts; two Woods anchors are deliberately brought into the regular camera frame so the clearing reads as wooded during play. Legacy city-tree-* records are retained in saves but suppressed only by Nexus City rendering.
-- The 20 original ASTRIX NPC sheets remain identity references, not runtime sprite sheets. Keep the 128×128/26-frame rig and shared (64,116) foot pivot; Nexus City uses 35 reviewed source rigs at 1.12× and 45 native-rendered residents. The five flagged identities (Bram, Puddle, Wisp, Berry and Sprout) remain under review.
+- Terrain and district ground motifs use the isometric tile painter; most fixtures use drawWorldDecoration/drawCityFixture, with selected live raster cells for trees, props, bridges and waterfalls. The reviewed nature sheet currently contributes seven tree silhouettes and fifteen prop cells; the paths sheet contributes the complete bridge/waterfall cells. Other atlas regions remain reference-only until reviewed.
+- The current map defines twenty-four stable visual-only tree fixture IDs, distributed across all six districts. Seven reviewed source-tree cells are assigned deterministically across those IDs; ordinary tree display scale is 1.38× and the Woods scale is 1.52×. These are display-only and do not change collision/navigation. Legacy city-tree-* records remain in old saves and are suppressed only by Nexus City rendering.
+- The 20 original ASTRIX NPC sheets remain identity references, not complete runtime sprite sheets. Keep the 128×128/26-frame rig and shared (64,116) foot pivot; Nexus City uses 35 exact/review-cleared source rigs at 0.5517× and 45 native identity fallbacks (13 hand-authored plus 32 roster-derived). Five flagged and 40 provisional source mappings remain unassigned. The generated build report also records incomplete authored emotion/action frames on the 20 Magnific-production sheets; deterministic same-identity fallback frames are safe placeholders, not finished animation approvals.
 - The visual design and safety requirements above remain unchanged: six connected districts, nine gateways, four estate plots, 80 stable resident identities, 120×120 world, 32px walkability/collision and no save/world schema mutation.
 
 
@@ -64,7 +64,7 @@ The next art pass adds deterministic, display-only motifs to existing grass cell
 - Adjacent water-edge bands receive small raster corner joins so the 12px shoreline lip no longer stops as isolated stair-step strips.
 - The same eight tree species receive spring/summer/autumn/winter canopy palettes. Frost and falling leaves are sparse and do not change tree shape or bounds.
 
-Tests cover the six district regions, deterministic motif coverage, four shoreline corner masks and seasonal tree recolouring with invariant silhouette bounds. The 120×120 map, 18 tree fixture IDs/positions, all other fixtures, 80 resident anchors, nine gateways, four estate plots, collision and save data remain unchanged.
+Tests cover the six district regions, deterministic motif coverage, four shoreline corner masks and seasonal tree recolouring with invariant silhouette bounds. The 120×120 map, 24 tree fixture IDs/positions, all other fixtures, 80 resident anchors, nine gateways, four estate plots, collision and save data remain unchanged.
 
 
 ### District ground motifs and foliage readability
@@ -85,7 +85,22 @@ Keep static winter frost and snow very sparse: the primary drift and small frost
 
 Use small clustered pixels to add visual stories inside existing props: stitched stall valances and hanging signs in Market Street; ceramic planter rims, layered leaves and varied flower-bed stems in Meadow Homes and the civic gardens; mossy mineral seams on rocks and more natural reed heads along Riverside; staggered planks and iron pegs on the existing bridges; stepped splash foam below existing waterfalls. Water surfaces may receive sparse lily pads and small fish silhouettes, but only on existing water cells. These are renderer details, not new fixtures or blockers.
 
-The generated six-district composition board is a reference image under `source-atlases/generated-20261229`, not a runtime atlas. Current Nexus Play Mode preloads only the general-store interior preview image; outdoor buildings, gateways, trees and 150 fixture positions are code-drawn. Keep the source manifest in sync with `NEXUS_CITY_ATLAS_SOURCES`.
+The generated six-district composition board is a reference image under `source-atlases/generated-20261229`, not a runtime atlas. Play Mode registers the selected building/nature/path source cells described above; nine gateways and the remaining unselected fixture details use the hand-authored pixel renderer. The source manifest and runtime crop assignments must stay in sync with `NEXUS_CITY_ATLAS_SOURCES` and the corresponding registration code.
 
 
 Meadow detailing should read as plant clusters at gameplay zoom, not as confetti. Use deterministic, mutually exclusive 2px-cluster types on about 7% of existing grass tiles: broad meadow tufts, fern fans, moss islands and connected three-head wildflower beds. Avoid isolated single-petal and two-pixel leaf marks. The thirty-six existing legacy flower decorations stay at their authored coordinates and should read as small planted islands with a connected leaf base.
+
+
+## 2026-12-29 exact-head visual review — approval not granted
+
+The latest PR #156 CI artifact (run 52557425723, exact head 085ca754cd656cc82a87c15d538b5b4d88ccc64b) contains separate 1440 × 960 gameplay captures for all six districts and mobile captures. The automated run is green, but the images do not pass visual review:
+
+- Central Atrium is dominated by open grass and isolated gateway structures; the plaza does not yet read as a complete civic heart around the player arrival point.
+- Market Street lacks a continuous storefront rhythm and a convincing pedestrian shopping corridor at the tested camera frame; fixture/NPC clusters are separated by large grass gaps.
+- Meadow Homes reads as a sparse field in the captured viewport rather than a lived-in residential garden street.
+- Riverside has a readable water mass, but the shore, path and waterside destinations do not yet form a sufficiently coherent promenade.
+- Observatory Hill's raised area is difficult to read as a strong vertical landmark from the gameplay screenshot.
+- Whispering Woods contains trees, but the forest-edge density and understory do not create a sufficiently distinct enclosed woodland experience at gameplay zoom.
+- Some large tree silhouettes occupy too much of their local viewport. Their ground pivot and full visual bounds must be reviewed together; simply shrinking all trees would break the landmark hierarchy.
+
+Treat these captures as a baseline, not approval. The next art pass must improve the connected composition at real gameplay zoom without changing the 120 × 120 world, schema v1, 32 px movement/collision grid, spawn, resident anchors, gateway IDs or estate plot IDs. Use district-specific density gradients and recognizable street frontage, not random prop spam or a uniformly filled map. Re-test both desktop and mobile after each visual slice.
