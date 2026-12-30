@@ -341,6 +341,7 @@ export class PlayScene extends Phaser.Scene {
     // Keep simulation movement ephemeral: NPCs can wander in Play Mode without
     // mutating the saved editor document or creating accidental save changes.
     this.world = copyWorldForPlay(data.world);
+    document.documentElement.dataset.worldProjectionMode = this.usesNexusIsoProjection() ? 'isometric' : 'orthographic';
     try {
       this.worldClock = setWorldClockPaused(readPlayerSave(window.localStorage).worldClock, document.hidden);
     } catch {
