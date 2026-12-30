@@ -105,8 +105,8 @@ def test_openhands_smoke_test_calls_cloud_v1_contract(monkeypatch):
     assert captured["method"] == "POST"
     assert captured["url"] == "https://app.all-hands.dev/api/v1/app-conversations"
     assert captured["authorization"] == "Bearer openhands-test-secret"
-    assert captured["body"]["selected_repository"] == "Astrix2815/ASTRIX-Pocket-Worlds"
-    assert captured["body"]["selected_branch"] == "main"
+    assert "selected_repository" not in captured["body"]
+    assert "selected_branch" not in captured["body"]
     assert "do not" in captured["body"]["initial_message"]["content"][0]["text"].lower()
     assert result["task_id"] == "start:openhands-start-123"
     assert result["start_task_id"] == "openhands-start-123"
