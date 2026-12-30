@@ -1,0 +1,177 @@
+import { getSavedAppLanguage, type AppLanguage } from './language';
+import { readPlayerSave } from '../storage/player-save';
+import {
+  getNexusSkillLevelProgress,
+  NEXUS_SKILL_IDS,
+  type NexusSkillId,
+  type NexusSkillProgressState
+} from './nexus-skill-progress';
+
+type SkillCopy = {
+  title: string;
+  gardening: string;
+  foraging: string;
+  crafting: string;
+  community: string;
+  level: (value: number) => string;
+  progress: (current: number, required: number) => string;
+  max: string;
+  note: string;
+};
+
+const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
+  en: {
+    title: 'Town skills',
+    gardening: 'Gardening',
+    foraging: 'Foraging',
+    crafting: 'Crafting',
+    community: 'Community',
+    level: value => 'Level ' + value,
+    progress: (current, required) => current.toLocaleString() + ' / ' + required.toLocaleString() + ' XP to next level',
+    max: 'Mastered · 15,000 XP',
+    note: 'Earn XP through successful town actions. Online XP is server-awarded; offline XP remains on this device until you upload your Player Save.'
+  },
+  vi: {
+    title: 'Kỹ năng thị trấn',
+    gardening: 'Làm vườn',
+    foraging: 'Thu lượm',
+    crafting: 'Chế tác',
+    community: 'Cộng đồng',
+    level: value => 'Cấp ' + value,
+    progress: (current, required) => current.toLocaleString('vi-VN') + ' / ' + required.toLocaleString('vi-VN') + ' XP đến cấp tiếp',
+    max: 'Đã tinh thông · 15.000 XP',
+    note: 'Nhận XP từ các hoạt động thị trấn hợp lệ. Khi online, server cấp XP; khi offline, XP chỉ nằm trên thiết bị này cho đến khi bạn tải Player Save lên cloud.'
+  },
+  ja: {
+    title: '街のスキル',
+    gardening: '園芸',
+    foraging: '採集',
+    crafting: 'クラフト',
+    community: 'コミュニティ',
+    level: value => 'レベル ' + value,
+    progress: (current, required) => current.toLocaleString('ja-JP') + ' / ' + required.toLocaleString('ja-JP') + ' XP（次のレベルまで）',
+    max: 'マスター済み · 15,000 XP',
+    note: '街での有効な行動でXPを獲得します。オンラインXPはサーバーが付与し、オフラインXPはPlayer Saveをアップロードするまでこの端末に保存されます。'
+  },
+  'zh-CN': {
+    title: '城镇技能',
+    gardening: '园艺',
+    foraging: '采集',
+    crafting: '制作',
+    community: '社区',
+    level: value => '等级 ' + value,
+    progress: (current, required) => current.toLocaleString('zh-CN') + ' / ' + required.toLocaleString('zh-CN') + ' XP 升至下一级',
+    max: '已精通 · 15,000 XP',
+    note: '通过有效的城镇行动获得经验。在线经验由服务器发放；离线经验保存在本设备，直到你上传 Player Save。'
+  },
+  hi: {
+    title: 'नगर कौशल',
+    gardening: 'बागवानी',
+    foraging: 'संग्रह',
+    crafting: 'कारीगरी',
+    community: 'समुदाय',
+    level: value => 'स्तर ' + value,
+    progress: (current, required) => current.toLocaleString('hi-IN') + ' / ' + required.toLocaleString('hi-IN') + ' XP अगले स्तर तक',
+    max: 'महारत · 15,000 XP',
+    note: 'शहर की मान्य गतिविधियों से XP पाएँ। ऑनलाइन XP सर्वर देता है; ऑफ़लाइन XP Player Save अपलोड होने तक इसी डिवाइस पर रहता है।'
+  },
+  ko: {
+    title: '마을 기술',
+    gardening: '정원 가꾸기',
+    foraging: '채집',
+    crafting: '제작',
+    community: '공동체',
+    level: value => '레벨 ' + value,
+    progress: (current, required) => current.toLocaleString('ko-KR') + ' / ' + required.toLocaleString('ko-KR') + ' XP 다음 레벨까지',
+    max: '달인 · 15,000 XP',
+    note: '마을에서 유효한 활동을 완료하면 XP를 얻습니다. 온라인 XP는 서버가 지급하며, 오프라인 XP는 Player Save를 업로드할 때까지 이 기기에 저장됩니다.'
+  }
+};
+
+const root = document.querySelector<HTMLElement>('#play-nexus-skills-widget');
+const toggle = document.querySelector<HTMLButtonElement>('#play-nexus-skills-toggle');
+const toggleLabel = document.querySelector<HTMLElement>('#play-nexus-skills-toggle-label');
+const panel = document.querySelector<HTMLElement>('#play-nexus-skills-panel');
+const title = document.querySelector<HTMLElement>('#play-nexus-skills-title');
+const rows = document.querySelector<HTMLElement>('#play-nexus-skills-rows');
+const note = document.querySelector<HTMLElement>('#play-nexus-skills-note');
+let playActive = false;
+
+const SKILL_LABEL_KEYS: Record<NexusSkillId, keyof Pick<SkillCopy, 'gardening' | 'foraging' | 'crafting' | 'community'>> = {
+  gardening: 'gardening',
+  foraging: 'foraging',
+  crafting: 'crafting',
+  community: 'community'
+};
+
+function createText(tag: keyof HTMLElementTagNameMap, className: string, value: string): HTMLElement {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = value;
+  return node;
+}
+
+function renderSkillRow(skillId: NexusSkillId, progress: NexusSkillProgressState, copy: SkillCopy): HTMLElement {
+  const level = getNexusSkillLevelProgress(progress.xp[skillId]);
+  const row = document.createElement('article');
+  row.className = 'play-nexus-skill-row';
+
+  const heading = document.createElement('div');
+  heading.className = 'play-nexus-skill-row-heading';
+  heading.append(
+    createText('strong', 'play-nexus-skill-name', copy[SKILL_LABEL_KEYS[skillId]]),
+    createText('small', 'play-nexus-skill-level', copy.level(level.level))
+  );
+
+  const meter = document.createElement('progress');
+  meter.className = 'play-nexus-skill-meter';
+  meter.max = 1;
+  meter.value = level.progress;
+  meter.setAttribute('aria-label', copy[SKILL_LABEL_KEYS[skillId]] + ' · ' + copy.level(level.level));
+
+  const detail = createText('small', 'play-nexus-skill-detail',
+    level.maxLevel ? copy.max : copy.progress(level.currentLevelXp, level.nextLevelXp));
+  row.append(heading, meter, detail);
+  return row;
+}
+
+function render(): void {
+  if (!root || !playActive) return;
+  try {
+    const save = readPlayerSave(window.localStorage);
+    const skillProgress = save.worldSystems.skillProgress;
+    const copy = COPY[getSavedAppLanguage()];
+    if (toggleLabel) toggleLabel.textContent = '✦ ' + copy.title;
+    if (title) title.textContent = copy.title;
+    if (note) note.textContent = copy.note;
+    if (rows) {
+      rows.replaceChildren(...NEXUS_SKILL_IDS.map(id => renderSkillRow(id, skillProgress, copy)));
+    }
+  } catch {
+    if (rows) rows.replaceChildren(createText('small', 'play-nexus-skill-detail', 'Skill progress is unavailable in this save.'));
+  }
+}
+
+toggle?.addEventListener('click', () => {
+  if (!panel) return;
+  const expanded = toggle.getAttribute('aria-expanded') === 'true';
+  toggle.setAttribute('aria-expanded', String(!expanded));
+  panel.hidden = expanded;
+});
+
+window.addEventListener('astrix:play-state', (event) => {
+  const detail = (event as CustomEvent<{ active?: unknown }>).detail;
+  playActive = detail?.active === true;
+  if (root) root.hidden = !playActive;
+  if (!playActive && panel && toggle) {
+    panel.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+  render();
+});
+window.addEventListener('astrix:city-economy-result', render);
+window.addEventListener('astrix:estate-result', render);
+window.addEventListener('astrix:world-clock', render);
+window.addEventListener('astrix:play-language', render);
+window.addEventListener('storage', render);
+document.querySelector<HTMLSelectElement>('#app-language-select')?.addEventListener('change', render);
