@@ -32,6 +32,10 @@ export interface CloudPlayerEstateResult<TSave = unknown> {
 }
 
 export type PlayerWorldClockAction = 'resume' | 'tick' | 'pause' | 'sleep';
+export type PlayerSocialCloudAction =
+  | { type: 'gift'; residentId: string; giftId: 'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
+  | { type: 'reply'; residentId: string; replyId: 'listen' | 'cheer' | 'joke' };
+
 
 export class PlayerSaveCloudApiError extends Error {
   readonly status: number;
@@ -149,6 +153,40 @@ export class PlayerSaveCloudClient {
         typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt)) ||
         typeof payload.message !== "string" || payload.message.length > 500) {
       throw new PlayerSaveCloudApiError("Online WorldClock service returned an invalid result.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  }
+
+  async performSocialAction<TSave = unknown>(
+    expectedVersion: number,
+    action: PlayerSocialCloudAction
+  ): Promise<CloudPlayerEstateResult<TSave> & { townDate: string; bondGain: number }> {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
+      throw new RangeError("Player save version is invalid for a resident interaction.");
+    }
+    if (!action || typeof action !== "object" ||
+        (action.type === "gift"
+          ? !["pressed-flower", "berry-tart", "polished-stone", "star-charm", "clockwork-toy", "warm-tea", "sea-shell", "soft-plush"].includes(action.giftId)
+          : action.type === "reply"
+            ? !["listen", "cheer", "joke"].includes(action.replyId)
+            : true) ||
+        !/^npc_[a-z0-9_-]{1,64}$/.test(action.residentId)) {
+      throw new RangeError("Online resident action is invalid.");
+    }
+    const payload = await this.request<CloudPlayerEstateResult<TSave> & { townDate: string; bondGain: number }>(
+      "POST",
+      { expectedVersion, action },
+      "/api/v1/player-save/social"
+    );
+    if (!payload || payload.ok !== true ||
+        !payload.save || typeof payload.save !== "object" || Array.isArray(payload.save) ||
+        !Number.isSafeInteger(payload.version) || payload.version !== expectedVersion + 1 ||
+        typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt)) ||
+        typeof payload.message !== "string" || payload.message.length > 500 ||
+        typeof payload.townDate !== "string" || payload.townDate.length !== 10 ||
+        !Number.isFinite(Date.parse(payload.townDate + "T00:00:00.000Z")) ||
+        !Number.isSafeInteger(payload.bondGain) || payload.bondGain < 0 || payload.bondGain > 2) {
+      throw new PlayerSaveCloudApiError("Online resident service returned an invalid result.", 502, "INVALID_RESPONSE");
     }
     return payload;
   }
