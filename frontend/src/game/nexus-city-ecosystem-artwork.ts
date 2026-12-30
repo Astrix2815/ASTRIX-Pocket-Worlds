@@ -150,13 +150,13 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
       ecoOval(g,0x293b37,x+1,y+5,22,7,.35);
       ecoPixel(g,0x6b9a82,x-8,y-8,16,11);ecoPixel(g,0x9dc99a,x-5,y-11,10,8);
       ecoPixel(g,0x4a6558,x-12,y-4,8,5);ecoPixel(g,0xd9b36b,x+7,y-6,7,3);
-      ecoPixel(g,0x2b3432,x+1,y-8,2,2);ecoPixel(g,0xb97862,x-2,y+2,2,5);return true;
+      ecoPixel(g,0x2b3432,x+1,y-8,2,2);ecoPixel(g,0xb97862,x-2,y+2,2,5);ecoPixel(g,0xd2e2ae,x-5,y-7,4,2);ecoPixel(g,0x496f63,x-10,y-1,4,3);ecoPixel(g,0x83ad91,x+2,y-2,4,2);ecoPixel(g,0x3c554d,x+8,y-3,4,2);ecoPixel(g,0xd8b879,x+12,y-5,3,2);return true;
     }
     if(type==='butterfly'){
       ecoPixel(g,0x59465a,x-2,y-9,4,18);
       ecoPixel(g,0xe7a4b4,x-15,y-11,13,12);ecoPixel(g,0xf0d08a,x+2,y-11,13,12);
       ecoPixel(g,0x9b7bff,x-13,y+1,11,8);ecoPixel(g,0x65bfd0,x+2,y+1,11,8);
-      ecoPixel(g,0xffedbd,x-10,y-7,3,3);ecoPixel(g,0xffedbd,x+7,y-7,3,3);return true;
+      ecoPixel(g,0xffedbd,x-10,y-7,3,3);ecoPixel(g,0xffedbd,x+7,y-7,3,3);ecoPixel(g,0x9b7bff,x-12,y-4,4,3);ecoPixel(g,0x65bfd0,x+8,y-4,4,3);ecoPixel(g,0xe7a4b4,x-10,y+5,4,2);ecoPixel(g,0xf0d08a,x+6,y+5,4,2);ecoPixel(g,0xffedbd,x-1,y-1,2,2);return true;
     }
     if(type==='rabbit'){
       ecoOval(g,shadow,x+2,y+8,30,8,.3);ecoPixel(g,0xe4d6c2,x-11,y-2,23,14);
@@ -169,7 +169,7 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
       ecoOval(g,shadow,x+2,y+8,29,8,.3);ecoPixel(g,0x9a6848,x-10,y-3,20,14);
       ecoPixel(g,0xb77c52,x-5,y-12,13,12);ecoPixel(g,0x9a6848,x-7,y-17,5,7);
       ecoPixel(g,0x9a6848,x+3,y-17,5,7);ecoPixel(g,0x6c493b,x+5,y-8,2,2);
-      ecoOval(g,0xb77c52,x+13,y-4,15,17);ecoPixel(g,0xd49a6a,x+10,y-9,8,6);return true;
+      ecoOval(g,0xb77c52,x+13,y-4,15,17);ecoPixel(g,0xd49a6a,x+10,y-9,8,6);ecoPixel(g,0x6d493b,x+16,y-8,4,3);ecoPixel(g,0xead0a5,x-2,y-1,5,3);ecoPixel(g,0xead0a5,x+4,y+3,5,3);ecoPixel(g,0x6d493b,x-9,y+7,5,3);ecoPixel(g,0xb77c52,x+11,y+7,5,3);return true;
     }
     if(type==='pond-fish'){
       ecoOval(g,0x28677b,x,y+3,38,13,.5);ecoPixel(g,0x5eafae,x-13,y-2,25,10);
