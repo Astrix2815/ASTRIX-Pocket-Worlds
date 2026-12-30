@@ -1,0 +1,202 @@
+import asyncio
+import json
+
+import httpx
+
+from app.config import Settings
+from app import remote_agents
+
+
+def make_settings(**changes):
+    values = dict(
+        api_token="g" * 40,
+        gemini_api_key="gemini-test-key",
+        gemini_model="gemini-3.8-flash",
+        ollama_base_url="",
+        ollama_model="qwen3.5:4b",
+        ollama_qa_model="gemma3:4b",
+        ollama_api_key="",
+        openai_api_key="",
+        allow_paid_openai=False,
+        supervisor_model="gpt-6.2-sol",
+        openai_qa_model="gpt-6.2-sol",
+        database_url="",
+        github_token="",
+        github_repository="Astrix2815/ASTRIX-Pocket-Worlds",
+        github_base_branch="main",
+        github_write_enabled=False,
+        agent_max_turns=8,
+        task_timeout_seconds=720,
+        manus_api_key="manus-test-secret",
+        openhands_api_key="openhands-test-secret",
+        manus_agent_profile="lite",
+    )
+    values.update(changes)
+    return Settings(**values)
+
+
+def patch_httpx(monkeypatch, handler):
+    transport = httpx.MockTransport(handler)
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        remote_agents.httpx,
+        "AsyncClient",
+        lambda **kwargs: real_client(transport=transport, **kwargs),
+    )
+
+
+def test_remote_agent_status_reports_configuration_without_secrets():
+    settings = make_settings()
+    status = remote_agents.remote_agent_status(settings)
+
+    assert status["manus"]["configured"] is True
+    assert status["manus"]["agent_profile"] == "lite"
+    assert status["openhands"]["configured"] is True
+    rendered = json.dumps(status)
+    assert "manus-test-secret" not in rendered
+    assert "openhands-test-secret" not in rendered
+
+
+def test_manus_smoke_test_calls_real_v2_task_create_contract(monkeypatch):
+    captured = {}
+
+    def handler(request):
+        captured["method"] = request.method
+        captured["url"] = str(request.url)
+        captured["key"] = request.headers.get("x-manus-api-key")
+        captured["body"] = json.loads(request.content)
+        return httpx.Response(200, json={
+            "ok": True,
+            "task_id": "manus-task-123",
+            "task_url": "https://manus.im/app/manus-task-123",
+        })
+
+    patch_httpx(monkeypatch, handler)
+    result = asyncio.run(remote_agents.start_manus_smoke_test(make_settings()))
+
+    assert captured["method"] == "POST"
+    assert captured["url"] == "https://api.manus.ai/v2/task.create"
+    assert captured["key"] == "manus-test-secret"
+    assert captured["body"]["agent_profile"] == "lite"
+    assert captured["body"]["share_visibility"] == "private"
+    assert "do not" in captured["body"]["message"]["content"][0]["text"].lower()
+    assert result["task_id"] == "manus-task-123"
+    assert result["task_url"] == "https://manus.im/app/manus-task-123"
+    assert result["requested_profile"] == "lite"
+    assert "manus-test-secret" not in json.dumps(result)
+
+
+def test_openhands_smoke_test_calls_cloud_v1_contract(monkeypatch):
+    captured = {}
+
+    def handler(request):
+        captured["method"] = request.method
+        captured["url"] = str(request.url)
+        captured["authorization"] = request.headers.get("authorization")
+        captured["body"] = json.loads(request.content)
+        return httpx.Response(200, json={
+            "id": "openhands-start-123",
+            "status": "WORKING",
+        })
+
+    patch_httpx(monkeypatch, handler)
+    result = asyncio.run(remote_agents.start_openhands_smoke_test(make_settings()))
+
+    assert captured["method"] == "POST"
+    assert captured["url"] == "https://app.all-hands.dev/api/v1/app-conversations"
+    assert captured["authorization"] == "Bearer openhands-test-secret"
+    assert captured["body"]["selected_repository"] == "Astrix2815/ASTRIX-Pocket-Worlds"
+    assert captured["body"]["selected_branch"] == "main"
+    assert "do not" in captured["body"]["initial_message"]["content"][0]["text"].lower()
+    assert result["task_id"] == "start:openhands-start-123"
+    assert result["start_task_id"] == "openhands-start-123"
+    assert result["status"] == "working"
+    assert "openhands-test-secret" not in json.dumps(result)
+
+
+def test_openhands_poll_resolves_start_task_then_reads_conversation(monkeypatch):
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        if request.url.path.endswith("/start-tasks"):
+            return httpx.Response(200, json=[{
+                "id": "openhands-start-123",
+                "status": "READY",
+                "app_conversation_id": "openhands-conversation-456",
+            }])
+        if request.url.path.endswith("/app-conversations"):
+            return httpx.Response(200, json=[{
+                "app_conversation_id": "openhands-conversation-456",
+                "execution_status": "running",
+                "sandbox_status": "running",
+                "conversation_ui_url": "https://app.all-hands.dev/conversations/openhands-conversation-456",
+            }])
+        return httpx.Response(404, json={"detail": "not found"})
+
+    patch_httpx(monkeypatch, handler)
+    result = asyncio.run(
+        remote_agents.get_openhands_task(make_settings(), "start:openhands-start-123")
+    )
+
+    assert len(calls) == 2
+    assert "start-tasks?ids=openhands-start-123" in calls[0]
+    assert "app-conversations?ids=openhands-conversation-456" in calls[1]
+    assert result["status"] == "running"
+    assert result["task_id"] == "conversation:openhands-conversation-456"
+    assert result["task_url"].endswith("/openhands-conversation-456")
+
+
+def test_manus_poll_reads_task_detail_and_recent_messages(monkeypatch):
+    calls = []
+
+    def handler(request):
+        calls.append(str(request.url))
+        if request.url.path.endswith("/task.detail"):
+            return httpx.Response(200, json={
+                "task": {
+                    "task_id": "manus-task-123",
+                    "status": "stopped",
+                    "agent_profile": "lite",
+                    "task_url": "https://manus.im/app/manus-task-123",
+                }
+            })
+        if request.url.path.endswith("/task.listMessages"):
+            return httpx.Response(200, json={
+                "messages": [{"type": "assistant_message", "content": "MANUS_API_OK"}]
+            })
+        return httpx.Response(404, json={"detail": "not found"})
+
+    patch_httpx(monkeypatch, handler)
+    result = asyncio.run(remote_agents.get_manus_task(make_settings(), "manus-task-123"))
+
+    assert len(calls) == 2
+    assert "task.detail?task_id=manus-task-123" in calls[0]
+    assert "task.listMessages?task_id=manus-task-123" in calls[1]
+    assert result["status"] == "stopped"
+    assert result["agent_profile"] == "lite"
+    assert result["messages"][0]["content"] == "MANUS_API_OK"
+
+
+def test_provider_auth_failures_are_sanitized(monkeypatch):
+    def handler(request):
+        return httpx.Response(401, json={"detail": "secret echoed: " + request.headers.get("authorization", "")})
+
+    patch_httpx(monkeypatch, handler)
+    try:
+        asyncio.run(remote_agents.start_openhands_smoke_test(make_settings()))
+    except remote_agents.RemoteAgentError as exc:
+        assert "HTTP 401" in str(exc)
+        assert "openhands-test-secret" not in str(exc)
+    else:
+        raise AssertionError("expected sanitized provider authentication error")
+
+
+def test_remote_agent_tasks_fail_closed_when_provider_key_is_missing():
+    settings = make_settings(manus_api_key="", openhands_api_key="")
+    try:
+        asyncio.run(remote_agents.start_manus_smoke_test(settings))
+    except remote_agents.RemoteAgentError as exc:
+        assert "MANUS_API_KEY is not configured" in str(exc)
+    else:
+        raise AssertionError("expected missing Manus key error")

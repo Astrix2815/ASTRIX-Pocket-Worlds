@@ -37,6 +37,42 @@ Set these in the Railway service variables (never commit secrets):
 | `GITHUB_BASE_BRANCH` | No | Default `main` |
 | `GITHUB_WRITE_ENABLED` | No | `false` by default; set `true` only after reviewing repository permissions |
 
+### Remote Manus and OpenHands agents (direct API; no MCP)
+
+The same Nexus AI Gateway can call Manus and OpenHands Cloud directly. These are
+remote agent services, not extra LiteLLM model IDs.
+
+Configure these Railway variables on the Nexus AI Gateway service:
+
+| Variable | Purpose |
+| --- | --- |
+| `MANUS_API_KEY` | Manus API v2 key |
+| `MANUS_AGENT_PROFILE` | Optional Manus profile; defaults to `lite` |
+| `OPENHAND_API_KEY` | OpenHands Cloud API V1 bearer key |
+
+The Gateway never returns these credentials from status or task responses.
+Manus uses `POST https://api.manus.ai/v2/task.create` and supports the stable
+profiles `lite`, `standard`, `max`, `max-medium`, `max-high`,
+`max-extra`, `max-ultra`, and `flex`. The safe default is `lite`.
+OpenHands uses `POST https://app.all-hands.dev/api/v1/app-conversations`
+and the OpenHands Cloud account's configured Agent/LLM profile.
+
+Private, authenticated test and polling endpoints:
+
+- `GET /v1/agents/remote/status` — reports whether each provider key is present, without revealing it.
+- `POST /v1/agents/remote/smoke-test` — sends one tiny confirmation task to each configured provider. The task instructs each agent not to inspect or modify repository files.
+- `GET /v1/agents/remote/tasks/manus/{task_id}` — reads Manus task detail and recent events.
+- `GET /v1/agents/remote/tasks/openhands/{task_id}` — polls an OpenHands start-task or conversation. The opaque task ID includes `start:` or `conversation:` so the two ID types are not confused.
+
+Every route requires the existing Nexus API bearer token. A submitted task ID proves
+that the provider accepted the API request; poll until the provider reports a terminal
+state and an assistant response before marking the model test successful. These
+remote API smoke tasks are separate from the Gemini/Qwen/Gemma durable task queue.
+
+The old `MCP_ACCESS_TOKEN` variable is not read by the direct Gateway integration.
+It was only planned for the abandoned standalone MCP authorization design and is
+not needed for these routes.
+
 ### Expected free three-model status
 
 After the Gateway has been configured and restarted, the protected
