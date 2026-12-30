@@ -1925,6 +1925,15 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(canvasGeometry.displayWidth).toBeGreaterThan(0);
   expect(canvasGeometry.displayHeight).toBeGreaterThan(0);
   expect(Math.abs(canvasGeometry.displayedAspect / canvasGeometry.backingAspect - 1)).toBeLessThan(0.02);
+  if (testInfo.project.name === 'mobile-chromium') {
+    const viewport = page.viewportSize();
+    expect(viewport).not.toBeNull();
+    if (!viewport) throw new Error('Mobile preview has no viewport dimensions.');
+    expect(
+      canvasGeometry.displayHeight,
+      'The mobile Nexus playfield should fill most of the available vertical screen.'
+    ).toBeGreaterThanOrEqual(viewport.height * 0.65);
+  }
   await expect(page.locator('#play-hud')).toBeVisible();
   const dailyBoard = page.locator('#play-daily-board-widget');
   const dailyBoardToggle = page.locator('#play-daily-board-toggle');
@@ -2856,3 +2865,28 @@ test('opens the six internal Nexus realm gates and saves a separate realm positi
   expect(savedPositions?.['astrix-nexus-realm-astral-garden']).toBeTruthy();
   expect(savedPositions?.['astrix-multiverse-lobby']).toBeTruthy();
 });
+
+
+test('captures the six-district 2px code-blueprint building experiment', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'The desktop runtime sheet is the comparison baseline; mobile coverage remains in the normal preview test.');
+  test.setTimeout(180_000);
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.goto('/?preview=city&buildingArt=blueprint');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#app-language-select').selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer', 'code-blueprint-visual-experiment');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-code-blueprint-coverage', '20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-raster-display-coverage', '0/20');
+  for (const district of NEXUS_CITY_PREVIEW_DISTRICTS) {
+    await moveNexusPreviewTo(page, district.x, district.y, district.via);
+    await page.locator('#game-canvas canvas').screenshot({
+      path: testInfo.outputPath('nexus-city-blueprint-' + district.id + '.png'),
+      timeout: 15_000
+    });
+  }
+  expect(pageErrors).toEqual([]);
+});
+

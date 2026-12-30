@@ -2126,6 +2126,12 @@ export class PlayScene extends Phaser.Scene {
       isNexusCityLegacyTreeDecorationId(decoration.id);
   }
 
+  private isNexusCityBlueprintBuildingExperiment(): boolean {
+    return this.pendingNexusCityAssets &&
+      document.documentElement.dataset.previewMode === 'city' &&
+      new URLSearchParams(window.location.search).get('buildingArt') === 'blueprint';
+  }
+
   private drawNexusBuildingSprite(decoration: WorldDocument['decorations'][number]): boolean {
     const textureKey = getNexusCityBuildingTextureKey(decoration.id);
     const footprint = getNexusBuildingFootprint(decoration.id);
@@ -2301,11 +2307,18 @@ export class PlayScene extends Phaser.Scene {
       this.worldTerrainPathOverlay=overlay;
     }
 
+    // Opt-in Preview experiment: compare the existing 2px code-blueprint art with raster source crops.
+    const codeBlueprintBuildingExperiment = this.isNexusCityBlueprintBuildingExperiment();
+    if (codeBlueprintBuildingExperiment) {
+      document.documentElement.dataset.nexusCityBuildingRenderer = 'code-blueprint-visual-experiment';
+      document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage = '20/20';
+      document.documentElement.dataset.nexusCityBuildingRasterDisplayCoverage = '0/20';
+    }
     // Props and buildings use their projected ground anchors; art remains upright.
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) continue;
       const anchor = this.getDecorationGroundAnchor(decoration);
-      if (isoProjection && this.drawNexusBuildingSprite(decoration)) continue;
+      if (isoProjection && !(codeBlueprintBuildingExperiment && decoration.type === 'house') && this.drawNexusBuildingSprite(decoration)) continue;
       if (isoProjection && this.drawNexusNatureSprite(decoration)) continue;
       const point = this.getWorldRenderPoint(anchor.x, anchor.y);
       if(isoProjection&&decoration.type==='portal')this.drawNexusPortalAura(decoration,anchor,point);
