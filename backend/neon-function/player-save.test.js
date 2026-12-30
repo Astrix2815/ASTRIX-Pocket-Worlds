@@ -503,6 +503,111 @@ test("updates with optimistic concurrency and reports stale-device conflicts", a
   assert.equal(conflictDatabase.statements.length, 3);
 });
 
+test("server canonicalizes v8 Friend Adventure and NPC Chat bonds before the first cloud write", async () => {
+  const document = starterPlayerSave();
+  document.friendAdventure.friendship = { npc_mira: 5, npc_pip: 13 };
+  document.npcChat.conversations = {
+    npc_mira: {
+      rapport: 11,
+      messageCount: 6,
+      playerLikes: ["warm mint tea"],
+      recentMessages: [
+        { role: "player", text: "I like warm mint tea." },
+        { role: "npc", text: "I will remember that." }
+      ],
+      sharedMoments: ["tea-date", "picnic"]
+    },
+    npc_pip: {
+      rapport: 4,
+      messageCount: 2,
+      sharedMoments: ["stargazing"]
+    }
+  };
+  const database = fakeDatabase([[
+    { version: 1, updated_at: "2026-12-30T00:00:00.000Z" }
+  ]]);
+
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 0,
+    document
+  }), env, { verifyToken: signedIn, createSql: database.createSql });
+
+  assert.equal(response.status, 201);
+  const persisted = JSON.parse(database.statements[0].values[1]);
+  assert.deepEqual(persisted.friendAdventure.friendship, {
+    npc_mira: 11,
+    npc_pip: 13
+  });
+  assert.deepEqual(persisted.npcChat.conversations.npc_mira, {
+    rapport: 11,
+    messageCount: 6,
+    playerLikes: ["warm mint tea"],
+    recentMessages: [
+      { role: "player", text: "I like warm mint tea." },
+      { role: "npc", text: "I will remember that." }
+    ],
+    sharedMoments: ["tea-date", "picnic"]
+  });
+  assert.equal(persisted.npcChat.conversations.npc_pip.rapport, 13);
+  assert.deepEqual(persisted.npcChat.conversations.npc_pip.sharedMoments, ["stargazing"]);
+  // The caller's source document is not mutated while the server prepares JSONB.
+  assert.equal(document.friendAdventure.friendship.npc_mira, 5);
+  assert.equal(document.npcChat.conversations.npc_mira.rapport, 11);
+  assert.equal(database.statements.length, 1);
+});
+
+test("server canonicalizes v8 relationship bonds on updates without changing economy fields", async () => {
+  const current = starterPlayerSave();
+  current.friendAdventure.friendship = { npc_mira: 7 };
+  current.npcChat.conversations = {
+    npc_mira: { rapport: 9, sharedMoments: ["tea-date"] }
+  };
+  const next = structuredClone(current);
+  next.friendAdventure.friendship.npc_mira = 14;
+  next.npcChat.conversations.npc_mira.rapport = 12;
+  next.npcChat.conversations.npc_mira.sharedMoments.push("stargazing");
+
+  const database = fakeDatabase([
+    [{ document: current, version: 8 }],
+    [{ version: 9, updated_at: "2026-12-30T00:05:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 8,
+    document: next
+  }), env, { verifyToken: signedIn, createSql: database.createSql });
+
+  assert.equal(response.status, 200);
+  const persisted = JSON.parse(database.statements[1].values[0]);
+  assert.equal(persisted.friendAdventure.friendship.npc_mira, 14);
+  assert.equal(persisted.npcChat.conversations.npc_mira.rapport, 14);
+  assert.deepEqual(persisted.npcChat.conversations.npc_mira.sharedMoments, ["tea-date", "stargazing"]);
+  assert.deepEqual(persisted.inventory, current.inventory);
+  assert.deepEqual(persisted.estate, current.estate);
+  assert.deepEqual(persisted.farm, current.farm);
+  assert.deepEqual(persisted.worldClock, current.worldClock);
+  assert.equal(database.statements.length, 2);
+});
+
+test("server leaves pre-v8 relationship documents on their legacy schema unchanged", async () => {
+  const document = playerSave(7);
+  document.npcChat.conversations = {
+    npc_mira: { rapport: 9, sharedMoments: ["tea-date"] }
+  };
+  const database = fakeDatabase([
+    [{ document, version: 1 }],
+    [{ version: 2, updated_at: "2026-12-30T00:10:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 1,
+    document
+  }), env, { verifyToken: signedIn, createSql: database.createSql });
+
+  assert.equal(response.status, 200);
+  const persisted = JSON.parse(database.statements[1].values[0]);
+  assert.deepEqual(persisted.friendAdventure, document.friendAdventure);
+  assert.deepEqual(persisted.npcChat, document.npcChat);
+});
+
 test("does not overwrite an existing save when two devices race to create version zero", async () => {
   const initialSave = starterPlayerSave();
   const database = fakeDatabase([[], [{

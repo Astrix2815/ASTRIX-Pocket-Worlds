@@ -627,6 +627,57 @@ function isValidFriendReplyMap(value) {
     );
 }
 
+/**
+ * Keep the canonical Friend Adventure bond and the legacy NPC Chat rapport
+ * projection aligned for Player Save v8 uploads from old and new clients.
+ *
+ * The higher valid historical value wins. Only the relationship fields are
+ * changed; chat content, shared moments, gifts, quests and all other sections
+ * remain untouched. A fresh copy is returned so validation never mutates the
+ * request object.
+ */
+function reconcilePlayerRelationshipBonds(document) {
+  if (document?.schemaVersion !== 8) return document;
+
+  const friendAdventure = document.friendAdventure;
+  const npcChat = document.npcChat;
+  if (!isPlainObject(friendAdventure) || !isPlainObject(friendAdventure.friendship) ||
+      !isPlainObject(npcChat) || !isPlainObject(npcChat.conversations)) {
+    return document;
+  }
+
+  const friendship = { ...friendAdventure.friendship };
+  const conversations = { ...npcChat.conversations };
+  const residentIds = new Set([
+    ...Object.keys(friendship),
+    ...Object.keys(conversations).filter((id) => /^npc_[a-z0-9_-]{1,64}$/.test(id))
+  ]);
+
+  for (const residentId of residentIds) {
+    const memory = conversations[residentId];
+    const savedFriendship = friendship[residentId];
+    const savedRapport = isPlainObject(memory) ? memory.rapport : undefined;
+    const friendBond = Number.isSafeInteger(savedFriendship) && savedFriendship >= 0 && savedFriendship <= 20
+      ? savedFriendship : 0;
+    const chatBond = Number.isSafeInteger(savedRapport) && savedRapport >= 0 && savedRapport <= 20
+      ? savedRapport : 0;
+    const canonicalBond = Math.max(friendBond, chatBond);
+
+    if (Object.prototype.hasOwnProperty.call(friendship, residentId) || canonicalBond > 0) {
+      friendship[residentId] = canonicalBond;
+    }
+    if (isPlainObject(memory) && memory.rapport !== canonicalBond) {
+      conversations[residentId] = { ...memory, rapport: canonicalBond };
+    }
+  }
+
+  return {
+    ...document,
+    friendAdventure: { ...friendAdventure, friendship },
+    npcChat: { ...npcChat, conversations }
+  };
+}
+
 function isValidFriendAdventureV4(value) {
   if (!exactKeys(value, [
     "schemaVersion", "seeds", "activeQuest", "completedQuestIds",
@@ -1402,14 +1453,24 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
         code: "INVALID_VERSION"
       }, 400);
     }
-    const validated = validatePlayerSaveDocument(body.document);
+    const inputValidated = validatePlayerSaveDocument(body.document);
+    if (!inputValidated.ok) return json({
+      error: inputValidated.message,
+      code: "INVALID_PLAYER_SAVE"
+    }, 400);
+
+    // Normalize the dual legacy relationship fields on the server as well as
+    // in the browser. This prevents an older client from persisting divergent
+    // Friend Adventure / NPC Chat bonds into the canonical cloud save.
+    const normalizedDocument = reconcilePlayerRelationshipBonds(body.document);
+    const validated = validatePlayerSaveDocument(normalizedDocument);
     if (!validated.ok) return json({
       error: validated.message,
       code: "INVALID_PLAYER_SAVE"
     }, 400);
 
     if (body.expectedVersion === 0) {
-      const initialEconomy = validateInitialPlayerSaveEconomy(body.document);
+      const initialEconomy = validateInitialPlayerSaveEconomy(normalizedDocument);
       if (!initialEconomy.ok) {
         return json({
           error: initialEconomy.message,
@@ -1434,7 +1495,7 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
 
       // Every generic cloud write is versioned and schema-aware. Economy
       // fields remain server-managed across v2/v3 migration and after v4 exists.
-      const transition = validatePlayerSaveEconomyTransition(current.document, body.document);
+      const transition = validatePlayerSaveEconomyTransition(current.document, normalizedDocument);
       if (!transition.ok) {
         return json({
           error: transition.message ?? "This Player Save schema transition is not allowed.",

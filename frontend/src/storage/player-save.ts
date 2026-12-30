@@ -95,6 +95,44 @@ export interface PlayerSaveDocument {
 type PlayerSavePatch = Partial<Pick<PlayerSaveDocument, 'profile' | 'friendAdventure' | 'storybook' | 'npcChat' | 'inventory' | 'estate' | 'farm' | 'worldClock' | 'playerCharacters' | 'activePlayerCharacterId' | 'worldSystems'>>;
 type PlayerSaveStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
+/**
+ * Reconcile the two historical relationship fields at the Player Save boundary.
+ * Friend Adventure's friendship map is the canonical persisted bond; NPC Chat's
+ * rapport remains a compatibility projection used by the dialogue engine.
+ *
+ * The maximum observed value wins so older saves never lose earned progress.
+ * This helper deliberately preserves every non-relationship part of each
+ * conversation (message history, likes, intent history, hangouts and moments).
+ */
+function reconcilePlayerRelationshipBonds(
+  friendAdventure: FriendAdventureState,
+  npcChat: NpcChatSave
+): { friendAdventure: FriendAdventureState; npcChat: NpcChatSave } {
+  const friendship = { ...friendAdventure.friendship };
+  const conversations = { ...npcChat.conversations };
+  const residentIds = new Set([...Object.keys(friendship), ...Object.keys(conversations)]);
+
+  for (const residentId of residentIds) {
+    const memory = conversations[residentId];
+    const friendBond = friendship[residentId] ?? 0;
+    const chatBond = memory?.rapport ?? 0;
+    const canonicalBond = Math.max(friendBond, chatBond);
+
+    // Do not create empty zero-valued entries for residents with no relationship history.
+    if (Object.prototype.hasOwnProperty.call(friendship, residentId) || canonicalBond > 0) {
+      friendship[residentId] = canonicalBond;
+    }
+    if (memory && memory.rapport !== canonicalBond) {
+      conversations[residentId] = { ...memory, rapport: canonicalBond };
+    }
+  }
+
+  return {
+    friendAdventure: { ...friendAdventure, friendship },
+    npcChat: { ...npcChat, conversations }
+  };
+}
+
 export function createDefaultPlayerSave(now = new Date()): PlayerSaveDocument {
   return {
     schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
@@ -118,13 +156,16 @@ export function serializePlayerSave(save: PlayerSaveDocument): string {
       !Number.isFinite(Date.parse(save.updatedAt))) {
     throw new Error('Cannot save an invalid player save document.');
   }
+  const parsedFriendAdventure = parseFriendAdventureState(serializeFriendAdventureState(save.friendAdventure));
+  const parsedNpcChat = parseNpcChatSave(serializeNpcChatSave(save.npcChat));
+  const social = reconcilePlayerRelationshipBonds(parsedFriendAdventure, parsedNpcChat);
   const normalized = {
     schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
     updatedAt: save.updatedAt,
     profile: parsePlayerProfile(serializePlayerProfile(save.profile)),
-    friendAdventure: parseFriendAdventureState(serializeFriendAdventureState(save.friendAdventure)),
+    friendAdventure: social.friendAdventure,
     storybook: parseStorybookProgress(serializeStorybookProgress(save.storybook)),
-    npcChat: parseNpcChatSave(serializeNpcChatSave(save.npcChat)),
+    npcChat: social.npcChat,
     inventory: parseInventoryState(serializeInventoryState(save.inventory)),
     estate: parseEstateState(serializeEstateState(save.estate)),
     farm: parseFarmState(serializeFarmState(save.farm)),
@@ -182,9 +223,12 @@ export function parsePlayerSave(serialized: string): PlayerSaveDocument {
   }
 
   const profile = parsePlayerProfile(JSON.stringify(candidate.profile));
-  const friendAdventure = parseFriendAdventureState(JSON.stringify(candidate.friendAdventure));
+  const parsedFriendAdventure = parseFriendAdventureState(JSON.stringify(candidate.friendAdventure));
   const storybook = parseStorybookProgress(JSON.stringify(candidate.storybook));
-  const npcChat = parseNpcChatSave(JSON.stringify(candidate.npcChat));
+  const parsedNpcChat = parseNpcChatSave(JSON.stringify(candidate.npcChat));
+  const social = reconcilePlayerRelationshipBonds(parsedFriendAdventure, parsedNpcChat);
+  const friendAdventure = social.friendAdventure;
+  const npcChat = social.npcChat;
   const inventory = candidate.schemaVersion === 2
     ? createDefaultInventory()
     : parseInventoryState(JSON.stringify(candidate.inventory));
@@ -551,14 +595,18 @@ export function writePlayerSave(
     schemaVersion: PLAYER_SAVE_SCHEMA_VERSION,
     updatedAt: now.toISOString()
   });
+  // Return the same reconciled document that is committed to storage. This
+  // keeps callers from observing stale relationship mirrors after a write.
+  const serialized = serializePlayerSave(next);
+  const committed = parsePlayerSave(serialized);
   preserveMalformedCurrentSave(storage);
-  storage.setItem(PLAYER_SAVE_STORAGE_KEY, serializePlayerSave(next));
+  storage.setItem(PLAYER_SAVE_STORAGE_KEY, serialized);
   removeValidLegacyPlayerKeys(storage);
   if (shouldRemoveLegacyGarden) {
     try { storage.removeItem(WORLDSEED_GARDEN_STORAGE_KEY); }
     catch { /* The committed v8 save already contains the imported Garden. */ }
   }
-  return next;
+  return committed;
 }
 
 export function updatePlayerSave(
