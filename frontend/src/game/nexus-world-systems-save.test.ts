@@ -100,7 +100,7 @@ describe('Nexus world systems Player Save envelope', () => {
     expect(migrated.activityProgress).toBeNull();
     expect(migrated.worldLifeProgress?.missions[0]?.progress).toBe(1);
     expect(migrated.legacyActivityProgress).toBeNull();
-    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.schemaVersion).toBe(3);
   });
 
   it('migrates schema-v1 daily-board progress and preserves unknown legacy missions for recovery', () => {
