@@ -598,17 +598,18 @@ test("creates a private co-op session, synchronizes invited members and gates se
   const invite = lastMessage(host, "invite-created");
   assert.equal(typeof invite.code, "string");
 
+  await send(room, guest, {
+    type: "join", worldId: "astrix-multiverse-lobby", roomId: "friends-room",
+    displayName: "Pip", invitationCode: invite.code
+  });
+  assert.equal(lastMessage(guest, "coop-session-state").session, null);
+
   await send(room, host, {
     type: "create-coop-session", activityId: "garden-tending", requestId: "create-session-001"
   });
   assert.equal(lastMessage(host, "coop-action-result").ok, true);
   assert.equal(lastMessage(host, "coop-action-result").session.state, "recruiting");
-  assert.equal(lastMessage(host, "coop-action-result").session.participantCount, 1);
-
-  await send(room, guest, {
-    type: "join", worldId: "astrix-multiverse-lobby", roomId: "friends-room",
-    displayName: "Pip", invitationCode: invite.code
-  });
+  assert.equal(lastMessage(host, "coop-action-result").session.participantCount, 2);
   assert.equal(lastMessage(guest, "coop-session-state").session.participantCount, 2);
   assert.deepEqual(
     lastMessage(guest, "coop-session-state").session.participants.map((item) => item.displayName).sort(),

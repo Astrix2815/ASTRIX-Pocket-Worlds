@@ -724,7 +724,8 @@ export class PocketWorldRoom {
       participantCount: participants.length,
       minPlayers: 2,
       maxPlayers: COOP_MAX_PARTICIPANTS,
-      allCheckedIn: participants.length >= 2 &&
+      allCheckedIn: participants.length === session.participants.length &&
+        participants.length >= 2 &&
         participants.every((participant) => Boolean(participant.checkedIn)),
       createdAt: session.createdAt,
       startedAt: session.startedAt,
@@ -872,9 +873,16 @@ export class PocketWorldRoom {
       this.sendCoopActionResult(socket, requestId, false, created.session, meta, "SESSION_ALREADY_EXISTS");
       return;
     }
+    // Reuse the private room's already-authorized members when a host starts
+    // another activity without asking everyone to leave and rejoin the room.
+    for (const peer of this.joinedPeers("lobby")) {
+      if (peer.meta.publicAccountId === meta.publicAccountId) continue;
+      await this.syncCoopParticipant(peer.socket, peer.meta);
+    }
+    const finalSession = await this.getCoopSession() ?? created.session;
     await this.scheduleAuthenticationDeadline();
-    this.broadcastCoopSession(created.session);
-    this.sendCoopActionResult(socket, requestId, true, created.session, meta);
+    this.broadcastCoopSession(finalSession);
+    this.sendCoopActionResult(socket, requestId, true, finalSession, meta);
   }
 
   async startCoopSession(socket, meta, message) {
