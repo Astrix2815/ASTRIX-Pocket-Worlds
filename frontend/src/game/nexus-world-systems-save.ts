@@ -20,7 +20,18 @@ import {
   type NexusCreatorStudioState
 } from './nexus-creator-studio';
 
-export const NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA = 2 as const;
+export const NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA = 3 as const;
+export const NEXUS_SKILL_IDS = ['gardening', 'foraging', 'crafting', 'community'] as const;
+export type NexusSkillId = typeof NEXUS_SKILL_IDS[number];
+export interface NexusSkillProgress { schemaVersion: 1; xp: Record<NexusSkillId, number>; ledger: readonly { id: string; skill: NexusSkillId; amount: number; townDate: string }[]; }
+export function createDefaultNexusSkillProgress(): NexusSkillProgress { return { schemaVersion: 1, xp: { gardening: 0, foraging: 0, crafting: 0, community: 0 }, ledger: [] }; }
+export function nexusSkillLevel(xp: number): number { let level = 0; while (level < 10 && xp >= (level + 1) * (level + 1) * 100) level += 1; return level; }
+function isValidNexusSkillProgress(value: unknown): value is NexusSkillProgress {
+  if (!isRecord(value) || value.schemaVersion !== 1 || !isRecord(value.xp) || !Array.isArray(value.ledger) || value.ledger.length > 512 || Object.keys(value).some((key) => !['schemaVersion','xp','ledger'].includes(key))) return false;
+  if (Object.keys(value.xp).length !== NEXUS_SKILL_IDS.length || NEXUS_SKILL_IDS.some((id) => !Number.isSafeInteger(value.xp[id]) || value.xp[id] < 0 || value.xp[id] > 100_000)) return false;
+  const ids = new Set<string>();
+  return value.ledger.every((entry) => isRecord(entry) && Object.keys(entry).every((key) => ['id','skill','amount','townDate'].includes(key)) && typeof entry.id === 'string' && /^[a-zA-Z0-9:_-]{1,180}$/.test(entry.id) && !ids.has(entry.id) && (ids.add(entry.id), true) && NEXUS_SKILL_IDS.includes(entry.skill as NexusSkillId) && Number.isSafeInteger(entry.amount) && entry.amount > 0 && entry.amount <= 100 && isValidWorldseedTimestamp(entry.townDate + 'T00:00:00.000Z'));
+}
 export const MAX_WORLDSEED_JOURNAL_ENTRIES = 128;
 export const MAX_NEXUS_WORLD_SYSTEMS_BYTES = 384 * 1024;
 export const NEXUS_WORLDSEED_PLOT_IDS = Object.freeze([
@@ -41,6 +52,7 @@ const WORLD_LIFE_MISSION_DEFINITIONS: ReadonlyMap<string, {
 
 export interface NexusWorldSystemsSave {
   schemaVersion: typeof NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA;
+  skillProgress: NexusSkillProgress;
   /** Rotating Daily Activity Board missions. */
   activityProgress: NexusActivityProgressState | null;
   /** Persistent Nexus City life missions. Kept separate from the rotating board. */
@@ -58,6 +70,7 @@ const SPECIES_IDS = new Set(WORLDSEED_SPECIES.map((species) => species.id));
 export function createDefaultNexusWorldSystemsSave(): NexusWorldSystemsSave {
   return {
     schemaVersion: NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA,
+    skillProgress: createDefaultNexusSkillProgress(),
     activityProgress: null,
     worldLifeProgress: null,
     legacyActivityProgress: null,
@@ -141,11 +154,12 @@ function hasValidWorldSystemsContent(value: Record<string, unknown>): boolean {
 /** Current schema: activity progress is partitioned by feature owner. */
 export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorldSystemsSave {
   if (!isRecord(value) || value.schemaVersion !== NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA ||
+      !isValidNexusSkillProgress(value.skillProgress) ||
       !isDailyBoardProgressOrNull(value.activityProgress) ||
       !isWorldLifeProgressOrNull(value.worldLifeProgress) ||
       !(value.legacyActivityProgress === null || isValidNexusActivityProgress(value.legacyActivityProgress)) ||
       Object.keys(value).some((key) => ![
-        'schemaVersion', 'activityProgress', 'worldLifeProgress', 'legacyActivityProgress',
+        'schemaVersion', 'skillProgress', 'activityProgress', 'worldLifeProgress', 'legacyActivityProgress',
         'worldseedGarden', 'worldseedJournal', 'creatorStudio', 'museumGalleryLayouts'
       ].includes(key))) return false;
 
@@ -154,10 +168,10 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
 
 /** Schema v1 had one shared activityProgress field; detect its owner before splitting it. */
 function isValidLegacyNexusWorldSystemsSave(value: unknown): value is Record<string, unknown> {
-  if (!isRecord(value) || value.schemaVersion !== 1 ||
+  if (!isRecord(value) || (value.schemaVersion !== 1 && value.schemaVersion !== 2) ||
       !(value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress)) ||
       Object.keys(value).some((key) => ![
-        'schemaVersion', 'activityProgress', 'worldseedGarden', 'worldseedJournal',
+        'schemaVersion', 'activityProgress', 'worldLifeProgress', 'legacyActivityProgress', 'worldseedGarden', 'worldseedJournal',
         'creatorStudio', 'museumGalleryLayouts'
       ].includes(key))) return false;
   return hasValidWorldSystemsContent(value);
@@ -180,6 +194,7 @@ function migrateLegacyWorldSystemsSave(value: Record<string, unknown>): NexusWor
   const classification = legacyProgress ? classifyLegacyProgress(legacyProgress) : null;
   return {
     schemaVersion: NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA,
+    skillProgress: isValidNexusSkillProgress(value.skillProgress) ? value.skillProgress : createDefaultNexusSkillProgress(),
     activityProgress: classification === 'daily-board' ? legacyProgress : null,
     worldLifeProgress: classification === 'world-life' ? legacyProgress : null,
     legacyActivityProgress: classification === 'unknown' ? legacyProgress : null,
@@ -199,6 +214,7 @@ export function parseNexusWorldSystemsSave(value: unknown): NexusWorldSystemsSav
   }
   return {
     schemaVersion: NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA,
+    skillProgress: value.skillProgress,
     activityProgress: parseProgress(value.activityProgress),
     worldLifeProgress: parseProgress(value.worldLifeProgress),
     legacyActivityProgress: parseProgress(value.legacyActivityProgress),
