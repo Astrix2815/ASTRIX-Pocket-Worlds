@@ -73,7 +73,7 @@ describe('NPC character-sheet runtime art', () => {
       expect(mapping?.bodyArchetype).toBe(source.bodyArchetype);
     }
     expect(primary.filter(item=>item.status==='visual-qa-reviewed-runtime-map')).toHaveLength(49);
-    expect(primary.filter(item=>item.status==='provisional-order-role-match').map(item=>item.id).sort()).toEqual(['npc_aster','npc_orbit','npc_postmark']);
+    expect(primary.filter(item=>item.status==='provisional-runtime-blocked').map(item=>item.id).sort()).toEqual(['npc_aster','npc_orbit','npc_postmark']);
   });
   it('loads all eighty eligible production art sources', () => {
     const eligible = NPC_CHARACTER_ART_SHEETS.filter((sheet) => sheet.runtimePreviewEligible);
