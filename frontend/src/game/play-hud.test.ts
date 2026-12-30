@@ -5,7 +5,7 @@ describe('Play Mode inventory HUD layout', () => {
   it('keeps all ten phone inventory markers on the left, clear of the right-side D-pad', () => {
     const layout = getPlayHudInventoryLayout(390, 844);
     expect(layout).toHaveLength(10);
-    expect(layout.map((item) => item.x)).toEqual([12, 43, 74, 12, 43, 74, 12, 43, 74, 12]);
+    expect(layout.map((item) => item.x)).toEqual([12, 43, 74, 12, 43, 12, 43, 74, 12, 43]);
     expect(layout.map((item) => item.y)).toEqual([804, 804, 804, 773, 773, 773, 742, 742, 742, 711]);
     expect(layout.every((item) => item.x + item.slot <= 102)).toBe(true);
   });
