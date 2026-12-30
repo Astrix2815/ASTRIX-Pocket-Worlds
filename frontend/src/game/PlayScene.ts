@@ -42,7 +42,7 @@ import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship,
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
-import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getWorldTerrainElevationLevel, getWorldProjectionMode, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
+import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getWorldTerrainElevationLevel, getWorldProjectionMode, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
@@ -2089,7 +2089,7 @@ export class PlayScene extends Phaser.Scene {
     if (decoration.type === 'portal') {
       const cellX = decoration.x;
       const cellY = decoration.y;
-      const elevation = getNexusCityElevationLevel(cellX, cellY, this.world.tiles[cellY]?.[cellX]);
+      const elevation = getWorldTerrainElevationLevel(cellX, cellY, this.world.tiles[cellY]?.[cellX], this.pendingNexusCityAssets);
       drawNexusIsoBuildingFoundation(graphics, cellX, cellY, 1, 1, elevation, this.world.height);
       return { x: (cellX + 0.5) * TILE_SIZE, y: (cellY + 1) * TILE_SIZE };
     }
@@ -2098,7 +2098,7 @@ export class PlayScene extends Phaser.Scene {
     if (!footprint) return undefined;
     const centerCellX = Math.floor(decoration.x + footprint[0] / 2);
     const centerCellY = Math.max(0, Math.floor(decoration.y + footprint[1] / 2));
-    const elevation = getNexusCityElevationLevel(centerCellX, centerCellY, this.world.tiles[centerCellY]?.[centerCellX]);
+    const elevation = getWorldTerrainElevationLevel(centerCellX, centerCellY, this.world.tiles[centerCellY]?.[centerCellX], this.pendingNexusCityAssets);
     drawNexusIsoBuildingFoundation(graphics, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height);
     return { x: (decoration.x + footprint[0] / 2) * TILE_SIZE, y: (decoration.y + footprint[1]) * TILE_SIZE };
   }
@@ -2137,8 +2137,8 @@ export class PlayScene extends Phaser.Scene {
     const anchorGridY = decoration.y + footprint[1];
     const anchorCellX = Math.max(0, Math.min(this.world.width - 1, Math.floor(anchorGridX)));
     const anchorCellY = Math.max(0, Math.min(this.world.height - 1, Math.floor(anchorGridY - 0.01)));
-    const elevation = getNexusCityElevationLevel(
-      anchorCellX, anchorCellY, this.world.tiles[anchorCellY]?.[anchorCellX]
+    const elevation = getWorldTerrainElevationLevel(
+      anchorCellX, anchorCellY, this.world.tiles[anchorCellY]?.[anchorCellX], this.pendingNexusCityAssets
     );
     const foundation = this.add.graphics();
     const ground = drawNexusIsoBuildingFoundation(
