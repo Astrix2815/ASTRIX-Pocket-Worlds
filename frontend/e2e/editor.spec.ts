@@ -2809,6 +2809,112 @@ test('Worldseed Garden plants into Player Save v8 and survives a reload', async 
   await expect(page.locator('#play-worldseed-plots .worldseed-plot-card').first().getByRole('button', { name: 'Water' })).toBeVisible();
 });
 
+
+const NEXUS_CITY_INTERIOR_RUNTIME_TARGETS = [
+  { id:'city-building-cottage-01', x:6, y:6, width:4, height:4 },
+  { id:'city-building-greenhouse-02', x:26, y:6, width:5, height:5 },
+  { id:'city-building-townhouse-03', x:6, y:34, width:5, height:6 },
+  { id:'city-building-cottage-04', x:26, y:34, width:4, height:4 },
+  { id:'city-building-market-workshop-05', x:42, y:4, width:5, height:4 },
+  { id:'city-building-market-workshop-06', x:74, y:4, width:5, height:4 },
+  { id:'city-building-market-workshop-07', x:42, y:27, width:5, height:4 },
+  { id:'city-building-artisan-guild-08', x:74, y:27, width:5, height:5 },
+  { id:'city-building-observatory-09', x:86, y:2, width:7, height:7 },
+  { id:'city-building-observatory-10', x:106, y:2, width:7, height:7 },
+  { id:'city-building-observatory-11', x:86, y:34, width:7, height:7 },
+  { id:'city-building-artisan-guild-12', x:106, y:34, width:5, height:5 },
+  { id:'city-building-riverside-inn-13', x:44, y:102, width:6, height:5 },
+  { id:'city-building-cottage-14', x:30, y:102, width:4, height:4 },
+  { id:'city-building-riverside-inn-15', x:44, y:110, width:6, height:5 },
+  { id:'city-building-townhouse-16', x:30, y:112, width:5, height:6 },
+  { id:'city-building-forest-cabin-17', x:86, y:86, width:4, height:4 },
+  { id:'city-building-forest-cabin-18', x:112, y:86, width:4, height:4 },
+  { id:'city-building-garden-house-19', x:86, y:112, width:5, height:5 },
+  { id:'city-building-cottage-20', x:112, y:112, width:4, height:4 }
+] as const;
+
+type NexusInteriorCaptureTestInfo = {
+  project:{name:string};
+  outputPath:(path:string)=>string;
+};
+
+async function approachNexusCityBuilding(page:Page,building:typeof NEXUS_CITY_INTERIOR_RUNTIME_TARGETS[number]):Promise<void>{
+  const centerX=building.x+Math.floor(building.width/2);
+  const centerY=building.y+Math.floor(building.height/2);
+  const candidates=[
+    {x:building.x+building.width,y:centerY},
+    {x:building.x-1,y:centerY},
+    {x:centerX,y:building.y-1},
+    {x:centerX,y:building.y+building.height}
+  ].filter((point)=>point.x>=0&&point.x<120&&point.y>=0&&point.y<120);
+  const attempts:string[]=[];
+  for(const point of candidates){
+    try{
+      await moveNexusPreviewTo(page,point.x,point.y);
+      await page.waitForTimeout(120);
+      const targetId=await page.locator('html').getAttribute('data-nearby-interaction-id');
+      if(targetId===building.id)return;
+      attempts.push(point.x+','+point.y+' selected '+(targetId??'nothing'));
+    }catch(error){
+      attempts.push(point.x+','+point.y+' route failed: '+String(error).slice(0,180));
+    }
+  }
+  throw new Error('Could not approach '+building.id+'. Attempts: '+attempts.join('; '));
+}
+
+async function openAndCaptureNexusCityInterior(page:Page,testInfo:NexusInteriorCaptureTestInfo,building:typeof NEXUS_CITY_INTERIOR_RUNTIME_TARGETS[number]):Promise<void>{
+  await approachNexusCityBuilding(page,building);
+  const cityPositionBefore=await readNexusPlayerPosition(page);
+  if(testInfo.project.name==='mobile-chromium')await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior',building.id,{timeout:8_000});
+  const roomKind=await page.locator('html').getAttribute('data-nexus-interior-kind');
+  expect(roomKind,building.id+' should resolve to a room kind').toBeTruthy();
+  const walkableCells=Number(await page.locator('html').getAttribute('data-nexus-interior-walkable-cells'));
+  expect(walkableCells,building.id+' should provide a walkable interior').toBeGreaterThan(35);
+  const roomWidth=Number(await page.locator('html').getAttribute('data-nexus-interior-room-width'));
+  const roomHeight=Number(await page.locator('html').getAttribute('data-nexus-interior-room-height'));
+  expect(roomWidth,building.id+' should expose a rendered room width').toBeGreaterThan(0);
+  expect(roomHeight,building.id+' should expose a rendered room height').toBeGreaterThan(0);
+  await page.locator('#game-canvas canvas').screenshot({
+    path:testInfo.outputPath('nexus-city-interior-'+building.id+'.png'),
+    timeout:15_000
+  });
+  if(testInfo.project.name==='mobile-chromium')await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('Escape');
+  await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
+  expect(await readNexusPlayerPosition(page),building.id+' must not change the outdoor city position').toEqual(cityPositionBefore);
+}
+
+test('captures the nineteen daytime Nexus City interiors in the live scene',async({page},testInfo)=>{
+  test.setTimeout(240_000);
+  // Friday 17:30 in the fixed UTC+7 town clock: all daytime businesses are open.
+  // The observatory night-only room is captured in the separate night test below.
+  await page.clock.setFixedTime(new Date('2026-12-25T10:30:00.000Z'));
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready','true');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
+  await expect(page.locator('html')).toHaveAttribute('data-world-projection-mode','isometric');
+  await expect(page.locator('html')).toHaveAttribute('data-world-projection-tile-size','64x32');
+  if(testInfo.project.name==='mobile-chromium')await expect(page.locator('#play-touch-controls')).toBeVisible();
+  else await expect(page.locator('#play-mode-button')).toBeVisible();
+  for(const building of NEXUS_CITY_INTERIOR_RUNTIME_TARGETS.filter((item)=>item.id!=='city-building-observatory-09')){
+    await openAndCaptureNexusCityInterior(page,testInfo,building);
+  }
+});
+
+test('captures the night-only Nexus City observatory interior in the live scene',async({page},testInfo)=>{
+  test.setTimeout(90_000);
+  // Friday 18:30 in the fixed UTC+7 town clock, inside the observatory's open window.
+  await page.clock.setFixedTime(new Date('2026-12-25T11:30:00.000Z'));
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready','true');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
+  const observatory=NEXUS_CITY_INTERIOR_RUNTIME_TARGETS.find((item)=>item.id==='city-building-observatory-09');
+  if(!observatory)throw new Error('Canonical observatory room is missing from the runtime test matrix.');
+  await openAndCaptureNexusCityInterior(page,testInfo,observatory);
+});
+
 test('opens the six internal Nexus realm gates and saves a separate realm position', async ({ page }, testInfo) => {
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
