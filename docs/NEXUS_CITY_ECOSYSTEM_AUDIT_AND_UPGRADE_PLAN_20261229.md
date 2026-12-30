@@ -619,3 +619,18 @@ WCAG 2.2 Success Criterion 2.5.8 (AA) sets a 24×24 CSS-pixel minimum target-siz
 ### Release interpretation
 
 External design guides are not proof that a feature exists. Each researched recommendation has been translated into a testable rule in the workstream/acceptance sections above. Repository source, CI artifacts and real authenticated Production tests remain the authority for implementation status.
+
+
+## 14. Implementation follow-up — 30 December 2026 (non-artwork)
+
+This section records the non-artwork feature chain added after the 29 Dec baseline. These are Draft PRs stacked on the Player Save v8 feature branch; they are not merged into `main` and are not Production releases.
+
+| PR | System | Current scope / verification |
+|---|---|---|
+| [#170](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/170) | Canonical resident bonds | Friend Adventure friendship is canonical; NPC Chat rapport is a compatibility projection. CI run 3033 passed. |
+| [#172](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/172) | Skill mastery | Gardening, Foraging, Crafting and Community; bounded XP, 10 levels, online/offline paths and six-language HUD. Still requires stack/base reconciliation and exact-head CI. |
+| [#174](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/174) | Artisan Workshop | Four fixed server-authored recipes, skill gates, crafted inventory goods and fixed-value buyback. CI run 3047 passed. |
+| [#175](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/175) | Server WorldClock | UTC+7 server-stamped heartbeat, pause/resume/sleep and CAS. CI run 3059 passed. |
+| [#176](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/176) | Server resident actions | Gift/reply transactions, daily limits, server-derived gift affinity and canonical bond updates. Run 3089: Neon, Cloudflare and Voice passed; frontend browser smoke still running at last check. |
+
+The following baseline gaps remain intentionally open and must not be marked complete by these PRs: server-verifiable Daily Board/World Life rewards; realm-specific quest chains and shared online realm instances; true shared-world multiplayer actions rather than co-presence check-ins; verified Museum/Arcade live Bot bridge; Creator Studio binary media/publishing; signed-in multi-device save round-trip/conflict recovery; cross-NAT voice relay; and real local Qwen/Gemma participation telemetry. The separate artwork branch is excluded from this implementation follow-up.
