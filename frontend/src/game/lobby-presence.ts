@@ -9,6 +9,94 @@ export interface LobbyPlayer {
 
 export type LobbyAccessTokenProvider = () => Promise<string | null>;
 
+export type LobbyCoopActivityId =
+  | 'festival-parade'
+  | 'garden-tending'
+  | 'photo-expedition'
+  | 'scavenger-relay'
+  | 'arcade-party'
+  | 'community-cleanup';
+
+export type LobbyCoopSessionState = 'recruiting' | 'active' | 'completed' | 'cancelled';
+
+export interface LobbyCoopParticipant {
+  playerId: string;
+  displayName: string;
+  checkedIn: boolean;
+  connected: boolean;
+}
+
+export interface LobbyCoopSessionSnapshot {
+  sessionId: string;
+  activityId: LobbyCoopActivityId;
+  state: LobbyCoopSessionState;
+  version: number;
+  hostPlayerId: string | null;
+  participants: LobbyCoopParticipant[];
+  participantCount: number;
+  minPlayers: number;
+  maxPlayers: number;
+  allCheckedIn: boolean;
+  createdAt: number;
+  startedAt: number | null;
+  completedAt: number | null;
+  expiresAt: number;
+}
+
+const LOBBY_COOP_ACTIVITIES: readonly LobbyCoopActivityId[] = [
+  'festival-parade', 'garden-tending', 'photo-expedition',
+  'scavenger-relay', 'arcade-party', 'community-cleanup'
+];
+
+export function normalizeLobbyCoopSession(value: unknown): LobbyCoopSessionSnapshot | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const session = value as Record<string, unknown>;
+  if (typeof session.sessionId !== 'string' || session.sessionId.length < 1 ||
+      session.sessionId.length > 64 ||
+      !LOBBY_COOP_ACTIVITIES.includes(session.activityId as LobbyCoopActivityId) ||
+      !['recruiting', 'active', 'completed', 'cancelled'].includes(String(session.state)) ||
+      !Number.isInteger(session.version) || (session.version as number) < 1 ||
+      !Array.isArray(session.participants) || session.participants.length < 1 ||
+      session.participants.length > 8 ||
+      !Number.isInteger(session.participantCount) || (session.participantCount as number) < 1 ||
+      (session.participantCount as number) > 8 ||
+      !Number.isFinite(session.createdAt) || !Number.isFinite(session.expiresAt)) return null;
+
+  const participants: LobbyCoopParticipant[] = [];
+  for (const raw of session.participants) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const participant = raw as Record<string, unknown>;
+    if (typeof participant.playerId !== 'string' || participant.playerId.length < 1 ||
+        participant.playerId.length > 64 || typeof participant.displayName !== 'string' ||
+        typeof participant.checkedIn !== 'boolean' || typeof participant.connected !== 'boolean') return null;
+    participants.push({
+      playerId: participant.playerId,
+      displayName: sanitizeLobbyDisplayName(participant.displayName),
+      checkedIn: participant.checkedIn,
+      connected: participant.connected
+    });
+  }
+  if (participants.length !== session.participantCount) return null;
+
+  return {
+    sessionId: session.sessionId,
+    activityId: session.activityId as LobbyCoopActivityId,
+    state: session.state as LobbyCoopSessionState,
+    version: session.version as number,
+    hostPlayerId: typeof session.hostPlayerId === 'string' ? session.hostPlayerId : null,
+    participants,
+    participantCount: session.participantCount as number,
+    minPlayers: 2,
+    maxPlayers: 8,
+    allCheckedIn: session.allCheckedIn === true,
+    createdAt: session.createdAt as number,
+    startedAt: Number.isFinite(session.startedAt) ? session.startedAt as number : null,
+    completedAt: Number.isFinite(session.completedAt) ? session.completedAt as number : null,
+    expiresAt: session.expiresAt as number
+  };
+}
+
+
 export interface LobbyPresenceCallbacks {
   onStatus?: (message: string) => void;
   onPlayers?: (players: LobbyPlayer[]) => void;
@@ -16,6 +104,7 @@ export interface LobbyPresenceCallbacks {
   onPlayerMoved?: (player: LobbyPlayer) => void;
   onPlayerLeft?: (playerId: string) => void;
   onPlayerEmote?: (playerId: string, emote: LobbyEmote) => void;
+  onCoopSession?: (session: LobbyCoopSessionSnapshot | null) => void;
   onError?: (message: string) => void;
 }
 
@@ -111,6 +200,13 @@ export class LobbyPresenceClient {
     reject: (error: Error) => void;
     timer: ReturnType<typeof setTimeout>;
   } | null = null;
+  private coopSessionState: LobbyCoopSessionSnapshot | null = null;
+  private coopActionPromise: {
+    requestId: string;
+    resolve: (session: LobbyCoopSessionSnapshot | null) => void;
+    reject: (error: Error) => void;
+    timer: ReturnType<typeof setTimeout>;
+  } | null = null;
   private invitationCode: string | null = null;
   private readonly getAccessToken: LobbyAccessTokenProvider;
   private readonly getBlockedAccountIds: () => Promise<string[]>;
@@ -137,6 +233,10 @@ export class LobbyPresenceClient {
 
   get roomId(): string | null {
     return this.lobbyRoomId;
+  }
+
+  get selfPlayerId(): string | null {
+    return this.playerId;
   }
 
   /** Whether this client joined using a server-issued private-room invitation. */
@@ -390,6 +490,7 @@ export class LobbyPresenceClient {
   }
 
   leave(): void {
+    this.rejectCoopAction(new Error("Lobby connection was closed."));
     this.rejectInviteAction(new Error("Lobby connection was closed."));
     this.invitationCode = null;
     this.shouldReconnect = false;
@@ -434,6 +535,44 @@ export class LobbyPresenceClient {
     if (["invite-created", "invite-revoked", "room-public"].includes(String(message.type)) &&
         this.inviteActionPromise?.expected === message.type) {
       this.resolveInviteAction(message);
+      return;
+    }
+
+    if (message.type === 'coop-session-state') {
+      const session = message.session === null ? null : normalizeLobbyCoopSession(message.session);
+      if (message.session !== null && !session) return;
+      this.coopSessionState = session;
+      this.callbacks.onCoopSession?.(session);
+      return;
+    }
+
+    if (message.type === 'coop-action-result') {
+      if (typeof message.requestId !== 'string') return;
+      const session = message.session === null ? null : normalizeLobbyCoopSession(message.session);
+      if (message.session !== null && !session) return;
+      this.coopSessionState = session;
+      this.callbacks.onCoopSession?.(session);
+      const pending = this.coopActionPromise;
+      if (!pending || pending.requestId !== message.requestId) return;
+      clearTimeout(pending.timer);
+      this.coopActionPromise = null;
+      if (message.ok === true) pending.resolve(session);
+      else pending.reject(new Error(
+        typeof message.code === 'string'
+          ? message.code.replace(/_/g, ' ').toLowerCase()
+          : 'The co-op action could not be completed.'
+      ));
+      return;
+    }
+
+    if (message.type === 'coop-session-unavailable') {
+      this.coopSessionState = null;
+      this.callbacks.onCoopSession?.(null);
+      this.callbacks.onStatus?.(
+        message.code === 'COOP_SESSION_FULL_OR_STARTED'
+          ? 'The co-op group is full or has already started.'
+          : 'The co-op session has expired.'
+      );
       return;
     }
 
@@ -588,6 +727,61 @@ export class LobbyPresenceClient {
     await this.requestInviteAction("room-public", { type: "make-room-public" });
   }
 
+  private rejectCoopAction(error: Error): void {
+    const pending = this.coopActionPromise;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    this.coopActionPromise = null;
+    pending.reject(error);
+  }
+
+  private requestCoopAction(
+    type: string,
+    extras: Record<string, unknown> = {}
+  ): Promise<LobbyCoopSessionSnapshot | null> {
+    if (!this.isConnected) return Promise.reject(new Error('Join the lobby before using co-op activities.'));
+    if (this.coopActionPromise) return Promise.reject(new Error('Another co-op action is still running.'));
+    const requestId = typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : Array.from(crypto.getRandomValues(new Uint8Array(16)), (value) =>
+          value.toString(16).padStart(2, '0')
+        ).join('');
+    return new Promise<LobbyCoopSessionSnapshot | null>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.rejectCoopAction(new Error('The co-op session did not respond. Please retry.'));
+      }, 10_000);
+      this.coopActionPromise = { requestId, resolve, reject, timer };
+      this.send({
+        type,
+        requestId,
+        ...extras,
+        ...(type === 'check-in-coop-session' || !this.coopSessionState
+          ? {}
+          : { expectedVersion: this.coopSessionState.version })
+      });
+    });
+  }
+
+  createCoopSession(activityId: LobbyCoopActivityId): Promise<LobbyCoopSessionSnapshot | null> {
+    return this.requestCoopAction('create-coop-session', { activityId });
+  }
+
+  startCoopSession(): Promise<LobbyCoopSessionSnapshot | null> {
+    return this.requestCoopAction('start-coop-session');
+  }
+
+  checkInCoopSession(): Promise<LobbyCoopSessionSnapshot | null> {
+    return this.requestCoopAction('check-in-coop-session');
+  }
+
+  finishCoopSession(): Promise<LobbyCoopSessionSnapshot | null> {
+    return this.requestCoopAction('finish-coop-session');
+  }
+
+  cancelCoopSession(): Promise<LobbyCoopSessionSnapshot | null> {
+    return this.requestCoopAction('cancel-coop-session');
+  }
+
   updateBlockedAccountIds(accountIds: string[]): void {
     const valid = Array.isArray(accountIds)
       ? [...new Set(accountIds.filter((id) => typeof id === "string" && /^pw_[0-9a-f]{32}$/.test(id)))].slice(0, 500)
@@ -672,6 +866,7 @@ export class LobbyPresenceClient {
     this.rejectPendingAuthentication(new Error('The shared lobby connection was lost.'));
     this.rejectPendingJoin(new Error('The shared lobby connection was lost.'));
     this.rejectInviteAction(new Error('The shared lobby connection was lost before the invitation action was confirmed.'));
+    this.rejectCoopAction(new Error('The shared lobby connection was lost before the co-op action was confirmed.'));
     if (this.shouldReconnect) {
       this.clearDisconnectedPlayers();
       this.callbacks.onStatus?.('Shared lobby disconnected. Reconnecting…');

@@ -559,6 +559,10 @@ export class PocketWorldRoom {
         count: blockedAccountIds.length,
         peers
       });
+      if (meta.channel === "lobby") {
+        const coopSession = await this.getCoopSession();
+        if (coopSession) this.broadcastCoopSession(coopSession);
+      }
       return;
     }
 
@@ -705,19 +709,23 @@ export class PocketWorldRoom {
         connected: Boolean(peer)
       });
     }
-    const host = session.participants.find((participant) => participant.accountId === session.hostAccountId);
+    const visibleHost = participants.find((participant) =>
+      participant.playerId === session.participants.find((item) => item.accountId === session.hostAccountId)?.playerId
+    );
     return {
       sessionId: session.sessionId,
       activityId: session.activityId,
       state: session.state,
       version: session.version,
-      hostPlayerId: host ? String(host.playerId).slice(0, 64) : null,
+      hostPlayerId: visibleHost?.playerId ?? null,
       participants,
-      participantCount: session.participants.length,
+      // Counts and completion flags are viewer-scoped so blocked members' presence
+      // and check-in state are not disclosed through aggregate fields.
+      participantCount: participants.length,
       minPlayers: 2,
       maxPlayers: COOP_MAX_PARTICIPANTS,
-      allCheckedIn: session.participants.length >= 2 &&
-        session.participants.every((participant) => Boolean(participant.checkedInAt)),
+      allCheckedIn: participants.length >= 2 &&
+        participants.every((participant) => Boolean(participant.checkedIn)),
       createdAt: session.createdAt,
       startedAt: session.startedAt,
       completedAt: session.completedAt,

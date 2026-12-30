@@ -616,6 +616,7 @@ describe('public Central Lobby presence', () => {
 
     const start = client.startCoopSession();
     const startRequest = socket.sent.at(-1);
+    expect(startRequest?.expectedVersion).toBe(2);
     socket.onmessage?.({
       data: JSON.stringify({
         type: 'coop-action-result',

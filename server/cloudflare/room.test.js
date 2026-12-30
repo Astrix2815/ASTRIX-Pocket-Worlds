@@ -632,6 +632,10 @@ test("creates a private co-op session, synchronizes invited members and gates se
 
   await send(room, guest, { type: "finish-coop-session", requestId: "guest-finish-0001" });
   assert.equal(lastMessage(guest, "coop-action-result").code, "HOST_ONLY");
+  await send(room, host, {
+    type: "finish-coop-session", requestId: "host-stale-finish-001", expectedVersion: 3
+  });
+  assert.equal(lastMessage(host, "coop-action-result").code, "STALE_VERSION");
   await send(room, host, { type: "finish-coop-session", requestId: "host-finish-0001" });
   assert.equal(lastMessage(host, "coop-action-result").ok, false);
   assert.equal(lastMessage(host, "coop-action-result").code, "CHECK_INS_INCOMPLETE");
@@ -781,3 +785,42 @@ test("filters blocked co-op participants from snapshots without exposing account
   assert.equal(snapshot.hostPlayerId, null);
   assert.equal(JSON.stringify(snapshot).includes(hostAccount), false);
 });
+
+test("removes co-op members who leave or lose their private invitation access", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("host", "lobby", "membership-room");
+  const leaving = new FakeSocket("leaving", "lobby", "membership-room");
+  const revoked = new FakeSocket("revoked", "lobby", "membership-room");
+  [host, leaving, revoked].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "membership-host");
+  await authenticate(room, leaving, "membership-leaving");
+  await authenticate(room, revoked, "membership-revoked");
+
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "membership-room" });
+  await send(room, host, { type: "create-invite", maxUses: 4 });
+  const invite = lastMessage(host, "invite-created");
+  await send(room, host, {
+    type: "create-coop-session", activityId: "garden-tending", requestId: "membership-create-01"
+  });
+  for (const socket of [leaving, revoked]) {
+    await send(room, socket, {
+      type: "join", worldId: "astrix-multiverse-lobby", roomId: "membership-room",
+      invitationCode: invite.code
+    });
+  }
+  assert.equal((await state.storage.get("lobby:coop-session")).participants.length, 3);
+
+  await send(room, leaving, { type: "leave" });
+  assert.equal((await state.storage.get("lobby:coop-session")).participants.length, 2);
+  assert.equal(leaving.state.joined, false);
+
+  await send(room, host, { type: "revoke-invite", code: invite.code });
+  const session = await state.storage.get("lobby:coop-session");
+  assert.equal(session.participants.length, 1);
+  assert.deepEqual(session.participants.map((item) => item.accountId), [
+    await createPublicPlayerAccountId("membership-host")
+  ]);
+  assert.equal(revoked.closed.code, 1008);
+  assert.equal(session.state, "recruiting");
+});
+
