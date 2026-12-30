@@ -42,7 +42,7 @@ import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship,
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
-import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
+import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getWorldTerrainElevationLevel, getWorldProjectionMode, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
@@ -341,6 +341,11 @@ export class PlayScene extends Phaser.Scene {
     // Keep simulation movement ephemeral: NPCs can wander in Play Mode without
     // mutating the saved editor document or creating accidental save changes.
     this.world = copyWorldForPlay(data.world);
+    document.documentElement.dataset.worldProjectionMode = this.usesNexusIsoProjection() ? 'isometric' : 'orthographic';
+    document.documentElement.dataset.worldProjectionStyle = this.usesNexusIsoProjection() ? 'astrix-soft-isometric-2.5d' : 'orthographic-editor';
+    document.documentElement.dataset.worldProjectionWorldId = this.world.id;
+    document.documentElement.dataset.worldProjectionWorldSize = `${this.world.width}x${this.world.height}`;
+    document.documentElement.dataset.worldProjectionTileSize = '64x32';
     try {
       this.worldClock = setWorldClockPaused(readPlayerSave(window.localStorage).worldClock, document.hidden);
     } catch {
@@ -1683,7 +1688,7 @@ export class PlayScene extends Phaser.Scene {
           dispatchWindowEvent('astrix:lobby-open-storybook',true);
           return;
         }
-        if(isMultiverseDestinationId(gateway.id)){
+        if(gateway.destinationReady && isMultiverseDestinationId(gateway.id)){
           const destination=createMultiverseDestinationWorld(gateway.id);
           if(destination){
             this.persistPlayerPosition();
@@ -1874,6 +1879,8 @@ export class PlayScene extends Phaser.Scene {
     this.avatarNameLabel?.setVisible(false);
     this.playerEmoteLabel?.setVisible(false);
     document.documentElement.dataset.nexusInterior=buildingId;
+    document.documentElement.dataset.nexusInteriorProjection='room-perspective';
+    document.documentElement.dataset.nexusInteriorLayoutKind=layout.kind;
     document.documentElement.dataset.nexusInteriorAvatar=this.activePlayerCharacter
       ? 'player-character'
       : this.avatarTextureKey?'custom':'astrix-default';
@@ -2032,6 +2039,8 @@ export class PlayScene extends Phaser.Scene {
     delete document.documentElement.dataset.nexusInteriorActorHeight;
     delete document.documentElement.dataset.nexusInteriorFacing;
     delete document.documentElement.dataset.nexusInteriorWalkFrame;
+    delete document.documentElement.dataset.nexusInteriorProjection;
+    delete document.documentElement.dataset.nexusInteriorLayoutKind;
     delete document.documentElement.dataset.nexusInteriorUiScale;
     delete document.documentElement.dataset.nexusInteriorCameraZoom;
     delete document.documentElement.dataset.nexusInteriorRoomWidth;
@@ -2047,13 +2056,17 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private usesNexusIsoProjection(): boolean {
-    return this.pendingNexusCityAssets || this.pendingNexusRealmAssets;
+    // Every playable outdoor world shares the same display projection. The editor
+    // remains on its precise orthographic grid; saved coordinates never change.
+    return getWorldProjectionMode('play') === 'isometric';
   }
 
   private getWorldRenderPoint(worldX: number, worldY: number): { x: number; y: number } {
-    return this.usesNexusIsoProjection()
-      ? nexusWorldToIso(worldX, worldY, this.world.tiles, this.world.height)
-      : { x: worldX, y: worldY };
+    if (!this.usesNexusIsoProjection()) return { x: worldX, y: worldY };
+    const cellX = Math.max(0, Math.min(this.world.width - 1, Math.floor(worldX / TILE_SIZE)));
+    const cellY = Math.max(0, Math.min(this.world.height - 1, Math.floor(worldY / TILE_SIZE)));
+    const elevation = getWorldTerrainElevationLevel(cellX,cellY,this.world.tiles[cellY]?.[cellX],this.pendingNexusCityAssets);
+    return nexusGridToIso(worldX / TILE_SIZE, worldY / TILE_SIZE, elevation, this.world.height);
   }
 
   private getWorldRenderDepth(worldX: number, worldY: number): number {
@@ -2061,9 +2074,24 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private getDecorationGroundAnchor(decoration: WorldDocument['decorations'][number]): { x: number; y: number } {
-    // Portals are wall-mounted entrances: their visual foot sits on the south/front edge of its tile.
-    if (this.usesNexusIsoProjection() && decoration.type === 'portal') {
-      return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 1) * TILE_SIZE };
+    if (this.usesNexusIsoProjection()) {
+      // Wall-mounted portals sit on the south/front edge of their tile.
+      if (decoration.type === 'portal') {
+        return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 1) * TILE_SIZE };
+      }
+      // Multi-cell Nexus buildings share the exact bottom-centre ground anchor
+      // used by the raster renderer and their raised diamond foundation.
+      // This is essential for the code-blueprint fallback to occupy the same
+      // footprint instead of being drawn from the top-left tile centre.
+      if (decoration.type === 'house') {
+        const footprint = getNexusBuildingFootprint(decoration.id);
+        if (footprint) {
+          return {
+            x: (decoration.x + footprint[0] / 2) * TILE_SIZE,
+            y: (decoration.y + footprint[1]) * TILE_SIZE
+          };
+        }
+      }
     }
     return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 0.5) * TILE_SIZE };
   }
@@ -2076,7 +2104,7 @@ export class PlayScene extends Phaser.Scene {
     if (decoration.type === 'portal') {
       const cellX = decoration.x;
       const cellY = decoration.y;
-      const elevation = getNexusCityElevationLevel(cellX, cellY, this.world.tiles[cellY]?.[cellX]);
+      const elevation = getWorldTerrainElevationLevel(cellX, cellY, this.world.tiles[cellY]?.[cellX], this.pendingNexusCityAssets);
       drawNexusIsoBuildingFoundation(graphics, cellX, cellY, 1, 1, elevation, this.world.height);
       return { x: (cellX + 0.5) * TILE_SIZE, y: (cellY + 1) * TILE_SIZE };
     }
@@ -2085,7 +2113,7 @@ export class PlayScene extends Phaser.Scene {
     if (!footprint) return undefined;
     const centerCellX = Math.floor(decoration.x + footprint[0] / 2);
     const centerCellY = Math.max(0, Math.floor(decoration.y + footprint[1] / 2));
-    const elevation = getNexusCityElevationLevel(centerCellX, centerCellY, this.world.tiles[centerCellY]?.[centerCellX]);
+    const elevation = getWorldTerrainElevationLevel(centerCellX, centerCellY, this.world.tiles[centerCellY]?.[centerCellX], this.pendingNexusCityAssets);
     drawNexusIsoBuildingFoundation(graphics, decoration.x, decoration.y, footprint[0], footprint[1], elevation, this.world.height);
     return { x: (decoration.x + footprint[0] / 2) * TILE_SIZE, y: (decoration.y + footprint[1]) * TILE_SIZE };
   }
@@ -2113,6 +2141,12 @@ export class PlayScene extends Phaser.Scene {
       isNexusCityLegacyTreeDecorationId(decoration.id);
   }
 
+  private isNexusCityBlueprintBuildingExperiment(): boolean {
+    return this.pendingNexusCityAssets &&
+      document.documentElement.dataset.previewMode === 'city' &&
+      new URLSearchParams(window.location.search).get('buildingArt') === 'blueprint';
+  }
+
   private drawNexusBuildingSprite(decoration: WorldDocument['decorations'][number]): boolean {
     const textureKey = getNexusCityBuildingTextureKey(decoration.id);
     const footprint = getNexusBuildingFootprint(decoration.id);
@@ -2124,8 +2158,8 @@ export class PlayScene extends Phaser.Scene {
     const anchorGridY = decoration.y + footprint[1];
     const anchorCellX = Math.max(0, Math.min(this.world.width - 1, Math.floor(anchorGridX)));
     const anchorCellY = Math.max(0, Math.min(this.world.height - 1, Math.floor(anchorGridY - 0.01)));
-    const elevation = getNexusCityElevationLevel(
-      anchorCellX, anchorCellY, this.world.tiles[anchorCellY]?.[anchorCellX]
+    const elevation = getWorldTerrainElevationLevel(
+      anchorCellX, anchorCellY, this.world.tiles[anchorCellY]?.[anchorCellX], this.pendingNexusCityAssets
     );
     const foundation = this.add.graphics();
     const ground = drawNexusIsoBuildingFoundation(
@@ -2267,12 +2301,12 @@ export class PlayScene extends Phaser.Scene {
             west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
           };
           if (isoProjection) {
-            const elevation = getNexusCityElevationLevel(x, y, tile);
+            const elevation = getWorldTerrainElevationLevel(x,y,tile,this.pendingNexusCityAssets);
             const center = nexusGridToIso(x + 0.5, y + 0.5, elevation, this.world.height);
             const season=this.currentAtmosphere?.season??'summer';
-            drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season);
+            drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season, this.pendingNexusCityAssets);
             // Keep tall modular props separate from the continuous ground surface.
-            if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, neighbours.east, neighbours.south, this.world.height, this.currentAtmosphere?.season??'summer');
+            if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic,x,y,tile,neighbours.east,neighbours.south,this.world.height,this.currentAtmosphere?.season??'summer',this.pendingNexusCityAssets);
           } else {
             drawWorldTile(graphic, localX * TILE_SIZE, localY * TILE_SIZE, tile, x, y, neighbours);
           }
@@ -2288,11 +2322,18 @@ export class PlayScene extends Phaser.Scene {
       this.worldTerrainPathOverlay=overlay;
     }
 
+    // Opt-in Preview experiment: compare the existing 2px code-blueprint art with raster source crops.
+    const codeBlueprintBuildingExperiment = this.isNexusCityBlueprintBuildingExperiment();
+    if (codeBlueprintBuildingExperiment) {
+      document.documentElement.dataset.nexusCityBuildingRenderer = 'code-blueprint-visual-experiment';
+      document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage = '20/20';
+      document.documentElement.dataset.nexusCityBuildingRasterDisplayCoverage = '0/20';
+    }
     // Props and buildings use their projected ground anchors; art remains upright.
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) continue;
       const anchor = this.getDecorationGroundAnchor(decoration);
-      if (isoProjection && this.drawNexusBuildingSprite(decoration)) continue;
+      if (isoProjection && !(codeBlueprintBuildingExperiment && decoration.type === 'house') && this.drawNexusBuildingSprite(decoration)) continue;
       if (isoProjection && this.drawNexusNatureSprite(decoration)) continue;
       const point = this.getWorldRenderPoint(anchor.x, anchor.y);
       if(isoProjection&&decoration.type==='portal')this.drawNexusPortalAura(decoration,anchor,point);
@@ -2331,7 +2372,7 @@ export class PlayScene extends Phaser.Scene {
           const fixtureIdentity=fixture.type==='world-tree'
             ? fixture.id+':'+(this.currentAtmosphere?.season??'summer')
             : fixture.id;
-          drawCityFixture(graphic,fixture.type,point.x,point.y,fixtureIdentity);
+          drawCityFixture(graphic,fixture.type,point.x,point.y,fixtureIdentity,this.currentAtmosphere);
           if(fixture.type==='world-tree'){
             // Scale around the true root contact point so the landmark stays
             // grounded and its visible/culling bounds use the same dimensions.

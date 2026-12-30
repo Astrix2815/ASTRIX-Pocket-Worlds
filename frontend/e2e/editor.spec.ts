@@ -9,9 +9,17 @@ import {
   type AvatarDirection,
   type AvatarPosition
 } from '../src/core/world-avatar';
-import { createMultiverseLobbyWorld, NEXUS_CITY_PREVIEW_DISTRICTS } from '../src/game/multiverse-lobby';
+import { createMultiverseLobbyWorld } from '../src/game/multiverse-lobby';
 
 const NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid(createMultiverseLobbyWorld());
+const NEXUS_CITY_REVIEW_CAPTURE_TARGETS: readonly { id: string; x: number; y: number; via?: AvatarPosition }[] = [
+  { id: 'central-atrium', x: 64, y: 64 },
+  { id: 'market-street', x: 58, y: 16 },
+  { id: 'meadow-homes', x: 16, y: 20 },
+  { id: 'riverside', x: 37, y: 106, via: { x: 40, y: 92 } },
+  { id: 'whispering-woods', x: 100, y: 100 },
+  { id: 'observatory-hill', x: 96, y: 20 }
+] as const;
 const NEXUS_CITY_TEST_DIRECTIONS: readonly { direction: AvatarDirection; dx: number; dy: number }[] = [
   { direction: 'right', dx: 1, dy: 0 },
   { direction: 'down', dx: 0, dy: 1 },
@@ -1912,6 +1920,13 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
   // Keep the CSS display ratio aligned with the renderer backing buffer.
   // A forced 100% width/height can stretch pixel-art actors on portrait screens.
+  await expect.poll(async () => {
+    const canvas = page.locator('#game-canvas canvas');
+    return canvas.evaluate((element: HTMLCanvasElement) => element.getBoundingClientRect().height);
+  }, {
+    message: 'Phaser ScaleManager should refresh the city canvas after Preview layout changes.',
+    timeout: 5_000
+  }).toBeGreaterThanOrEqual((page.viewportSize()?.height ?? 0) * 0.65);
   const canvasGeometry = await page.locator('#game-canvas canvas').evaluate((canvas: HTMLCanvasElement) => {
     const rect = canvas.getBoundingClientRect();
     return {
@@ -1925,6 +1940,24 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(canvasGeometry.displayWidth).toBeGreaterThan(0);
   expect(canvasGeometry.displayHeight).toBeGreaterThan(0);
   expect(Math.abs(canvasGeometry.displayedAspect / canvasGeometry.backingAspect - 1)).toBeLessThan(0.02);
+  const previewViewport = page.viewportSize();
+  expect(previewViewport).not.toBeNull();
+  if (!previewViewport) throw new Error('Preview has no viewport dimensions.');
+  const workspaceBox = await page.locator('.workspace').boundingBox();
+  expect(workspaceBox).not.toBeNull();
+  if (!workspaceBox) throw new Error('Fullscreen Nexus workspace has no layout box.');
+  expect(workspaceBox.height).toBeGreaterThanOrEqual(previewViewport.height * 0.99);
+  const canvasWrapBox = await page.locator('.canvas-wrap').boundingBox();
+  expect(canvasWrapBox).not.toBeNull();
+  if (!canvasWrapBox) throw new Error('Fullscreen Nexus canvas wrap has no layout box.');
+  expect(canvasWrapBox.height).toBeGreaterThanOrEqual(previewViewport.height * 0.99);
+
+  if (testInfo.project.name === 'mobile-chromium') {
+    expect(
+      canvasGeometry.displayHeight,
+      'The mobile Nexus playfield should fill most of the available vertical screen.'
+    ).toBeGreaterThanOrEqual(previewViewport.height * 0.65);
+  }
   await expect(page.locator('#play-hud')).toBeVisible();
   const dailyBoard = page.locator('#play-daily-board-widget');
   const dailyBoardToggle = page.locator('#play-daily-board-toggle');
@@ -2459,7 +2492,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   }
 
   // Capture each district at a real playable camera position, not just the spawn tile.
-  const districtShots=NEXUS_CITY_PREVIEW_DISTRICTS.map((district)=>({
+  const districtShots=NEXUS_CITY_REVIEW_CAPTURE_TARGETS.map((district)=>({
     name:district.id,x:district.x,y:district.y,via:district.via
   }));
   for (const district of districtShots) {
@@ -2674,8 +2707,8 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
 });
 
 
-test('travels through a game gateway and restores independent city and destination positions',async({page})=>{
-  test.setTimeout(150_000);
+test('keeps unfinished game destinations closed without changing the city position or Player Save',async({page})=>{
+  test.setTimeout(120_000);
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready','true');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
@@ -2695,44 +2728,29 @@ test('travels through a game gateway and restores independent city and destinati
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
   await expect(page.locator('#play-position')).toHaveText('Position 52, 49');
 
-  // The Genshin portal is one tile away. A nearby resident is three tiles away,
-  // so the closer portal wins while ordinary nearby NPC interactions stay intact.
+  await page.evaluate(()=>{
+    window.addEventListener('astrix:lobby-gateway',(event)=>{
+      (window as unknown as {__lastLobbyGateway?:unknown}).__lastLobbyGateway=(event as CustomEvent).detail;
+    });
+  });
   await page.keyboard.press('e');
-  await expect(page.locator('#play-status')).toContainText('Entered Windward Isles');
-  await expect(page.locator('#play-position')).toHaveText('Position 33, 25');
-
-  // Walk down the clear central path until adjacent to the return gate at 32,31.
-  for(let step=0;step<8;step++){
-    const value=await page.locator('#play-position').textContent()??'';
-    const match=value.match(/Position\s+(\d+),\s+(\d+)/);
-    if(!match)throw new Error('Destination position is not visible: '+value);
-    const y=Number(match[2])-1;
-    if(y>=30)break;
-    await page.keyboard.press('ArrowDown');
-    await expect.poll(async()=>{
-      const next=await page.locator('#play-position').textContent()??'';
-      const nextMatch=next.match(/Position\s+(\d+),\s+(\d+)/);
-      return nextMatch?Number(nextMatch[2])-1:-1;
-    },{timeout:1_500}).toBeGreaterThan(y);
-  }
-  await expect(page.locator('#play-position')).toHaveText('Position 33, 31');
-  await page.keyboard.press('e');
-  await expect(page.locator('#play-status')).toContainText('Returned to Nexus City');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
+  await expect(page.locator('html')).toHaveAttribute('data-world-projection-world-id','astrix-multiverse-lobby');
   await expect(page.locator('#play-position')).toHaveText('Position 52, 49');
+  const gateway=await page.evaluate(()=> (window as unknown as {__lastLobbyGateway?:{id:string;destinationReady:boolean;message:string}}).__lastLobbyGateway);
+  expect(gateway).toMatchObject({id:'genshin',destinationReady:false});
+  expect(gateway?.message).toContain('Gateway preview only');
 
   const saved=await page.evaluate(()=>{
     const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v8');
-    if(!raw)throw new Error('Player Save v8 disappeared after gateway travel.');
+    if(!raw)throw new Error('Player Save v8 disappeared after gateway interaction.');
     const value=JSON.parse(raw) as {profile:{worldPositions:Record<string,{x:number;y:number}>}};
     return {
       city:value.profile.worldPositions['astrix-multiverse-lobby'],
       destination:value.profile.worldPositions['astrix-destination-genshin']
     };
   });
-  expect(saved).toEqual({
-    city:{x:51,y:48},
-    destination:{x:32,y:30}
-  });
+  expect(saved).toEqual({city:{x:51,y:48},destination:undefined});
 });
 
 
@@ -2871,3 +2889,29 @@ test('opens the six internal Nexus realm gates and saves a separate realm positi
   expect(savedPositions?.['astrix-nexus-realm-astral-garden']).toBeTruthy();
   expect(savedPositions?.['astrix-multiverse-lobby']).toBeTruthy();
 });
+
+
+test('captures the six-district 2px code-blueprint building experiment', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'The desktop runtime sheet is the comparison baseline; mobile coverage remains in the normal preview test.');
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.goto('/?preview=city&buildingArt=blueprint');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#app-language-select').selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer', 'code-blueprint-visual-experiment');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-code-blueprint-coverage', '20/20');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-raster-display-coverage', '0/20');
+  for (const district of NEXUS_CITY_REVIEW_CAPTURE_TARGETS) {
+    await moveNexusPreviewTo(page, district.x, district.y, district.via);
+    await page.locator('#game-canvas canvas').screenshot({
+      path: testInfo.outputPath('nexus-city-blueprint-' + district.id + '.png'),
+      timeout: 15_000
+    });
+  }
+  expect(pageErrors).toEqual([]);
+});
+

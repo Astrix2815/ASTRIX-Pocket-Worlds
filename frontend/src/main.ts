@@ -125,6 +125,15 @@ if (worldSelect) worldSelect.disabled = true;
 
 let game: Phaser.Game | undefined;
 
+/** Re-read the actual parent bounds after Preview mode changes the page layout. */
+function refreshGameCanvasAfterLayout(): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      game?.scale.refresh();
+    });
+  });
+}
+
 async function bootGame(): Promise<void> {
   try {
     const [{ default: PhaserRuntime }, { WorldScene }, { PlayScene }] = await Promise.all([
@@ -2330,6 +2339,7 @@ window.addEventListener('astrix:play-state', (event) => {
   if (playNexusRealmOpen) playNexusRealmOpen.hidden = !active;
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
+  if (active) refreshGameCanvasAfterLayout();
   dispatch('astrix:play-map-request', {
     open: active && Boolean(playMinimapPanel && !playMinimapPanel.hidden)
   });
@@ -3615,6 +3625,7 @@ window.addEventListener('astrix:workspace-state', (event) => {
   if (cityPreviewRequested && !cityPreviewStarted) {
     cityPreviewStarted = true;
     document.documentElement.dataset.previewMode = 'city';
+    refreshGameCanvasAfterLayout();
     dispatch('astrix:lobby-start', true);
   }
 

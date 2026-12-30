@@ -8,6 +8,8 @@ import {
   drawNexusIsoTileCliffs,
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
+  getWorldTerrainElevationLevel,
+  getWorldProjectionMode,
   isNexusCityOpenSandSurface,
   getNexusIsoTransitionFringeWidth,
   getNexusIsoWaterCornerJoinMask,
@@ -30,6 +32,11 @@ import {
 } from './nexus-city-projection';
 
 describe('Nexus City soft-isometric projection', () => {
+  it('uses 2.5D for every playable world while keeping the precision editor orthographic',()=>{
+    expect(getWorldProjectionMode('play')).toBe('isometric');
+    expect(getWorldProjectionMode('editor')).toBe('orthographic');
+  });
+
   it('locks the render plane to 64×32 diamonds while preserving the 32px logic cell', () => {
     expect(NEXUS_2_5D_STYLE.tileWidth).toBe(64);
     expect(NEXUS_2_5D_STYLE.tileHeight).toBe(32);
@@ -37,8 +44,8 @@ describe('Nexus City soft-isometric projection', () => {
     expect(NEXUS_2_5D_STYLE.pixelStep).toBe(2);
     expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(20);
     expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
-    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.45);
-    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.9);
+    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.2);
+    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.7);
   });
 
   it('projects adjacent logical cells onto 2:1 diamond axes', () => {
@@ -72,12 +79,74 @@ describe('Nexus City soft-isometric projection', () => {
     expect(low.y - halfHeight.y).toBe(10);
   });
 
-  it('uses stepped crowns and broad lower terraces instead of leaving five districts flat', () => {
+  it('gives non-city worlds display-only raised stone terrain and exposed cliff faces',()=>{
+    expect(getWorldTerrainElevationLevel(4,5,'grass',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(4,5,'sand',false)).toBe(0.5);
+    expect(getWorldTerrainElevationLevel(4,5,'water',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(4,5,'stone',false)).toBe(1);
+    // Nexus City keeps its authored six-district height map instead of the generic stone rule.
+    expect(getWorldTerrainElevationLevel(100,20,'grass',true)).toBe(2);
+    expect(getWorldTerrainElevationLevel(100,20,'stone',true)).toBe(2);
+    expect(getWorldTerrainElevationLevel(100,20,'water',true)).toBe(0);
+    const low=nexusGridToIso(4.5,5.5,0,20);
+    const raised=nexusGridToIso(4.5,5.5,getWorldTerrainElevationLevel(4,5,'stone'),20);
+    expect(low.y-raised.y).toBe(NEXUS_2_5D_STYLE.elevationStepPx);
+    const rects:Array<[number,number,number,number,number]>=[];
+    let color=0;
+    const graphics={
+      fillStyle:(next:number)=>{color=next;},
+      fillRect:(x:number,y:number,width:number,height:number)=>{rects.push([color,x,y,width,height]);}
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawNexusIsoTileCliffs(graphics,4,5,'stone','grass','grass',20,'summer',false);
+    expect(rects.length).toBeGreaterThan(0);
+    expect(rects.every(([,x,y,w,h])=>[x,y,w,h].every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
+  });
+
+  it('routes every universe family through one gameplay projection while preserving editor grid mode',()=>{
+    const universes=[
+      'nexus-city','nexus-realm','genshin-impact','honkai-star-rail',
+      'zenless-zone-zero','wuthering-waves','arknights-endfield','local-world',
+      'player-created-world','custom-universe-alpha'
+    ];
+    for(const worldId of universes){
+      expect(getWorldProjectionMode('play'),worldId).toBe('isometric');
+    }
+    expect(getWorldProjectionMode('editor')).toBe('orthographic');
+    expect(NEXUS_2_5D_STYLE.tileWidth/NEXUS_2_5D_STYLE.tileHeight).toBe(2);
+    expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
+  });
+
+  it('keeps generic-world terrain tiers consistent across every playable map size',()=>{
+    for(const height of [20,32,64,120,128]){
+      for(const width of [20,32,64,120,128]){
+        const origin=nexusGridToIso(0,0,0,height);
+        const east=nexusGridToIso(1,0,0,height);
+        const south=nexusGridToIso(0,1,0,height);
+        expect(east.x-origin.x).toBe(32);
+        expect(east.y-origin.y).toBe(16);
+        expect(south.x-origin.x).toBe(-32);
+        expect(south.y-origin.y).toBe(16);
+        expect(getNexusIsoWorldBounds(width,height).width).toBeGreaterThan(0);
+        expect(getNexusIsoWorldBounds(width,height).height).toBeGreaterThan(0);
+      }
+    }
+    expect(getWorldTerrainElevationLevel(0,0,'grass',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(0,0,'sand',false)).toBe(0.5);
+    expect(getWorldTerrainElevationLevel(0,0,'stone',false)).toBe(1);
+    expect(getWorldTerrainElevationLevel(0,0,'water',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(0,0,undefined,false)).toBe(0);
+  });
+
+  it('uses stepped crowns and broad lower terraces across all six districts', () => {
     const outer = getNexusCityElevationLevel(106, 20, 'grass');
     const inner = getNexusCityElevationLevel(102, 20, 'grass');
     expect(outer).toBe(1);
     expect(inner).toBe(2);
     expect(getNexusCityElevationLevel(110,20,'grass')).toBe(0);
+    // Riverside bluff is raised behind the floodplain, not through the water.
+    expect(getNexusCityElevationLevel(28,88,'grass')).toBe(2);
+    expect(getNexusCityElevationLevel(34,88,'grass')).toBe(1);
+    expect(getNexusCityElevationLevel(20,100,'water')).toBe(0);
     expect(Number.isInteger(outer)).toBe(true);
     expect(Number.isInteger(inner)).toBe(true);
     expect(getNexusCityElevationLevel(100,20,'water')).toBe(0);
@@ -462,8 +531,8 @@ describe('Nexus City soft-isometric projection', () => {
     drawNexusIsoTileCliffs(graphics, 100, 20, 'grass', 'water', 'water', 120);
     drawNexusIsoBuildingFoundation(graphics, 100, 20, 5, 5, 1, 120);
 
-    expect(rects.length).toBeGreaterThan(40);
-    // The final six rectangles are the doorstep/contact shadow, not a large raised plinth.
+    expect(rects.length).toBeGreaterThan(20);
+    // The compact raster foundation uses a small stepped plinth plus doorstep/contact shadow.
     expect(rects.slice(-6).every(([, , width]) => width <= 52)).toBe(true);
     expect(rects.every(([x, y, width, height]) =>
       [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)

@@ -81,18 +81,16 @@ const sources = [
   ['npc_moth','npc_sheet_46_input_file_45.png','standard'],
   ['npc_bloop','npc_sheet_47_input_file_46.png','standard'],
   ['npc_kumo','npc_sheet_48_input_file_47.png','standard'],
-  ['npc_aster','npc_sheet_49_input_file_48.png','petite'],
-  ['npc_velvet','npc_sheet_50_input_file_49.png','standard'],
-  ['npc_saffron','npc_sheet_51_input_file_50.png','tall'],
+  ['npc_velvet','npc_sheet_61_input_file_60.png','standard'],
+  ['npc_saffron','npc_sheet_62_input_file_61.png','tall'],
   ['npc_quill','npc_sheet_52_input_file_51.png','standard'],
   ['npc_iris','npc_sheet_53_input_file_52.png','standard'],
   ['npc_orbit','npc_sheet_54_input_file_53.png','tall'],
-  ['npc_marina','npc_sheet_55_input_file_54.png','tall'],
-  ['npc_thistle','npc_sheet_56_input_file_55.png','tall'],
-  ['npc_cinder','npc_sheet_57_input_file_56.png','tall'],
-  ['npc_postmark','npc_sheet_58_input_file_57.png','standard'],
-  ['npc_echo','npc_sheet_59_input_file_58.png','standard'],
-  ['npc_fennel','npc_sheet_60_input_file_59.png','tall'],
+  ['npc_marina','npc_sheet_72_input_file_71.png','tall'],
+  ['npc_thistle','npc_sheet_57_input_file_56.png','tall'],
+  ['npc_cinder','npc_sheet_50_input_file_49.png','standard'],
+  ['npc_echo','npc_sheet_51_input_file_50.png','standard'],
+  ['npc_fennel','npc_sheet_71_input_file_70.png','standard'],
   ['npc_sol','npc_sol-character-sheet.png','tall'],
   ['npc_mistral','npc_mistral-character-sheet.png','tall'],
   ['npc_peri','npc_peri-character-sheet.png','standard'],
@@ -181,6 +179,16 @@ const legacySources = [
   [
     "npc_bubbles",
     "npc-magnific-sheets/npc_bubbles.jpg",
+    "standard"
+  ],
+  [
+    "npc_aster",
+    "npc-magnific-sheets/npc_aster.jpg",
+    "petite"
+  ],
+  [
+    "npc_postmark",
+    "npc-magnific-sheets/npc_postmark.jpg",
     "standard"
   ]
 ];
@@ -744,6 +752,8 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_pip:    {expression:[0,1,2,3,4,5], action:[]},
   npc_mochi:  {expression:[0,1,3], action:[2,5]},
   npc_lumi:   {expression:[], action:[0,1,2,3,4]},
+  // Aster's replacement sheet uses one chart pose, three expressions, and two telescope actions.
+  npc_aster:  {expression:[1,2,3], action:[0,4,5]},
   npc_fern:   {expression:[0,1,2,4], action:[3,5]},
   npc_bram:   {expression:[0,1,2], action:[3,5], detail:[4]},
   npc_nori:   {expression:[], action:[0,1,2,3,4,5,6]},
@@ -766,6 +776,47 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   // Panel 1 contains two characters; keep it out of Sprout's identity rig.
   npc_sprout: {expression:[], action:[0,2,3,4], ignore:[1]},
   npc_bubbles:{expression:[], action:[0,1,2,3,4]}
+});
+
+const MAGNIFIC_SUPPLEMENTAL_FRAME_SOURCES = Object.freeze({
+  npc_aster: [
+    {
+      file:'npc-magnific-sheets/npc_aster-expanded.jpg',
+      columns:8,
+      expressionPanels:[0,1,2,3,4,5,6,7],
+      actionPanels:[0,1,2,3,4,5,6,7],
+      expressionRegion:{left:0.012,right:0.988,top:0.375,bottom:0.645},
+      actionRegion:{left:0.012,right:0.988,top:0.645,bottom:0.988}
+    },
+    {
+      file:'npc-magnific-sheets/npc_aster-agent-supplement.jpg',
+      columns:6,
+      expressionPanels:[],
+      actionPanels:[0,1,2,3,4,5],
+      expressionRegion:{left:0.012,right:0.988,top:0.01,bottom:0.49},
+      actionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
+      actionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.48,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055}
+    }
+  ],
+  npc_postmark: [
+    {
+      file:'npc-magnific-sheets/npc_postmark-expanded.jpg',
+      columns:8,
+      expressionPanels:[0,1,2,3,4,5,6,7],
+      actionPanels:[0,1,2,3,4,5,6],
+      expressionRegion:{left:0.012,right:0.988,top:0.375,bottom:0.645},
+      actionRegion:{left:0.012,right:0.988,top:0.645,bottom:0.988}
+    },
+    {
+      file:'npc-magnific-sheets/npc_postmark-agent-supplement.jpg',
+      columns:6,
+      expressionPanels:[0,1,2,3,4,5],
+      actionPanels:[],
+      expressionRegion:{left:0.012,right:0.988,top:0.01,bottom:0.49},
+      actionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
+      expressionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.30,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055}
+    }
+  ]
 });
 
 async function buildOne(id,file,archetype) {
@@ -1015,6 +1066,68 @@ async function buildOne(id,file,archetype) {
     }
   }
 
+  // Some approved identity sheets need a second, role-specific board to fill
+  // the full 8-expression + 8-action rig. The main source still owns the
+  // five-view turnaround; these supplemental boards feed only vacant frame slots.
+  const supplementalFrameConfigs=MAGNIFIC_SUPPLEMENTAL_FRAME_SOURCES[id]??[];
+  const supplementalFrameSourceFiles=[];
+  const supplementalPanelClassifications=[];
+  const supplementalEmotionSlotsUsed=[];
+  const supplementalActionSlotsUsed=[];
+  if(isMagnificSheet){
+    for(const supplementalFrameConfig of supplementalFrameConfigs){
+      const supplementalInput=path.join(sourceDir,supplementalFrameConfig.file);
+      const supplementalMeta=await sharp(supplementalInput).metadata();
+      if(!supplementalMeta.width||!supplementalMeta.height)throw new Error('Invalid supplemental NPC sheet for '+id+': '+supplementalFrameConfig.file);
+      const supplementalExtracted=await sharp(supplementalInput).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+      const sw=supplementalExtracted.info.width,sh=supplementalExtracted.info.height,sch=supplementalExtracted.info.channels;
+      const spixels=supplementalExtracted.data;
+      const supplementalPaperRemoved=removeBorderPaper(spixels,sw,sh,sch);
+      if(supplementalPaperRemoved/(sw*sh)<0.12)throw new Error('Could not isolate supplemental paper background for '+id+'.');
+      supplementalFrameSourceFiles.push(supplementalFrameConfig.file);
+      const defaultPanelOptions={
+        minAreaRatio:0.000014,minWidthRatio:0.12,minHeightRatio:0.48,
+        maxWidthRatio:0.90,maxHeightRatio:0.99,
+        padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.035,insetBottom:0.055
+      };
+      const expressionGrid=supplementalFrameConfig.expressionPanels.length
+        ? chooseGrid(spixels,sw,sh,sch,[supplementalFrameConfig.expressionRegion],supplementalFrameConfig.columns,1,{
+            ...defaultPanelOptions,...(supplementalFrameConfig.expressionOptions??{})
+          })
+        : {cells:[]};
+      const actionGrid=supplementalFrameConfig.actionPanels.length
+        ? chooseGrid(spixels,sw,sh,sch,[supplementalFrameConfig.actionRegion],supplementalFrameConfig.columns,1,{
+            ...defaultPanelOptions,...(supplementalFrameConfig.actionOptions??{})
+          })
+        : {cells:[]};
+      for(const panelIndex of supplementalFrameConfig.expressionPanels){
+        const bounds=expressionGrid.cells[panelIndex]??null;
+        if(!bounds)continue;
+        const frame=await create128RigFrame(spixels,sw,sh,sch,bounds,archetype,'expression');
+        if(!frame||!hasOpaquePixels(frame,140))continue;
+        const slot=emotions.findIndex((existing)=>!existing);
+        if(slot<0)break;
+        emotions[slot]=frame;
+        supplementalEmotionSlotsUsed.push(slot);
+        supplementalPanelClassifications.push({kind:'expression',sourceFile:supplementalFrameConfig.file,panelIndex,frameIndex:slot,sourceBounds:bounds});
+      }
+      for(const panelIndex of supplementalFrameConfig.actionPanels){
+        const bounds=actionGrid.cells[panelIndex]??null;
+        if(!bounds)continue;
+        const frame=await create128RigFrame(spixels,sw,sh,sch,bounds,archetype,'action');
+        if(!frame||!hasOpaquePixels(frame,280))continue;
+        const slot=actions.findIndex((existing)=>!existing);
+        if(slot<0)break;
+        actions[slot]=frame;
+        supplementalActionSlotsUsed.push(slot);
+        supplementalPanelClassifications.push({kind:'action',sourceFile:supplementalFrameConfig.file,panelIndex,frameIndex:slot,sourceBounds:bounds});
+      }
+    }
+    if(supplementalEmotionSlotsUsed.length||supplementalActionSlotsUsed.length){
+      sourceLayout=sourceLayout+'+supplemental-expression-action-board';
+    }
+  }
+
   // Preserve explicit native detail quadrants first. Magnific sheets have no
   // fixed detail strip, so discover only detached items outside character crops.
   const details=[];
@@ -1127,6 +1240,10 @@ async function buildOne(id,file,archetype) {
     runtimeActionFramesPopulated,
     emotionFallbackSource:portraitEmotionFrames.length?'same-character-portrait-panel':emotions.some(Boolean)?'authored-expression':headFallback?'same-character-front-head':'none',
     actionFallbackSource:actions[0]?'authored-action':frontView?'same-character-front-view':'same-character-showcase',
+    supplementalFrameSourceFiles,
+    supplementalExpressionFramesUsed:supplementalEmotionSlotsUsed,
+    supplementalActionFramesUsed:supplementalActionSlotsUsed,
+    supplementalPanelClassifications,
     detailCalloutsFound:details.filter(Boolean).length,
     detailCalloutSources,
     fallbackDetailFrames:details.map((frame,index)=>frame?-1:index).filter(index=>index>=0),

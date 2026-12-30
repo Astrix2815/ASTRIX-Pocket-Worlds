@@ -17,6 +17,13 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
   mobileZoom: NEXUS_CITY_VISUAL_SCALE.mobileCameraZoom
 } as const);
 
+export type WorldProjectionMode = 'isometric' | 'orthographic';
+
+/** Playable worlds share the 2.5D camera; the precision editor keeps its flat authoring grid. */
+export function getWorldProjectionMode(surface: 'play' | 'editor'): WorldProjectionMode {
+  return surface === 'play' ? 'isometric' : 'orthographic';
+}
+
 export interface NexusIsoPoint { x: number; y: number; }
 export interface NexusIsoRect { x: number; y: number; width: number; height: number; }
 export interface NexusIsoTileNeighbours {
@@ -113,7 +120,9 @@ export function getNexusCityElevationLevel(
     { centerX: 68, centerY: 68, radiusX: 12, radiusY: 10, crown: 0.22, edge: 0.88 }, // Central Atrium
     { centerX: 60, centerY: 20, radiusX: 13, radiusY: 9, crown: 0.20, edge: 0.82 }, // Market
     { centerX: 20, centerY: 22, radiusX: 13, radiusY: 11, crown: 0.22, edge: 0.82 }, // Meadow
-    { centerX: 100, centerY: 100, radiusX: 13, radiusY: 13, crown: 0.24, edge: 0.90 } // Woods
+    { centerX: 100, centerY: 100, radiusX: 13, radiusY: 13, crown: 0.24, edge: 0.90 }, // Woods
+    // Riverside rises gently behind the floodplain; the river and pond stay low.
+    { centerX: 28, centerY: 88, radiusX: 10, radiusY: 12, crown: 0.18, edge: 0.78 } // Riverside bluff
   ] as const;
 
   for (const terrace of terraces) {
@@ -129,6 +138,22 @@ export function getNexusCityElevationLevel(
   // remain level zero so the shoreline and creek read as lower terrain.
   const riverbank = Math.hypot((cellX - 8.5) / 6.2, (cellY - 102) / 9.0);
   if (riverbank <= 1.15) return 1;
+  return 0;
+}
+
+/** Generic authored worlds gain subtle raised stone platforms without adding saved elevation fields. */
+export function getWorldTerrainElevationLevel(
+  cellX:number,
+  cellY:number,
+  tile:TileType|undefined,
+  cityStyle=false
+):number {
+  if(cityStyle)return getNexusCityElevationLevel(cellX,cellY,tile);
+  if(tile==='water')return 0;
+  // Generic universes share the same elevation language without inheriting the
+  // six Nexus City terrace masks: stone is a raised platform, sand a low bank.
+  if(tile==='stone')return 1;
+  if(tile==='sand')return 0.5;
   return 0;
 }
 
@@ -600,7 +625,8 @@ export function drawNexusIsoTileTop(
   cellX: number,
   cellY: number,
   neighbours?: NexusIsoTileNeighbours,
-  season:NexusIsoSeason='summer'
+  season:NexusIsoSeason='summer',
+  cityStyle=true
 ): void {
   const seed = hashCell(cellX, cellY);
   const points = [
@@ -609,11 +635,11 @@ export function drawNexusIsoTileTop(
     { x: centerX, y: centerY + HALF_H },
     { x: centerX - HALF_W, y: centerY }
   ];
-  const trimmedCourt = tile === 'sand' && isNexusCityRiversideCourtTrimCell(cellX, cellY);
-  const trimmedPlaza = tile === 'stone' && isNexusCityCivicPlazaTrimCell(cellX, cellY);
+  const trimmedCourt = cityStyle && tile === 'sand' && isNexusCityRiversideCourtTrimCell(cellX, cellY);
+  const trimmedPlaza = cityStyle && tile === 'stone' && isNexusCityCivicPlazaTrimCell(cellX, cellY);
   const visualTile: TileType = trimmedCourt || trimmedPlaza ? 'grass' : tile;
-  const openSandSurface = tile === 'sand' && isNexusCityOpenSandSurface(cellX, cellY);
-  const narrowSandPath = tile === 'sand' && !openSandSurface && !trimmedCourt;
+  const openSandSurface = cityStyle && tile === 'sand' && isNexusCityOpenSandSurface(cellX, cellY);
+  const narrowSandPath = cityStyle && tile === 'sand' && !openSandSurface && !trimmedCourt;
   const groundTile: TileType = narrowSandPath ? 'grass' : visualTile;
   const patchSeed = getNexusIsoTerrainPatchSeed(groundTile, cellX, cellY);
   const base = terrainColor(groundTile, patchSeed, season);
@@ -739,7 +765,7 @@ export function drawNexusIsoTileTop(
     const hasHardEdge=Boolean(neighbours&&[
       neighbours.north,neighbours.east,neighbours.south,neighbours.west
     ].some(value=>value==='sand'||value==='stone'));
-    const districtAccent=!hasHardEdge
+    const districtAccent=cityStyle&&!hasHardEdge
       ? getNexusIsoDistrictGroundAccent(cellX,cellY,hasWaterEdge)
       : undefined;
     if(districtAccent){
@@ -874,12 +900,13 @@ export function drawNexusIsoTileCliffs(
   eastTile: TileType | undefined,
   southTile: TileType | undefined,
   mapHeight = 120,
-  season:NexusIsoSeason='summer'
+  season:NexusIsoSeason='summer',
+  cityStyle=false
 ): void {
-  const level = getNexusCityElevationLevel(cellX, cellY, tile);
+  const level = getWorldTerrainElevationLevel(cellX,cellY,tile,cityStyle);
   if (level <= 0.015) return;
-  const eastLevel = eastTile === undefined ? 0 : getNexusCityElevationLevel(cellX + 1, cellY, eastTile);
-  const southLevel = southTile === undefined ? 0 : getNexusCityElevationLevel(cellX, cellY + 1, southTile);
+  const eastLevel = eastTile === undefined ? 0 : getWorldTerrainElevationLevel(cellX+1,cellY,eastTile,cityStyle);
+  const southLevel = southTile === undefined ? 0 : getWorldTerrainElevationLevel(cellX,cellY+1,southTile,cityStyle);
   const top = [
     nexusGridToIso(cellX + 0.5, cellY, level, mapHeight),
     nexusGridToIso(cellX + 1, cellY + 0.5, level, mapHeight),

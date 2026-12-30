@@ -171,18 +171,18 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
   { id:'npc_moth',name:'Moth',file:'npc_moth-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_bloop',name:'Bloop',file:'npc_bloop-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_kumo',name:'Kumo',file:'npc_kumo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_aster',name:'Aster',file:'npc_aster-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 49 visibly features a harvest basket and gathered produce; the roster role is rooftop astronomer. Visual identity needs owner confirmation." },
-  { id:'npc_velvet',name:'Velvet',file:'npc_velvet-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 50 visibly features masonry/stoneworking tools and blocks; the roster role is velvet-cloak tailor. Visual identity needs owner confirmation." },
-  { id:'npc_saffron',name:'Saffron',file:'npc_saffron-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 51 visibly features a flute-playing musician; the roster role is spice-garden keeper. Visual identity needs owner confirmation." },
+  { id:'npc_aster',name:'Aster',file:'npc_aster-production.webp',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:"Role-aligned replacement source candidate is present, but exact-head rig QA found only 3/8 authored expressions and 2/8 authored actions; runtime remains blocked until the full frame contract and owner sign-off pass." },
+  { id:'npc_velvet',name:'Velvet',file:'npc_velvet-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_saffron',name:'Saffron',file:'npc_saffron-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_quill',name:'Quill',file:'npc_quill-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_iris',name:'Iris',file:'npc_iris-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_orbit',name:'Orbit',file:'npc_orbit-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 54 visibly features a drink/barrel market worker; the roster role is observatory mechanic. Visual identity needs owner confirmation." },
+  { id:'npc_orbit',name:'Orbit',file:'npc_orbit-production.webp',bodyArchetype:'tall',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:"Source sheet 54 visibly features a drink/barrel market worker; the roster role is observatory mechanic. Visual identity needs owner confirmation." },
   { id:'npc_marina',name:'Marina',file:'npc_marina-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_thistle',name:'Thistle',file:'npc_thistle-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 56 visibly features shoreline and seashell props; the roster role is forest herbalist. Visual identity needs owner confirmation." },
-  { id:'npc_cinder',name:'Cinder',file:'npc_cinder-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 57 visibly features a green-clad field explorer and travel tools; the roster role is kiln/pottery artist. Visual identity needs owner confirmation." },
-  { id:'npc_postmark',name:'Postmark',file:'npc_postmark-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 58 visibly features gardening and watering props; the roster role is keeper of lost letters. Visual identity needs owner confirmation." },
-  { id:'npc_echo',name:'Echo',file:'npc_echo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 59 visibly features needlework/textile props; the roster role is plaza sound collector. Visual identity needs owner confirmation." },
-  { id:'npc_fennel',name:'Fennel',file:'npc_fennel-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 60 visibly features a rain/umbrella motif; the roster role is bakery gardener. Visual identity needs owner confirmation." },
+  { id:'npc_thistle',name:'Thistle',file:'npc_thistle-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_cinder',name:'Cinder',file:'npc_cinder-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_postmark',name:'Postmark',file:'npc_postmark-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:"Role-aligned replacement source candidate is present, but exact-head rig QA found 0/8 authored expressions and 2/8 authored actions; runtime remains blocked until the full frame contract and owner sign-off pass." },
+  { id:'npc_echo',name:'Echo',file:'npc_echo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_fennel',name:'Fennel',file:'npc_fennel-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_sol',name:'Sol',file:'npc_sol-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_mistral',name:'Mistral',file:'npc_mistral-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_peri',name:'Peri',file:'npc_peri-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -192,8 +192,12 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
 const sheetsById = new Map(NPC_CHARACTER_ART_SHEETS.map((sheet) => [sheet.id, sheet]));
 
 export const NPC_CHARACTER_ART_MAPPING_REVIEW_IDS: readonly string[] = Object.freeze([
-  'npc_aster','npc_velvet','npc_saffron','npc_orbit','npc_thistle',
-  'npc_cinder','npc_postmark','npc_echo','npc_fennel'
+  'npc_orbit'
+]);
+
+/** Correct-identity replacement sources that still lack a complete authored 26-frame rig. */
+export const NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS: readonly string[] = Object.freeze([
+  'npc_aster','npc_postmark'
 ]);
 
 export function getNpcCharacterArtMappingReview(id: string): string | undefined {

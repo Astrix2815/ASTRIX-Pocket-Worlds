@@ -6,6 +6,7 @@ import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
 import { drawFineVoxelHouse } from './fine-voxel-house';
 import { drawNexusBuilding, getNexusBuildingBlueprint } from './nexus-building-art';
 import type { WorldAtmosphere } from './world-atmosphere';
+import { drawNexusEcosystemFixture } from './nexus-city-ecosystem-artwork';
 
 export const WORLD_TERRAIN_CHUNK_SIZE = 16;
 
@@ -57,8 +58,8 @@ export const WORLD_ART_STYLE = Object.freeze({
   renderTileWidth: 64,
   renderTileHeight: 32,
   depthSortAnchor: 'projected-ground-contact',
-  elevationStepPx: 18,
-  maximumVisualElevationPx: 36,
+  elevationStepPx: 20,
+  maximumVisualElevationPx: 40,
   structureSideFacePx: 12,
   tileBevelPx: 2,
   lighting: Object.freeze({
@@ -1183,11 +1184,14 @@ export function drawCityFixture(
   type: CityFixtureType,
   centerX: number,
   centerY: number,
-  identity = ''
+  identity = '',
+  atmosphere?: Pick<WorldAtmosphere, 'season'>
 ): void {
   const x = Math.round(centerX);
   const y = Math.round(centerY);
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
+
+  if (drawNexusEcosystemFixture(graphics, type, x, y, identity, atmosphere?.season)) return;
 
   if(type==='world-tree'){
     const season=identity.split(':').pop();
