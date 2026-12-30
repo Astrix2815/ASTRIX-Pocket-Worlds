@@ -129,6 +129,36 @@ def test_free_agent_status_uses_gemma_and_ignores_openai_key_by_default(monkeypa
     assert data["agents"]["paid_openai_enabled"] is False
 
 
+def test_remote_specialists_are_qa_channels_when_no_local_models_are_configured(monkeypatch):
+    monkeypatch.setenv("NEXUS_AI_API_TOKEN", "x" * 40)
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-test-key")
+    monkeypatch.setenv("MANUS_API_KEY", "manus-test-key")
+    monkeypatch.setenv("OPENHAND_API_KEY", "openhands-test-key")
+    monkeypatch.delenv("OLLAMA_BASE_URL", raising=False)
+    monkeypatch.delenv("OLLAMA_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("NEXUS_AI_ALLOW_PAID_OPENAI", raising=False)
+    get_settings.cache_clear()
+
+    response = client.get(
+        "/v1/agents/status",
+        headers={"Authorization": "Bearer " + "x" * 40},
+    )
+
+    assert response.status_code == 200
+    agents = response.json()["agents"]
+    assert agents["gemini_research"] is True
+    assert agents["ollama_qwen_engineering"] is False
+    assert agents["ollama_gemma_qa_reviewer"] is False
+    assert agents["qa_reviewer_model"] == "unavailable"
+    assert agents["independent_qa_reviewer"] is True
+    assert agents["independent_qa_review_channels"] == ["manus", "openhands"]
+    assert agents["manus_remote_agent"] is True
+    assert agents["openhands_remote_agent"] is True
+    assert agents["remote_agents_read_only"] is True
+    assert agents["paid_openai_enabled"] is False
+
+
 def test_missing_api_token_fails_closed(monkeypatch) -> None:
     monkeypatch.delenv("NEXUS_AI_API_TOKEN", raising=False)
     get_settings.cache_clear()
