@@ -854,6 +854,11 @@ export class PlayScene extends Phaser.Scene {
           };
           const created = await cloudClient.put(0, initialCloudSave);
           expectedVersion = created.version;
+          const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+          expectedVersion = initializedClock.version;
+          const initializedSave = parsePlayerSave(JSON.stringify(initializedClock.save));
+          writePlayerSave(window.localStorage, initializedSave);
+          this.worldClock = initializedSave.worldClock;
         } else {
           // parsePlayerSave migrates v2-v5 documents to the current in-memory v6
           // shape, including moving v4 planter markers into Farm v1 and adding WorldClock.
@@ -891,6 +896,14 @@ export class PlayScene extends Phaser.Scene {
             // keeping economy, WorldClock and skill progression server-controlled.
             const synchronized = await cloudClient.put(remote.version, localForCloudSync);
             expectedVersion = synchronized.version;
+          }
+          if (cloudSave.worldClock.schemaVersion !== 2 || cloudSave.worldClock.serverSyncAt === null ||
+              cloudSave.worldClock.paused) {
+            const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+            expectedVersion = initializedClock.version;
+            const initializedSave = parsePlayerSave(JSON.stringify(initializedClock.save));
+            writePlayerSave(window.localStorage, initializedSave);
+            this.worldClock = initializedSave.worldClock;
           }
         }
 
