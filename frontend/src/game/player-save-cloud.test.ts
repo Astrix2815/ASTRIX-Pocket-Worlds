@@ -239,4 +239,62 @@ describe("PlayerSaveCloudClient", () => {
     await expect(client.syncWorldClock(2, "tick")).resolves.toMatchObject({ version: 3 });
   });
 
+  it("sends a typed online gift transaction and validates its UTC+7 result", async () => {
+    const saveWithSocial = {
+      schemaVersion: 8,
+      friendAdventure: { seeds: 6, friendship: { npc_mira: 2 } },
+      worldClock: {
+        schemaVersion: 2,
+        worldTimeMs: Date.parse("2026-12-30T02:00:00.000Z"),
+        realMsRemainder: 0,
+        paused: false,
+        serverSyncAt: "2026-12-30T02:00:00.000Z"
+      }
+    };
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save/social");
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion: 4,
+        action: { type: "gift", residentId: "npc_mira", giftId: "pressed-flower" }
+      });
+      return response({
+        ok: true,
+        save: saveWithSocial,
+        version: 5,
+        updatedAt: "2026-12-30T02:00:01.000Z",
+        message: "Gift given.",
+        townDate: "2026-12-30",
+        bondGain: 2
+      });
+    });
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "signed-jwt", fetcher);
+    const result = await client.performSocialAction(4, {
+      type: "gift", residentId: "npc_mira", giftId: "pressed-flower"
+    });
+    expect(result.version).toBe(5);
+    expect(result.townDate).toBe("2026-12-30");
+    expect(result.bondGain).toBe(2);
+    expect(result.save).toEqual(saveWithSocial);
+  });
+
+  it("rejects forged online social action IDs and malformed confirmations", async () => {
+    const fetcher = vi.fn(async () => response({
+      ok: true, save: {}, version: 3,
+      updatedAt: "2026-12-30T02:00:00.000Z", message: "ok",
+      townDate: "2026-12-30", bondGain: 1
+    }));
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "token", fetcher);
+    await expect(client.performSocialAction(2, {
+      type: "gift", residentId: "npc_admin", giftId: "pressed-flower"
+    })).rejects.toThrow(/invalid/i);
+    await expect(client.performSocialAction(2, {
+      type: "reply", residentId: "npc_mira", replyId: "admin" as never
+    })).rejects.toThrow(/invalid/i);
+    expect(fetcher).not.toHaveBeenCalled();
+    await expect(client.performSocialAction(2, {
+      type: "reply", residentId: "npc_mira", replyId: "listen"
+    })).resolves.toMatchObject({ version: 3, townDate: "2026-12-30", bondGain: 1 });
+  });
+
 });
