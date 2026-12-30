@@ -353,12 +353,12 @@ def _openhands_report(events: list[Any]) -> str:
 def _redact_remote_text(value: str) -> str:
     """Remove common credential assignments and URL passwords before external handoff."""
     redacted = re.sub(
-        r'(?im)([A-Z0-9_]*(?:API[_-]?KEY|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|TOKEN|SECRET|PASSWORD|CREDENTIAL)[A-Z0-9_]*\\s*[:=]\\s*)(["\']?)[^\\r\\n,;]+',
-        r'\\1[REDACTED]',
+        r'(?im)([A-Z0-9_]*(?:API[_-]?KEY|ACCESS[_-]?TOKEN|REFRESH[_-]?TOKEN|TOKEN|SECRET|PASSWORD|CREDENTIAL)[A-Z0-9_]*\s*[:=]\s*)(["\']?)[^\r\n,;]+',
+        r'\1[REDACTED]',
         value,
     )
-    redacted = re.sub(r'(?i)\\bBearer\\s+[A-Za-z0-9._~+/=-]+', "Bearer [REDACTED]", redacted)
-    redacted = re.sub(r'(?i)(://[^:/\\s]+:)[^@/\\s]+@', r'\\1[REDACTED]@', redacted)
+    redacted = re.sub(r'(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+', "Bearer [REDACTED]", redacted)
+    redacted = re.sub(r'(?i)(://[^:/\s]+:)[^@/\s]+@', r'\1[REDACTED]@', redacted)
     return redacted
 
 
@@ -366,7 +366,7 @@ def _bounded_text(value: str, limit: int) -> str:
     normalized = value.strip()
     if len(normalized) <= limit:
         return normalized
-    return normalized[:limit] + "\\n[Context truncated by Nexus AI Gateway.]"
+    return normalized[:limit] + "\n[Context truncated by Nexus AI Gateway.]"
 
 
 def _remote_prompt(provider: str, task: str, context: str) -> str:
@@ -381,11 +381,12 @@ def _remote_prompt(provider: str, task: str, context: str) -> str:
         "or patch guidance only. Never claim tests ran unless you actually ran them and can state "
         "exact evidence. Separate verified facts from assumptions. Answer in the same language "
         "as the task.\n\n"
-        f"ASSIGNMENT:\n{_redact_remote_text(task.strip())}\n\n"
-        f"SUPPLIED SOURCE CONTEXT:\n{_redact_remote_text(context.strip()) if context.strip() else '(No source context supplied.)'}\n\n"
+        f"ASSIGNMENT:\n{_redact_remote_text(_bounded_text(task, 8000))}\n\n"
+        f"SUPPLIED SOURCE CONTEXT:\n{_redact_remote_text(_bounded_text(context, 16000)) if context.strip() else '(No source context supplied.)'}\n\n"
         "Return an independent assessment, risks/defects, recommended changes, tests needed, "
         "and uncertainties or missing evidence."
     )
+
 
 def _specialist_result(provider: str, status: str, report: str = "", task_url: str | None = None, detail: str | None = None) -> str:
     return json.dumps({
