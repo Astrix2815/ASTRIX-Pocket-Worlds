@@ -49,7 +49,7 @@ export function getNexusIsoDistrictArtZone(cellX:number,cellY:number):NexusIsoDi
   return 'meadow-homes';
 }
 
-/** Stable, low-density ground motifs. Reeds are eligible only beside existing water. */
+/** Stable district motifs use deliberate cluster rates; reeds stay beside existing water. */
 export function getNexusIsoDistrictGroundAccent(
   cellX:number,
   cellY:number,
@@ -59,14 +59,12 @@ export function getNexusIsoDistrictGroundAccent(
   if(!zone)return undefined;
   const seed=hashCell(cellX,cellY);
   switch(zone){
-    // Roughly double the old one-in-64 frequency so each identity motif is
-    // visible in a normal camera view without carpeting the entire district.
-    case 'meadow-homes': return (seed&31)===9?'meadow-clover':undefined;
-    case 'market-street': return (seed&31)===27?'market-leaf':undefined;
-    case 'central-atrium': return (seed&31)===19?'atrium-crystal':undefined;
-    case 'observatory-hill': return (seed&31)===9?'observatory-star':undefined;
-    case 'riverside-district': return hasWaterEdge&&(seed&7)===1?'riverside-reeds':undefined;
-    case 'whispering-woods': return (seed&15)===1?'woods-moss':undefined;
+    case 'meadow-homes': return (seed&15)===9?'meadow-clover':undefined;
+    case 'market-street': return (seed&15)===11?'market-leaf':undefined;
+    case 'central-atrium': return (seed&15)===3?'atrium-crystal':undefined;
+    case 'observatory-hill': return (seed&15)===13?'observatory-star':undefined;
+    case 'riverside-district': return hasWaterEdge&&(seed&3)===1?'riverside-reeds':undefined;
+    case 'whispering-woods': return (seed&7)===1?'woods-moss':undefined;
   }
 }
 
@@ -97,7 +95,11 @@ export function nexusGridToIso(
   };
 }
 
-/** Observatory Hill is the only raised district; the five town districts stay on a calm shared meadow plane. */
+/**
+ * Six distinct soft-isometric terraces give every district readable height.
+ * They affect rendering only: navigation, walkability and saved cell positions
+ * remain on the original 32px grid. Water always stays at level zero.
+ */
 export function getNexusCityElevationLevel(
   cellX: number,
   cellY: number,
@@ -105,12 +107,27 @@ export function getNexusCityElevationLevel(
 ): number {
   if (!Number.isFinite(cellX) || !Number.isFinite(cellY) || tile === 'water') return 0;
 
-  // Keep the observatory as a compact raised landmark, not a broad plateau:
-  // two small terraces frame the orrery while preserving the surrounding meadow.
-  // A 12px step keeps the exposed faces readable without forming tall green walls.
-  const distance = Math.hypot((cellX - 100) / 12, (cellY - 20) / 12);
-  if (distance <= 0.22) return 2;
-  if (distance <= 0.55) return 1;
+  const terraces = [
+    { centerX: 100, centerY: 20, radiusX: 12, radiusY: 12, crown: 0.24, edge: 0.78 }, // Observatory
+    { centerX: 68, centerY: 68, radiusX: 12, radiusY: 10, crown: 0.22, edge: 0.88 }, // Central Atrium
+    { centerX: 60, centerY: 20, radiusX: 13, radiusY: 9, crown: 0.20, edge: 0.82 }, // Market
+    { centerX: 20, centerY: 22, radiusX: 13, radiusY: 11, crown: 0.22, edge: 0.82 }, // Meadow
+    { centerX: 100, centerY: 100, radiusX: 13, radiusY: 13, crown: 0.24, edge: 0.90 } // Woods
+  ] as const;
+
+  for (const terrace of terraces) {
+    const distance = Math.hypot(
+      (cellX - terrace.centerX) / terrace.radiusX,
+      (cellY - terrace.centerY) / terrace.radiusY
+    );
+    if (distance <= terrace.crown) return 2;
+    if (distance <= terrace.edge) return 1;
+  }
+
+  // The Riverside pond has a shallow raised natural bank; its water cells
+  // remain level zero so the shoreline and creek read as lower terrain.
+  const riverbank = Math.hypot((cellX - 8.5) / 6.2, (cellY - 102) / 9.0);
+  if (riverbank <= 1.15) return 1;
   return 0;
 }
 
@@ -304,9 +321,9 @@ export function getNexusIsoGrassGroundDetail(
 ):NexusIsoGrassGroundDetail|undefined{
   if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
   const seed=hashCell(cellX,cellY);
-  if((seed&63)===0x25)return 'wildflower-bed'; // 1/64 cells: connected flower groups
-  if((seed&31)===0x13)return 'fern-patch';     // 1/32 cells: broad fern fans
-  if((seed&31)===0x07)return 'moss-patch';     // 1/32 cells: low moss islands
+  if((seed&31)===0x15)return 'wildflower-bed'; // 1/32: connected flower groups
+  if((seed&15)===0x09)return 'fern-patch';     // 1/16: broad fern fans
+  if((seed&15)===0x0d)return 'moss-patch';     // 1/16: low moss islands
   if((seed&3)===0x00)return 'meadow-tuft';     // 1/4: short meadow blades
   return undefined;
 }

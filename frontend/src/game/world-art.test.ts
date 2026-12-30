@@ -13,7 +13,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
 
   it('keeps the entire Heartroot crown, trunk, roots and waterfall footprint inside camera culling bounds',()=>{
     const bounds=getWorldTreeHeroRenderBounds(1000,800);
-    expect(bounds).toEqual({left:824,top:488,right:1176,bottom:848});
+    expect(bounds).toEqual({left:852.16,top:537.92,right:1147.84,bottom:840.32});
     expect(bounds.right-bounds.left).toBe(WORLD_TREE_HERO_ART_BOUNDS.width*WORLD_TREE_HERO_DISPLAY_SCALE);
     expect(bounds.bottom-bounds.top).toBe(WORLD_TREE_HERO_ART_BOUNDS.height*WORLD_TREE_HERO_DISPLAY_SCALE);
   });
@@ -26,7 +26,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
       .toEqual({left:648,top:176,right:1352,bottom:896});
     // Invalid scales fall back to the same 0.42× bounds used by the renderer.
     expect(getWorldTreeHeroRenderBounds(1000,800,0))
-      .toEqual({left:824,top:488,right:1176,bottom:848});
+      .toEqual({left:852.16,top:537.92,right:1147.84,bottom:840.32});
   });
 
   it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {

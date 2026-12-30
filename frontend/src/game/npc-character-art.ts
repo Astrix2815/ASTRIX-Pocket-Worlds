@@ -28,7 +28,7 @@ export const NPC_CHARACTER_ART_FRAME_COUNT = 26;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
 
-/** Match a 128px source rig's 116px foot-pivot height to a 16x32 native actor at 2x. */
+/** Match the 116px source-rig foot pivot to the shared 72px Nexus City actor height. */
 export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE =
   NEXUS_CITY_VISUAL_SCALE.actorHeightPx / NPC_CHARACTER_ART_FOOT_PIVOT.y;
 
