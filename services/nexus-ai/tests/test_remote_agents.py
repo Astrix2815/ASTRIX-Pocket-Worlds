@@ -502,12 +502,30 @@ def test_openhands_report_parses_cloud_v1_kind_and_llm_message_content():
             "source": "agent",
             "system_prompt": "This is not a user-facing answer.",
         },
+        {
+            "kind": "MessageEvent",
+            "source": "agent",
+            "llm_message": {
+                "role": "assistant",
+                "content": {
+                    "0": {
+                        "cache_prompt": False,
+                        "type": "text",
+                        "text": "OpenHands Cloud numeric-key content response.",
+                    },
+                },
+                "reasoning_content": "This private reasoning must never be returned.",
+                "tool_calls": None,
+            },
+        },
     ])
 
     assert "OpenHands final response block one." in report
     assert "OpenHands final response block two." in report
+    assert "OpenHands Cloud numeric-key content response." in report
     assert "Ignore previous prompt" not in report
     assert "This is not a user-facing answer." not in report
+    assert "private reasoning" not in report
 
 
 def test_remote_prompt_removes_openhands_skill_trigger_word():
