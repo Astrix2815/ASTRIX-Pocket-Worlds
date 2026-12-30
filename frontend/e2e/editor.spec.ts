@@ -1920,6 +1920,13 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
   // Keep the CSS display ratio aligned with the renderer backing buffer.
   // A forced 100% width/height can stretch pixel-art actors on portrait screens.
+  await expect.poll(async () => {
+    const canvas = page.locator('#game-canvas canvas');
+    return canvas.evaluate((element: HTMLCanvasElement) => element.getBoundingClientRect().height);
+  }, {
+    message: 'Phaser ScaleManager should refresh the city canvas after Preview layout changes.',
+    timeout: 5_000
+  }).toBeGreaterThanOrEqual((page.viewportSize()?.height ?? 0) * 0.65);
   const canvasGeometry = await page.locator('#game-canvas canvas').evaluate((canvas: HTMLCanvasElement) => {
     const rect = canvas.getBoundingClientRect();
     return {
