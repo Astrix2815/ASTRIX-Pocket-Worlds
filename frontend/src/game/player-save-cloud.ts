@@ -167,15 +167,18 @@ export class PlayerSaveCloudClient {
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
       throw new RangeError("Player save version is invalid for a resident interaction.");
     }
-    const isDailyClaim = !!action && typeof action === "object" && action.type === "claim-daily-social" &&
-      Object.keys(action).length === 1;
-    const isResidentAction = !!action && typeof action === "object" &&
+    if (!action || typeof action !== "object") {
+      throw new RangeError("Online resident action is invalid.");
+    }
+    if (action.type === "claim-daily-social") {
+      if (Object.keys(action).length !== 1) throw new RangeError("Online daily reward action is invalid.");
+    } else if (
       (action.type === "gift"
-        ? ["pressed-flower", "berry-tart", "polished-stone", "star-charm", "clockwork-toy", "warm-tea", "sea-shell", "soft-plush"].includes(action.giftId)
+        ? !["pressed-flower", "berry-tart", "polished-stone", "star-charm", "clockwork-toy", "warm-tea", "sea-shell", "soft-plush"].includes(action.giftId)
         : action.type === "reply"
-          ? ["listen", "cheer", "joke"].includes(action.replyId)
-          : false) && isWorldCharacterId(action.residentId);
-    if (!isDailyClaim && !isResidentAction) {
+          ? !["listen", "cheer", "joke"].includes(action.replyId)
+          : true) || !isWorldCharacterId(action.residentId)
+    ) {
       throw new RangeError("Online resident action is invalid.");
     }
     const payload = await this.request<CloudPlayerEstateResult<TSave> & { townDate: string; bondGain: number }>(
