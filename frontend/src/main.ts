@@ -2014,6 +2014,45 @@ window.addEventListener('astrix:claim-daily-social-reward', () => {
   void performOnlineDailySocialRewardClaim();
 });
 
+async function performOnlineDailySkillRewardClaim(skillId: string): Promise<void> {
+  if (!['foraging', 'crafting', 'community'].includes(skillId)) return;
+  if (!isOnlineAccountConfigured()) {
+    showAdventureMessage('Sign in and synchronize your Player Save to claim the online daily skill reward.');
+    return;
+  }
+  try {
+    const localSnapshot = serializePlayerSave(readPlayerSave(window.localStorage));
+    backupPlayerSaveBeforeCloudReplace(window.localStorage, localSnapshot);
+    const client = getPlayerSaveCloudClient();
+    const remote = await client.get();
+    if (!remote.save || remote.version < 1) {
+      showAdventureMessage('Create or upload your Player Save before claiming online rewards.');
+      return;
+    }
+    const result = await client.performSocialAction<ReturnType<typeof readPlayerSave>>(
+      remote.version,
+      { type: 'claim-daily-skill', skillId: skillId as 'foraging' | 'crafting' | 'community' }
+    );
+    const nextSave = parsePlayerSave(JSON.stringify(result.save));
+    writePlayerSave(window.localStorage, nextSave);
+    friendAdventureState = nextSave.friendAdventure;
+    npcChatSave = nextSave.npcChat;
+    window.dispatchEvent(new CustomEvent('astrix:daily-social-reward-updated'));
+    if (currentFriendId) renderFriendAdventure(currentFriendId);
+    showAdventureMessage(result.message);
+  } catch (error) {
+    showAdventureMessage(error instanceof Error
+      ? error.message
+      : 'The daily skill reward could not be claimed. Synchronize your Player Save and try again.');
+  }
+}
+
+window.addEventListener('astrix:claim-daily-skill-reward', (event) => {
+  const detail = (event as CustomEvent<{ skillId?: unknown }>).detail;
+  if (typeof detail?.skillId === 'string') void performOnlineDailySkillRewardClaim(detail.skillId);
+});
+
+
 function applyQuestProgress(action: QuestAction, targetId?: string): void {
   const result = recordQuestProgress(friendAdventureState, action, targetId);
   if (!result.changed) return;

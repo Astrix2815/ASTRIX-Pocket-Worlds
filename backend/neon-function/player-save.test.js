@@ -1909,6 +1909,70 @@ test("daily social reward cannot be claimed before three distinct resident inter
   assert.equal(database.statements.length, 1);
 });
 
+test("daily skill rewards require server-recorded activity and are scoped to the UTC+7 town date", async () => {
+  const at = new Date("2026-12-30T02:00:00.000Z");
+  const cases = [
+    { skillId: "foraging", ids: [
+      "foraging:gather:2026-12-30:building-a:node-a",
+      "foraging:gather:2026-12-30:building-b:node-b",
+      "foraging:gather:2026-12-30:building-c:node-c"
+    ] },
+    { skillId: "crafting", ids: ["crafting:recipe:2026-12-30:petal-bookmark"] },
+    { skillId: "community", ids: ["community:festival:2026-12-30:bloomlight"] }
+  ];
+  for (const { skillId, ids } of cases) {
+    const document = starterPlayerSave(at.toISOString());
+    document.worldSystems = {
+      ...document.worldSystems,
+      schemaVersion: 3,
+      worldLifeProgress: null,
+      legacyActivityProgress: null,
+      skillProgress: {
+        schemaVersion: 1,
+        xp: { gardening: 0, foraging: 0, crafting: 0, community: 0 },
+        awardedActionIds: ids
+      }
+    };
+    const database = fakeDatabase([
+      [{ document, version: 1 }],
+      [{ version: 2, updated_at: at.toISOString() }]
+    ]);
+    const response = await handlePlayerSaveApi(request("POST", {
+      expectedVersion: 1,
+      action: { type: "claim-daily-skill", skillId }
+    }, "signed-token", "/api/player-save/social"), env, {
+      verifyToken: signedIn, createSql: database.createSql, now: () => at
+    });
+    const payload = await response.json();
+    assert.equal(response.status, 200, skillId);
+    assert.equal(payload.save.friendAdventure.seeds, 10, skillId);
+    assert.ok(payload.save.friendAdventure.completedQuestIds.includes("quest-daily-" + skillId + "-2026-12-30"));
+  }
+});
+
+test("daily skill reward claims reject incomplete and forged mission identifiers", async () => {
+  const at = new Date("2026-12-30T02:00:00.000Z");
+  const document = starterPlayerSave(at.toISOString());
+  const database = fakeDatabase([[{ document, version: 1 }]]);
+  const incomplete = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { type: "claim-daily-skill", skillId: "foraging" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: database.createSql, now: () => at
+  });
+  assert.equal(incomplete.status, 409);
+  assert.equal((await incomplete.json()).code, "DAILY_SKILL_MISSION_INCOMPLETE");
+  const forged = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { type: "claim-daily-skill", skillId: "admin", amount: 999999 }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: database.createSql, now: () => at
+  });
+  assert.equal(forged.status, 400);
+  assert.equal((await forged.json()).code, "INVALID_SOCIAL_REQUEST");
+  assert.equal(database.statements.length, 1);
+});
+
 test("server resident gift rules include disliked gifts and reject forged resident or gift IDs", async () => {
   const at = new Date("2026-12-30T02:00:00.000Z");
   const save = starterPlayerSave(at.toISOString());
