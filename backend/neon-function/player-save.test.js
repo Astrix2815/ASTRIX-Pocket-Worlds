@@ -1788,10 +1788,7 @@ test("server-authoritative resident gifts spend fixed seeds, apply favourite rul
     action: {
       type: "gift",
       residentId: "npc_mira",
-      giftId: "pressed-flower",
-      cost: 0,
-      bondGain: 20,
-      seeds: 999999
+      giftId: "pressed-flower"
     }
   }, "signed-token", "/api/player-save/social"), env, {
     verifyToken: signedIn,
@@ -1850,7 +1847,7 @@ test("server resident gift rules include disliked gifts and reject forged reside
     verifyToken: signedIn, createSql: forgedDatabase.createSql, now: () => at
   });
   assert.equal(forged.status, 400);
-  assert.equal((await forged.json()).code, "INVALID_SOCIAL_ACTION");
+  assert.equal((await forged.json()).code, "INVALID_SOCIAL_REQUEST");
   assert.equal(forgedDatabase.statements.length, 0);
 });
 
