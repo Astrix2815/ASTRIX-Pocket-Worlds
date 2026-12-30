@@ -68,10 +68,22 @@ function playerSave(schemaVersion = 7) {
   };
 }
 
-function starterPlayerSave() {
+function setSyncedTownClock(save, townInstant) {
+  const at = new Date(townInstant);
+  save.worldClock = {
+    schemaVersion: 2,
+    worldTimeMs: at.getTime(),
+    realMsRemainder: 0,
+    paused: false,
+    serverSyncAt: at.toISOString()
+  };
+  return save;
+}
+
+function starterPlayerSave(townInstant = "2026-12-27T14:00:00.000Z") {
   const save = playerSave(8);
   save.inventory = { schemaVersion: 1, items: {}, harvestedNodes: [] };
-  return save;
+  return setSyncedTownClock(save, townInstant);
 }
 
 function fakeDatabase(responses) {
@@ -501,111 +513,6 @@ test("updates with optimistic concurrency and reports stale-device conflicts", a
     currentVersion: 9
   });
   assert.equal(conflictDatabase.statements.length, 3);
-});
-
-test("server canonicalizes v8 Friend Adventure and NPC Chat bonds before the first cloud write", async () => {
-  const document = starterPlayerSave();
-  document.friendAdventure.friendship = { npc_mira: 5, npc_pip: 13 };
-  document.npcChat.conversations = {
-    npc_mira: {
-      rapport: 11,
-      messageCount: 6,
-      playerLikes: ["warm mint tea"],
-      recentMessages: [
-        { role: "player", text: "I like warm mint tea." },
-        { role: "npc", text: "I will remember that." }
-      ],
-      sharedMoments: ["tea-date", "picnic"]
-    },
-    npc_pip: {
-      rapport: 4,
-      messageCount: 2,
-      sharedMoments: ["stargazing"]
-    }
-  };
-  const database = fakeDatabase([[
-    { version: 1, updated_at: "2026-12-30T00:00:00.000Z" }
-  ]]);
-
-  const response = await handlePlayerSaveApi(request("PUT", {
-    expectedVersion: 0,
-    document
-  }), env, { verifyToken: signedIn, createSql: database.createSql });
-
-  assert.equal(response.status, 201);
-  const persisted = JSON.parse(database.statements[0].values[1]);
-  assert.deepEqual(persisted.friendAdventure.friendship, {
-    npc_mira: 11,
-    npc_pip: 13
-  });
-  assert.deepEqual(persisted.npcChat.conversations.npc_mira, {
-    rapport: 11,
-    messageCount: 6,
-    playerLikes: ["warm mint tea"],
-    recentMessages: [
-      { role: "player", text: "I like warm mint tea." },
-      { role: "npc", text: "I will remember that." }
-    ],
-    sharedMoments: ["tea-date", "picnic"]
-  });
-  assert.equal(persisted.npcChat.conversations.npc_pip.rapport, 13);
-  assert.deepEqual(persisted.npcChat.conversations.npc_pip.sharedMoments, ["stargazing"]);
-  // The caller's source document is not mutated while the server prepares JSONB.
-  assert.equal(document.friendAdventure.friendship.npc_mira, 5);
-  assert.equal(document.npcChat.conversations.npc_mira.rapport, 11);
-  assert.equal(database.statements.length, 1);
-});
-
-test("server canonicalizes v8 relationship bonds on updates without changing economy fields", async () => {
-  const current = starterPlayerSave();
-  current.friendAdventure.friendship = { npc_mira: 7 };
-  current.npcChat.conversations = {
-    npc_mira: { rapport: 9, sharedMoments: ["tea-date"] }
-  };
-  const next = structuredClone(current);
-  next.friendAdventure.friendship.npc_mira = 14;
-  next.npcChat.conversations.npc_mira.rapport = 12;
-  next.npcChat.conversations.npc_mira.sharedMoments.push("stargazing");
-
-  const database = fakeDatabase([
-    [{ document: current, version: 8 }],
-    [{ version: 9, updated_at: "2026-12-30T00:05:00.000Z" }]
-  ]);
-  const response = await handlePlayerSaveApi(request("PUT", {
-    expectedVersion: 8,
-    document: next
-  }), env, { verifyToken: signedIn, createSql: database.createSql });
-
-  assert.equal(response.status, 200);
-  const persisted = JSON.parse(database.statements[1].values[0]);
-  assert.equal(persisted.friendAdventure.friendship.npc_mira, 14);
-  assert.equal(persisted.npcChat.conversations.npc_mira.rapport, 14);
-  assert.deepEqual(persisted.npcChat.conversations.npc_mira.sharedMoments, ["tea-date", "stargazing"]);
-  assert.deepEqual(persisted.inventory, current.inventory);
-  assert.deepEqual(persisted.estate, current.estate);
-  assert.deepEqual(persisted.farm, current.farm);
-  assert.deepEqual(persisted.worldClock, current.worldClock);
-  assert.equal(database.statements.length, 2);
-});
-
-test("server leaves pre-v8 relationship documents on their legacy schema unchanged", async () => {
-  const document = playerSave(7);
-  document.npcChat.conversations = {
-    npc_mira: { rapport: 9, sharedMoments: ["tea-date"] }
-  };
-  const database = fakeDatabase([
-    [{ document, version: 1 }],
-    [{ version: 2, updated_at: "2026-12-30T00:10:00.000Z" }]
-  ]);
-  const response = await handlePlayerSaveApi(request("PUT", {
-    expectedVersion: 1,
-    document
-  }), env, { verifyToken: signedIn, createSql: database.createSql });
-
-  assert.equal(response.status, 200);
-  const persisted = JSON.parse(database.statements[1].values[0]);
-  assert.deepEqual(persisted.friendAdventure, document.friendAdventure);
-  assert.deepEqual(persisted.npcChat, document.npcChat);
 });
 
 test("does not overwrite an existing save when two devices race to create version zero", async () => {
@@ -1345,7 +1252,7 @@ test("server validates all four Nexus City festival windows and grants fixed gif
   ];
   for (const event of events) {
     const database = fakeDatabase([
-      [{ document: starterPlayerSave(), version: 1 }],
+      [{ document: starterPlayerSave(event.at), version: 1 }],
       [{ version: 2, updated_at: event.at }]
     ]);
     const response = await handlePlayerSaveApi(request("POST", {
@@ -1378,7 +1285,7 @@ test("server rejects festival gifts outside the event window, at wrong stations 
     buildingId: "city-building-greenhouse-02",
     interactionId: "seed-box"
   };
-  const closedDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const closedDatabase = fakeDatabase([[{ document: starterPlayerSave("2026-03-20T02:59:59.000Z"), version: 1 }]]);
   const closed = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 1, action: baseAction
   }, "signed-token", "/api/player-save/estate"), env, {
@@ -1390,7 +1297,7 @@ test("server rejects festival gifts outside the event window, at wrong stations 
   assert.equal((await closed.json()).code, "CITY_FESTIVAL_CLOSED");
   assert.equal(closedDatabase.statements.length, 1);
 
-  const wrongStationDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const wrongStationDatabase = fakeDatabase([[{ document: starterPlayerSave("2026-03-20T03:00:00.000Z"), version: 1 }]]);
   const wrongStation = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 1,
     action: { ...baseAction, buildingId: "city-building-observatory-09", interactionId: "telescope" }
@@ -1402,15 +1309,16 @@ test("server rejects festival gifts outside the event window, at wrong stations 
   assert.equal(wrongStation.status, 400);
   assert.equal((await wrongStation.json()).code, "CITY_FESTIVAL_NOT_FOUND");
 
-  const save = starterPlayerSave();
+  const save = starterPlayerSave("2026-03-20T03:00:00.000Z");
   save.inventory.harvestedNodes = ["nexus-city:festival:2026-03-20:bloomlight"];
+  setSyncedTownClock(save, "2026-03-20T03:00:00.000Z");
   const duplicateDatabase = fakeDatabase([[{ document: save, version: 2 }]]);
   const duplicate = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 2, action: baseAction
   }, "signed-token", "/api/player-save/estate"), env, {
     verifyToken: signedIn,
     createSql: duplicateDatabase.createSql,
-    now: () => new Date("2026-03-20T10:30:00.000Z")
+    now: () => new Date("2026-03-20T03:00:00.000Z")
   });
   assert.equal(duplicate.status, 409);
   assert.equal((await duplicate.json()).code, "CITY_FESTIVAL_ALREADY_CLAIMED");
@@ -1426,7 +1334,7 @@ test("server grants the four seasonal festival gifts using only the event's fixe
   ];
   for (const event of events) {
     const database = fakeDatabase([
-      [{ document: starterPlayerSave(), version: 1 }],
+      [{ document: starterPlayerSave(event.at), version: 1 }],
       [{ version: 2, updated_at: event.at }]
     ]);
     const response = await handlePlayerSaveApi(request("POST", {
@@ -1458,7 +1366,7 @@ test("server rejects festival claims outside their window, at the wrong station 
     buildingId: "city-building-greenhouse-02",
     interactionId: "seed-box"
   };
-  const closedDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const closedDatabase = fakeDatabase([[{ document: starterPlayerSave("2026-03-20T02:59:59.000Z"), version: 1 }]]);
   const closed = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 1, action: baseAction
   }, "signed-token", "/api/player-save/estate"), env, {
@@ -1470,7 +1378,7 @@ test("server rejects festival claims outside their window, at the wrong station 
   assert.equal((await closed.json()).code, "CITY_FESTIVAL_CLOSED");
   assert.equal(closedDatabase.statements.length, 1);
 
-  const wrongStationDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const wrongStationDatabase = fakeDatabase([[{ document: starterPlayerSave("2026-03-20T03:00:00.000Z"), version: 1 }]]);
   const wrongStation = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 1,
     action: { ...baseAction, buildingId: "city-building-observatory-09", interactionId: "telescope" }
@@ -1482,7 +1390,7 @@ test("server rejects festival claims outside their window, at the wrong station 
   assert.equal(wrongStation.status, 400);
   assert.equal((await wrongStation.json()).code, "CITY_FESTIVAL_NOT_FOUND");
 
-  const save = starterPlayerSave();
+  const save = starterPlayerSave("2026-03-20T03:00:00.000Z");
   save.inventory.harvestedNodes = ["nexus-city:festival:2026-03-20:bloomlight"];
   const duplicateDatabase = fakeDatabase([[{ document: save, version: 2 }]]);
   const duplicate = await handlePlayerSaveApi(request("POST", {
@@ -1490,7 +1398,7 @@ test("server rejects festival claims outside their window, at the wrong station 
   }, "signed-token", "/api/player-save/estate"), env, {
     verifyToken: signedIn,
     createSql: duplicateDatabase.createSql,
-    now: () => new Date("2026-03-20T10:30:00.000Z")
+    now: () => new Date("2026-03-20T03:00:00.000Z")
   });
   assert.equal(duplicate.status, 409);
   assert.equal((await duplicate.json()).code, "CITY_FESTIVAL_ALREADY_CLAIMED");
@@ -1502,6 +1410,7 @@ const planterAction = (step) => ({
 });
 
 async function runPlanterStep(document, step, at) {
+  setSyncedTownClock(document, at);
   const database = fakeDatabase([
     [{ document, version: 1 }],
     [{ version: 2, updated_at: at }]
@@ -1538,7 +1447,7 @@ test("server grows the garden planter in Farm v1 over two UTC+7 town days", asyn
 });
 
 test("server crop transitions remain intact after more than 512 unrelated daily claims", () => {
-  let save = starterPlayerSave();
+  let save = starterPlayerSave("2027-01-10T02:00:00.000Z");
   save.inventory.items = { seed: 1 };
   const start = new Date("2027-01-10T02:00:00.000Z");
   const plant = applyPlayerEstateAction(save, planterAction("plant"), start);
@@ -1550,6 +1459,7 @@ test("server crop transitions remain intact after more than 512 unrelated daily 
 
   for (let index = 0; index < 600; index += 1) {
     const at = new Date(start.getTime() + (index + 1) * 86_400_000);
+    setSyncedTownClock(save, at);
     const gather = applyPlayerEstateAction(save, {
       action: "city-gather",
       buildingId: "city-building-greenhouse-02",
@@ -1565,12 +1475,14 @@ test("server crop transitions remain intact after more than 512 unrelated daily 
   assert.equal(save.farm.planters["garden-planter"].wateredDays.length, 1);
 
   const secondWaterAt = new Date(start.getTime() + 601 * 86_400_000);
+  setSyncedTownClock(save, secondWaterAt);
   const secondWater = applyPlayerEstateAction(save, planterAction("water"), secondWaterAt);
   assert.equal(secondWater.ok, true);
   save = secondWater.document;
 
   for (let index = 0; index < 600; index += 1) {
     const at = new Date(secondWaterAt.getTime() + (index + 1) * 86_400_000);
+    setSyncedTownClock(save, at);
     const gather = applyPlayerEstateAction(save, {
       action: "city-gather",
       buildingId: "city-building-greenhouse-02",
@@ -1583,9 +1495,9 @@ test("server crop transitions remain intact after more than 512 unrelated daily 
   assert.equal(save.inventory.harvestedNodes.length, 512);
   assert.equal(save.farm.planters["garden-planter"].wateredDays.length, 2);
 
-  const harvest = applyPlayerEstateAction(
-    save, planterAction("harvest"), new Date(secondWaterAt.getTime() + 601 * 86_400_000)
-  );
+  const harvestAt = new Date(secondWaterAt.getTime() + 601 * 86_400_000);
+  setSyncedTownClock(save, harvestAt);
+  const harvest = applyPlayerEstateAction(save, planterAction("harvest"), harvestAt);
   assert.equal(harvest.ok, true);
   assert.deepEqual(harvest.document.inventory.items, { petal: 3, leaf: 2, seed: 1 });
   assert.deepEqual(harvest.document.farm.planters, {});
@@ -1593,7 +1505,7 @@ test("server crop transitions remain intact after more than 512 unrelated daily 
 });
 
 test("server rejects planter shortcuts and stale-device duplicate actions", async () => {
-  const empty = await runPlanterStep(starterPlayerSave(), "plant", "2027-01-10T02:00:00.000Z");
+  const empty = await runPlanterStep(starterPlayerSave("2027-01-10T02:00:00.000Z"), "plant", "2027-01-10T02:00:00.000Z");
   assert.equal(empty.payload.code, "NOT_ENOUGH_MATERIALS");
 
   const save = starterPlayerSave();
@@ -1620,4 +1532,432 @@ test("server rejects planter shortcuts and stale-device duplicate actions", asyn
   assert.equal(stale.status, 409);
   assert.equal((await stale.json()).code, "VERSION_CONFLICT");
   assert.equal(staleDatabase.statements.length, 1);
+});
+
+test("server-authoritative Workshop recipes consume fixed materials and unlock by Crafting level", () => {
+  const at = new Date("2026-12-30T09:00:00.000Z");
+  const starter = starterPlayerSave(at);
+  starter.inventory.items = { petal: 2, thread: 1 };
+  const crafted = applyPlayerEstateAction(starter, {
+    action: "city-craft",
+    buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table",
+    recipeId: "petal-bookmark",
+    // These untrusted fields must never override the server recipe.
+    requirements: {},
+    outputItemId: "starwind_chime",
+    xp: 999999
+  }, at);
+  assert.equal(crafted.ok, true);
+  assert.deepEqual(crafted.document.inventory.items, { petal_bookmark: 1 });
+  assert.equal(crafted.document.worldSystems.schemaVersion, 3);
+  assert.equal(crafted.document.worldSystems.skillProgress.xp.crafting, 20);
+  assert.deepEqual(crafted.document.worldSystems.skillProgress.awardedActionIds, [
+    "crafting:recipe:2026-12-30:petal-bookmark"
+  ]);
+
+  const repeat = structuredClone(crafted.document);
+  repeat.inventory.items = { petal: 2, thread: 1, petal_bookmark: 1 };
+  const secondCraft = applyPlayerEstateAction(repeat, {
+    action: "city-craft",
+    buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table",
+    recipeId: "petal-bookmark"
+  }, at);
+  assert.equal(secondCraft.ok, true);
+  assert.equal(secondCraft.document.inventory.items.petal_bookmark, 2);
+  // Crafting remains repeatable, but the same recipe earns XP only once per town day.
+  assert.equal(secondCraft.document.worldSystems.skillProgress.xp.crafting, 20);
+  assert.equal(secondCraft.document.worldSystems.skillProgress.awardedActionIds.length, 1);
+
+  const locked = starterPlayerSave(at);
+  locked.inventory.items = { wood: 2, thread: 2, glass_bead: 1 };
+  const denied = applyPlayerEstateAction(locked, {
+    action: "city-craft",
+    buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table",
+    recipeId: "woven-lantern"
+  }, at);
+  assert.equal(denied.ok, false);
+  assert.equal(denied.code, "CRAFTING_LEVEL_REQUIRED");
+  assert.deepEqual(locked.inventory.items, { wood: 2, thread: 2, glass_bead: 1 });
+
+  const skilled = starterPlayerSave(at);
+  skilled.inventory.items = { wood: 2, thread: 2, glass_bead: 1 };
+  skilled.worldSystems = {
+    ...skilled.worldSystems,
+    schemaVersion: 3,
+    worldLifeProgress: null,
+    legacyActivityProgress: null,
+    skillProgress: {
+      schemaVersion: 1,
+      xp: { gardening: 0, foraging: 0, crafting: 380, community: 0 },
+      awardedActionIds: []
+    }
+  };
+  assert.equal(validatePlayerSaveDocument(skilled).ok, true);
+  const unlocked = applyPlayerEstateAction(skilled, {
+    action: "city-craft",
+    buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table",
+    recipeId: "woven-lantern"
+  }, at);
+  assert.equal(unlocked.ok, true);
+  assert.equal(unlocked.document.inventory.items.woven_lantern, 1);
+  assert.equal(unlocked.document.worldSystems.skillProgress.xp.crafting, 410);
+
+  const wrongStation = applyPlayerEstateAction(skilled, {
+    action: "city-craft",
+    buildingId: "city-building-artisan-guild-08",
+    interactionId: "guild-board",
+    recipeId: "woven-lantern"
+  }, at);
+  assert.equal(wrongStation.ok, false);
+  assert.equal(wrongStation.code, "CITY_CRAFT_RECIPE_NOT_FOUND");
+});
+
+test("server-authoritative crafted item buyback consumes one exact item at a fixed low price", () => {
+  const save = starterPlayerSave("2026-12-30T09:00:00.000Z");
+  save.inventory.items = { petal_bookmark: 2 };
+  const sold = applyPlayerEstateAction(save, {
+    action: "city-sell-crafted", buildingId: "city-building-market-workshop-05",
+    interactionId: "ledger", itemId: "petal_bookmark", resalePrice: 999999, coins: 999999
+  }, new Date("2026-12-30T09:00:00.000Z"));
+  assert.equal(sold.ok, true);
+  assert.equal(sold.document.estate.coins, 2402);
+  assert.equal(sold.document.inventory.items.petal_bookmark, 1);
+  const wrongStation = applyPlayerEstateAction(save, {
+    action: "city-sell-crafted", buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table", itemId: "petal_bookmark"
+  });
+  assert.equal(wrongStation.ok, false);
+  assert.equal(wrongStation.code, "INVALID_CRAFTED_SALE");
+  const missing = applyPlayerEstateAction(starterPlayerSave(), {
+    action: "city-sell-crafted", buildingId: "city-building-market-workshop-05",
+    interactionId: "ledger", itemId: "petal_bookmark"
+  });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.code, "NOT_ENOUGH_CRAFTED_GOODS");
+});
+
+test("server WorldClock resume migrates v1 losslessly and stamps the trusted heartbeat", async () => {
+  const save = starterPlayerSave("2026-12-27T14:00:00.000Z");
+  save.worldClock = {
+    schemaVersion: 1,
+    worldTimeMs: Date.parse("2026-12-27T14:00:00.000Z"),
+    realMsRemainder: 375,
+    paused: true
+  };
+  const database = fakeDatabase([
+    [{ document: save, version: 4 }],
+    [{ version: 5, updated_at: "2026-12-30T01:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 4,
+    action: { type: "resume" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2026-12-30T01:00:00.000Z")
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(payload.save.worldClock, {
+    schemaVersion: 2,
+    worldTimeMs: Date.parse("2026-12-27T14:00:00.000Z"),
+    realMsRemainder: 375,
+    paused: false,
+    serverSyncAt: "2026-12-30T01:00:00.000Z"
+  });
+  assert.equal(payload.version, 5);
+  assert.equal(database.statements.length, 2);
+});
+
+test("server WorldClock ticks from its own timestamp and caps a long heartbeat gap", async () => {
+  const start = Date.parse("2026-12-30T01:00:00.000Z");
+  const makeSave = () => {
+    const save = starterPlayerSave(new Date(start).toISOString());
+    save.worldClock.serverSyncAt = new Date(start).toISOString();
+    return save;
+  };
+  const normalDatabase = fakeDatabase([
+    [{ document: makeSave(), version: 1 }],
+    [{ version: 2, updated_at: "2026-12-30T01:00:02.000Z" }]
+  ]);
+  const normal = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1, action: { type: "tick" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: normalDatabase.createSql,
+    now: () => new Date(start + 2_000)
+  });
+  const normalPayload = await normal.json();
+  assert.equal(normal.status, 200);
+  assert.equal(normalPayload.save.worldClock.worldTimeMs, start + 120_000);
+  assert.equal(normalPayload.save.worldClock.realMsRemainder, 0);
+  assert.equal(normalPayload.save.worldClock.serverSyncAt, new Date(start + 2_000).toISOString());
+
+  const longGapDatabase = fakeDatabase([
+    [{ document: makeSave(), version: 1 }],
+    [{ version: 2, updated_at: "2026-12-30T01:01:00.000Z" }]
+  ]);
+  const longGap = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1, action: { type: "tick" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: longGapDatabase.createSql,
+    now: () => new Date(start + 60_000)
+  });
+  const longGapPayload = await longGap.json();
+  assert.equal(longGap.status, 200);
+  assert.equal(longGapPayload.save.worldClock.worldTimeMs, start + 600_000);
+  assert.equal(longGapPayload.save.worldClock.serverSyncAt, new Date(start + 60_000).toISOString());
+});
+
+test("server WorldClock pause, resume and sleep are versioned and use UTC+7", async () => {
+  const start = Date.parse("2026-12-30T08:42:00.000Z");
+  const save = starterPlayerSave(new Date(start).toISOString());
+  save.worldClock.serverSyncAt = new Date(start).toISOString();
+  const pauseDatabase = fakeDatabase([
+    [{ document: save, version: 8 }],
+    [{ version: 9, updated_at: "2026-12-30T08:42:05.000Z" }]
+  ]);
+  const pause = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 8, action: { type: "pause" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: pauseDatabase.createSql,
+    now: () => new Date(start + 5_000)
+  });
+  const paused = await pause.json();
+  assert.equal(pause.status, 200);
+  assert.equal(paused.save.worldClock.paused, true);
+  assert.equal(paused.save.worldClock.worldTimeMs, start + 300_000);
+
+  const tickDatabase = fakeDatabase([[{ document: paused.save, version: 9 }]]);
+  const rejectedTick = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 9, action: { type: "tick" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: tickDatabase.createSql,
+    now: () => new Date(start + 10_000)
+  });
+  assert.equal(rejectedTick.status, 409);
+  assert.equal((await rejectedTick.json()).code, "WORLD_CLOCK_PAUSED");
+
+  const sleepSave = starterPlayerSave("2026-12-30T10:42:00.000Z");
+  sleepSave.worldClock.serverSyncAt = "2026-12-30T10:42:00.000Z";
+  const sleepDatabase = fakeDatabase([
+    [{ document: sleepSave, version: 1 }],
+    [{ version: 2, updated_at: "2026-12-30T10:42:00.000Z" }]
+  ]);
+  const sleep = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1, action: { type: "sleep" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: sleepDatabase.createSql,
+    now: () => new Date("2026-12-30T10:42:00.000Z")
+  });
+  const slept = await sleep.json();
+  assert.equal(sleep.status, 200);
+  assert.equal(slept.save.worldClock.worldTimeMs, Date.parse("2026-12-30T23:00:00.000Z"));
+  assert.equal(slept.save.worldClock.paused, false);
+  assert.equal(slept.save.worldClock.realMsRemainder, 0);
+});
+
+test("WorldClock endpoint rejects client time injection and malformed action fields", async () => {
+  const database = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const forged = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { type: "tick", worldTimeMs: 9_999_999_999, elapsedMs: 9_999_999 }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: database.createSql,
+    now: () => new Date("2026-12-30T01:00:00.000Z")
+  });
+  assert.equal(forged.status, 400);
+  assert.equal((await forged.json()).code, "INVALID_WORLD_CLOCK_REQUEST");
+  assert.equal(database.statements.length, 0);
+});
+
+test("server-authoritative resident gifts spend fixed seeds, apply favourite rules and enforce the town-day gift cap", async () => {
+  const at = new Date("2026-12-30T02:00:00.000Z");
+  const save = starterPlayerSave(at.toISOString());
+  // Legacy NPC Chat rapport must be retained as the starting canonical bond.
+  save.npcChat.conversations.npc_mira = { rapport: 3 };
+  const database = fakeDatabase([
+    [{ document: save, version: 1 }],
+    [{ version: 2, updated_at: at.toISOString() }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: {
+      type: "gift",
+      residentId: "npc_mira",
+      giftId: "pressed-flower"
+    }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => at
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.townDate, "2026-12-30");
+  assert.equal(payload.save.friendAdventure.seeds, 6);
+  assert.equal(payload.save.friendAdventure.giftsGiven, 1);
+  assert.equal(payload.save.friendAdventure.friendship.npc_mira, 5);
+  assert.equal(payload.save.npcChat.conversations.npc_mira.rapport, 5);
+  assert.deepEqual(payload.save.friendAdventure.dailyInteractions, {
+    townDate: "2026-12-30",
+    repliesUsed: {},
+    giftedFriendIds: ["npc_mira"]
+  });
+
+  const duplicateDatabase = fakeDatabase([[{ document: payload.save, version: 2 }]]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 2,
+    action: { type: "gift", residentId: "npc_mira", giftId: "berry-tart" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn,
+    createSql: duplicateDatabase.createSql,
+    now: () => at
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal((await duplicate.json()).code, "FRIEND_GIFT_ALREADY_GIVEN");
+});
+
+test("server resident gift rules include disliked gifts and reject forged resident or gift IDs", async () => {
+  const at = new Date("2026-12-30T02:00:00.000Z");
+  const save = starterPlayerSave(at.toISOString());
+  const dislikedDatabase = fakeDatabase([
+    [{ document: save, version: 1 }],
+    [{ version: 2, updated_at: at.toISOString() }]
+  ]);
+  const disliked = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { type: "gift", residentId: "npc_mira", giftId: "clockwork-toy" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: dislikedDatabase.createSql, now: () => at
+  });
+  const payload = await disliked.json();
+  assert.equal(disliked.status, 200);
+  assert.equal(payload.save.friendAdventure.seeds, 6);
+  assert.equal(payload.save.friendAdventure.friendship.npc_mira, undefined);
+  assert.equal(payload.bondGain, 0);
+
+  const forgedDatabase = fakeDatabase([]);
+  const forged = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { type: "gift", residentId: "npc_admin", giftId: "gold-bars", seeds: 999999 }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: forgedDatabase.createSql, now: () => at
+  });
+  assert.equal(forged.status, 400);
+  assert.equal((await forged.json()).code, "INVALID_SOCIAL_REQUEST");
+  assert.equal(forgedDatabase.statements.length, 0);
+});
+
+test("server resident replies can be reused on the next UTC+7 town day but not repeated on the same day", async () => {
+  const firstAt = new Date("2026-12-30T02:00:00.000Z");
+  const save = starterPlayerSave(firstAt.toISOString());
+  save.npcChat.conversations.npc_mira = { rapport: 2 };
+  const firstDatabase = fakeDatabase([
+    [{ document: save, version: 1 }],
+    [{ version: 2, updated_at: firstAt.toISOString() }]
+  ]);
+  const first = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { type: "reply", residentId: "npc_mira", replyId: "listen" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: firstDatabase.createSql, now: () => firstAt
+  });
+  const firstPayload = await first.json();
+  assert.equal(first.status, 200);
+  assert.equal(firstPayload.save.friendAdventure.friendship.npc_mira, 3);
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.rapport, 3);
+  assert.deepEqual(firstPayload.save.friendAdventure.dailyInteractions.repliesUsed.npc_mira, ["listen"]);
+  assert.deepEqual(firstPayload.save.friendAdventure.repliesUsed.npc_mira, ["listen"]);
+
+  const duplicateDatabase = fakeDatabase([[{ document: firstPayload.save, version: 2 }]]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 2,
+    action: { type: "reply", residentId: "npc_mira", replyId: "listen" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: duplicateDatabase.createSql, now: () => firstAt
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal((await duplicate.json()).code, "FRIEND_REPLY_ALREADY_USED");
+
+  const nextDay = new Date("2026-12-30T17:00:00.000Z");
+  const nextDaySave = structuredClone(firstPayload.save);
+  nextDaySave.worldClock = {
+    schemaVersion: 2,
+    worldTimeMs: nextDay.getTime(),
+    realMsRemainder: 0,
+    paused: false,
+    serverSyncAt: nextDay.toISOString()
+  };
+  const nextDayDatabase = fakeDatabase([
+    [{ document: nextDaySave, version: 3 }],
+    [{ version: 4, updated_at: nextDay.toISOString() }]
+  ]);
+  const reused = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 3,
+    action: { type: "reply", residentId: "npc_mira", replyId: "listen" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: nextDayDatabase.createSql, now: () => nextDay
+  });
+  const reusedPayload = await reused.json();
+  assert.equal(reused.status, 200);
+  assert.equal(reusedPayload.townDate, "2026-12-31");
+  assert.equal(reusedPayload.save.friendAdventure.friendship.npc_mira, 4);
+  assert.equal(reusedPayload.save.npcChat.conversations.npc_mira.rapport, 4);
+});
+
+test("generic cloud uploads cannot mint online Star Seeds, gifts or canonical friendship", async () => {
+  const current = starterPlayerSave("2026-12-30T02:00:00.000Z");
+  current.friendAdventure.seeds = 4;
+  current.friendAdventure.giftsGiven = 1;
+  current.friendAdventure.friendship = { npc_mira: 3 };
+  current.friendAdventure.dailyInteractions = {
+    townDate: "2026-12-30", repliesUsed: {}, giftedFriendIds: ["npc_mira"]
+  };
+  current.npcChat.conversations.npc_mira = {
+    rapport: 3,
+    messages: [],
+    likes: [],
+    intents: [],
+    hangouts: [],
+    sharedMoments: []
+  };
+  const forged = structuredClone(current);
+  forged.friendAdventure.seeds = 9999;
+  forged.friendAdventure.giftsGiven = 0;
+  forged.friendAdventure.friendship.npc_mira = 20;
+  forged.friendAdventure.dailyInteractions.giftedFriendIds = [];
+  forged.npcChat.conversations.npc_mira.rapport = 20;
+
+  const database = fakeDatabase([
+    [{ document: current, version: 5 }],
+    [{ version: 6, updated_at: "2026-12-30T02:00:01.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 5, document: forged
+  }), env, { verifyToken: signedIn, createSql: database.createSql });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  const saved = JSON.parse(database.statements[1].values[0]);
+  assert.equal(saved.friendAdventure.seeds, 4);
+  assert.equal(saved.friendAdventure.giftsGiven, 1);
+  assert.equal(saved.friendAdventure.friendship.npc_mira, 3);
+  assert.deepEqual(saved.friendAdventure.dailyInteractions.giftedFriendIds, ["npc_mira"]);
+  assert.equal(saved.npcChat.conversations.npc_mira.rapport, 3);
+  assert.equal(payload.version, 6);
+});
+
+test("a new cloud Player Save cannot import offline social reward balances", async () => {
+  const forged = starterPlayerSave("2026-12-30T02:00:00.000Z");
+  forged.friendAdventure.seeds = 99;
+  const database = fakeDatabase([]);
+  const response = await handlePlayerSaveApi(request("PUT", {
+    expectedVersion: 0, document: forged
+  }), env, { verifyToken: signedIn, createSql: database.createSql });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "PLAYER_SAVE_INITIAL_SOCIAL_MISMATCH");
+  assert.equal(database.statements.length, 0);
 });
