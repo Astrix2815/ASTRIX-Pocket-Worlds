@@ -1857,6 +1857,7 @@ test("server resident gift rules include disliked gifts and reject forged reside
 test("server resident replies can be reused on the next UTC+7 town day but not repeated on the same day", async () => {
   const firstAt = new Date("2026-12-30T02:00:00.000Z");
   const save = starterPlayerSave(firstAt.toISOString());
+  save.npcChat.conversations.npc_mira = { rapport: 2 };
   const firstDatabase = fakeDatabase([
     [{ document: save, version: 1 }],
     [{ version: 2, updated_at: firstAt.toISOString() }]
@@ -1869,7 +1870,7 @@ test("server resident replies can be reused on the next UTC+7 town day but not r
   });
   const firstPayload = await first.json();
   assert.equal(first.status, 200);
-  assert.equal(firstPayload.save.friendAdventure.friendship.npc_mira, 1);
+  assert.equal(firstPayload.save.friendAdventure.friendship.npc_mira, 3);\n  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.rapport, 3);
   assert.deepEqual(firstPayload.save.friendAdventure.dailyInteractions.repliesUsed.npc_mira, ["listen"]);
   assert.deepEqual(firstPayload.save.friendAdventure.repliesUsed.npc_mira, ["listen"]);
 
@@ -1905,7 +1906,7 @@ test("server resident replies can be reused on the next UTC+7 town day but not r
   const reusedPayload = await reused.json();
   assert.equal(reused.status, 200);
   assert.equal(reusedPayload.townDate, "2026-12-31");
-  assert.equal(reusedPayload.save.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(reusedPayload.save.friendAdventure.friendship.npc_mira, 4);\n  assert.equal(reusedPayload.save.npcChat.conversations.npc_mira.rapport, 4);
 });
 
 test("generic cloud uploads cannot mint online Star Seeds, gifts or canonical friendship", async () => {
