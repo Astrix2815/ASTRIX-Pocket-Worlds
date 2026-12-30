@@ -634,3 +634,13 @@ This section records the non-artwork feature chain added after the 29 Dec baseli
 | [#176](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/176) | Server resident actions | Gift/reply transactions, daily limits, server-derived gift affinity and canonical bond updates. Run 3089: Neon, Cloudflare and Voice passed; frontend browser smoke still running at last check. |
 
 The following baseline gaps remain intentionally open and must not be marked complete by these PRs: server-verifiable Daily Board/World Life rewards; realm-specific quest chains and shared online realm instances; true shared-world multiplayer actions rather than co-presence check-ins; verified Museum/Arcade live Bot bridge; Creator Studio binary media/publishing; signed-in multi-device save round-trip/conflict recovery; cross-NAT voice relay; and real local Qwen/Gemma participation telemetry. The separate artwork branch is excluded from this implementation follow-up.
+
+
+### Rebased gameplay stack — 30 Dec follow-up
+
+To remove the divergent Skill Mastery base and keep the non-artwork implementation reviewable, a clean follow-up stack has been prepared:
+
+- [PR #178](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/178) rebases Skill Mastery onto the latest canonical resident-bond branch (#170).
+- [PR #179](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/179) integrates the Artisan Workshop, server WorldClock and authenticated resident gift/reply actions on top of #178.
+- Both are Draft and require their own exact-head CI. The older #172 and #174–#176 branches remain open until the replacement stack is fully validated; do not merge both copies of the same systems.
+- No artwork files are part of #178 or #179.
