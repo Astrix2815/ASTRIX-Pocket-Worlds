@@ -2880,8 +2880,8 @@ async function openAndCaptureNexusCityInterior(page:Page,testInfo:NexusInteriorC
     path:testInfo.outputPath('nexus-city-interior-'+building.id+'.png'),
     timeout:15_000
   });
-  if(testInfo.project.name==='mobile-chromium')await page.locator('#play-interact-button').click();
-  else await page.keyboard.press('Escape');
+  // Escape closes the independent room overlay on desktop and touch layouts alike.
+  await page.keyboard.press('Escape');
   await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
   expect(await readNexusPlayerPosition(page),building.id+' must not change the outdoor city position').toEqual(cityPositionBefore);
 }
