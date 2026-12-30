@@ -838,7 +838,7 @@ export class PlayScene extends Phaser.Scene {
           action={action:'build-house',plotId:detail.plotId,style:detail.style};
         }else if(
           detail.action==='city-gather'||detail.action==='city-buy-stock'||
-          detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'
+          detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'||detail.action==='city-craft'
         ){
           action=detail;
         }else{
@@ -863,8 +863,8 @@ export class PlayScene extends Phaser.Scene {
         // Offline Preview/Play remains playable, but never claims to be cloud-secure.
         let actionResult:EstateActionResult|NexusCityEconomyResult;
         if(detail.action==='city-gather'||detail.action==='city-buy-stock'||
-           detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'){
-          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,this.getSimulationDate(),localSave.farm);
+           detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'||detail.action==='city-craft'){
+          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,this.getSimulationDate(),localSave.farm,localSave.worldSystems.skillProgress);
         }else if(detail.action==='buy-plot'&&detail.plotId){
           actionResult=buyEstatePlot(localSave.estate,localSave.inventory,detail.plotId);
         }else if(detail.action==='buy-material'&&detail.materialId&&detail.plotId){
@@ -934,7 +934,7 @@ export class PlayScene extends Phaser.Scene {
         this.recordDailyActivityAction(['attend-festival'], undefined, detail.festivalId);
       }
       dispatchWindowEvent('astrix:play-interaction',{message:translateNexusCityCopy(result.message,this.npcLanguage)});
-      if(detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'){
+      if(detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'||detail.action==='city-craft'){
         dispatchWindowEvent('astrix:city-economy-result',{
           ok:result.ok,
           message:translateNexusCityCopy(result.message,this.npcLanguage),
@@ -955,7 +955,7 @@ export class PlayScene extends Phaser.Scene {
         });
       }
     }catch(error){
-      const isCityAction=detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop';
+      const isCityAction=detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'||detail.action==='city-craft';
       const message=onlineTransactionCommitted
         ? 'The online transaction already completed on the server, but this browser could not refresh its local copy. Do not repeat it; use Download cloud Player Save to reconcile.'
         : error instanceof Error?error.message
