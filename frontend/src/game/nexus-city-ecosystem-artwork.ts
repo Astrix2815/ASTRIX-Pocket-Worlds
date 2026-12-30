@@ -27,6 +27,7 @@ export const NEXUS_CITY_ARTWORK_FAMILIES = Object.freeze({
 } as const);
 
 import type Phaser from 'phaser';
+import type { WorldSeason } from './world-atmosphere';
 
 type EcosystemPalette = { shade:number; base:number; light:number; accent:number };
 const ECOSYSTEM_PALETTES: Readonly<Record<string,EcosystemPalette>> = Object.freeze({
@@ -49,9 +50,9 @@ function ecoOval(g:Phaser.GameObjects.Graphics,c:number,x:number,y:number,w:numb
   }
 }
 /** Deterministic, 2px-grid outdoor dressing. Visual-only; never affects navigation. */
-export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:string,x:number,y:number,identity=''):boolean{
+export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:string,x:number,y:number,identity='',seasonOverride?:WorldSeason):boolean{
   const hash=[...identity].reduce((n,ch)=>(Math.imul(n,31)+ch.charCodeAt(0))>>>0,17);
-  const season=identity.includes(':winter')?'winter':identity.includes(':autumn')?'autumn':identity.includes(':spring')?'spring':'summer';
+  const season=seasonOverride??(identity.includes(':winter')?'winter':identity.includes(':autumn')?'autumn':identity.includes(':spring')?'spring':'summer');
   const p=season==='winter'?ECOSYSTEM_PALETTES.frost:
     type.includes('blossom')||type.includes('flower')?ECOSYSTEM_PALETTES.blossom:
     type.includes('berry')?ECOSYSTEM_PALETTES.berry:
