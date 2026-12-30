@@ -141,6 +141,18 @@ export function getNexusCityElevationLevel(
   return 0;
 }
 
+/** Generic authored worlds gain subtle raised stone platforms without adding saved elevation fields. */
+export function getWorldTerrainElevationLevel(
+  cellX:number,
+  cellY:number,
+  tile:TileType|undefined,
+  cityStyle=false
+):number {
+  if(cityStyle)return getNexusCityElevationLevel(cellX,cellY,tile);
+  if(tile==='water')return 0;
+  return tile==='stone'?1:0;
+}
+
 export function nexusWorldToIso(
   worldX: number,
   worldY: number,
@@ -884,12 +896,13 @@ export function drawNexusIsoTileCliffs(
   eastTile: TileType | undefined,
   southTile: TileType | undefined,
   mapHeight = 120,
-  season:NexusIsoSeason='summer'
+  season:NexusIsoSeason='summer',
+  cityStyle=false
 ): void {
-  const level = getNexusCityElevationLevel(cellX, cellY, tile);
+  const level = getWorldTerrainElevationLevel(cellX,cellY,tile,cityStyle);
   if (level <= 0.015) return;
-  const eastLevel = eastTile === undefined ? 0 : getNexusCityElevationLevel(cellX + 1, cellY, eastTile);
-  const southLevel = southTile === undefined ? 0 : getNexusCityElevationLevel(cellX, cellY + 1, southTile);
+  const eastLevel = eastTile === undefined ? 0 : getWorldTerrainElevationLevel(cellX+1,cellY,eastTile,cityStyle);
+  const southLevel = southTile === undefined ? 0 : getWorldTerrainElevationLevel(cellX,cellY+1,southTile,cityStyle);
   const top = [
     nexusGridToIso(cellX + 0.5, cellY, level, mapHeight),
     nexusGridToIso(cellX + 1, cellY + 0.5, level, mapHeight),
