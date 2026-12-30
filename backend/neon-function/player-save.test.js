@@ -1800,7 +1800,8 @@ test("server-authoritative resident gifts spend fixed seeds, apply favourite rul
   assert.equal(payload.townDate, "2026-12-30");
   assert.equal(payload.save.friendAdventure.seeds, 6);
   assert.equal(payload.save.friendAdventure.giftsGiven, 1);
-  assert.equal(payload.save.friendAdventure.friendship.npc_mira, 5);\n  assert.equal(payload.save.npcChat.conversations.npc_mira.rapport, 5);
+  assert.equal(payload.save.friendAdventure.friendship.npc_mira, 5);
+  assert.equal(payload.save.npcChat.conversations.npc_mira.rapport, 5);
   assert.deepEqual(payload.save.friendAdventure.dailyInteractions, {
     townDate: "2026-12-30",
     repliesUsed: {},
