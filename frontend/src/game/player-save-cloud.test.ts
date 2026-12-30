@@ -278,6 +278,29 @@ describe("PlayerSaveCloudClient", () => {
     expect(result.save).toEqual(saveWithSocial);
   });
 
+  it("claims the daily social reward without trusting a client-supplied resident or amount", async () => {
+    const nextSave = { ...save, friendAdventure: { seeds: 10 } };
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save/social");
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion: 8,
+        action: { type: "claim-daily-social" }
+      });
+      return response({
+        ok: true, save: nextSave, version: 9,
+        updatedAt: "2026-12-30T02:10:00.000Z",
+        message: "Daily social reward claimed: +2 Star Seeds.",
+        townDate: "2026-12-30", bondGain: 0
+      });
+    });
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "signed-jwt", fetcher);
+    const result = await client.performSocialAction<typeof nextSave>(8, { type: "claim-daily-social" });
+    expect(result.version).toBe(9);
+    expect(result.bondGain).toBe(0);
+    expect(result.save.friendAdventure.seeds).toBe(10);
+  });
+
   it("rejects forged online social action IDs and malformed confirmations", async () => {
     const fetcher = vi.fn(async () => response({
       ok: true, save: {}, version: 3,
