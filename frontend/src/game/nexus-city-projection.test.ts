@@ -35,10 +35,10 @@ describe('Nexus City soft-isometric projection', () => {
     expect(NEXUS_2_5D_STYLE.tileHeight).toBe(32);
     expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
     expect(NEXUS_2_5D_STYLE.pixelStep).toBe(2);
-    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(16);
+    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(20);
     expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
-    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.32);
-    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.82);
+    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.45);
+    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.9);
   });
 
   it('projects adjacent logical cells onto 2:1 diamond axes', () => {
@@ -67,9 +67,9 @@ describe('Nexus City soft-isometric projection', () => {
     const low = nexusGridToIso(100, 20, 0);
     const raised = nexusGridToIso(100, 20, 2);
     expect(low.x).toBe(raised.x);
-    expect(low.y - raised.y).toBe(32);
+    expect(low.y - raised.y).toBe(40);
     const halfHeight = nexusGridToIso(100, 20, 0.5);
-    expect(low.y - halfHeight.y).toBe(8);
+    expect(low.y - halfHeight.y).toBe(10);
   });
 
   it('uses stepped crowns and broad lower terraces instead of leaving five districts flat', () => {
@@ -296,14 +296,26 @@ describe('Nexus City soft-isometric projection', () => {
       const detail=getNexusIsoGrassGroundDetail(x,y);
       if(detail)counts.set(detail,(counts.get(detail)??0)+1);
     }
-    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(3400);
-    expect(counts.get('meadow-tuft')??0).toBeLessThan(3800);
-    expect(counts.get('fern-patch')??0).toBeGreaterThan(800);
-    expect(counts.get('fern-patch')??0).toBeLessThan(1000);
+    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(700);
+    expect(counts.get('meadow-tuft')??0).toBeLessThan(850);
+    expect(counts.get('fern-patch')??0).toBeGreaterThan(600);
+    expect(counts.get('fern-patch')??0).toBeLessThan(750);
     expect(counts.get('moss-patch')??0).toBeGreaterThan(800);
-    expect(counts.get('moss-patch')??0).toBeLessThan(1050);
-    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(400);
-    expect(counts.get('wildflower-bed')??0).toBeLessThan(500);
+    expect(counts.get('moss-patch')??0).toBeLessThan(950);
+    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(300);
+    expect(counts.get('wildflower-bed')??0).toBeLessThan(450);
+    const adjacentPatchCells={fern:0,moss:0,flowers:0};
+    for(let y=0;y<120;y++)for(let x=0;x<119;x++){
+      const current=getNexusIsoGrassGroundDetail(x,y);
+      if(current&&current===getNexusIsoGrassGroundDetail(x+1,y)){
+        if(current==='fern-patch')adjacentPatchCells.fern++;
+        else if(current==='moss-patch')adjacentPatchCells.moss++;
+        else if(current==='wildflower-bed')adjacentPatchCells.flowers++;
+      }
+    }
+    expect(adjacentPatchCells.fern).toBeGreaterThan(200);
+    expect(adjacentPatchCells.moss).toBeGreaterThan(250);
+    expect(adjacentPatchCells.flowers).toBeGreaterThan(80);
     expect(getNexusIsoGrassGroundDetail(-1,0)).toBeUndefined();
     expect(getNexusIsoGrassGroundDetail(120,120)).toBeUndefined();
     expect(getNexusIsoGrassGroundDetail(31,48)).toBe(getNexusIsoGrassGroundDetail(31,48));

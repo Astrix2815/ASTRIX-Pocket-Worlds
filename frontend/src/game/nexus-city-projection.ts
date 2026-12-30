@@ -321,11 +321,17 @@ export function getNexusIsoGrassGroundDetail(
   cellY:number
 ):NexusIsoGrassGroundDetail|undefined{
   if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
-  const seed=hashCell(cellX,cellY);
-  if((seed&31)===0x15)return 'wildflower-bed'; // 1/32: connected flower groups
-  if((seed&15)===0x09)return 'fern-patch';     // 1/16: broad fern fans
-  if((seed&15)===0x0d)return 'moss-patch';     // 1/16: low moss islands
-  if((seed&3)===0x00)return 'meadow-tuft';     // 1/4: short meadow blades
+  // 8×8 macro-cells create connected beds instead of independent scattered pixels.
+  const blockX=Math.floor(cellX/8),blockY=Math.floor(cellY/8);
+  const patchSeed=hashCell(blockX,blockY);
+  const centerX=1+((patchSeed>>>8)%6),centerY=1+((patchSeed>>>13)%6);
+  const dx=Math.abs((cellX%8)-centerX),dy=Math.abs((cellY%8)-centerY);
+  const roll=patchSeed%100;
+  if(roll<12&&dx+dy<=2)return 'wildflower-bed';
+  if(roll>=12&&roll<27&&((dx<=2&&dy<=1)||(dx<=1&&dy<=2)))return 'fern-patch';
+  if(roll>=27&&roll<45&&dx<=2&&dy<=2&&dx+dy<=3)return 'moss-patch';
+  const tuftSeed=hashCell(cellX+509,cellY+701);
+  if((tuftSeed&15)===0)return 'meadow-tuft';
   return undefined;
 }
 
@@ -662,7 +668,7 @@ export function drawNexusIsoTileTop(
     const seasonalPlantPalette:readonly [number,number,number]=season==='autumn'
       ? [0x75583b,0xa77e3e,0xd7aa5c]
       : season==='winter'
-        ? [0x657d63,0x9aa889,0xd0d9c4]
+        ? [0x657d63,0x9aa889,0xb7c5a8]
         : season==='spring'
           ? [0x46734a,0x77a95f,0xc1d78a]
           : [0x436f43,0x6d9b52,0xa5c978];
@@ -672,15 +678,17 @@ export function drawNexusIsoTileTop(
 
     if(detail==='meadow-tuft'){
       // A wider, irregular five-blade clump reads as grass at gameplay zoom.
-      const x=centerX-13+offsetX,y=centerY-6+offsetY;
-      pixel(graphics,dark,x+2,y+8,18,2,0.52);
-      pixel(graphics,mid,x,y+4,4,6,0.86);
-      pixel(graphics,mid,x+4,y+1,4,9,0.90);
-      pixel(graphics,light,x+8,y-2,4,12,0.92);
-      pixel(graphics,mid,x+12,y+1,4,9,0.90);
-      pixel(graphics,light,x+16,y+4,4,6,0.82);
-      pixel(graphics,leafLight,x+6,y,2,4,0.90);
-      pixel(graphics,leafLight,x+14,y+2,2,4,0.86);
+      const x=centerX-20+offsetX,y=centerY-7+offsetY;
+      // A broad low clump with uneven leaf heights and connected ground cover.
+      pixel(graphics,dark,x+2,y+11,26,4,0.50);
+      pixel(graphics,mid,x,y+7,6,7,0.88);
+      pixel(graphics,leaf,x+4,y+3,6,11,0.92);
+      pixel(graphics,light,x+9,y+1,5,13,0.92);
+      pixel(graphics,mid,x+14,y+4,6,10,0.90);
+      pixel(graphics,leafLight,x+19,y+7,5,7,0.84);
+      pixel(graphics,leaf,x+23,y+9,5,5,0.86);
+      pixel(graphics,leafLight,x+8,y+5,2,4,0.86);
+      pixel(graphics,leafLight,x+17,y+7,2,4,0.82);
     }else if(detail==='fern-patch'){
       // Two layered fern fans share a dark root and broad, stepped leaflets.
       const x=centerX-16+offsetX,y=centerY-7+offsetY;

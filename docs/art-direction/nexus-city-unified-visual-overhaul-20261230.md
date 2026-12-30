@@ -8,10 +8,12 @@ The current city runtime covers 80 canonical residents with 128×128, 26-frame r
 
 ## One presentation contract
 
-- The canonical resident and player display height is 72 screen-world pixels. Source rigs use their (64,116) foot pivot; native characters are authored at 28px; imported avatars use their 108px crop height. All three resolve to 72px.
-- Desktop camera zoom is 1.32 and mobile zoom is 0.82. Projection metadata reads the same values as the live camera.
+- The canonical visible resident/player body height is 84 screen-world pixels. Source rigs keep the (64,116) foot pivot and exclude the transparent 14px head margin (102px visible body); native characters are authored at 28px; imported avatars use their 108px crop height. All resolve to 84px.
+- Desktop camera zoom is 1.45 and mobile zoom is 0.90. Projection metadata reads the same values as the live camera.
+- Heartroot is reduced to 0.30× so it remains a landmark without dwarfing residents.
 - Building texture fitting uses the same helper in both the building-art module and Play renderer; the separate renderer formula is removed.
 - Small garden props, utility fixtures, trees, woodland trees and Heartroot each use explicit scale tokens. Scaling stays around established ground anchors.
+- The grass renderer uses deterministic 8×8 macro-cells for connected flower, fern and moss beds; remaining tufts are sparse and winter highlights stay sage-green.
 
 ## Soft-isometric 2.5D terrain
 
