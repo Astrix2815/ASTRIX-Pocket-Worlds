@@ -297,8 +297,8 @@ def test_openhands_specialist_waits_for_conversation_and_extracts_assistant_repo
     assert "selected_repository" not in captured["payload"]
     assert "selected_branch" not in captured["payload"]
     prompt = captured["payload"]["initial_message"]["content"][0]["text"]
-    assert "READ-ONLY advisory task" in prompt
-    assert "MUST NOT edit" in prompt
+    assert "read-only advisory task" in prompt.lower()
+    assert "NEVER edit" in prompt
     assert "Review the durable queue lease handling" in prompt
     assert '"status": "completed"' in result
     assert "OpenHands independent code audit" in result
