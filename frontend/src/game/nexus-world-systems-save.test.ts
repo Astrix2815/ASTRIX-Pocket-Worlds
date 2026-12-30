@@ -317,7 +317,8 @@ describe('Nexus world systems Player Save envelope', () => {
       activityProgress: dailyBoard,
       worldLifeProgress: worldLife
     };
-    const { skillProgress: _ignored, ...withoutSkills } = legacyV2 as typeof legacyV2 & { skillProgress?: unknown };
+    const withoutSkills: Record<string, unknown> = { ...legacyV2 };
+    delete withoutSkills.skillProgress;
     const migrated = parseNexusWorldSystemsSave(withoutSkills);
     expect(migrated.schemaVersion).toBe(3);
     expect(migrated.activityProgress?.missions[0]?.goal).toBe(2);
