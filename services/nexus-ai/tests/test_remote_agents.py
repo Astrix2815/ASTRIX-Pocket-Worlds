@@ -105,8 +105,8 @@ def test_openhands_smoke_test_calls_cloud_v1_contract(monkeypatch):
     assert captured["method"] == "POST"
     assert captured["url"] == "https://app.all-hands.dev/api/v1/app-conversations"
     assert captured["authorization"] == "Bearer openhands-test-secret"
-    assert captured["body"]["selected_repository"] == "Astrix2815/ASTRIX-Pocket-Worlds"
-    assert captured["body"]["selected_branch"] == "main"
+    assert "selected_repository" not in captured["body"]
+    assert "selected_branch" not in captured["body"]
     assert "do not" in captured["body"]["initial_message"]["content"][0]["text"].lower()
     assert result["task_id"] == "start:openhands-start-123"
     assert result["start_task_id"] == "openhands-start-123"
@@ -200,3 +200,206 @@ def test_remote_agent_tasks_fail_closed_when_provider_key_is_missing():
         assert "MANUS_API_KEY is not configured" in str(exc)
     else:
         raise AssertionError("expected missing Manus key error")
+
+
+
+def test_remote_tools_only_expose_configured_providers():
+    tools = remote_agents.build_remote_agent_tools(make_settings())
+    assert {tool.name for tool in tools} == {
+        "ask_manus_specialist",
+        "ask_openhands_specialist",
+    }
+    disabled = make_settings(manus_api_key="", openhands_api_key="")
+    assert remote_agents.build_remote_agent_tools(disabled) == []
+
+
+def test_manus_specialist_waits_for_stopped_task_and_returns_assistant_report(monkeypatch):
+    captured = {}
+
+    def handler(request):
+        if request.method == "POST" and request.url.path.endswith("/task.create"):
+            captured["payload"] = json.loads(request.content)
+            return httpx.Response(200, json={
+                "ok": True,
+                "task_id": "manus-review-123",
+                "task_url": "https://manus.im/app/manus-review-123",
+            })
+        if request.url.path.endswith("/task.detail"):
+            return httpx.Response(200, json={"task": {
+                "status": "stopped",
+                "has_running_background_jobs": False,
+                "agent_profile": "lite",
+                "task_url": "https://manus.im/app/manus-review-123",
+            }})
+        if request.url.path.endswith("/task.listMessages"):
+            return httpx.Response(200, json={"messages": [{
+                "type": "assistant_message",
+                "content": "Manus independent architecture review",
+            }]})
+        return httpx.Response(404, json={"detail": "not found"})
+
+    patch_httpx(monkeypatch, handler)
+    result = asyncio.run(remote_agents.run_manus_specialist(
+        make_settings(),
+        "Review the resident memory migration",
+        "app/social/memory.ts: preserve one canonical bond",
+    ))
+
+    assert captured["payload"]["agent_profile"] == "lite"
+    assert captured["payload"]["share_visibility"] == "private"
+    prompt = captured["payload"]["message"]["content"][0]["text"]
+    assert "read-only advisory task" in prompt.lower()
+    assert "NEVER edit" in prompt
+    assert "Review the resident memory migration" in prompt
+    assert "app/social/memory.ts" in prompt
+    assert '"status": "completed"' in result
+    assert "Manus independent architecture review" in result
+    assert "manus-test-secret" not in result
+
+
+def test_openhands_specialist_waits_for_conversation_and_extracts_assistant_report(monkeypatch):
+    captured = {}
+
+    def handler(request):
+        if request.method == "POST" and request.url.path.endswith("/app-conversations"):
+            captured["payload"] = json.loads(request.content)
+            return httpx.Response(200, json={
+                "id": "openhands-start-review",
+                "status": "WORKING",
+            })
+        if request.url.path.endswith("/start-tasks"):
+            return httpx.Response(200, json=[{
+                "id": "openhands-start-review",
+                "status": "READY",
+                "app_conversation_id": "openhands-conversation-review",
+            }])
+        if request.method == "GET" and request.url.path.endswith("/app-conversations"):
+            return httpx.Response(200, json=[{
+                "id": "openhands-conversation-review",
+                "execution_status": "finished",
+                "sandbox_status": "RUNNING",
+            }])
+        if request.url.path.endswith("/events/search"):
+            return httpx.Response(200, json={"items": [{
+                "type": "MessageEvent",
+                "source": "agent",
+                "message": {"content": "OpenHands independent code audit"},
+            }]})
+        return httpx.Response(404, json={"detail": "not found"})
+
+    patch_httpx(monkeypatch, handler)
+    result = asyncio.run(remote_agents.run_openhands_specialist(
+        make_settings(),
+        "Review the durable queue lease handling",
+        "services/nexus-ai/app/worker.py",
+    ))
+
+    assert "selected_repository" not in captured["payload"]
+    assert "selected_branch" not in captured["payload"]
+    prompt = captured["payload"]["initial_message"]["content"][0]["text"]
+    assert "read-only advisory task" in prompt.lower()
+    assert "NEVER edit" in prompt
+    assert "Review the durable queue lease handling" in prompt
+    assert '"status": "completed"' in result
+    assert "OpenHands independent code audit" in result
+
+
+def test_manus_specialist_does_not_auto_confirm_waiting_tasks(monkeypatch):
+    def handler(request):
+        if request.method == "POST":
+            return httpx.Response(200, json={"task_id": "manus-waiting"})
+        if request.url.path.endswith("/task.detail"):
+            return httpx.Response(200, json={"task": {
+                "status": "waiting",
+                "has_running_background_jobs": False,
+                "task_url": "https://manus.im/app/manus-waiting",
+            }})
+        if request.url.path.endswith("/task.listMessages"):
+            return httpx.Response(200, json={"messages": []})
+        return httpx.Response(404)
+
+    patch_httpx(monkeypatch, handler)
+    result = asyncio.run(remote_agents.run_manus_specialist(
+        make_settings(), "Review an API design", ""
+    ))
+
+    assert '"status": "waiting_for_user"' in result
+    assert "no action was auto-confirmed" in result
+
+
+
+def test_remote_specialist_prompt_redacts_credentials_and_has_no_connector_access():
+    prompt = remote_agents._remote_prompt(
+        "Manus",
+        "Review the API design",
+        "GEMINI_API_KEY=super-secret-value\nAuthorization: Bearer bearer-secret-value",
+    )
+    assert "super-secret-value" not in prompt
+    assert "bearer-secret-value" not in prompt
+    assert "GEMINI_API_KEY=[REDACTED]" in prompt
+    assert "Bearer [REDACTED]" in prompt
+    assert "does not select a repository" in prompt
+    assert "GitHub connector" in prompt
+    assert "NEVER edit/create/delete files" in prompt
+
+
+def test_gemini_supervisor_registers_remote_tools_without_falling_back_to_self_as_qa():
+    from dataclasses import replace
+    from app.agents import build_agents
+
+    settings = replace(
+        make_settings(),
+        ollama_base_url="",
+        ollama_api_key="",
+        openai_api_key="",
+        allow_paid_openai=False,
+    )
+    research, engineering, qa_reviewer, supervisor = build_agents(settings)
+
+    assert research is not None
+    assert engineering is None
+    assert qa_reviewer is None
+    assert supervisor is not None
+    tool_names = {tool.name for tool in supervisor.tools}
+    assert "ask_manus_specialist" in tool_names
+    assert "ask_openhands_specialist" in tool_names
+    assert "ask_independent_qa_review" not in tool_names
+
+
+def test_gemini_is_not_reported_as_its_own_independent_qa_model():
+    settings = make_settings(
+        ollama_base_url="",
+        ollama_api_key="",
+        openai_api_key="",
+        allow_paid_openai=False,
+    )
+    assert settings.effective_supervisor_model == "gemini/gemini-3.8-flash"
+    assert settings.effective_qa_reviewer_model == "unavailable"
+
+
+
+def test_remote_specialist_prompt_bounds_large_context():
+    prompt = remote_agents._remote_prompt("OpenHands", "Review this", "x" * 20000)
+    assert len(prompt) < 26000
+    assert "[Context truncated by Nexus AI Gateway.]" in prompt
+
+
+def test_manus_stopped_without_assistant_text_is_not_marked_success(monkeypatch):
+    def handler(request):
+        if request.method == "POST":
+            return httpx.Response(200, json={"task_id": "manus-empty-report"})
+        if request.url.path.endswith("/task.detail"):
+            return httpx.Response(200, json={"task": {
+                "status": "stopped",
+                "has_running_background_jobs": False,
+            }})
+        if request.url.path.endswith("/task.listMessages"):
+            return httpx.Response(200, json={"messages": []})
+        return httpx.Response(404)
+
+    patch_httpx(monkeypatch, handler)
+    result = asyncio.run(remote_agents.run_manus_specialist(
+        make_settings(), "Review a simple API contract", ""
+    ))
+    assert '"status": "no_assistant_response"' in result
+    assert "not a successful review" in result

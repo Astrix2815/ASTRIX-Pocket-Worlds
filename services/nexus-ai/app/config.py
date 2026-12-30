@@ -27,6 +27,8 @@ class Settings:
     manus_api_key: str = ""
     openhands_api_key: str = ""
     manus_agent_profile: str = "lite"
+    remote_agent_timeout_seconds: int = 240
+    remote_agent_poll_interval_seconds: int = 8
 
     @property
     def github_enabled(self) -> bool:
@@ -68,13 +70,11 @@ class Settings:
 
     @property
     def effective_qa_reviewer_model(self) -> str:
-        """Prefer free local Gemma QA; paid OpenAI is disabled unless explicitly opted in."""
+        """Return only a genuinely distinct reviewer; the Gemini supervisor is not its own QA gate."""
         if self.openai_qa_enabled:
             return f"openai/{self.openai_qa_model}"
         if self.ollama_qa_enabled:
             return f"ollama_chat/{self.ollama_qa_model}"
-        if self.gemini_enabled:
-            return f"gemini/{self.gemini_model}"
         if self.ollama_enabled:
             return f"ollama_chat/{self.ollama_model}"
         return "unavailable"
@@ -122,4 +122,6 @@ def get_settings() -> Settings:
             in {"lite", "standard", "max", "flex", "max-medium", "max-high", "max-extra", "max-ultra"}
             else "lite"
         ),
+        remote_agent_timeout_seconds=max(30, min(int(os.getenv("NEXUS_AI_REMOTE_AGENT_TIMEOUT_SECONDS", "240")), 600)),
+        remote_agent_poll_interval_seconds=max(2, min(int(os.getenv("NEXUS_AI_REMOTE_AGENT_POLL_INTERVAL_SECONDS", "8")), 20)),
     )

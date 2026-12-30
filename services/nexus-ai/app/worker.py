@@ -13,11 +13,15 @@ HEARTBEAT_SECONDS = 30
 
 SPECIALIST_TOOL_NAMES = {
     "ask_gemini_research": "gemini_research",
+    "ask_manus_specialist": "manus_remote_specialist",
+    "ask_openhands_specialist": "openhands_remote_specialist",
     "ask_qwen_code_auditor": "ollama_qwen_engineering",
     "ask_independent_qa_review": "independent_qa_review",
 }
 SPECIALIST_ORDER = (
     "gemini_research",
+    "manus_remote_specialist",
+    "openhands_remote_specialist",
     "ollama_qwen_engineering",
     "independent_qa_review",
 )
@@ -53,7 +57,15 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
         + job["task"]
         + "\n\nSUPPLIED SOURCE / PROJECT CONTEXT:\n"
         + (job["context"] or "(No source context supplied.)")
-        + "\n\nConsult Gemini research and Qwen engineering before substantial implementation. "
+        + "\n\nFor substantial architecture, security, QA, or implementation work, first "
+        "inspect the relevant repository files and diffs using GitHub read tools. Build a "
+        "focused context from the actual source, then redact secrets, credentials, player "
+        "records, personal data, and unrelated content before any external handoff. Never "
+        "send environment files, tokens, database dumps, or player saves. Next consult Gemini "
+        "research and every configured Manus/OpenHands remote specialist. Call the independent "
+        "remote specialists in parallel where possible and wait for their final reports. "
+        "Use Qwen/Gemma only if secure, configured tools are actually available; never assume "
+        "local models are running. "
         "For implementation tasks, inspect the repository using the available "
         "GitHub tools before proposing edits. Make changes only on a new ai/* "
         "branch from the task's requested main or feat/* base branch, commit there, and open a draft pull request against that same base. Never merge, deploy, "

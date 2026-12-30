@@ -3,15 +3,16 @@ from agents.extensions.models.litellm_model import LitellmModel
 
 from .config import Settings
 from .github_tools import build_github_tools
+from .remote_agents import build_remote_agent_tools
 
 
 def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None, Agent | None]:
-    """Build Gemini research/orchestration, Qwen engineering, and Gemma QA agents.
+    """Build the Gemini supervisor and the specialists genuinely configured.
 
-    The OpenAI Agents SDK coordinates the workflow; it is not itself a model provider.
-    In the free configuration, Gemini supervises/researches, local Qwen handles
-    engineering, and a distinct local Gemma model performs the independent QA gate.
-    Paid OpenAI QA remains opt-in through NEXUS_AI_ALLOW_PAID_OPENAI=true.
+    Manus and OpenHands are direct-API remote specialist tools. They receive only
+    bounded, redacted text context and return provider results to Gemini. Local Qwen
+    and Gemma are optional and require a secure Ollama relay. A separate paid QA
+    model remains opt-in through NEXUS_AI_ALLOW_PAID_OPENAI=true.
     """
     research_agent = None
     engineering_agent = None
@@ -144,27 +145,37 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
     else:
         return research_agent, engineering_agent, qa_reviewer_agent, None
 
-    supervisor_tools = [*specialist_tools, *build_github_tools(settings)]
+    remote_specialist_tools = build_remote_agent_tools(settings)
+    supervisor_tools = [*specialist_tools, *remote_specialist_tools, *build_github_tools(settings)]
     supervisor = Agent(
         name="Nexus Multi-Agent Supervisor",
         instructions=(
-            "You coordinate the ASTRIX Pocket Worlds engineering team. For substantial "
-            "engineering tasks, call the available Gemini research and Qwen engineering "
-            "tools before implementation, compare their findings, resolve disagreements, "
-            "and produce one prioritized plan. If either specialist is unavailable or a "
-            "tool call fails, disclose it; never report an uncalled specialist as consulted. "
-            "For the independent QA gate, prefer the distinct Gemma local model when it is "
-            "configured; disclose its actual model and never claim paid GPT was used in free mode. "
-            "For implementation tasks, inspect source first. Use the task's requested "
-            "main or feat/* base for both creating the ai/* branch and opening its Draft PR. "
-            "After changes are prepared, call ask_independent_qa_review with the actual "
-            "change summary, relevant source, and test/CI evidence before reporting completion. "
-            "Disclose the QA model provider when reporting the review. The default free "
-            "configuration uses Gemma locally; paid OpenAI is unavailable unless "
-            "NEXUS_AI_ALLOW_PAID_OPENAI=true is deliberately set. Never claim a provider "
-            "was consulted unless its tool was actually called. Never write directly to main "
-            "or feat/*, protected infrastructure, secrets, migrations or workflows. Never "
-            "merge or deploy. Never claim tests passed without CI evidence."
+            "You coordinate the ASTRIX Pocket Worlds engineering team. For any substantial "
+            "architecture, security, implementation, or QA task, first inspect the relevant "
+            "repository files and diffs using the restricted GitHub read tools. Build a focused "
+            "source context from those actual files. Before sharing it with an external service, "
+            "remove secrets, credentials, private player records, personal data, and unrelated "
+            "content. Never send raw environment files, tokens, database dumps, or player saves. "
+            "Next, consult Gemini research and each configured Manus/OpenHands specialist. Call "
+            "the two remote specialists in parallel when possible, wait for their final reports, "
+            "compare their findings, and disclose any failed, waiting, or timed-out provider. "
+            "Remote specialists receive only text supplied in the tool arguments; no repository "
+            "connection, GitHub connector, browser, or write-capable tool is attached to them. "
+            "Never claim a provider was consulted unless its tool was actually called. Use Qwen "
+            "only when a secure local relay is genuinely configured. "
+            "After implementation, review the actual diff and CI evidence. If a distinct local "
+            "Gemma or explicitly enabled paid QA model exists, call ask_independent_qa_review. "
+            "Otherwise, ask each configured Manus/OpenHands specialist for a second independent "
+            "read-only QA pass using the actual diff and validation evidence. Disclose clearly "
+            "when no separate local or paid QA model is configured; do not call Gemini itself "
+            "an independent QA reviewer. "
+            "For implementation tasks, use the requested main or feat/* base, create a new "
+            "ai/* branch from that base, and open a Draft PR against the same base. Only the "
+            "restricted GitHub tools may write, and only to approved ai/* branches. Never write "
+            "directly to main or feat/*, secrets, migrations, workflow files, or protected "
+            "infrastructure. Remote Manus/OpenHands tools are advisory and read-only: never "
+            "ask them to edit files, commit, push, open PRs, merge, deploy, or change data. "
+            "Never merge or deploy. Never claim tests passed without CI evidence."
         ),
         model=supervisor_model,
         tools=supervisor_tools,

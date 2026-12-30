@@ -49,6 +49,16 @@ def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
             yield SimpleNamespace(
                 type="run_item_stream_event",
                 name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_manus_specialist")),
+            )
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_openhands_specialist")),
+            )
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
                 item=SimpleNamespace(raw_item={"name": "ask_qwen_code_auditor"}),
             )
             yield SimpleNamespace(
@@ -87,6 +97,8 @@ def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
     assert result["result"] == "Gemini and Qwen reviewed the task."
     assert result["specialists_consulted"] == [
         "gemini_research",
+        "manus_remote_specialist",
+        "openhands_remote_specialist",
         "ollama_qwen_engineering",
         "independent_qa_review",
     ]

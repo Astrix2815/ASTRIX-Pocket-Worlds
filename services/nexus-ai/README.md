@@ -73,22 +73,74 @@ The old `MCP_ACCESS_TOKEN` variable is not read by the direct Gateway integratio
 It was only planned for the abandoned standalone MCP authorization design and is
 not needed for these routes.
 
-### Expected free three-model status
+### Automatic Manus/OpenHands delegation from Gemini tasks
 
-After the Gateway has been configured and restarted, the protected
-`GET /v1/agents/status` response should report:
-- `supervisor_model`: `gemini/gemini-3.8-flash` (or the configured Gemini model)
-- `agents.gemini_research`: `true`
-- `agents.ollama_qwen_engineering`: `true`
-- `agents.ollama_gemma_qa_reviewer`: `true`
-- `agents.qa_reviewer_model`: `ollama_chat/gemma3:4b`
-- `agents.openai_qa_reviewer`: `false`
-- `agents.paid_openai_enabled`: `false`
+When `MANUS_API_KEY` and/or `OPENHAND_API_KEY` is configured, the Nexus AI
+supervisor receives the matching `ask_manus_specialist` and
+`ask_openhands_specialist` tools. For substantial architecture, security,
+implementation, or QA work, Gemini is instructed to consult each available
+remote specialist, wait for its final response, compare the findings, and
+include disagreements and unavailable/failed agents in its conclusion.
 
-This endpoint reports configuration, not proof that live model requests succeeded.
-Verify all three models with a small test task and confirm the task result records
-the specialists that were actually called. Never place provider API keys in
-task text, source context, GitHub commits, or client-side code.
+These are real provider task runs, not model-name aliases or mocked replies:
+
+- Manus runs with the configured `MANUS_AGENT_PROFILE` (default: `lite`).
+- OpenHands uses the Agent/LLM profile saved in the connected OpenHands Cloud account.
+- Both tools poll the provider lifecycle and pass the assistant's final message
+  back to Gemini. A task that is still running, waiting for a person, or times
+  out is reported as such; the Gateway does not auto-confirm actions.
+- Remote specialists receive only bounded text arguments. The Gateway does not
+  send a selected repository/branch or attach a GitHub connector/browser/write tool.
+  Their prompts require read-only analysis and prohibit edits, commits, pushes, PRs,
+  merges, deploys, and data changes. Repository writes remain with the restricted
+  Gateway GitHub tools and its feature-branch policy. Provider-account defaults are
+  controlled by the Manus/OpenHands accounts themselves; do not grant those accounts
+  unnecessary repository permissions.
+
+Remote runs can consume provider quota or credits. They are invoked by Gemini
+for substantial work rather than for every short prompt. The default remote
+wait budget is 240 seconds per specialist with an 8-second poll interval.
+Configure `NEXUS_AI_REMOTE_AGENT_TIMEOUT_SECONDS` (30-600) and
+`NEXUS_AI_REMOTE_AGENT_POLL_INTERVAL_SECONDS` (2-20) on the Gateway to tune
+those limits. A timeout is surfaced to Gemini instead of being represented as
+a completed review.
+
+### Expected remote-agent status
+
+On the current cloud-only setup, configure Gemini, Manus, and OpenHands on the
+Nexus AI Gateway. The protected `GET /v1/agents/status` response should report:
+
+- `supervisor_model`: the configured Gemini model.
+- `agents.gemini_research`: `true`.
+- `agents.manus_remote_agent`: `true` when `MANUS_API_KEY` is set.
+- `agents.openhands_remote_agent`: `true` when `OPENHAND_API_KEY` is set.
+- `agents.remote_agents_read_only`: `true`.
+- `agents.independent_qa_review_channels`: the configured distinct QA model (if any), plus each configured remote reviewer.
+- `agents.ollama_qwen_engineering` and `agents.ollama_gemma_qa_reviewer`: `false` when no secure Ollama relay is configured.
+- `agents.qa_reviewer_model`: `unavailable` when there is no distinct local or explicitly enabled paid QA model. Gemini is never counted as its own independent QA model.
+- `agents.paid_openai_enabled`: `false` unless the paid-provider opt-in is deliberately enabled.
+
+For substantial tasks, Gemini is instructed to inspect relevant source through the
+restricted GitHub read tools, redact sensitive material, and then consult each
+configured Manus/OpenHands specialist. It waits for provider completion, receives
+the assistant report, compares findings, and records only tools actually called in
+`specialists_consulted`. For post-implementation QA, remote specialists can be
+consulted again with the actual diff and CI evidence.
+
+Remote specialists are advisory-only. Their API requests contain only the supplied
+text context; they do not receive a selected repository, GitHub connector, browser,
+or write-capable tool from this integration. The Gateway redacts common credential
+assignment patterns and Bearer tokens before sending text, but callers must still
+exclude private player records, personal data, database dumps, and unrelated content.
+Do not put secrets or player saves into task text or source context.
+
+This endpoint reports configuration, not proof that each provider completed a task.
+The mocked contract tests verify request shapes and polling logic; a completed live
+provider task is separate evidence. The provider accounts may have their own default
+integrations outside this Gateway; the Gateway does not configure or revoke those
+account-level permissions. Remote work can consume provider quota or credits.
+The default wait budget is 240 seconds per provider, adjustable with the two remote
+timeout/poll environment variables described above.
 
 Remote `OLLAMA_BASE_URL` values must use HTTPS and a 32+ character
 `OLLAMA_API_KEY`. HTTP is accepted only for loopback URLs during local
@@ -287,10 +339,12 @@ Before task endpoints can accept jobs:
    `public.nexus_ai_tasks`.
 
 The worker consumes `Runner.run_streamed()` events for the Gemini supervisor
-and nested Gemini, Qwen, and Gemma agents, allowing LiteLLM model calls to stream
-through the same local Ollama relay. In the free configuration, Gemma is the
-independent QA reviewer rather than a second copy of the Qwen engineering agent.
-Paid OpenAI calls remain disabled unless explicitly opted in.
+and nested Gemini, Manus, OpenHands, and any additionally configured Qwen/Gemma
+agents. Remote Manus/OpenHands calls wait for the provider result within the
+configured remote-agent time budget; their actual tool invocations are recorded
+in `specialists_consulted`. Local Qwen/Gemma are optional and only appear when
+a secure Ollama relay is actually configured. Paid OpenAI calls remain disabled
+unless explicitly opted in.
 The task queue remains durable if a Railway process restarts:
 expired worker leases can be reclaimed, with a bounded retry count. Results
 are retained for 30 days.

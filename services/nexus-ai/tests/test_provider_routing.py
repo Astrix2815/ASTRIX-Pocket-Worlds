@@ -55,12 +55,12 @@ def test_paid_openai_requires_explicit_opt_in():
     assert settings.effective_qa_reviewer_model == "openai/gpt-6.2-sol"
 
 
-def test_qa_falls_back_to_gemini_when_local_gemma_is_unavailable():
+def test_qa_falls_back_to_distinct_qwen_when_local_gemma_is_unavailable():
     settings = configured_settings(ollama_qa_model="")
 
     assert settings.ollama_enabled is True
     assert settings.ollama_qa_enabled is False
-    assert settings.effective_qa_reviewer_model == "gemini/gemini-3.8-flash"
+    assert settings.effective_qa_reviewer_model == "ollama_chat/qwen3.5:4b"
 
 
 def test_supervisor_uses_local_qwen_when_gemini_and_paid_openai_are_disabled():
