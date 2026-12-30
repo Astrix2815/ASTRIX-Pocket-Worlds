@@ -81,7 +81,7 @@ describe('Nexus City soft-isometric projection', () => {
 
   it('gives non-city worlds display-only raised stone terrain and exposed cliff faces',()=>{
     expect(getWorldTerrainElevationLevel(4,5,'grass',false)).toBe(0);
-    expect(getWorldTerrainElevationLevel(4,5,'sand',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(4,5,'sand',false)).toBe(0.5);
     expect(getWorldTerrainElevationLevel(4,5,'water',false)).toBe(0);
     expect(getWorldTerrainElevationLevel(4,5,'stone',false)).toBe(1);
     // Nexus City keeps its authored six-district height map instead of the generic stone rule.
@@ -100,6 +100,27 @@ describe('Nexus City soft-isometric projection', () => {
     drawNexusIsoTileCliffs(graphics,4,5,'stone','grass','grass',20,'summer',false);
     expect(rects.length).toBeGreaterThan(0);
     expect(rects.every(([,x,y,w,h])=>[x,y,w,h].every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
+  });
+
+  it('keeps generic-world terrain tiers consistent across every playable map size',()=>{
+    for(const height of [20,32,64,120,128]){
+      for(const width of [20,32,64,120,128]){
+        const origin=nexusGridToIso(0,0,0,height);
+        const east=nexusGridToIso(1,0,0,height);
+        const south=nexusGridToIso(0,1,0,height);
+        expect(east.x-origin.x).toBe(32);
+        expect(east.y-origin.y).toBe(16);
+        expect(south.x-origin.x).toBe(-32);
+        expect(south.y-origin.y).toBe(16);
+        expect(getNexusIsoWorldBounds(width,height).width).toBeGreaterThan(0);
+        expect(getNexusIsoWorldBounds(width,height).height).toBeGreaterThan(0);
+      }
+    }
+    expect(getWorldTerrainElevationLevel(0,0,'grass',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(0,0,'sand',false)).toBe(0.5);
+    expect(getWorldTerrainElevationLevel(0,0,'stone',false)).toBe(1);
+    expect(getWorldTerrainElevationLevel(0,0,'water',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(0,0,undefined,false)).toBe(0);
   });
 
   it('uses stepped crowns and broad lower terraces across all six districts', () => {
