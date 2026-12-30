@@ -2838,7 +2838,7 @@ type NexusInteriorCaptureTestInfo = {
   outputPath:(path:string)=>string;
 };
 
-async function approachNexusCityBuilding(page:Page,building:typeof NEXUS_CITY_INTERIOR_RUNTIME_TARGETS[number]):Promise<void>{
+async function approachNexusCityBuilding(page:Page,building:typeof NEXUS_CITY_INTERIOR_RUNTIME_TARGETS[number],testInfo:NexusInteriorCaptureTestInfo):Promise<void>{
   const centerX=building.x+Math.floor(building.width/2);
   const centerY=building.y+Math.floor(building.height/2);
   const candidates=[
@@ -2853,7 +2853,13 @@ async function approachNexusCityBuilding(page:Page,building:typeof NEXUS_CITY_IN
       await moveNexusPreviewTo(page,point.x,point.y);
       await page.waitForTimeout(120);
       const targetId=await page.locator('html').getAttribute('data-nearby-interaction-id');
-      if(targetId===building.id)return;
+      if(targetId===building.id){
+        await page.locator('#game-canvas canvas').screenshot({
+          path:testInfo.outputPath('nexus-city-exterior-'+building.id+'.png'),
+          timeout:15_000
+        });
+        return;
+      }
       attempts.push(point.x+','+point.y+' selected '+(targetId??'nothing'));
     }catch(error){
       attempts.push(point.x+','+point.y+' route failed: '+String(error).slice(0,180));
@@ -2863,7 +2869,7 @@ async function approachNexusCityBuilding(page:Page,building:typeof NEXUS_CITY_IN
 }
 
 async function openAndCaptureNexusCityInterior(page:Page,testInfo:NexusInteriorCaptureTestInfo,building:typeof NEXUS_CITY_INTERIOR_RUNTIME_TARGETS[number]):Promise<void>{
-  await approachNexusCityBuilding(page,building);
+  await approachNexusCityBuilding(page,building,testInfo);
   const cityPositionBefore=await readNexusPlayerPosition(page);
   if(testInfo.project.name==='mobile-chromium')await page.locator('#play-interact-button').click();
   else await page.keyboard.press('e');
