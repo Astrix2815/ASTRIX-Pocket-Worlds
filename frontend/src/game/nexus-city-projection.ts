@@ -150,7 +150,11 @@ export function getWorldTerrainElevationLevel(
 ):number {
   if(cityStyle)return getNexusCityElevationLevel(cellX,cellY,tile);
   if(tile==='water')return 0;
-  return tile==='stone'?1:0;
+  // Generic universes share the same elevation language without inheriting the
+  // six Nexus City terrace masks: stone is a raised platform, sand a low bank.
+  if(tile==='stone')return 1;
+  if(tile==='sand')return 0.5;
+  return 0;
 }
 
 export function nexusWorldToIso(
