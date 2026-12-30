@@ -8,6 +8,8 @@ import {
   getWorldClockSeason,
   getWorldClockTownDate,
   isCanonicalTownDate,
+  isValidWorldClockState,
+  migrateWorldClockState,
   parseWorldClock,
   serializeWorldClock,
   setWorldClockPaused,
@@ -117,4 +119,31 @@ describe('deterministic Nexus WorldClock', () => {
       paused: false
     }))).toThrow(/invalid or unsupported/);
   });
+  it('migrates legacy WorldClock v1 without changing its simulated instant or fractional tick', () => {
+    const legacy = {
+      schemaVersion: 1,
+      worldTimeMs: Date.parse('2026-12-30T01:02:03.000Z'),
+      realMsRemainder: 725,
+      paused: true
+    };
+    const migrated = migrateWorldClockState(legacy);
+    expect(migrated).toEqual({
+      schemaVersion: 2,
+      worldTimeMs: legacy.worldTimeMs,
+      realMsRemainder: 725,
+      paused: true,
+      serverSyncAt: null
+    });
+    expect(parseWorldClock(JSON.stringify(legacy))).toEqual(migrated);
+    expect(JSON.parse(serializeWorldClock(migrated))).toEqual(migrated);
+  });
+
+  it('accepts only a null or canonical server heartbeat timestamp', () => {
+    const clock = createWorldClockAtTownDate('2026-12-30', 8, 0);
+    expect(isValidWorldClockState(clock)).toBe(true);
+    expect(isValidWorldClockState({ ...clock, serverSyncAt: 'not-a-date' })).toBe(false);
+    expect(isValidWorldClockState({ ...clock, serverSyncAt: '2026-12-30T01:00:00Z' })).toBe(false);
+    expect(isValidWorldClockState({ ...clock, serverSyncAt: '2026-12-30T01:00:00.000Z' })).toBe(true);
+  });
+
 });
