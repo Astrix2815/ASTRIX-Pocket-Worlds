@@ -9,10 +9,10 @@ import {
   type AvatarDirection,
   type AvatarPosition
 } from '../src/core/world-avatar';
-import { createMultiverseLobbyWorld, NEXUS_CITY_PREVIEW_DISTRICTS } from '../src/game/multiverse-lobby';
+import { createMultiverseLobbyWorld } from '../src/game/multiverse-lobby';
 
 const NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid(createMultiverseLobbyWorld());
-const NEXUS_CITY_REVIEW_CAPTURE_TARGETS = [
+const NEXUS_CITY_REVIEW_CAPTURE_TARGETS: readonly { id: string; x: number; y: number; via?: AvatarPosition }[] = [
   { id: 'central-atrium', x: 64, y: 64 },
   { id: 'market-street', x: 58, y: 16 },
   { id: 'meadow-homes', x: 16, y: 20 },
@@ -1933,19 +1933,19 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(canvasGeometry.displayWidth).toBeGreaterThan(0);
   expect(canvasGeometry.displayHeight).toBeGreaterThan(0);
   expect(Math.abs(canvasGeometry.displayedAspect / canvasGeometry.backingAspect - 1)).toBeLessThan(0.02);
-  const viewport = page.viewportSize();
-  expect(viewport).not.toBeNull();
-  if (!viewport) throw new Error('Preview has no viewport dimensions.');
+  const previewViewport = page.viewportSize();
+  expect(previewViewport).not.toBeNull();
+  if (!previewViewport) throw new Error('Preview has no viewport dimensions.');
   const workspaceBox = await page.locator('.workspace').boundingBox();
   expect(workspaceBox).not.toBeNull();
   if (!workspaceBox) throw new Error('Fullscreen Nexus workspace has no layout box.');
-  expect(workspaceBox.height).toBeGreaterThanOrEqual(viewport.height * 0.99);
+  expect(workspaceBox.height).toBeGreaterThanOrEqual(previewViewport.height * 0.99);
 
   if (testInfo.project.name === 'mobile-chromium') {
     expect(
       canvasGeometry.displayHeight,
       'The mobile Nexus playfield should fill most of the available vertical screen.'
-    ).toBeGreaterThanOrEqual(viewport.height * 0.65);
+    ).toBeGreaterThanOrEqual(previewViewport.height * 0.65);
   }
   await expect(page.locator('#play-hud')).toBeVisible();
   const dailyBoard = page.locator('#play-daily-board-widget');
