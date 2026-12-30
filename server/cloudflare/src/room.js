@@ -16,6 +16,14 @@ const ROOM_OWNER_KEY = "lobby:owner";
 const ROOM_PRIVATE_KEY = "lobby:private";
 const ROOM_INVITE_PREFIX = "lobby:invite:";
 const ROOM_ACCESS_PREFIX = "lobby:access:";
+const COOP_SESSION_KEY = "lobby:coop-session";
+const COOP_SESSION_TTL_MS = 6 * 60 * 60 * 1000;
+const COOP_MAX_PARTICIPANTS = 8;
+const COOP_ACTIVITY_IDS = new Set([
+  "festival-parade", "garden-tending", "photo-expedition",
+  "scavenger-relay", "arcade-party", "community-cleanup"
+]);
+const COOP_REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{8,80}$/;
 const INVITE_CODE_PATTERN = /^[0-9a-f]{64}$/;
 const MAX_ROOM_INVITES = 20;
 const DEFAULT_INVITE_TTL_SECONDS = 24 * 60 * 60;
@@ -307,7 +315,7 @@ export class PocketWorldRoom {
       for (const peer of this.joinedPeers("lobby", socket)) {
         if (peer.meta.publicAccountId === ownerAccountId) continue;
         sendJson(peer.socket, { type: "error", code: "ROOM_BECAME_PRIVATE", message: "The room owner made this lobby private. Join again with a valid invitation." });
-        this.removeConnection(peer.socket, peer.meta);
+        await this.removeConnection(peer.socket, peer.meta);
         peer.socket.close(1008, "Private lobby invitation required");
       }
     }
@@ -354,7 +362,7 @@ export class PocketWorldRoom {
     for (const peer of this.joinedPeers("lobby", socket)) {
       if (revoked.includes(peer.meta.publicAccountId)) {
         sendJson(peer.socket, { type: "error", code: "INVITE_REVOKED", message: "Your invitation to this private lobby was revoked." });
-        this.removeConnection(peer.socket, peer.meta);
+        await this.removeConnection(peer.socket, peer.meta);
         peer.socket.close(1008, "Private lobby invitation revoked");
       }
     }
@@ -378,12 +386,14 @@ export class PocketWorldRoom {
       for (const key of invites.keys()) await txn.delete(key);
       const accesses = await txn.list({ prefix: ROOM_ACCESS_PREFIX });
       for (const key of accesses.keys()) await txn.delete(key);
+      await txn.delete(COOP_SESSION_KEY);
       return true;
     });
     if (!changed) {
       sendJson(socket, { type: "error", code: "ROOM_OWNER_REQUIRED", message: "Only the room owner can change this lobby's privacy." });
       return;
     }
+    this.broadcastCoopSession(null);
     sendJson(socket, { type: "room-public", roomId: meta.roomId });
   }
 
@@ -565,7 +575,7 @@ export class PocketWorldRoom {
     }
 
     if (message.type === "leave") {
-      this.removeConnection(socket, meta);
+      await this.removeConnection(socket, meta);
       sendJson(socket, { type: "left" });
       return;
     }
@@ -594,6 +604,10 @@ export class PocketWorldRoom {
       }
     }
 
+    const coopSession = await storage.get(COOP_SESSION_KEY);
+    if (Number.isFinite(coopSession?.expiresAt) && coopSession.expiresAt > Date.now()) {
+      deadlines.push(coopSession.expiresAt);
+    }
     if (deadlines.length === 0) {
       await storage.deleteAlarm?.();
       return;
@@ -603,6 +617,7 @@ export class PocketWorldRoom {
 
   async alarm() {
     const now = Date.now();
+    await this.expireCoopSession(now);
     for (const socket of this.state.getWebSockets()) {
       if (socket.readyState !== OPEN) continue;
       const meta = attachment(socket);
@@ -617,7 +632,7 @@ export class PocketWorldRoom {
       }
 
       if (Number.isFinite(meta.authExpiresAt) && meta.authExpiresAt <= now) {
-        if (meta.joined) this.removeConnection(socket, meta);
+        if (meta.joined) await this.removeConnection(socket, meta);
         socket.close(1008, "Authentication expired");
       }
     }
@@ -626,13 +641,13 @@ export class PocketWorldRoom {
 
   async webSocketClose(socket) {
     const meta = attachment(socket);
-    if (meta?.joined) this.removeConnection(socket, meta);
+    if (meta?.joined) await this.removeConnection(socket, meta);
     await this.scheduleAuthenticationDeadline();
   }
 
   async webSocketError(socket) {
     const meta = attachment(socket);
-    if (meta?.joined) this.removeConnection(socket, meta);
+    if (meta?.joined) await this.removeConnection(socket, meta);
     await this.scheduleAuthenticationDeadline();
   }
 
@@ -661,6 +676,366 @@ export class PocketWorldRoom {
           meta.blockedAccountIds.includes(sourceAccountId)) continue;
       sendJson(socket, message);
     }
+  }
+
+  async getCoopSession(now = Date.now()) {
+    const session = await this.state.storage.get(COOP_SESSION_KEY);
+    if (!session || typeof session !== "object" || Array.isArray(session)) return null;
+    if (!Number.isFinite(session.expiresAt) || session.expiresAt <= now) {
+      await this.state.storage.delete(COOP_SESSION_KEY);
+      return null;
+    }
+    return session;
+  }
+
+  buildCoopSessionSnapshot(session, viewerMeta) {
+    if (!session) return null;
+    const activePeers = this.joinedPeers("lobby");
+    const participants = [];
+    for (const participant of session.participants) {
+      if (viewerMeta?.blockedAccountIds?.includes(participant.accountId)) continue;
+      const peer = activePeers.find(({ meta }) => meta.publicAccountId === participant.accountId);
+      if (peer && playersAreBlocked(viewerMeta, peer.meta)) continue;
+      participants.push({
+        playerId: String(participant.playerId).slice(0, 64),
+        displayName: sanitizeDisplayName(participant.displayName),
+        checkedIn: Boolean(participant.checkedInAt),
+        connected: Boolean(peer)
+      });
+    }
+    const host = session.participants.find((participant) => participant.accountId === session.hostAccountId);
+    return {
+      sessionId: session.sessionId,
+      activityId: session.activityId,
+      state: session.state,
+      version: session.version,
+      hostPlayerId: host ? String(host.playerId).slice(0, 64) : null,
+      participants,
+      participantCount: session.participants.length,
+      minPlayers: 2,
+      maxPlayers: COOP_MAX_PARTICIPANTS,
+      allCheckedIn: session.participants.length >= 2 &&
+        session.participants.every((participant) => Boolean(participant.checkedInAt)),
+      createdAt: session.createdAt,
+      startedAt: session.startedAt,
+      completedAt: session.completedAt,
+      expiresAt: session.expiresAt
+    };
+  }
+
+  sendCoopSessionState(socket, meta, session) {
+    sendJson(socket, {
+      type: "coop-session-state",
+      session: this.buildCoopSessionSnapshot(session, meta)
+    });
+  }
+
+  broadcastCoopSession(session, exceptSocket = null) {
+    for (const { socket, meta } of this.joinedPeers("lobby", exceptSocket)) {
+      sendJson(socket, {
+        type: "coop-session-state",
+        session: this.buildCoopSessionSnapshot(session, meta)
+      });
+    }
+  }
+
+  sendCoopActionResult(socket, requestId, ok, session, meta, code = null) {
+    sendJson(socket, {
+      type: "coop-action-result",
+      requestId,
+      ok,
+      code,
+      session: this.buildCoopSessionSnapshot(session, meta)
+    });
+  }
+
+  async syncCoopParticipant(socket, meta) {
+    const session = await this.getCoopSession();
+    if (!session || !(await this.isLobbyPrivate())) {
+      this.sendCoopSessionState(socket, meta, null);
+      return;
+    }
+
+    const outcome = await this.state.storage.transaction(async (txn) => {
+      const current = await txn.get(COOP_SESSION_KEY);
+      if (!current || current.expiresAt <= Date.now()) {
+        await txn.delete(COOP_SESSION_KEY);
+        return { session: null, enrolled: false };
+      }
+      const index = current.participants.findIndex((participant) =>
+        participant.accountId === meta.publicAccountId
+      );
+      if (index >= 0) {
+        current.participants[index] = {
+          ...current.participants[index],
+          playerId: meta.id,
+          displayName: sanitizeDisplayName(meta.displayName)
+        };
+        current.version += 1;
+        current.updatedAt = Date.now();
+        await txn.put(COOP_SESSION_KEY, current);
+        return { session: current, enrolled: true };
+      }
+      if (current.state !== "recruiting" || current.participants.length >= COOP_MAX_PARTICIPANTS) {
+        return { session: current, enrolled: false };
+      }
+      current.participants.push({
+        accountId: meta.publicAccountId,
+        playerId: meta.id,
+        displayName: sanitizeDisplayName(meta.displayName),
+        joinedAt: Date.now(),
+        checkedInAt: null,
+        lastCheckInRequestId: null
+      });
+      current.version += 1;
+      current.updatedAt = Date.now();
+      await txn.put(COOP_SESSION_KEY, current);
+      return { session: current, enrolled: true };
+    });
+
+    if (!outcome.enrolled) {
+      sendJson(socket, {
+        type: "coop-session-unavailable",
+        code: outcome.session ? "COOP_SESSION_FULL_OR_STARTED" : "COOP_SESSION_EXPIRED"
+      });
+      this.sendCoopSessionState(socket, meta, null);
+      return;
+    }
+    this.sendCoopSessionState(socket, meta, outcome.session);
+    this.broadcastCoopSession(outcome.session, socket);
+  }
+
+  async createCoopSession(socket, meta, message) {
+    const requestId = message.requestId;
+    const reject = (code) => this.sendCoopActionResult(socket, requestId, false, null, meta, code);
+    if (!COOP_REQUEST_ID_PATTERN.test(String(requestId ?? ""))) {
+      reject("INVALID_REQUEST_ID");
+      return;
+    }
+    if (!COOP_ACTIVITY_IDS.has(message.activityId)) {
+      reject("INVALID_ACTIVITY");
+      return;
+    }
+    const ownerAccountId = await this.resolveLobbyOwnerAccountId(meta);
+    if (!ownerAccountId || ownerAccountId !== meta.publicAccountId) {
+      reject("ROOM_OWNER_REQUIRED");
+      return;
+    }
+    if (!(await this.isLobbyPrivate())) {
+      reject("PRIVATE_ROOM_REQUIRED");
+      return;
+    }
+
+    const now = Date.now();
+    const created = await this.state.storage.transaction(async (txn) => {
+      const existing = await txn.get(COOP_SESSION_KEY);
+      if (existing && existing.expiresAt > now &&
+          existing.state !== "completed" && existing.state !== "cancelled") {
+        return { status: "exists", session: existing };
+      }
+      const session = {
+        sessionId: crypto.randomUUID(),
+        activityId: message.activityId,
+        roomId: meta.roomId,
+        hostAccountId: meta.publicAccountId,
+        state: "recruiting",
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+        startedAt: null,
+        completedAt: null,
+        expiresAt: now + COOP_SESSION_TTL_MS,
+        participants: [{
+          accountId: meta.publicAccountId,
+          playerId: meta.id,
+          displayName: sanitizeDisplayName(meta.displayName),
+          joinedAt: now,
+          checkedInAt: null,
+          lastCheckInRequestId: null
+        }]
+      };
+      await txn.put(COOP_SESSION_KEY, session);
+      return { status: "created", session };
+    });
+    if (created.status !== "created") {
+      this.sendCoopActionResult(socket, requestId, false, created.session, meta, "SESSION_ALREADY_EXISTS");
+      return;
+    }
+    await this.scheduleAuthenticationDeadline();
+    this.broadcastCoopSession(created.session);
+    this.sendCoopActionResult(socket, requestId, true, created.session, meta);
+  }
+
+  async startCoopSession(socket, meta, message) {
+    const requestId = message.requestId;
+    if (!COOP_REQUEST_ID_PATTERN.test(String(requestId ?? ""))) {
+      this.sendCoopActionResult(socket, requestId, false, null, meta, "INVALID_REQUEST_ID");
+      return;
+    }
+    const session = await this.getCoopSession();
+    if (!session) {
+      this.sendCoopActionResult(socket, requestId, false, null, meta, "SESSION_NOT_FOUND");
+      return;
+    }
+    const isHost = meta.publicAccountId === session.hostAccountId &&
+      meta.publicAccountId === await this.resolveLobbyOwnerAccountId(meta);
+    if (!isHost) {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "HOST_ONLY");
+      return;
+    }
+    const connectedAccounts = new Set(this.joinedPeers("lobby").map(({ meta: peer }) => peer.publicAccountId));
+    connectedAccounts.add(meta.publicAccountId);
+    const connectedCount = session.participants.filter((participant) =>
+      connectedAccounts.has(participant.accountId)
+    ).length;
+    if (session.state !== "recruiting" || session.participants.length < 2 ||
+        session.participants.length > COOP_MAX_PARTICIPANTS || connectedCount < 2) {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "GROUP_NOT_READY");
+      return;
+    }
+    const updated = await this.state.storage.transaction(async (txn) => {
+      const current = await txn.get(COOP_SESSION_KEY);
+      if (!current || current.sessionId !== session.sessionId || current.state !== "recruiting") return null;
+      current.state = "active";
+      current.startedAt = Date.now();
+      current.updatedAt = current.startedAt;
+      current.version += 1;
+      await txn.put(COOP_SESSION_KEY, current);
+      return current;
+    });
+    if (!updated) {
+      this.sendCoopActionResult(socket, requestId, false, await this.getCoopSession(), meta, "SESSION_CHANGED");
+      return;
+    }
+    this.broadcastCoopSession(updated);
+    this.sendCoopActionResult(socket, requestId, true, updated, meta);
+  }
+
+  async checkInCoopSession(socket, meta, message) {
+    const requestId = message.requestId;
+    if (!COOP_REQUEST_ID_PATTERN.test(String(requestId ?? ""))) {
+      this.sendCoopActionResult(socket, requestId, false, null, meta, "INVALID_REQUEST_ID");
+      return;
+    }
+    const session = await this.getCoopSession();
+    if (!session || session.state !== "active") {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "SESSION_NOT_ACTIVE");
+      return;
+    }
+    const updated = await this.state.storage.transaction(async (txn) => {
+      const current = await txn.get(COOP_SESSION_KEY);
+      if (!current || current.sessionId !== session.sessionId || current.state !== "active") return null;
+      const participant = current.participants.find((item) => item.accountId === meta.publicAccountId);
+      if (!participant) return false;
+      if (!participant.checkedInAt) {
+        participant.checkedInAt = Date.now();
+        participant.lastCheckInRequestId = requestId;
+        current.version += 1;
+        current.updatedAt = participant.checkedInAt;
+        await txn.put(COOP_SESSION_KEY, current);
+      } else if (participant.lastCheckInRequestId !== requestId) {
+        participant.lastCheckInRequestId = requestId;
+        await txn.put(COOP_SESSION_KEY, current);
+      }
+      return current;
+    });
+    if (updated === false) {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "NOT_A_PARTICIPANT");
+      return;
+    }
+    if (!updated) {
+      this.sendCoopActionResult(socket, requestId, false, await this.getCoopSession(), meta, "SESSION_CHANGED");
+      return;
+    }
+    this.broadcastCoopSession(updated);
+    this.sendCoopActionResult(socket, requestId, true, updated, meta);
+  }
+
+  async finishCoopSession(socket, meta, message) {
+    const requestId = message.requestId;
+    if (!COOP_REQUEST_ID_PATTERN.test(String(requestId ?? ""))) {
+      this.sendCoopActionResult(socket, requestId, false, null, meta, "INVALID_REQUEST_ID");
+      return;
+    }
+    const session = await this.getCoopSession();
+    if (!session) {
+      this.sendCoopActionResult(socket, requestId, false, null, meta, "SESSION_NOT_FOUND");
+      return;
+    }
+    const isHost = meta.publicAccountId === session.hostAccountId &&
+      meta.publicAccountId === await this.resolveLobbyOwnerAccountId(meta);
+    if (!isHost) {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "HOST_ONLY");
+      return;
+    }
+    if (session.state !== "active" || session.participants.length < 2 ||
+        !session.participants.every((participant) => Boolean(participant.checkedInAt))) {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "CHECK_INS_INCOMPLETE");
+      return;
+    }
+    const updated = await this.state.storage.transaction(async (txn) => {
+      const current = await txn.get(COOP_SESSION_KEY);
+      if (!current || current.sessionId !== session.sessionId || current.state !== "active" ||
+          !current.participants.every((participant) => Boolean(participant.checkedInAt))) return null;
+      current.state = "completed";
+      current.completedAt = Date.now();
+      current.updatedAt = current.completedAt;
+      current.version += 1;
+      await txn.put(COOP_SESSION_KEY, current);
+      return current;
+    });
+    if (!updated) {
+      this.sendCoopActionResult(socket, requestId, false, await this.getCoopSession(), meta, "SESSION_CHANGED");
+      return;
+    }
+    this.broadcastCoopSession(updated);
+    this.sendCoopActionResult(socket, requestId, true, updated, meta);
+  }
+
+  async cancelCoopSession(socket, meta, message) {
+    const requestId = message.requestId;
+    if (!COOP_REQUEST_ID_PATTERN.test(String(requestId ?? ""))) {
+      this.sendCoopActionResult(socket, requestId, false, null, meta, "INVALID_REQUEST_ID");
+      return;
+    }
+    const session = await this.getCoopSession();
+    if (!session) {
+      this.sendCoopActionResult(socket, requestId, false, null, meta, "SESSION_NOT_FOUND");
+      return;
+    }
+    const isHost = meta.publicAccountId === session.hostAccountId &&
+      meta.publicAccountId === await this.resolveLobbyOwnerAccountId(meta);
+    if (!isHost) {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "HOST_ONLY");
+      return;
+    }
+    if (session.state === "completed" || session.state === "cancelled") {
+      this.sendCoopActionResult(socket, requestId, false, session, meta, "SESSION_CLOSED");
+      return;
+    }
+    const updated = await this.state.storage.transaction(async (txn) => {
+      const current = await txn.get(COOP_SESSION_KEY);
+      if (!current || current.sessionId !== session.sessionId) return null;
+      current.state = "cancelled";
+      current.updatedAt = Date.now();
+      current.version += 1;
+      await txn.put(COOP_SESSION_KEY, current);
+      return current;
+    });
+    if (!updated) {
+      this.sendCoopActionResult(socket, requestId, false, await this.getCoopSession(), meta, "SESSION_CHANGED");
+      return;
+    }
+    this.broadcastCoopSession(updated);
+    this.sendCoopActionResult(socket, requestId, true, updated, meta);
+  }
+
+  async expireCoopSession(now = Date.now()) {
+    const session = await this.state.storage.get(COOP_SESSION_KEY);
+    if (!session || !Number.isFinite(session.expiresAt) || session.expiresAt > now) return false;
+    await this.state.storage.delete(COOP_SESSION_KEY);
+    this.broadcastCoopSession(null);
+    return true;
   }
 
   async handleLobbyMessage(socket, meta, message) {
@@ -725,11 +1100,33 @@ export class PocketWorldRoom {
         maxPlayers
       });
       this.broadcast("lobby", { type: "player-joined", player: lobbyPlayer(next) }, socket);
+      await this.syncCoopParticipant(socket, next);
       return;
     }
 
     if (!meta.joined) {
       sendJson(socket, { type: "error", code: "NOT_IN_LOBBY", message: "Join the lobby before sending presence updates." });
+      return;
+    }
+
+    if (message.type === "create-coop-session") {
+      await this.createCoopSession(socket, meta, message);
+      return;
+    }
+    if (message.type === "start-coop-session") {
+      await this.startCoopSession(socket, meta, message);
+      return;
+    }
+    if (message.type === "check-in-coop-session") {
+      await this.checkInCoopSession(socket, meta, message);
+      return;
+    }
+    if (message.type === "finish-coop-session") {
+      await this.finishCoopSession(socket, meta, message);
+      return;
+    }
+    if (message.type === "cancel-coop-session") {
+      await this.cancelCoopSession(socket, meta, message);
       return;
     }
 
@@ -832,7 +1229,7 @@ export class PocketWorldRoom {
     sendJson(socket, { type: "error", code: "UNKNOWN_MESSAGE", message: "Unsupported signaling message." });
   }
 
-  removeConnection(socket, meta) {
+  async removeConnection(socket, meta) {
     if (!meta?.joined) return;
     if (meta.channel === "lobby") {
       this.broadcast("lobby", { type: "player-left", playerId: meta.id, accountId: meta.publicAccountId ?? null }, socket);
@@ -840,5 +1237,11 @@ export class PocketWorldRoom {
       this.broadcast("voice", { type: "peer-left", peerId: meta.id, accountId: meta.publicAccountId ?? null }, socket);
     }
     updateAttachment(socket, { ...meta, joined: false });
+    if (meta.channel === "lobby") {
+      const session = await this.getCoopSession();
+      if (session?.participants.some((participant) => participant.accountId === meta.publicAccountId)) {
+        this.broadcastCoopSession(session, socket);
+      }
+    }
   }
 }

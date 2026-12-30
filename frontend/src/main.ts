@@ -914,7 +914,8 @@ window.addEventListener('astrix:coop-refresh', () => {
   dispatch('astrix:coop-lobby-state', {
     connected: Boolean(lobbyPresenceClient?.isConnected),
     playerCount: lobbyPresenceClient?.players.length ?? 0
-  });
+  ,
+    selfPlayerId: lobbyPresenceClient?.selfPlayerId ?? null});
 });
 window.addEventListener('astrix:coop-create-invite', (event) => {
   const detail = (event as CustomEvent<{ activityId?: unknown }>).detail;

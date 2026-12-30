@@ -427,6 +427,7 @@ export class LobbyPresenceClient {
       if (this.authPromise) this.rejectPendingAuthentication(new Error(reason));
       if (this.joinPromise) this.rejectPendingJoin(new Error(reason));
       if (this.inviteActionPromise) this.rejectInviteAction(new Error(reason));
+      if (this.coopActionPromise) this.rejectCoopAction(new Error(reason));
       return;
     }
 
@@ -654,6 +655,7 @@ export class LobbyPresenceClient {
   private resetPlayers(): void {
     this.playerId = null;
     this.lobbyRoomId = null;
+    this.callbacks.onCoopSession?.(null);
     this.playersById.clear();
     this.cancelPendingMove();
     this.lastPosition = null;
