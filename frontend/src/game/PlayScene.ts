@@ -24,7 +24,7 @@ import {
   type PlayerProfile
 } from '../core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
-import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, sleepUntilNextTownMorning, tickWorldClock, type WorldClockState } from '../core/world-clock';
+import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, sleepUntilNextTownMorning, tickWorldClock, WORLD_CLOCK_SERVER_HEARTBEAT_INTERVAL_MS, type WorldClockState } from '../core/world-clock';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
 import { syncFriendshipBond } from './friend-adventures';
 import { serializeInventoryState } from './inventory';
@@ -244,6 +244,8 @@ export class PlayScene extends Phaser.Scene {
   private dailyActivityActionSequence = 0;
   private dialogueProgress = new Map<string, number>();
   private atmosphereTimer?: Phaser.Time.TimerEvent;
+  private worldClockSyncTimer?: Phaser.Time.TimerEvent;
+  private worldClockSyncBusy = false;
   private currentAtmosphere?: WorldAtmosphere;
   private npcIdleTimer?: Phaser.Time.TimerEvent;
   private npcDecorationsById = new Map<string, PlacedDecoration>();
@@ -432,6 +434,14 @@ export class PlayScene extends Phaser.Scene {
     this.updateWorldAtmosphere();
     this.atmosphereTimer = this.time.addEvent({ delay: 30_000, loop: true, callback: this.updateWorldAtmosphere });
     this.npcIdleTimer = this.time.addEvent({ delay: 1_800, loop: true, callback: this.updateNpcIdleRoutines });
+    if (this.world.id === 'astrix-multiverse-lobby' && isOnlineAccountConfigured()) {
+      void this.syncOnlineWorldClock('resume');
+      this.worldClockSyncTimer = this.time.addEvent({
+        delay: WORLD_CLOCK_SERVER_HEARTBEAT_INTERVAL_MS,
+        loop: true,
+        callback: () => { void this.syncOnlineWorldClock('tick'); }
+      });
+    }
 
     this.input.keyboard?.on('keydown', this.onKeyDown);
     this.input.keyboard?.on('keyup', this.onKeyUp);
@@ -502,6 +512,10 @@ export class PlayScene extends Phaser.Scene {
 
   private onWorldClockSleep = (): void => {
     if (this.isShuttingDown || this.world.id !== 'astrix-multiverse-lobby') return;
+    if (isOnlineAccountConfigured()) {
+      void this.syncOnlineWorldClock('sleep');
+      return;
+    }
     this.worldClock = sleepUntilNextTownMorning(this.worldClock);
     this.persistWorldClock();
     this.updateWorldAtmosphere();
@@ -509,6 +523,57 @@ export class PlayScene extends Phaser.Scene {
       message: translateNexusCityCopy('You rested until morning. A new town day is ready.', this.npcLanguage)
     });
   };
+
+  private async syncOnlineWorldClock(
+    action: 'resume' | 'tick' | 'pause' | 'sleep',
+    allowDuringShutdown = false
+  ): Promise<void> {
+    if (this.world.id !== 'astrix-multiverse-lobby' ||
+        !isOnlineAccountConfigured() ||
+        this.worldClockSyncBusy ||
+        (this.isShuttingDown && !allowDuringShutdown)) return;
+
+    this.worldClockSyncBusy = true;
+    try {
+      const client = getPlayerSaveCloudClient();
+      const remote = await client.get<PlayerSaveDocument>();
+      // Explicit cloud save creation remains user-controlled. Do not silently
+      // import offline economy or local XP into a new account's authoritative save.
+      if (!remote.save) return;
+
+      const synced = await client.syncWorldClock<PlayerSaveDocument>(remote.version, action);
+      const nextSave = parsePlayerSave(JSON.stringify(synced.save));
+      writePlayerSave(window.localStorage, nextSave);
+      this.worldClock = nextSave.worldClock;
+      if (!this.isShuttingDown) {
+        this.updateWorldAtmosphere();
+        dispatchWindowEvent('astrix:world-clock', {
+          worldTimeMs: this.worldClock.worldTimeMs,
+          townDate: getWorldClockTownDate(this.worldClock),
+          minuteOfDay: getWorldClockMinuteOfDay(this.worldClock),
+          economyTimeSource: 'server-simulation',
+          worldId: 'nexus-city'
+        });
+        if (action === 'sleep') {
+          dispatchWindowEvent('astrix:play-interaction', {
+            message: translateNexusCityCopy('You rested until morning. A new town day is ready.', this.npcLanguage)
+          });
+        }
+      }
+    } catch (error) {
+      // A version conflict means another device or transaction won the CAS.
+      // The next heartbeat re-reads the newest version instead of replaying time.
+      if (action !== 'tick' && !this.isShuttingDown) {
+        dispatchWindowEvent('astrix:world-status', {
+          message: error instanceof Error
+            ? error.message
+            : 'The online town clock could not be synchronized.'
+        });
+      }
+    } finally {
+      this.worldClockSyncBusy = false;
+    }
+  }
 
   private advanceWorldClock(elapsedRealMs: number): void {
     if (document.hidden || this.worldClock.paused) return;
@@ -789,6 +854,11 @@ export class PlayScene extends Phaser.Scene {
           };
           const created = await cloudClient.put(0, initialCloudSave);
           expectedVersion = created.version;
+          const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+          expectedVersion = initializedClock.version;
+          const initializedSave = parsePlayerSave(JSON.stringify(initializedClock.save));
+          writePlayerSave(window.localStorage, initializedSave);
+          this.worldClock = initializedSave.worldClock;
         } else {
           // parsePlayerSave migrates v2-v5 documents to the current in-memory v6
           // shape, including moving v4 planter markers into Farm v1 and adding WorldClock.
@@ -827,6 +897,14 @@ export class PlayScene extends Phaser.Scene {
             const synchronized = await cloudClient.put(remote.version, localForCloudSync);
             expectedVersion = synchronized.version;
           }
+          if (cloudSave.worldClock.schemaVersion !== 2 || cloudSave.worldClock.serverSyncAt === null ||
+              cloudSave.worldClock.paused) {
+            const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+            expectedVersion = initializedClock.version;
+            const initializedSave = parsePlayerSave(JSON.stringify(initializedClock.save));
+            writePlayerSave(window.localStorage, initializedSave);
+            this.worldClock = initializedSave.worldClock;
+          }
         }
 
         let action:PlayerEstateCloudAction;
@@ -838,7 +916,7 @@ export class PlayScene extends Phaser.Scene {
           action={action:'build-house',plotId:detail.plotId,style:detail.style};
         }else if(
           detail.action==='city-gather'||detail.action==='city-buy-stock'||
-          detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'
+          detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'||detail.action==='city-craft'||detail.action==='city-sell-crafted'
         ){
           action=detail;
         }else{
@@ -851,6 +929,7 @@ export class PlayScene extends Phaser.Scene {
         onlineTransactionCommitted = true;
         const nextSave = parsePlayerSave(JSON.stringify(committed.save));
         writePlayerSave(window.localStorage, nextSave);
+        this.worldClock = nextSave.worldClock;
         this.profile = nextSave.profile;
         result = {
           ok: true,
@@ -863,8 +942,8 @@ export class PlayScene extends Phaser.Scene {
         // Offline Preview/Play remains playable, but never claims to be cloud-secure.
         let actionResult:EstateActionResult|NexusCityEconomyResult;
         if(detail.action==='city-gather'||detail.action==='city-buy-stock'||
-           detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'){
-          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,this.getSimulationDate(),localSave.farm);
+           detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'||detail.action==='city-craft'||detail.action==='city-sell-crafted'){
+          actionResult=applyNexusCityEconomyAction(localSave.estate,localSave.inventory,detail as NexusCityEconomyAction,this.getSimulationDate(),localSave.farm,localSave.worldSystems.skillProgress);
         }else if(detail.action==='buy-plot'&&detail.plotId){
           actionResult=buyEstatePlot(localSave.estate,localSave.inventory,detail.plotId);
         }else if(detail.action==='buy-material'&&detail.materialId&&detail.plotId){
@@ -933,8 +1012,11 @@ export class PlayScene extends Phaser.Scene {
       if (result.ok && detail.action === 'city-festival') {
         this.recordDailyActivityAction(['attend-festival'], undefined, detail.festivalId);
       }
+      if (result.ok && detail.action === 'city-craft') {
+        this.recordDailyActivityAction(['workshop-production'], detail.recipeId);
+      }
       dispatchWindowEvent('astrix:play-interaction',{message:translateNexusCityCopy(result.message,this.npcLanguage)});
-      if(detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'){
+      if(detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'||detail.action==='city-craft'||detail.action==='city-sell-crafted'){
         dispatchWindowEvent('astrix:city-economy-result',{
           ok:result.ok,
           message:translateNexusCityCopy(result.message,this.npcLanguage),
@@ -955,7 +1037,7 @@ export class PlayScene extends Phaser.Scene {
         });
       }
     }catch(error){
-      const isCityAction=detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop';
+      const isCityAction=detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'||detail.action==='city-craft'||detail.action==='city-sell-crafted';
       const message=onlineTransactionCommitted
         ? 'The online transaction already completed on the server, but this browser could not refresh its local copy. Do not repeat it; use Download cloud Player Save to reconcile.'
         : error instanceof Error?error.message
@@ -1149,6 +1231,9 @@ export class PlayScene extends Phaser.Scene {
     if (document.hidden) this.clearHeldDirections();
     this.worldClock = setWorldClockPaused(this.worldClock, document.hidden);
     this.persistWorldClock();
+    if (this.world.id === 'astrix-multiverse-lobby' && isOnlineAccountConfigured()) {
+      void this.syncOnlineWorldClock(document.hidden ? 'pause' : 'resume');
+    }
   };
 
   private onPlayMoveStart = (event: Event): void => {
@@ -3787,6 +3872,11 @@ export class PlayScene extends Phaser.Scene {
   private removeWindowListeners = (): void => {
     this.worldClock = setWorldClockPaused(this.worldClock, true);
     this.persistWorldClock();
+    this.worldClockSyncTimer?.remove(false);
+    this.worldClockSyncTimer = undefined;
+    if (this.world.id === 'astrix-multiverse-lobby' && isOnlineAccountConfigured()) {
+      void this.syncOnlineWorldClock('pause', true);
+    }
     this.isShuttingDown = true;
     this.scale.off(Phaser.Scale.Events.RESIZE, this.handleViewportResize, this);
     this.atmosphereTimer?.remove(false);
