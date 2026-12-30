@@ -122,16 +122,23 @@ test("dispatch requires explicit allowed paths and a stable request ID", async (
 
 test("ledger listing does not expose configured provider secrets", async () => {
   const env = makeEnv({ MANUS_API_KEY: "do-not-return-this", OPENHAND_API_KEY: "also-private" });
-  await rpc({
-    jsonrpc: "2.0", id: 6, method: "tools/call",
-    params: { name: "agent_dispatch", arguments: dispatchArgs("manus", "manus-test-002") }
-  }, env);
+  const ledgerId = env.TASK_LEDGER.idFromName("Astrix2815/ASTRIX-Pocket-Worlds");
+  const stub = env.TASK_LEDGER.get(ledgerId);
+  await stub.fetch("https://task-ledger.internal/", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      action: "reserve", request_id: "manus-list-test-01", provider: "manus",
+      scope: "docs only", allowed_paths: ["docs/art-direction"], forbidden_paths: ["frontend/src"]
+    })
+  });
   const response = await rpc({
     jsonrpc: "2.0", id: 7, method: "tools/call",
     params: { name: "agent_tasks", arguments: {} }
   }, env);
-  const text = JSON.stringify(await response.json());
-  assert.doesNotMatch(text, /do-not-return-this|also-private/);
+  const result = JSON.stringify(await response.json());
+  assert.match(result, /docs\/art-direction/);
+  assert.doesNotMatch(result, /do-not-return-this|also-private/);
 });
 
 test("oversized requests are rejected before JSON-RPC parsing", async () => {
