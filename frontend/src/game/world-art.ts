@@ -1184,13 +1184,14 @@ export function drawCityFixture(
   type: CityFixtureType,
   centerX: number,
   centerY: number,
-  identity = ''
+  identity = '',
+  atmosphere?: Pick<WorldAtmosphere, 'season'>
 ): void {
   const x = Math.round(centerX);
   const y = Math.round(centerY);
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
 
-  if (drawNexusEcosystemFixture(graphics, type, x, y, identity)) return;
+  if (drawNexusEcosystemFixture(graphics, type, x, y, identity, atmosphere?.season)) return;
 
   if(type==='world-tree'){
     const season=identity.split(':').pop();
