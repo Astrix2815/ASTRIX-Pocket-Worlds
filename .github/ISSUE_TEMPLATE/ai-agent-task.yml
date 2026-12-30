@@ -1,0 +1,121 @@
+name: AI Agent Task
+description: Create a bounded, verifiable task for one external AI agent.
+title: "ai-task: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read AGENTS.md and docs/AI_AGENT_COLLABORATION.md first.
+        Create one task per agent. Do not use this template for broad "finish everything" requests.
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Assigned agent
+      description: Select exactly one owner. A login is not proof of repository access.
+      options:
+        - Manus
+        - Devin
+        - OpenHands Cloud
+        - CodeBuddy (codebuddy.ai)
+        - ChatGPT / human review
+    validations:
+      required: true
+  - type: dropdown
+    id: task_type
+    attributes:
+      label: Task type
+      options:
+        - Research / architecture audit
+        - Implementation
+        - Bug fix
+        - Independent code review
+        - Artwork / asset audit
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: base_branch
+    attributes:
+      label: Exact base branch
+      description: Must be an existing branch. Use main only when the task is not stacked on an open feature PR.
+      placeholder: "main or feat/<existing-feature-branch>"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and intended outcome
+      description: State the problem, current behavior, desired behavior and relevant repository paths.
+      placeholder: "What is wrong or missing, and what should be true when complete?"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Allowed scope and files
+      description: List permitted paths and explicit exclusions. Avoid overlap with other open PRs.
+      placeholder: |
+        Allowed:
+        - path/to/module
+        Excluded:
+        - production configuration
+        - unrelated systems
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Use observable, testable outcomes. Include visual/live checks when relevant.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Required validation
+      description: List exact tests, builds, screenshots, runtime checks and data-safety checks.
+      placeholder: |
+        - npm run typecheck
+        - npm test
+        - npm run build
+        - Relevant subsystem / browser tests
+    validations:
+      required: true
+  - type: checkboxes
+    id: guardrails
+    attributes:
+      label: Required guardrails
+      options:
+        - label: Work on a dedicated branch and open a PR; never push to main, merge or deploy.
+          required: true
+        - label: No paid APIs, paid credits, new local models, WhatsApp, phone verification or heavy local software.
+          required: true
+        - label: Do not change player data, production secrets, migrations or unrelated paths without a separate approved task.
+          required: true
+        - label: Report only tests actually executed and include session link, branch, commit SHA and PR URL.
+          required: true
+  - type: textarea
+    id: handoff
+    attributes:
+      label: Agent acknowledgement and final handoff
+      description: The dispatcher fills acknowledgement/session details; the agent fills the final report.
+      value: |
+        **Acknowledgement**
+        - Agent:
+        - Session URL:
+        - Accepted at:
+
+        **Final report**
+        - Branch:
+        - Base branch:
+        - Head commit SHA:
+        - PR URL:
+        - Changed paths:
+        - Tests executed and exact results:
+        - Known limitations / remaining work:
+        - Confirmation: no merge, production deploy, paid API or credential exposure.
+    validations:
+      required: false
