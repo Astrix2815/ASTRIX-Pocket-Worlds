@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { OAuthResourceServer, insufficientScope } from "@cloudflare/workers-oauth-provider";
 import { handleMcpRequest } from "./worker.js";
+export { TaskLedger } from "./task-ledger.js";
 
 const WRITE_TOOLS = new Set(["agent_dispatch", "agent_release"]);
 
