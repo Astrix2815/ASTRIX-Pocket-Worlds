@@ -100,7 +100,7 @@ describe('Nexus world systems Player Save envelope', () => {
     expect(migrated.activityProgress).toBeNull();
     expect(migrated.worldLifeProgress?.missions[0]?.progress).toBe(1);
     expect(migrated.legacyActivityProgress).toBeNull();
-    expect(migrated.schemaVersion).toBe(2);
+    expect(migrated.schemaVersion).toBe(3);
   });
 
   it('migrates schema-v1 daily-board progress and preserves unknown legacy missions for recovery', () => {
@@ -281,3 +281,12 @@ describe('Nexus world systems Player Save envelope', () => {
     })).toBe(false);
   });
 });
+  it('adds bounded skill mastery defaults and rejects forged or duplicate XP ledger entries', () => {
+    const state = createDefaultNexusWorldSystemsSave();
+    expect(state.skillProgress.xp).toEqual({ gardening: 0, foraging: 0, crafting: 0, community: 0 });
+    expect(isValidNexusWorldSystemsSave({ ...state, skillProgress: { ...state.skillProgress, xp: { ...state.skillProgress.xp, gardening: -1 } } })).toBe(false);
+    const entry = { id: 'gather:2026-12-29:meadow:tree', skill: 'foraging', amount: 15, townDate: '2026-12-29' };
+    expect(isValidNexusWorldSystemsSave({ ...state, skillProgress: { ...state.skillProgress, ledger: [entry, entry] } })).toBe(false);
+    expect(isValidNexusWorldSystemsSave({ ...state, skillProgress: { ...state.skillProgress, ledger: [entry] } })).toBe(true);
+  });
+
