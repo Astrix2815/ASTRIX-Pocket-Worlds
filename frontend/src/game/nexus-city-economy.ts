@@ -1,5 +1,5 @@
 import type { AppLanguage } from './language';
-import { getInventoryItemCopy, addInventoryItem, removeInventoryItem, INVENTORY_ITEMS, isValidInventoryState, type InventoryItemId, type InventoryState, type ResourceDrop } from './inventory';
+import { getInventoryItemCopy, addInventoryItem, removeInventoryItem, isValidInventoryState, type InventoryItemId, type InventoryState, type ResourceDrop } from './inventory';
 import { ESTATE_MATERIALS, isValidEstateState, type EstateMaterialId, type EstateState } from './estate';
 import { getNexusCityFestival, NEXUS_CITY_UTC_OFFSET_MINUTES, type NexusCityFestivalId } from './nexus-city-life';
 import { translateNexusCityCopy } from './nexus-city-localization';
@@ -314,7 +314,6 @@ export function getNexusCityEconomyOffers(
         (inventory.items[id as InventoryItemId]??0)>=(amount??0)
       );
       const output=addInventoryItem(inventory,recipe.outputItemId,1);
-      const itemName=getInventoryItemCopy(recipe.outputItemId,language).name;
       const ingredients=formatRequirements(recipe.requirements,language);
       offers.push({
         id:'craft-'+recipe.id,
