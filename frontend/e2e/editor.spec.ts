@@ -2674,8 +2674,8 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
 });
 
 
-test('travels through a game gateway and restores independent city and destination positions',async({page})=>{
-  test.setTimeout(150_000);
+test('keeps unfinished game destinations closed without changing the city position or Player Save',async({page})=>{
+  test.setTimeout(120_000);
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready','true');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
@@ -2695,44 +2695,29 @@ test('travels through a game gateway and restores independent city and destinati
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
   await expect(page.locator('#play-position')).toHaveText('Position 52, 49');
 
-  // The Genshin portal is one tile away. A nearby resident is three tiles away,
-  // so the closer portal wins while ordinary nearby NPC interactions stay intact.
+  await page.evaluate(()=>{
+    window.addEventListener('astrix:lobby-gateway',(event)=>{
+      (window as any).__lastLobbyGateway=(event as CustomEvent).detail;
+    });
+  });
   await page.keyboard.press('e');
-  await expect(page.locator('#play-status')).toContainText('Entered Windward Isles');
-  await expect(page.locator('#play-position')).toHaveText('Position 33, 25');
-
-  // Walk down the clear central path until adjacent to the return gate at 32,31.
-  for(let step=0;step<8;step++){
-    const value=await page.locator('#play-position').textContent()??'';
-    const match=value.match(/Position\s+(\d+),\s+(\d+)/);
-    if(!match)throw new Error('Destination position is not visible: '+value);
-    const y=Number(match[2])-1;
-    if(y>=30)break;
-    await page.keyboard.press('ArrowDown');
-    await expect.poll(async()=>{
-      const next=await page.locator('#play-position').textContent()??'';
-      const nextMatch=next.match(/Position\s+(\d+),\s+(\d+)/);
-      return nextMatch?Number(nextMatch[2])-1:-1;
-    },{timeout:1_500}).toBeGreaterThan(y);
-  }
-  await expect(page.locator('#play-position')).toHaveText('Position 33, 31');
-  await page.keyboard.press('e');
-  await expect(page.locator('#play-status')).toContainText('Returned to Nexus City');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
+  await expect(page.locator('html')).toHaveAttribute('data-world-projection-world-id','astrix-multiverse-lobby');
   await expect(page.locator('#play-position')).toHaveText('Position 52, 49');
+  const gateway=await page.evaluate(()=> (window as any).__lastLobbyGateway as {id:string;destinationReady:boolean;message:string}|undefined);
+  expect(gateway).toMatchObject({id:'genshin',destinationReady:false});
+  expect(gateway?.message).toContain('Gateway preview only');
 
   const saved=await page.evaluate(()=>{
     const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v8');
-    if(!raw)throw new Error('Player Save v8 disappeared after gateway travel.');
+    if(!raw)throw new Error('Player Save v8 disappeared after gateway interaction.');
     const value=JSON.parse(raw) as {profile:{worldPositions:Record<string,{x:number;y:number}>}};
     return {
       city:value.profile.worldPositions['astrix-multiverse-lobby'],
       destination:value.profile.worldPositions['astrix-destination-genshin']
     };
   });
-  expect(saved).toEqual({
-    city:{x:51,y:48},
-    destination:{x:32,y:30}
-  });
+  expect(saved).toEqual({city:{x:51,y:48},destination:undefined});
 });
 
 
