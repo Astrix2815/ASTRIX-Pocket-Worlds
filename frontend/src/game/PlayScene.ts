@@ -933,6 +933,9 @@ export class PlayScene extends Phaser.Scene {
       if (result.ok && detail.action === 'city-festival') {
         this.recordDailyActivityAction(['attend-festival'], undefined, detail.festivalId);
       }
+      if (result.ok && detail.action === 'city-craft') {
+        this.recordDailyActivityAction(['workshop-production'], detail.recipeId);
+      }
       dispatchWindowEvent('astrix:play-interaction',{message:translateNexusCityCopy(result.message,this.npcLanguage)});
       if(detail.action==='city-gather'||detail.action==='city-buy-stock'||detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'||detail.action==='city-craft'){
         dispatchWindowEvent('astrix:city-economy-result',{
