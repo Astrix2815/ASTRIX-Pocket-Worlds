@@ -153,11 +153,11 @@ export class TaskLedger {
       const ledger = await this.readLedger(tx);
       const task = ledger.tasks[input.task_id];
       if (!task) return { ok: false, error: "Unknown bridge task." };
-      if (task.status !== "dispatching") return { ok: true, task: compactTask(task), unchanged: true };
-      task.provider_task_id = input.provider_task_id || null;
-      task.provider_start_task_id = input.provider_start_task_id || null;
-      task.task_url = input.task_url || null;
-      task.status = input.status || "submitted";
+      if (task.status === "released" || task.status === "failed") return { ok: true, task: compactTask(task), unchanged: true };
+      if (input.provider_task_id) task.provider_task_id = input.provider_task_id;
+      if (input.provider_start_task_id) task.provider_start_task_id = input.provider_start_task_id;
+      if (input.task_url) task.task_url = input.task_url;
+      if (input.status) task.status = input.status;
       task.updated_at = new Date().toISOString();
       await tx.put(LEDGER_KEY, ledger);
       return { ok: true, task: compactTask(task) };
