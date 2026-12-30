@@ -42,7 +42,7 @@ import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship,
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
-import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
+import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getWorldProjectionMode, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
@@ -2049,7 +2049,7 @@ export class PlayScene extends Phaser.Scene {
   private usesNexusIsoProjection(): boolean {
     // Every playable outdoor world shares the same display projection. The editor
     // remains on its precise orthographic grid; saved coordinates never change.
-    return true;
+    return getWorldProjectionMode('play') === 'isometric';
   }
 
   private getWorldRenderPoint(worldX: number, worldY: number): { x: number; y: number } {
