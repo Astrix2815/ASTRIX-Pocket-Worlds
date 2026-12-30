@@ -78,4 +78,27 @@ describe('Nexus skill mastery progression', () => {
     })).toBe(false);
     expect(recordNexusSkillXp(rolling, 'community', 101, 'community:too-much')).toBe(rolling);
   });
+  it('awards crafting XP only from an identified recipe and deduplicates the same recipe within a town day', () => {
+    const now = new Date('2026-12-30T09:00:00.000Z');
+    const award = getNexusSkillAwardForEstateAction({
+      action: 'city-craft',
+      buildingId: 'city-building-artisan-guild-08',
+      interactionId: 'craft-table',
+      recipeId: 'petal-bookmark'
+    }, now);
+    expect(award).toEqual({
+      skillId: 'crafting',
+      xp: 20,
+      actionId: 'crafting:recipe:2026-12-30:petal-bookmark'
+    });
+    expect(getNexusSkillAwardForEstateAction({
+      action: 'city-craft', recipeId: 'not-a-recipe'
+    }, now)).toBeNull();
+    const first = recordNexusSkillXp(createDefaultNexusSkillProgress(),
+      award!.skillId, award!.xp, award!.actionId);
+    const second = recordNexusSkillXp(first, award!.skillId, award!.xp, award!.actionId);
+    expect(first.xp.crafting).toBe(20);
+    expect(second).toBe(first);
+  });
+
 });
