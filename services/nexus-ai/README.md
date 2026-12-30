@@ -89,11 +89,13 @@ These are real provider task runs, not model-name aliases or mocked replies:
 - Both tools poll the provider lifecycle and pass the assistant's final message
   back to Gemini. A task that is still running, waiting for a person, or times
   out is reported as such; the Gateway does not auto-confirm actions.
-- Remote specialists are read-only advisors. They may inspect the selected
-  repository and supplied context, but are instructed not to edit files, run
-  write operations, commit, push, open PRs, merge, deploy, or alter data.
-  Repository changes remain under the restricted GitHub tools and feature-branch
-  policy.
+- Remote specialists receive only bounded text arguments. The Gateway does not
+  send a selected repository/branch or attach a GitHub connector/browser/write tool.
+  Their prompts require read-only analysis and prohibit edits, commits, pushes, PRs,
+  merges, deploys, and data changes. Repository writes remain with the restricted
+  Gateway GitHub tools and its feature-branch policy. Provider-account defaults are
+  controlled by the Manus/OpenHands accounts themselves; do not grant those accounts
+  unnecessary repository permissions.
 
 Remote runs can consume provider quota or credits. They are invoked by Gemini
 for substantial work rather than for every short prompt. The default remote
@@ -134,7 +136,9 @@ Do not put secrets or player saves into task text or source context.
 
 This endpoint reports configuration, not proof that each provider completed a task.
 The mocked contract tests verify request shapes and polling logic; a completed live
-provider task is separate evidence. Remote work can consume provider quota or credits.
+provider task is separate evidence. The provider accounts may have their own default
+integrations outside this Gateway; the Gateway does not configure or revoke those
+account-level permissions. Remote work can consume provider quota or credits.
 The default wait budget is 240 seconds per provider, adjustable with the two remote
 timeout/poll environment variables described above.
 
