@@ -1752,6 +1752,19 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
   };
 }
 
+function isValidPlayerSocialAction(action) {
+  if (!isPlainObject(action) || !SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
+  if (action.type === "gift") {
+    return exactKeys(action, ["type", "residentId", "giftId"]) &&
+      SOCIAL_GIFTS.some((gift) => gift.id === action.giftId);
+  }
+  if (action.type === "reply") {
+    return exactKeys(action, ["type", "residentId", "replyId"]) &&
+      FRIEND_ADVENTURE_REPLY_IDS.has(action.replyId);
+  }
+  return false;
+}
+
 async function handlePlayerSocialAction(request, sql, ownerId, dependencies = {}) {
   if (request.method.toUpperCase() !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
@@ -1764,7 +1777,7 @@ async function handlePlayerSocialAction(request, sql, ownerId, dependencies = {}
   const body = parsed.body;
   if (!exactKeys(body, ["expectedVersion", "action"]) ||
       !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
-      body.expectedVersion > 2_147_483_646 || !isPlainObject(body.action)) {
+      body.expectedVersion > 2_147_483_646 || !isValidPlayerSocialAction(body.action)) {
     return json({ error: "A valid versioned resident action is required.", code: "INVALID_SOCIAL_REQUEST" }, 400);
   }
 
