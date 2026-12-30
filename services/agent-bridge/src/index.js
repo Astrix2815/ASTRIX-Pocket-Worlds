@@ -2,7 +2,7 @@ const REPOSITORY = "Astrix2815/ASTRIX-Pocket-Worlds";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const MAX_PROMPT_LENGTH = 20000;
 const PROVIDER_SECRET_NAMES = {
-  manus: "MAUS_API_KEY",
+  manus: "MANUS_API_KEY",
   openhands: "OPENHAND_API_KEY"
 };
 
