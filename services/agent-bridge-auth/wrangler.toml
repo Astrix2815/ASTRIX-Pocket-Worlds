@@ -1,0 +1,13 @@
+name = "astrix-agent-auth"
+main = "src/index.js"
+compatibility_date = "2026-12-30"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = true
+
+[vars]
+ISSUER = "https://astrix-agent-auth.chillchill1825.workers.dev"
+MCP_SERVER_URL = "https://astrix-agent-bridge.chillchill1825.workers.dev/mcp"
+
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "REPLACE_WITH_CLOUDFLARE_KV_NAMESPACE_ID"
