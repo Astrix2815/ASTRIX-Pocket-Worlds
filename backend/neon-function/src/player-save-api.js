@@ -205,8 +205,25 @@ function isValidPlayerCharacterCollection(value, activeId) {
   return activeId === null || (typeof activeId === "string" && ids.includes(activeId));
 }
 
-const NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION = 2;
+const NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION = 3;
 const NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION = 1;
+const NEXUS_SKILL_IDS = new Set(["gardening", "foraging", "crafting", "community"]);
+function defaultNexusSkillProgress() { return { schemaVersion: 1, xp: { gardening: 0, foraging: 0, crafting: 0, community: 0 }, ledger: [] }; }
+function isValidNexusSkillProgress(value) {
+  if (!exactKeys(value, ["schemaVersion", "xp", "ledger"]) || value.schemaVersion !== 1 || !isPlainObject(value.xp) || !exactKeys(value.xp, ["gardening", "foraging", "crafting", "community"]) || !Object.values(value.xp).every((xp) => Number.isSafeInteger(xp) && xp >= 0 && xp <= 100000) || !Array.isArray(value.ledger) || value.ledger.length > 512) return false;
+  const ids = new Set();
+  return value.ledger.every((entry) => exactKeys(entry, ["id", "skill", "amount", "townDate"]) && typeof entry.id === "string" && /^[a-zA-Z0-9:_-]{1,180}$/.test(entry.id) && !ids.has(entry.id) && (ids.add(entry.id), true) && NEXUS_SKILL_IDS.has(entry.skill) && Number.isSafeInteger(entry.amount) && entry.amount > 0 && entry.amount <= 100 && isCanonicalFarmDay(entry.townDate));
+}
+function awardNexusSkillXp(worldSystems, id, skill, amount, now) {
+  const state = worldSystems.schemaVersion === 3 ? worldSystems : { ...worldSystems, schemaVersion: 3, skillProgress: defaultNexusSkillProgress() };
+  const progress = state.skillProgress ?? defaultNexusSkillProgress();
+  if (progress.ledger.some((entry) => entry.id === id)) { worldSystems.schemaVersion = 3; worldSystems.skillProgress = progress; return; }
+  const townDate = cityDayKey(now);
+  const ledger = [...progress.ledger, { id, skill, amount, townDate }].slice(-512);
+  const xp = { ...progress.xp, [skill]: Math.min(100000, progress.xp[skill] + amount) };
+  worldSystems.schemaVersion = 3;
+  worldSystems.skillProgress = { schemaVersion: 1, xp, ledger };
+}
 const WORLD_LIFE_MISSION_DEFINITIONS = new Map([
   ["daily-residents", { activityId: "greet-resident", goal: 3, distinctTargets: true }],
   ["daily-stroll", { activityId: "stroll-together", goal: 10, distinctTargets: undefined }],
@@ -470,13 +487,18 @@ function isValidNexusWorldSystems(value) {
     (value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress));
   const isCurrent = value.schemaVersion === NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION &&
     exactKeys(value, [
-      "schemaVersion", "activityProgress", "worldLifeProgress", "legacyActivityProgress",
+      "schemaVersion", "skillProgress", "activityProgress", "worldLifeProgress", "legacyActivityProgress",
       "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"
-    ]) &&
+    ]) && isValidNexusSkillProgress(value.skillProgress) &&
     isDailyBoardProgressOrNull(value.activityProgress) &&
     isWorldLifeProgressOrNull(value.worldLifeProgress) &&
     (value.legacyActivityProgress === null || isValidNexusActivityProgress(value.legacyActivityProgress));
-  if ((!isLegacy && !isCurrent) ||
+  const isV2 = value.schemaVersion === 2 && exactKeys(value, [
+    "schemaVersion", "activityProgress", "worldLifeProgress", "legacyActivityProgress",
+    "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"
+  ]) && isDailyBoardProgressOrNull(value.activityProgress) && isWorldLifeProgressOrNull(value.worldLifeProgress) &&
+    (value.legacyActivityProgress === null || isValidNexusActivityProgress(value.legacyActivityProgress));
+  if ((!isLegacy && !isV2 && !isCurrent) ||
       !isValidWorldseedGarden(value.worldseedGarden) ||
       !Array.isArray(value.worldseedJournal) || value.worldseedJournal.length > 128 ||
       !isValidNexusCreatorStudio(value.creatorStudio) ||
@@ -536,6 +558,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         !sameJsonValue(currentDocument.estate, nextDocument.estate) ||
         !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
         !sameJsonValue(currentDocument.farm, nextDocument.farm) ||
+        !sameJsonValue(currentDocument.worldSystems?.skillProgress ?? defaultNexusSkillProgress(), nextDocument.worldSystems?.skillProgress ?? defaultNexusSkillProgress()) ||
         ((currentVersion === 6 && nextVersion >= 7) || (currentVersion >= 7 && nextVersion >= 8)) &&
           !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock)) {
       return {
@@ -1126,6 +1149,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     }
     next.inventory.items = candidateItems;
     appendCityDailyKey(next.inventory, key);
+    awardNexusSkillXp(next.worldSystems, key, "foraging", 15, now);
   } else if (action.action === "city-buy-stock") {
     if (action.buildingId !== CITY_MARKET_STATION || action.interactionId !== "counter" ||
         typeof action.materialId !== "string" ||
@@ -1188,6 +1212,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     estate.coins += order.reward;
     next.inventory.items = candidateItems;
     appendCityDailyKey(next.inventory, key);
+    awardNexusSkillXp(next.worldSystems, key, "crafting", 20, now);
   } else if (action.action === "city-festival") {
     const festivalId = typeof action.festivalId === "string" &&
       Object.prototype.hasOwnProperty.call(CITY_FESTIVALS, action.festivalId)
@@ -1217,6 +1242,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     }
     next.inventory.items = candidateItems;
     appendCityDailyKey(next.inventory, key);
+    awardNexusSkillXp(next.worldSystems, key, "community", 10, now);
   } else if (action.action === "city-crop") {
     if (action.buildingId !== CITY_PLANTER.buildingId || action.interactionId !== CITY_PLANTER.interactionId ||
         !["plant", "water", "harvest"].includes(action.step)) {
@@ -1224,6 +1250,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     }
     const failure = applyCityPlanterStep(next.farm, next.inventory, action.step, now);
     if (failure) return failure;
+    if (action.step === "harvest") awardNexusSkillXp(next.worldSystems, "garden:harvest:" + cityDayKey(now), "gardening", 20, now);
   } else {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
   }
