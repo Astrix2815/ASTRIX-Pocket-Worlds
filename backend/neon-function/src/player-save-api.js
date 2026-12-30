@@ -1071,7 +1071,7 @@ const CITY_COIN_LIMIT = 2_000_000_000;
 const CITY_UTC_OFFSET_MINUTES = 420;
 
 function cityDayKey(now) {
-  return new Date(townNow.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10);
+  return new Date(now.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10);
 }
 
 function cityDailyKey(kind, now, buildingId, interactionId) {
