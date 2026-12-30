@@ -137,8 +137,6 @@ async def start_openhands_smoke_test(settings: Settings) -> dict[str, Any]:
         "initial_message": {
             "content": [{"type": "text", "text": prompt}]
         },
-        "selected_repository": "Astrix2815/ASTRIX-Pocket-Worlds",
-        "selected_branch": "main",
     }
     data = await _request_json(
         "OpenHands",
