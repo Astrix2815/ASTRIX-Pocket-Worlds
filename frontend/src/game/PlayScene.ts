@@ -1688,7 +1688,7 @@ export class PlayScene extends Phaser.Scene {
           dispatchWindowEvent('astrix:lobby-open-storybook',true);
           return;
         }
-        if(isMultiverseDestinationId(gateway.id)){
+        if(gateway.destinationReady && isMultiverseDestinationId(gateway.id)){
           const destination=createMultiverseDestinationWorld(gateway.id);
           if(destination){
             this.persistPlayerPosition();
