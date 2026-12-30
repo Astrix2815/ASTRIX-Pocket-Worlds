@@ -2074,9 +2074,24 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private getDecorationGroundAnchor(decoration: WorldDocument['decorations'][number]): { x: number; y: number } {
-    // Portals are wall-mounted entrances: their visual foot sits on the south/front edge of its tile.
-    if (this.usesNexusIsoProjection() && decoration.type === 'portal') {
-      return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 1) * TILE_SIZE };
+    if (this.usesNexusIsoProjection()) {
+      // Wall-mounted portals sit on the south/front edge of their tile.
+      if (decoration.type === 'portal') {
+        return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 1) * TILE_SIZE };
+      }
+      // Multi-cell Nexus buildings share the exact bottom-centre ground anchor
+      // used by the raster renderer and their raised diamond foundation.
+      // This is essential for the code-blueprint fallback to occupy the same
+      // footprint instead of being drawn from the top-left tile centre.
+      if (decoration.type === 'house') {
+        const footprint = getNexusBuildingFootprint(decoration.id);
+        if (footprint) {
+          return {
+            x: (decoration.x + footprint[0] / 2) * TILE_SIZE,
+            y: (decoration.y + footprint[1]) * TILE_SIZE
+          };
+        }
+      }
     }
     return { x: (decoration.x + 0.5) * TILE_SIZE, y: (decoration.y + 0.5) * TILE_SIZE };
   }
