@@ -1390,7 +1390,7 @@ test("server rejects festival claims outside their window, at the wrong station 
   assert.equal(wrongStation.status, 400);
   assert.equal((await wrongStation.json()).code, "CITY_FESTIVAL_NOT_FOUND");
 
-  const save = starterPlayerSave();
+  const save = starterPlayerSave("2026-03-20T03:00:00.000Z");
   save.inventory.harvestedNodes = ["nexus-city:festival:2026-03-20:bloomlight"];
   const duplicateDatabase = fakeDatabase([[{ document: save, version: 2 }]]);
   const duplicate = await handlePlayerSaveApi(request("POST", {
@@ -1398,7 +1398,7 @@ test("server rejects festival claims outside their window, at the wrong station 
   }, "signed-token", "/api/player-save/estate"), env, {
     verifyToken: signedIn,
     createSql: duplicateDatabase.createSql,
-    now: () => new Date("2026-03-20T10:30:00.000Z")
+    now: () => new Date("2026-03-20T03:00:00.000Z")
   });
   assert.equal(duplicate.status, 409);
   assert.equal((await duplicate.json()).code, "CITY_FESTIVAL_ALREADY_CLAIMED");
