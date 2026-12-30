@@ -1921,6 +1921,63 @@ function showAdventureMessage(message: string): void {
   if (playDialogueLine) playDialogueLine.textContent = localized;
 }
 
+function describeOnlineFriendActionError(error: unknown, friendId: string, type: 'gift' | 'reply'): string {
+  const profile = getFriendProfile(friendId);
+  const name = profile?.name ?? friendId;
+  const code = error && typeof error === 'object' && 'code' in error
+    ? String((error as { code?: unknown }).code)
+    : '';
+  if (code === 'FRIEND_GIFT_ALREADY_GIVEN') return 'You have already given a gift to ' + name + ' today.';
+  if (code === 'FRIEND_REPLY_ALREADY_USED') return 'You have already shared that kind of reply with ' + name + '.';
+  if (code === 'NOT_ENOUGH_STAR_SEEDS') return 'You need 2 Star Seeds to give this gift.';
+  if (code === 'WORLD_CLOCK_SYNC_REQUIRED') return 'The town calendar is unavailable. Please try again.';
+  if (error instanceof Error) return error.message;
+  return type === 'gift'
+    ? 'Your gift could not be saved online. Please synchronize your Player Save and try again.'
+    : 'Your reply could not be saved online. Please synchronize your Player Save and try again.';
+}
+
+async function performOnlineFriendSocialAction(
+  friendId: string,
+  action: { type: 'gift'; giftId: string } | { type: 'reply'; replyId: FriendReplyId }
+): Promise<void> {
+  if (!isOnlineAccountConfigured()) return;
+  const profile = getFriendProfile(friendId);
+  if (!profile) return;
+
+  try {
+    // Back up the local snapshot before the server response can replace it.
+    const localSnapshot = serializePlayerSave(readPlayerSave(window.localStorage));
+    backupPlayerSaveBeforeCloudReplace(window.localStorage, localSnapshot);
+
+    const client = getPlayerSaveCloudClient();
+    const remote = await client.get();
+    if (!remote.save || remote.version < 1) {
+      showAdventureMessage('Create or upload your Player Save before interacting with residents online.');
+      return;
+    }
+
+    const before = parsePlayerSave(JSON.stringify(remote.save));
+    const request = action.type === 'gift'
+      ? { type: 'gift' as const, residentId: friendId, giftId: action.giftId as
+          'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
+      : { type: 'reply' as const, residentId: friendId, replyId: action.replyId };
+    const result = await client.performSocialAction<ReturnType<typeof readPlayerSave>>(remote.version, request);
+    const nextSave = parsePlayerSave(JSON.stringify(result.save));
+    const localResult = action.type === 'gift'
+      ? giveFriendGift(before.friendAdventure, friendId, action.giftId, result.townDate)
+      : chooseFriendReply(before.friendAdventure, friendId, action.replyId, result.townDate);
+
+    writePlayerSave(window.localStorage, nextSave);
+    friendAdventureState = nextSave.friendAdventure;
+    npcChatSave = nextSave.npcChat;
+    if (currentFriendId) renderFriendAdventure(currentFriendId);
+    showAdventureMessage(localResult.changed ? localResult.message : result.message);
+  } catch (error) {
+    showAdventureMessage(describeOnlineFriendActionError(error, friendId, action.type));
+  }
+}
+
 function applyQuestProgress(action: QuestAction, targetId?: string): void {
   const result = recordQuestProgress(friendAdventureState, action, targetId);
   if (!result.changed) return;
@@ -2222,6 +2279,10 @@ playFriendQuestButton?.addEventListener('click', () => {
 
 playFriendGiftButton?.addEventListener('click', () => {
   if (!currentFriendId || !playFriendGiftSelect) return;
+  if (isOnlineAccountConfigured()) {
+    void performOnlineFriendSocialAction(currentFriendId, { type: 'gift', giftId: playFriendGiftSelect.value });
+    return;
+  }
   const result = giveFriendGift(friendAdventureState, currentFriendId, playFriendGiftSelect.value, currentTownDate());
   if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
   else showAdventureMessage(result.message);
@@ -2232,6 +2293,10 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-friend-
     if (!currentFriendId) return;
     const reply = button.dataset.friendReply as FriendReplyId | undefined;
     if (!reply) return;
+    if (isOnlineAccountConfigured()) {
+      void performOnlineFriendSocialAction(currentFriendId, { type: 'reply', replyId: reply });
+      return;
+    }
     const result = chooseFriendReply(friendAdventureState, currentFriendId, reply, currentTownDate());
     if (result.changed && persistFriendAdventureState(result.state)) showAdventureMessage(result.message);
     else showAdventureMessage(result.message);
