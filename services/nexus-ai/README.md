@@ -92,8 +92,10 @@ These are real provider task runs, not model-name aliases or mocked replies:
   reports `waiting_for_user` if the provider remains waiting until that budget
   expires. No confirmation is ever auto-submitted.
 - OpenHands Cloud V1 final text is read from `MessageEvent.kind` and
-  `llm_message.content` blocks. An `execution_status=finished` with no
-  assistant text is reported as `no_assistant_response`, never as a successful review.
+  `llm_message.content` blocks, including the provider's array-like JSON object
+  form with sequential numeric keys. Private `reasoning_content` is never used as
+  the assistant report. An `execution_status=finished` with no public assistant
+  text is reported as `no_assistant_response`, never as a successful review.
 - Remote specialists receive only bounded text arguments. The Gateway does not
   send a selected repository/branch or attach a source-control connector, browser,
   or write-capable tool. Integration-name trigger words are normalized before
