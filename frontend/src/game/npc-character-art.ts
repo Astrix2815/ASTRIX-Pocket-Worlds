@@ -192,8 +192,7 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
 const sheetsById = new Map(NPC_CHARACTER_ART_SHEETS.map((sheet) => [sheet.id, sheet]));
 
 export const NPC_CHARACTER_ART_MAPPING_REVIEW_IDS: readonly string[] = Object.freeze([
-  'npc_aster','npc_velvet','npc_saffron','npc_orbit','npc_thistle',
-  'npc_cinder','npc_postmark','npc_echo','npc_fennel'
+  'npc_aster','npc_orbit','npc_postmark'
 ]);
 
 export function getNpcCharacterArtMappingReview(id: string): string | undefined {
