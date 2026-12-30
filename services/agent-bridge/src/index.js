@@ -8,7 +8,7 @@ const oauthResourceServer = new OAuthResourceServer({
   resourceMetadata: {
     resource: env.MCP_SERVER_URL,
     authorization_servers: [env.AUTH_SERVER_URL],
-    scopes_supported: ["mcp:read", "mcp:write"]
+    scopes_supported: ["mcp:read", "mcp:write", "offline_access"]
   },
   requiredScopes: ["mcp:read"],
   validateToken: (bindings) => bindings.AUTH_SERVER.validateToken,
