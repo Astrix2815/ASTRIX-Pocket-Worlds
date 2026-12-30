@@ -64,7 +64,7 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
     ground();
     if(type==='fallen-log'){
       ecoPixel(g,0x543f31,x-22,y-3,44,12);ecoPixel(g,0x8a6443,x-18,y-5,35,5);ecoPixel(g,0x3a302b,x+14,y-2,8,9);
-      ecoPixel(g,p.light,x-10,y-4,12,2);ecoPixel(g,0x6c5039,x-15,y-1,5,2);ecoPixel(g,0x6c5039,x+5,y+2,7,2);ecoPixel(g,0x3a302b,x-19,y-3,3,4);ecoPixel(g,0x3a302b,x+18,y-1,3,4);return true;
+      ecoPixel(g,p.light,x-10,y-4,12,2);ecoPixel(g,0x6c5039,x-15,y-1,5,2);ecoPixel(g,0x6c5039,x+5,y+2,7,2);ecoPixel(g,0x3a302b,x-19,y-3,3,4);ecoPixel(g,0x3a302b,x+18,y-1,3,4);ecoPixel(g,0x755239,x-8,y+4,6,2);ecoPixel(g,0x755239,x+2,y+4,6,2);ecoPixel(g,0xb58a5a,x-2,y-6,4,2);ecoPixel(g,0x49372e,x+22,y+1,4,4);ecoPixel(g,0x49372e,x-24,y+1,4,4);return true;
     }
     if(type==='mossy-stone'){
       ecoPixel(g,0x626b60,x-18,y-9,36,18);ecoPixel(g,0x9ba58b,x-12,y-9,24,8);ecoPixel(g,p.base,x-13,y-12,23,5);
@@ -82,7 +82,7 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
       for(let i=0;i<7;i++){const bx=x-14+(i*13)%29,by=y-12+(i*7)%14;ecoPixel(g,0xb95c72,bx,by,5,5);ecoPixel(g,0xf0b7b5,bx,by,2,2);}return true;
     }
     if(type==='shrub'){
-      ecoOval(g,p.shade,x,y-2,42,25);ecoOval(g,p.base,x-6+(hash%5)-2,y-7,28,18);ecoOval(g,p.light,x-10+(hash%7)-3,y-11,13,6,.7);ecoPixel(g,p.accent,x-12+(hash%17),y-5,3,3,.9);ecoPixel(g,p.light,x+7-(hash%13),y-9,3,3,.8);return true;
+      const spread=hash%4, crownWidth=24+spread*4, crownHeight=15+(spread%3)*2;ecoOval(g,p.shade,x,y-2,42,25);ecoOval(g,p.base,x-8+spread*4,y-7,crownWidth,crownHeight);ecoOval(g,p.light,x-13+spread*5,y-11,13+(spread%2)*4,6,.7);ecoPixel(g,p.accent,x-16+(hash%17),y-5,3,3,.9);ecoPixel(g,p.light,x+5-(hash%13),y-9,3,3,.8);ecoPixel(g,p.base,x-19+(spread*8),y-1,5,4);return true;
     }
     const count=type==='fern'?7:type==='reeds'||type==='cattails'?8:5;
     for(let i=0;i<count;i++){
