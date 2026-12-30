@@ -104,10 +104,11 @@ describe('deterministic Nexus WorldClock', () => {
     expect(() => parseWorldClock('{"schemaVersion":1,"worldTimeMs":0,"realMsRemainder":0,"paused":false,"extra":1}')).toThrow();
     expect(() => tickWorldClock(createWorldClockAtTownDate('2027-01-01'), -1)).toThrow();
     expect(() => tickWorldClock({
-      schemaVersion: 1,
+      schemaVersion: 2,
       worldTimeMs: 8_640_000_000_000_000,
       realMsRemainder: 999,
-      paused: false
+      paused: false,
+      serverSyncAt: null
     }, 1)).toThrow(/supported calendar range/);
     expect(() => parseWorldClock(JSON.stringify({
       schemaVersion: 1,
