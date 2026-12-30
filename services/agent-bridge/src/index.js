@@ -5,13 +5,13 @@ const MAX_PROMPT_LENGTH = 20000;
 const TOOLS = [
   {
     name: "agent_dispatch",
-    description: "Start one task on Manus, OpenHands Cloud, or WorkBuddy for the fixed ASTRIX Pocket Worlds repository. Dispatch only one provider per call. The caller must define a unique scope and explicit forbidden paths to avoid overlapping work.",
+    description: "Start one task on Manus or OpenHands Cloud for the fixed ASTRIX Pocket Worlds repository. Dispatch only one provider per call. The caller must define a unique scope and explicit forbidden paths to avoid overlapping work.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
       required: ["provider", "task", "scope", "forbidden_paths"],
       properties: {
-        provider: { type: "string", enum: ["manus", "openhands", "workbuddy"] },
+        provider: { type: "string", enum: ["manus", "openhands"] },
         task: { type: "string", minLength: 20, maxLength: MAX_PROMPT_LENGTH },
         scope: { type: "string", minLength: 3, maxLength: 1000 },
         forbidden_paths: { type: "array", items: { type: "string", maxLength: 240 }, maxItems: 80 },
@@ -110,15 +110,6 @@ async function dispatch(provider, args, env) {
     };
   }
 
-  if (provider === "workbuddy") {
-    if (!env.WORKBUDDY_ACCESS_TOKEN) throw new Error("WORKBUDDY_ACCESS_TOKEN is not configured.");
-    const data = await providerRequest("https://www.workbuddy.cn/openapi/v2/tasks", {
-      method: "POST",
-      headers: { authorization: "Bearer " + env.WORKBUDDY_ACCESS_TOKEN, "content-type": "application/json" },
-      body: JSON.stringify({ prompt: task, name: args.title || "ASTRIX Pocket Worlds task" })
-    });
-    return { provider, task_id: data.task_id, status: data.status, task_url: data.link, expires_at: data.expire_at };
-  }
   throw new Error("Unsupported provider.");
 }
 
@@ -140,15 +131,6 @@ async function status(provider, taskId, env) {
     url.searchParams.set("ids", taskId);
     const data = await providerRequest(url, { headers: { authorization: "Bearer " + env.OPENHANDS_API_KEY } });
     return { provider, task_id: taskId, conversation: Array.isArray(data) ? data[0] || null : data };
-  }
-  if (provider === "workbuddy") {
-    if (!env.WORKBUDDY_ACCESS_TOKEN) throw new Error("WORKBUDDY_ACCESS_TOKEN is not configured.");
-    const data = await providerRequest("https://www.workbuddy.cn/openapi/v2/tasks/" + encodeURIComponent(taskId), {
-      headers: { authorization: "Bearer " + env.WORKBUDDY_ACCESS_TOKEN }
-    });
-    // Never expose the ACP bearer token or sandbox control-plane URLs to ChatGPT.
-    const { token, sandboxLink, sandboxDataLink, ...safe } = data;
-    return { provider, task_id: taskId, ...safe };
   }
   throw new Error("Unsupported provider.");
 }
