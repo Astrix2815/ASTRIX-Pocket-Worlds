@@ -186,8 +186,9 @@ function advanceServerWorldClock(clock, now) {
 
 function sleepServerWorldClock(clock, now) {
   const townWallTime = new Date(clock.worldTimeMs + WORLD_CLOCK_SERVER_UTC_OFFSET_MS);
+  const alreadyMorningPassed = townWallTime.getUTCHours() >= 6;
   townWallTime.setUTCHours(6, 0, 0, 0);
-  townWallTime.setUTCDate(townWallTime.getUTCDate() + 1);
+  if (alreadyMorningPassed) townWallTime.setUTCDate(townWallTime.getUTCDate() + 1);
   return {
     ...clock,
     worldTimeMs: townWallTime.getTime() - WORLD_CLOCK_SERVER_UTC_OFFSET_MS,
