@@ -436,6 +436,23 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(plotWidth).toBeGreaterThanOrEqual(180);
   });
 
+  it('renders the full new outdoor dressing set with deterministic 2px geometry and no vector ellipses', () => {
+    const types = ['fern','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush','shrub','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','astral-orrery'] as const;
+    for (const type of types) {
+      let color=0,alpha=1,ellipses=0;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,w:number,h:number)=>pixels.push([color,x,y,w,h,alpha]),
+        fillEllipse:()=>{ellipses+=1;}
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,type,128,96,'district-fixture-'+type);
+      expect(pixels.length,type).toBeGreaterThan(12);
+      expect(ellipses,type).toBe(0);
+      expect(pixels.every(([c,x,y,w,h,a])=>Number.isInteger(c)&&[x,y,w,h].every(v=>Number.isInteger(v)&&v%2===0)&&w>0&&h>0&&a>=0&&a<=1),type).toBe(true);
+    }
+  });
+
   it('renders the expanded botanical and four-season festival fixture family', () => {
     const types = ['fern','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','harvest-crate','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush','world-tree','songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster'] as const;
     for (const type of types) {
