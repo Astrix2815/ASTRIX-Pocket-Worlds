@@ -1088,6 +1088,9 @@ test("server authorizes daily Nexus City gathering and rejects a second harvest 
     "nexus-city:gather:2026-12-27:city-building-greenhouse-02:seedling"
   ]);
   assert.equal(payload.save.estate.coins, 2400);
+  assert.equal(payload.save.worldSystems.schemaVersion, 3);
+  assert.equal(payload.save.worldSystems.skillProgress.xp.foraging, 15);
+  assert.equal(payload.save.worldSystems.skillProgress.ledger.length, 1);
   assert.equal(database.statements.length, 2);
 
   const duplicateDatabase = fakeDatabase([[{ document: payload.save, version: 2 }]]);
@@ -1102,6 +1105,7 @@ test("server authorizes daily Nexus City gathering and rejects a second harvest 
   assert.equal(duplicate.status, 409);
   assert.equal((await duplicate.json()).code, "CITY_GATHER_ALREADY_COLLECTED");
   assert.equal(duplicateDatabase.statements.length, 1);
+  assert.equal(payload.save.worldSystems.skillProgress.xp.foraging, 15);
 });
 
 test("online Nexus City market purchases use server prices and require the exact market counter", async () => {
