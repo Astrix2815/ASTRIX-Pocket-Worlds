@@ -313,7 +313,12 @@ def _extract_text(value: Any, depth: int = 0) -> str:
         text_value = value.get("text")
         if isinstance(text_value, str) and text_value.strip():
             return text_value.strip()
-        for key in ("content", "message", "assistant_message", "body", "result"):
+        # Some OpenHands Cloud responses serialize an array-like content value
+        # as a JSON object with sequential numeric string keys ("0", "1", ...).
+        if value and all(str(key).isdigit() for key in value):
+            ordered = [value[key] for key in sorted(value, key=lambda item: int(str(item)))]
+            return _extract_text(ordered, depth + 1)
+        for key in ("content", "message", "assistant_message", "body", "result", "parts", "items", "blocks"):
             if key in value:
                 extracted = _extract_text(value[key], depth + 1)
                 if extracted:
