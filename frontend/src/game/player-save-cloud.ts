@@ -19,7 +19,7 @@ export type PlayerEstateCloudAction =
   | { action: "city-sell-stock"; buildingId: string; interactionId: string; materialId: "wood" | "leaf" | "petal" | "seed" | "thread" | "glass_bead" }
   | { action: "city-order"; buildingId: string; interactionId: string; orderId: string }
   | { action: "city-festival"; buildingId: string; interactionId: string; festivalId: "bloomlight" | "starfall" | "harvest" | "snowglow" }
-  | { action: "city-crop"; buildingId: string; interactionId: string; step: "plant" | "water" | "harvest" };
+  | { action: "city-crop"; buildingId: string; interactionId: string; step: "plant" | "water" | "harvest" }
   | { action: "city-craft"; buildingId: string; interactionId: string; recipeId: string };
 
 export interface CloudPlayerEstateResult<TSave = unknown> {
