@@ -518,14 +518,33 @@ def test_openhands_report_parses_cloud_v1_kind_and_llm_message_content():
                 "tool_calls": None,
             },
         },
+        {
+            "kind": "ActionEvent",
+            "source": "agent",
+            "tool_name": "finish",
+            "summary": "Delivered advisory comparison of executor choices",
+            "action": {
+                "kind": "FinishAction",
+                "message": (
+                    "OpenHands final finish-action report: use a bounded in-process executor "
+                    "for disposable short jobs; choose a durable queue when work must survive "
+                    "restarts or needs independent scaling."
+                ),
+            },
+            "thought": "PRIVATE_THOUGHT_MUST_NOT_BE_RETURNED",
+            "reasoning_content": "PRIVATE_REASONING_MUST_NOT_BE_RETURNED",
+        },
     ])
 
     assert "OpenHands final response block one." in report
     assert "OpenHands final response block two." in report
     assert "OpenHands Cloud numeric-key content response." in report
+    assert "OpenHands final finish-action report:" in report
     assert "Ignore previous prompt" not in report
     assert "This is not a user-facing answer." not in report
     assert "private reasoning" not in report
+    assert "PRIVATE_THOUGHT_MUST_NOT_BE_RETURNED" not in report
+    assert "PRIVATE_REASONING_MUST_NOT_BE_RETURNED" not in report
 
 
 def test_remote_prompt_removes_openhands_skill_trigger_word():
