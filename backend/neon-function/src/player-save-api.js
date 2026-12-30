@@ -1299,7 +1299,7 @@ function estateFailure(code, message, status = 409) {
  * Apply a player-owned estate/city transaction to a server-loaded Player Save v5.
  * The browser never supplies balances, farm progress, yields, or resulting inventory.
  */
-export function recordNexusDailyShopVisit(worldSystems, buildingId, townDate) {
+function recordNexusDailyShopVisit(worldSystems, buildingId, townDate) {
   if (typeof buildingId !== "string" || !/^[a-zA-Z0-9:_-]{1,120}$/.test(buildingId)) return worldSystems;
   const upgraded = upgradeNexusWorldSystemsForSkills(worldSystems);
   const actionId = "daily-shop:" + townDate + ":" + buildingId;
@@ -1313,7 +1313,7 @@ export function recordNexusDailyShopVisit(worldSystems, buildingId, townDate) {
   };
 }
 
-function applyPlayerEstateAction(document, action, now = new Date()) {
+export function applyPlayerEstateAction(document, action, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
   if (!validated.ok || (document.schemaVersion !== 5 && document.schemaVersion !== 6 && document.schemaVersion !== 7 && document.schemaVersion !== 8)) {
     return estateFailure("PLAYER_SAVE_UPGRADE_REQUIRED", "Upgrade your Player Save to v5 or later before using online city and estate actions.", 409);
