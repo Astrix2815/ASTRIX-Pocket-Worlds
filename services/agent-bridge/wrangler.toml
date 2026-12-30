@@ -5,3 +5,11 @@ workers_dev = true
 
 [vars]
 ALLOWED_REPOSITORY = "Astrix2815/ASTRIX-Pocket-Worlds"
+
+[[durable_objects.bindings]]
+name = "TASK_LEDGER"
+class_name = "TaskLedger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TaskLedger"]
