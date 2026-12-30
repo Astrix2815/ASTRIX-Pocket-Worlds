@@ -36,7 +36,8 @@ export interface CloudPlayerEstateResult<TSave = unknown> {
 export type PlayerWorldClockAction = 'resume' | 'tick' | 'pause' | 'sleep';
 export type PlayerSocialCloudAction =
   | { type: 'gift'; residentId: string; giftId: 'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
-  | { type: 'reply'; residentId: string; replyId: 'listen' | 'cheer' | 'joke' };
+  | { type: 'reply'; residentId: string; replyId: 'listen' | 'cheer' | 'joke' }
+  | { type: 'claim-daily-social' };
 
 
 export class PlayerSaveCloudApiError extends Error {
@@ -166,13 +167,15 @@ export class PlayerSaveCloudClient {
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
       throw new RangeError("Player save version is invalid for a resident interaction.");
     }
-    if (!action || typeof action !== "object" ||
-        (action.type === "gift"
-          ? !["pressed-flower", "berry-tart", "polished-stone", "star-charm", "clockwork-toy", "warm-tea", "sea-shell", "soft-plush"].includes(action.giftId)
-          : action.type === "reply"
-            ? !["listen", "cheer", "joke"].includes(action.replyId)
-            : true) ||
-        !isWorldCharacterId(action.residentId)) {
+    const isDailyClaim = !!action && typeof action === "object" && action.type === "claim-daily-social" &&
+      Object.keys(action).length === 1;
+    const isResidentAction = !!action && typeof action === "object" &&
+      (action.type === "gift"
+        ? ["pressed-flower", "berry-tart", "polished-stone", "star-charm", "clockwork-toy", "warm-tea", "sea-shell", "soft-plush"].includes(action.giftId)
+        : action.type === "reply"
+          ? ["listen", "cheer", "joke"].includes(action.replyId)
+          : false) && isWorldCharacterId(action.residentId);
+    if (!isDailyClaim && !isResidentAction) {
       throw new RangeError("Online resident action is invalid.");
     }
     const payload = await this.request<CloudPlayerEstateResult<TSave> & { townDate: string; bondGain: number }>(
