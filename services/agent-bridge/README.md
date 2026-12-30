@@ -14,10 +14,10 @@ Every dispatched prompt includes the repository identity, exclusive scope, forbi
 Set these exact, case-sensitive names with Wrangler secrets or Cloudflare Worker Settings → Variables and Secrets. Never commit them or paste them into GitHub.
 
 - `MCP_ACCESS_TOKEN`: a long random secret used by ChatGPT to authenticate to this MCP endpoint.
-- `MAUS_API_KEY`: the Manus API key, using the exact secret name already configured in Cloudflare.
+- `MANUS_API_KEY`: the Manus API key, using the exact secret name already configured in Cloudflare.
 - `OPENHAND_API_KEY`: the OpenHands Cloud API key, using the exact secret name already configured in Cloudflare.
 
-The Worker reads `env.MAUS_API_KEY` for Manus and `env.OPENHAND_API_KEY` for OpenHands. Do not rename these secrets unless the Worker code and deployment configuration are changed together.
+The Worker reads `env.MANUS_API_KEY` for Manus and `env.OPENHAND_API_KEY` for OpenHands. Do not rename these secrets unless the Worker code and deployment configuration are changed together.
 
 ## Deploy (not run by this PR)
 
@@ -26,7 +26,7 @@ This Worker has its own Wrangler configuration and must be deployed as a separat
 ```sh
 cd services/agent-bridge
 npx wrangler secret put MCP_ACCESS_TOKEN
-npx wrangler secret put MAUS_API_KEY
+npx wrangler secret put MANUS_API_KEY
 npx wrangler secret put OPENHAND_API_KEY
 npx wrangler deploy
 ```
