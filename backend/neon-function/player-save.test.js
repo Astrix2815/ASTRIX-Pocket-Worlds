@@ -1262,6 +1262,7 @@ test("server validates all four Nexus City festival windows and grants fixed gif
       "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id
     ]);
     assert.equal(payload.save.estate.coins, 2400);
+    assert.equal(payload.save.worldSystems.skillProgress.xp.community, 35);
   }
 });
 
