@@ -68,10 +68,22 @@ function playerSave(schemaVersion = 7) {
   };
 }
 
-function starterPlayerSave() {
+function setSyncedTownClock(save, townInstant) {
+  const at = new Date(townInstant);
+  save.worldClock = {
+    schemaVersion: 2,
+    worldTimeMs: at.getTime(),
+    realMsRemainder: 0,
+    paused: false,
+    serverSyncAt: at.toISOString()
+  };
+  return save;
+}
+
+function starterPlayerSave(townInstant = "2026-12-27T14:00:00.000Z") {
   const save = playerSave(8);
   save.inventory = { schemaVersion: 1, items: {}, harvestedNodes: [] };
-  return save;
+  return setSyncedTownClock(save, townInstant);
 }
 
 function fakeDatabase(responses) {
@@ -1273,7 +1285,7 @@ test("server rejects festival gifts outside the event window, at wrong stations 
     buildingId: "city-building-greenhouse-02",
     interactionId: "seed-box"
   };
-  const closedDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const closedDatabase = fakeDatabase([[{ document: starterPlayerSave("2026-03-20T02:59:59.000Z"), version: 1 }]]);
   const closed = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 1, action: baseAction
   }, "signed-token", "/api/player-save/estate"), env, {
@@ -1285,7 +1297,7 @@ test("server rejects festival gifts outside the event window, at wrong stations 
   assert.equal((await closed.json()).code, "CITY_FESTIVAL_CLOSED");
   assert.equal(closedDatabase.statements.length, 1);
 
-  const wrongStationDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const wrongStationDatabase = fakeDatabase([[{ document: starterPlayerSave("2026-03-20T03:00:00.000Z"), version: 1 }]]);
   const wrongStation = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 1,
     action: { ...baseAction, buildingId: "city-building-observatory-09", interactionId: "telescope" }
@@ -1299,6 +1311,7 @@ test("server rejects festival gifts outside the event window, at wrong stations 
 
   const save = starterPlayerSave();
   save.inventory.harvestedNodes = ["nexus-city:festival:2026-03-20:bloomlight"];
+  setSyncedTownClock(save, "2026-03-20T03:00:00.000Z");
   const duplicateDatabase = fakeDatabase([[{ document: save, version: 2 }]]);
   const duplicate = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 2, action: baseAction
@@ -1397,6 +1410,7 @@ const planterAction = (step) => ({
 });
 
 async function runPlanterStep(document, step, at) {
+  setSyncedTownClock(document, at);
   const database = fakeDatabase([
     [{ document, version: 1 }],
     [{ version: 2, updated_at: at }]
@@ -1445,6 +1459,7 @@ test("server crop transitions remain intact after more than 512 unrelated daily 
 
   for (let index = 0; index < 600; index += 1) {
     const at = new Date(start.getTime() + (index + 1) * 86_400_000);
+    setSyncedTownClock(save, at);
     const gather = applyPlayerEstateAction(save, {
       action: "city-gather",
       buildingId: "city-building-greenhouse-02",
@@ -1460,12 +1475,14 @@ test("server crop transitions remain intact after more than 512 unrelated daily 
   assert.equal(save.farm.planters["garden-planter"].wateredDays.length, 1);
 
   const secondWaterAt = new Date(start.getTime() + 601 * 86_400_000);
+  setSyncedTownClock(save, secondWaterAt);
   const secondWater = applyPlayerEstateAction(save, planterAction("water"), secondWaterAt);
   assert.equal(secondWater.ok, true);
   save = secondWater.document;
 
   for (let index = 0; index < 600; index += 1) {
     const at = new Date(secondWaterAt.getTime() + (index + 1) * 86_400_000);
+    setSyncedTownClock(save, at);
     const gather = applyPlayerEstateAction(save, {
       action: "city-gather",
       buildingId: "city-building-greenhouse-02",
@@ -1478,9 +1495,9 @@ test("server crop transitions remain intact after more than 512 unrelated daily 
   assert.equal(save.inventory.harvestedNodes.length, 512);
   assert.equal(save.farm.planters["garden-planter"].wateredDays.length, 2);
 
-  const harvest = applyPlayerEstateAction(
-    save, planterAction("harvest"), new Date(secondWaterAt.getTime() + 601 * 86_400_000)
-  );
+  const harvestAt = new Date(secondWaterAt.getTime() + 601 * 86_400_000);
+  setSyncedTownClock(save, harvestAt);
+  const harvest = applyPlayerEstateAction(save, planterAction("harvest"), harvestAt);
   assert.equal(harvest.ok, true);
   assert.deepEqual(harvest.document.inventory.items, { petal: 3, leaf: 2, seed: 1 });
   assert.deepEqual(harvest.document.farm.planters, {});
@@ -1488,7 +1505,7 @@ test("server crop transitions remain intact after more than 512 unrelated daily 
 });
 
 test("server rejects planter shortcuts and stale-device duplicate actions", async () => {
-  const empty = await runPlanterStep(starterPlayerSave(), "plant", "2027-01-10T02:00:00.000Z");
+  const empty = await runPlanterStep(starterPlayerSave("2027-01-10T02:00:00.000Z"), "plant", "2027-01-10T02:00:00.000Z");
   assert.equal(empty.payload.code, "NOT_ENOUGH_MATERIALS");
 
   const save = starterPlayerSave();
@@ -1553,7 +1570,7 @@ test("server-authoritative Workshop recipes consume fixed materials and unlock b
   assert.equal(secondCraft.document.worldSystems.skillProgress.xp.crafting, 20);
   assert.equal(secondCraft.document.worldSystems.skillProgress.awardedActionIds.length, 1);
 
-  const locked = starterPlayerSave();
+  const locked = starterPlayerSave(at);
   locked.inventory.items = { wood: 2, thread: 2, glass_bead: 1 };
   const denied = applyPlayerEstateAction(locked, {
     action: "city-craft",
@@ -1565,7 +1582,7 @@ test("server-authoritative Workshop recipes consume fixed materials and unlock b
   assert.equal(denied.code, "CRAFTING_LEVEL_REQUIRED");
   assert.deepEqual(locked.inventory.items, { wood: 2, thread: 2, glass_bead: 1 });
 
-  const skilled = starterPlayerSave();
+  const skilled = starterPlayerSave(at);
   skilled.inventory.items = { wood: 2, thread: 2, glass_bead: 1 };
   skilled.worldSystems = {
     ...skilled.worldSystems,
@@ -1600,7 +1617,7 @@ test("server-authoritative Workshop recipes consume fixed materials and unlock b
 });
 
 test("server-authoritative crafted item buyback consumes one exact item at a fixed low price", () => {
-  const save = starterPlayerSave();
+  const save = starterPlayerSave("2026-12-30T09:00:00.000Z");
   save.inventory.items = { petal_bookmark: 2 };
   const sold = applyPlayerEstateAction(save, {
     action: "city-sell-crafted", buildingId: "city-building-market-workshop-05",
