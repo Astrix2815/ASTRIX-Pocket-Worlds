@@ -780,7 +780,7 @@ test("filters blocked co-op participants from snapshots without exposing account
     invitationCode: invite.code, blockedAccountIds: [hostAccount]
   });
   const snapshot = lastMessage(guest, "coop-session-state").session;
-  assert.equal(snapshot.participantCount, 2);
+  assert.equal(snapshot.participantCount, 1);
   assert.equal(snapshot.participants.length, 1);
   assert.equal(snapshot.hostPlayerId, null);
   assert.equal(JSON.stringify(snapshot).includes(hostAccount), false);
