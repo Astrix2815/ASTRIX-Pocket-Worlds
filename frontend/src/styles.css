@@ -1590,13 +1590,18 @@ html[data-preview-mode="city"] .topbar #play-mode-button {
   pointer-events:auto;
 }
 html[data-preview-mode="city"] .workspace {
+  /* The fullscreen city preview must not inherit the editor's mobile
+     intrinsic/min-content sizing. Anchor the game surface to the viewport. */
+  position:fixed;
+  inset:0;
+  z-index:0;
   display:grid !important;
   grid-template-columns:minmax(0,1fr);
   grid-template-rows:minmax(0,1fr);
-  width:100%;
-  height:100%;
+  width:100vw;
+  height:100dvh;
   min-height:0;
-  flex:1;
+  margin:0;
   gap:0;
   padding:0;
 }

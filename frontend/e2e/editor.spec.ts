@@ -12,6 +12,14 @@ import {
 import { createMultiverseLobbyWorld, NEXUS_CITY_PREVIEW_DISTRICTS } from '../src/game/multiverse-lobby';
 
 const NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid(createMultiverseLobbyWorld());
+const NEXUS_CITY_REVIEW_CAPTURE_TARGETS = [
+  { id: 'central-atrium', x: 64, y: 64 },
+  { id: 'market-street', x: 58, y: 16 },
+  { id: 'meadow-homes', x: 16, y: 20 },
+  { id: 'riverside', x: 37, y: 106, via: { x: 40, y: 92 } },
+  { id: 'whispering-woods', x: 100, y: 100 },
+  { id: 'observatory-hill', x: 96, y: 20 }
+] as const;
 const NEXUS_CITY_TEST_DIRECTIONS: readonly { direction: AvatarDirection; dx: number; dy: number }[] = [
   { direction: 'right', dx: 1, dy: 0 },
   { direction: 'down', dx: 0, dy: 1 },
@@ -1925,10 +1933,15 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(canvasGeometry.displayWidth).toBeGreaterThan(0);
   expect(canvasGeometry.displayHeight).toBeGreaterThan(0);
   expect(Math.abs(canvasGeometry.displayedAspect / canvasGeometry.backingAspect - 1)).toBeLessThan(0.02);
+  const viewport = page.viewportSize();
+  expect(viewport).not.toBeNull();
+  if (!viewport) throw new Error('Preview has no viewport dimensions.');
+  const workspaceBox = await page.locator('.workspace').boundingBox();
+  expect(workspaceBox).not.toBeNull();
+  if (!workspaceBox) throw new Error('Fullscreen Nexus workspace has no layout box.');
+  expect(workspaceBox.height).toBeGreaterThanOrEqual(viewport.height * 0.99);
+
   if (testInfo.project.name === 'mobile-chromium') {
-    const viewport = page.viewportSize();
-    expect(viewport).not.toBeNull();
-    if (!viewport) throw new Error('Mobile preview has no viewport dimensions.');
     expect(
       canvasGeometry.displayHeight,
       'The mobile Nexus playfield should fill most of the available vertical screen.'
@@ -2870,6 +2883,7 @@ test('opens the six internal Nexus realm gates and saves a separate realm positi
 test('captures the six-district 2px code-blueprint building experiment', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'The desktop runtime sheet is the comparison baseline; mobile coverage remains in the normal preview test.');
   test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 960 });
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.goto('/?preview=city&buildingArt=blueprint');
@@ -2880,7 +2894,7 @@ test('captures the six-district 2px code-blueprint building experiment', async (
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer', 'code-blueprint-visual-experiment');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-code-blueprint-coverage', '20/20');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-raster-display-coverage', '0/20');
-  for (const district of NEXUS_CITY_PREVIEW_DISTRICTS) {
+  for (const district of NEXUS_CITY_REVIEW_CAPTURE_TARGETS) {
     await moveNexusPreviewTo(page, district.x, district.y, district.via);
     await page.locator('#game-canvas canvas').screenshot({
       path: testInfo.outputPath('nexus-city-blueprint-' + district.id + '.png'),
