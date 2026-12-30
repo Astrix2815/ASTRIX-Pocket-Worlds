@@ -515,9 +515,8 @@ test("updates with optimistic concurrency and reports stale-device conflicts", a
   assert.equal(conflictDatabase.statements.length, 3);
 });
 
-test("first v8 cloud save reconciles legacy resident bond fields without dropping NPC memory", async () => {
+test("first v8 cloud save rejects imported offline NPC rapport before it can mint a bond", async () => {
   const document = starterPlayerSave("2026-12-30T00:00:00.000Z");
-  document.friendAdventure.friendship = { npc_mira: 5 };
   document.npcChat.conversations.npc_mira = {
     rapport: 11,
     messages: [],
@@ -526,20 +525,17 @@ test("first v8 cloud save reconciles legacy resident bond fields without droppin
     hangouts: [],
     sharedMoments: ["tea-date"]
   };
-  const database = fakeDatabase([[
-    { version: 1, updated_at: "2026-12-30T00:00:00.000Z" }
-  ]]);
+  const database = fakeDatabase([]);
   const response = await handlePlayerSaveApi(request("PUT", {
     expectedVersion: 0, document
   }), env, { verifyToken: signedIn, createSql: database.createSql });
-  assert.equal(response.status, 201);
-  const persisted = JSON.parse(database.statements[0].values[1]);
-  assert.equal(persisted.friendAdventure.friendship.npc_mira, 11);
-  assert.equal(persisted.npcChat.conversations.npc_mira.rapport, 11);
-  assert.deepEqual(persisted.npcChat.conversations.npc_mira.sharedMoments, ["tea-date"]);
-  assert.equal(document.friendAdventure.friendship.npc_mira, 5);
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "PLAYER_SAVE_INITIAL_SOCIAL_MISMATCH");
+  assert.equal(database.statements.length, 0);
+  assert.equal(document.friendAdventure.friendship.npc_mira, undefined);
   assert.equal(document.npcChat.conversations.npc_mira.rapport, 11);
 });
+
 
 test("does not overwrite an existing save when two devices race to create version zero", async () => {
   const initialSave = starterPlayerSave();
