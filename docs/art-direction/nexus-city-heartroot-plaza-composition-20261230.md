@@ -6,7 +6,7 @@ This pass fixes a visible gameplay-composition problem found in the PR #156 desk
 
 ## Changes
 
-- Keep all stable fixture IDs, but move `nexus-world-tree` into the Central Atrium camera neighborhood at `(76,72)`.
+- Keep all stable fixture IDs, but move `nexus-world-tree` beside the Central Atrium's central spawn at `(68,68)`, rather than leaving the landmark on the southeast edge of the square.
 - Keep the original 704×720 Heartroot source artwork and render it at 0.5× around the root contact point. Camera culling uses the same scaled bounds, so the crown is not clipped or left on-screen after its graphic is hidden.
 - Reposition the existing bird, nest, butterfly and squirrel fixtures around the Heartroot canopy without adding new collision objects.
 - Add nine small Heartroot garden fixtures, plus focused rest, light, planter and biome details in Market Street, Meadow Homes, Riverside, Observatory Hill and Whispering Woods.
