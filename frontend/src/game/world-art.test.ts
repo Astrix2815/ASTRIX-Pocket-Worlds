@@ -488,6 +488,22 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   });
 
 
+  it('uses the live world atmosphere season for fixed city fixtures, not only identity suffixes',()=>{
+    const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'fern',128,96,'fixed-riverside-fern',{season});
+      return pixels;
+    };
+    const seasons=(['spring','summer','autumn','winter'] as const).map(render);
+    expect(seasons.every(pixels=>pixels.length>12)).toBe(true);
+    expect(new Set(seasons.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
+    expect(new Set(seasons.map(pixels=>[...new Set(pixels.map(pixel=>pixel[0]))].sort((a,b)=>a-b).join(','))).size).toBe(4);
+  });
   it('renders distinct pixel-art wayfinding signs for each Nexus City district', () => {
     const render = (identity: string) => {
       const pixels: Array<{ color:number; x:number; y:number; width:number; height:number; alpha:number }> = [];
