@@ -2440,7 +2440,7 @@ function renderCityEconomyPanel(message?:string):void{
     : new Date();
   const offers=getNexusCityEconomyOffers(
     currentCityEconomy.buildingId,currentCityEconomy.interactionId,
-    save.inventory,save.estate.coins,appLanguage,economyNow,save.farm
+    save.inventory,save.estate.coins,appLanguage,economyNow,save.farm,save.worldSystems.skillProgress
   );
   if(playCityEconomyTitle)playCityEconomyTitle.textContent=currentCityEconomy.title;
   if(playCityEconomySubtitle)playCityEconomySubtitle.textContent=currentCityEconomy.interactionTitle;
