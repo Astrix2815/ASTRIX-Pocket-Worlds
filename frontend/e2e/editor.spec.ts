@@ -2697,14 +2697,14 @@ test('keeps unfinished game destinations closed without changing the city positi
 
   await page.evaluate(()=>{
     window.addEventListener('astrix:lobby-gateway',(event)=>{
-      (window as any).__lastLobbyGateway=(event as CustomEvent).detail;
+      (window as unknown as {__lastLobbyGateway?:unknown}).__lastLobbyGateway=(event as CustomEvent).detail;
     });
   });
   await page.keyboard.press('e');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
   await expect(page.locator('html')).toHaveAttribute('data-world-projection-world-id','astrix-multiverse-lobby');
   await expect(page.locator('#play-position')).toHaveText('Position 52, 49');
-  const gateway=await page.evaluate(()=> (window as any).__lastLobbyGateway as {id:string;destinationReady:boolean;message:string}|undefined);
+  const gateway=await page.evaluate(()=> (window as unknown as {__lastLobbyGateway?:{id:string;destinationReady:boolean;message:string}}).__lastLobbyGateway);
   expect(gateway).toMatchObject({id:'genshin',destinationReady:false});
   expect(gateway?.message).toContain('Gateway preview only');
 
