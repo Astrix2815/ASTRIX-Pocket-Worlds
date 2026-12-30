@@ -144,6 +144,10 @@ async function bootGame(): Promise<void> {
       pixelArt: true,
       antialias: false,
       roundPixels: true,
+      // Phaser 4.3 enables SDF edges for several Graphics primitives by default.
+      // Disable that smoothing in this pixel-art game so strokes and rounded
+      // shapes can be compared on the same hard 2px visual grid as the world art.
+      sdfShapes: false,
       disableContextMenu: true,
       fps: { limit: 60 },
       scale: {
