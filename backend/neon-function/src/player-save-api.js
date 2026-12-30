@@ -943,6 +943,12 @@ const CITY_ORDERS = Object.freeze({
     requirements: { leaf: 3, petal: 2 }, reward: 38
   }
 });
+const CITY_CRAFT_GOODS = Object.freeze({
+  petal_bookmark: { resalePrice: 2 },
+  woven_lantern: { resalePrice: 6 },
+  garden_stool: { resalePrice: 4 },
+  starwind_chime: { resalePrice: 8 }
+});
 const CITY_CRAFT_STATION = Object.freeze({
   buildingId: "city-building-artisan-guild-08",
   interactionId: "craft-table"
@@ -1301,6 +1307,21 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     }
     estate.coins -= cost;
     next.inventory.items = candidateItems;
+  } else if (action.action === "city-sell-crafted") {
+    if (action.buildingId !== CITY_MARKET_STATION || action.interactionId !== "ledger" ||
+        typeof action.itemId !== "string" || !Object.prototype.hasOwnProperty.call(CITY_CRAFT_GOODS, action.itemId)) {
+      return estateFailure("INVALID_CRAFTED_SALE", "Choose a valid crafted item at the Market Hall ledger.", 400);
+    }
+    const good = CITY_CRAFT_GOODS[action.itemId];
+    if (estate.coins > CITY_COIN_LIMIT - good.resalePrice) {
+      return estateFailure("COIN_LIMIT_REACHED", "Your coin balance is at its limit.");
+    }
+    const candidateItems = { ...items };
+    if (!removeCityInventoryItem(candidateItems, action.itemId, 1)) {
+      return estateFailure("NOT_ENOUGH_CRAFTED_GOODS", "You do not have this crafted item.");
+    }
+    estate.coins += good.resalePrice;
+    next.inventory.items = candidateItems;
   } else if (action.action === "city-sell-stock") {
     if (action.buildingId !== CITY_MARKET_STATION || action.interactionId !== "ledger" ||
         typeof action.materialId !== "string" ||
@@ -1430,6 +1451,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
       "city-sell-stock": "Market sale complete. Coins were added to your wallet.",
       "city-order": "Town order fulfilled. Your reward was added to your wallet.",
       "city-craft": "Craft complete. Your item is in your Pocket Inventory.",
+      "city-sell-crafted": "Crafted item sold. Coins were added to your wallet.",
       "city-festival": "Festival gift collected. Enjoy the town celebration.",
       "city-crop": ({
         plant: "Seed planted. Water it on two town days.",
