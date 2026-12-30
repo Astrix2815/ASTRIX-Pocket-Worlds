@@ -84,6 +84,33 @@ References:
 Phaser's depth documentation states that changing depth queues a display-list sort, which is deferred until render time; if no depths change, that sort can be skipped. It also states that children inside a Container are drawn in container-list order and do not independently depth-sort. Use this to audit actor/building/foreground layering and avoid needless depth writes every frame. Do not replace stable anchors with screen-centre sorting.  
 Reference: https://phaser.io/oss/docs/phaser/concepts/gameobjects/components
 
+
+### Environmental art as a gameplay language
+A GDC level-design roundtable recommends treating environmental art and level design as one language: geometry, lighting, contrast and landmarks should help players understand what an object is and where to go. It also recommends framing a major landmark with secondary forms and using controlled movement to lead the eye. Apply this to entrances, bridges, social hubs, shops and district transitions; decoration density must reinforce the route, not obscure it.
+Reference: https://www.gamedeveloper.com/design/gdc-2018-level-design-workshop-an-expert-roundtable-q-a
+
+### Modular architecture without visual repetition
+A 2022 open-access study on modular game-environment architecture highlights consistent grid/measurements, planning modular kits early, and using asset variations plus level design to reduce art fatigue. For ASTRIX, use shared construction rules for wall/roof/foundation/door/window/trim interfaces, but keep each of the 20 buildings' silhouette and signature details individually authored. Modular standards should make pieces fit; they should not collapse the city into repeated buildings.
+Reference: https://www.sciencedirect.com/science/article/pii/S1875952121000732
+
+### Phaser 4.3 Graphics rendering — an important pixel-art check
+The current `frontend/src/main.ts` game configuration explicitly sets `pixelArt: true`, `antialias: false` and `roundPixels: true`, but does not explicitly set `sdfShapes`. Phaser 4.3 changed WebGL rendering for several Graphics/Shape primitives to signed-distance fields: circles, ellipses, arcs, rounded rectangles, stroked rectangles, single lines and stroked paths can have smooth edges. The Core API documents `sdfShapes` (default true) and `pixelArt` separately; `roundPixels` applies to texture-backed Game Objects and is ignored by Graphics.
+This is a **verification target, not an instruction to blindly turn SDF off**:
+- Capture representative trees, oval shadows, lamps, rounded UI panels, path strokes and building outlines at desktop/mobile zoom.
+- Compare the current configuration with an explicit `sdfShapes: false` experiment on a separate branch.
+- Prefer 2px-rasterized Graphics helpers for pixel-art world surfaces; retain smooth SDF only where the art direction explicitly wants a smooth interface/shape.
+- Check that Canvas and WebGL screenshots agree closely enough, and that pixel snapping does not cause shimmer at supported zoom levels.
+References:
+- https://www.phaser.io/oss/docs/api-documentation/constant/core
+- https://www.phaser.io/oss/docs/phaser/concepts/gameobjects/graphics
+- https://www.phaser.io/oss/docs/phaser/concepts/gameobjects/components
+
+### Composition references to study, never copy
+The public Gourdlets town and interior screenshots are useful for examining how a small number of distinct roof silhouettes, paths, platform edges, water crossings, gardens and separate functional room zones can make a compact town feel lived in. Walkscape's Granfiddich image is useful for studying a central civic landmark surrounded by varied shopfronts and planted edges. None of these images is approved source artwork; do not reproduce their layouts, sprites, characters, UI or distinctive designs.
+- Gourdlets town: https://www.shacknews.com/article/139411/gourdlets-is-a-lovable-stress-relieving-city-builder
+- Gourdlets interior editor: https://www.4gamer.net/games/828/G082866/20240816009/screenshot.html?num=006
+- Granfiddich: https://wiki.walkscape.app/wiki/Granfiddich
+
 ### Character animation production
 ACMI's sprite-production guide recommends building the idle pose first, then using that same base for movement/action poses; it suggests a four-frame walk-cycle starting point and keeping separate costumes/states organised in a sprite sheet. This is a useful minimum process reference, not a rule that overrides the repository's 26-frame contract.  
 Reference: https://www.acmi.net.au/education/school-program-and-resources/videogame-sprites-creating-characters-and-objects/
