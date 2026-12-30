@@ -602,7 +602,8 @@ export function drawNexusIsoTileTop(
   cellX: number,
   cellY: number,
   neighbours?: NexusIsoTileNeighbours,
-  season:NexusIsoSeason='summer'
+  season:NexusIsoSeason='summer',
+  cityStyle=true
 ): void {
   const seed = hashCell(cellX, cellY);
   const points = [
@@ -611,10 +612,10 @@ export function drawNexusIsoTileTop(
     { x: centerX, y: centerY + HALF_H },
     { x: centerX - HALF_W, y: centerY }
   ];
-  const trimmedCourt = tile === 'sand' && isNexusCityRiversideCourtTrimCell(cellX, cellY);
-  const trimmedPlaza = tile === 'stone' && isNexusCityCivicPlazaTrimCell(cellX, cellY);
+  const trimmedCourt = cityStyle && tile === 'sand' && isNexusCityRiversideCourtTrimCell(cellX, cellY);
+  const trimmedPlaza = cityStyle && tile === 'stone' && isNexusCityCivicPlazaTrimCell(cellX, cellY);
   const visualTile: TileType = trimmedCourt || trimmedPlaza ? 'grass' : tile;
-  const openSandSurface = tile === 'sand' && isNexusCityOpenSandSurface(cellX, cellY);
+  const openSandSurface = cityStyle && tile === 'sand' && isNexusCityOpenSandSurface(cellX, cellY);
   const narrowSandPath = tile === 'sand' && !openSandSurface && !trimmedCourt;
   const groundTile: TileType = narrowSandPath ? 'grass' : visualTile;
   const patchSeed = getNexusIsoTerrainPatchSeed(groundTile, cellX, cellY);
@@ -741,7 +742,7 @@ export function drawNexusIsoTileTop(
     const hasHardEdge=Boolean(neighbours&&[
       neighbours.north,neighbours.east,neighbours.south,neighbours.west
     ].some(value=>value==='sand'||value==='stone'));
-    const districtAccent=!hasHardEdge
+    const districtAccent=cityStyle&&!hasHardEdge
       ? getNexusIsoDistrictGroundAccent(cellX,cellY,hasWaterEdge)
       : undefined;
     if(districtAccent){
