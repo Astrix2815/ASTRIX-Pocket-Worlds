@@ -22,7 +22,9 @@ function makeEnv(overrides = {}) {
   const ledger = new TaskLedger({ storage: new MemoryStorage() });
   const binding = {
     idFromName: () => "repository-ledger",
-    get: () => ({ fetch: (request) => ledger.fetch(request) })
+    get: () => ({
+      fetch: (input, init) => ledger.fetch(input instanceof Request ? input : new Request(input, init))
+    })
   };
   return {
     MCP_ACCESS_TOKEN: token,
