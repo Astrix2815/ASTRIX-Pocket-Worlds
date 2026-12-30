@@ -103,22 +103,40 @@ Configure `NEXUS_AI_REMOTE_AGENT_TIMEOUT_SECONDS` (30-600) and
 those limits. A timeout is surfaced to Gemini instead of being represented as
 a completed review.
 
-### Expected free three-model status
+### Expected remote-agent status
 
-After the Gateway has been configured and restarted, the protected
-`GET /v1/agents/status` response should report:
-- `supervisor_model`: `gemini/gemini-3.8-flash` (or the configured Gemini model)
-- `agents.gemini_research`: `true`
-- `agents.ollama_qwen_engineering`: `true`
-- `agents.ollama_gemma_qa_reviewer`: `true`
-- `agents.qa_reviewer_model`: `ollama_chat/gemma3:4b`
-- `agents.openai_qa_reviewer`: `false`
-- `agents.paid_openai_enabled`: `false`
+On the current cloud-only setup, configure Gemini, Manus, and OpenHands on the
+Nexus AI Gateway. The protected `GET /v1/agents/status` response should report:
 
-This endpoint reports configuration, not proof that live model requests succeeded.
-Verify all three models with a small test task and confirm the task result records
-the specialists that were actually called. Never place provider API keys in
-task text, source context, GitHub commits, or client-side code.
+- `supervisor_model`: the configured Gemini model.
+- `agents.gemini_research`: `true`.
+- `agents.manus_remote_agent`: `true` when `MANUS_API_KEY` is set.
+- `agents.openhands_remote_agent`: `true` when `OPENHAND_API_KEY` is set.
+- `agents.remote_agents_read_only`: `true`.
+- `agents.independent_qa_review_channels`: the configured distinct QA model (if any), plus each configured remote reviewer.
+- `agents.ollama_qwen_engineering` and `agents.ollama_gemma_qa_reviewer`: `false` when no secure Ollama relay is configured.
+- `agents.qa_reviewer_model`: `unavailable` when there is no distinct local or explicitly enabled paid QA model. Gemini is never counted as its own independent QA model.
+- `agents.paid_openai_enabled`: `false` unless the paid-provider opt-in is deliberately enabled.
+
+For substantial tasks, Gemini is instructed to inspect relevant source through the
+restricted GitHub read tools, redact sensitive material, and then consult each
+configured Manus/OpenHands specialist. It waits for provider completion, receives
+the assistant report, compares findings, and records only tools actually called in
+`specialists_consulted`. For post-implementation QA, remote specialists can be
+consulted again with the actual diff and CI evidence.
+
+Remote specialists are advisory-only. Their API requests contain only the supplied
+text context; they do not receive a selected repository, GitHub connector, browser,
+or write-capable tool from this integration. The Gateway redacts common credential
+assignment patterns and Bearer tokens before sending text, but callers must still
+exclude private player records, personal data, database dumps, and unrelated content.
+Do not put secrets or player saves into task text or source context.
+
+This endpoint reports configuration, not proof that each provider completed a task.
+The mocked contract tests verify request shapes and polling logic; a completed live
+provider task is separate evidence. Remote work can consume provider quota or credits.
+The default wait budget is 240 seconds per provider, adjustable with the two remote
+timeout/poll environment variables described above.
 
 Remote `OLLAMA_BASE_URL` values must use HTTPS and a 32+ character
 `OLLAMA_API_KEY`. HTTP is accepted only for loopback URLs during local
