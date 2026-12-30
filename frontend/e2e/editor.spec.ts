@@ -2894,9 +2894,9 @@ async function openAndCaptureNexusCityInterior(page:Page,testInfo:NexusInteriorC
 
 test('captures the nineteen daytime Nexus City interiors in the live scene',async({page},testInfo)=>{
   test.setTimeout(240_000);
-  // Friday 17:30 in the fixed UTC+7 town clock: all daytime businesses are open.
+  // Friday 16:30 in the fixed UTC+7 town clock: all daytime businesses are open.
   // The observatory night-only room is captured in the separate night test below.
-  await page.clock.setFixedTime(new Date('2026-12-25T10:30:00.000Z'));
+  await page.clock.setFixedTime(new Date('2026-12-25T09:30:00.000Z'));
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready','true');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
