@@ -56,9 +56,9 @@ async def _request_json(
         payload = response.json()
     except ValueError as exc:
         raise RemoteAgentError(f"{provider}: invalid JSON response") from exc
-    if not isinstance(payload, dict):
+    if not isinstance(payload, (dict, list)):
         raise RemoteAgentError(f"{provider}: unexpected response format")
-    if payload.get("ok") is False:
+    if isinstance(payload, dict) and payload.get("ok") is False:
         raise RemoteAgentError(f"{provider}: provider returned ok=false")
     return payload
 
@@ -130,7 +130,9 @@ async def start_openhands_smoke_test(settings: Settings) -> dict[str, Any]:
     payload = {
         "initial_message": {
             "content": [{"type": "text", "text": prompt}]
-        }
+        },
+        "selected_repository": "Astrix2815/ASTRIX-Pocket-Worlds",
+        "selected_branch": "main",
     }
     data = await _request_json(
         "OpenHands",
@@ -250,7 +252,12 @@ async def get_openhands_task(settings: Settings, opaque_task_id: str) -> dict[st
         f"{OPENHANDS_BASE_URL}/app-conversations",
         headers=headers, params={"ids": str(conversation_id)},
     )
-    conversation = conversations.get("conversation") if isinstance(conversations.get("conversation"), dict) else conversations
+    if isinstance(conversations, list):
+        conversation = conversations[0] if conversations else {}
+    elif isinstance(conversations.get("conversation"), dict):
+        conversation = conversations["conversation"]
+    else:
+        conversation = conversations
     if isinstance(conversation.get("items"), list) and conversation["items"]:
         conversation = conversation["items"][0]
     return {
