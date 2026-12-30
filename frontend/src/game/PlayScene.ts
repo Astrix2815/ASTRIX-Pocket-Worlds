@@ -74,6 +74,12 @@ import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigu
 import type { PlayerEstateCloudAction } from './player-save-cloud';
 import { serializeFarmState } from './farm-state';
 import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityEconomyAction, type NexusCityEconomyResult } from './nexus-city-economy';
+import {
+  createDefaultNexusSkillProgress,
+  getNexusSkillAwardForEstateAction,
+  recordNexusSkillXp,
+  type NexusSkillActionInput
+} from './nexus-skill-progress';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
@@ -772,9 +778,16 @@ export class PlayScene extends Phaser.Scene {
         let expectedVersion = remote.version;
 
         if (remote.save === null) {
-          // The first upload establishes an account-owned baseline. The server
-          // derives the account from the verified JWT, not a client owner ID.
-          const created = await cloudClient.put(0, localSave);
+          // Offline XP is local-only. A new cloud account starts with clean,
+          // server-owned skill progression rather than importing unverifiable XP.
+          const initialCloudSave = {
+            ...localSave,
+            worldSystems: {
+              ...localSave.worldSystems,
+              skillProgress: createDefaultNexusSkillProgress()
+            }
+          };
+          const created = await cloudClient.put(0, initialCloudSave);
           expectedVersion = created.version;
         } else {
           // parsePlayerSave migrates v2-v5 documents to the current in-memory v6
@@ -797,11 +810,21 @@ export class PlayScene extends Phaser.Scene {
           if (localEconomy !== cloudEconomy) {
             throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
           }
-          if (rawCloudVersion !== 6 || serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
-            // A v2-v5 cloud save needs a versioned schema upgrade even when its
-            // migrated in-memory contents already match localStorage. The backend
-            // verifies that existing Farm v1 and economy data remain unchanged.
-            const synchronized = await cloudClient.put(remote.version, localSave);
+          // The cloud copy owns the authoritative clock and verified skill XP.
+          // Preserve local social/creator state, but do not upload device-only XP.
+          // This also prevents an offline-only skill change from blocking normal play.
+          const localForCloudSync = {
+            ...localSave,
+            worldClock: cloudSave.worldClock,
+            worldSystems: {
+              ...localSave.worldSystems,
+              skillProgress: cloudSave.worldSystems.skillProgress
+            }
+          };
+          if (rawCloudVersion !== 8 || serializePlayerSave(cloudSave) !== serializePlayerSave(localForCloudSync)) {
+            // Upgrade older save versions and sync non-authoritative progress while
+            // keeping economy, WorldClock and skill progression server-controlled.
+            const synchronized = await cloudClient.put(remote.version, localForCloudSync);
             expectedVersion = synchronized.version;
           }
         }
@@ -852,10 +875,25 @@ export class PlayScene extends Phaser.Scene {
           throw new Error('Choose a valid estate or town service action.');
         }
         if (actionResult.ok) {
+          const award = getNexusSkillAwardForEstateAction(
+            detail as NexusSkillActionInput,
+            this.getSimulationDate(),
+            localSave.farm.planters['garden-planter']?.plantedDay ?? undefined
+          );
+          const worldSystems = award ? {
+            ...localSave.worldSystems,
+            skillProgress: recordNexusSkillXp(
+              localSave.worldSystems.skillProgress,
+              award.skillId,
+              award.xp,
+              award.actionId
+            )
+          } : localSave.worldSystems;
           updatePlayerSave(window.localStorage, {
             estate: actionResult.state,
             inventory: actionResult.inventory,
-            farm: ('farm' in actionResult && actionResult.farm) ? actionResult.farm : localSave.farm
+            farm: ('farm' in actionResult && actionResult.farm) ? actionResult.farm : localSave.farm,
+            worldSystems
           });
         }
         result = actionResult;

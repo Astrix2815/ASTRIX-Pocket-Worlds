@@ -1,65 +1,59 @@
 # ASTRIX Pocket Worlds
 
-A 2D pixel-art creative sandbox built with Phaser 4 and TypeScript.
+A cozy, social, multi-universe sandbox built with Phaser 4, TypeScript and original pixel-art environments. The core experience is creating a home, exploring connected places, meeting residents, collecting memories, gardening, decorating and spending time with friends—not a combat-first loop.
 
-The repository has a playable local editor/Play Mode, the 48×36 ASTRIX Nexus City prototype, 64 residents, six-language UI, Player Save v5 source (including a separate Farm v1 save section), estate construction, Character Studio, private-cloud source, lobby presence and peer-to-peer voice. These are not all production-enabled features. Main is currently `b1ff172bf2db030d42ee69da37f87c31b6e948f1`; its CI run #1559 passed all four jobs. PR #52 (Nexus City) remains open and is the prerequisite for PR #58 (larger character art, minimap, homesteads and Owner tools), which is still a Draft. PR #59 was closed as a duplicate of #58. PR #57 adds an encrypted off-site backup workflow but remains disabled until its R2 settings, first backup and restore drill are completed.
+> **Current development baseline — 29 December 2026.** This README follows the integrated feature branch behind Draft PR #156, not the older default-branch snapshot. PR #156 is still Draft and has not been merged or deployed. The exact head tested here is `085ca754cd656cc82a87c15d538b5b4d88ccc64b`. Its four CI groups passed; that does not constitute visual approval or Production verification.
 
-Neon Production `worldapi` is deployment #17 and still serves the existing Player Save v3 API. PR #58 contains a Player Save v4 migration and server-side estate transaction work, but this is feature-branch source only: it has not been merged, deployed to Neon Production or verified with signed-in accounts. Draft PR #112 now proposes a v4-to-v5 migration that moves existing garden-planter lifecycle markers into a separately validated Farm v1 section; it is stacked on Draft PR #106, not merged or deployed. The last independently confirmed Production Cloudflare Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; a branch Preview is isolated from production Auth, cloud saves, Lobby and Voice. Do not treat a Preview URL or branch CI as proof of a Production rollout.
+## Current system snapshot
 
-This project is **not yet ready for an unrestricted public launch**. Remaining gates include a green final PR #58 CI run, correct PR #52 → #58 merge sequence, production-compatible v4 migration and rollback, authenticated/two-device Player Save and asset round-trips, verified Owner/moderator allowlists, SMTP/email verification, TURN relay, multiplayer load/reconnect and cross-device tests, backup/restore drills, real-device QA, deployment-environment protections and any required Discord Activity integration. Multiplayer currently shares Lobby presence and peer-to-peer voice; it does not provide collaborative world editing.
+- **Nexus City:** a 120 × 120 world, 32 px movement/collision grid, 64 × 32 display diamonds, six connected districts, 80 stable residents, nine gateways, 20 building identities/interiors and four estate plots.
+- **Six internal Nexus realms:** local/offline 48 × 36 destinations with stable world-document IDs, separate saved player positions, local clock/season projections and return portals. This slice does not claim public online realm instances or complete realm quest/reward systems.
+- **Living world:** UTC+7 simulated town time, four seasons, weather, annual festivals, resident schedules and attendance, a catalogue of 40 optional daily-life activities, bounded progress ledgers, social hangouts and a six-plot Worldseed Garden.
+- **Save and economy:** Player Save v8 is present in the feature chain. World systems are validated and bounded; Farm v1 remains a separate save contract and its crop transactions use server-side checks. Cloud Player Save transfer is still explicit user-controlled upload/download, not background auto-sync.
+- **Building and creation:** local world editor, Play Mode, up to 20 local worlds, JSON import/export, backup/restore, Character Studio and private Creator Studio metadata. Creator notes/storyboards/lookbooks are not image/video uploads or a full Puppet Editor.
+- **Online play:** authenticated Lobby presence supports up to 32 players per room; peer-to-peer voice is capped at eight participants. The co-op activity slice supports up to eight authenticated participants and synchronized check-ins, not shared-world editing and not reward claims.
+- **ASTRIX Museum:** a Curio-only gallery using the canonical Bot ownership snapshot; characters and armaments remain outside the Museum. Public visitor links are read-only, time-limited and revocable.
+- **ASTRIX Arcade:** an embedded browser adapter over the existing Python Bot game engine. Pocket Worlds does not calculate scores or mint AP/items.
+- **Languages:** English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean are the production scope.
+- **NPC art:** all 80 stable residents have runtime render paths. Thirty-five reviewed source rigs are enabled at a matched 0.5517× scale; 45 use native identity-safe fallback artwork while their source mapping is not approved. Fallback rendering is not a claim that all 80 finished art rigs are approved.
 
-## Authentication
+## GitHub status and release boundaries
 
-Pocket Worlds uses one canonical Neon Managed Better Auth identity for each
-player. Discord is the primary planned social login; email/password remains
-available, and Google, GitHub, Microsoft, Apple and Vercel can be enabled later
-without changing the world ownership model. Provider buttons are enabled only
-when the matching OAuth provider is configured in Neon Auth and explicitly
-allowlisted in the frontend build. OAuth client secrets belong in Neon Auth,
-never in browser variables, Git, or the frontend bundle.
+| Area | Verified state |
+|---|---|
+| Integrated feature chain | Draft PR #156, head `085ca754cd656cc82a87c15d538b5b4d88ccc64b` |
+| Exact-head CI for PR #156 | PASS — TypeScript/tests/build, Neon Function, Cloudflare Durable Objects and Voice |
+| Nexus artwork branch | Draft PR #144, head `405202c49fb3b5b0bdaee3e4d09b5bef2b85f4c0`; it diverges from the #156 chain and must not be merged wholesale |
+| Artwork source overlap | The #156 chain already contains the same 19 public artwork/manifest paths identified in #144; code and branch history still require selective review |
+| Museum visitor-link hardening | PR #157 was merged into the #156 feature branch, not into default-branch Production |
+| ASTRIX Bot bridge | ASTRIX PR #482 remains Draft; live Museum and Arcade calls are not yet proven |
+| Developer local agents | Qwen/Gemma gateway work is separate Draft PR #151; no live Ollama/Gemma participation is claimed |
+| Production | No Production migration, secret, Bot release or Pocket Worlds deployment is authorized by this development branch |
 
-See [docs/AUTHENTICATION.md](docs/AUTHENTICATION.md) for the configured Discord
-application, exact Neon callback URL, trusted-origin requirements and adding
-more providers. Discord credentials are configured in Neon Auth; real browser
-sign-in and the protected API round-trip remain release checks.
+The latest six-district CI screenshots show that visual approval is **not yet passed**. The current gameplay views still read as broad grassy areas with isolated props and NPCs; key streets need stronger connected architecture and landmarks, and a few large tree silhouettes dominate their local camera views. Do not mark Nexus City artwork complete from a green CI run or a contact sheet.
 
-Player block/report controls and privacy-safe account IDs are implemented in
-source; the audited moderator report queue is being developed separately and
-is disabled until a verified moderator allowlist is configured. See
-[docs/MODERATION.md](docs/MODERATION.md) for its access model and release gates.
+## Canonical design and engineering documents
 
-## Current milestone
+- [System-wide audit and upgrade roadmap](docs/NEXUS_CITY_ECOSYSTEM_AUDIT_AND_UPGRADE_PLAN_20261229.md)
+- [Nexus City map scale and composition](docs/art-direction/nexus-city-map-layout.md)
+- [Nexus City complete artwork audit (28 Dec snapshot)](docs/art-direction/nexus-city-complete-artwork-audit-20261228.md)
+- [Player Save v8 world systems](docs/save-systems/PLAYER_SAVE_V8_WORLD_SYSTEMS.md)
+- [Nexus World Life Systems v1](docs/world-systems/NEXUS_WORLD_LIFE_SYSTEMS_V1.md)
+- [Museum and Arcade integration contract](docs/integrations/ASTRIX_MUSEUM_ARCADE_BRIDGE.md)
+- [Authentication](docs/AUTHENTICATION.md)
+- [Moderation and safety](docs/MODERATION.md)
 
-**Local sandbox foundation + first playable exploration slice (in progress)**
+## Current release gates
 
-- Phaser 4.3.0 + TypeScript + Vite.
-- Responsive editor shell for desktop and narrow screens.
-- Grid-based world model with terrain and simple decorations.
-- Paint, select and erase tools.
-- Undo / redo with bounded history.
-- Multiple local worlds (up to 20), with create, select, rename, duplicate and delete.
-- Object select, drag, rotate, scale, duplicate, lock/unlock and delete.
-- Workspace autosave with migration from the original single-world local draft.
-- Versioned workspace validation, per-world JSON import/export and complete-workspace backup/restore (`Backup all`).
-- Unit tests for grid math, world mutations, history and document validation.
-- Playwright browser smoke tests for desktop and mobile viewports.
-- CI checks type safety, unit tests, production build and browser tests.
-- Character Studio source-image import (PNG/JPEG/WebP) with signature validation and a local IndexedDB library (20 images / 64 MB).
-- Local background cleanup with erase/restore brush, clicked-color Magic erase and conservative dominant-border Auto edge erase. Original source files remain unchanged.
-- Optional on-device portrait matting in Character Studio, loaded only after an explicit action through a Web Worker. The pinned MODNet artifact is approximately 26 MB, runs with WebGPU when available and falls back to WASM, and preserves the original upload. It is designed for portraits, so results can vary on pixel art and highly stylized illustrations; manual tools remain available for refinement and larger images.
-- Storybook chapter text, questions and choices are localized for all 15 current stories in English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean.
-- Play Mode: enter a world, move with WASD/arrow keys or mobile D-pad, avoid placed decorations and interact with nearby objects. Choose an imported Character Studio image as the player avatar; a versioned `player-save:v5` document stores the player profile, per-world position, NPC bonds/quests, Storybook progress, NPC conversation memory, inventory, estate and a separately validated Farm v1 section. The v4-to-v5 migration preserves surviving planter progress while removing crop lifecycle markers from the bounded harvest-history list. Previous profile, friend-adventure, Storybook, NPC-chat, player-save v1 and v2 data migrate into one document; the migration preserves existing progress and removes only validated legacy keys after the new save is committed. The inventory is localized in all six languages, with 24 stack slots and 99 items per stack; gathering from a world object is one-time per object.
-- A roster of 64 original pixel residents, with optional quests, individual personalities, free-form offline conversations, per-NPC memory, emotes, hangouts and an original cross-game Storybook.
-- ASTRIX-style language selection for English, Vietnamese, Japanese, Simplified Chinese, Hindi and Korean. UI labels, NPC fallback dialogue, local-AI prompt rules and the player's language preference are localized.
-- A 48 × 36 Multiverse Central Lobby prototype with a central atrium, fountain, garden edges and gateways for the five game universes, Storybook, community, voice and creator gallery. The optional `/lobby` WebSocket channel supports multiple independent room codes; **each room holds up to 32 players**, and a different code opens a separate room. Other personal worlds remain local.
-- Authentication uses a provider-neutral Neon Managed Better Auth user ID. Discord-first social OAuth and future supported social providers share the same player/world identity; email/password remains the fallback. Discord OAuth credentials are already configured in the live Neon Auth project. The actual browser sign-in, session restoration and protected cloud-save round-trip remain production verification gates.
-- Cloud-backed world copies use Neon Managed Auth + Neon Functions; the current API enforces authenticated owner/editor/visitor permissions, optimistic concurrency and up to 50 retained revisions. Player Save v5 is proposed on Draft PR #112 (stacked on #106) and migrates v4 planter progress into Farm v1 while retaining v2/v3 compatibility; this source is not merged or deployed. Neon Production remains on its existing v3 contract until the approved release sequence promotes the necessary save and Function changes. The cloud estate action endpoint and generic-upload economy guard are feature-branch code, not a live Production capability. For the current v4 feature branch, land/material/house transactions use server pricing and version checks; the proposed v5 branch adds server-authored Farm transitions and prevents generic uploads from editing farm progress. Neither v4 nor v5 feature-branch changes should be described as live Production capabilities. Resource harvesting is still local-only and must not be described as server-authoritative until a verified harvest endpoint exists. The player-save table is separate from world/workspace data. The account panel provides explicit upload/download actions, confirmation before replacing either copy, version-conflict protection and a local backup before a cloud download. Live real-account/two-device round-trip verification remains a release gate.
-- The current multiplayer/voice service is the authenticated Cloudflare Worker in `server/cloudflare/`: Neon JWT verification, Durable Object room isolation, up to 32 Lobby players and 8 Voice participants per room, rate/payload/connection limits, capped reconnect, and peer-to-peer WebRTC audio. Voice TURN credential code is present, but relay is inactive until Cloudflare TURN secrets are configured and a deployed relay test passes. Lobby room codes are public join labels, not private invitations. Player block/report enforcement is implemented in PR #44 source but not production-deployed; admin report review and private invitation ACLs are in source but their live Production rollout is not verified. NPC local AI generates text only; it does not currently synthesize speech or inject NPC audio into other players' WebRTC voice streams.
-- Character Studio now includes authenticated private cloud asset upload/list/download/delete source code and UI. The Neon `player-assets` bucket is private; migrations `0002_player_assets.sql` and `0003_player_asset_upload_lease.sql` are applied, and Neon Function `worldapi` deployment #15 is active with upload-lease recovery, atomic delete handling, authenticated Player Save and the versioned API v1/Player Safety routes. Real signed-in upload/list/download/delete browser E2E still needs verification. Local IndexedDB remains available independently. Multiplayer currently shares Lobby presence and peer-to-peer voice, not edits to player-created worlds.
+1. Finish the six-district visual composition and review actual desktop/mobile gameplay screenshots at real camera zoom.
+2. Complete the 80-resident source-art identity review and unify native/source-rig proportions without changing resident IDs or saved anchors.
+3. Consolidate the duplicated legacy resident relationship fields through a separately reviewed lossless migration; issue #109 remains open.
+4. Verify server-authoritative activity/reward rules before enabling claims. Current Daily Board and World Life progress does not grant AP, coins or items.
+5. Release ASTRIX Bot PR #482, configure server-only bridge credentials, apply reviewed Museum migrations and test Museum/Arcade against real authenticated accounts.
+6. Verify sign-in, explicit Player Save upload/download, two-device conflict recovery, Lobby reconnect, cross-network TURN voice and backup/restore.
+7. Keep six-language parity, mobile interaction and accessibility in the exact-head CI/release checklist.
 
-
-
-The current feature branch adds a backward-compatible `/api/v1/*` REST prefix and an OpenAPI 3.1 contract for worlds, assets, Player Save and Player Safety. The unversioned `/api/*` routes remain aliases. Neon Production migration `0005_player_safety.sql` is applied, and `worldapi` deployment #15 exposes these routes. GitHub Actions run `51341191826` verified live `/api/v1` CORS preflight, API-version response headers, invalid-token auth guards for worlds and Player Safety, and rejected untrusted origins. The updated Cloudflare frontend/Worker remains on PR #44 until the PR is merged and the Production Worker rollout is confirmed.
+A preview build, CI mock, branch URL or screenshot is not proof of a Production rollout. Only describe a feature as live after its exact deployed version and real authenticated behavior have been verified.
 
 ## Character Studio — on-device AI background removal
 
@@ -81,29 +75,20 @@ Before calling this feature production-ready, complete real-browser smoke tests 
 
 ## Online accounts, cloud worlds and realtime deployment
 
-The online services are deliberately configured per deployment. For local frontend development, set these variables in an untracked
-`frontend/.env.local`:
+Pocket Worlds uses Neon Managed Better Auth for one canonical player identity. Discord is the primary planned social login; email/password remains available. OAuth client secrets and bridge credentials belong only in Neon Auth or server-side runtimes—never in browser variables, Git or the frontend bundle.
 
-- `VITE_NEON_AUTH_URL`: the Neon Managed Auth base URL for the target environment.
-- `VITE_CLOUD_API_URL`: the matching Neon Function URL for that same environment.
-- `VITE_MULTIPLAYER_URL`: the Cloudflare Worker WSS endpoint ending in `/lobby`.
+For local frontend development, set the following in an untracked `frontend/.env.local` file, using values from the same environment:
+
+- `VITE_NEON_AUTH_URL`: Neon Managed Auth base URL.
+- `VITE_CLOUD_API_URL`: matching Neon Function URL.
+- `VITE_MULTIPLAYER_URL`: Cloudflare Worker WSS endpoint ending in `/lobby`.
 - `VITE_VOICE_SIGNALING_URL`: the same Worker origin ending in `/voice`.
 
-Production Worker deployments use the shared `server/cloudflare/build-assets.mjs`
-builder and verified production defaults; no test-project fallback is present.
-When the Neon variables are absent in a local development build, sign-in/cloud
-controls report **NOT CONFIGURED**. The canonical Worker origin
-`https://astrix-pocket-worlds.chillchill1825.workers.dev` is registered in Neon
-Auth and Neon Function CORS. CI checks the production-origin CORS allowlist and
-rejects untrusted origins. A Wrangler dry-run validates the Worker bundle but
-does not confirm the Cloudflare Git Build or a production rollout. A real
-Discord browser sign-in/session/API round-trip remains a release gate. See
-[server/cloudflare/README.md](server/cloudflare/README.md) and
-[backend/neon-function/README.md](backend/neon-function/README.md).
+When the Neon variables are absent, sign-in and cloud controls should report **NOT CONFIGURED** rather than silently using a production or test-project fallback. See [server/cloudflare/README.md](server/cloudflare/README.md) and [backend/neon-function/README.md](backend/neon-function/README.md).
 
-The production real-time service is the Cloudflare Worker in `server/cloudflare/`, serving the game shell and routing authenticated Lobby/Voice sockets to Durable Objects. The latest `main` commit remains `bc270a068f6b7211b277b42f86aae05b85d02f08`; its CI run `51298540847` completed successfully. PR #44 code head `c603ba286ae133ebf4f5297e66ebfd7f925bf397` passed all four jobs (`51335630164`) and Cloudflare deployed isolated Preview `https://c43aa3ff-astrix-pocket-worlds.chillchill1825.workers.dev`; this does not update Production. The additional PR head `7bf15c0f1621016ba8e56fa6499ad9c640dbcd1d` passed all four jobs (`51341191826`), including direct live Neon Function v1/Player Safety smoke checks. Neon `worldapi` deployment #15 is active, and migration `0005_player_safety.sql` is applied to Production. The last independently confirmed Production Worker version remains `38a25346-9b9b-4764-a50a-12ec6d3e0810`; the updated frontend/realtime Worker is not in Production until PR #44 is merged and Cloudflare's main-branch build is confirmed. Do not claim the latest frontend is live until a successful Production build/version is confirmed and `/health` plus `/` are verified. The older standalone Node service in `server/voice/` is an unauthenticated prototype kept for local protocol experiments only; **do not deploy it for public players**.
+The current feature chain includes the Cloudflare Worker/Durable Object Lobby and Voice implementation, but Production rollout, cross-network TURN relay, signed-in browser sessions and two-device cloud-save round-trips are separate release checks. Lobby presence and co-op check-ins do not synchronize player-built world edits, and WebRTC voice does not synthesize NPC speech.
 
-Lobby room codes are join labels, not private invitations. Account authentication is required by the current Cloudflare Worker. Migration `0005_player_safety.sql` and Neon Function deployment #15 now provide privacy-safe public player IDs, account-owned block/unblock and report submission with duplicate/rate protection. The PR #44 frontend and Durable Object code adds six-language block/report controls and realtime block enforcement; those user-facing changes become live when the matching Cloudflare Worker is deployed from `main`. An admin report-review queue and private invitation ACLs remain outstanding. Lobby presence does not synchronize player-created world edits, inventory or custom character portraits. Voice is peer-to-peer and capped at eight participants; TURN code is integrated but needs Cloudflare TURN secrets and real cross-network relay verification before restrictive-network connectivity can be claimed.
+Museum and Arcade integration require ASTRIX Bot PR #482 to be released, matching high-entropy server-only `POCKET_WORLDS_BRIDGE_TOKEN` values in the Bot and Neon Function runtimes, the private HTTPS Bot URL, reviewed migrations `0008_astrix_museum_identity.sql` and `0009_museum_public_shares.sql`, and authenticated end-to-end verification. None of those Production changes is performed by a Pocket Worlds feature-branch CI run.
 
 ## Requirements
 

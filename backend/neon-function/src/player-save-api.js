@@ -205,8 +205,17 @@ function isValidPlayerCharacterCollection(value, activeId) {
   return activeId === null || (typeof activeId === "string" && ids.includes(activeId));
 }
 
-const NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION = 2;
+const NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION = 3;
+const NEXUS_WORLD_SYSTEMS_PREVIOUS_SCHEMA_VERSION = 2;
 const NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION = 1;
+const NEXUS_SKILL_MAX_XP = 15_000;
+const NEXUS_SKILL_ACTION_LEDGER_LIMIT = 512;
+const NEXUS_SKILL_IDS = ["gardening", "foraging", "crafting", "community"];
+const DEFAULT_NEXUS_SKILL_PROGRESS = Object.freeze({
+  schemaVersion: 1,
+  xp: Object.freeze({ gardening: 0, foraging: 0, crafting: 0, community: 0 }),
+  awardedActionIds: Object.freeze([])
+});
 const WORLD_LIFE_MISSION_DEFINITIONS = new Map([
   ["daily-residents", { activityId: "greet-resident", goal: 3, distinctTargets: true }],
   ["daily-stroll", { activityId: "stroll-together", goal: 10, distinctTargets: undefined }],
@@ -463,12 +472,24 @@ function isWorldLifeProgressOrNull(value) {
     })
   );
 }
+function isValidNexusSkillProgress(value) {
+  return exactKeys(value, ["schemaVersion", "xp", "awardedActionIds"]) &&
+    value.schemaVersion === 1 &&
+    exactKeys(value.xp, NEXUS_SKILL_IDS) &&
+    NEXUS_SKILL_IDS.every((id) => Number.isSafeInteger(value.xp[id]) &&
+      value.xp[id] >= 0 && value.xp[id] <= NEXUS_SKILL_MAX_XP) &&
+    Array.isArray(value.awardedActionIds) &&
+    value.awardedActionIds.length <= NEXUS_SKILL_ACTION_LEDGER_LIMIT &&
+    value.awardedActionIds.every((id) => typeof id === "string" && /^[a-z0-9][a-z0-9:_-]{0,179}$/.test(id)) &&
+    new Set(value.awardedActionIds).size === value.awardedActionIds.length;
+}
+
 function isValidNexusWorldSystems(value) {
   if (!isPlainObject(value)) return false;
-  const isLegacy = value.schemaVersion === NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION &&
+  const isLegacyV1 = value.schemaVersion === NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION &&
     exactKeys(value, ["schemaVersion", "activityProgress", "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"]) &&
     (value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress));
-  const isCurrent = value.schemaVersion === NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION &&
+  const isLegacyV2 = value.schemaVersion === NEXUS_WORLD_SYSTEMS_PREVIOUS_SCHEMA_VERSION &&
     exactKeys(value, [
       "schemaVersion", "activityProgress", "worldLifeProgress", "legacyActivityProgress",
       "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts"
@@ -476,7 +497,16 @@ function isValidNexusWorldSystems(value) {
     isDailyBoardProgressOrNull(value.activityProgress) &&
     isWorldLifeProgressOrNull(value.worldLifeProgress) &&
     (value.legacyActivityProgress === null || isValidNexusActivityProgress(value.legacyActivityProgress));
-  if ((!isLegacy && !isCurrent) ||
+  const isCurrentV3 = value.schemaVersion === NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION &&
+    exactKeys(value, [
+      "schemaVersion", "activityProgress", "worldLifeProgress", "legacyActivityProgress",
+      "worldseedGarden", "worldseedJournal", "creatorStudio", "museumGalleryLayouts", "skillProgress"
+    ]) &&
+    isDailyBoardProgressOrNull(value.activityProgress) &&
+    isWorldLifeProgressOrNull(value.worldLifeProgress) &&
+    (value.legacyActivityProgress === null || isValidNexusActivityProgress(value.legacyActivityProgress)) &&
+    isValidNexusSkillProgress(value.skillProgress);
+  if ((!isLegacyV1 && !isLegacyV2 && !isCurrentV3) ||
       !isValidWorldseedGarden(value.worldseedGarden) ||
       !Array.isArray(value.worldseedJournal) || value.worldseedJournal.length > 128 ||
       !isValidNexusCreatorStudio(value.creatorStudio) ||
@@ -489,6 +519,16 @@ function isValidNexusWorldSystems(value) {
   let serialized;
   try { serialized = JSON.stringify(value); } catch { return false; }
   return new TextEncoder().encode(serialized).byteLength <= MAX_NEXUS_WORLD_SYSTEMS_BYTES;
+}
+
+function getNexusSkillProgress(worldSystems) {
+  return worldSystems?.schemaVersion === NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION
+    ? worldSystems.skillProgress
+    : DEFAULT_NEXUS_SKILL_PROGRESS;
+}
+
+function isDefaultNexusSkillProgress(worldSystems) {
+  return sameJsonValue(getNexusSkillProgress(worldSystems), DEFAULT_NEXUS_SKILL_PROGRESS);
 }
 
 function validateInitialPlayerSaveEconomy(document) {
@@ -505,7 +545,8 @@ function validateInitialPlayerSaveEconomy(document) {
   if ((document.schemaVersion === 5 || document.schemaVersion === 6 || document.schemaVersion === 7 || document.schemaVersion === 8) &&
       sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY) &&
       sameJsonValue(document.estate, DEFAULT_PLAYER_ESTATE) &&
-      sameJsonValue(document.farm, DEFAULT_PLAYER_FARM)) {
+      sameJsonValue(document.farm, DEFAULT_PLAYER_FARM) &&
+      (document.schemaVersion !== 8 || isDefaultNexusSkillProgress(document.worldSystems))) {
     return { ok: true };
   }
   return {
@@ -536,12 +577,13 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         !sameJsonValue(currentDocument.estate, nextDocument.estate) ||
         !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
         !sameJsonValue(currentDocument.farm, nextDocument.farm) ||
+        !sameJsonValue(getNexusSkillProgress(currentDocument.worldSystems), getNexusSkillProgress(nextDocument.worldSystems)) ||
         ((currentVersion === 6 && nextVersion >= 7) || (currentVersion >= 7 && nextVersion >= 8)) &&
           !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock)) {
       return {
         ok: false,
         code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
-        message: "Online inventory, estate and farm changes must use the server-authored game transaction endpoint. The server copy was not changed."
+        message: "Online inventory, estate, farm and skill mastery changes must use the server-authored game transaction endpoint. The server copy was not changed."
       };
     }
     return { ok: true };
@@ -985,6 +1027,75 @@ function cityDailyKey(kind, now, buildingId, interactionId) {
   return "nexus-city:" + kind + ":" + cityDayKey(now) + ":" + buildingId + ":" + interactionId;
 }
 
+function upgradeNexusWorldSystemsForSkills(value) {
+  if (value.schemaVersion === NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION) return value;
+  if (value.schemaVersion === NEXUS_WORLD_SYSTEMS_PREVIOUS_SCHEMA_VERSION) {
+    return { ...value, schemaVersion: NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION, skillProgress: structuredClone(DEFAULT_NEXUS_SKILL_PROGRESS) };
+  }
+  const legacy = value.activityProgress;
+  let activityProgress = null;
+  let worldLifeProgress = null;
+  let legacyActivityProgress = null;
+  if (legacy) {
+    if (isWorldLifeProgressOrNull(legacy)) worldLifeProgress = legacy;
+    else if (legacy.missions.every((mission) => mission.id.startsWith("daily-" + legacy.townDate + "-"))) activityProgress = legacy;
+    else legacyActivityProgress = legacy;
+  }
+  return {
+    schemaVersion: NEXUS_WORLD_SYSTEMS_SCHEMA_VERSION,
+    activityProgress,
+    worldLifeProgress,
+    legacyActivityProgress,
+    worldseedGarden: value.worldseedGarden,
+    worldseedJournal: value.worldseedJournal,
+    creatorStudio: value.creatorStudio,
+    museumGalleryLayouts: value.museumGalleryLayouts,
+    skillProgress: structuredClone(DEFAULT_NEXUS_SKILL_PROGRESS)
+  };
+}
+
+function getNexusSkillAward(action, now, previousPlantedDay) {
+  const day = cityDayKey(now);
+  if (action.action === "city-gather" && typeof action.buildingId === "string" && typeof action.interactionId === "string") {
+    return { skillId: "foraging", xp: 20, actionId: "foraging:gather:" + day + ":" + action.buildingId + ":" + action.interactionId };
+  }
+  if (action.action === "city-crop" && action.buildingId === CITY_PLANTER.buildingId &&
+      action.interactionId === CITY_PLANTER.interactionId && ["plant", "water", "harvest"].includes(action.step)) {
+    const eventDate = action.step === "harvest" && isCanonicalFarmDay(previousPlantedDay) ? previousPlantedDay : day;
+    return {
+      skillId: "gardening",
+      xp: action.step === "plant" ? 5 : action.step === "water" ? 8 : 35,
+      actionId: "gardening:" + action.step + ":" + eventDate + ":" + action.buildingId + ":" + action.interactionId
+    };
+  }
+  if (action.action === "city-order" && typeof action.orderId === "string") {
+    return { skillId: "crafting", xp: 30, actionId: "crafting:order:" + day + ":" + action.orderId };
+  }
+  if (action.action === "build-house" && typeof action.plotId === "string") {
+    return { skillId: "crafting", xp: 60, actionId: "crafting:house:" + action.plotId };
+  }
+  if (action.action === "city-festival" && typeof action.festivalId === "string") {
+    return { skillId: "community", xp: 35, actionId: "community:festival:" + day + ":" + action.festivalId };
+  }
+  return null;
+}
+
+function recordNexusSkillAward(worldSystems, award) {
+  const upgraded = upgradeNexusWorldSystemsForSkills(worldSystems);
+  const current = upgraded.skillProgress;
+  if (current.awardedActionIds.includes(award.actionId)) return upgraded;
+  const xp = { ...current.xp };
+  xp[award.skillId] = Math.min(NEXUS_SKILL_MAX_XP, xp[award.skillId] + award.xp);
+  return {
+    ...upgraded,
+    skillProgress: {
+      schemaVersion: 1,
+      xp,
+      awardedActionIds: [...current.awardedActionIds, award.actionId].slice(-NEXUS_SKILL_ACTION_LEDGER_LIMIT)
+    }
+  };
+}
+
 function cityInventorySlots(items) {
   return Object.values(items).reduce((total, amount) =>
     total + Math.ceil(amount / MAX_PLAYER_SAVE_STACK), 0);
@@ -1081,6 +1192,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
   const next = JSON.parse(validated.serialized);
   const estate = next.estate;
   const items = next.inventory.items;
+  const previousPlantedDay = next.farm?.planters?.[CITY_GARDEN_PLANTER_ID]?.plantedDay ?? null;
 
   if (action.action === "buy-plot") {
     if (typeof action.plotId !== "string" ||
@@ -1279,6 +1391,12 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
   }
 
+  const skillAward = getNexusSkillAward(action, now, previousPlantedDay);
+  // Skill progression lives in Player Save v8+. Older supported economy saves
+  // remain transaction-compatible but are not silently upgraded by this action.
+  if (skillAward && next.schemaVersion === 8 && next.worldSystems) {
+    next.worldSystems = recordNexusSkillAward(next.worldSystems, skillAward);
+  }
   next.updatedAt = now.toISOString();
   const nextValidation = validatePlayerSaveDocument(next);
   if (!nextValidation.ok) {

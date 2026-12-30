@@ -12,8 +12,8 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
   maximumElevationLevels: 2,
   foundationDepthPx: 12,
   lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8 }),
-  desktopZoom: 1.125,
-  mobileZoom: 0.625
+  desktopZoom: 1.2,
+  mobileZoom: 0.7
 } as const);
 
 export interface NexusIsoPoint { x: number; y: number; }
