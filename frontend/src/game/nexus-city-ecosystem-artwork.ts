@@ -164,7 +164,7 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
       ecoPixel(g,0xf0e5d5,x-7,y-9,15,12);ecoPixel(g,0xe4d6c2,x-7,y-23,5,16);
       ecoPixel(g,0xe4d6c2,x+3,y-22,5,15);ecoPixel(g,0xf0b8b5,x-6,y-20,2,8);
       ecoPixel(g,0xf0b8b5,x+4,y-19,2,7);ecoPixel(g,0x423c3a,x+4,y-7,2,2);
-      ecoPixel(g,0xf8eee0,x+10,y+1,6,6);return true;
+      ecoPixel(g,0xf8eee0,x+10,y+1,6,6);ecoPixel(g,0xcbbca8,x-14,y+3,5,3);ecoPixel(g,0xe4d6c2,x+7,y-2,4,3);ecoPixel(g,0xf8eee0,x-3,y+5,5,2);ecoPixel(g,0x423c3a,x+7,y-6,2,2);return true;
     }
     if(type==='squirrel'){
       ecoOval(g,shadow,x+2,y+8,29,8,.3);ecoPixel(g,0x9a6848,x-10,y-3,20,14);
@@ -175,7 +175,7 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
     if(type==='pond-fish'){
       ecoOval(g,0x28677b,x,y+3,38,13,.5);ecoPixel(g,0x5eafae,x-13,y-2,25,10);
       ecoPixel(g,0x9ed8c8,x-9,y-4,15,4);ecoPixel(g,0x3d7e89,x+10,y-2,10,10);
-      ecoPixel(g,0xffe7bd,x-8,y-1,3,3);ecoPixel(g,0x344448,x-7,y,2,2);return true;
+      ecoPixel(g,0xffe7bd,x-8,y-1,3,3);ecoPixel(g,0x344448,x-7,y,2,2);ecoPixel(g,0x8ac9bc,x-3,y-5,6,2);ecoPixel(g,0x3d7e89,x-17,y-1,4,3);ecoPixel(g,0x3d7e89,x+15,y-1,4,3);ecoPixel(g,0xb8e0d0,x+2,y-3,4,2);return true;
     }
     if(type==='bird-nest'){
       ecoOval(g,0x554032,x,y+2,32,13);ecoOval(g,0xa47a4d,x,y-1,27,10);
