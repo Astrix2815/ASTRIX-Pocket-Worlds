@@ -8,6 +8,7 @@ import {
   drawNexusIsoTileCliffs,
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
+  getWorldTerrainElevationLevel,
   getWorldProjectionMode,
   isNexusCityOpenSandSurface,
   getNexusIsoTransitionFringeWidth,
@@ -76,6 +77,29 @@ describe('Nexus City soft-isometric projection', () => {
     expect(low.y - raised.y).toBe(40);
     const halfHeight = nexusGridToIso(100, 20, 0.5);
     expect(low.y - halfHeight.y).toBe(10);
+  });
+
+  it('gives non-city worlds display-only raised stone terrain and exposed cliff faces',()=>{
+    expect(getWorldTerrainElevationLevel(4,5,'grass',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(4,5,'sand',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(4,5,'water',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(4,5,'stone',false)).toBe(1);
+    // Nexus City keeps its authored six-district height map instead of the generic stone rule.
+    expect(getWorldTerrainElevationLevel(100,20,'grass',true)).toBe(2);
+    expect(getWorldTerrainElevationLevel(100,20,'stone',true)).toBe(1);
+    expect(getWorldTerrainElevationLevel(100,20,'water',true)).toBe(0);
+    const low=nexusGridToIso(4.5,5.5,0,20);
+    const raised=nexusGridToIso(4.5,5.5,getWorldTerrainElevationLevel(4,5,'stone'),20);
+    expect(low.y-raised.y).toBe(NEXUS_2_5D_STYLE.elevationStepPx);
+    const rects:Array<[number,number,number,number]>=[];
+    let color=0;
+    const graphics={
+      fillStyle:(next:number)=>{color=next;},
+      fillRect:(x:number,y:number,width:number,height:number)=>{rects.push([color,x,y,width,height]);}
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawNexusIsoTileCliffs(graphics,4,5,'stone','grass','grass',20,'summer',false);
+    expect(rects.length).toBeGreaterThan(0);
+    expect(rects.every(([,x,y,w,h])=>[x,y,w,h].every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
   });
 
   it('uses stepped crowns and broad lower terraces across all six districts', () => {
