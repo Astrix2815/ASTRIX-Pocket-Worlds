@@ -31,7 +31,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     progress: (current, required) => current.toLocaleString() + ' / ' + required.toLocaleString() + ' XP to next level',
     max: 'Mastered · 15,000 XP',
     unavailable: 'Skill progress is unavailable in this save.',
-    note: 'Earn XP through successful town actions. Online XP is server-awarded; offline XP remains on this device until you upload your Player Save.'
+    note: 'Earn XP through verified town actions. Online XP is server-awarded. Offline XP stays on this device and is not imported into cloud progression.'
   },
   vi: {
     title: 'Kỹ năng thị trấn',
@@ -43,7 +43,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     progress: (current, required) => current.toLocaleString('vi-VN') + ' / ' + required.toLocaleString('vi-VN') + ' XP đến cấp tiếp',
     max: 'Đã tinh thông · 15.000 XP',
     unavailable: 'Không thể đọc tiến độ kỹ năng trong bản lưu này.',
-    note: 'Nhận XP từ các hoạt động thị trấn hợp lệ. Khi online, server cấp XP; khi offline, XP chỉ nằm trên thiết bị này cho đến khi bạn tải Player Save lên cloud.'
+    note: 'Nhận XP từ hoạt động thị trấn hợp lệ. Khi online, server xác thực và cấp XP. XP kiếm offline chỉ lưu trên thiết bị này, không được nhập vào tiến trình cloud.'
   },
   ja: {
     title: '街のスキル',
@@ -55,7 +55,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     progress: (current, required) => current.toLocaleString('ja-JP') + ' / ' + required.toLocaleString('ja-JP') + ' XP（次のレベルまで）',
     max: 'マスター済み · 15,000 XP',
     unavailable: 'このセーブではスキル進行状況を読み込めません。',
-    note: '街での有効な行動でXPを獲得します。オンラインXPはサーバーが付与し、オフラインXPはPlayer Saveをアップロードするまでこの端末に保存されます。'
+    note: '街での有効な行動でXPを獲得します。オンラインXPはサーバーが付与します。オフラインXPはこの端末だけに保存され、クラウドの進行状況には取り込まれません。'
   },
   'zh-CN': {
     title: '城镇技能',
@@ -67,7 +67,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     progress: (current, required) => current.toLocaleString('zh-CN') + ' / ' + required.toLocaleString('zh-CN') + ' XP 升至下一级',
     max: '已精通 · 15,000 XP',
     unavailable: '无法读取此存档中的技能进度。',
-    note: '通过有效的城镇行动获得经验。在线经验由服务器发放；离线经验保存在本设备，直到你上传 Player Save。'
+    note: '通过有效的城镇行动获得经验。在线经验由服务器发放。离线经验仅保存在本设备，不会导入云端技能进度。'
   },
   hi: {
     title: 'नगर कौशल',
@@ -79,7 +79,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     progress: (current, required) => current.toLocaleString('hi-IN') + ' / ' + required.toLocaleString('hi-IN') + ' XP अगले स्तर तक',
     max: 'महारत · 15,000 XP',
     unavailable: 'इस सेव में कौशल प्रगति उपलब्ध नहीं है।',
-    note: 'शहर की मान्य गतिविधियों से XP पाएँ। ऑनलाइन XP सर्वर देता है; ऑफ़लाइन XP Player Save अपलोड होने तक इसी डिवाइस पर रहता है।'
+    note: 'शहर की मान्य गतिविधियों से XP पाएँ। ऑनलाइन XP सर्वर देता है। ऑफ़लाइन XP केवल इसी डिवाइस पर रहता है और क्लाउड प्रगति में आयात नहीं होता।'
   },
   ko: {
     title: '마을 기술',
@@ -91,7 +91,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     progress: (current, required) => current.toLocaleString('ko-KR') + ' / ' + required.toLocaleString('ko-KR') + ' XP 다음 레벨까지',
     max: '달인 · 15,000 XP',
     unavailable: '이 저장 파일에서 기술 진행도를 불러올 수 없습니다.',
-    note: '마을에서 유효한 활동을 완료하면 XP를 얻습니다. 온라인 XP는 서버가 지급하며, 오프라인 XP는 Player Save를 업로드할 때까지 이 기기에 저장됩니다.'
+    note: '마을의 유효한 활동으로 XP를 얻습니다. 온라인 XP는 서버가 지급합니다. 오프라인 XP는 이 기기에만 저장되며 클라우드 기술 진행도에 반영되지 않습니다.'
   }
 };
 
