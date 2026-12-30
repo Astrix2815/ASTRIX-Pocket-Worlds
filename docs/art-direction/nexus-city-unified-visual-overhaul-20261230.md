@@ -4,7 +4,7 @@
 
 The artwork source tree contains 183 raster image files with 140 unique Git blob contents; 28 groups are exact-content duplicates in legacy/public paths. The source set includes 72 numbered character sheets, 8 additional named NPC PNG sheets, 20 resident reference sheets, 20 Magnific resident sheets, 26 city source atlases, 10 runtime/reference art sheets and eight PixAI building source sheets. These are source/reference files, not 183 independent in-game sprites.
 
-The current city runtime covers 80 canonical residents with 128×128, 26-frame rigs. 35 reviewed source rigs are loaded directly; 45 residents still use the native identity renderer pending source-mapping approval. The city has 20 stable, interior-bearing building IDs and 219 visual-only fixed fixtures, including 10 compact secondary house fronts used only to close neighbourhood gaps. More files are not needed before the existing art library is fitted, scaled and placed consistently.
+The current city runtime covers 80 canonical residents with 128×128, 26-frame rigs. 35 reviewed source rigs are loaded directly; 45 residents still use the native identity renderer pending source-mapping approval. The city has 20 stable, interior-bearing building IDs and 223 visual-only fixed fixtures, including 14 compact secondary house fronts that reuse the reviewed building atlas cells; four frame the Central Atrium perimeter. More files are not needed before the existing art library is fitted, scaled and placed consistently.
 
 ## One presentation contract
 
@@ -21,7 +21,7 @@ The 32px logical navigation grid remains unchanged. The display is a 64×32 diam
 
 ## Density and composition
 
-Ground dressing favors connected plant clusters rather than isolated specks: meadow tufts occur more often, with fern/moss patches and connected flower beds layered over seasonal grass. District-specific flora signatures appear more frequently, with reeds constrained to water edges. Existing fixture artwork is displayed at a larger, explicit gameplay scale, including garden props and utility pieces. Ten small, code-drawn residential fronts now infill the Meadow, Market, Observatory, Riverside and Woods blocks (two per district); they reuse the established district building-family painter and remain visual-only, leaving the 20 canonical interiors and collision grid unchanged.
+Ground dressing favors connected plant clusters rather than isolated specks: meadow tufts occur more often, with fern/moss patches and connected flower beds layered over seasonal grass. District-specific flora signatures appear more frequently, with reeds constrained to water edges. Existing fixture artwork is displayed at a larger, explicit gameplay scale, including garden props and utility pieces. Fourteen small secondary house fronts now infill the Meadow, Market, Observatory, Riverside and Woods blocks, with four additional civic arcades framing the Central Atrium. They reuse the twenty reviewed Magnific building-atlas cells through the same 64x32 ground-anchor/foundation/depth pipeline as canonical buildings, at a reduced display scale. They remain visual-only, leaving the 20 canonical interiors, save data and collision grid unchanged.
 
 ## Compatibility and review boundary
 

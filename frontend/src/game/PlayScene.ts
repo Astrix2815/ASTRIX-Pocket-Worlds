@@ -2183,6 +2183,44 @@ export class PlayScene extends Phaser.Scene {
     return true;
   }
 
+  private drawNexusCityFixtureBuildingSprite(fixture: typeof NEXUS_CITY_FIXTURES[number]): boolean {
+    if(fixture.type!=='residential-house'||!fixture.buildingId)return false;
+    const textureKey=getNexusCityBuildingTextureKey(fixture.buildingId);
+    const footprint=getNexusBuildingFootprint(fixture.buildingId);
+    if(!textureKey||!footprint||!this.textures.exists(textureKey))return false;
+    const source=this.textures.get(textureKey).getSourceImage() as {width:number;height:number};
+    if(source.width<=0||source.height<=0)return false;
+
+    const anchorGridX=fixture.x+footprint[0]/2;
+    const anchorGridY=fixture.y+footprint[1];
+    const anchorCellX=Math.max(0,Math.min(this.world.width-1,Math.floor(anchorGridX)));
+    const anchorCellY=Math.max(0,Math.min(this.world.height-1,Math.floor(anchorGridY-0.01)));
+    const elevation=getWorldTerrainElevationLevel(
+      anchorCellX,anchorCellY,this.world.tiles[anchorCellY]?.[anchorCellX],this.pendingNexusCityAssets
+    );
+    const foundation=this.add.graphics();
+    const ground=drawNexusIsoBuildingFoundation(
+      foundation,fixture.x,fixture.y,footprint[0],footprint[1],elevation,this.world.height
+    );
+    const groundWorldX=anchorGridX*TILE_SIZE;
+    const groundWorldY=anchorGridY*TILE_SIZE;
+    const visualScale=0.72;
+    foundation.setPosition(ground.x*(1-visualScale),ground.y*(1-visualScale))
+      .setScale(visualScale)
+      .setDepth(nexusIsoDepth(groundWorldX,groundWorldY)+0.5);
+    this.cityFixtureGraphics.set(fixture.id,foundation);
+
+    const targetWidth=(footprint[0]+footprint[1])*32+24;
+    const targetHeight=(footprint[0]+footprint[1])*16+144;
+    const imageScale=getNexusCityBuildingDisplayScale(source.width,source.height,targetWidth,targetHeight)*visualScale;
+    const image=this.add.image(ground.x,ground.y,textureKey)
+      .setOrigin(0.5,1)
+      .setScale(imageScale)
+      .setDepth(nexusIsoDepth(groundWorldX,groundWorldY)+2);
+    this.cityFixtureImages.set(fixture.id,image);
+    return true;
+  }
+
   private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
     const previous = this.worldDecorationGraphics.get(decoration.id);
     previous?.destroy();
@@ -2358,6 +2396,10 @@ export class PlayScene extends Phaser.Scene {
         const worldY = (fixture.y + 0.5) * TILE_SIZE;
         const point = this.getWorldRenderPoint(worldX, worldY);
         const graphic = this.add.graphics();
+        if(this.drawNexusCityFixtureBuildingSprite(fixture)){
+          graphic.destroy();
+          continue;
+        }
         const fixtureTextureKey=getNexusCityFixtureTextureKey(fixture.id,fixture.type);
         if(fixtureTextureKey&&this.textures.exists(fixtureTextureKey)){
           const spriteScale=fixture.type==='tree'?getNexusCityTreeFixtureDisplayScale(fixture.id)
@@ -2373,7 +2415,7 @@ export class PlayScene extends Phaser.Scene {
         }else{
           const fixtureIdentity=fixture.type==='world-tree'
             ? fixture.id+':'+(this.currentAtmosphere?.season??'summer')
-            : fixture.id;
+            : fixture.buildingId??fixture.id;
           drawCityFixture(graphic,fixture.type,point.x,point.y,fixtureIdentity,this.currentAtmosphere);
           if(fixture.type==='world-tree'){
             // Scale around the true root contact point so the landmark stays
@@ -2426,6 +2468,10 @@ export class PlayScene extends Phaser.Scene {
         }
       }
       document.documentElement.dataset.nexusCityAnimatedWildlifeFixtures=String(animatedWildlifeCount);
+      const secondaryHouses=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='residential-house');
+      document.documentElement.dataset.nexusCitySecondaryHouseRasterArt=String(
+        secondaryHouses.filter(fixture=>this.cityFixtureImages.has(fixture.id)).length
+      )+'/'+secondaryHouses.length;
       const fixedTreeCount=NEXUS_CITY_FIXTURES.filter(f=>f.type==='tree').length;
       document.documentElement.dataset.nexusCityRasterTreeArt='0/'+fixedTreeCount;
       document.documentElement.dataset.nexusCityCodeTreeArt=fixedTreeCount+'/'+fixedTreeCount;

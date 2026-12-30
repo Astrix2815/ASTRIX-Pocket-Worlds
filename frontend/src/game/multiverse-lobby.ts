@@ -19,6 +19,8 @@ export interface LobbyCityFixture {
   type: CityFixtureType;
   x: number;
   y: number;
+  /** Existing reviewed building art/blueprint reused by a non-interactive city-front fixture. */
+  buildingId?: string;
   /** Seasonal set dressing is rendered only on its matching town festival. */
   festival?: NexusCityFestivalId;
 }
@@ -302,16 +304,20 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   // Compact visual-only infill closes the oversized gaps between canonical
   // landmarks. Each small house uses the district's existing architectural
   // family; it does not add collision, save records or new interior IDs.
-  { id:'meadow-townhouse-row-01', type:'residential-house', x:16, y:6 },
-  { id:'meadow-townhouse-row-02', type:'residential-house', x:16, y:34 },
-  { id:'market-workshop-row-01', type:'residential-house', x:52, y:27 },
-  { id:'market-workshop-row-02', type:'residential-house', x:68, y:27 },
-  { id:'observatory-rowhouse-01', type:'residential-house', x:96, y:2 },
-  { id:'observatory-rowhouse-02', type:'residential-house', x:96, y:34 },
-  { id:'riverside-inn-row-01', type:'residential-house', x:37, y:102 },
-  { id:'riverside-inn-row-02', type:'residential-house', x:37, y:110 },
-  { id:'forest-cabin-row-01', type:'residential-house', x:99, y:86 },
-  { id:'forest-cabin-row-02', type:'residential-house', x:99, y:112 }
+  { id:'meadow-townhouse-row-01', type:'residential-house', x:16, y:6, buildingId:'city-building-cottage-01' },
+  { id:'meadow-townhouse-row-02', type:'residential-house', x:16, y:34, buildingId:'city-building-townhouse-03' },
+  { id:'market-workshop-row-01', type:'residential-house', x:52, y:4, buildingId:'city-building-market-workshop-05' },
+  { id:'market-workshop-row-02', type:'residential-house', x:68, y:4, buildingId:'city-building-market-workshop-07' },
+  { id:'observatory-rowhouse-01', type:'residential-house', x:96, y:2, buildingId:'city-building-observatory-09' },
+  { id:'observatory-rowhouse-02', type:'residential-house', x:96, y:50, buildingId:'city-building-observatory-10' },
+  { id:'riverside-inn-row-01', type:'residential-house', x:12, y:80, buildingId:'city-building-riverside-inn-13' },
+  { id:'riverside-inn-row-02', type:'residential-house', x:28, y:80, buildingId:'city-building-riverside-inn-15' },
+  { id:'forest-cabin-row-01', type:'residential-house', x:99, y:74, buildingId:'city-building-forest-cabin-17' },
+  { id:'forest-cabin-row-02', type:'residential-house', x:106, y:70, buildingId:'city-building-forest-cabin-18' },
+  { id:'atrium-arcade-north-west', type:'residential-house', x:52, y:46, buildingId:'city-building-artisan-guild-08' },
+  { id:'atrium-arcade-north-east', type:'residential-house', x:68, y:44, buildingId:'city-building-market-workshop-05' },
+  { id:'atrium-arcade-south-west', type:'residential-house', x:46, y:68, buildingId:'city-building-cottage-14' },
+  { id:'atrium-arcade-east-walk', type:'residential-house', x:70, y:50, buildingId:'city-building-garden-house-19' }
 ] as const;
 
 function paintRect(

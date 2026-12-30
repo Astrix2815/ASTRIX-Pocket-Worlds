@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions, getNexusCityFestival } from './nexus-city-life';
-import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES } from './nexus-city-spline-paths';
+import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
 import { isWorldCharacterId } from './world-characters';
@@ -192,33 +192,43 @@ describe('Nexus City world template', () => {
     expect(buildings).toEqual(blueprints);
   });
 
-  it('adds ten visual-only house fronts to tighten five neighbourhoods without changing the canonical building or save layout',()=>{
+  it('adds fourteen visual-only raster house fronts while preserving routes, interiors and the saved world',()=>{
     const infill=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='residential-house');
-    expect(NEXUS_CITY_FIXTURES).toHaveLength(219);
-    expect(infill).toHaveLength(10);
-    expect(new Set(infill.map(fixture=>fixture.id)).size).toBe(10);
+    expect(NEXUS_CITY_FIXTURES).toHaveLength(223);
+    expect(infill).toHaveLength(14);
+    expect(new Set(infill.map(fixture=>fixture.id)).size).toBe(14);
     const districtCounts={
       meadow:infill.filter(fixture=>fixture.id.startsWith('meadow-')).length,
       market:infill.filter(fixture=>fixture.id.startsWith('market-')).length,
       observatory:infill.filter(fixture=>fixture.id.startsWith('observatory-')).length,
       riverside:infill.filter(fixture=>fixture.id.startsWith('riverside-')).length,
-      woods:infill.filter(fixture=>fixture.id.startsWith('forest-')).length
+      woods:infill.filter(fixture=>fixture.id.startsWith('forest-')).length,
+      atrium:infill.filter(fixture=>fixture.id.startsWith('atrium-')).length
     };
-    expect(districtCounts).toEqual({meadow:2,market:2,observatory:2,riverside:2,woods:2});
+    expect(districtCounts).toEqual({meadow:2,market:2,observatory:2,riverside:2,woods:2,atrium:4});
     const world=createMultiverseLobbyWorld();
     expect(world.width).toBe(120);
     expect(world.height).toBe(120);
     expect(world.schemaVersion).toBe(1);
     expect(world.decorations.filter(item=>item.id.startsWith('city-building-'))).toHaveLength(20);
-    // These small street-front houses render as fixed fixtures only: they do
-    // not become saved decorations or collision blockers.
+    const routeSamples=[
+      ...NEXUS_CITY_SAND_ROUTES.flatMap(route=>sampleNexusCitySpline(route,12)),
+      ...sampleNexusCitySpline(NEXUS_CITY_RIVER_ROUTE,12)
+    ];
+    const nonHouseFixtures=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type!=='residential-house');
     for(const fixture of infill){
+      expect(fixture.buildingId,fixture.id+' must reuse a reviewed building blueprint').toBeTruthy();
+      expect(NEXUS_BUILDING_BLUEPRINTS.some(blueprint=>blueprint.id===fixture.buildingId),fixture.id+' blueprint must exist').toBe(true);
       expect(fixture.x).toBeGreaterThanOrEqual(0);
       expect(fixture.x).toBeLessThan(world.width);
       expect(fixture.y).toBeGreaterThanOrEqual(0);
       expect(fixture.y).toBeLessThan(world.height);
       expect(world.decorations.some(item=>item.id===fixture.id)).toBe(false);
       expect(isAvatarCellWalkable(world,{x:fixture.x,y:fixture.y}),fixture.id+' must remain a walkable visual anchor').toBe(true);
+      const routeDistance=Math.min(...routeSamples.map(point=>Math.hypot(point.x-fixture.x,point.y-fixture.y)));
+      expect(routeDistance,fixture.id+' must leave a clear road/water corridor').toBeGreaterThan(3.5);
+      const propDistance=Math.min(...nonHouseFixtures.map(other=>Math.hypot(other.x-fixture.x,other.y-fixture.y)));
+      expect(propDistance,fixture.id+' must not collide visually with existing fixtures').toBeGreaterThan(4);
     }
     expect(NEXUS_CITY_SPAWN).toEqual({x:65,y:65});
   });
