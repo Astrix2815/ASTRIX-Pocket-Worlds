@@ -337,7 +337,18 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "You have already claimed today's social reward.": "You have already claimed today's social reward.",
       'Make room in your Star Seed pouch before claiming this reward.': 'Make room in your Star Seed pouch before claiming this reward.',
       'Sign in and synchronize your Player Save to claim the online daily social reward.': 'Sign in and synchronize your Player Save to claim the online daily social reward.',
-      'Create or upload your Player Save before claiming online rewards.': 'Create or upload your Player Save before claiming online rewards.'
+      'Create or upload your Player Save before claiming online rewards.': 'Create or upload your Player Save before claiming online rewards.',
+      'Sign in and synchronize your Player Save to claim the online daily skill reward.': 'Sign in and synchronize your Player Save to claim the online daily skill reward.',
+      'The daily skill reward could not be claimed. Synchronize your Player Save and try again.': 'The daily skill reward could not be claimed. Synchronize your Player Save and try again.',
+      'Daily foraging reward claimed: +2 Star Seeds.': 'Daily foraging reward claimed: +2 Star Seeds.',
+      'Daily crafting reward claimed: +2 Star Seeds.': 'Daily crafting reward claimed: +2 Star Seeds.',
+      'Daily community reward claimed: +2 Star Seeds.': 'Daily community reward claimed: +2 Star Seeds.',
+      "Complete today's foraging activity before claiming this reward.": "Complete today's foraging activity before claiming this reward.",
+      "Complete today's crafting activity before claiming this reward.": "Complete today's crafting activity before claiming this reward.",
+      "Complete today's community activity before claiming this reward.": "Complete today's community activity before claiming this reward.",
+      "You have already claimed today's foraging reward.": "You have already claimed today's foraging reward.",
+      "You have already claimed today's crafting reward.": "You have already claimed today's crafting reward.",
+      "You have already claimed today's community reward.": "You have already claimed today's community reward."
     },
     vi: {
       'Create or upload your Player Save before interacting with residents online.': 'Hãy tạo hoặc tải lên Player Save trước khi tương tác với cư dân khi online.',
@@ -349,7 +360,18 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "You have already claimed today's social reward.": 'Bạn đã nhận thưởng xã hội hôm nay rồi.',
       'Make room in your Star Seed pouch before claiming this reward.': 'Hãy dùng bớt Star Seeds để còn chỗ nhận thưởng.',
       'Sign in and synchronize your Player Save to claim the online daily social reward.': 'Hãy đăng nhập và đồng bộ Player Save để nhận thưởng xã hội online.',
-      'Create or upload your Player Save before claiming online rewards.': 'Hãy tạo hoặc tải Player Save lên trước khi nhận thưởng online.'
+      'Create or upload your Player Save before claiming online rewards.': 'Hãy tạo hoặc tải Player Save lên trước khi nhận thưởng online.',
+      'Sign in and synchronize your Player Save to claim the online daily skill reward.': 'Hãy đăng nhập và đồng bộ Player Save để nhận thưởng nghề nghiệp online.',
+      'The daily skill reward could not be claimed. Synchronize your Player Save and try again.': 'Không thể nhận thưởng nghề nghiệp. Hãy đồng bộ Player Save rồi thử lại.',
+      'Daily foraging reward claimed: +2 Star Seeds.': 'Đã nhận thưởng thu thập: +2 Star Seeds.',
+      'Daily crafting reward claimed: +2 Star Seeds.': 'Đã nhận thưởng chế tác: +2 Star Seeds.',
+      'Daily community reward claimed: +2 Star Seeds.': 'Đã nhận thưởng cộng đồng: +2 Star Seeds.',
+      "Complete today's foraging activity before claiming this reward.": 'Hãy thu thập đủ 3 điểm nguyên liệu trước khi nhận thưởng.',
+      "Complete today's crafting activity before claiming this reward.": 'Hãy chế tác một món đồ hôm nay trước khi nhận thưởng.',
+      "Complete today's community activity before claiming this reward.": 'Hãy tham gia lễ hội hôm nay trước khi nhận thưởng.',
+      "You have already claimed today's foraging reward.": 'Bạn đã nhận thưởng thu thập hôm nay rồi.',
+      "You have already claimed today's crafting reward.": 'Bạn đã nhận thưởng chế tác hôm nay rồi.',
+      "You have already claimed today's community reward.": 'Bạn đã nhận thưởng cộng đồng hôm nay rồi.'
     },
     ja: {
       'Create or upload your Player Save before interacting with residents online.': 'オンラインで住民と交流する前に、Player Saveを作成またはアップロードしてください。',
@@ -361,7 +383,18 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "You have already claimed today's social reward.": '今日の交流報酬は受け取り済みです。',
       'Make room in your Star Seed pouch before claiming this reward.': '報酬を受け取る前にStar Seedsの所持数を減らしてください。',
       'Sign in and synchronize your Player Save to claim the online daily social reward.': 'オンライン交流報酬を受け取るにはログインしてPlayer Saveを同期してください。',
-      'Create or upload your Player Save before claiming online rewards.': 'オンライン報酬を受け取る前にPlayer Saveを作成またはアップロードしてください。'
+      'Create or upload your Player Save before claiming online rewards.': 'オンライン報酬を受け取る前にPlayer Saveを作成またはアップロードしてください。',
+      'Sign in and synchronize your Player Save to claim the online daily skill reward.': 'オンライン職業報酬を受け取るにはログインしてPlayer Saveを同期してください。',
+      'The daily skill reward could not be claimed. Synchronize your Player Save and try again.': '職業報酬を受け取れませんでした。Player Saveを同期して再試行してください。',
+      'Daily foraging reward claimed: +2 Star Seeds.': '採集報酬を受け取りました：Star Seeds +2。',
+      'Daily crafting reward claimed: +2 Star Seeds.': 'クラフト報酬を受け取りました：Star Seeds +2。',
+      'Daily community reward claimed: +2 Star Seeds.': 'コミュニティ報酬を受け取りました：Star Seeds +2。',
+      "Complete today's foraging activity before claiming this reward.": '報酬を受け取るには今日の採集を完了してください。',
+      "Complete today's crafting activity before claiming this reward.": '報酬を受け取るには今日のクラフトを完了してください。',
+      "Complete today's community activity before claiming this reward.": '報酬を受け取るには今日の祭りに参加してください。',
+      "You have already claimed today's foraging reward.": '今日の採集報酬は受け取り済みです。',
+      "You have already claimed today's crafting reward.": '今日のクラフト報酬は受け取り済みです。',
+      "You have already claimed today's community reward.": '今日のコミュニティ報酬は受け取り済みです。'
     },
     'zh-CN': {
       'Create or upload your Player Save before interacting with residents online.': '在线与居民互动前，请先创建或上传 Player Save。',
@@ -373,7 +406,18 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "You have already claimed today's social reward.": '今日社交奖励已领取。',
       'Make room in your Star Seed pouch before claiming this reward.': '请先腾出 Star Seeds 空间再领取奖励。',
       'Sign in and synchronize your Player Save to claim the online daily social reward.': '登录并同步 Player Save 后即可领取在线每日社交奖励。',
-      'Create or upload your Player Save before claiming online rewards.': '领取在线奖励前，请先创建或上传 Player Save。'
+      'Create or upload your Player Save before claiming online rewards.': '领取在线奖励前，请先创建或上传 Player Save。',
+      'Sign in and synchronize your Player Save to claim the online daily skill reward.': '登录并同步 Player Save 后即可领取在线每日职业奖励。',
+      'The daily skill reward could not be claimed. Synchronize your Player Save and try again.': '职业奖励领取失败，请同步 Player Save 后重试。',
+      'Daily foraging reward claimed: +2 Star Seeds.': '已领取采集奖励：+2 Star Seeds。',
+      'Daily crafting reward claimed: +2 Star Seeds.': '已领取制作奖励：+2 Star Seeds。',
+      'Daily community reward claimed: +2 Star Seeds.': '已领取社区奖励：+2 Star Seeds。',
+      "Complete today's foraging activity before claiming this reward.": '完成今日采集活动后即可领取奖励。',
+      "Complete today's crafting activity before claiming this reward.": '完成今日制作活动后即可领取奖励。',
+      "Complete today's community activity before claiming this reward.": '参加今日节日活动后即可领取奖励。',
+      "You have already claimed today's foraging reward.": '今日采集奖励已领取。',
+      "You have already claimed today's crafting reward.": '今日制作奖励已领取。',
+      "You have already claimed today's community reward.": '今日社区奖励已领取。'
     },
     hi: {
       'Create or upload your Player Save before interacting with residents online.': 'ऑनलाइन निवासियों से बातचीत करने से पहले Player Save बनाएँ या अपलोड करें।',
@@ -385,7 +429,18 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "You have already claimed today's social reward.": 'आज का सामाजिक इनाम पहले ही लिया जा चुका है।',
       'Make room in your Star Seed pouch before claiming this reward.': 'इनाम लेने से पहले Star Seeds के लिए जगह बनाएँ।',
       'Sign in and synchronize your Player Save to claim the online daily social reward.': 'ऑनलाइन दैनिक सामाजिक इनाम लेने के लिए साइन इन करें और Player Save सिंक करें।',
-      'Create or upload your Player Save before claiming online rewards.': 'ऑनलाइन इनाम लेने से पहले Player Save बनाएँ या अपलोड करें।'
+      'Create or upload your Player Save before claiming online rewards.': 'ऑनलाइन इनाम लेने से पहले Player Save बनाएँ या अपलोड करें।',
+      'Sign in and synchronize your Player Save to claim the online daily skill reward.': 'दैनिक पेशेवर इनाम लेने के लिए साइन इन करें और Player Save सिंक करें।',
+      'The daily skill reward could not be claimed. Synchronize your Player Save and try again.': 'पेशेवर इनाम नहीं मिला। Player Save सिंक करके फिर कोशिश करें।',
+      'Daily foraging reward claimed: +2 Star Seeds.': 'संग्रह इनाम मिला: +2 Star Seeds।',
+      'Daily crafting reward claimed: +2 Star Seeds.': 'कारीगरी इनाम मिला: +2 Star Seeds।',
+      'Daily community reward claimed: +2 Star Seeds.': 'समुदाय इनाम मिला: +2 Star Seeds।',
+      "Complete today's foraging activity before claiming this reward.": 'इनाम लेने से पहले आज 3 संग्रह स्थान पूरे करें।',
+      "Complete today's crafting activity before claiming this reward.": 'इनाम लेने से पहले आज एक वस्तु बनाएँ।',
+      "Complete today's community activity before claiming this reward.": 'इनाम लेने से पहले आज के उत्सव में जाएँ।',
+      "You have already claimed today's foraging reward.": 'आज का संग्रह इनाम पहले ही लिया जा चुका है।',
+      "You have already claimed today's crafting reward.": 'आज का कारीगरी इनाम पहले ही लिया जा चुका है।',
+      "You have already claimed today's community reward.": 'आज का समुदाय इनाम पहले ही लिया जा चुका है।'
     },
     ko: {
       'Create or upload your Player Save before interacting with residents online.': '온라인에서 주민과 교류하기 전에 Player Save를 만들거나 업로드하세요.',
@@ -397,7 +452,18 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "You have already claimed today's social reward.": '오늘의 소셜 보상은 이미 받았어요.',
       'Make room in your Star Seed pouch before claiming this reward.': '보상을 받기 전에 Star Seeds 보관 공간을 비워 주세요.',
       'Sign in and synchronize your Player Save to claim the online daily social reward.': '온라인 일일 소셜 보상을 받으려면 로그인하고 Player Save를 동기화하세요.',
-      'Create or upload your Player Save before claiming online rewards.': '온라인 보상을 받기 전에 Player Save를 만들거나 업로드하세요.'
+      'Create or upload your Player Save before claiming online rewards.': '온라인 보상을 받기 전에 Player Save를 만들거나 업로드하세요.',
+      'Sign in and synchronize your Player Save to claim the online daily skill reward.': '온라인 일일 직업 보상을 받으려면 로그인하고 Player Save를 동기화하세요.',
+      'The daily skill reward could not be claimed. Synchronize your Player Save and try again.': '직업 보상을 받지 못했어요. Player Save를 동기화한 뒤 다시 시도하세요.',
+      'Daily foraging reward claimed: +2 Star Seeds.': '채집 보상을 받았어요: Star Seeds +2.',
+      'Daily crafting reward claimed: +2 Star Seeds.': '제작 보상을 받았어요: Star Seeds +2.',
+      'Daily community reward claimed: +2 Star Seeds.': '커뮤니티 보상을 받았어요: Star Seeds +2.',
+      "Complete today's foraging activity before claiming this reward.": '오늘 채집 활동을 완료한 뒤 보상을 받으세요.',
+      "Complete today's crafting activity before claiming this reward.": '오늘 아이템을 제작한 뒤 보상을 받으세요.',
+      "Complete today's community activity before claiming this reward.": '오늘 축제에 참석한 뒤 보상을 받으세요.',
+      "You have already claimed today's foraging reward.": '오늘 채집 보상은 이미 받았어요.',
+      "You have already claimed today's crafting reward.": '오늘 제작 보상은 이미 받았어요.',
+      "You have already claimed today's community reward.": '오늘 커뮤니티 보상은 이미 받았어요.'
     }
   };
   return fixed[message] ?? onlineMessages[language][message] ?? message;
