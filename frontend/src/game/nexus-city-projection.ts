@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { TileType } from '../core/world';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 /** Display projection only; saved data and navigation remain on the 32px grid. */
 export const NEXUS_2_5D_STYLE = Object.freeze({
@@ -8,12 +9,12 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
   tileWidth: 64,
   tileHeight: 32,
   pixelStep: 2,
-  elevationStepPx: 12,
+  elevationStepPx: NEXUS_CITY_VISUAL_SCALE.elevationStepPx,
   maximumElevationLevels: 2,
-  foundationDepthPx: 12,
-  lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8 }),
-  desktopZoom: 1.125,
-  mobileZoom: 0.625
+  foundationDepthPx: 16,
+  lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 8, shadowOffsetY: 10 }),
+  desktopZoom: NEXUS_CITY_VISUAL_SCALE.desktopCameraZoom,
+  mobileZoom: NEXUS_CITY_VISUAL_SCALE.mobileCameraZoom
 } as const);
 
 export interface NexusIsoPoint { x: number; y: number; }
