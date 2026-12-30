@@ -168,11 +168,19 @@ export function isValidNexusWorldSystemsSave(value: unknown): value is NexusWorl
 
 /** Schema v1 had one shared activityProgress field; detect its owner before splitting it. */
 function isValidLegacyNexusWorldSystemsSave(value: unknown): value is Record<string, unknown> {
-  if (!isRecord(value) || (value.schemaVersion !== 1 && value.schemaVersion !== 2) ||
-      !(value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress)) ||
+  if (!isRecord(value) || (value.schemaVersion !== 1 && value.schemaVersion !== 2)) return false;
+  if (value.schemaVersion === 1) {
+    if (!(value.activityProgress === null || isValidNexusActivityProgress(value.activityProgress)) ||
+        Object.keys(value).some((key) => ![
+          'schemaVersion', 'activityProgress', 'worldseedGarden', 'worldseedJournal',
+          'creatorStudio', 'museumGalleryLayouts'
+        ].includes(key))) return false;
+  } else if (!(value.activityProgress === null || isDailyBoardProgressOrNull(value.activityProgress)) ||
+      !isWorldLifeProgressOrNull(value.worldLifeProgress) ||
+      !(value.legacyActivityProgress === null || isValidNexusActivityProgress(value.legacyActivityProgress)) ||
       Object.keys(value).some((key) => ![
-        'schemaVersion', 'activityProgress', 'worldLifeProgress', 'legacyActivityProgress', 'worldseedGarden', 'worldseedJournal',
-        'creatorStudio', 'museumGalleryLayouts'
+        'schemaVersion', 'activityProgress', 'worldLifeProgress', 'legacyActivityProgress',
+        'worldseedGarden', 'worldseedJournal', 'creatorStudio', 'museumGalleryLayouts'
       ].includes(key))) return false;
   return hasValidWorldSystemsContent(value);
 }
@@ -192,12 +200,13 @@ function parseProgress(value: unknown): NexusActivityProgressState | null {
 function migrateLegacyWorldSystemsSave(value: Record<string, unknown>): NexusWorldSystemsSave {
   const legacyProgress = parseProgress(value.activityProgress);
   const classification = legacyProgress ? classifyLegacyProgress(legacyProgress) : null;
+  const isV2 = value.schemaVersion === 2;
   return {
     schemaVersion: NEXUS_WORLD_SYSTEMS_SAVE_SCHEMA,
-    skillProgress: isValidNexusSkillProgress(value.skillProgress) ? value.skillProgress : createDefaultNexusSkillProgress(),
-    activityProgress: classification === 'daily-board' ? legacyProgress : null,
-    worldLifeProgress: classification === 'world-life' ? legacyProgress : null,
-    legacyActivityProgress: classification === 'unknown' ? legacyProgress : null,
+    skillProgress: createDefaultNexusSkillProgress(),
+    activityProgress: isV2 ? parseProgress(value.activityProgress) : classification === 'daily-board' ? legacyProgress : null,
+    worldLifeProgress: isV2 ? parseProgress(value.worldLifeProgress) : classification === 'world-life' ? legacyProgress : null,
+    legacyActivityProgress: isV2 ? parseProgress(value.legacyActivityProgress) : classification === 'unknown' ? legacyProgress : null,
     worldseedGarden: parseWorldseedGardenState(value.worldseedGarden),
     worldseedJournal: (value.worldseedJournal as readonly WorldseedJournalEntry[]).map((entry) => ({ ...entry })),
     creatorStudio: parseNexusCreatorStudio(value.creatorStudio),
