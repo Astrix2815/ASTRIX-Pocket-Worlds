@@ -16,6 +16,7 @@ type SkillCopy = {
   level: (value: number) => string;
   progress: (current: number, required: number) => string;
   max: string;
+  unavailable: string;
   note: string;
 };
 
@@ -29,6 +30,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     level: value => 'Level ' + value,
     progress: (current, required) => current.toLocaleString() + ' / ' + required.toLocaleString() + ' XP to next level',
     max: 'Mastered · 15,000 XP',
+    unavailable: 'Skill progress is unavailable in this save.',
     note: 'Earn XP through successful town actions. Online XP is server-awarded; offline XP remains on this device until you upload your Player Save.'
   },
   vi: {
@@ -40,6 +42,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     level: value => 'Cấp ' + value,
     progress: (current, required) => current.toLocaleString('vi-VN') + ' / ' + required.toLocaleString('vi-VN') + ' XP đến cấp tiếp',
     max: 'Đã tinh thông · 15.000 XP',
+    unavailable: 'Không thể đọc tiến độ kỹ năng trong bản lưu này.',
     note: 'Nhận XP từ các hoạt động thị trấn hợp lệ. Khi online, server cấp XP; khi offline, XP chỉ nằm trên thiết bị này cho đến khi bạn tải Player Save lên cloud.'
   },
   ja: {
@@ -51,6 +54,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     level: value => 'レベル ' + value,
     progress: (current, required) => current.toLocaleString('ja-JP') + ' / ' + required.toLocaleString('ja-JP') + ' XP（次のレベルまで）',
     max: 'マスター済み · 15,000 XP',
+    unavailable: 'このセーブではスキル進行状況を読み込めません。',
     note: '街での有効な行動でXPを獲得します。オンラインXPはサーバーが付与し、オフラインXPはPlayer Saveをアップロードするまでこの端末に保存されます。'
   },
   'zh-CN': {
@@ -62,6 +66,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     level: value => '等级 ' + value,
     progress: (current, required) => current.toLocaleString('zh-CN') + ' / ' + required.toLocaleString('zh-CN') + ' XP 升至下一级',
     max: '已精通 · 15,000 XP',
+    unavailable: '无法读取此存档中的技能进度。',
     note: '通过有效的城镇行动获得经验。在线经验由服务器发放；离线经验保存在本设备，直到你上传 Player Save。'
   },
   hi: {
@@ -73,6 +78,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     level: value => 'स्तर ' + value,
     progress: (current, required) => current.toLocaleString('hi-IN') + ' / ' + required.toLocaleString('hi-IN') + ' XP अगले स्तर तक',
     max: 'महारत · 15,000 XP',
+    unavailable: 'इस सेव में कौशल प्रगति उपलब्ध नहीं है।',
     note: 'शहर की मान्य गतिविधियों से XP पाएँ। ऑनलाइन XP सर्वर देता है; ऑफ़लाइन XP Player Save अपलोड होने तक इसी डिवाइस पर रहता है।'
   },
   ko: {
@@ -84,6 +90,7 @@ const COPY: Readonly<Record<AppLanguage, SkillCopy>> = {
     level: value => '레벨 ' + value,
     progress: (current, required) => current.toLocaleString('ko-KR') + ' / ' + required.toLocaleString('ko-KR') + ' XP 다음 레벨까지',
     max: '달인 · 15,000 XP',
+    unavailable: '이 저장 파일에서 기술 진행도를 불러올 수 없습니다.',
     note: '마을에서 유효한 활동을 완료하면 XP를 얻습니다. 온라인 XP는 서버가 지급하며, 오프라인 XP는 Player Save를 업로드할 때까지 이 기기에 저장됩니다.'
   }
 };
@@ -143,12 +150,13 @@ function render(): void {
     const copy = COPY[getSavedAppLanguage()];
     if (toggleLabel) toggleLabel.textContent = '✦ ' + copy.title;
     if (title) title.textContent = copy.title;
+    root?.setAttribute('aria-label', copy.title);
     if (note) note.textContent = copy.note;
     if (rows) {
       rows.replaceChildren(...NEXUS_SKILL_IDS.map(id => renderSkillRow(id, skillProgress, copy)));
     }
   } catch {
-    if (rows) rows.replaceChildren(createText('small', 'play-nexus-skill-detail', 'Skill progress is unavailable in this save.'));
+    if (rows) rows.replaceChildren(createText('small', 'play-nexus-skill-detail', COPY[getSavedAppLanguage()].unavailable));
   }
 }
 
