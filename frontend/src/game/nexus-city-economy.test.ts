@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {APP_LANGUAGES} from './language';
-import {createDefaultInventory} from './inventory';
+import {addInventoryItem,createDefaultInventory} from './inventory';
 import {createDefaultEstateState} from './estate';
 import {createDefaultFarmState} from './farm-state';
 import {createDefaultNexusSkillProgress} from './nexus-skill-progress';
@@ -220,7 +220,9 @@ describe('Nexus City daily interior economy',()=>{
   });
   it('offers Workshop recipes with translated outputs, ingredient checks and Crafting level gates',()=>{
     const state=createDefaultInventory();
-    const supplied={schemaVersion:1,items:{petal:2,thread:1},harvestedNodes:[]};
+    let supplied=createDefaultInventory();
+    supplied=addInventoryItem(supplied,'petal',2).inventory;
+    supplied=addInventoryItem(supplied,'thread',1).inventory;
     const offers=getNexusCityEconomyOffers(
       NEXUS_CITY_CRAFT_STATION.buildingId,
       NEXUS_CITY_CRAFT_STATION.interactionId,
@@ -256,7 +258,9 @@ describe('Nexus City daily interior economy',()=>{
 
   it('crafts the server-defined recipe offline, consumes exact ingredients and respects skill gates',()=>{
     const estate=createDefaultEstateState();
-    const inventory={schemaVersion:1,items:{petal:2,thread:1},harvestedNodes:[]};
+    let inventory=createDefaultInventory();
+    inventory=addInventoryItem(inventory,'petal',2).inventory;
+    inventory=addInventoryItem(inventory,'thread',1).inventory;
     const action={action:'city-craft' as const,buildingId:NEXUS_CITY_CRAFT_STATION.buildingId,
       interactionId:NEXUS_CITY_CRAFT_STATION.interactionId,recipeId:'petal-bookmark'};
     const result=applyNexusCityEconomyAction(
@@ -265,13 +269,19 @@ describe('Nexus City daily interior economy',()=>{
     expect(result.ok).toBe(true);
     if(!result.ok)return;
     expect(result.inventory.items).toEqual({petal_bookmark:1});
+    let lockedInventory=createDefaultInventory();
+    lockedInventory=addInventoryItem(lockedInventory,'wood',2).inventory;
+    lockedInventory=addInventoryItem(lockedInventory,'thread',2).inventory;
+    lockedInventory=addInventoryItem(lockedInventory,'glass_bead',1).inventory;
     const locked=applyNexusCityEconomyAction(
-      estate,{schemaVersion:1,items:{wood:2,thread:2,glass_bead:1},harvestedNodes:[]},
-      {...action,recipeId:'woven-lantern'},NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
+      estate,lockedInventory,{...action,recipeId:'woven-lantern'},
+      NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
     );
     expect(locked).toMatchObject({ok:false,code:'CRAFTING_LEVEL_REQUIRED'});
+    let missingInventory=createDefaultInventory();
+    missingInventory=addInventoryItem(missingInventory,'petal',1).inventory;
     const missing=applyNexusCityEconomyAction(
-      estate,{schemaVersion:1,items:{petal:1},harvestedNodes:[]},action,
+      estate,missingInventory,action,
       NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
     );
     expect(missing).toMatchObject({ok:false,code:'NOT_ENOUGH_MATERIALS'});
