@@ -280,4 +280,51 @@ describe('Nexus world systems Player Save envelope', () => {
       }] }
     })).toBe(false);
   });
+  it('round-trips bounded four-track skill mastery in World Systems v3', () => {
+    const state = createDefaultNexusWorldSystemsSave();
+    const withSkills = {
+      ...state,
+      skillProgress: {
+        schemaVersion: 1 as const,
+        xp: { gardening: 148, foraging: 920, crafting: 0, community: 35 },
+        awardedActionIds: ['gardening:plant:2026-12-30:city-building-garden-house-19:potting']
+      }
+    };
+    const restored = parseNexusWorldSystemsSave(JSON.parse(serializeNexusWorldSystemsSave(withSkills)));
+    expect(restored.schemaVersion).toBe(3);
+    expect(restored.skillProgress.xp).toEqual(withSkills.skillProgress.xp);
+    expect(restored.skillProgress.awardedActionIds).toEqual(withSkills.skillProgress.awardedActionIds);
+    expect(isValidNexusWorldSystemsSave({
+      ...withSkills,
+      skillProgress: { ...withSkills.skillProgress, xp: { ...withSkills.skillProgress.xp, gardening: 15_001 } }
+    })).toBe(false);
+  });
+
+  it('migrates World Systems v2 to v3 without losing separate activity ledgers or garden progress', () => {
+    const state = createDefaultNexusWorldSystemsSave();
+    const dailyBoard = createNexusActivityProgress('2026-12-30', [
+      { id: 'daily-2026-12-30-greet-resident', activityId: 'greet-resident', goal: 2 }
+    ]);
+    const worldLife = createNexusActivityProgress('2026-12-30', [
+      { id: 'daily-residents', activityId: 'greet-resident', goal: 3, distinctTargets: true },
+      { id: 'daily-stroll', activityId: 'stroll-together', goal: 10 },
+      { id: 'daily-shops', activityId: 'browse-shops', goal: 2, distinctTargets: true },
+      { id: 'daily-discoveries', activityId: 'hidden-object-hunt', goal: 3, distinctTargets: true }
+    ]);
+    const legacyV2 = {
+      ...state,
+      schemaVersion: 2 as const,
+      activityProgress: dailyBoard,
+      worldLifeProgress: worldLife
+    };
+    const { skillProgress: _ignored, ...withoutSkills } = legacyV2 as typeof legacyV2 & { skillProgress?: unknown };
+    const migrated = parseNexusWorldSystemsSave(withoutSkills);
+    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.activityProgress?.missions[0]?.goal).toBe(2);
+    expect(migrated.worldLifeProgress?.missions).toHaveLength(4);
+    expect(migrated.skillProgress.xp).toEqual({ gardening: 0, foraging: 0, crafting: 0, community: 0 });
+    expect(migrated.worldseedGarden).toEqual(state.worldseedGarden);
+    expect(migrated.worldseedJournal).toEqual(state.worldseedJournal);
+  });
+
 });
