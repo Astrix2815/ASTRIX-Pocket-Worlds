@@ -211,6 +211,27 @@ describe('Nexus City world template', () => {
     expect(world.height).toBe(120);
     expect(world.schemaVersion).toBe(1);
     expect(world.decorations.filter(item=>item.id.startsWith('city-building-'))).toHaveLength(20);
+    const blueprintById=new Map(NEXUS_BUILDING_BLUEPRINTS.map(blueprint=>[blueprint.id,blueprint]));
+    const houseRects=infill.map(fixture=>{
+      const blueprint=blueprintById.get(fixture.buildingId!);
+      expect(blueprint,fixture.id+' blueprint must resolve').toBeTruthy();
+      return {id:fixture.id,x:fixture.x,y:fixture.y,width:blueprint!.footprint[0],height:blueprint!.footprint[1]};
+    });
+    const canonicalRects=world.decorations.filter(item=>item.id.startsWith('city-building-')).map(item=>{
+      const blueprint=blueprintById.get(item.id);
+      expect(blueprint,item.id+' canonical blueprint must resolve').toBeTruthy();
+      return {id:item.id,x:item.x,y:item.y,width:blueprint!.footprint[0],height:blueprint!.footprint[1]};
+    });
+    const overlaps=(a:{x:number;y:number;width:number;height:number},b:{x:number;y:number;width:number;height:number})=>
+      a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
+    for(const house of houseRects){
+      expect(house.x+house.width,house.id+' footprint must remain in map bounds').toBeLessThanOrEqual(world.width);
+      expect(house.y+house.height,house.id+' footprint must remain in map bounds').toBeLessThanOrEqual(world.height);
+      for(const canonical of canonicalRects)expect(overlaps(house,canonical),house.id+' must not overlap '+canonical.id).toBe(false);
+    }
+    for(let i=0;i<houseRects.length;i++)for(let j=i+1;j<houseRects.length;j++){
+      expect(overlaps(houseRects[i],houseRects[j]),houseRects[i].id+' must not overlap '+houseRects[j].id).toBe(false);
+    }
     const routeSamples=[
       ...NEXUS_CITY_SAND_ROUTES.flatMap(route=>sampleNexusCitySpline(route,12)),
       ...sampleNexusCitySpline(NEXUS_CITY_RIVER_ROUTE,12)

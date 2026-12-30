@@ -306,8 +306,8 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   // family; it does not add collision, save records or new interior IDs.
   { id:'meadow-townhouse-row-01', type:'residential-house', x:16, y:6, buildingId:'city-building-cottage-01' },
   { id:'meadow-townhouse-row-02', type:'residential-house', x:16, y:34, buildingId:'city-building-townhouse-03' },
-  { id:'market-workshop-row-01', type:'residential-house', x:52, y:4, buildingId:'city-building-market-workshop-05' },
-  { id:'market-workshop-row-02', type:'residential-house', x:68, y:4, buildingId:'city-building-market-workshop-07' },
+  { id:'market-workshop-row-01', type:'residential-house', x:65, y:12, buildingId:'city-building-market-workshop-05' },
+  { id:'market-workshop-row-02', type:'residential-house', x:68, y:31, buildingId:'city-building-market-workshop-07' },
   { id:'observatory-rowhouse-01', type:'residential-house', x:96, y:2, buildingId:'city-building-observatory-09' },
   { id:'observatory-rowhouse-02', type:'residential-house', x:96, y:50, buildingId:'city-building-observatory-10' },
   { id:'riverside-inn-row-01', type:'residential-house', x:12, y:80, buildingId:'city-building-riverside-inn-13' },
