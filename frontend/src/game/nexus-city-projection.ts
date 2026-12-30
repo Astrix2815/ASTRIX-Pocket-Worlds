@@ -17,6 +17,13 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
   mobileZoom: NEXUS_CITY_VISUAL_SCALE.mobileCameraZoom
 } as const);
 
+export type WorldProjectionMode = 'isometric' | 'orthographic';
+
+/** Playable worlds share the 2.5D camera; the precision editor keeps its flat authoring grid. */
+export function getWorldProjectionMode(surface: 'play' | 'editor'): WorldProjectionMode {
+  return surface === 'play' ? 'isometric' : 'orthographic';
+}
+
 export interface NexusIsoPoint { x: number; y: number; }
 export interface NexusIsoRect { x: number; y: number; width: number; height: number; }
 export interface NexusIsoTileNeighbours {
@@ -616,7 +623,7 @@ export function drawNexusIsoTileTop(
   const trimmedPlaza = cityStyle && tile === 'stone' && isNexusCityCivicPlazaTrimCell(cellX, cellY);
   const visualTile: TileType = trimmedCourt || trimmedPlaza ? 'grass' : tile;
   const openSandSurface = cityStyle && tile === 'sand' && isNexusCityOpenSandSurface(cellX, cellY);
-  const narrowSandPath = tile === 'sand' && !openSandSurface && !trimmedCourt;
+  const narrowSandPath = cityStyle && tile === 'sand' && !openSandSurface && !trimmedCourt;
   const groundTile: TileType = narrowSandPath ? 'grass' : visualTile;
   const patchSeed = getNexusIsoTerrainPatchSeed(groundTile, cellX, cellY);
   const base = terrainColor(groundTile, patchSeed, season);
