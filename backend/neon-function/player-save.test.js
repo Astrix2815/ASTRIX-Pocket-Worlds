@@ -1516,3 +1516,85 @@ test("server rejects planter shortcuts and stale-device duplicate actions", asyn
   assert.equal((await stale.json()).code, "VERSION_CONFLICT");
   assert.equal(staleDatabase.statements.length, 1);
 });
+
+test("server-authoritative Workshop recipes consume fixed materials and unlock by Crafting level", () => {
+  const at = new Date("2026-12-30T09:00:00.000Z");
+  const starter = starterPlayerSave();
+  starter.inventory.items = { petal: 2, thread: 1 };
+  const crafted = applyPlayerEstateAction(starter, {
+    action: "city-craft",
+    buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table",
+    recipeId: "petal-bookmark",
+    // These untrusted fields must never override the server recipe.
+    requirements: {},
+    outputItemId: "starwind_chime",
+    xp: 999999
+  }, at);
+  assert.equal(crafted.ok, true);
+  assert.deepEqual(crafted.document.inventory.items, { petal_bookmark: 1 });
+  assert.equal(crafted.document.worldSystems.schemaVersion, 3);
+  assert.equal(crafted.document.worldSystems.skillProgress.xp.crafting, 20);
+  assert.deepEqual(crafted.document.worldSystems.skillProgress.awardedActionIds, [
+    "crafting:recipe:2026-12-30:petal-bookmark"
+  ]);
+
+  const repeat = structuredClone(crafted.document);
+  repeat.inventory.items = { petal: 2, thread: 1, petal_bookmark: 1 };
+  const secondCraft = applyPlayerEstateAction(repeat, {
+    action: "city-craft",
+    buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table",
+    recipeId: "petal-bookmark"
+  }, at);
+  assert.equal(secondCraft.ok, true);
+  assert.equal(secondCraft.document.inventory.items.petal_bookmark, 2);
+  // Crafting remains repeatable, but the same recipe earns XP only once per town day.
+  assert.equal(secondCraft.document.worldSystems.skillProgress.xp.crafting, 20);
+  assert.equal(secondCraft.document.worldSystems.skillProgress.awardedActionIds.length, 1);
+
+  const locked = starterPlayerSave();
+  locked.inventory.items = { wood: 2, thread: 2, glass_bead: 1 };
+  const denied = applyPlayerEstateAction(locked, {
+    action: "city-craft",
+    buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table",
+    recipeId: "woven-lantern"
+  }, at);
+  assert.equal(denied.ok, false);
+  assert.equal(denied.code, "CRAFTING_LEVEL_REQUIRED");
+  assert.deepEqual(locked.inventory.items, { wood: 2, thread: 2, glass_bead: 1 });
+
+  const skilled = starterPlayerSave();
+  skilled.inventory.items = { wood: 2, thread: 2, glass_bead: 1 };
+  skilled.worldSystems = {
+    ...skilled.worldSystems,
+    schemaVersion: 3,
+    worldLifeProgress: null,
+    legacyActivityProgress: null,
+    skillProgress: {
+      schemaVersion: 1,
+      xp: { gardening: 0, foraging: 0, crafting: 380, community: 0 },
+      awardedActionIds: []
+    }
+  };
+  assert.equal(validatePlayerSaveDocument(skilled).ok, true);
+  const unlocked = applyPlayerEstateAction(skilled, {
+    action: "city-craft",
+    buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table",
+    recipeId: "woven-lantern"
+  }, at);
+  assert.equal(unlocked.ok, true);
+  assert.equal(unlocked.document.inventory.items.woven_lantern, 1);
+  assert.equal(unlocked.document.worldSystems.skillProgress.xp.crafting, 410);
+
+  const wrongStation = applyPlayerEstateAction(skilled, {
+    action: "city-craft",
+    buildingId: "city-building-artisan-guild-08",
+    interactionId: "guild-board",
+    recipeId: "woven-lantern"
+  }, at);
+  assert.equal(wrongStation.ok, false);
+  assert.equal(wrongStation.code, "CITY_CRAFT_RECIPE_NOT_FOUND");
+});
