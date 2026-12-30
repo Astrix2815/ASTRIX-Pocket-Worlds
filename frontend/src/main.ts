@@ -2015,7 +2015,7 @@ window.addEventListener('astrix:claim-daily-social-reward', () => {
 });
 
 async function performOnlineDailySkillRewardClaim(skillId: string): Promise<void> {
-  if (!['foraging', 'crafting', 'community'].includes(skillId)) return;
+  if (!['foraging', 'crafting', 'community', 'shops'].includes(skillId)) return;
   if (!isOnlineAccountConfigured()) {
     showAdventureMessage('Sign in and synchronize your Player Save to claim the online daily skill reward.');
     return;
@@ -2031,7 +2031,7 @@ async function performOnlineDailySkillRewardClaim(skillId: string): Promise<void
     }
     const result = await client.performSocialAction<ReturnType<typeof readPlayerSave>>(
       remote.version,
-      { type: 'claim-daily-skill', skillId: skillId as 'foraging' | 'crafting' | 'community' }
+      { type: 'claim-daily-skill', skillId: skillId as 'foraging' | 'crafting' | 'community' | 'shops' }
     );
     const nextSave = parsePlayerSave(JSON.stringify(result.save));
     writePlayerSave(window.localStorage, nextSave);
