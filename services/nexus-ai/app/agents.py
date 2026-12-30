@@ -7,12 +7,12 @@ from .remote_agents import build_remote_agent_tools
 
 
 def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent | None, Agent | None]:
-    """Build Gemini research/orchestration, Qwen engineering, and Gemma QA agents.
+    """Build the Gemini supervisor and the specialists genuinely configured.
 
-    The OpenAI Agents SDK coordinates the workflow; it is not itself a model provider.
-    In the free configuration, Gemini supervises/researches, local Qwen handles
-    engineering, and a distinct local Gemma model performs the independent QA gate.
-    Paid OpenAI QA remains opt-in through NEXUS_AI_ALLOW_PAID_OPENAI=true.
+    Manus and OpenHands are direct-API remote specialist tools. They receive only
+    bounded, redacted text context and return provider results to Gemini. Local Qwen
+    and Gemma are optional and require a secure Ollama relay. A separate paid QA
+    model remains opt-in through NEXUS_AI_ALLOW_PAID_OPENAI=true.
     """
     research_agent = None
     engineering_agent = None
