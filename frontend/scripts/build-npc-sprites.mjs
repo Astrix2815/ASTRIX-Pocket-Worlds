@@ -778,6 +778,21 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_bubbles:{expression:[], action:[0,1,2,3,4]}
 });
 
+const MAGNIFIC_SUPPLEMENTAL_FRAME_SOURCES = Object.freeze({
+  npc_aster: {
+    file:'npc-magnific-sheets/npc_aster-expanded.jpg',
+    // The eight-column expression row contains six expressive busts followed by two side/back views.
+    expressionPanels:[0,1,2,3,4,5],
+    // Six full-body telescope/chart poses occupy the separate lower row.
+    actionPanels:[0,1,2,3,4,5]
+  },
+  npc_postmark: {
+    file:'npc-magnific-sheets/npc_postmark-expanded.jpg',
+    expressionPanels:[0,1,2,3,4,5,6,7],
+    actionPanels:[0,1,2,3,4,5,6]
+  }
+});
+
 async function buildOne(id,file,archetype) {
   const isMagnificSheet = file.startsWith('npc-magnific-sheets/');
   const input = path.join(sourceDir,file);
@@ -1025,6 +1040,62 @@ async function buildOne(id,file,archetype) {
     }
   }
 
+  // Some approved identity sheets need a second, role-specific board to fill
+  // the full 8-expression + 8-action rig. The main source still owns the
+  // five-view turnaround; these supplemental boards feed only vacant frame slots.
+  const supplementalFrameConfig=MAGNIFIC_SUPPLEMENTAL_FRAME_SOURCES[id];
+  const supplementalPanelClassifications=[];
+  const supplementalEmotionSlotsUsed=[];
+  const supplementalActionSlotsUsed=[];
+  if(isMagnificSheet&&supplementalFrameConfig){
+    const supplementalInput=path.join(sourceDir,supplementalFrameConfig.file);
+    const supplementalMeta=await sharp(supplementalInput).metadata();
+    if(!supplementalMeta.width||!supplementalMeta.height)throw new Error('Invalid supplemental NPC sheet for '+id+': '+supplementalFrameConfig.file);
+    const supplementalExtracted=await sharp(supplementalInput).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+    const sw=supplementalExtracted.info.width,sh=supplementalExtracted.info.height,sch=supplementalExtracted.info.channels;
+    const spixels=supplementalExtracted.data;
+    const supplementalPaperRemoved=removeBorderPaper(spixels,sw,sh,sch);
+    if(supplementalPaperRemoved/(sw*sh)<0.12)throw new Error('Could not isolate supplemental paper background for '+id+'.');
+    const panelOptions={
+      minAreaRatio:0.000014,minWidthRatio:0.12,minHeightRatio:0.48,
+      maxWidthRatio:0.90,maxHeightRatio:0.99,
+      padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.035,insetBottom:0.055
+    };
+    const expressionGrid=chooseGrid(spixels,sw,sh,sch,[
+      {left:0.012,right:0.988,top:0.375,bottom:0.645},
+      {left:0.02,right:0.98,top:0.385,bottom:0.64}
+    ],8,1,panelOptions);
+    const actionGrid=chooseGrid(spixels,sw,sh,sch,[
+      {left:0.012,right:0.988,top:0.645,bottom:0.988},
+      {left:0.02,right:0.98,top:0.655,bottom:0.985}
+    ],8,1,panelOptions);
+    for(const panelIndex of supplementalFrameConfig.expressionPanels){
+      const bounds=expressionGrid.cells[panelIndex]??null;
+      if(!bounds)continue;
+      const frame=await create128RigFrame(spixels,sw,sh,sch,bounds,archetype,'expression');
+      if(!frame||!hasOpaquePixels(frame,140))continue;
+      const slot=emotions.findIndex((existing)=>!existing);
+      if(slot<0)break;
+      emotions[slot]=frame;
+      supplementalEmotionSlotsUsed.push(slot);
+      supplementalPanelClassifications.push({kind:'expression',panelIndex,frameIndex:slot,sourceBounds:bounds});
+    }
+    for(const panelIndex of supplementalFrameConfig.actionPanels){
+      const bounds=actionGrid.cells[panelIndex]??null;
+      if(!bounds)continue;
+      const frame=await create128RigFrame(spixels,sw,sh,sch,bounds,archetype,'action');
+      if(!frame||!hasOpaquePixels(frame,280))continue;
+      const slot=actions.findIndex((existing)=>!existing);
+      if(slot<0)break;
+      actions[slot]=frame;
+      supplementalActionSlotsUsed.push(slot);
+      supplementalPanelClassifications.push({kind:'action',panelIndex,frameIndex:slot,sourceBounds:bounds});
+    }
+    if(supplementalEmotionSlotsUsed.length||supplementalActionSlotsUsed.length){
+      sourceLayout=sourceLayout+'+supplemental-expression-action-board';
+    }
+  }
+
   // Preserve explicit native detail quadrants first. Magnific sheets have no
   // fixed detail strip, so discover only detached items outside character crops.
   const details=[];
@@ -1137,6 +1208,10 @@ async function buildOne(id,file,archetype) {
     runtimeActionFramesPopulated,
     emotionFallbackSource:portraitEmotionFrames.length?'same-character-portrait-panel':emotions.some(Boolean)?'authored-expression':headFallback?'same-character-front-head':'none',
     actionFallbackSource:actions[0]?'authored-action':frontView?'same-character-front-view':'same-character-showcase',
+    supplementalFrameSourceFile:supplementalFrameConfig?.file??null,
+    supplementalExpressionFramesUsed:supplementalEmotionSlotsUsed,
+    supplementalActionFramesUsed:supplementalActionSlotsUsed,
+    supplementalPanelClassifications,
     detailCalloutsFound:details.filter(Boolean).length,
     detailCalloutSources,
     fallbackDetailFrames:details.map((frame,index)=>frame?-1:index).filter(index=>index>=0),

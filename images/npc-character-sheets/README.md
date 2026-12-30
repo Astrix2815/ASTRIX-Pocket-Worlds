@@ -16,7 +16,7 @@ This folder is the preserved source library for the canonical 80 ASTRIX resident
 - The eight dedicated named PNG files replace provisional numbered-sheet matches for the eight residents listed above.
 - Sheets 61–72 remain unassigned alternates. Do not attach them to a resident by sequence guess.
 
-The seven remaining explicit identity-mapping review IDs are `npc_velvet`, `npc_saffron`, `npc_orbit`, `npc_thistle`, `npc_cinder`, `npc_echo` and `npc_fennel`. Aster and Postmark now have role-aligned replacement source candidates, but remain runtime-blocked: exact-head CI currently finds only 3/8 expressions + 2/8 actions for Aster, and 0/8 expressions + 2/8 actions for Postmark. These are frame-completeness blockers, distinct from identity mapping.
+The seven remaining explicit identity-mapping review IDs are `npc_velvet`, `npc_saffron`, `npc_orbit`, `npc_thistle`, `npc_cinder`, `npc_echo` and `npc_fennel`. Aster and Postmark have role-aligned primary and supplemental boards; supplemental boards are parsed only into vacant expression/action slots, and runtime remains blocked until exact-head CI proves all 8/8 authored expressions and 8/8 authored actions for each.
 
 ## Runtime art contract
 
