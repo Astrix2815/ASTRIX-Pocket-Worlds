@@ -70,13 +70,11 @@ class Settings:
 
     @property
     def effective_qa_reviewer_model(self) -> str:
-        """Prefer free local Gemma QA; paid OpenAI is disabled unless explicitly opted in."""
+        """Return only a genuinely distinct reviewer; the Gemini supervisor is not its own QA gate."""
         if self.openai_qa_enabled:
             return f"openai/{self.openai_qa_model}"
         if self.ollama_qa_enabled:
             return f"ollama_chat/{self.ollama_qa_model}"
-        if self.gemini_enabled:
-            return f"gemini/{self.gemini_model}"
         if self.ollama_enabled:
             return f"ollama_chat/{self.ollama_model}"
         return "unavailable"
