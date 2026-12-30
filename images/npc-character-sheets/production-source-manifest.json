@@ -724,7 +724,7 @@
       "id": "npc_cinder",
       "name": "Cinder",
       "sourceFile": "npc_sheet_50_input_file_49.png",
-      "bodyArchetype": "tall",
+      "bodyArchetype": "standard",
       "status": "visual-qa-reviewed-runtime-map",
       "visualQa": {
         "date": "2026-12-30",
@@ -760,7 +760,7 @@
       "id": "npc_fennel",
       "name": "Fennel",
       "sourceFile": "npc_sheet_71_input_file_70.png",
-      "bodyArchetype": "tall",
+      "bodyArchetype": "standard",
       "status": "visual-qa-reviewed-runtime-map",
       "visualQa": {
         "date": "2026-12-30",
