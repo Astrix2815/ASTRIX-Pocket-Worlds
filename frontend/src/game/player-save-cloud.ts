@@ -31,6 +31,8 @@ export interface CloudPlayerEstateResult<TSave = unknown> {
   message: string;
 }
 
+export type PlayerWorldClockAction = 'resume' | 'tick' | 'pause' | 'sleep';
+
 export class PlayerSaveCloudApiError extends Error {
   readonly status: number;
   readonly code?: string;
@@ -122,6 +124,31 @@ export class PlayerSaveCloudClient {
         typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt)) ||
         typeof payload.message !== "string" || payload.message.length > 500) {
       throw new PlayerSaveCloudApiError("Online estate service returned an invalid transaction result.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  }
+
+  async syncWorldClock<TSave = unknown>(
+    expectedVersion: number,
+    action: PlayerWorldClockAction
+  ): Promise<CloudPlayerEstateResult<TSave>> {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
+      throw new RangeError("Player save version is invalid for a WorldClock action.");
+    }
+    if (!['resume', 'tick', 'pause', 'sleep'].includes(action)) {
+      throw new RangeError("Online WorldClock action is invalid.");
+    }
+    const payload = await this.request<CloudPlayerEstateResult<TSave>>(
+      "POST",
+      { expectedVersion, action: { type: action } },
+      "/api/v1/player-save/world-clock"
+    );
+    if (!payload || payload.ok !== true ||
+        !payload.save || typeof payload.save !== "object" || Array.isArray(payload.save) ||
+        !Number.isSafeInteger(payload.version) || payload.version !== expectedVersion + 1 ||
+        typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt)) ||
+        typeof payload.message !== "string" || payload.message.length > 500) {
+      throw new PlayerSaveCloudApiError("Online WorldClock service returned an invalid result.", 502, "INVALID_RESPONSE");
     }
     return payload;
   }
