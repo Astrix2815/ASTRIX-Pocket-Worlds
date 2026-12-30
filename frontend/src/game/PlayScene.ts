@@ -2331,7 +2331,7 @@ export class PlayScene extends Phaser.Scene {
           const fixtureIdentity=fixture.type==='world-tree'
             ? fixture.id+':'+(this.currentAtmosphere?.season??'summer')
             : fixture.id;
-          drawCityFixture(graphic,fixture.type,point.x,point.y,fixtureIdentity);
+          drawCityFixture(graphic,fixture.type,point.x,point.y,fixtureIdentity,this.currentAtmosphere);
           if(fixture.type==='world-tree'){
             // Scale around the true root contact point so the landmark stays
             // grounded and its visible/culling bounds use the same dimensions.
