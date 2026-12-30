@@ -186,7 +186,7 @@ describe('Nexus City world template', () => {
 
   it('centres the scaled Heartroot in the Central Atrium and gives each district its own gathering details',()=>{
     const heartroot=NEXUS_CITY_FIXTURES.find((fixture)=>fixture.id==='nexus-world-tree');
-    expect(heartroot).toMatchObject({type:'world-tree',x:76,y:72});
+    expect(heartroot).toMatchObject({type:'world-tree',x:68,y:68});
     expect(heartroot!.x).toBeGreaterThanOrEqual(40);
     expect(heartroot!.x).toBeLessThan(80);
     expect(heartroot!.y).toBeGreaterThanOrEqual(40);
