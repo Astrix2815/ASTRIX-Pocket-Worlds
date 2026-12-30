@@ -204,3 +204,60 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
         tools=supervisor_tools,
     )
     return research_agent, engineering_agent, qa_reviewer_agent, supervisor
+
+
+def build_local_quota_fallback_supervisor(settings: Settings) -> Agent | None:
+    """Build a Qwen supervisor with a distinct local Gemma QA gate.
+
+    This path is used only after a Gemini free-tier quota error and only after
+    the authenticated Ollama relay confirms both configured models are present.
+    It deliberately never constructs a paid OpenAI model.
+    """
+    if not settings.ollama_enabled or not settings.ollama_qa_enabled:
+        return None
+
+    gemma_reviewer = Agent(
+        name="Nexus Local Gemma QA Reviewer",
+        instructions=(
+            "You are the independent QA and release-gate reviewer for ASTRIX Pocket Worlds. "
+            "Review actual source excerpts, diffs, test results and CI evidence supplied to you. "
+            "Identify regressions, missing tests, security and data-integrity risks. "
+            "Separate verified defects from likely risks and unverified items. "
+            "Never claim that you ran tests or inspected files that were not supplied."
+        ),
+        model=LitellmModel(
+            model=f"ollama_chat/{settings.ollama_qa_model}",
+            base_url=settings.ollama_base_url,
+            api_key=settings.ollama_api_key,
+        ),
+    )
+    tools = [
+        gemma_reviewer.as_tool(
+            tool_name="ask_independent_qa_review",
+            tool_description=(
+                "Independently review actual implementation evidence, changes, tests and release risks. "
+                "Use before reporting completion."
+            ),
+        ),
+        *build_github_tools(settings),
+    ]
+    return Agent(
+        name="Nexus Local Qwen Quota-Fallback Supervisor",
+        instructions=(
+            "You are the local Qwen supervisor for ASTRIX Pocket Worlds. Gemini is unavailable "
+            "because its free-tier request quota was exhausted. Do not call Gemini or any paid "
+            "provider. Use the supplied GitHub tools to inspect the requested repository and "
+            "perform only the actions allowed by the user's task. Preserve player data, stable "
+            "IDs and existing artwork. For implementation tasks use a new ai/* branch from the "
+            "requested main or feat/* base and open a draft PR; never merge or deploy. "
+            "Before completion call ask_independent_qa_review with the actual changes and "
+            "available test/CI evidence. Disclose every agent that was not actually called. "
+            "Never claim that tests passed without CI evidence."
+        ),
+        model=LitellmModel(
+            model=f"ollama_chat/{settings.ollama_model}",
+            base_url=settings.ollama_base_url,
+            api_key=settings.ollama_api_key,
+        ),
+        tools=tools,
+    )

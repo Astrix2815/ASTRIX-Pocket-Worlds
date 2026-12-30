@@ -33,6 +33,98 @@ def settings(**changes):
     return replace(base, **changes)
 
 
+def test_gemini_free_tier_quota_detection_is_specific():
+    quota_error = RuntimeError(
+        "MidStreamFallbackError: RateLimitError 429 RESOURCE_EXHAUSTED "
+        "GenerateRequestsPerDayPerProjectPerModel-FreeTier "
+        "generate_content_free_tier_requests"
+    )
+    transient_error = RuntimeError("429 Too Many Requests: temporary overload")
+
+    assert worker.is_gemini_free_tier_quota_error(quota_error) is True
+    assert worker.is_gemini_free_tier_quota_error(transient_error) is False
+
+
+def test_run_agent_task_falls_back_to_local_qwen_and_gemma_after_gemini_quota(monkeypatch):
+    calls = []
+    class FailedGeminiStream:
+        async def stream_events(self):
+            raise RuntimeError(
+                "MidStreamFallbackError 429 RESOURCE_EXHAUSTED "
+                "generate_content_free_tier_requests Free Tier quota"
+            )
+            yield None
+
+    class SuccessfulLocalStream:
+        is_complete = True
+        final_output = "Qwen completed the audit and Gemma reviewed the supplied evidence."
+
+        async def stream_events(self):
+            yield SimpleNamespace(
+                type="run_item_stream_event",
+                name="tool_called",
+                item=SimpleNamespace(raw_item=SimpleNamespace(name="ask_independent_qa_review")),
+            )
+
+    primary = object()
+    fallback = object()
+    monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
+    monkeypatch.setattr(
+        "app.agents.build_agents",
+        lambda _settings: (None, object(), object(), primary),
+    )
+    monkeypatch.setattr(
+        "app.agents.build_local_quota_fallback_supervisor",
+        lambda _settings: fallback,
+    )
+    monkeypatch.setattr(worker, "ollama_relay_has_required_models", lambda _settings: _ready())
+    def fake_runner(supervisor, prompt, *, max_turns):
+        calls.append((supervisor, prompt, max_turns))
+        if supervisor is primary:
+            return FailedGeminiStream()
+        return SuccessfulLocalStream()
+    monkeypatch.setattr(Runner, "run_streamed", staticmethod(fake_runner))
+
+    async def _ready():
+        return True
+
+    result = asyncio.run(worker.run_agent_task(
+        settings(),
+        {"task": "Audit Nexus City", "context": "Read-only source review"},
+    ))
+
+    assert [item[0] for item in calls] == [primary, fallback]
+    assert "local Qwen supervisor" in calls[1][1]
+    assert result["supervisor"] == "ollama_chat/qwen3.5:4b (local quota fallback)"
+    assert result["specialists_consulted"] == ["independent_qa_review"]
+
+
+def test_run_agent_task_reports_gemini_quota_when_local_relay_is_unavailable(monkeypatch):
+    class FailedGeminiStream:
+        async def stream_events(self):
+            raise RuntimeError(
+                "MidStreamFallbackError 429 RESOURCE_EXHAUSTED "
+                "generate_content_free_tier_requests Free Tier quota"
+            )
+            yield None
+
+    monkeypatch.setattr("agents.set_tracing_disabled", lambda _disabled: None)
+    monkeypatch.setattr(
+        "app.agents.build_agents",
+        lambda _settings: (None, object(), object(), object()),
+    )
+    async def _not_ready(_settings):
+        return False
+    monkeypatch.setattr(worker, "ollama_relay_has_required_models", _not_ready)
+    monkeypatch.setattr(Runner, "run_streamed", staticmethod(lambda *_args, **_kwargs: FailedGeminiStream()))
+
+    with pytest.raises(worker.GeminiFreeTierQuotaError, match="local Qwen/Gemma relay is not reachable"):
+        asyncio.run(worker.run_agent_task(
+            settings(),
+            {"task": "Audit Nexus City", "context": ""},
+        ))
+
+
 def test_run_agent_task_uses_non_awaitable_streamed_runner(monkeypatch):
     calls = {}
 

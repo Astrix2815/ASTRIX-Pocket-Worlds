@@ -35,3 +35,21 @@ def test_relay_rejects_short_configured_token(monkeypatch):
     client = TestClient(ollama_relay.app)
     response = client.post('/api/chat', json={'model': 'qwen3.5:4b', 'messages': []})
     assert response.status_code == 503
+
+
+def test_relay_health_requires_authenticated_bearer_token(monkeypatch):
+    monkeypatch.setenv('OLLAMA_RELAY_TOKEN', 'x' * 40)
+    client = TestClient(ollama_relay.app)
+    missing = client.get('/health')
+    invalid = client.get('/health', headers={'Authorization': 'Bearer wrong'})
+    assert missing.status_code == 401
+    assert invalid.status_code == 401
+
+
+def test_relay_health_fails_closed_when_local_ollama_is_unavailable(monkeypatch):
+    monkeypatch.setenv('OLLAMA_RELAY_TOKEN', 'x' * 40)
+    client = TestClient(ollama_relay.app)
+    response = client.get('/health', headers={'Authorization': 'Bearer ' + 'x' * 40})
+    assert response.status_code == 503
+    assert 'Local Ollama is unavailable.' in response.text
+
