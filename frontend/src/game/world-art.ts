@@ -57,8 +57,8 @@ export const WORLD_ART_STYLE = Object.freeze({
   renderTileWidth: 64,
   renderTileHeight: 32,
   depthSortAnchor: 'projected-ground-contact',
-  elevationStepPx: 18,
-  maximumVisualElevationPx: 36,
+  elevationStepPx: 20,
+  maximumVisualElevationPx: 40,
   structureSideFacePx: 12,
   tileBevelPx: 2,
   lighting: Object.freeze({
