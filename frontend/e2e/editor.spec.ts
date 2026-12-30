@@ -1940,6 +1940,10 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   expect(workspaceBox).not.toBeNull();
   if (!workspaceBox) throw new Error('Fullscreen Nexus workspace has no layout box.');
   expect(workspaceBox.height).toBeGreaterThanOrEqual(previewViewport.height * 0.99);
+  const canvasWrapBox = await page.locator('.canvas-wrap').boundingBox();
+  expect(canvasWrapBox).not.toBeNull();
+  if (!canvasWrapBox) throw new Error('Fullscreen Nexus canvas wrap has no layout box.');
+  expect(canvasWrapBox.height).toBeGreaterThanOrEqual(previewViewport.height * 0.99);
 
   if (testInfo.project.name === 'mobile-chromium') {
     expect(
