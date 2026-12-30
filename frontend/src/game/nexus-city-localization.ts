@@ -231,7 +231,7 @@ const COPY:Readonly<Record<string,LocalizedCopy>>=Object.freeze({
   'Choose a town service.':['Chọn một dịch vụ của thị trấn.','町のサービスを選んでください。','选择一项城镇服务。','नगर की सेवा चुनें।','마을 서비스를 선택하세요.'],
   'There are no services at this station.':['Trạm này hiện không có dịch vụ.','この施設では現在利用できるサービスがありません。','这个站点目前没有可用服务。','इस स्थान पर अभी कोई सेवा उपलब्ध नहीं है。','이 장소에는 현재 이용 가능한 서비스가 없습니다.'],
   'Processing town service…':['Đang xử lý dịch vụ thị trấn…','町のサービスを処理しています…','正在处理城镇服务…','नगर की सेवा संसाधित हो रही है…','마을 서비스를 처리하고 있습니다…'],
-  'Use the town service panel to complete this action.':['Dùng bảng dịch vụ thị trấn để hoàn tất thao tác.','町のサービスパネルでこの操作を完了してください。','请使用城镇服务面板完成此操作。','इस काम को पूरा करने के लिए नगर सेवा पैनल का उपयोग करें।','마을 서비스 패널에서 이 작업을 완료하세요.']
+  'Use the town service panel to complete this action.':['Dùng bảng dịch vụ thị trấn để hoàn tất thao tác.','町のサービスパネルでこの操作を完了してください。','请使用城镇服务面板完成此操作。','इस काम को पूरा करने के लिए नगर सेवा पैनल का उपयोग करें।','마을 서비스 패널에서 이 작업을 완료하세요.'],
 
   'Petal bookmark':['Dấu sách cánh hoa','花びらのしおり','花瓣书签','पंखुड़ी बुकमार्क','꽃잎 책갈피'],
   'Woven lantern':['Đèn lồng đan','編み込みランタン','编织灯笼','बुनी हुई लालटेन','짜임 등불'],
