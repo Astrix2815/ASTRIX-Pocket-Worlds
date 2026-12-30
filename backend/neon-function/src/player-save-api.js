@@ -9,7 +9,7 @@ export const MAX_PLAYER_SAVE_INVENTORY_SLOTS = 24;
 export const MAX_PLAYER_SAVE_STACK = 99;
 
 const INVENTORY_ITEM_IDS = new Set([
-  "wood", "leaf", "petal", "seed", "thread", "glass_bead"
+  "wood", "leaf", "petal", "seed", "thread", "glass_bead", "petal_bookmark", "woven_lantern", "garden_stool", "starwind_chime"
 ]);
 
 function json(data, status = 200) {
@@ -123,20 +123,87 @@ function migrateLegacyFarmState(inventory) {
   };
 }
 
+const WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION = 2;
+const WORLD_CLOCK_SERVER_MAX_TICK_GAP_MS = 10_000;
+const WORLD_CLOCK_SERVER_UTC_OFFSET_MS = 420 * 60_000;
+
 function isValidWorldClockState(value) {
   if (!isPlainObject(value) ||
-      Object.keys(value).some((key) =>
-        key !== "schemaVersion" && key !== "worldTimeMs" &&
-        key !== "realMsRemainder" && key !== "paused") ||
-      value.schemaVersion !== 1 ||
       !Number.isSafeInteger(value.worldTimeMs) ||
       Math.abs(value.worldTimeMs) > 8_640_000_000_000_000 ||
       !Number.isSafeInteger(value.realMsRemainder) ||
       value.realMsRemainder < 0 || value.realMsRemainder >= 1_000 ||
-      typeof value.paused !== "boolean") {
-    return false;
+      typeof value.paused !== "boolean") return false;
+
+  if (value.schemaVersion === 1) {
+    return Object.keys(value).every((key) =>
+      ["schemaVersion", "worldTimeMs", "realMsRemainder", "paused"].includes(key));
   }
-  return true;
+  return value.schemaVersion === WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION &&
+    Object.keys(value).every((key) =>
+      ["schemaVersion", "worldTimeMs", "realMsRemainder", "paused", "serverSyncAt"].includes(key)) &&
+    (value.serverSyncAt === null ||
+      (typeof value.serverSyncAt === "string" &&
+       Number.isFinite(Date.parse(value.serverSyncAt)) &&
+       new Date(value.serverSyncAt).toISOString() === value.serverSyncAt));
+}
+
+function migrateWorldClockForServer(value) {
+  if (!isValidWorldClockState(value)) return null;
+  if (value.schemaVersion === WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION) return { ...value };
+  return {
+    schemaVersion: WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION,
+    worldTimeMs: value.worldTimeMs,
+    realMsRemainder: value.realMsRemainder,
+    paused: value.paused,
+    serverSyncAt: null
+  };
+}
+
+function advanceServerWorldClock(clock, now) {
+  const nowMs = now.getTime();
+  const lastSyncMs = clock.serverSyncAt === null ? null : Date.parse(clock.serverSyncAt);
+  if (clock.paused || lastSyncMs === null || !Number.isFinite(lastSyncMs) || nowMs <= lastSyncMs) {
+    return { ...clock, serverSyncAt: now.toISOString() };
+  }
+
+  // No offline catch-up: even a long disconnect can advance at most 10 real seconds.
+  const boundedElapsed = Math.min(WORLD_CLOCK_SERVER_MAX_TICK_GAP_MS, nowMs - lastSyncMs);
+  const accumulated = clock.realMsRemainder + boundedElapsed;
+  const wholeSeconds = Math.floor(accumulated / 1_000);
+  const remainder = accumulated % 1_000;
+  const worldTimeMs = clock.worldTimeMs + wholeSeconds * 60_000;
+  if (!Number.isSafeInteger(worldTimeMs) || Math.abs(worldTimeMs) > 8_640_000_000_000_000) {
+    throw new RangeError("World clock advanced outside the supported calendar range.");
+  }
+  return {
+    ...clock,
+    worldTimeMs,
+    realMsRemainder: remainder,
+    serverSyncAt: now.toISOString()
+  };
+}
+
+function sleepServerWorldClock(clock, now) {
+  const townWallTime = new Date(clock.worldTimeMs + WORLD_CLOCK_SERVER_UTC_OFFSET_MS);
+  const alreadyMorningPassed = townWallTime.getUTCHours() >= 6;
+  townWallTime.setUTCHours(6, 0, 0, 0);
+  if (alreadyMorningPassed) townWallTime.setUTCDate(townWallTime.getUTCDate() + 1);
+  return {
+    ...clock,
+    worldTimeMs: townWallTime.getTime() - WORLD_CLOCK_SERVER_UTC_OFFSET_MS,
+    realMsRemainder: 0,
+    paused: false,
+    serverSyncAt: now.toISOString()
+  };
+}
+
+function isWorldClockV1ToV2Migration(current, next) {
+  return isPlainObject(current) && current.schemaVersion === 1 &&
+    isPlainObject(next) && next.schemaVersion === WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION &&
+    current.worldTimeMs === next.worldTimeMs &&
+    current.realMsRemainder === next.realMsRemainder &&
+    current.paused === next.paused && next.serverSyncAt === null;
 }
 
 const PLAYER_CHARACTER_ID_PATTERN = /^player_character_[0-9a-f]{16}$/;
@@ -211,6 +278,14 @@ const NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION = 1;
 const NEXUS_SKILL_MAX_XP = 15_000;
 const NEXUS_SKILL_ACTION_LEDGER_LIMIT = 512;
 const NEXUS_SKILL_IDS = ["gardening", "foraging", "crafting", "community"];
+const NEXUS_SKILL_LEVEL_THRESHOLDS = [0, 100, 380, 770, 1300, 2150, 3300, 4800, 6900, 10000, 15000];
+function getNexusSkillLevel(xp) {
+  const value = Number.isSafeInteger(xp) ? Math.max(0, Math.min(NEXUS_SKILL_MAX_XP, xp)) : 0;
+  for (let level = NEXUS_SKILL_LEVEL_THRESHOLDS.length - 1; level >= 0; level -= 1) {
+    if (value >= NEXUS_SKILL_LEVEL_THRESHOLDS[level]) return level;
+  }
+  return 0;
+}
 const DEFAULT_NEXUS_SKILL_PROGRESS = Object.freeze({
   schemaVersion: 1,
   xp: Object.freeze({ gardening: 0, foraging: 0, crafting: 0, community: 0 }),
@@ -532,6 +607,14 @@ function isDefaultNexusSkillProgress(worldSystems) {
 }
 
 function validateInitialPlayerSaveEconomy(document) {
+  if (document.schemaVersion === 8 &&
+      !sameJsonValue(document.friendAdventure, DEFAULT_PLAYER_FRIEND_ADVENTURE)) {
+    return {
+      ok: false,
+      code: "PLAYER_SAVE_INITIAL_SOCIAL_MISMATCH",
+      message: "A new cloud save must start with server-defined friendship and gift balances. Existing offline social rewards cannot be imported into an online account."
+    };
+  }
   if (document.schemaVersion === 2) return { ok: true };
   if (document.schemaVersion === 3 &&
       sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY)) {
@@ -556,6 +639,14 @@ function validateInitialPlayerSaveEconomy(document) {
   };
 }
 
+function sameServerManagedFriendRewardState(currentDocument, nextDocument) {
+  const current = currentDocument?.friendAdventure;
+  const next = nextDocument?.friendAdventure;
+  if (!isValidFriendAdventureV4(current) || !isValidFriendAdventureV4(next)) return false;
+  return ["seeds", "activeQuest", "completedQuestIds", "repliesUsed", "giftsGiven", "dailyInteractions"]
+    .every((key) => sameJsonValue(current[key], next[key]));
+}
+
 function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
   const currentVersion = currentDocument?.schemaVersion;
   const nextVersion = nextDocument?.schemaVersion;
@@ -578,8 +669,10 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
         !sameJsonValue(currentDocument.farm, nextDocument.farm) ||
         !sameJsonValue(getNexusSkillProgress(currentDocument.worldSystems), getNexusSkillProgress(nextDocument.worldSystems)) ||
+        (currentVersion === 8 && nextVersion === 8 &&
+          !sameServerManagedFriendRewardState(currentDocument, nextDocument)) ||
         ((currentVersion === 6 && nextVersion >= 7) || (currentVersion >= 7 && nextVersion >= 8)) &&
-          !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock)) {
+          !(sameJsonValue(currentDocument.worldClock, nextDocument.worldClock) || isWorldClockV1ToV2Migration(currentDocument.worldClock, nextDocument.worldClock))) {
       return {
         ok: false,
         code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
@@ -646,6 +739,43 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
 }
 
 const FRIEND_ADVENTURE_REPLY_IDS = new Set(["listen", "cheer", "joke"]);
+const DEFAULT_PLAYER_FRIEND_ADVENTURE = Object.freeze({
+  schemaVersion: 4,
+  seeds: 8,
+  activeQuest: null,
+  completedQuestIds: [],
+  friendship: {},
+  repliesUsed: {},
+  giftsGiven: 0,
+  dailyInteractions: { townDate: null, repliesUsed: {}, giftedFriendIds: [] }
+});
+const SOCIAL_RESIDENT_IDS = Object.freeze([
+  "npc_mira", "npc_pip", "npc_mochi", "npc_lumi", "npc_fern", "npc_bram", "npc_nori", "npc_tofu",
+  "npc_kiko", "npc_puddle", "npc_wisp", "npc_sunny", "npc_biscuit", "npc_pebble", "npc_berry", "npc_clover",
+  "npc_miso", "npc_button", "npc_sprout", "npc_bubbles", "npc_comet", "npc_maple", "npc_cocoa", "npc_daisy",
+  "npc_socks", "npc_marsh", "npc_tinsel", "npc_ginger", "npc_peko", "npc_soda", "npc_lilac", "npc_oreo",
+  "npc_moonie", "npc_rusty", "npc_poppy", "npc_sprinkles", "npc_kiwi", "npc_snowdrop", "npc_taffy", "npc_rocket",
+  "npc_mint", "npc_doodle", "npc_pancake", "npc_ripple", "npc_fable", "npc_coral", "npc_waffle", "npc_finch",
+  "npc_ember", "npc_mallow", "npc_sushi", "npc_tulip", "npc_zuzu", "npc_bean", "npc_captain", "npc_locket",
+  "npc_fizz", "npc_sable", "npc_momo", "npc_peep", "npc_acorn", "npc_moth", "npc_bloop", "npc_kumo",
+  "npc_aster", "npc_velvet", "npc_saffron", "npc_quill", "npc_iris", "npc_orbit", "npc_marina", "npc_thistle",
+  "npc_cinder", "npc_postmark", "npc_echo", "npc_fennel", "npc_sol", "npc_mistral", "npc_peri", "npc_emberly"
+]);
+const SOCIAL_GIFTS = Object.freeze([
+  { id: "pressed-flower", label: "Pressed-flower bookmark", cost: 2 },
+  { id: "berry-tart", label: "Cloudberry tart", cost: 2 },
+  { id: "polished-stone", label: "Polished lucky stone", cost: 2 },
+  { id: "star-charm", label: "Tiny star charm", cost: 2 },
+  { id: "clockwork-toy", label: "Wind-up toy", cost: 2 },
+  { id: "warm-tea", label: "Warm mint tea", cost: 2 },
+  { id: "sea-shell", label: "Shimmering seashell", cost: 2 },
+  { id: "soft-plush", label: "Cloud-soft plush", cost: 2 }
+]);
+const SOCIAL_REPLY_COPY = Object.freeze({
+  listen: "You gave them time to finish their story. They seem glad you listened.",
+  cheer: "You shared a little encouragement. Their shoulders look lighter already.",
+  joke: "You shared a small joke. The two of you end up laughing together."
+});
 const FRIEND_ADVENTURE_MAX_RESIDENTS = 128;
 
 function isCanonicalFriendTownDate(value) {
@@ -667,57 +797,6 @@ function isValidFriendReplyMap(value) {
       replies.every((reply) => FRIEND_ADVENTURE_REPLY_IDS.has(reply)) &&
       new Set(replies).size === replies.length
     );
-}
-
-/**
- * Keep the canonical Friend Adventure bond and the legacy NPC Chat rapport
- * projection aligned for Player Save v8 uploads from old and new clients.
- *
- * The higher valid historical value wins. Only the relationship fields are
- * changed; chat content, shared moments, gifts, quests and all other sections
- * remain untouched. A fresh copy is returned so validation never mutates the
- * request object.
- */
-function reconcilePlayerRelationshipBonds(document) {
-  if (document?.schemaVersion !== 8) return document;
-
-  const friendAdventure = document.friendAdventure;
-  const npcChat = document.npcChat;
-  if (!isPlainObject(friendAdventure) || !isPlainObject(friendAdventure.friendship) ||
-      !isPlainObject(npcChat) || !isPlainObject(npcChat.conversations)) {
-    return document;
-  }
-
-  const friendship = { ...friendAdventure.friendship };
-  const conversations = { ...npcChat.conversations };
-  const residentIds = new Set([
-    ...Object.keys(friendship),
-    ...Object.keys(conversations).filter((id) => /^npc_[a-z0-9_-]{1,64}$/.test(id))
-  ]);
-
-  for (const residentId of residentIds) {
-    const memory = conversations[residentId];
-    const savedFriendship = friendship[residentId];
-    const savedRapport = isPlainObject(memory) ? memory.rapport : undefined;
-    const friendBond = Number.isSafeInteger(savedFriendship) && savedFriendship >= 0 && savedFriendship <= 20
-      ? savedFriendship : 0;
-    const chatBond = Number.isSafeInteger(savedRapport) && savedRapport >= 0 && savedRapport <= 20
-      ? savedRapport : 0;
-    const canonicalBond = Math.max(friendBond, chatBond);
-
-    if (Object.prototype.hasOwnProperty.call(friendship, residentId) || canonicalBond > 0) {
-      friendship[residentId] = canonicalBond;
-    }
-    if (isPlainObject(memory) && memory.rapport !== canonicalBond) {
-      conversations[residentId] = { ...memory, rapport: canonicalBond };
-    }
-  }
-
-  return {
-    ...document,
-    friendAdventure: { ...friendAdventure, friendship },
-    npcChat: { ...npcChat, conversations }
-  };
 }
 
 function isValidFriendAdventureV4(value) {
@@ -986,6 +1065,34 @@ const CITY_ORDERS = Object.freeze({
     requirements: { leaf: 3, petal: 2 }, reward: 38
   }
 });
+const CITY_CRAFT_GOODS = Object.freeze({
+  petal_bookmark: { resalePrice: 2 },
+  woven_lantern: { resalePrice: 6 },
+  garden_stool: { resalePrice: 4 },
+  starwind_chime: { resalePrice: 8 }
+});
+const CITY_CRAFT_STATION = Object.freeze({
+  buildingId: "city-building-artisan-guild-08",
+  interactionId: "craft-table"
+});
+const CITY_CRAFT_RECIPES = Object.freeze({
+  "petal-bookmark": {
+    minCraftingLevel: 0, requirements: { petal: 2, thread: 1 },
+    outputItemId: "petal_bookmark", xp: 20
+  },
+  "woven-lantern": {
+    minCraftingLevel: 2, requirements: { wood: 2, thread: 2, glass_bead: 1 },
+    outputItemId: "woven_lantern", xp: 30
+  },
+  "garden-stool": {
+    minCraftingLevel: 4, requirements: { wood: 4, leaf: 2, thread: 1 },
+    outputItemId: "garden_stool", xp: 40
+  },
+  "starwind-chime": {
+    minCraftingLevel: 6, requirements: { glass_bead: 2, thread: 2, petal: 1 },
+    outputItemId: "starwind_chime", xp: 50
+  }
+});
 const CITY_FESTIVALS = Object.freeze({
   bloomlight: {
     month: 3, day: 20, startHour: 10, endHour: 18,
@@ -1054,8 +1161,8 @@ function upgradeNexusWorldSystemsForSkills(value) {
   };
 }
 
-function getNexusSkillAward(action, now, previousPlantedDay) {
-  const day = cityDayKey(now);
+function getNexusSkillAward(action, townNow, previousPlantedDay) {
+  const day = cityDayKey(townNow);
   if (action.action === "city-gather" && typeof action.buildingId === "string" && typeof action.interactionId === "string") {
     return { skillId: "foraging", xp: 20, actionId: "foraging:gather:" + day + ":" + action.buildingId + ":" + action.interactionId };
   }
@@ -1073,6 +1180,18 @@ function getNexusSkillAward(action, now, previousPlantedDay) {
   }
   if (action.action === "build-house" && typeof action.plotId === "string") {
     return { skillId: "crafting", xp: 60, actionId: "crafting:house:" + action.plotId };
+  }
+  if (action.action === "city-craft" &&
+      action.buildingId === CITY_CRAFT_STATION.buildingId &&
+      action.interactionId === CITY_CRAFT_STATION.interactionId &&
+      typeof action.recipeId === "string" &&
+      Object.prototype.hasOwnProperty.call(CITY_CRAFT_RECIPES, action.recipeId)) {
+    const recipe = CITY_CRAFT_RECIPES[action.recipeId];
+    return {
+      skillId: "crafting",
+      xp: recipe.xp,
+      actionId: "crafting:recipe:" + day + ":" + action.recipeId
+    };
   }
   if (action.action === "city-festival" && typeof action.festivalId === "string") {
     return { skillId: "community", xp: 35, actionId: "community:festival:" + day + ":" + action.festivalId };
@@ -1193,6 +1312,17 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
   const estate = next.estate;
   const items = next.inventory.items;
   const previousPlantedDay = next.farm?.planters?.[CITY_GARDEN_PLANTER_ID]?.plantedDay ?? null;
+  const clockDependentActions = new Set(["city-gather", "city-order", "city-festival", "city-crop", "city-craft"]);
+  if (clockDependentActions.has(action.action)) {
+    if (!next.worldClock || next.worldClock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
+        next.worldClock.paused || next.worldClock.serverSyncAt === null) {
+      return estateFailure("WORLD_CLOCK_SYNC_REQUIRED", "Resume and synchronize the town clock before this activity.", 409);
+    }
+    next.worldClock = advanceServerWorldClock(next.worldClock, now);
+  }
+  const townNow = next.schemaVersion === 8 && isValidWorldClockState(next.worldClock)
+    ? new Date(next.worldClock.worldTimeMs)
+    : now;
 
   if (action.action === "buy-plot") {
     if (typeof action.plotId !== "string" ||
@@ -1277,7 +1407,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     if (!drops) {
       return estateFailure("CITY_GATHER_NOT_FOUND", "This gathering spot is not available.", 400);
     }
-    const key = cityDailyKey("gather", now, buildingId, interactionId);
+    const key = cityDailyKey("gather", townNow, buildingId, interactionId);
     if (next.inventory.harvestedNodes.includes(key)) {
       return estateFailure("CITY_GATHER_ALREADY_COLLECTED", "You have already gathered from this spot today.");
     }
@@ -1310,6 +1440,21 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     }
     estate.coins -= cost;
     next.inventory.items = candidateItems;
+  } else if (action.action === "city-sell-crafted") {
+    if (action.buildingId !== CITY_MARKET_STATION || action.interactionId !== "ledger" ||
+        typeof action.itemId !== "string" || !Object.prototype.hasOwnProperty.call(CITY_CRAFT_GOODS, action.itemId)) {
+      return estateFailure("INVALID_CRAFTED_SALE", "Choose a valid crafted item at the Market Hall ledger.", 400);
+    }
+    const good = CITY_CRAFT_GOODS[action.itemId];
+    if (estate.coins > CITY_COIN_LIMIT - good.resalePrice) {
+      return estateFailure("COIN_LIMIT_REACHED", "Your coin balance is at its limit.");
+    }
+    const candidateItems = { ...items };
+    if (!removeCityInventoryItem(candidateItems, action.itemId, 1)) {
+      return estateFailure("NOT_ENOUGH_CRAFTED_GOODS", "You do not have this crafted item.");
+    }
+    estate.coins += good.resalePrice;
+    next.inventory.items = candidateItems;
   } else if (action.action === "city-sell-stock") {
     if (action.buildingId !== CITY_MARKET_STATION || action.interactionId !== "ledger" ||
         typeof action.materialId !== "string" ||
@@ -1335,7 +1480,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     if (!order || order.buildingId !== action.buildingId || order.interactionId !== action.interactionId) {
       return estateFailure("CITY_ORDER_NOT_FOUND", "This town order is not available here.", 400);
     }
-    const key = "nexus-city:order:" + cityDayKey(now) + ":" + action.orderId;
+    const key = "nexus-city:order:" + cityDayKey(townNow) + ":" + action.orderId;
     if (next.inventory.harvestedNodes.includes(key)) {
       return estateFailure("CITY_ORDER_ALREADY_COMPLETE", "This order is already complete for today.");
     }
@@ -1351,6 +1496,31 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     estate.coins += order.reward;
     next.inventory.items = candidateItems;
     appendCityDailyKey(next.inventory, key);
+  } else if (action.action === "city-craft") {
+    const recipe = typeof action.recipeId === "string" &&
+      Object.prototype.hasOwnProperty.call(CITY_CRAFT_RECIPES, action.recipeId)
+      ? CITY_CRAFT_RECIPES[action.recipeId]
+      : undefined;
+    if (action.buildingId !== CITY_CRAFT_STATION.buildingId ||
+        action.interactionId !== CITY_CRAFT_STATION.interactionId || !recipe) {
+      return estateFailure("CITY_CRAFT_RECIPE_NOT_FOUND", "That recipe is not available at this crafting table.", 400);
+    }
+    const skillProgress = getNexusSkillProgress(next.worldSystems);
+    const craftingLevel = getNexusSkillLevel(skillProgress.xp.crafting);
+    if (craftingLevel < recipe.minCraftingLevel) {
+      return estateFailure("CRAFTING_LEVEL_REQUIRED",
+        "You need Crafting level " + recipe.minCraftingLevel + " to use this recipe.");
+    }
+    const candidateItems = { ...items };
+    for (const [itemId, amount] of Object.entries(recipe.requirements)) {
+      if (!removeCityInventoryItem(candidateItems, itemId, amount)) {
+        return estateFailure("NOT_ENOUGH_MATERIALS", "You do not have all the materials for this recipe.");
+      }
+    }
+    if (!addCityInventoryItem(candidateItems, recipe.outputItemId, 1)) {
+      return estateFailure("INVENTORY_FULL", "Make room in your bag before crafting this item.");
+    }
+    next.inventory.items = candidateItems;
   } else if (action.action === "city-festival") {
     const festivalId = typeof action.festivalId === "string" &&
       Object.prototype.hasOwnProperty.call(CITY_FESTIVALS, action.festivalId)
@@ -1360,7 +1530,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     if (!festival || action.buildingId !== festival.buildingId || action.interactionId !== festival.interactionId) {
       return estateFailure("CITY_FESTIVAL_NOT_FOUND", "This seasonal festival service is not available here.", 400);
     }
-    const cityTime = new Date(now.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000);
+    const cityTime = new Date(townNow.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000);
     const month = cityTime.getUTCMonth() + 1;
     const day = cityTime.getUTCDate();
     const hour = cityTime.getUTCHours() + cityTime.getUTCMinutes() / 60;
@@ -1368,7 +1538,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
         hour < festival.startHour || hour >= festival.endHour) {
       return estateFailure("CITY_FESTIVAL_CLOSED", "This festival activity is not open right now.");
     }
-    const key = "nexus-city:festival:" + cityDayKey(now) + ":" + festivalId;
+    const key = "nexus-city:festival:" + cityDayKey(townNow) + ":" + festivalId;
     if (next.inventory.harvestedNodes.includes(key)) {
       return estateFailure("CITY_FESTIVAL_ALREADY_CLAIMED", "Today’s festival gift has already been claimed.");
     }
@@ -1385,13 +1555,13 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
         !["plant", "water", "harvest"].includes(action.step)) {
       return estateFailure("CITY_PLANTER_NOT_FOUND", "This planter is not available.", 400);
     }
-    const failure = applyCityPlanterStep(next.farm, next.inventory, action.step, now);
+    const failure = applyCityPlanterStep(next.farm, next.inventory, action.step, townNow);
     if (failure) return failure;
   } else {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
   }
 
-  const skillAward = getNexusSkillAward(action, now, previousPlantedDay);
+  const skillAward = getNexusSkillAward(action, townNow, previousPlantedDay);
   // Skill progression lives in Player Save v8+. Older supported economy saves
   // remain transaction-compatible but are not silently upgraded by this action.
   if (skillAward && next.schemaVersion === 8 && next.worldSystems) {
@@ -1413,6 +1583,8 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
       "city-buy-stock": "Market purchase complete. Your materials are in your Pocket Inventory.",
       "city-sell-stock": "Market sale complete. Coins were added to your wallet.",
       "city-order": "Town order fulfilled. Your reward was added to your wallet.",
+      "city-craft": "Craft complete. Your item is in your Pocket Inventory.",
+      "city-sell-crafted": "Crafted item sold. Coins were added to your wallet.",
       "city-festival": "Festival gift collected. Enjoy the town celebration.",
       "city-crop": ({
         plant: "Seed planted. Water it on two town days.",
@@ -1421,6 +1593,333 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
       })[action.step]
     })[action.action]
   };
+}
+
+function preserveServerManagedSocialProgress(currentDocument, nextDocument) {
+  if (currentDocument?.schemaVersion !== 8 || nextDocument?.schemaVersion !== 8 ||
+      !isValidFriendAdventureV4(currentDocument.friendAdventure) ||
+      !isValidFriendAdventureV4(nextDocument.friendAdventure)) return nextDocument;
+
+  const currentSocial = currentDocument.friendAdventure;
+  const next = structuredClone(nextDocument);
+  next.friendAdventure = {
+    ...next.friendAdventure,
+    seeds: currentSocial.seeds,
+    activeQuest: currentSocial.activeQuest,
+    completedQuestIds: [...currentSocial.completedQuestIds],
+    friendship: { ...currentSocial.friendship },
+    repliesUsed: structuredClone(currentSocial.repliesUsed),
+    giftsGiven: currentSocial.giftsGiven,
+    dailyInteractions: structuredClone(currentSocial.dailyInteractions)
+  };
+
+  const residentIds = new Set([
+    ...Object.keys(currentSocial.friendship),
+    ...Object.keys(currentDocument.npcChat?.conversations ?? {}),
+    ...Object.keys(next.npcChat?.conversations ?? {})
+  ]);
+  for (const residentId of residentIds) {
+    const currentBond = currentSocial.friendship[residentId] ?? 0;
+    const currentRapport = currentDocument.npcChat?.conversations?.[residentId]?.rapport ?? 0;
+    const canonicalBond = Math.min(20, Math.max(currentBond, currentRapport));
+    if (Object.prototype.hasOwnProperty.call(next.friendAdventure.friendship, residentId) || canonicalBond > 0) {
+      next.friendAdventure.friendship[residentId] = canonicalBond;
+    }
+    const conversation = next.npcChat?.conversations?.[residentId];
+    if (conversation) conversation.rapport = canonicalBond;
+  }
+  return next;
+}
+
+function applyPlayerSocialAction(document, action, now = new Date()) {
+  const validated = validatePlayerSaveDocument(document);
+  if (!validated.ok || document.schemaVersion !== 8) {
+    return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before online resident interactions." };
+  }
+  if (!isPlainObject(action) || !["gift", "reply"].includes(action.type) ||
+      !SOCIAL_RESIDENT_IDS.includes(action.residentId)) {
+    return { ok: false, status: 400, code: "INVALID_SOCIAL_ACTION", message: "Choose a valid resident interaction." };
+  }
+
+  const next = JSON.parse(validated.serialized);
+  const clock = migrateWorldClockForServer(next.worldClock);
+  if (!clock || clock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
+      clock.paused || clock.serverSyncAt === null) {
+    return { ok: false, status: 409, code: "WORLD_CLOCK_SYNC_REQUIRED", message: "Resume and synchronize the town clock before visiting residents online." };
+  }
+  const socialNow = advanceServerWorldClock(clock, now);
+  const townDate = cityDayKey(new Date(socialNow.worldTimeMs));
+  next.worldClock = socialNow;
+  const state = next.friendAdventure;
+  const currentDaily = state.dailyInteractions.townDate === townDate
+    ? state.dailyInteractions
+    : { townDate, repliesUsed: {}, giftedFriendIds: [] };
+  const friendship = { ...state.friendship };
+  const existingConversation = next.npcChat.conversations[action.residentId];
+  const priorCanonicalBond = Math.min(20, Math.max(
+    friendship[action.residentId] ?? 0,
+    existingConversation?.rapport ?? 0
+  ));
+  if (Object.prototype.hasOwnProperty.call(friendship, action.residentId) || priorCanonicalBond > 0) {
+    friendship[action.residentId] = priorCanonicalBond;
+  }
+  const dailyReplies = { ...currentDaily.repliesUsed };
+  let seeds = state.seeds;
+  let giftsGiven = state.giftsGiven;
+  let message = "Resident interaction saved.";
+  let bondGain = 0;
+
+  if (action.type === "gift") {
+    const gift = typeof action.giftId === "string"
+      ? SOCIAL_GIFTS.find((item) => item.id === action.giftId)
+      : undefined;
+    if (!gift || Object.keys(action).some((key) => !["type", "residentId", "giftId"].includes(key))) {
+      return { ok: false, status: 400, code: "INVALID_FRIEND_GIFT", message: "Choose a valid friend and gift." };
+    }
+    if (currentDaily.giftedFriendIds.includes(action.residentId)) {
+      return { ok: false, status: 409, code: "FRIEND_GIFT_ALREADY_GIVEN", message: "You have already given this resident a gift today." };
+    }
+    if (seeds < gift.cost) {
+      return { ok: false, status: 409, code: "NOT_ENOUGH_STAR_SEEDS", message: "You need 2 Star Seeds to give this gift." };
+    }
+    const residentIndex = SOCIAL_RESIDENT_IDS.indexOf(action.residentId);
+    const favoriteGift = SOCIAL_GIFTS[residentIndex % SOCIAL_GIFTS.length];
+    const dislikedGift = SOCIAL_GIFTS[(residentIndex + 4) % SOCIAL_GIFTS.length];
+    bondGain = gift.id === favoriteGift.id ? 2 : gift.id === dislikedGift.id ? 0 : 1;
+    const nextBond = Math.min(20, priorCanonicalBond + bondGain);
+    if (Object.prototype.hasOwnProperty.call(friendship, action.residentId) || nextBond > 0) {
+      friendship[action.residentId] = nextBond;
+    }
+    seeds -= gift.cost;
+    giftsGiven = Math.min(10_000, giftsGiven + 1);
+    message = bondGain === 0
+      ? "Gift given. This resident appreciates the thought."
+      : bondGain === 2 ? "Gift given. This was one of their favorite gifts!"
+        : "Gift given. This resident liked the gift.";
+    next.friendAdventure = {
+      ...state, seeds, giftsGiven, friendship,
+      dailyInteractions: { ...currentDaily, giftedFriendIds: [...currentDaily.giftedFriendIds, action.residentId] }
+    };
+  } else {
+    const reply = typeof action.replyId === "string" ? action.replyId : "";
+    if (!FRIEND_ADVENTURE_REPLY_IDS.has(reply) ||
+        Object.keys(action).some((key) => !["type", "residentId", "replyId"].includes(key))) {
+      return { ok: false, status: 400, code: "INVALID_FRIEND_REPLY", message: "Choose a valid reply." };
+    }
+    const usedToday = currentDaily.repliesUsed[action.residentId] ?? [];
+    if (usedToday.includes(reply)) {
+      return { ok: false, status: 409, code: "FRIEND_REPLY_ALREADY_USED", message: "You have already shared that kind of reply today." };
+    }
+    bondGain = 1;
+    const nextBond = Math.min(20, (friendship[action.residentId] ?? 0) + bondGain);
+    if (Object.prototype.hasOwnProperty.call(friendship, action.residentId) || nextBond > 0) {
+      friendship[action.residentId] = nextBond;
+    }
+    const lifetime = { ...state.repliesUsed };
+    const lifetimeReplies = lifetime[action.residentId] ?? [];
+    if (!lifetimeReplies.includes(reply)) lifetime[action.residentId] = [...lifetimeReplies, reply];
+    dailyReplies[action.residentId] = [...usedToday, reply];
+    next.friendAdventure = {
+      ...state,
+      friendship,
+      repliesUsed: lifetime,
+      dailyInteractions: { ...currentDaily, repliesUsed: dailyReplies }
+    };
+    message = SOCIAL_REPLY_COPY[reply];
+  }
+
+  // Friend Adventure is canonical; NPC Chat's rapport is a compatibility projection.
+  const conversation = next.npcChat.conversations[action.residentId];
+  const canonicalBond = next.friendAdventure.friendship[action.residentId] ?? 0;
+  if (conversation) {
+    next.npcChat = {
+      ...next.npcChat,
+      conversations: {
+        ...next.npcChat.conversations,
+        [action.residentId]: { ...conversation, rapport: canonicalBond }
+      }
+    };
+  }
+  next.updatedAt = now.toISOString();
+  const nextValidation = validatePlayerSaveDocument(next);
+  if (!nextValidation.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: nextValidation.message };
+  return {
+    ok: true,
+    document: JSON.parse(nextValidation.serialized),
+    message,
+    townDate,
+    bondGain
+  };
+}
+
+function isValidPlayerSocialAction(action) {
+  if (!isPlainObject(action) || !SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
+  if (action.type === "gift") {
+    return exactKeys(action, ["type", "residentId", "giftId"]) &&
+      SOCIAL_GIFTS.some((gift) => gift.id === action.giftId);
+  }
+  if (action.type === "reply") {
+    return exactKeys(action, ["type", "residentId", "replyId"]) &&
+      FRIEND_ADVENTURE_REPLY_IDS.has(action.replyId);
+  }
+  return false;
+}
+
+async function handlePlayerSocialAction(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  if (!exactKeys(body, ["expectedVersion", "action"]) ||
+      !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+      body.expectedVersion > 2_147_483_646 || !isValidPlayerSocialAction(body.action)) {
+    return json({ error: "A valid versioned resident action is required.", code: "INVALID_SOCIAL_REQUEST" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) return json({
+    error: "Create or upload your Player Save before interacting with residents online.",
+    code: "PLAYER_SAVE_NOT_FOUND",
+    currentVersion: 0
+  }, 409);
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) return json({
+    error: "A newer Player Save already exists. Sync it before interacting with residents.",
+    code: "VERSION_CONFLICT",
+    currentVersion
+  }, 409);
+
+  const applied = applyPlayerSocialAction(rows[0].document, body.action, dependencies.now?.() ?? new Date());
+  if (!applied.ok) return json({ error: applied.message, code: applied.code, currentVersion }, applied.status);
+  const validated = validatePlayerSaveDocument(applied.document);
+  if (!validated.ok) return json({ error: validated.message, code: "INVALID_PLAYER_SAVE" }, 500);
+
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [validated.serialized, ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({
+      error: "Another device changed your Player Save. Sync it before trying again.",
+      code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0
+    }, 409);
+  }
+  return json({
+    ok: true,
+    save: applied.document,
+    version: Number(updated[0].version),
+    updatedAt: updated[0].updated_at,
+    message: applied.message,
+    townDate: applied.townDate,
+    bondGain: applied.bondGain
+  });
+}
+
+async function handlePlayerWorldClockAction(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  const action = body?.action;
+  if (!exactKeys(body, ["expectedVersion", "action"]) ||
+      !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+      body.expectedVersion > 2_147_483_646 ||
+      !exactKeys(action, ["type"]) ||
+      !["resume", "tick", "pause", "sleep"].includes(action.type)) {
+    return json({ error: "A valid versioned WorldClock action is required.", code: "INVALID_WORLD_CLOCK_REQUEST" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) return json({
+    error: "Create or upload your Player Save before synchronizing the town clock.",
+    code: "PLAYER_SAVE_NOT_FOUND",
+    currentVersion: 0
+  }, 409);
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) return json({
+    error: "A newer Player Save already exists. Sync it before updating the town clock.",
+    code: "VERSION_CONFLICT",
+    currentVersion
+  }, 409);
+
+  const validated = validatePlayerSaveDocument(rows[0].document);
+  if (!validated.ok || rows[0].document.schemaVersion !== 8) {
+    return json({ error: "Upgrade your Player Save to v8 before synchronizing the town clock.", code: "PLAYER_SAVE_UPGRADE_REQUIRED" }, 409);
+  }
+  const next = JSON.parse(validated.serialized);
+  let clock = migrateWorldClockForServer(next.worldClock);
+  if (!clock) return json({ error: "The saved town clock is invalid.", code: "INVALID_WORLD_CLOCK" }, 409);
+  const now = dependencies.now?.() ?? new Date();
+
+  if (action.type === "resume") {
+    clock = { ...clock, paused: false, serverSyncAt: now.toISOString() };
+  } else if (action.type === "tick") {
+    if (clock.paused) return json({ error: "The town clock is paused.", code: "WORLD_CLOCK_PAUSED" }, 409);
+    clock = advanceServerWorldClock(clock, now);
+  } else if (action.type === "pause") {
+    clock = advanceServerWorldClock(clock, now);
+    clock = { ...clock, paused: true, serverSyncAt: now.toISOString() };
+  } else if (action.type === "sleep") {
+    if (clock.paused) return json({ error: "Resume the town clock before sleeping.", code: "WORLD_CLOCK_PAUSED" }, 409);
+    clock = advanceServerWorldClock(clock, now);
+    clock = sleepServerWorldClock(clock, now);
+  }
+
+  next.worldClock = clock;
+  next.updatedAt = now.toISOString();
+  const nextValidation = validatePlayerSaveDocument(next);
+  if (!nextValidation.ok) return json({ error: nextValidation.message, code: "INVALID_PLAYER_SAVE" }, 500);
+
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [nextValidation.serialized, ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({
+      error: "Another device changed your Player Save. Sync it before trying again.",
+      code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0
+    }, 409);
+  }
+  return json({
+    ok: true,
+    save: JSON.parse(nextValidation.serialized),
+    version: Number(updated[0].version),
+    updatedAt: updated[0].updated_at,
+    message: ({
+      resume: "Town clock resumed.",
+      tick: "Town clock synchronized.",
+      pause: "Town clock paused.",
+      sleep: "You rested until the next town morning."
+    })[action.type]
+  });
 }
 
 async function handlePlayerEstateAction(request, sql, ownerId, dependencies = {}) {
@@ -1520,10 +2019,30 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
   }
 
   const url = new URL(request.url);
-  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate") {
+  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock" && url.pathname !== "/api/player-save/social") {
     return json({ error: "Not found." }, 404);
   }
   const method = request.method.toUpperCase();
+  if (url.pathname === "/api/player-save/social") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerSocialAction(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not save this resident interaction. Your previous Player Save was preserved.", code: "SOCIAL_API_UNAVAILABLE" }, 503);
+    }
+  }
+    if (url.pathname === "/api/player-save/world-clock") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerWorldClockAction(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not synchronize the online town clock. The previous Player Save was preserved.", code: "WORLD_CLOCK_API_UNAVAILABLE" }, 503);
+    }
+  }
   if (url.pathname === "/api/player-save/estate") {
     const createSql = dependencies.createSql ?? neon;
     const rawSql = createSql(env.DATABASE_URL);
@@ -1571,24 +2090,15 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
         code: "INVALID_VERSION"
       }, 400);
     }
-    const inputValidated = validatePlayerSaveDocument(body.document);
-    if (!inputValidated.ok) return json({
-      error: inputValidated.message,
-      code: "INVALID_PLAYER_SAVE"
-    }, 400);
-
-    // Normalize the dual legacy relationship fields on the server as well as
-    // in the browser. This prevents an older client from persisting divergent
-    // Friend Adventure / NPC Chat bonds into the canonical cloud save.
-    const normalizedDocument = reconcilePlayerRelationshipBonds(body.document);
-    const validated = validatePlayerSaveDocument(normalizedDocument);
+    const validated = validatePlayerSaveDocument(body.document);
     if (!validated.ok) return json({
       error: validated.message,
       code: "INVALID_PLAYER_SAVE"
     }, 400);
 
+    let serializedForWrite = validated.serialized;
     if (body.expectedVersion === 0) {
-      const initialEconomy = validateInitialPlayerSaveEconomy(normalizedDocument);
+      const initialEconomy = validateInitialPlayerSaveEconomy(body.document);
       if (!initialEconomy.ok) {
         return json({
           error: initialEconomy.message,
@@ -1611,9 +2121,16 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
         }, 409);
       }
 
-      // Every generic cloud write is versioned and schema-aware. Economy
-      // fields remain server-managed across v2/v3 migration and after v4 exists.
-      const transition = validatePlayerSaveEconomyTransition(current.document, normalizedDocument);
+      // Social rewards and resident bonds are only changed by server-authored
+      // actions. Generic uploads may keep conversation text, but cannot mint
+      // Star Seeds, gifts, replies or friendship; rapport remains a projection.
+      const protectedDocument = preserveServerManagedSocialProgress(current.document, body.document);
+      const protectedValidation = validatePlayerSaveDocument(protectedDocument);
+      if (!protectedValidation.ok) {
+        return json({ error: protectedValidation.message, code: "INVALID_PLAYER_SAVE" }, 400);
+      }
+      serializedForWrite = protectedValidation.serialized;
+      const transition = validatePlayerSaveEconomyTransition(current.document, protectedDocument);
       if (!transition.ok) {
         return json({
           error: transition.message ?? "This Player Save schema transition is not allowed.",
@@ -1635,14 +2152,14 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
         "VALUES (?, ?::jsonb, 1) " +
         "ON CONFLICT (owner_id) DO NOTHING " +
         "RETURNING version, updated_at",
-        [user.sub, validated.serialized])
+        [user.sub, serializedForWrite])
       : await run(sql,
         "UPDATE pocket_player_saves SET document = ?::jsonb, " +
         "version = version + 1, " +
         "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
         "WHERE owner_id = ? AND version = ? " +
         "RETURNING version, updated_at",
-        [validated.serialized, user.sub, body.expectedVersion]);
+        [serializedForWrite, user.sub, body.expectedVersion]);
     if (rows[0]) {
       return json({
         ok: true,
